@@ -209,5 +209,5 @@ it('warnt bei offenen Binärdateien und behandelt den Teilvergleich nicht als In
   const { w, click } = await show(1, true, true)
   await click('.guide-details')
   await click('.accept-ticket')
-  expect(w.get('.decision-body').text()).toContain('nicht alle offenen Dateiinhalte vergleichen')
+  expect(w.get('.decision-body').text()).toContain('Offene Dateiinhalte nur teilweise verglichen')
 })

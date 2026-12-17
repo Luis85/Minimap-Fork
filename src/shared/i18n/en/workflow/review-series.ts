@@ -15,6 +15,8 @@ export const reviewSeries = {
   empty: 'No matching tickets',
   submit: 'Start series',
   defer: 'Defer ticket',
+  results: 'View results',
+  close: 'Close series',
   finished: 'Review series complete',
   accept: 'Accepted',
   return: 'Returned',

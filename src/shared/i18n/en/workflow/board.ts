@@ -138,7 +138,7 @@ export const board: Pick<
     label: 'Tickets by state'
   },
   board: {
-    assignmentFailed: 'Could not save the original assignment. Check the ticket revision and local storage.',
+    assignmentFailed: 'Original assignment not saved',
     newTicket: 'New ticket',
     newBug: 'New bug',
     reviewDecision: {

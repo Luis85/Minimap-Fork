@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { columnOf, isReviewColumn, isArchived, isClosed } from '../../../../shared/workflow/board'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { useDecisionAvailable } from '../../composables/use-decision-available'
 import { useReviewActions, type ReviewContext } from '../../composables/use-review-actions'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { useMessages } from '../../composables/use-i18n'
@@ -12,7 +11,6 @@ import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
 // Der geteilte Reiterkontext enthält auch Navigation für die geführte Prüfung.
 defineOptions({ inheritAttrs: false })
 const props = defineProps<ReviewContext>()
-const state = useWorkflowStateStore()
 const store = useReviewActionsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.delivery)
@@ -22,17 +20,7 @@ const inconclusive = ref(false)
 const failed = ref(false)
 const busy = computed(() => preparing.value || store.busy.has(props.ticket.path))
 const receipt = computed(() => store.receipts.get(props.ticket.path))
-const available = computed(() => {
-  const config = state.config
-  const { ticket } = props
-  return (
-    !!config &&
-    !state.isSunset(ticket.feature) &&
-    !isClosed(ticket) &&
-    !isArchived(ticket) &&
-    isReviewColumn(columnOf(ticket, config), config)
-  )
-})
+const available = useDecisionAvailable(() => props.ticket)
 watch(
   available,
   (show) => {

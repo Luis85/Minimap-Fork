@@ -142,8 +142,7 @@ export const board = {
     label: 'Tickets je Zustand'
   },
   board: {
-    assignmentFailed:
-      'Der ursprüngliche Auftrag konnte nicht gesichert werden. Prüfe den Ticketstand und den lokalen Speicher.',
+    assignmentFailed: 'Ursprünglicher Auftrag nicht gesichert',
     newTicket: 'Neues Ticket',
     newBug: 'Neuer Bug',
     reviewDecision: {

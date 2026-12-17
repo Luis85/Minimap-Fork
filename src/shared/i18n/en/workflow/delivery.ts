@@ -20,7 +20,7 @@ export const delivery: Messages['workflow']['delivery'] = {
   other: 'Adjust scope',
   removed: 'Removed from “To review”',
   openAtClose: 'Open items at acceptance',
-  overlap: 'Notes changed. Review the selection again.',
+  overlap: 'Notes changed',
   handoffFailed: 'Could not update the status of the notes.',
   failed: 'Decision not saved.',
   large: 'Return comment is too large.',
@@ -40,6 +40,6 @@ export const delivery: Messages['workflow']['delivery'] = {
   unknown: (n) =>
     n === 1 ? '1 item of evidence with unknown revision' : n + ' items of evidence with unknown revision',
   running: 'Check in progress',
-  partial: 'Minimap cannot compare all uncommitted file contents. Check them in the worktree before deciding.',
-  stateChanged: 'Revision changed. Review it again.'
+  partial: 'Uncommitted file contents only partly compared',
+  stateChanged: 'Revision changed'
 }

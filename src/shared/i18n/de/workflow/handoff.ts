@@ -7,7 +7,7 @@ export const handoff = {
   bug: 'Bug',
   chat: 'Inbox-Chat',
   link: 'Gesamten Inbox-Chat verknüpfen',
-  warning: 'Enthält auch abgewählte Prüfnotizen und frühere Fassungen.',
+  warning: 'Inklusive abgewählter Prüfnotizen und früherer Fassungen',
   unavailable: 'Chatstand nicht verfügbar',
   failed: 'Belege nicht verfügbar',
   preview: 'Vorschau',

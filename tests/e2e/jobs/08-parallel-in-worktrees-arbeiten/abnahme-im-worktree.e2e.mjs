@@ -233,6 +233,12 @@ nordlicht(({ openProject }) => {
           await expect(page().getByRole('main').getByRole('listitem')).toHaveCount(2)
           await byRole('button', /Geführt/, page().getByRole('main')).click()
           await expect(title).toHaveText(/Geführt/)
+          // Die Bilanz bleibt nach dem Öffnen eines Tickets erreichbar, bis sie bewusst geschlossen wird.
+          await showFeatures()
+          await byRole('button', 'Ergebnisse ansehen').click()
+          await expect(byRole('heading', 'Prüfserie abgeschlossen')).toBeVisible()
+          await byRole('button', 'Serie schließen').click()
+          await expect(byRole('button', 'Ergebnisse ansehen')).not.toBeAttached()
         }
       )
     })
@@ -267,6 +273,8 @@ nordlicht(({ openProject }) => {
       await expect(page().getByRole('main')).toContainText(/9 von 9/)
       await byRole('button', 'Abnehmen').click()
       await expect(page().getByRole('dialog')).toContainText(/9 von 9/)
+      // Neun Bestätigungen lassen kein ungeprüftes Kriterium und keinen fehlenden Beleg übrig.
+      await expect(page().getByRole('dialog')).not.toContainText(/ohne Beleg|offenes? Kriteri/)
       await byRole('button', /^(Abbrechen|Abwarten)$/, page().getByRole('dialog')).click()
       await byRole('link', 'Detailansicht').click()
       await expect(page().getByRole('main')).toContainText(/9 nachgewiesen/)
@@ -280,6 +288,10 @@ nordlicht(({ openProject }) => {
       await byRole('button', 'Beanstandung speichern').click()
       await expect(page().getByRole('main')).toContainText(/8 von 9/)
       await expect(page().getByRole('main')).toContainText(/Beanstandet/)
+      // Der Abnahmedialog zählt dieselben acht Bestätigungen wie die Entscheidung.
+      await byRole('button', 'Abnehmen').click()
+      await expect(page().getByRole('dialog')).toContainText(/8 von 9/)
+      await byRole('button', /^(Abbrechen|Abwarten)$/, page().getByRole('dialog')).click()
       await byRole('button', /^Zurück zu Punkt/).click()
       await byRole('button', 'Beanstandung zurücknehmen').click()
       await expect(byRole('button', 'Erfüllt')).toBeVisible()

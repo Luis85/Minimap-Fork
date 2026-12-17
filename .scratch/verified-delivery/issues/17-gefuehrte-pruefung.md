@@ -33,3 +33,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q55, Q56, Q58, Q59, Q60, Q64, Q66, Q71
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 58c85fbc5, d79a2a775, 5e8c2b882 · gebaut in Welle 9, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: E2E öffnet den Abnahmedialog bei 8+1 und prüft bei neun Bestätigungen keine ungeprüften Kriterien (nicht ausgeführt) (c2b764c23)

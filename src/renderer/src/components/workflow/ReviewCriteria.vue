@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { ReviewOverview } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
 import type { RepeatChecks } from '../../composables/use-repeat-checks'
 import ReviewCheckActions from './ReviewCheckActions.vue'
+import { useRovingButtons } from '../../composables/use-roving-buttons'
 defineProps<{ rows: ReviewOverview['open']; repeats?: RepeatChecks }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const status = computed(() => t.value.workflow.board.reviewDecision)
+const list = useTemplateRef<HTMLElement>('list')
+const roving = useRovingButtons(list, '.check-actions button')
 type Evidence = ReviewOverview['open'][number]['evidence'][number]
 function description(item: Evidence) {
   const result = 'kind' in item ? words.value.kind[item.kind] : words.value.outcome[item.outcome]
@@ -20,7 +23,7 @@ function basis(item: Evidence) {
 }
 </script>
 <template>
-  <ul class="criteria">
+  <ul ref="list" class="criteria" @focusin="roving.focusin" @keydown="roving.keydown">
     <li v-for="row in rows" :key="row.index" :data-criterion="row.index" tabindex="-1">
       <strong class="status" :class="row.verdict">{{ status[row.verdict] }}</strong>
       <div>

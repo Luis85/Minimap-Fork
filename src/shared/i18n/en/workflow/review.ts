@@ -18,7 +18,7 @@ export const review: Messages['workflow']['review'] = {
   review: 'Review',
   independent: {
     adopt: 'Add recommendation as a ticket comment',
-    adoptionFailed: 'Could not save the recommendation. Check the current revision.',
+    adoptionFailed: 'Recommendation not added',
     option: 'Automatically review new implementations in this folder with Claude',
     title: 'Independent review',
     running: 'Running',
@@ -61,7 +61,7 @@ export const review: Messages['workflow']['review'] = {
     retained: 'Still verified'
   },
   reviewSettings: 'Review settings',
-  noRevision: 'Without a code comparison, the evidence cannot be verified against this revision.',
+  noRevision: 'Evidence revision without code comparison',
   showOpen: 'View open criteria',
   showMissing: 'View missing evidence',
   affected: (n) => (n === 1 ? '1 criterion affected' : n + ' criteria affected'),
@@ -87,7 +87,7 @@ export const review: Messages['workflow']['review'] = {
     size: 'Viewport sizes differ.',
     position: 'Scroll positions differ.',
     stale: 'The revision changed.',
-    capture: 'Capture unavailable. Select at most one element.'
+    capture: 'Capture unavailable'
   },
   repeat: {
     one: 'Repeat check',

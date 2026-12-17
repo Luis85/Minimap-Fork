@@ -35,3 +35,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q27, Q71, Q72. [Übergabe und Prüfweg
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · a130c4f79, 52eb85dba · gebaut in Welle 7, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Schrittart in der Liste auch neben der Referenz sichtbar, Test (0aad213d7)

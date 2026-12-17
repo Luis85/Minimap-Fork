@@ -17,7 +17,7 @@ export const review = {
   review: 'Review',
   independent: {
     adopt: 'Empfehlung als Ticketkommentar übernehmen',
-    adoptionFailed: 'Die Empfehlung konnte nicht übernommen werden. Prüfe den aktuellen Stand.',
+    adoptionFailed: 'Empfehlung nicht übernommen',
     option: 'Neue Umsetzungen in diesem Ordner automatisch mit Claude prüfen',
     title: 'Unabhängige Review',
     running: 'Läuft',
@@ -60,7 +60,7 @@ export const review = {
     retained: 'Unverändert nachgewiesen'
   },
   reviewSettings: 'Review-Einstellungen',
-  noRevision: 'Ohne Codevergleich lässt sich der Stand der Belege nicht bestätigen.',
+  noRevision: 'Belegstand ohne Codevergleich',
   showOpen: 'Offene Kriterien ansehen',
   showMissing: 'Fehlende Belege ansehen',
   affected: (n: number) => (n === 1 ? '1 Kriterium betroffen' : n + ' Kriterien betroffen'),
@@ -86,7 +86,7 @@ export const review = {
     size: 'Fenstergrößen stimmen nicht überein.',
     position: 'Scrollpositionen stimmen nicht überein.',
     stale: 'Die Fassung hat sich geändert.',
-    capture: 'Aufnahme nicht verfügbar. Höchstens ein Element auswählen.'
+    capture: 'Aufnahme nicht verfügbar'
   },
   repeat: {
     one: 'Prüfung wiederholen',

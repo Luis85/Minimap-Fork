@@ -19,7 +19,7 @@ export const delivery = {
   other: 'Umfang anpassen',
   removed: 'Aus „Zu prüfen“ entfernt',
   openAtClose: 'Offene Punkte bei der Abnahme',
-  overlap: 'Notizen inzwischen geändert. Prüfe die Auswahl erneut.',
+  overlap: 'Notizen inzwischen geändert',
   handoffFailed: 'Notizstatus konnte nicht aktualisiert werden.',
   failed: 'Entscheidung nicht gespeichert.',
   large: 'Der Rückgabekommentar ist zu groß.',
@@ -38,6 +38,6 @@ export const delivery = {
   stale: (n: number) => (n === 1 ? '1 veralteter Beleg' : n + ' veraltete Belege'),
   unknown: (n: number) => (n === 1 ? '1 Beleg mit unbekanntem Stand' : n + ' Belege mit unbekanntem Stand'),
   running: 'Prüfung läuft',
-  partial: 'Minimap kann nicht alle offenen Dateiinhalte vergleichen. Prüfe sie vor deiner Entscheidung im Worktree.',
-  stateChanged: 'Prüfstand geändert. Bitte erneut prüfen.'
+  partial: 'Offene Dateiinhalte nur teilweise verglichen',
+  stateChanged: 'Prüfstand geändert'
 }

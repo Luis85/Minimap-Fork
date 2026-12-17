@@ -16,6 +16,8 @@ export const reviewSeries = {
   submit: 'Serie starten',
   defer: 'Ticket zurückstellen',
   finished: 'Prüfserie abgeschlossen',
+  results: 'Ergebnisse ansehen',
+  close: 'Serie schließen',
   accept: 'Abgenommen',
   return: 'Zurückgegeben',
   order: 'Längste Wartezeit zuerst',
