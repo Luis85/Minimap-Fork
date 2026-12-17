@@ -165,21 +165,11 @@ describe('Worktree an Ticket und Feature (worktree-management/05)', () => {
 })
 
 describe('„Datei öffnen“ eines Tickets (worktree-management/23)', () => {
-  const path = '.scratch/alpha/issues/02-t.md'
-
-  it('zeigt die Datei im Hauptordner', () => {
-    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
-    const open = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
-    useWorkflowBoardStore().openTicketFile({ path })
-    expect(show).toHaveBeenCalledWith(path)
-    expect(open).not.toHaveBeenCalled()
-  })
-
-  it('zeigt die Fassung aus einem Worktree als Kopie mit dem Worktree; welcher Ordner gilt, bestimmt der Hauptprozess', () => {
-    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+  // Welche Fassung gilt: ticketFileTarget in ticket-view.test.ts; den Klick auf die Datei prüft TicketDetails.
+  it('öffnet die Fassung aus einem Worktree als Kopie in der Vorschau', () => {
+    const path = '.scratch/alpha/issues/02-t.md'
     const open = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
     useWorkflowBoardStore().openTicketFile({ path, worktree: '/repo.worktrees/alpha' })
     expect(open).toHaveBeenCalledWith({ kind: 'ticketCopy', path, worktree: '/repo.worktrees/alpha' })
-    expect(show).not.toHaveBeenCalled()
   })
 })
