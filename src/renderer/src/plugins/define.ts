@@ -6,7 +6,7 @@
  */
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
+import { mergeSlots, type PaneKindView, type PluginSlots, type WorktreeViewParts } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -45,8 +45,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly followers?: () => readonly { follow(): void }[]
   /**
-   * Quellen der Suche im offenen Ordner, im Setup der Suche gerufen (darf Composables nutzen); nach Sessions,
-   * Tickets und Chats, vor Worktrees und Terminals (`useEnvironmentSearchSources`).
+   * Quellen der Suche im offenen Ordner, im Setup der Suche gerufen (darf Composables nutzen); nach Sessions und
+   * Tickets, vor Terminals (`useEnvironmentSearchSources`).
    */
   readonly searchSources?: () => readonly SearchSource[]
   /** Wörter in der Fußzeile der Umgebung, hinter Ordner und Git (`EnvironmentStatusBar.vue`). */
@@ -81,6 +81,22 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
    */
   readonly paneKinds?: { readonly [K in keyof NonNullable<P['paneKinds']>]: PaneKindView }
+  /**
+   * Rückfragen über dem offenen Dialog der Umgebung (`EnvironmentQuestions.vue`, erweiterungen/08; die Worktrees:
+   * Zusammenführen, Aufräumen, Entfernen), nach denen des Kerns.
+   */
+  readonly dialogs?: readonly object[]
+  /**
+   * Hinweise an einem Ticket (erweiterungen/08; die Worktrees: „in Worktree <Name>“) in der Zeile des Boards, in den
+   * Details und über der Kopie eines Tickets; die Komponente bekommt `ticket` (`{ worktree?: string }`).
+   */
+  readonly ticketHints?: readonly object[]
+  /**
+   * Die Ansicht eines Worktrees (`{ type: 'worktree' }`, erweiterungen/08): Kopf über dem gefilterten Raster und
+   * der Teil darunter (`WorktreeViewParts`). Ohne sie zeigt die Ansicht nur das Raster; geht die Erweiterung aus,
+   * schließt eine offene Ansicht zum Raster. Es gilt die erste Erweiterung, die eine bietet.
+   */
+  readonly worktreeView?: WorktreeViewParts
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -103,6 +119,9 @@ type SlotPart = Pick<
   | 'sessionOverviewItems'
   | 'agentProfiles'
   | 'paneKinds'
+  | 'dialogs'
+  | 'ticketHints'
+  | 'worktreeView'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -119,7 +138,10 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, one.ribbonCount ?? {})),
   sessionOverviewItems: one.sessionOverviewItems ?? [],
   agentProfiles: one.agentProfiles,
-  paneKinds: perName<PaneKindView>(one, one.paneKinds ?? {})
+  paneKinds: perName<PaneKindView>(one, one.paneKinds ?? {}),
+  dialogs: one.dialogs ?? [],
+  ticketHints: one.ticketHints ?? [],
+  worktreeView: one.worktreeView
 })
 
 /**

@@ -74,7 +74,7 @@ async function view() {
     props: { environment },
     api: {
       host: { id: 'linux' },
-      git: {
+      worktrees: {
         worktreeDetails: async ({ path }: { path: string | null }) => ({
           ok: true,
           ahead: 1,
@@ -83,7 +83,9 @@ async function view() {
           fileCount: path === null ? 0 : files.length,
           uncommitted: [{ path: 'offen.md', from: null, change: 'modified', staging: 'unstaged' }]
         }),
-        worktreeCommit: async () => ({ ok: true, body: 'Warum', files: files.slice(0, 22), fileCount: 22 }),
+        worktreeCommit: async () => ({ ok: true, body: 'Warum', files: files.slice(0, 22), fileCount: 22 })
+      },
+      git: {
         worktreeDiff: async ({ comparison }: WorktreeDiffTarget) => ({
           ok: true,
           patch: '@@ -1 +1 @@\n-alt\n+neu\n',
@@ -259,7 +261,7 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     expect(focused()).toBe('src/f21.ts')
     // Nicht auf derselben Datei in „Geänderte Dateien“.
     expect(document.activeElement?.closest('.commit-body')).not.toBeNull()
-    expect(api.git.worktreeCommit).toHaveBeenCalledTimes(1)
+    expect(api.worktrees.worktreeCommit).toHaveBeenCalledTimes(1)
   })
 
   it('entsteht die Ansicht neu, klappen Liste und Dateien des Commits bis zu seiner Datei auf (34)', async () => {

@@ -49,6 +49,7 @@ import { switchMainPlugins } from '../plugins/switch'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
+import { worktreeHolds } from './worktree-holds'
 import { routeGitBarAreas } from './git-bar-routes'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { gitWriterAuthorization } from './git-writer'
@@ -228,10 +229,19 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
+  // Was Worktrees hält, mit einer laufenden Vorbereitung: für Git und die Erweiterung Worktrees (erweiterungen/08).
+  const holds = worktreeHolds({
+    worktrees: parts.worktrees,
+    files: gitFiles,
+    platform: pathPlatformFor(platform.id),
+    sessions: list,
+    terminals,
+    stop: sessions.stop
+  })
   return disposeAll(
     [
       // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-      switchMainPlugins(mainPlugins, router, parts, log, {
+      switchMainPlugins(mainPlugins, router, { ...parts, worktreeHeld: holds.held }, log, {
         contributions: parts.contributions,
         settings: parts.settings
       }),
@@ -279,6 +289,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         sessions: list,
         terminals,
         stop: sessions.stop,
+        holds,
         approvals: parts.setupApprovals,
         setupAllowed,
         previews: parts.previews

@@ -39,7 +39,6 @@ const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   features: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
   explorer: { overview: false, focus: true },
-  worktrees: { overview: false, focus: true },
   studio: { overview: true, focus: true }
 }
 

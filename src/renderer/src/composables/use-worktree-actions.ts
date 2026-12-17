@@ -4,19 +4,19 @@
  * warum einer gesperrt ist, der eine Schritt darunter und was jeder auslöst.
  * Beim Hauptordner nur die Werkzeuge (worktree-management/31).
  */
+import { menuEntries, type Handlers } from '../../../shared/commands'
 import {
   mainFolderCommands,
-  menuEntries,
   worktreeMenuCommands,
-  type Handlers,
   type WorktreeMenuCommandId
-} from '../../../shared/commands'
+} from '../../../shared/worktree-menu-commands'
 import { worktreeStep } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import { api } from '../app/api'
 import { heldLabels, splitStep, worktreeMenuState, type WorktreeActions } from '../sessions/worktree-offers'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
+import { useWorktreeManagementStore } from '../stores/worktree-management'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useMessages } from './use-i18n'
 import { useWorktreeOffers } from './use-worktree-offers'
@@ -32,6 +32,7 @@ export function useWorktreeActions(): {
 } {
   const t = useMessages()
   const store = useWorktreesStore()
+  const management = useWorktreeManagementStore()
   const preparation = useWorktreePreparationStore()
   const workflow = useWorkflowStateStore()
   const offersOf = useWorktreeOffers()
@@ -44,13 +45,13 @@ export function useWorktreeActions(): {
       return splitStep(entries, worktreeStep(worktree, offers, workflow.ticketProgressOf(worktree.owner)))
     },
     runsOf: (path) => ({
-      'worktree-open-folder': () => void store.openFolder(path),
+      'worktree-open-folder': () => void management.openFolder(path),
       'worktree-open-terminal': () => store.openShell(path),
       'worktree-copy-path': () => store.copyPath(path),
       'worktree-merge': () => store.merge(path),
-      'worktree-clean-up': () => store.cleanUp(path),
-      'worktree-remove-entry': () => store.removeEntry(path),
-      'worktree-remove': () => store.removeWorktree(path),
+      'worktree-clean-up': () => management.cleanUp(path),
+      'worktree-remove-entry': () => management.removeEntry(path),
+      'worktree-remove': () => management.removeWorktree(path),
       'worktree-prepare': () => void preparation.open(path)
     }),
     mainFolderTools() {
@@ -59,7 +60,7 @@ export function useWorktreeActions(): {
       return menuEntries(mainFolderCommands, t.value, { ...state, host, offers: store.offers }, host)
     },
     mainFolderRuns: (environmentPath) => ({
-      'worktree-open-folder': () => void store.openFolder(environmentPath),
+      'worktree-open-folder': () => void management.openFolder(environmentPath),
       'worktree-open-terminal': () => store.openShell(null),
       'worktree-copy-path': () => store.copyPath(environmentPath)
     })

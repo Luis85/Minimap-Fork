@@ -20,7 +20,7 @@ import { corePlugins, type CorePlugins } from './plugins'
 import { ribbonAreasOf, type PluginAreaInfo, type RibbonAreasOf } from './plugins/registry'
 
 /** Die Ribbon-Bereiche des Kerns in der Reihenfolge des Ribbons. */
-const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'worktrees', 'studio'] as const
+const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'studio'] as const
 export type CoreRibbonArea = (typeof CORE_RIBBON_AREAS)[number]
 /** Die Ribbon-Bereiche der Kern-Erweiterungen (erweiterungen/18). */
 export type PluginRibbonArea = RibbonAreasOf<CorePlugins>

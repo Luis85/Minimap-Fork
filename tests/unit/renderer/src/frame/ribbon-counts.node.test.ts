@@ -14,7 +14,6 @@ const none: CountSources = {
   features: 0,
   runs: 0,
   panes: 0,
-  worktrees: 0,
   prototypes: 0,
   openNotes: 0
 }
@@ -114,7 +113,8 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
   })
 
   it('Workspace ohne laufende Sessions und Worktrees als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
-    const counts = areaCounts({ ...none, panes: 3, worktrees: 2, prototypes: 4 })
+    // Die Worktrees zählen als Kern-Erweiterung über ihren Bereich, als bloße Zahl (erweiterungen/08).
+    const counts = areaCounts({ ...none, panes: 3, prototypes: 4, plugins: { worktrees: { count: 2 } } })
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
     expect(counts.worktrees).toEqual({ text: '2', spoken: false })
     expect(counts.studio).toEqual({ text: '4', spoken: false })

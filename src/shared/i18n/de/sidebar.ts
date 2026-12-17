@@ -49,7 +49,6 @@ export const sidebar = {
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Dateien',
-      worktrees: 'Worktrees',
       studio: 'Studio'
     },
     settings: 'Einstellungen',

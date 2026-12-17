@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeDetails from '@src/renderer/src/components/sessions/WorktreeDetails.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
-import { git } from '@src/shared/contract/git'
+import { worktrees } from '@src/shared/contract/worktrees'
 import type { CommittedFile, WorktreeCommit, WorktreeCommitReason } from '@src/shared/git/worktree-details'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -59,7 +59,7 @@ afterEach(() => {
 async function open(answer: (hash: string) => Answer = () => content()) {
   let hashes = [FIRST, SECOND]
   const api = createFakeApi()
-  api.answer(git.worktreeDetails, () => ({
+  api.answer(worktrees.worktreeDetails, () => ({
     ok: true,
     ahead: hashes.length,
     commits: hashes.map((hash) => ({ hash, author: 'Ada', time: Date.now() - 120_000, subject: `Karte ${hash[0]}` })),
@@ -67,7 +67,7 @@ async function open(answer: (hash: string) => Answer = () => content()) {
     fileCount: 0,
     uncommitted: []
   }))
-  api.answer(git.worktreeCommit, ({ hash }) => {
+  api.answer(worktrees.worktreeCommit, ({ hash }) => {
     const result = answer(hash)
     if (result instanceof Error) throw result
     if (result instanceof Promise) return result
@@ -108,10 +108,10 @@ describe('Ein Commit klappt auf', () => {
     expect(row(0).element.tagName).toBe('BUTTON')
     expect(row(0).find('svg').exists()).toBe(true)
     expect(states()).toEqual(['false', 'false'])
-    expect(api.git.worktreeCommit).not.toHaveBeenCalled()
+    expect(api.worktrees.worktreeCommit).not.toHaveBeenCalled()
 
     await toggle(0)
-    expect(api.git.worktreeCommit).toHaveBeenCalledWith({ worktree: PATH, hash: FIRST })
+    expect(api.worktrees.worktreeCommit).toHaveBeenCalledWith({ worktree: PATH, hash: FIRST })
     expect(states()).toEqual(['true', 'false'])
     const body = wrapper.get('.commit-body')
     expect(body.attributes('id')).toBe(row(0).attributes('aria-controls'))
@@ -136,7 +136,7 @@ describe('Ein Commit klappt auf', () => {
     expect(wrapper.find('.commit-body').exists()).toBe(false)
     await toggle(1)
     expect(wrapper.get('.commit-message').text()).toContain('Warum')
-    expect(api.git.worktreeCommit).toHaveBeenCalledTimes(1)
+    expect(api.worktrees.worktreeCommit).toHaveBeenCalledTimes(1)
   })
 
   it('rutscht ein offener hinter die Grenze der Liste, zeigt sie alle', async () => {

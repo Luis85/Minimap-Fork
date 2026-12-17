@@ -15,11 +15,13 @@ import { canvasRenderer } from './canvas'
 import { slotsByPlugin, type PageLoader, type RendererPartsOf } from './define'
 import { inboxRenderer } from './inbox'
 import { systemMonitorRenderer } from './system-monitor'
+import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = [
   systemMonitorRenderer,
   inboxRenderer,
-  canvasRenderer
+  canvasRenderer,
+  worktreesRenderer
 ] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */
@@ -33,7 +35,8 @@ const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
 /**
  * Die Handler der Befehle aller Kern-Erweiterungen, je Erweiterung in ihrem Effekt-Bereich (`usePluginScopes`);
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
- * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite zum Raster, und
+ * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite oder Ansicht eines
+ * Worktrees zum Raster, und
  * Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort (erweiterungen/08).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
@@ -44,6 +47,8 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
     const part = rendererPlugins.find(({ plugin }) => plugin.id === id)
     const pages = part?.pages ?? {}
     if (view.page !== undefined && Object.hasOwn(pages, view.page)) void view.navigate({ type: 'grid' })
+    // Ihre Ansicht eines Worktrees schließt ebenso (die Worktrees, erweiterungen/08).
+    else if (part?.worktreeView && view.overviewWorktree !== undefined) void view.navigate({ type: 'grid' })
     const shows = (path: string): boolean => paneKindOf(corePlugins, path)?.plugin === id
     if (!part || ![...view.filesInPanes].some(shows)) return
     view.closeDeletedFiles(shows)

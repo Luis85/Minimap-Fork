@@ -46,7 +46,6 @@ export const sidebar: SidebarMessages = {
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Files',
-      worktrees: 'Worktrees',
       studio: 'Studio'
     },
     settings: 'Settings',

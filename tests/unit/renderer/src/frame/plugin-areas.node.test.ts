@@ -34,7 +34,6 @@ const sources: CountSources = {
   features: 0,
   runs: 0,
   panes: 0,
-  worktrees: 0,
   prototypes: 0,
   openNotes: 0
 }

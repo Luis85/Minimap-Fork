@@ -43,6 +43,12 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     counts: computed(() =>
       Object.fromEntries(Object.entries(slots.value.ribbonCounts).map(([area, count]) => [area, count()]))
     ),
+    /** Rückfragen der Umgebung (erweiterungen/08, `EnvironmentQuestions.vue`). */
+    dialogs: computed(() => slots.value.dialogs),
+    /** Hinweise an einem Ticket (erweiterungen/08; die Worktrees). */
+    ticketHints: computed(() => slots.value.ticketHints),
+    /** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/08). */
+    worktreeView: computed(() => slots.value.worktreeView),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */

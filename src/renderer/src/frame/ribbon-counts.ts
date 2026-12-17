@@ -15,11 +15,13 @@ type CountedSession = Pick<Session, 'id' | 'archived' | 'status'>
 
 /**
  * Der Zähler eines Ribbon-Bereichs einer Erweiterung (`ribbonCount` im Renderer-Teil, erweiterungen/18): was dich
- * braucht (Amber, Zahl auf dem Symbol und in der Summe der Titelzeile), sonst ein Wort aus ihrem Katalog.
+ * braucht (Amber, Zahl auf dem Symbol und in der Summe der Titelzeile), sonst ein Wort aus ihrem Katalog, sonst eine
+ * bloße Zahl (`count`, nicht vorgelesen; die Worktrees, erweiterungen/08).
  */
 export interface PluginAreaCount {
   needs?: number
   word?: string
+  count?: number
 }
 
 /** Was die Zähler lesen, ungefiltert; `undefined`, solange die Sessions nicht geladen sind. */
@@ -31,7 +33,6 @@ export interface CountSources {
   runs: number
   /** Felder der Anordnung. */
   panes: number
-  worktrees: number
   prototypes: number
   /** Offene Rückmeldungen über alle Prototypen. */
   openNotes: number
@@ -83,9 +84,9 @@ function workspaceCount(sources: CountSources): AreaCount | undefined {
 }
 
 /** Der Zähler eines Bereichs einer Erweiterung: was dich braucht vor ihrem Wort. */
-function pluginCount({ needs, word: text }: PluginAreaCount): AreaCount | undefined {
+function pluginCount({ needs, word: text, count }: PluginAreaCount): AreaCount | undefined {
   if (needs) return needsYou(needs)
-  return text ? word(text) : undefined
+  return text ? word(text) : plain(count)
 }
 
 /** Der Zähler je Bereich; ohne Eintrag steht nichts unter dem Namen. Dateien haben keinen. */
@@ -95,7 +96,6 @@ export function areaCounts(sources: CountSources): AreaCounts {
     workspace: workspaceCount(sources),
     features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
     workflows: sources.runs ? running(sources.runs) : undefined,
-    worktrees: plain(sources.worktrees),
     studio: sources.openNotes ? word(m().studio.openNotes(sources.openNotes)) : plain(sources.prototypes)
   }
 }

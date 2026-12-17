@@ -16,7 +16,6 @@ import type { HostInfo } from './host'
 import type { Messages } from './i18n'
 import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
-import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
@@ -25,13 +24,6 @@ import { uiCommandsOf, withPlugins } from './plugins/registry'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
-// Das Menü ⋯ eines Worktrees steht in einer eigenen Datei (worktree-management/20, sonst zu viele Zeilen).
-export {
-  mainFolderCommands,
-  worktreeMenuCommands,
-  type WorktreeMenuCommandId,
-  type WorktreeMenuState
-} from './worktree-menu-commands'
 
 type PlatformId = HostInfo['id']
 
@@ -353,7 +345,6 @@ export type CommandId =
   | FeatureMenuCommandId
   | EpicMenuCommandId
   | PaneMenuCommandId
-  | WorktreeMenuCommandId
   | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId

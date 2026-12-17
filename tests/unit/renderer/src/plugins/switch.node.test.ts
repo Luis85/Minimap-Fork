@@ -52,4 +52,18 @@ describe('Renderer-Teile mit dem Schalter der Liste (erweiterungen/07, Q11)', ()
     expect(useNoticesStore().notice?.text).toBe('Canvas ist aus: Felder geschlossen')
     owner.stop()
   })
+
+  it('gehen die Worktrees aus, schließt eine offene Ansicht eines Worktrees zum Raster; Sessions bleiben (erweiterungen/08)', async () => {
+    const view = useViewStore()
+    const owner = effectScope()
+    owner.run(() => pluginWindowCommands())
+    await view.navigate([{ type: 'park' }, { type: 'worktree', path: '/repo.worktrees/karte' }])
+    await vi.waitFor(() => expect(view.overviewWorktree).toEqual({ path: '/repo.worktrees/karte' }))
+
+    usePluginStates().setEnabled('worktrees', false)
+    await nextTick()
+    await vi.waitFor(() => expect(view.overviewWorktree).toBeUndefined())
+    expect(view.view.kind).toBe('grid')
+    owner.stop()
+  })
 })

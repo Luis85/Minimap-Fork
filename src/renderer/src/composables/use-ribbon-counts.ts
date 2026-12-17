@@ -8,7 +8,6 @@ import { useViewStore } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
 import { useWorkflowStateStore } from '../stores/workflow-state'
-import { useWorktreesStore } from '../stores/worktrees'
 import { visibleFeatures } from '../workflow/feature-list'
 
 /**
@@ -25,7 +24,6 @@ export function useRibbonCounts(): {
   const navigation = useWorkflowNavigationStore()
   const runs = useWorkflowRunsStore()
   const view = useViewStore()
-  const worktrees = useWorktreesStore()
   const studio = useStudioStore()
   const slots = usePluginSlotsStore()
 
@@ -34,7 +32,6 @@ export function useRibbonCounts(): {
     features: visibleFeatures(board.features, navigation.showSunset).length,
     runs: runs.active.length,
     panes: view.arrangementPanes.length,
-    worktrees: worktrees.worktrees.length,
     prototypes: studio.prototypes.length,
     openNotes: studio.prototypes.reduce((sum, entry) => sum + entry.openNotes, 0),
     plugins: slots.counts

@@ -35,7 +35,10 @@ function emptySlots() {
     ribbonCounts: {},
     sessionOverviewItems: [],
     agentProfiles: undefined,
-    paneKinds: []
+    paneKinds: [],
+    dialogs: [],
+    ticketHints: [],
+    worktreeView: undefined
   }
 }
 

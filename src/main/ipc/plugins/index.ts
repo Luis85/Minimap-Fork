@@ -8,8 +8,14 @@ import { canvasMain } from './canvas'
 import type { MainPartsOf, PortsOf } from './define'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
+import { worktreesMain } from './worktrees'
 
-export const mainPlugins = [systemMonitorMain, inboxMain, canvasMain] as const satisfies MainPartsOf<CorePlugins>
+export const mainPlugins = [
+  systemMonitorMain,
+  inboxMain,
+  canvasMain,
+  worktreesMain
+] as const satisfies MainPartsOf<CorePlugins>
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
 export type PluginPorts = PortsOf<typeof mainPlugins>

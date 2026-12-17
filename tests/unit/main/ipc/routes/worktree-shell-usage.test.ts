@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch, createWorktrees } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/routes/git'
+import { worktreeHolds } from '@src/main/ipc/routes/worktree-holds'
+import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { routeShell } from '@src/main/ipc/routes/shell'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { EnvironmentFiles, EntryKind, Resolved } from '@src/main/ports/environment-files'
 import type { GitRun } from '@src/main/ports/git-cli'
 import { createTerminals } from '@src/main/terminal'
 import { absolutePath, entryPath } from '@src/shared/brands'
-import { git } from '@src/shared/contract/git'
+import { worktrees as worktreeArea } from '@src/shared/contract/worktrees'
 import { shell } from '@src/shared/contract/shell'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
@@ -106,6 +108,25 @@ function world({ startedAtOnce = true } = {}) {
   const route = routeHarness<Page>((router) => {
     const checkouts = createCheckoutWatch()
     const shellRoutes = routeShell(router, shellDependencies)
+    // Aufräumen meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
+    const activityParts = {
+      platform: 'posix' as const,
+      sessions: { environmentSessions: async () => [] },
+      terminals,
+      // Ohne Sessions im Worktree beendet Aufräumen keine.
+      stop: {} as StopDependencies
+    }
+    const holds = worktreeHolds({
+      ...activityParts,
+      worktrees: { ...worktrees, prepare: vi.fn() },
+      files: { ...gitFiles, readText: async () => undefined } as never
+    })
+    const worktreeRoutes = routeWorktrees(router, {
+      worktrees,
+      registry,
+      shell: { openPath: async () => null },
+      held: holds.held
+    })
     const gitRoutes = routeGit(
       router,
       { ...gitFiles, readText: async () => undefined },
@@ -129,6 +150,7 @@ function world({ startedAtOnce = true } = {}) {
     )
     return {
       dispose() {
+        worktreeRoutes.dispose()
         shellRoutes.dispose()
         gitRoutes.dispose()
       }
@@ -142,7 +164,7 @@ function world({ startedAtOnce = true } = {}) {
     kind,
     removeWorktree,
     worktreeWindow,
-    cleanUp: () => route.call(git.cleanUp, { path: listedFolder }, mainWindow),
+    cleanUp: () => route.call(worktreeArea.cleanUp, { path: listedFolder }, mainWindow),
     open: (folder?: string, connection = firstConnection) =>
       route.call(
         shell.open,

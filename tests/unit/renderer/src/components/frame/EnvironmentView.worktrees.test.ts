@@ -124,7 +124,7 @@ async function view() {
     props: { environment },
     api: {
       host: { id: 'win32' },
-      git: { worktreeDetails: async () => ({ ok: false, reason: 'git' }) },
+      worktrees: { worktreeDetails: async () => ({ ok: false, reason: 'git' }) },
       sessions: { list: () => Promise.resolve({ revision: 1, sessions: [inMain, inBoard, endedInBoard] }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
@@ -167,7 +167,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('Aktionen im Kopf: Explorer öffnet den Worktree, Terminal eine Shell darin (worktree-management/22)', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
-    api.git.openFolder.mockResolvedValue({ ok: true })
+    api.worktrees.openFolder.mockResolvedValue({ ok: true })
     const buttons = wrapper.findAll('.worktree-top .tools button')
     expect(buttons.map((button) => button.text())).toEqual([
       'Im Explorer öffnen',
@@ -185,7 +185,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
       true
     ])
     await buttons[0]!.trigger('click')
-    expect(api.git.openFolder).toHaveBeenCalledWith({ path: board.path })
+    expect(api.worktrees.openFolder).toHaveBeenCalledWith({ path: board.path })
     await buttons[1]!.trigger('click')
     expect(useShellsStore().shells.map(({ worktree }) => worktree)).toEqual([board.path])
   })
@@ -407,7 +407,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     const other: WorktreeView = { ...board, path: '/projekte/demo.worktrees/andere' }
     api.emit('git.worktrees', [board, other])
     const nothing = { head: null, locked: false, ahead: 0, behind: 0, fileCount: 0 }
-    api.git.worktreeDetails.mockResolvedValue({ ok: true, ...nothing, commits: [], files: [], uncommitted: [] })
+    api.worktrees.worktreeDetails.mockResolvedValue({ ok: true, ...nothing, commits: [], files: [], uncommitted: [] })
     await open(board.path)
     const commits = () => wrapper.get('.worktree-commits .section-toggle')
     await commits().trigger('click')

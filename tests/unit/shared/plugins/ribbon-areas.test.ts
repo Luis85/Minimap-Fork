@@ -29,8 +29,11 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08): dieselben sieben in derselben Folge', () => {
-    expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([{ id: 'inbox', before: 'workflows' }])
+  it('Inbox und Worktrees bringen als Kern-Erweiterungen ihre Bereiche mit (erweiterungen/08): dieselben sieben in derselben Folge', () => {
+    expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
+      { id: 'inbox', before: 'workflows' },
+      { id: 'worktrees', before: 'studio' }
+    ])
     expect(RIBBON_AREAS).toEqual(core)
   })
 

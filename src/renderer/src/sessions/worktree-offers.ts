@@ -9,7 +9,8 @@
  */
 import { heldBy, type Held, type WorktreeOffers, type WorktreeStepId } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
-import type { MenuEntry, WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/commands'
+import type { MenuEntry } from '../../../shared/commands'
+import type { WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/worktree-menu-commands'
 import { m } from '../composables/use-i18n'
 
 /** Was sperrt, als Wort in der Sprache der App; leer, wenn nichts sperrt. */

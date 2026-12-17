@@ -4,17 +4,17 @@
  * den das Ribbon (AppRibbon.vue) gewählt hat. Workspace zeigt oben seine Workspaces
  * (`SidebarWorkspaceList.vue`) und darunter den Abschnitt Sessions mit dem Session-Baum,
  * seit die beiden Bereiche zusammengelegt sind; der Name „Sessions“ führt zum Raster „Alle
- * Sessions“. Dateien zeigt den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue,
- * StudioPanel.vue). Feature Backlog und Workflows zeigen ihre Seite im Hauptbereich und
- * hier ihre Einträge (`SidebarFeatureList.vue`, app-rahmen/70;
- * `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
+ * Sessions“. Dateien zeigt den Explorer, Studio seine Liste (StudioPanel.vue). Feature
+ * Backlog und Workflows zeigen ihre Seite im Hauptbereich und hier ihre Einträge
+ * (`SidebarFeatureList.vue`, app-rahmen/70; `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet im Session-Baum
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
- * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile.
+ * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile, so
+ * auch Worktrees (erweiterungen/08).
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
@@ -32,7 +32,6 @@ import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
-import WorktreeList from '../sessions/WorktreeList.vue'
 import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
@@ -69,7 +68,6 @@ function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   dialogs.openAppSearch(filter)
 }
 const sessionTree = useTemplateRef('sessionTree')
-const worktreeList = useTemplateRef('worktreeList')
 const studioPanel = useTemplateRef('studioPanel')
 const fileExplorer = useTemplateRef('fileExplorer')
 const workspaceList = useTemplateRef('workspaceList')
@@ -103,7 +101,6 @@ const keepList = (area: string) => (list: unknown) =>
   list ? pluginLists.set(area, list as { focusList?: () => void }) : pluginLists.delete(area)
 /** Je Bereich des Kerns, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<CoreRibbonArea, () => void> = {
-  worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
   features: () => featureList.value?.focusList(),
@@ -194,16 +191,6 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="features" />
       <SidebarFeatureList ref="featureList" />
-    </div>
-    <div
-      v-show="shown === 'worktrees'"
-      id="sidebar-panel-worktrees"
-      class="area-panel"
-      role="region"
-      aria-labelledby="sidebar-heading-name-worktrees"
-    >
-      <SidebarHeading area="worktrees" />
-      <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
     </div>
     <div
       v-show="shown === 'studio'"

@@ -1,10 +1,12 @@
 import { expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/routes/git'
+import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
+import { worktrees } from '@src/shared/contract/worktrees'
 import type { WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
@@ -20,7 +22,14 @@ function setup(environment: string | undefined) {
   const registry = { environmentOf: () => environment && { name: 'repo', path: absolutePath(environment) } }
   const announceNextLook = vi.fn()
   const checkouts = { ...createCheckoutWatch(), announceNextLook: vi.fn() }
-  const route = routeHarness<Page>((router) =>
+  const route = routeHarness<Page>((router) => {
+    // Die Commits der Ansicht meldet die Erweiterung Worktrees an (erweiterungen/08).
+    routeWorktrees(router, {
+      worktrees: { commitContent } as never,
+      registry: registry as never,
+      shell: { openPath: async () => null },
+      held: {} as never
+    })
     routeGit(
       router,
       { kind: async () => undefined, readText: async () => undefined } as unknown as RouteGit[1],
@@ -31,14 +40,14 @@ function setup(environment: string | undefined) {
       checkouts,
       { worktrees: { diff, commitContent, announceNextLook }, platform: 'posix' } as unknown as RouteGit[7]
     )
-  )
+  })
   const page = { ...fakePage(1), isClosed: () => false } as unknown as Page
   return {
     diff,
     announced: () => [checkouts.announceNextLook, announceNextLook].map((one) => vi.mocked(one).mock.calls.length),
     commitContent,
     ask: (target: WorktreeDiffTarget) => route.call(git.worktreeDiff, target, page),
-    askCommit: (worktree: string, hash: string) => route.call(git.worktreeCommit, { worktree, hash }, page)
+    askCommit: (worktree: string, hash: string) => route.call(worktrees.worktreeCommit, { worktree, hash }, page)
   }
 }
 

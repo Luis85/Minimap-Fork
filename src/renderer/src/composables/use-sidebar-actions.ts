@@ -45,7 +45,7 @@ export function useOpenSession(): (session: Session) => void {
 }
 
 /** Ein Bereich des Kerns mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
-type CoreOverviewArea = Exclude<CoreRibbonArea, 'explorer' | 'worktrees'> | 'sessions'
+type CoreOverviewArea = Exclude<CoreRibbonArea, 'explorer'> | 'sessions'
 /** Dazu die Bereiche der Erweiterungen; ihre Übersicht ist ihre Seite (`page` in den Daten, erweiterungen/18). */
 export type OverviewArea = CoreOverviewArea | PluginRibbonArea
 
