@@ -1,6 +1,7 @@
 import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
 import { api } from '../app/api'
 import { slotOwners } from '../frame/pane-slots'
+import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import type { createCanvasDocument } from './use-canvas-document'
 import type { useCanvasLeave } from './use-canvas-leave'
@@ -20,17 +21,20 @@ interface WhiteboardSync {
 /**
  * Die Verbindung eines Boards aus der Whiteboard-Bibliothek zum Hauptprozess (whiteboard-canvas/01),
  * wie `use-canvas-sync.ts` für ein Feld: `start` lässt das Board unter der Wurzel seines Bereichs
- * beobachten und fragt vor dem Verlassen der Seite. `stop` meldet alles ab und schließt die Canvas.
+ * beobachten und fragt vor dem Verlassen der Seite, dem Schließen des Fensters und dem Beenden. `stop` meldet alles ab und schließt die Canvas.
  * Die Seite hat kein Feld, darum gibt es weder Slot noch Dateiknoten.
  */
 export function useWhiteboardSync({ scope, path, canvas, leave }: WhiteboardSync) {
   const guards = useLeaveGuardsStore()
+  const editing = useEditingStore()
   const unsubscribe: (() => void)[] = []
   useDomEvent('window', 'beforeunload', leave.onUnload)
 
   function start(): void {
     unsubscribe.push(
       guards.guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined)),
+      // Auch Fenster schließen und App beenden fragen das Board.
+      editing.addLeaveCheck(() => leave.confirmLeave()),
       api.whiteboards.onUpdate((update) => {
         if (update.scope !== scope || update.path !== path) return
         canvas.receive(update.state)

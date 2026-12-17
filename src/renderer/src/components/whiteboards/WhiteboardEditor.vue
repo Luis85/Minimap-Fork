@@ -4,7 +4,7 @@
  * und 35). Dieselbe Datei hat hier und im Explorer dasselbe Dokument; Schreiben, Zusammenführen
  * und Konflikte laufen über `CanvasView` wie in der Vorschau.
  */
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { OpenWhiteboard } from '../../stores/whiteboard-library'
 import AppIcon from '../ui/AppIcon.vue'
@@ -13,21 +13,27 @@ import AppIcon from '../ui/AppIcon.vue'
 const CanvasView = defineAsyncComponent(() => import('../canvas/CanvasView.vue'))
 
 defineProps<{ board: OpenWhiteboard }>()
-defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
+const canvas = useTemplateRef<{ confirmLeave(): Promise<boolean> }>('canvas')
+
+/** Zurück zur Bibliothek erst, wenn alles geschrieben oder verworfen ist, wie beim Schließen eines Feldes. */
+async function close(): Promise<void> {
+  if ((await canvas.value?.confirmLeave()) ?? true) emit('close')
+}
 </script>
 
 <template>
   <section class="page whiteboard-editor" aria-labelledby="whiteboard-editor-title">
     <header>
-      <button type="button" class="button quiet back back-link" @click="$emit('close')">
+      <button type="button" class="button quiet back back-link" @click="close">
         <AppIcon name="back" /> {{ t.whiteboards.title }}
       </button>
       <h1 id="whiteboard-editor-title" class="page-title">{{ board.name }}</h1>
     </header>
     <div class="surface">
-      <CanvasView :key="`${board.scope}:${board.path}`" :path="board.path" :scope="board.scope" active />
+      <CanvasView ref="canvas" :key="`${board.scope}:${board.path}`" :path="board.path" :scope="board.scope" active />
     </div>
   </section>
 </template>

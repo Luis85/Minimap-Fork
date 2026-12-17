@@ -4,6 +4,7 @@ import { effectScope } from 'vue'
 import { useFakeApi } from '@tests/unit/api-module'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
 import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import type { WhiteboardScope } from '@src/shared/contract/whiteboards'
 
@@ -54,6 +55,18 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     expect(await useLeaveGuardsStore().confirmPage({ kind: 'grid' } as never)).toBe(true)
     expect(busy.leave.confirmLeave).toHaveBeenCalled()
     busy.sync.stop()
+  })
+
+  it('fragt auch vor dem Schließen des Fensters, bis sie geht', async () => {
+    const removed = vi.fn()
+    const add = vi.spyOn(useEditingStore(), 'addLeaveCheck').mockReturnValue(removed)
+    const { sync, leave } = setup()
+    sync.start()
+    const check = add.mock.calls.at(-1)![0]
+    expect(await check(vi.fn(), vi.fn())).toBe(true)
+    expect(leave.confirmLeave).toHaveBeenCalledTimes(1)
+    sync.stop()
+    expect(removed).toHaveBeenCalled()
   })
 
   it('meldet beim Stopp alles ab und schließt die Canvas', () => {

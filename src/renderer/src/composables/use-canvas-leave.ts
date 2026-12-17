@@ -19,6 +19,8 @@ interface CanvasLeave {
 export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLeave) {
   const editing = useEditingStore()
   let discard = false
+  /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
+  let dropped = false
 
   const hasUnsaved = (): boolean => usable() && (canvas.dirty.value || edit.hasUnsaved())
 
@@ -32,7 +34,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
 
   async function askDiscard(): Promise<boolean> {
     const { editing: text, canvas } = m().files
-    return (
+    dropped =
       (await editing.ask({
         message: canvas.edit.discard,
         choices: [
@@ -42,7 +44,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
         defaultId: 'cancel',
         cancelId: 'cancel'
       })) === 'discard'
-    )
+    return dropped
   }
 
   async function confirmLeave(): Promise<boolean> {
@@ -73,14 +75,18 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
     void canvas.flush()
   }
 
-  /** Verworfen oder geschrieben gibt die Ansicht das Dokument frei; was nicht in die Datei kam, bleibt stehen. */
+  /**
+   * Verworfen oder geschrieben gibt die Ansicht das Dokument frei. Nur geänderte Stände, die nicht in die Datei
+   * kamen und nicht verworfen sind, bleiben für die nächste Ansicht stehen; eine nie gelesene Canvas nie.
+   */
   function close(): void {
-    if (discard) release({ unsaved: true, discard: true })
-    else
-      void writeAll().then(
-        (written) => release({ unsaved: !written }),
-        () => release({ unsaved: true })
-      )
+    // Verworfen, oder nie ein brauchbarer Stand: nichts zu schreiben.
+    if (discard || !usable()) {
+      release({ unsaved: true, discard: true })
+      return
+    }
+    const done = (written: boolean) => release({ unsaved: !written && canvas.dirty.value, discard: dropped })
+    void writeAll().then(done, () => done(false))
   }
 
   return { hasUnsaved, confirmLeave, prepareLeave, onUnload, close }

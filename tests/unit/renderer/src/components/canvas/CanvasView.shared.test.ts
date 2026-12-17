@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { CanvasSaveResult } from '@src/shared/canvas/model'
 import type { WhiteboardScope } from '@src/shared/contract/whiteboards'
 import CanvasView from '@src/renderer/src/components/canvas/CanvasView.vue'
-import { HASH, SAVE_DELAY_MS, TEXT, useCanvasView } from './CanvasView.testutil'
+import { HASH, SAVE_DELAY_MS, TEXT, answerAsk, useCanvasView } from './CanvasView.testutil'
 
 // Explorer und Whiteboard-Bibliothek zeigen dieselbe Datei mit demselben Dokument (whiteboard-canvas/01).
 
@@ -88,6 +88,49 @@ describe('CanvasView: ein Dokument für Explorer und Bibliothek', () => {
     board.wrapper.unmount()
     await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(4))
     expect(save.mock.calls[3]).toEqual([expect.objectContaining({ baseHash: HASH })])
+  })
+
+  it('hält nach „Verwerfen“ nichts zurück: Die Bibliothek liest die Datei neu', async () => {
+    const save = vi.fn(failed)
+    const { explorer, library, api } = openBoth('project', save)
+    api.emit('canvas.update', { slot: 'p1', path: 'plan.canvas', state: { kind: 'text', text: TEXT, hash: HASH } })
+    await flushPromises()
+    await addText(explorer.wrapper)
+    const leaving = (explorer.wrapper.vm as unknown as { confirmLeave(): Promise<boolean> }).confirmLeave()
+    await answerAsk('discard')
+    expect(await leaving).toBe(true)
+    explorer.wrapper.unmount()
+    // Je Schließen drei Versuche (`canvas/leave.ts`): bei der Rückfrage und beim Abbau.
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(6))
+    await flushPromises()
+
+    const board = library()
+    await flushPromises()
+    expect(board.wrapper.text()).toContain('Canvas wird gelesen …')
+    api.emit('whiteboards.update', {
+      scope: 'project',
+      path: 'plan.canvas',
+      state: { kind: 'text', text: TEXT, hash: HASH }
+    })
+    await flushPromises()
+    expect(nodesOf(board.wrapper)).toHaveLength(2)
+    board.wrapper.unmount()
+  })
+
+  it('hält eine nie gelesene Canvas nicht fest', async () => {
+    const { explorer, library, api } = openBoth()
+    api.emit('canvas.update', {
+      slot: 'p1',
+      path: 'plan.canvas',
+      state: { kind: 'unavailable', reason: 'missing' }
+    })
+    await flushPromises()
+    explorer.wrapper.unmount()
+    await flushPromises()
+    const board = library()
+    await flushPromises()
+    expect(board.wrapper.text()).toContain('Canvas wird gelesen …')
+    board.wrapper.unmount()
   })
 
   it('schreibt im Konflikt nicht über die geänderte Datei, sondern führt zusammen', async () => {
