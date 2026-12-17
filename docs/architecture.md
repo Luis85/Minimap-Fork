@@ -54,12 +54,14 @@ Jede Datei unter `src/renderer/src/` findet ihren Ordner mit zwei Fragen, in die
 |---|---|
 | eine Komponente (`.vue`) | `components/…`, weiter mit Frage 2 |
 | ein Store (`defineStore` von Pinia) | `stores/`, eine Datei je Store |
-| TypeScript, das `vue` braucht (`ref`, `computed`, `watch`, Lebenszyklus, `inject`), aber keine Komponente und kein Store: ein Composable `use…` oder ein reaktives Modell `create…`; auch wenn es Stores benutzt | `composables/`, Dateiname `use-….ts` |
+| TypeScript, das `vue` braucht (`ref`, `computed`, `watch`, Lebenszyklus, `inject`), aber keine Komponente und kein Store: ein Composable `use…` oder ein reaktives Modell `create…`; auch wenn es Stores benutzt. Nur, was eigenen Zustand, Beobachter, Lebenszyklus oder Stores braucht; seine Entscheidungen stehen im reinen Modul (Absatz unter der Tabelle) | `composables/`, Dateiname `use-….ts` |
 | der Zugang zu `window.minimap` | `app/` |
 | TypeScript ohne `vue` und `pinia` (auch Worker `*.worker.ts`): ein reines Modul | Ordner seines Bereichs, weiter mit Frage 2 |
 | eine Entscheidung über die Daten selbst (Ticket, Session, Datei), die nichts von der Oberfläche weiß: kein DOM, kein Text aus `m()`, keine Ansicht, keine Taste, kein Knopf; der Hauptprozess könnte sie ebenso brauchen | nicht hier: `src/shared/`. Was die Oberfläche anzeigt oder anbietet (welche Aktion, welcher Status als Wort), bleibt im Bereich |
 
 Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Schriften) und `styles/` (gemeinsames CSS) halten keinen Code. Die Logik einer Komponente ist ein reines Modul im Ordner ihres Bereichs oder, wenn sie `vue` braucht, ein Composable.
+
+**Was ein Composable ist (technik/249):** Ein Composable ist nur, was eigenen reaktiven Zustand (`ref`), Beobachter (`watch`), Lebenszyklus oder `useDomEvent`/`useWindowKey` braucht oder Stores selbst holt. Jede Entscheidung darin – Ableitung, Verzweigung, Abbildung auf Text oder Aktion, Tastenauswertung – steht als Funktion im reinen Modul des Bereichs, und ein `computed` ruft sie nur auf. Ein Ablauf, der nur eingesetzte Dienste der Reihe nach ruft (auch mit `nextTick` als Dienst `rendered`), ist eine Fabrik im Bereichsordner wie `src/renderer/src/sessions/picker-keys.ts`, kein `use-…`. Ein Composable, das nur `computed` um reine Funktionen bündelt, entfällt. Der Test eines Composables prüft nur Zustand und Wirkung; braucht er für eine Regel `ref`, `nextTick` oder Spione, gehört die Regel ins reine Modul (Beispiel: `src/renderer/src/composables/use-review-handoff.ts` mit `src/renderer/src/preview/review-handoff.ts`).
 
 **2. Zu welchem Bereich gehört sie?** Ein Bereich hat zwei Ordner mit demselben Namen: `components/<bereich>/` für seine Komponenten und `<bereich>/` für seine reinen Module. Der Bereich ist der, für den die Datei gebaut ist; was sie nur benutzt (Text, Fehler, Formate, Menüs, andere Bereiche), zählt nicht. So liegen eine Komponente und ihre Logik im selben Bereich.
 
