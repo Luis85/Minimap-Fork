@@ -320,7 +320,6 @@ const coreUiCommands = {
   'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
   'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
-  'inbox-search': { title: (m) => m.inbox.search, keys: 'Mod+F', scope: 'inbox' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
     keys: { darwin: 'Command+[', other: 'Alt+Left' },

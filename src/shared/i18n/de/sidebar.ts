@@ -47,7 +47,6 @@ export const sidebar = {
       workspace: 'Workspace',
       sessions: 'Sessions',
       features: 'Feature Backlog',
-      inbox: 'Inbox',
       workflows: 'Workflows',
       explorer: 'Dateien',
       worktrees: 'Worktrees',

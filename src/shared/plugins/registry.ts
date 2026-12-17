@@ -238,14 +238,17 @@ export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
   }))
 }
 
-/** Die Symbole der Befehle in der Suche der App. */
+/** Die Symbole der Befehle in der Suche der App, auch von `go-<bereich>` der Ribbon-Bereiche (`searchIcon`). */
 export const iconsOf = (list: readonly Plugin[]): Readonly<Record<string, SearchIcon>> =>
   merged(
-    named(list, (plugin) =>
-      Object.entries(plugin.menuCommands).flatMap(([id, command]) =>
+    named(list, (plugin) => [
+      ...Object.entries(plugin.menuCommands).flatMap(([id, command]) =>
         command.icon ? [[id, command.icon] as const] : []
+      ),
+      ...Object.entries(plugin.ribbonAreas ?? {}).flatMap(([id, area]) =>
+        area.searchIcon ? [[`go-${id}`, area.searchIcon] as const] : []
       )
-    ),
+    ]),
     'icon'
   )
 

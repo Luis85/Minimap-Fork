@@ -180,7 +180,6 @@ const coreAppMenuCommands = {
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
   // Die übrigen Ribbon-Bereiche in seiner Reihenfolge (`ribbon-areas.ts`); kein Kürzel, auch später nicht.
   'go-workspace': goArea('workspace', 'areas'),
-  'go-inbox': goArea('inbox', 'areas'),
   'go-workflows': goArea('workflows', 'areas'),
   'go-worktrees': goArea('worktrees', 'areas'),
   'go-studio': goArea('studio', 'areas'),

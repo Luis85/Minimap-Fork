@@ -72,6 +72,8 @@ type PluginRibbonArea<M, Page extends string> = {
   /** Sein Name im Ribbon, in der Kopfzeile der Seitenleiste und unter „Gehe zu“. */
   title(m: M): string
   icon: RibbonIcon
+  /** Das Symbol seines Befehls `go-<bereich>` in der Suche der App; ohne Angabe keines. */
+  searchIcon?: SearchIcon
   /** Sein Platz im Ribbon: vor diesem Bereich des Kerns; ohne Angabe am Ende. */
   before?: string
   /** „Gehe zu“ bringt den Fokus in seine Liste in der Seitenleiste. */

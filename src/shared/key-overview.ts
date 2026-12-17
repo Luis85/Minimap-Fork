@@ -103,7 +103,6 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   'sessions-search': { area: 'search' },
   'document-find': { area: 'search', where: where('markdown') },
   'native-find': { area: 'search', where: where('nativeSession') },
-  'inbox-search': { area: 'search', where: where('inbox') },
   'go-backToGrid': { area: 'go' },
   'go-features': { area: 'go' },
   'go-explorer': { area: 'go' },

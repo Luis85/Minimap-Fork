@@ -44,7 +44,6 @@ export const sidebar: SidebarMessages = {
       workspace: 'Workspace',
       sessions: 'Sessions',
       features: 'Feature Backlog',
-      inbox: 'Inbox',
       workflows: 'Workflows',
       explorer: 'Files',
       worktrees: 'Worktrees',

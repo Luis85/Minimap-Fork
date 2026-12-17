@@ -33,7 +33,7 @@ import {
 import type { Refused } from '../file-problem'
 import type { HistoryEntry } from '../session'
 import { event, none, request, schemaOf } from './define'
-import { sessionHistorySchema } from './sessions'
+import { sessionHistorySchema } from './session-history'
 import { sessionId } from './values'
 
 const transcriptReason = v.picklist(['missing', 'unavailable'])

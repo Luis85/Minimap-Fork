@@ -42,7 +42,6 @@ export const menu = {
     sessions: 'Sessions',
     nextNeedsYou: 'Nächste Session, die dich braucht',
     workspace: 'Workspace',
-    inbox: 'Inbox',
     workflows: 'Workflows',
     worktrees: 'Worktrees',
     studio: 'Studio',

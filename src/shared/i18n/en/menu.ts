@@ -31,7 +31,6 @@ export const menu: MenuMessages = {
     sessions: 'Sessions',
     nextNeedsYou: 'Next Session That Needs You',
     workspace: 'Workspace',
-    inbox: 'Inbox',
     workflows: 'Workflows',
     worktrees: 'Worktrees',
     studio: 'Studio',

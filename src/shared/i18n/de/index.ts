@@ -3,19 +3,10 @@ import { providerSettings } from './provider-settings'
 import { documents } from './documents'
 import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
-import { inboxExchange } from './inbox-exchange'
-import { inboxArtifacts } from './inbox-artifacts'
-import { inboxAlerts } from './inbox-alerts'
-import { inboxBackground } from './inbox-background'
-import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
 import { gitDe } from './git'
-import { inbox } from './inbox'
-import { inboxProfile } from './inboxProfile'
-import { inboxJobs } from './inbox-jobs'
-import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
@@ -52,18 +43,6 @@ import { keyOverview } from './key-overview'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
-const inboxMessages = {
-  inbox,
-  inboxAlerts,
-  inboxArtifacts,
-  inboxExchange,
-  inboxDiagnosis,
-  inboxBackground,
-  inboxProfile,
-  inboxAccess,
-  inboxJobs
-}
-
 const coreDe = {
   nativeChanges,
   nativeTeam,
@@ -98,7 +77,6 @@ const coreDe = {
   start,
   menu,
   dialogs,
-  ...inboxMessages,
   ...documents,
   failures,
   environment,

@@ -20,7 +20,7 @@ import { corePlugins, type CorePlugins } from './plugins'
 import { ribbonAreasOf, type PluginAreaInfo, type RibbonAreasOf } from './plugins/registry'
 
 /** Die Ribbon-Bereiche des Kerns in der Reihenfolge des Ribbons. */
-const CORE_RIBBON_AREAS = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio'] as const
+const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'worktrees', 'studio'] as const
 export type CoreRibbonArea = (typeof CORE_RIBBON_AREAS)[number]
 /** Die Ribbon-Bereiche der Kern-Erweiterungen (erweiterungen/18). */
 export type PluginRibbonArea = RibbonAreasOf<CorePlugins>
@@ -63,8 +63,8 @@ interface RibbonAreaInfo {
   command: GoCommandId
 }
 
-/** Bereiche des Kerns mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Studio. */
-const WITH_OVERVIEW: ReadonlySet<string> = new Set(['workspace', 'features', 'inbox', 'workflows', 'studio'])
+/** Bereiche des Kerns mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Workflows, Studio. */
+const WITH_OVERVIEW: ReadonlySet<string> = new Set(['workspace', 'features', 'workflows', 'studio'])
 
 /** Ein Bereich des Kerns; die übrigen bringt eine Erweiterung mit (`pluginRibbonArea`). */
 export const isCoreRibbonArea = (id: string): id is CoreRibbonArea =>

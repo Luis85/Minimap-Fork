@@ -15,11 +15,6 @@ import { explorer } from './explorer'
 import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
-import { inbox } from './inbox'
-import { inboxExchange } from './inbox-exchange'
-import { inboxArtifacts } from './inbox-artifacts'
-import { inboxJobs } from './inbox-jobs'
-import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -63,11 +58,6 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
-  inbox,
-  inboxAccess,
-  inboxArtifacts,
-  inboxExchange,
-  inboxJobs,
   setup,
   settings,
   studio,
