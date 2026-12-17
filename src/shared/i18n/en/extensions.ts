@@ -42,7 +42,28 @@ export const extensions: ExtensionMessages = {
     folder: 'Development folder',
     choose: 'Choose…',
     reload: 'Reload',
-    reloadOf: (name: string) => `Reload ${name}`
+    reloadOf: (name: string) => `Reload ${name}`,
+    noFolder: 'No folder chosen',
+    tooBroad: 'This folder is too broad. Choose a project folder.',
+    failed: 'Developer mode could not be saved',
+    notHere: 'This folder is not inside the development folder.',
+    id: 'ID',
+    idHint: 'Lowercase letters, digits and hyphens, starting with a letter',
+    newExtension: 'New extension…',
+    sessionName: (id: string) => `Extension ${id}`,
+    prompt: (id: string) =>
+      [
+        `Build the Minimap extension “${id}” with me in the folder .minimap/extensions/${id}/. Work only in this folder; you have the MCP server “extensions” for it.`,
+        '',
+        '1. Read the API with describe_api and the events with list_events.',
+        '2. Ask me what the extension should do.',
+        '3. Create the scaffold with scaffold_extension. It comes with an example of a command, a page, a setting and a main part.',
+        '4. Install the dependencies in the extension folder with npm install; the type package @minimap/extension-api is there under vendor/.',
+        '5. Check the manifest with validate_manifest and build with build_extension.',
+        '6. Reload it with reload_extension and read its state and load errors with extension_status.',
+        '',
+        'Do not change the Claude Code configuration.'
+      ].join('\n')
   },
   trustDialog: {
     title: (folder: string) => `Trust extensions from “${folder}”?`,

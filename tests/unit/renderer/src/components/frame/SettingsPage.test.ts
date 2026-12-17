@@ -88,7 +88,9 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
         'extension-system-monitor',
         'extension-inbox',
         'extension-canvas',
-        'extension-worktrees'
+        'extension-worktrees',
+        // Der Schalter des Entwicklermodus (erweiterungen/13).
+        'extensions-developer'
       ].sort()
     )
     const text = wrapper.text()

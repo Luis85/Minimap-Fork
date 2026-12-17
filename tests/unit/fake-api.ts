@@ -120,6 +120,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.userExtensions.list, () => [])
   // Kein abgesicherter Start (erweiterungen/12).
   fake.answer(contract.userExtensions.mode, () => ({ safeMode: false, announce: false }))
+  // Entwicklermodus aus, ohne Entwicklungsordner (erweiterungen/13).
+  fake.answer(contract.extensionDevelopment.state, () => ({ on: false, here: false }))
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))

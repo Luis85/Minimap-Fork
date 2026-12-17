@@ -42,6 +42,8 @@ interface ExtensionList {
   safeMode: ComputedRef<boolean>
   /** „Normal neu starten“: mit Erweiterungen, über die Rückfrage zum Beenden. */
   restart(): void
+  /** „Neu laden“ im Entwicklermodus (erweiterungen/13): Liste neu, das Bündel lädt beim nächsten Gebrauch frisch. */
+  reload(id: string): void
 }
 
 export function useExtensionList(): ExtensionList {
@@ -79,6 +81,7 @@ export function useExtensionList(): ExtensionList {
     trust: () => trusts.ask(),
     revokeTrust: () => trusts.revoke(),
     safeMode: computed(() => users.safeMode),
-    restart: () => void users.restart(false)
+    restart: () => void users.restart(false),
+    reload: (id) => void users.reload(id)
   }
 }

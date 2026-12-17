@@ -48,6 +48,8 @@ export interface ExtensionEntry {
   /** Für die Vertrauensfrage: neu im Ordner oder seit dem letzten Vertrauen geändert (Q7). */
   change?: 'new' | 'changed'
   settings?: SettingField[]
+  /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13, Q36): mit „Neu laden“. */
+  development?: true
 }
 
 /** Der Text in der Sprache des Fensters und die Sprache, in der er wirklich steht (für `lang`). */

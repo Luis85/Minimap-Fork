@@ -26,6 +26,8 @@ export interface LoadedExtension {
   readonly hash?: string
   /** Aus einem vertrauten Ordner: die Umgebung in der Adresse des Bündels (`extensionUrl`). */
   readonly scope?: string
+  /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13): mit „Neu laden“. */
+  readonly development?: true
 }
 
 /** Was der Vertrag liefert: das Manifest als Daten. */
@@ -36,6 +38,7 @@ interface Listed {
   readonly manifest?: unknown
   readonly hash?: string | undefined
   readonly scope?: string | undefined
+  readonly development?: true | undefined
 }
 
 type Language = 'de' | 'en'
@@ -43,8 +46,12 @@ type SettingValue = boolean | string | number
 
 /** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
 export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[] {
-  return listed.map(({ id, place, state, manifest, hash, scope }) => {
-    const trust = { ...(hash !== undefined && { hash }), ...(scope !== undefined && { scope }) }
+  return listed.map(({ id, place, state, manifest, hash, scope, development }) => {
+    const trust = {
+      ...(hash !== undefined && { hash }),
+      ...(scope !== undefined && { scope }),
+      ...(development && { development })
+    }
     if (manifest === undefined) return { id, place, state, ...trust }
     const read = readManifest(manifest)
     return 'reason' in read
@@ -175,6 +182,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       state,
       parts: partsOf(manifest),
       ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
+      ...(extension.development && { development: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

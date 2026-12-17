@@ -59,7 +59,7 @@ function toggle(event: Event): void {
       <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }">{{ status }}</span>
       <span class="actions">
         <button
-          v-if="developer && entry.origin !== 'core'"
+          v-if="developer && entry.development"
           type="button"
           class="button quiet"
           :aria-label="t.developer.reloadOf(name.text)"

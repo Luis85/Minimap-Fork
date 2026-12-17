@@ -29,7 +29,9 @@ const props = defineProps<{
   /** Zeigt den Abschnitt „Entwicklung“ (Q25, Q36; erweiterungen/13). */
   withDeveloper?: boolean
   developer?: boolean
-  developerFolder?: string
+  developerFolder?: string | undefined
+  /** Der Ordner des Fensters liegt im Entwicklungsordner: „Neue Erweiterung…“ (erweiterungen/13). */
+  here?: boolean
   /** Aufgeklappt beim Erscheinen, etwa nach einem Sprung zu den Einstellungen einer Erweiterung. */
   initiallyOpen?: string | undefined
 }>()
@@ -42,6 +44,7 @@ const emit = defineEmits<{
   restart: []
   'update:developer': [on: boolean]
   chooseFolder: []
+  newExtension: [id: string]
 }>()
 
 const messages = useMessages()
@@ -123,8 +126,10 @@ const sections = computed(() =>
       v-if="withDeveloper"
       :developer="developer"
       :developer-folder="developerFolder"
+      :here="here"
       @update:developer="(on) => emit('update:developer', on)"
       @choose-folder="emit('chooseFolder')"
+      @new-extension="(id) => emit('newExtension', id)"
     />
   </div>
 </template>

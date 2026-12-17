@@ -26,11 +26,12 @@ const row = (wrapper: Awaited<ReturnType<typeof group>>['wrapper']) => wrapper.g
 describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () => {
   it('zeigt die Kern-Erweiterungen mit Schalter, Namen, Kennung und Status als Wort, dazu die festen Kernteile', async () => {
     const { wrapper } = await group()
-    // Seit dem Lader (10) alle drei Orte (Q16).
+    // Seit dem Lader (10) alle drei Orte (Q16), seit 13 dazu „Entwicklung“.
     expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
       'Eingebaut',
       'Für alle Ordner',
-      'Aus diesem Ordner'
+      'Aus diesem Ordner',
+      'Entwicklung'
     ])
     expect(row(wrapper).get('.name').text()).toBe('Systemmonitor')
     expect(row(wrapper).get('.meta').text()).toBe('system-monitor')
@@ -39,9 +40,9 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(wrapper.get('.fixed').text()).toBe(
       'Immer anSessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung'
     )
-    // Ohne Fehlschlag keine Summenzeile, ohne 13 keine Entwicklung.
+    // Ohne Fehlschlag keine Summenzeile; „Entwicklung“ (13) ohne Modus nur mit dem Schalter.
     expect(wrapper.find('.summary').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Entwicklung')
+    expect(wrapper.find('[data-origin="developer"] .folder').exists()).toBe(false)
     wrapper.unmount()
   })
 

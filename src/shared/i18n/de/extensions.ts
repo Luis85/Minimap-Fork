@@ -56,7 +56,33 @@ export const extensions = {
     folder: 'Entwicklungsordner',
     choose: 'Wählen…',
     reload: 'Neu laden',
-    reloadOf: (name: string) => `${name} neu laden`
+    reloadOf: (name: string) => `${name} neu laden`,
+    /** Ohne gewählten Ordner (erweiterungen/13). */
+    noFolder: 'Kein Ordner gewählt',
+    /** Leiser Hinweis: Wurzel, Benutzerordner oder ein Ordner darüber (Q36). */
+    tooBroad: 'Dieser Ordner ist zu weit. Wähle einen Projektordner.',
+    failed: 'Der Entwicklermodus ließ sich nicht speichern',
+    /** Der Ordner dieses Fensters liegt nicht im Entwicklungsordner: keine neue Erweiterung von hier. */
+    notHere: 'Dieser Ordner liegt nicht im Entwicklungsordner.',
+    /** Die Vorlage „Neue Erweiterung“ (Q25). */
+    id: 'Kennung',
+    idHint: 'Kleinbuchstaben, Ziffern und Bindestriche, mit einem Buchstaben vorn',
+    newExtension: 'Neue Erweiterung…',
+    sessionName: (id: string) => `Erweiterung ${id}`,
+    /** Die erste Nachricht der Session aus der Vorlage „Neue Erweiterung“. */
+    prompt: (id: string) =>
+      [
+        `Baue mit mir die Minimap-Erweiterung „${id}“ im Ordner .minimap/extensions/${id}/. Arbeite nur in diesem Ordner; dafür hast du den MCP-Server „extensions“.`,
+        '',
+        '1. Lies die API mit describe_api und die Ereignisse mit list_events.',
+        '2. Frag mich, was die Erweiterung tun soll.',
+        '3. Lege das Gerüst mit scaffold_extension an. Es bringt ein Beispiel mit Befehl, Seite, Einstellung und Haupt-Teil.',
+        '4. Installiere die Abhängigkeiten im Ordner der Erweiterung mit npm install; das Typenpaket @minimap/extension-api liegt dort unter vendor/.',
+        '5. Prüfe das Manifest mit validate_manifest und baue mit build_extension.',
+        '6. Lade sie mit reload_extension neu und lies Zustand und Ladefehler mit extension_status.',
+        '',
+        'Ändere nichts an der Konfiguration von Claude Code.'
+      ].join('\n')
   },
   trustDialog: {
     title: (folder: string) => `Erweiterungen aus „${folder}“ vertrauen?`,

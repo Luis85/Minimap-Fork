@@ -13,6 +13,10 @@
  * (`user-extensions.call`). Schaltet der Kern eine ab (Absturz, lädt nicht), steht sie mit Grund da, nach einem
  * Absturz mit leisem Hinweis ohne Aktion (`listen`). Im abgesicherten Start (`safeMode`, Q23) läuft keine; der
  * Hinweis darauf kommt einmal je Lauf (`loadMode`).
+ *
+ * Neuladen im Entwicklermodus (erweiterungen/13): „Neu laden“ und `reload_extension` eines Agenten (`listen`) lesen
+ * die Liste neu; das Bündel der Erweiterung endet und lädt beim nächsten Gebrauch unter neuer Adresse (`?reload=<n>`),
+ * sonst gäbe das Fenster das alte Modul zurück.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -76,6 +80,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const list = shallowRef<readonly LoadedExtension[]>([])
   const values = shallowRef<Readonly<Record<string, Readonly<Record<string, SettingValue>>>>>({})
   const started = new Map<string, { extension: Started; dispose(): void }>()
+  /** Je Erweiterung, wie oft sie neu geladen wurde: Teil der Adresse ihres Bündels. */
+  const reloads = new Map<string, number>()
   /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
   const safeMode = shallowRef(false)
   let latest = 0
@@ -119,14 +125,27 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     list.value = list.value.map((one) => (one.id === id ? { ...one, state: { kind: 'failed', reason } } : one))
   }
 
-  /** Hört, wenn der Kern eine abschaltet (erweiterungen/12); nach einem Absturz ein leiser Hinweis, ohne Aktion. */
+  /** Liest die Liste neu; das Bündel von `id` endet und lädt beim nächsten Gebrauch frisch. */
+  function reload(id: string): Promise<void> {
+    started.get(id)?.dispose()
+    started.delete(id)
+    reloads.set(id, (reloads.get(id) ?? 0) + 1)
+    return load()
+  }
+
+  /**
+   * Hört, wenn der Kern eine abschaltet (erweiterungen/12); nach einem Absturz ein leiser Hinweis, ohne Aktion. Dazu,
+   * wenn ein Agent eine Erweiterung neu lud (erweiterungen/13).
+   */
   function listen(): () => void {
-    return api.userExtensions.onDisabled(({ id, reason }) => {
+    const disabled = api.userExtensions.onDisabled(({ id, reason }) => {
       const manifest = list.value.find((one) => one.id === id)?.manifest
       markFailed(id, reason)
       const name = manifest ? localized(nameOf(manifest), currentLanguage()).text : id
       if (reason === 'crashed') useNoticesStore().showNotice(m().extensions.crashNotice(name))
     })
+    const reloaded = api.userExtensions.onReloaded(({ id }) => void reload(id))
+    return () => (disabled(), reloaded())
   }
 
   /** Fragt den abgesicherten Start ab; das erste Fenster des Laufs sagt ihn einmal an. */
@@ -152,7 +171,9 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     let one = started.get(id)
     if (!one) {
       const made = apiOf(found)
-      const load = () => (provideSharedModules(), loadBundle(extensionUrl(id, renderer, found.scope)))
+      const count = reloads.get(id)
+      const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
+      const load = () => (provideSharedModules(), loadBundle(url))
       const extension = lazyExtension(load, made.api)
       one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
       started.set(id, one)
@@ -236,7 +257,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   }
 
   return {
-    ...{ list, running, safeMode, load, loadMode, listen, restart },
+    ...{ list, running, safeMode, load, reload, loadMode, listen, restart },
     ...{ run, page, pageTitle, failureOf, actions, entries, setSetting }
   }
 })

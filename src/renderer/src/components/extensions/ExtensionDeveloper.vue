@@ -1,17 +1,23 @@
 <script setup lang="ts">
 /**
  * Abschnitt „Entwicklung“ der Liste der Erweiterungen (erweiterungen/06, Q25, Q36; gebaut mit 13): Entwicklermodus
- * und Entwicklungsordner. Aus `SettingsExtensions.vue` herausgelöst, damit deren Vorlage schlicht bleibt.
+ * und Entwicklungsordner, dazu die Vorlage „Neue Erweiterung…“ mit Kennung. Die gibt es nur, wenn der Ordner des
+ * Fensters im Entwicklungsordner liegt (`here`): Nur dort lädt die neue Erweiterung ohne Vertrauensfrage, und nur dort
+ * dürfen die Werkzeuge sie neu laden. Aus `SettingsExtensions.vue` herausgelöst, damit deren Vorlage schlicht bleibt.
  */
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { CLI_NAME } from '../../../../shared/plugins/define'
 import { useMessages } from '../../composables/use-i18n'
 
-defineProps<{ developer?: boolean; developerFolder?: string | undefined }>()
-const emit = defineEmits<{ 'update:developer': [on: boolean]; chooseFolder: [] }>()
+defineProps<{ developer?: boolean; developerFolder?: string | undefined; here?: boolean }>()
+const emit = defineEmits<{ 'update:developer': [on: boolean]; chooseFolder: []; newExtension: [id: string] }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.extensions)
 const headingId = useId()
+const hintId = useId()
+const id = ref('')
+const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
 </script>
 
 <template>
@@ -28,15 +34,37 @@ const headingId = useId()
       >
       <div v-if="developer" class="folder">
         <span>{{ t.developer.folder }}</span>
-        <code class="path">{{ developerFolder }}</code>
+        <code class="path">{{ developerFolder ?? t.developer.noFolder }}</code>
         <button type="button" class="button" @click="emit('chooseFolder')">{{ t.developer.choose }}</button>
       </div>
+      <form
+        v-if="developer && developerFolder && here"
+        class="new-extension"
+        @submit.prevent="valid && emit('newExtension', id)"
+      >
+        <label
+          >{{ t.developer.id }}
+          <input
+            v-model.trim="id"
+            class="setting-input"
+            name="extension-id"
+            spellcheck="false"
+            autocomplete="off"
+            :aria-describedby="hintId"
+        /></label>
+        <button type="submit" class="button" :disabled="!valid" aria-haspopup="dialog">
+          {{ t.developer.newExtension }}
+        </button>
+        <small :id="hintId" class="field-hint">{{ t.developer.idHint }}</small>
+      </form>
+      <p v-else-if="developer && developerFolder" class="not-here">{{ t.developer.notHere }}</p>
     </div>
   </section>
 </template>
 
 <style scoped>
-.folder {
+.folder,
+.new-extension {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -49,5 +77,26 @@ const headingId = useId()
   color: var(--muted);
   font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
+}
+
+.new-extension label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-extension input {
+  font-family: var(--mono);
+}
+
+.new-extension .field-hint {
+  flex-basis: 100%;
+  margin-top: 0;
+  color: var(--muted);
+}
+
+.not-here {
+  margin: 0;
+  color: var(--muted);
 }
 </style>

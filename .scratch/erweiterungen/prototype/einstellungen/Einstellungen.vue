@@ -106,6 +106,10 @@ function revoke(): void {
   record({ channel: 'extensions.revoke-trust', payload: { folder: folder.value } })
 }
 
+/** Seit 13: „Neu laden“ nur im Entwicklungsordner; hier liegt der Ordner dieses Fensters darin. */
+const inDevelopment = (list: ExtensionEntry[]): ExtensionEntry[] =>
+  list.map((one) => (one.origin === 'folder' ? { ...one, development: true } : one))
+
 function restart(): void {
   record({ channel: 'app.restart', payload: { safeMode: false } })
   state.value = 'liste'
@@ -119,10 +123,11 @@ function restart(): void {
       :key="state"
       v-model:developer="developer"
       class="clickdummy-list"
-      :entries="entries"
+      :entries="developer ? inDevelopment(entries) : entries"
       :safe-mode="state === 'abgesichert'"
       with-developer
       developer-folder="~/code/minimap-kosten"
+      here
       :initially-open="state === 'einstellungen' ? 'kosten' : undefined"
       @toggle="toggle"
       @setting="setting"
@@ -130,7 +135,8 @@ function restart(): void {
       @trust="asking = true"
       @revoke-trust="revoke"
       @restart="restart"
-      @choose-folder="record({ channel: 'extensions.choose-developer-folder', payload: {} })"
+      @choose-folder="record({ channel: 'extension-development.choose-folder', payload: {} })"
+      @new-extension="(id) => record({ channel: 'new-session (Vorlage „Neue Erweiterung“)', payload: { id } })"
     />
   </Teleport>
   <ExtensionTrustDialog v-if="asking && waiting.length" :folder="folder" :entries="waiting" @answer="answer" />
