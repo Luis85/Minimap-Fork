@@ -5,7 +5,7 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import { supportsStudioStart } from '../../../shared/studio/session-target'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { isStartBlocked, isStartShortcut, type NewSessionInput } from '../sessions/new-session-form'
-import { confirmLabelOf, targetStatusOf, templateIncompatible } from '../sessions/new-session-target'
+import { confirmLabelOf, startMode, targetStatusOf, templateIncompatible } from '../sessions/new-session-target'
 import { useMessages } from './use-i18n'
 import { useNewSessionSubmit, type SubmitServices } from './use-new-session-submit'
 
@@ -121,7 +121,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     isStartBlocked({
       incompatible: incompatible.value,
       unconfirmed: !!requirement && !confirmed.value,
-      mode: native() ? 'native' : direct() ? 'direct' : 'terminal',
+      mode: startMode({ native: native(), direct: direct() }),
       available: toValue(inputs.target.available),
       nativeBlocked: toValue(inputs.chatBlocked) || !inputs.agent()?.canStart,
       directBlocked: directPending.value || toValue(inputs.directLink),

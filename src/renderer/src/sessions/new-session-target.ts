@@ -9,6 +9,17 @@ interface StartWay {
 }
 
 /**
+ * Wie der Start läuft (technik/249, eine Quelle für `use-new-session-start.ts` und
+ * `use-new-session-submit.ts`): im Chat (`native`), direkt in einer Shell (`direct`) oder im
+ * Terminal. Beides zugleich gibt es nicht: `direct` verlangt das Ziel `targets.direct` (ein
+ * Terminal), `native` ein Ziel der Art `native` (`use-session-target.ts`).
+ */
+export function startMode(way: StartWay): 'native' | 'direct' | 'terminal' {
+  if (way.native) return 'native'
+  return way.direct ? 'direct' : 'terminal'
+}
+
+/**
  * Passt das gewählte Ziel nicht zum Agenten der Vorlage (session-templates)? Eine eingestellte
  * Vorlage (`configured`) verlangt im Terminal genau ihr Modell und ihren Aufwand; direkt
  * gestartet lassen die sich nicht setzen. Ohne Vorlage oder Ziel passt alles.
