@@ -110,6 +110,8 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
   inbox: () => [],
   workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
+  // Suche und Anlegen kommen mit whiteboards/03 und 08.
+  whiteboards: () => [],
   explorer: () => [collapse()],
   // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
   worktrees: () => [],

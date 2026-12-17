@@ -173,6 +173,8 @@ export const appMenuCommands = {
   'go-workspace': goArea('workspace', 'areas'),
   'go-inbox': goArea('inbox', 'areas'),
   'go-workflows': goArea('workflows', 'areas'),
+  // Whiteboards (whiteboards/02): eigene Übersicht wie Studio.
+  'go-whiteboards': goArea('whiteboards', 'areas'),
   'go-worktrees': goArea('worktrees', 'areas'),
   'go-studio': goArea('studio', 'areas'),
   // Die Seite Einstellungen (app-rahmen/75, Entscheidung 27): ohne Kürzel, wie die Bereiche ohne.

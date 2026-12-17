@@ -15,7 +15,7 @@ import { paneFacts, type PaneFacts } from './pane-announcement'
 type SideListTone = Exclude<SessionStatus, 'ended'>
 
 /** Ein Symbol nach `AppIcon` vor dem Titel. */
-type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel'
+type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel' | 'cards'
 
 /** Eine Zeile einer Liste der Seitenleiste. */
 export interface SideListRow {

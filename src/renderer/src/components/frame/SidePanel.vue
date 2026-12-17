@@ -7,7 +7,8 @@
  * Sessions“. Dateien zeigt den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue,
  * StudioPanel.vue). Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
  * hier ihre Einträge (`SidebarFeatureList.vue`, app-rahmen/70;
- * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
+ * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71), Whiteboards
+ * ihren Speicherbereich und ihre Bibliothek (`WhiteboardsPanel.vue`, whiteboards/02). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
@@ -33,6 +34,7 @@ import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
 import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
+import WhiteboardsPanel from '../whiteboards/WhiteboardsPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
 import SidebarInboxList from './SidebarInboxList.vue'
@@ -74,6 +76,7 @@ const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
 const inboxList = useTemplateRef('inboxList')
 const workflowList = useTemplateRef('workflowList')
+const whiteboardsPanel = useTemplateRef('whiteboardsPanel')
 const settingsOutline = useTemplateRef('settingsOutline')
 
 /** Der gewählte Bereich dieses Ordners, über einen Neustart hinweg (Store `sidebar.ts`). */
@@ -104,6 +107,7 @@ const focusers: Record<RibbonArea, () => void> = {
   features: () => featureList.value?.focusList(),
   inbox: () => inboxList.value?.focusList(),
   workflows: () => workflowList.value?.focusList(),
+  whiteboards: () => whiteboardsPanel.value?.focusList(),
   explorer: () => fileExplorer.value?.focusTree()
 }
 
@@ -229,6 +233,16 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="workflows" />
       <SidebarWorkflowList ref="workflowList" :shown="shown === 'workflows'" />
+    </div>
+    <div
+      v-show="shown === 'whiteboards'"
+      id="sidebar-panel-whiteboards"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-name-whiteboards"
+    >
+      <SidebarHeading area="whiteboards" />
+      <WhiteboardsPanel ref="whiteboardsPanel" />
     </div>
     <div
       v-show="shown === 'settings'"

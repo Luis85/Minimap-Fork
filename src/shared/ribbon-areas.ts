@@ -15,7 +15,16 @@
 import type { GoCommandId } from './app-menu-commands'
 
 /** Die Ribbon-Bereiche in der Reihenfolge des Ribbons. */
-export const RIBBON_AREAS = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio'] as const
+export const RIBBON_AREAS = [
+  'workspace',
+  'features',
+  'inbox',
+  'workflows',
+  'whiteboards',
+  'explorer',
+  'worktrees',
+  'studio'
+] as const
 export type RibbonArea = (typeof RIBBON_AREAS)[number]
 
 /** Was `sidebarTabs` annimmt: die Bereiche und der frühere Bereich Sessions. */
@@ -37,8 +46,15 @@ interface RibbonAreaInfo {
   command: GoCommandId
 }
 
-/** Bereiche mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Studio. */
-const WITH_OVERVIEW: ReadonlySet<RibbonArea> = new Set(['workspace', 'features', 'inbox', 'workflows', 'studio'])
+/** Bereiche mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Whiteboards, Studio. */
+const WITH_OVERVIEW: ReadonlySet<RibbonArea> = new Set([
+  'workspace',
+  'features',
+  'inbox',
+  'workflows',
+  'whiteboards',
+  'studio'
+])
 
 /** Die Ribbon-Bereiche mit Übersichtsseite und Befehl, in der Reihenfolge des Ribbons. */
 export const ribbonAreas: readonly RibbonAreaInfo[] = RIBBON_AREAS.map((id) => ({

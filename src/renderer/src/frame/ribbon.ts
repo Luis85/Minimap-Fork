@@ -24,13 +24,18 @@ export interface ShownPage {
 }
 
 /** Die Seiten, die zu einem Bereich mit gleichem Namen gehören. */
-const PAGE_AREAS: Partial<Record<PageKind, RibbonArea>> = { inbox: 'inbox', workflows: 'workflows', studio: 'studio' }
+const PAGE_AREAS: Partial<Record<PageKind, RibbonArea>> = {
+  inbox: 'inbox',
+  workflows: 'workflows',
+  whiteboards: 'whiteboards',
+  studio: 'studio'
+}
 
 /**
  * Der Bereich, dessen Übersicht der Hauptbereich zeigt: das Raster gehört zum Workspace,
  * dessen Seitenleiste den Session-Baum trägt,
- * Feature Backlog und Board zum Feature Backlog, Inbox, Workflows (auch ein Lauf) und
- * Studio zu sich. Eine Session oder Datei in Feldern, ein Worktree, Archiv, Beendete und
+ * Feature Backlog und Board zum Feature Backlog, Inbox, Workflows (auch ein Lauf),
+ * Whiteboards und Studio zu sich. Eine Session oder Datei in Feldern, ein Worktree, Archiv, Beendete und
  * Einstellungen gehören zu keinem: Dann bleibt der gewählte Bereich, wie er ist. Den
  * Workspace wählt nur das Ribbon oder „Gehe zu“, denn auch eine Session aus dem Baum kann
  * in der Anordnung aufgehen.

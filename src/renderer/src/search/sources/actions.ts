@@ -74,6 +74,7 @@ const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
   'go-workspace': 'layers',
   'go-inbox': 'chat',
   'go-workflows': 'play',
+  'go-whiteboards': 'cards',
   'go-worktrees': 'branch',
   'go-studio': 'code',
   'go-settings': 'settings',

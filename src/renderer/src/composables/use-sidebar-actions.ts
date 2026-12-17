@@ -103,6 +103,12 @@ export function useSidebarActions() {
       drag.closePicker()
       return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
     },
+    /** Die Übersicht der Whiteboards aus Ribbon, „Gehe zu“ und Seitenleiste (whiteboards/02). */
+    async whiteboards(): Promise<boolean> {
+      drawer.close()
+      drag.closePicker()
+      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'whiteboards' }])
+    },
     /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
     async studio(): Promise<boolean> {
       drawer.close()
@@ -250,6 +256,7 @@ export function useSidebarActions() {
     },
     inbox: () => actions.inbox(),
     workflows: () => actions.workflows(),
+    whiteboards: () => actions.whiteboards(),
     studio: () => actions.studio()
   }
 

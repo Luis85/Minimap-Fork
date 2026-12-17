@@ -1,0 +1,82 @@
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
+import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
+import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
+
+/** Seitenleiste und Übersicht der Whiteboards (whiteboards/02). */
+
+let mounted: { unmount(): void } | undefined
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+})
+
+function mount<C extends typeof WhiteboardsPanel | typeof WhiteboardsOverview>(component: C, attach = false) {
+  const { wrapper } = mountWithApp(component, { attach })
+  mounted = wrapper
+  return wrapper
+}
+
+const pressed = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll('[role="group"] button').map((button) => [button.text(), button.attributes('aria-pressed')] as const)
+
+describe('Seitenleiste Whiteboards', () => {
+  it('startet im Projekt; beide Speicherbereiche als Segmente', () => {
+    const wrapper = mount(WhiteboardsPanel)
+    expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe('Speicherbereich')
+    expect(pressed(wrapper)).toEqual([
+      ['Projekt', 'true'],
+      ['Persönlich', 'false']
+    ])
+  })
+
+  it('schaltet den Speicherbereich um', async () => {
+    const wrapper = mount(WhiteboardsPanel)
+    await wrapper.get('[data-scope="personal"]').trigger('click')
+    expect(useWhiteboardScopeStore().scope).toBe('personal')
+    expect(pressed(wrapper)).toEqual([
+      ['Projekt', 'false'],
+      ['Persönlich', 'true']
+    ])
+  })
+
+  it('„Alle Whiteboards“ öffnet die Übersicht und ist dann aktuell; Gruppen stehen leer darunter', async () => {
+    const wrapper = mount(WhiteboardsPanel)
+    const all = wrapper.get('li[data-key="all"]')
+    expect(all.text()).toBe('Alle Whiteboards')
+    expect(wrapper.text()).toContain('Gruppen')
+    expect(wrapper.text()).toContain('Keine Gruppen')
+    await all.trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('whiteboards')
+    expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBe('true')
+  })
+
+  it('der Fokus geht auf „Alle Whiteboards“', async () => {
+    const wrapper = mount(WhiteboardsPanel, true)
+    ;(wrapper.vm as unknown as { focusList(): void }).focusList()
+    expect(document.activeElement).toBe(wrapper.get('li[data-key="all"]').element)
+  })
+})
+
+describe('Übersicht Whiteboards', () => {
+  it('zeigt Überschrift und Leerzustand, ohne Index', () => {
+    const wrapper = mount(WhiteboardsOverview)
+    expect(wrapper.get('h1').text()).toBe('Whiteboards')
+    expect(wrapper.get('.empty').text()).toBe('Noch keine Whiteboards')
+    expect(wrapper.find('[role="group"]').exists()).toBe(false)
+  })
+
+  it('im schmalen Fenster trägt der Kopf den Speicherbereich, umschaltbar', async () => {
+    const wrapper = mount(WhiteboardsOverview)
+    useDrawerStore().narrow = true
+    await flushPromises()
+    expect(pressed(wrapper)[0]).toEqual(['Projekt', 'true'])
+    await wrapper.get('[data-scope="personal"]').trigger('click')
+    expect(useWhiteboardScopeStore().scope).toBe('personal')
+  })
+})
