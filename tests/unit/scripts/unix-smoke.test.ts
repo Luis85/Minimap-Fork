@@ -99,6 +99,7 @@ describe('Starttest des macOS-Pakets (infrastructure/11)', () => {
     expect(JSON.parse(readFileSync(join(profile, 'environments.json'), 'utf8'))).toEqual([
       { path: project, openedAt: expect.any(Number) }
     ])
+    expect(JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8'))).toMatchObject({ closeButton: 'quit' })
     const fake = join(work, 'bin', 'claude')
     const agents = spawnSync(process.execPath, [fake, 'agents'], { encoding: 'utf8' })
     expect(JSON.parse(agents.stdout)).toMatchObject([{ cwd: project }])

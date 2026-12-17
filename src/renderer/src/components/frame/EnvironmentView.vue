@@ -8,6 +8,7 @@ import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
@@ -62,7 +63,6 @@ const mainView = useViewStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
-const gitBar = useGitBarStore()
 const t = useMessages()
 /** Der Dialog „Neue Session“ liegt über dem Raster. */
 const newSessionOpen = computed(() => dialogs.open?.kind === 'new-session')
@@ -151,7 +151,8 @@ onMounted(() => void shells.restore())
 useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
-  'git-bar-toggle': () => gitBar.toggle(),
+  'git-bar-toggle': () => useGitBarStore().toggle(),
+  'system-monitor': useSidebarActions().systemMonitor,
   ...useGoCommands({
     backToGrid,
     showArea: areas.show,

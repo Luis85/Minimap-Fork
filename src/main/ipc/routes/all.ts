@@ -75,6 +75,8 @@ import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
+import { routeMonitor } from './monitor'
+import type { SystemMonitor } from '../../system-monitor'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -198,12 +200,16 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
   startReport: StartReporter
+  /** Der Tray der App (app-rahmen/81). */
+  tray: { available(): boolean }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Der Systemmonitor: misst je Fenster, solange seine Seite sichtbar ist (systemmonitor/01). */
+  systemMonitor: SystemMonitor
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -369,6 +375,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
+      routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {
         data,
         sessions: list,

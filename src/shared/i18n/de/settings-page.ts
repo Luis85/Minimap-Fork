@@ -11,7 +11,15 @@ export const settingsPage = {
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
-  autopilot: 'Autopilot-Einstellungen'
+  autopilot: 'Autopilot-Einstellungen',
+  closeButton: {
+    label: 'Knopf Schließen',
+    tray: 'In den Tray',
+    quit: 'Beenden',
+    /** Ohne Symbol im Statusbereich (ADR 0025, app-rahmen/81): ruhig, als Wort. */
+    unavailable:
+      'Nicht verfügbar: Dieser Desktop zeigt keinen Statusbereich. Der Knopf beendet die App, wie bei „Beenden“.'
+  }
 }
 
 export type SettingsPageMessages = typeof settingsPage

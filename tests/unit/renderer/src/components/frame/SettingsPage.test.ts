@@ -16,11 +16,14 @@ afterEach(() => {
 
 const folder = '/projekte/demo'
 
-async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' = 'de') {
+async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' = 'de', tray = true) {
   const result = mountWithApp(SettingsPage, {
     language,
     attach: true,
-    api: { settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) } }
+    api: {
+      app: { trayAvailable: () => Promise.resolve(tray) },
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) }
+    }
   })
   mounted = result.wrapper
   useEnvironmentStore().environment = { name: 'demo', path: absolutePath(folder) }
@@ -65,6 +68,7 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
     expect(names).toEqual(
       [
         'auto-save',
+        'close-button',
         'font',
         'language',
         'leading',
@@ -128,6 +132,62 @@ describe('Seite Einstellungen: Allgemein', () => {
     api.emit('settings.changed', { key: 'autoSave', value: true })
     await flushPromises()
     expect(box.element.checked).toBe(true)
+  })
+})
+
+describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () => {
+  it('zeigt „In den Tray“ als Vorgabe und setzt closeButton; ein anderes Fenster folgt über settings.changed', async () => {
+    const { wrapper, api } = await page()
+    const select = wrapper.get<HTMLSelectElement>('#settings-general select[name=close-button]')
+    expect(select.findAll('option').map((option) => option.text())).toEqual(['In den Tray', 'Beenden'])
+    expect(select.element.value).toBe('tray')
+    await select.setValue('quit')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'closeButton', value: 'quit' })
+    api.emit('settings.changed', { key: 'closeButton', value: 'tray' })
+    await flushPromises()
+    expect(select.element.value).toBe('tray')
+  })
+
+  it('ohne Tray: „In den Tray“ nicht wählbar, „Beenden“ gilt sichtbar, der Grund steht als Wort (app-rahmen/81)', async () => {
+    const { wrapper } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    const options = select.findAll('option')
+    expect(options[0]!.attributes('disabled')).toBeDefined()
+    expect(select.element.value).toBe('quit')
+    expect(wrapper.get('#settings-general').text()).toContain('Nicht verfügbar')
+    expect(wrapper.get('#settings-general').text()).toContain('keinen Statusbereich')
+  })
+
+  it('kommt das Symbol später (Linux, DBus), wird „In den Tray“ wählbar und gilt wieder (app-rahmen/81)', async () => {
+    const { wrapper, api } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    expect(select.element.value).toBe('quit')
+    api.emit('app.trayAvailableChanged', true)
+    await flushPromises()
+    expect(select.findAll('option')[0]!.attributes('disabled')).toBeUndefined()
+    expect(select.element.value).toBe('tray')
+    expect(wrapper.get('#settings-general').text()).not.toContain('Nicht verfügbar')
+  })
+
+  it('ohne Tray: der Grund beschreibt die Auswahl (aria-describedby), steht aber nicht in ihrem Namen', async () => {
+    const { wrapper } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    const status = wrapper.get('#settings-general [role=status]')
+    expect(select.element.closest('label')!.contains(status.element)).toBe(false)
+    expect(status.attributes('id')).toBeTruthy()
+    expect(select.attributes('aria-describedby')).toBe(status.attributes('id'))
+  })
+
+  it('ohne Tray, Englisch', async () => {
+    const { wrapper } = await page({}, 'en', false)
+    expect(wrapper.get('#settings-general').text()).toContain('Not available')
+  })
+
+  it('Englisch aus dem Katalog', async () => {
+    const { wrapper } = await page({ closeButton: 'quit' }, 'en')
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    expect(select.findAll('option').map((option) => option.text())).toEqual(['To the tray', 'Quit'])
+    expect(select.element.value).toBe('quit')
   })
 })
 

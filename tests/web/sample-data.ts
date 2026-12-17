@@ -1,4 +1,5 @@
 import { sampleProviders } from './sample-providers'
+import { sampleMonitor } from './sample-monitor'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
@@ -284,6 +285,7 @@ function sampleMarkdown(mib: number): string {
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
   sampleProviders(fake, environment.path)
+  sampleMonitor(fake)
   const { answer, emit } = fake
   const {
     app,
@@ -323,6 +325,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
+  answer(app.trayAvailable, same(true))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(contract.inbox.viewMemory, initialMemory)
