@@ -18,3 +18,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 - [ ] Tastatur: Seite vollständig bedienbar, Fokus und Esc wie die anderen Seiten; E2E deckt Abschalten und Wiedereinschalten ab.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Clickdummy 06 abgenommen (Entscheidungen dort). Entwürfe `SettingsExtensions.vue`, `ExtensionRow.vue`, `ExtensionSettingsFields.vue`, `extension-view.ts`, `texte.ts` unter `.scratch/erweiterungen/prototype/einstellungen/` ziehen unverändert nach `src/`; Gruppe am Ende mit Eintrag in `SETTINGS_GROUPS`; Summenzeile bei Fehlern.

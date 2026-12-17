@@ -19,3 +19,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 - [ ] E2E mit einer Probe-Erweiterung, die abstürzt.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Clickdummy 06 abgenommen: abgesicherter Start zeigt ein leises Wort „ohne Erweiterungen“ in der Statusleiste; Absturzmeldung ohne Aktionsknopf.

@@ -18,3 +18,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 - [ ] Dialog nach dem Clickdummy aus 06, ruhig, Tastatur vollständig; E2E deckt Erstfrage und erneute Frage ab.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Clickdummy 06 abgenommen. Entwurf `ExtensionTrustDialog.vue` zieht unverändert nach `src/`; dazu eine kurze Zeile zum Risiko, nur wenn eine Erweiterung Node braucht.

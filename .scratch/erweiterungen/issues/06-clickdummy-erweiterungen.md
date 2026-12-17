@@ -4,17 +4,17 @@
 
 **Type:** prototype
 
-**Status:** ready-for-human
+**Status:** resolved
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `prototype/erweiterungen/` mit dem Skill `ui-clickdummy`.
-- [ ] Zeigt: Liste mit Ein/Aus für optionale Kern-Erweiterungen, feste Kernteile nicht schaltbar (Q11); Status je Erweiterung als Wort (an, aus, braucht X, fehlgeschlagen, nicht vertraut); Einstellungen aus Schema.
-- [ ] Zeigt die Vertrauensfrage beim Öffnen eines Ordners mit Erweiterungen und erneut nach einer Änderung (Q7).
-- [ ] Zeigt die leise Meldung nach dem Abschalten einer abgestürzten Erweiterung und den Einstieg in den abgesicherten Start (Q23).
-- [ ] Vom Product Owner abgenommen; Texte de/en festgelegt.
+- [x] Clickdummy unter `prototype/erweiterungen/` mit dem Skill `ui-clickdummy`.
+- [x] Zeigt: Liste mit Ein/Aus für optionale Kern-Erweiterungen, feste Kernteile nicht schaltbar (Q11); Status je Erweiterung als Wort (an, aus, braucht X, fehlgeschlagen, nicht vertraut); Einstellungen aus Schema.
+- [x] Zeigt die Vertrauensfrage beim Öffnen eines Ordners mit Erweiterungen und erneut nach einer Änderung (Q7).
+- [x] Zeigt die leise Meldung nach dem Abschalten einer abgestürzten Erweiterung und den Einstieg in den abgesicherten Start (Q23).
+- [x] Vom Product Owner abgenommen; Texte de/en festgelegt.
 
 ## Comments
 
@@ -36,3 +36,11 @@ Offene Fragen an den Product Owner:
 6. **Viele Erweiterungen:** Mit `&last` steht ein Fehlschlag aus dem Ordner unter dem ersten Bild. Eine ruhige Summenzeile unter der Überschrift („1 fehlgeschlagen“)?
 7. **Entwicklermodus:** „Neu laden“ an jeder Nutzer-Erweiterung, oder nur an denen im Entwicklungsordner (Q36), die dann als eigener Abschnitt erscheinen?
 8. **Texte:** „zu neu für diese Version“ für `incompatible-version`, „lädt nicht“ für `load-failed`, „Vertrauen und starten“ / „Nicht starten“, „Ohne Erweiterungen neu starten“: so festlegen?
+
+2026-12-17 (Orchestrator): **Abgenommen vom Nutzer.** Entscheidungen zur Abnahme:
+1. Die Gruppe „Erweiterungen“ steht am Ende der Einstellungsseite, mit eigenem Eintrag in der Gliederung (Ticket 07 trägt sie in `SETTINGS_GROUPS` ein).
+2. Feste Kernteile als eine Zeile „Immer an: …“; die Namen „Fenster“ und „Einrichtung“ bleiben.
+3. Die Vertrauensfrage bekommt eine kurze Zeile zum Risiko, nur wenn eine der Erweiterungen Node braucht (etwa „Erweiterungen mit Node laufen mit Ihren Rechten.“; Ticket 11).
+4. Abgesicherter Start: leises Wort „ohne Erweiterungen“ in der Statusleiste, solange er gilt, dazu einmaliger Hinweis und Zeile in der Gruppe wie gebaut (Ticket 12).
+Vorgaben des Orchestrators für die übrigen offenen Fragen (vom Nutzer nicht einzeln entschieden): Meldung nach dem Absturz ohne Aktionsknopf; bei Fehlern eine ruhige Summenzeile wie „1 fehlgeschlagen“ über der Liste; „Neu laden“ nur am Entwicklungsordner (Q36); Wortlaute wie im Entwurf (`texte.ts`).
+Entwürfe: `.scratch/erweiterungen/prototype/einstellungen/` (`SettingsExtensions.vue`, `ExtensionRow.vue`, `ExtensionSettingsFields.vue`, `ExtensionTrustDialog.vue`, `extension-view.ts`, `texte.ts`); sie ziehen unverändert nach `src/`.
