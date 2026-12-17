@@ -13,12 +13,12 @@
  *
  * Was nicht lesbar ist, gilt als aus; Scheitern beim Speichern ist ein Grund, kein Wurf.
  */
-import { parse } from 'node:path'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { environment as folderSchema } from '../../../shared/contract/events/define'
 import type { Refused } from '../../../shared/file-problem'
 import { containsPath, type PathPlatform } from '../../../shared/path-containment'
+import { pathRulesFor } from '../../git'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { SaveResult } from './extension-trust'
 
@@ -35,8 +35,11 @@ export interface ExtensionDevelopment {
   state(): DevelopmentState
   /** Der Entwicklungsordner, nur solange der Modus an ist. */
   folder(): AbsolutePath | undefined
-  /** Ob `path` (der Ordner einer Erweiterung) im Entwicklungsordner liegt, solange der Modus an ist. */
-  covers(path: string): boolean
+  /**
+   * Ob der Ordner einer Erweiterung im Entwicklungsordner liegt, solange der Modus an ist. Die Teile setzt es mit den
+   * Regeln von `platform` zusammen, nicht mit denen des Rechners.
+   */
+  covers(folder: string, ...parts: string[]): boolean
   setOn(on: boolean): SaveResult
   /** Nimmt die Wahl aus dem Ordnerdialog als Entwicklungsordner. */
   choose(path: string): ChooseFolderResult
@@ -52,9 +55,10 @@ interface Options {
 const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(folderSchema) })
 
 export function createExtensionDevelopment({ data, home, platform }: Options): ExtensionDevelopment {
+  const rules = pathRulesFor(platform)
   /** Zu weit: kein absoluter Pfad, die Wurzel eines Laufwerks oder ein Ordner, der den Benutzerordner enthält. */
   const tooBroad = (path: string): boolean =>
-    !containsPath(path, path, platform) || parse(path).root === path || containsPath(path, home, platform)
+    !containsPath(path, path, platform) || rules.parse(path).root === path || containsPath(path, home, platform)
 
   function state(): DevelopmentState {
     let read: unknown
@@ -88,9 +92,9 @@ export function createExtensionDevelopment({ data, home, platform }: Options): E
   return {
     state,
     folder,
-    covers(path) {
+    covers(path, ...parts) {
       const root = folder()
-      return root !== undefined && containsPath(root, path, platform)
+      return root !== undefined && containsPath(root, rules.join(path, ...parts), platform)
     },
     setOn: (on) => save({ ...state(), on }),
     choose(path) {

@@ -3,7 +3,6 @@
  * Der Ordner kommt nur aus dem Ordnerdialog des Systems für dieses Fenster; `here` sagt, ob der Ordner des Fensters
  * im Entwicklungsordner liegt (dort entstehen Erweiterungen aus der Vorlage „Neue Erweiterung“).
  */
-import { join } from 'node:path'
 import { extensionDevelopment } from '../../../shared/contract/extension-development'
 import type { Disposable } from '../../ports/disposable'
 import type { DialogHost } from '../../ports/host-dialog'
@@ -22,7 +21,7 @@ export function routeExtensionDevelopment(
   return router.area(extensionDevelopment, {
     state: (_input, sender) => {
       const environment = registry.environmentOf(sender)?.path
-      const here = !!environment && development().covers(join(environment, '.minimap', 'extensions'))
+      const here = !!environment && development().covers(environment, '.minimap', 'extensions')
       return { ...development().state(), here }
     },
     setOn: ({ on }) => development().setOn(on),

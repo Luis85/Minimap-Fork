@@ -47,6 +47,21 @@ describe('Entwicklermodus und Entwicklungsordner', () => {
     expect(one.state()).toEqual({ on: false })
   })
 
+  it('folgt den Pfadregeln von platform, nicht denen des Rechners (Windows)', () => {
+    const memory = memoryAppData()
+    const windows = createExtensionDevelopment({
+      data: memory.appData,
+      home: 'C:\\Users\\ada',
+      platform: 'win32'
+    })
+    expect(windows.choose(absolutePath('D:\\'))).toEqual({ reason: 'too-broad' })
+    const folder = absolutePath('C:\\Users\\ada\\code')
+    expect(windows.choose(folder)).toEqual({ folder })
+    windows.setOn(true)
+    expect(windows.covers('c:\\users\\ada\\code\\kosten', '.minimap', 'extensions')).toBe(true)
+    expect(windows.covers('C:\\Users\\ada\\andere', '.minimap', 'extensions')).toBe(false)
+  })
+
   it('liest eine fremde oder kaputte Datei als aus', () => {
     expect(development({ on: 'ja', folder: 7 }).development.state()).toEqual({ on: false })
     expect(development({ on: true, folder: '/' }).development.folder()).toBeUndefined()

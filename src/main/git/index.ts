@@ -11,6 +11,7 @@ export { createSetupApprovals, type SetupApprovals } from './setup-approval'
 export { createPrepareAgain } from './prepare-again'
 export { createGitActions, type GitAuthorization } from './git-actions'
 export { createCommitSuggest } from './commit-suggest'
+export { pathRulesFor } from './path-rules'
 export {
   readBranches,
   readCommit,

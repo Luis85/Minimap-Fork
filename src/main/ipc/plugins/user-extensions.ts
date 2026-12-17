@@ -24,7 +24,6 @@
  * sonst, und das Protokoll liefert nur Bytes mit dem Hash der letzten Lesung. Ohne Modus, ohne Ordner oder außerhalb
  * fragt die Vertrauensfrage wie immer.
  */
-import { join } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { resolveExtensions, type ExtensionPlace, type UserExtension } from '../../../shared/extension-api/discover'
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
@@ -140,7 +139,7 @@ export function createUserExtensions(options: Options): UserExtensions {
         const content = folder && (await trust.contentOf(environment, folder))
         if (!content) return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
         // Im Entwicklungsordner ohne Frage (Q36); gelesen und ausgeliefert wird wie sonst.
-        const exempt = development.covers(join(environment, '.minimap', 'extensions', one.id))
+        const exempt = development.covers(environment, '.minimap', 'extensions', one.id)
         const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
         if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest })
         const marks = { ...(state.kind === 'ready' && { scope }), ...(exempt && { development: true as const }) }
@@ -200,9 +199,7 @@ export function createUserExtensions(options: Options): UserExtensions {
     async list(environment) {
       if (safeMode) return withoutCode(await scanBoth(environment))
       const resolved = (await scanBoth(environment)).map((one) =>
-        one.place === 'user' && development.covers(join(userFolder, one.id))
-          ? { ...one, development: true as const }
-          : one
+        one.place === 'user' && development.covers(userFolder, one.id) ? { ...one, development: true as const } : one
       )
       ready = new Map(
         resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])

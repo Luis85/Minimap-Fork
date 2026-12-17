@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
@@ -54,7 +55,11 @@ afterEach(async () => {
 
 function loader(on: boolean, folder: string = project) {
   const { appData } = memoryAppData()
-  const development = createExtensionDevelopment({ data: appData, home: join(temp, 'home'), platform: 'posix' })
+  const development = createExtensionDevelopment({
+    data: appData,
+    home: join(temp, 'home'),
+    platform: pathPlatformFor(process.platform)
+  })
   development.choose(folder)
   development.setOn(on)
   const extensions = createUserExtensions({

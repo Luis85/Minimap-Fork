@@ -16,7 +16,6 @@
  * startet keine Session und schreibt in kein Terminal.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { join } from 'node:path'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { environment } from '../../../shared/contract/events/define'
@@ -33,6 +32,7 @@ import {
 import { containsPath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { APP_FILES, type AppData } from '../../ports/app-data'
+import { pathRulesFor } from '../../git'
 import type { Disposable } from '../../ports/disposable'
 import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool'
 
@@ -70,6 +70,8 @@ const GRANTS = 'grants'
 
 export function createExtensionTools(options: Options): ExtensionTools {
   const { host, appData, platform } = options
+  /** Ordner nach den Regeln von `platform`, wie `containsPath` sie vergleicht, nicht nach denen des Rechners. */
+  const { join } = pathRulesFor(platform)
   const token = options.token ?? (() => randomBytes(32).toString('hex'))
   /** Token dieses Laufs → Grant. */
   const byToken = new Map<string, StoredGrant>()

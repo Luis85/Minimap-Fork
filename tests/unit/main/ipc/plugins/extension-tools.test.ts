@@ -77,6 +77,23 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     expect(host.configs.get(key)).toContain('"MINIMAP_EXTENSION_FOLDER": "/daten/extensions/zaehler"')
   })
 
+  it('setzt den Ordner nach den Pfadregeln von platform zusammen, nicht nach denen des Rechners (Windows)', async () => {
+    const host = fakeStudioToolHost()
+    const tools = createExtensionTools({
+      host,
+      appData: memoryAppData().appData,
+      userFolder: absolutePath('C:\\Daten\\extensions'),
+      extensions: { list: async () => [], readyManifests: () => [] },
+      supervisor: { failures: () => new Map(), refresh: async () => {} },
+      developmentFolder: () => undefined,
+      platform: 'win32'
+    })
+    await tools.start(absolutePath('C:\\projekt'), { id: 'zaehler', place: 'user' })
+    const key = [...host.configs.keys()].find((name) => !name.endsWith('-grant'))!
+    const config = JSON.parse(host.configs.get(key)!) as { mcpServers: Record<string, { env: Record<string, string> }> }
+    expect(config.mcpServers['extensions']?.env['MINIMAP_EXTENSION_FOLDER']).toBe('C:\\Daten\\extensions\\zaehler')
+  })
+
   it('ohne Befehl für den MCP-Prozess (ausgeliefertes Paket) gibt es keinen Grant', async () => {
     const host = { ...fakeStudioToolHost(), server: undefined }
     const tools = createExtensionTools({
