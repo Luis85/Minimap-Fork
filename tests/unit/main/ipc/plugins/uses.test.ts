@@ -128,6 +128,5 @@ describe('Behälter der Beiträge (erweiterungen/05)', () => {
     expect(contributions.tray()).toEqual([section])
     contributions.environmentOpened('/p' as never).dispose()
     expect(closed.mock.calls.map(([id]) => id)).toEqual(['b', 'a'])
-    expect(() => contributions.add('a', {})).toThrow('plugin-duplicate:contributions:a')
   })
 })

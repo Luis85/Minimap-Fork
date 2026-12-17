@@ -30,15 +30,16 @@ export interface MainContributions {
 }
 
 export function createPluginContributions(log: Pick<Logger, 'error'>) {
-  const all = new Map<string, MainContributions>()
+  // Je Anmeldung ein Eintrag: Abmelden nimmt genau ihn heraus.
+  const all = new Set<MainContributions>()
   const none: ReadonlySet<SessionId> = new Set()
-  const each = () => [...all.values()]
+  const each = () => [...all]
   return {
-    /** Meldet die Beiträge einer Erweiterung an; das `Disposable` nimmt sie heraus. */
-    add(id: string, contributions: MainContributions): Disposable {
-      if (all.has(id)) throw new Error(`plugin-duplicate:contributions:${id}`)
-      all.set(id, contributions)
-      return { dispose: () => void all.delete(id) }
+    /** Meldet die Beiträge einer Erweiterung an (`id` nennt sie); das `Disposable` nimmt sie heraus. */
+    add(_id: string, contributions: MainContributions): Disposable {
+      const entry = { ...contributions }
+      all.add(entry)
+      return { dispose: () => void all.delete(entry) }
     },
     running: (): number => each().reduce((sum, one) => sum + (one.running?.() ?? 0), 0),
     keepsAlive: (): boolean => each().some((one) => one.keepsAlive?.() === true),
@@ -50,7 +51,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     },
     environmentOpened(root: AbsolutePath): Disposable {
       const opened = each().flatMap((one) => (one.environmentOpened ? [one.environmentOpened(root)] : []))
-      return disposeAll(opened, log, 'Ordner einer Erweiterung schließen')
+      return disposeAll(opened, log)
     },
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
     trayArrived: (): void => each().forEach((one) => one.trayArrived?.())
