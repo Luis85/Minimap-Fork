@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Canvas. */
 import { canvas } from '../../../shared/contract/canvas'
-import { saveCanvas, type CanvasWatch } from '../../explorer'
+import { saveCanvas } from '../plugins/canvas-file'
+import type { CanvasWatch } from '../plugins/canvas-watch'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'

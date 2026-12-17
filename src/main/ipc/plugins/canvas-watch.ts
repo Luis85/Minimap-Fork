@@ -7,21 +7,20 @@
  * offen ist, und fragen je Durchgang höchstens `MAX_CANVAS_FILES` Stände ab;
  * solange sich nichts ändert, seltener (`poll`, architecture/91).
  */
-import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Connection } from '../ports/connection'
-import type { CanvasState, CanvasUpdate } from '../../shared/canvas/model'
-import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../shared/contract/canvas'
-import type { ImageOwner, ImageResources } from '../page/image-resources'
-import type { PaneId } from '../../shared/pane'
-import { publish } from '../page/publish'
-import type { Disposable } from '../ports/disposable'
-import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import type { Logger } from '../ports/logger'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../../shared/brands'
+import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { Connection } from '../../ports/connection'
+import type { CanvasState, CanvasUpdate } from '../../../shared/canvas/model'
+import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../../shared/contract/canvas'
+import type { ImageOwner, ImageResources } from '../../page/image-resources'
+import type { PaneId } from '../../../shared/pane'
+import { publish } from '../../page/publish'
+import type { Disposable } from '../../ports/disposable'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
+import type { Logger } from '../../ports/logger'
 import { readCanvas, vaultRootOf } from './canvas-file'
-import { previewImages, readPreview, type PreviewRead } from './preview'
-import { stateOf } from './preview-watch'
-import { poll } from '../../shared/util/follow'
+import { previewImages, previewStateOf, readPreview, type PreviewRead } from '../../explorer'
+import { poll } from '../../../shared/util/follow'
 
 /** So oft sieht die App nach, solange sich etwas ändert. */
 const CHECK_MS = 500
@@ -40,7 +39,7 @@ export function watchCanvas(
 ): () => void {
   const poller = poll<string>({
     // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
-    look: () => stateOf(files, environmentPath, entry),
+    look: () => previewStateOf(files, environmentPath, entry),
     async apply(_state, live) {
       const read = await readCanvas(files, environmentPath, entry)
       if (live()) show(read)
@@ -70,7 +69,7 @@ export interface CanvasFiles {
 /** Die Dateiknoten über den Datei-Port. */
 export const canvasFilesOf = (files: EnvironmentFiles): CanvasFiles => ({
   vaultRoot: (environmentPath, canvasEntry) => vaultRootOf(files, environmentPath, canvasEntry),
-  state: (environmentPath, entry) => stateOf(files, environmentPath, entry),
+  state: (environmentPath, entry) => previewStateOf(files, environmentPath, entry),
   preview: (environmentPath, entry) => readPreview(files, environmentPath, entry, 'canvas')
 })
 

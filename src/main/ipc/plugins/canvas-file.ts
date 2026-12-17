@@ -1,8 +1,8 @@
 /** Liest und schreibt die Datei einer Canvas. */
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { CANVAS_EDIT_BYTES, type CanvasState, type CanvasSaveResult } from '../../shared/canvas/model'
-import { fileProblem } from '../../shared/file-problem'
-import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
+import { CANVAS_EDIT_BYTES, type CanvasState, type CanvasSaveResult } from '../../../shared/canvas/model'
+import { fileProblem } from '../../../shared/file-problem'
+import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 
 const missing: CanvasState = { kind: 'unavailable', reason: 'missing' }
 const unreadable: CanvasState = { kind: 'unavailable', reason: 'unreadable' }
