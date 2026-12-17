@@ -1,8 +1,24 @@
-import { nextTick } from 'vue'
-import type { InboxFilter, InboxRow } from '../agent-inbox/threads'
-import type { ListRow } from '../agent-inbox/lists'
 import type { InboxPreferences } from '../../../shared/agent-inbox/view-memory'
-import { inboxShortcut } from './use-inbox-navigation'
+import { inboxShortcut } from './inbox-keys'
+import type { ListRow } from './lists'
+import type { InboxFilter, InboxRow } from './threads'
+
+/**
+ * Wohin eine Pfeiltaste oder j/k führt: Pfeile wandern durch die sichtbare Liste, j/k durch
+ * „Braucht dich“ (`needs`: Der Filter wechselt dorthin). Ohne Auswahl der erste Eintrag, am Rand
+ * `undefined`.
+ */
+export function nextInboxRow(
+  key: string,
+  lists: { needs: readonly ListRow[]; visible: readonly ListRow[] },
+  selected: string | undefined
+): { row: ListRow; needs: boolean } | undefined {
+  const needs = key === 'j' || key === 'k'
+  const rows = needs ? lists.needs : lists.visible
+  const index = rows.findIndex((row) => row.key === selected)
+  const row = rows[index + (key === 'k' || key === 'ArrowUp' ? -1 : 1)]
+  return row && { row, needs }
+}
 
 interface MovesInputs {
   root: () => HTMLElement | null
@@ -23,6 +39,8 @@ export interface MovesServices {
   back: () => Promise<void>
   end: () => void
   create: () => void
+  /** Wartet, bis die Oberfläche gezeichnet ist (`nextTick`). */
+  rendered: () => Promise<void>
 }
 
 /**
@@ -30,7 +48,7 @@ export interface MovesServices {
  * Pfeile wandern durch die sichtbare Liste, j/k durch „Braucht dich“, Strg+F setzt den Fokus
  * in die Suche, Strg+N legt an, Escape geht zurück, Ende springt ans Ende des Chats.
  */
-export function useInboxMoves(inputs: MovesInputs, services: MovesServices) {
+export function inboxMoves(inputs: MovesInputs, services: MovesServices) {
   const query = <T extends HTMLElement>(selector: string) => inputs.root()?.querySelector<T>(selector)
 
   async function openJob(threadId: string, messageId: string) {
@@ -48,7 +66,7 @@ export function useInboxMoves(inputs: MovesInputs, services: MovesServices) {
 
   async function focusSearch() {
     services.configure({ conversation: false, details: false })
-    await nextTick()
+    await services.rendered()
     query<HTMLInputElement>('.search')?.select()
     query<HTMLInputElement>('.search')?.focus()
   }
@@ -58,15 +76,11 @@ export function useInboxMoves(inputs: MovesInputs, services: MovesServices) {
   }
 
   async function move(key: string) {
-    const actions = ['j', 'k'].includes(key)
-    const rows = actions ? inputs.needs() : inputs.visible()
-    const index = rows.findIndex((row) => row.key === inputs.selected())
-    const direction = ['k', 'ArrowUp'].includes(key) ? -1 : 1
-    const next = rows[index + direction]
+    const next = nextInboxRow(key, { needs: inputs.needs(), visible: inputs.visible() }, inputs.selected())
     if (!next) return
-    if (actions && inputs.filter() !== 'needs') services.changeFilter('needs')
-    await services.select(next)
-    if (!next.target) focusRow()
+    if (next.needs && inputs.filter() !== 'needs') services.changeFilter('needs')
+    await services.select(next.row)
+    if (!next.row.target) focusRow()
   }
 
   /** Führt den Befehl einer Taste aus, wie ihn `inboxShortcut` liefert. */

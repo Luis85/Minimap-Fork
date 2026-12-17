@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { useInboxMoves, type MovesServices } from '@src/renderer/src/composables/use-inbox-moves'
+import { inboxMoves, nextInboxRow, type MovesServices } from '@src/renderer/src/agent-inbox/inbox-moves'
 import type { ListRow } from '@src/renderer/src/agent-inbox/lists'
 import type { InboxRow } from '@src/renderer/src/agent-inbox/threads'
 
@@ -14,9 +14,10 @@ function setup(options: { filter?: 'needs' | 'all'; rows?: InboxRow[] } = {}) {
     select: vi.fn(async (_row: ListRow) => undefined),
     back: vi.fn(async () => undefined),
     end: vi.fn(),
-    create: vi.fn()
+    create: vi.fn(),
+    rendered: async () => undefined
   } satisfies MovesServices
-  const moves = useInboxMoves(
+  const moves = inboxMoves(
     {
       root: () => null,
       ready: () => true,
@@ -32,7 +33,7 @@ function setup(options: { filter?: 'needs' | 'all'; rows?: InboxRow[] } = {}) {
   return { moves, services }
 }
 
-describe('useInboxMoves: Tasten und Sprünge der Inbox-Ansicht (technik/249)', () => {
+describe('inboxMoves: Tasten und Sprünge der Inbox-Ansicht (technik/249)', () => {
   it('Pfeile wählen den Nachbarn in der sichtbaren Liste, am Rand nichts', async () => {
     const { moves, services } = setup()
     moves.run('ArrowDown')
@@ -84,5 +85,22 @@ describe('useInboxMoves: Tasten und Sprünge der Inbox-Ansicht (technik/249)', (
     await moves.openJob('fehlt', 'm1')
     expect(services.changeFilter).not.toHaveBeenCalled()
     expect(services.select).not.toHaveBeenCalled()
+  })
+})
+
+describe('nextInboxRow: wohin Pfeile und j/k führen (technik/249)', () => {
+  const lists = { needs: [row('n1'), row('n2')], visible: [row('a'), row('b'), row('c')] }
+
+  it('Pfeile wandern in der sichtbaren Liste, am Rand nirgends hin', () => {
+    expect(nextInboxRow('ArrowDown', lists, 'b')).toEqual({ row: lists.visible[2], needs: false })
+    expect(nextInboxRow('ArrowUp', lists, 'b')?.row.key).toBe('a')
+    expect(nextInboxRow('ArrowUp', lists, 'a')).toBeUndefined()
+    expect(nextInboxRow('ArrowDown', lists, 'c')).toBeUndefined()
+  })
+
+  it('j/k wandern in „Braucht dich“; ohne Auswahl dort beginnt j beim ersten', () => {
+    expect(nextInboxRow('j', lists, 'b')).toEqual({ row: lists.needs[0], needs: true })
+    expect(nextInboxRow('j', lists, 'n1')?.row.key).toBe('n2')
+    expect(nextInboxRow('k', lists, 'n1')).toBeUndefined()
   })
 })

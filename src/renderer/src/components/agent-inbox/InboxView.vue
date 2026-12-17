@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { watch, computed, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { watch, computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation } from '../../composables/use-inbox-navigation'
-import { useInboxMoves } from '../../composables/use-inbox-moves'
+import { inboxMoves } from '../../agent-inbox/inbox-moves'
 import { useInboxChatOpen } from '../../composables/use-inbox-chat-open'
 import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
 import { useInboxStore } from '../../stores/inbox'
@@ -93,7 +93,7 @@ const actionLabel = computed(() => (ready.value ? action.value : undefined))
 const createLabel = computed(() => (store.recipients.length ? t.value.inbox.newChat : t.value.inbox.newAgent))
 const hideList = computed(() => state.value.conversation && !!selection.value)
 const selectedId = computed(() => selection.value?.key)
-const { openJob, keydown } = useInboxMoves(
+const { openJob, keydown } = inboxMoves(
   {
     root: () => root.value,
     ready: () => ready.value,
@@ -110,7 +110,8 @@ const { openJob, keydown } = useInboxMoves(
     select: (row) => select(row),
     back: () => back(),
     end: () => conversation.value?.end(),
-    create: () => create()
+    create: () => create(),
+    rendered: () => nextTick()
   }
 )
 watch(
