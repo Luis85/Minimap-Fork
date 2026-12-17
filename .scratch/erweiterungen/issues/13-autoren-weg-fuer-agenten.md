@@ -29,3 +29,5 @@ Späte Stufe; vor dem Bau neu triagieren.
 2026-12-17 (Orchestrator): Hinweise aus 11: Nach jedem Bau ändert sich der Hash und es wird neu gefragt (Q36) – für den Entwicklungsordner im Entwicklermodus eine Ausnahme bauen (eigenes Vertrauen ohne Hash oder automatisches Bestätigen für den gewählten Ordner), Eingriff in `withTrust` (src/main/ipc/plugins/user-extensions.ts). `user-extensions.trust` ist nur für `window` freigegeben – MCP-Werkzeuge dürfen es nie erreichen.
 
 2026-12-17 (Orchestrator): Hinweis aus 12: Neuladen über `host.refresh()` (vergleicht Schlüssel und Code, startet den Host bei Änderung neu). Vorlage `packages/extension-api/template` hat noch kein Beispiel für `contract`/`handlers`.
+
+2026-12-17 (Orchestrator): Hinweise aus 16: Vorlage könnte ein `events`-Beispiel mit `api.events.publish` mitbringen; `not-own`/`unknown-event`/`invalid-payload` als „Ladefehler als Wort“ im Entwicklermodus; Senden einer nicht bereiten Erweiterung ist `not-running`.

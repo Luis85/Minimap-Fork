@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 16: Ereignisse in der Erweiterungs-API und eigene Ereignisse
 
 **What to build:** Erweiterungen abonnieren Ereignisse des Kerns über `events.on` und lesen mit `events.since` nach. Sie dürfen eigene Ereignisse unter `ext.<id>.*` mit Schema im Manifest erklären und senden (Q30, Q32).
@@ -28,3 +31,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 
 2026-12-17 (Orchestrator): Hinweis aus 09: `events` gehören noch nicht zum Manifest (src/shared/extension-api/manifest.ts).
 
 2026-12-17 (Orchestrator): Hinweis aus 12: Eigene Ereignisse `ext.<id>.*` können denselben Weg wie `called`/`reply` nehmen; `channelOf` und `extChannel` (src/shared/extension-api/own-contract.ts) gibt es schon.
+
+2026-12-17 (Orchestrator): gebaut in Welle 20 (Lauf PR #49), Prüfung am Ende. Commits 44e057023, d4fd77763, 04f69b1f0, e1af22d05. Manifest `events` (Nutzlast nur `id`/`choice`, kein freier Text, Q31), Senden nur über den Kern (`extension-events.publish`, Prüfung not-own/not-running/unknown-event/invalid-payload, `publishOwn` vergibt id/at), ein Kanal `events.extension`, `uses` in der API der Erweiterung geprüft, alte Zeilen abgeschalteter Erweiterungen überspringt `events.since` ohne expired; `readJournal` (CLI) liest sie roh. check:fast: Vitest 6165 grün; Typen grün, oxlint (nach no-control-regex-Fix) und vue-tsc einzeln grün; quality:change und fallow-Grenzen ohne Befund. Kriterium 1 nur teilweise: Kern-Erweiterungen haben im Haupt-Teil noch keine API v1 (bekannt aus 09). Kriterium 3 in der API statt im Kern (eine Host-Verbindung für mehrere Erweiterungen).

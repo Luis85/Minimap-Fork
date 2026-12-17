@@ -30,3 +30,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 1
 2026-12-17 (Orchestrator): Hinweis aus 09: `validate_manifest` kann die `issues` von `readManifest` (Punktpfade) direkt nutzen; Vorlage unter packages/extension-api/template/ für `scaffold_extension`.
 
 2026-12-17 (Orchestrator): Hinweis aus 12: `extension_status` über `host.failures()` (id → `crashed`/`load-failed`) zusammen mit `user-extensions.list`; `reload_extension` über `host.refresh()`.
+
+2026-12-17 (Orchestrator): Hinweise aus 16: `list_events` = `coreEvents` plus `manifest.events` der laufenden Erweiterungen (Logik in src/main/ipc/routes/extension-events.ts, `UserExtensions.readyManifests`). `ownEventPayloadOf` und `readManifest` liefern Fehlerstellen `events.<name>.title`, `events.<name>.payload.<feld>` für `validate_manifest`. Titel eines Ereignisses ist ein Schlüssel des eigenen Katalogs.
