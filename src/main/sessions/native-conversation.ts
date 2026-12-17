@@ -3,6 +3,7 @@ import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
+import { lastKnown } from '../../shared/sessions/native-context-usage'
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -212,7 +213,8 @@ export function createNativeConversation(
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
-    reply.value.contextUsage = before.contextUsage
+    // Bis zur nächsten Messung gilt der frühere Wert nur als zuletzt bekannt.
+    reply.value.contextUsage = lastKnown(before.contextUsage)
     attach(reply.value)
     refresh(reply.value)
     changed(entry.environment)

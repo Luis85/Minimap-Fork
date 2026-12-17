@@ -39,9 +39,15 @@ it('misst das letzte Kontextfenster nur im gebundenen Lauf und verwirft den Stan
   latest().send(method, { ...bound, tokenUsage: { ...tokenUsage, last: { totalTokens: 0 } } })
   latest().send('thread/compacted', bound)
   expect(events.slice(1)).toMatchObject([
-    { kind: 'context-usage', usage: { used: 200, limit: 2048 }, sequence: 2, runId: 'one', sessionId: open.sessionId },
+    {
+      kind: 'context-usage',
+      usage: { used: 200, limit: 2048, origin: 'reported' },
+      sequence: 2,
+      runId: 'one',
+      sessionId: open.sessionId
+    },
     { kind: 'context-usage', usage: null, sequence: 3 },
-    { kind: 'context-usage', usage: { used: 0, limit: 2048 }, sequence: 4 },
+    { kind: 'context-usage', usage: { used: 0, limit: 2048, origin: 'reported' }, sequence: 4 },
     { kind: 'context-usage', usage: null, sequence: 5 }
   ])
   provider.dispose()

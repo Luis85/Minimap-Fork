@@ -5,6 +5,7 @@ import { name } from '../../shared/contract/values'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { parentLink } from '../../shared/sessions/native-team'
+import { lastKnown } from '../../shared/sessions/native-context-usage'
 import { conversation } from '../../shared/contract/native'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
@@ -83,6 +84,10 @@ export function nativeStore(data: Pick<AppData, 'readChecked'>): NativeReply<Nat
     if (v.is(newer, read.value)) return { reason: 'unsupported-version' }
     const parsed = v.safeParse(file, read.value)
     if (!parsed.success || !consistent(parsed.output.entries)) return { reason: 'corrupt' }
+    // Nach dem Neustart ist keine gespeicherte Messung mehr aktuell.
+    for (const { conversation } of parsed.output.entries)
+      if (conversation.snapshot.contextUsage)
+        conversation.snapshot.contextUsage = lastKnown(conversation.snapshot.contextUsage)
     return { value: parsed.output.entries }
   } catch {
     return { reason: 'storage' }

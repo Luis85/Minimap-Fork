@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import type { SessionStatus } from '../session'
+import { contextReading, contextUsage, lastKnown } from './native-context-usage'
 import {
   accountId,
   actionId,
@@ -36,10 +37,6 @@ const result = v.variant('kind', [
   v.strictObject({ kind: v.literal('unknown') })
 ])
 export const lastRun = v.nullable(v.strictObject({ runId, config, result }))
-const contextUsage = v.strictObject({
-  used: sequence,
-  limit: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-})
 const base = { ...binding, sequence, lastRun, contextUsage: v.optional(contextUsage) }
 const active = {
   control: v.optional(v.picklist(['interrupting', 'reconnecting'])),
@@ -61,7 +58,7 @@ export type NativeSnapshot = v.InferOutput<typeof nativeSnapshot>
 const event = { sessionId, sequence }
 const runEvent = { ...event, runId }
 export const nativeEvent = v.variant('kind', [
-  v.strictObject({ ...runEvent, kind: v.literal('context-usage'), usage: v.nullable(contextUsage) }),
+  v.strictObject({ ...runEvent, kind: v.literal('context-usage'), usage: v.nullable(contextReading) }),
   v.strictObject({ ...runEvent, kind: v.literal('started'), config }),
   v.strictObject({
     ...runEvent,
@@ -115,6 +112,12 @@ function usageFor(state: NativeSnapshot, update: NativeEvent) {
   return state.contextUsage
 }
 
+// Eine leere Messung (etwa nach Verdichtung) ist unbekannt, keine Null (D40).
+function measured(state: Active, update: Extract<NativeEvent, { kind: 'context-usage' }>) {
+  if (!update.usage?.used) return
+  return { ...update.usage, model: state.config.model, current: true }
+}
+
 // Nur bestätigte Anbieterereignisse lösen Anfragen auf oder beenden einen Lauf.
 export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Change {
   if (state.sessionId !== update.sessionId) return { reason: 'wrong-session' }
@@ -135,7 +138,7 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
   if (update.kind === 'closed' || update.kind === 'connection-lost') {
     if (state.phase === 'active')
       next.lastRun = { runId: state.runId, config: state.config, result: { kind: 'unknown' } }
-    return { ...next, phase: 'ended' }
+    return { ...next, phase: 'ended', contextUsage: lastKnown(next.contextUsage) }
   }
   if (update.kind === 'started') {
     if (state.phase !== 'free' || lastRun?.runId === update.runId) return { reason: 'invalid-transition' }
@@ -148,7 +151,7 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
 type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'started' }>
 function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapshot, 'phase'>): Change {
   if (update.kind === 'context-usage')
-    return { ...state, sequence: update.sequence, contextUsage: update.usage ?? undefined }
+    return { ...state, sequence: update.sequence, contextUsage: measured(state, update) }
   if (update.kind === 'steered') return { ...state, sequence: update.sequence }
   if (update.kind === 'tool' || update.kind === 'text-delta' || update.kind === 'unknown-message')
     return { ...state, sequence: update.sequence }
@@ -160,5 +163,6 @@ function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapsho
   if (update.kind === 'completed' && state.pending.length) return { reason: 'invalid-transition' }
   const outcome = update.kind === 'failed' ? { kind: update.kind, reason: update.reason } : { kind: update.kind }
   const phase = update.kind === 'failed' && !update.reusable ? 'ended' : 'free'
-  return { ...next, phase, lastRun: { runId: state.runId, config: state.config, result: outcome } }
+  const usage = phase === 'ended' ? lastKnown(next.contextUsage) : next.contextUsage
+  return { ...next, phase, contextUsage: usage, lastRun: { runId: state.runId, config: state.config, result: outcome } }
 }

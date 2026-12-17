@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
@@ -9,7 +10,7 @@ export interface OutputHooks {
   initialized(): void
   control(data: unknown): void
   activity(item: Tool): void
-  usage?(value: { used: number; limit: number } | null): void
+  usage?(value: ContextReading | null): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
   result?(): void

@@ -80,7 +80,7 @@ export function contextUsage(notify: OutputHooks['usage']) {
     if (direct.success) {
       reset()
       const { total_tokens, raw_max_tokens } = direct.output.context_usage
-      notify?.({ used: total_tokens, limit: raw_max_tokens })
+      notify?.({ used: total_tokens, limit: raw_max_tokens, origin: 'reported' })
       return
     }
     const frame = v.safeParse(envelope, data)
@@ -110,7 +110,8 @@ export function contextUsage(notify: OutputHooks['usage']) {
     const all = v.safeParse(models, data)
     if (!reading || !all.success) return
     const target = v.safeParse(windowSize, all.output.modelUsage[reading.model])
-    if (target.success) notify?.({ used: reading.used, limit: target.output.contextWindow })
+    // Aus letztem Modellaufruf und Fenster berechnet: eine Schätzung, kein Bericht.
+    if (target.success) notify?.({ used: reading.used, limit: target.output.contextWindow, origin: 'estimated' })
   }
   return { assistant, partial, compact, result }
 }
