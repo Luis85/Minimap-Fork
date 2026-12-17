@@ -106,6 +106,28 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     expect(await route.call(workContexts.list, undefined, page(1))).toMatchObject({ value: [{ id, revision: 2 }] })
     expect(await route.call(workContexts.list, undefined, page(2))).toEqual({ value: [] })
   })
+  it('reicht die Entscheidung über einen Konflikt und ihr Zurücknehmen unverändert durch (Ticket 55)', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [entry] },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    await route.call(workContexts.update, edit(id, 1, 'zwei'), page(1))
+    const both = await route.call(workContexts.update, edit(id, 1, 'drei'), page(1))
+    if (!('value' in both)) throw new Error('kein Konflikt')
+    const conflict = both.value.conflicts[0]!.id
+    expect(
+      await route.call(workContexts.update, { ...edit(id, 3, 'drei'), resolve: [conflict] }, page(1))
+    ).toMatchObject({
+      value: { revision: 4, entries: [{ text: 'drei' }], conflicts: [] }
+    })
+    // Erst nach der Entscheidung erfahren alle Fenster die neue Revision.
+    expect(route.sent.filter(({ value }) => (value as { revision: number }).revision === 4)).toHaveLength(2)
+  })
+
   it('meldet Fenster ohne Ordner, fehlende Ordner und ungültige Titel mit Grund', async () => {
     const route = harness()
     expect(await route.call(workContexts.list, undefined, page(9))).toEqual({ reason: 'no-environment' })

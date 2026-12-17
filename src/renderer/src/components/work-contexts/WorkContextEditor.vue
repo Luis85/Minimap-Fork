@@ -5,7 +5,7 @@
  * hält selbst keinen Text: Jede Eingabe geht in den Entwurf (`work-context-drafts.ts`), der nach
  * kurzer Pause gesichert wird. So bleibt die Bearbeitung beim Wechsel zwischen Ständen erhalten,
  * und ein anderes Fenster desselben Projekts findet den Entwurf unter „Weitere Entwürfe“.
- * Bestätigen führt je Eintrag zusammen; Konflikte entscheidet Ticket 55.
+ * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55).
  */
 import { computed, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
@@ -15,6 +15,7 @@ import { useWorkContextDraftsStore } from '../../stores/work-context-drafts'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
+import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
 
 const props = defineProps<{ id: string }>()
@@ -91,6 +92,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
           @input="rename(valueOf($event))"
         />
       </label>
+      <WorkContextConflicts :context="context" />
       <WorkContextEntries :id="id" :revision="context.revision" :sections="shown.sections" />
     </div>
     <div v-else class="body">

@@ -81,9 +81,7 @@ function step(change: EntryChange, input: MergeInput): Step {
   const now = input.now.get(id)
   if (change.kind === 'add') return add(change, now)
   const base = input.atBase.get(id)
-  return change.kind === 'edit'
-    ? edit(id, change.text, base, now, input.resolving?.has(id))
-    : remove(id, base, now)
+  return change.kind === 'edit' ? edit(id, change.text, base, now, input.resolving?.has(id)) : remove(id, base, now)
 }
 
 function renamed(title: MergeInput['title']): { title: string; conflict?: ConflictDraft } {
