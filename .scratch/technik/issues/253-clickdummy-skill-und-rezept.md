@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 253: Clickdummy-Werkbank: Skill und Rezept
 
 **What to build:** Der Skill `ui-clickdummy` baut neue Clickdummies mit der Werkbank statt als HTML-Datei. Ein Rezept `docs/howto/clickdummy.md` beschreibt den Weg.
@@ -18,3 +22,5 @@ Plan: [Clickdummy-Werkbank](../specs/clickdummy-werkbank.md). Entscheidungen 7, 
 - [ ] `GLOSSARY.md` (Abschnitt „Für Entwickler“): Eintrag „Clickdummy-Werkbank“.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Gebaut in Welle 4 (405db052d, sonnet), Prüfung am Ende. Skill `ui-clickdummy` auf die Werkbank, Rezept `docs/howto/clickdummy.md`, Abschnitt in `docs/architecture.md`, Glossar, AGENTS.md (Projekt `clickdummy`, zwei Befehle), Absätze in `implement-ticket` und `implement-feature`.
