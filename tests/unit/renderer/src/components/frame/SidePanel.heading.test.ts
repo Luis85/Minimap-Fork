@@ -56,6 +56,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
+    ['whiteboards', 'Whiteboards', []],
     ['explorer', 'Dateien', ['Alle zuklappen']],
     ['worktrees', 'Worktrees', []],
     ['studio', 'Studio', ['Prototyp hinzufügen']]
@@ -262,6 +263,7 @@ describe('Kopfzeile: der Name führt zur Übersicht (app-rahmen/66, Entscheidung
 
   it.each([
     ['inbox', 'inbox'],
+    ['whiteboards', 'whiteboards'],
     ['studio', 'studio']
   ] as const)('„%s“: ein Klick zeigt die Seite, dann `aria-current`, nie ein Pfeil', async (area, kind) => {
     const wrapper = await panel(area)

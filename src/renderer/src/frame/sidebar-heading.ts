@@ -50,6 +50,8 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
+  // Bis zum Editor (whiteboard-canvas) gibt es keinen offenen Eintrag, nur die Übersicht (whiteboards/02).
+  whiteboards: (view) => ({ current: view.kind === 'whiteboards', back: false }),
   studio: (view) => ({ current: view.kind === 'studio', back: false })
 }
 

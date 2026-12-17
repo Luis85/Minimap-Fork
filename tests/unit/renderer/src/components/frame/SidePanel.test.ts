@@ -80,7 +80,8 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     ['workspace', 'Workspace'],
     ['features', 'Feature Backlog'],
     ['inbox', 'Inbox'],
-    ['workflows', 'Workflows']
+    ['workflows', 'Workflows'],
+    ['whiteboards', 'Whiteboards']
   ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
     const wrapper = await panel(area)
     expect(shown(wrapper).map((one) => one.get('h2').text())).toEqual([name])
@@ -107,7 +108,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.get('#sidebar-panel-sessions').element.contains(document.activeElement)).toBe(true)
   })
 
-  it.each(['worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
+  it.each(['worktrees', 'studio', 'workspace', 'features', 'inbox', 'whiteboards'] as const)(
     '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
     async (area) => {
       const wrapper = await panel(area)

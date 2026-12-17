@@ -45,6 +45,13 @@ const InboxView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+// Die Whiteboards (whiteboards/02) gehören erst beim Öffnen zum geladenen Code.
+const WhiteboardsOverview = defineAsyncComponent({
+  loader: () => import('../whiteboards/WhiteboardsOverview.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
@@ -64,6 +71,7 @@ const components: Record<PageKind, Component> = {
   inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
+  whiteboards: WhiteboardsOverview,
   settings: SettingsPage,
   features: WorkflowView,
   board: WorkflowView

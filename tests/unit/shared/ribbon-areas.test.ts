@@ -10,12 +10,13 @@ import {
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die sieben Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace (Entscheidung 2)', () => {
+  it('nennt die acht Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace (Entscheidung 2)', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
       'inbox',
       'workflows',
+      'whiteboards',
       'explorer',
       'worktrees',
       'studio'
@@ -29,6 +30,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'features',
       'inbox',
       'workflows',
+      'whiteboards',
       'studio'
     ])
   })
@@ -39,6 +41,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       features: 'go-features',
       inbox: 'go-inbox',
       workflows: 'go-workflows',
+      whiteboards: 'go-whiteboards',
       explorer: 'go-explorer',
       worktrees: 'go-worktrees',
       studio: 'go-studio'

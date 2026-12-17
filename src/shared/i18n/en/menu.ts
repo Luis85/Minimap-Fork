@@ -33,6 +33,7 @@ export const menu: MenuMessages = {
     workspace: 'Workspace',
     inbox: 'Inbox',
     workflows: 'Workflows',
+    whiteboards: 'Whiteboards',
     worktrees: 'Worktrees',
     studio: 'Studio',
     settings: 'Settings',

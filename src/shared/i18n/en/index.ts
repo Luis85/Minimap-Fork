@@ -43,6 +43,7 @@ import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
+import { whiteboards } from './whiteboards'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -111,6 +112,7 @@ export const en: Messages = {
   settingsPage,
   sessionFilters,
   studio,
+  whiteboards,
   search,
   keyOverview,
   autopilot

@@ -12,6 +12,7 @@ const ICONS = {
   features: 'board',
   inbox: 'inbox',
   workflows: 'workflow',
+  whiteboards: 'canvas',
   explorer: 'folder',
   worktrees: 'branch',
   studio: 'studio'

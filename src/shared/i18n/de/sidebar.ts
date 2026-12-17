@@ -49,6 +49,7 @@ export const sidebar = {
       features: 'Feature Backlog',
       inbox: 'Inbox',
       workflows: 'Workflows',
+      whiteboards: 'Whiteboards',
       explorer: 'Dateien',
       worktrees: 'Worktrees',
       studio: 'Studio'
