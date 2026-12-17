@@ -74,6 +74,8 @@ Nebenbei behoben:
 
 Der Vergleich des ganzen `check` ist nicht sauber: Die Workerzahl ist verschieden, es gab je einen Lauf, und die Last war nicht gleich. Er ist nicht grün, weil die Lint-Regeltests (ESLint startet je Datei kalt), die echten Git-Tests in `node` und `claims`/`watch` in `node-io` unter 100 % fremder Last ihre Fristen reißen. Neu rot gegenüber vorher sind `claims`, `watch` (node-io), `dispatch` und `workflow.archive` (node). Darunter sind Assertions wie „expected 'running' to be 'completed'“, also Abfragen mit Frist, keine reinen Zeitüberschreitungen. Allein wiederholt sind node-io zweimal grün (127/127, 58 s und 69 s) und die vier node-Dateien grün (50/50). Keine Änderung dieses Tickets berührt sie außer den Phasen, die Lint und Typprüfung neben die Tests legen. Ob das mehr Fehler macht, ist nicht gemessen; der Gewinn der Phasen ist es auch nicht. Nach dem Fix der Inbox-Frist lief kein voller `check` mehr: Frei waren nur noch 16 GB, genau das Viertel, das frei bleiben soll; für einen weiteren `check` (bis 10,5 GB) war kein Platz. `npm run quality` und `npm run quality:change` sind grün („No issues in 367 changed files“).
 
+Nach `loadInbox`: `dom` ganz, Standardreihenfolge, 2 Worker, zweimal grün (441/441 Dateien, 3724 Tests, 221 s und 266 s). node-io allein zweimal grün, die vier neu roten node-Dateien allein grün.
+
 Bei den Ausgangswerten streut die Last stark: dom mit Isolation brauchte mit 8 Workern einmal 405 s, einmal 1461 s; renderer-node 53,5 s (8 Worker) gegen 331–413 s (4 Worker).
 
 Offen: ein voller `check` auf ruhigem Rechner zum sauberen Vergleich mit gleicher Workerzahl; `lint` ohne Isolation messen; die langsamen Git-Dateien in `node` teilen.
