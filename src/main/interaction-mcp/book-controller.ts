@@ -1,8 +1,11 @@
 /**
- * Ein kleiner echter Controller auf dem Buch aus 01 (`book.ts`, `delivery.ts`),
- * nur im Speicher: Er belegt, dass die Nachrichten an der Pipe für Fake und
- * Vertrag dieselbe Form haben. Speicher, Outbox, Gast und Ablauf baut Ticket 04
- * bzw. 06 und 08; `submit` steht hier für die Bestätigung im App-Rahmen.
+ * Der Controller auf dem Buch aus 01 (`book.ts`, `delivery.ts`). Ohne
+ * `keeping` lebt er nur im Speicher und belegt, dass die Nachrichten an der
+ * Pipe für Fake und Vertrag dieselbe Form haben; `submit` steht dann für die
+ * Bestätigung im App-Rahmen. Mit `keeping` (agent-driven-interactions/04,
+ * `stored-controller.ts`) schreibt er jede Änderung zuerst in den Speicher und
+ * übernimmt sie erst danach ins Buch; eine Bestätigung über `ackThrough` geht
+ * nur über den Speicher.
  *
  * Besitz kommt vor jeder anderen Prüfung: Eine fremde oder unbekannte ID ist
  * `unauthorized`, bevor ein Cursor oder eine Version gelesen wird.
@@ -13,9 +16,18 @@ import {
   EMPTY_BOOK,
   ownInteraction,
   reviseInBook,
-  storeInteraction
+  storeInteraction,
+  type Written
 } from '../../shared/interactions/book'
-import { nextView, readEvents, waitDeadline, waitStep } from '../../shared/interactions/delivery'
+import {
+  acknowledge,
+  nextView,
+  readEvents,
+  waitDeadline,
+  waitStep,
+  type InteractionView
+} from '../../shared/interactions/delivery'
+import type { InteractionEvent } from '../../shared/interactions/events'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
 import type { Interaction, Owner } from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
@@ -23,17 +35,49 @@ import {
   interactionCapabilities,
   LIST_PAGE_SIZE,
   stateView,
+  type CapabilityScope,
   type ListPage,
   type ResponsePage
 } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
-import { submitResponse, type SubmitReason } from '../../shared/interactions/responses'
+import { submitResponse, type Submitted } from '../../shared/interactions/responses'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 
 interface BookControllerParts {
   now(): number
   newId(): InteractionId
   newEventId(): EventId
+}
+
+/**
+ * Wo das Buch dauerhaft liegt. Jeder Schreibschritt gibt `undefined`, wenn
+ * der Stand gespeichert ist, sonst den Grund; dann bleibt das Buch, wie es war.
+ */
+export interface BookKeeping {
+  /** Was der Controller umsetzt; get_capabilities nennt nur das. Ohne: alles aus dem Vertrag. */
+  scope?: CapabilityScope
+  /** Ein Grund, warum ein Inhalt (Anlage oder neue Fassung) nicht umgesetzt ist. */
+  refuses(interaction: Interaction): Refusal | undefined
+  /** Die gespeicherten Interaktionen einer Umgebung; `undefined`, wenn der Speicher gerade nicht lesbar ist. */
+  restore(environmentId: string): readonly Interaction[] | undefined
+  /** Ein neuer Stand ohne Antwort; `before` fehlt bei einer Anlage. */
+  save(before: Interaction | undefined, after: Interaction): Refusal | undefined
+  /** Eine bestätigte Antwort mit Ereignis und Zustellauftrag in einem Zug. */
+  commit(before: Interaction, submitted: Submitted): Refusal | undefined
+  /** Die Empfangsbestätigung bis `through`; zurück kommt der neue Stand. */
+  acknowledge(interaction: Interaction, through: number): Interaction | Refusal
+  /** Ein Ereignis ging an den Agenten (Zustellversuch, noch keine Bestätigung). */
+  offered(interaction: Interaction, event: InteractionEvent): void
+}
+
+/** Nur im Speicher: alles erlaubt, nichts zu schreiben. */
+const MEMORY: BookKeeping = {
+  refuses: () => undefined,
+  restore: () => [],
+  save: () => undefined,
+  commit: () => undefined,
+  acknowledge: (interaction, through) => acknowledge(interaction, through),
+  offered: () => undefined
 }
 
 const ownerOf = ({ environmentId, principal, sessionId }: InteractionCaller): Owner => ({
@@ -59,13 +103,27 @@ function nextChange(watchers: Set<() => void>, ms: number, signal: AbortSignal):
   })
 }
 
-export function createBookController(parts: BookControllerParts) {
+export function createBookController(parts: BookControllerParts, keeping: BookKeeping = MEMORY) {
   let book = EMPTY_BOOK
+  const restored = new Set<string>()
   const watchers = new Set<() => void>()
-  const changed = () => {
+  const listeners = new Set<(interaction: Interaction) => void>()
+  const changed = (interaction: Interaction) => {
     for (const watcher of [...watchers]) watcher()
+    for (const listener of [...listeners]) listener(interaction)
   }
-  const own = (caller: InteractionCaller, id: InteractionId) => ownInteraction(book, ownerOf(caller), id)
+  /** Holt die gespeicherten Interaktionen einer Umgebung einmal ins Buch; ein unlesbarer Speicher wird später neu gefragt. */
+  function restore(environmentId: string): void {
+    if (restored.has(environmentId)) return
+    const stored = keeping.restore(environmentId)
+    if (!stored) return
+    restored.add(environmentId)
+    for (const interaction of stored) if (!book.interactions[interaction.id]) book = storeInteraction(book, interaction)
+  }
+  const own = (caller: InteractionCaller, id: InteractionId) => {
+    restore(caller.environmentId)
+    return ownInteraction(book, ownerOf(caller), id)
+  }
 
   /**
    * wait_for_response: höchstens `waitMs`. Ein Abbruch endet wie das Ende der
@@ -85,23 +143,39 @@ export function createBookController(parts: BookControllerParts) {
       const now = signal.aborted ? deadline : parts.now()
       const step = waitStep(interaction, afterSequence, { now, deadline })
       if ('reason' in step) return step
-      if (step.kind !== 'waiting') return { value: step.view }
+      if (step.kind !== 'waiting') return offer(interaction, step.view)
       await nextChange(watchers, deadline - now, signal)
     }
   }
 
-  function write(result: { book: typeof book; interaction: Interaction } | Refusal): InteractionAnswer {
+  /** Ein Ergebnis mit Ereignis ist ein Zustellversuch. */
+  function offer(interaction: Interaction, view: InteractionView): InteractionAnswer {
+    if (view.event) keeping.offered(interaction, view.event)
+    return { value: view }
+  }
+
+  /** Erst gespeichert, dann im Buch: Scheitert der Speicher, bleibt alles, wie es war. */
+  function keep(written: Written): Refusal | undefined {
+    if (written.repeated) return undefined
+    const before = book.interactions[written.interaction.id]
+    const refused = keeping.refuses(written.interaction) ?? keeping.save(before, written.interaction)
+    if (refused) return refused
+    book = written.book
+    changed(written.interaction)
+    return undefined
+  }
+
+  function write(result: Written | Refusal): InteractionAnswer {
     if ('reason' in result) return result
-    book = result.book
-    changed()
-    return { value: stateView(result.interaction) }
+    return keep(result) ?? { value: stateView(result.interaction) }
   }
 
   async function create(caller: InteractionCaller, input: InteractionInput<'create_interaction'>, signal: AbortSignal) {
+    restore(caller.environmentId)
     const created = createInBook(book, ownerOf(caller), input, { now: parts.now(), newId: parts.newId })
     if ('reason' in created) return created
-    book = created.book
-    changed()
+    const refused = keep(created)
+    if (refused) return refused
     if (created.waitMs > 0) return waitFor(caller, created.interaction.id, 0, created.waitMs, signal)
     return answer(nextView(created.interaction, 0))
   }
@@ -111,7 +185,12 @@ export function createBookController(parts: BookControllerParts) {
     if ('reason' in interaction) return interaction
     const page = readEvents(interaction, input.afterSequence, input.ackThrough)
     if ('reason' in page) return page
-    if (page.interaction !== interaction) book = storeInteraction(book, page.interaction)
+    if (page.interaction !== interaction) {
+      const acked = keeping.acknowledge(interaction, page.acknowledged)
+      if ('reason' in acked) return acked
+      book = storeInteraction(book, acked)
+      changed(acked)
+    }
     const result: ResponsePage = {
       interactionId: interaction.id,
       events: page.events,
@@ -129,6 +208,7 @@ export function createBookController(parts: BookControllerParts) {
   }
 
   function list(caller: InteractionCaller, input: InteractionInput<'list_interactions'>): InteractionAnswer {
+    restore(caller.environmentId)
     const owner = ownerOf(caller)
     const mine = Object.values(book.interactions)
       .filter((interaction) => !('reason' in ownInteraction(book, owner, interaction.id)))
@@ -146,7 +226,7 @@ export function createBookController(parts: BookControllerParts) {
 
   function capabilities(input: InteractionInput<'get_capabilities'>): InteractionAnswer {
     if (input.majorVersion !== undefined && input.majorVersion !== 1) return refuse('unsupported', '/majorVersion')
-    return { value: interactionCapabilities() }
+    return { value: interactionCapabilities(keeping.scope) }
   }
 
   async function call(
@@ -160,6 +240,7 @@ export function createBookController(parts: BookControllerParts) {
       case 'create_interaction':
         return create(caller, request.input, signal)
       case 'update_interaction':
+        restore(caller.environmentId)
         return write(reviseInBook(book, ownerOf(caller), request.input, parts.now()))
       case 'wait_for_response': {
         const { interactionId, afterSequence, waitMs = 0 } = request.input
@@ -172,24 +253,47 @@ export function createBookController(parts: BookControllerParts) {
       case 'list_interactions':
         return list(caller, request.input)
       case 'close_interaction':
+        restore(caller.environmentId)
         return write(closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
     }
   }
 
-  /** Eine bestätigte Antwort aus dem App-Rahmen; weckt wartende Aufrufe. */
-  function submit(id: InteractionId, raw: unknown): InteractionAnswer | Refusal<SubmitReason | 'unauthorized'> {
+  /**
+   * Eine bestätigte Antwort aus dem App-Rahmen: erst gespeichert (Ereignis,
+   * Stand, Zustellauftrag), dann im Buch; weckt wartende Aufrufe.
+   */
+  function submit(id: InteractionId, raw: unknown): InteractionAnswer {
     const interaction = book.interactions[id]
     if (!interaction) return refuse('unauthorized', '/interactionId')
     const submitted = submitResponse(interaction, raw, parts.now())
     if ('reason' in submitted) return submitted
+    if (submitted.repeated) return { value: submitted.event }
+    const refused = keeping.commit(interaction, submitted)
+    if (refused) return refused
     book = storeInteraction(book, submitted.interaction)
-    if (!submitted.repeated) changed()
+    changed(submitted.interaction)
     return { value: submitted.event }
   }
 
   const controller: InteractionController & {
     submit: typeof submit
     book(): typeof book
-  } = { call, submit, book: () => book }
+    /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
+    interactionsOf(environmentId: string): Interaction[]
+    /** Meldet jede gespeicherte Änderung einer Interaktion. */
+    onChange(listener: (interaction: Interaction) => void): () => void
+  } = {
+    call,
+    submit,
+    book: () => book,
+    interactionsOf(environmentId) {
+      restore(environmentId)
+      return Object.values(book.interactions).filter((item) => item.owner.environmentId === environmentId)
+    },
+    onChange(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    }
+  }
   return controller
 }

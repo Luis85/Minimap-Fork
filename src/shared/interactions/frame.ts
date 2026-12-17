@@ -63,20 +63,23 @@ export interface FrameSend {
 /**
  * Die Übermittlung für `submitResponse` aus einer Aktion. `send` braucht eine
  * lokale Auswahl; ohne sie oder bei einer endgültigen Frage gibt es nichts zu senden.
- * Eine schon bekannte `eventId` ergibt die gespeicherte Übermittlung (Doppelklick).
+ * Eingepackt, weil eine Übermittlung selbst Felder wie `reason` tragen könnte. Eine
+ * schon bekannte `eventId` ergibt die gespeicherte Übermittlung (Doppelklick).
  */
 export function submissionOf(
   interaction: Interaction,
   send: FrameSend,
   draft: string | undefined
-): Record<string, unknown> | Refusal<'invalid_input' | 'closed'> {
+): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'closed'> {
   const known = interaction.events.find((event) => event.eventId === send.eventId)
   // Derselbe Klick noch einmal: dieselbe Übermittlung, `submitResponse` erkennt die Wiederholung.
-  if (known) return { eventId: known.eventId, version: known.version, kind: known.kind, payload: known.payload }
+  if (known)
+    return { submission: { eventId: known.eventId, version: known.version, kind: known.kind, payload: known.payload } }
   const base = { eventId: send.eventId, version: send.version }
   if (isFinal(interaction.state)) return refuse('closed')
-  if (send.action === 'decline') return { ...base, kind: 'declined', payload: {} }
-  if (send.action === 'own') return { ...base, kind: 'custom_answer', payload: { text: send.text ?? '' } }
+  if (send.action === 'decline') return { submission: { ...base, kind: 'declined', payload: {} } }
+  if (send.action === 'own')
+    return { submission: { ...base, kind: 'custom_answer', payload: { text: send.text ?? '' } } }
   const payload = draft === undefined ? undefined : answerOf(interaction, draft)
-  return payload ? { ...base, kind: 'answer', payload } : refuse('invalid_input', '/draft')
+  return payload ? { submission: { ...base, kind: 'answer', payload } } : refuse('invalid_input', '/draft')
 }

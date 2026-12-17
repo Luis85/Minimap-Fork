@@ -106,7 +106,7 @@ describe('Aktionen im Rahmen', () => {
       submissionOf(opened(args), send('send', 'e1'), 'side'),
       submissionOf(opened(args), send('decline', 'e2'), undefined),
       submissionOf(opened(args), send('own', 'e3', 'Lieber beides'), undefined)
-    ].map((raw) => ok(submitResponse(opened(args), ok(raw), T0)).event)
+    ].map((raw) => ok(submitResponse(opened(args), ok(raw).submission, T0)).event)
     expect(kinds.map((event) => event.kind)).toEqual(['answer', 'declined', 'custom_answer'])
     expect(kinds[0]?.payload).toEqual({ layout: 'side' })
     expect(kinds[2]?.payload).toEqual({ text: 'Lieber beides' })
@@ -120,8 +120,10 @@ describe('Aktionen im Rahmen', () => {
   })
 
   it('erkennt den zweiten Klick mit derselben eventId als Wiederholung, auch nach geänderter Auswahl', () => {
-    const first = ok(submitResponse(opened(args), ok(submissionOf(opened(args), send('send', 'e1'), 'side')), T0))
-    const raw = ok(submissionOf(first.interaction, send('send', 'e1'), 'top'))
+    const first = ok(
+      submitResponse(opened(args), ok(submissionOf(opened(args), send('send', 'e1'), 'side')).submission, T0)
+    )
+    const raw = ok(submissionOf(first.interaction, send('send', 'e1'), 'top')).submission
     const again = ok(submitResponse(first.interaction, raw, T0))
     expect(again.repeated).toBe(true)
     expect(again.interaction.events).toHaveLength(1)
@@ -129,14 +131,14 @@ describe('Aktionen im Rahmen', () => {
 
   it('verlangt die gezeigte Fassung: eine Antwort zur alten Fassung ist conflict', () => {
     const revised = reviseInteraction(opened(args), { baseVersion: 1, content: content as Content }, T0)
-    const raw = ok(submissionOf(ok(revised), send('send', 'e1'), 'side'))
+    const raw = ok(submissionOf(ok(revised), send('send', 'e1'), 'side')).submission
     expect(submitResponse(ok(revised), raw, T0)).toEqual({ reason: 'conflict', path: '/version' })
   })
 })
 
 describe('Gesendete Antwort und Statuswort', () => {
   it('bleibt gespeichert bis zur Bestätigung und ist danach zugestellt', () => {
-    const raw = ok(submissionOf(opened(args), { action: 'send', version: 1, eventId: eid('e1') }, 'top'))
+    const raw = ok(submissionOf(opened(args), { action: 'send', version: 1, eventId: eid('e1') }, 'top')).submission
     const answered = ok(submitResponse(opened(args), raw, T0)).interaction
     expect(sentAnswerOf(answered)).toEqual({ kind: 'answer', optionId: 'top', delivery: 'stored' })
     const item = frameItemOf(answered)
