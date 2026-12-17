@@ -120,4 +120,15 @@ describe('Zusammenführen je Eintrag (Ticket 50)', () => {
       reason: 'invalid'
     })
   })
+  it('stellt beim Entscheiden eines Konflikts einen gelöschten Eintrag mit der gewählten Fassung wieder her (55)', () => {
+    const deleted: [string, EntryState][] = [[a, at(null, 2)]]
+    const restore = { ...input([{ kind: 'edit', id: a, text: 'B', base: 2 }], deleted), atBase: new Map(deleted) }
+    // Ohne Entscheidung bleibt ein gelöschter Eintrag unberührbar.
+    expect(mergeChanges(restore)).toEqual({ reason: 'invalid' })
+    expect(mergeChanges({ ...restore, resolving: new Set([a]) })).toMatchObject({
+      writes: [{ kind: 'set', id: a, text: 'B' }],
+      conflicts: [],
+      changed: true
+    })
+  })
 })

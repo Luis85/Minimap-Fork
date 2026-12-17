@@ -85,6 +85,14 @@ export interface WorkContextChange {
   provenance: Provenance
   /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion. */
   draftId?: string | undefined
+  /**
+   * Konflikte, die diese Änderung entscheidet (55): Die gewählte Fassung steht in `changes` oder
+   * `title`, ohne Änderung bleibt die behaltene. Hat sich die behaltene Fassung seit `base` geändert,
+   * lehnt der Bestand mit `stale` ab: neu vergleichen. Nur der Nutzer entscheidet.
+   */
+  resolve?: string[] | undefined
+  /** Entschiedene Konflikte, deren behaltene Fassung blieb, wieder öffnen: Ablehnen zurücknehmen. */
+  reopen?: string[] | undefined
 }
 
 export type DraftInput = Omit<WorkContextDraftState, 'saved'>
@@ -161,6 +169,7 @@ const changeList = v.pipe(
   v.check((items: EntryChange[]) => withinText(items))
 )
 const optionalTitle = v.optional(workContextTitle)
+const conflictIds = v.pipe(v.array(idSchema), v.maxLength(ENTRY_LIMITS.entries))
 const newContext = v.object({
   operationId: idSchema,
   title: workContextTitle,
@@ -174,7 +183,9 @@ const change = v.object({
   titleBase: v.optional(revisionSchema),
   changes: changeList,
   provenance: provenanceSchema,
-  draftId: v.optional(idSchema)
+  draftId: v.optional(idSchema),
+  resolve: v.optional(conflictIds),
+  reopen: v.optional(conflictIds)
 })
 const draftInput = v.object({
   id: idSchema,

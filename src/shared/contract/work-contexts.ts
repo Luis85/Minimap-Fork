@@ -54,6 +54,7 @@ const one = access<WorkContext>(workContextSchema)
 const title = v.pipe(v.string(), v.maxLength(WORK_CONTEXT_LIMITS.title))
 const entries = v.pipe(v.array(entrySchema), v.maxLength(ENTRY_LIMITS.entries))
 const changes = v.pipe(v.array(entryChangeSchema), v.maxLength(ENTRY_LIMITS.entries))
+const conflictIds = v.pipe(v.array(idSchema), v.maxLength(ENTRY_LIMITS.entries))
 const draft = v.object({
   id: idSchema,
   base: revisionSchema,
@@ -95,7 +96,10 @@ export const workContexts = {
       title: v.optional(title),
       titleBase: v.optional(revisionSchema),
       changes,
-      draftId: v.optional(idSchema)
+      draftId: v.optional(idSchema),
+      /** Konflikte, die diese Änderung entscheidet, und abgelehnte, die sie wieder öffnet (55). */
+      resolve: v.optional(conflictIds),
+      reopen: v.optional(conflictIds)
     }),
     out: one
   }),

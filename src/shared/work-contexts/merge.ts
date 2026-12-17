@@ -26,6 +26,11 @@ export interface MergeInput {
   now: ReadonlyMap<string, EntryState>
   title: { atBase: string; now: string; next?: string | undefined; keptSince: number }
   changes: readonly EntryChange[]
+  /**
+   * Einträge, deren Konflikt dieser Vorgang entscheidet (55). Für sie darf eine Bearbeitung eine
+   * gelöschte behaltene Fassung ersetzen: Die abweichende oder kombinierte Fassung stellt ihn wieder her.
+   */
+  resolving?: ReadonlySet<string> | undefined
 }
 
 export type EntryWrite =
@@ -51,8 +56,14 @@ function add(change: Extract<EntryChange, { kind: 'add' }>, now: EntryState | un
   return now.section === section && now.text === text ? 'none' : 'invalid'
 }
 
-function edit(id: string, text: string, base: EntryState | undefined, now: EntryState | undefined): Step {
-  if (!now || base?.text == null) return 'invalid'
+function edit(
+  id: string,
+  text: string,
+  base: EntryState | undefined,
+  now: EntryState | undefined,
+  restoring = false
+): Step {
+  if (!now || !base || (base.text === null && !restoring)) return 'invalid'
   if (now.text === text) return 'none'
   if (now.text === base.text) return { kind: 'set', id, text }
   return { entryId: id, kept: now.revision, proposal: { kind: 'edit', text } }
@@ -70,7 +81,9 @@ function step(change: EntryChange, input: MergeInput): Step {
   const now = input.now.get(id)
   if (change.kind === 'add') return add(change, now)
   const base = input.atBase.get(id)
-  return change.kind === 'edit' ? edit(id, change.text, base, now) : remove(id, base, now)
+  return change.kind === 'edit'
+    ? edit(id, change.text, base, now, input.resolving?.has(id))
+    : remove(id, base, now)
 }
 
 function renamed(title: MergeInput['title']): { title: string; conflict?: ConflictDraft } {

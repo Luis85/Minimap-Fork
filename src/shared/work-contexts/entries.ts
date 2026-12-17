@@ -90,6 +90,11 @@ export const conflictSchema = v.object({
   /** Die Revision des Vorgangs, der die abweichende Fassung brachte; von ihr stammen Herkunft und Zeitpunkt. */
   revision,
   kept: revision,
+  /**
+   * Die Revision der Fassung, die heute im Inhalt steht (55). Weicht sie von `kept` ab, änderte eine
+   * dritte Änderung die behaltene Fassung; eine offene Entscheidung ist dann neu zu vergleichen.
+   */
+  current: v.optional(revision),
   proposal: proposalSchema,
   ...provenanceFields,
   created: stamp
