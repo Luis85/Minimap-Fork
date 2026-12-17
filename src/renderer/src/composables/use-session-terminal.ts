@@ -11,21 +11,16 @@ import { attachFollowUp, exitFollowUp, failureWithScreen } from '../sessions/att
 import { isShown } from '../sessions/start-steps'
 import { useTerminalsStore } from '../stores/terminals'
 import { useTerminalConnectionsStore } from '../stores/terminal-connections'
-import { useDialogsStore } from '../stores/dialogs'
-import { useDragStore } from '../stores/drag'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useEnvironmentStore } from '../stores/environment'
-import { useViewStore } from '../stores/view'
-import { useOverlaysStore } from '../stores/overlays'
 import { keepsRightButton, keepsSelection, terminalIsOperable, terminalKeysFor } from '../terminal/terminal-keys'
 import { screenLines, screenOf } from '../terminal/terminal-screen'
 import type { ResizeThrottle } from '../terminal/terminal-sizing'
 import { m } from './use-i18n'
 import { useOpenFile } from './use-open-file'
 import { useSessionTerminalFit, waitForStableLayout } from './use-session-terminal-fit'
-import { dialogKeepsKeys, focusStep, holdsFocus } from '../terminal/terminal-focus'
 import { useSessionLinks } from './use-session-links'
-import { useTerminalFocus } from './use-terminal-intent'
+import { useSessionTerminalFocus } from './use-session-terminal-focus'
 import { useTerminalPasteNotice } from './use-terminal-paste-notice'
 import { useTerminalDrop } from './use-terminal-drop'
 import { useTerminalView } from './use-terminal-view'
@@ -50,14 +45,7 @@ export interface SessionTerminalProps {
 export function useSessionTerminal(props: SessionTerminalProps) {
   const store = useTerminalsStore()
   const connections = useTerminalConnectionsStore()
-  const dialogs = useDialogsStore()
-  /** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
-  const holdsKeys = computed(() => dialogKeepsKeys(dialogs.open?.kind))
-  const drag = useDragStore()
   const entryMenu = useEntryMenuStore()
-  const mainView = useViewStore()
-  const overlays = useOverlaysStore()
-  const hasKeys = computed(() => props.sidebarActive ?? mainView.hasKeys(props.sessionId))
 
   const environment = useEnvironmentStore()
   // Adressen, Links des Programms (OSC 8) und Dateipfade (terminal/59): `useSessionLinks`.
@@ -122,21 +110,13 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   const identity = { sessionId: props.sessionId, connection: view.connection }
   const currentMount = (): boolean =>
     !unmounted && connections.sessions.current(identity) && (store.attempts.get(props.sessionId) ?? 0) === attempt
-  const focus = useTerminalFocus(
-    [
-      () => props.fullscreen,
-      () => props.target,
-      () => props.sessionId,
-      holdsKeys,
-      () => drag.pickerOpen,
-      () => overlays.top?.id,
-      () => (props.sidebarActive === undefined ? mainView.activePane : undefined),
-      hasKeys,
-      currentMount,
-      () => attachState.value === 'ended'
-    ],
-    activate
-  )
+  /** Wem die Tastatur gehört: `useSessionTerminalFocus`. */
+  const focus = useSessionTerminalFocus(props, {
+    terminal,
+    fit,
+    current: currentMount,
+    ended: () => attachState.value === 'ended'
+  })
   /** Meldet dem Aufbau, wann das Bild steht und ob Claude Code die Session weckt. */
   const screen = settleDetector(
     () => store.buildProgress(props.sessionId, 'settled', attempt),
@@ -299,7 +279,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     if (next === 'detach') return store.detach(identity.sessionId, identity.connection)
     if (next === 'leave') {
       store.attachDone(turn)
-      await store.leaveToOtherWindow(sessionId, () => !overlays.covered && stillWanted())
+      await store.leaveToOtherWindow(sessionId, () => !focus.covered() && stillWanted())
     } else if (next === 'fit') {
       // Hat sich der Platz beim Anhängen geändert, bekommt die PTY jetzt die Größe (T10).
       fit()
@@ -348,23 +328,6 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     store.fail(sessionId)
   }
 
-  /** Tastatur nur im Vollbild. */
-  function activate(): void {
-    if (!currentMount() || !terminal.element) return
-    if (props.fullscreen) fit()
-    const step = focusStep({
-      fullscreen: props.fullscreen,
-      // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
-      hasKeys: hasKeys.value,
-      startStepsHold: () => holdsFocus(props.target?.closest('.fullscreen'), '.start-steps'),
-      dialogHolds: holdsKeys.value,
-      pickerOpen: drag.pickerOpen,
-      covered: overlays.covered
-    })
-    if (step === 'blur') terminal.blur()
-    else if (step === 'focus') terminal.focus()
-  }
-
   /** Tastatur, Rechtsklick und Auswahl des Terminals; sie gelten, bis die Komponente geht. */
   function bindKeys(keys: NonNullable<ReturnType<typeof terminalKeysFor>>, element: HTMLElement): void {
     view.bindActions(keys, {
@@ -372,7 +335,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
       menuAllowed: operable,
       // Strg+V: Text wie eingefügt, ein Bild als Taste für claude, sonst ein kurzer Hinweis.
       clipboard: {
-        allowed: () => props.fullscreen && hasKeys.value && !overlays.covered && attachState.value !== 'ended',
+        allowed: () => props.fullscreen && focus.hasKeys.value && !focus.covered() && attachState.value !== 'ended',
         intent: () => focus.intent(true, terminal.element),
         imageKey: keys.pasteImage,
         insert: paste,
