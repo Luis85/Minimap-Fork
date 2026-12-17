@@ -30,7 +30,13 @@ const tables = [
 const migrations: readonly (readonly string[])[] = []
 export const SCHEMA_VERSION = 1 + migrations.length
 
-const codes: Partial<Record<number, WorkContextReason>> = { 1: 'corrupt', 5: 'busy', 6: 'busy', 11: 'corrupt', 26: 'corrupt' }
+const codes: Partial<Record<number, WorkContextReason>> = {
+  1: 'corrupt',
+  5: 'busy',
+  6: 'busy',
+  11: 'corrupt',
+  26: 'corrupt'
+}
 /** Der Grund zu einem Fehler von SQLite; die erweiterten Codes stehen in den oberen Bits. */
 export function failureOf(error: unknown): WorkContextReason {
   const read = v.safeParse(v.object({ errcode: v.number() }), error)
@@ -106,7 +112,9 @@ function intact(db: DatabaseSync) {
   const compact = (sql: unknown) => (typeof sql === 'string' ? sql.replace(/\s+/gu, ' ').trim() : '')
   const found = db.prepare('SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY sql').all()
   const expected = tables.map(compact).sort()
-  return found.map(({ sql }) => compact(sql)).join('\n') === expected.join('\n') && !!db.prepare('SELECT 1 FROM store').get()
+  return (
+    found.map(({ sql }) => compact(sql)).join('\n') === expected.join('\n') && !!db.prepare('SELECT 1 FROM store').get()
+  )
 }
 
 function prepare(db: DatabaseSync, memory: boolean): WorkContextReason | undefined {

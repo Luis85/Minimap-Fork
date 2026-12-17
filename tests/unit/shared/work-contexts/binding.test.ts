@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { decideBinding, type CheckoutFacts, type KnownCheckout } from '@src/shared/work-contexts/binding'
 
-const main: CheckoutFacts = { kind: 'git', path: '/p/main', folder: 'f-main', anchor: 'g-1', anchorPath: '/p/main/.git' }
+const main: CheckoutFacts = {
+  kind: 'git',
+  path: '/p/main',
+  folder: 'f-main',
+  anchor: 'g-1',
+  anchorPath: '/p/main/.git'
+}
 const stored: KnownCheckout = {
   checkoutId: 'c-1',
   projectId: 'p-1',

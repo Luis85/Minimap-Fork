@@ -41,7 +41,10 @@ function transaction<T>(db: DatabaseSync, work: () => T) {
 
 /** Die nächste Bestandsgeneration; jede schreibende Transaktion nimmt genau eine. */
 function nextGeneration(db: DatabaseSync) {
-  return db.prepare('UPDATE store SET generation=generation+1 RETURNING generation').get()?.['generation']
+  const row = db.prepare('UPDATE store SET generation=generation+1 RETURNING generation').get()
+  const generation = rowOf(v.object({ generation: v.number() }), row)?.generation
+  if (generation === undefined) throw new CorruptRow()
+  return generation
 }
 
 const knownCheckout =
@@ -57,11 +60,18 @@ function bind(db: DatabaseSync, facts: CheckoutFacts, at: number) {
       byAnchor: rowOf(projectRow, byAnchor)
     })
     if (decision.kind === 'unclear') return decision
-    if (decision.kind === 'known') return { kind: 'bound', projectId: decision.projectId, checkoutId: decision.checkoutId }
+    if (decision.kind === 'known')
+      return { kind: 'bound', projectId: decision.projectId, checkoutId: decision.checkoutId }
     nextGeneration(db)
     const projectId = decision.kind === 'join' ? decision.projectId : randomUUID()
     if (decision.kind === 'new')
-      db.prepare('INSERT INTO projects VALUES(?,?,?,?,?)').run(projectId, facts.kind, facts.anchor, facts.anchorPath, at)
+      db.prepare('INSERT INTO projects VALUES(?,?,?,?,?)').run(
+        projectId,
+        facts.kind,
+        facts.anchor,
+        facts.anchorPath,
+        at
+      )
     const checkoutId = randomUUID()
     db.prepare('INSERT INTO checkouts VALUES(?,?,?,?,?)').run(checkoutId, projectId, facts.path, facts.folder, at)
     return { kind: 'bound', projectId, checkoutId }

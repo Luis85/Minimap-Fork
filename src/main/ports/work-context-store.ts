@@ -48,7 +48,7 @@ export interface WorkContextChange {
   /** Die Revision, auf der die Änderung beruht; sonst `stale`. */
   base: number
   /** Ohne Titel bleibt der bisherige. */
-  title?: string
+  title?: string | undefined
   content: string
 }
 
@@ -114,19 +114,42 @@ export function workContextClient(
       v.is(idSchema, projectId) ? call({ op: 'list', projectId }, v.array(workContextSummarySchema)) : invalid,
     async create(projectId, { title, content }) {
       const named = v.safeParse(workContextTitle, title)
-      if (!named.success || !valid([[idSchema, projectId], [workContextContent, content]])) return invalid
+      if (
+        !named.success ||
+        !valid([
+          [idSchema, projectId],
+          [workContextContent, content]
+        ])
+      )
+        return invalid
       return call({ op: 'create', projectId, title: named.output, content, at: now() }, workContextSchema)
     },
     read: async (projectId, id) =>
-      valid([[idSchema, projectId], [idSchema, id]]) ? call({ op: 'read', projectId, id }, workContextSchema) : invalid,
+      valid([
+        [idSchema, projectId],
+        [idSchema, id]
+      ])
+        ? call({ op: 'read', projectId, id }, workContextSchema)
+        : invalid,
     revision: async (projectId, id, revision) =>
-      valid([[idSchema, projectId], [idSchema, id], [revisionSchema, revision]])
+      valid([
+        [idSchema, projectId],
+        [idSchema, id],
+        [revisionSchema, revision]
+      ])
         ? call({ op: 'revision', projectId, id, revision }, workContextRevisionSchema)
         : invalid,
     async update(projectId, id, { base, title, content }) {
       const named = title === undefined ? undefined : v.safeParse(workContextTitle, title)
       if (named?.success === false) return invalid
-      if (!valid([[idSchema, projectId], [idSchema, id], [revisionSchema, base], [workContextContent, content]]))
+      if (
+        !valid([
+          [idSchema, projectId],
+          [idSchema, id],
+          [revisionSchema, base],
+          [workContextContent, content]
+        ])
+      )
         return invalid
       const request = { op: 'update', projectId, id, base, content, at: now() } as const
       return call(named ? { ...request, title: named.output } : request, workContextSchema)

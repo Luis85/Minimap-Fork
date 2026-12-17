@@ -18,7 +18,10 @@ const draft = { title: 'Release vorbereiten', content: '# Ziel\n' }
 
 function storeAt(path: string, clock = { now: 1000 }): WorkContextStore {
   const execute = workContextDatabase(path)
-  return workContextClient(async (request) => execute(structuredClone(request)), () => clock.now++)
+  return workContextClient(
+    async (request) => execute(structuredClone(request)),
+    () => clock.now++
+  )
 }
 async function project(store: WorkContextStore, facts: CheckoutFacts) {
   const bound = await store.bind(facts)
@@ -70,7 +73,9 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
   it('verbindet bei unklarem Umzug, neu belegtem Pfad oder unlesbarem Git nichts', async () => {
     await project(store, main)
     expect(await store.bind({ ...main, path: '/c/umgezogen' })).toEqual({ value: { kind: 'unclear', cause: 'moved' } })
-    expect(await store.bind({ ...clone, path: main.path })).toEqual({ value: { kind: 'unclear', cause: 'path-reused' } })
+    expect(await store.bind({ ...clone, path: main.path })).toEqual({
+      value: { kind: 'unclear', cause: 'path-reused' }
+    })
     const repoMoved = { ...linked, anchorPath: '/c/main/.git' }
     expect(await store.bind(repoMoved)).toEqual({ value: { kind: 'unclear', cause: 'moved' } })
     expect(await store.bind({ kind: 'unreadable' })).toEqual({ value: { kind: 'unclear', cause: 'unreadable' } })
@@ -88,10 +93,19 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
     expect(renamed).toMatchObject({ value: { title: 'Umbenannt', revision: 3 } })
     const initial = await store.revision(projectId, first.id, 1)
     expect(initial).toEqual({
-      value: { id: first.id, revision: 1, generation: expect.any(Number), origin: 'user', ...draft, created: first.created }
+      value: {
+        id: first.id,
+        revision: 1,
+        generation: expect.any(Number),
+        origin: 'user',
+        ...draft,
+        created: first.created
+      }
     })
     expect(await store.revision(projectId, first.id, 4)).toEqual({ reason: 'not-found' })
-    expect(await store.update(projectId, crypto.randomUUID(), { base: 1, content: '' })).toEqual({ reason: 'not-found' })
+    expect(await store.update(projectId, crypto.randomUUID(), { base: 1, content: '' })).toEqual({
+      reason: 'not-found'
+    })
   })
   it('erhöht die Bestandsgeneration mit jeder schreibenden Transaktion', async () => {
     const { projectId } = await project(store, main)

@@ -14,6 +14,7 @@ import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
+import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
@@ -91,6 +92,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
         : unixPty(log),
     appData: createAppData,
+    workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),

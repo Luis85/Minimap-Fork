@@ -37,6 +37,7 @@ import { terminal } from './terminal'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflows } from './workflows'
+import { workContexts } from './work-contexts'
 
 export const contract = {
   browser,
@@ -73,7 +74,8 @@ export const contract = {
   studioHandoffs,
   studioCheck,
   autopilot,
-  recent
+  recent,
+  workContexts
 }
 
 /** Jeder Eintrag des Vertrags, flach. */
