@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { assignGroups, groupOpen, matchesAssign, shownInGroup } from '@src/renderer/src/workflow/assign-features'
+import {
+  afterCheck,
+  assignArrowTarget,
+  assignGroups,
+  groupOpen,
+  matchesAssign,
+  shownInGroup,
+  toggledGroups
+} from '@src/renderer/src/workflow/assign-features'
 import {
   epicChanged,
   epicChoiceReady,
@@ -75,6 +83,35 @@ describe('Suche im Dialog', () => {
     expect(groupOpen(farm, { ...closed, searching: true })).toBe(true)
     expect(groupOpen(farm, { ...closed, hasLoose: false })).toBe(true)
     expect(groupOpen(farm, { ...closed, opened: new Set(['farm']) })).toBe(true)
+  })
+})
+
+describe('Auf- und Zuklappen, Haken und Pfeiltasten (technik/249)', () => {
+  const farm = { epic: 'farm' }
+  const loose = { epic: '' }
+
+  it('merkt, welche Gruppe der Nutzer auf- oder zuklappt; nicht während einer Suche und nicht „Ohne Epic“', () => {
+    expect(toggledGroups(new Set(), farm, true, false)).toEqual(new Set(['farm']))
+    expect(toggledGroups(new Set(['farm', 'welt']), farm, false, false)).toEqual(new Set(['welt']))
+    expect(toggledGroups(new Set(), farm, true, true)).toBeUndefined()
+    expect(toggledGroups(new Set(), loose, false, false)).toBeUndefined()
+  })
+
+  it('hält die Gruppe eines Hakens offen; ein entfernter Haken klappt nichts zu', () => {
+    const none = { checked: new Set<string>(), opened: new Set<string>() }
+    expect(afterCheck(none, farm, 'ernte', true)).toEqual({ checked: new Set(['ernte']), opened: new Set(['farm']) })
+    expect(afterCheck(none, loose, 'ideen', true)).toEqual({ checked: new Set(['ideen']), opened: new Set() })
+    const both = { checked: new Set(['ernte']), opened: new Set(['farm']) }
+    expect(afterCheck(both, farm, 'ernte', false)).toEqual({ checked: new Set(), opened: new Set(['farm']) })
+  })
+
+  it('führt mit den Pfeiltasten von der Suche durch die Kästchen und aus dem ersten zurück', () => {
+    expect(assignArrowTarget('ArrowDown', 'search')).toBe(0)
+    expect(assignArrowTarget('ArrowUp', 'search')).toBeUndefined()
+    expect(assignArrowTarget('ArrowDown', 2)).toBe(3)
+    expect(assignArrowTarget('ArrowUp', 2)).toBe(1)
+    expect(assignArrowTarget('ArrowUp', 0)).toBe('search')
+    expect(assignArrowTarget('Enter', 1)).toBeUndefined()
   })
 })
 
