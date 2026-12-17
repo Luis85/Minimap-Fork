@@ -1,0 +1,67 @@
+/**
+ * Der Haupt-Teil der Inbox (erweiterungen/08): Er steht in `mainPlugins`, baut seine Dienste selbst (`provides`),
+ * meldet seine fünf Vertragsbereiche an und reicht seine Beiträge (Tray, Beenden, Sessions, Hintergrund,
+ * Zustellung) in die Behälter; mit dem Bereich der Erweiterung enden ihre Routen.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { mainPlugins } from '@src/main/ipc/plugins'
+import { mainPluginStarter } from '@src/main/ipc/plugins/define'
+import { inboxMain } from '@src/main/ipc/plugins/inbox'
+import type { MainContributions } from '@src/main/ipc/plugins/contributions'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { contractOf } from '@src/shared/plugins/registry'
+import { routeHarness } from '@tests/support/route-harness'
+
+/** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
+function parts() {
+  return {
+    ports: { inboxJournal: () => async () => ({ reason: 'unavailable' as const }) },
+    policy: {},
+    platform: { id: 'linux' },
+    agentProvider: {},
+    appFiles: { file: (name: string) => `/profil/${name}` },
+    scopes: createConnectionScopes(() => {}),
+    tray: { available: () => false, refresh: vi.fn() },
+    log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
+  } as unknown as Parameters<typeof inboxMain.routes>[1]
+}
+
+function start() {
+  const added = new Map<string, MainContributions>()
+  const sink = { add: (id: string, given: MainContributions) => (added.set(id, given), { dispose: vi.fn() }) }
+  let scope: { dispose(): void } | undefined
+  const route = routeHarness((router) => {
+    scope = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { contributions: sink }).start('inbox')
+  })
+  return { added, route, scope: scope! }
+}
+
+describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
+  it('steht in der Liste der Haupt-Teile', () => {
+    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('inbox')
+  })
+
+  it('meldet jeden Kanal seiner fünf Vertragsbereiche genau einmal an', () => {
+    const { route } = start()
+    const channels = Object.values(contractOf([inboxMain.plugin])).flatMap((area) =>
+      Object.values(area as Record<string, { kind: string; channel: string }>)
+        .filter(({ kind }) => kind === 'request' || kind === 'message')
+        .map(({ channel }) => channel)
+    )
+    expect(channels.length).toBeGreaterThan(0)
+    for (const channel of channels) expect(route.registered.get(channel)).toBe(1)
+  })
+
+  it('reicht seine Beiträge in die Behälter: Tray, Beenden, Sessions, Hintergrund, Zustellung', async () => {
+    const { added } = start()
+    const given = added.get('inbox')
+    expect(Object.keys(given ?? {}).sort()).toEqual(
+      ['agentDelivery', 'environmentOpened', 'keepsAlive', 'ownSessions', 'running', 'tray', 'trayArrived'].sort()
+    )
+    // Ohne laufende Zustellung hält die Inbox nichts auf, hat keine eigenen Sessions und noch keinen Tray-Abschnitt.
+    expect(given?.running?.()).toBe(0)
+    expect(given?.keepsAlive?.()).toBe(false)
+    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
+    expect(given?.tray?.()).toBeUndefined()
+  })
+})

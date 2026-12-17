@@ -341,13 +341,16 @@ describe('compose', () => {
         ...given,
         appTray: tray.port,
         gitFiles: nodeGitFiles,
-        inboxHost: (file) => ({
-          ...inboxHost(file),
-          bind: async () => ({ value: 'genehmigt' }),
-          elect: async () => ({
-            value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
+        pluginPorts: {
+          ...given.pluginPorts,
+          inboxHost: (file) => ({
+            ...inboxHost(file),
+            bind: async () => ({ value: 'genehmigt' }),
+            elect: async () => ({
+              value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
+            })
           })
-        }),
+        },
         appData: (...args) => {
           const data = given.appData(...args)
           data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)

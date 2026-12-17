@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { inboxAgentDelivery } from '@src/main/app/inbox-lifecycle'
+import type { InboxThreadWriter } from '@src/main/agent-inbox'
+import { inboxAgentDelivery } from '@src/main/ipc/plugins/inbox'
 import { withWorkflowActors } from '@src/main/app/workflow-actors'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import type { RouteDependencies } from '@src/main/ipc/routes/all'
@@ -57,7 +58,7 @@ function setup({ delivery = true } = {}) {
   const active = { name: 'Projekt', path: environment }
   const pages = [{ environment: active, page }]
   const ready = vi.fn(() => true)
-  const create = vi.fn<RouteDependencies['inboxWriter']['create']>().mockResolvedValue({ ok: true, id: 'thread' })
+  const create = vi.fn<InboxThreadWriter['create']>().mockResolvedValue({ ok: true, id: 'thread' })
   // Die Inbox meldet ihre Zustellung im Behälter an (erweiterungen/18); ohne sie bleibt er leer.
   const contributions = createPluginContributions({ error: vi.fn() })
   if (delivery) contributions.add('inbox', { agentDelivery: inboxAgentDelivery({ create }) })

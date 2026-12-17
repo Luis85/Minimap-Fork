@@ -23,7 +23,11 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         sessionIdOf: () => undefined,
         pty: {},
         preview: { studio: {} },
-        ports: {},
+        // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht.
+        ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }) },
+        agentProvider: {},
+        policy: {},
+        log: { error: () => {}, warn: () => {}, info: () => {} },
         sessions: {},
         windows: {},
         files: {},

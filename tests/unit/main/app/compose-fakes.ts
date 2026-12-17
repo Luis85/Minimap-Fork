@@ -242,7 +242,6 @@ export function parts(id: PlatformId = 'linux') {
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
-    inboxJournal: () => async () => ({ reason: 'unavailable' }),
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     imageNetwork: async () => ({ reason: 'blocked' as const }),
@@ -257,7 +256,11 @@ export function parts(id: PlatformId = 'linux') {
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
-    pluginPorts: { processMetrics: fakeProcessMetrics(), systemProcesses: { list: async () => undefined } },
+    pluginPorts: {
+      processMetrics: fakeProcessMetrics(),
+      systemProcesses: { list: async () => undefined },
+      inboxJournal: () => async () => ({ reason: 'unavailable' })
+    },
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,

@@ -7,14 +7,6 @@ import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
-import type {
-  AutopilotQuestions,
-  InboxCoordinator,
-  InboxBackground,
-  InboxDelivery,
-  InboxReadModel,
-  InboxThreadWriter
-} from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
@@ -59,12 +51,6 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeGitBarAreas } from './git-bar-routes'
-import { routeInbox } from './inbox'
-import { routeInboxExchange } from './inbox-exchange'
-import { routeInboxArtifacts } from './inbox-artifacts'
-import { routeInboxJobs } from './inbox-jobs'
-import { routeInboxAccess } from './inbox-access'
-import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
@@ -150,12 +136,6 @@ export interface RouteDependencies {
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
-  inbox: InboxReadModel
-  inboxBackground?: InboxBackground
-  inboxCoordinator?: InboxCoordinator | undefined
-  inboxDelivery: InboxDelivery
-  inboxWriter: InboxThreadWriter
-  autopilotInbox?: AutopilotQuestions | undefined
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
   quit: Quit
@@ -171,13 +151,14 @@ export interface RouteDependencies {
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
   assistantProvider?: AgentProvider
+  /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
+  agentProvider: AgentProvider
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   appData: AppData
-  inboxAccess: InboxAccess | undefined
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -197,8 +178,8 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
   startReport: StartReporter
-  /** Der Tray der App (app-rahmen/81). */
-  tray: { available(): boolean }
+  /** Der Tray der App (app-rahmen/81); `refresh`, wenn sich ein Abschnitt einer Erweiterung ändert. */
+  tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
@@ -257,10 +238,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         settings: parts.settings
       }),
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
-      routeInboxAccess(router, parts),
-      routeInboxArtifacts(router, parts),
-      routeInboxExchange(router, parts),
-      routeInboxJobs(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       jobs,
@@ -342,21 +319,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
-      routeInbox(
-        router,
-        parts.inbox,
-        registry,
-        scopeOf,
-        parts.inboxDelivery,
-        parts.files,
-        parts.appData,
-        parts.inboxWriter,
-        (id) => parts.list.sessionHistory(id),
-        parts.autopilotInbox,
-        parts.inboxCoordinator,
-        parts.inboxAccess,
-        parts.inboxBackground
-      ),
       routeWorkflowRuns(router, parts),
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {

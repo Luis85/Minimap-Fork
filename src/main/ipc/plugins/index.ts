@@ -5,9 +5,10 @@
  */
 import type { CorePlugins } from '../../../shared/plugins'
 import type { MainPartsOf, PortsOf } from './define'
+import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 
-export const mainPlugins = [systemMonitorMain] as const satisfies MainPartsOf<CorePlugins>
+export const mainPlugins = [systemMonitorMain, inboxMain] as const satisfies MainPartsOf<CorePlugins>
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
 export type PluginPorts = PortsOf<typeof mainPlugins>

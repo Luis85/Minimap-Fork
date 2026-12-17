@@ -23,7 +23,6 @@ import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { InboxPorts } from './inbox-lifecycle'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
@@ -35,7 +34,7 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends InboxPorts, StudioAppParts {
+export interface AppParts extends StudioAppParts {
   workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable
@@ -77,7 +76,8 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   /**
    * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
    * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
-   * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03).
+   * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
+   * `inboxHost`, `notifyInbox` und `autopilotQuestions` (erweiterungen/08).
    */
   pluginPorts: PluginPorts
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */

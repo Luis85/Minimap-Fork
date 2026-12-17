@@ -30,7 +30,6 @@ import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
-import { composeInbox } from './inbox-lifecycle'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
@@ -155,12 +154,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot },
     (entry, value) => broadcast(entry, value)
-  )
-  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
-  const { routes } = composeInbox(
-    parts,
-    { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
-    { own, sessions: () => sessions, windows: () => windows, tray, contributions }
   )
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
@@ -342,7 +335,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       files,
       watcher,
       board,
-      ...routes,
       leave,
       quit,
       registry,
@@ -352,6 +344,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       canvases: createCanvasWatch({ files, images, scopeOf, log }),
       searches: createFileSearch(),
+      agentProvider,
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,

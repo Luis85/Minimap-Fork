@@ -1,7 +1,7 @@
 /**
  * Der Behälter für die Beiträge der Erweiterungen und der Tray der App im Zusammenbau (erweiterungen/05): Beenden,
  * Hintergrund, Sessions, offene Ordner und Tray fragen nur den Behälter. Die Haupt-Teile melden sich mit ihren
- * Routen an (`startMainPlugins`), die Inbox bis Ticket 08 in `inbox-lifecycle.ts`.
+ * Routen an (`startMainPlugins`), auch die Inbox (erweiterungen/08).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { app } from '../../shared/contract/app'

@@ -90,9 +90,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }),
     watcher: fileWatcher,
     textSearch: ripgrepTextSearch,
-    inboxJournal,
-    inboxHost,
-    notifyInbox,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
@@ -177,7 +174,13 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
 function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
-  return { processMetrics: electronProcessMetrics(), systemProcesses: systemProcessesOn(system, processList) }
+  return {
+    processMetrics: electronProcessMetrics(),
+    systemProcesses: systemProcessesOn(system, processList),
+    inboxJournal,
+    inboxHost,
+    notifyInbox
+  }
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
