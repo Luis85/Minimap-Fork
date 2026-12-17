@@ -12,6 +12,18 @@ const ENTRIES = ['extension-api/api.ts', 'contract/events/index.ts', 'extension-
 
 const HEADER = '// Erzeugt aus src/shared/ (scripts/lib/extension-api-types.mjs); nicht von Hand ändern.\n'
 
+/**
+ * Der Katalog der Oberfläche gehört nicht zur API v1; Helfer des Hosts nennen ihn nur in ihren Parametern. Er steht
+ * darum als loser Typ da, damit sich das Paket nicht mit jedem Text der Oberfläche ändert.
+ */
+const CATALOG = 'shared/i18n/de/index.d.ts'
+const CATALOG_STUB = [
+  '/** Der Katalog der Oberfläche gehört nicht zur API v1 (scripts/lib/extension-api-types.mjs). */',
+  'export type Messages = Record<string, any>;',
+  'export declare const de: Messages;',
+  ''
+].join('\n')
+
 /** Die Ziele relativer Importe einer Deklaration, als Pfade ohne Endung. */
 function importsOf(text, file) {
   return [...text.matchAll(/(?:from|import\()\s*['"](\.[^'"]+)['"]/g)].map((match) =>
@@ -58,7 +70,7 @@ export function extensionApiTypes(root) {
   const types = new Map()
   for (const [file, text] of [...reached].sort(([a], [b]) => a.localeCompare(b))) {
     const path = relative(join(out, 'src'), `${file}.d.ts`).split(sep).join('/')
-    types.set(path, HEADER + text)
+    types.set(path, HEADER + (path === CATALOG ? CATALOG_STUB : text))
   }
   return types
 }
