@@ -31,3 +31,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 2026-12-17 (Orchestrator): Hinweise aus 09: Nach `slow-consumer` neue Übergabe, dann `catchUp(events, cursor, handle)` (src/shared/extension-api/catch-up.ts) mit der letzten id; bei `expired` Stand neu lesen. `load-failed` aus `lazyExtension` ist das Signal, eine Erweiterung mit Grund abzuschalten.
 
 2026-12-17 (Orchestrator): Hinweis aus 10: `mainEntries()` in src/main/ipc/plugins/user-extensions.ts liefert die Einträge für die Übergabe an den Host; der Haupt-Teil wird noch nicht gestartet.
+
+2026-12-17 (Orchestrator): Hinweise aus 11: `mainEntries()` liefert nur Nutzerdaten-Erweiterungen; vertraute Ordner-Erweiterungen mit `main` stehen in `folders` (je `scope`: `root`, `ready` mit `digests`). Beim Start eines Haupt-Teils aus dem Ordner die Bytes gegen `digests` prüfen (wie `readTrusted` fürs Protokoll), sonst läuft zwischen Liste und Start ungeprüfter Code. Abgesicherter Start startet einfach nichts aus `folder`.
