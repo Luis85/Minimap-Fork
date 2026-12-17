@@ -5,6 +5,7 @@ import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { api } from '../app/api'
 import { compareAssignment } from '../../../shared/workflow/assignment'
 import { reviewOverview, type ReviewOptions } from '../../../shared/workflow/review-overview'
+import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import type { Ticket } from '../../../shared/workflow/model'
 import { useTicketNotes } from './use-ticket-notes'
 import { useExtraChanges } from './use-extra-changes'
@@ -76,13 +77,13 @@ export function useReviewOverview(
     if (unresolvedRevision.value) findings.push('unknown')
     return { ...repeats.options, independent: mode === 'preview' ? preview.value : independent.state, findings }
   })
-  const original = computed(() =>
-    reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, options.value)
-  )
+  // Urteil, Belege und Review-Bugs im Worktree sind Minimaps eigene Prüfartefakte (Q73), kein offener Code.
+  const tree = computed(() => (changes.details ? withoutReviewArtifacts(changes.details, props.ticket.path) : null))
+  const original = computed(() => reviewOverview(props.ticket, tree.value, differences.value.length > 0, options.value))
   const guide = useGuidedReview({ ticket: () => props.ticket, original, changes, extras, notes })
   const model = computed(() => {
     const confirmed = withConfirmations(options.value, guide, props.ticket, changes.details?.head ?? null)
-    return reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, confirmed)
+    return reviewOverview(props.ticket, tree.value, differences.value.length > 0, confirmed)
   })
   const shownScope = computed(() =>
     scope.value?.original || !recheck.original

@@ -12,6 +12,7 @@ import {
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { TicketChanges } from './use-ticket-changes'
+import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import { api } from '../app/api'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
@@ -54,7 +55,11 @@ export function useRepeatChecks(
       result.findings = [...(result.findings ?? []), 'running']
     return result
   })
-  const head = computed(() => (changes.details?.uncommitted?.length === 0 ? changes.details.head : null))
+  const head = computed(() => {
+    const details = changes.details
+    const clean = details && withoutReviewArtifacts(details, props.ticket.path).uncommitted?.length === 0
+    return clean ? details.head : null
+  })
   let generation = 0
   watch([() => props.ticket.path, () => props.ticket.hash], () => {
     generation++

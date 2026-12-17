@@ -12,6 +12,7 @@ import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/retu
 import type { Ticket } from '../../shared/workflow/model'
 import type { AppData } from '../ports/app-data'
 import { returnArchive } from './return-history'
+import { isReviewArtifact } from '../../shared/git/review-artifacts'
 interface Capture {
   data: AppData
   codeOf: (item: Ticket, selection: ReviewSelection) => Promise<ReturnSnapshot['code']>
@@ -49,6 +50,11 @@ function matches(selection: ReviewSelection | undefined, code: ReturnSnapshot['c
     code.fingerprint === selection.fingerprint &&
     code.partialFingerprint === selection.partialFingerprint
   )
+}
+
+/** Bestätigt wird nur ein vollständig erfasster Stand ohne offenen Code; Prüfartefakte zählen nicht (Q73). */
+function cleanCode(code: ReturnSnapshot['code'], path: string) {
+  return !!code?.complete && code.open.every((file) => isReviewArtifact(file, path))
 }
 
 function localProofs(board: BoardWrite, data: AppData, path: EntryPath, missing: ReturnSnapshot['missing']) {
@@ -102,11 +108,7 @@ export async function decideTicket(
     prepared = archive.prepare({
       ...sources,
       confirmed: (input.confirmed ?? []).filter(
-        (index) =>
-          ticket.criteria[index]?.checked &&
-          sources.code?.head &&
-          !sources.code.partialFingerprint &&
-          !sources.code.open.length
+        (index) => ticket.criteria[index]?.checked && cleanCode(sources.code, path)
       ),
       evidence: localProofs(board, capture.data, path, sources.missing),
       ...saved,
