@@ -237,37 +237,34 @@ it('liest nur Freigaberegeln und verweigert umgedeutete oder verwaltete Regeln',
   }
 })
 
-it.skipIf(process.env['MINIMAP_REAL_CLAUDE_TURN'] !== '1')(
-  'Echter CLI-Smoke (Opt-in): eigener Login liefert ein strukturiertes Ergebnis',
-  async () => {
-    const platform = windows ? windowsPlatform : process.platform === 'darwin' ? macPlatform : linuxPlatform
-    const print = platform.printClaude
-    if (!print) throw new Error('Direkter Claude-Start fehlt')
-    const cwd = await mkdtemp(resolve(tmpdir(), 'minimap-claude-turn-'))
-    try {
-      const turns = claudeTurns(print.bind(platform), claudeTurnSettings(platform))
-      const results: TurnEvent[] = []
-      for await (const event of turns.startTurn(
-        {
-          ...input,
-          cwd: absolutePath(cwd),
-          session: { kind: 'new', id: sid(crypto.randomUUID()) },
-          model: undefined,
-          effort: undefined,
-          prompt: 'Gib die strukturierte Antwort no_reply zurück. Verwende kein Werkzeug.',
-          deadline: Date.now() + 30_000
-        },
-        new AbortController().signal
-      )) {
-        results.push(event)
-      }
-      expect(results.at(-1)).toEqual({ kind: 'result', decision: { kind: 'no_reply' } })
-    } finally {
-      await rm(cwd, { force: true, recursive: true })
+it('Echter CLI-Smoke (Opt-in): eigener Login liefert ein strukturiertes Ergebnis', async ({ skip }) => {
+  skip(process.env['MINIMAP_REAL_CLAUDE_TURN'] !== '1', 'nur auf Wunsch: MINIMAP_REAL_CLAUDE_TURN=1 fehlt')
+  const platform = windows ? windowsPlatform : process.platform === 'darwin' ? macPlatform : linuxPlatform
+  const print = platform.printClaude
+  if (!print) throw new Error('Direkter Claude-Start fehlt')
+  const cwd = await mkdtemp(resolve(tmpdir(), 'minimap-claude-turn-'))
+  try {
+    const turns = claudeTurns(print.bind(platform), claudeTurnSettings(platform))
+    const results: TurnEvent[] = []
+    for await (const event of turns.startTurn(
+      {
+        ...input,
+        cwd: absolutePath(cwd),
+        session: { kind: 'new', id: sid(crypto.randomUUID()) },
+        model: undefined,
+        effort: undefined,
+        prompt: 'Gib die strukturierte Antwort no_reply zurück. Verwende kein Werkzeug.',
+        deadline: Date.now() + 30_000
+      },
+      new AbortController().signal
+    )) {
+      results.push(event)
     }
-  },
-  35_000
-)
+    expect(results.at(-1)).toEqual({ kind: 'result', decision: { kind: 'no_reply' } })
+  } finally {
+    await rm(cwd, { force: true, recursive: true })
+  }
+}, 35_000)
 
 describe('Studio-Werkzeug im Turn (design-studio/24)', () => {
   /** Ein `claude -p`, das nur die Argumente festhält: angemeldet, der Turn endet ohne Ausgabe. */

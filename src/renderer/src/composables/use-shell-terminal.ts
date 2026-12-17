@@ -9,12 +9,14 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useOverlaysStore } from '../stores/overlays'
 import { useShellsStore } from '../stores/shells'
 import { useViewStore } from '../stores/view'
+import { openOptions, streamAfterOpen, streamAtStart, streamOnChunk, type ShellStream } from '../terminal/shell-stream'
 import { titlePerFrame } from '../terminal/shell-title'
+import { dialogKeepsKeys, holdsFocus } from '../terminal/terminal-focus'
 import { terminalKeysFor } from '../terminal/terminal-keys'
 import { fitScheduler } from '../terminal/terminal-sizing'
 import { m } from './use-i18n'
 import { useShellDrop } from './use-shell-drop'
-import { holdsFocus, useTerminalFocus } from './use-terminal-intent'
+import { useTerminalFocus } from './use-terminal-intent'
 import { useTerminalView, type TerminalViewModel } from './use-terminal-view'
 
 export interface ShellTerminalProps {
@@ -85,21 +87,17 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
   )
 
   /**
-   * Öffnet das Terminal eine Shell, die schon lief (nach dem Neuladen oder einem
-   * neuen Einhängen), schreibt ihr Puffer in ein frisches Terminal. Was darin
-   * eine Anfrage an das Terminal war (etwa nach Farben oder der Lage der
-   * Schreibmarke), beantwortete xterm.js noch einmal, und die Antwort käme als
-   * Eingabe in die Shell. Darum gehen während der markierten Wiedergabe keine
-   * Antworten an die Shell. xterm verarbeitet die Schreib-Rückrufe in Reihenfolge
-   * vor dem jeweils nächsten Stück; auch bei einer geteilten Abfrage.
+   * Wann die Antworten des Terminals an die Shell gehen: Während der markierten
+   * Wiedergabe einer gehaltenen Shell nicht (`terminal/shell-stream.ts`). xterm
+   * verarbeitet die Schreib-Rückrufe in Reihenfolge vor dem jeweils nächsten
+   * Stück; auch bei einer geteilten Abfrage.
    */
-  let stream: 'waiting' | 'replay' | 'live' = 'live'
+  let stream: ShellStream = 'live'
 
   /** Die Kopfzeile des Feldes, die Suche, ein Dialog oder das Fenster „Daneben“ hat die Tastatur und behält sie. */
   function keysHeldElsewhere(): boolean {
     if (holdsFocus(props.target?.closest('.shell-pane'))) return true
-    const kind = dialogs.open?.kind
-    return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search' || drag.pickerOpen
+    return dialogKeepsKeys(dialogs.open?.kind) || drag.pickerOpen
   }
 
   /** Die Tastatur nur im aktiven Feld. */
@@ -126,8 +124,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
     })
     function received({ data, phase, connection: source }: TerminalData): void {
       if (!currentConnection(source)) return
-      if (phase === 'replay') stream = data ? 'replay' : 'live'
-      else if (stream === 'waiting') stream = 'live'
+      stream = streamOnChunk(stream, phase, !!data)
       if (!data) return
       shells.connected(shellId)
       const done = view.acked(data.length)
@@ -159,8 +156,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
 
   /** Bei einer gehaltenen Shell beginnen Antworten erst mit dem markierten Live-Abschnitt. */
   function forward(): void {
-    const entry = shells.byId(shellId)
-    if (entry?.fromReload || entry?.connected) stream = 'waiting'
+    stream = streamAtStart(shells.byId(shellId))
     const input = terminal.onData((data) => {
       if (currentMount() && stream === 'live') view.write(data)
     })
@@ -176,23 +172,14 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
     followTitle()
     forward()
     try {
-      const entry = shells.byId(shellId)
-      const retained = entry?.fromReload
-      const folder = entry?.startIn
-      // Im Worktree (worktree-management/22): Den Ordner prüft der Hauptprozess gegen die Worktrees der Umgebung.
-      const worktree = entry?.worktree
+      // Ordner, Worktree (worktree-management/22) und `retained` einer gehaltenen Shell (`openOptions`).
+      const options = openOptions(shells.byId(shellId))
       const size = { cols: terminal.cols, rows: terminal.rows }
-      const result = await api.shell.open({
-        shellId,
-        size,
-        connection: view.connection,
-        ...(folder ? { folder } : {}),
-        ...(worktree ? { worktree } : {}),
-        ...(retained && { retained })
-      })
+      const result = await api.shell.open({ shellId, size, connection: view.connection, ...options })
       if (!currentMount()) return
-      if (retained && !result.ok && result.reason === 'cancelled') return shells.ended(shellId, { kind: 'lost' })
-      if (!retained && stream === 'waiting') stream = 'live'
+      if (options.retained && !result.ok && result.reason === 'cancelled')
+        return shells.ended(shellId, { kind: 'lost' })
+      stream = streamAfterOpen(stream, !!options.retained)
       shells.opened(shellId, result)
     } catch (error) {
       if (!currentMount()) return

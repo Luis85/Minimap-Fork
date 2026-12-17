@@ -13,6 +13,14 @@ export interface WorkspacePickerEntry {
   manage?: 'view' | 'preset' | undefined
 }
 
+/** Eine gespeicherte Ansicht oder Vorlage, wie ihr Menü sie bearbeitet. */
+export type WorkspaceMenuEntry = { id: string; name: string; kind: 'preset' | 'view' }
+
+/** Nur eine gespeicherte Ansicht oder Vorlage hat ein Menü (infrastructure/27, aus `use-workspace-row-menu.ts`). */
+export function rowMenuEntry(row: WorkspacePickerEntry): WorkspaceMenuEntry | undefined {
+  return row.id && row.manage ? { id: row.id, name: row.name, kind: row.manage } : undefined
+}
+
 export interface WorkspacePickerGroup {
   key: string
   title: string

@@ -92,7 +92,8 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
     expect(await readdir(elsewhere)).toEqual([])
   })
 
-  it.skipIf(process.platform === 'win32')('Verknüpfungen: weder gelistet noch kopiert', async () => {
+  it('Verknüpfungen: weder gelistet noch kopiert', async ({ skip }) => {
+    skip(process.platform === 'win32', 'nicht unter Windows: Verweise auf Dateien brauchen dort besondere Rechte')
     await writeFile(join(root, 'ziel.txt'), 'z')
     await symlink(join(root, 'ziel.txt'), join(root, 'link.txt'))
     expect(await nodeGitFiles.listFiles(root)).toEqual(['ziel.txt'])

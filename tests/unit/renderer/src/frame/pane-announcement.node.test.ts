@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { paneIdOf } from '@src/shared/pane'
 import type { Pane } from '@src/renderer/src/frame/layout'
-import { paneAnnouncement, paneFacts } from '@src/renderer/src/frame/pane-announcement'
+import { paneAnnouncement, paneFacts, paneFactsFrom } from '@src/renderer/src/frame/pane-announcement'
+import { m } from '@src/renderer/src/composables/use-i18n'
+import { shellStateWord } from '@src/renderer/src/terminal/shell-facts'
 import { sid } from '@tests/fakes/session-id'
+import { session } from '../../../builders'
 
 const panes: Pane[] = [1, 2, 3, 4].map((n) => ({ kind: 'pane', id: paneIdOf(n) }))
 const facts = (pane: Pane) => ({ title: `Titel ${pane.id}`, status: pane.id === paneIdOf(2) ? 'braucht dich' : '' })
@@ -81,5 +84,23 @@ describe('Ansage beim Wechsel des aktiven Feldes (app-rahmen/41)', () => {
     expect(
       paneAnnouncement({ panes: panes.slice(0, 1), active: paneIdOf(1), previous: paneIdOf(2) }, facts, say)
     ).toBeUndefined()
+  })
+})
+
+describe('paneFactsFrom: Titel und Status aus den Stores (infrastructure/27)', () => {
+  const sources = {
+    sessions: [session({ id: 's1', title: 'Plan' })],
+    build: () => undefined,
+    shells: { byId: () => undefined, titleOf: (id: string) => 'Terminal ' + id }
+  }
+  const pane = (content?: Pane['content']): Pane => ({ kind: 'pane', id: paneIdOf(1), ...(content && { content }) })
+
+  it('eine Session mit Titel und Statuswort, ein Terminal ohne Eintrag als beendet, ein leeres Feld mit Namen', () => {
+    expect(paneFactsFrom(pane({ kind: 'session', id: sid('s1'), reading: false }), sources).title).toBe('Plan')
+    expect(paneFactsFrom(pane({ kind: 'shell', shell: 'x' }), sources)).toEqual({
+      title: 'Terminal x',
+      status: shellStateWord({ state: 'ended' }, m().environment.shell)
+    })
+    expect(paneFactsFrom(pane(), sources)).toEqual({ title: m().environment.pane.empty, status: '' })
   })
 })

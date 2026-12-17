@@ -5,7 +5,7 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import { supportsStudioStart } from '../../../shared/studio/session-target'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { isStartBlocked, isStartShortcut, type NewSessionInput } from '../sessions/new-session-form'
-import { confirmLabelOf, targetStatusOf, templateIncompatible } from '../sessions/new-session-target'
+import { confirmLabelOf, startMode, targetStatusOf, templateIncompatible } from '../sessions/new-session-target'
 import { useMessages } from './use-i18n'
 import { useNewSessionSubmit, type SubmitServices } from './use-new-session-submit'
 
@@ -20,18 +20,23 @@ interface AgentPart {
 
 type Value<T> = MaybeRefOrGetter<T>
 
-/** Was der Dialog weiß; Refs und Getter gehen beide. */
-interface StartInputs {
-  preset: DialogPreset | undefined
-  input: NewSessionInput
+/** Die Wahl der Session-Art (`useSessionTarget`). */
+interface StartTarget {
   /** Die gewählte Session-Art; ein Wechsel nimmt die Bestätigung zurück. */
   kind: Value<unknown>
   native: Value<boolean>
   direct: Value<boolean>
   available: Value<boolean>
   selected: Value<ProviderTarget | undefined>
-  /** Der Zustand des Ziels unter der Wahl der Session-Art (`useSessionTarget`). */
+  /** Der Zustand des Ziels unter der Wahl der Session-Art. */
   status: Value<string>
+}
+
+/** Was der Dialog weiß; Refs und Getter gehen beide. */
+interface StartInputs {
+  preset: DialogPreset | undefined
+  input: NewSessionInput
+  target: StartTarget
   /** Der Hinweis des Anbieters zum Start im Terminal. */
   startHint: Value<string | undefined>
   ready: Value<boolean>
@@ -61,13 +66,13 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
   const t = useMessages()
   const { input, preset } = inputs
   const requirement = preset?.agent
-  const native = () => toValue(inputs.native)
-  const direct = () => toValue(inputs.direct)
-  const selected = () => toValue(inputs.selected)
+  const native = () => toValue(inputs.target.native)
+  const direct = () => toValue(inputs.target.direct)
+  const selected = () => toValue(inputs.target.selected)
   const confirmed = ref(false)
   watch(
     [
-      () => toValue(inputs.kind),
+      () => toValue(inputs.target.kind),
       () => input.providerId,
       () => input.mode,
       () => input.permissionMode,
@@ -86,14 +91,23 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     })
   )
   const incompatible = computed(() => studioBlocked.value || incompatibleTemplate.value)
-  const usable = () => toValue(inputs.available) && !incompatible.value
+  const usable = () => toValue(inputs.target.available) && !incompatible.value
   /** Im Chat mit „Neuer Worktree“: Der Anbieter legt erst den Worktree an. */
   const provisionTarget = computed(() => (toValue(inputs.chatBlocked) && usable() ? selected() : undefined))
   const chat = computed(() => (native() && !toValue(inputs.chatBlocked) && usable() ? selected() : undefined))
   const confirmLabel = computed(() => confirmLabelOf(requirement, native(), t.value.providerSettings))
+  /** Hat der Teil „Agent“ eine Session angenommen, öffnet der Knopf sie statt zu starten. */
+  const startLabel = computed(() => {
+    const labels = t.value.sessionDialogs.newSession
+    return inputs.agent()?.accepted ? labels.native.openSession : labels.start
+  })
   const targetStatus = computed(() =>
     targetStatusOf(
-      { studioBlocked: studioBlocked.value, startHint: toValue(inputs.startHint), status: toValue(inputs.status) },
+      {
+        studioBlocked: studioBlocked.value,
+        startHint: toValue(inputs.startHint),
+        status: toValue(inputs.target.status)
+      },
       {
         unsupported: t.value.studio.reasons['unsupported-session'],
         alternative: t.value.sessionDialogs.newSession.native.alternative
@@ -107,8 +121,8 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     isStartBlocked({
       incompatible: incompatible.value,
       unconfirmed: !!requirement && !confirmed.value,
-      mode: native() ? 'native' : direct() ? 'direct' : 'terminal',
-      available: toValue(inputs.available),
+      mode: startMode({ native: native(), direct: direct() }),
+      available: toValue(inputs.target.available),
       nativeBlocked: toValue(inputs.chatBlocked) || !inputs.agent()?.canStart,
       directBlocked: directPending.value || toValue(inputs.directLink),
       providerId: input.providerId,
@@ -145,6 +159,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
   return {
     confirmed,
     confirmLabel,
+    startLabel,
     templateIncompatible: incompatibleTemplate,
     provisionTarget,
     chat,

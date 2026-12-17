@@ -97,7 +97,10 @@ async function verify(target: string, example: Case): Promise<void> {
 
 describe('writeTextAt (Fälle aus fixtures/text-files.json, reliability/03)', () => {
   it.for(fixture.cases as unknown as Case[])('$name', async (example, context) => {
-    if (example.skipOn?.includes(process.platform)) context.skip()
+    context.skip(
+      !!example.skipOn?.includes(process.platform),
+      `gilt nicht unter ${process.platform} (skipOn der Fixture)`
+    )
     const target = join(folder, 'a.md')
     await arrange(target, example)
     const { expect: condition, text, times = 1 } = example.call

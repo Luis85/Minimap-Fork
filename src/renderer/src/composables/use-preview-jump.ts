@@ -1,7 +1,14 @@
 import { nextTick, watch, type Ref } from 'vue'
 import type { SettingValue } from '../../../shared/settings'
 import { headingFor } from '../preview/document-link'
-import { scrollToCaret, type CaretSpot, type LineTarget } from '../preview/line-target'
+import {
+  jumpDue,
+  jumpStillDue,
+  jumpViewChange,
+  scrollToCaret,
+  type CaretSpot,
+  type LineTarget
+} from '../preview/line-target'
 
 /** Ein Sprung, der auf das Feld wartet (`useViewStore().jumpOf`). */
 type Jump = LineTarget & { path: string }
@@ -54,19 +61,18 @@ export interface JumpServices {
  * gelesen. Große Dokumente haben eine eigene abschnittsweise Navigation.
  */
 export function usePreviewJump(views: JumpViews, inputs: JumpInputs, services: JumpServices) {
-  /** Eine Überschrift zeigt Markdown gelesen. */
-  function prepareHeading(target: LineTarget): void {
-    if (target.heading && views.isMarkdown && !views.asMarkdown.value) views.mode.value = 'read'
-  }
-
-  /** Eine Zeile zeigt Markdown als Quelltext und HTML als Code; große Dokumente nicht. */
-  function prepareLine(target: LineTarget): void {
-    if (target.endLine === undefined || views.paged.value) return
-    if (views.isMarkdown && !views.markdownSource.value) {
-      if (target.withinDocument) services.remember()
-      views.mode.value = 'source'
-    }
-    if (views.isHtml) views.showSource.value = true
+  /** Schaltet die Ansicht für das Ziel um (`jumpViewChange`). */
+  function prepare(target: LineTarget): void {
+    const change = jumpViewChange(target, {
+      isMarkdown: views.isMarkdown,
+      isHtml: views.isHtml,
+      asMarkdown: views.asMarkdown.value,
+      markdownSource: views.markdownSource.value,
+      paged: views.paged.value
+    })
+    if (change.remember) services.remember()
+    if (change.mode) views.mode.value = change.mode
+    if (change.showSource) views.showSource.value = true
   }
 
   function showHeading(root: HTMLElement, fragment: string, withinDocument = false): void {
@@ -75,17 +81,6 @@ export function usePreviewJump(views: JumpViews, inputs: JumpInputs, services: J
     if (withinDocument) services.remember()
     inputs.reveal(heading)
     heading.scrollIntoView({ block: 'start' })
-  }
-
-  /** Ist der Sprung dran? Er gilt dieser Datei, sobald ihre Vorschau steht. */
-  function due(target: Jump | undefined): target is Jump {
-    return target?.path === inputs.path && !!inputs.preview()
-  }
-
-  /** Nach dem Umschalten: Eine Überschrift wartet auf das gerenderte Markdown, ein neuer Sprung ersetzt diesen. */
-  function stillDue(target: Jump): boolean {
-    if (target.heading && views.asMarkdown.value && inputs.pending()) return false
-    return inputs.jump() === target
   }
 
   function land(target: Jump): void {
@@ -99,11 +94,10 @@ export function usePreviewJump(views: JumpViews, inputs: JumpInputs, services: J
 
   async function jumpToLine(): Promise<void> {
     const target = inputs.jump()
-    if (!due(target)) return
-    prepareHeading(target)
-    prepareLine(target)
+    if (!jumpDue(target, inputs.path, !!inputs.preview())) return
+    prepare(target)
     await nextTick()
-    if (!stillDue(target)) return
+    if (!jumpStillDue(target, inputs.jump(), { asMarkdown: views.asMarkdown.value, pending: inputs.pending() })) return
     services.take(target)
     land(target)
   }

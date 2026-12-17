@@ -60,7 +60,6 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     // im Baum und Ablegen auf einer Shell.
     'composables/use-overview-raster.ts',
     'composables/use-session-nodes.ts',
-    'composables/use-session-tree-labels.ts',
     'composables/use-shell-drop.ts',
     'composables/use-shell-menu.ts',
     // Aus ShellTerminal.vue gezogen (terminal/79).

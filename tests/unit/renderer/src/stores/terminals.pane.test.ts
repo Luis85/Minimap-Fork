@@ -6,6 +6,8 @@ import type { TerminalExit } from '@src/shared/terminal'
 import { RECONNECT_AGAIN_AFTER_MS } from '@src/renderer/src/sessions/reconnect'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { titleOf } from '@src/renderer/src/sessions/status'
+import { messagesFor } from '@src/shared/i18n'
 import { sid, sids } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
 import { tid } from '@tests/fakes/terminal-id'
@@ -66,5 +68,41 @@ describe('Absturz des ConPTY-Helfers', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('Ende eines Terminals und „Neu verbinden“ (infrastructure/27)', () => {
+  const exited = (sessionId: SessionId, code: number): TerminalExit => ({
+    terminalId: tid(1),
+    kind: 'attach',
+    sessionId,
+    exit: { kind: 'exited', code, beforeOutput: false, killed: false },
+    stopping: false
+  })
+
+  it('endet die Session im Vollbild von selbst, sagt ein Hinweis, warum die Ansicht wechselte; sonst nicht', async () => {
+    exit(exited(sid('b'), 0))
+    expect(notices.notice).toBeUndefined()
+    await store.open(sid('a'))
+    exit(exited(sid('a'), 0))
+    expect(store.openIds).toEqual([])
+    expect(notices.notice?.text).toBe(messagesFor('de').environment.terminal.endedHere(titleOf(undefined)))
+  })
+
+  it('ein Ende mit Fehler hängt nicht von selbst neu an', () => {
+    exit(exited(sid('a'), 2))
+    expect(store.attempts.has(sid('a'))).toBe(false)
+    expect(notices.notice).toBeUndefined()
+  })
+
+  it('„Neu verbinden“ startet den Helfer nur neu, wenn er darauf wartet; der Versuch zählt in jedem Fall', () => {
+    store.buildStarted(sid('a'))
+    store.retryAttach(sid('a'))
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+    expect(store.attempts.get(sid('a'))).toBe(1)
+    store.buildProgress(sid('a'), 'restart-blocked', 1)
+    store.retryAttach(sid('a'))
+    expect(api.terminal.reconnect).toHaveBeenCalledOnce()
+    expect(store.attempts.get(sid('a'))).toBe(2)
   })
 })

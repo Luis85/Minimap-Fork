@@ -6,6 +6,7 @@
  * sich abbildet.
  */
 import { describe, expect, it } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import type { PtyExit, PtyHandle, PtyProcess, PtyProcessTree } from '../../src/main/ports/pty'
 import cases from '../../fixtures/pty/conformance-cases.json'
 import { printed, type ConformanceProgram } from './programs'
@@ -450,7 +451,7 @@ function endCase(session: ConformanceSession, main: Observed | undefined): void 
 }
 
 /**
- * Je Fall ein Test; `describe.skipIf` und Zeitgrenzen setzt der Aufrufer.
+ * Je Fall ein Test; ob der Block läuft (`skip`, mit Grund) und Zeitgrenzen setzt der Aufrufer.
  * Fälle mit `needs` laufen nur, wenn der Aufrufer diese Fähigkeit meldet.
  */
 export function registerConformance(
@@ -466,7 +467,10 @@ export function registerConformance(
 export function describeConformance(
   name: string,
   driver: ConformanceDriver,
-  options: { skip?: boolean; helper?: boolean; processes?: boolean; tree?: boolean } = {}
+  options: { skip?: string | undefined; helper?: boolean; processes?: boolean; tree?: boolean } = {}
 ): void {
-  describe.skipIf(options.skip ?? false)(name, () => registerConformance(driver, options))
+  describe(name, () => {
+    skipAllIf(options.skip !== undefined, options.skip ?? '')
+    registerConformance(driver, options)
+  })
 }

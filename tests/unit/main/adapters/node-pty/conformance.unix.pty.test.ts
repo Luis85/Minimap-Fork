@@ -174,7 +174,7 @@ const driver: ConformanceDriver = {
 }
 
 describeConformance('PtyPort-Konformität: node-pty unter Unix', driver, {
-  skip: process.platform === 'win32',
+  skip: process.platform === 'win32' ? 'nur unter Unix: node-pty mit Prozessgruppen und Signalen' : undefined,
   processes: true,
   tree: true
 })

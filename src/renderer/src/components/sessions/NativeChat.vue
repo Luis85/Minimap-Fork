@@ -9,11 +9,11 @@ import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
 import { useFollowEnd } from '../../composables/use-follow-end'
+import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
-import { addReference } from '../../sessions/native-references'
 import { useDragStore } from '../../stores/drag'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
@@ -28,7 +28,6 @@ import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeHistoryWarning from './NativeHistoryWarning.vue'
-import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
 const messages = useMessages()
@@ -69,12 +68,15 @@ const history = useTemplateRef('history')
 const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
-const reviewing = ref<number>()
+const { reviewing, reviewOpen, referenceFull, inspect, leaveReview } = useNativeReview(() => draft.references, {
+  stopSearch: () => (searching.value = false),
+  focusField: () => field.value?.focus(),
+  focusHistory: () => history.value?.focus()
+})
 const unavailable = computed(() => observing.value || disconnected.value)
 const viewOnly = computed(() => unavailable.value || busy.value)
 const ended = computed(() => status.value === 'ended')
 const provider = computed(() => snapshot.value?.providerId)
-const reviewOpen = computed(() => reviewing.value !== undefined)
 const fork = computed(() =>
   branch.value && snapshot.value && !viewOnly.value ? { commandId: branch.value, snapshot: snapshot.value } : undefined
 )
@@ -98,25 +100,6 @@ const skipHistory = computed(() => editable.value && rows.length > 0)
 const { searching, closeFind, toggleFind } = useNativeFind(history, canFind, search, findButton)
 function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
   promptRestore.value?.restore(text, retry, source)
-}
-const referenceFull = ref(false)
-let returnTo: HTMLElement | undefined
-function inspect(sequence: number, trigger: HTMLElement) {
-  searching.value = false
-  referenceFull.value = false
-  returnTo = trigger
-  reviewing.value = sequence
-}
-async function leaveReview(line?: NativeDraft['references'][number]) {
-  if (line && !addReference(draft.references, line)) {
-    referenceFull.value = true
-    return
-  }
-  reviewing.value = undefined
-  await nextTick()
-  if (line) field.value?.focus()
-  else if (returnTo?.isConnected) returnTo.focus()
-  else history.value?.focus()
 }
 const browseButton = useTemplateRef('browseButton')
 const canBrowse = computed(

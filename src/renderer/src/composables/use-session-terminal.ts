@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { isPlaceholderLine, SETTLE_GIVE_UP_MS, settleDetector } from '../../../shared/screen-settle'
+import { SETTLE_GIVE_UP_MS, settleDetector } from '../../../shared/screen-settle'
 import type { SessionId } from '../../../shared/brands'
 import { exitCodeOfPty } from '../../../shared/terminal'
 import type { PtyExit, TerminalData, TerminalExit } from '../../../shared/terminal'
@@ -7,27 +7,22 @@ import { pathPlatformFor } from '../../../shared/path-containment'
 import { terminalNotice } from '../../../shared/terminal-notice'
 import { api } from '../app/api'
 import { errorText } from '../errors/readable-error'
-import { attachFollowUp, exitFollowUp } from '../sessions/attach-outcome'
-import { isComplete } from '../sessions/start-steps'
+import { attachFollowUp, exitFollowUp, failureWithScreen } from '../sessions/attach-outcome'
+import { isShown } from '../sessions/start-steps'
 import { useTerminalsStore } from '../stores/terminals'
 import { useTerminalConnectionsStore } from '../stores/terminal-connections'
-import { useDialogsStore } from '../stores/dialogs'
-import { useDragStore } from '../stores/drag'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useEnvironmentStore } from '../stores/environment'
-import { useViewStore } from '../stores/view'
-import { useOverlaysStore } from '../stores/overlays'
-import { fileLinkProvider, type FileLinkSetup } from '../terminal/file-links'
 import { keepsRightButton, keepsSelection, terminalIsOperable, terminalKeysFor } from '../terminal/terminal-keys'
 import { screenLines, screenOf } from '../terminal/terminal-screen'
 import type { ResizeThrottle } from '../terminal/terminal-sizing'
 import { m } from './use-i18n'
 import { useOpenFile } from './use-open-file'
 import { useSessionTerminalFit, waitForStableLayout } from './use-session-terminal-fit'
-import { holdsFocus, useTerminalFocus } from './use-terminal-intent'
+import { useSessionLinks } from './use-session-links'
+import { useSessionTerminalFocus } from './use-session-terminal-focus'
 import { useTerminalPasteNotice } from './use-terminal-paste-notice'
 import { useTerminalDrop } from './use-terminal-drop'
-import { useTerminalLinks } from './use-terminal-links'
 import { useTerminalView } from './use-terminal-view'
 
 export interface SessionTerminalProps {
@@ -37,26 +32,6 @@ export interface SessionTerminalProps {
   sidebarActive?: boolean | undefined
   /** Wohin das Terminal gehört. Ohne Ziel bleibt es unsichtbar, wo es ist. */
   target?: HTMLElement | undefined
-}
-
-/**
- * Dateipfade als Links (terminal/59): nur im Vollbild, relativ zum
- * Arbeitsordner der Session oder zur Umgebung, nur vorhandene Dateien.
- */
-function sessionFileLinks(props: SessionTerminalProps, buffer: FileLinkSetup['buffer']): FileLinkSetup {
-  const store = useTerminalsStore()
-  const environment = useEnvironmentStore()
-  return {
-    buffer,
-    context: () => {
-      const root = environment.environment?.path
-      if (!props.fullscreen || !root) return undefined
-      return { root, cwd: store.known(props.sessionId)?.cwd, platform: pathPlatformFor(api.host.id) }
-    },
-    existing: (entries) => api.explorer.existingFiles(entries),
-    // Wie Cmd+P; `:42-50` geht zu Zeile 42, ohne Auswahl (terminal/60).
-    open: useOpenFile()
-  }
 }
 
 /**
@@ -70,22 +45,24 @@ function sessionFileLinks(props: SessionTerminalProps, buffer: FileLinkSetup['bu
 export function useSessionTerminal(props: SessionTerminalProps) {
   const store = useTerminalsStore()
   const connections = useTerminalConnectionsStore()
-  const dialogs = useDialogsStore()
-  /** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
-  const holdsKeys = computed(() => ['rename', 'rename-shell', 'app-search'].includes(dialogs.open?.kind ?? ''))
-  const drag = useDragStore()
   const entryMenu = useEntryMenuStore()
-  const mainView = useViewStore()
-  const overlays = useOverlaysStore()
-  const hasKeys = computed(() => props.sidebarActive ?? mainView.hasKeys(props.sessionId))
 
-  const fileLinks = sessionFileLinks(props, () => terminal.buffer.active)
-
-  const links = useTerminalLinks(
-    () => terminal.buffer.active,
-    fileLinks,
-    // Erst wenn der Dialog weg ist: Solange er modal offen ist, nimmt das Terminal keinen Fokus an.
-    () => void focus.afterMove()
+  const environment = useEnvironmentStore()
+  // Adressen, Links des Programms (OSC 8) und Dateipfade (terminal/59): `useSessionLinks`.
+  const links = useSessionLinks(
+    {
+      buffer: () => terminal.buffer.active,
+      fullscreen: () => props.fullscreen,
+      root: () => environment.environment?.path,
+      cwd: () => store.known(props.sessionId)?.cwd,
+      platform: pathPlatformFor(api.host.id)
+    },
+    {
+      existing: (entries) => api.explorer.existingFiles(entries),
+      open: useOpenFile(),
+      // Erst wenn der Dialog weg ist: Solange er modal offen ist, nimmt das Terminal keinen Fokus an.
+      answered: () => void focus.afterMove()
+    }
   )
 
   const view = useTerminalView({
@@ -93,14 +70,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     options: {
       // Claude Code nutzt die Maus selbst. Mit Option lässt sich trotzdem markieren.
       macOptionClickForcesSelection: true,
-      // Für Links, die das Programm selbst als Link ausgibt (OSC 8). Auch `file://`;
-      // was nicht ins Web führt, entscheidet `activateLink`.
-      linkHandler: {
-        allowNonHttpProtocols: true,
-        activate: links.activateLink,
-        hover: links.hoverLink,
-        leave: links.leaveLink
-      }
+      linkHandler: links.linkHandler
     },
     openLink: links.openLink,
     resized: () => resized()
@@ -126,10 +96,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
    * Das Terminal ist erst zu sehen, wenn sein Bild steht. Bis dahin zeigt die
    * Ansicht die Schritte des Aufbaus (`StartSteps.vue`).
    */
-  const shown = computed(() => {
-    const build = store.builds.get(props.sessionId)
-    return !build || isComplete(build)
-  })
+  const shown = computed(() => isShown(store.builds.get(props.sessionId)))
   store.buildStarted(props.sessionId)
   const restartBlocked = computed(() => store.builds.get(props.sessionId)?.restartBlocked)
   /** Der Prozess, der die Terminals hält, ist abgestürzt: „Neu verbinden“. */
@@ -143,21 +110,13 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   const identity = { sessionId: props.sessionId, connection: view.connection }
   const currentMount = (): boolean =>
     !unmounted && connections.sessions.current(identity) && (store.attempts.get(props.sessionId) ?? 0) === attempt
-  const focus = useTerminalFocus(
-    [
-      () => props.fullscreen,
-      () => props.target,
-      () => props.sessionId,
-      holdsKeys,
-      () => drag.pickerOpen,
-      () => overlays.top?.id,
-      () => (props.sidebarActive === undefined ? mainView.activePane : undefined),
-      hasKeys,
-      currentMount,
-      () => attachState.value === 'ended'
-    ],
-    activate
-  )
+  /** Wem die Tastatur gehört: `useSessionTerminalFocus`. */
+  const focus = useSessionTerminalFocus(props, {
+    terminal,
+    fit,
+    current: currentMount,
+    ended: () => attachState.value === 'ended'
+  })
   /** Meldet dem Aufbau, wann das Bild steht und ob Claude Code die Session weckt. */
   const screen = settleDetector(
     () => store.buildProgress(props.sessionId, 'settled', attempt),
@@ -195,10 +154,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
    */
   function failWithScreen(message: string): void {
     if (shown.value) return
-    terminal.write('', () => {
-      const lines = screenLines(terminal).filter((line) => !isPlaceholderLine(line))
-      failBeforeShown([...lines, message].join('\n'))
-    })
+    terminal.write('', () => failBeforeShown(failureWithScreen(screenLines(terminal), message)))
   }
 
   function setAttachState(state: typeof attachState.value): void {
@@ -292,18 +248,17 @@ export function useSessionTerminal(props: SessionTerminalProps) {
       setAttachState('ended')
       screen.dispose()
       store.attachDone(turn)
-      if (exit.kind === 'host-lost' && exit.restartBlocked)
-        return store.buildProgress(sessionId, 'restart-blocked', attempt)
+      const followUp = exitFollowUp(exit)
+      if (followUp === 'restart-blocked') return store.buildProgress(sessionId, 'restart-blocked', attempt)
       // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
       const notice = terminalNotice(exit, m().failures.terminal)
       if (notice) terminal.write(notice)
-      ended(exit)
+      ended(exit, followUp)
     }
   }
 
   /** Nach dem Ende der Session: Bei Fehler zeigt das Banner den Weg weiter. */
-  function ended(exit: PtyExit): void {
-    const followUp = exitFollowUp(exit)
+  function ended(exit: PtyExit, followUp: 'quiet' | 'connection-lost' | 'failed'): void {
     if (followUp === 'quiet') return
     // Die Meldung kam schon als Ausgabe. Die Session läuft weiter.
     if (followUp === 'connection-lost') {
@@ -324,7 +279,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     if (next === 'detach') return store.detach(identity.sessionId, identity.connection)
     if (next === 'leave') {
       store.attachDone(turn)
-      await store.leaveToOtherWindow(sessionId, () => !overlays.covered && stillWanted())
+      await store.leaveToOtherWindow(sessionId, () => !focus.covered() && stillWanted())
     } else if (next === 'fit') {
       // Hat sich der Platz beim Anhängen geändert, bekommt die PTY jetzt die Größe (T10).
       fit()
@@ -373,17 +328,6 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     store.fail(sessionId)
   }
 
-  /** Tastatur nur im Vollbild. */
-  function activate(): void {
-    if (!currentMount() || !terminal.element) return
-    if (!props.fullscreen) return terminal.blur()
-    fit()
-    // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
-    if (!hasKeys.value) return terminal.blur()
-    if (holdsFocus(props.target?.closest('.fullscreen'), '.start-steps')) return
-    if (!holdsKeys.value && !drag.pickerOpen && !overlays.covered) terminal.focus()
-  }
-
   /** Tastatur, Rechtsklick und Auswahl des Terminals; sie gelten, bis die Komponente geht. */
   function bindKeys(keys: NonNullable<ReturnType<typeof terminalKeysFor>>, element: HTMLElement): void {
     view.bindActions(keys, {
@@ -391,7 +335,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
       menuAllowed: operable,
       // Strg+V: Text wie eingefügt, ein Bild als Taste für claude, sonst ein kurzer Hinweis.
       clipboard: {
-        allowed: () => props.fullscreen && hasKeys.value && !overlays.covered && attachState.value !== 'ended',
+        allowed: () => props.fullscreen && focus.hasKeys.value && !focus.covered() && attachState.value !== 'ended',
         intent: () => focus.intent(true, terminal.element),
         imageKey: keys.pasteImage,
         insert: paste,
@@ -412,8 +356,8 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     terminal.onData(input)
     if (keys) bindKeys(keys, element)
     terminal.onResize((size) => resizes?.request(size))
-    const fileLinkRegistration = terminal.registerLinkProvider(fileLinkProvider(fileLinks))
-    cleanups.push(() => fileLinkRegistration.dispose())
+    links.register(terminal)
+    cleanups.push(() => links.dispose())
     void attach()
   })
 

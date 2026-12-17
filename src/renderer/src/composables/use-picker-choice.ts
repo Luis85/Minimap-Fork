@@ -2,7 +2,14 @@ import { computed, ref } from 'vue'
 import type { Session } from '../../../shared/session'
 import { startNewDrag, startSessionDrag, startShellDrag } from '../explorer/file-drag'
 import type { Edge } from '../frame/layout'
-import { edgeOfKey, pressedKey, type NewKind, type PickerChoice } from '../sessions/session-picker'
+import {
+  edgeOfKey,
+  pickerSelection,
+  placementOf,
+  pressedKey,
+  type NewKind,
+  type PickerChoice
+} from '../sessions/session-picker'
 import type { useDragStore } from '../stores/drag'
 
 type Drag = ReturnType<typeof useDragStore>
@@ -37,21 +44,16 @@ type ChoiceActions = Pick<
  */
 export function usePickerChoice(sources: ChoiceSources, actions: ChoiceActions) {
   const choice = ref<PickerChoice>()
-  const selected = computed(() => {
-    const now = choice.value
-    return now?.kind === 'session' ? sources.sessions().find(({ id }) => id === now.id) : undefined
-  })
-  const selectedShell = computed(() => (choice.value?.kind === 'shell' ? choice.value.id : undefined))
-  const chosenNew = computed(() => {
-    const now = choice.value
-    return now?.kind === 'new' ? sources.newCards().find(({ what }) => what === now.what) : undefined
-  })
+  const selection = computed(() =>
+    pickerSelection(choice.value, {
+      sessions: sources.sessions(),
+      newCards: sources.newCards(),
+      unavailable: sources.unavailable,
+      shellAvailable: sources.shellAvailable
+    })
+  )
   /** Noch nichts gewählt, oder das Gewählte geht nicht (mehr). */
-  const cannotChoose = computed(() => {
-    if (chosenNew.value) return chosenNew.value.blocked
-    if (selectedShell.value) return !sources.shellAvailable(selectedShell.value)
-    return !selected.value || sources.unavailable(selected.value)
-  })
+  const cannotChoose = computed(() => selection.value.blocked)
   const pressed = computed(() => pressedKey(choice.value))
 
   async function pick(next: PickerChoice): Promise<void> {
@@ -68,17 +70,25 @@ export function usePickerChoice(sources: ChoiceSources, actions: ChoiceActions) 
     if (!card.blocked) await pick({ kind: 'new', what: card.what })
   }
 
-  function choose(edge: Edge): void {
-    if (cannotChoose.value) return
-    if (chosenNew.value) actions.chooseNewAtEdge(edge, chosenNew.value.what)
-    else if (selectedShell.value) actions.chooseShellAtEdge(edge, selectedShell.value)
-    else if (selected.value) actions.chooseSessionAtEdge(edge, selected.value.id)
+  /** Legt die Wahl an die Seite `at` oder in das leere Feld. */
+  function place(at: Edge | 'into'): void {
+    const placement = placementOf(selection.value, at)
+    if (!placement) return
+    switch (placement.kind) {
+      case 'new':
+        return actions.chooseNewAtEdge(placement.edge, placement.what)
+      case 'shell':
+        return placement.at === 'into'
+          ? actions.chooseShellInto(placement.id)
+          : actions.chooseShellAtEdge(placement.at, placement.id)
+      case 'session':
+        return placement.at === 'into'
+          ? actions.chooseSessionInto(placement.id)
+          : actions.chooseSessionAtEdge(placement.at, placement.id)
+    }
   }
-  function chooseInto(): void {
-    if (cannotChoose.value) return
-    if (selectedShell.value) actions.chooseShellInto(selectedShell.value)
-    else if (selected.value) actions.chooseSessionInto(selected.value.id)
-  }
+  const choose = (edge: Edge): void => place(edge)
+  const chooseInto = (): void => place('into')
   /** Mit gewählter Session oder Karte legen die Pfeiltasten sie an die Seite, wie die Knöpfe. */
   function chooseByArrow(event: KeyboardEvent): void {
     const edge = edgeOfKey(event.key)
