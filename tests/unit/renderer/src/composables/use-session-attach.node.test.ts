@@ -139,7 +139,7 @@ describe('useSessionAttach (claude attach für das Terminal einer Session)', () 
   it('scheitert das Anhängen erst nach dem Abbau, meldet es nichts mehr', async () => {
     let answer: (value: unknown) => void = () => undefined
     const { session, store, pty, terminal } = setup()
-    pty.attach.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    pty.attach.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve as (value: unknown) => void)))
     const running = session.attach()
     await vi.waitFor(() => expect(pty.attach).toHaveBeenCalled())
     session.dispose()
