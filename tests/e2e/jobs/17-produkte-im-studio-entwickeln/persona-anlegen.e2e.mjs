@@ -1,46 +1,79 @@
+// Job 17 „Produkte im Studio entwickeln“, Use Case „Persona anlegen und bearbeiten“ (job.md).
 import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { expect, find, test } from '../../support/harness.mjs'
+import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project, sidebarTab } from '../../support/shared.mjs'
+import { personaFile, personaFolder, useStartState } from './ausgangslage.mjs'
+import { openPersonas, personaRow, research } from './personas.mjs'
 
-async function openPersonas() {
-  await sidebarTab('studio').click()
-  await find('[data-research-open]').click()
-  await find('[data-persona-open]').click()
-}
+const field = (name) => byRole('textbox', name, research())
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
-  test('Persona ohne Forschungsnotiz im Projekt anlegen und nach Neustart bearbeiten', async () => {
-    // Zwei vollständige App-Starts.
-    test.setTimeout(90_000)
-    await openProject()
-    await openPersonas()
-    await find('[data-persona-new]').click()
-    await find('[data-persona-name]').fill('Mira')
-    await find('[data-persona-role]').fill('Lager')
-    await find('[data-persona-goal]').fill('Zählen')
-    await find('[data-persona-conditions]').fill('Lärm')
-    await find('[data-persona-save]').click()
-    await expect(find('[data-persona-edit]')).toBeVisible()
-    const folder = join(project, '.minimap', 'studio', 'personas')
-    const names = await readdir(folder)
-    expect(names).toHaveLength(1)
-    if (!names[0]) throw new Error('Persona-Datei fehlt')
-    const file = join(folder, names[0])
-    const saved = JSON.parse(await readFile(file, 'utf8'))
-    expect(saved.name).toBe('Mira')
-    await restartAndOpenProject()
-    await openPersonas()
-    await find(`[data-persona-row="${saved.id}"]`).click()
-    await find('[data-persona-edit]').click()
-    await find('[data-persona-name]').fill('Jan')
-    await find('[data-persona-rationale]').fill('Korrektur')
-    await find('[data-persona-save]').click()
-    await expect(find('[data-persona-edit]')).toBeVisible()
-    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
-      schema: 2,
-      history: [{ profile: { name: 'Mira' } }, { profile: { name: 'Jan' }, rationale: 'Korrektur' }]
+  test.describe('Produkte im Studio entwickeln › Persona anlegen und bearbeiten', () => {
+    useStartState()
+
+    // 1. Umgebung Nordlicht öffnen, Studio, „Research“, „Personas“ → „Noch keine Personas“.
+    // 2. „Persona anlegen“, Name, Rolle, Ziel und Arbeitsbedingungen ausfüllen, „Speichern“ → Profil „Mira“ mit „Bearbeiten“.
+    // 3. `.minimap/studio/personas/` → genau eine Datei, Name „Mira“.
+    // 4. App neu starten, Nordlicht öffnen, Personas → „Mira“ in der Liste.
+    // 5. „Mira“ wählen, „Bearbeiten“ → Name „Mira“ im Formular, „Version freigeben“.
+    // 6. Name „Jan“, Entscheidungsgrund „Korrektur“, „Version freigeben“ → Profil „Jan“, „Aktiv · v2“.
+    // 7. Die Datei → `schema: 2` mit dem Verlauf Mira, dann Jan mit „Korrektur“.
+    test('Die Persona liegt als Datei im Projekt und behält nach dem Neustart jede Version', async () => {
+      // Zwei vollständige App-Starts.
+      test.setTimeout(120_000)
+      let file = ''
+
+      await test.step('Umgebung Nordlicht öffnen, Studio, „Research“, „Personas“', async () => {
+        await openProject()
+        await openPersonas()
+        await expect(find('p=Noch keine Personas', research())).toBeVisible()
+      })
+
+      await test.step('„Persona anlegen“, Felder ausfüllen, „Speichern“', async () => {
+        await byRole('button', 'Persona anlegen', research()).click()
+        await field('Name').fill('Mira')
+        await field('Rolle').fill('Lager')
+        await field('Ziel').fill('Zählen')
+        await field('Arbeitsbedingungen').fill('Lärm')
+        await byRole('button', 'Speichern', research()).click()
+        await expect(byRole('heading', 'Mira', research())).toBeVisible()
+        await expect(byRole('button', 'Bearbeiten', research())).toBeVisible()
+      })
+
+      await test.step('Die Persona liegt als Datei im Projekt', async () => {
+        const names = await readdir(personaFolder)
+        expect(names).toHaveLength(1)
+        file = personaFile((names[0] ?? '').replace(/\.json$/, ''))
+        expect(JSON.parse(await readFile(file, 'utf8')).name).toBe('Mira')
+      })
+
+      await test.step('App neu starten, Nordlicht öffnen, Personas', async () => {
+        await restartAndOpenProject()
+        await openPersonas()
+        await expect(personaRow('Mira')).toBeVisible()
+      })
+
+      await test.step('„Mira“ wählen, „Bearbeiten“', async () => {
+        await personaRow('Mira').click()
+        await byRole('button', 'Bearbeiten', research()).click()
+        await expect(field('Name')).toHaveValue('Mira')
+        await expect(byRole('button', 'Version freigeben', research())).toBeVisible()
+      })
+
+      await test.step('Name „Jan“, Entscheidungsgrund „Korrektur“, „Version freigeben“', async () => {
+        await field('Name').fill('Jan')
+        await field('Entscheidungsgrund').fill('Korrektur')
+        await byRole('button', 'Version freigeben', research()).click()
+        await expect(byRole('heading', 'Jan', research())).toBeVisible()
+        await expect(find('strong*=Aktiv · v2', research())).toBeVisible()
+      })
+
+      await test.step('Die Datei hält beide Versionen mit Entscheidungsgrund', async () => {
+        expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
+          schema: 2,
+          history: [{ profile: { name: 'Mira' } }, { profile: { name: 'Jan' }, rationale: 'Korrektur' }]
+        })
+      })
     })
   })
 })
