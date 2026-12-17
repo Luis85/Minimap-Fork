@@ -49,7 +49,7 @@ export function seedAskTextOf(
 }
 
 /** Was ein Ergebnis des Schreibens oder Löschens als Satz sagt; gelungen: leer. */
-export function reasonText(result: TemplateWriteResult | TemplateDeleteResult, words: ManageWords): string {
+function reasonText(result: TemplateWriteResult | TemplateDeleteResult, words: ManageWords): string {
   const reason = reasonOf(result)
   switch (reason.kind) {
     case 'changed':
