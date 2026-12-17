@@ -4,7 +4,8 @@ import type { EntryChange } from '../../../shared/work-contexts/entries'
 import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
-import { isEmpty, rebase, withChange, type LocalDraft } from '../work-contexts/draft'
+import { isEmpty, rebase, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { useDomEvent } from '../composables/use-dom-event'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
@@ -33,6 +34,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   const unsaved = ref<string[]>([])
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const sent = new Map<string, LocalDraft>()
+  /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
+  const discarded = new Set<string>()
+  /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
+  let revokeLeave: (() => void) | undefined
 
   function mark(id: string, saved: boolean) {
     const others = unsaved.value.filter((entry) => entry !== id)
@@ -44,6 +49,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return sent.get(id)?.operationId === draft.operationId ? { ...draft, operationId: crypto.randomUUID() } : draft
   }
   function put(id: string, draft: LocalDraft) {
+    revokeLeave?.()
+    revokeLeave = undefined
+    discarded.delete(id)
     drafts.value = { ...drafts.value, [id]: draft }
     mark(id, false)
     clearTimeout(timers.get(id))
@@ -61,10 +69,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Ändert einen Eintrag im Entwurf, auf der Revision des geöffneten Stands. */
   function change(id: string, base: number, entryChange: EntryChange) {
-    put(id, withChange(draftFor(id, base), entryChange))
+    put(id, withChange(draftFor(id, base), entryChange, base))
   }
   function rename(id: string, base: number, title: string) {
-    put(id, { ...draftFor(id, base), title })
+    put(id, withTitle(draftFor(id, base), title, base))
   }
 
   /** Sichert den Entwurf getrennt vom Inhalt. `true`: gesichert oder nichts offen. */
@@ -97,20 +105,25 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if ('reason' in reply) return refused(id, reply)
     sent.delete(id)
     const context = contexts.show(contexts.settle(reply))
-    const rest = advance(id, draft, reply.value.revision)
+    const rest = advance(id, draft, reply.value)
     return retry && rest ? commit(id) : context
   }
   /** Bei offenem Ausgang bleibt der gesendete Vorgang für den Abgleich; der Entwurf bleibt in jedem Fall. */
   function refused(id: string, reply: Problem) {
     if (!UNCERTAIN.includes(reply.reason)) sent.delete(id)
     contexts.settle(reply)
+    // Diese ID ist vergeben: Der Entwurf bekommt eine neue, sonst bliebe er dauerhaft abgewiesen.
+    const draft = drafts.value[id]
+    if (reply.reason === 'operation-reused' && draft)
+      drafts.value = { ...drafts.value, [id]: { ...draft, operationId: crypto.randomUUID() } }
     if (drafts.value[id]) void persist(id)
     return undefined
   }
   /** Hebt den Entwurf nach bestätigtem `draft` auf `revision`. `true`: Es bleibt etwas zu bestätigen. */
-  function advance(id: string, draft: LocalDraft, revision: number) {
+  function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
     const now = drafts.value[id]
-    const next = now && rebase(now, draft, revision, crypto.randomUUID())
+    const opened = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
+    const next = now && rebase(now, draft, { revision, conflicts: opened }, crypto.randomUUID())
     if (!next || isEmpty(next)) {
       drop(id)
       return false
@@ -148,9 +161,16 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   }
 
   /** Vor dem Schließen und Beenden: sichern, sonst fragen. Verwerfen gilt erst mit dem Ende des Fensters. */
-  async function confirmLeave(): Promise<boolean> {
+  async function confirmLeave(revoke: () => void = () => {}, acknowledge: () => void = () => {}): Promise<boolean> {
+    revokeLeave = undefined
+    discarded.clear()
     for (;;) {
-      if (await saveAll()) return true
+      if (await saveAll()) {
+        revokeLeave = revoke
+        return true
+      }
+      // Die Rückfrage dieses Fensters steht; der Hauptprozess fragt nicht zusätzlich.
+      acknowledge()
       const text = m().workContexts.draft
       const choice = await editing.ask({
         message: text.leaveUnsaved,
@@ -164,10 +184,21 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
         cancelId: 'cancel'
       })
       if (choice === 'cancel') return false
-      if (choice === 'discard') return true
+      if (choice === 'discard') {
+        for (const id of Object.keys(drafts.value)) discarded.add(id)
+        revokeLeave = revoke
+        return true
+      }
     }
   }
   editing.addLeaveCheck(confirmLeave)
 
-  return { drafts, unsaved, change, rename, persist, commit, discard, restore, confirmLeave }
+  /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
+  function leave() {
+    for (const id of Object.keys(drafts.value)) void (discarded.has(id) ? discard(id) : persist(id))
+  }
+  // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
+  if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)
+
+  return { drafts, unsaved, change, rename, persist, commit, discard, restore, confirmLeave, leave }
 })

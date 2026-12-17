@@ -29,7 +29,14 @@ function known(db: DatabaseSync, request: Op<'create'> | Op<'update'>) {
   )
   if (!found) return undefined
   const same = found.digest === digestOf(request) && (request.op === 'create' || found.contextId === request.id)
-  return same ? read(db, request.projectId, found.contextId) : refuse('operation-reused')
+  if (!same) return refuse('operation-reused')
+  // Auch die Wiederholung beendet den bestätigten Entwurf, falls er inzwischen erneut gesichert wurde.
+  if (request.op === 'update' && request.draftId) dropDraft(db, request.draftId, found.contextId)
+  return read(db, request.projectId, found.contextId)
+}
+
+function dropDraft(db: DatabaseSync, draftId: string, id: string) {
+  db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=?').run(draftId, id)
 }
 
 interface Revision {
@@ -92,11 +99,12 @@ const titleSince = (db: DatabaseSync, id: string, title: string) =>
       .get(id, title)
   )?.since ?? 1
 
-function statesOf(db: DatabaseSync, request: Op<'update'>, revision: number) {
+/** Je betroffenem Eintrag der Stand zu `revision`, ohne sie zur eigenen Basis der Änderung. */
+function statesOf(db: DatabaseSync, request: Op<'update'>, revision?: number) {
   const states = new Map<string, EntryState>()
   for (const change of request.changes) {
     const entryId = change.kind === 'add' ? change.entry.id : change.id
-    const state = entryAt(db, request.id, entryId, revision)
+    const state = entryAt(db, request.id, entryId, revision ?? change.base ?? request.base)
     if (state) states.set(entryId, state)
   }
   return states
@@ -123,13 +131,15 @@ function commitMerge(db: DatabaseSync, request: Op<'update'>, current: number, m
 
 const titleRow = v.object({ title: v.string() })
 function merge(db: DatabaseSync, request: Op<'update'>, now: { revision: number; title: string }) {
-  const { id, base } = request
+  const { id } = request
   const atBase = rowOf(
     titleRow,
-    db.prepare('SELECT title FROM revisions WHERE contextId=? AND revision=?').get(id, base)
+    db
+      .prepare('SELECT title FROM revisions WHERE contextId=? AND revision=?')
+      .get(id, request.titleBase ?? request.base)
   )
   return mergeChanges({
-    atBase: statesOf(db, request, base),
+    atBase: statesOf(db, request),
     now: statesOf(db, request, now.revision),
     title: {
       atBase: atBase?.title ?? now.title,
@@ -148,11 +158,12 @@ export function update(db: DatabaseSync, request: Op<'update'>) {
     const { projectId, id } = request
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
     if (!now) return refuse('not-found')
-    if (request.base > now.revision) return refuse('invalid')
+    const bases = [request.base, request.titleBase ?? 1, ...request.changes.map((change) => change.base ?? 1)]
+    if (Math.max(...bases) > now.revision) return refuse('invalid')
     const merged = merge(db, request, now)
     if ('reason' in merged) return merged
     record(db, request, id, commitMerge(db, request, now.revision, merged))
-    if (request.draftId) db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=?').run(request.draftId, id)
+    if (request.draftId) dropDraft(db, request.draftId, id)
     return read(db, projectId, id)
   })
 }
@@ -165,16 +176,18 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
       db.prepare('SELECT revision FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id)
     )
     if (!now) return refuse('not-found')
-    if (draft.base > now.revision) return refuse('invalid')
+    if (Math.max(draft.base, draft.titleBase ?? 1, ...draft.changes.map((change) => change.base ?? 1)) > now.revision)
+      return refuse('invalid')
     const owner = db.prepare('SELECT contextId FROM drafts WHERE draftId=?').get(draft.id)
     if (owner && owner['contextId'] !== id) return refuse('invalid')
     nextGeneration(db)
-    db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?)').run(
+    db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?,?)').run(
       draft.id,
       id,
       draft.base,
       draft.operationId,
       draft.title ?? null,
+      draft.titleBase ?? null,
       JSON.stringify(draft.changes),
       at
     )
@@ -187,7 +200,7 @@ export function discardDraft(db: DatabaseSync, { projectId, id, draftId }: Op<'d
     if (!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id))
       return refuse('not-found')
     nextGeneration(db)
-    db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=?').run(draftId, id)
+    dropDraft(db, draftId, id)
     return true
   })
 }

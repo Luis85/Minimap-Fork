@@ -29,11 +29,15 @@ const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/u))
 export const entrySchema = v.object({ id, section: sectionKey, text: entryText })
 export type WorkContextEntry = v.InferOutput<typeof entrySchema>
 
-/** Eine Änderung an einem Eintrag. Je Vorgang höchstens eine je Eintrag. */
+/**
+ * Eine Änderung an einem Eintrag. Je Vorgang höchstens eine je Eintrag. `base` ist die Revision,
+ * deren Fassung des Eintrags der Schreiber vor sich hatte; ohne sie gilt die des Vorgangs. So
+ * bleibt ein Entwurf über fremde Änderungen hinweg je Eintrag richtig verankert.
+ */
 export const entryChangeSchema = v.variant('kind', [
   v.object({ kind: v.literal('add'), entry: entrySchema }),
-  v.object({ kind: v.literal('edit'), id, text: entryText }),
-  v.object({ kind: v.literal('remove'), id })
+  v.object({ kind: v.literal('edit'), id, text: entryText, base: v.optional(revision) }),
+  v.object({ kind: v.literal('remove'), id, base: v.optional(revision) })
 ])
 export type EntryChange = v.InferOutput<typeof entryChangeSchema>
 
@@ -92,6 +96,8 @@ export const draftSchema = v.object({
   /** Die Vorgangs-ID, mit der der Entwurf bestätigt wird; ein Wiederholen nach Fehler nimmt dieselbe. */
   operationId: id,
   title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))),
+  /** Die Revision, deren Titel der Schreiber vor sich hatte. */
+  titleBase: v.optional(revision),
   changes: v.pipe(v.array(entryChangeSchema), v.maxLength(ENTRY_LIMITS.entries)),
   saved: stamp
 })

@@ -49,6 +49,7 @@ const draft = v.object({
   base: revisionSchema,
   operationId: idSchema,
   title: v.optional(title),
+  titleBase: v.optional(revisionSchema),
   changes
 })
 
@@ -82,6 +83,7 @@ export const workContexts = {
       operationId: idSchema,
       base: revisionSchema,
       title: v.optional(title),
+      titleBase: v.optional(revisionSchema),
       changes,
       draftId: v.optional(idSchema)
     }),

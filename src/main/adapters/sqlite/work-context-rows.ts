@@ -116,7 +116,7 @@ const draftRow = v.object({ changes: v.string() })
 export function draftsOf(db: DatabaseSync, id: string) {
   return db
     .prepare(
-      'SELECT draftId AS id,base,operationId,title,changes,saved FROM drafts WHERE contextId=? ORDER BY saved,rowid'
+      'SELECT draftId AS id,base,operationId,title,titleBase,changes,saved FROM drafts WHERE contextId=? ORDER BY saved,rowid'
     )
     .all(id)
     .map((row) => ({ ...present(row), changes: json(v.array(entryChangeSchema), rowOf(draftRow, row)?.changes) }))

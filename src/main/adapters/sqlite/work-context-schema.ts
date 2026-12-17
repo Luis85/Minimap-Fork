@@ -39,7 +39,7 @@ export const SCHEMA_STEPS: SchemaSteps = [
     // `entryId` NULL: der Titel. `proposal` ist die abweichende Fassung als JSON; `resolved` setzt die Entscheidung (55).
     'CREATE TABLE conflicts(conflictId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,entryId TEXT,base INTEGER NOT NULL,revision INTEGER NOT NULL,kept INTEGER NOT NULL,proposal TEXT NOT NULL,resolved INTEGER) STRICT',
     'CREATE INDEX conflicts_open ON conflicts(contextId) WHERE resolved IS NULL',
-    'CREATE TABLE drafts(draftId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,base INTEGER NOT NULL,operationId TEXT NOT NULL,title TEXT,changes TEXT NOT NULL,saved INTEGER NOT NULL) STRICT',
+    'CREATE TABLE drafts(draftId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,base INTEGER NOT NULL,operationId TEXT NOT NULL,title TEXT,titleBase INTEGER,changes TEXT NOT NULL,saved INTEGER NOT NULL) STRICT',
     'CREATE INDEX drafts_by_context ON drafts(contextId)',
     // Der bisherige Text wird ein Eintrag mit der ID des Stands, mit seiner Fassung je Revision.
     "INSERT INTO entries SELECT contextId,contextId,'notes',min(revision) FROM revisions WHERE content<>'' GROUP BY contextId",

@@ -69,6 +69,9 @@ export interface WorkContextChange {
   base: number
   /** Ohne Titel bleibt der bisherige. */
   title?: string | undefined
+  /** Die Revision, deren Titel der Schreiber vor sich hatte; sonst `base`. */
+  titleBase?: number | undefined
+  /** Je Änderung gilt ihre eigene `base`, sonst die des Vorgangs. */
   changes: EntryChange[]
   provenance: Provenance
   /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion. */
@@ -150,6 +153,7 @@ const change = v.object({
   operationId: idSchema,
   base: revisionSchema,
   title: optionalTitle,
+  titleBase: v.optional(revisionSchema),
   changes: changeList,
   provenance: provenanceSchema,
   draftId: v.optional(idSchema)
@@ -159,6 +163,7 @@ const draftInput = v.object({
   base: revisionSchema,
   operationId: idSchema,
   title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))),
+  titleBase: v.optional(revisionSchema),
   changes: changeList
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })

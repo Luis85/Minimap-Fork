@@ -162,11 +162,33 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', () => {
       lose = false
       return { reason: 'storage' }
     })
-    const once = change(1, [added('einmal')])
+    const draft = { id: uuid(), base: 1, operationId: uuid(), changes: [added('einmal')] }
+    await flaky.saveDraft(projectId, id, draft)
+    const once = { ...change(1, draft.changes, fensterA, draft.operationId), draftId: draft.id }
     expect(await flaky.update(projectId, id, once)).toEqual({ reason: 'storage' })
+    // Wer die Antwort nicht bekam, sichert den Entwurf erneut; der Abgleich beendet ihn trotzdem.
+    await flaky.saveDraft(projectId, id, draft)
     expect(value(await flaky.update(projectId, id, once))).toMatchObject({ revision: 2 })
     expect(value(await a.history(projectId, id))).toHaveLength(2)
+    expect(value(await a.drafts(projectId, id))).toEqual([])
     await flaky.close()
+  })
+  it('verankert jede Änderung eines Entwurfs an der Fassung, die der Nutzer vor sich hatte', async () => {
+    const fremd = added('fremd')
+    await b.update(projectId, id, change(1, [fremd], agentB))
+    await b.update(projectId, id, change(2, [{ kind: 'edit', id: ziel.id, text: 'Ziel B' }], agentB))
+    // Der Entwurf begann auf Revision 1; den fremden Eintrag und das neue Ziel sah der Nutzer erst später.
+    const fremdId = fremd.kind === 'add' ? fremd.entry.id : ''
+    const changes: EntryChange[] = [
+      { kind: 'edit', id: fremdId, text: 'fremd ergänzt', base: 2 },
+      { kind: 'edit', id: ziel.id, text: 'Ziel B und mehr', base: 3 }
+    ]
+    const saved = value(await a.update(projectId, id, change(1, changes)))
+    expect(saved.entries.map(({ text }) => text)).toEqual(['Ziel B und mehr', 'fremd ergänzt'])
+    expect(saved.conflicts).toEqual([])
+    expect(await a.update(projectId, id, change(1, [{ kind: 'remove', id: ziel.id, base: 9 }]))).toEqual({
+      reason: 'invalid'
+    })
   })
   it('lässt nach einem Absturz mitten im Schreiben die bestätigte Fassung lesbar', async () => {
     await a.saveDraft(projectId, id, { id: uuid(), base: 1, operationId: uuid(), changes: [added('Entwurf')] })
@@ -225,7 +247,7 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', () => {
     expect(value(await a.discardDraft(projectId, id, draft.id))).toBe(true)
     expect(value(await a.drafts(projectId, id))).toEqual([])
     const raw = new DatabaseSync(path)
-    raw.prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,?,0)').run(uuid(), id, uuid(), '{kaputt')
+    raw.prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,0)').run(uuid(), id, uuid(), '{kaputt')
     raw.close()
     expect(await a.drafts(projectId, id)).toEqual({ reason: 'corrupt' })
   })
