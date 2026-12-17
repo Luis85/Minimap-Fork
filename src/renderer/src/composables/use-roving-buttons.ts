@@ -12,10 +12,13 @@ export function useRovingButtons(root: Readonly<ShallowRef<HTMLElement | null>>,
   const all = () => [...(root.value?.querySelectorAll<HTMLButtonElement>(selector) ?? [])]
   const enabled = () => all().filter((button) => !button.disabled)
   function sync() {
+    const buttons = all()
     const list = enabled()
-    if (!active || !list.includes(active as HTMLButtonElement)) active = list[0]
-    for (const button of all()) {
-      const index = button === active ? 0 : -1
+    // Ein während seiner Handlung gesperrter Knopf bleibt der aktive: Ein Tabindex-Wechsel nähme ihm den Fokus.
+    if (!active || !buttons.includes(active as HTMLButtonElement)) active = list[0]
+    const stop = active && list.includes(active as HTMLButtonElement) ? active : list[0]
+    for (const button of buttons) {
+      const index = button === active || button === stop ? 0 : -1
       if (button.tabIndex !== index) button.tabIndex = index
     }
   }
