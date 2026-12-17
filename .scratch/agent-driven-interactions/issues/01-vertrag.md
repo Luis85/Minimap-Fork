@@ -6,7 +6,7 @@
 
 **Blocked by:**
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Q9, Q22–27, Q37, Q81](../specs/entscheidungen.md) · [Auftrag 01](../specs/uebergabe.md#auftrag-01) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
@@ -20,3 +20,5 @@ Testgrenze: Keine IO. Versionen und IDs sind Testdaten. Kein globaler Zeitgeber.
 - [ ] Der Vertrag unterscheidet decision, quiz und report unabhängig von Wartemodus und Darstellung. Frühere Auswahlfragen funktionieren weiterhin. Unbekannte Zwecke werden abgelehnt.
 
 ## Comments
+
+- 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.

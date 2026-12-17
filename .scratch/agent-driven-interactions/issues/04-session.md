@@ -6,7 +6,7 @@
 
 **Blocked by:** 02, 03, 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Q7, Q23–26, Q38, Q53–54, Q81](../specs/entscheidungen.md) · [Auftrag 04](../specs/uebergabe.md#auftrag-04) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
@@ -20,3 +20,5 @@ Testgrenze: Verwende den stabilen Port aus 02, den Gast aus 03 und das lokale Re
 - [ ] Der Hauptprozess verbindet die Zustandsübergänge aus 01 mit Port 02 und Speicher 06. Ein Integrationstest startet eine Custom-Frage und prüft das zugehörige strukturierte Tool-Ergebnis einschließlich Bestätigung. Nicht implementierte Zwecke bleiben aus der Fähigkeitsliste ausgeschlossen.
 
 ## Comments
+
+- 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.

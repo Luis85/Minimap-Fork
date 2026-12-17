@@ -6,7 +6,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Q6, Q22, Q71, Q75, Q81](../specs/entscheidungen.md) · [Auftrag 02](../specs/uebergabe.md#auftrag-02) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
@@ -21,3 +21,5 @@ Testgrenze: Prüfe den Start gegen src/main/adapters/claude-native/request.ts un
 - [ ] Die Schnittstelle zwischen stdio und Hauptprozess ist durch Tests mit derselben Nachrichtenform für Fake und echten Controller belegt. Ein fremder Lauf kann mit einer bekannten interactionId weder lesen noch antworten.
 
 ## Comments
+
+- 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.

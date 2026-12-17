@@ -6,7 +6,7 @@
 
 **Blocked by:** 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Q77, Q81](../specs/entscheidungen.md) · [Auftrag 40](../specs/uebergabe.md#auftrag-40) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
@@ -17,3 +17,5 @@ Plan: [Q77, Q81](../specs/entscheidungen.md) · [Auftrag 40](../specs/uebergabe.
 - [ ] Test und Aufruf sind dokumentiert und laufen ohne Nutzerkonto. Die reale Prüfung bleibt in 05.
 
 ## Comments
+
+- 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
