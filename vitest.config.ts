@@ -127,12 +127,14 @@ export default defineConfig({
           test: {
             name: 'dom',
             environment: 'happy-dom',
-            // `threads` mit der Vorgabe `isolate`: Jede Datei bekommt ihren eigenen happy-dom und
-            // gibt ihn danach frei. `vmThreads` (einmal happy-dom je Worker) war um 15 s schneller,
-            // wuchs aber auf über 4,6 GB, weil die VM-Kontexte der Dateien nicht freigegeben werden;
-            // `vmMemoryLimit` und weniger Worker (`--maxWorkers=3`) hielten es nicht unter 4 GB
-            // (codebase-quality/72, ADR 0010). Gemessen: Spitze 2,3 GB, 56 s auf 8 Kernen und 7 GB.
+            // `threads` ohne Isolation (technik/249): Die Dateien eines Workers teilen sich happy-dom und die
+            // geladenen Module. Mit Isolation bekam jede Datei einen eigenen Worker samt happy-dom, und das Anlegen
+            // kostete mehr als die Tests: unter Volllast mit 8 Workern 1461 s, ohne Isolation 173 s. Was eine Datei
+            // sonst erben würde, setzt `setup-dom.ts` zurück; nach jeder Datei räumt es den Speicher auf (Spitze 3,1
+            // statt 6,8 GB, mit Isolation 1,8 GB). `vmThreads` war verworfen: über 4,6 GB, weil die VM-Kontexte der
+            // Dateien nicht freigegeben werden (codebase-quality/72, ADR 0010).
             pool: 'threads',
+            isolate: false,
             include: ['tests/unit/renderer/**/*.test.ts'],
             exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts', 'tests/unit/renderer/**/*.node.test.ts'],
             setupFiles: ['./tests/unit/setup-dom.ts']

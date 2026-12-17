@@ -51,5 +51,18 @@ export function mountWithApp<C extends Component>(component: C, options: MountOp
       }
     } as ComponentMountingOptions<Component>
   )
+  mounted.push(wrapper)
   return { wrapper: wrapper as Mounted<C>['wrapper'], api, pinia }
+}
+
+const mounted: VueWrapper[] = []
+
+/**
+ * Hängt nach einer Testdatei aus, was ihre Tests eingehängt gelassen haben (`setup-dom.ts`): Im Projekt `dom` teilen
+ * sich die Dateien eines Workers das Fenster, und eine noch eingehängte Komponente hörte dort weiter auf Tasten.
+ */
+export function unmountLeftovers(): void {
+  for (const wrapper of mounted.splice(0)) {
+    if (!(wrapper.vm.$ as { isUnmounted: boolean }).isUnmounted) wrapper.unmount()
+  }
 }
