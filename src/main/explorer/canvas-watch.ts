@@ -9,14 +9,14 @@
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Page } from '../ports/page'
+import type { Connection } from '../ports/connection'
 import type { CanvasState, CanvasUpdate } from '../../shared/canvas/model'
 import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../shared/contract/canvas'
 import type { ImageOwner, ImageResources } from '../page/image-resources'
 import type { PaneId } from '../../shared/pane'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
-import { WindowPart, type ScopeOf } from '../page/window-scope'
+import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Logger } from '../ports/logger'
 import { readCanvas, vaultRootOf } from './canvas-file'
 import { previewImages, readPreview, type PreviewRead } from './preview'
@@ -195,7 +195,12 @@ export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchPa
    * enden Canvas und Dateiknoten des Feldes, etwa weil es schließt. Ihr Inhalt
    * kommt sofort, danach bei jeder Änderung.
    */
-  function showCanvas(environmentPath: AbsolutePath, slot: PaneId, entry: EntryPath | undefined, contents: Page): void {
+  function showCanvas(
+    environmentPath: AbsolutePath,
+    slot: PaneId,
+    entry: EntryPath | undefined,
+    contents: Connection
+  ): void {
     const part = canvases.of(scopeOf(contents), () => new CanvasesOfWindow())
     part.stop(slot)
     if (entry === undefined) return
@@ -223,7 +228,7 @@ export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchPa
     slot: PaneId,
     canvasPath: EntryPath,
     paths: readonly string[],
-    contents: Page
+    contents: Connection
   ): void {
     const shown = canvases.of(scopeOf(contents), () => new CanvasesOfWindow()).slots.get(slot)
     if (shown?.path !== canvasPath) return

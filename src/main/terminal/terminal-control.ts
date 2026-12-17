@@ -12,7 +12,7 @@ import type { SessionId, TerminalId } from '../../shared/brands'
 import type { AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
 import type { Lifecycle, LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import type { TerminalSize } from '../../shared/terminal'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import { ptyOfTerminal } from './terminal-ids'
 
 /**
@@ -70,80 +70,80 @@ export function terminalControl(
   }
   return {
     /** Was das Fenster `owner` ins Terminal tippt; ein fremdes Fenster schreibt nichts. */
-    write(ref: TerminalRef, data: string, owner: Page): void {
+    write(ref: TerminalRef, data: string, owner: WindowConnection): void {
       const target = resolve(ref)
       if (!target) return
       if (target.kind === 'session')
-        dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.id, data })
+        dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.pageId, data })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-write',
-          owner: owner.id,
+          owner: owner.pageId,
           shellId: target.shellId,
           data,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-write', owner: owner.id, requestId: target.requestId, data })
+      else dispatchTerminal({ type: 'start-write', owner: owner.pageId, requestId: target.requestId, data })
     },
     /** Die Größe, die das Fenster `owner` meldet; ein fremdes Fenster ändert nichts. */
-    resize(ref: TerminalRef, size: TerminalSize, owner: Page): void {
+    resize(ref: TerminalRef, size: TerminalSize, owner: WindowConnection): void {
       const target = resolve(ref)
       if (!target) return
       if (target.kind === 'session')
-        dispatchTerminal({ type: 'resize', sessionId: target.sessionId, owner: owner.id, size })
+        dispatchTerminal({ type: 'resize', sessionId: target.sessionId, owner: owner.pageId, size })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-resize',
-          owner: owner.id,
+          owner: owner.pageId,
           shellId: target.shellId,
           size,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-resize', owner: owner.id, requestId: target.requestId, size })
+      else dispatchTerminal({ type: 'start-resize', owner: owner.pageId, requestId: target.requestId, size })
     },
     /**
      * Das Fenster hat so viele Zeichen der Ausgabe verarbeitet (Flusskontrolle,
      * `output-flow.ts`), für jede Art (terminal/78); ein fremdes Fenster bestätigt nichts.
      */
-    ack(ref: TerminalRef, chars: number, owner: Page): void {
+    ack(ref: TerminalRef, chars: number, owner: WindowConnection): void {
       const target = resolve(ref)
       if (!target) return
       if (target.kind === 'session')
         dispatchTerminal({
           type: 'ack',
           sessionId: target.sessionId,
-          owner: owner.id,
+          owner: owner.pageId,
           chars,
           ...viaConnection(target.connection)
         })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-ack',
-          owner: owner.id,
+          owner: owner.pageId,
           shellId: target.shellId,
           chars,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-ack', owner: owner.id, requestId: target.requestId, chars })
+      else dispatchTerminal({ type: 'start-ack', owner: owner.pageId, requestId: target.requestId, chars })
     },
     /**
      * Das Fenster schließt das Terminal. Bei einer Session baut es die Kachel ab,
      * auf Wunsch zur neuen ID `movedTo` (siehe `terminal.detach`); mit Verbindung
      * nur, wenn es noch ihre ist. Ein Start-Terminal endet ohne Session.
      */
-    close(ref: TerminalRef, owner: Page, movedTo?: SessionId): void {
+    close(ref: TerminalRef, owner: WindowConnection, movedTo?: SessionId): void {
       const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
       if (!target) return
       if (target.kind === 'shell')
-        return void dispatchTerminal({ type: 'shell-close', owner: owner.id, shellId: target.shellId })
+        return void dispatchTerminal({ type: 'shell-close', owner: owner.pageId, shellId: target.shellId })
       if (target.kind === 'start')
-        return void dispatchTerminal({ type: 'start-close', owner: owner.id, requestId: target.requestId })
+        return void dispatchTerminal({ type: 'start-close', owner: owner.pageId, requestId: target.requestId })
       const { sessionId, connection } = target
       if (connection !== undefined) {
-        dispatch({ type: 'attach-cancel', sessionId, owner: owner.id, connection })
+        dispatch({ type: 'attach-cancel', sessionId, owner: owner.pageId, connection })
         if (attachedConnection(sessionId) !== connection) return
       }
-      dispatchTerminal({ type: 'detach', sessionId, owner: owner.id, ...(movedTo !== undefined && { movedTo }) })
+      dispatchTerminal({ type: 'detach', sessionId, owner: owner.pageId, ...(movedTo !== undefined && { movedTo }) })
     }
   }
 }

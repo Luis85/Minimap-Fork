@@ -55,9 +55,9 @@ import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
-import { createWindowScopes } from '../page/window-scope'
+import { createConnectionScopes } from '../page/connection-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
@@ -129,9 +129,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
   const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
-  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (architecture/84);
+  // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
-  const scopes = createWindowScopes(log.error, lifecycle)
+  const scopes = createConnectionScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
@@ -177,7 +177,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = (page: Page, closing = false) =>
+  const mayCloseShells = (page: WindowConnection, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
       historyGuard.closing(page, root, closing)
     )
@@ -381,7 +381,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   shell.useDarkTheme()
 
-  // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
+  // Was eine Seite belegt, endet mit ihr: siehe `page/connection-scope.ts`.
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
@@ -471,7 +471,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Der eine Tray der App (ADR 0025), solange sie läuft.
       own(tray.start())
       windows.showStartWindow()
-      startReport.window(registry.startPage()?.id)
+      startReport.window(registry.startPage()?.pageId)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       startupStatus.start()
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite

@@ -7,15 +7,15 @@
 import { app as appContract, type QuitChoice, type QuitQuestion } from '../../shared/contract/app'
 import { messages } from '../../shared/i18n/current'
 import { publish } from '../page/publish'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
 import type { WindowRegistry } from '../ports/window-registry'
 import { windowQuestions } from '../page/window-question'
-import type { ScopeOf } from '../page/window-scope'
+import type { ScopeOf } from '../page/connection-scope'
 
 /** Eine Oberfläche, die eine Frage zeigen und beantworten kann. */
-function ready(page: Page): boolean {
-  return !page.isDestroyed() && !page.isCrashed() && !page.isLoading()
+function ready(page: WindowConnection): boolean {
+  return !page.isClosed() && !page.isCrashed() && !page.isLoading()
 }
 
 /**
@@ -24,12 +24,12 @@ function ready(page: Page): boolean {
  * `undefined`: Kein Fenster hat eine bereite Oberfläche.
  */
 export function questionPage(
-  focused: Page | null,
-  all: Page[],
-  isEnvironment: (page: Page) => boolean
-): Page | undefined {
+  focused: WindowConnection | null,
+  all: WindowConnection[],
+  isEnvironment: (page: WindowConnection) => boolean
+): WindowConnection | undefined {
   const order = [focused, ...all.filter(isEnvironment), ...all]
-  return order.find((page): page is Page => !!page && ready(page))
+  return order.find((page): page is WindowConnection => !!page && ready(page))
 }
 
 /**
@@ -94,7 +94,7 @@ export function closeWindowText(shells: number, native = 0): Omit<QuitQuestion, 
 async function askNatively(
   question: Omit<QuitQuestion, 'requestId'>,
   dialog: Pick<DialogHost, 'message'>,
-  parent: Page | null = null
+  parent: WindowConnection | null = null
 ): Promise<QuitChoice> {
   const choices: QuitChoice[] = question.stop === undefined ? ['keep', 'cancel'] : ['keep', 'stop', 'cancel']
   const labels: Record<QuitChoice, string> = { keep: question.keep, stop: question.stop ?? '', cancel: question.cancel }
@@ -132,7 +132,7 @@ export function createQuitQuestion() {
     const question = questionText(count, shells, turns, native)
     const page = questionPage(windows.focusedPage(), windows.pages(), (open) => windows.environmentOf(open) !== null)
     if (!page) return askNatively(question, dialog)
-    windows.focusPage(page.id)
+    windows.focusPage(page.pageId)
     return questions.ask(
       page,
       scopeOf,
@@ -149,7 +149,7 @@ export function createQuitQuestion() {
    * oder lädt es neu, solange die Frage offen ist, bleibt es: `true` nur nach „Schließen“.
    */
   async function askCloseWindow(
-    page: Page,
+    page: WindowConnection,
     shells: number,
     {
       dialog,
@@ -161,8 +161,8 @@ export function createQuitQuestion() {
     native = 0
   ): Promise<boolean> {
     const question = closeWindowText(shells, native)
-    if (!ready(page)) return (await askNatively(question, dialog, page.isDestroyed() ? null : page)) === 'keep'
-    windows.focusPage(page.id)
+    if (!ready(page)) return (await askNatively(question, dialog, page.isClosed() ? null : page)) === 'keep'
+    windows.focusPage(page.pageId)
     const choice = await questions.ask(
       page,
       scopeOf,

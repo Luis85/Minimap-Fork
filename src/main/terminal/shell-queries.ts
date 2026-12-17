@@ -6,7 +6,7 @@
 import type { ShellKept } from '../../shared/terminal'
 import type { Lifecycle } from '../../shared/terminal/terminal-lifecycle'
 import { shellProgram, type ShellProgram } from '../../shared/terminal/shell-program'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { PtyHandle } from '../ports/pty'
 import type { Runtime } from './terminal-runtime'
 
@@ -15,14 +15,14 @@ type Runtimes = ReadonlyMap<number, Runtime>
 
 /** Ob in einer offenen Shell gerade ein Programm läuft, mit ihrem Fenster (terminal/49). */
 interface ShellProgramOf {
-  owner: Page
+  owner: WindowConnection
   shellId: string
   program: ShellProgram
 }
 
 /** Welche Shells `shellPrograms` fragt: ohne `owner` die aller Fenster, mit `shellId` nur diese; `limitMs`: Frist je Antwort. */
 export interface ShellQuery {
-  owner?: Page
+  owner?: WindowConnection
   shellId?: string
   limitMs?: number
 }
@@ -43,7 +43,7 @@ function processesWithin(pty: PtyHandle, limitMs: number | undefined): ReturnTyp
  * kann (terminal/48), in der Reihenfolge ihrer Erstellung: offene und
  * beendete, keine endende.
  */
-export function keptShellsOf(shells: Shells, runtimes: Runtimes, owner: Page): ShellKept[] {
+export function keptShellsOf(shells: Shells, runtimes: Runtimes, owner: WindowConnection): ShellKept[] {
   return Object.keys(shells)
     .map(Number)
     .sort((a, b) => a - b)
@@ -51,7 +51,7 @@ export function keptShellsOf(shells: Shells, runtimes: Runtimes, owner: Page): S
       const entry = shells[pty]!
       const runtime = runtimes.get(pty)
       const info = runtime?.shellInfo
-      if (entry.owner !== owner.id || entry.ending || !info) return []
+      if (entry.owner !== owner.pageId || entry.ending || !info) return []
       const title = runtime?.replay?.title()
       return [
         {
@@ -79,10 +79,15 @@ export function shellFoldersOf(shells: Shells, runtimes: Runtimes): string[] {
 }
 
 /** Was `shellsOf` über eine offene Shell des Fensters weiß; eine unbekannte oder endende hat nichts. */
-export function openShellInfo(shells: Shells, runtimes: Runtimes, owner: Page, shellId: string): Runtime['shellInfo'] {
+export function openShellInfo(
+  shells: Shells,
+  runtimes: Runtimes,
+  owner: WindowConnection,
+  shellId: string
+): Runtime['shellInfo'] {
   const pty = Object.keys(shells)
     .map(Number)
-    .find((key) => shells[key]!.owner === owner.id && shells[key]!.shellId === shellId && !shells[key]!.ending)
+    .find((key) => shells[key]!.owner === owner.pageId && shells[key]!.shellId === shellId && !shells[key]!.ending)
   return pty === undefined ? undefined : runtimes.get(pty)?.shellInfo
 }
 
@@ -97,7 +102,7 @@ export function shellProgramsOf(shells: Shells, runtimes: Runtimes, which: Shell
     ([, { owner, shellId, ending, exited }]) =>
       !ending &&
       !exited &&
-      (which.owner === undefined || owner === which.owner.id) &&
+      (which.owner === undefined || owner === which.owner.pageId) &&
       (which.shellId === undefined || shellId === which.shellId)
   )
   return Promise.all(
