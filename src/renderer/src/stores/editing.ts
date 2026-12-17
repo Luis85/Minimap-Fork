@@ -272,11 +272,6 @@ export const useEditingStore = defineStore('editing', () => {
     return notes.every(({ id, version }) => revisions.get(id) === version)
   }
 
-  /** Speichert eine Canvas; Argumente und Antwort gehen unverändert durch. */
-  function saveCanvas(request: Parameters<typeof api.canvas.save>[0]): ReturnType<typeof api.canvas.save> {
-    return api.canvas.save(request)
-  }
-
   return {
     autoSave,
     addLeaveCheck,
@@ -300,7 +295,6 @@ export const useEditingStore = defineStore('editing', () => {
     matchesReviewSource,
     saveReviewNote,
     reviewRevision,
-    saveCanvas,
     follow
   }
 })

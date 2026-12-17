@@ -6,7 +6,7 @@
  */
 import type { AgentProfile } from '../../../shared/agent-inbox/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PluginSlots } from '../frame/plugin-slots'
+import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -76,6 +76,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Composables, wie `ribbonCount`. Es gilt die erste Erweiterung, die welche bietet; ohne keine.
    */
   readonly agentProfiles?: () => readonly AgentProfile[]
+  /**
+   * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
+   * Datei zeigt sie statt des Textes (`FilePreview.vue`).
+   */
+  readonly paneKinds?: { readonly [K in keyof NonNullable<P['paneKinds']>]: PaneKindView }
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -97,10 +102,11 @@ type SlotPart = Pick<
   | 'ribbonCount'
   | 'sessionOverviewItems'
   | 'agentProfiles'
+  | 'paneKinds'
 >
 
-/** Je Bereich der Beitrag eines Teils, mit dem Namen des Bereichs im Register (`nameIn`). */
-const perArea = <V>(one: SlotPart, part: Readonly<Record<string, V | undefined>>) =>
+/** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
+const perName = <V>(one: SlotPart, part: Readonly<Record<string, V | undefined>>) =>
   Object.entries(part).flatMap(([area, value]) => (value ? [[nameIn(one.plugin, area), value] as const] : []))
 
 /** Die Beiträge eines Teils zu den Behältern des Rahmens. */
@@ -109,10 +115,11 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   searchSources: one.searchSources ? [one.searchSources] : [],
   statusItems: one.statusItems ?? [],
   folderSettings: one.folderSettings ?? [],
-  sidebarLists: perArea<object>(one, one.sidebarLists ?? {}),
-  ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(one, one.ribbonCount ?? {})),
+  sidebarLists: perName<object>(one, one.sidebarLists ?? {}),
+  ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, one.ribbonCount ?? {})),
   sessionOverviewItems: one.sessionOverviewItems ?? [],
-  agentProfiles: one.agentProfiles
+  agentProfiles: one.agentProfiles,
+  paneKinds: perName<PaneKindView>(one, one.paneKinds ?? {})
 })
 
 /**

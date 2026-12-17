@@ -27,6 +27,7 @@ export const extensions: ExtensionMessages = {
     notice: 'Started without user extensions'
   },
   crashNotice: (name: string) => `“${name}” crashed and was turned off`,
+  panesClosed: (name: string) => `${name} is off: panes closed`,
   developer: {
     title: 'Development',
     mode: 'Developer mode',

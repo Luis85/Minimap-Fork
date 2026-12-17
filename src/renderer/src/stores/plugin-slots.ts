@@ -12,7 +12,9 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginStates } from '../composables/use-plugin-states'
-import { mergeSlots, type PluginSlots } from '../frame/plugin-slots'
+import { corePlugins } from '../../../shared/plugins'
+import { paneKindOf } from '../../../shared/plugins/registry'
+import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const { running } = usePluginStates()
@@ -45,6 +47,14 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */
     agentProfilesOf: computed(() => slots.value.agentProfiles),
-    agentProfiles: computed(() => slots.value.agentProfiles?.() ?? [])
+    agentProfiles: computed(() => slots.value.agentProfiles?.() ?? []),
+    /**
+     * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
+     * `undefined`, das Feld zeigt sie als Text.
+     */
+    paneKindView(name: string): PaneKindView | undefined {
+      const kind = paneKindOf(corePlugins, name)?.kind
+      return slots.value.paneKinds.find(([one]) => one === kind)?.[1]
+    }
   }
 })

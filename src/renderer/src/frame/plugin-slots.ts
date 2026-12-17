@@ -7,6 +7,16 @@ import type { AgentProfile } from '../../../shared/agent-inbox/model'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 
+/**
+ * Die eigene Ansicht einer Inhaltsart der Felder (erweiterungen/08, `contributes.paneKinds`): erst beim Öffnen
+ * geladen; sie bekommt `path`, `pane` und `active`, meldet ihren Stand (`mode`, `ViewMode`) und `close`.
+ */
+export interface PaneKindView {
+  readonly load: () => Promise<{ default: object }>
+  /** Der Hinweis über dem Quelltext, wenn die Ansicht ihre Datei nicht darstellt; aus dem eigenen Katalog. */
+  readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => string
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -22,6 +32,8 @@ export interface PluginSlots {
   readonly sessionOverviewItems: readonly object[]
   /** Die Agenten der Workflows: die der ersten Erweiterung, die welche bietet. */
   readonly agentProfiles: (() => readonly AgentProfile[]) | undefined
+  /** Je Inhaltsart der Felder (Name im Register) ihre Ansicht. */
+  readonly paneKinds: readonly (readonly [kind: string, view: PaneKindView])[]
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -34,6 +46,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     sidebarLists: list.flatMap((one) => one.sidebarLists),
     ribbonCounts: Object.fromEntries(list.flatMap((one) => Object.entries(one.ribbonCounts))),
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
-    agentProfiles: list.find((one) => one.agentProfiles)?.agentProfiles
+    agentProfiles: list.find((one) => one.agentProfiles)?.agentProfiles,
+    paneKinds: list.flatMap((one) => one.paneKinds)
   }
 }

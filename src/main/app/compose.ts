@@ -14,7 +14,6 @@
  */
 import { createAppFiles, type SystemHost } from '../host'
 import {
-  createCanvasWatch,
   createExplorerWatch,
   createFileSearch,
   createTextSearch,
@@ -342,7 +341,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
-      canvases: createCanvasWatch({ files, images, scopeOf, log }),
       searches: createFileSearch(),
       agentProvider,
       assistantProvider: agentProvider.turns

@@ -247,6 +247,24 @@ export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
   }))
 }
 
+/** Die Inhaltsart eines Felds für eine Datei: welche Erweiterung sie mit welcher Ansicht zeigt (erweiterungen/08). */
+interface PaneKindRef {
+  readonly plugin: string
+  readonly kind: string
+}
+
+/**
+ * Welche Erweiterung der Liste eine Datei in ihrer eigenen Ansicht zeigt (`paneKinds`, an der Endung, ohne
+ * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt.
+ */
+export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef | undefined {
+  const lower = name.toLowerCase()
+  for (const plugin of list)
+    for (const [kind, { files }] of Object.entries(plugin.paneKinds ?? {}))
+      if (files.some((ending) => lower.endsWith(ending))) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
+  return undefined
+}
+
 /** Die Symbole der Befehle in der Suche der App, auch von `go-<bereich>` der Ribbon-Bereiche (`searchIcon`). */
 export const iconsOf = (list: readonly Plugin[]): Readonly<Record<string, SearchIcon>> =>
   merged(

@@ -4,10 +4,11 @@
  * `src/renderer/src/plugins/`, die mit `satisfies` gegen diese Liste prüfen. Rezept:
  * `docs/howto/neue-kern-erweiterung.md`.
  */
+import { canvasPlugin } from './canvas'
 import type { Plugin } from './define'
 import { inboxPlugin } from './inbox'
 import { systemMonitorPlugin } from './system-monitor'
 
-export const corePlugins = [systemMonitorPlugin, inboxPlugin] as const satisfies readonly Plugin[]
+export const corePlugins = [systemMonitorPlugin, inboxPlugin, canvasPlugin] as const satisfies readonly Plugin[]
 
 export type CorePlugins = typeof corePlugins

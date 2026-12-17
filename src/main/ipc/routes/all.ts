@@ -7,7 +7,7 @@ import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
-import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
+import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -41,7 +41,6 @@ import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeAutopilot } from './autopilot'
-import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
@@ -146,7 +145,6 @@ export interface RouteDependencies {
   explorers: ExplorerWatch
   previews: PreviewWatch
   images: ImageResources
-  canvases: CanvasWatch
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
@@ -317,7 +315,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         lease: (id, work) => terminals.withBackgroundLease(id, work)
       }),
-      routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeWorkflowRuns(router, parts),
       routeWorkflows(router, files, registry),
