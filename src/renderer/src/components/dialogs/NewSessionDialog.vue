@@ -26,10 +26,10 @@ import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
+import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
-import { useNewSessionTicket } from '../../composables/use-new-session-ticket'
 
 /**
  * Der Dialog „Neue Session“, als Fenster über dem Raster. Mit `preset` für ein
@@ -76,10 +76,10 @@ const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree, chatFolde
     input,
     computed(() => !background.value)
   )
-const { ticket, moveTicket, link, linkField, moveTitle, subtitle, directLink } = useNewSessionTicket(props.preset, {
-  features: () => useWorkflowStateStore().features,
-  worktreeChoice: () => worktreeChoice.value
-})
+const { ticket, ...defaults } = ticketDefaults(props.preset)
+const moveTicket = ref(defaults.moveTicket)
+const link = ref(defaults.link)
+const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
 const preparing = ref(false)
 const requirement = props.preset?.agent
 const rows = props.preset ? 9 : 4
@@ -107,7 +107,7 @@ const {
     ready,
     selectedProviderBlocked,
     invalidChoice: invalidTerminal,
-    directLink,
+    directLink: () => blocksDirect(ticket, worktreeChoice.value, link.value),
     chatBlocked: () => native.value && worktreeChoice.value === NEW_WORKTREE,
     moveTicket,
     link,
@@ -151,7 +151,7 @@ function openProviderSettings() {
       <div class="heading-text">
         <h1 id="new-session-title">{{ t.sessionDialogs.newSession.title }}</h1>
         <!-- Was die Session mit dem Ticket tut: „Triagieren · #02“ (workflow-board/32). -->
-        <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
+        <p v-if="ticket?.phase" class="subtitle">{{ ticketSubtitle(ticket) }}</p>
       </div>
       <button
         type="button"
@@ -247,9 +247,9 @@ function openProviderSettings() {
       </div>
 
       <!-- Nur wenn die Session das Ticket nach rechts bringt (`sessionMove`). -->
-      <label v-if="moveTitle" class="move-ticket">
+      <label v-if="ticket?.moveTo" class="move-ticket">
         <input v-model="moveTicket" type="checkbox" :disabled="locked" />
-        {{ t.workflow.start.move(moveTitle) }}
+        {{ t.workflow.start.move(ticket.moveTo.title) }}
       </label>
 
       <SessionStartFolder
