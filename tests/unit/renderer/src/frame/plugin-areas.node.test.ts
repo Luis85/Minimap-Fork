@@ -31,8 +31,6 @@ const goState: GoState = {
 }
 const sources: CountSources = {
   sessions: [],
-  inboxNeeds: 0,
-  inboxUnread: 0,
   features: 0,
   runs: 0,
   panes: 0,
@@ -44,7 +42,7 @@ const sources: CountSources = {
 describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)', () => {
   it('Ribbon: Name aus ihrem Katalog, ihr Symbol, ihr Platz; die gemerkte Folge nimmt sie auf', () => {
     expect(areaName(texts.areas, probe)).toBe('Probe')
-    expect(areaName(texts.areas, 'inbox')).toBe(texts.areas.inbox)
+    expect(areaName(texts.areas, 'workflows')).toBe(texts.areas.workflows)
     const [areas] = ribbonGroups(
       texts,
       {
@@ -63,7 +61,8 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
     const entry = areas?.entries.find(({ id }) => id === 'ribbon-probe')
     expect(entry).toMatchObject({ area: 'probe', icon: 'list', name: 'Probe', current: 'true', tabindex: 0 })
     expect(entry?.label).toBe(texts.areaLabel('Probe', '2 neu'))
-    expect(areas?.entries.map(({ id }) => id).indexOf('ribbon-probe')).toBe(3)
+    // Vor Workflows; die Inbox fehlt, denn hier steht nur die Probe in der Liste (erweiterungen/08).
+    expect(areas?.entries.map(({ id }) => id).indexOf('ribbon-probe')).toBe(2)
   })
 
   it('Übersicht und Seite: ein Klick zeigt ihre Übersicht, zeigt der Hauptbereich ihre Seite, folgt der Bereich', () => {
@@ -75,7 +74,7 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
 
   it('„Gehe zu“: wählt den Bereich, zeigt die Übersicht und bringt den Fokus in die Liste, wie die Daten sagen', () => {
     expect(planGo(probe as GoCommand, goState)).toEqual({ do: 'area', area: 'probe', overview: true, focus: true })
-    expect(planGo('inbox', goState)).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
+    expect(planGo('workflows', goState)).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
   })
 
   it('Kopfzeile der Seitenleiste: der Name führt zur Übersicht und ist aktuell, solange ihre Seite steht', () => {

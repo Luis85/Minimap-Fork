@@ -79,8 +79,9 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     })
   })
 
-  it('ein Teil ohne Beiträge trägt nichts bei; die Kern-Erweiterungen von heute keine', () => {
+  it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute nur die Inbox', () => {
     expect(slotsOf([defineRendererPlugin(probe, { pages: {}, commands: {} })]).statusItems).toEqual([])
-    expect(pluginStatusItems).toEqual([])
+    // Das Wort der Inbox, solange ihre Zustellung pausiert (erweiterungen/08).
+    expect(pluginStatusItems).toHaveLength(1)
   })
 })

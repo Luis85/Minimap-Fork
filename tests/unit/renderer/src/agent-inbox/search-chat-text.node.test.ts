@@ -3,7 +3,7 @@ import { INBOX_SEARCH_LIMIT, type InboxHit } from '@src/shared/agent-inbox/inbox
 import { messagesFor } from '@src/shared/i18n'
 import { TEXT_SEARCH_LIMITS } from '@src/shared/text-search'
 import type { SearchHit, SearchProgress } from '@src/renderer/src/search/app-search'
-import { chatTextSource, type ChatTextData, type ChatTextThread } from '@src/renderer/src/search/sources/chat-text'
+import { chatTextSource, type ChatTextData, type ChatTextThread } from '@src/renderer/src/agent-inbox/search-chat-text'
 import { TEXT_DELAY_MS } from '@src/renderer/src/search/sources/text'
 
 const de = messagesFor('de')

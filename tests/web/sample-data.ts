@@ -11,8 +11,6 @@ import { sampleHandoff } from './sample-handoff'
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
-import { initialMemory } from '../../src/shared/agent-inbox/view-memory'
-import { defaultDeliverySettings } from '../../src/shared/agent-inbox/delivery'
 import chart from '../../fixtures/markdown/chart.svg?raw'
 import formulas from '../../fixtures/markdown/formulas.md?raw'
 import { sampleReviews } from './sample-reviews'
@@ -329,17 +327,6 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(app.trayAvailable, same(true))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
-  answer(contract.inbox.viewMemory, initialMemory)
-  answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
-  answer(contract.inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))
-  answer(contract.inbox.deliveries, () => ({
-    revision: 1,
-    deliveries: [],
-    settings: defaultDeliverySettings,
-    pausedThreads: [],
-    authStatus: 'unknown',
-    journalAvailable: false
-  }))
   answer(environments.recent, same(recent))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))

@@ -12,7 +12,6 @@
  * Test gilt eine frische Fake-API (`tests/unit/setup-dom.ts`), die der Test mit
  * `fakeApi()` bekommt.
  */
-import { initialMemory } from '@src/shared/agent-inbox/view-memory'
 import { vi, type Mock } from 'vitest'
 import { contract, type MinimapApi } from '../../src/shared/contract'
 import { createApi } from '../../src/shared/contract/client'
@@ -113,10 +112,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
   fake.answer(contract.environments.recent, () => [])
-  fake.answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
-  fake.answer(contract.inbox.search, () => [])
-  fake.answer(contract.inbox.viewMemory, initialMemory)
-  fake.answer(contract.inbox.updateView, () => true)
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))

@@ -84,8 +84,9 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
         'width',
         // Die Bereiche in der Leiste (app-rahmen/77).
         ...RIBBON_AREAS.map((area) => `ribbon-${area}`),
-        // Der Schalter der Kern-Erweiterung (erweiterungen/07).
-        'extension-system-monitor'
+        // Die Schalter der Kern-Erweiterungen (erweiterungen/07, die Inbox seit 08).
+        'extension-system-monitor',
+        'extension-inbox'
       ].sort()
     )
     const text = wrapper.text()

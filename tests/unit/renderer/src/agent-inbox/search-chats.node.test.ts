@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
 import type { SearchHit } from '@src/renderer/src/search/app-search'
-import { chatSource, type ChatSearchData } from '@src/renderer/src/search/sources/chats'
+import { chatSource, type ChatSearchData } from '@src/renderer/src/agent-inbox/search-chats'
 
 const de = messagesFor('de')
 const signal = new AbortController().signal

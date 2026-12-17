@@ -15,16 +15,8 @@ vi.mock('@src/shared/plugins', async () => (await import('@tests/support/ribbon-
 
 describe('Probe-Erweiterung mit Ribbon-Bereich in der Liste (erweiterungen/18)', () => {
   it('steht im Ribbon an ihrem Platz, mit Übersicht; die Bereiche des Kerns behalten ihre Folge', () => {
-    expect(RIBBON_AREAS).toEqual([
-      'workspace',
-      'features',
-      'inbox',
-      'probe',
-      'workflows',
-      'explorer',
-      'worktrees',
-      'studio'
-    ])
+    // Nur die Probe steht in der Liste; die Inbox (erweiterungen/08) fehlt darum hier.
+    expect(RIBBON_AREAS).toEqual(['workspace', 'features', 'probe', 'workflows', 'explorer', 'worktrees', 'studio'])
     expect(isRibbonArea('probe')).toBe(true)
     expect(ribbonAreas.find(({ id }) => id === ('probe' as string))).toEqual({
       id: 'probe',

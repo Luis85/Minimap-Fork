@@ -3,7 +3,7 @@ import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
-import { useEnvironmentSearchSources } from '@src/renderer/src/composables/use-environment-search-sources'
+import { useInboxSearchSources } from '@src/renderer/src/composables/use-inbox-search-sources'
 import type { SearchHit } from '@src/renderer/src/search/app-search'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
@@ -24,7 +24,7 @@ function inboxLoading() {
   )
   const scope = effectScope()
   scope.run(() => useInboxStore().follow())
-  const sources = useEnvironmentSearchSources()
+  const sources = useInboxSearchSources()
   const search = (id: string, query: string) =>
     sources.find((source) => source.id === id)!.search(query, new AbortController().signal)
   return { answer, scope, search }
@@ -32,7 +32,7 @@ function inboxLoading() {
 
 const names = (hits: readonly SearchHit[]) => hits.map(({ id }) => id)
 
-describe('useEnvironmentSearchSources: Chats (suche/03, suche/08)', () => {
+describe('useInboxSearchSources: Chats (suche/03, suche/08)', () => {
   it('eine Suche vor dem ersten Stand der Inbox wartet auf ihn und findet den Chat', async () => {
     const { answer, scope, search } = inboxLoading()
     const chats = search('chats', 'Rückfrage')
@@ -58,7 +58,7 @@ describe('useEnvironmentSearchSources: Chats (suche/03, suche/08)', () => {
     fakeApi().inbox.list.mockRejectedValueOnce(new Error('weg'))
     const scope = effectScope()
     scope.run(() => useInboxStore().follow())
-    const failed = useEnvironmentSearchSources()
+    const failed = useInboxSearchSources()
       .find(({ id }) => id === 'chats')!
       .search('Rückfrage', new AbortController().signal)
     await flushPromises()

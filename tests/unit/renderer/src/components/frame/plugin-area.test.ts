@@ -65,7 +65,8 @@ describe('Ribbon-Bereich einer Erweiterung im Rahmen (erweiterungen/18)', () => 
     expect(panel.attributes('aria-labelledby')).toBe('sidebar-heading-name-probe')
     expect(panel.get('#sidebar-heading-name-probe').text()).toBe('Probe')
     expect(panel.get('#probe-list').text()).toBe('Probe-Eintrag')
-    expect(wrapper.get('#sidebar-panel-inbox').isVisible()).toBe(false)
+    // Ein Bereich des Kerns bleibt verborgen (die Inbox ist seit erweiterungen/08 keiner mehr, hier fehlt sie).
+    expect(wrapper.get('#sidebar-panel-workflows').isVisible()).toBe(false)
 
     await panel.get('.heading-link').trigger('click')
     await flushPromises()

@@ -281,7 +281,7 @@ describe('EnvironmentView: Strg+F öffnet die Suche mit „Sessions“, „Alle 
     await flushPromises()
     const hide = usePageFiltersStore().show('features')
     ctrlF()
-    await actions.inbox()
+    await actions.overview('inbox')
     await flushPromises()
     expect(useViewStore().page).toBe('inbox')
     const hideInbox = usePageFiltersStore().show('inbox')
@@ -306,7 +306,7 @@ describe('EnvironmentView: Strg+F öffnet die Suche mit „Sessions“, „Alle 
 
   it('ohne Filter auf der Seite (Inbox nicht geladen) öffnet Strg+F die Suche mit „Sessions“', async () => {
     await view()
-    await useSidebarActions().inbox()
+    await useSidebarActions().overview('inbox')
     await flushPromises()
     expect(useViewStore().page).toBe('inbox')
     ctrlF()

@@ -11,8 +11,6 @@ import { session } from '@tests/unit/builders'
 
 const none: CountSources = {
   sessions: [],
-  inboxNeeds: 0,
-  inboxUnread: 0,
   features: 0,
   runs: 0,
   panes: 0,
@@ -37,7 +35,8 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
     const sources = {
       ...none,
       sessions: [session({ id: 'a', status: 'needs-you' }), session({ id: 'b', status: 'needs-you' })],
-      inboxNeeds: 3
+      // Die Inbox zählt als Kern-Erweiterung über ihren Bereich (erweiterungen/08).
+      plugins: { inbox: { needs: 3 } }
     }
     expect(attentionTotal(sources)).toBe(5)
     const badges = ribbonBadges(sources)
@@ -46,8 +45,12 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
   })
 
   it('nach einer Antwort in der Inbox und dem Archivieren einer Session sinken Ribbon und Summe gemeinsam', () => {
-    const before = { ...none, sessions: [session({ id: 'a', status: 'needs-you' })], inboxNeeds: 1 }
-    const after = { ...before, sessions: [session({ id: 'a', status: 'needs-you', archived: true })], inboxNeeds: 0 }
+    const before = { ...none, sessions: [session({ id: 'a', status: 'needs-you' })], plugins: { inbox: { needs: 1 } } }
+    const after = {
+      ...before,
+      sessions: [session({ id: 'a', status: 'needs-you', archived: true })],
+      plugins: { inbox: { needs: 0 } }
+    }
     expect(attentionTotal(before)).toBe(2)
     expect(attentionTotal(after)).toBe(0)
     expect(ribbonBadges(after)).toEqual({})
@@ -93,13 +96,16 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
   })
 
   it('Inbox: braucht dich in Amber, sonst neutral „n neu“, sonst nichts', () => {
-    expect(areaCounts({ ...none, inboxNeeds: 2, inboxUnread: 5 }).inbox).toEqual({
+    expect(areaCounts({ ...none, plugins: { inbox: { needs: 2, word: '5 neu' } } }).inbox).toEqual({
       text: '2 brauchen dich',
       tone: 'needs-you',
       spoken: true
     })
-    expect(areaCounts({ ...none, inboxUnread: 5 }).inbox).toEqual({ text: '5 neu', spoken: true })
-    expect(areaCounts(none).inbox).toBeUndefined()
+    expect(areaCounts({ ...none, plugins: { inbox: { word: '5 neu' } } }).inbox).toEqual({
+      text: '5 neu',
+      spoken: true
+    })
+    expect(areaCounts({ ...none, plugins: { inbox: {} } }).inbox).toBeUndefined()
   })
 
   it('Workflows: läuft in Blau, sonst nichts', () => {

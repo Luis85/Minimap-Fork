@@ -27,8 +27,8 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('die Kern-Erweiterungen von heute bringen keinen: das Ribbon bleibt bei den sieben des Kerns', () => {
-    expect(pluginRibbonAreas).toEqual([])
+  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08): dieselben sieben in derselben Folge', () => {
+    expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([{ id: 'inbox', before: 'workflows' }])
     expect(RIBBON_AREAS).toEqual(core)
   })
 
