@@ -57,6 +57,21 @@ export function useFileAcceptance(
     position: position.value
   }))
 
+  function reset() {
+    ready.value = false
+    position.value = null
+    versions.clear()
+    accepted.clear()
+    failed.value = false
+    unavailable.value = false
+  }
+  /** Übernimmt den gelesenen Stand; die zuletzt geöffnete Datei nur, wenn sie unverändert ist. */
+  function adopt(saved: FileReview, stamps: Map<string, string>) {
+    for (const [key, stamp] of stamps) versions.set(key, stamp)
+    for (const item of saved.accepted) accepted.set(fileKey(item), item)
+    if (saved.position && stamps.get(fileKey(saved.position)) === saved.position.stamp) position.value = saved.position
+  }
+
   watch(
     [files, () => scope.value.ticket, path] as const,
     async ([list, id, worktree], _, cleanup) => {
@@ -64,12 +79,7 @@ export function useFileAcceptance(
       cleanup(() => {
         live = false
       })
-      ready.value = false
-      position.value = null
-      versions.clear()
-      accepted.clear()
-      failed.value = false
-      unavailable.value = false
+      reset()
       if (!list.length || !id || !worktree) return
       try {
         const saved = await api.git.fileReview({ ticket: id, worktree })
@@ -80,11 +90,7 @@ export function useFileAcceptance(
         }
         if (!saved) return
         const stamps = await verify(worktree, list, saved, () => live)
-        if (!live) return
-        for (const [key, stamp] of stamps) versions.set(key, stamp)
-        for (const item of saved.accepted) accepted.set(fileKey(item), item)
-        if (saved.position && stamps.get(fileKey(saved.position)) === saved.position.stamp)
-          position.value = saved.position
+        if (live) adopt(saved, stamps)
       } catch (error) {
         reportError('Dateiprüfung lesen', error)
         if (live) unavailable.value = true

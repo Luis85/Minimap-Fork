@@ -50,21 +50,17 @@ function noteSession(path: string) {
   const drafts = new Map<string, Editor>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  async function sync(item: Editor, text: string): Promise<boolean> {
-    const existing = item.existing
-    if (existing && existing.kind !== 'draft') return true
-    if (!text.trim()) {
-      if (!existing) return true
-      if (!(await run({ kind: 'remove', id: existing.id, version: existing.version }))) return false
-      item.existing = undefined
-      return true
-    }
-    if (existing?.text === text) return true
-    if (existing) {
-      const result = await run({ kind: 'edit', id: existing.id, version: existing.version, text })
-      if (result) item.existing = state.value.notes.find((n) => n.id === existing.id)
-      return result
-    }
+  async function remove(item: Editor, existing: ReviewNote) {
+    if (!(await run({ kind: 'remove', id: existing.id, version: existing.version }))) return false
+    item.existing = undefined
+    return true
+  }
+  async function edit(item: Editor, existing: ReviewNote, text: string) {
+    const result = await run({ kind: 'edit', id: existing.id, version: existing.version, text })
+    if (result) item.existing = state.value.notes.find((n) => n.id === existing.id)
+    return result
+  }
+  async function create(item: Editor, text: string) {
     const id = (item.id ??= crypto.randomUUID())
     const result = await run({
       kind: 'create',
@@ -75,6 +71,13 @@ function noteSession(path: string) {
     item.existing = state.value.notes.find((n) => n.id === id)
     // Lag die Notiz schon vor (verlorene Antwort), folgt der neuere Text als Änderung.
     return item.existing && item.existing.text !== text ? sync(item, text) : true
+  }
+  async function sync(item: Editor, text: string): Promise<boolean> {
+    const existing = item.existing
+    if (existing && existing.kind !== 'draft') return true
+    if (!text.trim()) return existing ? remove(item, existing) : true
+    if (existing?.text === text) return true
+    return existing ? edit(item, existing, text) : create(item, text)
   }
   function flush() {
     clearTimeout(timer)

@@ -16,6 +16,28 @@ async function stampOf(scope: ExtraScope, file: Target) {
   return patch && 'stamp' in patch ? patch.stamp : undefined
 }
 
+/**
+ * Übernimmt die gespeicherten Entscheidungen, deren Datei noch denselben Stand hat. `false`: Die Entscheidungen
+ * sind nicht lesbar.
+ */
+async function restoreDecisions(
+  snapshot: ExtraScope,
+  currentKeys: () => Set<string>,
+  live: () => boolean,
+  apply: (key: string, decision: ExtraChoice['decision']) => void
+) {
+  const saved = await api.workflow.extraChoices(snapshot)
+  if ('reason' in saved) return false
+  const current = currentKeys()
+  for (const item of saved) {
+    if (!live()) return true
+    if (!current.has(fileKey(item))) continue
+    const stamp = await stampOf(snapshot, item)
+    if (live() && stamp === item.stamp) apply(fileKey(item), item.decision)
+  }
+  return true
+}
+
 export function useExtraChanges(
   ticket: () => Ticket,
   assignment: Readonly<Ref<{ original: Assignment | null } | undefined>>,
@@ -63,19 +85,11 @@ export function useExtraChanges(
       ready.value = false
       if (!snapshot) return
       try {
-        const saved = await api.workflow.extraChoices(snapshot)
-        if ('reason' in saved) {
-          // Nicht lesbar ist nicht leer: keine Entscheidung zeigen, die dann überschrieben würde.
-          if (live) failed.value = true
-          return
-        }
-        const current = new Set(items.value.map(fileKey))
-        for (const item of saved) {
-          if (!live) return
-          if (!current.has(fileKey(item))) continue
-          const stamp = await stampOf(snapshot, item)
-          if (live && stamp === item.stamp) decisions.set(fileKey(item), item.decision)
-        }
+        const currentKeys = () => new Set(items.value.map(fileKey))
+        const apply = (key: string, decision: ExtraChoice['decision']) => decisions.set(key, decision)
+        const readable = await restoreDecisions(snapshot, currentKeys, () => live, apply)
+        // Nicht lesbar ist nicht leer: keine Entscheidung zeigen, die dann überschrieben würde.
+        if (!readable && live) failed.value = true
       } catch {
         if (live) failed.value = true
       } finally {

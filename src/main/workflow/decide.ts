@@ -57,6 +57,11 @@ function cleanCode(code: ReturnSnapshot['code'], path: string) {
   return !!code?.head && code.open.every((file) => isReviewArtifact(file, path))
 }
 
+/** Die verknüpfte Unterhaltung ist gelesen, ohne offene Frage und dieselbe wie bei der Übergabe. */
+function chatReady(link: Parameters<typeof linkedChatMatches>[0], chat: ReturnSnapshot['chat']) {
+  return !!chat?.messages && !chat.pending && linkedChatMatches(link, { ...chat, messages: chat.messages })
+}
+
 function localProofs(board: BoardWrite, data: AppData, path: EntryPath, missing: ReturnSnapshot['missing']) {
   const saved = createPointEvidence(data, board.files, board.state, board.environmentPath, board.config.root).read(path)
   if ('entries' in saved) return saved.entries
@@ -107,8 +112,7 @@ export async function decideTicket(
     const chat = sources.chat
     // Eine noch nicht zugestellte Frage im Prüfchat hat ihren eigenen Grund (Q53: der Weg führt zum Chat).
     chatPending = !!link && !!chat?.pending
-    if (link && (!chat?.messages || chat.pending || !linkedChatMatches(link, { ...chat, messages: chat.messages })))
-      return false
+    if (link && !chatReady(link, chat)) return false
     const original = board.state.assignments?.read(board.environmentPath, path) ?? null
     if (!original) sources.missing.push('assignment')
     const entry = {

@@ -50,6 +50,14 @@ function validate(text: string, sessionId: SessionId, revision: string): NativeR
 type Files = Pick<EnvironmentFiles, 'readText'>
 type Access = (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) => boolean
 
+function promptOf(brief: string, revision: string, sources: { entry: EntryPath; text: string }[]) {
+  // Das Material ist schon JSON: einmal kodieren, sonst verdoppelt jedes Escape seine Länge.
+  const parsed = parsedJson(brief)
+  const data = JSON.stringify({ brief: parsed === undefined ? brief : parsed, revision, sources })
+  const prompt = independentReviewTasks[processLanguage()] + '\n' + data
+  return prompt.length <= MAX_PROMPT ? prompt : undefined
+}
+
 async function material(files: Files, root: AbsolutePath, input: ReviewRequest, allowed: () => boolean) {
   const sources: { entry: EntryPath; text: string }[] = []
   const { brief, revision, reads } = input
@@ -62,11 +70,7 @@ async function material(files: Files, root: AbsolutePath, input: ReviewRequest, 
     sources.push({ entry, text: read.text })
     remaining -= read.text.length
   }
-  // Das Material ist schon JSON: einmal kodieren, sonst verdoppelt jedes Escape seine Länge.
-  const parsed = parsedJson(brief)
-  const data = JSON.stringify({ brief: parsed === undefined ? brief : parsed, revision, sources })
-  const prompt = independentReviewTasks[processLanguage()] + '\n' + data
-  return prompt.length <= MAX_PROMPT ? prompt : undefined
+  return promptOf(brief, revision, sources)
 }
 
 /** Nur der Hauptprozess liest die freigegebenen Fassungen. Die Review sieht keinen arbeitenden Chat. */
