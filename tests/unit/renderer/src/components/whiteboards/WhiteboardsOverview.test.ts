@@ -15,7 +15,10 @@ vi.mock('@src/renderer/src/components/canvas/CanvasView.vue', () => ({
   default: defineComponent({
     name: 'CanvasView',
     props: { path: String, scope: String, active: Boolean },
-    setup: (props) => () => h('div', { class: 'canvas-stub' }, `${props.scope}:${props.path}`)
+    setup: (props, { expose }) => {
+      expose({ confirmLeave: () => Promise.resolve(true) })
+      return () => h('div', { class: 'canvas-stub' }, `${props.scope}:${props.path}`)
+    }
   })
 }))
 
@@ -57,6 +60,7 @@ describe('Übersicht Whiteboards: Board öffnen', () => {
     expect(wrapper.get('.canvas-stub').text()).toBe('project:docs/plan.canvas')
 
     await wrapper.get('.back-link').trigger('click')
+    await flushPromises()
     expect(wrapper.find('.canvas-stub').exists()).toBe(false)
     expect(wrapper.get('h1').text()).toBe('Whiteboards')
   })
