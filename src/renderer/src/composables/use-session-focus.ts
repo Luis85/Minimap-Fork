@@ -1,6 +1,7 @@
 import type { Terminal } from '@xterm/xterm'
 import { computed } from 'vue'
 import type { TerminalData } from '../../../shared/terminal'
+import { dialogKeepsKeys, focusStep } from '../terminal/terminal-focus'
 import type { useDialogsStore } from '../stores/dialogs'
 import type { useDragStore } from '../stores/drag'
 import type { useOverlaysStore } from '../stores/overlays'
@@ -39,21 +40,25 @@ export function useSessionFocus(inputs: FocusInputs, services: FocusServices) {
   const { dialogs, drag, overlays, mainView } = services
   const { terminal } = inputs
   /** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
-  const holdsKeys = computed(() => {
-    const kind = dialogs.open?.kind
-    return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search'
-  })
+  const holdsKeys = computed(() => dialogKeepsKeys(dialogs.open?.kind))
   const hasKeys = computed(() => inputs.sidebarActive() ?? mainView.hasKeys(inputs.sessionId()))
 
   /** Tastatur nur im Vollbild. */
   function activate(): void {
     if (!inputs.current() || !terminal.element) return
-    if (!inputs.fullscreen()) return terminal.blur()
-    inputs.fit()
-    // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
-    if (!hasKeys.value) return terminal.blur()
-    if (holdsFocus(inputs.target()?.closest('.fullscreen'), '.start-steps')) return
-    if (!holdsKeys.value && !drag.pickerOpen && !overlays.covered) terminal.focus()
+    const fullscreen = inputs.fullscreen()
+    if (fullscreen) inputs.fit()
+    const step = focusStep({
+      fullscreen,
+      // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
+      hasKeys: hasKeys.value,
+      startStepsHold: () => holdsFocus(inputs.target()?.closest('.fullscreen'), '.start-steps'),
+      dialogHolds: holdsKeys.value,
+      pickerOpen: drag.pickerOpen,
+      covered: overlays.covered
+    })
+    if (step === 'blur') terminal.blur()
+    else if (step === 'focus') terminal.focus()
   }
 
   const focus = useTerminalFocus(
