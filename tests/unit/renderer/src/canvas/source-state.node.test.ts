@@ -142,7 +142,7 @@ describe('lokales Beispiel: Ticket, Session, Markdown und Bild (whiteboard-canva
     const words = { loading: 'lädt', moved: 'verschoben', missing: 'fehlt', denied: 'kein Zugriff' }
     expect(sourceStateWord(cases.missing.ticket, words)).toBe('fehlt')
     expect(sourceStateWord(cases.denied.session, words)).toBe('kein Zugriff')
-    expect(sourceStateWord(cases.allowed.bild, words)).toBeUndefined()
+    expect(sourceStateWord(cases.allowed.session, words)).toBeUndefined()
     expect(sourceStateWord({ kind: 'moved', value: 1 }, words)).toBe('verschoben')
   })
 })
