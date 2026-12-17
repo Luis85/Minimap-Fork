@@ -1,4 +1,4 @@
-// Der statische Build der Clickdummy-Werkbank (user-interface/16, 252): der Pilot, die Übersicht der Tastenkürzel unter
+// Der statische Build der Clickdummy-Werkbank (user-interface/16, 17): der Pilot, die Übersicht der Tastenkürzel unter
 // .scratch/hotkeys-anzeigen/prototype/uebersicht/, als eine Datei, geöffnet über file:/// ohne Server. `npm run test:web`
 // baut ihn vorher (`npm run clickdummy:build -- hotkeys-anzeigen/uebersicht`); einzeln erst bauen, dann
 // `npx playwright test --config tests/web/playwright.config.mjs clickdummy-static`.

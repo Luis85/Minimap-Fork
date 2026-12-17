@@ -1,4 +1,4 @@
-// Der gewählte Clickdummy für serve.mjs und build.mjs (user-interface/14, 251): das Ziel aus den Argumenten nach `--`. Ein
+// Der gewählte Clickdummy für serve.mjs und build.mjs (user-interface/14, 16): das Ziel aus den Argumenten nach `--`. Ein
 // fehlendes Ziel, ein fehlender Ordner oder Einstieg endet mit einer Meldung und Exit 1. Den Einstieg liest
 // vite.config.ts aus MINIMAP_CLICKDUMMY_ENTRY.
 import { existsSync } from 'node:fs'

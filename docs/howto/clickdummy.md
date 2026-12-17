@@ -1,6 +1,6 @@
 # Clickdummy mit der Werkbank
 
-Ein Clickdummy ist ein Vue-Einstieg unter `.scratch/<bereich>/prototype/<thema>/`, der die echten Komponenten, Stores, Texte und Stile der App zusammensetzt, mit dem falschen Transport und den Beispieldaten aus `tests/web/` (wie `npm run dev:web`). Kein Produktfeature: Nichts davon landet in `src/` oder im Paket. Plan: `.scratch/technik/specs/clickdummy-werkbank.md`; der Skill `ui-clickdummy` (`.claude/skills/ui-clickdummy/SKILL.md`) beschreibt, wie man mit dem Nutzer in Runden daran arbeitet. Grenze zu `src/` und Typprüfung: [Architektur](../architecture.md#clickdummy-werkbank).
+Ein Clickdummy ist ein Vue-Einstieg unter `.scratch/<bereich>/prototype/<thema>/`, der die echten Komponenten, Stores, Texte und Stile der App zusammensetzt, mit dem falschen Transport und den Beispieldaten aus `tests/web/` (wie `npm run dev:web`). Kein Produktfeature: Nichts davon landet in `src/` oder im Paket. Plan: `.scratch/user-interface/specs/clickdummy-werkbank.md`; der Skill `ui-clickdummy` (`.claude/skills/ui-clickdummy/SKILL.md`) beschreibt, wie man mit dem Nutzer in Runden daran arbeitet. Grenze zu `src/` und Typprüfung: [Architektur](../architecture.md#clickdummy-werkbank).
 
 Vorbild ist der Pilot `.scratch/hotkeys-anzeigen/prototype/uebersicht/` (`main.ts`, `Uebersicht.vue`, `zustaende.ts`, README); das kleinste Beispiel liegt unter `scripts/clickdummy/beispiel/`. Die alten Clickdummies als einzelne `clickdummy.html` bleiben, wie sie sind, und werden nicht migriert (Entscheidung 9 des Plans).
 

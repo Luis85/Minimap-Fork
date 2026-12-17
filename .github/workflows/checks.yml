@@ -123,7 +123,7 @@ jobs:
       # Budget des Einstiegs am gebauten Paket (quality/33).
       - run: npm run build
       - run: npm run budget
-      # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 252): das ganze Fenster der App mit der Übersicht
+      # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 17): das ganze Fenster der App mit der Übersicht
       # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
       # darum hier statt in einem eigenen Job.
       - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht

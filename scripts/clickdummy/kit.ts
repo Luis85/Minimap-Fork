@@ -1,5 +1,5 @@
 /**
- * Das Kit der Clickdummy-Werkbank (user-interface/14, .scratch/technik/specs/clickdummy-werkbank.md): Ein Clickdummy setzt
+ * Das Kit der Clickdummy-Werkbank (user-interface/14, .scratch/user-interface/specs/clickdummy-werkbank.md): Ein Clickdummy setzt
  * echte Komponenten, Stores, Texte und Stile der App zusammen, mit dem falschen Transport und den Beispieldaten aus
  * tests/web/ (wie `npm run dev:web`). Kein Teil der App: `src/` importiert nichts von hier.
  *

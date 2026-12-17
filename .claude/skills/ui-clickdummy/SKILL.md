@@ -25,7 +25,7 @@ A clickdummy answers UI questions for a ticket before the app code is written. I
 - **Data:** `data(sample)` adds or replaces answers of the sample data with `sample.answer(contract.…, fn)`; `sample.emit` fires an event. `loadData` is the second dataset for load, behind `#last` (many items, one group with twelve): size problems show up only with many items, so build it from the start. A pure-logic pilot may have none; say so in the README.
 - **Edge cases as data:** `edgeCases: { name: { label, data } }`, a switch each: empty group, everything archived, an unknown or unregistered reference, very long names.
 - **What the browser lacks:** no native menu, no real terminals, no Electron. Stand in for what a draft needs as a state or in the draft (the pilot catches the menu key itself); do not change app code for the clickdummy.
-- **Old clickdummies:** existing single-file `clickdummy.html` stay as they are and are not migrated (decision 9 of `.scratch/technik/specs/clickdummy-werkbank.md`); new ones are built with the Werkbank.
+- **Old clickdummies:** existing single-file `clickdummy.html` stay as they are and are not migrated (decision 9 of `.scratch/user-interface/specs/clickdummy-werkbank.md`); new ones are built with the Werkbank.
 
 ## Check
 
