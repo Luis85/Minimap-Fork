@@ -121,16 +121,31 @@ it.each(['Read', 'Write', 'Edit', 'Bash', 'Agent', 'mcp__test'])(
     expect(await run()).toEqual({ reason: 'invalid-result' })
   }
 )
-it('verweigert die Review ohne nachgewiesene Abschaltung der Speicherung oder bei ungeprüfter Version', async () => {
+it('verweigert die Review ohne nachgewiesene Abschaltung der Speicherung oder ohne Werkzeugoption', async () => {
   const turn = vi.fn<Print>()
   const { run, cli } = reviewSetup(turn)
   cli.sealed = false
   expect(await run()).toEqual({ reason: 'incompatible' })
   cli.sealed = true
-  cli.version = '2.1.347'
+  cli.help = help.replace('--tools ', '')
+  expect(await run()).toEqual({ reason: 'incompatible' })
+  cli.version = '2.0.999'
+  cli.help = help
   expect(await run()).toEqual({ reason: 'incompatible' })
   expect(turn).not.toHaveBeenCalled()
 })
+it.each(['2.1.346', '2.1.400', '2.2.0'])(
+  'erlaubt die Review mit Version %s und passenden Optionen',
+  async (version) => {
+    const { run, cli } = reviewSetup(async (_args, options, stdout) => {
+      await options.beforeInput?.(1, Promise.resolve())
+      stdout(line(init) + line(result))
+      return exit
+    })
+    cli.version = version
+    expect(await run()).toEqual({ value: 'Antwort' })
+  }
+)
 it('verweigert die Eingabe, wenn die Freigabe nach dem Prozessstart erlischt', async () => {
   const { run, allowed } = reviewSetup(async (_args, options) => {
     allowed.mockReturnValue(false)
