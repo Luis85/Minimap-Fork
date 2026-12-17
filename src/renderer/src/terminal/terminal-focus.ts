@@ -4,6 +4,36 @@
  * wann, bleibt im Composable.
  */
 
+/**
+ * Ob eine verspätete Aktion noch ihrem ursprünglichen Feld und Versuch gehört
+ * (`useTerminalIntent`): `changed` zählt jeden Wechsel sofort, auch wenn am Ende
+ * wieder dasselbe Feld aktiv ist; `dispose` beendet alle Absichten. `capture`
+ * merkt die Absicht von jetzt; mit `trackFocus` auch, wo der Fokus lag: Sie gilt
+ * dann nur, solange er dort liegt oder inzwischen in `focusInside` steht (ein
+ * Rechtsklick kann das gewählte Feld erst nach der Eingabe fokussieren).
+ */
+export function intentTracker(activeElement: () => Element | null) {
+  let generation = 0
+  let alive = true
+  return {
+    changed(): void {
+      generation += 1
+    },
+    dispose(): void {
+      alive = false
+    },
+    capture(trackFocus = false, focusInside?: { contains(other: Element | null): boolean }): () => boolean {
+      const started = generation
+      const focused = trackFocus ? activeElement() : undefined
+      return () => {
+        if (!alive || started !== generation) return false
+        if (!trackFocus || activeElement() === focused) return true
+        return focusInside?.contains(activeElement()) === true
+      }
+    }
+  }
+}
+
 /** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
 export function dialogKeepsKeys(kind: string | undefined): boolean {
   return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search'

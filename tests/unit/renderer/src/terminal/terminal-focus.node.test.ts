@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialogKeepsKeys, focusStep, holdsFocus } from '@src/renderer/src/terminal/terminal-focus'
+import { dialogKeepsKeys, focusStep, holdsFocus, intentTracker } from '@src/renderer/src/terminal/terminal-focus'
 
 // Wann das Terminal einer Session die Tastatur nimmt (technik/248, 249).
 
@@ -58,5 +58,46 @@ describe('holdsFocus: das Feld behält die Tastatur (technik/249)', () => {
     const steps = element(true)
     expect(holdsFocus(pane(steps), '.start-steps', steps)).toBe(false)
     expect(holdsFocus(pane(steps), undefined, steps)).toBe(true)
+  })
+})
+
+describe('Absicht einer verspäteten Aktion (intentTracker)', () => {
+  const field = { id: 'feld' } as unknown as Element
+  const menu = { id: 'menü' } as unknown as Element
+  const setup = () => {
+    let active: Element | null = field
+    const tracker = intentTracker(() => active)
+    return { tracker, focus: (next: Element | null) => (active = next) }
+  }
+
+  it('gilt, bis Feld oder Versuch wechseln; jeder Wechsel zählt, auch wenn er zurückführt', () => {
+    const { tracker } = setup()
+    const wanted = tracker.capture()
+    expect(wanted()).toBe(true)
+    tracker.changed()
+    expect(wanted()).toBe(false)
+    expect(tracker.capture()()).toBe(true)
+  })
+
+  it('gilt nach dem Abbau nicht mehr', () => {
+    const { tracker } = setup()
+    const wanted = tracker.capture()
+    tracker.dispose()
+    expect(wanted()).toBe(false)
+  })
+
+  it('mit Fokus: gilt, solange der Fokus bleibt; woanders nur innerhalb des Feldes (Rechtsklick)', () => {
+    const { tracker, focus } = setup()
+    const inside = { contains: (other: Element | null) => other === menu }
+    const wanted = tracker.capture(true, inside)
+    expect(wanted()).toBe(true)
+    focus(menu)
+    expect(wanted()).toBe(true)
+    focus(null)
+    expect(wanted()).toBe(false)
+    expect(tracker.capture(true)()).toBe(true)
+    const withoutInside = tracker.capture(true)
+    focus(field)
+    expect(withoutInside()).toBe(false)
   })
 })
