@@ -42,3 +42,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53
 - 2026-12-17 Review-Befund behoben: Erklärsätze im Katalog zu Statusphrasen gekürzt (7d3f5600d)
 - 2026-12-17 Review-Befund behoben: Non-null-Assertions auf leere Abfragen abgesichert (e05ae1a74)
 - 2026-12-17 Review-Befund behoben: außerhalb der Prüfspalte hebt der erste Befund hervor (Q53); Prüfaktionen der Kriterien mit einem Tabstopp und Pfeiltasten (Q54) (bf871459a)
+- 2026-12-17 Review-Befund behoben: gesperrter aktiver Prüfknopf (Entwurf vergleichen) behält Tabstopp und Fokus (12dcbf477)
