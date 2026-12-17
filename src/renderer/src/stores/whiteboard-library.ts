@@ -48,7 +48,7 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     const current = library.value
     if (current?.scope !== scope) return false
     library.value = { ...current, views: { ...current.views, [view]: next } }
-    let written = false
+    let written: boolean
     try {
       written = 'ok' in (await api.whiteboards.setView({ scope, view, pinned: next.pinned, order: next.order }))
     } catch {

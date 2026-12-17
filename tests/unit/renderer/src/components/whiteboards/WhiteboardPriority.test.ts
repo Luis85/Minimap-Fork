@@ -5,7 +5,6 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import type { WhiteboardLibrary, WhiteboardMetaResult } from '@src/shared/contract/whiteboards'
-import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -42,10 +41,11 @@ function mount(answer: () => WhiteboardMetaResult = () => ({ ok: true })) {
     loads++
     return library()
   })
-  const written = vi.fn(answer)
+  const written = vi.fn<
+    (input: { scope: string; view: string; pinned: string[]; order: string[] }) => WhiteboardMetaResult
+  >(() => answer())
   api.answer(contract.whiteboards.setView, written)
   const { wrapper } = mountWithApp(Both, { api, attach: true })
-  useViewStore().page = 'whiteboards'
   mounted = wrapper
   return { wrapper, written, loads: () => loads }
 }
@@ -174,7 +174,7 @@ describe('Umordnen', () => {
     expect(tiles(wrapper)).toEqual(['a', 'p'])
 
     await drag(wrapper, 'p', 'a')
-    expect(written.mock.lastCall?.[0].order).toEqual(['p', 'a', 'b', 'c'])
+    expect(written.mock.lastCall?.[0]?.order).toEqual(['p', 'a', 'b', 'c'])
     useWhiteboardOverviewStore().search('')
     await flushPromises()
     expect(tiles(wrapper)).toEqual(['p', 'a', 'b', 'c'])
