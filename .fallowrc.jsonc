@@ -8,7 +8,7 @@
     // Preload-Skript: electron-vite baut es als eigenen Einstieg.
     "src/preload/index.ts",
     // Einstieg des Erweiterungs-Host-Prozesses (architecture/115): ein utilityProcess, den der Kern startet;
-    // gebaut und gestartet wird er ab erweiterungen/12.
+    // eigenes Bündel über mainInputs in electron.vite.config.ts (erweiterungen/12).
     "src/extension-host/index.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
