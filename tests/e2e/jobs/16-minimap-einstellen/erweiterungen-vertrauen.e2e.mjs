@@ -29,8 +29,14 @@ async function placeExtension(code) {
   await writeFile(join(extension, 'dist', 'renderer.js'), code)
 }
 
-/** Die vertrauten Hashes je Ordner, wie Minimap sie gespeichert hat. */
-const storedTrust = async () => JSON.parse(await readFile(trustFile, 'utf8').catch(() => '{}'))
+/**
+ * Die vertrauten Hashes je Ordner, wie Minimap sie gespeichert hat. Ohne `version`: Die trägt jede Datei der
+ * Nutzerdaten (Port `AppData`), sie ist kein Ordner.
+ */
+const storedTrust = async () =>
+  Object.fromEntries(
+    Object.entries(JSON.parse(await readFile(trustFile, 'utf8').catch(() => '{}'))).filter(([key]) => key !== 'version')
+  )
 
 const question = (title) => byRole('alertdialog', title)
 const firstTitle = 'Erweiterungen aus „Nordlicht“ vertrauen?'
