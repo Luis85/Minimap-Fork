@@ -14,10 +14,10 @@ import { CLI_NAME } from '../plugins/define'
 import { event, message, none, request } from './define'
 
 /** So groß darf ein Haupt-Teil sein (ein Bündel, als Text). */
-export const MAIN_PART_CHARS = 8_000_000
+const MAIN_PART_CHARS = 8_000_000
 
 /** Die Kennung einer Instanz: `<id>` oder `<id>.<scope>`. */
-export const instanceKey = v.pipe(v.string(), v.maxLength(80), v.regex(/^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$/))
+const instanceKey = v.pipe(v.string(), v.maxLength(80), v.regex(/^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$/))
 
 const callId = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const name = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME))

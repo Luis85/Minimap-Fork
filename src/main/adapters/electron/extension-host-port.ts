@@ -31,7 +31,7 @@ export interface HostChild<Port extends MessagePortLike> {
 const STDERR_TAIL = 2_000
 
 /** Ein laufender Host: abbauen, oder hören, wenn er von selbst endet. */
-export interface HostHandle extends Disposable {
+interface HostHandle extends Disposable {
   /** Der Prozess endete von selbst (Absturz, Abbruch): mit Exit-Code und dem Ende von stderr. Nach `dispose` nie. */
   onExit(listener: (code: number, stderr: string) => void): void
 }
