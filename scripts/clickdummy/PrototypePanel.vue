@@ -51,7 +51,8 @@ const { panel, log } = props.workbench
   z-index: 1000;
 }
 
-.clickdummy-toggle {
+/* Mit `.button.quiet` im Selektor: Sonst gewinnt dessen durchsichtiger Rahmen aus buttons.css. */
+.button.quiet.clickdummy-toggle {
   border: 1px dashed var(--line-strong);
   background: var(--inset);
 }
