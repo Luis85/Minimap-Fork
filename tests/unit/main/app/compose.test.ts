@@ -15,7 +15,7 @@ import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
-import { createFakeWebContents } from '@tests/unit/fake-window'
+import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, processListeners, run, settle, started, useComposeFolder } from './compose-fakes'
 import type { PtyPort } from '@src/main/ports/pty'
 
@@ -96,8 +96,8 @@ describe('compose', () => {
 
     // Eine Seite entsteht; was an ihrem Bereich hängt, endet mit ihr, auch wenn es scheitert.
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
-    host.scopeOf!(page).own({
+    emit('web-contents-created', {}, asContents(page))
+    host.scopeOf!(asContents(page)).own({
       dispose: () => {
         throw new Error('Bereich kaputt')
       }
@@ -114,7 +114,7 @@ describe('compose', () => {
 
     const later = createFakeWebContents()
     const held = { dispose: vi.fn() }
-    host.scopeOf!(later).own(held)
+    host.scopeOf!(asContents(later)).own(held)
     composed.dispose()
     expect(registered().events).not.toContain('web-contents-created')
     expect(held.dispose).toHaveBeenCalledOnce()
@@ -144,8 +144,8 @@ describe('compose', () => {
     await settle()
     // Ein Terminal im Bereich eines Fensters, das beim Beenden noch lebt.
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
-    host.scopeOf!(page).own({ dispose: () => void started.order.push('bereich.terminal') })
+    emit('web-contents-created', {}, asContents(page))
+    host.scopeOf!(asContents(page)).own({ dispose: () => void started.order.push('bereich.terminal') })
     started.order.length = 0
 
     // Wie Electron: `before-quit`, dann `will-quit`. Keine Umgebung offen: keine Rückfrage (app-rahmen/37).
@@ -189,7 +189,7 @@ describe('compose', () => {
     const composed = compose(parts(), shell)
     await settle()
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
+    emit('web-contents-created', {}, asContents(page))
     const away = {
       url: 'https://fremd.example/',
       isMainFrame: false,

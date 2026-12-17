@@ -31,7 +31,8 @@ let quitting = false
 const load = loaderFor(electron, () => quitting)
 const created = (): FakeWindow[] => electron.created as FakeWindow[]
 /** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (architecture/61). */
-const windowOf = (page: { id: number }): FakeWindow => created().find((window) => window.webContents.id === page.id)!
+const windowOf = (page: { pageId: number }): FakeWindow =>
+  created().find((window) => window.webContents.id === page.pageId)!
 /** Öffnet die Umgebung und gibt ihr Fenster zurück. */
 const openWindow = (shown: OpenEnvironment): FakeWindow => windowOf(windows.showEnvironmentWindow(shown).page)
 const registry = () => windows.registry
@@ -57,7 +58,7 @@ describe('Startseite und nach vorn holen', () => {
     expect(created()).toHaveLength(1)
     expect(electron.options[0]).toMatchObject({ title: 'Minimap' })
     expect(created()[0]!.focus).toHaveBeenCalledOnce()
-    expect(registry().startPage()).toBe(created()[0]!.webContents)
+    expect(registry().startPage()).toBe(asContents(created()[0]!.webContents))
   })
 
   it('baut die Startseite nach dem Schließen neu auf', () => {
@@ -155,7 +156,7 @@ describe('Fenster-Register nach Seite (architecture/41, architecture/61)', () =>
     expect(registry().focusedPage()).toBeNull()
     const window = openWindow(environment)
     electron.focused = window
-    expect(registry().focusedPage()).toBe(window.webContents)
+    expect(registry().focusedPage()).toBe(asContents(window.webContents))
   })
 
   it('environmentPages: die Seiten aller Umgebungs-Fenster mit ihrer Umgebung, ohne die Startseite', () => {
@@ -186,7 +187,7 @@ describe('Fenster-Register nach Seite (architecture/41, architecture/61)', () =>
     const one = openWindow(environment)
     const two = openWindow({ path: absolutePath('/b'), name: 'b' })
     one.destroy()
-    expect(registry().pages()).toEqual([created()[0]!.webContents, two.webContents])
+    expect(registry().pages()).toEqual([asContents(created()[0]!.webContents), asContents(two.webContents)])
   })
 
   it('closePage schließt das Fenster der Seite nach ihrer id; ohne Fenster geschieht nichts', () => {

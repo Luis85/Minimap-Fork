@@ -6,7 +6,7 @@ import { fakeAppTray } from '@tests/fakes/app-tray'
 
 const folder = (id: number, name: string) => ({
   environment: { path: absolutePath(`/a/${name}`), name },
-  page: { id }
+  page: { pageId: id }
 })
 
 const paused = { reason: 'start-failures' as const, at: 1 }
