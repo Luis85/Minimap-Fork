@@ -49,6 +49,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
+import { workContextStructure } from './work-context-structure'
 
 const inboxMessages = {
   inbox,
@@ -114,7 +115,8 @@ export const de = {
   search,
   keyOverview,
   autopilot,
-  workContexts
+  workContexts,
+  workContextStructure
 }
 
 export type Messages = typeof de

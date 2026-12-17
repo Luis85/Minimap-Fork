@@ -45,6 +45,8 @@ async function editor(id: string | undefined, stored: Record<string, WorkContext
         drafts: ({ id: wanted }) => Promise.resolve({ value: stored[wanted] ?? [] }),
         saveDraft: ({ draft }) => Promise.resolve({ value: { ...draft, saved: 9 } }),
         discardDraft: () => Promise.resolve({ value: true as const }),
+        structure: () => Promise.resolve({ value: [] }),
+        access: () => Promise.resolve({ value: { sections: [], grants: [] } }),
         update: ({ id: wanted, changes }) =>
           Promise.resolve({
             value: {
@@ -103,7 +105,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
 
   it('Einträge anlegen und entfernen, Namen ändern: alles im Entwurf, bis bestätigt', async () => {
     const { wrapper } = await editor(a)
-    await wrapper.get('.body > .button').trigger('click')
+    await wrapper.get('.section .button.add').trigger('click')
     expect(wrapper.findAll('textarea')).toHaveLength(2)
     await wrapper.findAll('.entry .icon-button')[0]!.trigger('click')
     expect(wrapper.findAll('textarea')).toHaveLength(1)
@@ -118,7 +120,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
 
   it('Text in einem neuen Eintrag geht mit dem Anlegen in den Entwurf und in die Bestätigung', async () => {
     const { wrapper, api } = await editor(a)
-    await wrapper.get('.body > .button').trigger('click')
+    await wrapper.get('.section .button.add').trigger('click')
     await wrapper.findAll('textarea')[1]!.setValue('Neuer Text')
     const added = useWorkContextDraftsStore().drafts[a]?.changes
     expect(added).toEqual([{ kind: 'add', entry: expect.objectContaining({ section: 'notes', text: 'Neuer Text' }) }])

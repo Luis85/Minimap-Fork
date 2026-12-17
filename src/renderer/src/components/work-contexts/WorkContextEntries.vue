@@ -2,7 +2,8 @@
 /**
  * Die Einträge eines Arbeitsstands im Editor (M15, Ticket 53): je Abschnitt seine Einträge als
  * Textfelder, darunter „Eintrag hinzufügen“ und die gesicherten Entwürfe anderer Fenster. Jede
- * Eingabe geht in den Entwurf (`work-context-drafts.ts`), auf der Revision `revision`.
+ * Eingabe geht in den Entwurf (`work-context-drafts.ts`), auf der Revision `revision`. Seit Ticket 54
+ * kommen die Abschnitte in der Folge der Struktur, auch leere, je mit eigenem „Eintrag hinzufügen“.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -26,23 +27,26 @@ function edit(entry: string, event: Event): void {
 function remove(entry: string): void {
   drafts.change(props.id, props.revision, { kind: 'remove', id: entry })
 }
-function add(): void {
-  const entry = { id: crypto.randomUUID(), section: DEFAULT_SECTION, text: '' }
+function add(section: string = DEFAULT_SECTION): void {
+  const entry = { id: crypto.randomUUID(), section, text: '' }
   drafts.change(props.id, props.revision, { kind: 'add', entry })
 }
 const sectionName = (key: string): string => text.value.sections[key] ?? key
+const nameOf = (section: EditorSection): string => section.name ?? sectionName(section.key)
+const words = computed(() => t.value.workContextStructure.structure)
 </script>
 
 <template>
   <p v-if="!sections.length" class="notice">{{ text.noEntries }}</p>
   <section v-for="section in sections" :key="section.key" class="section">
-    <h2>{{ sectionName(section.key) }}</h2>
+    <h2>{{ nameOf(section) }}</h2>
+    <p v-if="!section.entries.length" class="notice">{{ words.noEntry }}</p>
     <div v-for="(entry, index) in section.entries" :key="entry.id" class="entry" :class="{ changed: entry.changed }">
       <textarea
         :value="entry.text"
         rows="3"
         :maxlength="ENTRY_LIMITS.text"
-        :aria-label="text.entry(sectionName(section.key), index + 1)"
+        :aria-label="text.entry(nameOf(section), index + 1)"
         @input="edit(entry.id, $event)"
       />
       <button
@@ -55,8 +59,11 @@ const sectionName = (key: string): string => text.value.sections[key] ?? key
         <AppIcon name="close" />
       </button>
     </div>
+    <button type="button" class="button small add" :aria-label="words.addEntry(nameOf(section))" @click="add(section.key)">
+      {{ text.addEntry }}
+    </button>
   </section>
-  <button type="button" class="button add" @click="add">{{ text.addEntry }}</button>
+  <button v-if="!sections.length" type="button" class="button add" @click="add()">{{ text.addEntry }}</button>
   <section v-if="others.length" class="section others">
     <h2>{{ text.otherDrafts }}</h2>
     <ul>

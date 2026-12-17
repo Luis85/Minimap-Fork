@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { WorkContextEntry } from '../../../shared/work-contexts/entries'
 import type { WorkContext, WorkContextAccess, WorkContextSummary } from '../../../shared/work-contexts/model'
+import type { TemplateId } from '../../../shared/work-contexts/templates'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 
@@ -51,8 +52,10 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     }
     return listed
   }
-  async function create(title: string, entries: WorkContextEntry[] = []) {
-    const created = settle(await api.workContexts.create({ operationId: crypto.randomUUID(), title, entries }))
+  /** Mit Vorlage kopiert der Bestand ihre Struktur und Rechte in den neuen Stand (Ticket 54). */
+  async function create(title: string, entries: WorkContextEntry[] = [], template?: TemplateId) {
+    const operationId = crypto.randomUUID()
+    const created = settle(await api.workContexts.create({ operationId, title, entries, ...(template && { template }) }))
     if (created) wanted = created.id
     return show(created)
   }
