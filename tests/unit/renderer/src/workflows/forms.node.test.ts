@@ -68,7 +68,7 @@ describe('Formulare und Vorschau im Inspektor', () => {
   })
 })
 
-describe('previousServices: Ziele der Rücknahme (technik/249)', () => {
+describe('previousServices: Ziele der Rücknahme (infrastructure/27)', () => {
   it('die anderen Dienste des Ablaufs mit Namen, ohne Namen mit ID', () => {
     const box = { x: 0, y: 0, width: 140, height: 80 }
     const services: WorkflowDefinition = {

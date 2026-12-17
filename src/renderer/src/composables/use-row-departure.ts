@@ -12,7 +12,7 @@ interface DepartureInputs {
 }
 
 /**
- * Wohin der Fokus geht, wenn eine Zeile aus der Liste verschwindet (technik/249), etwa aus dem
+ * Wohin der Fokus geht, wenn eine Zeile aus der Liste verschwindet (infrastructure/27), etwa aus dem
  * Epic entfernt oder in ein anderes gelegt: die nächste Zeile, sonst die vorherige, sonst die
  * Überschrift der Liste. Sonst fiele er auf `body`. `plan` merkt sich die Zeile vor der Aktion.
  */

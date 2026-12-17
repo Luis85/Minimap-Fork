@@ -177,7 +177,7 @@ describe('Neues Ticket: Meldung, wenn es nicht entsteht', () => {
   })
 })
 
-describe('ticketStart (technik/249)', () => {
+describe('ticketStart (infrastructure/27)', () => {
   it('startet mit Haken eine Session aus dem Dialog mit der Vorlage, ohne Haken nichts', () => {
     expect(ticketStart(true, 'new-bug', { id: 'fix' })).toEqual({ entry: 'new-bug', choice: { id: 'fix' } })
     expect(ticketStart(false, 'new-bug', { id: 'fix' })).toBeUndefined()

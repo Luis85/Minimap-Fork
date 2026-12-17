@@ -1,6 +1,6 @@
 /**
  * Was ein Ereignis im Verlauf einer nativen Session als Hinweis sagt (aus
- * NativeActivity.vue gezogen, technik/249): die Frage, die Entscheidung dazu,
+ * NativeActivity.vue gezogen, infrastructure/27): die Frage, die Entscheidung dazu,
  * eine unbekannte Nachricht, den Verlust der Verbindung, den Fehler mit dem Rat
  * des Anbieters und das Ende eines Laufs (mit Fehlern unterwegs oder wieder gefangen).
  */

@@ -24,7 +24,7 @@ function setup(fullscreen = true) {
 const range = {} as IBufferRange
 const click = {} as MouseEvent
 
-describe('useSessionLinks: Links im Terminal einer Session (technik/249)', () => {
+describe('useSessionLinks: Links im Terminal einer Session (infrastructure/27)', () => {
   it('ein Dateilink des Programms öffnet die Datei im Vollbild', async () => {
     const { links, services } = setup()
     links.linkHandler.activate(click, 'file:///projekt/Plan.md', range)

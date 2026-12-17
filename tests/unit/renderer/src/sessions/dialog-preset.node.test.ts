@@ -23,7 +23,7 @@ const withTicket: DialogPreset = {
 }
 const featureLink = { feature: 'f' } as SessionLink
 
-describe('Ticket und Verknüpfung im Dialog „Neue Session“ (technik/249)', () => {
+describe('Ticket und Verknüpfung im Dialog „Neue Session“ (infrastructure/27)', () => {
   it('mit Ticket: Phase unter dem Titel, Zielspalte vorgewählt, kein Feld zum Verknüpfen, nicht direkt', () => {
     const { ticket, moveTicket, link } = ticketDefaults({ ...withTicket, link: featureLink })
     expect(ticketSubtitle(ticket)).toContain('#03')

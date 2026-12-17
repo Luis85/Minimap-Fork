@@ -1,4 +1,4 @@
-// `npm run check` (technik/249): Abhängigkeiten und Format, dann Tests mit Coverage neben Typprüfung, Lint, Build und
+// `npm run check` (infrastructure/27): Abhängigkeiten und Format, dann Tests mit Coverage neben Typprüfung, Lint, Build und
 // Budget, zuletzt fallow; siehe `checkPhases` in scripts/lib/parallel-steps.mjs. Ein Skript statt einer Zeile in
 // package.json, weil eine Zeile mit `&&` nur nacheinander kann.
 import { resolve } from 'node:path'

@@ -65,7 +65,7 @@ export const planInput = (wanted: string | undefined, language: Language): { roo
   wanted === undefined ? { language } : { root: wanted, language }
 
 /**
- * Was ein angekommener Plan ändert (technik/249, aus `use-setup-plan.ts`): Nur ein tauglicher
+ * Was ein angekommener Plan ändert (infrastructure/27, aus `use-setup-plan.ts`): Nur ein tauglicher
  * bringt seine Liste; den Ordner ins Feld nur, wenn keiner gewünscht war oder er feststeht. Sonst
  * bleibt die Liste des letzten tauglichen Plans stehen.
  */

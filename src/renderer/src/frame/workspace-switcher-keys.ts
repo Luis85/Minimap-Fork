@@ -23,7 +23,7 @@ const menuKey = (event: Pick<KeyboardEvent, 'key' | 'shiftKey'>): boolean =>
 
 /**
  * Die Tasten in der Bibliothek der Arbeitsflächen (aus WorkspaceSwitcher.vue gezogen,
- * technik/249): Esc schließt sie; in der Suche und auf den Zeilen gehen die Pfeile, Pos1 und Ende
+ * infrastructure/27): Esc schließt sie; in der Suche und auf den Zeilen gehen die Pfeile, Pos1 und Ende
  * durch die Zeilen (`switcherKey`), Enter in der Suche wählt den ersten Treffer, und die
  * Kontextmenü-Taste öffnet das Menü einer Zeile.
  */

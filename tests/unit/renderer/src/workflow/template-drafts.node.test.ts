@@ -11,7 +11,7 @@ import {
 } from '@src/renderer/src/workflow/template-drafts'
 import { templateFile } from '../components/workflow/test-support'
 
-// Was der Entwurf im Reiter „Vorlagen“ sagt und wie Speichern und Löschen ausgehen (technik/249).
+// Was der Entwurf im Reiter „Vorlagen“ sagt und wie Speichern und Löschen ausgehen (infrastructure/27).
 
 const words = messagesFor('de').workflow.templates.manage
 const template = { ...templateFile('mein-check', { name: 'Mein Check' }), hash: 'h1' }

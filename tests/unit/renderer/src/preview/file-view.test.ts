@@ -235,7 +235,7 @@ describe('isOwnUpdate und savesOnRequest', () => {
   })
 })
 
-describe('previewNames (technik/249)', () => {
+describe('previewNames (infrastructure/27)', () => {
   it('nennt Datei und Pfad, unsichere Zeichen stehen als „�“ da', () => {
     expect(previewNames('docs/Plan\u202e.md')).toEqual({
       name: 'Plan\u202e.md',

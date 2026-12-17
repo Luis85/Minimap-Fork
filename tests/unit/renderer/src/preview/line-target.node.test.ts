@@ -102,7 +102,7 @@ describe('jumpScroll', () => {
   })
 })
 
-describe('Sprung zur Zeile oder Überschrift: was er umschaltet und wann er dran ist (technik/249)', () => {
+describe('Sprung zur Zeile oder Überschrift: was er umschaltet und wann er dran ist (infrastructure/27)', () => {
   const read = { isMarkdown: true, isHtml: false, asMarkdown: true, markdownSource: false, paged: undefined }
   const source = { ...read, asMarkdown: false, markdownSource: true }
 

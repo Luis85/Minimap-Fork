@@ -71,7 +71,7 @@ describe('Absturz des ConPTY-Helfers', () => {
   })
 })
 
-describe('Ende eines Terminals und „Neu verbinden“ (technik/249)', () => {
+describe('Ende eines Terminals und „Neu verbinden“ (infrastructure/27)', () => {
   const exited = (sessionId: SessionId, code: number): TerminalExit => ({
     terminalId: tid(1),
     kind: 'attach',

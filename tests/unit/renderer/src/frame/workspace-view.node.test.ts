@@ -71,7 +71,7 @@ describe('closesDrawerOn', () => {
   })
 })
 
-describe('workspaceFocusTarget (technik/249)', () => {
+describe('workspaceFocusTarget (infrastructure/27)', () => {
   it('im Vollbild zuerst Terminal oder Vorschau, in der Einzelansicht ersatzweise das Feld; sonst das Raster', () => {
     expect(workspaceFocusTarget({ fullscreen: true, hasDetail: false })).toEqual([true])
     expect(workspaceFocusTarget({ fullscreen: true, hasDetail: true })).toEqual([true, false])
@@ -79,7 +79,7 @@ describe('workspaceFocusTarget (technik/249)', () => {
   })
 })
 
-describe('mainArea: was den Hauptbereich füllt (technik/249)', () => {
+describe('mainArea: was den Hauptbereich füllt (infrastructure/27)', () => {
   const view = {
     layout: undefined,
     newSessionShown: false,

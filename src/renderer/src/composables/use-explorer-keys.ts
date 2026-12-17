@@ -20,7 +20,7 @@ interface ExplorerKeyEffects extends ExplorerKeyServices<ExplorerRow> {
 
 /**
  * Die Tastatur im Datei-Baum (infrastructure/24): die Tasten selbst als Fabrik `explorerKeys` in
- * `explorer/explorer-keys.ts` (technik/249). Hier bleibt, was nach dem Löschen gilt: Die Auswahl
+ * `explorer/explorer-keys.ts` (infrastructure/27). Hier bleibt, was nach dem Löschen gilt: Die Auswahl
  * ist leer und der Cursor auf dem nächsten Eintrag, der bleibt.
  */
 export function useExplorerKeys(viewport: KeysViewport, choice: KeysSelection, services: ExplorerKeyEffects) {

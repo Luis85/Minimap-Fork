@@ -81,7 +81,7 @@ describe('Beginn und Ende eines Laufs (Q80)', () => {
   })
 })
 
-describe('Füllstand des Kontexts einer nativen Session (technik/249)', () => {
+describe('Füllstand des Kontexts einer nativen Session (infrastructure/27)', () => {
   afterEach(() => setLanguage('de'))
 
   it('ohne Messung nichts, unter einem Prozent „<1%“, sonst gerundet in der Sprache der App', () => {

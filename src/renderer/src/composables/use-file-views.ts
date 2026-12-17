@@ -26,7 +26,7 @@ interface FileViewInputs {
 /**
  * Wie die Vorschau eine Datei zeigt (infrastructure/24): Umschalter für Quelltext, Art des Markdowns
  * und Stand der Canvas als Zustand, dazu die Darstellung. Was daraus folgt, entscheidet
- * `fileViewOf` in `preview/file-view.ts` (technik/249).
+ * `fileViewOf` in `preview/file-view.ts` (infrastructure/27).
  */
 export function useFileViews(inputs: FileViewInputs) {
   /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */

@@ -13,7 +13,7 @@ function setup(references: Reference[] = []) {
 
 const trigger = (connected = true) => ({ isConnected: connected, focus: vi.fn() }) as unknown as HTMLElement
 
-describe('useNativeReview: Review einer Zeile im nativen Chat (technik/249)', () => {
+describe('useNativeReview: Review einer Zeile im nativen Chat (infrastructure/27)', () => {
   it('öffnet das Review, schließt die Suche und kehrt zum Auslöser zurück', async () => {
     const { review, services } = setup()
     const button = trigger()

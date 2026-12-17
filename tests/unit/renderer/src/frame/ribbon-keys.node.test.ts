@@ -42,7 +42,7 @@ function setup(visible: RibbonArea[]) {
 
 const areas: RibbonArea[] = RIBBON_AREAS.slice(0, 2)
 
-describe('ribbonKeys: Tasten und Kontextmenü des Ribbons (technik/249)', () => {
+describe('ribbonKeys: Tasten und Kontextmenü des Ribbons (infrastructure/27)', () => {
   it('die Pfeile laufen reihum, mit Strg bleibt die Taste unberührt', () => {
     const { buttons, press } = setup(areas)
     press('ArrowUp', buttons[0]!)

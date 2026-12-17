@@ -1,6 +1,6 @@
 /**
  * Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24,
- * technik/249). Reine Funktionen; wer fragt und
+ * infrastructure/27). Reine Funktionen; wer fragt und
  * wann, bleibt in `useSessionTerminal` und `useShellTerminal`.
  */
 
@@ -66,7 +66,7 @@ export function focusStep(state: FocusState): 'blur' | 'focus' | 'none' {
 /**
  * Die Kopfzeile des Feldes behält die Tastatur; die Suche hält sie als Dialog (`holdsKeys`).
  * Die Aufbauschritte einer Session geben sie nach dem ersten Bild ab (`yieldsFrom`). Aus
- * `use-terminal-intent.ts` hierher gezogen (technik/249); `active` ist das fokussierte Element.
+ * `use-terminal-intent.ts` hierher gezogen (infrastructure/27); `active` ist das fokussierte Element.
  */
 export function holdsFocus(
   pane: Element | null | undefined,

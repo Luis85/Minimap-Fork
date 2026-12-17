@@ -21,7 +21,7 @@ const distanceToEnd = (el: ScrollBox): number => el.scrollHeight - el.scrollTop 
 export const isAtEnd = (el: ScrollBox): boolean => distanceToEnd(el) < END_SLACK
 
 /**
- * Die Inbox liest weiter oben (technik/249 aus `use-inbox-timeline.ts`). Nicht ganz `!isAtEnd`:
+ * Die Inbox liest weiter oben (infrastructure/27 aus `use-inbox-timeline.ts`). Nicht ganz `!isAtEnd`:
  * Genau `END_SLACK` Pixel vor dem Ende zählt dort noch als am Ende.
  */
 export const awayFromEnd = (el: ScrollBox): boolean => distanceToEnd(el) > END_SLACK

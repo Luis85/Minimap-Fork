@@ -47,7 +47,7 @@ function setup(options: { split?: HTMLElement | null; paged?: unknown } = {}) {
   return { place, content, body, views }
 }
 
-describe('usePreviewPlace: Stelle im Dokument der Vorschau (technik/249)', () => {
+describe('usePreviewPlace: Stelle im Dokument der Vorschau (infrastructure/27)', () => {
   it('liest in der geteilten Ansicht die rechte Hälfte, sonst den Körper', () => {
     const split = { id: 'split' } as unknown as HTMLElement
     expect(setup({ split }).place.readerBody.value).toBe(split)

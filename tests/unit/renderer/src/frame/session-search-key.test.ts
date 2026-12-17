@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { inLeftFrame, sessionSearchTakesKey } from '@src/renderer/src/frame/session-search-key'
 
-// Mit DOM: Die Regeln fragen `closest` am echten Element (technik/249).
+// Mit DOM: Die Regeln fragen `closest` am echten Element (infrastructure/27).
 
 afterEach(() => document.body.replaceChildren())
 

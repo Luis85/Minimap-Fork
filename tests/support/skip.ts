@@ -1,5 +1,5 @@
 /**
- * Übersprungene Tests nennen ihren Grund (technik/249): `tests/skipped-reporter.ts` liest ihn aus
+ * Übersprungene Tests nennen ihren Grund (infrastructure/27): `tests/skipped-reporter.ts` liest ihn aus
  * `context.skip(bedingung, grund)`. `skipIf` und `runIf` kennen keinen; ein Test ruft darum `skip` selbst auf, ein
  * ganzer Block `skipAllIf`.
  */

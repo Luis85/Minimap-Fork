@@ -4,7 +4,7 @@ import { composerKey, composerTexts } from '@src/renderer/src/sessions/native-co
 
 const words = messagesFor('de')
 
-describe('Beschriftungen der Eingabe einer nativen Session (technik/249)', () => {
+describe('Beschriftungen der Eingabe einer nativen Session (infrastructure/27)', () => {
   it('ohne Skills: Senden, nur Dateien mit @ und der gewöhnliche Platzhalter', () => {
     expect(composerTexts({ planning: false, skills: false }, words)).toEqual({
       send: words.nativeChat.send,
@@ -27,7 +27,7 @@ describe('Beschriftungen der Eingabe einer nativen Session (technik/249)', () =>
   })
 })
 
-describe('Tasten im Feld (technik/249)', () => {
+describe('Tasten im Feld (infrastructure/27)', () => {
   const enter = { key: 'Enter', shiftKey: false, isComposing: false }
 
   it('sendet mit Enter, wenn es darf; sonst bleibt die Zeile ohne Umbruch', () => {

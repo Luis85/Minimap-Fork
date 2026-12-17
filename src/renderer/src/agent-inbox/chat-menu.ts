@@ -1,5 +1,5 @@
 /**
- * Das Menü am Chat (aus `use-inbox-chat-actions.ts` gezogen, technik/249): welche Einträge es
+ * Das Menü am Chat (aus `use-inbox-chat-actions.ts` gezogen, infrastructure/27): welche Einträge es
  * zeigt, mit welchem Wort und wann einer gesperrt ist. Ein offener Chat bietet Ungelesen, Stumm,
  * Umbenennen, Pausieren, Ordner und Archivieren; ein archivierter nur Wiederöffnen, Ordner und Löschen.
  */

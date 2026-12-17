@@ -2,7 +2,7 @@
  * Gemeinsamer Aufbau der Tests zum Platzhalter von MainPages (workflow-board/56). Das Board-Modul kommt erst, wenn der
  * Test es freigibt: so lange lädt sein Code. Jeder Fall steht in einer eigenen Datei, damit `defineAsyncComponent` das
  * Board-Modul nicht schon aus einem anderen Fall kennt; früher lud jeder Fall MainPages nach `vi.resetModules()` neu,
- * und dieses Neuladen lief unter Last in die Frist des Tests (technik/249).
+ * und dieses Neuladen lief unter Last in die Frist des Tests (infrastructure/27).
  */
 import { defineComponent, h, nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'

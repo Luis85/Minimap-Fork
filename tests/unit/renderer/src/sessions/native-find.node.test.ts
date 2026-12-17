@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findIndexAfter, findLabel, findStep } from '@src/renderer/src/sessions/native-find'
 
-// Die Suche im Verlauf eines nativen Chats: Anzeige und Weiterspringen (technik/249).
+// Die Suche im Verlauf eines nativen Chats: Anzeige und Weiterspringen (infrastructure/27).
 
 describe('Suche im Verlauf', () => {
   it('zeigt „n / m“ ab eins, ohne Treffer den Satz dazu', () => {

@@ -10,7 +10,7 @@ import type { InboxGrant } from '@src/shared/agent-inbox/access'
 
 const presets = () => m().inboxProfile.presets
 
-describe('Profil anlegen: Felder und Befehl (technik/249)', () => {
+describe('Profil anlegen: Felder und Befehl (infrastructure/27)', () => {
   it('ein angefragtes Postfach ist aus und schreibt nur an den Menschen', () => {
     const requested = { actor: 'agent:post', name: 'Post', capabilities: ['lesen'] } as NonNullable<
       InboxGrant['requested']

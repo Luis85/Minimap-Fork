@@ -1,5 +1,5 @@
 /**
- * Die Leiste neben einem Dokument mit Gliederung oder Anmerkungen (technik/249, aus
+ * Die Leiste neben einem Dokument mit Gliederung oder Anmerkungen (infrastructure/27, aus
  * `use-document-rail.ts` gezogen). Ist die Vorschau breit, steht sie fest daneben: von selbst bei
  * einem langen Dokument, sonst wie zuletzt umgeschaltet (`pinned`). Schmal liegt sie nur auf Wunsch
  * darüber (`overlay`). `review` wählt zwischen Gliederung und Anmerkungen. Reine Übergänge.

@@ -21,7 +21,7 @@ function setup() {
   return { edit, canvas, writable, doc }
 }
 
-describe('useCanvasText: Textfeld einer Canvas (technik/249)', () => {
+describe('useCanvasText: Textfeld einer Canvas (infrastructure/27)', () => {
   it('liest den Knoten und schreibt ihn mit seiner Gruppe zurück', () => {
     const { edit, canvas } = setup()
     edit.begin('n1')

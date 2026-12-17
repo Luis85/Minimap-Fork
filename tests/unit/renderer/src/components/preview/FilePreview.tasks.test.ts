@@ -35,7 +35,7 @@ describe('Aufgaben in der Datei (dateien/56)', () => {
     const editor = await sourceEditor(wrapper)
     editor.dispatch({ changes: { from: editor.state.doc.length, insert: '!' } })
     // Die geteilte Ansicht rendert die neue Fassung asynchron (renderMarkdownFile); bis dahin sind die Kästchen der
-    // alten gesperrt. Unter Last war sie nach einem flushPromises noch nicht da (technik/249): Der Test wartet auf die
+    // alten gesperrt. Unter Last war sie nach einem flushPromises noch nicht da (infrastructure/27): Der Test wartet auf die
     // vier Kästchen der neuen Fassung, frei zum Klicken.
     await vi.waitFor(() => expect(wrapper.findAll<HTMLInputElement>(boxes)[1]?.element.disabled).toBe(false))
     await flushPromises()

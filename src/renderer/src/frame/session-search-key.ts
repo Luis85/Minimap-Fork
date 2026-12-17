@@ -1,5 +1,5 @@
 /**
- * Wem Strg+F gilt (suche/07, Q13; aus `use-session-search-key.ts` gezogen, technik/249):
+ * Wem Strg+F gilt (suche/07, Q13; aus `use-session-search-key.ts` gezogen, infrastructure/27):
  * der Suche mit „Sessions“, außer ein Feld mit eigener Suche hält die Taste oder der
  * Filter der Seite nimmt sie (`pageFilterTakesKey`).
  */

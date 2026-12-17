@@ -76,7 +76,7 @@ describe('InboxNewChat: Verdrahtung (infrastructure/24)', () => {
     expect(api.inbox.ignoreOffered).not.toHaveBeenCalled()
   })
 
-  it('setzt beim Wechsel auf eine schlichte Nachricht die Fortsetzung zurück (technik/249)', async () => {
+  it('setzt beim Wechsel auf eine schlichte Nachricht die Fortsetzung zurück (infrastructure/27)', async () => {
     const { wrapper, api } = await open()
     await wrapper.get('textarea').setValue('Bitte prüfen')
     const kind = wrapper.findAll('select')[0]!

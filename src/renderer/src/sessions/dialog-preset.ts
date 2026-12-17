@@ -68,7 +68,7 @@ export interface DialogPreset {
 type PresetTicket = NonNullable<DialogPreset['ticket']>
 
 /**
- * Ticket und Verknüpfung im Dialog „Neue Session“ zu Beginn (technik/249): Mit Ticket-Vorgabe kann
+ * Ticket und Verknüpfung im Dialog „Neue Session“ zu Beginn (infrastructure/27): Mit Ticket-Vorgabe kann
  * das Ticket beim Start in die Zielspalte wechseln. Ohne sie steht die Verknüpfung aus dem Board
  * eines Features schon da (sessions/60).
  */

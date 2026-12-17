@@ -16,7 +16,7 @@ interface StartEnvironmentSources {
 
 /**
  * Die Liste der zuletzt geöffneten Umgebungen auf der Startseite (aus StartPage.vue gezogen,
- * technik/249): holt sie und folgt ihren Änderungen. Ließ sie sich nicht laden, steht statt der
+ * infrastructure/27): holt sie und folgt ihren Änderungen. Ließ sie sich nicht laden, steht statt der
  * Karten `failure`; „Erneut versuchen“ (`retry`) fängt von vorn an.
  */
 export function useStartEnvironments(sources: StartEnvironmentSources) {

@@ -10,7 +10,7 @@ import {
 
 const rail = (fields: Partial<RailState> = {}): RailState => ({ ...initialRail, ...fields })
 
-describe('Leiste neben dem Dokument (technik/249)', () => {
+describe('Leiste neben dem Dokument (infrastructure/27)', () => {
   it('breit steht sie bei einem langen Dokument von selbst da, sonst wie zuletzt umgeschaltet', () => {
     expect(railOpen(rail({ wide: true, long: true }), true, true)).toBe(true)
     expect(railOpen(rail({ wide: true, long: false }), true, true)).toBe(false)

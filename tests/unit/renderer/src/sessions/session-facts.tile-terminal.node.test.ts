@@ -18,7 +18,7 @@ function terminals(
   }
 }
 
-describe('Das Terminal auf der Kachel (technik/249)', () => {
+describe('Das Terminal auf der Kachel (infrastructure/27)', () => {
   it('die startende Kachel hat den Aufbau des Starts und eine Fläche, die ihn zeigt', () => {
     const start = startBuild(0)
     const tile = tileTerminal('', true, terminals({ start }))
@@ -48,7 +48,7 @@ describe('Das Terminal auf der Kachel (technik/249)', () => {
   })
 })
 
-describe('Welche Session aufgeht (technik/249)', () => {
+describe('Welche Session aufgeht (infrastructure/27)', () => {
   it('mit bekanntem Ort oder mit angehängtem Terminal, sonst nicht', () => {
     expect(openable({ id, location: 'app' }, [])).toBe(true)
     expect(openable({ id, location: undefined }, [id])).toBe(true)

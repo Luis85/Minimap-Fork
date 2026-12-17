@@ -3,7 +3,7 @@ import { defineAsyncComponent, defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { probe } from './async-probe/loaded'
 
-// Verzögert geladene Komponenten (technik/249): `setup-dom.ts` wartet nach jedem Test auf alle Importe, die noch
+// Verzögert geladene Komponenten (infrastructure/27): `setup-dom.ts` wartet nach jedem Test auf alle Importe, die noch
 // laufen. Ohne das endete der Import der Probe erst nach dem Test, und Vitest brach den Lauf nach dem Abbau ab.
 
 const Host = defineComponent({

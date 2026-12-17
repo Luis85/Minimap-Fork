@@ -1,5 +1,5 @@
 /**
- * Die Suche im Feature Backlog, ohne Oberfläche (aus FeatureList.vue gezogen, technik/249): die
+ * Die Suche im Feature Backlog, ohne Oberfläche (aus FeatureList.vue gezogen, infrastructure/27): die
  * Treffer, die Überschrift der Liste, die Beschriftung der Suche und welcher Treffer mit Enter
  * aufgeht.
  */

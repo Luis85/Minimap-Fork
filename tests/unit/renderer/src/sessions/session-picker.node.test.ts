@@ -170,7 +170,7 @@ describe('Listen, Karten und Seiten im Popup (infrastructure/24)', () => {
   })
 })
 
-describe('Karten der Terminals und die einzige Wahl (technik/249)', () => {
+describe('Karten der Terminals und die einzige Wahl (infrastructure/27)', () => {
   const words = messagesFor('de').environment
   const sources = {
     shells: { titleOf: (id: string) => 'Shell ' + id, folderOf: (id: string) => (id === 'a' ? 'src' : undefined) },
@@ -201,7 +201,7 @@ describe('Karten der Terminals und die einzige Wahl (technik/249)', () => {
   })
 })
 
-describe('pickerSelection und placementOf: die Wahl im Popup „Daneben“ (technik/249)', () => {
+describe('pickerSelection und placementOf: die Wahl im Popup „Daneben“ (infrastructure/27)', () => {
   const free = session({ id: 'frei' })
   const busy = session({ id: 'belegt' })
   const sources = {

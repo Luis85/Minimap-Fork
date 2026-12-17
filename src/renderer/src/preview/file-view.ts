@@ -158,7 +158,7 @@ export function clampSelection(caret: { start: number; end: number }, length: nu
 export const isOwnUpdate = (update: { slot: string; path: string }, own: { pane: string; path: string }): boolean =>
   update.slot === own.pane && update.path === own.path
 
-/** Scheitert der Aufruf selbst, ist es ein gescheitertes Speichern mit Grund (aus `use-editor-session.ts`, technik/249). */
+/** Scheitert der Aufruf selbst, ist es ein gescheitertes Speichern mit Grund (aus `use-editor-session.ts`, infrastructure/27). */
 export function failedSave(error: unknown): FileSaveResult {
   return { ok: false, reason: 'failed', message: error instanceof Error ? error.message : String(error) }
 }
@@ -187,7 +187,7 @@ interface FileViewInput {
 }
 
 /**
- * Wie die Vorschau eine Datei zeigt (aus `use-file-views.ts` gezogen, technik/249): Markdown
+ * Wie die Vorschau eine Datei zeigt (aus `use-file-views.ts` gezogen, infrastructure/27): Markdown
  * gelesen, geteilt oder als Quelltext, HTML im Rahmen, als „zu groß“ oder als Quelltext, eine
  * Canvas in ihrer Ansicht oder ohne brauchbaren Stand als Quelltext, alles andere als Text oder
  * Bild. Große Markdown-Dateien liest die Vorschau abschnittsweise (`paged`), nie als ganzen Auftrag.

@@ -98,7 +98,7 @@ export async function runSteps(steps, run, { log, now }) {
 }
 
 /**
- * `npm run check` (technik/249) in Phasen; jede Phase hat Bahnen, die nebeneinander laufen, jede Bahn Schritte, die
+ * `npm run check` (infrastructure/27) in Phasen; jede Phase hat Bahnen, die nebeneinander laufen, jede Bahn Schritte, die
  * nacheinander laufen. Erst Abhängigkeiten und Format (schnell, scheitern früh), dann die Tests mit Coverage neben
  * Typprüfung, Lint, Build und Budget: Nacheinander kosteten diese rund 400 s, die Tests allein dauern länger. Zuletzt
  * fallow, das die Coverage der Tests liest. Jeder Schritt ist ein Skript aus package.json, gestartet mit `npm`

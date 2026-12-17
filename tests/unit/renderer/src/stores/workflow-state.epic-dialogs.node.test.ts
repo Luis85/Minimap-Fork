@@ -7,7 +7,7 @@ import { fakeApi } from '../../../api-module'
 import { snapshot } from '../../../builders'
 import { gameEpics, gameFeatures } from '../../../game-repo.testutil'
 
-// Regeln der Dialoge „Epic eintragen“ und „Epic bearbeiten“ (aus EpicDialogs.test.ts, technik/249).
+// Regeln der Dialoge „Epic eintragen“ und „Epic bearbeiten“ (aus EpicDialogs.test.ts, infrastructure/27).
 const base = defaultConfig(
   { inbox: 'Eingang', clarify: 'Klären', ready: 'Bereit', build: 'Bauen', verify: 'Nachprüfen', closed: 'Geschlossen' },
   'a',

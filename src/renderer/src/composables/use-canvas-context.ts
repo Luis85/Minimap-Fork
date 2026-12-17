@@ -32,7 +32,7 @@ export interface CanvasContext {
 export const canvasContextKey: InjectionKey<CanvasContext> = Symbol('canvas')
 
 /**
- * Gibt den Knoten der Ansicht ihren Kontext (technik/249). Eine Datei öffnet im Standardprogramm;
+ * Gibt den Knoten der Ansicht ihren Kontext (infrastructure/27). Eine Datei öffnet im Standardprogramm;
  * `openBanner` ist der Hinweis über der Fläche, solange sie aufgeht oder wenn es nicht ging.
  */
 export function provideCanvasContext(context: Omit<CanvasContext, 'openFile'>) {

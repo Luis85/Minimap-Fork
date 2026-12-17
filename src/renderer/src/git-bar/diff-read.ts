@@ -1,6 +1,6 @@
 /**
  * Was ein Feld mit Diff (git/06, worktree-management/30) aus der Antwort des
- * Hauptprozesses macht (aus `use-diff-read.ts` gezogen, technik/249): die
+ * Hauptprozesses macht (aus `use-diff-read.ts` gezogen, infrastructure/27): die
  * Zeilen, den Grund, warum es keine gibt, und ob eine neue Antwort nur die alte
  * ist. Reine Funktionen; wann gefragt wird und welche Antwort zählt, bleibt im Composable.
  */

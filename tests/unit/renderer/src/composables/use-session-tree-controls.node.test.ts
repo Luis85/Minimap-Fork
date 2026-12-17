@@ -55,7 +55,7 @@ function setup() {
   return { controls: useSessionTreeControls(deps), deps }
 }
 
-describe('useSessionTreeControls: Tastatur und Kontextmenü des Session-Baums (technik/249)', () => {
+describe('useSessionTreeControls: Tastatur und Kontextmenü des Session-Baums (infrastructure/27)', () => {
   it('die Taste für das Menü öffnet das Kontextmenü der Zeile', () => {
     setup()
     const event = {} as KeyboardEvent

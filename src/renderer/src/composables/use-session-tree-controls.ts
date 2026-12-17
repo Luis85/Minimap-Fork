@@ -31,7 +31,7 @@ interface TreeControlsDeps {
 }
 
 /**
- * Die Bedienung des Session-Baums (technik/249): Tastatur (`useSessionTreeKeys`) und
+ * Die Bedienung des Session-Baums (infrastructure/27): Tastatur (`useSessionTreeKeys`) und
  * Kontextmenü (`useSessionTreeMenu`) brauchen einander. Die Taste für das Menü öffnet es,
  * und das geschlossene Menü gibt den Fokus an den Baum zurück.
  */

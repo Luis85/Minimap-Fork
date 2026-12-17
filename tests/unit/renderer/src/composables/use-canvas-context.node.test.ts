@@ -14,7 +14,7 @@ beforeEach(() => {
   api = useFakeApi(createFakeApi())
 })
 
-describe('provideCanvasContext: Kontext der Knoten (technik/249)', () => {
+describe('provideCanvasContext: Kontext der Knoten (infrastructure/27)', () => {
   it('eine Datei öffnet im Standardprogramm; der Hinweis zeigt es und dann den Grund', async () => {
     let finish!: (reason: string | null) => void
     api.preview.openFile.mockReturnValue(new Promise<string | null>((resolve) => (finish = resolve)))

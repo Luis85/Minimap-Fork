@@ -1,5 +1,5 @@
 /**
- * Vor jeder Testdatei im Projekt `renderer-node`, das ohne Isolation läuft (technik/249): Die Dateien eines Workers
+ * Vor jeder Testdatei im Projekt `renderer-node`, das ohne Isolation läuft (infrastructure/27): Die Dateien eines Workers
  * teilen sich die geladenen Module. Damit eine Datei sieht, was sie mit eigenem Worker sähe, setzt diese Datei den
  * Zustand auf Modulebene zurück, den die Tests sonst erben würden: eine frische Fake-API (wie früher je Datei), Deutsch,
  * keine aktive Pinia; nach der Datei echte Uhr, Globals und Umgebungsvariablen. Vitest lädt sie vor jeder Testdatei

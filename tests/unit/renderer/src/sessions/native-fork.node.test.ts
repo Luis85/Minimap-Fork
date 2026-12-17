@@ -35,7 +35,7 @@ describe('forkSeed: Entwurf einer Abzweigung', () => {
   })
 })
 
-describe('Abzweigen: Knopf, Name und was zurückzusetzen bleibt (technik/249)', () => {
+describe('Abzweigen: Knopf, Name und was zurückzusetzen bleibt (infrastructure/27)', () => {
   const ready = { busy: false, stale: false, branch: true, text: 'Weiter so', selected: 0 }
 
   it('gesperrt, solange eine Antwort aussteht, nach einem neuen Turn, ohne Text oder mit zu langem', () => {

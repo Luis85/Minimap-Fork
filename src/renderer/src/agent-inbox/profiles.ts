@@ -114,7 +114,7 @@ export function requestedFields(requested: NonNullable<InboxGrant['requested']>)
 }
 
 /**
- * Die Felder nach „Weiter“ (technik/249, aus `use-inbox-profile-editor.ts`): Eine Vorlage (`role`)
+ * Die Felder nach „Weiter“ (infrastructure/27, aus `use-inbox-profile-editor.ts`): Eine Vorlage (`role`)
  * setzt Name (falls leer), Beschreibung, Anweisung, Fähigkeiten und Rechte; ein externes Postfach
  * bleibt aus, liest nur und hat keine Anweisung. Ohne Name und Vorlage geht es nicht weiter.
  */

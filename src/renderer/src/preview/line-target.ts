@@ -141,7 +141,7 @@ interface JumpView {
 }
 
 /**
- * Was ein Sprung an der Ansicht umschaltet (technik/249, aus `use-preview-jump.ts`): Eine
+ * Was ein Sprung an der Ansicht umschaltet (infrastructure/27, aus `use-preview-jump.ts`): Eine
  * Überschrift zeigt Markdown gelesen, eine Zeile Markdown als Quelltext und HTML als Code; große
  * Dokumente nicht. Wechselt ein Link in derselben Datei dafür in den Quelltext, zählt er im
  * Verlauf (`remember`). Hat ein Ziel beides, gilt die Zeile.

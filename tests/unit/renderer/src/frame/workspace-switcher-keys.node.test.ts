@@ -31,7 +31,7 @@ function setup() {
   return { buttons, services, press }
 }
 
-describe('switcherKeydown: Tasten in der Bibliothek der Arbeitsflächen (technik/249)', () => {
+describe('switcherKeydown: Tasten in der Bibliothek der Arbeitsflächen (infrastructure/27)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('Esc schließt, auch außerhalb der Zeilen', () => {

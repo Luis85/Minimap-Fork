@@ -47,7 +47,7 @@ describe('Links im Terminal (A2)', () => {
   })
 })
 
-describe('Klick und Maus auf einem Link des Programms (OSC 8, technik/249)', () => {
+describe('Klick und Maus auf einem Link des Programms (OSC 8, infrastructure/27)', () => {
   const never = (): string => {
     throw new Error('Text gelesen')
   }

@@ -58,7 +58,7 @@ describe('Dialog „Neue Session“: Ziel und Vorlage', () => {
   })
 })
 
-describe('startMode: wie der Start läuft (technik/249)', () => {
+describe('startMode: wie der Start läuft (infrastructure/27)', () => {
   it('im Chat, direkt in einer Shell oder im Terminal', () => {
     expect(startMode({ native: true, direct: false })).toBe('native')
     expect(startMode({ native: false, direct: true })).toBe('direct')

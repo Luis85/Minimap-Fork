@@ -116,7 +116,7 @@ describe('Öffnen aus dem Baum (infrastructure/24)', () => {
   })
 })
 
-describe('activeRowKey: die Zeile mit dem wandernden Tabindex (technik/249)', () => {
+describe('activeRowKey: die Zeile mit dem wandernden Tabindex (infrastructure/27)', () => {
   const keys = ['f:a', 's:1', 's:2']
 
   it('die zuletzt fokussierte, sonst die aktuelle Session, sonst die erste', () => {

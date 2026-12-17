@@ -15,7 +15,7 @@ interface TerminalSync {
  * Die Stellen, an denen die Terminals der Umgebung hängen (`EnvironmentTerminals.vue`):
  * auf den Kacheln von Sessions und Shells und in den Feldern der Anordnung. Aus
  * `EnvironmentView.vue` gelöst (app-rahmen/65). Ändern sich Sessions oder Felder, gleichen
- * die Terminals sich ab (technik/249).
+ * die Terminals sich ab (infrastructure/27).
  */
 export function useTerminalSlots(terminals: TerminalSync) {
   // Auch beim Verlassen des Vollbilds: Ein gescheitertes Terminal ist dann weg,

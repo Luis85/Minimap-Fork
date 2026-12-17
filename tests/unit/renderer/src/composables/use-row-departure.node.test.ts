@@ -39,7 +39,7 @@ const settle = async () => {
   await nextTick()
 }
 
-describe('useRowDeparture: Fokus, wenn eine Zeile geht (technik/249)', () => {
+describe('useRowDeparture: Fokus, wenn eine Zeile geht (infrastructure/27)', () => {
   it('geht an die nächste Zeile, an der letzten an die vorherige', async () => {
     const { departure, elements, remove } = setup(['a', 'b', 'c'])
     departure.plan('b')

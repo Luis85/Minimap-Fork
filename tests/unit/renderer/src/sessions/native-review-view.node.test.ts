@@ -17,7 +17,7 @@ const review = {
   partial: false
 } as NativeReview
 
-describe('Prüfung einer Datei in einer nativen Session (technik/249)', () => {
+describe('Prüfung einer Datei in einer nativen Session (infrastructure/27)', () => {
   it('nennt die Grundlage je Ansicht', () => {
     expect(reviewBasis(undefined, 'source', words)).toBe('')
     expect(reviewBasis(review, 'source', words)).toBe(`${words.text} v2`)

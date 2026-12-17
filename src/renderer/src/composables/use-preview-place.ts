@@ -29,7 +29,7 @@ interface PlaceInputs {
 }
 
 /**
- * Die Stelle im Dokument einer Vorschau (technik/249): Der Wechsel zwischen Lesen und Quelltext
+ * Die Stelle im Dokument einer Vorschau (infrastructure/27): Der Wechsel zwischen Lesen und Quelltext
  * hält sie (`useMarkdownMode`), ein Sprung von außen führt einmal zu ihr (`usePreviewJump`). Die
  * gelesene Seite ist in der geteilten Ansicht die rechte Hälfte, sonst der Körper der Vorschau.
  */

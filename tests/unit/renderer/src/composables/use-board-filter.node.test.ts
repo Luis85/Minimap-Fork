@@ -27,7 +27,7 @@ function setup() {
   return { filter, navigation, feature }
 }
 
-describe('useBoardFilter: was das Board zeigt (technik/249)', () => {
+describe('useBoardFilter: was das Board zeigt (infrastructure/27)', () => {
   it('ein Zähler filtert und schaltet beim zweiten Klick ab; ein anderes Feature setzt ihn zurück', async () => {
     const { filter, feature } = setup()
     filter.toggleAttention('running')

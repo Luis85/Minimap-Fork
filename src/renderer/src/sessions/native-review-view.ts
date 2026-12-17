@@ -1,6 +1,6 @@
 /**
  * Was die Prüfung einer Datei in einer nativen Session nennt (aus NativeReview.vue gezogen,
- * technik/249): die Grundlage der gewählten Ansicht, die Zeile zum Übernehmen und die Hinweise
+ * infrastructure/27): die Grundlage der gewählten Ansicht, die Zeile zum Übernehmen und die Hinweise
  * darunter. Reine Funktionen.
  */
 import type { Messages } from '../../../shared/i18n'

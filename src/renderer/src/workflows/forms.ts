@@ -80,7 +80,7 @@ function update(current: Settings | undefined, patch: Settings) {
   for (const key of Object.keys(patch)) if (patch[key] === undefined) delete next[key]
   return next
 }
-/** Die anderen Dienste des Ablaufs als mögliche Ziele der Rücknahme, mit Namen oder ID (technik/249). */
+/** Die anderen Dienste des Ablaufs als mögliche Ziele der Rücknahme, mit Namen oder ID (infrastructure/27). */
 export function previousServices(doc: WorkflowDefinition, node: WorkflowNode): { id: string; title: string }[] {
   return doc.nodes
     .filter((n) => n.kind === 'service' && n.id !== node.id)

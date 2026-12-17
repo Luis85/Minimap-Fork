@@ -44,7 +44,7 @@ export interface MovesServices {
 }
 
 /**
- * Tasten der Inbox-Ansicht im Reiter Chats und der Sprung zu einem Auftrag (technik/249):
+ * Tasten der Inbox-Ansicht im Reiter Chats und der Sprung zu einem Auftrag (infrastructure/27):
  * Pfeile wandern durch die sichtbare Liste, j/k durch „Braucht dich“, Strg+F setzt den Fokus
  * in die Suche, Strg+N legt an, Escape geht zurück, Ende springt ans Ende des Chats.
  */

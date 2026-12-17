@@ -2,7 +2,7 @@ import type { Messages } from '../../../shared/i18n'
 
 /**
  * Die Beschriftungen der Eingabe einer nativen Session (aus NativeComposer.vue gezogen,
- * technik/249): im Plan-Modus „Plan erstellen“ und sein Platzhalter; kann der Anbieter Skills,
+ * infrastructure/27): im Plan-Modus „Plan erstellen“ und sein Platzhalter; kann der Anbieter Skills,
  * nennt „Hinzufügen“ Dateien und Skills, sonst nur Dateien mit ihrem Zeichen `@`.
  */
 export function composerTexts(state: { planning: boolean; skills: boolean }, words: Messages) {

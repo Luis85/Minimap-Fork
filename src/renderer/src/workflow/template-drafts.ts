@@ -1,6 +1,6 @@
 /**
  * Was der Entwurf im Reiter „Vorlagen“ sagt (aus `use-template-drafts.ts` gezogen,
- * technik/249): warum Speichern gesperrt ist, die leisen Hinweise und die Rückfragen
+ * infrastructure/27): warum Speichern gesperrt ist, die leisen Hinweise und die Rückfragen
  * über dem Editor, was ein Ergebnis des Schreibens heißt und wie Speichern und
  * Löschen ausgehen. Reine Funktionen; Zustand und Ablauf bleiben im Composable.
  */

@@ -4,7 +4,7 @@ import { textOf, withEdit, withoutEdit } from '../workflow/template-picker'
 
 /**
  * Der Text des Prompts in der Auswahl der Vorlage (session-templates/05; aus TemplatePicker.vue
- * gezogen, technik/249): gilt für genau diese Session, die Vorlage bleibt, wie sie ist. Geänderte
+ * gezogen, infrastructure/27): gilt für genau diese Session, die Vorlage bleibt, wie sie ist. Geänderte
  * Texte bleiben je Vorlage stehen, solange der Dialog offen ist; wer zwischen Vorlagen wechselt,
  * verliert nichts. `reset` stellt den gefüllten Text der gewählten Vorlage wieder her.
  */

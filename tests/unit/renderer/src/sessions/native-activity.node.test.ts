@@ -3,7 +3,7 @@ import { messagesFor } from '@src/shared/i18n'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { activityNotice } from '@src/renderer/src/sessions/native-activity'
 
-// Was ein Ereignis im Verlauf einer nativen Session als Hinweis sagt (technik/249).
+// Was ein Ereignis im Verlauf einer nativen Session als Hinweis sagt (infrastructure/27).
 
 const messages = messagesFor('de')
 const words = messages.nativeChat

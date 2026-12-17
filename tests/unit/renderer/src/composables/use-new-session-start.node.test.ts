@@ -49,7 +49,7 @@ const configured = {
 } as DialogPreset
 
 describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
-  it('der Knopf öffnet die angenommene Session statt zu starten (technik/249)', () => {
+  it('der Knopf öffnet die angenommene Session statt zu starten (infrastructure/27)', () => {
     const { start, state } = setup()
     const label = start.startLabel.value
     state.agent.value = { ...state.agent.value, accepted: true }

@@ -17,7 +17,7 @@ function key(key: string, extra: Partial<KeyboardEvent> & { field?: boolean } = 
   return { key, target: new FakeElement(field), defaultPrevented: false, isComposing: false, ...rest } as KeyboardEvent
 }
 
-describe('inboxShortcut: welche Taste in der Inbox wirkt (technik/249)', () => {
+describe('inboxShortcut: welche Taste in der Inbox wirkt (infrastructure/27)', () => {
   beforeEach(() => vi.stubGlobal('HTMLElement', FakeElement))
   afterEach(() => vi.unstubAllGlobals())
 

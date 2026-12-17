@@ -61,7 +61,7 @@ export interface PaneSources {
 }
 
 /**
- * Titel und Status eines Feldes aus den Stores (technik/249, aus `use-pane-announcer.ts`): eine
+ * Titel und Status eines Feldes aus den Stores (infrastructure/27, aus `use-pane-announcer.ts`): eine
  * Session mit ihrem Starttitel und Statuswort, ein Terminal mit Namen und Zustand (ohne Eintrag
  * beendet), ein Worktree mit seinem Namen.
  */

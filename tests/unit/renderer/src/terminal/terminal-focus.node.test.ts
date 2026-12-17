@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dialogKeepsKeys, focusStep, holdsFocus, intentTracker } from '@src/renderer/src/terminal/terminal-focus'
 
-// Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24, technik/249).
+// Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24, infrastructure/27).
 
 const free = {
   fullscreen: true,
@@ -41,7 +41,7 @@ describe('Tastatur des Terminals', () => {
   })
 })
 
-describe('holdsFocus: das Feld behält die Tastatur (technik/249)', () => {
+describe('holdsFocus: das Feld behält die Tastatur (infrastructure/27)', () => {
   /** Ein Element, das nur `closest` kennt: `steps` liegt in den Aufbauschritten. */
   const element = (steps = false) => ({ closest: () => (steps ? {} : null) }) as unknown as Element
   const pane = (inside: Element) => ({ contains: (one: Element) => one === inside }) as unknown as Element

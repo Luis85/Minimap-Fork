@@ -38,7 +38,7 @@ function setup(options: { shown?: boolean; inField?: boolean; mention?: string |
   return { pointer, services, selection, anchorPath, cursorPath }
 }
 
-describe('explorerPointer: Klicken und Ziehen im Datei-Baum (technik/249)', () => {
+describe('explorerPointer: Klicken und Ziehen im Datei-Baum (infrastructure/27)', () => {
   it('ein Klick öffnet die Datei und meldet sie erst, wenn sie gezeigt ist', async () => {
     const { pointer, services, cursorPath } = setup()
     pointer.pointed(click(), file('a.md'))

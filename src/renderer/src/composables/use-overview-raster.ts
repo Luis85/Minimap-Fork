@@ -49,7 +49,7 @@ interface RasterSources {
  * dem Platz der Karte „Neue Session“, welche davon Filter oder Worktree-Ansicht nur unsichtbar
  * machen (samt Terminal), die Zähler und wann die Zeile der Filter, der leere Hinweis, die
  * Filtermeldung und die Hinweise auf wartende Sessions stehen. Jede Entscheidung steht in
- * `sessions/overview-raster.ts`; hier ruft je ein `computed` sie auf (technik/249).
+ * `sessions/overview-raster.ts`; hier ruft je ein `computed` sie auf (infrastructure/27).
  */
 export function useOverviewRaster(sources: RasterSources) {
   const { filters } = sources

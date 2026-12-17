@@ -1,5 +1,5 @@
 /**
- * Die Speicherbereinigung von V8 für `setup-dom.ts` (technik/249). Ohne Isolation lebt ein Worker über viele
+ * Die Speicherbereinigung von V8 für `setup-dom.ts` (infrastructure/27). Ohne Isolation lebt ein Worker über viele
  * Testdateien, und V8 räumt erst spät auf: Gemessen wuchs `dom` mit 8 Workern auf 6,8 GB statt 1,8 GB mit Isolation,
  * obwohl nach einer vollen Bereinigung je Worker nur 150 bis 210 MB lebten (kein Leck). Eine Bereinigung nach jeder
  * Datei hielt die Spitze bei 3,1 GB. `gc` gibt es nur mit `--expose-gc`; der Schalter lässt sich zur Laufzeit setzen

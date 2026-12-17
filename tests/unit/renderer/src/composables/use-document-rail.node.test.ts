@@ -8,7 +8,7 @@ function setup(options: { available?: boolean } = {}) {
   return { rail, reading }
 }
 
-describe('useDocumentRail: Stand der Leiste neben dem Dokument (technik/249)', () => {
+describe('useDocumentRail: Stand der Leiste neben dem Dokument (infrastructure/27)', () => {
   it('folgt Messen, Umschalten und Schließen', () => {
     const { rail } = setup()
     rail.measured(true, true)

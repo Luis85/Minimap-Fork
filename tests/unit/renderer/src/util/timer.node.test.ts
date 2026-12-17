@@ -3,7 +3,7 @@ import { cancelableTimer } from '@src/renderer/src/util/timer'
 
 afterEach(() => vi.useRealTimers())
 
-describe('cancelableTimer (technik/249)', () => {
+describe('cancelableTimer (infrastructure/27)', () => {
   it('läuft nach der Zeit und lässt sich vorher abbrechen', () => {
     vi.useFakeTimers()
     const fired = vi.fn()

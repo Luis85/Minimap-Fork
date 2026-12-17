@@ -47,7 +47,7 @@ it('sperrt Freigaben ohne bestätigte Grenzen und getrennte Anfragen', () => {
   expect(canApprove({ ...data, features: { ...data.features, 'command-approval': 'confirmed' } })).toBe(true)
 })
 
-describe('Zugriff einer nativen Session (technik/249)', () => {
+describe('Zugriff einer nativen Session (infrastructure/27)', () => {
   const options = { model: 'm', effort: null, profile: 'approval' as const }
 
   it('zeigt beim Planen den Plan, sonst den der laufenden Session oder des Entwurfs; Freigabe mit Befehlen heißt shell', () => {

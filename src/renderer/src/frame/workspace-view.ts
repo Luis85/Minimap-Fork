@@ -16,7 +16,7 @@ export function isFullscreen(state: { layout: unknown; newSessionShown: boolean 
 }
 
 /**
- * Was den Hauptbereich füllt (technik/249, aus `use-main-area.ts`): Raster oder Archiv, eine
+ * Was den Hauptbereich füllt (infrastructure/27, aus `use-main-area.ts`): Raster oder Archiv, eine
  * Anordnung, eine Seite oder ein Vollbild. Der Dialog „Neue Session“ (`dialogKind`) liegt über dem
  * Raster. Hervorgehoben ist die Session des aktiven Feldes: das Terminal, sonst die gelesene.
  */
@@ -52,7 +52,7 @@ export function showsFeaturesAfterBack(state: Parameters<typeof isFullscreen>[0]
 }
 
 /**
- * Wohin die Tastatur nach der Schublade geht (technik/249): im Vollbild ins Terminal oder die
+ * Wohin die Tastatur nach der Schublade geht (infrastructure/27): im Vollbild ins Terminal oder die
  * Vorschau des aktiven Feldes, in der Einzelansicht ersatzweise ins Feld selbst; die Liste nennt
  * `inside` für `paneElement` in dieser Reihenfolge. Leer: zurück ins Raster.
  */

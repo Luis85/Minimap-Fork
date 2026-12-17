@@ -30,7 +30,7 @@ interface SetupRunInputs {
 
 /**
  * „Einrichten“ im Dialog „Projekt einrichten“ (setup-onboarding/01, 02; aus SetupDialog.vue
- * gezogen, technik/249): schreibt, zeigt nach einem Fehler den neuen Stand und startet auf Wunsch
+ * gezogen, infrastructure/27): schreibt, zeigt nach einem Fehler den neuen Stand und startet auf Wunsch
  * die Einrichtungs-Session am Ticket „Einrichtung prüfen“. Dann schließt der Dialog; was angelegt
  * wurde, sagt eine Meldung im Fenster.
  */

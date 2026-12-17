@@ -7,7 +7,7 @@ import { createTextEdit, type TextEdit } from './use-text-edit'
 type CanvasDocument = Pick<ReturnType<typeof createCanvasDocument>, 'doc' | 'apply' | 'hold' | 'canEdit'>
 
 /**
- * Das offene Textfeld einer Canvas (technik/249): Es liest den Text der Knoten aus dem Dokument
+ * Das offene Textfeld einer Canvas (infrastructure/27): Es liest den Text der Knoten aus dem Dokument
  * und schreibt ihn als Schritt mit seiner Gruppe fürs Rückgängigmachen zurück. Ruhte die Datei,
  * kommt vorgemerkter Text ins Dokument, sobald sie sich wieder ändern lässt.
  */

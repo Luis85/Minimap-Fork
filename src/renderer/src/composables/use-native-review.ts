@@ -13,7 +13,7 @@ interface ReviewServices {
 }
 
 /**
- * Das Review einer Zeile im nativen Chat (technik/249): `inspect` öffnet es für eine Zeile und
+ * Das Review einer Zeile im nativen Chat (infrastructure/27): `inspect` öffnet es für eine Zeile und
  * merkt sich den Auslöser. Beim Verlassen kann eine Zeile als Verweis in den Entwurf; ist die
  * Liste voll, bleibt das Review offen (`referenceFull`). Danach geht der Fokus ins Eingabefeld,
  * sonst zurück zum Auslöser oder in den Verlauf.

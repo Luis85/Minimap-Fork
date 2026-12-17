@@ -26,7 +26,7 @@ function view(name: string, fields: Partial<Parameters<typeof fileViewOf>[0]> = 
   })
 }
 
-describe('fileViewOf: wie die Vorschau eine Datei zeigt (technik/249)', () => {
+describe('fileViewOf: wie die Vorschau eine Datei zeigt (infrastructure/27)', () => {
   it('Markdown: gelesen, umschaltbar; als Quelltext kein Markdown mehr', () => {
     const read = view('Plan.md')
     expect(read).toMatchObject({ isMarkdown: true, asMarkdown: true, markdownSource: false, modeSwitch: true })

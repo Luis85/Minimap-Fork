@@ -25,7 +25,7 @@ function setup() {
   return { view, announce }
 }
 
-describe('usePaneAnnouncer: Ansage beim Wechsel des Feldes (technik/249)', () => {
+describe('usePaneAnnouncer: Ansage beim Wechsel des Feldes (infrastructure/27)', () => {
   it('sagt ein anderes Feld mit Position, Titel und Status an; ein Terminal ohne Eintrag gilt als beendet', async () => {
     const { view, announce } = setup()
     view.activePane = paneIdOf(2)

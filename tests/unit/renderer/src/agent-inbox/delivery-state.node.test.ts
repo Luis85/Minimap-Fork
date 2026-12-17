@@ -4,7 +4,7 @@ import type { Delivery } from '@src/shared/agent-inbox/delivery'
 
 const delivery = (threadId: string, status: Delivery['status']) => ({ threadId, status }) as Delivery
 
-describe('isOpenDelivery: ob eine Zustellung noch offen ist (technik/249)', () => {
+describe('isOpenDelivery: ob eine Zustellung noch offen ist (infrastructure/27)', () => {
   it('offen ist alles außer abgeschlossen und abgebrochen', () => {
     expect(isOpenDelivery({ status: 'queued' })).toBe(true)
     expect(isOpenDelivery({ status: 'running' })).toBe(true)

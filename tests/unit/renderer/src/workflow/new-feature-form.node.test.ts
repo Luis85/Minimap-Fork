@@ -132,7 +132,7 @@ describe('Ergebnisse', () => {
   })
 })
 
-describe('featureStartRequest (technik/249)', () => {
+describe('featureStartRequest (infrastructure/27)', () => {
   it('gibt Titel und Beschreibung ohne Rand, Ort, Ticket, Haken und Vorlage an die Session', () => {
     const fields = { title: ' Suche ', description: ' Finden \n' }
     const created = { kind: 'created' as const, path: '.scratch/suche', ticket: '01-start.md' }

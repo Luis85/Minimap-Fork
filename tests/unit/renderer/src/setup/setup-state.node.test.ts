@@ -210,7 +210,7 @@ describe('Hinweis und Angebot (6793, 6841)', () => {
   })
 })
 
-describe('planArrival: was ein angekommener Plan ändert (technik/249)', () => {
+describe('planArrival: was ein angekommener Plan ändert (infrastructure/27)', () => {
   it('ein tauglicher Plan bringt seine Liste, den Ordner nur ohne Wunsch oder wenn er feststeht', () => {
     const items = [item('AGENTS.md', 'create')]
     expect(planArrival(ready(false, items), undefined)).toEqual({ items, root: '.scratch' })
@@ -223,7 +223,7 @@ describe('planArrival: was ein angekommener Plan ändert (technik/249)', () => {
   })
 })
 
-describe('Einrichtungs-Session und Fehlertext (technik/249)', () => {
+describe('Einrichtungs-Session und Fehlertext (infrastructure/27)', () => {
   it('startet die Session nur mit Haken und ohne gesperrten Anbieter', () => {
     expect(setupSessionStarts(true, 'claude', 'ready', undefined)).toBe(true)
     expect(setupSessionStarts(false, 'claude', 'ready', undefined)).toBe(false)

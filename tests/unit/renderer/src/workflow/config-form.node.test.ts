@@ -60,7 +60,7 @@ describe('footerNote', () => {
   })
 })
 
-describe('blockerNote (technik/249)', () => {
+describe('blockerNote (infrastructure/27)', () => {
   it('nennt den Satz zum Grund, ohne Grund keinen', () => {
     const texts = { blockedRoot: 'Ordner prüfen', blockedTitle: 'Namen geben' }
     expect(blockerNote('root', texts)).toBe('Ordner prüfen')

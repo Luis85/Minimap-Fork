@@ -67,7 +67,7 @@ describe('Was der Knopf der Rückfrage nach einem Grund tut (worktree-management
   })
 })
 
-describe('Titel, Knopf und Angaben der Rückfrage (technik/249)', () => {
+describe('Titel, Knopf und Angaben der Rückfrage (infrastructure/27)', () => {
   const list = messagesFor('de').sidebar.worktreeList
   const question = {
     path: '/repo/.worktrees/neu',

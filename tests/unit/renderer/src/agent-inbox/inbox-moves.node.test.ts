@@ -33,7 +33,7 @@ function setup(options: { filter?: 'needs' | 'all'; rows?: InboxRow[] } = {}) {
   return { moves, services }
 }
 
-describe('inboxMoves: Tasten und Sprünge der Inbox-Ansicht (technik/249)', () => {
+describe('inboxMoves: Tasten und Sprünge der Inbox-Ansicht (infrastructure/27)', () => {
   it('Pfeile wählen den Nachbarn in der sichtbaren Liste, am Rand nichts', async () => {
     const { moves, services } = setup()
     moves.run('ArrowDown')
@@ -88,7 +88,7 @@ describe('inboxMoves: Tasten und Sprünge der Inbox-Ansicht (technik/249)', () =
   })
 })
 
-describe('nextInboxRow: wohin Pfeile und j/k führen (technik/249)', () => {
+describe('nextInboxRow: wohin Pfeile und j/k führen (infrastructure/27)', () => {
   const lists = { needs: [row('n1'), row('n2')], visible: [row('a'), row('b'), row('c')] }
 
   it('Pfeile wandern in der sichtbaren Liste, am Rand nirgends hin', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SessionId } from '@src/shared/brands'
 import { sessionOf } from '@src/renderer/src/sessions/session-facts'
 
-describe('Die Session zur ID aus den Props (technik/249)', () => {
+describe('Die Session zur ID aus den Props (infrastructure/27)', () => {
   const sessions = [{ id: 'a' as SessionId }, { id: 'b' as SessionId }]
 
   it('nur die genaue ID zählt; ohne ID oder ohne Treffer nichts', () => {

@@ -38,7 +38,7 @@ interface TicketCreateInputs {
 }
 
 /**
- * „Anlegen“ im Dialog „Neues Ticket“ und „Neuer Bug“ (technik/249). `picked` kommt aus der
+ * „Anlegen“ im Dialog „Neues Ticket“ und „Neuer Bug“ (infrastructure/27). `picked` kommt aus der
  * Auswahl der Vorlage; ohne sie startet (mit Haken) die Standard-Vorlage. Ein unveränderter Text
  * wird erst mit dem wirklichen Ticket gefüllt, ein geänderter gilt wörtlich. Scheitert es, steht
  * der Grund im Dialog (`problem`).

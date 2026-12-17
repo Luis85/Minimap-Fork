@@ -16,7 +16,7 @@ export function rowStarts(node: TreeNode, foldLabel: (count: number) => string):
 }
 
 /**
- * Die Zeile mit dem wandernden Tabindex (technik/249, aus `use-session-tree-focus.ts`): die zuletzt
+ * Die Zeile mit dem wandernden Tabindex (infrastructure/27, aus `use-session-tree-focus.ts`): die zuletzt
  * fokussierte, sonst die der aktuellen Session (`currentKey`), sonst die erste.
  */
 export function activeRowKey(

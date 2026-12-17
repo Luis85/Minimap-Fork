@@ -22,7 +22,7 @@ interface SessionLinkServices {
 }
 
 /**
- * Links im Terminal einer Session (technik/249): Adressen, Links des Programms (OSC 8) und
+ * Links im Terminal einer Session (infrastructure/27): Adressen, Links des Programms (OSC 8) und
  * Dateipfade (terminal/59). Dateipfade gelten nur im Vollbild, relativ zum Arbeitsordner der
  * Session oder zur Umgebung, und nur für vorhandene Dateien.
  */

@@ -3,7 +3,7 @@ import { nextTick, ref, shallowRef } from 'vue'
 import type { Session } from '@src/shared/session'
 import { useTerminalSlots } from '@src/renderer/src/composables/use-terminal-slots'
 
-describe('useTerminalSlots: Stellen und Abgleich der Terminals (technik/249)', () => {
+describe('useTerminalSlots: Stellen und Abgleich der Terminals (infrastructure/27)', () => {
   it('gleicht ab, sobald die Sessions da sind und wenn sich die Felder ändern', async () => {
     const sessions = shallowRef<Session[]>()
     const fields = ref<string[]>([])

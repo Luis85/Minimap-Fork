@@ -2,7 +2,7 @@
  * Das Feld „Epic“ in „Neues Feature“, „Feature bearbeiten“ und „Epic …“ ohne
  * Vue (workflow-board/50): welche Epics zur Wahl stehen, wann die Eingaben für
  * ein neues Epic reichen und welches Epic am Ende gilt. Dazu die Dialoge eines
- * Epics (technik/249): wann „Neues Epic“, „Epic eintragen“ und „Epic bearbeiten“
+ * Epics (infrastructure/27): wann „Neues Epic“, „Epic eintragen“ und „Epic bearbeiten“
  * speichern dürfen, ihre Wörter je Modus und was „Epic …“ und „Epic löschen?“ melden.
  */
 import { isEpicId } from '../../../shared/workflow/config'

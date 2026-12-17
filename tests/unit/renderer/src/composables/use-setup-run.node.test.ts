@@ -22,7 +22,7 @@ function setup(options: { result?: Promise<SetupResult>; canSubmit?: boolean; st
   return { run: useSetupRun(inputs, services), services, inputs, calls }
 }
 
-describe('useSetupRun: Einrichten im Dialog Projekt einrichten (technik/249)', () => {
+describe('useSetupRun: Einrichten im Dialog Projekt einrichten (infrastructure/27)', () => {
   it('schreibt, schließt, meldet und startet die Einrichtungs-Session am Ticket', async () => {
     const { run, services, calls } = setup()
     await run.submit()

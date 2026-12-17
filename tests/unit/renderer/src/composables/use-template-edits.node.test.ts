@@ -14,7 +14,7 @@ function setup() {
   return { selected, edits }
 }
 
-describe('useTemplateEdits: Text des Prompts je Vorlage (technik/249)', () => {
+describe('useTemplateEdits: Text des Prompts je Vorlage (infrastructure/27)', () => {
   it('zeigt den gefüllten Text, bis man ihn ändert; zurücksetzen stellt ihn wieder her', () => {
     const { edits } = setup()
     expect(edits.text.value).toBe('gefüllt a')

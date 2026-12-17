@@ -2,7 +2,9 @@
 stage: build
 ---
 
-# 249: Prüfschleife nacharbeiten: Laufzeit, Ladefehler, Störmeldungen, Luft unter 150 Zeilen
+# 27: Prüfschleife nacharbeiten: Laufzeit, Ladefehler, Störmeldungen, Luft unter 150 Zeilen
+
+**Früher:** `technik/249`
 
 **What to build:** Die offenen Punkte nach infrastructure/24 (PR #97) schließen. Grundlage ist der `npm run check` vom 16.12.2026 (875 s Tests; Umgebung 22 %, Importe 20 %, Setup 16 %, Tests 36 %).
 

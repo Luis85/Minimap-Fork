@@ -18,7 +18,7 @@ interface RibbonKeyServices {
 }
 
 /**
- * Tasten und Kontextmenü des Ribbons (app-rahmen/65, 77; aus AppRibbon.vue gezogen, technik/249):
+ * Tasten und Kontextmenü des Ribbons (app-rahmen/65, 77; aus AppRibbon.vue gezogen, infrastructure/27):
  * Pfeil hoch und runter, Pos1 und Ende laufen reihum über alle Knöpfe; die Kontextmenü-Taste und
  * Umschalt+F10 öffnen das Menü am Knopf mit dem Fokus. Nach dem Menü kehrt der Fokus zum Bereich
  * zurück, ist er nun ausgeblendet, zum Knopf an seiner Stelle.

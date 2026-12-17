@@ -28,7 +28,7 @@ describe('insertMention: Empfänger über „@“', () => {
   })
 })
 
-describe('Entwurf im Eingabefeld eines Chats (technik/249)', () => {
+describe('Entwurf im Eingabefeld eines Chats (infrastructure/27)', () => {
   it('schlägt die aktiven Agenten vor, dann die anderen Menschen, nie den Besitzer', () => {
     expect(recipientOptions(thread, ['agent:planer'])).toEqual(['agent:planer', 'human:gast'])
   })

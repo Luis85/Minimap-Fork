@@ -59,7 +59,7 @@ type PickerSelection<S extends { id: string }> = {
 }
 
 /**
- * Schlägt die Wahl im Fenster „Daneben“ nach (technik/249, aus `use-picker-choice.ts`): eine Karte
+ * Schlägt die Wahl im Fenster „Daneben“ nach (infrastructure/27, aus `use-picker-choice.ts`): eine Karte
  * für Neues, ein Terminal oder eine Session, die es noch gibt. Gesperrt ist eine gesperrte Karte,
  * ein Terminal, das nicht mehr frei ist, eine Session, die nicht wählbar ist, oder keine Wahl.
  */

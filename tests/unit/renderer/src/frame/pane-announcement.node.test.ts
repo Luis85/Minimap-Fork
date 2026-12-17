@@ -87,7 +87,7 @@ describe('Ansage beim Wechsel des aktiven Feldes (app-rahmen/41)', () => {
   })
 })
 
-describe('paneFactsFrom: Titel und Status aus den Stores (technik/249)', () => {
+describe('paneFactsFrom: Titel und Status aus den Stores (infrastructure/27)', () => {
   const sources = {
     sessions: [session({ id: 's1', title: 'Plan' })],
     build: () => undefined,

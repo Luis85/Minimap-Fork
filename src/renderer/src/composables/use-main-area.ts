@@ -10,7 +10,7 @@ type View = Pick<
 >
 
 /**
- * Was den Hauptbereich der Umgebung füllt (technik/249): entschieden von `mainArea` in
+ * Was den Hauptbereich der Umgebung füllt (infrastructure/27): entschieden von `mainArea` in
  * `frame/workspace-view.ts`. Hier bleibt der Beobachter: Der Dialog „Neue Session“ liegt über
  * dem Raster, eine Liste statt des Rasters weicht dafür. Die Ansicht reicht die Stores herein.
  */

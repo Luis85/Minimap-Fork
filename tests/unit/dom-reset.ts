@@ -1,5 +1,5 @@
 /**
- * Im Projekt `dom` teilen sich die Testdateien eines Workers ein happy-dom (ohne Isolation, technik/249).
+ * Im Projekt `dom` teilen sich die Testdateien eines Workers ein happy-dom (ohne Isolation, infrastructure/27).
  * `snapshotDom` merkt sich vor einer Datei, was Tests gern umbiegen (eigene Eigenschaften der Prototypen von Elementen,
  * `document` und `<html>`, Attribute von `<html>` und `<body>`, den Titel), und gibt eine Funktion zurück, die das nach der Datei wiederherstellt und das Dokument,
  * die Speicher und die Zwischenablage leert. So sieht jede Datei das Dokument, das sie mit eigenem Worker sähe.

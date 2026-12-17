@@ -22,7 +22,7 @@ interface PickerKeyServices {
 }
 
 /**
- * Tasten und Fokus des Popups „Daneben“ (aus SessionPicker.vue gezogen, technik/249): Tab bleibt
+ * Tasten und Fokus des Popups „Daneben“ (aus SessionPicker.vue gezogen, infrastructure/27): Tab bleibt
  * im Popup, Esc schließt es, die Pfeiltasten wählen die Seite. Beim Öffnen bekommt das Popup den
  * Fokus, beim Schließen bekommt ihn der Auslöser zurück, wenn er noch im Dokument steht.
  */

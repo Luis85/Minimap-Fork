@@ -93,7 +93,7 @@ export interface FileLinkSetup {
 }
 
 /**
- * Wogegen Dateipfade im Terminal einer Session gelten (technik/249, aus `use-session-links.ts`):
+ * Wogegen Dateipfade im Terminal einer Session gelten (infrastructure/27, aus `use-session-links.ts`):
  * nur im Vollbild und mit Ordner der Umgebung, dann relativ zu ihm und zum Arbeitsordner.
  */
 export function fileLinkContext(state: {

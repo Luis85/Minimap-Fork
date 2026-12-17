@@ -30,7 +30,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
   })
 })
 
-describe('rowMenuEntry: welche Zeile ein Menü hat (technik/249)', () => {
+describe('rowMenuEntry: welche Zeile ein Menü hat (infrastructure/27)', () => {
   it('nur eine gespeicherte Ansicht oder Vorlage', () => {
     expect(rowMenuEntry({ key: 'v', id: 'v1', name: 'Plan', manage: 'view' })).toEqual({
       id: 'v1',

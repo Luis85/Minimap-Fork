@@ -1,5 +1,5 @@
 /**
- * Welche Taste in der Inbox-Ansicht einen Befehl auslöst (technik/249): Strg/Cmd+F und +N, Pfeile,
+ * Welche Taste in der Inbox-Ansicht einen Befehl auslöst (infrastructure/27): Strg/Cmd+F und +N, Pfeile,
  * j/k, Escape und Ende; nicht in Eingabefeldern, Dialogen und Menüs, nicht beim Zusammensetzen
  * eines Zeichens und nicht mit Alt oder Umschalt. `undefined`: keine Taste der Inbox.
  */

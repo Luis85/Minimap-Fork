@@ -25,7 +25,7 @@ function setup(options: { open?: boolean; stillOpen?: boolean; only?: PickerChoi
   return { keys: pickerKeys(inputs, services), popup, inputs, services }
 }
 
-describe('pickerKeys: Tasten und Fokus des Popups Daneben (technik/249)', () => {
+describe('pickerKeys: Tasten und Fokus des Popups Daneben (infrastructure/27)', () => {
   it('fokussiert beim Öffnen das Popup und gibt den Fokus beim Schließen dem Auslöser zurück', async () => {
     const opener = element()
     const { keys, popup, services } = setup({ opener })

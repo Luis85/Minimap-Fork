@@ -134,7 +134,7 @@ export default defineConfig({
           test: {
             name: 'dom',
             environment: 'happy-dom',
-            // `threads` ohne Isolation (technik/249): Die Dateien eines Workers teilen sich happy-dom und die
+            // `threads` ohne Isolation (infrastructure/27): Die Dateien eines Workers teilen sich happy-dom und die
             // geladenen Module. Mit Isolation bekam jede Datei einen eigenen Worker samt happy-dom, und das Anlegen
             // kostete mehr als die Tests: unter Volllast mit 8 Workern 1461 s, ohne Isolation 173 s. Was eine Datei
             // sonst erben würde, setzt `setup-dom.ts` zurück; nach jeder Datei räumt es den Speicher auf (Spitze 3,1
@@ -161,7 +161,7 @@ export default defineConfig({
             environment: 'node',
             include: ['tests/unit/renderer/**/*.node.test.ts'],
             exclude,
-            // Ohne Isolation (technik/249): Die Dateien eines Workers teilen sich die geladenen Module, statt sie je
+            // Ohne Isolation (infrastructure/27): Die Dateien eines Workers teilen sich die geladenen Module, statt sie je
             // Datei neu auszuwerten (Importe waren 78 % der Zeit). `setup-renderer-node.ts` gibt jeder Datei den
             // Zustand, den sie mit eigenem Worker hätte.
             isolate: false,

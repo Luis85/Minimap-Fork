@@ -8,7 +8,7 @@ export type OptionItem = { key: string; label: string; detail?: string; disabled
 type Options = NativeDraft['options']
 
 /**
- * Der Zugriff, den das Menü als gewählt zeigt (technik/249, aus `use-native-options.ts`): beim
+ * Der Zugriff, den das Menü als gewählt zeigt (infrastructure/27, aus `use-native-options.ts`): beim
  * Planen `plan`, sonst der laufenden Session (`active`) oder des Entwurfs; Freigabe mit Befehlen
  * heißt `shell`.
  */

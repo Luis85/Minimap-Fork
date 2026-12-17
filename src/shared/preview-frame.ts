@@ -16,7 +16,7 @@ export const PREVIEW_SCHEME = 'minimap-preview'
  * Die CSP der Antwort, wie im Plan: Skripte ja, Netz, Rahmen und Formulare
  * nein. Gilt auch für Projekt-HTML im Studio (design-studio/11). Ohne
  * `webrtc 'block'` aus dem Plan: Electron 45 kennt die Direktive nicht, übergeht
- * sie und meldet das in jedem Rahmen (technik/249). WebRTC bleibt eine bekannte
+ * sie und meldet das in jedem Rahmen (infrastructure/27). WebRTC bleibt eine bekannte
  * Grenze (ADR 0018, dateien/33).
  */
 export const FRAME_CSP =

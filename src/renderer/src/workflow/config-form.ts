@@ -52,7 +52,7 @@ export function footerNote(
   return undefined
 }
 
-/** Der Satz zum Grund, der das Speichern aufhält (`saveBlocker`); ohne Grund keiner (technik/249). */
+/** Der Satz zum Grund, der das Speichern aufhält (`saveBlocker`); ohne Grund keiner (infrastructure/27). */
 export function blockerNote(
   reason: 'root' | 'title' | undefined,
   texts: Pick<Messages['workflow']['config'], 'blockedRoot' | 'blockedTitle'>

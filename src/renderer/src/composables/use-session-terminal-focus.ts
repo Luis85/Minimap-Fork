@@ -26,7 +26,7 @@ interface FocusTerminal {
 }
 
 /**
- * Wem die Tastatur gehört, wenn das Terminal einer Session sie nehmen könnte (technik/249, aus
+ * Wem die Tastatur gehört, wenn das Terminal einer Session sie nehmen könnte (infrastructure/27, aus
  * `use-session-terminal.ts`): nur im Vollbild und in der geteilten Ansicht nur der aktiven Hälfte;
  * die ersten Schritte, „Umbenennen“, die Suche, die Auswahl beim Ziehen und Overlays behalten sie.
  * Entschieden wird in `focusStep`; jeder Wechsel dieser Lage ist ein neuer Fokuswunsch.

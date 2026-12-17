@@ -1,5 +1,5 @@
 /**
- * Für die Projekte ohne Isolation (`setup-dom.ts`, `setup-renderer-node.ts`, technik/249): ob die laufende Testdatei
+ * Für die Projekte ohne Isolation (`setup-dom.ts`, `setup-renderer-node.ts`, infrastructure/27): ob die laufende Testdatei
  * Module durch Attrappen ersetzt (`vi.mock`, `vi.doMock`), selbst oder in einer Hilfe, die sie aus `tests/` lädt (etwa
  * `terminal-pane.testutil.ts`). Eine solche Datei braucht frische Module, sonst hingen davor geladene noch am echten
  * Modul, und danach bekäme die nächste Datei ihre Attrappen.

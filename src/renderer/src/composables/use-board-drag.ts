@@ -17,7 +17,7 @@ interface BoardDragSources {
 }
 
 /**
- * Karten zwischen den Spalten des Boards ziehen (aus BoardColumns.vue gezogen, technik/249): Eine
+ * Karten zwischen den Spalten des Boards ziehen (aus BoardColumns.vue gezogen, infrastructure/27): Eine
  * Spalte nimmt die Karte, wenn sie nicht ihre eigene ist und keine Regel sie abweist; die
  * Archiv-Spalte nimmt nie etwas. `columnClass` zeigt Ziel, Abweisung und Herkunft.
  */

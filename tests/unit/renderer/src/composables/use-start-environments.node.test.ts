@@ -22,7 +22,7 @@ function setup(request: () => Promise<RecentEnvironment[]>) {
   return { list, sources, unsubscribe, emit: (next: RecentEnvironment[]) => listener?.(next) }
 }
 
-describe('useStartEnvironments: Liste der Umgebungen auf der Startseite (technik/249)', () => {
+describe('useStartEnvironments: Liste der Umgebungen auf der Startseite (infrastructure/27)', () => {
   it('holt die Liste, meldet die Seite bedienbar und folgt Änderungen mit Zahlen und Fokus', async () => {
     const { list, sources, emit } = setup(() => Promise.resolve([recent('/a')]))
     list.follow()

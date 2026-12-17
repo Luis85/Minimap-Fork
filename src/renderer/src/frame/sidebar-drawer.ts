@@ -1,7 +1,7 @@
 /**
  * Was der Knopf der Seitenleiste, das Ribbon und „Seitenleiste zeigen“ mit Spalte und
  * Schublade tun (app-rahmen/28, 31, 51, 68; aus `use-sidebar-drawer.ts` gezogen,
- * technik/249): im schmalen Fenster die Schublade, im breiten die Spalte. Reine Funktionen;
+ * infrastructure/27): im schmalen Fenster die Schublade, im breiten die Spalte. Reine Funktionen;
  * Lebenszyklus, `matchMedia` und Beobachter bleiben im Composable.
  */
 import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from './sidebar-width'

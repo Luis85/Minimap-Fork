@@ -42,7 +42,7 @@ interface PointerServices {
 }
 
 /**
- * Klicken und Ziehen im Datei-Baum (technik/249): Strg/Cmd-Klick schaltet einen Eintrag um,
+ * Klicken und Ziehen im Datei-Baum (infrastructure/27): Strg/Cmd-Klick schaltet einen Eintrag um,
  * Umschalt-Klick wählt bis zu ihm, sonst öffnet der Klick: einen Ordner klappt er auf oder zu,
  * eine Datei zeigt er im Hauptbereich. Gezogen wird, was sich aufs Terminal einfügen lässt.
  */

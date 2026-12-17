@@ -401,7 +401,7 @@ describe('Eingabe ins Terminal vor dem ersten Bild', () => {
   })
 })
 
-describe('Wann das Terminal einer Session zu sehen ist (technik/249)', () => {
+describe('Wann das Terminal einer Session zu sehen ist (infrastructure/27)', () => {
   it('ohne Aufbau gleich, sonst erst mit dem letzten Schritt; ein gesperrter Neustart ändert daran nichts', () => {
     expect(isShown(undefined)).toBe(true)
     expect(isShown(attachBuild(0))).toBe(false)

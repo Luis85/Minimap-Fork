@@ -18,7 +18,7 @@ function setup(page?: string) {
   return { area, view, dialogs }
 }
 
-describe('useMainArea: was den Hauptbereich füllt (technik/249)', () => {
+describe('useMainArea: was den Hauptbereich füllt (infrastructure/27)', () => {
   it('folgt den Stores', () => {
     const { area, view } = setup()
     expect(area.fullscreen.value).toBe(false)

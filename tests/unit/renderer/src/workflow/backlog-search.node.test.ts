@@ -23,7 +23,7 @@ function search(query: string, options: { epicMode?: boolean; open?: boolean } =
   return backlogSearch({ query, input, openCard, epicMode: options.epicMode ?? false, visible: features }, words)
 }
 
-describe('Suche im Feature Backlog (technik/249)', () => {
+describe('Suche im Feature Backlog (infrastructure/27)', () => {
   it('ohne Epics: flache Treffer, Überschrift mit Zahl, Enter öffnet das erste Feature', () => {
     expect(search('')).toMatchObject({ searching: false, heading: '3 Features', label: undefined })
     const found = search('board ')

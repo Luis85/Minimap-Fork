@@ -115,7 +115,7 @@ interface TileTerminals {
 }
 
 /**
- * Das Terminal auf der Kachel einer Session (technik/249): ob es eins gibt, sein Aufbau (ohne ID
+ * Das Terminal auf der Kachel einer Session (infrastructure/27): ob es eins gibt, sein Aufbau (ohne ID
  * der des Starts), ob sie startet oder scheiterte, und was die Terminal-Fläche zeigt, solange es
  * kein Bild gibt (T1). Eine Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session
  * startet (`provisional`).

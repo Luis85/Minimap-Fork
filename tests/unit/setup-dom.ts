@@ -1,6 +1,6 @@
 /**
  * Vor jedem Test im Projekt `dom`: frische Fake-API, Sprache Deutsch; danach keine Importe mehr, die noch laufen.
- * Das Projekt läuft ohne Isolation (technik/249): Die Dateien eines Workers teilen sich happy-dom und die geladenen
+ * Das Projekt läuft ohne Isolation (infrastructure/27): Die Dateien eines Workers teilen sich happy-dom und die geladenen
  * Module. Diese Datei lädt Vitest vor jeder Testdatei neu; sie gibt der Datei das Dokument und die Module, die sie mit
  * eigenem Worker hätte, und räumt nach ihr auf.
  */
@@ -51,7 +51,7 @@ beforeEach(() => {
 })
 
 // Verzögert geladene Komponenten (`defineAsyncComponent`) starten ihren Import beim Einhängen. Endete er erst nach dem
-// Abbau der Umgebung, brach Vitest den Lauf ab: „Cannot load … after the environment was torn down“ (infrastructure/24, technik/249).
+// Abbau der Umgebung, brach Vitest den Lauf ab: „Cannot load … after the environment was torn down“ (infrastructure/24, infrastructure/27).
 // Darum wartet jeder Test auf alle Importe, die er gestartet hat, samt deren Importen. Als letzter `afterEach` läuft
 // dieser nach denen der Testdatei, also auch nach dem Aushängen.
 afterEach(() => vi.dynamicImportSettled())

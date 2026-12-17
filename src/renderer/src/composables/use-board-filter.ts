@@ -17,7 +17,7 @@ interface BoardFilterInputs {
 }
 
 /**
- * Was das Board zeigt (technik/249): Suche und „Nur offene“ (`useWorkflowNavigationStore`), dazu
+ * Was das Board zeigt (infrastructure/27): Suche und „Nur offene“ (`useWorkflowNavigationStore`), dazu
  * die Zähler „braucht dich“ und „läuft“, die die Karten wie im Raster filtern. Archivierte nur
  * mit „Archiv zeigen“, dann in ihrer eigenen Spalte.
  */

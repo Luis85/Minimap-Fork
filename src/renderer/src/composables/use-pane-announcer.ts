@@ -15,7 +15,7 @@ interface PaneAnnouncerSources extends Omit<PaneSources, 'sessions'> {
 
 /**
  * Sagt ein anderes oder verschobenes Feld mit seiner Position an (app-rahmen/41, 45; aus
- * LayoutArea.vue gezogen, technik/249), mit Titel und Status, wie seine Kopfzeile sie zeigt
+ * LayoutArea.vue gezogen, infrastructure/27), mit Titel und Status, wie seine Kopfzeile sie zeigt
  * (`paneFactsFrom`).
  */
 export function usePaneAnnouncer(sources: PaneAnnouncerSources): void {

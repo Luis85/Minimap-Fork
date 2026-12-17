@@ -4,7 +4,7 @@ import { m } from '@src/renderer/src/composables/use-i18n'
 
 const open = { open: true, incoming: true, muted: false, paused: false, busy: false }
 
-describe('chatMenu: das Menü am Chat (technik/249)', () => {
+describe('chatMenu: das Menü am Chat (infrastructure/27)', () => {
   it('ein offener Chat: Ungelesen, Stumm, Umbenennen, Pausieren, Ordner, Archivieren', () => {
     expect(chatMenu(open).map(({ action }) => action)).toEqual([
       'unread',

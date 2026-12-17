@@ -126,7 +126,7 @@ describe('rowInField (infrastructure/24)', () => {
   })
 })
 
-describe('Fragen je Zeile aus den Quellen des Baums (technik/249)', () => {
+describe('Fragen je Zeile aus den Quellen des Baums (infrastructure/27)', () => {
   const row = (node: unknown): TreeRow<Session> => ({ node, depth: 0, position: 1, siblings: 1 }) as TreeRow<Session>
   const shellRow = row({ kind: 'shell', key: 'sh:1', shell: { id: '1' }, children: [] })
   const sessionRow = row({ kind: 'session', key: 's:a', session: session({ id: 'a' }), title: 'A', children: [] })

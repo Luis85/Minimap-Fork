@@ -29,7 +29,7 @@ describe('isAtEnd', () => {
   })
 })
 
-describe('awayFromEnd: die Inbox liest weiter oben (technik/249)', () => {
+describe('awayFromEnd: die Inbox liest weiter oben (infrastructure/27)', () => {
   it('erst mehr als 40 Pixel vor dem Ende; genau 40 zählt noch als am Ende', () => {
     expect(awayFromEnd({ scrollHeight: 1000, scrollTop: 559, clientHeight: 400 })).toBe(true)
     expect(awayFromEnd({ scrollHeight: 1000, scrollTop: 560, clientHeight: 400 })).toBe(false)

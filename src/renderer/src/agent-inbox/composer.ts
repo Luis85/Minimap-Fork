@@ -67,7 +67,7 @@ export function replyPatch(
 
 /**
  * Die Art einer Nachricht wechseln: Eine schlichte Nachricht erwartet keine Antwort und setzt die
- * Fortsetzung zurück, im Eingabefeld eines Chats wie im Dialog „Neuer Chat“ (technik/249, Nutzer).
+ * Fortsetzung zurück, im Eingabefeld eines Chats wie im Dialog „Neuer Chat“ (infrastructure/27, Nutzer).
  */
 export function kindPatch<Kind extends ChatDraft['kind']>(
   kind: Kind

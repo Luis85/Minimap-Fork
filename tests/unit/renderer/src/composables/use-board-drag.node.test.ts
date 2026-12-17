@@ -47,7 +47,7 @@ function setup(options: { sunset?: boolean; refusal?: 'column' } = {}) {
 const column = (id: string, archive = false) => ({ id, archive }) as BoardColumn
 const MARK = 'application/x-minimap-ticket'
 
-describe('useBoardDrag: Karten zwischen Spalten ziehen (technik/249)', () => {
+describe('useBoardDrag: Karten zwischen Spalten ziehen (infrastructure/27)', () => {
   it('zieht eine Karte in eine andere Spalte und schreibt den Wechsel', () => {
     const { drag, move } = setup()
     const start = dragEvent()

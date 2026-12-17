@@ -82,7 +82,7 @@ type FeatureFailure =
   | { kind: 'partial'; message: string; created: string[] }
 
 /**
- * Was nach dem Anlegen an die Session geht (aus `use-feature-create.ts`, technik/249): Titel und
+ * Was nach dem Anlegen an die Session geht (aus `use-feature-create.ts`, infrastructure/27): Titel und
  * Beschreibung ohne Rand, Ort und Ticket des neuen Features, ob gleich gestartet wird und mit welcher Vorlage.
  */
 export function featureStartRequest<Choice>(

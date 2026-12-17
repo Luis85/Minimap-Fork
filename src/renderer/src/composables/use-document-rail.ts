@@ -9,7 +9,7 @@ interface DocumentRailInputs {
 }
 
 /**
- * Der Stand der Leiste neben einem Dokument (aus DocumentLayout.vue gezogen, technik/249); die
+ * Der Stand der Leiste neben einem Dokument (aus DocumentLayout.vue gezogen, infrastructure/27); die
  * Übergänge stehen in `preview/document-rail.ts`. Wer umschaltet, misst vorher selbst neu: Nach
  * einem Größenwechsel kann die Taste vor dem nächsten ResizeObserver-Bild eintreffen.
  */

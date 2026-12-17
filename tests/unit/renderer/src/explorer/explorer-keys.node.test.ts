@@ -92,7 +92,7 @@ describe('siblingPlaces', () => {
   })
 })
 
-describe('Zeilen und Tasten des Baums (technik/249)', () => {
+describe('Zeilen und Tasten des Baums (infrastructure/27)', () => {
   const entries = [
     { kind: 'folder' as const, name: 'a', path: 'a', depth: 0, expandable: true, expanded: true },
     { kind: 'note' as const, path: 'a/leer', depth: 1 },

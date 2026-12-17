@@ -86,7 +86,7 @@ describe('Suche im Dialog', () => {
   })
 })
 
-describe('Auf- und Zuklappen, Haken und Pfeiltasten (technik/249)', () => {
+describe('Auf- und Zuklappen, Haken und Pfeiltasten (infrastructure/27)', () => {
   const farm = { epic: 'farm' }
   const loose = { epic: '' }
 

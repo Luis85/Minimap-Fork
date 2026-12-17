@@ -1,6 +1,6 @@
 /**
  * Was die Weitergabe der Review-Fragen an eine Session entscheidet (infrastructure/24, aus
- * `use-review-handoff.ts` gezogen, technik/249): welches Ziel gewählt ist und ob es
+ * `use-review-handoff.ts` gezogen, infrastructure/27): welches Ziel gewählt ist und ob es
  * annimmt, welche Wörter Hinweis und Knopf tragen, wann die Weitergabe gesperrt ist und
  * welcher Prompt nicht weitergehen darf. Reine Funktionen; Ablauf und Zustand bleiben im Composable.
  */

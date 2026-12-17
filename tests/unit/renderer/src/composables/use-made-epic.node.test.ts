@@ -23,7 +23,7 @@ beforeEach(() => {
   workflow.snapshot = snapshot({ features: gameFeatures })
 })
 
-describe('useMadeEpic (aus FeatureDialogs.epic.test.ts, technik/249)', () => {
+describe('useMadeEpic (aus FeatureDialogs.epic.test.ts, infrastructure/27)', () => {
   it('lässt „Neues Epic …“ gewählt und merkt nichts, wenn das Epic nicht gespeichert werden konnte', async () => {
     fakeApi().workflow.saveConfig.mockResolvedValue({
       kind: 'failed',

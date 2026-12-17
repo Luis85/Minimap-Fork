@@ -13,7 +13,7 @@ import {
 } from '@src/renderer/src/workflow/epic-field'
 import { gameEpics, gameFeatures } from '../../../game-repo.testutil'
 
-// Die Dialoge eines Epics: Speichern, Wörter je Modus und Meldungen (technik/249).
+// Die Dialoge eines Epics: Speichern, Wörter je Modus und Meldungen (infrastructure/27).
 
 const words = messagesFor('de').workflow.epic
 
