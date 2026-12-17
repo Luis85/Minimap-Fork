@@ -3,7 +3,7 @@
  * der Titelzeile, wie in einem Browser. Reine Logik ohne Vue: Der Verlauf ist
  * ein unveränderlicher Stand, jede Funktion liefert den nächsten. Die gezeigte
  * Ansicht hält `stores/view.ts`; Zurück und Vor setzen sie dort
- * (`use-view-history.ts`, technik/136).
+ * (`use-view-history.ts`, user-interface/02).
  */
 import {
   evenShares,

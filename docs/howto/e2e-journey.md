@@ -2,7 +2,7 @@
 
 Jeder E2E-Test der Stufe `fake` ist eine Journey unter `tests/e2e/jobs/` oder eine Eigenschaft ohne Auslöser unter `tests/e2e/eigenschaften/`. Was eine Journey ist und wann sie sich lohnt: [e2e-teststrategie.md](../e2e-teststrategie.md). Stufen, Läufer und Fehlersuche: [electron-testing.md](../electron-testing.md).
 
-Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`](../../tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs), Journey „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (Pilot technik/206), mit `job.md` und `ausgangslage.mjs` im selben Ordner.
+Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`](../../tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs), Journey „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (Pilot testing/42), mit `job.md` und `ausgangslage.mjs` im selben Ordner.
 
 ## Schritte
 

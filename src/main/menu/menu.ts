@@ -50,7 +50,7 @@ export interface MenuParts {
   language: AppLanguage
   claudeReady: ClaudeReady
   log: Pick<Logger, 'error'>
-  /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (technik/148). */
+  /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (architecture/81). */
   shell: Pick<AppShell, 'on'>
 }
 
@@ -59,7 +59,7 @@ const isWindowCommand = (id: RunnableCommandId): id is WindowCommandId =>
 
 /**
  * Baut das Menü und baut es neu, sobald sich die Sprache ändert. Die Fenster erfahren es auch.
- * Der Abbau nimmt jeden Zuhörer des Menüs wieder ab (technik/148). `run` führt einen Befehl
+ * Der Abbau nimmt jeden Zuhörer des Menüs wieder ab (architecture/81). `run` führt einen Befehl
  * aus der Suche eines Fensters aus, über dieselben Handler wie das Menü (suche/02).
  */
 export function installMenu(parts: MenuParts): Disposable & AppCommands {

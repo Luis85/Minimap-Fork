@@ -17,7 +17,7 @@ const labels = (fields: Partial<EntryMenuOffer>, language: 'de' | 'en' = 'de'): 
     separated ? ['', label] : [label]
   )
 
-describe('Rechtsklick-Menü eines Eintrags, als Daten ohne Electron (technik/169)', () => {
+describe('Rechtsklick-Menü eines Eintrags, als Daten ohne Electron (architecture/93)', () => {
   it('zeigt „Neue Session mit Datei…“ nur, wenn angeboten (Dateien im Explorer), gleich nach „In Session einfügen“', () => {
     expect(labels({ newSession: true })).toEqual([
       'In Session einfügen',
@@ -123,7 +123,7 @@ describe('Rechtsklick-Menü eines Eintrags, als Daten ohne Electron (technik/169
       'win32',
       offer({ canInsert: false, canOpenBeside: false, canOpenDefault: false })
     )
-    // Jeder Eintrag trägt seine Kennung aus dem Register (technik/140).
+    // Jeder Eintrag trägt seine Kennung aus dem Register (user-interface/05).
     expect(items.map(({ id }) => id)).toEqual([
       'entry-insert',
       'entry-beside',

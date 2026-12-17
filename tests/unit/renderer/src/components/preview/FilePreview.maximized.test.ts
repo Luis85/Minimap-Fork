@@ -8,7 +8,7 @@ vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-
 
 const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }))
 
-// Vorher E2E in 14e-felder-per-tastatur und 14b-felder-teilen-und-vergroessern (technik/200).
+// Vorher E2E in 14e-felder-per-tastatur und 14b-felder-teilen-und-vergroessern (testing/37).
 describe('FilePreview: Esc in einem vergrößerten Feld (app-rahmen/42)', () => {
   it('stellt nur die Anordnung wieder her, ohne ein Feld zu schließen; das nächste Esc führt zurück', async () => {
     const { wrapper } = await open(text('x'), { path: 'zwei.md', props: { pane: 'p8', split: true } })

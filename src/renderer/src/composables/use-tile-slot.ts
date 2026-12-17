@@ -17,7 +17,7 @@ interface TileSlotServices {
 }
 
 /**
- * Die Stelle einer Kachel für ihr Live-Terminal (technik/248): Sie meldet die Stelle, sobald
+ * Die Stelle einer Kachel für ihr Live-Terminal (infrastructure/24): Sie meldet die Stelle, sobald
  * die Session eine ID hat, bei einer neuen ID die alte als frei und beim Abbau keine mehr.
  * Ohne ID gibt es noch kein Terminal, das hierher ziehen könnte. Dazu meldet sie, ob die
  * Kachel im Bild ist: Sichtbare Kacheln hängen vor den übrigen an (`attach-queue.ts`).

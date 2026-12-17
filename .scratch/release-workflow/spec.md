@@ -38,7 +38,7 @@ Aus dem Grilling [01](issues/01-grilling-release-workflow.md), 2026-12-15.
 15. **Vorabversionen.** Enthält die Version einen Bindestrich, markiert der Workflow den Entwurf als Pre-release.
 16. **Prüfsummen und Herkunft.** Der Entwurf trägt eine `SHA256SUMS.txt` und eine Herkunftsbescheinigung von GitHub (`actions/attest-build-provenance`), prüfbar mit `gh attestation verify`. Sie ersetzt keine Signatur.
 17. **Text des Releases.** Englisch. Vorerst kein `CHANGELOG.md` (Ticket 05). Der Workflow legt einen festen Text an: Version, Hinweise zu SmartScreen und Gatekeeper, wie man Prüfsummen und Herkunft kontrolliert. Wer veröffentlicht, ergänzt den Inhalt vorher im Entwurf von Hand. Der Text erscheint später in der App (`updates/05`).
-18. **Rechte.** Nur der letzte Job bekommt `contents: write` und `attestations: write` (mit `id-token: write`), alle Bau-Jobs lesen nur. Actions von Fremden werden auf einen Commit-SHA festgelegt. Signier-Secrets aus `technik/107` kommen später in eine Umgebung `release`.
+18. **Rechte.** Nur der letzte Job bekommt `contents: write` und `attestations: write` (mit `id-token: write`), alle Bau-Jobs lesen nur. Actions von Fremden werden auf einen Commit-SHA festgelegt. Signier-Secrets aus `security/05` kommen später in eine Umgebung `release`.
 
 ## Beta-Releases (Runde 2, 2026-12-16)
 

@@ -1,4 +1,4 @@
-// Verdrahtung der Diagramm-Werkzeuge in der Vorschau (technik/248): Knöpfe lösen die Abläufe
+// Verdrahtung der Diagramm-Werkzeuge in der Vorschau (infrastructure/24): Knöpfe lösen die Abläufe
 // aus `use-diagram-export.ts` mit den richtigen Argumenten aus; die Abläufe selbst prüft
 // `use-diagram-export.node.test.ts`.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import DiagramTools from '@src/renderer/src/components/preview/DiagramTools.vue'
 // Der Betrachter wird in DiagramTools verzögert geladen. Vorab geladen endet sein Import nicht erst nach dem Abbau der
-// Umgebung (technik/248: sonst „Cannot load … after the environment was torn down“ unter Last).
+// Umgebung (infrastructure/24: sonst „Cannot load … after the environment was torn down“ unter Last).
 import '@src/renderer/src/components/preview/ImageViewer.vue'
 
 function deferred<T>() {
@@ -41,7 +41,7 @@ function show({ path }: { path?: string } = { path: 'docs/plan.md' }) {
 
 const labels = () => m().diagrams
 
-describe('DiagramTools: Darstellung (technik/248)', () => {
+describe('DiagramTools: Darstellung (infrastructure/24)', () => {
   it('setzt Farbschema und Quelltext am Block und beschriftet den Knopf danach', async () => {
     const { wrapper, block, button } = show()
     expect(block.getAttribute('data-tone')).toBe('document')
@@ -64,7 +64,7 @@ describe('DiagramTools: Darstellung (technik/248)', () => {
   })
 })
 
-describe('DiagramTools: Kopieren (technik/248)', () => {
+describe('DiagramTools: Kopieren (infrastructure/24)', () => {
   it('kopiert den Quelltext und meldet das Ergebnis im Statusbereich', async () => {
     const { wrapper, api, button } = show()
     api.clipboard.writeText.mockResolvedValue({ ok: true } as never)
@@ -79,7 +79,7 @@ describe('DiagramTools: Kopieren (technik/248)', () => {
   })
 })
 
-describe('DiagramTools: Speichern als SVG (technik/248)', () => {
+describe('DiagramTools: Speichern als SVG (infrastructure/24)', () => {
   it('fragt den Namen, speichert neben der Datei und meldet den Pfad', async () => {
     const { wrapper, api, button } = show()
     api.preview.exportDiagram.mockResolvedValue({ path: 'docs/Ablauf.svg' } as never)
@@ -125,7 +125,7 @@ describe('DiagramTools: Speichern als SVG (technik/248)', () => {
   })
 })
 
-describe('DiagramTools: Vergrößern (technik/248)', () => {
+describe('DiagramTools: Vergrößern (infrastructure/24)', () => {
   it('sperrt den Knopf beim Aufbereiten und öffnet das Bild im Betrachter', async () => {
     const decoded = deferred<void>()
     vi.spyOn(HTMLImageElement.prototype, 'decode').mockReturnValue(decoded.promise)

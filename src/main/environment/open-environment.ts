@@ -27,7 +27,7 @@ import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/
 /**
  * Was nur die Fenster von Electron können (`windows.ts`): ein Umgebungs-Fenster
  * anlegen und der Startseite die Liste melden. Fenster anlegen gehört nicht zum
- * Fenster-Register (technik/118).
+ * Fenster-Register (architecture/61).
  */
 interface EnvironmentWindows {
   /** Öffnet das Fenster der Umgebung oder holt es nach vorn; `opened`: neu angelegt. */
@@ -38,8 +38,8 @@ interface EnvironmentWindows {
 
 /**
  * Ob es den Ordner einer Umgebung gibt, auch über einen Verweis. Er gehört zu
- * keiner Umgebung, darum nicht über den Datei-Port (technik/111). Asynchron:
- * Ein Netzpfad, der nicht antwortet, hält so nichts an (technik/165).
+ * keiner Umgebung, darum nicht über den Datei-Port (architecture/54). Asynchron:
+ * Ein Netzpfad, der nicht antwortet, hält so nichts an (reliability/10).
  */
 async function isFolderNow(path: string): Promise<boolean> {
   try {

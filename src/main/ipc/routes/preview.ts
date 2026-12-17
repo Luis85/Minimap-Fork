@@ -42,7 +42,7 @@ interface PreviewParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   system: Pick<SystemHost, 'dialog' | 'shell'>
   scopeOf: ScopeOf
-  /** Die Vorschau je Fenster, einmal im Zusammenbau gebaut (technik/177). */
+  /** Die Vorschau je Fenster, einmal im Zusammenbau gebaut (architecture/99). */
   previews: PreviewWatch
   log: Pick<Logger, 'error'>
 }

@@ -79,7 +79,7 @@ const configured = computed(() => configuredPlan(plan.value))
 const notice = computed(() => configuredNotice(plan.value, result.value))
 const finished = computed(() => isFinished(result.value))
 const failure = computed(() => failureOf(result.value))
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (technik/164), sonst der Text des Fehlers. */
+/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (reliability/09), sonst der Text des Fehlers. */
 const failureText = computed(() => {
   const found = failure.value
   if (!found) return ''

@@ -25,7 +25,7 @@ function setup(start: SessionId | '') {
   return { id, slot, tile, services, observer, scope, report: (visible: boolean) => report(visible) }
 }
 
-describe('useTileSlot: Stelle und Sichtbarkeit einer Kachel (technik/248)', () => {
+describe('useTileSlot: Stelle und Sichtbarkeit einer Kachel (infrastructure/24)', () => {
   it('meldet die Stelle erst mit ID und bei einer neuen ID die alte als frei', async () => {
     const { id, slot, services } = setup('')
     const element = {} as HTMLElement

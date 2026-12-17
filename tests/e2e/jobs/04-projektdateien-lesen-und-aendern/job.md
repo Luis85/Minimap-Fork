@@ -2,7 +2,7 @@
 
 > Wenn ich Code oder Specs prüfen will, will ich Dateien sehen und kleine Änderungen speichern, ohne fremde Änderungen zu überschreiben.
 
-`describe` je Use Case: `Projektdateien lesen und ändern › <Use Case>`. Bestand und Herkunft der Fälle: technik/210, `## Comments`. Schutz ist kein eigener Job: Use Case 5 und 6 prüfen ihn beim Ansehen und Öffnen, die Links aus der Ausgabe einer Session prüft Job 03 (Use Case 8).
+`describe` je Use Case: `Projektdateien lesen und ändern › <Use Case>`. Bestand und Herkunft der Fälle: testing/46, `## Comments`. Schutz ist kein eigener Job: Use Case 5 und 6 prüfen ihn beim Ansehen und Öffnen, die Links aus der Ausgabe einer Session prüft Job 03 (Use Case 8).
 
 ## Ausgangslage
 
@@ -47,7 +47,7 @@ Datei: `datei-ansehen.e2e.mjs`
 
 ### Journey (Abzweig, Fokus im schmalen Fenster und Menü des Hauptprozesses): Im schmalen Fenster ist der Explorer eine Schublade: der Fokus bleibt in ihr und geht mit der Datei in die Vorschau
 
-Übernommen von technik/218 (Fall 02-b aus dem alten Fall 02-umgebung-und-sessions).
+Übernommen von testing/54 (Fall 02-b aus dem alten Fall 02-umgebung-und-sessions).
 
 1. Umgebung Nordlicht öffnen, Fenster schmal (650 px) → die Seitenleiste ist zu.
 2. Seitenleiste öffnen → der Fokus im Explorer.

@@ -64,7 +64,7 @@ export function siblingPlaces(rows: readonly { kind: string; depth: number }[]):
 }
 
 /**
- * Was eine Taste außer den Bewegungen tut (technik/248, vorher ein `switch` in `FileExplorer.vue`): zum Eintrag mit
+ * Was eine Taste außer den Bewegungen tut (infrastructure/24, vorher ein `switch` in `FileExplorer.vue`): zum Eintrag mit
  * dem Anfang springen (`jump`), öffnen (`open`), das Menü zeigen (`menu`), die Auswahl leeren (`clear`), nichts tun,
  * aber die Taste schlucken (`used`), oder nichts (`none`): Dann gehört die Taste anderen.
  */

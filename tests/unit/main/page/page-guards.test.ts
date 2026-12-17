@@ -32,7 +32,7 @@ function fakeApp() {
   }
 }
 
-describe('Schutz für jede Seite an einer Stelle (technik/182)', () => {
+describe('Schutz für jede Seite an einer Stelle (security/07)', () => {
   it('schützt eine Seite, die nicht über `createWindows` entstand', () => {
     const app = fakeApp()
     guardEveryPage(app)

@@ -1,6 +1,6 @@
 // Eigenschaft: Was beim Start, im Betrieb und bei einem Absturz der Oberfläche geschieht, steht im
 // Protokoll des Hauptprozesses und in der Diagnoseaufzeichnung; nach einem Absturz holt „Neu laden“ die
-// Oberfläche zurück. Übernommen aus dem alten Fall 09-diagnose-und-menue (technik/151, Feinschliff 19, technik/218).
+// Oberfläche zurück. Übernommen aus dem alten Fall 09-diagnose-und-menue (performance/03, Feinschliff 19, testing/54).
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
@@ -68,7 +68,7 @@ nordlicht(({ openProject, start }) => {
     })
 
     test('Der Start schreibt genau eine Zeile „start“ mit seinen Abschnitten ins Protokoll', async () => {
-      // Nur die Zeilen dieser App: main.log enthält auch die Zeilen „start“ der Apps davor (technik/159).
+      // Nur die Zeilen dieser App: main.log enthält auch die Zeilen „start“ der Apps davor (testing/27).
       const since = launchedAt() ?? 0
       const starts = async () =>
         (await logEntries()).filter((entry) => entry.operation === 'start' && Date.parse(entry.at) >= since)

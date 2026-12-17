@@ -84,7 +84,7 @@ export const useSidebarStore = defineStore('sidebar', () => {
     )
   )
 
-  /** Folgt der Breite des Fensters; mit dem Besitzer meldet sich der Zuhörer ab (technik/179). */
+  /** Folgt der Breite des Fensters; mit dem Besitzer meldet sich der Zuhörer ab (architecture/100). */
   const follow = followOnce(() => {
     windowWidth.value = window.innerWidth
     useDomEvent('window', 'resize', () => (windowWidth.value = window.innerWidth))

@@ -7,7 +7,7 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { sid } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
 
-// Aus der E2E „Aus dem Terminal mit Kürzeln weiter“ (Job 03), die nur unter Windows lief (technik/233):
+// Aus der E2E „Aus dem Terminal mit Kürzeln weiter“ (Job 03), die nur unter Windows lief (testing/64):
 // Das Terminal einer Session lässt die Kürzel des Menüs liegen, ohne sie abzufangen; das Menü von
 // Electron bekommt sie (`menu-template.test.ts`), claude nicht. Die Kennung `win32` steht im Test,
 // nicht im System, auf dem er läuft.

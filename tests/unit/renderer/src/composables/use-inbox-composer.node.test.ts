@@ -49,7 +49,7 @@ describe('insertMention: Empfänger über „@“', () => {
   })
 })
 
-describe('useInboxComposer: Entwurf und Senden im Chat (technik/248)', () => {
+describe('useInboxComposer: Entwurf und Senden im Chat (infrastructure/24)', () => {
   it('schlägt aktive Agenten und weitere Menschen vor und nimmt den einzigen Agenten als Empfänger', () => {
     const { composer } = setup()
     expect(composer.options.value).toEqual(['agent:planer', 'human:gast'])

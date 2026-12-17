@@ -11,7 +11,7 @@ import App from '@src/renderer/src/App.vue'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 // Die App lädt Suche und Tastenkürzel verzögert. Ohne diese Importe fiel ihre erste, kalte Übersetzung in den ersten
-// Fall mit Mod+K und lief unter Last in die Frist von `vi.waitFor`; so zählt sie zum Import der Datei (technik/248).
+// Fall mit Mod+K und lief unter Last in die Frist von `vi.waitFor`; so zählt sie zum Import der Datei (infrastructure/24).
 import '@src/renderer/src/components/search/AppSearch.vue'
 import '@src/renderer/src/components/dialogs/KeyOverviewDialog.vue'
 
@@ -301,7 +301,7 @@ describe('App', () => {
     expect(api.app.onNotice).toHaveBeenCalledTimes(1)
   })
 
-  it('gibt beim Abbau die Zuhörer für Hinweise und die Rückfrage beim Beenden frei (technik/179)', async () => {
+  it('gibt beim Abbau die Zuhörer für Hinweise und die Rückfrage beim Beenden frei (architecture/100)', async () => {
     const { wrapper } = await mountApp(null, ok)
     expect(fakeApi().listeners('app.notice')).toBe(1)
     expect(fakeApi().listeners('app.quitQuestion')).toBe(1)

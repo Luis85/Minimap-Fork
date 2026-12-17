@@ -100,7 +100,7 @@ describe('tileAction', () => {
 })
 
 describe('isSettled', () => {
-  it('nur eine fertige Kachel mit ID ist eine Session mit Menü (technik/186)', () => {
+  it('nur eine fertige Kachel mit ID ist eine Session mit Menü (architecture/102)', () => {
     const named = session('a')
     const starting = { ...session('a'), id: '' as const }
     expect([hasId(named), hasId(starting)]).toEqual([true, false])

@@ -2,7 +2,7 @@
 
 > Wenn mehrere Agenten gleichzeitig ändern, will ich jedem einen eigenen Worktree geben und ihn danach aufräumen.
 
-`describe` je Use Case: `Parallel in Worktrees arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: technik/213, `## Comments`.
+`describe` je Use Case: `Parallel in Worktrees arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: testing/49, `## Comments`.
 
 ## Ausgangslage
 

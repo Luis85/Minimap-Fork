@@ -1,4 +1,4 @@
-// Der Text zu einem Ergebnis, das kein neues Feature angelegt hat (technik/248): vorher ein `switch` im Dialog.
+// Der Text zu einem Ergebnis, das kein neues Feature angelegt hat (infrastructure/24): vorher ein `switch` im Dialog.
 import { describe, expect, it } from 'vitest'
 import { featureFailureText } from '@src/renderer/src/workflow/new-feature-form'
 

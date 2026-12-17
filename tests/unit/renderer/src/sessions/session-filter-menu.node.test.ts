@@ -142,7 +142,7 @@ describe('Zahlen im Menü wie der Baum nach der Wahl (app-rahmen/72)', () => {
   })
 })
 
-describe('Einträge des Menüs mit Wort und Klick (technik/248)', () => {
+describe('Einträge des Menüs mit Wort und Klick (infrastructure/24)', () => {
   it('Status mit Häkchen, die Gruppen mit einer Wahl und zuletzt „Anzeige“ ohne Zahl; ein Klick ruft die passende Aktion', () => {
     const actions = { toggleStatus: vi.fn(), choose: vi.fn(), setGrouping: vi.fn() }
     const sections = menuSections(filterMenu(nine, { status: ['free'] }), words, 'flat', actions)

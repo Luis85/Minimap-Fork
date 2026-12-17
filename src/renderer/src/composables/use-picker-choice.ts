@@ -31,7 +31,7 @@ type ChoiceActions = Pick<
 >
 
 /**
- * Wählen und Ziehen im Popup „Daneben“ (technik/248): eine Session, ein Terminal oder eine
+ * Wählen und Ziehen im Popup „Daneben“ (infrastructure/24): eine Session, ein Terminal oder eine
  * Karte für Neues wählen und an eine Seite legen (Knopf oder Pfeiltaste) oder in ein leeres
  * Feld; oder den Eintrag an einen Rand ziehen. Gesperrtes lässt sich weder wählen noch ziehen.
  */

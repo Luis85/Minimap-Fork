@@ -143,7 +143,7 @@ const conditionOf = (expected: string | null | undefined): UpdateOptions =>
  * Schreibt eine Vorlage nach `<id>.md`. `expected`: `null` legt die Datei an
  * und überschreibt nie eine vorhandene; ein Kennzeichen schreibt nur, wenn die
  * Datei noch diesen Stand hat; ohne wird ersetzt, was dort steht. Geschrieben
- * wird über `update` des Datei-Ports (technik/166).
+ * wird über `update` des Datei-Ports (architecture/90).
  */
 export async function writeTemplate(
   files: EnvironmentFiles,

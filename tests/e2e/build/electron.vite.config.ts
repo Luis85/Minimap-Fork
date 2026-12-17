@@ -16,7 +16,7 @@ export default defineConfig({
   renderer: { ...appConfig.renderer, define: { __MINIMAP_E2E__: 'true' } },
   main: {
     // Was der Hauptprozess schickt, prüft er gegen den Vertrag und protokolliert Abweichungen
-    // (src/main/page/outgoing.ts); tests/e2e/run.mjs lässt die Stufe dann scheitern (technik/171).
+    // (src/main/page/outgoing.ts); tests/e2e/run.mjs lässt die Stufe dann scheitern (testing/29).
     define: e2eMainDefine,
     build: {
       rollupOptions: { input: { index: resolve(import.meta.dirname, 'main.ts') } }

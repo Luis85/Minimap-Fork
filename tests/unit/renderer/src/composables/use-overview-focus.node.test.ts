@@ -33,7 +33,7 @@ function setup(status: StatusChoice[], counters: Record<string, { focus: () => v
   return { focus, focusHeading, clearStatus, escape }
 }
 
-describe('useOverviewFocus: Fokus nach „Alle zeigen“ (F14, technik/248)', () => {
+describe('useOverviewFocus: Fokus nach „Alle zeigen“ (F14, infrastructure/24)', () => {
   it('Esc hebt den Statusfilter auf, der Fokus geht an den Zähler, der ihn gesetzt hatte', async () => {
     const counter = { focus: vi.fn() }
     const { escape, clearStatus } = setup(['free'], { free: counter })

@@ -1,4 +1,4 @@
-// Logik gehört in TypeScript neben die Komponente (ADR 0010, technik/248): Nur dort prüft oxlint mit Typen vergessene
+// Logik gehört in TypeScript neben die Komponente (ADR 0010, infrastructure/24): Nur dort prüft oxlint mit Typen vergessene
 // Promises und `switch` ohne alle Fälle. In .vue meldet ESLint darum ein `switch` und ein Skript über 150 Zeilen.
 import { describe, expect, it } from 'vitest'
 import { eslintWithoutTypes } from './ohne-typen'
@@ -22,7 +22,7 @@ const decision =
 const lines = (count: number): string =>
   Array.from({ length: count }, (_, index) => `export const value${index} = ${index}`).join('\n')
 
-describe('Logik neben der Komponente (technik/248)', { timeout: 60_000 }, () => {
+describe('Logik neben der Komponente (infrastructure/24)', { timeout: 60_000 }, () => {
   it('meldet ein switch in einer Komponente, nicht in einem Modul daneben', async () => {
     expect(await findings(probe.vue, decision)).toEqual(['components/no-switch'])
     expect(await findings(probe.renderer, decision)).toEqual([])

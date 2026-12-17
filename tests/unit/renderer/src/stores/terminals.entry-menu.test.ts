@@ -143,7 +143,7 @@ describe('Rechtsklick-Menü eines Eintrags: Einfügen und Daneben öffnen', () =
     expect(mainView.activeFile).toBe('docs/b.md')
   })
 
-  // Verweise nach außen und Namen, die claude nicht richtig läse, haben keine Erwähnung (technik/206).
+  // Verweise nach außen und Namen, die claude nicht richtig läse, haben keine Erwähnung (testing/42).
   it('sperrt Einfügen für einen Eintrag ohne Erwähnung, auch mit bedienbarem Terminal', async () => {
     entryMenu.follow()
     await store.open(sid('a'))

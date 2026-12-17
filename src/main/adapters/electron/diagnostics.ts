@@ -1,6 +1,6 @@
 /**
  * Port `Diagnostics` mit `contentTracing` und den Prozesswerten von Electron
- * (technik/169): eine Aufzeichnung je Start über das Menü, im Ordner
+ * (architecture/93): eine Aufzeichnung je Start über das Menü, im Ordner
  * `diagnostics` der App-Daten; die ältesten fallen weg.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -42,7 +42,7 @@ export function electronDiagnostics(appFiles: DiagnosticFiles, log: Pick<Logger,
   const crashFolder = (): string => appFiles.file('Crashpad')
 
   /**
-   * Absturzberichte nur lokal (technik/183): Chromium legt sie im Ordner
+   * Absturzberichte nur lokal (reliability/11): Chromium legt sie im Ordner
    * `crashDumps` ab. Ohne `submitURL` und mit `uploadToServer: false` gibt es
    * kein Ziel; nichts verlässt den Rechner. Vor `ready` aufzurufen.
    */

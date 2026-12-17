@@ -3,12 +3,12 @@
  * Datei. Anders als ein Wächter merkt sie so auch, wenn die Datei ersetzt wird,
  * ihr Ordner verschwindet und wiederkommt oder ein Verweis woanders hinzeigt.
  *
- * Bewusst nicht über den Port `FileWatcher` (technik/121): Der folgt einem
+ * Bewusst nicht über den Port `FileWatcher` (performance/01): Der folgt einem
  * Verweis auf dem Weg zur Datei nicht, solange sich an ihr nichts tut, und
  * die Vorschau muss ohnehin das eigene Schreiben der App abwarten. Der
  * Zeitgeber läuft nur, solange eine Vorschau offen ist (höchstens zwei je
  * Fenster), und fragt je Durchgang nur den Stand dieser einen Datei ab;
- * solange sie sich nicht ändert, seltener (`poll`, technik/167).
+ * solange sie sich nicht ändert, seltener (`poll`, architecture/91).
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { Page } from '../ports/page'
@@ -47,7 +47,7 @@ export async function stateOf(
 /**
  * Meldet den Inhalt und danach jede Änderung. Gibt eine Funktion zum Beenden
  * zurück. Nachgesehen wird mit `poll`: alle `checkMs`, und seltener, solange
- * sich nichts ändert (technik/167).
+ * sich nichts ändert (architecture/91).
  */
 export function watchPreview(
   files: EnvironmentFiles,
@@ -145,7 +145,7 @@ interface PreviewWatchParts {
   tickets: Pick<PreviewTickets, 'issueTicket'>
 }
 
-/** Die Vorschau je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (technik/177). */
+/** Die Vorschau je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 export function createPreviewWatch({ files, images, scopeOf, log, tickets }: PreviewWatchParts) {
   const previews = new WindowPart<PreviewsOfWindow>()
 

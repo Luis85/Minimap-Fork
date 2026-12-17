@@ -107,7 +107,7 @@ describe('affectedSpecs', () => {
   it('fährt ohne Treffer den Kern, etwa nur für Dokumente und Unit-Tests', () => {
     const changed = [
       'docs/electron-testing.md',
-      '.scratch/technik/issues/202.md',
+      '.scratch/testing/issues/39.md',
       'README.md',
       'tests/unit/x.test.ts',
       'scripts/dev/live.mjs'

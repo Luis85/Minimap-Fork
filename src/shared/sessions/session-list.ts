@@ -1,5 +1,5 @@
 /**
- * Welche Sessions zu einer Umgebung gehören, der reine Teil (technik/78): der
+ * Welche Sessions zu einer Umgebung gehören, der reine Teil (architecture/44): der
  * Abgleich des Ordners, die laufenden ohne Transkript, die Reihenfolge, die
  * Übersicht für die Startseite und was eine Kachel aus mehreren IDs zeigt.
  * Das Lesen aus Agent SDK, Transkripten und Abfrage steht in

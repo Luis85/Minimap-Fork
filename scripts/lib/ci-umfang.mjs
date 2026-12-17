@@ -1,4 +1,4 @@
-// Umfang eines Pull Requests für die CI (technik/237). Reine Doku braucht nur die Schnellprüfung; geänderte
+// Umfang eines Pull Requests für die CI (infrastructure/23). Reine Doku braucht nur die Schnellprüfung; geänderte
 // Abhängigkeiten brauchen zusätzlich Node 26. Im Zweifel gilt alles als Code.
 //
 // Doku: docs/, .scratch/, .claude/ und Markdown im Wurzelordner. Nicht Doku: .github/ (ci-workflows.test.ts liest die

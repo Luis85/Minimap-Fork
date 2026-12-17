@@ -30,7 +30,7 @@ afterEach(() => {
 async function mountList(environmentPath: string | undefined = 'C:/a', api: FakeApiOverrides = {}) {
   const result = mountWithApp(FeatureList, { attach: true, props: { environmentPath }, api })
   mounted.push(result.wrapper)
-  // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
+  // Den Einstellungen folgt die App für das ganze Fenster (architecture/100).
   useSettingsStore().follow()
   const workflow = useWorkflowStateStore()
   workflow.config = { ...defaultConfig(titles, 'a', 'b', 'c'), epics: gameEpics }
@@ -95,7 +95,7 @@ describe('FeatureList mit Epics: Bedienung', () => {
     expect(wrapper.get('#section-epics .count').text()).toBe('8')
     expect(toggle(wrapper, 'loose').attributes('aria-expanded')).toBe('true')
 
-    // Gemerkt im Hauptprozess (technik/144): dieselbe Umgebung bleibt neu geöffnet eingeklappt, eine andere beginnt offen.
+    // Gemerkt im Hauptprozess (user-interface/07): dieselbe Umgebung bleibt neu geöffnet eingeklappt, eine andere beginnt offen.
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'backlogCollapsed', value: { 'C:/a': ['epics'] } })
     const remembered = {
       settings: {

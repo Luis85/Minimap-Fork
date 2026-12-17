@@ -1,4 +1,4 @@
-// Job 03 „Mit einer Session arbeiten“, Use Case 9 (job.md, übernommen von technik/217, Fall 06-b).
+// Job 03 „Mit einer Session arbeiten“, Use Case 9 (job.md, übernommen von testing/53, Fall 06-b).
 // `claude stop` ist nachgebaut (tests/fakes/platform.ts): Für eine attachId `stopfehler…` endet es mit
 // Code 1 und „Error: could not reach the session“. Meldungen des Systems ersetzt der Treiber.
 import { readFile } from 'node:fs/promises'

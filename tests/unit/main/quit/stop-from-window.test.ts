@@ -207,7 +207,7 @@ describe('Beenden aus einem Fenster', () => {
   })
 })
 
-describe('Beenden-Frage bei offenem Terminal je System (technik/233)', () => {
+describe('Beenden-Frage bei offenem Terminal je System (testing/64)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     useLanguage('de')

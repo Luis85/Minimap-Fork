@@ -10,7 +10,7 @@ import { gitRequest } from '@src/shared/sessions/native-git'
 import { nativePublish } from '@src/main/adapters/git-cli/native-publish'
 
 // Gemeinsamer Aufbau der Tests von nativePublish (native-publish.*.test.ts), geteilt für einen kürzeren kritischen Pfad
-// (technik/248).
+// (infrastructure/24).
 
 export const sessionId = '027b2e9a-bffc-4d8c-89e2-10665685212b'
 

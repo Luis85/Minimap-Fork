@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pathRulesFor } from '@src/main/git/path-rules'
 
-describe('Pfadregeln je System, unabhängig vom Rechner (technik/233)', () => {
+describe('Pfadregeln je System, unabhängig vom Rechner (testing/64)', () => {
   it('nimmt unter Windows `\\` und Laufwerke', () => {
     const rules = pathRulesFor('win32')
     expect(rules.join('C:\\repo', 'sub/a.md')).toBe('C:\\repo\\sub\\a.md')

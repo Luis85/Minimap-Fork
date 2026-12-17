@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { advance, leavingOf, leftContents, type Frame } from '@src/renderer/src/frame/main-view'
 import { panes, single, split, type Content } from '@src/renderer/src/frame/layout'
 
-/** Der Stand des Hauptbereichs mit behaltener Anordnung (technik/178): `advance`, `leavingOf`, `leftContents`. */
+/** Der Stand des Hauptbereichs mit behaltener Anordnung (user-interface/10): `advance`, `leavingOf`, `leftContents`. */
 
 const file = (path: string): Content => ({ kind: 'file', path })
 const two = split(single('p1', file('a.md')), 'p1', 'right', 'p2', file('b.md'))

@@ -27,7 +27,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 /**
  * Was nur die Fenster von Electron können: die Startseite öffnen und das
  * App-Menü zeigen. Kommt aus `app/compose.ts` (`windows.ts`); die Routen
- * importieren `windows.ts` nicht (technik/118).
+ * importieren `windows.ts` nicht (architecture/61).
  */
 export interface AppWindowShell {
   showStartPage(): void
@@ -45,7 +45,7 @@ export interface AppRouteDependencies {
   /** Die Grenzen je Fenster (`page/window-scope.ts`). */
   scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
-  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (technik/170). */
+  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
   leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
@@ -56,7 +56,7 @@ export interface AppRouteDependencies {
   files: Pick<EnvironmentFiles, 'kind'>
   /** Das Protokoll des Prozesses; dort landen auch die Fehler der Oberfläche (A15). */
   log: Pick<FolderLog, 'error' | 'info' | 'uiError'>
-  /** Schreibt die Zeile `start` (technik/151). */
+  /** Schreibt die Zeile `start` (performance/03). */
   startReport: Pick<StartReporter, 'rendered'>
 }
 

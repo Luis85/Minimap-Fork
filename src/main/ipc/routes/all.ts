@@ -143,9 +143,9 @@ export interface RouteDependencies {
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
   setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
   files: EnvironmentFiles
-  /** Der Wächter der App (Port `FileWatcher`, technik/167). */
+  /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
-  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
+  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
   inbox: InboxReadModel
   inboxBackground?: InboxBackground
@@ -153,13 +153,13 @@ export interface RouteDependencies {
   inboxDelivery: InboxDelivery
   inboxWriter: InboxThreadWriter
   autopilotInbox?: AutopilotQuestions | undefined
-  /** Die Rückfragen mit ihrem Zustand (technik/170). */
+  /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
   quit: Quit
   registry: WindowRegistry
-  /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (technik/156). */
+  /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
   scopes: WindowScopes
-  /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (technik/177). */
+  /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
   previews: PreviewWatch
   images: ImageResources
@@ -171,7 +171,7 @@ export interface RouteDependencies {
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
-  /** Kontextmenüs (Port `MenuHost`, technik/169). */
+  /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   appData: AppData
   inboxAccess: InboxAccess | undefined
@@ -190,9 +190,9 @@ export interface RouteDependencies {
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
-  /** Das Protokoll des Prozesses (technik/147). */
+  /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
-  /** Die Zeile `start` im Protokoll (technik/151). */
+  /** Die Zeile `start` im Protokoll (performance/03). */
   startReport: StartReporter
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
@@ -213,7 +213,7 @@ function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
   }
 }
 
-/** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
+/** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts

@@ -13,7 +13,7 @@ function setup() {
   return { path, services, scope }
 }
 
-describe('useEnvironmentScope: was mit der Umgebung endet (technik/248)', () => {
+describe('useEnvironmentScope: was mit der Umgebung endet (infrastructure/24)', () => {
   it('schließt das Epic beim Wechsel der Umgebung', async () => {
     const { path, services } = setup()
     path.value = '/b'

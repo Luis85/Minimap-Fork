@@ -4,7 +4,7 @@ import type { PaneId } from '@src/shared/pane'
 
 const pane = 'p2' as PaneId
 
-describe('worktreePreviewOf: die Datei aus einem Worktree in einem Feld (technik/248)', () => {
+describe('worktreePreviewOf: die Datei aus einem Worktree in einem Feld (infrastructure/24)', () => {
   it('zeigt die Kopie eines Tickets beschreibbar, mit eigenem Schlüssel', () => {
     expect(worktreePreviewOf({ kind: 'ticketCopy', path: 'a.md', worktree: '/w' })).toEqual({
       kind: 'ticketCopy',
@@ -28,7 +28,7 @@ describe('worktreePreviewOf: die Datei aus einem Worktree in einem Feld (technik
   })
 })
 
-describe('gitPaneOf: was ein Feld aus Git zeigt (technik/248)', () => {
+describe('gitPaneOf: was ein Feld aus Git zeigt (infrastructure/24)', () => {
   it('einen Diff mit Ziel und einem Schlüssel je Ziel', () => {
     const target = { kind: 'commit', hash: 'abc', path: 'a.md', from: null } as const
     expect(gitPaneOf({ kind: 'gitDiff', target }, pane)).toEqual({
