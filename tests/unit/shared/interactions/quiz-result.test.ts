@@ -86,6 +86,14 @@ describe('Nur aktive Aufgaben zählen', () => {
     expect(activeTasks(model, attemptOf(model, { lokal: true }))).toEqual(['lokal'])
     expect(activeTasks(model, attemptOf(model, { lokal: false }))).toEqual(['lokal', 'warten'])
   })
+
+  it('öffnet keinen Zweig über eine Antwort in falscher Form', () => {
+    const follow = { ...single, when: { step: 'lokal', equals: 'true' } }
+    const model = quizOf([trueFalse, follow])
+    expect(activeTasks(model, attemptOf(model, { lokal: 'true' }))).toEqual(['lokal'])
+    const byChoice = quizOf([single, { ...trueFalse, when: { step: 'warten', equals: 'frist' } }])
+    expect(activeTasks(byChoice, attemptOf(byChoice, { warten: ['frist'] }))).toEqual(['warten'])
+  })
 })
 
 describe('Ergebniszustände', () => {

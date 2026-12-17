@@ -99,6 +99,16 @@ describe('readQuiz', () => {
     expect(read(loop)).toMatchObject({ reason: 'invalid_input' })
   })
 
+  it('lässt Bedingungen nur auf Einzelwahl und Wahr/Falsch zu', () => {
+    expect(read([multiple, { ...single, when: { step: 'pflicht', equals: 'a' } }])).toEqual({
+      reason: 'invalid_input',
+      path: '/tasks/1/when'
+    })
+    expect(read([shortText, { ...single, when: { step: 'kuerzel', equals: 'MCP' } }])).toMatchObject({
+      reason: 'invalid_input'
+    })
+  })
+
   it('lässt ein Quiz ohne Aufgaben zu; die Bewertung meldet es', () => {
     expect(read([])).toMatchObject({ quiz: { tasks: [] } })
   })

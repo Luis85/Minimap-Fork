@@ -153,12 +153,22 @@ export type TaskOf<K extends QuizTask['kind']> = Extract<QuizTask, { kind: K }>
 
 const TRUE_FALSE = [{ id: 'true' }, { id: 'false' }]
 
-/** Die Aufgaben als Fragemodell für die Pfade (26): Optionen der Wahlaufgaben, Bedingungen. */
+/** Worauf eine Bedingung zeigen darf: nur Einzelwahl und Wahr/Falsch haben eine einzelne Auswahl. */
+function selectableOptions(task: QuizTask): { id: string }[] {
+  if (task.kind === 'single') return task.options
+  return task.kind === 'true_false' ? TRUE_FALSE : []
+}
+
+/**
+ * Die Aufgaben als Fragemodell für die Pfade (26). Optionen tragen nur
+ * Einzelwahl und Wahr/Falsch; eine Bedingung auf eine andere Aufgabe hat kein
+ * Ziel und wird beim Lesen abgewiesen.
+ */
 export function pathModelOf(quiz: Quiz): QuestionModel {
   return {
     questions: quiz.tasks.map((task) => ({
       id: task.id,
-      options: 'options' in task ? task.options : task.kind === 'true_false' ? TRUE_FALSE : [],
+      options: selectableOptions(task),
       required: true,
       ...(task.when && { when: task.when })
     }))

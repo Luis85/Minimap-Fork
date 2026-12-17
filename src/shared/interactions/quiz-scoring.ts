@@ -58,18 +58,26 @@ export type QuizScore =
 const own = (answers: QuizAttempt['answers'], id: string): unknown =>
   Object.hasOwn(answers, id) ? answers[id] : undefined
 
-/** Die gewählte Option einer Aufgabe für Bedingungen: Einzelwahl als ID, Wahr/Falsch als `true`/`false`. */
-function selectionOf(attempt: QuizAttempt): (id: string) => string | undefined {
+/** Die Auswahl einer Antwort für Bedingungen; jede andere Form ist keine Auswahl. */
+function selectedOption(task: QuizTask, answer: unknown): string | undefined {
+  if (task.kind === 'single') return typeof answer === 'string' ? answer : undefined
+  if (task.kind === 'true_false') return typeof answer === 'boolean' ? String(answer) : undefined
+  return undefined
+}
+
+/** Die gewählte Option einer gezogenen Aufgabe: Einzelwahl als ID, Wahr/Falsch als `true`/`false`. */
+function selectionOf(quiz: Quiz, attempt: QuizAttempt): (id: string) => string | undefined {
   const drawn = new Set(attempt.order)
+  const byId = new Map(quiz.tasks.map((task) => [task.id, task]))
   return (id) => {
-    const answer = drawn.has(id) ? own(attempt.answers, id) : undefined
-    return typeof answer === 'string' || typeof answer === 'boolean' ? String(answer) : undefined
+    const task = byId.get(id)
+    return task && drawn.has(id) ? selectedOption(task, own(attempt.answers, id)) : undefined
   }
 }
 
 /** Die aktiven Aufgaben eines Versuchs in seiner Reihenfolge; unbekannte und doppelte IDs fallen weg. */
 export function activeTasks(quiz: Quiz, attempt: QuizAttempt): string[] {
-  const active = new Set(resolveActive(pathModelOf(quiz), selectionOf(attempt)).active)
+  const active = new Set(resolveActive(pathModelOf(quiz), selectionOf(quiz, attempt)).active)
   return [...new Set(attempt.order)].filter((id) => active.has(id))
 }
 
