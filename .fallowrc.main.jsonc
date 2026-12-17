@@ -21,6 +21,11 @@
   "boundaries": {
     "zones": [
       {
+        "name": "agent-profiles",
+        "patterns": ["src/main/agent-profiles/**"],
+        "publicFiles": ["src/main/agent-profiles/index.ts"]
+      },
+      {
         "name": "agent-inbox",
         "patterns": ["src/main/agent-inbox/**"],
         "publicFiles": ["src/main/agent-inbox/index.ts"]
@@ -74,8 +79,10 @@
       { "name": "assembly", "patterns": ["src/main/app/**", "src/main/ipc/**", "src/main/*.ts"] }
     ],
     "rules": [
-      { "from": "agent-inbox", "allow": [] },
       // Von unten nach oben; eine Zeile nennt nur Ordner, die über ihr stehen.
+      // Agentenprofile gehören zum Kern (erweiterungen/08); die Inbox liest sie, schreibt und zeigt sie.
+      { "from": "agent-profiles", "allow": [] },
+      { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       { "from": "host", "allow": [] },
@@ -115,6 +122,7 @@
         "from": "assembly",
         "allow": [
           "agent-inbox",
+          "agent-profiles",
           "browser",
           "autopilot",
           "claude-check",

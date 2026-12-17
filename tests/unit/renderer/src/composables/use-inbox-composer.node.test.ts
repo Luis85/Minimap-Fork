@@ -4,7 +4,8 @@ import type { InboxThread } from '@src/renderer/src/agent-inbox/threads'
 import { insertMention } from '@src/renderer/src/agent-inbox/composer'
 import { useInboxComposer, type ComposerServices } from '@src/renderer/src/composables/use-inbox-composer'
 import type { ChatDraft, ChatWriteResult } from '@src/shared/agent-inbox/chat-writes'
-import type { AgentProfile, InboxMessage } from '@src/shared/agent-inbox/model'
+import type { InboxMessage } from '@src/shared/agent-inbox/model'
+import type { AgentProfile } from '@src/shared/agent-profiles/model'
 
 function deferred<T>() {
   let resolve!: (value: T) => void

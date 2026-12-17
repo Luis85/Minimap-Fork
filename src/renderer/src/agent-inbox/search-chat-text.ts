@@ -6,7 +6,7 @@
  * jede neue Eingabe bricht ab. Ein Treffer steht unter seinem Chat, mit Absender
  * und der Zeile der Nachricht, sonst dem Ausschnitt des Index.
  */
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { INBOX_SEARCH_LIMIT, queryTerms, type InboxHit } from '../../../shared/agent-inbox/inbox-search'
 import type { Messages } from '../../../shared/i18n'
 import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../shared/text-search'

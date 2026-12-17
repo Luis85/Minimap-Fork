@@ -4,7 +4,7 @@
  * (`components/frame/MainPages.vue`, `EnvironmentView.vue`) setzt die Teile ein; nur er importiert diesen Ordner
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'

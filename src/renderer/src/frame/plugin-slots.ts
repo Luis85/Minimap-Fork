@@ -3,7 +3,7 @@
  * Erweiterung (`slotsOf` in `plugins/define.ts`) und für alle, die laufen, zusammengelegt (`mergeSlots`). Der Store
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08).
  */
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 

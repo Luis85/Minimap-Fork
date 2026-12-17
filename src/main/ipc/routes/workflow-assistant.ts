@@ -1,10 +1,10 @@
 import * as v from 'valibot'
-import { profileIdSchema } from '../../../shared/agent-inbox/model'
+import { profileIdSchema } from '../../../shared/agent-profiles/model'
 import { workflowAssistant } from '../../../shared/contract/workflow-assistant'
 import { messages } from '../../../shared/i18n/current'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { AbsolutePath } from '../../../shared/brands'
-import { readEditableInboxProfile } from '../../agent-inbox'
+import { readAgentProfile } from '../../agent-profiles'
 import type { AgentProvider } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { DialogHost } from '../../ports/host-dialog'
@@ -27,7 +27,7 @@ async function known(files: EnvironmentFiles, root: AbsolutePath, kind: 'agent' 
   if (kind === 'agent') {
     const id = name.slice('agent:'.length)
     if (!name.startsWith('agent:') || !v.is(profileIdSchema, id)) return false
-    const result = await readEditableInboxProfile(files, root, id)
+    const result = await readAgentProfile(files, root, id)
     return 'profile' in result && !!result.profile
   }
   if (!/^[a-zA-Z0-9_-]+$/u.test(name)) return false

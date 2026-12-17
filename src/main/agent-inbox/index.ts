@@ -324,7 +324,7 @@ export { copyArtifact, previewArtifact } from './artifacts'
 export { archiveInactive } from './inactive'
 export { diagnoseInbox } from './diagnosis'
 export { createInboxSearch } from './search'
-export { previewInboxProfile, readEditableInboxProfile, saveInboxProfile } from './profile-writer'
+export { previewInboxProfile, saveInboxProfile } from './profile-writer'
 
 export { createInboxDelivery, type InboxDelivery } from './delivery-service'
 export { createInboxThreadWriter, type InboxThreadWriter } from './thread-writer'

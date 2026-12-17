@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { ChatDraft, ChatWriteResult, SendChatMessage } from '../../../shared/agent-inbox/chat-writes'
-import type { AgentProfile, InboxMessage } from '../../../shared/agent-inbox/model'
+import type { InboxMessage } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { activeRecipients, initialRecipients, insertMention } from '../agent-inbox/composer'
 import { INBOX_OWNER, type InboxThread } from '../agent-inbox/threads'
 import { createBusy } from './use-busy'

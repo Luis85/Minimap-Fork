@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProfile, InboxSnapshot } from '@src/shared/agent-inbox/model'
+import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
+import type { AgentProfile } from '@src/shared/agent-profiles/model'
 import InboxProfileDialogs from '@src/renderer/src/components/agent-inbox/InboxProfileDialogs.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { mountWithApp } from '@tests/unit/mount'

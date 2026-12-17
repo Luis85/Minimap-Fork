@@ -1,4 +1,4 @@
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import type { InboxThread } from './threads'
 import { profileOf } from './threads'
 

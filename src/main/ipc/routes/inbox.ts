@@ -13,7 +13,6 @@ import {
   emptyDeliverySnapshot,
   emptyInboxSnapshot,
   previewInboxProfile,
-  readEditableInboxProfile,
   saveInboxProfile,
   type AutopilotQuestions,
   type InboxCoordinator,
@@ -21,6 +20,7 @@ import {
   type InboxReadModel,
   type InboxThreadWriter
 } from '../../agent-inbox'
+import { readAgentProfile } from '../../agent-profiles'
 import { safeParse } from 'valibot'
 import { chatDraftSchema, type ChatDraft, type IgnoreChatResult } from '../../../shared/agent-inbox/chat-writes'
 import { isRecord } from '../../../shared/util/as-object'
@@ -190,7 +190,7 @@ export function routeInbox(
     },
     openProfile: async ({ id }, sender) => {
       const root = await rootOf(sender)
-      return files && root ? readEditableInboxProfile(files, root, id) : { reason: 'failed' }
+      return files && root ? readAgentProfile(files, root, id) : { reason: 'failed' }
     },
     previewProfile: async (input, sender) => {
       const root = await rootOf(sender)

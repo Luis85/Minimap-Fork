@@ -3,7 +3,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection } from '../../ports/connection'
 import { createWorkflowLibrary, createWorkflowTransfer } from '../../workflows'
-import { readEditableInboxProfile } from '../../agent-inbox'
+import { readAgentProfile } from '../../agent-profiles'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
@@ -30,7 +30,7 @@ export function routeWorkflows(
   function transfer(sender: Connection) {
     const root = path(sender)
     return createWorkflowTransfer(files, root, async (id) => {
-      const result = await readEditableInboxProfile(files, root, id)
+      const result = await readAgentProfile(files, root, id)
       return 'profile' in result && !!result.profile
     })
   }

@@ -4,7 +4,7 @@
  * Ribbon-Bereichs (app-rahmen/69) und ihre Profile als Agenten der Workflows. Der Renderer-Teil
  * (`plugins/inbox.ts`) setzt sie ein.
  */
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { matchesFilter } from '../agent-inbox/threads'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import { useInboxStore } from '../stores/inbox'

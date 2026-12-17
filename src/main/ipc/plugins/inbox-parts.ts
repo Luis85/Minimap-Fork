@@ -12,7 +12,8 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../../agent-inbox'
-import { inboxProviderId, type InboxProvider } from '../../../shared/agent-inbox/model'
+import { inboxProviderId } from '../../../shared/agent-inbox/model'
+import type { ProfileProvider } from '../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { readInboxCheckout } from '../../git'
 import type { AppFiles } from '../../host'
@@ -137,7 +138,7 @@ export function createAppInbox(
   const wrapTurns = (provider: Pick<AgentProvider, 'id' | 'turns' | 'authStatus'>) =>
     provider.turns ? { ...provider, turns: parts.policy.turns(provider.turns, provider.id) } : provider
   const providerFor = parts.providers
-    ? (kind: InboxProvider) => {
+    ? (kind: ProfileProvider) => {
         const id = inboxProviderId(kind)
         const found = id ? parts.providers?.agent(id) : undefined
         return found ? wrapTurns(found) : undefined
