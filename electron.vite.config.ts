@@ -4,15 +4,21 @@ import { defineConfig } from 'electron-vite'
 import { entryReportPlugin } from './scripts/quality/entry-report.mjs'
 
 /**
- * Die Einstiege des Hauptprozesses: der Kern und der Erweiterungs-Host-Prozess (erweiterungen/12), ein eigenes Bündel
- * `out/main/extension-host.js`, das der Kern als `utilityProcess` startet. Nichts importiert ihn.
+ * Die weiteren Einstiege des Hauptprozesses neben dem Kern: der Erweiterungs-Host-Prozess (erweiterungen/12), ein eigenes
+ * Bündel `out/main/extension-host.js`, das der Kern als `utilityProcess` startet. Nichts importiert ihn. `root` ist der
+ * Ordner des Repos: electron-vite bündelt die Konfiguration samt Importen in eine Datei, darum zeigt `import.meta.dirname`
+ * hier in den E2E-Konfigurationen (`tests/e2e/build/`) auf deren Ordner, nicht auf diesen.
  */
-export const mainInputs = { 'extension-host': resolve(import.meta.dirname, 'src/extension-host/index.ts') }
+export function mainInputs(root: string): Record<string, string> {
+  return { 'extension-host': resolve(root, 'src/extension-host/index.ts') }
+}
 
 export default defineConfig({
   main: {
     build: {
-      rollupOptions: { input: { index: resolve(import.meta.dirname, 'src/main/index.ts'), ...mainInputs } }
+      rollupOptions: {
+        input: { index: resolve(import.meta.dirname, 'src/main/index.ts'), ...mainInputs(import.meta.dirname) }
+      }
     }
   },
   // CommonJS, weil ein Preload-Skript in der Sandbox kein ES-Modul sein darf.

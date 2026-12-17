@@ -19,7 +19,12 @@ export default defineConfig({
     // (src/main/page/outgoing.ts); tests/e2e/run.mjs lässt die Stufe dann scheitern (testing/29).
     define: e2eMainDefine,
     build: {
-      rollupOptions: { input: { index: resolve(import.meta.dirname, 'main.ts'), ...mainInputs } }
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'main.ts'),
+          ...mainInputs(resolve(import.meta.dirname, '../../..'))
+        }
+      }
     }
   }
 })

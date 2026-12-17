@@ -11,7 +11,12 @@ export default defineConfig({
   main: {
     define: e2eMainDefine,
     build: {
-      rollupOptions: { input: { index: resolve(import.meta.dirname, 'main-real.ts'), ...mainInputs } }
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'main-real.ts'),
+          ...mainInputs(resolve(import.meta.dirname, '../../..'))
+        }
+      }
     }
   }
 })
