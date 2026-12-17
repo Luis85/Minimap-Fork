@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 53: M15 · Ribbon, Projektliste und Editor verbinden
 
 **What to build:** Arbeitsstände in den bestehenden Fensterrahmen und die Navigation einfügen.
@@ -26,3 +30,5 @@ Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 4 (4e9f33d97 bis a43ffe2b1), Prüfung am Ende. Ein Fenster ist ein Projekt; D50 gilt über getrennte Zustände je Fenster, kein Projektumschalter im Fenster. Bereich steht vor `worktrees`, damit 74 die Positionen stabil hält. Verknüpfungen zeigen bis 75 „Ohne Verknüpfung“. D53 bezieht sich auf ungesendete Chat- und Studioentwürfe im rechten Bereich.
