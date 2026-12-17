@@ -48,11 +48,15 @@ const indexes = computed(() => new Map(entries.value.map((entry, index) => [entr
 const current = ref(0)
 const progress = ref(0)
 const available = computed(() => entries.value.length > 0)
-const { review, wide, overlay, railOpen, expanded, reviewOpen, measured, toggle, closeRail } = useDocumentRail({
+const { review, wide, overlay, railOpen, expanded, reviewOpen, measured, ...rail } = useDocumentRail({
   reading: () => props.html !== undefined,
-  available: () => available.value,
-  measure: () => measure()
+  available: () => available.value
 })
+/** Misst vorher neu: Nach einem Größenwechsel kann die Taste vor dem nächsten ResizeObserver-Bild eintreffen. */
+function toggle(showReviews = false): void {
+  measure()
+  rail.toggle(showReviews)
+}
 const trail = computed(() => {
   const item = entries.value[current.value]
   return item ? [...item.parents.map((parent) => entries.value[parent]!), item] : []
@@ -222,7 +226,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       :reviews="reviews"
       @jump="jump"
       @jump-review="jumpReview"
-      @close="closeRail"
+      @close="rail.closeRail"
     />
   </div>
 </template>
