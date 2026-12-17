@@ -7,9 +7,9 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { countTickets } from '../../../../shared/workflow/board'
-import type { Ticket } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
+import { useBoardKeyMove } from '../../composables/use-board-key-move'
 import { useKeys, type KeyContext } from '../../composables/use-keys'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowSessionsStore } from '../../stores/workflow-sessions'
@@ -17,7 +17,6 @@ import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
-import AppIcon from '../ui/AppIcon.vue'
 import BoardActions from './BoardActions.vue'
 import BoardColumns from './BoardColumns.vue'
 import BoardEmpty from './BoardEmpty.vue'
@@ -32,10 +31,7 @@ import {
   boardTakesShortcut,
   filterTickets,
   filtersActive as filtersActiveOf,
-  keyMoveDirection,
-  keyMovePlan,
   listRows,
-  moveRefusalText,
   type Attention
 } from '../../workflow/board-view'
 
@@ -76,7 +72,7 @@ const filter = computed(() => ({
 const filtersActive = computed(() => filtersActiveOf(filter.value))
 /** Archivierte nur mit „Archiv zeigen“, dann in ihrer eigenen Spalte. */
 const shown = computed(() => filterTickets(all.value, filter.value, boardSessions.sessionState, board.typeName).shown)
-const counts = computed(() => countTickets(all.value, board.tickets))
+const counts = computed(() => countTickets(all.value, board.tickets, board.doneInMain))
 
 function resetFilters(): void {
   navigation.query = ''
@@ -104,42 +100,21 @@ const showColumns = computed(() => hasTickets.value && navigation.layout === 'bo
 /** Die Liste: dieselben Tickets in derselben Reihenfolge wie in den Spalten. */
 const rows = computed(() => listRows(columns.value))
 
-/* Mit der Tastatur: Alt+←/→ auf dem Titel schiebt die Karte in die nächste erlaubte Spalte. */
-const refocus = ref<string>()
 /** Welche Spalte ihre Erklärung zeigt; hier statt in BoardColumns, damit ein Wechsel zur Liste sie nicht schließt. */
 const infoOpen = ref<string>()
-async function keyMove(event: KeyboardEvent, ticket: Ticket): Promise<void> {
-  const direction = keyMoveDirection(event, api.host.id)
-  const config = board.config
-  if (!direction || !config) return
-  event.preventDefault()
-  const plan = keyMovePlan(ticket, config, sunset.value, direction, (column) => board.moveRefusalOf(ticket, column))
-  if (!('target' in plan)) {
-    boardNotices.notifyBoard(moveRefusalText(plan.refusal, `#${ticket.number}`, t.value.workflow))
-    return
-  }
-  refocus.value = ticket.path
-  const moved = await writes.moveTicket(ticket.path, plan.target)
-  if (!moved) refocus.value = undefined
-  // Kommt der neue Stand nie, soll ein späteres Neuzeichnen den Fokus nicht mehr verschieben.
-  else setTimeout(() => refocus.value === ticket.path && (refocus.value = undefined), 3_000)
-}
-
-/** Die Karte wandert in eine andere Spalte und wird neu gebaut; der Fokus geht mit. */
-watch(
-  columns,
-  () => {
-    const path = refocus.value
-    if (!path) return
-    const title = page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`)
-    // Hat der Titel den Fokus noch, steht die Karte noch in der alten Spalte: weiter warten.
-    if (title && document.activeElement !== title) {
-      title.focus()
-      refocus.value = undefined
-    }
-  },
-  { flush: 'post' }
-)
+const titleOf = (path: string) =>
+  page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`) ?? undefined
+/* Mit der Tastatur: Alt+←/→ auf dem Titel schiebt die Karte in die nächste erlaubte Spalte. */
+const { keyMove } = useBoardKeyMove(() => columns.value, {
+  host: api.host.id,
+  config: () => board.config,
+  sunset: () => sunset.value,
+  refusalOf: (ticket, column) => board.moveRefusalOf(ticket, column),
+  notify: (text) => boardNotices.notifyBoard(text),
+  move: (path, column) => writes.moveTicket(path, column),
+  title: titleOf,
+  active: () => document.activeElement
+})
 
 /* Das geöffnete Ticket rollt ins Bild, etwa ein eben angelegtes unten in einer langen Spalte (workflow-board/39). */
 watch(
@@ -147,7 +122,7 @@ watch(
   async (path) => {
     if (!path) return
     await nextTick()
-    const title = page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`)
+    const title = titleOf(path)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     title
       ?.closest('.card, tr')
@@ -158,7 +133,10 @@ watch(
 /** Liegt das Board vorn: Es ist zu sehen. Unter einem Overlay kommt die Taste gar nicht an (`useKeys`). */
 const boardInFront = (): boolean => !!page.value && page.value.offsetParent !== null
 
-/* Tasten im Board: N legt ein Ticket an, / springt in die Suche (Regeln in `boardTakesShortcut`). */
+/*
+ * Tasten im Board: N legt ein Ticket an, / springt in die Suche (Regeln in `boardTakesShortcut`).
+ * Strg+F springt auch aus einem Eingabefeld in die Suche, solange das Board vorn liegt (suche/07, Q13).
+ */
 const takes = (shortcut: 'board-filter' | 'board-new-ticket', { target }: KeyContext): boolean =>
   boardTakesShortcut(shortcut, {
     target: target instanceof HTMLElement ? target : undefined,
@@ -171,6 +149,10 @@ useKeys({
     if (!takes('board-filter', context)) return false
     filters.value?.focus()
   },
+  'board-search': () => {
+    if (!boardInFront()) return false
+    filters.value?.focus()
+  },
   'board-new-ticket': (context) => {
     if (!takes('board-new-ticket', context)) return false
     workflowDialogs.show({ kind: 'new-ticket' })
@@ -179,27 +161,9 @@ useKeys({
 </script>
 
 <template>
-  <section ref="page" class="page board-page has-back" aria-labelledby="board-title">
+  <!-- Zurück geht über die Kopfzeile der Seitenleiste, ins Epic über Zurück der Titelzeile (app-rahmen/66, Entscheidung 17). -->
+  <section ref="page" class="page board-page" aria-labelledby="board-title">
     <header>
-      <!-- Aus einem Epic geöffnet, führt „zurück“ ins Epic; sonst ins Feature Backlog (workflow-board/49). -->
-      <button
-        v-if="navigation.backEpic"
-        type="button"
-        class="button quiet back back-link"
-        :title="t.workflow.board.backToEpic(navigation.backEpic.title)"
-        @click="navigation.showEpic(navigation.backEpic.id)"
-      >
-        <AppIcon name="back" /> {{ navigation.backEpic.title }}
-      </button>
-      <button
-        v-else
-        type="button"
-        class="button quiet back back-link"
-        :title="t.workflow.board.backTitle"
-        @click="navigation.showFeatures()"
-      >
-        <AppIcon name="back" /> {{ t.workflow.board.back }}
-      </button>
       <div class="title-row">
         <BoardHeading />
         <BoardActions v-if="canAdd" />

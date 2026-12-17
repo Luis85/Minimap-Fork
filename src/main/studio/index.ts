@@ -1,0 +1,13 @@
+/** Einstieg von src/main/studio: nur, was andere Ordner brauchen (architecture/108). */
+export { createStudioAssignments } from './assignments'
+export { prototypeEntry, readStudio } from './read'
+export { createStudioWatch } from './watch'
+export { changePrototype, createPrototype, removePrototype } from './write'
+export { createStudioSources } from './sources'
+export { changeNote, createNote, removeNote, restoreNote } from './note-write'
+export { createNotesWatch } from './notes-watch'
+export { createHandoffJournal } from './handoff-journal'
+export { createHandoffQueue } from './handoff-queue'
+export { createHandoffResults } from './handoff-results'
+export { createStudioTool, type StudioTool } from './tool'
+export { createCheckApprovals, type CheckApprovals } from './check-approvals'

@@ -4,7 +4,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
+import { usePageFiltersStore } from '@src/renderer/src/stores/page-filters'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { targets } from '@src/shared/provider-settings'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
@@ -13,9 +16,11 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
+import MainPages from '@src/renderer/src/components/frame/MainPages.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { settingDefaults } from '@src/shared/settings'
-import { environment, finished, searchSessions, stubs, viewFor } from './EnvironmentView.testutil'
+import { session } from '@tests/unit/builders'
+import { environment, finished, live, review, stubs, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
@@ -35,6 +40,26 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     target.dispatchEvent(event)
     return event
   }
+
+  it('nimmt ein Anbieterkürzel erst nach der Belegung und öffnet das gewählte Ziel', async () => {
+    const { wrapper } = await view()
+    const action = () => press(wrapper.element, 'F7', { ctrlKey: true })
+    expect(action().defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeFalsy()
+    useSettingsStore().set('providerActions', { 'provider-second': targets.chat })
+    expect(action().defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
+  })
+
+  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf der Gruppe (app-rahmen/76)', async () => {
+    const { wrapper } = await view()
+    useSettingsStore().set('providerActions', { 'provider-first': 'settings' })
+    expect(press(wrapper.element, 'F6', { ctrlKey: true }).defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(useDialogsStore().open).toBeFalsy()
+    expect(useViewStore().page).toBe('settings')
+    expect(document.activeElement).toBe(wrapper.get('#settings-providers-heading').element)
+  })
 
   it('Pfeile, Pos1 und Ende führen von Kachel zu Kachel; mit Umschalt geschieht nichts', async () => {
     const { wrapper } = await view()
@@ -150,7 +175,7 @@ describe('EnvironmentView: Seitenleiste ein- und ausklappen (app-rahmen/31)', ()
       attach: true
     })
     mounted = wrapper
-    // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
+    // Den Einstellungen folgt die App für das ganze Fenster (architecture/100).
     useSettingsStore(pinia).follow()
     await flushPromises()
     expect(wrapper.get('.environment').classes()).toContain('side-closed')
@@ -221,34 +246,72 @@ describe('EnvironmentView: „Neues Terminal“ per Kürzel und Menü (terminal/
   })
 })
 
-describe('EnvironmentView: Strg+F sucht Sessions, „Alle Sessions“ und „Features“ über dem Baum', () => {
-  const ctrlF = (target: EventTarget = window) =>
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }))
+describe('EnvironmentView: Strg+F öffnet die Suche mit „Sessions“, „Alle Sessions“ und „Features“ über dem Baum', () => {
+  const ctrlF = (target: EventTarget = window) => {
+    const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
 
-  it('Strg+F klappt die Seitenleiste auf und setzt den Fokus in die Session-Suche', async () => {
-    searchSessions.mockClear()
+  it('lässt Strg+F im fokussierten Agenten-Chat der Verlaufssuche', async () => {
+    const { wrapper } = await view()
+    const chat = document.createElement('section')
+    chat.className = 'native-chat'
+    wrapper.element.appendChild(chat)
+    expect(ctrlF(chat).defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeUndefined()
+  })
+
+  it('Strg+F öffnet die Suche mit „Sessions“ und klappt die Seitenleiste nicht auf (suche/07, Q13)', async () => {
     const { api } = await view()
     useSidebarStore().setCollapsed(true)
     await nextTick()
-    const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true })
-    window.dispatchEvent(event)
+    api.settings.set.mockClear()
+    const event = ctrlF()
     await flushPromises()
     expect(event.defaultPrevented).toBe(true)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'sidebarCollapsed', value: false })
-    expect(searchSessions).toHaveBeenCalledOnce()
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
+    expect(api.settings.set).not.toHaveBeenCalledWith({ key: 'sidebarCollapsed', value: false })
   })
 
-  it('lässt Strg+F in der Feature-Übersicht deren Suche, außer der Fokus steht in der Seitenleiste', async () => {
-    searchSessions.mockClear()
-    const { wrapper } = await view()
-    useWorkflowNavigationStore().showFeatures()
-    await nextTick()
+  it('lässt Strg+F auf Feature Backlog und Inbox dem Filter der Seite, solange er zu sehen ist', async () => {
+    await view()
+    const actions = useSidebarActions()
+    actions.features()
+    await flushPromises()
+    const hide = usePageFiltersStore().show('features')
+    ctrlF()
+    await actions.inbox()
+    await flushPromises()
+    expect(useViewStore().page).toBe('inbox')
+    const hideInbox = usePageFiltersStore().show('inbox')
     ctrlF()
     await flushPromises()
-    expect(searchSessions).not.toHaveBeenCalled()
-    ctrlF(wrapper.get('#environment-explorer').element)
+    expect(useDialogsStore().open).toBeUndefined()
+    hide()
+    hideInbox()
+  })
+
+  it('mit dem Fokus in der Seitenleiste öffnet Strg+F die Suche mit „Sessions“, auch über einem Filter (Klickdummy)', async () => {
+    const { wrapper } = await view()
+    useSidebarActions().features()
     await flushPromises()
-    expect(searchSessions).toHaveBeenCalledOnce()
+    const hide = usePageFiltersStore().show('features')
+    const event = ctrlF(wrapper.get('#environment-explorer').element)
+    await flushPromises()
+    expect(event.defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
+    hide()
+  })
+
+  it('ohne Filter auf der Seite (Inbox nicht geladen) öffnet Strg+F die Suche mit „Sessions“', async () => {
+    await view()
+    await useSidebarActions().inbox()
+    await flushPromises()
+    expect(useViewStore().page).toBe('inbox')
+    ctrlF()
+    await flushPromises()
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
   })
 
   it('„Alle Sessions“ führt aus den Features ins Raster, „Features“ in die Übersicht', async () => {
@@ -312,5 +375,21 @@ describe('EnvironmentView: Listen statt des Rasters', () => {
     void useViewStore().navigate({ type: 'show', content: { kind: 'file', path: 'a.md' } })
     await flushPromises()
     expect(document.activeElement).not.toBe(heading)
+  })
+
+  // Früher E2E (alter Fall 02-umgebung-und-sessions, Ende von Fall 02-b), nach unten gezogen mit testing/54.
+  it('„Zurück zum Raster“ aus dem Archiv gibt den Fokus an „Archiv (…)“ zurück', async () => {
+    const archived = session({ id: 'd', title: 'Abgelegt', status: 'free', location: 'nowhere', archived: true })
+    const { wrapper } = await view([review, finished, live, archived])
+    const archive = wrapper.findAll('button').find((button) => button.text().startsWith('Archiv ('))
+    if (!archive) throw new Error('Kein Knopf „Archiv (…)“ im Raster.')
+    archive.element.focus()
+    await archive.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.archive h1').element)
+    // Der Knopf „Raster“ der Liste meldet `back` über MainPages; die Liste ist hier nachgebaut.
+    wrapper.findComponent(MainPages).vm.$emit('back')
+    await flushPromises()
+    expect(document.activeElement).toBe(archive.element)
   })
 })

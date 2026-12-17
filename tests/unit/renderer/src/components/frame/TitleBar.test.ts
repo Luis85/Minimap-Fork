@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { targets } from '@src/shared/provider-settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
 import type { View } from '@src/renderer/src/frame/view-history'
@@ -10,6 +13,7 @@ import TitleBar from '@src/renderer/src/components/frame/TitleBar.vue'
 
 const environment = { name: 'Nordlicht', path: 'C:/projekte/Nordlicht' } as Environment
 
+afterAll(() => vi.dynamicImportSettled())
 let unmount: (() => void) | undefined
 afterEach(() => {
   unmount?.()
@@ -35,6 +39,17 @@ const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit): void => {
 }
 
 describe('TitleBar (app-rahmen/28)', () => {
+  it('öffnet ohne geladene Umgebung auch bei belegtem Kürzel keinen Session-Dialog', () => {
+    mountBar()
+    useSettingsStore().set('providerActions', { 'provider-second': targets.chat })
+    key('keydown', { key: 'F7', ctrlKey: true })
+    expect(useDialogsStore().open).toBeFalsy()
+  })
+  it('trägt kein Zahnrad für die Anbieter mehr; der Weg dorthin ist die Seite Einstellungen (app-rahmen/76)', () => {
+    const { wrapper } = mountBar({ environment })
+    expect(wrapper.find('button.provider-settings').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Anbieter"]').exists()).toBe(false)
+  })
   it('Startseite, Laden, Hinweis: nur ☰ und Ziehfläche, ohne die Teile einer Umgebung', () => {
     const { wrapper } = mountBar()
     const menu = wrapper.get('button[aria-haspopup="menu"]')
@@ -75,6 +90,28 @@ describe('TitleBar (app-rahmen/28)', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.findComponent({ name: 'ProjectSetup' }).exists()).toBe(true)
     expect(wrapper.find('button.search').exists()).toBe(false)
+  })
+
+  it('die Lupe steht direkt vor der rechten Seitenleiste und öffnet die Suche (suche/02)', async () => {
+    const { wrapper } = mountBar({ environment })
+    const lupe = wrapper.get('.app-search-toggle')
+    expect(lupe.element.nextElementSibling).toBe(wrapper.get('.right-sidebar-toggle').element)
+    expect(lupe.attributes('aria-label')).toBe('Suchen')
+    expect(lupe.attributes('title')).toBe('Suchen (Ctrl+K)')
+    expect(lupe.attributes('aria-haspopup')).toBe('dialog')
+    expect(lupe.attributes('aria-expanded')).toBe('false')
+    await lupe.trigger('click')
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    // Hervorgehoben wie die Seitenleisten, solange die Suche offen ist (Klickdummy).
+    expect(lupe.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('die Lupe gibt es auch auf der Startseite, unter macOS mit Cmd (suche/02, Q26)', () => {
+    const { wrapper } = mountBar({ host: 'darwin', language: 'en' })
+    const lupe = wrapper.get('.app-search-toggle')
+    expect(lupe.classes()).toContain('alone')
+    expect(lupe.attributes('title')).toBe('Search (Cmd+K)')
+    expect(wrapper.findAll('button').at(-1)?.element).toBe(lupe.element)
   })
 
   it('auf Englisch', () => {

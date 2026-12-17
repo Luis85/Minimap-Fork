@@ -25,9 +25,9 @@ import { canOpenBeside } from '../sessions/session-tree'
 
 /**
  * Das Rechtsklick-Menü einer Session und was daraus folgt: Beenden mit seinen
- * Hinweisen, Umbenennen, Fortsetzen. Aus dem Terminals-Store gezogen (technik/136).
+ * Hinweisen, Umbenennen, Fortsetzen. Aus dem Terminals-Store gezogen (user-interface/02).
  * Kachel (natives Menü) und Session-Baum (`ContextMenu.vue`) zeigen dasselbe
- * Menü aus dem Register (`sessionMenuCommands`, technik/140); den Zustand dafür
+ * Menü aus dem Register (`sessionMenuCommands`, user-interface/05); den Zustand dafür
  * trägt `entries` hier zusammen.
  */
 export const useSessionMenuStore = defineStore('sessionMenu', () => {
@@ -40,8 +40,14 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const sidebar = useRightSidebarStore()
   const { openSession: openDetail } = useItemDetail()
   let requestId = 0
+  /** Sessions, deren Feld das Beenden geschlossen hat: „Fortsetzen“ holt sie dorthin zurück. */
+  const closedPanes = new Set<string>()
 
-  /** Rückfrage und Meldungen kommen vom Hauptprozess. */
+  /**
+   * Rückfrage und Meldungen kommen vom Hauptprozess. Ist sie beendet, schließt
+   * ihr Feld (das einzige bleibt leer stehen); bis dahin zeigen Kachel,
+   * Kopfzeile, Tabelle und Baum „wird beendet …“ mit Kreis.
+   */
   async function stop(session: Session): Promise<void> {
     const { id } = session
     if (notices.pendingStops.has(id)) return
@@ -54,6 +60,11 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       if (!result.ok || !result.stopped) return
       // Ein gescheitertes Terminal hatte kein `attach` mehr, das enden konnte.
       if (terminals.openIds.includes(id)) terminals.showStopped(id)
+      const pane = view.paneOfSession(id)
+      if (pane !== undefined) {
+        closedPanes.add(id)
+        void terminals.closePane(pane)
+      }
       success = true
     } catch {
       success = false
@@ -63,10 +74,17 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
     notices.showStopped(id, pending.title, success)
   }
 
-  /** „Fortsetzen“ im Hinweis „Session beendet“. */
+  /**
+   * „Fortsetzen“ im Hinweis „Session beendet“. Schloss das Beenden ihr Feld,
+   * kommt sie erst als Leseansicht zurück, dann übernimmt das Terminal, wie
+   * „Fortsetzen“ im Menü. Sonst läuft sie im Hintergrund wieder an.
+   */
   function undoStop(): void {
     const sessionId = notices.takeUndo()
-    if (sessionId) void terminals.resume(sessionId)
+    if (!sessionId) return
+    if (!closedPanes.delete(sessionId)) return void terminals.resume(sessionId)
+    const reading = { kind: 'session', id: sessionId, reading: true } as const
+    void view.navigate({ type: 'show', content: reading }).then(() => terminals.resume(sessionId))
   }
 
   /** Das Ticket, das sie nennt. */
@@ -84,6 +102,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   /** Das Menü einer Session nach dem heutigen Stand. */
   function entries(session: Session, place: SessionMenuState['place']): MenuEntry<SessionMenuCommandId>[] {
     const state: SessionMenuState = {
+      native: session.kind === 'native',
       place,
       openable: canOpen(session) || terminals.openIds.includes(session.id),
       // Nur, was in keinem Feld steht (app-rahmen/39).
@@ -93,7 +112,11 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       ended: session.location === 'nowhere',
       resuming: terminals.resuming.has(session.id),
       // Aus einem entfernten Worktree nur lesbar (worktree-management/11).
-      startBlocked: session.worktreeRemoved ? m().environment.worktree.removed : startup.sessionBlockText,
+      startBlocked: session.worktreeRemoved
+        ? m().environment.worktree.removed
+        : session.kind === 'native'
+          ? undefined
+          : startup.sessionBlockText,
       stop: stopOption(session),
       stopping: notices.pendingStops.has(session.id),
       ticket: !!ticketOf(session),

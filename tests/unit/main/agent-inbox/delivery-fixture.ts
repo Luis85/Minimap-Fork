@@ -1,62 +1,29 @@
-import * as v from 'valibot'
 import { vi } from 'vitest'
 import type { DeliveryRuntime } from '@src/main/agent-inbox/delivery-turn'
-import { inboxSnapshotSchema, type InboxMessage } from '@src/shared/agent-inbox/model'
-
-export const uid = (number: number): string => '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
-const threadId = uid(900)
-export const names = ['architekt', 'tester', 'pruefer']
-const participants = ['human:owner', ...names.map((name) => 'agent:' + name)]
-
-export function message(number: number, patch: Partial<InboxMessage> = {}): InboxMessage {
-  return {
-    id: uid(number),
-    threadId,
-    from: 'human:owner',
-    kind: 'question',
-    createdAt: '2026-12-11T00:00:00Z',
-    replyTo: null,
-    references: [],
-    to: ['agent:architekt'],
-    correlationId: uid(number),
-    body: 'Bitte nachsehen.',
-    fingerprint: uid(number),
-    expectsResponse: true,
-    isNew: true,
-    ...patch
+import { uid } from '@tests/fakes/inbox-snapshot'
+export { message, snapshot, names, uid } from '@tests/fakes/inbox-snapshot'
+import type { DeliverySnapshot } from '@src/shared/agent-inbox/delivery'
+/** Das echte Journal braucht je nach Dateisystem unterschiedlich lange. Auch bereits
+ * während observe abgeschlossene Zustellungen zählen für den nächsten Wartenden. */
+export function deliveryProgress() {
+  const listeners = new Set<(state: DeliverySnapshot) => void>()
+  let latest: DeliverySnapshot | undefined
+  function publish(state: DeliverySnapshot) {
+    latest = state
+    listeners.forEach((notify) => notify(state))
   }
-}
-
-export function snapshot(messages: InboxMessage[], opts: { checkout?: string; manual?: string; round?: boolean } = {}) {
-  const groups = new Map<string, InboxMessage[]>()
-  for (const entry of messages) {
-    const group = groups.get(entry.threadId) ?? []
-    groups.set(entry.threadId, [...group, entry])
+  function completed(index: number) {
+    return new Promise<void>((resolve) => {
+      function notify(state: DeliverySnapshot) {
+        if (state.deliveries[index]?.status !== 'completed') return
+        listeners.delete(notify)
+        resolve()
+      }
+      listeners.add(notify)
+      if (latest) notify(latest)
+    })
   }
-  return v.parse(inboxSnapshotSchema, {
-    revision: 1,
-    baseline: 1,
-    checkout: opts.checkout ?? 'feature/inbox',
-    diagnostics: [],
-    threads: Array.from(groups, ([id, entries]) => ({
-      id,
-      title: 'Rückfrage',
-      createdAt: message(1).createdAt,
-      createdBy: 'human:owner',
-      participants,
-      mode: opts.round ? 'round' : 'addressed',
-      lifecycle: 'open',
-      body: '',
-      messages: entries
-    })),
-    profiles: names.map((name) => ({
-      id: name,
-      name,
-      activation: opts.manual === name ? 'manual' : 'addressed',
-      body: 'Arbeite an der gestellten Frage.',
-      allowedTargets: participants
-    }))
-  })
+  return { publish, completed }
 }
 
 export const noReply = { kind: 'result', decision: { kind: 'no_reply' } } as const

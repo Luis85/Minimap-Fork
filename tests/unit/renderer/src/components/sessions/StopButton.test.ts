@@ -39,6 +39,11 @@ describe('StopButton', () => {
     notices.pendingStops.set('s1', { requestId: 1, title: 'x', phase: 'checking' })
     await wrapper.vm.$nextTick()
     expect(wrapper.get('button').attributes('aria-disabled')).toBe('true')
+    // Statt ■ dreht sich der Kreis, bis das Beenden vorbei ist.
+    expect(wrapper.find('button .spinner').exists()).toBe(true)
+    notices.pendingStops.delete('s1')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('button .spinner').exists()).toBe(false)
   })
 
   it('reicht den Klick nicht an die Kachel weiter', async () => {

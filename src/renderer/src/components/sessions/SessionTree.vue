@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Der Reiter „Sessions“ der Seitenleiste (sessions/42): ein Feld „Session
- * suchen“ und darunter die Sessions des Ordners als Baum. Zeilen zeigen nur
+ * Der Reiter „Sessions“ der Seitenleiste (sessions/42): die Sessions des
+ * Ordners als Baum. Ein Suchfeld hat er nicht mehr; `/` öffnet die Suche mit
+ * „Sessions“ (suche/07). Zeilen zeigen nur
  * den Status-Punkt; das Wort steht im `aria-label` und im Tooltip. Ein Klick
  * öffnet eine Session im Vollbild, Rechtsklick zeigt das Kontextmenü.
  * Eine oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen
@@ -10,48 +11,34 @@
  * unten stehen die Shells des Fensters unter „Terminals“ (terminal/45); ein
  * Klick öffnet sie wie ihre Kachel.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
-import { useNow } from '../../composables/use-now'
+import { useSessionNodes } from '../../composables/use-session-nodes'
+import { provideHintFit } from '../../composables/use-hint-fit'
 import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
+import { useSessionTreeFocus } from '../../composables/use-session-tree-focus'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
 import { useSessionTreeKeys } from '../../composables/use-session-tree-keys'
+import { useSessionTreeLabels } from '../../composables/use-session-tree-labels'
 import { useSessionTreeMenu } from '../../composables/use-session-tree-menu'
+import { useSessionTreeOpen } from '../../composables/use-session-tree-open'
 import { useSessionTreeTip } from '../../composables/use-session-tree-tip'
-import {
-  ancestorKeys,
-  carriedKeys,
-  renamedKeys,
-  sessionTree,
-  shellKey,
-  visibleRows,
-  type TreeNode as AnyTreeNode,
-  type TreeRow as AnyTreeRow
-} from '../../sessions/session-tree'
-import { movedKey, movedSessionId, withMovedKey } from '../../sessions/session-tree-rows'
-import { busyWordOf, rowLabel, type TreeLabelFacts } from '../../sessions/session-tree-labels'
-import { titleOf } from '../../sessions/status'
+import { withMovedKey } from '../../sessions/session-tree-rows'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { shellStateWord } from '../../terminal/shell-facts'
 import { useTerminalsStore } from '../../stores/terminals'
-import { canOpen } from '../../sessions/session-facts'
+import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
-import SessionTreeSearch from './SessionTreeSearch.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
-
-type TreeNode = AnyTreeNode<Session>
-type TreeRow = AnyTreeRow<Session>
-type SessionRow = TreeRow & { node: Extract<TreeNode, { kind: 'session' }> }
-type ShellNode = Extract<TreeNode, { kind: 'shell' }>
+import SessionFilterChip from './SessionFilterChip.vue'
+import { useSessionFilters } from '../../stores/session-filters'
 
 const props = defineProps<{
   currentId?: string | undefined
@@ -68,118 +55,45 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
-/** Nur für die Gruppe „Terminals“: Shells zählen nirgends mit (Entscheidung 12). */
+const filters = useSessionFilters()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
-const board = useWorkflowStateStore()
 const drawer = useDrawerStore()
+const dialogs = useDialogsStore()
 const mainView = useViewStore()
 const t = useMessages()
-const now = useNow()
+// Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
+provideHintFit()
 
-const tree = useTemplateRef('tree')
-const search = useTemplateRef('search')
-/** Der leere Baum mit seinem Knopf („Neue Session“, „Suche leeren“). */
+/** Der leere Baum mit seinem Knopf „Neue Session“. */
 const empty = useTemplateRef('empty')
-const query = ref('')
-const searching = computed(() => !!query.value.trim())
-/** Die Zeile mit dem wandernden Tabindex. */
-const focusKey = ref<string>()
-/** Die Session, die sich zuletzt nicht öffnen ließ: Ihre Zeile zeigt den Grund. */
-const failedId = ref<string>()
-/** Zählt die Fehlschläge, damit Vorleser auch einen wiederholten melden. */
-const failures = ref(0)
 
-const nodes = computed(() =>
-  sessionTree<Session>(
-    {
-      sessions: store.sessions ?? [],
-      tickets: board.tickets,
-      features: board.features,
-      titleOf,
-      shells: shells.shells.map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
-      query: query.value,
-      now: now.value
-    },
-    { loose: t.value.sidebar.loose, hosted: t.value.sidebar.hosted, terminals: t.value.sidebar.shells.group }
-  )
-)
-const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(
-  () => props.environmentPath,
+const { nodes, hasEntries } = useSessionNodes()
+const folds = useSessionTreeFolds(() => props.environmentPath, nodes)
+const { rows, setOpen, toggle, collapseAll } = folds
+const focus = useSessionTreeFocus({
+  tree: useTemplateRef('tree'),
   nodes,
-  searching
-)
-const hasEntries = computed(() => nodes.value.some((node) => node.kind !== 'terminals' || node.children.length > 0))
-
-const rows = computed(() =>
-  visibleRows(nodes.value, {
-    collapsed: collapsed.value,
-    openFolds: openFolds.value,
-    searching: searching.value
-  })
-)
-
-const currentKey = computed(() => props.currentId && `s:${props.currentId}`)
-const activeKey = computed(() => {
-  const keys = rows.value.map(({ node }) => node.key)
-  if (focusKey.value && keys.includes(focusKey.value)) return focusKey.value
-  if (currentKey.value && keys.includes(currentKey.value)) return currentKey.value
-  return keys[0]
+  folds,
+  currentId: () => props.currentId,
+  scheduleTip: (row, element) => scheduleTip(row, element)
 })
-
-const rowOf = (key: string | undefined): TreeRow | undefined =>
-  key === undefined ? undefined : rows.value.find(({ node }) => node.key === key)
-const rowElement = (key: string | undefined): HTMLElement | undefined =>
-  (key && tree.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)) || undefined
-
-function focusRow(key: string | undefined): void {
-  if (!key) return
-  focusKey.value = key
-  void nextTick(() => {
-    const element = rowElement(key)
-    element?.focus()
-    element?.scrollIntoView({ block: 'nearest' })
-  })
-}
-
-/** Ändert sich der Baum, bleibt der Fokus in ihm, auch wenn seine Zeile wegfällt. */
-watch(rows, async () => {
-  const focused = document.activeElement
-  const inTree = !!focused && !!tree.value?.contains(focused)
-  await nextTick()
-  if (inTree && !tree.value?.contains(document.activeElement)) rowElement(activeKey.value)?.focus()
-})
+const { focusKey, currentKey, activeKey, rowOf, rowElement, focusRow, focusedRow, reveal, carry } = focus
 
 // ---------- Texte je Zeile ----------
 
-const sessionOf = (node: TreeNode): Session | undefined => (node.kind === 'session' ? node.session : undefined)
-
-/** Steht die Session schon in einem Feld der Anordnung (app-rahmen/39)? */
-const inField = (session: Session): boolean => mainView.sessionsInPanes.has(session.id)
-
-const shellOf = (node: TreeNode): ShellNode | undefined => (node.kind === 'shell' ? node : undefined)
-
-/** Wie bei Sessions: im Feld, wenn sie in einem Feld der gezeigten Anordnung steht. */
-const shellInField = (id: string): boolean => shells.paneOf(id) !== undefined
-
-const inFieldRow = (row: TreeRow): boolean => {
-  const shell = shellOf(row.node)
-  if (shell) return shellInField(shell.shell.id)
-  return !!sessionOf(row.node) && inField(sessionOf(row.node)!)
-}
-
-/** Die Shell im aktiven Feld ist hervorgehoben wie die aktuelle Session. */
-const currentRow = (row: TreeRow): boolean => {
-  const shell = shellOf(row.node)
-  return shell ? shells.hasKeys(shell.shell.id) : row.node.key === currentKey.value
-}
-
-/** Der Zustand der Shell als Wort, ohne Farbe allein (Entscheidung 8). */
-function shellWord(id: string): string {
-  return shellStateWord(shells.byId(id) ?? { state: 'ended' }, t.value.environment.shell)
-}
-
 const { archivingFolds, sessionBusyWord, archive, archiveAll } = useSessionTreeArchive()
+const inField = (session: Session): boolean => mainView.sessionsInPanes.has(session.id)
+const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = useSessionTreeLabels({
+  words: () => t.value,
+  inField,
+  shellInField: (id) => shells.paneOf(id) !== undefined,
+  shell: (id) => shells.byId(id),
+  shellHasKeys: (id) => shells.hasKeys(id),
+  currentKey: () => currentKey.value,
+  sessionBusy: sessionBusyWord,
+  foldArchiving: (key) => archivingFolds.value.has(key)
+})
 const { tip, tipNode, tipShellWord, scheduleTip, scrolled, hideTip } = useSessionTreeTip({
   rowOf,
   menuOpen: () => !!menu.value,
@@ -187,164 +101,42 @@ const { tip, tipNode, tipShellWord, scheduleTip, scrolled, hideTip } = useSessio
 })
 const { linkDrag, draggableRow, dragStarted, dragEnded } = useSessionTreeDrag({ inField, inFieldRow, hideTip })
 
-/** Was die Zeilen über den Baum hinaus sagen (`session-tree-labels.ts`). */
-const labelFacts = computed<TreeLabelFacts>(() => ({
-  words: t.value,
-  inField,
-  shellInField,
-  shellWord,
-  sessionBusy: sessionBusyWord,
-  foldArchiving: (key) => archivingFolds.value.has(key)
-}))
-const labelOf = (row: TreeRow): string => rowLabel(row, labelFacts.value)
-const busyWord = (node: TreeNode): string | undefined => busyWordOf(node, labelFacts.value)
-
-// ---------- Auf- und Zuklappen ----------
-
-/** Deckt eine Session im Baum auf (Strg+Umschalt+A), ohne den Fokus zu nehmen. */
-async function reveal(sessionId: Session['id']): Promise<void> {
-  const key = `s:${sessionId}`
-  // Verbirgt die Suche die Session, gilt die Suche nicht mehr.
-  if (searching.value && !ancestorKeys(nodes.value, key)) {
-    query.value = ''
-    // Erst danach den Fokus setzen: Das Leeren der Suche setzt ihn zurück.
-    await nextTick()
-  }
-  const above = ancestorKeys(nodes.value, key)
-  if (!above) return
-  collapsed.value = new Set([...collapsed.value].filter((one) => !above.includes(one)))
-  openFolds.value = new Set([...openFolds.value, ...above.filter((one) => one.startsWith('fold:'))])
-  focusKey.value = key
-  await nextTick()
-  rowElement(key)?.scrollIntoView({ block: 'nearest' })
-}
-
 // ---------- Öffnen ----------
 
-function openSession(session: Session): void {
-  hideTip()
-  if (!canOpen(session) && !terminals.openIds.includes(session.id)) {
-    failedId.value = session.id
-    failures.value++
-    focusRow(`s:${session.id}`)
-    return
-  }
-  failedId.value = undefined
-  focusKey.value = `s:${session.id}`
-  emit('open', session)
-}
+const { describedBy, failedId, failures, openSession, newTerminal, retry, activate, clicked, failedHere } =
+  useSessionTreeOpen({
+    sessions: () => store.sessions,
+    attached: (id) => terminals.openIds.includes(id),
+    open: (session) => emit('open', session),
+    showShell: (id) => mainView.showDetail({ kind: 'shell', shell: id }),
+    closeDrawer: () => drawer.close({ focusWorkspace: true }),
+    openShellHere: () => shells.openHere(),
+    focusKey,
+    focusRow,
+    setOpen,
+    toggle,
+    hideTip,
+    tipKey: () => tipNode.value?.key,
+    carry: (renamed) => {
+      carry(renamed)
+      menu.value = withMovedKey(menu.value, renamed)
+      tip.value = withMovedKey(tip.value, renamed)
+    }
+  })
 
-/** Ein Terminal aus dem Baum öffnet sich in der Detailansicht. */
-function openShell(id: string): void {
-  hideTip()
-  failedId.value = undefined
-  focusKey.value = shellKey(id)
-  void mainView
-    .showDetail({ kind: 'shell', shell: id })
-    .then((shown) => shown && drawer.close({ focusWorkspace: true }))
-}
+// ---------- Tastatur ----------
 
-function newTerminal(node: TreeNode): void {
-  setOpen(node, true)
-  shells.openHere()
-  drawer.close({ focusWorkspace: true })
-}
-
-/** „Erneut versuchen“: Kennt Minimap den Ort inzwischen, geht sie auf. */
-function retry(sessionId: Session['id']): void {
-  const session = store.sessions?.find(({ id }) => id === sessionId)
-  if (session) openSession(session)
-  else failedId.value = undefined
-}
-
-function activate(row: TreeRow): void {
-  const session = sessionOf(row.node)
-  const shell = shellOf(row.node)
-  if (session) openSession(session)
-  else if (shell) openShell(shell.shell.id)
-  else toggle(row)
-}
-
-function clicked(row: TreeRow, event: MouseEvent): void {
-  focusKey.value = row.node.key
-  const onChevron = (event.target as Element).closest('.chevron')
-  if (row.node.kind === 'session' && !onChevron) openSession(row.node.session)
-  else if (row.node.kind === 'shell') openShell(row.node.shell.id)
-  else toggle(row)
-}
-
-// ---------- Tastatur und Suchfeld ----------
-
-const { navigate, focusTree, focusSearch, searchKeydown, clearSearch } = useSessionTreeKeys({
+const { navigate, focusTree } = useSessionTreeKeys({
   rows,
   activeKey,
-  searching,
-  query,
   focusRow,
   setOpen,
   activate,
-  openSession,
-  openShell,
   openMenu: (event, row) => openMenuFromKeyboard(event, row),
   hideTip,
-  search: () => search.value,
+  openSearch: () => void dialogs.openAppSearch('sessions'),
   focusEmptyAction: () => !!empty.value?.focusAction()
 })
-
-watch(query, () => {
-  focusKey.value = undefined
-  failedId.value = undefined
-})
-
-/**
- * Bekommt eine Session eine neue ID (Fortsetzen, `/bg`), wandert die alte in `replaces`.
- * Fokus, Zugeklapptes, offenes Menü und Tooltip und der Fehler ihrer Zeile ziehen mit um.
- */
-watch(
-  () => store.sessions,
-  (sessions) => {
-    const renamed = renamedKeys(sessions ?? [])
-    if (renamed.size) carryRenamed(renamed)
-    dropStaleFailure(sessions)
-  }
-)
-
-function carryRenamed(renamed: ReadonlyMap<string, string>): void {
-  // Nur bei einer Änderung schreiben: Jedes Setzen landet in den Einstellungen.
-  const carried = carriedKeys(collapsed.value, renamed)
-  if (carried) collapsed.value = carried
-  openFolds.value = carriedKeys(openFolds.value, renamed) ?? openFolds.value
-  focusKey.value = movedKey(focusKey.value, renamed)
-  failedId.value = movedSessionId(failedId.value, renamed)
-  menu.value = withMovedKey(menu.value, renamed)
-  tip.value = withMovedKey(tip.value, renamed)
-}
-
-/** Ist die Session weg oder lässt sie sich inzwischen öffnen, gilt ihr Fehler nicht mehr. */
-function dropStaleFailure(sessions: readonly Session[] | undefined): void {
-  const failed = failedId.value && sessions?.find(({ id }) => id === failedId.value)
-  if (failedId.value && (!failed || canOpen(failed))) failedId.value = undefined
-}
-
-// ---------- Tooltip ----------
-
-/** Zeigt die Zeile darunter, warum sich ihre Session nicht öffnen ließ? */
-const failedHere = (row: TreeRow): row is SessionRow =>
-  row.node.kind === 'session' && failedId.value === row.node.session.id
-
-function describedBy(row: TreeRow): string | undefined {
-  const ids = [
-    tipNode.value?.key === row.node.key && 'session-tree-tip',
-    failedHere(row) && 'session-tree-error'
-  ].filter(Boolean)
-  return ids.length ? ids.join(' ') : undefined
-}
-
-function focusedRow(row: TreeRow, event: FocusEvent): void {
-  focusKey.value = row.node.key
-  const element = event.target as HTMLElement
-  if (element.matches(':focus-visible')) scheduleTip(row, element)
-}
 
 // ---------- Kontextmenü ----------
 
@@ -355,7 +147,6 @@ const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSession
   focusRow,
   focusTree,
   hideTip,
-  searching,
   labelOf,
   openSession,
   toggle,
@@ -363,37 +154,20 @@ const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSession
   archive,
   archiveAll,
   archivingFolds,
-  emits: {
-    openBeside: (session) => emit('open-beside', session),
-    openTicket: (path) => emit('open-ticket', path),
-    newTicketSession: (path) => emit('new-ticket-session', path),
-    newFeatureSession: (id) => emit('new-feature-session', id),
-    newSession: () => emit('new-session')
-  }
+  emit
 })
 
-defineExpose({ focusTree, focusSearch, collapseAll, reveal })
+defineExpose({ focusTree, collapseAll, reveal })
 </script>
 
 <template>
   <div class="session-tree-panel">
-    <SessionTreeSearch ref="search" v-model="query" @keydown="searchKeydown">
-      <slot name="beside-search" />
-    </SessionTreeSearch>
-    <!-- Zwischen Suche und Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
-    <slot name="above-tree" />
+    <SessionFilterChip v-if="filters.active" />
     <div class="scroller" @scroll="scrolled">
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
       </p>
-      <SessionTreeEmpty
-        v-if="!hasEntries"
-        ref="empty"
-        :query="query"
-        :searching="searching"
-        @clear="clearSearch"
-        @new-session="emit('new-session')"
-      />
+      <SessionTreeEmpty v-if="!hasEntries" ref="empty" @new-session="emit('new-session')" />
       <ul
         id="session-tree"
         ref="tree"
@@ -406,7 +180,6 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
         <template v-for="row in rows" :key="row.node.key">
           <SessionTreeRow
             :row="row"
-            :query="query"
             :active="row.node.key === activeKey"
             :current="currentRow(row)"
             :in-field="inFieldRow(row)"
@@ -468,7 +241,6 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 ul {

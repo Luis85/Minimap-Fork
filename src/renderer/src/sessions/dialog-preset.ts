@@ -1,3 +1,10 @@
+import type { AgentProviderId } from '../../../shared/agent-provider'
+import type { SessionId } from '../../../shared/brands'
+import { models, type NewSessionChoices, type NewSessionRequest, type SessionModel } from '../../../shared/new-session'
+import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { TemplateAgent } from '../../../shared/workflow/template-agent'
+import type { SessionTemplate } from '../../../shared/workflow/templates'
+
 /** Welches Ticket eine neue Session bekommt und in welche Spalte es dabei wechselt. */
 export interface TicketLink {
   path: string
@@ -19,6 +26,12 @@ export const isFeatureLink = (link: SessionLink): link is FeatureLink => 'featur
  * Prompt aus einer Vorlage ohne Feature (session-templates/07 und 08).
  */
 export interface DialogPreset {
+  merge?: boolean
+  agent?: TemplateAgent | undefined
+  target?: ProviderTarget | undefined
+  templateTarget?: ProviderTarget | undefined
+  provider?: AgentProviderId | undefined
+  model?: SessionModel | undefined
   name: string
   prompt: string
   ticket?: {
@@ -42,6 +55,47 @@ export interface DialogPreset {
   feature?: string | undefined
   /** Der vorhandene Worktree, in dem die Session startet: aus seiner Ansicht (worktree-management/09, Q28). */
   worktree?: string | undefined
+  /** Der Prototyp, dem die Session nach dem Start zugeordnet wird (design-studio/08, Q8). */
+  prototype?: string | undefined
+  /** Die Zuordnung beim Öffnen, auch wenn ein anderes Fenster sie während des Starts ändert. */
+  expectedSession?: SessionId | null
+  createPrototype?: true
+}
+/**
+ * Wendet Anbieter- und Modell-Vorgaben (z. B. aus einer Vorlage oder dem Einrichtungsdialog)
+ * auf die gemerkte Wahl an und entfernt dabei ein zum Zielanbieter inkompatibles Modell.
+ */
+export function applyProviderOverrides(
+  choices: NewSessionChoices,
+  overrides: { providerId?: AgentProviderId | undefined; model?: SessionModel | undefined }
+): NewSessionChoices {
+  if (overrides.providerId === undefined && overrides.model === undefined) return choices
+  const providerId = overrides.providerId ?? choices.providerId
+  const preferredModel = overrides.model ?? choices.model
+  if (providerId === 'gemini') {
+    const model = preferredModel && !models.some((item) => item === preferredModel) ? preferredModel : undefined
+    const { permissionMode: _ignoredPermission, model: _ignoredModel, ...rest } = choices
+    return { ...rest, providerId, ...(model !== undefined && { model }) }
+  }
+  const model = preferredModel && models.some((item) => item === preferredModel) ? preferredModel : undefined
+  const { mode: _ignoredMode, model: _ignoredModel, ...rest } = choices
+  return {
+    ...rest,
+    ...(providerId !== undefined && { providerId }),
+    ...(model !== undefined && { model })
+  }
+}
+
+export function templatePreset(
+  source: Pick<SessionTemplate, 'agent' | 'provider' | 'model'> | undefined
+): Pick<DialogPreset, 'agent' | 'templateTarget' | 'provider' | 'model'> {
+  if (!source) return {}
+  const { agent, provider, model } = source
+  return {
+    ...(agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}),
+    ...(provider === undefined ? {} : { provider }),
+    ...(model === undefined ? {} : { model })
+  }
 }
 
 /** Woran die Session im Dialog hängt, für den Schalter „Worktree“ (worktree-management/05). */
@@ -53,4 +107,32 @@ export function presetSubject(preset: DialogPreset | undefined): { ticket?: stri
     ...(ticket !== undefined && { ticket }),
     ...(feature !== undefined && { feature })
   }
+}
+
+/** Bleibt bei der Rückfrage und bei neuen Versuchen erhalten, auch wenn der Prompt sich ändert. */
+export interface StudioLaunch {
+  id: string
+  prototype: string
+  expected: SessionId | null
+  create: boolean
+}
+
+export type LaunchRequest = NewSessionRequest & { studioLaunch?: StudioLaunch }
+
+export function dialogRequest(request: NewSessionRequest, preset?: DialogPreset): LaunchRequest {
+  if (!preset?.prototype) return request
+  const studioLaunch = {
+    id: crypto.randomUUID(),
+    prototype: preset.prototype,
+    expected: preset.expectedSession ?? null,
+    create: !!preset.createPrototype
+  }
+  return { ...request, studio: true, studioLaunch }
+}
+
+/** Nur der Werkzeugwunsch geht über IPC. Die Zuordnung gehört diesem Fenster. */
+export function terminalRequest(request: LaunchRequest | undefined): NewSessionRequest | undefined {
+  if (!request?.studioLaunch) return request
+  const { studioLaunch: _launch, ...rest } = request
+  return rest
 }

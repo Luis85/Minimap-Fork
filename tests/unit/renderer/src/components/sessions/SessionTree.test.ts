@@ -57,33 +57,15 @@ describe('SessionTree', () => {
     setActivePinia(createPinia())
   })
 
-  it('zeigt das Suchfeld mit Tastenkürzel und beim Laden die Terminal-Gruppe', async () => {
+  it('zeigt kein Suchfeld und keine eigene Zeile für „Alle zuklappen“ mehr, beim Laden die Terminal-Gruppe (suche/07)', async () => {
     const html = await render()
-    expect(html).toMatch(
-      /^<div class="session-tree-panel"> <div class="tools"> <label class="search-field"> <svg class="line-icon" viewBox="0 0 20 20" aria-hidden="true"> <circle cx="8.5" cy="8.5" r="4.7"> <\/circle> <path d="m12 12 4 4"> <\/path> <\/svg>/
-    )
-    expect(attributesOf(html, 'type="search"')).toEqual({
-      value: '',
-      type: 'search',
-      placeholder: 'Session suchen',
-      'aria-label': 'Session suchen',
-      'aria-controls': 'session-tree',
-      'aria-keyshortcuts': 'Control+F',
-      autocomplete: 'off',
-      spellcheck: 'false'
-    })
-    expect(html).toContain(
-      '<kbd class="key-hint" aria-hidden="true">Ctrl+F</kbd> </label> </div> <div class="scroller">'
-    )
+    expect(html).toMatch(/^<div class="session-tree-panel"> <div class="scroller">/)
+    expect(html).not.toContain('class="tools"')
+    expect(html).not.toContain('type="search"')
+    expect(html).not.toContain('key-hint')
     expect(html).toContain('role="tree"')
     expect(html).toContain('data-key="f:terminals"')
     expect(html).not.toContain('class="empty"')
-  })
-
-  it('nennt auf dem Mac das Kürzel mit Befehlstaste', async () => {
-    fakeApi().host = { id: 'darwin' }
-    const html = await render()
-    expect(attributesOf(html, 'type="search"')['aria-keyshortcuts']).toBe('Meta+F')
   })
 
   it('zeigt ohne Sessions den Hinweis und den Knopf „Neue Session“', async () => {
@@ -149,7 +131,7 @@ describe('SessionTree', () => {
       style: '--depth:1;'
     })
     expect(rowHtml(html, 'data-key="s:a"')).toMatch(
-      /> <span class="chevron" aria-hidden="true"> <svg class="icon" viewBox="0 0 20 20"> <path d="m5 8 5 5 5-5"> <\/path> <\/svg> <\/span> <span class="title">Titel a<\/span> <span class="dot status-dot" aria-hidden="true"> <\/span> <\/li>$/
+      /> <span class="chevron" aria-hidden="true"> <svg class="icon" viewBox="0 0 20 20"> <path d="m5 8 5 5 5-5"> <\/path> <\/svg> <\/span> <span class="claude provider-icon" role="img" aria-label="Claude" title="Claude">C<\/span> <span class="title">Titel a<\/span> <span class="row-status">braucht dich<\/span> <span class="dot status-dot" aria-hidden="true"> <\/span> <\/li>$/
     )
 
     // Ohne Kinder: kein Pfeil, kein aria-expanded; Subagents im Namen.
@@ -161,7 +143,7 @@ describe('SessionTree', () => {
     })
     expect(child).not.toHaveProperty('aria-expanded')
     expect(rowHtml(html, 'data-key="s:b"')).toContain(
-      '<span class="chevron" aria-hidden="true"> </span> <span class="title">Titel b</span> <span class="dot status-dot" aria-hidden="true"> </span> </li>'
+      '<span class="chevron" aria-hidden="true"> </span> <span class="claude provider-icon" role="img" aria-label="Claude" title="Claude">C</span> <span class="title">Titel b</span> <span class="row-status">läuft</span> <span class="dot status-dot" aria-hidden="true"> </span> </li>'
     )
     // „Ohne Ticket“: aufgeklappt ohne Punkt; das Wort zur freien Session darunter steht im Namen.
     expect(attributesOf(html, 'data-key="f:loose"')).toMatchObject({
@@ -214,6 +196,21 @@ describe('SessionTree', () => {
     expect(rowHtml(html, 'data-key="f:hosted"')).toContain('<span class="title">In anderer App</span> </li>')
   })
 
+  // Wie Kachel, Kopfzeile und Auswahl daneben (session-without-title.ssr.test.ts), aus testing/45.
+  it('nennt eine Session ohne Titel wie überall nach ihrer ersten Nachricht', async () => {
+    useSessionsStore().sessions = [
+      session('a', {
+        title: undefined,
+        status: 'free',
+        lastMessage: 'Ich habe die Tests angesehen und zwei Fehler gefunden.'
+      })
+    ]
+    const html = await render()
+    const name = 'Unbenannte Session: Ich habe die Tests angesehen und …'
+    expect(attributesOf(html, 'data-key="s:a"')['aria-label']).toBe(`${name}, frei`)
+    expect(rowHtml(html, 'data-key="s:a"')).toContain(`<span class="title">${name}</span>`)
+  })
+
   it('setzt ohne aktuelle Session den Tabindex auf die erste Zeile', async () => {
     useSessionsStore().sessions = [session('a'), session('b')]
     const html = await render()
@@ -239,6 +236,14 @@ describe('SessionTree', () => {
     expect(rowHtml(html, 'data-key="f:baum"')).toContain('<span class="title">Baum</span> </li>')
     expect(rowHtml(html, 'data-key="t:issues/01.md"')).toContain(
       '<span class="title"> <span class="number">01</span> <span class="ticket-title">Eins</span> </span> </li>'
+    )
+  })
+
+  it('zeigt für Gemini-Sessions das kompakte Gemini-Icon mit Titel „Gemini“', async () => {
+    useSessionsStore().sessions = [session('g1', { providerId: 'gemini', status: 'running' })]
+    const html = await render()
+    expect(rowHtml(html, 'data-key="s:g1"')).toContain(
+      '<span class="gemini provider-icon" role="img" aria-label="Gemini" title="Gemini">✦</span>'
     )
   })
 })

@@ -67,6 +67,7 @@ export function noWorktrees(): NewSessionDependencies['worktrees'] {
   return {
     rootsOf: () => [],
     noteUsed: vi.fn(),
+    reserveWorktreeShell: async () => ({ dispose: vi.fn() }),
     locationFolderOf: () => undefined,
     create: vi.fn(async () => ({ reason: 'unavailable' as const })),
     prepare: vi.fn(async () => ({ ok: true as const })),
@@ -90,7 +91,7 @@ export function dependencies(
   return {
     platform: { id: host },
     cli: claudeCli({ runClaude }),
-    data: claudeData(places, { error: vi.fn(), info: vi.fn() }, fakeFileWatcher()),
+    data: claudeData(places, { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }, fakeFileWatcher()),
     files: environmentFiles,
     sessionIdOf,
     terminals,

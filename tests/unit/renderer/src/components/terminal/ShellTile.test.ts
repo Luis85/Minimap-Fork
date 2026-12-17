@@ -105,7 +105,7 @@ describe('ShellPane (terminal/42)', () => {
     expect(shells.byId('1')?.state).toBe('open')
   })
 
-  it('✕ bringt das einzelne Shell-Feld zurück ins Raster; das ⋯-Menü schließt das Terminal', async () => {
+  it('✕ leert das einzelne Shell-Feld, die Shell bleibt offen; das ⋯-Menü schließt das Terminal', async () => {
     const { wrapper, api } = mountWithApp(ShellPane, { props: { shellId: '1', pane: 'p1', current: true } })
     api.answer(contract.shell.program, () => ({ running: false }))
     const shells = useShellsStore()
@@ -114,10 +114,11 @@ describe('ShellPane (terminal/42)', () => {
     await nextTick()
     expect(view.isSplit).toBe(false)
     await wrapper.get('button.close-pane').trigger('click')
-    expect(view.layout).toBeUndefined()
+    // Das einzige Feld bleibt als leeres Feld stehen.
+    expect(view.panes.map(({ content }) => content)).toEqual([undefined])
     expect(shells.byId('1')?.state).toBe('open')
     expect(api.shell.program).not.toHaveBeenCalled()
-    expect(api.shell.close).not.toHaveBeenCalled()
+    expect(api.shell.forget).not.toHaveBeenCalled()
 
     await shells.show('1')
     await wrapper.setProps({ pane: view.activePane! })
@@ -125,7 +126,7 @@ describe('ShellPane (terminal/42)', () => {
     const close = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Terminal schließen')!
     await close.trigger('click')
     await vi.waitFor(() => expect(shells.shells).toEqual([]))
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(view.layout).toBeUndefined()
   })
 
@@ -153,7 +154,7 @@ describe('ShellTile: Ende und Schließen (terminal/43)', () => {
     expect(wrapper.find('.ended-actions').exists()).toBe(false)
     await wrapper.get('.close-shell').trigger('click')
     await vi.waitFor(() => expect(shells.shells).toEqual([]))
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
   })
 
   it('beendet: das Ende als Wort, ✕ und „Neu öffnen“; ein Klick darauf öffnet die Kachel nicht', async () => {
@@ -183,6 +184,6 @@ describe('ShellTile: Ende und Schließen (terminal/43)', () => {
     await wrapper.get('.close-shell').trigger('click')
     await vi.waitFor(() => expect(shells.shells).toEqual([]))
     expect(api.shell.program).not.toHaveBeenCalled()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
   })
 })

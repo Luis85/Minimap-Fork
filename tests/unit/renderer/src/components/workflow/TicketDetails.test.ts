@@ -1,13 +1,17 @@
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { feature } from '@tests/unit/builders'
+import { feature, session } from '@tests/unit/builders'
 import type { FakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Ticket } from '@src/shared/workflow/model'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import TicketDetails from '@src/renderer/src/components/workflow/TicketDetails.vue'
 import { openBoard, standardTickets, ticket } from './workflow-fixture'
 import { sids } from '@tests/fakes/session-id'
@@ -340,6 +344,24 @@ describe('TicketDetails', () => {
     expect(wrapper.findAll('.comment-list li').map((li) => li.text())).toEqual(['eins', 'zwei'])
   })
 
+  it('ein anderes Ticket öffnet sich mit dem Fokus auf seiner Überschrift (workflow-board/25)', async () => {
+    const { wrapper } = await openDetails('02')
+    useWorkflowNavigationStore().openTicket(path('03'))
+    await flushPromises()
+    expect(wrapper.get('h2').text()).toContain('#03')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+  })
+
+  it('eine verknüpfte Session öffnet sich per Klick aus den Details', async () => {
+    const tickets = [ticket('02', { title: 'Zwei', sessions: sids('s1') })]
+    const { wrapper } = await openDetails('02', { tickets })
+    useSessionsStore().sessions = [session({ id: 's1', status: 'free', location: 'background' })]
+    await flushPromises()
+    const openSession = vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue()
+    await wrapper.get('.sessions button.session').trigger('click')
+    expect(openSession).toHaveBeenCalledWith(expect.objectContaining({ id: sids('s1')[0] }))
+  })
+
   it('verknüpfte Sessions, die es nicht mehr gibt, stehen mit ihrer ID da', async () => {
     const tickets = [ticket('02', { title: 'Zwei', sessions: sids('alt-1') })]
     const { wrapper } = await openDetails('02', { tickets })
@@ -372,5 +394,55 @@ describe('TicketDetails: Schalter „Worktree“ neben dem Start (worktree-manag
     await toggle.trigger('click')
     expect(toggle.attributes('aria-pressed')).toBe('false')
     expect(toggle.text()).toBe('Worktree')
+  })
+})
+
+describe('TicketDetails: „Im Studio öffnen“ (design-studio/08)', () => {
+  it('steht nur, wenn der Bereich des Tickets einen Prototyp hat, und öffnet ihn im Studio (16)', async () => {
+    const { wrapper, api } = await openDetails('02')
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    expect(button(wrapper, 'Im Studio öffnen')).toBeUndefined()
+    const studio = useStudioStore()
+    studio.snapshot = {
+      revision: 2,
+      problems: [],
+      unset: [],
+      prototypes: [
+        {
+          kind: 'editable',
+          file: '.minimap/studio/prototypes/pr-01m9k00000000000aa.json',
+          version: 'v',
+          id: 'pr-01m9k00000000000aa',
+          name: 'Liste',
+          createdAt: '2026-12-12T09:00:00.000Z',
+          source: { kind: 'file', path: '.scratch/alpha/prototype/liste/clickdummy.html' },
+          openNotes: 0
+        }
+      ]
+    }
+    await flushPromises()
+    await button(wrapper, 'Im Studio öffnen')!.trigger('click')
+    await flushPromises()
+    expect(studio.selected).toBe('pr-01m9k00000000000aa')
+    expect(useBrowserTabsStore().active).toMatchObject({ prototypeId: 'pr-01m9k00000000000aa' })
+    expect(useViewStore().page).toBe('studio')
+  })
+
+  it('richtet einen Clickdummy des Bereichs ein, der noch kein Prototyp ist', async () => {
+    const { wrapper, api } = await openDetails('02')
+    api.studio.create.mockResolvedValue({ ok: true })
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    const studio = useStudioStore()
+    const path = '.scratch/alpha/prototype/karte/clickdummy.html'
+    studio.snapshot = { revision: 2, problems: [], prototypes: [], unset: [{ path, area: 'alpha', topic: 'karte' }] }
+    await flushPromises()
+    await button(wrapper, 'Im Studio öffnen')!.trigger('click')
+    await flushPromises()
+    expect(api.studio.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'karte', source: { kind: 'file', path } })
+    )
+    expect(studio.selected).toBe(api.studio.create.mock.calls[0]![0].id)
   })
 })

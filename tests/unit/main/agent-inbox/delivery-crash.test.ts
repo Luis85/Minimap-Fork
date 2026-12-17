@@ -3,35 +3,53 @@ import { once } from 'node:events'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it, vi } from 'vitest'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { rolldown } from 'rolldown'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { crashFixture } from './delivery-crash-fixture'
 
-const worker = `
-import { registerHooks } from 'node:module'
-import { fileURLToPath } from 'node:url'
-import { existsSync } from 'node:fs'
+const wait = { timeout: 10_000, interval: 50 }
+// Längstens so lange darf der Kindprozess bis zur Persistenzgrenze brauchen.
+const killAfter = 8_000
+// Die Frist des Tests liegt über der Summe der inneren Fristen (Kindprozess, zweimal `waitFor`). Vorher lag sie mit
+// 12 s darunter: Unter Last in der Windows-CI kam dann eine nackte Zeitüberschreitung statt der Meldung, welcher
+// Schritt hing (testing/61).
+const testTimeout = killAfter + 2 * wait.timeout + 5_000
 
-// Der Kindprozess löst dieselben relativen TypeScript-Importe auf wie der Test-Runner.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier.startsWith('@src/')) {
-      specifier = new URL('../../../../src/' + specifier.slice('@src/'.length), process.argv[1]).href
-    }
-    if ((specifier.startsWith('.') || specifier.startsWith('file:')) && context.parentURL?.startsWith('file:')) {
-      const target = new URL(specifier, context.parentURL)
-      const path = target.pathname
-      for (const suffix of ['.ts', '/index.ts']) {
-        target.pathname = path + suffix
-        if (!existsSync(fileURLToPath(target))) continue
-        if (target.search === '?modulePath') {
-          return next('data:text/javascript,' + encodeURIComponent('export default ' + JSON.stringify(fileURLToPath(target))), context)
+// Jeder Abbruch braucht weiterhin einen eigenen Prozess. Nur das Auflösen
+// und Übersetzen desselben TypeScript-Baums geschieht einmal vor der Serie.
+let workerSource: URL
+let buildDir: string
+beforeAll(async () => {
+  buildDir = await mkdtemp(join(tmpdir(), 'minimap-inbox-kill-worker-'))
+  const file = join(buildDir, 'fixture.mjs')
+  workerSource = pathToFileURL(file)
+  const bundle = await rolldown({
+    input: fileURLToPath(new URL('./delivery-crash-fixture.ts', import.meta.url)),
+    platform: 'node',
+    preserveEntrySignatures: 'strict',
+    resolve: { alias: { '@src': fileURLToPath(new URL('../../../../src', import.meta.url)) } },
+    plugins: [
+      {
+        name: 'worker-pfad',
+        load(id) {
+          if (id.endsWith('?modulePath')) return 'export default ' + JSON.stringify(id.slice(0, -'?modulePath'.length))
+          return null
         }
-        return next(target.href, context)
       }
-    }
-    return next(specifier, context)
+    ]
+  })
+  try {
+    await bundle.write({ file, format: 'esm', codeSplitting: false })
+  } finally {
+    await bundle.close()
   }
 })
+afterAll(async () => {
+  if (buildDir) await rm(buildDir, { recursive: true, force: true })
+})
+
+const worker = `
 const { crashFixture } = await import(process.argv[1])
 const fixture = await crashFixture(process.argv[2], process.argv[3])
 await fixture.seed()
@@ -39,11 +57,14 @@ await fixture.observe(true)
 `
 
 async function killAt(directory: string, boundary: string) {
-  const source = new URL('./delivery-crash-fixture.ts', import.meta.url)
-  const child = spawn(process.execPath, ['--input-type=module', '--eval', worker, source.href, directory, boundary], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true
-  })
+  const child = spawn(
+    process.execPath,
+    ['--input-type=module', '--eval', worker, workerSource.href, directory, boundary],
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true
+    }
+  )
   const finished = once(child, 'close')
   let error = ''
   let output = ''
@@ -54,7 +75,7 @@ async function killAt(directory: string, boundary: string) {
     output += part
     if (output.includes('Persistenzgrenze erreicht\n')) child.kill('SIGKILL')
   })
-  const timeout = setTimeout(() => child.kill('SIGKILL'), 8_000)
+  const timeout = setTimeout(() => child.kill('SIGKILL'), killAfter)
   try {
     expect(await finished, error).toEqual([null, 'SIGKILL'])
     expect(output, error).toContain('Persistenzgrenze erreicht')
@@ -94,13 +115,18 @@ it.each([
       const fixture = await crashFixture(directory)
       try {
         await fixture.observe(false)
-        await vi.waitFor(() => expect(fixture.engine.snapshot().deliveries[0]?.status).toBe(status))
+        // Unter Last in der Windows-CI brauchte der Wiederanlauf mehr als die Standardfrist von 1 s.
+        await vi.waitFor(() => expect(fixture.engine.snapshot().deliveries[0]?.status).toBe(status), wait)
         if (delegated) {
-          await vi.waitFor(() =>
-            expect(fixture.engine.snapshot().deliveries.find(({ recipient }) => recipient === 'relay')).toMatchObject({
-              status: 'completed',
-              attempt: 1
-            })
+          await vi.waitFor(
+            () =>
+              expect(fixture.engine.snapshot().deliveries.find(({ recipient }) => recipient === 'relay')).toMatchObject(
+                {
+                  status: 'completed',
+                  attempt: 1
+                }
+              ),
+            wait
           )
         }
         const messages = await fixture.observe(false)
@@ -114,5 +140,5 @@ it.each([
       await rm(directory, { recursive: true, force: true })
     }
   },
-  12_000
+  testTimeout
 )

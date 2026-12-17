@@ -26,7 +26,7 @@ describe('EmptyPane (app-rahmen/38)', () => {
     expect(wrapper.get('.question').text()).toBe('Was soll hier stehen?')
     expect(wrapper.findAll('.choices button').map((button) => button.text())).toEqual([
       'Session oder Terminal wählen',
-      'Neue Session',
+      'Neue Terminal-Session',
       'Neues Terminal',
       'Datei wählen'
     ])
@@ -49,11 +49,15 @@ describe('EmptyPane (app-rahmen/38)', () => {
     expect(useShellsStore().shells).toEqual([{ id: '1', state: 'open', connected: false }])
   })
 
-  it('„Datei wählen“ öffnet die Dateisuche mit diesem Feld als Ziel', async () => {
+  it('„Datei wählen“ öffnet die Suche mit „Dateien“ und diesem Feld als Ziel (suche/04)', async () => {
     const { wrapper, mainView } = mountEmpty()
     await wrapper.get('button.choose-file').trigger('click')
     expect(mainView.activePane).toBe('p2')
-    expect(useDialogsStore().open?.kind === 'search').toBe(true)
+    expect(useDialogsStore().open).toEqual({
+      kind: 'app-search',
+      tab: 'files',
+      target: { pane: 'p2', owner: mainView.restorations }
+    })
   })
 
   it('„Neue Session“ startet in diesem Feld und sagt es, solange es läuft', async () => {

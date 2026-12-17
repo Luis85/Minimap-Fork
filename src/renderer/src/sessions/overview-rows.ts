@@ -12,6 +12,8 @@ export interface SessionOverviewRow {
   status: string
   statusTitle: string | undefined
   statusClass: string | undefined
+  /** Die Session wird beendet: Kreis statt Punkt. */
+  busy: boolean
   failed: boolean
   /** Der Punkt vor dem Status: mit Klasse des Status oder beim Fehlschlag. */
   dot: boolean

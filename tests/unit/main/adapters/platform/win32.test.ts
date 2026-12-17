@@ -22,8 +22,9 @@ import {
   windowsPlatform
 } from '@src/main/adapters/platform/win32'
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
+import { claudeCli } from '@src/main/adapters/claude-cli'
 
-/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (technik/62). */
+/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (testing/12). */
 interface EnvironmentCase {
   name: string
   input: Record<string, string>
@@ -57,6 +58,22 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     }
     return { deps, present, platform: createWindowsPlatform(deps) }
   }
+
+  it.each(['nicht gefunden', 'Start verweigert', 'Zeitlimit'])(
+    'unterscheidet vor dem Hintergrundstart eine sichere Ablehnung vom unklaren Ausgang (%s)',
+    async (scenario) => {
+      const { deps, platform } = platformWith()
+      if (scenario === 'nicht gefunden') deps.find.mockReturnValueOnce(undefined)
+      if (scenario === 'Start verweigert') deps.run.mockRejectedValueOnce(new ClaudeNotStarted('EACCES'))
+      if (scenario === 'Zeitlimit') deps.run.mockRejectedValueOnce(new CommandTimedOut('Timeout'))
+      const result = await claudeCli(platform).startInBackground({ folder: '' }, 'C:\\repo')
+      expect(result).toMatchObject({
+        ok: false,
+        failure: { kind: scenario === 'Zeitlimit' ? 'unexpected' : 'not-started' }
+      })
+      expect(deps.run).toHaveBeenCalledTimes(scenario === 'nicht gefunden' ? 0 : 1)
+    }
+  )
 
   it('sucht bei zehn Aufrufen einmal', async () => {
     const { deps, platform } = platformWith()
@@ -113,6 +130,10 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     await platform.findClaude()
     await platform.runClaude(['agents'])
     expect(deps.find).toHaveBeenCalledTimes(2)
+  })
+
+  it('nennt den Installationsbefehl für PowerShell (testing/64)', () => {
+    expect(platformWith().platform.claudeInstallCommand).toBe('irm https://claude.ai/install.ps1 | iex')
   })
 
   it('prüft vor einem Terminal, ob das Gemerkte noch da ist', () => {
@@ -302,6 +323,23 @@ describe('git unter Windows (ADR 0017)', () => {
 })
 
 describe('Ergebnis von git im Worker (worktree-management/19)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('verweigert den Worker vor dem Start bei umgebogenem Arbeitsordner', async () => {
+    vi.stubEnv('GIT_CONFIG_COUNT', '1')
+    vi.stubEnv('GIT_CONFIG_KEY_0', 'core.worktree')
+    vi.stubEnv('GIT_CONFIG_VALUE_0', 'anderes-repo')
+    expect(await runGitInWorker(process.execPath, ['--version'], undefined, 1000)).toEqual({ reason: 'refused' })
+  })
+
+  it('beachtet einen bereits erfolgten Abbruch vor dem Workerstart', async () => {
+    vi.stubEnv('GIT_CONFIG', undefined)
+    vi.stubEnv('GIT_CONFIG_PARAMETERS', undefined)
+    vi.stubEnv('GIT_CONFIG_COUNT', '0')
+    const run = await runGitInWorker(process.execPath, ['--version'], undefined, 1000, AbortSignal.abort())
+    expect(run).toEqual({ reason: 'failed' })
+  })
+
   it('nennt ein fehlendes git „missing“, ein Zeitlimit „timeout“, alles andere „failed“', () => {
     expect(gitFailure(new ClaudeNotStarted('weg'))).toEqual({ reason: 'missing' })
     expect(gitFailure(new CommandTimedOut('zu lange'))).toEqual({ reason: 'timeout' })

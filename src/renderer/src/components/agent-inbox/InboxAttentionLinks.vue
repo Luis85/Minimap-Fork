@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import type { InboxAttentionItem } from '../../../../shared/agent-inbox/questions'
@@ -6,11 +7,18 @@ import type { InboxAttentionItem } from '../../../../shared/agent-inbox/question
 const t = useMessages()
 const store = useInboxAttentionStore()
 
-function status(kind: InboxAttentionItem['kind']): string {
-  if (kind === 'permission-required') return t.value.inbox.delivery.reasons[kind]
-  if (kind === 'failed' || kind === 'uncertain') return t.value.inbox.questions[kind]
-  return t.value.inbox.states.needs
-}
+const status = computed<Record<InboxAttentionItem['kind'], string>>(() => {
+  const { delivery, states, questions } = t.value.inbox
+  return {
+    question: states.needs,
+    decision_request: states.needs,
+    'permission-required': delivery.reasons['permission-required'],
+    approval: delivery.status.awaiting_approval,
+    limit: delivery.status.blocked,
+    failed: questions.failed,
+    uncertain: questions.uncertain
+  }
+})
 </script>
 
 <template>
@@ -19,7 +27,7 @@ function status(kind: InboxAttentionItem['kind']): string {
     <ul>
       <li v-for="item in store.items" :key="item.id">
         <button type="button" class="button" @click="store.visit(item)">
-          <span class="status-needs-you status-word">{{ status(item.kind) }}</span>
+          <span class="status-needs-you status-word">{{ status[item.kind] }}</span>
           <span class="truncate">{{ item.title }}</span>
         </button>
       </li>

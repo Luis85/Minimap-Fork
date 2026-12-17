@@ -5,7 +5,7 @@ import { MAX_CANVAS_FILES, type CanvasFilePreview } from '../../../shared/contra
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
 import { viewRect, visiblePaths, type CanvasNodeData } from '../canvas/flow'
-import { createImageUrls } from '../canvas/images'
+import { imageOf } from '../canvas/images'
 import { markdownSources } from '../canvas/sources'
 import { createWatchReporter } from '../canvas/watch-files'
 import type { RenderJob } from '../preview/render-job'
@@ -33,24 +33,18 @@ interface CanvasContentDeps {
 export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContentDeps) {
   // --- Dateiknoten ---
   const files = shallowRef<Record<string, CanvasFilePreview>>({})
-  const images = shallowRef<Record<string, string>>({})
-  const imageUrls = createImageUrls(
-    (blob) => URL.createObjectURL(blob),
-    (url) => URL.revokeObjectURL(url)
-  )
-
-  watch(files, (current) => {
-    const urls = imageUrls.sync(current)
-    if (urls) images.value = urls
-  })
+  const image = (path: string) => imageOf(files.value, path)
 
   /** Die Pfade der Dateiknoten und Gruppenhintergründe im Ausschnitt samt Rand, wie sie im Knoten stehen. */
   function watchedPaths(): string[] {
     return visiblePaths(nodes.value, viewRect(...view()), MAX_CANVAS_FILES)
   }
-  const watchReporter = createWatchReporter((watched) =>
+  const watchReporter = createWatchReporter((watched) => {
+    // Der Hauptprozess widerruft die Bilder der weggefallenen Knoten.
+    const visible = new Set(watched)
+    files.value = Object.fromEntries(Object.entries(files.value).filter(([file]) => visible.has(file)))
     api.canvas.watchFiles({ slot: pane, canvasPath: path, files: watched })
-  )
+  })
   function sendWatched(force = false): void {
     watchReporter.report(watchedPaths(), force)
   }
@@ -87,6 +81,7 @@ export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContent
       }
       const job: RenderJob = {
         kind: 'markdowns',
+        profile: 'canvas',
         texts: sources.value.map(([, text]) => text),
         uiLanguage: currentLanguage()
       }
@@ -99,8 +94,15 @@ export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContent
   onBeforeUnmount(() => {
     if (watchTimer !== undefined) clearTimeout(watchTimer)
     renderer.close()
-    imageUrls.clear()
   })
 
-  return { files, images, htmls, sendWatched }
+  /** Was die Knoten über `canvasContextKey` nachschlagen: Markdown, Dateien und Bilder. */
+  const lookup = {
+    html: (key: string) => htmls.value[key],
+    file: (path: string) => files.value[path]?.preview,
+    resolved: (path: string) => files.value[path]?.path,
+    image
+  }
+
+  return { files, lookup, sendWatched }
 }

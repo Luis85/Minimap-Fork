@@ -1,7 +1,12 @@
 <script setup lang="ts">
-/** Werkzeugleiste des Boards: Suche, „Nur offene“, „Archiv zeigen“ und Board oder Liste. `focus` springt in die Suche. */
+/**
+ * Werkzeugleiste des Boards: Suche, „Nur offene“, „Archiv zeigen“ und Board oder Liste. `focus` springt
+ * in die Suche (`/` und Strg+F, suche/07); Strg+F steht als Taste im leeren Feld wie im Feature Backlog.
+ */
+import { usePageFilter } from '../../composables/use-page-filter'
 import { ref } from 'vue'
 import { commandKeys } from '../../../../shared/commands'
+import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -12,24 +17,33 @@ defineProps<{ archived: number }>()
 const navigation = useWorkflowNavigationStore()
 const t = useMessages()
 const filterKey = commandKeys(api.host.id, 'board-filter')
+const searchKeys = commandKeys(api.host.id, 'board-search')
+const searchKey = keyLabel(searchKeys)
+const shortcuts = `${filterKey} ${ariaKeys(searchKeys)}`
 
 const search = ref<HTMLInputElement>()
 defineExpose({ focus: () => search.value?.focus() })
+
+// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
+usePageFilter('board')
 </script>
 
 <template>
   <div class="filters">
-    <input
-      ref="search"
-      v-model="navigation.query"
-      type="search"
-      class="search"
-      :placeholder="t.workflow.board.search"
-      :aria-label="t.workflow.board.search"
-      :title="t.workflow.board.shortcut(t.workflow.board.search, filterKey)"
-      :aria-keyshortcuts="filterKey"
-      data-command="board-filter"
-    />
+    <span class="search-field">
+      <input
+        ref="search"
+        v-model="navigation.query"
+        type="search"
+        class="search"
+        :placeholder="t.workflow.board.search"
+        :aria-label="t.workflow.board.search"
+        :title="t.workflow.board.shortcut(t.workflow.board.search, filterKey)"
+        :aria-keyshortcuts="shortcuts"
+        data-command="board-filter"
+      />
+      <kbd v-if="!navigation.query" class="key-hint field-key" aria-hidden="true">{{ searchKey }}</kbd>
+    </span>
     <label class="toggle"
       ><input
         :checked="navigation.openOnly"
@@ -67,10 +81,15 @@ defineExpose({ focus: () => search.value?.focus() })
  * Breite nur nach dem Platz, nie nach dem Inhalt: Sonst rutscht der Filter beim
  * Umschalten unter der Maus weg. Schmaler wird die Suche, bevor die Zeile umbricht.
  */
-.filters .search {
+.search-field {
   flex: 1 1 160px;
   max-width: 300px;
+}
+
+.search {
+  width: 100%;
   min-width: 0;
+  padding-inline-end: 64px;
 }
 
 /* Filter als Schalter mit Rahmen; das Kästchen bleibt das Bedienelement für Maus und Tastatur. */
@@ -102,7 +121,6 @@ defineExpose({ focus: () => search.value?.focus() })
 
 .toggle input {
   margin: 0;
-  cursor: pointer;
 }
 
 .toggle input:focus-visible {

@@ -159,7 +159,9 @@ describe('WorkflowBoard: Spalten und Karten', () => {
     expect(html).toMatch(/<span class="result-count" role="status">[^<]*·/)
     expect(html).toContain('<div class="filters">')
     expect(html).toContain('type="search"')
-    expect(html).toContain('aria-keyshortcuts="/"')
+    // `/` wie bisher und Strg+F wie im Feature Backlog, als Taste im leeren Feld (suche/07, Q13).
+    expect(html).toMatch(/aria-keyshortcuts="\/ (Control|Meta)\+F"/)
+    expect(html).toMatch(/<kbd class="key-hint field-key" aria-hidden="true">(Ctrl|Cmd)\+F<\/kbd>/)
     expect(html.match(/<label class="toggle">/g)).toHaveLength(2)
     expect(html).toContain('<div class="layout segmented" role="group"')
     expect(html).toMatch(/<button type="button" aria-pressed="true">[\s\S]*?Board/)
@@ -227,5 +229,23 @@ describe('WorkflowBoard: Tickets aus einem Worktree (worktree-management/12)', (
     const html = await render()
     expect(hints(html)).toHaveLength(1)
     expect(html).toContain('<bdi class="worktree-name">alpha-01-ein-langer-name</bdi>')
+  })
+
+  it('zählt einen Blocker nur mit seinem Stand im Hauptordner als erledigt (Q58)', async () => {
+    // `01` ist nur im Worktree resolved, `02` im Hauptordner (doneInMain), im Worktree noch offen.
+    const onlyInWorktree = ticket('01', { status: 'resolved', worktree: '/wt/alpha-01' })
+    const doneInMain = ticket('02', { stage: 'build', worktree: '/wt/alpha-02' })
+    setup([
+      onlyInWorktree,
+      doneInMain,
+      ticket('03', { stage: 'ready', blockedBy: ['01'] }),
+      ticket('04', { stage: 'verify', blockedBy: ['02'] })
+    ])
+    workflow.snapshot = { ...workflow.snapshot!, doneInMain: [doneInMain.path] }
+    const html = await render()
+    const blocked = /class="(?:state blocked|blocked state)"/
+    expect(column(html, 'ready')).toMatch(blocked)
+    expect(column(html, 'verify')).not.toMatch(blocked)
+    expect(html).toMatch(/<strong>1<\/strong> blockiert/)
   })
 })

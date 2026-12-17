@@ -1,3 +1,4 @@
+import type { MarkdownBlock } from './markdown-blocks'
 /**
  * Was die Dateivorschau zeigt und wann: Hinweise, Umschalter, Canvas oder Text,
  * Zeilennummern und der Auftrag an den Arbeits-Thread. Reine Entscheidungen
@@ -98,22 +99,26 @@ export function lineNumbers(text: string | undefined): string {
  * Markdown erkennt die Oberfläche am Namen selbst; die Sprachtabelle von Shiki
  * liegt im Arbeits-Thread (`language.ts`), damit sie nicht im Start steckt.
  */
-export const isMarkdownName = (fileName: string): boolean => /\.(md|markdown)$/i.test(fileName)
+export { isMarkdownName } from '../../../shared/explorer'
 
 /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
 export function renderJobOf(input: {
   text: string | undefined
+  profile: 'file' | 'ticket'
   asMarkdown: boolean
   fileName: string
   uiLanguage: Language
 }): RenderJob | undefined {
   if (input.text === undefined) return undefined
-  if (input.asMarkdown) return { kind: 'markdown', text: input.text, uiLanguage: input.uiLanguage }
+  if (input.asMarkdown)
+    return { kind: 'markdown', profile: input.profile, text: input.text, uiLanguage: input.uiLanguage }
   return { kind: 'code', text: input.text, fileName: input.fileName }
 }
 
 /** Das letzte Ergebnis. */
 export interface Rendered {
+  source?: string | undefined
+  blocks?: MarkdownBlock[]
   kind: RenderJob['kind']
   html?: string
 }

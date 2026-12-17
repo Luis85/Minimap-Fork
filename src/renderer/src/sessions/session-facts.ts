@@ -8,7 +8,7 @@
 import type { Session, SessionStatus, Subagent } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { connectingLine, failureLine, isComplete, stepLine, type Build } from './start-steps'
-import { originWord, sessionStatusWord, subagentLabel, subagentName, titleOf } from './status'
+import { originIcon, originTitle, originWord, sessionStatusWord, subagentLabel, subagentName, titleOf } from './status'
 
 /** Ist der Ort bekannt, geht die Session auf: als Terminal oder als Leseansicht. */
 export function canOpen(session: Pick<Session, 'location'>): boolean {
@@ -92,10 +92,41 @@ export function tileSurface(input: {
  * Auf vielen Kacheln wäre der Strich nur Rauschen (sessions/40). Leer auch bei
  * einer startenden Session. Die Kopfzeile nimmt `originWord` mit „–“.
  */
-export function tileOrigin(session: Pick<Session, 'origin' | 'location'>, provisional: boolean): string {
+export function tileOrigin(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic'>>,
+  provisional: boolean
+): string {
   // Dieselbe Bedingung wie in `originWord`: Ohne sie sagte es nur „unbekannt“.
-  if (provisional || (!session.origin && session.location !== 'background')) return ''
+  if (provisional || (!session.origin && session.location !== 'background' && !session.automatic)) return ''
   return originWord(session)
+}
+
+/**
+ * Die Herkunft auf der Kachel mit Symbol und Tooltip; fehlt bei nativen Sessions und wenn
+ * sich nichts sagen lässt (`tileOrigin`). Mit Symbol erklärt der Tooltip die Herkunft,
+ * sonst wiederholt er das Wort.
+ */
+export function tileOriginLine(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic' | 'kind'>>,
+  provisional: boolean
+): { icon: ReturnType<typeof originIcon>; text: string; title: string } | undefined {
+  if (session.kind === 'native') return undefined
+  const icon = originIcon(session)
+  const text = tileOrigin(session, provisional)
+  return text ? { icon, text, title: icon ? originTitle(session) : text } : undefined
+}
+
+/**
+ * Die Herkunft in der Kopfzeile, „–“, wenn sich nichts sagen lässt. Im Worktree
+ * stehen Worktree und Branch an ihrer Stelle (Clickdummy worktree-management);
+ * eine Session des Autopiloten behält dort den Zusatz „automatisch“ (always-on-agents/06).
+ */
+export function headerOrigin(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic'>>,
+  inWorktree: boolean
+): string {
+  if (!inWorktree) return originWord(session)
+  return session.automatic ? m().status.originAutomatic : ''
 }
 
 /**
@@ -106,10 +137,11 @@ export function tileOrigin(session: Pick<Session, 'origin' | 'location'>, provis
  * über dem Raster einmal für alle (Q4). `undefined`: nichts zu sagen.
  */
 export function tileSummary(
-  session: Pick<Session, 'location' | 'hostApp' | 'recentMessages'>
+  session: Pick<Session, 'kind' | 'location' | 'hostApp' | 'recentMessages'>
 ): { kind: 'elsewhere' | 'transcript'; note?: string; text: string } | undefined {
   const words = m().environment.tile
   const messages = session.recentMessages?.join('\n') ?? ''
+  if (session.kind === 'native') return { kind: 'transcript', text: messages }
   if (session.location === 'app') return { kind: 'elsewhere', note: words.otherWindow, text: messages }
   if (session.hostApp) return { kind: 'elsewhere', note: words.runsInHostApp(session.hostApp), text: messages }
   if (session.location === 'terminal') return { kind: 'elsewhere', note: words.inTerminal, text: messages }

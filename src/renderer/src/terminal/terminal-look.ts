@@ -46,7 +46,7 @@ const motion = (): MediaQueryList | undefined =>
 export function terminalLookFor(host: HostInfo, reducedMotion = !!motion()?.matches): TerminalLook {
   const base = { fontSize: 13, cursorBlink: !reducedMotion, theme }
   if (host.id === 'darwin') return { ...base, fontFamily: 'Menlo, monospace' }
-  // Linux: Menlo gibt es nicht, die mitgelieferte Schrift schon (`terminalDrawingFor`).
+  // Unter Linux folgt auf die mitgelieferte Schrift DejaVu Sans Mono.
   if (host.id === 'linux') return { ...base, fontFamily: '"Cascadia Mono", "DejaVu Sans Mono", monospace' }
   return {
     ...base,
@@ -62,7 +62,7 @@ export function terminalLookFor(host: HostInfo, reducedMotion = !!motion()?.matc
 /**
  * Zieht `cursorBlink` nach, das xterm.js nur beim Anlegen liest (terminal/27). Gibt das Abmelden zurück.
  * Das Ereignis kommt erst mit dem nächsten Bild; die Schreibmarke des DOM-Zeichners hält bis dahin
- * eine Regel in `App.vue` an (technik/159).
+ * eine Regel in `App.vue` an (testing/27).
  */
 export function blinkFollowsMotion(terminal: { options: ITerminalOptions }, query = motion()): () => void {
   const follow = ({ matches }: { matches: boolean }): void => {
@@ -74,25 +74,19 @@ export function blinkFollowsMotion(terminal: { options: ITerminalOptions }, quer
 }
 
 export interface TerminalDrawing {
-  /**
-   * Mit WebGL zeichnen. WebGL rundet die Zelle auf ganze Bildpunkte, das DOM
-   * nicht: Wechselt ein Terminal den Zeichner, ändert sich seine Spaltenzahl.
-   */
-  webgl: boolean
+  /** Nur die Vorschau skaliert. Die gemessene PTY-Größe bleibt unverändert. */
+  previewScale: number
   /** Eine mitgelieferte Schrift, die vor dem ersten Zeichnen geladen sein muss. */
   font?: { family: string; source: string }
 }
 
 /**
- * Unter Windows ohne WebGL: Chromium erlaubt 16 Kontexte je Fenster, eine
- * Kachel, die ihren verliert, zeichnete danach mit anderer Spaltenzahl
- * (ADR 0003). Die Schrift kommt mit, damit die Spaltenzahl nicht davon abhängt,
- * ob Windows Terminal installiert ist (ADR 0004).
+ * Alle Terminals zeichnen im DOM, damit das Kontextlimit von Chromium bei
+ * vielen Kacheln keinen Wechsel der Zellbreite auslöst (ADR 0003). Die mitgelieferte Schrift hält die Zeichenbreite
+ * unabhängig von den installierten Schriften (ADR 0004).
  */
 export function terminalDrawingFor(host: Pick<HostInfo, 'id'>): TerminalDrawing {
-  if (host.id === 'darwin') return { webgl: true }
-  // Linux: mit WebGL wie macOS, aber mit der mitgelieferten Schrift, damit die
-  // Spaltenzahl nicht von den installierten Schriften abhängt.
-  if (host.id === 'linux') return { webgl: true, font: { family: 'Cascadia Mono', source: cascadiaMono } }
-  return { webgl: false, font: { family: 'Cascadia Mono', source: cascadiaMono } }
+  // 80 Menlo-Zellen mit je knapp 7,83 px müssen in 394 px einer 428-px-Kachel passen.
+  if (host.id === 'darwin') return { previewScale: 0.625 }
+  return { previewScale: 0.64, font: { family: 'Cascadia Mono', source: cascadiaMono } }
 }

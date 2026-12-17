@@ -1,82 +1,78 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
+import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import { inboxProfileDir, inboxProfileFile, inboxProfileId } from '../../../../shared/agent-inbox/profile-edit'
 import { mergeTemplates } from '../../../../shared/workflow/templates'
-import { editableProfile, profileProblem, profileTargets, type ProfileDialog } from '../../agent-inbox/profiles'
+import { profileProblem, profileTargets } from '../../agent-inbox/profiles'
 import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileEditor } from '../../composables/use-inbox-profile-editor'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useInboxStore } from '../../stores/inbox'
+import { useInboxViewStore } from '../../stores/inbox-view'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxProfileFields from './InboxProfileFields.vue'
 import InboxProfileList from './InboxProfileList.vue'
+import InboxProfilePreset from './InboxProfilePreset.vue'
 
-const props = defineProps<{ initial: 'list' | 'new' }>()
+const props = defineProps<{ initial: 'list' | 'new'; editId?: string | undefined; grant?: InboxGrant | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
 const inbox = useInboxStore()
 const templatesStore = useWorkflowTemplatesStore()
 const openFile = useOpenFile()
-const dialog = ref<ProfileDialog>({ kind: props.initial })
-const busy = ref(false)
-const error = ref<InboxDiagnostic['reason']>()
-const fields = ref(editableProfile())
 const form = useTemplateRef('form')
-
-const id = computed(() => (dialog.value.kind === 'edit' ? dialog.value.id : undefined))
-const shownId = computed(
-  () => id.value ?? (fields.value.name.trim() ? inboxProfileId(fields.value.name) : t.value.inboxProfile.newId)
-)
-const diagnostics = computed(() => inbox.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
-const total = computed(() => inbox.profiles.length + diagnostics.value.length)
-const targets = computed(() => profileTargets(id.value, fields.value, inbox.profiles, t.value.inbox.owner))
-const templates = computed(() => mergeTemplates(templatesStore.builtinTemplates, templatesStore.templates))
-
-function showList(): void {
-  dialog.value = { kind: 'list' }
-  error.value = undefined
-}
+const memory = useInboxViewStore()
 
 async function focusName(): Promise<void> {
   await nextTick()
   form.value?.querySelector<HTMLElement>('input[autofocus]')?.focus()
 }
-
-function newProfile(): void {
-  fields.value = editableProfile()
-  error.value = undefined
-  dialog.value = { kind: 'new' }
-  void focusName()
-}
-
-async function editProfile(profileId: string): Promise<void> {
-  if (busy.value) return
-  busy.value = true
-  error.value = undefined
-  const loaded = await inbox.openProfile(profileId)
-  busy.value = false
-  if ('reason' in loaded) {
-    error.value = loaded.reason
-    return
+const editor = useInboxProfileEditor(
+  { initial: props.initial, editId: props.editId, grant: props.grant },
+  {
+    open: (profileId) => inbox.openProfile(profileId),
+    preview: (command) => inbox.previewProfile(command),
+    save: (command) => inbox.saveProfile(command),
+    marks: () => memory.preferences.marks,
+    rememberMarks: (marks) => memory.configure({ marks }),
+    close: () => emit('close'),
+    focus: focusName
   }
-  fields.value = editableProfile(loaded.profile, profileId)
-  dialog.value = { kind: 'edit', id: profileId, version: loaded.version }
-  await focusName()
+)
+const { requested, dialog, busy, error, fields, prep, preset, mark, preview, review, canContinue, id } = editor
+const { cancel, newProfile, editProfile, save } = editor
+onBeforeUnmount(editor.dispose)
+onMounted(() => {
+  if (props.editId) void editProfile(props.editId)
+})
+
+function togglePreview(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) editor.setPreviewOpen(event.target.open)
 }
 
-async function save(): Promise<void> {
-  const active = dialog.value
-  if (active.kind === 'list' || busy.value || !fields.value.name.trim()) return
-  busy.value = true
-  error.value = undefined
-  const saved = await inbox.saveProfile({ ...active, fields: { ...fields.value } })
-  busy.value = false
-  if ('reason' in saved) error.value = saved.reason
-  else showList()
-}
+const shownId = computed(
+  () =>
+    requested?.actor.slice(6) ??
+    id.value ??
+    (fields.value.name.trim() ? inboxProfileId(fields.value.name) : t.value.inboxProfile.newId)
+)
+const diagnostics = computed(() => inbox.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
+const total = computed(() => inbox.profiles.length + diagnostics.value.length)
+const targets = computed(() => profileTargets(id.value, fields.value, inbox.profiles, t.value.inbox.owner))
+const templates = computed(() => mergeTemplates(templatesStore.builtinTemplates, templatesStore.templates))
+const heading = computed(() =>
+  dialog.value.kind === 'list'
+    ? t.value.inbox.agents
+    : dialog.value.kind === 'new'
+      ? t.value.inbox.newAgent
+      : fields.value.name
+)
+const submitLabel = computed(() =>
+  prep.value ? t.value.inboxProfile.continue : review.value ? t.value.inboxProfile.allow : t.value.inboxProfile.save
+)
 
 function editFile(): void {
   const path = id.value && inboxProfileFile(id.value)
@@ -89,7 +85,7 @@ function editFile(): void {
 <template>
   <ModalDialog
     class="modal-dialog form-dialog profile-dialog"
-    :class="{ wide: dialog.kind === 'list' }"
+    :class="{ narrow: prep, wide: dialog.kind === 'list' }"
     aria-labelledby="inbox-profile-title"
     :busy="busy"
     return-focus
@@ -99,12 +95,12 @@ function editFile(): void {
       <header class="dialog-heading">
         <div>
           <h1 id="inbox-profile-title" class="profile-title">
-            {{ dialog.kind === 'list' ? t.inbox.agents : dialog.kind === 'new' ? t.inbox.newAgent : fields.name }}
+            {{ heading }}
           </h1>
           <p v-if="dialog.kind === 'list'" class="subtitle">
             {{ t.inboxProfile.countIn(total) }} <span class="path">{{ inboxProfileDir }}/</span>
           </p>
-          <p v-else class="subtitle path">{{ inboxProfileFile(shownId) }}</p>
+          <p v-else-if="!prep" class="subtitle path">{{ inboxProfileFile(shownId) }}</p>
         </div>
         <button
           class="button quiet close"
@@ -124,7 +120,27 @@ function editFile(): void {
           :busy="busy"
           @edit="editProfile"
         />
-        <InboxProfileFields v-else v-model="fields" :id="shownId" :targets="targets" :templates="templates" />
+        <InboxProfilePreset v-else-if="prep" v-model="fields" v-model:preset="preset" />
+        <template v-else-if="review">
+          <strong>{{ t.inboxProfile.rightsTitle }}</strong>
+          <p>
+            {{ t.inboxProfile.capabilities[fields.capabilityProfile] }} · {{ t.inbox.involvement[fields.activation] }}
+          </p>
+          <p>{{ t.inboxProfile.targets }} · {{ fields.allowedTargets.join(', ') }}</p>
+        </template>
+        <template v-else>
+          <InboxProfileFields
+            v-model="fields"
+            v-model:mark="mark"
+            :id="shownId"
+            :targets="targets"
+            :templates="templates"
+          />
+          <details @toggle="togglePreview">
+            <summary>{{ t.inboxProfile.preview }}</summary>
+            <pre v-if="preview">{{ preview.markdown }}</pre>
+          </details>
+        </template>
         <p v-if="error" class="error" role="alert">{{ profileProblem(error, t) }}</p>
       </div>
       <footer v-if="dialog.kind === 'list'" class="actions">
@@ -134,12 +150,12 @@ function editFile(): void {
         <button class="button" type="button" :disabled="busy" @click="emit('close')">{{ t.inboxProfile.close }}</button>
       </footer>
       <footer v-else class="actions">
-        <button v-if="id" class="button quiet left" type="button" :disabled="busy" @click="editFile">
+        <button v-if="id && !review" class="button quiet left" type="button" :disabled="busy" @click="editFile">
           <AppIcon name="file" />{{ t.inboxProfile.openFile }}
         </button>
-        <button class="button" type="button" :disabled="busy" @click="showList">{{ t.inboxProfile.cancel }}</button>
-        <button class="button primary" type="submit" :disabled="busy || !fields.name.trim()">
-          {{ t.inboxProfile.save }}
+        <button class="button" type="button" :disabled="busy" @click="cancel">{{ t.inboxProfile.cancel }}</button>
+        <button class="button primary" type="submit" :disabled="busy || !canContinue">
+          {{ submitLabel }}
         </button>
       </footer>
     </form>
@@ -178,5 +194,20 @@ function editFile(): void {
 
 .left {
   margin-inline-end: auto;
+}
+.profile-dialog.narrow {
+  width: min(480px, calc(100vw - 24px));
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  background: var(--inset);
+  padding: 12px;
+  font-size: var(--text-s);
 }
 </style>

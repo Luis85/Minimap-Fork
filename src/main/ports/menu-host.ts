@@ -1,11 +1,11 @@
 /**
- * Port „Menüs“ (technik/169): das Menü der App und Kontextmenüs. Ein
+ * Port „Menüs“ (architecture/93): das Menü der App und Kontextmenüs. Ein
  * Kontextmenü ist eine Liste von Einträgen (Daten); heraus kommt die Kennung
  * der Wahl. Das Menü der App baut die Umsetzung aus dem Register, `MenuActions`
  * und `MenuState` für ihr System.
  * Umgesetzt in `adapters/electron/menus.ts`.
  */
-import type { MainCommandId, WindowCommandId } from '../../shared/app-menu-commands'
+import type { MainCommandId, RunnableCommandId, WindowCommandId } from '../../shared/app-menu-commands'
 import type { LanguageSetting, Messages } from '../../shared/i18n'
 import type { Page } from './page'
 
@@ -19,7 +19,7 @@ export interface PopupEntry<Id extends string = string> {
 
 /** Wo ein Befehl des App-Menüs gewählt wurde. */
 export interface MenuContext {
-  /** Die Seite des Fensters, in dem geklickt wurde, nicht das Fenster (technik/118); `null`: kein Fenster der App. */
+  /** Die Seite des Fensters, in dem geklickt wurde, nicht das Fenster (architecture/61); `null`: kein Fenster der App. */
   page: Page | null
   /** Bei einem Eintrag mit Häkchen: der neue Stand, den Electron schon gesetzt hat. */
   checked: boolean
@@ -36,6 +36,16 @@ export interface MenuActions {
   /** Ein Befehl, den der Hauptprozess ausführt (Tabelle in `menu/menu.ts`). */
   run(context: MenuContext, id: MainCommandId): void
   setLanguage(setting: LanguageSetting): void
+}
+
+/**
+ * Ein Befehl des App-Menüs, gewählt in der Suche eines Fensters (`app.runCommand`, suche/02).
+ * Er läuft wie aus dem Menü: nur, wenn er für dieses Fenster gerade wählbar ist.
+ */
+export interface AppCommands {
+  run(page: Page, id: RunnableCommandId): void
+  /** Läuft gerade eine Aufzeichnung? Danach bietet die Suche „starten“ oder „beenden“ an. */
+  recording(): boolean
 }
 
 /** Was das Menü außer den Befehlen braucht. */

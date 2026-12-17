@@ -10,6 +10,7 @@ import type { Session, Subagent } from '@src/shared/session'
 import { attachBuild, fail, startBuild } from '@src/renderer/src/sessions/start-steps'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
@@ -48,6 +49,16 @@ const finished = session({
 })
 
 describe('SessionHeader', () => {
+  it('solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts', async () => {
+    const { wrapper } = header({ sessionId: sid('s1'), sessions: [finished] })
+    useNoticesStore().pendingStops.set('s1', { requestId: 1, title: 'x', phase: 'stopping' })
+    await nextTick()
+    const word = wrapper.get('.status-word')
+    expect(word.text()).toBe('wird beendet …')
+    expect(word.find('.spinner').exists()).toBe(true)
+    expect(word.attributes('title')).toBe('Claude Code beendet die Session …')
+  })
+
   it('zeigt Worktree, Zustand als Wort und Branch (worktree-management/08)', async () => {
     const path = 'C:/repos/app.worktrees/board-12'
     const { wrapper } = header({ sessionId: sid('s1'), sessions: [{ ...finished, worktree: path }] })
@@ -138,6 +149,17 @@ describe('SessionHeader', () => {
   it('mit Herkunft ihr Wort', () => {
     const { wrapper } = header({ sessionId: sid('s1'), sessions: [{ ...finished, origin: 'vscode' }] })
     expect(wrapper.text()).toContain('VS Code · Hintergrund')
+  })
+
+  it('eine Session des Autopiloten mit „automatisch“, im Worktree an Stelle der Herkunft (always-on-agents/06)', () => {
+    const automatic = { ...finished, origin: 'cli' as const, automatic: true as const }
+    expect(header({ sessionId: sid('s1'), sessions: [automatic] }).wrapper.text()).toContain(
+      'CLI · Hintergrund · automatisch'
+    )
+    const worktree = 'C:/repos/app.worktrees/a'
+    const inWorktree = header({ sessionId: sid('s1'), sessions: [{ ...automatic, worktree }] })
+    expect(inWorktree.wrapper.text()).toContain('automatisch')
+    expect(inWorktree.wrapper.text()).not.toContain('CLI · Hintergrund')
   })
 
   it('nennt 30 Subagents in der Kopfzeile, Namen und Status im Tooltip je Zeile (L4, U5)', () => {
@@ -256,5 +278,17 @@ describe('SessionHeader', () => {
     const button = wrapper.findAll('button').find((b) => b.text() === 'Übernehmen')!
     await button.trigger('click')
     expect(wrapper.emitted('take-over')).toHaveLength(1)
+  })
+
+  it('zeigt in den Details das neutrale Anbieter-Badge mit Wort für Claude und Gemini', () => {
+    const claudeHeader = header({ sessionId: sid('s1'), sessions: [finished] }).wrapper
+    expect(claudeHeader.get('.provider-badge .provider-name').text()).toBe('Claude')
+
+    const geminiHeader = header({
+      sessionId: sid('s1'),
+      sessions: [{ ...finished, providerId: 'gemini', model: 'gemini-4-neon-high' }]
+    }).wrapper
+    expect(geminiHeader.get('.provider-badge .provider-name').text()).toBe('Gemini')
+    expect(geminiHeader.get('.provider-badge .provider-icon').text()).toBe('✦')
   })
 })

@@ -2,6 +2,23 @@
 
 [Deutsch](README.de.md) · English
 
+## Git requirement
+
+Install [Git](https://git-scm.com/downloads) 2.45 or newer for development. Minimap shows the detected version and executable on the home page. Use **Recheck** after an upgrade. Restart Minimap if your PATH changed. You can still open ordinary folders, recover files and reconnect to running work if Git becomes unavailable. Minimap does not initialize repositories or grant Git trust automatically. GitHub CLI is separate.
+
+### Using the Git panel
+
+Click the branch indicator in the status bar or press Ctrl+Shift+G (Cmd+Shift+G on macOS) to see Git in the right sidebar. Git shares its width and drawer with the other views. Close Git to return to the previous sidebar content. Git actions apply to the main checkout. Fetch runs on request. Pull tries a fast-forward first. If the branches have diverged, you can merge, rebase or cancel.
+
+- Manual commits and Amend run Git with your project hooks and signing settings. Review unexpected changes before pushing. If the push fails after a commit, retry **Push** to publish the existing commit.
+- Select a single destination when Git configuration leaves a choice. A confirmed force push is bound to the displayed remote tip. A newer remote commit invalidates that approval.
+- **Discard** moves eligible untracked files to a recovery directory inside the Git directory. Copy the path from the result. To recover a file, copy it back to a free path without overwriting existing work. Tracked files are restored from the index.
+- **Apply** keeps the stash. **Apply and remove** checks the stash list again before removal. If the changes were applied but the stash was kept, inspect the working tree before trying again.
+- For recognized GitHub, GitLab and Bitbucket project addresses, open branch management on the host. Minimap can delete a remote branch directly only on a verified local bare remote where it can protect the default branch.
+- If a commit or deletion is interrupted, check the actual references, files and running processes before retrying. An index or HEAD lock may still protect work. Keep recovery copies and avoid removing a lock whose owner is unknown.
+
+Chat and workflow actions have their own approval rules. Enabling a manual action in the panel does not grant that action to an agent.
+
 ## Product vision
 
 **Minimap is meant to be a new kind of AI IDE: you develop your project together with your agents, and everything you need for that lives in one window.**
@@ -37,7 +54,7 @@ Minimap is an open-source desktop app (MIT license). Version 1 began as a privat
 
 ### What Minimap is not in version 1
 
-- not a full code editor: text editing is plain, with no completion or language tooling; no full-text search and no Git interface
+- no full code editor, code completion, full-text search or full Git client. The Git panel covers everyday operations in the main checkout.
 - no view for cloud sessions
 - no display of cost or token usage
 - no team features in the app yet: each developer runs Minimap on their own machine; the backlog is shared through the repository, but sharing sessions between team members inside the app is not designed yet
@@ -59,7 +76,7 @@ As of 7 December 2026. Version 1 is built. The backlog lives under `.scratch/`, 
 | [App frame](.scratch/app-rahmen/spec.md) | Start page, windows, menus, keyboard, language, accessibility, status bar | [Internationalization](.scratch/app-rahmen/specs/i18n.md) | 4: language acceptance, Explorer drag, contrast mode, the reworked start page (`ready-for-agent`) |
 | [Git](.scratch/git/spec.md) (epic Integrations) | What Minimap reads from Git and does with it | [Git branch in the status bar](.scratch/git/specs/git-branch.md) | 4: live branch and cloning a folder from Git (`ready-for-agent`), a flaky unit test and Git status in the file tree (needs triage) |
 | [GitHub](.scratch/github/spec.md) (epic Integrations) | Planned: pull requests, CI status and issues from GitHub | – | 1: settle the scope (grilling, needs triage) |
-| [Engineering](.scratch/technik/spec.md) | Architecture, tests, CI, package, robustness | [Architecture](.scratch/technik/specs/architektur.md) ([review plan](docs/review/spec.md)), [Polish](.scratch/technik/specs/feinschliff.md) ([review](.scratch/technik/specs/feinschliff-review.md), [closing report](.scratch/technik/specs/feinschliff-abschluss.md)), [Follow-up](.scratch/technik/specs/nachlauf.md) | 16: CI (see below), checks on a Mac, the package from Explorer, two failing tests (needs triage); the Windows and macOS sign-offs bundle every check by hand into one sitting each (`technik/35`, `technik/36`); Linux: support level, end-to-end tests and CI, package and sign-off (`technik/37` to `41`) |
+| [Engineering](.scratch/architecture/spec.md) | Architecture, tests, CI, package, robustness | [Architecture](.scratch/architecture/specs/architektur.md) ([review plan](docs/review/spec.md)), [Polish](.scratch/quality/specs/feinschliff.md) ([review](.scratch/quality/specs/feinschliff-review.md), [closing report](.scratch/quality/specs/feinschliff-abschluss.md)), [Follow-up](.scratch/quality/specs/nachlauf.md) | 16: CI (see below), checks on a Mac, the package from Explorer, two failing tests (needs triage); the Windows and macOS sign-offs bundle every check by hand into one sitting each (`testing/04`, `testing/05`); Linux: support level, end-to-end tests and CI, package and sign-off (`infrastructure/07` to `41`) |
 | [Canvas view](docs/superpowers/specs/2026-12-04-canvas-design.md) | Open, edit and save `.canvas` files ([ADR 0009](docs/adr/0009-vue-flow-fuer-canvas.md)) | – | built |
 
 Each ticket names its earlier number (`**Früher:**`, e.g. `feinschliff/24`), from before the backlog was grouped into areas. What is open in a ticket and why is written in its comments. `ready-for-human` means: only what a human, a Mac or the owner of the repository must do is missing; the status line says who does what.
@@ -77,7 +94,7 @@ npm ci
 npm run dev
 ```
 
-On Windows, `npm run build:win` creates a locally runnable x64 app. Afterwards open `dist/win-unpacked/Minimap.exe`. Keep the other files in that folder next to the EXE. On a Mac, `npm run install-app` builds the app and installs it. On Linux, `npm run build:linux` creates `dist/linux-unpacked/minimap` and an AppImage in `dist/`.
+On Windows, `npm run build:win` creates a locally runnable x64 app. Afterwards open `dist/win-unpacked/Minimap.exe`. Keep the other files in that folder next to the EXE. On a Mac, `npm run install-app` builds the app and installs it. On Linux, `npm run build:linux` creates `dist/linux-unpacked/minimap` and an AppImage in `dist/`. Installable test builds for all three systems come from the manual workflow `Pakete` on GitHub Actions as artifacts. They are unsigned, so SmartScreen (Windows) and Gatekeeper (macOS) warn.
 
 For short measurements, open **Help → Start performance recording**, repeat the slow action and choose **Save recording**. Through **Open diagnostics folder** you find `chromium.pftrace` for Perfetto and `operations.jsonl` with timings, Electron process values and delays in the main process. Errors of the main process are also in `main.log` in the app's log folder even without a recording, on Windows `%APPDATA%\Minimap\logs`, on macOS `~/Library/Logs/Minimap`, on Linux `~/.config/Minimap/logs`. Content from transcripts or terminals is not logged there.
 
@@ -144,7 +161,19 @@ npm run test:e2e
 npm run screenshots
 ```
 
-`npm run check` verifies dependencies, formatting, types, oxlint and ESLint, the unit tests (four Vitest projects: `node`, `lint`, `dom`, `ssr`), a build with the entry budget (`npm run budget`) and fallow, and lists the skipped tests with reasons after the unit tests. fallow fails the run on dead code, import cycles and crossed architecture boundaries; duplication, complexity and CRAP are only reported. CI runs the same checks on macOS and Windows for every pull request. `npm run check:full` adds the PTY conformance suite (`test:pty`), the browser smoke test (`test:web`, needs `npx playwright install chromium webkit` once), E2E and then builds, checks and starts the package of the system it runs on: on Windows `build:win` with `scripts/package/check-win-package.mjs` and `scripts/package/smoke-win-package.mjs`, on Linux `build:linux` with `scripts/package/check-linux-package.mjs` and `scripts/package/smoke-linux-package.mjs` (needs a display or `xvfb-run`). On macOS the package step is skipped for now (`technik/45`). `npm run test:e2e` verifies the flows in Electron in four stages: with a simulated platform, with the real platform and a simulated `claude`, and twice for the language. `npm run screenshots` updates the six images in `docs/screenshots/` after a successful run of the first stage. Stages, tools and CI are described in the [Electron testing documentation](docs/electron-testing.md).
+`npm run check` verifies dependencies, formatting, types, oxlint and ESLint, the unit tests (four Vitest projects: `node`, `lint`, `dom`, `ssr`), a build with the entry budget (`npm run budget`) and fallow, and lists the skipped tests with reasons after the unit tests. fallow fails the run on dead code, import cycles and crossed architecture boundaries; duplication, complexity and CRAP are only reported. CI runs the same checks on macOS and Windows for every pull request.
+
+`npm run check:full` adds the PTY conformance suite (`test:pty`), the browser smoke test (`test:web`, run `npx playwright install chromium webkit` once) and E2E. It then builds, checks and starts the package for the current system.
+
+| System | Build | Package check | Smoke test |
+| --- | --- | --- | --- |
+| macOS (Apple silicon) | `build:mac` | `scripts/package/check-mac-package.mjs` | `scripts/package/smoke-mac-package.mjs` |
+| Windows x64 | `build:win` | `scripts/package/check-win-package.mjs` | `scripts/package/smoke-win-package.mjs` |
+| Linux x64 | `build:linux` | `scripts/package/check-linux-package.mjs` | `scripts/package/smoke-linux-package.mjs` |
+
+On a Mac the check covers the executable, Electron fuses, `app.asar`, licenses and native terminal module with its helper. It starts `dist/mac-arm64/Minimap.app` without installing it. The smoke tests use a fresh profile and a simulated `claude`, read a line from the attached terminal and check that the app exits. Linux needs a display or `xvfb-run`.
+
+`npm run test:e2e` verifies the flows in Electron in four stages: with a simulated platform, with the real platform and a simulated `claude`, and twice for the language. `npm run screenshots` updates the six images in `docs/screenshots/` after a successful run of the first stage. Stages, tools and CI are described in the [Electron testing documentation](docs/electron-testing.md).
 
 ## License and notes
 

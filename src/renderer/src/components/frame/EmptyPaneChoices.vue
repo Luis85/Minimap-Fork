@@ -22,7 +22,7 @@ function chooseSession(): void {
 
 function chooseFile(): void {
   mainView.activate(props.pane)
-  dialogs.openSearchIn(props.pane, mainView.restorations)
+  dialogs.openAppSearch('files', { pane: props.pane, owner: mainView.restorations })
 }
 </script>
 
@@ -32,7 +32,7 @@ function chooseFile(): void {
       {{ t.environment.pane.chooseSession }}
     </button>
     <button type="button" class="button new-session-here" @click="newSessions.startInPane(pane)">
-      {{ t.environment.pane.newSession }}
+      {{ t.sessionDialogs.newSession.native.newTerminalSession }}
     </button>
     <button type="button" class="button new-terminal-here" @click="shells.openInto(pane)">
       {{ t.environment.shell.newTerminal }}

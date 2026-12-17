@@ -26,9 +26,15 @@ interface SessionNode<S extends TreeSession = TreeSession> {
   key: string
   session: S
   title: string
-  /** Bei einer Suche: Der Titel enthält das Gesuchte. */
-  hit: boolean
   children: TreeNode<S>[]
+  /** Ohne Gruppierung (app-rahmen/73): wo die Session hängt, leise hinter dem Titel. */
+  where?: SessionPlace | undefined
+}
+
+/** Feature und Ticketnummer einer Session, wie die Liste ohne Gruppierung sie nennt. */
+export interface SessionPlace {
+  feature: string
+  ticket?: string
 }
 
 interface FoldNode<S extends TreeSession = TreeSession> {
@@ -44,7 +50,6 @@ interface TicketNode<S extends TreeSession = TreeSession> {
   /** Hat das Feature nur dieses Ticket, steht sein Titel davor: „Feature › 22 Titel“. */
   featureTitle?: string | undefined
   activity: GroupActivity | undefined
-  hit: boolean
   children: TreeNode<S>[]
 }
 
@@ -52,6 +57,8 @@ interface TicketNode<S extends TreeSession = TreeSession> {
 interface TreeShell {
   id: string
   title: string
+  /** Die Anbieterkennung gehört zum Direktstart, normale Shells haben keine. */
+  agent?: string
   /** Die Shell läuft nicht mehr: Ihre Zeile ist gedämpft. */
   ended: boolean
 }
@@ -61,7 +68,6 @@ interface ShellNode {
   key: string
   shell: TreeShell
   title: string
-  hit: boolean
   children: []
 }
 
@@ -73,7 +79,6 @@ interface GroupNode<S extends TreeSession = TreeSession> {
   feature?: string | undefined
   title: string
   activity: GroupActivity | undefined
-  hit: boolean
   children: TreeNode<S>[]
 }
 
@@ -91,10 +96,10 @@ export interface TreeInput<S extends TreeSession> {
   titleOf: (session: S) => string
   /** Die Shells des Fensters in der Reihenfolge ihrer Erstellung. Eine leere Liste zeigt die Gruppenüberschrift. */
   shells?: readonly TreeShell[] | undefined
-  /** Die Suche, schon ohne Leerraum am Rand. Leer: keine Suche. */
-  query?: string | undefined
   /** Jetzt, in Millisekunden. */
   now: number
+  /** `false`: Beendete stehen gleich in der Ebene, ohne Zeile „n beendet“ (Filter „beendet“, app-rahmen/72). */
+  foldEnded?: boolean
 }
 
 /** So lange bleibt eine beendete Session im Baum. Mit laufenden Nachkommen länger. */
@@ -108,21 +113,16 @@ export const TERMINALS_KEY = 'f:terminals'
 export const shellKey = (id: string): string => `sh:${id}`
 
 /** Die Überschriften der Gruppen ohne Ticket, in der Sprache der App. */
-interface GroupTitles {
+export interface GroupTitles {
   loose: string
   hosted: string
   terminals: string
 }
 
-const isEnded = (session: TreeSession): boolean => session.status === 'ended'
-
-/** Ob ein Text das Gesuchte enthält, ohne Groß- und Kleinschreibung. */
-export function matches(text: string, query: string | undefined): boolean {
-  return !!query && text.toLocaleLowerCase().includes(query.toLocaleLowerCase())
-}
+export const isEnded = (session: TreeSession): boolean => session.status === 'ended'
 
 /** Die Sessions im Baum: nicht archiviert; beendete nur kürzlich oder mit laufenden Nachkommen. */
-function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
+export function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
   const active = input.sessions.filter((session) => !session.archived)
   const keep = new Set(active.filter((s) => !isEnded(s) || input.now - s.lastActivity <= RECENT_ENDED_MS))
   // Die Vorfahren einer laufenden Session bleiben, damit die Kette sichtbar ist.
@@ -137,8 +137,13 @@ function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map
   return active.filter((session) => keep.has(session))
 }
 
+/** Die Sessions, die der ungefilterte Baum zeigt; das Menü „Filtern“ zählt sie (app-rahmen/72). */
+export function sessionsInTree<S extends TreeSession>(sessions: readonly S[], now: number): S[] {
+  return shownSessions({ sessions, now, tickets: [], features: [], titleOf: () => '' }, parents(sessions))
+}
+
 /** Die Eltern je Session (heutige ID), ohne Kreise und ohne archivierte. */
-function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> {
+export function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> {
   const find = sessionLookup(sessions.filter((session) => !session.archived))
   const parentOf = new Map<string, S>()
   for (const session of sessions) {
@@ -167,50 +172,46 @@ const hasLive = (node: SessionNode): boolean =>
  * die Reihenfolge. Beendete ohne laufende Nachkommen fassen sich zu einer Zeile
  * zusammen, die am Ende steht.
  */
-function fold<S extends TreeSession>(nodes: SessionNode<S>[], parentKey: string, searching: boolean): TreeNode<S>[] {
+function fold<S extends TreeSession>(nodes: SessionNode<S>[], parentKey: string, folds = true): TreeNode<S>[] {
   const sorted = nodes
     .map((node) => ({ node, rank: activityRank(node) }))
     .sort((a, b) => a.rank - b.rank)
     .map(({ node }) => node)
-  if (searching) return sorted
   const live = sorted.filter(hasLive)
   const ended = sorted.filter((node) => !hasLive(node))
+  if (!folds) return [...live, ...ended]
   return ended.length ? [...live, { kind: 'fold', key: `fold:${parentKey}`, children: ended }] : live
 }
 
 interface Context<S extends TreeSession> {
   input: TreeInput<S>
   childrenOf: Map<string, S[]>
-  searching: boolean
 }
 
-/** Eine Session samt Nachkommen. `all`: Ein Ticket oder Feature passt, alles darunter zeigen. */
-function sessionNode<S extends TreeSession>(session: S, context: Context<S>, all: boolean): SessionNode<S> | undefined {
-  const title = context.input.titleOf(session)
-  const hit = matches(title, context.input.query)
+/** Eine Session samt Nachkommen. */
+function sessionNode<S extends TreeSession>(session: S, context: Context<S>): SessionNode<S> {
   const key = `s:${session.id}`
-  const kids = (context.childrenOf.get(session.id) ?? []).flatMap((child) => sessionNode(child, context, all) ?? [])
-  if (context.searching && !all && !hit && !kids.length) return undefined
-  return { kind: 'session', key, session, title, hit, children: fold(kids, key, context.searching) }
+  const kids = (context.childrenOf.get(session.id) ?? []).map((child) => sessionNode(child, context))
+  const children = fold(kids, key, context.input.foldEnded)
+  return { kind: 'session', key, session, title: context.input.titleOf(session), children }
 }
 
 function sessionNodes<S extends TreeSession>(
   list: readonly S[],
   context: Context<S>,
-  parentKey: string,
-  all: boolean
+  parentKey: string
 ): TreeNode<S>[] {
   return fold(
-    list.flatMap((session) => sessionNode(session, context, all) ?? []),
+    list.map((session) => sessionNode(session, context)),
     parentKey,
-    context.searching
+    context.input.foldEnded
   )
 }
 
 type TicketInput = TreeInput<TreeSession>['tickets'][number]
 
 /** Je Session (heutige ID) der erste Eintrag, der sie in `sessions` führt. */
-function ownerOf<T extends { sessions?: readonly string[] | undefined }, S extends TreeSession>(
+export function ownerOf<T extends { sessions?: readonly string[] | undefined }, S extends TreeSession>(
   owners: readonly T[],
   sessions: readonly S[]
 ): Map<string, T> {
@@ -255,17 +256,13 @@ function placeRoots<S extends TreeSession>(roots: S[], input: TreeInput<S>) {
 
 function ticketNode<S extends TreeSession>(
   ticket: TicketInput,
-  featureTitle: string,
   roots: S[],
   context: Context<S>
 ): TicketNode<S> | undefined {
-  const { query } = context.input
-  const hit = matches(ticket.title, query) || matches(ticket.number, query)
-  const all = hit || matches(featureTitle, query) || matches(ticket.feature, query)
   const key = `t:${ticket.path}`
-  const children = sessionNodes(roots, context, key, all)
+  const children = sessionNodes(roots, context, key)
   if (!children.length) return undefined
-  return { kind: 'ticket', key, ticket, activity: activityIn(children), hit, children }
+  return { kind: 'ticket', key, ticket, activity: activityIn(children), children }
 }
 
 /**
@@ -278,7 +275,7 @@ function featureNodes<S extends TreeSession>(
   byFeature: Map<string, S[]>,
   context: Context<S>
 ): TreeNode<S>[] {
-  const { features, query } = context.input
+  const { features } = context.input
   const order = (id: string): number => {
     const at = features.findIndex((feature) => feature.id === id)
     return at < 0 ? features.length : at
@@ -288,16 +285,15 @@ function featureNodes<S extends TreeSession>(
   return ids.flatMap((id): TreeNode<S>[] => {
     const title = features.find((feature) => feature.id === id)?.title || id
     const key = `f:${id}`
-    const hit = matches(title, query)
-    const own = sessionNodes(byFeature.get(id) ?? [], context, key, hit || matches(id, query))
+    const own = sessionNodes(byFeature.get(id) ?? [], context, key)
     const tickets = [...byTicket.keys()]
       .filter(({ feature }) => feature === id)
       .sort((a, b) => Number(a.number) - Number(b.number) || a.number.localeCompare(b.number))
-    const nodes = tickets.flatMap((ticket) => ticketNode(ticket, title, byTicket.get(ticket) ?? [], context) ?? [])
+    const nodes = tickets.flatMap((ticket) => ticketNode(ticket, byTicket.get(ticket) ?? [], context) ?? [])
     if (!own.length && !nodes.length) return []
     if (!own.length && tickets.length === 1) return [{ ...nodes[0]!, featureTitle: title }]
     const children = [...own, ...nodes]
-    return [{ kind: 'feature', key, feature: id, title, activity: activityIn(children), hit, children }]
+    return [{ kind: 'feature', key, feature: id, title, activity: activityIn(children), children }]
   })
 }
 
@@ -308,25 +304,20 @@ function groupNode<S extends TreeSession>(
   list: S[],
   context: Context<S>
 ): GroupNode<S>[] {
-  const children = sessionNodes(list, context, key, false)
-  return children.length ? [{ kind, key, title, activity: activityIn(children), hit: false, children }] : []
+  const children = sessionNodes(list, context, key)
+  return children.length ? [{ kind, key, title, activity: activityIn(children), children }] : []
 }
 
-/**
- * „Terminals“: jede Shell eine Zeile, in der Reihenfolge der Erstellung. Eine
- * Suche zeigt nur die, deren Titel passt. Shells brauchen nie dich.
- */
-function terminalsNode<S extends TreeSession>(
-  title: string,
-  shells: readonly TreeShell[],
-  query: string | undefined
-): GroupNode<S> {
-  const children = shells.flatMap((shell): ShellNode[] => {
-    const hit = matches(shell.title, query)
-    if (query && !hit) return []
-    return [{ kind: 'shell', key: shellKey(shell.id), shell, title: shell.title, hit, children: [] }]
-  })
-  return { kind: 'terminals', key: TERMINALS_KEY, title, activity: undefined, hit: false, children }
+/** „Terminals“: jede Shell eine Zeile, in der Reihenfolge der Erstellung. Shells brauchen nie dich. */
+export function terminalsNode<S extends TreeSession>(title: string, shells: readonly TreeShell[]): GroupNode<S> {
+  const children = shells.map((shell): ShellNode => ({
+    kind: 'shell',
+    key: shellKey(shell.id),
+    shell,
+    title: shell.title,
+    children: []
+  }))
+  return { kind: 'terminals', key: TERMINALS_KEY, title, activity: undefined, children }
 }
 
 /** Der ganze Baum. */
@@ -341,14 +332,13 @@ export function sessionTree<S extends TreeSession>(input: TreeInput<S>, titles: 
     if (parent && visible.has(parent)) childrenOf.set(parent.id, [...(childrenOf.get(parent.id) ?? []), session])
     else roots.push(session)
   }
-  const query = input.query?.trim() || undefined
-  const context: Context<S> = { input: { ...input, query }, childrenOf, searching: !!query }
+  const context: Context<S> = { input, childrenOf }
   const { byTicket, byFeature, loose, hosted } = placeRoots(roots, input)
   return [
     ...featureNodes(byTicket, byFeature, context),
     ...groupNode('loose', LOOSE_KEY, titles.loose, loose, context),
     ...groupNode('hosted', HOSTED_KEY, titles.hosted, hosted, context),
-    ...(input.shells ? [terminalsNode<S>(titles.terminals, input.shells, query)] : [])
+    ...(input.shells ? [terminalsNode<S>(titles.terminals, input.shells)] : [])
   ]
 }
 
@@ -371,12 +361,9 @@ export interface Expansion {
   collapsed: ReadonlySet<string>
   /** Aufgeklappte Zeilen „n beendet“; sonst sind sie zu. */
   openFolds: ReadonlySet<string>
-  /** Bei einer Suche ist alles offen. */
-  searching: boolean
 }
 
 function isExpanded(node: TreeNode, expansion: Expansion): boolean {
-  if (expansion.searching) return true
   return node.kind === 'fold' ? expansion.openFolds.has(node.key) : !expansion.collapsed.has(node.key)
 }
 
@@ -415,15 +402,6 @@ export function sessionsUnder<S extends TreeSession>(node: TreeNode<S>): S[] {
   return [...own, ...children.flatMap((child) => sessionsUnder(child))]
 }
 
-/** Die erste Session oder Shell in Baumfolge, etwa für Enter im Suchfeld. */
-export function firstOpenable<S extends TreeSession>(
-  rows: readonly TreeRow<S>[]
-): SessionNode<S> | ShellNode | undefined {
-  return rows.find((row): row is TreeRow<S> & { node: SessionNode<S> | ShellNode } =>
-    ['session', 'shell'].includes(row.node.kind)
-  )?.node
-}
-
 /**
  * Bekommt eine Session eine neue ID (Fortsetzen, `/bg`), wandert die alte in
  * `replaces`. Die Schlüssel ihrer Zeile und ihrer Zeile „n beendet“, alt → neu.
@@ -444,45 +422,6 @@ export function carriedKeys(keys: ReadonlySet<string>, renamed: ReadonlyMap<stri
   return [...keys].some((key) => renamed.has(key))
     ? new Set([...keys].map((key) => renamed.get(key) ?? key))
     : undefined
-}
-
-/** Ein Stück Text, `hit`: das Gesuchte. */
-interface TextPart {
-  text: string
-  hit: boolean
-}
-
-/**
- * Ein Text in Teilen, die erste Stelle mit dem Gesuchten markiert, ohne Groß-
- * und Kleinschreibung. Klein geschrieben kann ein Zeichen länger werden
- * („İ“ wird zu „i̇“); die Markierung bleibt trotzdem auf den Zeichen des Originals.
- */
-export function highlight(text: string, query: string | undefined): TextPart[] {
-  const wanted = query?.trim().toLocaleLowerCase()
-  if (!wanted) return [{ text, hit: false }]
-  let lower = ''
-  /** Je Zeichen des klein geschriebenen Texts: Anfang und Ende seines Zeichens im Original. */
-  const starts: number[] = []
-  const ends: number[] = []
-  let offset = 0
-  for (const char of text) {
-    const low = char.toLocaleLowerCase()
-    for (let i = 0; i < low.length; i++) {
-      starts.push(offset)
-      ends.push(offset + char.length)
-    }
-    lower += low
-    offset += char.length
-  }
-  const at = lower.indexOf(wanted)
-  if (at < 0) return [{ text, hit: false }]
-  const from = starts[at]!
-  const to = ends[at + wanted.length - 1]!
-  return [
-    { text: text.slice(0, from), hit: false },
-    { text: text.slice(from, to), hit: true },
-    { text: text.slice(to), hit: false }
-  ].filter((part) => part.text)
 }
 
 /**

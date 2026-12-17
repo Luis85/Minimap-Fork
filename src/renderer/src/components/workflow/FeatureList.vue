@@ -58,7 +58,7 @@ const query = computed(() => navigation.featureQuery.trim())
 const searching = computed(() => query.value !== '')
 
 /** Zähler je sichtbarem Feature, einmal gerechnet (`featureStats`). */
-const stats = computed(() => featureStats(visible.value, board.ticketsOf, board.tickets))
+const stats = computed(() => featureStats(visible.value, board.ticketsOf, board.tickets, board.doneInMain))
 
 /** Offene Tickets der sichtbaren Features, für die Kopfzeile. */
 const openTotal = computed(() => openTotalOf(stats.value))
@@ -143,7 +143,7 @@ const searchLabel = computed(() => {
 
 /*
  * Strg/Cmd+F setzt den Fokus in die Suche, solange die Übersicht offen ist und kein Overlay darüber liegt.
- * Hat schon jemand die Taste genommen (die Session-Suche der Seitenleiste, sessions/42), bleibt sie dort.
+ * Hier öffnet Strg+F nicht die Suche mit „Sessions“ (`use-session-search-key.ts`, suche/07, Q13).
  */
 useKeys({
   'features-search': () => {
@@ -155,7 +155,7 @@ useKeys({
 </script>
 
 <template>
-  <section class="page features" :class="{ 'epic-page has-back': openCard }" aria-labelledby="features-title">
+  <section class="page features" :class="{ 'epic-page': openCard }" aria-labelledby="features-title">
     <FeatureEpicHeader v-if="openCard" :card="openCard" :configure-title="configureTitle" />
     <FeatureBacklogHeader
       v-else

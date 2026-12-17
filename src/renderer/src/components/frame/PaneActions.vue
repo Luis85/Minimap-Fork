@@ -2,8 +2,8 @@
 /**
  * Rechts in der Kopfzeile eines Feldes ohne Session (leeres Feld, Shell):
  * mit `beside` „Daneben“ (das Raster-Popup neben diesem Feld, wie bei einer
- * Session), Vergrößern, ⋯ und ✕ „Feld schließen“. Das ✕ steht in einer
- * geteilten Anordnung und in einem Shell-Feld auch ohne Teilung.
+ * Session), Vergrößern, ⋯ und ✕ „Feld schließen“. Das ✕ steht, wo sich das
+ * Feld schließen lässt (`canClosePane`): Allein bleibt es als leeres Feld stehen.
  */
 import { useTemplateRef } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
@@ -29,11 +29,7 @@ defineExpose({ openMenuAt: (event: MouseEvent) => menu.value?.openAt(event) })
     <SplitSessionButton v-if="beside" :pane="pane" />
     <MaximizeButton :pane="pane" />
     <PaneMenu ref="menu" :pane="pane" :popup="beside" />
-    <PaneCloseButton
-      :pane="pane"
-      :show-close="mainView.isSplit || mainView.contentOf(pane)?.kind === 'shell'"
-      @close="terminals.closePane(pane)"
-    />
+    <PaneCloseButton :pane="pane" :show-close="mainView.canClosePane(pane)" @close="terminals.closePane(pane)" />
   </div>
 </template>
 
@@ -43,12 +39,5 @@ defineExpose({ openMenuAt: (event: MouseEvent) => menu.value?.openAt(event) })
   flex-shrink: 0;
   align-items: center;
   gap: 4px;
-}
-
-:is(.close-pane, .unlock-pane) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 29px;
-  padding: 3px 7px;
 }
 </style>

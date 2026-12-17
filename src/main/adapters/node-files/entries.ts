@@ -1,5 +1,5 @@
 /**
- * Die Einträge einer Umgebung lesen und schreiben (technik/109): Jeder Aufruf
+ * Die Einträge einer Umgebung lesen und schreiben (architecture/52): Jeder Aufruf
  * nimmt Umgebung und relativen Eintrag, löst ihn auf (`resolve.ts`), prüft,
  * dass er in der Umgebung liegt, und benutzt genau dieses Ziel. Fehler werden
  * hier zu Gründen (`FileReason`); Codes und Meldungen des Systems bleiben hier.
@@ -183,12 +183,13 @@ export async function createExclusive(
   environment: string,
   entry: string,
   data: string | Uint8Array,
-  canPublish?: () => Promise<boolean>
+  canPublish?: () => Promise<boolean>,
+  mode?: 'atomic'
 ): Promise<{ version: string } | Refused> {
   const found = await place(environment, entry)
   if ('reason' in found) return found
   if (found.exists) return { reason: 'exists' }
-  const result = await caught(() => createExclusiveAt(found.target, data, canPublish))
+  const result = await caught(() => createExclusiveAt(found.target, data, canPublish, mode))
   if (typeof result === 'object') return result
   if (result !== 'created') return { reason: result }
   return { version: typeof data === 'string' ? sha256OfText(data) : sha256OfBytes(data) }

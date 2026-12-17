@@ -5,8 +5,8 @@ import type { WorktreeGuard } from '@src/main/git/worktree-holds'
 import type { EndFree, WorktreeHolds } from '@src/shared/git/worktree-holds'
 import { createWorktreeMemory } from '@src/main/git/worktree-memory'
 import { createWorktreeUse } from '@src/main/git/worktree-use'
-import type { AppData } from '@src/main/ports/app-data'
 import type { GitRun } from '@src/main/ports/git-cli'
+import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 
@@ -37,7 +37,7 @@ function memoryOf(
   worktrees: Record<string, object> = { [WORKTREE]: { owner: { kind: 'none' }, base: 'main', commitsOn: BRANCH } }
 ) {
   const setKey = vi.fn()
-  const appData = { read: () => ({ '/repo': worktrees }), setKey, update: vi.fn() } as unknown as AppData
+  const appData = fakeAppData({ read: () => ({ '/repo': worktrees }), setKey })
   return createWorktreeMemory(appData, { error: vi.fn() }, 'posix')
 }
 
@@ -325,13 +325,19 @@ describe('Rückfrage beim Aufräumen', () => {
       ok: true,
       path: WORKTREE,
       branch: BRANCH,
-      ignored: ['.env', 'node_modules/']
+      ignored: ['.env', 'node_modules/'],
+      untracked: []
     })
     expect(cli.calls.find(({ command }) => command === 'listIgnored')?.args).toEqual([WORKTREE])
   })
 
   it('ein fremder Pfad', async () => {
     expect(await cleanUpPreview('/repo', '/anderswo', sourcesOf(mergedGit()))).toEqual({ ok: false, reason: 'unknown' })
+  })
+
+  it('ohne lesbaren Status bleibt die Vorschau gesperrt', async () => {
+    const cli = mergedGit({ status: gitOutput('') })
+    expect(await cleanUpPreview('/repo', WORKTREE, sourcesOf(cli))).toEqual({ ok: false, reason: 'git' })
   })
 
   it('ls-files scheitert', async () => {

@@ -9,7 +9,7 @@
 import { heldBack } from '../../shared/git/worktree-holds'
 import { removeRefusal, type RemoveWorktreeReason } from '../../shared/git/worktree-remove'
 import { findWorktree, freshState, onBase, removeFolder, type CleanUpSources } from './worktree-cleanup'
-import { endFreeSessions, type WorktreeGuard } from './worktree-holds'
+import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
 import type { WorktreeMemory } from './worktree-memory'
 
 /** `gitMessage`: Git's erste Zeile, wenn es `worktree remove` verweigerte. */
@@ -49,7 +49,7 @@ export async function removeWorktree(
   if (refusal) return { ok: false, reason: refusal }
   const ended = await endFreeSessions(entry.path, guard, holds.ending)
   if (ended !== 'ended') return { ok: false, reason: ended }
-  const removed = await removeFolder(environmentPath, entry, own, sources)
+  const removed = await removeFolder(environmentPath, entry, own, sources, checkUse(guard))
   if (removed.ok) memory.markRemoved(environmentPath, [entry.path])
   return removed
 }

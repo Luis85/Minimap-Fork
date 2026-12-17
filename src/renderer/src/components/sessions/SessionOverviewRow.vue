@@ -27,7 +27,8 @@ function showMenu(): void {
     <SessionOverviewTitle :row="row" :index="index" @open="emit('open')" />
     <td class="state">
       <span class="status-word" :class="{ failed: row.failed }" :title="row.statusTitle">
-        <span v-if="row.dot" class="status-dot" aria-hidden="true"></span>
+        <span v-if="row.busy" class="spinner small" aria-hidden="true"></span>
+        <span v-else-if="row.dot" class="status-dot" aria-hidden="true"></span>
         {{ row.status }}
       </span>
     </td>

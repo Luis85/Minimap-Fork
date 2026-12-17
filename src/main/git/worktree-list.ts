@@ -5,6 +5,7 @@
  * `git status` darin und `git rev-list --count`, für beide derselbe.
  */
 import { parseCheckoutStatus, statusPaths } from '../../shared/git/checkout-status'
+import { gitAvailability } from '../../shared/git/git-availability'
 import {
   commitCountOf,
   committedPathsOf,
@@ -20,6 +21,16 @@ import type { WorktreeMemory } from './worktree-memory'
 
 /** Ein Blick, der nichts zeigt: Der Ordner ist nicht der Hauptordner des Repos. */
 export const NOT_MAIN = 'not-main'
+
+/** Taugt `git` für Worktrees in diesem Ordner? Fehlt der Ordner, startet kein `git`. */
+export async function worktreesAvailable(
+  environmentPath: string,
+  { cli, files }: { cli: Pick<GitCli, 'version' | 'head'>; files: Pick<WorktreeFiles, 'kind'> }
+) {
+  if ((await files.kind(environmentPath)) !== 'directory') return false
+  const [version, head] = await Promise.all([cli.version(), cli.head(environmentPath)])
+  return gitAvailability(version, head) === 'present'
+}
 
 /**
  * Ein Blick: der Hauptordner und seine verknüpften Worktrees. `undefined`: Git
@@ -47,8 +58,12 @@ export async function listOf(
  * Konflikte, auch neue Dateien) und ihre Pfade relativ zum Worktree.
  * `null` bei einem Fehler, nie „keine“.
  */
-async function statusIn(folder: string, cli: GitCli): Promise<{ changes: number; paths: string[] } | null> {
-  const run = await cli.status(folder)
+async function statusIn(
+  folder: string,
+  cli: GitCli,
+  purpose?: 'removal'
+): Promise<{ changes: number; paths: string[] } | null> {
+  const run = await cli.status(folder, purpose)
   if ('reason' in run || run.exitCode !== 0) return null
   const counts = parseCheckoutStatus(run.stdout)
   const paths = statusPaths(run.stdout)
@@ -88,6 +103,19 @@ async function aheadOf(
   return ahead
 }
 
+/** Frischer Squash-Vergleich für den Zustand und vor jedem Löschen des Branches (Q37). */
+export async function matchesSquash(
+  environmentPath: string,
+  base: string,
+  branch: string,
+  cli: Pick<GitCli, 'committedPaths' | 'sameContent'>
+): Promise<boolean | undefined> {
+  const paths = committedPathsOf(await cli.committedPaths(environmentPath, base, branch, '.'))
+  if (paths === undefined) return undefined
+  const compared = squashPathsOf(paths)
+  return compared === undefined ? false : sameContentOf(await cli.sameContent(environmentPath, base, branch, compared))
+}
+
 /**
  * Steckt der Inhalt des Branches in der Basis (Squash-Merge, Q37)? Gefragt nur
  * nach `aheadOf` mit Commits voraus; gemerkt im selben Eintrag wie die Zahl,
@@ -106,16 +134,12 @@ async function squashOf(
   const known = cache.get(entry.path)
   if (!entry.branch || !known) return undefined
   if (known.squash !== undefined) return known.squash
-  const paths = committedPathsOf(await cli.committedPaths(environmentPath, base, entry.branch, '.'))
-  if (paths === undefined) return undefined
-  const compared = squashPathsOf(paths)
-  const squash =
-    compared === undefined ? false : sameContentOf(await cli.sameContent(environmentPath, base, entry.branch, compared))
+  const squash = await matchesSquash(environmentPath, base, entry.branch, cli)
   if (squash !== undefined) cache.set(entry.path, { ...known, squash })
   return squash
 }
 
-/** Zustände, bei denen „Basis n neuer“ zählt; zusammengeführt ist die Basis immer neuer. */
+/** Zustände, bei denen „n Commits zurück“ zählt; zusammengeführt ist die Basis immer neuer. */
 const BEHIND_COUNTED: readonly WorktreeState['kind'][] = ['clean', 'dirty', 'ahead']
 
 /**
@@ -172,6 +196,7 @@ export async function committedIn(
  * was schon bekannt ist. Das Aufräumen gibt einen leeren `cache`: Es zählt frisch.
  */
 export interface StateInputs {
+  purpose?: 'removal'
   environmentPath: string
   main: WorktreeEntry | undefined
   cli: GitCli
@@ -188,13 +213,13 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
   const baseHead = base === main?.branch ? (main?.head ?? null) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
   const [status, ahead] = await Promise.all([
-    statusIn(entry.path, cli),
+    statusIn(entry.path, cli, purpose),
     aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0
@@ -207,4 +232,9 @@ export async function stateOf(
     state: worktreeState({ folder, changes: status?.changes ?? null, ahead, hadCommits, squash }),
     changed: status?.paths ?? null
   }
+}
+
+export async function linkedFolders(root: string, sources: Parameters<typeof listOf>[1]) {
+  const list = await listOf(root, sources)
+  return typeof list === 'object' ? list.linked.map((item) => item.path) : []
 }

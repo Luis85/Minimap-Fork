@@ -9,6 +9,7 @@ import { attachBuild, fail, startBuild } from '@src/renderer/src/sessions/start-
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import SessionTile from '@src/renderer/src/components/sessions/SessionTile.vue'
 import { sid, sids } from '@tests/fakes/session-id'
 
@@ -208,6 +209,23 @@ describe('SessionTile', () => {
     expect(wrapper.find('.stop-session').exists()).toBe(true)
   })
 
+  it('solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts, der Schritt im Tooltip', async () => {
+    const { wrapper } = tile(running)
+    useNoticesStore().pendingStops.set('s1', { requestId: 1, title: 'x', phase: 'disconnecting' })
+    await flushPromises()
+    const word = wrapper.get('.status-word')
+    expect(word.text()).toBe('wird beendet …')
+    expect(word.classes()).toContain('busy')
+    expect(word.find('.spinner').exists()).toBe(true)
+    expect(word.attributes('title')).toBe('Die Terminalverbindung wird getrennt …')
+  })
+
+  it('zeigt automatisch auch bei angehängter Session ohne Herkunftssymbol', () => {
+    const { wrapper } = tile(session({ title: 'Ticket', status: 'free', location: 'app', automatic: true }))
+    expect(wrapper.get('.location').text()).toBe('automatisch')
+    expect(wrapper.find('.location svg').exists()).toBe(false)
+  })
+
   it('ohne Herkunft keine `.location`, die Fußzeile bleibt (sessions/40)', () => {
     const { wrapper } = tile(session({ title: 'Ohne', status: 'free', location: 'terminal' }))
     expect(wrapper.find('.location').exists()).toBe(false)
@@ -278,5 +296,17 @@ describe('SessionTile', () => {
     const startingMenu = vi.spyOn(useSessionMenuStore(), 'showMenu').mockImplementation(() => {})
     await starting.wrapper.trigger('contextmenu')
     expect(startingMenu).not.toHaveBeenCalled()
+  })
+
+  it('zeigt im Raster das neutrale Anbieter-Badge mit Wort für Claude und Gemini', () => {
+    const claudeTile = tile(running).wrapper
+    const claudeBadge = claudeTile.get('.provider-badge')
+    expect(claudeBadge.get('.provider-name').text()).toBe('Claude')
+    expect(claudeBadge.get('.provider-icon').text()).toBe('C')
+
+    const geminiTile = tile({ ...running, providerId: 'gemini' }).wrapper
+    const geminiBadge = geminiTile.get('.provider-badge')
+    expect(geminiBadge.get('.provider-name').text()).toBe('Gemini')
+    expect(geminiBadge.get('.provider-icon').text()).toBe('✦')
   })
 })

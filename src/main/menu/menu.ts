@@ -2,13 +2,21 @@
  * Das Menü der App: was seine Befehle tun und wann seine Einträge an sind. Das
  * Menü selbst setzt der Port `MenuHost` (`adapters/electron/menus.ts`).
  */
-import type { MainCommandId } from '../../shared/app-menu-commands'
+import {
+  appMenuCommands,
+  windowCommandIds,
+  type AppMenuCommand,
+  type AppMenuState,
+  type MainCommandId,
+  type RunnableCommandId,
+  type WindowCommandId
+} from '../../shared/app-menu-commands'
 import { execute, type Handlers } from '../../shared/commands'
 import type { AppFiles, SystemHost } from '../host'
 import type { EnvironmentOpener } from '../environment'
 import { publish, type Broadcast } from '../page/publish'
 import type { Diagnostics } from '../ports/diagnostics'
-import type { MenuContext, MenuHost } from '../ports/menu-host'
+import type { AppCommands, MenuActions, MenuContext, MenuHost } from '../ports/menu-host'
 import { showNotice } from '../page/window-notice'
 import type { HostPlatform } from '../ports/host-platform'
 import { claudeVersionOf } from './about'
@@ -20,7 +28,7 @@ import type { Logger } from '../ports/logger'
 import type { AppLanguage } from '../i18n'
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeReady } from '../claude-check'
-import { ENVIRONMENT_ONLY, NEEDS_CLAUDE, SIDEBAR_MENU_ID } from './app-menu-items'
+import { AUTO_SAVE_MENU_ID, ENVIRONMENT_ONLY, NEEDS_CLAUDE, SIDEBAR_MENU_ID } from './app-menu-items'
 import { app as appContract } from '../../shared/contract/app'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
@@ -42,15 +50,19 @@ export interface MenuParts {
   language: AppLanguage
   claudeReady: ClaudeReady
   log: Pick<Logger, 'error'>
-  /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (technik/148). */
+  /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (architecture/81). */
   shell: Pick<AppShell, 'on'>
 }
 
+const isWindowCommand = (id: RunnableCommandId): id is WindowCommandId =>
+  (windowCommandIds as readonly string[]).includes(id)
+
 /**
  * Baut das Menü und baut es neu, sobald sich die Sprache ändert. Die Fenster erfahren es auch.
- * Der Abbau nimmt jeden Zuhörer des Menüs wieder ab (technik/148).
+ * Der Abbau nimmt jeden Zuhörer des Menüs wieder ab (architecture/81). `run` führt einen Befehl
+ * aus der Suche eines Fensters aus, über dieselben Handler wie das Menü (suche/02).
  */
-export function installMenu(parts: MenuParts): Disposable {
+export function installMenu(parts: MenuParts): Disposable & AppCommands {
   const {
     menus,
     platform,
@@ -182,28 +194,42 @@ export function installMenu(parts: MenuParts): Disposable {
     }
   }
 
+  const actions: MenuActions = {
+    toWindow: ({ page }, id) => {
+      // Electron hat das Häkchen schon umgelegt; das Fenster meldet den neuen Stand, bis dahin gilt der alte.
+      if (id === SIDEBAR_MENU_ID) syncSidebarMenuItem()
+      // An das Fenster, in dem gewählt wurde (`followCommands`); auch die Startseite, etwa für „Tastenkürzel“.
+      if (page) publish(page, appContract.commandRequested, id)
+    },
+    run: (context, id) => void execute(commands, id, context),
+    setLanguage: language.setLanguageSetting
+  }
+
+  /** Aus der Suche: nur, was im Menü dieses Fensters gerade wählbar wäre. */
+  function runFromSearch(page: Page, id: RunnableCommandId): void {
+    const command: AppMenuCommand = appMenuCommands[id]
+    const state: AppMenuState = {
+      host: platform.id,
+      inEnvironment: registry.environmentOf(page) !== null,
+      claudeReady: claudeReady.ready(),
+      recording: diagnostics.diagnosticsRecording()
+    }
+    if (command.visible?.(state) === false || command.enabled?.(state) === false) return
+    const context = { page, checked: false }
+    if (isWindowCommand(id)) actions.toWindow(context, id)
+    else actions.run(context, id)
+  }
+
   function buildMenu(): void {
-    menus.setAppMenu(
-      {
-        toWindow: ({ page }, id) => {
-          // Electron hat das Häkchen schon umgelegt; das Fenster meldet den neuen Stand, bis dahin gilt der alte.
-          if (id === SIDEBAR_MENU_ID) syncSidebarMenuItem()
-          // Nur ein Fenster einer Umgebung hört darauf.
-          if (page) publish(page, appContract.commandRequested, id)
-        },
-        run: (context, id) => void execute(commands, id, context),
-        setLanguage: language.setLanguageSetting
-      },
-      {
-        messages: messages(),
-        language: language.languageSetting(),
-        recording: diagnostics.diagnosticsRecording(),
-        inEnvironment: focusedIsEnvironment(),
-        packaged: appFiles.info().packaged,
-        autoSave: settings.get('autoSave'),
-        sidebarCollapsed: settings.get('sidebarCollapsed')
-      }
-    )
+    menus.setAppMenu(actions, {
+      messages: messages(),
+      language: language.languageSetting(),
+      recording: diagnostics.diagnosticsRecording(),
+      inEnvironment: focusedIsEnvironment(),
+      packaged: appFiles.info().packaged,
+      autoSave: settings.get('autoSave'),
+      sidebarCollapsed: settings.get('sidebarCollapsed')
+    })
     updateEnvironmentItems()
   }
 
@@ -214,6 +240,8 @@ export function installMenu(parts: MenuParts): Disposable {
     claudeReady.onChanged(updateEnvironmentItems),
     settings.onSet((key) => {
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
+      // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
+      if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
     }),
     language.onLanguageChanged((chosen) => {
       buildMenu()
@@ -221,6 +249,8 @@ export function installMenu(parts: MenuParts): Disposable {
     })
   ]
   return {
+    run: runFromSearch,
+    recording: () => diagnostics.diagnosticsRecording(),
     dispose() {
       focused.dispose()
       for (const stop of unsubscribe) stop()

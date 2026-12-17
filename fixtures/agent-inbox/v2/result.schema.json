@@ -1,0 +1,66 @@
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "message_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "execution_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "state": {
+              "enum": [
+                "completed",
+                "failed",
+                "canceled"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "message_id",
+            "execution_id",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "invalid_input",
+            "unsupported_version",
+            "unauthorized",
+            "revoked",
+            "missing",
+            "conflict",
+            "unavailable",
+            "busy",
+            "expired",
+            "limit_reached",
+            "uncertain"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

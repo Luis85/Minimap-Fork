@@ -99,6 +99,28 @@ describe('Job-Objekt je Terminal (terminal/25)', () => {
     }
   })
 
+  it('shutdown beendet aktive und noch wartende Jobs sofort, lässt freigegebene Jobs und fremde PIDs in Ruhe', () => {
+    vi.useFakeTimers()
+    try {
+      const { jobs, events } = fakeJobs()
+      const { host, ptys, start, killProcess } = setup((index) => 200 + index, jobs)
+      start(1)
+      start(2)
+      start(3)
+      ptys[0]!.end(0)
+      host.handle({ kind: 'kill', id: 2 })
+      ptys[1]!.end(1)
+      host.handle({ kind: 'shutdown' })
+      expect(events).toEqual(['release 200', 'terminate 201', 'terminate 202'])
+      host.handle({ kind: 'shutdown' })
+      vi.advanceTimersByTime(TREE_KILL_AFTER_MS)
+      expect(events).toHaveLength(3)
+      expect(killProcess).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('endet der Prozess von selbst, gibt der Helfer den Job frei: Was er gestartet hat, bleibt', () => {
     vi.useFakeTimers()
     try {
@@ -125,7 +147,7 @@ describe('Job-Objekt je Terminal (terminal/25)', () => {
 })
 
 describe('Prozesse unter dem Terminal aus dem Job-Objekt (terminal/25, für Ticket 49)', () => {
-  it('die flachsten zuerst, ohne den Prozess des Terminals; nur der Dateiname; verwaiste danach', () => {
+  it('die flachsten zuerst, ohne den Prozess des Terminals; PID und nur der Dateiname, ohne CPU und Speicher (bis terminal/75); verwaiste danach', () => {
     const found = [
       { pid: 30, ppid: 20, name: 'C:\\x\\esbuild.exe' },
       { pid: 200, ppid: 1, name: 'C:\\Windows\\System32\\cmd.exe' },
@@ -134,10 +156,10 @@ describe('Prozesse unter dem Terminal aus dem Job-Objekt (terminal/25, für Tick
       { pid: 21, ppid: 200, name: 'git.exe' }
     ]
     expect(descendants(200, found)).toEqual([
-      { command: 'node.exe' },
-      { command: 'git.exe' },
-      { command: 'esbuild.exe' },
-      { command: 'verwaist.exe' }
+      { pid: 20, command: 'node.exe' },
+      { pid: 21, command: 'git.exe' },
+      { pid: 30, command: 'esbuild.exe' },
+      { pid: 40, command: 'verwaist.exe' }
     ])
   })
 
@@ -152,7 +174,7 @@ describe('Prozesse unter dem Terminal aus dem Job-Objekt (terminal/25, für Tick
     expect(withJob.sent.at(-1)).toEqual({
       kind: 'processes',
       request: 5,
-      processes: [{ command: 'node.exe' }]
+      processes: [{ pid: 20, command: 'node.exe' }]
     })
     withJob.host.handle({ kind: 'processes', id: 9, request: 6 })
     expect(withJob.sent.at(-1)).toEqual({ kind: 'processes', request: 6 })

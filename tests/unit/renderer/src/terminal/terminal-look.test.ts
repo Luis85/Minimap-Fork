@@ -77,16 +77,21 @@ describe('Schreibmarke und weniger Bewegung (terminal/27)', () => {
 })
 
 describe('Wie die Terminals zeichnen', () => {
-  it('unter macOS mit WebGL und der Schrift des Systems wie bisher', () => {
-    expect(terminalDrawingFor({ id: 'darwin' })).toEqual({ webgl: true })
+  it('unter macOS im DOM mit der Schrift des Systems', () => {
+    const drawing = terminalDrawingFor({ id: 'darwin' })
+    expect(drawing.font).toBeUndefined()
+    expect(Math.floor((428 - 30 - 4) / (7.83 * drawing.previewScale))).toBeGreaterThanOrEqual(80)
+    expect(terminalLookFor({ id: 'darwin' }).fontFamily).toBe('Menlo, monospace')
   })
 
-  it('unter Windows ohne WebGL, damit Kachel und Vollbild dieselbe Spaltenzahl haben, und mit mitgelieferter Cascadia Mono', () => {
-    const drawing = terminalDrawingFor({ id: 'win32' })
-    expect(drawing.webgl).toBe(false)
+  it.each([
+    { id: 'win32', system: 'Windows' },
+    { id: 'linux', system: 'Linux' }
+  ] as const)('unter $system im DOM mit mitgelieferter Cascadia Mono', ({ id }) => {
+    const drawing = terminalDrawingFor({ id })
     expect(drawing.font?.family).toBe('Cascadia Mono')
     expect(drawing.font?.source).toMatch(/CascadiaMono.*\.woff2/)
     // Die mitgelieferte Schrift steht in der Schriftfolge vorn.
-    expect(terminalLookFor({ id: 'win32' }).fontFamily).toMatch(/^"Cascadia Mono",/)
+    expect(terminalLookFor({ id }).fontFamily).toMatch(/^"Cascadia Mono",/)
   })
 })

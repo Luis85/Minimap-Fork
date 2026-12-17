@@ -234,6 +234,34 @@ describe('WorkflowBoard', () => {
     expect(wrapper.get('article.card.selected .ticket-id').text()).toBe('#02')
   })
 
+  it('„Nur offene“ wirkt auch auf die Liste; geschlossene Zeilen nennen ihre Spalte als Text', async () => {
+    const { wrapper } = await mountBoard()
+    useWorkflowNavigationStore().setLayout('list')
+    await flushPromises()
+    const closed = wrapper.findAll('.ticket-list tbody tr').find((row) => row.get('.ticket-id').text() === '#01')!
+    expect(closed.find('select').exists()).toBe(false)
+    expect(closed.get('.column-name').text()).toBe('Geschlossen')
+    await wrapper.get('label.toggle input').setValue(true)
+    expect(wrapper.findAll('.ticket-list tbody .ticket-id').map((id) => id.text())).toEqual(['#03', '#02'])
+  })
+
+  it('öffnet ein Ticket per Klick in der Liste und markiert die Zeile', async () => {
+    const { wrapper, workflow } = await mountBoard()
+    useWorkflowNavigationStore().setLayout('list')
+    await flushPromises()
+    await wrapper.get('.ticket-list .card-title[data-path$="02-t.md"]').trigger('click')
+    expect(workflow.ticketPath).toBe('.scratch/alpha/issues/02-t.md')
+    expect(wrapper.get('.ticket-list tr.selected .ticket-id').text()).toBe('#02')
+  })
+
+  it('der Filter „Nur offene“ folgt per Tab auf die Suche und ist ein echtes Kästchen', async () => {
+    const { wrapper } = await mountBoard()
+    // Tab und Leertaste übernimmt der Browser: Es zählt die Reihenfolge der Bedienelemente und ihre Art.
+    const controls = wrapper.findAll('.filters input, .filters button').map((one) => one.attributes('type'))
+    expect(controls.slice(0, 2)).toEqual(['search', 'checkbox'])
+    expect(wrapper.get('.filters input[type="checkbox"]').attributes('tabindex')).toBeUndefined()
+  })
+
   it('erklärt eine Spalte auf Klick im Kopf', async () => {
     const { wrapper } = await mountBoard()
     const info = wrapper.get('button[aria-label*="Eingang"]')
@@ -325,6 +353,25 @@ describe('WorkflowBoard', () => {
     expect(useWorkflowDialogsStore().current?.kind === 'new-ticket').toBe(false)
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }))
     expect(useWorkflowDialogsStore().current?.kind === 'new-ticket').toBe(true)
+  })
+
+  it('Strg+F springt in die Suche, auch aus einem anderen Feld heraus (suche/07, Q13)', async () => {
+    const { wrapper, api } = await mountBoard()
+    const field = document.createElement('input')
+    document.body.append(field)
+    field.focus()
+    const mac = api.host.id === 'darwin'
+    const event = new KeyboardEvent('keydown', {
+      key: 'f',
+      ctrlKey: !mac,
+      metaKey: mac,
+      bubbles: true,
+      cancelable: true
+    })
+    field.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(wrapper.get('input[type="search"]').element)
+    field.remove()
   })
 
   it('„Neue Session“ startet die Vorlage des Boards, Alt+Klick mit Optionen', async () => {

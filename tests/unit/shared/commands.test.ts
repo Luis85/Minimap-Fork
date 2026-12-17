@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
+import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
@@ -44,7 +46,7 @@ const session = (fields: Partial<SessionMenuState> = {}): SessionMenuState => ({
 })
 const ids = <Id extends string>(entries: { id: Id }[]): Id[] => entries.map(({ id }) => id)
 
-describe('Befehls-Register (technik/140)', () => {
+describe('Befehls-Register (user-interface/05)', () => {
   it('jede Kennung kommt in allen Gruppen nur einmal vor', () => {
     const groups = [
       appMenuCommands,
@@ -58,6 +60,7 @@ describe('Befehls-Register (technik/140)', () => {
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
+      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))
@@ -230,7 +233,6 @@ describe('Befehls-Register (technik/140)', () => {
     const heading = (fields: Partial<TreeHeadingState>): TreeHeadingState => ({
       kind: 'other',
       expanded: true,
-      searching: false,
       count: 2,
       archiving: false,
       startBlocked: undefined,
@@ -257,7 +259,6 @@ describe('Befehls-Register (technik/140)', () => {
     expect(
       menuEntries(treeHeadingCommands, en, heading({ kind: 'terminals', expanded: undefined }), 'win32')
     ).toMatchObject([{ id: 'tree-new-terminal', label: 'New terminal', enabled: true }])
-    expect(menuEntries(treeHeadingCommands, de, heading({ searching: true }), 'win32')[0]?.enabled).toBe(false)
   })
 
   it('das Menü einer Shell im Baum bietet Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {
@@ -306,8 +307,8 @@ describe('Befehls-Register (technik/140)', () => {
   })
 
   it('Kürzel je System, für Tooltip und `aria-keyshortcuts`', () => {
-    expect(keyLabel(appMenuKeys('win32', 'go-backToGrid'))).toBe('Ctrl+Shift+G')
-    expect(keyLabel(appMenuKeys('darwin', 'go-backToGrid'))).toBe('Cmd+Shift+G')
+    expect(keyLabel(appMenuKeys('win32', 'go-backToGrid'))).toBe('Ctrl+Shift+R')
+    expect(keyLabel(appMenuKeys('darwin', 'go-backToGrid'))).toBe('Cmd+Shift+R')
     expect(ariaKeys(appMenuKeys('darwin', 'go-explorer'))).toBe('Meta+Shift+E')
     expect(ariaKeys(commandKeys('darwin', 'sessions-search'))).toBe('Meta+F')
     expect(ariaKeys(commandKeys('linux', 'sessions-search'))).toBe('Control+F')
@@ -343,9 +344,11 @@ describe('Befehls-Register (technik/140)', () => {
       'e',
       'f',
       'g',
+      'j',
       'm',
       'n',
       'o',
+      'r',
       's',
       't',
       'u',
@@ -402,7 +405,13 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
     uiCommands
   ]
   const hosts = ['darwin', 'win32', 'linux'] as const
-  const KEYS: Record<string, string> = { Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown' }
+  const KEYS: Record<string, string> = {
+    Left: 'ArrowLeft',
+    Right: 'ArrowRight',
+    Up: 'ArrowUp',
+    Down: 'ArrowDown',
+    Esc: 'Escape'
+  }
   const KEYS_PLUS: Record<string, string> = { ...KEYS, Plus: '+' }
   function pressOf(accelerator: string): KeyPress {
     const parts = accelerator.split('+')
@@ -455,6 +464,14 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
       const app = new Set(scoped.filter((one) => one.host === host && one.scope === 'app').map(({ keys }) => keys))
       const taken = scoped.filter((one) => one.host === host && one.scope !== 'app' && app.has(one.keys))
       expect(taken).toEqual([])
+    }
+  })
+
+  it('die Suche ist Mod+K im ganzen Fenster und ist die einzige Taste Mod+K in jedem Bereich (suche/02, Q13)', () => {
+    for (const host of hosts) {
+      const keys = acceleratorOf('Mod+K', host)
+      expect(scoped.filter((one) => one.host === host && one.keys === keys).map(({ id }) => id)).toEqual(['app-search'])
+      expect(commandForKey(pressOf(keys), uiCommands, ['app-search', 'sessions-search'], host)).toBe('app-search')
     }
   })
 

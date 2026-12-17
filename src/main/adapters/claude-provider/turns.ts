@@ -1,9 +1,11 @@
 import * as v from 'valibot'
-import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { managedInboxTools, turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
+import { REPORT_RESULT_TOOL } from '../../../shared/studio/studio-tool'
+import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Print = NonNullable<ClaudeProcess['printClaude']>
@@ -13,7 +15,6 @@ const authSchema = v.object({
   apiProvider: v.optional(v.string())
 })
 const scopeArgs = ['--setting-sources', '']
-const maxPrompt = 64 * 1024
 
 export async function claudePrintAuth(print: Print, options: ClaudePrintOptions) {
   let text = ''
@@ -32,22 +33,31 @@ export async function claudePrintAuth(print: Print, options: ClaudePrintOptions)
     : 'signed-out'
 }
 
-const decisionJson = JSON.stringify({
-  type: 'object',
-  properties: {
-    kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
-    body: { type: 'string', maxLength: 60000 },
-    target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-  },
-  required: ['kind'],
-  additionalProperties: false
-})
-const providerContext = [
-  'Return a structured decision: reply, no_reply, delegate, or request_human.',
-  'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
-].join(' ')
-
-function turnArgs(input: TurnInput, permissions: object): string[] {
+/**
+ * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); erlaubt sind nur das
+ * Studio-Werkzeug `report_result` (design-studio/24) und die verwalteten
+ * Inbox-Werkzeuge, sonst gar kein MCP-Werkzeug.
+ */
+function mcpArgs(input: TurnInput, command?: string): string[] {
+  const configs: string[] = []
+  const allowed: string[] = []
+  if (input.studioMcpConfig) {
+    configs.push(input.studioMcpConfig)
+    allowed.push(REPORT_RESULT_TOOL)
+  }
+  if (command) {
+    const server = {
+      command,
+      args: ['inbox', '--environment', input.cwd],
+      env: { MINIMAP_INBOX_TURN: '${MINIMAP_INBOX_TURN}' }
+    }
+    configs.push(JSON.stringify({ mcpServers: { inbox: server } }))
+    allowed.push(...managedInboxTools.map((name) => 'mcp__inbox__' + name))
+  }
+  if (configs.length === 0) return ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
+  return ['--mcp-config', ...configs, '--strict-mcp-config', '--allowedTools', allowed.join(',')]
+}
+function turnArgs(input: TurnInput, permissions: object, command?: string): string[] {
   const { capabilityProfile: profile, model, effort, session } = input
   const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
   const rules =
@@ -68,13 +78,11 @@ function turnArgs(input: TurnInput, permissions: object): string[] {
     mode,
     '--permission-prompts',
     'none',
-    '--strict-mcp-config',
-    '--disallowedTools',
-    'mcp__*',
+    ...mcpArgs(input, command),
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',
-    decisionJson,
+    DECISION_JSON,
     session.kind === 'new' ? '--session-id' : '--resume',
     session.id
   ]
@@ -90,36 +98,11 @@ async function* stream(
   args: string[],
   options: ClaudePrintOptions
 ): AsyncGenerator<TurnEvent> {
-  const events: TurnEvent[] = []
-  const stop = new AbortController()
-  let wake: (() => void) | undefined
-  const output = new ClaudeTurnOutput(input.session, (event) => {
-    events.push(event)
-    wake?.()
+  yield* streamTurnEvents(options.signal, async (signal, emit) => {
+    const output = new ClaudeTurnOutput(input.session, emit)
+    const result = await print(args, { ...options, signal }, (text) => output.read(text))
+    return output.end(result)
   })
-  const finished = print(args, { ...options, signal: AbortSignal.any([options.signal, stop.signal]) }, (text) =>
-    output.read(text)
-  )
-    .then((result) => output.end(result))
-    .catch((): TurnEvent => ({ kind: 'failure', reason: 'unclear' }))
-    .then((terminal) => {
-      events.push(terminal)
-      wake?.()
-    })
-  try {
-    for (;;) {
-      const event = events.shift()
-      if (!event) {
-        await new Promise<void>((ready) => (wake = ready))
-        continue
-      }
-      yield event
-      if (event.kind === 'result' || event.kind === 'failure') break
-    }
-  } finally {
-    stop.abort()
-    await finished
-  }
 }
 
 export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurns {
@@ -132,6 +115,16 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
       }
       const input = read.output
       const { cwd, deadline } = input
+      const command = input.managedMcp ? await policy.inboxCommand?.().catch(() => undefined) : undefined
+      if (
+        input.managedMcp &&
+        (!command ||
+          input.session.kind !== 'new' ||
+          [cwd, command].some((path) => path.includes('${') || path.includes('\0')))
+      ) {
+        yield { kind: 'failure', reason: 'invalid-input' }
+        return
+      }
       if (!(await policy.available().catch(() => false))) {
         yield { kind: 'failure', reason: 'permission-required' }
         return
@@ -146,11 +139,15 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const stdin = Buffer.from(providerContext + '\n\n' + input.prompt, 'utf8')
-        .subarray(0, maxPrompt)
-        .toString('utf8')
+      const stdin = formatTurnPrompt(input.prompt)
       yield { kind: 'started' }
-      yield* stream(print, input, turnArgs(input, permissions), { cwd, deadline, signal, stdin })
+      yield* stream(print, input, turnArgs(input, permissions, command), {
+        cwd,
+        deadline,
+        signal,
+        stdin,
+        inboxTurn: input.managedMcp?.handle
+      })
     }
   }
 }

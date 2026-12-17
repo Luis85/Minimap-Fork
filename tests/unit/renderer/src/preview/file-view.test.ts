@@ -46,7 +46,7 @@ describe('nothingOf', () => {
   it('hat bei Text und Bild nichts zu sagen', () => {
     expect(nothing(undefined)).toBeUndefined()
     expect(nothing(text('x'))).toBeUndefined()
-    expect(nothing({ kind: 'image', data: new Uint8Array(), mimeType: 'image/png' })).toBeUndefined()
+    expect(nothing({ kind: 'image', url: 'minimap-image://bild/' })).toBeUndefined()
   })
 
   it('nennt den Grund einer fehlenden Datei', () => {
@@ -61,7 +61,7 @@ describe('nothingOf', () => {
   })
 
   it('meldet ein Bild, das sich nicht laden ließ', () => {
-    expect(nothing({ kind: 'image', data: new Uint8Array(), mimeType: 'image/png' }, { imageBroken: true })).toEqual({
+    expect(nothing({ kind: 'image', url: 'minimap-image://bild/' }, { imageBroken: true })).toEqual({
       reason: 'kaputt'
     })
   })
@@ -83,7 +83,7 @@ describe('Ansicht der Datei', () => {
   })
 
   it('zeigt ein Bild nur, wenn es nicht im Editor steht', () => {
-    const image: FilePreview = { kind: 'image', data: new Uint8Array(), mimeType: 'image/png' }
+    const image: FilePreview = { kind: 'image', url: 'minimap-image://bild/' }
     expect(isImageShown(image, false)).toBe(true)
     expect(isImageShown(image, true)).toBe(false)
     expect(isImageShown(text('x'), false)).toBe(false)
@@ -154,12 +154,15 @@ describe('lineNumbers', () => {
 
 describe('renderJobOf', () => {
   it('stellt Markdown dar und gibt den Dateinamen für den Code mit', () => {
-    expect(renderJobOf({ text: '# x', asMarkdown: true, fileName: 'a.md', uiLanguage: 'de' })).toEqual({
-      kind: 'markdown',
-      text: '# x',
-      uiLanguage: 'de'
-    })
-    expect(renderJobOf({ text: 'a', asMarkdown: false, fileName: 'a.ts', uiLanguage: 'de' })).toEqual({
+    expect(renderJobOf({ profile: 'file', text: '# x', asMarkdown: true, fileName: 'a.md', uiLanguage: 'de' })).toEqual(
+      {
+        kind: 'markdown',
+        profile: 'file',
+        text: '# x',
+        uiLanguage: 'de'
+      }
+    )
+    expect(renderJobOf({ profile: 'file', text: 'a', asMarkdown: false, fileName: 'a.ts', uiLanguage: 'de' })).toEqual({
       kind: 'code',
       text: 'a',
       fileName: 'a.ts'
@@ -167,8 +170,10 @@ describe('renderJobOf', () => {
   })
 
   it('hat keinen Auftrag ohne Text', () => {
-    expect(renderJobOf({ text: undefined, asMarkdown: true, fileName: 'a.md', uiLanguage: 'de' })).toBeUndefined()
-    expect(renderJobOf({ text: '', asMarkdown: false, fileName: 'a.ts', uiLanguage: 'de' })).toEqual({
+    expect(
+      renderJobOf({ profile: 'file', text: undefined, asMarkdown: true, fileName: 'a.md', uiLanguage: 'de' })
+    ).toBeUndefined()
+    expect(renderJobOf({ profile: 'file', text: '', asMarkdown: false, fileName: 'a.ts', uiLanguage: 'de' })).toEqual({
       kind: 'code',
       text: '',
       fileName: 'a.ts'

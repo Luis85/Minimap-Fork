@@ -159,7 +159,8 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
       })
     ),
     tickets: v.array(ticket),
-    unreadable: v.array(v.string())
+    unreadable: v.array(v.string()),
+    doneInMain: v.optional(v.array(v.string()))
   })
 )
 
@@ -287,6 +288,11 @@ export const workflow = {
   ticketImage: request('workflow.ticket-image', {
     in: v.object({ ticket: filledPath, src: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1_000)) }),
     out: ticketImageFile,
+    reads: true
+  }),
+  /** Beim Wechsel oder Ausblenden der Details endet die Bildadresse des Fensters. */
+  releaseTicketImage: message('workflow.release-ticket-image', {
+    in: v.pipe(v.string(), v.maxLength(100), v.regex(/^minimap-image:\/\/[0-9a-f]{64}\/$/)),
     reads: true
   }),
   /**

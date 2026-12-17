@@ -1,6 +1,6 @@
 /** Anfragen, die zum Fenster und zur App gehören. */
 import { app } from '../../../shared/contract/app'
-import type { ClaudeStatusKeeper } from '../../claude-check'
+import type { ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import {
   LINKS_PER_WINDOW,
@@ -17,6 +17,7 @@ import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagn
 import type { Quit } from '../../quit'
 import type { Page } from '../../ports/page'
 import type { ShellHost } from '../../ports/host-shell'
+import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -26,7 +27,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 /**
  * Was nur die Fenster von Electron können: die Startseite öffnen und das
  * App-Menü zeigen. Kommt aus `app/compose.ts` (`windows.ts`); die Routen
- * importieren `windows.ts` nicht (technik/118).
+ * importieren `windows.ts` nicht (architecture/61).
  */
 export interface AppWindowShell {
   showStartPage(): void
@@ -36,15 +37,18 @@ export interface AppWindowShell {
 /** Was die Routen der App brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface AppRouteDependencies {
   claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
+  providersStatus: Pick<ProviderStatusKeeper, 'status' | 'recheck'>
   windows: AppWindowShell
+  /** Befehle des App-Menüs aus der Suche (suche/02). */
+  commands: AppCommands
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
   /** Die Grenzen je Fenster (`page/window-scope.ts`). */
   scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
-  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (technik/170). */
-  leave: Pick<Leave, 'answerLeave'>
+  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
+  leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
-  language: Pick<AppLanguage, 'chosenLanguage'>
+  language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
@@ -52,8 +56,10 @@ export interface AppRouteDependencies {
   files: Pick<EnvironmentFiles, 'kind'>
   /** Das Protokoll des Prozesses; dort landen auch die Fehler der Oberfläche (A15). */
   log: Pick<FolderLog, 'error' | 'info' | 'uiError'>
-  /** Schreibt die Zeile `start` (technik/151). */
+  /** Schreibt die Zeile `start` (performance/03). */
   startReport: Pick<StartReporter, 'rendered'>
+  /** Ob das Symbol im Statusbereich steht (app-rahmen/81). */
+  tray: { available(): boolean }
 }
 
 export function routeApp(router: AppRouter, dependencies: AppRouteDependencies): Disposable {
@@ -69,9 +75,13 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   return router.area(app, {
     claudeStatus: () => claude.status(),
     recheckClaude: () => claude.recheck(),
+    providersStatus: () => dependencies.providersStatus.status(),
+    recheckProviders: () => dependencies.providersStatus.recheck(),
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
+    trayAvailable: () => dependencies.tray.available(),
     language: () => language.chosenLanguage(),
+    setLanguage: (setting) => language.setLanguageSetting(setting),
     layout: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return 'unavailable'
@@ -104,7 +114,9 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
     reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),
-    answerLeave: ({ requestId, allowed }, sender) => dependencies.leave.answerLeave(requestId, allowed, sender),
+    checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
+    answerLeave: ({ requestId, allowed, drafts }, sender) =>
+      dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
     openExternal: ({ url }, sender) =>
       openOutside(
         url,
@@ -113,6 +125,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
       ),
     focusWindow: (_input, sender) => registry.focusPage(sender.id),
     showMenu: (point, sender) => windows.showMenu(sender, point),
+    runCommand: (id, sender) => dependencies.commands.run(sender, id),
+    recording: () => dependencies.commands.recording(),
     answerQuit: ({ requestId, choice }, sender) => dependencies.quit.quitAnswerReceived(requestId, choice, sender)
   })
 }

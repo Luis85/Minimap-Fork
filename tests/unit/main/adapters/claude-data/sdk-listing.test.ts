@@ -1,7 +1,7 @@
 // Das echte Agent SDK gegen ein Claude-Home aus Fixtures: Auflistung, Umbenennen
 // und Archivieren. Die erwarteten Werte stehen als JSON unter
 // `fixtures/sessions/expected/`; sie sind später die Referenz für eine
-// zweite Implementierung (Tauri-Bereitschaft, technik/61).
+// zweite Implementierung (Tauri-Bereitschaft, testing/11).
 //
 // Das echte `~/.claude` bleibt unberührt: Jeder Fall arbeitet auf einer Kopie
 // des Fixture-Homes in einem frischen Temp-Ordner, `CLAUDE_CONFIG_DIR` und das
@@ -113,10 +113,7 @@ beforeEach(async () => {
   const { claudeData } = await import('@src/main/adapters/claude-data')
   data = claudeData(
     { claudeDir: () => home, desktopSessionsDirs: () => [] } as unknown as Parameters<typeof claudeData>[0],
-    {
-      error: () => {},
-      info: () => {}
-    },
+    { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
     fakeFileWatcher()
   )
 })

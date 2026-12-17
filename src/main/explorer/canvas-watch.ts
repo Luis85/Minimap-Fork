@@ -2,24 +2,24 @@
  * Hält die offene Canvas und ihre Dateiknoten aktuell. Wie bei der Vorschau
  * sieht die App regelmäßig nach, damit sie auch Ersetzen, Löschen und Verweise
  * bemerkt. Bewusst nicht über den Port `FileWatcher`, aus denselben Gründen wie
- * dort (technik/121); dazu lägen die Dateiknoten verstreut im Vault, je einer
+ * dort (performance/01); dazu lägen die Dateiknoten verstreut im Vault, je einer
  * bräuchte einen eigenen Wächter. Die Zeitgeber laufen nur, solange die Canvas
  * offen ist, und fragen je Durchgang höchstens `MAX_CANVAS_FILES` Stände ab;
- * solange sich nichts ändert, seltener (`poll`, technik/167).
+ * solange sich nichts ändert, seltener (`poll`, architecture/91).
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Page } from '../ports/page'
 import type { CanvasState, CanvasUpdate } from '../../shared/canvas/model'
 import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../shared/contract/canvas'
-import type { FilePreview } from '../../shared/explorer'
+import type { ImageOwner, ImageResources } from '../page/image-resources'
 import type { PaneId } from '../../shared/pane'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import type { Logger } from '../ports/logger'
 import { readCanvas, vaultRootOf } from './canvas-file'
-import { readPreview } from './preview'
+import { previewImages, readPreview, type PreviewRead } from './preview'
 import { stateOf } from './preview-watch'
 import { poll } from '../../shared/util/follow'
 
@@ -64,18 +64,18 @@ export interface CanvasFiles {
   vaultRoot(environmentPath: AbsolutePath, canvasEntry: EntryPath): Promise<EntryPath>
   /** Ändert sich, sobald sich ändert, was die Vorschau zeigt. */
   state(environmentPath: AbsolutePath, entry: EntryPath): Promise<string>
-  preview(environmentPath: AbsolutePath, entry: EntryPath): Promise<FilePreview>
+  preview(environmentPath: AbsolutePath, entry: EntryPath): Promise<PreviewRead>
 }
 
 /** Die Dateiknoten über den Datei-Port. */
 export const canvasFilesOf = (files: EnvironmentFiles): CanvasFiles => ({
   vaultRoot: (environmentPath, canvasEntry) => vaultRootOf(files, environmentPath, canvasEntry),
   state: (environmentPath, entry) => stateOf(files, environmentPath, entry),
-  preview: (environmentPath, entry) => readPreview(files, environmentPath, entry)
+  preview: (environmentPath, entry) => readPreview(files, environmentPath, entry, 'canvas')
 })
 
 /** Wie die Vorschau einen Pfad außerhalb der Umgebung zeigt: Es gibt ihn hier nicht. */
-const NOT_HERE: FilePreview = { kind: 'unavailable', reason: 'missing' }
+const NOT_HERE: PreviewRead = { kind: 'unavailable', reason: 'missing' }
 
 /** Pfade im Knoten gelten ab dem Vault; mit `..` ist es keiner darin. */
 function inVault(vault: EntryPath, file: string): EntryPath | undefined {
@@ -91,9 +91,11 @@ export function watchCanvasFiles(
   canvasEntry: EntryPath,
   show: (files: Record<string, CanvasFilePreview>) => void,
   access: CanvasFiles,
+  owner: ImageOwner,
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): FilesWatcher {
+  const shown = previewImages(owner, environmentPath)
   let files: string[] = []
   /** Je Datei der Stand, den das Fenster zuletzt bekam. */
   const known = new Map<string, string>()
@@ -121,13 +123,11 @@ export function watchCanvasFiles(
     async apply(seen, live) {
       for (const [file, entry, state] of seen) {
         if (known.get(file) === state) continue
-        const preview: FilePreview = entry === undefined ? NOT_HERE : await access.preview(environmentPath, entry)
+        const preview = entry === undefined ? NOT_HERE : await access.preview(environmentPath, entry)
         // Inzwischen ersetzt: Das nächste Mal.
         if (!live() || !files.includes(file)) continue
         known.set(file, state)
-        // Ein Ereignis je Datei: höchstens eine Vorschau (bis `PREVIEW_IMAGE_BYTES`)
-        // im Speicher und in einer Nachricht, nicht bis zu 50 auf einmal.
-        show({ [file]: { path: entry ?? file, preview } })
+        show({ [file]: { path: entry ?? file, preview: shown.show(file, entry, preview) } })
       }
       return true
     },
@@ -138,12 +138,17 @@ export function watchCanvasFiles(
   return {
     set(next) {
       files = [...new Set(next)].slice(0, MAX_CANVAS_FILES)
-      for (const file of known.keys()) if (!files.includes(file)) known.delete(file)
+      for (const file of known.keys()) {
+        if (files.includes(file)) continue
+        known.delete(file)
+        shown.forget(file)
+      }
       // Nicht warten, bis der nächste Prüfabstand um ist.
       poller.now()
     },
     close() {
       poller.close()
+      shown.dispose()
     }
   }
 }
@@ -173,15 +178,16 @@ class CanvasesOfWindow implements Disposable {
   }
 }
 
-/** Die Canvas je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (technik/177). */
+/** Die Canvas je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 /** Was die Canvas braucht: woher sie liest, wie sie das Fenster der Seite findet und wohin Fehler gehen. */
 interface CanvasWatchParts {
+  images: ImageResources
   files: EnvironmentFiles
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
 
-export function createCanvasWatch({ files, scopeOf, log }: CanvasWatchParts) {
+export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchParts) {
   const canvases = new WindowPart<CanvasesOfWindow>()
 
   /**
@@ -226,6 +232,7 @@ export function createCanvasWatch({ files, scopeOf, log }: CanvasWatchParts) {
       canvasPath,
       (previews) => publish(contents, contract.files, { slot, files: previews }),
       canvasFilesOf(files),
+      images.forPage(contents),
       log
     )
     shown.files.set(paths)

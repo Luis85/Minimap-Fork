@@ -1,11 +1,14 @@
 import { absolutePath, type AbsolutePath, entryPath, type EntryPath } from '@src/shared/brands'
-import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tryFileSymlink } from '../../../file-symlink'
 import type { FilePreview } from '@src/shared/explorer'
 import type { WebContents } from 'electron'
+import type { PreviewRead } from '@src/main/explorer/preview'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createFakeWebContents } from '@tests/unit/fake-window'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createPreviewWatch, framedUpdates, watchPreview } from '@src/main/explorer/preview-watch'
 import { createPreviewTickets } from '@src/main/explorer/preview-tickets'
@@ -13,7 +16,7 @@ import { frameAddressOf, frameUrl } from '@src/shared/preview-frame'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 
 let environment: AbsolutePath
-let seen: FilePreview[]
+let seen: PreviewRead[]
 let close: (() => void) | undefined
 
 beforeEach(async () => {
@@ -33,7 +36,19 @@ const scopes = createWindowScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 const tickets = createPreviewTickets()
 const { targetOf } = tickets
-const { showPreview, begin } = createPreviewWatch({ files: environmentFiles, scopeOf: scopes.scopeOf, log, tickets })
+const images = createImageResources({
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  rootsOf: () => [],
+  registry: { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
+})
+const { showPreview, begin } = createPreviewWatch({
+  images,
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  log,
+  tickets
+})
 
 function watch(path: EntryPath): void {
   close = watchPreview(environmentFiles, environment, path, (preview) => seen.push(preview), log, 20)
@@ -65,6 +80,52 @@ async function replace(from: string, to: string): Promise<void> {
 }
 
 describe('watchPreview', () => {
+  it('behält das Umbenennungsziel, wenn die Datei zwischen stat und Lesen verschwindet', async () => {
+    const source = entryPath('alt.md')
+    await writeFile(join(environment, source), 'Inhalt')
+    let renamed = false
+    let missingChecks = 0
+    const files = {
+      ...environmentFiles,
+      async stat(...args: Parameters<typeof environmentFiles.stat>) {
+        const found = await environmentFiles.stat(...args)
+        if (args[1] !== source) return found
+        if ('reason' in found) missingChecks++
+        else if (seen.length && !renamed) {
+          await replace(join(environment, source), join(environment, 'neu.md'))
+          renamed = true
+          // stat sah noch die Datei, die anschließende Rechteprüfung bereits den fehlenden Pfad.
+          return { ...found, writable: false }
+        }
+        return found
+      }
+    }
+    close = watchPreview(files, environment, source, (preview) => seen.push(preview), log, 20)
+    await vi.waitFor(() => expect(missingChecks).toBeGreaterThan(1))
+    expect(seen.slice(1)).toEqual([{ kind: 'unavailable', reason: 'missing', movedTo: 'neu.md' }])
+  })
+
+  it('erkennt genau einen umbenannten Markdown-Nachbarn anhand der Dateikennung', async () => {
+    await writeFile(join(environment, 'alt.md'), 'Inhalt')
+    await writeFile(join(environment, 'gleich.md'), 'Inhalt')
+    watch(entryPath('alt.md'))
+    await shows('Inhalt')
+    await replace(join(environment, 'alt.md'), join(environment, 'neu.md'))
+    await shows('missing')
+    expect(seen.at(-1)).toMatchObject({ movedTo: 'neu.md' })
+  })
+
+  it('bietet bei mehreren harten Verweisen kein geratenes Ziel an', async () => {
+    const old = join(environment, 'alt.md')
+    await writeFile(old, 'Original')
+    await link(old, join(environment, 'zweite.md'))
+    watch(entryPath('alt.md'))
+    await shows('Original')
+    await replace(old, join(environment, 'neue.md'))
+    await shows('missing')
+    expect(seen.at(-1)).not.toHaveProperty('movedTo')
+  })
+
   it('meldet den Inhalt und jede Änderung, sonst nichts', async () => {
     await writeFile(join(environment, 'a.txt'), 'eins')
     watch(entryPath('a.txt'))
@@ -142,6 +203,21 @@ describe('watchPreview', () => {
 })
 
 describe('showPreview', () => {
+  it('meldet das Bild nur als Adresse und beendet sie mit dem Feld', async () => {
+    const page = createFakeWebContents()
+    const name = entryPath('bild.svg')
+    await writeFile(join(environment, name), '<svg/>')
+    showPreview(environment, 'p1', name, page)
+    close = () => scopes.endScopeOf(page)
+    await vi.waitFor(() => expect(page.send).toHaveBeenCalledOnce())
+    const { preview } = page.send.mock.calls[0]![1] as { preview: FilePreview }
+    expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
+    if (preview.kind !== 'image') return
+    expect((await images.respond(preview.url)).status).toBe(200)
+    showPreview(environment, 'p1', undefined, page)
+    expect(await images.respond(preview.url)).toEqual({ status: 404 })
+  })
+
   it('sieht nach dem Ende des Fenster-Bereichs nicht mehr nach', async () => {
     await writeFile(join(environment, 'a.txt'), 'eins')
     const send = vi.fn()
@@ -213,7 +289,8 @@ describe('showPreview', () => {
     // Ein anderes Feld zählt nicht.
     begin(contents, 'p4')
     expect(third()).toBe(true)
-    scopes.endScopeOf(contents)
+    scopes.endScopeOf(contents, 'reload')
+    expect(third()).toBe(false)
   })
 
   /** Die Adresse des Rahmens im letzten Update an die Seite. */

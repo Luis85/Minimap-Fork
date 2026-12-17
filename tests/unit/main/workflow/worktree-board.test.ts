@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWorkflowReader } from '@src/main/workflow/read'
-import { readTicketImage } from '@src/main/workflow/images'
 import { copyOfTicket, readBoard, ticketCopy } from '@src/main/workflow/worktree-board'
 import { createSerially, type BoardState, type BoardWrite } from '@src/main/workflow/board'
 import { createTicket, updateTicket } from '@src/main/workflow/write-ticket'
@@ -68,6 +67,12 @@ const writeOf = (state: BoardState): BoardWrite => ({
   environmentPath: environment,
   config,
   language: 'de'
+})
+
+const boardOf = (worktrees: BoardWorktree[]): BoardState => ({
+  readWorkflow: createWorkflowReader(),
+  serially: createSerially(),
+  worktreesOf: () => worktrees
 })
 
 describe('Das Board liest die Worktrees (worktree-management/12)', () => {
@@ -185,7 +190,7 @@ describe('Ziel des Schreibens (worktree-management/12)', () => {
     expect(await text(environment, KARTE)).toBe(ticketText('12: Karte'))
   })
 
-  it('zählt beim Schließen die Fassung eines Blockers aus seinem Worktree, wie die Karten', async () => {
+  it('zählt beim Schließen einen Blocker nur mit seinem Stand im Hauptordner, wie die Karten (Q58)', async () => {
     await put(
       environment,
       LISTE,
@@ -200,6 +205,10 @@ describe('Ziel des Schreibens (worktree-management/12)', () => {
     const shown = await readBoard(board.readWorkflow, environmentFiles, environment, '.scratch', [worktree], log)
     const card = shown.tickets.find(({ path }) => path === LISTE)!
     const close = () => updateTicket(writeOf(board), LISTE, card.hash, { kind: 'resolve' })
+    expect(await close()).toEqual({ kind: 'refused', reason: 'blocked' })
+    // Im Hauptordner erledigt, im Worktree noch offen: Das zählt als erledigt.
+    await put(environment, KARTE, '# 12: Karte\n\n**Status:** resolved\n')
+    await put(worktree.path, KARTE, '# 12: Karte\n\n**Status:** ready-for-agent\n')
     expect((await close()).kind).toBe('saved')
   })
 
@@ -232,11 +241,6 @@ describe('Der Worktree eines Features spricht nur für dort geänderte Tickets (
     owner: { kind: 'feature', feature: 'board' },
     changed,
     committed
-  })
-  const boardOf = (worktrees: BoardWorktree[]): BoardState => ({
-    readWorkflow: createWorkflowReader(),
-    serially: createSerially(),
-    worktreesOf: () => worktrees
   })
 
   it('eine alte Kopie (der Hauptordner ging weiter) verdrängt weder Karte noch Ziel des Schreibens', async () => {
@@ -296,12 +300,6 @@ describe('Der Worktree eines Features spricht nur für dort geänderte Tickets (
 })
 
 describe('Einstellen und Anlegen mit Worktrees (worktree-management/12)', () => {
-  const boardOf = (worktrees: BoardWorktree[]): BoardState => ({
-    readWorkflow: createWorkflowReader(),
-    serially: createSerially(),
-    worktreesOf: () => worktrees
-  })
-
   it('Einstellen schreibt `wontfix` in die geltende Fassung im Worktree, nicht in den Hauptordner', async () => {
     const result = await setFeatureSunset(writeOf(boardOf([worktree])), { feature: 'board', reason: 'alt' })
     expect(result.kind).toBe('saved')
@@ -323,43 +321,13 @@ describe('Einstellen und Anlegen mit Worktrees (worktree-management/12)', () => 
   })
 })
 
-describe('Bilder und „Datei öffnen“ meinen die geltende Fassung (worktree-management/12)', () => {
-  /** Die ersten Bytes eines PNG: Daran erkennt der Leser ein Bild. */
-  const png = (marker: number) =>
-    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, marker])
-  const boardOf = (worktrees: BoardWorktree[]): BoardState => ({
-    readWorkflow: createWorkflowReader(),
-    serially: createSerially(),
-    worktreesOf: () => worktrees
-  })
-  const IMAGE = '.scratch/board/issues/assets/12-karte-1.png'
-
-  beforeEach(async () => {
-    for (const [base, marker] of [
-      [environment, 1],
-      [worktree.path, 2]
-    ] as const) {
-      await mkdir(join(base, IMAGE, '..'), { recursive: true })
-      await writeFile(join(base, IMAGE), png(marker))
-    }
-  })
-
-  /** Das Bild aus dem Text des Tickets, aufgelöst gegen den Ordner der geltenden Fassung. */
-  async function imageOf(state: BoardState, ticket: string) {
-    const base = (await copyOfTicket(state, environmentFiles, environment, ticket)) ?? environment
-    const file = await readTicketImage(environmentFiles, base, ticket, 'assets/12-karte-1.png')
-    return file.kind === 'image' ? file.data.at(-1) : file.kind
-  }
-
-  it('gilt die Fassung im Worktree, kommt das Bild aus ihrem Ordner', async () => {
+describe('„Datei öffnen“ meint die geltende Fassung (worktree-management/12)', () => {
+  it('gilt die Fassung im Worktree, kommt die Datei aus ihrem Ordner', async () => {
     expect(await copyOfTicket(boardOf([worktree]), environmentFiles, environment, KARTE)).toBe(worktree.path)
-    expect(await imageOf(boardOf([worktree]), KARTE)).toBe(2)
   })
 
-  it('gilt der Hauptordner, kommt es von dort', async () => {
+  it('gilt der Hauptordner, kommt die Datei von dort', async () => {
     expect(await copyOfTicket(boardOf([]), environmentFiles, environment, KARTE)).toBeUndefined()
-    expect(await imageOf(boardOf([]), KARTE)).toBe(1)
-    expect(await imageOf({ readWorkflow: createWorkflowReader(), serially: createSerially() }, KARTE)).toBe(1)
   })
 
   it('ein Pfad, der hinausführt, meint nie einen Worktree', async () => {

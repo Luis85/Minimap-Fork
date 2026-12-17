@@ -17,14 +17,17 @@ import { createHalfCreated, discardIncomplete } from './incomplete-worktree'
 import { cleanUpWorktree, deleteBranchOf, type CleanUpSources } from './worktree-cleanup'
 import { createTimedOut, retryRemoval } from './timed-out-removal'
 import { deletePlanned, type BranchPlan } from './squash-branch'
-import { guardOf, usedIn, type WorktreeActivity, type WorktreeGuard } from './worktree-holds'
+import { guardOf, usedIn, type WorktreeActivity, type RemovalGuard } from './worktree-holds'
 import type { WorktreeMemory } from './worktree-memory'
 import { removeWorktree } from './worktree-remove'
 
 type DeleteBranchResult = { ok: true } | { ok: false; reason: DeleteBranchReason; gitMessage?: string }
 
 /** Was das Entfernen außer Git braucht: die Reservierung des Ordners gegen Shell-Starts (`worktree-use.ts`). */
-type RemovalSources = CleanUpSources & { reserveCleanup(path: string): Disposable | undefined }
+type RemovalSources = CleanUpSources & {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
+  reserveCleanup(path: string): Disposable | undefined
+}
 
 /** Wie ein Entfernen ausging; `uncertain`: Git endete ohne Ergebnis. `pending`: der Plan für den Branch. */
 type Outcome = { ok: true } | { ok: false; reason: string; uncertain?: true; pending?: BranchPlan }
@@ -56,8 +59,9 @@ export function createWorktreeRemoval(
     work: () => Promise<R>
   ): Promise<R | { ok: false; reason: B }> {
     // Nach einem Zeitlimit gilt die gemerkte Reservierung weiter (etwa beim zweiten Verwerfen).
-    const reservation =
-      timedOut.take(environmentPath, path) ?? sources.reserveCleanup((await sources.files.realPath(path)) ?? path)
+    const real = await sources.files.realPath(path)
+    if (real && (await sources.previousWriter?.(real))) return { ok: false, reason: busy }
+    const reservation = timedOut.take(environmentPath, path) ?? sources.reserveCleanup(real ?? path)
     if (!reservation) return { ok: false, reason: busy }
     let held = false
     try {
@@ -77,7 +81,7 @@ export function createWorktreeRemoval(
    * Beim Aufräumen folgt danach der Branch nach Plan. Er läuft unter der
    * Reservierung, die seit dem Zeitlimit gilt; `forget` gibt sie frei.
    */
-  async function retried(environmentPath: string, path: string, guard: WorktreeGuard) {
+  async function retried(environmentPath: string, path: string, guard: RemovalGuard) {
     const plan = timedOut.planOf(environmentPath, path)
     if (plan === undefined) return undefined
     const result = await retryRemoval(environmentPath, path, sources, memory, guard)
@@ -86,7 +90,7 @@ export function createWorktreeRemoval(
   }
 
   /** Aufräumen, nach einem Zeitlimit am selben Worktree der neue Versuch und danach der Branch nach Plan. */
-  async function cleanUpOrRetry(environmentPath: string, path: string, guard: WorktreeGuard) {
+  async function cleanUpOrRetry(environmentPath: string, path: string, guard: RemovalGuard) {
     const again = await retried(environmentPath, path, guard)
     if (!again)
       return reserved(environmentPath, path, 'running', () =>

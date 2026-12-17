@@ -7,6 +7,13 @@ import { lineCount } from './line-count'
 
 /** Zeile und Spalte, ab 1, etwa aus `pfad:42:7` im Terminal. Ohne Spalte der Anfang der Zeile. */
 export interface LineTarget {
+  /** Originalauswahl aus der Vorschau, UTF-16, Ende exklusiv. */
+  offsets?: { start: number; end: number }
+  endLine?: number
+  heading?: string
+  background?: boolean
+  /** Ein Link innerhalb derselben Datei zählt erst, wenn die Überschrift gefunden ist. */
+  withinDocument?: boolean
   line: number
   column?: number | undefined
 }
@@ -74,6 +81,23 @@ export function scrollFor(top: number, left: number | undefined, viewport: Viewp
 export interface CaretSpot {
   top: number
   left: number | undefined
+}
+
+/** Rollt die Vorschau so, dass die Marke im oberen Drittel steht; gemessen wird hier, gerechnet in `jumpScroll`. */
+export function scrollToCaret(spot: CaretSpot, area: HTMLElement | null | undefined, view: HTMLElement | null): void {
+  const field = area?.getBoundingClientRect()
+  if (!field || !view) return
+  const frame = view.getBoundingClientRect()
+  const scroll = jumpScroll(spot, field, {
+    top: frame.top,
+    left: frame.left,
+    scrollTop: view.scrollTop,
+    scrollLeft: view.scrollLeft,
+    width: view.clientWidth,
+    height: view.clientHeight
+  })
+  view.scrollTop = scroll.top
+  view.scrollLeft = scroll.left
 }
 
 /** Die linke obere Ecke im Fenster, wie `getBoundingClientRect` sie misst. */

@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { authoredMessageKinds, type ChatDraft } from '../../../../shared/agent-inbox/chat-writes'
-import { activationCount, activeRecipients } from '../../agent-inbox/composer'
-import { INBOX_OWNER, nameOf, type InboxThread } from '../../agent-inbox/threads'
+import InboxContinuation from './InboxContinuation.vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
+import { authoredMessageKinds } from '../../../../shared/agent-inbox/chat-writes'
+import { nameOf, type InboxThread } from '../../agent-inbox/threads'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useInboxComposer } from '../../composables/use-inbox-composer'
 import { useInboxChatWrites } from '../../stores/inbox-chat-writes'
 import { useInboxDraftStore } from '../../stores/inbox-drafts'
 import { useInboxStore } from '../../stores/inbox'
+import type { InboxMessage } from '../../../../shared/agent-inbox/model'
+import { useInboxPopover } from '../../composables/use-inbox-popover'
+import InboxActivation from './InboxActivation.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxArtifact from './InboxArtifact.vue'
 import InboxReferenceChips from './InboxReferenceChips.vue'
 import InboxReferencePicker from './InboxReferencePicker.vue'
 
@@ -18,31 +23,27 @@ const words = computed(() => t.value.inbox.chatWrites)
 const inbox = useInboxStore()
 const store = useInboxDraftStore()
 const writes = useInboxChatWrites()
-const selecting = ref(false)
-const busy = ref(false)
-const failed = ref(false)
-const all = computed(() => activeRecipients(props.thread, inbox.profiles))
-const options = computed(() => [
-  ...all.value,
-  ...props.thread.participants.filter((id) => id.startsWith('human:') && id !== INBOX_OWNER)
-])
-const draft = computed<ChatDraft>(
-  () =>
-    store.values.get(props.thread.id) ?? {
-      body: '',
-      to: all.value.slice(0, 1),
-      kind: 'message',
-      expectsResponse: true,
-      references: []
+const { panel, id: pickerId, triggerStyle, panelStyle, move, escape, opened, close } = useInboxPopover('top')
+const editor = useTemplateRef('editor')
+const advanced = ref(false)
+const expanded = ref(false)
+const mention = ref<number>()
+const emit = defineEmits<{ jump: [id: string] }>()
+const { busy, failed, all, options, draft, receivers, canSend, patch, removeRecipient, send, saveDraft, ...composer } =
+  useInboxComposer(
+    () => props.thread,
+    () => inbox.recipients,
+    {
+      get: (threadId) => store.values.get(threadId),
+      set: (threadId, value) => store.set(threadId, value),
+      save: (threadId) => store.save(threadId),
+      clear: (threadId) => store.clear(threadId),
+      send: (input) => writes.send(input)
     }
-)
-const receivers = computed(() =>
-  draft.value.round ? all.value : draft.value.to.filter((id) => options.value.includes(id))
-)
-const activation = computed(() => activationCount(receivers.value, draft.value.expectsResponse, inbox.profiles))
-const canSend = computed(() => !busy.value && !!draft.value.body.trim() && receivers.value.length > 0)
+  )
+const quote = computed(() => props.thread.messages.find((m) => m.id === draft.value.replyTo))
 
-const name = (id: string) => nameOf(id, inbox.profiles, t.value.inbox.owner)
+const name = (id: string) => nameOf(id, inbox.recipients, t.value.inbox.owner)
 const shortcut = computed(() => (api.host.id === 'darwin' ? words.value.shortcut.mac : words.value.shortcut.other))
 const placeholder = computed(() =>
   words.value.toPlaceholder(
@@ -50,41 +51,40 @@ const placeholder = computed(() =>
   )
 )
 
-function patch(change: Partial<ChatDraft>): void {
-  store.set(props.thread.id, { ...draft.value, ...change })
-}
-
+const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
-const kind = computed({ get: () => draft.value.kind, set: (value) => patch({ kind: value }) })
+const kind = computed({
+  get: () => draft.value.kind,
+  set: (value) =>
+    patch(value === 'message' ? { kind: value, expectsResponse: false, continuation: 'none' } : { kind: value })
+})
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
 
-function removeRecipient(id: string): void {
-  patch({ to: receivers.value.filter((entry) => entry !== id), round: false })
+async function addRecipient(id: string) {
+  const caret = composer.addRecipient(id, mention.value)
+  close()
+  await nextTick()
+  editor.value?.focus({ preventScroll: true })
+  if (caret !== undefined) editor.value?.setSelectionRange(caret, caret)
 }
 
-function addRecipient(id: string): void {
-  patch({ to: Array.from(new Set([...receivers.value, id])), round: false })
-  selecting.value = false
+function startMention(event: Event) {
+  const el = editor.value
+  if (!el || !(event instanceof InputEvent) || event.isComposing || event.data !== '@') return
+  mention.value = el.selectionStart - 1
+  panel.value?.showPopover()
 }
+
+async function reply(message: InboxMessage, forward = false) {
+  composer.reply(message, forward)
+  await nextTick()
+  editor.value?.focus()
+}
+defineExpose({ reply })
 
 function startRound(): void {
-  patch({ round: true, to: all.value })
-  selecting.value = false
-}
-
-async function send(): Promise<void> {
-  if (!canSend.value) return
-  const threadId = props.thread.id
-  busy.value = true
-  failed.value = false
-  const result = await writes.send({ ...draft.value, to: receivers.value, threadId })
-  if ('reason' in result) failed.value = true
-  else await store.clear(threadId)
-  busy.value = false
-}
-
-async function saveDraft(): Promise<void> {
-  if (!busy.value && !(await store.save(props.thread.id))) failed.value = true
+  composer.startRound()
+  close()
 }
 
 onMounted(() => void store.load(props.thread.id))
@@ -95,10 +95,30 @@ function shortcutSend(event: KeyboardEvent): void {
   event.preventDefault()
   void send()
 }
+const choices = computed(() =>
+  options.value.filter((entry) => mention.value !== undefined || !receivers.value.includes(entry))
+)
+const showKind = computed(() => advanced.value || kind.value !== 'message')
+const showContinuation = computed(
+  () => props.thread.schemaVersion === 2 && expects.value && (kind.value === 'assignment' || kind.value === 'handoff')
+)
+const showExpectation = computed(() => advanced.value || expects.value)
+const expansionLabel = computed(() => (expanded.value ? words.value.collapse : words.value.expand))
+const sendLabel = computed(() =>
+  receivers.value.length > 1 ? words.value.sendMany(receivers.value.length) : words.value.send
+)
 </script>
 
 <template>
   <form class="composer" @submit.prevent="send" @keydown.enter="shortcutSend">
+    <div v-if="quote" class="quote control-row">
+      <button class="button quiet truncate" type="button" @click="emit('jump', quote.id)">
+        ↪ {{ name(quote.from) }} · {{ quote.body.slice(0, 90) }}
+      </button>
+      <button class="button quiet" type="button" :aria-label="words.clearQuote" @click="patch({ replyTo: undefined })">
+        <AppIcon name="close" />
+      </button>
+    </div>
     <div class="to-row control-row">
       <span class="caption">{{ words.to }}</span>
       <span v-if="draft.round" class="chip">
@@ -115,21 +135,31 @@ function shortcutSend(event: KeyboardEvent): void {
           </button>
         </span>
       </template>
-      <div class="add-recipient" @keydown.esc.stop="selecting = false">
-        <button type="button" class="button" :aria-expanded="selecting" @click="selecting = !selecting">
+      <div class="add-recipient" @keydown.esc="escape">
+        <button
+          type="button"
+          class="button"
+          ref="trigger"
+          :popovertarget="pickerId"
+          :style="triggerStyle"
+          @click="mention = undefined"
+        >
           <AppIcon name="plus" />{{ words.recipient }}
         </button>
-        <div v-if="selecting" class="recipient-menu">
+        <div
+          ref="panel"
+          :id="pickerId"
+          class="recipient-menu"
+          :style="panelStyle"
+          popover="auto"
+          @toggle="opened"
+          @keydown.down="move"
+          @keydown.up="move"
+        >
           <button v-if="all.length" class="button quiet" type="button" @click="startRound">
             {{ words.allAgents }}
           </button>
-          <button
-            v-for="id in options.filter((entry) => !receivers.includes(entry))"
-            :key="id"
-            class="button quiet"
-            type="button"
-            @click="addRecipient(id)"
-          >
+          <button v-for="id in choices" :key="id" class="button quiet" type="button" @click="addRecipient(id)">
             {{ name(id) }}
           </button>
         </div>
@@ -138,6 +168,9 @@ function shortcutSend(event: KeyboardEvent): void {
     </div>
     <textarea
       v-model="body"
+      ref="editor"
+      @input="startMention"
+      :class="{ expanded }"
       :aria-label="words.message"
       :placeholder="placeholder"
       rows="2"
@@ -145,17 +178,33 @@ function shortcutSend(event: KeyboardEvent): void {
       @blur="saveDraft"
     />
     <div class="composer-foot control-row">
-      <select v-model="kind" :aria-label="words.kind">
+      <button
+        class="button quiet"
+        type="button"
+        :aria-label="words.options"
+        :aria-expanded="advanced"
+        @click="advanced = !advanced"
+      >
+        <AppIcon name="more" />
+      </button>
+      <button v-if="advanced" class="button quiet" type="button" @click="expanded = !expanded">
+        {{ expansionLabel }}
+      </button>
+      <select v-if="showKind" v-model="kind" :aria-label="words.kind">
         <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
       </select>
-      <label><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
+      <InboxContinuation v-if="showContinuation" v-model="continuation" />
+      <label v-if="showExpectation"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
+      <InboxArtifact
+        v-if="advanced"
+        :thread-id="thread.id"
+        @copied="patch({ references: [...draft.references, $event] })"
+      />
       <InboxReferencePicker :model-value="draft.references" @update:model-value="patch({ references: $event })" />
       <span class="spacer"></span>
-      <span class="activation">{{
-        draft.round ? words.roundActivation(activation) : words.activation(activation)
-      }}</span>
+      <InboxActivation :to="receivers" :expects="expects" :thread-id="thread.id" />
       <button class="button primary" :disabled="!canSend" type="submit">
-        {{ words.send }} <kbd>{{ shortcut }}</kbd>
+        {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>
     </div>
     <p v-if="failed" role="status">{{ words.failed }}</p>
@@ -172,7 +221,6 @@ function shortcutSend(event: KeyboardEvent): void {
   background: var(--surface);
 }
 .caption,
-.activation,
 label {
   color: var(--muted);
   font-size: var(--text-s);
@@ -202,6 +250,10 @@ label,
 }
 textarea {
   min-width: 0;
+  width: 100%;
+  field-sizing: content;
+  min-height: 54px;
+  max-height: 30vh;
   resize: vertical;
 }
 p {
@@ -211,16 +263,57 @@ p {
   position: relative;
 }
 .recipient-menu {
-  position: absolute;
-  z-index: 3;
-  inset-block-end: 100%;
-  inset-inline-start: 0;
-  display: grid;
+  position: fixed;
+  inset: auto;
+  margin: 6px 0;
+  max-height: calc(100% - 12px);
+  max-width: calc(100vw - 20px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
   width: max-content;
   min-width: 145px;
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+.recipient-menu:popover-open {
+  display: grid;
+}
+.recipient-menu button {
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+textarea.expanded {
+  min-height: 30vh;
+  max-height: 50vh;
+}
+.quote button:first-child {
+  max-width: calc(100% - 48px);
+}
+.composer-foot {
+  flex-wrap: wrap;
+}
+@container inbox (max-width:560px) {
+  .composer {
+    padding: 8px 12px;
+    gap: 6px;
+    max-height: min(45vh, 360px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  textarea:not(.expanded) {
+    min-height: 38px;
+    max-height: 16vh;
+  }
+  .composer-foot {
+    gap: 4px;
+  }
+
+  kbd {
+    display: none;
+  }
 }
 </style>

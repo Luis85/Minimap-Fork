@@ -38,8 +38,6 @@ interface Situation<R extends KeyRow> {
   rows: readonly R[]
   index: number
   row: R
-  /** Läuft eine Suche? Dann klappt Pfeil links nicht zu. */
-  searching: boolean
 }
 
 const STAY = { kind: 'stay' } as const
@@ -53,8 +51,8 @@ function right<R extends KeyRow>({ row, rows, index }: Situation<R>): TreeKeyAct
   return row.expanded ? focusAt(rows[index + 1]) : STAY
 }
 
-function left<R extends KeyRow>({ row, rows, searching }: Situation<R>): TreeKeyAction<R> {
-  if (row.expanded && !searching) return { kind: 'open', rows: [row], open: false }
+function left<R extends KeyRow>({ row, rows }: Situation<R>): TreeKeyAction<R> {
+  if (row.expanded) return { kind: 'open', rows: [row], open: false }
   return focusAt(rows.find(({ node }) => node.key === row.parentKey))
 }
 
@@ -79,6 +77,7 @@ function table<R extends KeyRow>(): ReadonlyMap<string, Handler<R>> {
     ['ArrowLeft', left],
     ['Enter', ({ row }) => ({ kind: 'activate', row })],
     ['*', siblings],
+    // Öffnet die Suche mit „Sessions“ (suche/07, Q27); die Buchstabensuche bleibt beim Tippen.
     ['/', () => ({ kind: 'search' })]
   ]
   return new Map(entries)
@@ -92,7 +91,7 @@ export function treeKey<R extends KeyRow>(
   press: TreePress,
   rows: readonly R[],
   activeKey: string | undefined,
-  state: { searching: boolean; typing: boolean }
+  state: { typing: boolean }
 ): TreeKeyAction<R> | undefined {
   const index = rows.findIndex(({ node }) => node.key === activeKey)
   const row = rows[index]
@@ -100,7 +99,8 @@ export function treeKey<R extends KeyRow>(
   const { key } = press
   if ((key === 'F10' && press.shiftKey) || key === 'ContextMenu') return { kind: 'menu', row }
   const known = table<R>().get(key)
-  if (known) return known({ rows, index, row, searching: state.searching })
+  if (known) return known({ rows, index, row })
   if (key === ' ') return state.typing ? { kind: 'type', key } : STAY
-  return [...key].length === 1 ? { kind: 'type', key } : undefined
+  // `?` bleibt dem Fenster: Es öffnet die Übersicht der Tastenkürzel (hotkeys-anzeigen).
+  return [...key].length === 1 && key !== '?' ? { kind: 'type', key } : undefined
 }

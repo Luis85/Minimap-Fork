@@ -1,6 +1,6 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import type { Session } from '../../../shared/session'
-import type { TreeNode as AnyTreeNode, TreeRow } from '../sessions/session-tree'
+import { visibleRows, type TreeNode as AnyTreeNode, type TreeRow } from '../sessions/session-tree'
 import { useSessionTreeCollapsedStore } from '../stores/session-tree-collapsed'
 
 type TreeNode = AnyTreeNode<Session>
@@ -8,13 +8,9 @@ type TreeNode = AnyTreeNode<Session>
 /**
  * Auf- und Zuklappen im Session-Baum: zugeklappte Überschriften und Sessions,
  * gemerkt je Umgebung (`environmentPath`), und die geöffneten „n beendet“, die
- * nur gelten, solange das Fenster offen ist. Während der Suche ist alles offen.
+ * nur gelten, solange das Fenster offen ist. `rows` sind die Zeilen, die danach zu sehen sind.
  */
-export function useSessionTreeFolds(
-  environmentPath: () => string | undefined,
-  nodes: ComputedRef<TreeNode[]>,
-  searching: ComputedRef<boolean>
-) {
+export function useSessionTreeFolds(environmentPath: () => string | undefined, nodes: ComputedRef<TreeNode[]>) {
   const collapsedStore = useSessionTreeCollapsedStore()
   /** Zugeklappte Überschriften und Sessions, gemerkt je Umgebung. „n beendet“ ist neu immer zu. */
   const collapsed = computed<ReadonlySet<string>>({
@@ -22,6 +18,7 @@ export function useSessionTreeFolds(
     set: (keys) => collapsedStore.setCollapsed(environmentPath(), keys)
   })
   const openFolds = ref(new Set<string>())
+  const rows = computed(() => visibleRows(nodes.value, { collapsed: collapsed.value, openFolds: openFolds.value }))
 
   function setOpen(node: TreeNode, open: boolean): void {
     if (node.kind === 'fold') {
@@ -38,7 +35,7 @@ export function useSessionTreeFolds(
   }
 
   function toggle(row: TreeRow<Session>): void {
-    if (row.expanded === undefined || searching.value) return
+    if (row.expanded === undefined) return
     setOpen(row.node, !row.expanded)
   }
 
@@ -55,5 +52,5 @@ export function useSessionTreeFolds(
     openFolds.value = new Set()
   }
 
-  return { collapsed, openFolds, setOpen, toggle, collapseAll }
+  return { collapsed, openFolds, rows, setOpen, toggle, collapseAll }
 }

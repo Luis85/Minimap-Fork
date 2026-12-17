@@ -9,24 +9,17 @@ import {
 } from '../../shared/agent-inbox/model'
 import { collect } from '../../shared/util/collect'
 import { follow, poll } from '../../shared/util/follow'
+import { createDeferrals } from './deferrals'
+import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatcher, WatchRule } from '../ports/file-watcher'
+import { inboxWatchRule } from './watch-rule'
+import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import { createInboxScanner, type InboxScan } from './scan'
+import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 
 const reconciliationMs = 120_000
 const undecidedCheckout = Symbol('checkout')
-
-const rule: WatchRule = {
-  depth: 3,
-  keep: [
-    { depth: 0, name: '.minimap' },
-    { depth: 1, name: 'chats' },
-    { depth: 1, name: 'agents' },
-    { depth: 3, suffix: '.md' }
-  ]
-}
 
 export const emptyInboxSnapshot: InboxSnapshot = {
   revision: 0,
@@ -39,10 +32,12 @@ export const emptyInboxSnapshot: InboxSnapshot = {
 type InboxListener = (snapshot: InboxSnapshot) => void
 
 interface InboxDependencies {
+  data?: AppData
   files: Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'checkReference'>
   watcher: FileWatcher
   /** Der Branch oder der abgelöste Commit des Ordners. Außerhalb eines Repositorys leer. */
   branchOf(root: AbsolutePath): Promise<string | null | undefined>
+  reconcile?(root: AbsolutePath, inventory?: InboxScan, checkout?: null): Promise<unknown>
   log: Pick<Logger, 'error'>
 }
 
@@ -136,15 +131,25 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   let dirtyChats: Set<string> | undefined
   let scannedCheckout: string | null | undefined
   let reconciliation: ReturnType<typeof setTimeout> | undefined
+  /** Fragen nach dem Stand der Platte (`fresh`) und die jüngste, die ein veröffentlichter Scan beantwortet. */
+  let asked = 0
+  let answered = 0
 
   const route = () => parts.branchOf(root)
   const failed = (error: unknown) => parts.log.error('Inbox lesen', error)
 
-  function setSnapshot(content: Omit<InboxSnapshot, 'revision'>): void {
+  function setSnapshot(content: Omit<InboxSnapshot, 'revision'>, inventory?: InboxScan): void {
     const encoded = JSON.stringify(content)
     if (published === encoded) return
     published = encoded
     snapshot = { ...content, revision: snapshot.revision + 1 }
+    if (snapshot.checkout !== undefined && inventory) {
+      // Nur außerhalb von Git bedeutet die V1-Angabe exakt dasselbe wie
+      // der verifizierte Checkout. Ein symbolischer HEAD reicht nie.
+      const passive = snapshot.checkout === null && inventory.complete && !hasDeliveryRequests(inventory.threads)
+      const task = passive ? parts.reconcile?.(root, inventory, null) : parts.reconcile?.(root)
+      void task?.catch(failed)
+    }
     for (const listener of listeners) listener(snapshot)
   }
 
@@ -155,6 +160,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   const follower = follow({
     async read() {
       const current = generation
+      const question = asked
       const ready = watchReady
       const changes = dirtyChats
       dirtyChats = new Set()
@@ -175,18 +181,19 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
         follower.touch()
         return undefined
       }
-      if (after === undefined) return { scan, ready: false, full }
+      if (after === undefined) return { scan, ready: false, full, question }
       if (oldBranch !== after) baseline.reset()
       oldBranch = after
-      return { scan, ready: ready && watchReady, checkout: after, full }
+      return { scan, ready: ready && watchReady, checkout: after, full, question }
     },
     same: () => false,
     publish(result) {
       if (result !== undefined) {
+        answered = Math.max(answered, result.question)
         if (result.full) reconcileLater()
         const resultSnapshot = baseline.apply(result.scan, result.ready)
         if ('checkout' in result && result.ready && result.scan.complete) resultSnapshot.checkout = result.checkout
-        setSnapshot(resultSnapshot)
+        setSnapshot(resultSnapshot, result.scan)
       }
     },
     collectMs: 180,
@@ -203,7 +210,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     }, reconciliationMs)
   }
 
-  const watch = parts.watcher.watch(root, rule, (event) => {
+  const watch = parts.watcher.watch(root, inboxWatchRule, (event) => {
     const chat = event.kind === 'touched' ? touchedChat(root, event.path) : undefined
     if (chat === undefined) dirtyChats = undefined
     else dirtyChats?.add(chat)
@@ -228,10 +235,24 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     failed
   })
 
+  /**
+   * Wer neu liest, etwa eine neu geladene Seite, bekommt den Stand der Platte bei seiner Frage,
+   * nicht den zuletzt gemeldeten: Der Leser überdauert das Neuladen (Aufmerksamkeit und Zustellung
+   * folgen ihm weiter), und der Wächter meldet eine Änderung erst nach einer Weile. Bis dahin fehlte
+   * etwa ein eben angelegter Chat, und die Suche fand ihn nicht. Der Scan liest die Liste der Chats
+   * neu, Chats ohne Meldung des Wächters aus dem Speicher. Zählt nur ein Scan, der nach der Frage
+   * begann; verwirft eine Änderung ihn, folgt ein neuer, höchstens drei, damit sie nicht hängt.
+   */
+  async function fresh(): Promise<void> {
+    const question = ++asked
+    for (let attempt = 0; attempt < 3 && answered < question; attempt++) await follower.now()
+  }
+
   return {
     listeners,
+    current: () => snapshot,
     async read(): Promise<InboxSnapshot> {
-      if (!snapshot.revision) await follower.now()
+      await fresh()
       return snapshot
     },
     async resetBaseline(): Promise<void> {
@@ -262,6 +283,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
 
 /** Ein Leser je aufgelöstem Umgebungsordner. Die letzte Anmeldung gibt den Wächter frei. */
 export function createInboxReadModel(parts: InboxDependencies) {
+  const reminders = createDeferrals(parts.data)
   const readers = new Map<AbsolutePath, ReturnType<typeof readEnvironment>>()
 
   function subscribe(root: AbsolutePath, listener: InboxListener): InboxSubscription {
@@ -283,18 +305,26 @@ export function createInboxReadModel(parts: InboxDependencies) {
 
   return {
     subscribe,
+    reminders,
+    current: (root: AbsolutePath) => readers.get(root)?.current(),
     async resetBaseline(root: AbsolutePath) {
       await readers.get(root)?.resetBaseline()
     },
     dispose() {
       for (const reader of readers.values()) reader.dispose()
       readers.clear()
+      reminders.dispose()
     }
   }
 }
 
 export type InboxReadModel = ReturnType<typeof createInboxReadModel>
-export { readEditableInboxProfile, saveInboxProfile } from './profile-writer'
+export { exchangeInbox } from './exchange'
+export { copyArtifact, previewArtifact } from './artifacts'
+export { archiveInactive } from './inactive'
+export { diagnoseInbox } from './diagnosis'
+export { createInboxSearch } from './search'
+export { previewInboxProfile, readEditableInboxProfile, saveInboxProfile } from './profile-writer'
 
 export { createInboxDelivery, type InboxDelivery } from './delivery-service'
 export { createInboxThreadWriter, type InboxThreadWriter } from './thread-writer'
@@ -308,3 +338,24 @@ export {
   type AutopilotQuestions,
   type AutopilotQuestionSessions
 } from './autopilot-questions'
+export { createInboxAccess, type InboxAccess } from './access'
+
+export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
+
+export { createInboxClaims, type InboxClaims } from './claims'
+export type { InboxClaimRow } from './claim-ledger'
+
+export { createInboxDispatch } from './dispatch'
+export { postFromInbox } from './human-post'
+
+export { createManagedInbox } from './managed'
+export { createInboxMcp } from './mcp'
+export { inboxMcpTools } from './mcp-tools'
+
+export { projectSetup } from './project-setup'
+
+export { readInboxMemory, createInboxNotices } from './notices'
+
+export { createInboxJobs } from './jobs'
+
+export { createInboxBackground, type InboxBackground } from './background'
