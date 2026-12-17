@@ -54,7 +54,7 @@ const placeholder = computed(() =>
 
 const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
-const kind = computed({ get: () => draft.value.kind, set: (value) => patch(kindPatch(value, true)) })
+const kind = computed({ get: () => draft.value.kind, set: (value) => patch(kindPatch(value)) })
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
 
 async function addRecipient(id: string) {

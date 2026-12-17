@@ -66,15 +66,11 @@ export function replyPatch(
 }
 
 /**
- * Die Art einer Nachricht wechseln: Eine schlichte Nachricht erwartet keine Antwort. Nur das
- * Eingabefeld eines Chats setzt dabei auch die Fortsetzung zurück (`resetContinuation`), der
- * Dialog „Neuer Chat“ nicht; welches gewollt ist, ist offen (technik/249). Gesendet wird die
- * Fortsetzung ohnehin nur bei Auftrag oder Übergabe mit erwarteter Antwort.
+ * Die Art einer Nachricht wechseln: Eine schlichte Nachricht erwartet keine Antwort und setzt die
+ * Fortsetzung zurück, im Eingabefeld eines Chats wie im Dialog „Neuer Chat“ (technik/249, Nutzer).
  */
 export function kindPatch<Kind extends ChatDraft['kind']>(
-  kind: Kind,
-  resetContinuation = false
+  kind: Kind
 ): { kind: Kind; expectsResponse?: false; continuation?: 'none' } {
-  if (kind !== 'message') return { kind }
-  return resetContinuation ? { kind, expectsResponse: false, continuation: 'none' } : { kind, expectsResponse: false }
+  return kind === 'message' ? { kind, expectsResponse: false, continuation: 'none' } : { kind }
 }

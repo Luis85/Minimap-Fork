@@ -66,10 +66,8 @@ describe('Entwurf im Eingabefeld eines Chats (technik/249)', () => {
     expect(replyPatch(draft(), message, [], true).body).toBe('Bericht')
   })
 
-  it('eine schlichte Nachricht erwartet keine Antwort; die Fortsetzung setzt nur das Eingabefeld zurück', () => {
+  it('eine schlichte Nachricht erwartet keine Antwort und setzt die Fortsetzung zurück', () => {
     expect(kindPatch('assignment')).toEqual({ kind: 'assignment' })
-    expect(kindPatch('assignment', true)).toEqual({ kind: 'assignment' })
-    expect(kindPatch('message')).toEqual({ kind: 'message', expectsResponse: false })
-    expect(kindPatch('message', true)).toEqual({ kind: 'message', expectsResponse: false, continuation: 'none' })
+    expect(kindPatch('message')).toEqual({ kind: 'message', expectsResponse: false, continuation: 'none' })
   })
 })
