@@ -1,0 +1,46 @@
+import type { ExtensionMessages } from '../de/extensions'
+
+export const extensions: ExtensionMessages = {
+  origins: { core: 'Built in', user: 'For all folders', folder: 'From this folder' },
+  fixed: 'Always on',
+  fixedParts: ['Sessions', 'Terminal', 'Files', 'Feature Backlog', 'Window', 'Setup'],
+  none: 'No extensions',
+  failedCount: (count: number) => `${count} failed`,
+  state: {
+    on: 'on',
+    off: 'off',
+    needs: (name: string) => `needs “${name}”`,
+    failed: 'failed',
+    untrusted: 'not trusted',
+    safeMode: 'off'
+  },
+  reasons: { crashed: 'crashed', 'load-failed': 'does not load', 'incompatible-version': 'too new for this version' },
+  enable: (name: string) => `Turn on ${name}`,
+  settings: 'Settings',
+  settingsOf: (name: string) => `Settings of ${name}`,
+  trust: 'Trust…',
+  revokeTrust: 'Revoke trust',
+  safeMode: {
+    title: 'Safe mode',
+    restart: 'Restart normally',
+    menu: 'Restart without extensions',
+    notice: 'Started without user extensions'
+  },
+  crashNotice: (name: string) => `“${name}” crashed and was turned off`,
+  developer: {
+    title: 'Development',
+    mode: 'Developer mode',
+    folder: 'Development folder',
+    choose: 'Choose…',
+    reload: 'Reload',
+    reloadOf: (name: string) => `Reload ${name}`
+  },
+  trustDialog: {
+    title: (folder: string) => `Trust extensions from “${folder}”?`,
+    retitle: 'Trust changed extensions?',
+    change: { new: 'new', changed: 'changed' },
+    parts: { files: 'files only', renderer: 'Interface', main: 'Interface and Node' },
+    reject: 'Do not start',
+    accept: 'Trust and start'
+  }
+}

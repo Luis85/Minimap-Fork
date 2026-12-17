@@ -39,12 +39,13 @@ Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispield
 ## Was echt ist, was erfunden
 
 - **Echt:** Fenster, Seite Einstellungen mit ihren vier Gruppen, Stile (`settings.css`, `dialogs.css`, Felder), `ModalDialog`, `AppIcon`, der Hinweisstapel (`OperationStack` über `receiveNotice`), die Navigation (`useSidebarActions`).
-- **Neu (Entwürfe für 07 und 11):** `SettingsExtensions.vue` (die Gruppe), `ExtensionRow.vue` (eine Zeile), `ExtensionSettingsFields.vue` (Felder aus dem Schema), `ExtensionTrustDialog.vue` (Vertrauensfrage), `extension-view.ts` (Typen und reine Logik), `texte.ts` (Katalog de/en, zieht nach `src/shared/i18n/*/extensions.ts`).
-- **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `daten.ts`. Die Erweiterungen sind erfunden; einen Vertrag für sie gibt es noch nicht (03, 07), darum kommen sie nicht über den falschen Transport. Die Kanäle im Protokoll (`extensions.set-enabled`, `extensions.set-setting`, `extensions.trust`, `extensions.revoke-trust`, `extensions.reload`, `app.restart`) sind Vorschläge.
+- **Seit 07 in `src/`:** `SettingsExtensions.vue`, `ExtensionRow.vue`, `ExtensionSettingsFields.vue` (unter `src/renderer/src/components/extensions/`), `extension-view.ts` (unter `src/renderer/src/extensions/`), die Texte im Katalog `src/shared/i18n/*/extensions.ts` (`t.extensions`, der Name der Gruppe `t.settingsPage.groups.extensions`). Der Clickdummy importiert sie von dort.
+- **Neu (Entwurf für 11):** `ExtensionTrustDialog.vue` (Vertrauensfrage).
+- **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `daten.ts` (mit dem, was in der App der Host tut: Schalten, Vertrauen, Rücknahme). Die Erweiterungen sind erfunden; einen Vertrag für sie gibt es noch nicht (03, 07), darum kommen sie nicht über den falschen Transport. Die Kanäle im Protokoll (`extensions.set-enabled`, `extensions.set-setting`, `extensions.trust`, `extensions.revoke-trust`, `extensions.reload`, `app.restart`) sind Vorschläge.
 
 ## Abweichungen zur App
 
-- `SETTINGS_GROUPS` kennt die Gruppe noch nicht; der Rahmen hängt sie per Teleport ans Ende der Seite. Darum fehlt „Erweiterungen“ in der Gliederung links, und der Sprung dorthin ist im Rahmen nachgebaut. 07 trägt die Gruppe in `settings-groups.ts` und den Katalog ein.
+- Die Gruppe steht seit 07 in `SETTINGS_GROUPS`; ihre echte Liste zeigt nur die Kern-Erweiterungen. Der Rahmen hängt darum die Liste mit den erfundenen Daten per Teleport in die Gruppe und blendet die echte aus.
 - Das native Menü fehlt im Browser: Der Eintrag „Ohne Erweiterungen neu starten“ ist nur der Zustand `#abgesichert`.
 - Ein Wechsel des Zustands setzt die Liste auf die Daten des Zustands zurück; Schalter und Vertrauen gelten nur bis dahin.
 - Der Knopf „Prototyp“ unten rechts gehört nicht zur App und kann bei schmalen Fenstern den Hinweisstapel verdecken.

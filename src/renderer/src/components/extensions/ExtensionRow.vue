@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Eine Erweiterung in der Liste (erweiterungen/06): Schalter mit dem Namen (Q11), Kennung und Version, der Status als
- * Wort (Q11, Q22, Q23, Q7) und, wenn sie welche hat, ihre Einstellungen zum Aufklappen (Q18). Feste Kernteile, nicht
- * vertraute und im abgesicherten Start haben keinen Schalter. Rot ist nur „fehlgeschlagen“ (DESIGN.md: rot ist Fehler).
+ * Eine Erweiterung in der Liste (erweiterungen/06, 07): Schalter mit dem Namen (Q11), Kennung und Version (Kern-
+ * Erweiterungen haben die der App und zeigen keine), der Status als Wort (Q11, Q22, Q23, Q7) und, wenn sie welche
+ * hat, ihre Einstellungen zum Aufklappen (Q18). Feste Kernteile, nicht vertraute und im abgesicherten Start haben
+ * keinen Schalter. Rot ist nur „fehlgeschlagen“ (DESIGN.md: rot ist Fehler).
  */
 import { computed, useId } from 'vue'
-import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
-import { isEnabled, isSwitchable, localized, type ExtensionEntry } from './extension-view'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { isEnabled, isSwitchable, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
-import { useExtensionTexts } from './texte'
 
 const props = defineProps<{ entry: ExtensionEntry; open: boolean; developer?: boolean }>()
 const emit = defineEmits<{
@@ -18,29 +18,14 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
 }>()
 
-const t = useExtensionTexts()
+const messages = useMessages()
+const t = computed(() => messages.value.extensions)
 const statusId = useId()
 const settingsId = useId()
 const name = computed(() => localized(props.entry.name, currentLanguage()))
 
 /** Der Status als Wort, bei einem Fehlschlag mit seinem Grund. */
-const status = computed(() => {
-  const { state } = props.entry
-  const words = t.value.state
-  switch (state.kind) {
-    case 'needs':
-      return words.needs(state.dependency)
-    case 'failed':
-      return `${words.failed} · ${t.value.reasons[state.reason]}`
-    case 'safe-mode':
-      return words.safeMode
-    case 'fixed':
-    case 'on':
-      return words.on
-    default:
-      return words[state.kind]
-  }
-})
+const status = computed(() => stateWord(props.entry.state))
 </script>
 
 <template>
@@ -58,7 +43,7 @@ const status = computed(() => {
         <span v-else class="no-switch" aria-hidden="true" />
         <span class="names">
           <span class="name" :lang="name.lang">{{ name.text }}</span>
-          <span class="meta">{{ entry.id }} · {{ entry.version }}</span>
+          <span class="meta">{{ entry.version ? `${entry.id} · ${entry.version}` : entry.id }}</span>
         </span>
       </label>
       <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }">{{ status }}</span>

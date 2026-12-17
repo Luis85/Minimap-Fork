@@ -3,7 +3,7 @@
  * `#last` wählt die Grundliste, der Zustand verändert sie (Vertrauen fehlt, Absturz, abgesicherter Start).
  */
 import type { EdgeCase } from '@clickdummy/kit'
-import type { ExtensionEntry } from './extension-view'
+import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 import { allReasons, changedTrust, coreOnly, crashed, firstTrust, load, longNames, normal, safeMode } from './daten'
 
 export const states: Record<string, string> = {

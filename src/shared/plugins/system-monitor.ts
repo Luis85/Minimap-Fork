@@ -10,6 +10,7 @@ import { definePlugin } from './define'
 
 export const systemMonitorPlugin = definePlugin({
   id: 'system-monitor',
+  title: (m) => m.systemMonitor.title,
   contract: { monitor },
   messages: { de: { systemMonitor: de }, en: { systemMonitor: en } },
   settings: {},

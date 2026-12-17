@@ -1,34 +1,32 @@
 <script setup lang="ts">
 /**
- * Der Clickdummy erweiterungen/06: das echte Fenster der App (`App.vue`) mit der echten Seite Einstellungen. Neu ist
- * die Gruppe „Erweiterungen“ (`SettingsExtensions.vue`) und die Vertrauensfrage (`ExtensionTrustDialog.vue`). Nur
- * dieser Rahmen gehört dem Clickdummy: Weil `SETTINGS_GROUPS` die Gruppe noch nicht kennt (07 trägt sie ein), hängt er
- * sie per Teleport ans Ende der Seite; die Gliederung links nennt sie darum noch nicht. Die leise Meldung geht über den
- * echten Weg der Hinweise des Hauptprozesses (`receiveNotice`) in den Stapel unten rechts.
+ * Der Clickdummy erweiterungen/06: das echte Fenster der App (`App.vue`) mit der echten Seite Einstellungen und ihrer
+ * Gruppe „Erweiterungen“ (seit 07 in `SETTINGS_GROUPS`). Der Rahmen hängt die Liste aus `src/`
+ * (`SettingsExtensions.vue`) mit den erfundenen Daten per Teleport in die Gruppe und blendet dort die echte Liste aus,
+ * die nur die Kern-Erweiterungen kennt; dazu die Vertrauensfrage (`ExtensionTrustDialog.vue`, Entwurf für 11). Die
+ * leise Meldung geht über den echten Weg der Hinweise des Hauptprozesses (`receiveNotice`) in den Stapel unten rechts.
  */
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
-import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
+import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
 import { receiveNotice } from '@src/renderer/src/frame/window-notices'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useClickdummy } from '@clickdummy/kit'
+import SettingsExtensions from '@src/renderer/src/components/extensions/SettingsExtensions.vue'
 import {
   awaitingTrust,
   localized,
-  revokeTrust,
-  setEnabled,
-  trustAll,
   type ExtensionEntry,
   type SettingField
-} from './extension-view'
+} from '@src/renderer/src/extensions/extension-view'
+import { revokeTrust, setEnabled, trustAll } from './daten'
 import ExtensionTrustDialog from './ExtensionTrustDialog.vue'
-import SettingsExtensions from './SettingsExtensions.vue'
-import { useExtensionTexts } from './texte'
 import { asksTrust, entriesFor, onGrid } from './zustaende'
 
 const { state, isOn, load, record } = useClickdummy()
-const t = useExtensionTexts()
+const messages = useMessages()
+const t = computed(() => messages.value.extensions)
 const environments = useEnvironmentStore()
 const actions = useSidebarActions()
 
@@ -41,7 +39,7 @@ const waiting = computed(() => awaitingTrust(entries.value))
 
 // Die Seite hängt aus, sobald man sie verlässt: Das Ziel des Teleports folgt dem DOM.
 const observer = new MutationObserver(() => {
-  target.value = document.querySelector<HTMLElement>('.settings-page > .body')
+  target.value = document.getElementById('settings-extensions')
 })
 observer.observe(document.body, { childList: true, subtree: true })
 onBeforeUnmount(() => observer.disconnect())
@@ -117,24 +115,30 @@ function restart(): void {
 <template>
   <App />
   <Teleport v-if="target" :to="target">
-    <section id="settings-extensions" class="settings-group" aria-labelledby="settings-extensions-heading">
-      <h2 id="settings-extensions-heading" tabindex="-1">{{ t.group }}</h2>
-      <SettingsExtensions
-        :key="state"
-        v-model:developer="developer"
-        :entries="entries"
-        :safe-mode="state === 'abgesichert'"
-        developer-folder="~/code/minimap-kosten"
-        :initially-open="state === 'einstellungen' ? 'kosten' : undefined"
-        @toggle="toggle"
-        @setting="setting"
-        @reload="(id) => record({ channel: 'extensions.reload', payload: { id } })"
-        @trust="asking = true"
-        @revoke-trust="revoke"
-        @restart="restart"
-        @choose-folder="record({ channel: 'extensions.choose-developer-folder', payload: {} })"
-      />
-    </section>
+    <SettingsExtensions
+      :key="state"
+      v-model:developer="developer"
+      class="clickdummy-list"
+      :entries="entries"
+      :safe-mode="state === 'abgesichert'"
+      with-developer
+      developer-folder="~/code/minimap-kosten"
+      :initially-open="state === 'einstellungen' ? 'kosten' : undefined"
+      @toggle="toggle"
+      @setting="setting"
+      @reload="(id) => record({ channel: 'extensions.reload', payload: { id } })"
+      @trust="asking = true"
+      @revoke-trust="revoke"
+      @restart="restart"
+      @choose-folder="record({ channel: 'extensions.choose-developer-folder', payload: {} })"
+    />
   </Teleport>
   <ExtensionTrustDialog v-if="asking && waiting.length" :folder="folder" :entries="waiting" @answer="answer" />
 </template>
+
+<style>
+/* Die echte Liste kennt nur die Kern-Erweiterungen; der Clickdummy zeigt seine erfundenen. */
+#settings-extensions > .extensions:not(.clickdummy-list) {
+  display: none;
+}
+</style>

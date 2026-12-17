@@ -38,6 +38,7 @@ import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
+import { extensions } from './extensions'
 import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
@@ -110,6 +111,7 @@ const coreDe = {
   setup,
   sidebar,
   settingsPage,
+  extensions,
   sessionFilters,
   studio,
   search,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSettings, settingDefaults } from '@src/shared/settings'
+import { readSettings, settingChange, settingDefaults } from '@src/shared/settings'
 import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
@@ -56,6 +56,13 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       closeButton: 'tray',
       disabledPlugins: []
     })
+  })
+
+  it('eine Änderung aus einem Feld ohne Typ gilt nur mit bekanntem Schlüssel und Wert nach dem Schema (erweiterungen/07)', () => {
+    expect(settingChange('autoSave', true)).toEqual({ key: 'autoSave', value: true })
+    expect(settingChange('autoSave', 'ja')).toBeUndefined()
+    expect(settingChange('markdownShare', 5000)).toBeUndefined()
+    expect(settingChange('unbekannt', true)).toBeUndefined()
   })
 
   it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {

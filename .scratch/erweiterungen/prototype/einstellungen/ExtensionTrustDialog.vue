@@ -9,14 +9,13 @@ import { computed } from 'vue'
 import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
-import { localized, type ExtensionEntry } from './extension-view'
-import { useExtensionTexts } from './texte'
+import { localized, type ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 
 const props = defineProps<{ folder: string; entries: readonly ExtensionEntry[] }>()
 const emit = defineEmits<{ answer: [trust: boolean] }>()
 
 const t = useMessages()
-const texts = useExtensionTexts()
+const texts = computed(() => t.value.extensions)
 /** Fragt Minimap erneut, weil etwas neu ist oder sich änderte, sagt das der Titel; beim ersten Mal ist alles neu. */
 const title = computed(() =>
   props.entries.some((entry) => entry.change)

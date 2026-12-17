@@ -1,19 +1,32 @@
 <script setup lang="ts">
 /**
- * Gruppe „Erweiterungen“ der Seite Einstellungen (erweiterungen/06, Entwurf für 07 und 11): je Ort ein Abschnitt
+ * Gruppe „Erweiterungen“ der Seite Einstellungen (erweiterungen/06, 07; Teile für 11 bis 13): je Ort ein Abschnitt
  * (Q16), eingebaut mit Schaltern für die optionalen und einer Zeile für die festen Kernteile (Q11), für alle Ordner und
  * aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
- * dem Weg zurück (Q23); der Entwicklermodus (Q25, Q36) unten. Die Gruppe hält keinen Stand außer, welche Einstellungen
- * aufgeklappt sind; alles andere meldet sie nach oben.
+ * dem Weg zurück (Q23); der Entwicklermodus (Q25, Q36) unten, nur mit `withDeveloper`. Sind welche fehlgeschlagen,
+ * sagt es eine ruhige Summenzeile über der Liste (Abnahme 06). `origins` nennt die Orte, die es schon gibt (bis 10
+ * nur eingebaut). Die Gruppe hält keinen Stand außer, welche Einstellungen aufgeklappt sind; alles andere meldet sie
+ * nach oben.
  */
 import { computed, ref, useId } from 'vue'
-import { awaitingTrust, EXTENSION_ORIGINS, ofOrigin, type ExtensionEntry, type ExtensionOrigin } from './extension-view'
+import { useMessages } from '../../composables/use-i18n'
+import {
+  awaitingTrust,
+  EXTENSION_ORIGINS,
+  failedCount,
+  ofOrigin,
+  type ExtensionEntry,
+  type ExtensionOrigin
+} from '../../extensions/extension-view'
 import ExtensionRow from './ExtensionRow.vue'
-import { useExtensionTexts } from './texte'
 
 const props = defineProps<{
   entries: readonly ExtensionEntry[]
+  /** Die Orte mit eigenem Abschnitt; ohne Angabe alle drei. */
+  origins?: readonly ExtensionOrigin[]
   safeMode?: boolean
+  /** Zeigt den Abschnitt „Entwicklung“ (Q25, Q36; erweiterungen/13). */
+  withDeveloper?: boolean
   developer?: boolean
   developerFolder?: string
   /** Aufgeklappt beim Erscheinen, etwa nach einem Sprung zu den Einstellungen einer Erweiterung. */
@@ -30,7 +43,8 @@ const emit = defineEmits<{
   chooseFolder: []
 }>()
 
-const t = useExtensionTexts()
+const messages = useMessages()
+const t = computed(() => messages.value.extensions)
 const headingId = useId()
 const opened = ref(new Set(props.initiallyOpen ? [props.initiallyOpen] : []))
 
@@ -42,8 +56,9 @@ function setOpen(id: string, open: boolean): void {
 }
 
 const sections = computed(() =>
-  EXTENSION_ORIGINS.map((origin) => ({ origin, entries: ofOrigin(props.entries, origin) }))
+  (props.origins ?? EXTENSION_ORIGINS).map((origin) => ({ origin, entries: ofOrigin(props.entries, origin) }))
 )
+const failed = computed(() => failedCount(props.entries))
 const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
 const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' | undefined => {
   if (origin !== 'folder' || props.safeMode || !count) return undefined
@@ -57,6 +72,7 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
       <strong>{{ t.safeMode.title }}</strong>
       <button type="button" class="button" @click="emit('restart')">{{ t.safeMode.restart }}</button>
     </p>
+    <p v-if="failed" class="summary" role="status">{{ t.failedCount(failed) }}</p>
     <section
       v-for="{ origin, entries: list } in sections"
       :key="origin"
@@ -102,7 +118,7 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
         <span>{{ t.fixedParts.join(' · ') }}</span>
       </p>
     </section>
-    <section data-origin="developer" :aria-labelledby="`${headingId}-developer`">
+    <section v-if="withDeveloper" data-origin="developer" :aria-labelledby="`${headingId}-developer`">
       <h3 :id="`${headingId}-developer`">{{ t.developer.title }}</h3>
       <div class="settings-fields">
         <label class="check"
@@ -140,6 +156,11 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
   background: var(--inset);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
+}
+
+.summary {
+  margin: 0 0 4px;
+  color: var(--muted);
 }
 
 .section-head {

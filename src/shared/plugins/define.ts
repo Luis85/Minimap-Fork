@@ -85,6 +85,12 @@ type PluginRibbonArea<M, Page extends string> = {
   | { overview: false; page?: never }
 )
 
+/**
+ * Die Beschriftung einer Einstellung in der Liste der Erweiterungen (erweiterungen/07, Q18): ihr Titel, bei einer
+ * Auswahl (`v.picklist`) dazu je Wert sein Name.
+ */
+export type SettingLabel = string | { readonly title: string; readonly options: Readonly<Record<string, string>> }
+
 interface PluginSpec<
   Id extends string,
   O extends PluginOrigin,
@@ -101,6 +107,8 @@ interface PluginSpec<
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
+  /** Ihr Name in der Liste der Erweiterungen (erweiterungen/07); liest nur den eigenen Katalog. Ohne: die `id`. */
+  title?(m: M): string
   /** Ohne Angabe eine Kern-Erweiterung; sie behält ihre Namen (Kanäle, Befehls-IDs, Schlüssel). */
   readonly origin?: O
   /** Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). */
@@ -109,6 +117,8 @@ interface PluginSpec<
   readonly messages: { readonly de: M; readonly en: NoInfer<M> }
   /** Schema mit Vorgabe je Schlüssel; gespeichert als Schlüssel, bei Nutzer-Erweiterungen als `<id>.<schlüssel>`. */
   readonly settings: S
+  /** Die Beschriftungen der Einstellungen in der Liste (erweiterungen/07); ohne Eintrag steht der Schlüssel. */
+  settingLabels?(m: M): { readonly [K in keyof S]?: SettingLabel }
   /** Befehle des App-Menüs; bei Nutzer-Erweiterungen mit der ID `<id>.<befehl>`. */
   readonly menuCommands: Cmd
   readonly pages: P

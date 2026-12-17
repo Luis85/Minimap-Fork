@@ -3,7 +3,8 @@
  * Spike 02 (Systemmonitor, Inbox, Canvas, Worktrees schaltbar). Den Vertrag dafür gibt es noch nicht (03, 07); darum
  * kommen die Daten nicht über den falschen Transport, sondern direkt in den Entwurf.
  */
-import type { ExtensionEntry, ExtensionState, FailureReason, SettingField } from './extension-view'
+import type { ExtensionEntry, ExtensionState, SettingField } from '@src/renderer/src/extensions/extension-view'
+import type { FailureReason } from '@src/shared/plugins/failure'
 
 const on: ExtensionState = { kind: 'on' }
 const off: ExtensionState = { kind: 'off' }
@@ -148,3 +149,19 @@ export const load: ExtensionEntry[] = [
     parts: (['files', 'renderer', 'main'] as const)[index % 3]!
   }))
 ]
+
+// Was in der App der Host tut (Ticket 11); im Clickdummy nur auf der Liste. Seit 07 hier statt in `extension-view.ts`.
+
+/** Nach „Vertrauen“: Die Erweiterungen des Ordners starten, sofern sie eingeschaltet waren. */
+export const trustAll = (entries: readonly ExtensionEntry[]): ExtensionEntry[] =>
+  entries.map(({ change, ...entry }) =>
+    entry.state.kind === 'untrusted' ? { ...entry, state: { kind: 'on' } } : { ...entry, ...(change && { change }) }
+  )
+
+/** Nach „Vertrauen zurücknehmen“: Kein Code aus dem Ordner läuft mehr. */
+export const revokeTrust = (entries: readonly ExtensionEntry[]): ExtensionEntry[] =>
+  entries.map((entry) => (entry.origin === 'folder' ? { ...entry, state: { kind: 'untrusted' } } : entry))
+
+/** Ein- oder Ausschalten; ein Fehlschlag wird beim Einschalten neu versucht und gilt erst einmal als an. */
+export const setEnabled = (entries: readonly ExtensionEntry[], id: string, on: boolean): ExtensionEntry[] =>
+  entries.map((entry) => (entry.id === id ? { ...entry, state: on ? { kind: 'on' } : { kind: 'off' } } : entry))

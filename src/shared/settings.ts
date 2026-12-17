@@ -235,6 +235,16 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 /** Eine Änderung: Schlüssel und neuer Wert, über den Vertrag und im Hauptprozess. */
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
 
+/**
+ * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
+ */
+export function settingChange(key: string, value: unknown): SettingChange | undefined {
+  if (!Object.hasOwn(SETTINGS, key)) return undefined
+  const read = v.safeParse(SETTINGS[key as SettingKey], value)
+  return read.success ? ({ key, value: read.output } as SettingChange) : undefined
+}
+
 /** Die Vorgaben aller Einstellungen. */
 export function settingDefaults(): SettingValues {
   return v.getDefaults(settingsSchema)
