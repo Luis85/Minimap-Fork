@@ -61,6 +61,17 @@ export const runInput = (locked: boolean, root: string, language: Language): { r
 export const planInput = (wanted: string | undefined, language: Language): { root?: string; language: Language } =>
   wanted === undefined ? { language } : { root: wanted, language }
 
+/**
+ * Was ein angekommener Plan ändert (technik/249, aus `use-setup-plan.ts`): Nur ein tauglicher
+ * bringt seine Liste; den Ordner ins Feld nur, wenn keiner gewünscht war oder er feststeht. Sonst
+ * bleibt die Liste des letzten tauglichen Plans stehen.
+ */
+export function planArrival(plan: SetupPlan, wanted: string | undefined): { items?: SetupPlanItem[]; root?: string } {
+  const ready = readyPlan(plan)
+  if (!ready) return {}
+  return { items: ready.items, ...(wanted === undefined || ready.rootLocked ? { root: ready.root } : {}) }
+}
+
 /** Welcher Ordner neu geplant wird, wenn sich die Sprache ändert: keiner, wo er feststeht oder noch leer ist. */
 export const rootToPlan = (locked: boolean, root: string): string | undefined => (locked || !root ? undefined : root)
 

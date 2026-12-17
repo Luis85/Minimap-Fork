@@ -11,6 +11,7 @@ import {
   createdNote,
   isFinished,
   isRootLocked,
+  planArrival,
   planInput,
   planProblem,
   requestFailed,
@@ -200,5 +201,18 @@ describe('Hinweis und Angebot (6793, 6841)', () => {
     const next = dismissedStatus(status({ offered: true }))
     expect(next).toEqual({ configured: false, hintDismissed: true, offered: true })
     expect(showHint(next)).toBe(false)
+  })
+})
+
+describe('planArrival: was ein angekommener Plan ändert (technik/249)', () => {
+  it('ein tauglicher Plan bringt seine Liste, den Ordner nur ohne Wunsch oder wenn er feststeht', () => {
+    const items = [item('AGENTS.md', 'create')]
+    expect(planArrival(ready(false, items), undefined)).toEqual({ items, root: '.scratch' })
+    expect(planArrival(ready(false, items), 'tickets')).toEqual({ items })
+    expect(planArrival(ready(true, items), 'tickets')).toEqual({ items, root: '.scratch' })
+  })
+
+  it('ein anderer Plan ändert nichts', () => {
+    expect(planArrival({ kind: 'configured' } as SetupPlan, undefined)).toEqual({})
   })
 })
