@@ -124,6 +124,17 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     ).toMatchObject({
       value: { revision: 4, entries: [{ text: 'drei' }], conflicts: [] }
     })
+    // Ablehnen und zurücknehmen: Der Konflikt ist wieder offen.
+    const again = await route.call(workContexts.update, edit(id, 4, 'fünf'), page(1))
+    const other = await route.call(workContexts.update, edit(id, 4, 'sechs'), page(1))
+    if (!('value' in again) || !('value' in other)) throw new Error('nicht geschrieben')
+    const open = other.value.conflicts[0]!.id
+    const keep = { id, operationId: crypto.randomUUID(), base: 6, changes: [], resolve: [open] }
+    expect(await route.call(workContexts.update, keep, page(1))).toMatchObject({ value: { conflicts: [] } })
+    const undo = { id, operationId: crypto.randomUUID(), base: 7, changes: [], reopen: [open] }
+    expect(await route.call(workContexts.update, undo, page(1))).toMatchObject({
+      value: { revision: 8, conflicts: [{ id: open }] }
+    })
     // Erst nach der Entscheidung erfahren alle Fenster die neue Revision.
     expect(route.sent.filter(({ value }) => (value as { revision: number }).revision === 4)).toHaveLength(2)
   })

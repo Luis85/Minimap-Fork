@@ -111,6 +111,20 @@ describe('Konflikte über den normalen Änderungsweg entscheiden (Ticket 55)', (
     expect(await store.update(projectId, id, change(4, [], { reopen: [conflictId()] }))).toEqual({ reason: 'stale' })
   })
 
+  it('zwei parallele Vorschläge zum selben Eintrag: Wer einen übernimmt, muss den anderen neu vergleichen', async () => {
+    const second = value(
+      await store.update(projectId, id, {
+        ...change(1, [edit('Ziel C')]),
+        provenance: { origin: 'agent', author: 'Codex' }
+      })
+    )
+    expect(second.conflicts).toHaveLength(2)
+    const [eins, zwei] = second.conflicts
+    value(await store.update(projectId, id, change(4, [edit('Ziel C')], { resolve: [zwei!.id] })))
+    expect(await store.update(projectId, id, change(4, [], { resolve: [eins!.id] }))).toEqual({ reason: 'stale' })
+    expect(value(await store.read(projectId, id)).conflicts).toMatchObject([{ id: eins!.id, kept: 2, current: 5 }])
+  })
+
   it('wiederholt mit derselben Vorgangs-ID wirkt die Entscheidung einmal', async () => {
     const decision = change(3, [], { resolve: [conflictId()] })
     value(await store.update(projectId, id, decision))

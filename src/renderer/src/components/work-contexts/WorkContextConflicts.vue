@@ -52,24 +52,37 @@ function focusHeading(page: Element | null | undefined): void {
   heading.focus({ preventScroll: true })
 }
 
+/** Der nächste Prüfschritt: der Konflikt an Stelle `at` oder der letzte davor, ohne Konflikt die Überschrift. */
+function focusNext(at: number, page: Element | null | undefined): void {
+  const left = props.context.conflicts
+  const next = left[Math.min(Math.max(at, 0), left.length - 1)]
+  const within = next && `[data-conflict-id="${next.id}"]`
+  if (!within || !focusIn(`${within} .choice:not(:disabled), ${within} .recompare`)) focusHeading(page)
+}
+
 async function decide(conflict: Conflict, choice: Choice): Promise<void> {
-  const before = props.context.conflicts.map(({ id }) => id)
+  const at = props.context.conflicts.findIndex(({ id }) => id === conflict.id)
   // Der Abschnitt kann mit der letzten Entscheidung verschwinden; die Seite bleibt.
   const page = root.value?.closest('section.page')
   const outcome = await store.decide(props.context, conflict, choice, labelOf(conflict))
-  if (outcome !== 'done') return
+  // Gescheitert: Nichts verschwindet, der Fokus bleibt auf der Wahl.
+  if (outcome === 'failed') return
   await nextTick()
-  if (choice === 'keep' && focusIn('.undo')) return
-  const left = props.context.conflicts
-  const next = left[Math.min(before.indexOf(conflict.id), left.length - 1)]
-  if (!next || !focusIn(`[data-conflict-id="${next.id}"] .choice`)) focusHeading(page)
+  // Neu zu vergleichen; ist der Konflikt inzwischen anderswo entschieden, geht es mit dem nächsten weiter.
+  if (outcome === 'stale' && focusIn(`[data-conflict-id="${conflict.id}"] .recompare`)) return
+  if (outcome === 'done' && choice === 'keep' && focusIn('.undo')) return
+  focusNext(at, page)
 }
 
 async function undo(): Promise<void> {
   const conflict = store.rejected?.conflict
-  if ((await store.undo()) !== 'done') return
+  const page = root.value?.closest('section.page')
+  const outcome = await store.undo()
+  if (outcome === 'failed') return
   await nextTick()
-  focusIn(`[data-conflict-id="${conflict}"] .choice`)
+  if (outcome === 'done' && focusIn(`[data-conflict-id="${conflict}"] .choice`)) return
+  // Nicht mehr zurückzunehmen: „Rückgängig“ ist fort, der Fokus geht zum ersten offenen Konflikt.
+  focusNext(0, page)
 }
 </script>
 

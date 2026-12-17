@@ -47,7 +47,7 @@ const base = {
 describe('Konkurrierende Fassungen vergleichen (Ticket 55)', () => {
   it('zeigt Basis und beide Fassungen mit Herkunft, die eigene zuerst', () => {
     const view = compare(context, conflict, { history, base })
-    expect(view).toMatchObject({ section: 'notes', index: 2, base: 'Ziel' })
+    expect(view).toMatchObject({ entryId: ziel, base: 'Ziel' })
     expect(view.versions).toEqual([
       {
         side: 'kept',
@@ -73,7 +73,7 @@ describe('Konkurrierende Fassungen vergleichen (Ticket 55)', () => {
       { ...conflict, proposal: { kind: 'remove' } },
       { history, base: undefined }
     )
-    expect(removed).toMatchObject({ section: undefined, index: undefined, base: undefined })
+    expect(removed).toMatchObject({ base: undefined })
     expect(removed.versions.map(({ text }) => text)).toEqual([null, null])
     const title = compare(
       context,

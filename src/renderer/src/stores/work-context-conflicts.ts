@@ -21,7 +21,7 @@ const UNCERTAIN: readonly string[] = ['storage', 'busy']
 type Decision = DecisionChange | { base: number; changes: []; reopen: string[] }
 
 /** Was eine Entscheidung ergab: geschrieben, neu zu vergleichen oder gescheitert. */
-export type Outcome = 'done' | 'stale' | 'failed'
+type Outcome = 'done' | 'stale' | 'failed'
 
 interface Sources {
   /** Die Revision des Stands, zu der die Historie gelesen wurde. */

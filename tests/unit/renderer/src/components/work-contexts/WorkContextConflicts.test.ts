@@ -280,4 +280,41 @@ describe('Konkurrierende Fassungen im Editor entscheiden (Ticket 55)', () => {
     expect(document.activeElement).toBe(card(wrapper).get('.recompare').element)
     expect(store.api.update).toHaveBeenCalledOnce()
   })
+
+  it('ist der Konflikt anderswo entschieden oder nichts mehr zurückzunehmen, geht der Fokus zum nächsten Schritt', async () => {
+    const store = backend([conflictOn(first, ziel, 'Ziel B'), conflictOn(second, plan, 'Plan B')])
+    const { wrapper } = await page(store)
+    store.api.update.mockImplementationOnce(() => {
+      store.state = { ...store.state, revision: 4, conflicts: store.state.conflicts.slice(1) }
+      return Promise.resolve({ reason: 'stale' } as never)
+    })
+    await click(wrapper, '.version.other .choice')
+    expect(wrapper.find(`[data-conflict-id="${first}"]`).exists()).toBe(false)
+    expect(document.activeElement).toBe(card(wrapper, second).get('.choice').element)
+
+    await click(wrapper, '.version.kept .choice', card(wrapper, second))
+    expect(document.activeElement).toBe(wrapper.get('.undo').element)
+    store.api.update.mockImplementationOnce(() => Promise.resolve({ reason: 'stale' } as never))
+    await click(wrapper, '.undo', wrapper.get('.conflicts'))
+    expect(wrapper.find('.conflicts').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  it('kombiniert einen Konflikt am Namen in einem einzeiligen Feld', async () => {
+    const rename = {
+      ...conflictOn(first, ziel, ''),
+      entryId: null,
+      proposal: { kind: 'rename' as const, title: 'Neu' }
+    }
+    const { wrapper, store } = await page(backend([rename]))
+    expect(card(wrapper).get('h3').text()).toBe('Name')
+    await click(wrapper, '.combine-open')
+    const field = card(wrapper).get<HTMLInputElement>('input.combined')
+    expect(field.element.value).toBe('Stand Neu')
+    expect(document.activeElement).toBe(field.element)
+    await click(wrapper, '.combine .apply')
+    expect(store.api.update).toHaveBeenCalledWith(
+      expect.objectContaining({ changes: [], title: 'Stand Neu', titleBase: 3, resolve: [first] })
+    )
+  })
 })

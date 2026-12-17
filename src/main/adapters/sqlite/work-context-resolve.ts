@@ -17,7 +17,7 @@ import { entryAt, refuse, rowOf, titleSince } from './work-context-rows'
 
 type Update = Extract<WorkContextRequest, { op: 'update' }>
 
-export interface Decisions {
+interface Decisions {
   resolve: string[]
   reopen: string[]
   /** Die Einträge, deren Konflikt dieser Vorgang entscheidet. */

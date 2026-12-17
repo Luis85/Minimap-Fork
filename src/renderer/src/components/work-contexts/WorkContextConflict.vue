@@ -63,7 +63,7 @@ const focusIn = (selector: string) => root.value?.querySelector<HTMLElement>(sel
 async function combine(): Promise<void> {
   store.startCombine(props.conflict.id, combinedDraft(comparison.value))
   await nextTick()
-  focusIn('textarea')
+  focusIn('.combined')
 }
 async function cancel(): Promise<void> {
   store.endCombine(props.conflict.id)
@@ -86,7 +86,7 @@ watch(
   },
   { flush: 'pre' }
 )
-const valueOf = (event: Event): string => (event.target as HTMLTextAreaElement).value
+const valueOf = (event: Event): string => (event.target as HTMLInputElement | HTMLTextAreaElement).value
 </script>
 
 <template>
@@ -122,10 +122,21 @@ const valueOf = (event: Event): string => (event.target as HTMLTextAreaElement).
       </section>
     </div>
     <div v-if="draft !== undefined" class="combine">
-      <textarea
+      <input
+        v-if="isTitle"
+        type="text"
+        class="combined"
         :value="draft"
-        :rows="isTitle ? 1 : 5"
-        :maxlength="isTitle ? WORK_CONTEXT_LIMITS.title : ENTRY_LIMITS.text"
+        :maxlength="WORK_CONTEXT_LIMITS.title"
+        :aria-label="text.combination"
+        @input="store.setCombine(conflict.id, valueOf($event))"
+      />
+      <textarea
+        v-else
+        class="combined"
+        :value="draft"
+        rows="5"
+        :maxlength="ENTRY_LIMITS.text"
         :aria-label="text.combination"
         @input="store.setCombine(conflict.id, valueOf($event))"
       />

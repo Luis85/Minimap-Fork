@@ -26,13 +26,9 @@ interface Version {
   own: boolean
 }
 
-export interface Comparison {
+interface Comparison {
   id: string
   entryId: string | null
-  /** Der Abschnitt des Eintrags, soweit bekannt; beim Titel `undefined`. */
-  section: string | undefined
-  /** Die Stelle des Eintrags in seinem Abschnitt, ab 1; fehlt, wenn er gelöscht ist. */
-  index: number | undefined
   /** Die Fassung der Basis; `undefined`, solange sie nicht geladen ist. */
   base: string | null | undefined
   /** Eigene zuerst, sonst die behaltene; beide gleich gewichtet. */
@@ -61,13 +57,6 @@ function baseText(conflict: Conflict, base: WorkContextRevision | undefined): st
   return base.entries.find(({ id }) => id === conflict.entryId)?.text ?? null
 }
 
-function placeOf(context: Pick<WorkContext, 'entries'>, entryId: string) {
-  const entry = context.entries.find(({ id }) => id === entryId)
-  if (!entry) return { section: undefined, index: undefined }
-  const index = context.entries.filter(({ section }) => section === entry.section).indexOf(entry) + 1
-  return { section: entry.section, index }
-}
-
 /** Herkunft und Zeitpunkt einer Revision aus der Historie. */
 function provenanceAt(history: readonly HistoryItem[], revision: number) {
   const item = history.find((entry) => entry.revision === revision)
@@ -92,14 +81,9 @@ export function compare(
     own: isOwn(keptProvenance)
   }
   const other: Version = { side: 'other', text: otherText(conflict), provenance: otherProvenance, own: isOwn(conflict) }
-  const place =
-    conflict.entryId === null ? { section: undefined, index: undefined } : placeOf(context, conflict.entryId)
-  const baseEntry = sources.base?.entries.find(({ id }) => id === conflict.entryId)
   return {
     id: conflict.id,
     entryId: conflict.entryId,
-    section: place.section ?? baseEntry?.section,
-    index: place.index,
     base: baseText(conflict, sources.base),
     versions: other.own && !kept.own ? [other, kept] : [kept, other]
   }
