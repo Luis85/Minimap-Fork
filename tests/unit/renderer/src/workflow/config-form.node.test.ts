@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
-import { codeParts, firstLine, footerNote, isDirty, keepReason } from '@src/renderer/src/workflow/config-form'
+import {
+  blockerNote,
+  codeParts,
+  firstLine,
+  footerNote,
+  isDirty,
+  keepReason
+} from '@src/renderer/src/workflow/config-form'
 
 const titles = {
   inbox: 'Eingang',
@@ -50,6 +57,15 @@ describe('footerNote', () => {
     expect(footerNote(undefined, 'Name fehlt')).toEqual({ text: 'Name fehlt', error: false })
     expect(footerNote('', '')).toBeUndefined()
     expect(footerNote(undefined, undefined)).toBeUndefined()
+  })
+})
+
+describe('blockerNote (technik/249)', () => {
+  it('nennt den Satz zum Grund, ohne Grund keinen', () => {
+    const texts = { blockedRoot: 'Ordner prüfen', blockedTitle: 'Namen geben' }
+    expect(blockerNote('root', texts)).toBe('Ordner prüfen')
+    expect(blockerNote('title', texts)).toBe('Namen geben')
+    expect(blockerNote(undefined, texts)).toBeUndefined()
   })
 })
 
