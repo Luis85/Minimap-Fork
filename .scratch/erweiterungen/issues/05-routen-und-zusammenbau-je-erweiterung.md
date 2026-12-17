@@ -1,6 +1,6 @@
 # 05: Routen und Zusammenbau je Erweiterung
 
-**What to build:** Verdrahtet Routen und Teile im Zusammenbau je Kern-Erweiterung über `uses`/`provides` statt über die Sammelstellen `src/main/ipc/routes/all.ts` und `src/main/app/compose.ts`, damit parallele Arbeit dort nicht mehr kollidiert.
+**What to build:** Verdrahtet Routen und Teile im Zusammenbau je Kern-Erweiterung über `uses`/`provides` statt über die Sammelstellen `src/main/ipc/routes/all.ts` und `src/main/app/compose.ts`, damit parallele Arbeit dort nicht mehr kollidiert. Schafft außerdem die Behälter, die die Inbox braucht, damit sie sich in Ticket 08 ganz herausnehmen lässt ([Spike 02](../research/spike-02.md), Abweichung 8): Heute hängen 12 fremde Dateien unter `src/` und 13 Tests an ihr.
 
 **Type:** task
 
@@ -14,6 +14,13 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
 - [ ] Eine neue Kern-Erweiterung ändert `routes/all.ts` und `compose.ts` nicht; nachgewiesen mit einer Probe-Erweiterung im Test.
 - [ ] Abhängigkeiten zwischen Erweiterungen sind typisiert, starten in Abhängigkeitsfolge, Zyklen scheitern (Q22); fehlt eine, steht die Erweiterung als „braucht X“.
+- [ ] Behälter für Beiträge einer Erweiterung, aus der Liste gelesen und mit Typprüfung wie in 03: `uiCommands` (heute `inbox-search` in `shared/commands.ts`), Ribbon-Bereiche (`go-inbox`, `ribbon.ts`, `ribbon-counts.ts`, `STORED_RIBBON_AREAS`), Listen der Seitenleiste (`SidebarInboxList`), Einträge der Statusleiste, Suchquellen (`chats.ts`, `chat-text.ts`, `use-environment-search-sources.ts`), Tray (`app-tray.ts`), Follower in `useEnvironmentFollowers`, Einstellungen im Ordner (`SettingsFolder.vue`, `use-native-options.ts`) und Beispieldaten für `tests/web/` samt Fake-API (`tests/unit/fake-api.ts`).
+- [ ] Beiträge zu Sessions, Autopilot und Beenden laufen über `uses`/`provides` (Q22), nicht über feste Aufrufe in `src/main/app`, `quit`, `sessions` und `windows` (heute 23 Dateien); der Zusammenbau startet die Dienste einer Erweiterung nur, wenn sie in der Liste steht.
+- [ ] Probe: Eine Probe-Erweiterung mit Beiträgen zu allen genannten Behältern lässt sich aus der Liste nehmen, ohne dass eine fremde Datei unter `src/` ändert (Test).
+- [ ] Der Haupt-Teil bekommt, was er braucht, über `Parts` und `uses`; kommt ein Port hinzu, ändert nur der Eintrag der Erweiterung etwas, nicht `all.ts` und `compose.ts` (Form `routes(router, parts)` aus 03, Vorstufe der Form für API v1, siehe 09).
+- [ ] Schnitt-Typen mit allen Kandidaten (Systemmonitor, Inbox, Canvas, Worktrees, Probe) nachgemessen: Dauer der Typprüfung und Instanziierungen notiert (Spike maß nur zwei Erweiterungen).
 - [ ] fallow: eine Zone je Erweiterung, keine neuen Zyklen; `npm run quality:change` ohne neuen Befund.
 
 ## Comments
+
+2026-12-17 (Orchestrator): angepasst an Spike 02 und Entscheidung des Nutzers: Ticket 05 schafft die Behälter, die die Inbox braucht (Abweichung 8, Risiken des Spikes); die Inbox zieht in Ticket 08 um.

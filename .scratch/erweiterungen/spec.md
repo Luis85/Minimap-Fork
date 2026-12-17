@@ -71,14 +71,16 @@ Vom Nutzer entschieden: typisierte Ereignisse nur zum Lesen, live plus Journal m
 
 | Stufe | Inhalt | Tickets |
 |---|---|---|
-| 1 | Spike: typisierte Registries aus einer Liste, mit der Inbox (EXP-04) | 02 |
+| 1 | Spike: typisierte Registries aus einer Liste, mit der Inbox (EXP-04); Ergebnis: [spike-02](research/spike-02.md) | 02 |
 | 2 | Erweiterungs-Host im Kern mit leerer Liste | 03 |
-| 3 | Inbox als erste Kern-Erweiterung | 04 |
-| 4 | Routen und Zusammenbau je Erweiterung (Ende der Konflikte in `all.ts` und `compose.ts`) | 05 |
-| 5 | Clickdummy und Einstellungsseite mit Liste der Kern-Erweiterungen; Canvas und Worktrees als Kern-Erweiterungen | 06, 07, 08 |
+| 3 | Systemmonitor als erste Kern-Erweiterung (Entscheidung 2026-12-17, siehe Nachtrag) | 04 |
+| 4 | Routen und Zusammenbau je Erweiterung (Ende der Konflikte in `all.ts` und `compose.ts`); Behälter für die Inbox | 05 |
+| 5 | Clickdummy und Einstellungsseite mit Liste der Kern-Erweiterungen; Inbox, Canvas und Worktrees als Kern-Erweiterungen | 06, 07, 08 |
 | 5b | Ereigniskatalog im Vertrag; Journal mit Cursor | 14, 15 |
 | 6 | API v1 mit `events` und Typenpaket; Lader für Nutzer-Erweiterungen; Vertrauensfrage; Erweiterungs-Host-Prozess; eigene Ereignisse der Erweiterungen | 09, 10, 11, 12, 16 |
 | 7 | Autoren-Weg für Agenten mit MCP-Werkzeugsatz „extensions“ | 13, 17 |
+
+**Nachtrag 2026-12-17 (nach Spike 02):** Der Plan hält ([spike-02.md](research/spike-02.md)). Die Inbox ließ sich nicht sauber herausnehmen (12 fremde Dateien unter `src/`, 13 Tests); darum wird der Systemmonitor die erste Kern-Erweiterung (04), und die Inbox zieht in 08 um, nachdem 05 die Behälter (Ribbon, Seitenleiste, Statusleiste, Suchquellen, Tray, `uiCommands`, Beispieldaten, `uses`/`provides`) geschaffen hat. Q11 nennt die Inbox weiter als klar optional. Die Abweichungen gehen in 03 bis 05 ein.
 
 ## Getragene Risiken
 

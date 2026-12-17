@@ -1,6 +1,6 @@
 # Architektur der Erweiterungen
 
-Technischer Plan zu den Entscheidungen der [Spezifikation](../spec.md). Typen und Namen sind Vorschläge, bis der Spike ([02](../issues/02-spike-registries-aus-einer-liste.md)) sie bestätigt. Dateien bleiben in ihren heutigen Ordnern; eine Erweiterung fügt kleine Registrierungsdateien hinzu, die auf sie zeigen.
+Technischer Plan zu den Entscheidungen der [Spezifikation](../spec.md). Der Spike ([02](../issues/02-spike-registries-aus-einer-liste.md), [Ergebnis](../research/spike-02.md)) hat den Plan bestätigt; Abweichungen stehen in den Abschnitten 2 und 3 (Stand 17. Dezember 2026). Dateien bleiben in ihren heutigen Ordnern; eine Erweiterung fügt kleine Registrierungsdateien hinzu, die auf sie zeigen.
 
 ## 1. Schichten
 
@@ -43,7 +43,7 @@ export const inbox = definePlugin({
   contributes: { pages: ['inbox'], sidebarTabs: [], paneKinds: [], statusItems: ['inbox.delivery'] }
 })
 
-// src/main/plugins/inbox.ts: Haupt-Teil
+// src/main/ipc/plugins/inbox.ts: Haupt-Teil (Spike 02: nicht unter src/main/plugins/)
 export const inboxMain = defineMainPlugin(inbox, {
   start(api, scope) {                            // api: dieselbe Fläche wie für Nutzer (Q21)
     const service = createAppInbox(api)
@@ -58,8 +58,12 @@ export const inboxRenderer = defineRendererPlugin(inbox, {
   commandHandlers: { 'inbox.open': ({ navigate }) => navigate([{ type: 'page', kind: 'inbox' }]) }
 })
 
-export const corePlugins = [inbox, canvas, worktrees /* … */] as const
+export const corePlugins = [systemMonitor, inbox, canvas, worktrees /* … */] as const
+// Spike 02: drei Listen derselben Reihenfolge (corePlugins in shared, mainPlugins, rendererPlugins),
+// Haupt- und Renderer-Teile je mit `satisfies MainPartsOf<…>` bzw. `RendererPartsOf<…>`.
 ```
+
+Abweichungen nach [Spike 02](../research/spike-02.md): `routes(router, parts)` liefert je Bereich ein `Disposable` statt `start(api, scope) → { handlers }` (die vorhandenen `route…`-Funktionen bleiben; die Form mit Handler-Objekt kommt mit API v1); Kern-Erweiterungen behalten ihre Bereiche, Kanäle, Befehls-IDs und Einstellungsschlüssel (`ext.<id>.*` und `<id>.<key>` nur für Nutzer-Erweiterungen); Befehlstitel lesen den eigenen Katalog; Seiten tragen `filter`, `hidden` und `component` oder `load`; ein Befehl nennt seinen Platz in Menü und Übersicht mit `before`; neue fallow-Zone `renderer-plugins`. Erste Kern-Erweiterung ist der Systemmonitor (04), die Inbox folgt in 08.
 
 Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin`, die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
 
@@ -75,6 +79,9 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
 | Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
 | Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge | fallow-Zone je Erweiterung, keine Zyklen |
+| Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei |
+
+Zusätze nach Spike 02: Disjunktheit Kern gegen Erweiterung per Typ (`Disjoint`), Ableitungen über die Vereinigung distributiv, Befehlsreihenfolge über `before` auch in der Übersicht der Kürzel.
 
 Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten der Felder (an 19 Stellen geschaltet) und der eine Katalogtyp. Sie kommen spät.
 
