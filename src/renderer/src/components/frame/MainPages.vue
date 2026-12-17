@@ -20,8 +20,6 @@ import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
-// Klein und ohne Bibliothek: gleich geladen, so bekommt seine Überschrift den Fokus wie die der Einstellungen.
-import SystemMonitorPage from '../system-monitor/SystemMonitorPage.vue'
 import type { CorePlugins } from '../../../../shared/plugins'
 import type { PagesOf } from '../../../../shared/plugins/registry'
 import { pluginPages } from '../../plugins'
@@ -80,7 +78,6 @@ const components: Record<PageKind, Component> = {
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
-  monitor: SystemMonitorPage,
   ...pluginComponents,
   features: WorkflowView,
   board: WorkflowView
@@ -89,8 +86,8 @@ const components: Record<PageKind, Component> = {
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
 /**
- * Board und Workflows brauchen die Umgebung; Studio (die native View) und Systemmonitor (er misst
- * nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
+ * Board und Workflows brauchen die Umgebung; Studio (die native View) und Seiten mit `hidden`
+ * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
  */
 const pageProps = computed(() => {
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')

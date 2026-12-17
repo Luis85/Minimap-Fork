@@ -98,7 +98,6 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   // `?` vor dem Kürzel des Menüs: Beide sind eine Zeile, `?` zuerst.
   'key-overview-question-mark': { area: 'general', windows: 'both' },
   'key-overview': { area: 'general' },
-  'system-monitor': { area: 'general' },
   'app-search': { area: 'search', windows: 'both' },
   'file-search': { area: 'search' },
   'sessions-search': { area: 'search' },

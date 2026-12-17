@@ -1,5 +1,6 @@
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
+import type { SimplePage } from '../frame/pages'
 import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
 import { useDrawerStore } from '../stores/drawer'
@@ -122,11 +123,14 @@ export function useSidebarActions() {
         (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
       if (shown && group) settingsPage.jumpTo(group)
     },
-    /** Die Seite „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die Anordnung bleibt dahinter behalten. */
-    systemMonitor(): void {
+    /**
+     * Eine Seite ohne Angaben aus einem Befehl, etwa „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die
+     * Anordnung bleibt dahinter behalten. Für die Befehle der Kern-Erweiterungen (erweiterungen/04).
+     */
+    openPage(kind: SimplePage): void {
       drawer.close()
       drag.closePicker()
-      void mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
+      void mainView.navigate([{ type: 'park' }, { type: 'page', kind }])
     },
     /**
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite

@@ -5,8 +5,9 @@
 import type { CorePlugins } from '../../../shared/plugins'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
 import type { PageLoader, RendererPartsOf } from './define'
+import { systemMonitorRenderer } from './system-monitor'
 
-export const rendererPlugins = [] as const satisfies RendererPartsOf<CorePlugins>
+export const rendererPlugins = [systemMonitorRenderer] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */
 export const pluginPages: readonly (readonly [string, PageLoader])[] = rendererPlugins.flatMap(({ pages }) =>

@@ -14,7 +14,7 @@ import { pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
 const simplePages = [
-  ...(['archive', 'ended', 'inbox', 'studio', 'settings', 'monitor'] as const),
+  ...(['archive', 'ended', 'inbox', 'studio', 'settings'] as const),
   ...pagesOf(corePlugins)
 ] as const
 export type SimplePage = (typeof simplePages)[number]
@@ -73,9 +73,9 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
 export const hasPageFilter = (kind: PageKind | undefined): boolean =>
   kind === 'board' || kind === 'features' || kind === 'inbox' || pageOptions(corePlugins, kind)?.filter === true
 
-/** Will die Seite wissen, ob sie verdeckt ist? Studio (die native View), Systemmonitor (misst nur sichtbar), `hidden` einer Kern-Erweiterung. */
+/** Will die Seite wissen, ob sie verdeckt ist? Studio (die native View), `hidden` einer Kern-Erweiterung (Systemmonitor). */
 export const pageWantsHidden = (kind: PageKind | undefined): boolean =>
-  kind === 'studio' || kind === 'monitor' || pageOptions(corePlugins, kind)?.hidden === true
+  kind === 'studio' || pageOptions(corePlugins, kind)?.hidden === true
 
 /**
  * Nimmt der Filter der Seite Strg+F (suche/07, Q13)? Nur, wenn die Seite ihr Feld

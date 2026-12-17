@@ -20,7 +20,6 @@ import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
 import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
-import { monitor } from './monitor'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -76,8 +75,7 @@ const coreContract = {
   studioHandoffs,
   studioCheck,
   autopilot,
-  recent,
-  monitor
+  recent
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

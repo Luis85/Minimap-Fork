@@ -21,7 +21,7 @@ import {
 } from '@src/shared/plugins/registry'
 import { SETTINGS } from '@src/shared/settings'
 
-// Probe-Erweiterungen: Die Liste der Kern-Erweiterungen ist noch leer (erweiterungen/03).
+// Probe-Erweiterungen: Sie zeigen die Prüfungen unabhängig von der Liste der Kern-Erweiterungen (erweiterungen/03).
 const ping = request('probe.ping', { in: v.string(), out: v.string() })
 const probe = definePlugin({
   id: 'probe',
@@ -54,14 +54,15 @@ const userPing = request('ext.probe.ping', { in: v.string(), out: v.string() })
 const userProbe = definePlugin({ ...probe, origin: 'user', contract: { probeUser: { ping: userPing } } })
 
 describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () => {
-  it('mit leerer Liste tragen Vertrag, Katalog, Einstellungen und Menü nur den Kern', () => {
-    expect(corePlugins).toEqual([])
-    expect(contractOf(corePlugins)).toEqual({})
-    expect(messagesOf(corePlugins, 'de')).toEqual({})
-    expect(settingsOf(corePlugins)).toEqual({})
-    expect(menuCommandsOf(corePlugins)).toEqual({})
-    expect(Object.keys(contract)).toContain('git')
-    expect(Object.keys(appMenuCommands)).toContain('system-monitor')
+  it('mit leerer Liste leiten sich keine Beiträge ab; die Register tragen Kern und Kern-Erweiterungen', () => {
+    expect(contractOf([])).toEqual({})
+    expect(messagesOf([], 'de')).toEqual({})
+    expect(settingsOf([])).toEqual({})
+    expect(menuCommandsOf([])).toEqual({})
+    expect(Object.keys(contract)).toEqual(expect.arrayContaining(['git', ...Object.keys(contractOf(corePlugins))]))
+    expect(Object.keys(appMenuCommands)).toEqual(
+      expect.arrayContaining(['about', ...Object.keys(menuCommandsOf(corePlugins))])
+    )
   })
 
   it('Vertrag, Katalog, Seiten und Symbole kommen aus den Daten jeder Erweiterung', () => {

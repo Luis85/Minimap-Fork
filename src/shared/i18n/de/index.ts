@@ -48,7 +48,6 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
-import { systemMonitor } from './system-monitor'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
@@ -115,8 +114,7 @@ const coreDe = {
   studio,
   search,
   keyOverview,
-  autopilot,
-  systemMonitor
+  autopilot
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

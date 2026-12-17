@@ -4,7 +4,7 @@ import { buildKeyOverview, commandPlaces } from '@src/shared/key-overview'
 import { definePlugin } from '@src/shared/plugins/define'
 import { inMenuOrder, overviewPlacesOf } from '@src/shared/plugins/registry'
 
-// Eine Probe-Erweiterung mit Taste: Die Liste der Kern-Erweiterungen ist noch leer (erweiterungen/03).
+// Eine Probe-Erweiterung mit Taste, neben dem Systemmonitor aus der Liste der Kern-Erweiterungen (erweiterungen/04).
 const probe = definePlugin({
   id: 'probe',
   contract: {},

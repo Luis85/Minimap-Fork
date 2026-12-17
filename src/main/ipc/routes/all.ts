@@ -75,8 +75,8 @@ import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
-import { routeMonitor } from './monitor'
-import type { SystemMonitor } from '../../system-monitor'
+import type { ProcessMetrics } from '../../ports/process-metrics'
+import type { SystemProcesses } from '../../ports/system-processes'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -206,8 +206,10 @@ export interface RouteDependencies {
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
-  /** Der Systemmonitor: misst je Fenster, solange seine Seite sichtbar ist (systemmonitor/01). */
-  systemMonitor: SystemMonitor
+  /** Die Prozesse der App; der Haupt-Teil des Systemmonitors baut daraus seinen Dienst (erweiterungen/04). */
+  processMetrics: ProcessMetrics
+  /** Die Prozessliste des Systems, für die Zeile „Claude Code“ des Systemmonitors (systemmonitor/03). */
+  systemProcesses: SystemProcesses
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -375,7 +377,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
-      routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {
         data,
         sessions: list,

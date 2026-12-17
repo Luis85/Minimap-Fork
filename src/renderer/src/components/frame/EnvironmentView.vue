@@ -8,7 +8,6 @@ import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { pluginWindowCommands } from '../../plugins'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
@@ -151,7 +150,6 @@ useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),
-  'system-monitor': useSidebarActions().systemMonitor,
   ...pluginWindowCommands(),
   ...useGoCommands({
     backToGrid,

@@ -49,7 +49,6 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
-import { systemMonitor } from './system-monitor'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
 
@@ -117,7 +116,6 @@ export const en: Messages = {
   search,
   keyOverview,
   autopilot,
-  systemMonitor,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')
 }

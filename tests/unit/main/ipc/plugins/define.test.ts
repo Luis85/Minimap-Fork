@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
+import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -10,7 +11,7 @@ import type { AppRouter } from '@src/main/ipc/sender'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
-// Probe-Erweiterungen: Die Liste der Kern-Erweiterungen ist noch leer (erweiterungen/03).
+// Probe-Erweiterungen für Start und Abschalten, unabhängig von der Liste der Kern-Erweiterungen (erweiterungen/03).
 const ping = request('probe.ping', { in: v.string(), out: v.string() })
 const echo = request('other.echo', { in: v.string(), out: v.string() })
 const messages = { de: {}, en: {} }
@@ -60,8 +61,8 @@ function started(parent?: Scope) {
 }
 
 describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
-  it('die Liste der Kern-Erweiterungen ist leer und erfüllt MainPartsOf', () => {
-    expect(mainPlugins).toEqual([])
+  it('die Liste der Haupt-Teile folgt den Kern-Erweiterungen', () => {
+    expect(mainPlugins.map(({ plugin }) => plugin.id)).toEqual(corePlugins.map(({ id }) => id))
   })
 
   it('meldet die Routen jedes Teils mit seinen Parts an, je Erweiterung ein Kind-Scope', async () => {

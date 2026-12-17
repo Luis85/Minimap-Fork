@@ -5,5 +5,6 @@
  */
 import type { CorePlugins } from '../../../shared/plugins'
 import type { MainPartsOf } from './define'
+import { systemMonitorMain } from './system-monitor'
 
-export const mainPlugins = [] as const satisfies MainPartsOf<CorePlugins>
+export const mainPlugins = [systemMonitorMain] as const satisfies MainPartsOf<CorePlugins>

@@ -5,7 +5,8 @@
  * `docs/howto/neue-kern-erweiterung.md`.
  */
 import type { Plugin } from './define'
+import { systemMonitorPlugin } from './system-monitor'
 
-export const corePlugins = [] as const satisfies readonly Plugin[]
+export const corePlugins = [systemMonitorPlugin] as const satisfies readonly Plugin[]
 
 export type CorePlugins = typeof corePlugins

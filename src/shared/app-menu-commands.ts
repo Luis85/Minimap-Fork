@@ -204,18 +204,6 @@ const coreAppMenuCommands = {
   // Unter macOS steht „Über Minimap“ als Rolle im App-Menü.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
   'log-folder': { title: (m) => m.menu.help.logFolder, menu: 'help', section: 'log' },
-  // Die Seite mit den Prozessen der App (systemmonitor/01, Q26), oben unter „Diagnose“: im Hauptbereich eines
-  // Ordners, darum nur dort.
-  // Strg+Umschalt+J: Die Buchstaben eines Merkworts (M, P, S, T, U) sind vergeben; Strg+J bleibt für `claude`.
-  'system-monitor': {
-    title: (m) => m.menu.diagnostics.systemMonitor,
-    keys: 'Mod+Shift+J',
-    scope: 'app',
-    enabled: inEnvironment,
-    menu: 'diagnostics',
-    section: 'monitor',
-    window: true
-  },
   'diagnostics-start': {
     title: (m) => m.menu.diagnostics.start,
     enabled: ({ recording }) => !recording,
