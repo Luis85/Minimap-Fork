@@ -4,8 +4,11 @@ import { reportError } from '../errors/report-error'
 import type { SearchGroup, SearchHit, SearchSource } from '../search/app-search'
 import { actionSource } from '../search/sources/actions'
 import { textSource } from '../search/sources/text'
+import { corePlugins } from '../../../shared/plugins'
+import { stoppedCommands } from '../../../shared/plugins/registry'
 import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
+import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
@@ -41,6 +44,7 @@ export function useSearchSources(): SearchSources {
   const switcher = useWorkspaceSwitcherStore()
   const commands = useAppCommandsStore()
   const view = useViewStore()
+  const settings = useSettingsStore()
   const inEnvironment = computed(() => !!environments.environment)
 
   // Ob eine Aufzeichnung läuft, weiß nur der Hauptprozess; er prüft beim Ausführen noch einmal.
@@ -61,6 +65,7 @@ export function useSearchSources(): SearchSources {
         recording: recording.value
       },
       fileOpen: view.activeFile !== undefined,
+      stopped: stoppedCommands(corePlugins, settings.values.disabledPlugins),
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value
         ? {

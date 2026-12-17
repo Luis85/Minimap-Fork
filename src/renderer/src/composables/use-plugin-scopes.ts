@@ -3,8 +3,12 @@
  * anlegen (`watch`, `computed`, Abos aus Composables), gehört ihm und endet mit ihm. Abschalten (`stop`) gibt
  * alles frei, ohne Neustart (Q11); ihre Befehle tun danach nichts mehr. Im Setup der Umgebung gerufen, endet jeder
  * Bereich spätestens mit ihr.
+ *
+ * Mit `running` folgt der Bereich dem Schalter der Liste (erweiterungen/07): Geht eine Erweiterung aus, endet ihr
+ * Bereich und `stopped` erfährt es (etwa um ihre offene Seite zu schließen); geht sie wieder an, laufen ihre
+ * Fabriken in einem neuen Bereich.
  */
-import { effectScope, type EffectScope } from 'vue'
+import { effectScope, getCurrentScope, onScopeDispose, watch, type EffectScope } from 'vue'
 import { nameIn, type PluginOrigin } from '../../../shared/plugins/define'
 
 /** Was der Host vom Renderer-Teil braucht; die Teile selbst importiert nur der Rahmen (Zone `renderer-plugins`). */
@@ -16,24 +20,60 @@ interface PluginCommandsPart {
 interface PluginScopes {
   /** Die Handler aller Befehle des Fensters, mit dem Namen im Register (`nameIn`). */
   readonly commands: Readonly<Record<string, () => void>>
-  /** Je Erweiterung (`id`) ihr Bereich. */
+  /** Je laufender Erweiterung (`id`) ihr Bereich. */
   readonly scopes: ReadonlyMap<string, EffectScope>
 }
 
-export function usePluginScopes(parts: readonly PluginCommandsPart[]): PluginScopes {
-  const commands: Record<string, () => void> = {}
+interface SwitchOptions {
+  /** Die Erweiterungen, die laufen sollen; ohne Angabe alle. */
+  running?: () => ReadonlySet<string>
+  /** Eine Erweiterung ging aus oder ist es beim Anlegen schon (etwa um ihre offene Seite zu schließen). */
+  stopped?: (id: string) => void
+}
+
+export function usePluginScopes(parts: readonly PluginCommandsPart[], options: SwitchOptions = {}): PluginScopes {
   const scopes = new Map<string, EffectScope>()
-  for (const { plugin, commands: factories } of parts) {
-    const scope = effectScope()
+  const handlers = new Map<string, () => void>()
+  const commands: Record<string, () => void> = {}
+  for (const { plugin, commands: factories } of parts)
+    for (const id of Object.keys(factories)) {
+      const name = nameIn(plugin, id)
+      commands[name] = () => {
+        if (scopes.get(plugin.id)?.active) handlers.get(name)?.()
+      }
+    }
+
+  function start({ plugin, commands: factories }: PluginCommandsPart): void {
+    // Ohne Elternbereich: Ein später angelegter gehörte sonst dem, der gerade läuft; er endet mit `onScopeDispose`.
+    const scope = effectScope(true)
     scopes.set(plugin.id, scope)
     scope.run(() => {
-      for (const [id, factory] of Object.entries(factories)) {
-        const handler = factory()
-        commands[nameIn(plugin, id)] = () => {
-          if (scope.active) handler()
-        }
-      }
+      for (const [id, factory] of Object.entries(factories)) handlers.set(nameIn(plugin, id), factory())
     })
   }
+
+  function stop(id: string): void {
+    scopes.get(id)?.stop()
+    scopes.delete(id)
+  }
+
+  let first = true
+  function apply(running: ReadonlySet<string> | undefined): void {
+    for (const part of parts) {
+      const { id } = part.plugin
+      const on = running?.has(id) ?? true
+      if (on && !scopes.get(id)?.active) start(part)
+      else if (!on && (scopes.has(id) || first)) {
+        stop(id)
+        options.stopped?.(id)
+      }
+    }
+    first = false
+  }
+
+  const { running } = options
+  if (running) watch(running, apply, { immediate: true })
+  else apply(undefined)
+  if (getCurrentScope()) onScopeDispose(() => [...scopes.keys()].forEach(stop))
   return { commands, scopes }
 }

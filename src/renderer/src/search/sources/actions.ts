@@ -31,6 +31,8 @@ export interface ActionState {
   fileOpen: boolean
   /** Die Befehle der Oberfläche, die sich von hier starten lassen, mit ihrem Handler. */
   ui: Partial<Record<UiCommandId, () => void>>
+  /** Die Befehle der Erweiterungen, die gerade nicht laufen (`stoppedCommands`, erweiterungen/07). */
+  stopped?: ReadonlySet<string>
 }
 
 interface ActionSourceInput {
@@ -46,8 +48,9 @@ interface ActionSourceInput {
 /** „Datei suchen …“ ist die Suche selbst. Sprache und Häkchen nimmt `app.runCommand` nicht (`isRunnable`). */
 const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search'])
 
-/** „Speichern“ nur mit offener Datei, „Startseite“ nur außerhalb von ihr (Klickdummy). */
-function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionState): boolean {
+/** „Speichern“ nur mit offener Datei, „Startseite“ nur außerhalb von ihr (Klickdummy), keine abgeschaltete Erweiterung. */
+function meaningful(id: AppMenuCommandId, { state, fileOpen, stopped }: ActionState): boolean {
+  if (stopped?.has(id)) return false
   if (id === 'save') return fileOpen
   if (id === 'start-page') return state.inEnvironment
   return true

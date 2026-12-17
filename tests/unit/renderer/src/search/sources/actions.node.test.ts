@@ -73,6 +73,13 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(start).not.toContain('save')
   })
 
+  it('Befehle einer Erweiterung, die nicht läuft, stehen nicht da (erweiterungen/07)', () => {
+    expect(ids(source().actions.search('', signal))).toContain('system-monitor')
+    expect(ids(source({ stopped: new Set(['system-monitor']) }).actions.search('', signal))).not.toContain(
+      'system-monitor'
+    )
+  })
+
   it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {
     const { actions } = source({ ui: { 'workspace-switcher': vi.fn() } })
     const hits = actions.search('workspace', signal)
