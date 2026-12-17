@@ -48,6 +48,8 @@ import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
+import { routeInterviews } from './interviews'
+import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
@@ -80,6 +82,8 @@ import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
+import { routePersonas } from './personas'
+import { routeResearchPool } from './research-pool'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
@@ -224,6 +228,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  const studioFiles = { files, watcher, appData, registry, log }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
@@ -243,6 +248,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
+  const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
+  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
@@ -321,14 +328,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews,
         log
       }),
-      routeWorkflowAssistant(router, {
-        provider: parts.assistantProvider,
-        registry,
-        files,
-        dialog: system.dialog,
-        scopeOf,
-        lease: (id, work) => terminals.withBackgroundLease(id, work)
-      }),
+      routeWorkflowAssistant(router, assistants),
+      routeInterviews(router, assistants, appData),
+      routeIdeation(router, assistants),
+      routePersonas(router, files, registry, appData),
+      routeResearchPool(router, appData, registry),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeInbox(
@@ -397,25 +401,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeBrowser(router, parts.browser, registry),
       routeStudio(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         scopeOf,
-        sessionsOf: (environment, options) => list.environmentSessions(environment, options),
-        log
+        sessionsOf: (environment, options) => list.environmentSessions(environment, options)
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
       routeStudioHandoffs(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         sessions: list,
         terminals,
         platform: pathPlatformFor(platform.id),
-        tool: parts.studioTool,
-        log
+        tool: parts.studioTool
       }),
       routeStudioCheck(router, () => parts.studioTool.checks, registry)
     ],

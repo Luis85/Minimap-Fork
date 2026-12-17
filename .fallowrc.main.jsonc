@@ -90,8 +90,8 @@
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflow", "allow": ["lifecycle", "page"] },
-      { "from": "workflows", "allow": [] },
-      { "from": "studio", "allow": ["page"] },
+      { "from": "workflows", "allow": ["providers"] },
+      { "from": "studio", "allow": ["page", "providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen
       // startet ohne die Kennung der Anfrage (diagnostics: `outsideRequests`, architecture/120).

@@ -132,12 +132,18 @@ export const useStudioStore = defineStore('studio', () => {
   function open(id: string, source: PrototypeSource | null = sourceOf(id)): void {
     selected.value = id
     if (!source) return
-    void useBrowserTabsStore()
-      .openTab(source, { prototypeId: id })
-      .then(() => {
-        if (!useDrawerStore().narrow) useDrawerStore().revealRight()
-      })
-      .catch(requestFailed('Prototyp öffnen'))
+    void activate(id, source)
+  }
+
+  async function activate(id: string, source: PrototypeSource, side: 'left' | 'right' = 'right'): Promise<boolean> {
+    const tabs = useBrowserTabsStore()
+    const result = await tabs.openTab(source, { prototypeId: id }).catch(requestFailed('Prototyp öffnen'))
+    if (result === false || (result && 'reason' in result)) return false
+    if (!useDrawerStore().narrow) {
+      if (side === 'left') useSidebarStore().setCollapsed(false)
+      else useDrawerStore().revealRight()
+    }
+    return true
   }
 
   /** Wählt den Bereich Studio im Ribbon dieser Umgebung (app-rahmen/65). */
@@ -180,13 +186,18 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** „Im Studio öffnen“ an einer HTML-Datei im Explorer: der Prototyp dazu, sonst ein neuer. */
-  async function openFile(path: string): Promise<void> {
+  async function openFile(path: string, ideaName?: string): Promise<boolean> {
     const known = editable.value.find(({ source }) => source?.kind === 'file' && source.path === path)
-    if (known) return reveal(known.id)
-    const id = pathIds.get(path) ?? newId()
+    const id = known?.id ?? pathIds.get(path) ?? newId()
     pathIds.set(path, id)
     const source: PrototypeSource = { kind: 'file', path }
-    if (await create(id, nameOfFile(path), source)) reveal(id, source)
+    if (!known && !(await create(id, (ideaName ?? nameOfFile(path)).slice(0, MAX_PROTOTYPE_NAME), source))) return false
+    chooseTab()
+    if (!(await activate(id, source, ideaName ? 'left' : 'right'))) return false
+    const active = useBrowserTabsStore().active
+    if (active?.source?.kind !== 'file' || active.source.path !== path || active.problem) return false
+    selected.value = id
+    return true
   }
 
   /**
