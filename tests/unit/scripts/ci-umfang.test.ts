@@ -20,6 +20,13 @@ describe('ciScope', () => {
     expect(ciScope(['src/renderer/src/hilfe.md']).code).toBe(true)
   })
 
+  it('zählt die Quellen eines Vue-Clickdummys unter .scratch/ als Code: Die CI baut den Piloten (technik/252)', () => {
+    expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/main.ts']).code).toBe(true)
+    expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/Uebersicht.vue']).code).toBe(true)
+    expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/README.md']).code).toBe(false)
+    expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/clickdummy.html']).code).toBe(false)
+  })
+
   it('zählt Workflows als Code: Unit-Tests lesen .github/workflows/', () => {
     expect(ciScope(['.github/workflows/checks.yml']).code).toBe(true)
   })
