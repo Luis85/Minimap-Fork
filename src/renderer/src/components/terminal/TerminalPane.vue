@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { WebLinksAddon } from '@xterm/addon-web-links'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { TerminalData } from '../../../../shared/terminal'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
@@ -14,7 +14,7 @@ import { useViewStore } from '../../stores/view'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useSessionAttach } from '../../composables/use-session-attach'
-import { useSessionBuild } from '../../composables/use-session-build'
+import { isShown } from '../../sessions/start-steps'
 import { useSessionInput } from '../../composables/use-session-input'
 import { useSessionTerminalFit } from '../../composables/use-session-terminal-fit'
 import { useSessionFocus } from '../../composables/use-session-focus'
@@ -82,7 +82,7 @@ const keys = terminalKeysFor(api.host)
 /** Wie das Terminal seine Größe an die PTY gibt (`terminal-sizing.ts`). */
 const sizing = terminalSizingFor(api.host)
 
-const { shown, restartBlocked } = useSessionBuild(() => store.builds.get(props.sessionId))
+const shown = computed(() => isShown(store.builds.get(props.sessionId)))
 const session = useSessionAttach(
   {
     ...{ sessionId: props.sessionId, terminal, sizing, fit, shown: () => shown.value, host: () => host.value },
@@ -149,7 +149,10 @@ onUnmounted(() => {
     >
       <div ref="host" class="host terminal-host" :class="{ waiting: !shown }"></div>
       <TerminalPasteNotice v-if="pasteNotice" />
-      <SessionReconnect v-if="fullscreen && restartBlocked" @retry="store.retryAttach(sessionId)" />
+      <SessionReconnect
+        v-if="fullscreen && store.builds.get(sessionId)?.restartBlocked"
+        @retry="store.retryAttach(sessionId)"
+      />
       <TerminalLostBanner
         v-else-if="(connectionLost || endedWith) && shown"
         :message="connectionLost ? m().environment.terminal.connectionLost : endedWith!"
