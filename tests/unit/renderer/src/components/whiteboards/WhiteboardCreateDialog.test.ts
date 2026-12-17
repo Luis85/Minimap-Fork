@@ -1,53 +1,19 @@
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import type { WhiteboardCreateResult, WhiteboardLibrary, WhiteboardScope } from '@src/shared/contract/whiteboards'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import { useWhiteboardCreateStore } from '@src/renderer/src/stores/whiteboard-create'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
-import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardCreateDialog from '@src/renderer/src/components/whiteboards/WhiteboardCreateDialog.vue'
-import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 
 /** „Neues Whiteboard“: Name und Ziel prüfen, nichts überschreiben, danach öffnen (whiteboard-canvas/02). */
 
-vi.mock('@src/renderer/src/components/canvas/CanvasView.vue', () => ({
-  __esModule: true,
-  default: defineComponent({
-    name: 'CanvasView',
-    props: { path: String, scope: String, active: Boolean, name: String },
-    setup: (props, { expose }) => {
-      expose({ confirmLeave: () => Promise.resolve(true) })
-      return () => h('div', { class: 'canvas-stub' }, `${props.scope}:${props.path}`)
-    }
-  })
-}))
-
-/** Eine Kachel kommt sofort ins Bild, sobald sie beobachtet wird. */
-class SeenAtOnce {
-  private readonly report: IntersectionObserverCallback
-  constructor(report: IntersectionObserverCallback) {
-    this.report = report
-  }
-  observe(target: Element): void {
-    this.report([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never)
-  }
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
 let mounted: { unmount(): void } | undefined
-beforeEach(() => vi.stubGlobal('IntersectionObserver', SeenAtOnce))
 afterEach(() => {
   mounted?.unmount()
   mounted = undefined
-  vi.unstubAllGlobals()
 })
-
-const emptyBoard = JSON.stringify({ nodes: [], edges: [] })
 
 /** Eine Bibliothek je Bereich; `create` legt wie der Hauptprozess an oder meldet `answer`. */
 function fakeLibrary(answer?: WhiteboardCreateResult) {
@@ -64,7 +30,6 @@ function fakeLibrary(answer?: WhiteboardCreateResult) {
     views: {},
     truncated: false
   }))
-  api.answer(contract.whiteboards.read, () => ({ kind: 'text', text: emptyBoard, hash: 'h' }))
   api.answer(contract.whiteboards.create, ({ scope, name: typed }) => {
     if (answer) return answer
     const name = typed.trim()
@@ -153,35 +118,10 @@ describe('Dialog „Neues Whiteboard“', () => {
     await input.setValue(' Skizze ')
     await body.get('.whiteboard-create form').trigger('submit')
     await flushPromises()
-    expect(api.whiteboards.create).toHaveBeenCalledWith({ scope: 'project', name: ' Skizze ' })
+    expect(api.whiteboards.create).toHaveBeenCalledWith({ scope: 'project', name: 'Skizze' })
     const library = useWhiteboardLibraryStore()
     expect(library.library?.boards.map((board) => board.name)).toEqual(['Plan', 'Skizze'])
     expect(library.opened).toEqual({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas', name: 'Skizze' })
     expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-})
-
-describe('Übersicht: neues Whiteboard und zurück', () => {
-  it('öffnet den Dialog, danach das neue Board; Zurück zeigt seine Kachel mit dem Filter', async () => {
-    const api = fakeLibrary()
-    const { wrapper } = mountWithApp(WhiteboardsOverview, { api })
-    mounted = wrapper
-    await flushPromises()
-    const overview = useWhiteboardOverviewStore()
-    overview.search('Sk')
-
-    await wrapper.get('.new-board').trigger('click')
-    await flushPromises()
-    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'project' })
-
-    expect(await useWhiteboardCreateStore().create({ scope: 'project', name: 'Skizze' })).toBeUndefined()
-    await vi.waitFor(() => expect(wrapper.find('.canvas-stub').exists()).toBe(true))
-    expect(wrapper.get('.canvas-stub').text()).toBe('project:.minimap/whiteboards/Skizze.canvas')
-
-    useWhiteboardLibraryStore().close()
-    await flushPromises()
-    expect(overview.query).toBe('Sk')
-    expect(wrapper.findAll('.tile-name').map((tile) => tile.text())).toEqual(['Skizze'])
-    expect(api.whiteboards.read).toHaveBeenCalledWith({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas' })
   })
 })

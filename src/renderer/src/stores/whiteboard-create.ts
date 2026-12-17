@@ -16,7 +16,7 @@ import { useWhiteboardLibraryStore } from './whiteboard-library'
 import { useWhiteboardOverviewStore } from './whiteboard-overview'
 
 /** Was der Dialog anlegt; spätere Felder (Vorlage, Import) kommen hier dazu. */
-export interface NewWhiteboard {
+interface NewWhiteboard {
   scope: WhiteboardScope
   name: string
 }

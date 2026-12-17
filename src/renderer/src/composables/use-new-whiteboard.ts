@@ -1,4 +1,6 @@
 import { useDialogsStore } from '../stores/dialogs'
+import { useDrawerStore } from '../stores/drawer'
+import { useViewStore } from '../stores/view'
 import { useWhiteboardEditorStore } from '../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
@@ -15,11 +17,15 @@ export function useNewWhiteboard(): () => Promise<void> {
   const editor = useWhiteboardEditorStore()
   const library = useWhiteboardLibraryStore()
   const scope = useWhiteboardScopeStore()
+  const mainView = useViewStore()
+  const drawer = useDrawerStore()
 
   return async () => {
+    drawer.close()
     if (!(await editor.leave())) return
     library.close()
-    if (!(await actions.whiteboards())) return
+    // Steht die Übersicht schon, bleibt der Verlauf, wie er ist.
+    if (mainView.page !== 'whiteboards' && !(await actions.whiteboards())) return
     dialogs.show({ kind: 'new-whiteboard', scope: scope.scope })
   }
 }

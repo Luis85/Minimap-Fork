@@ -54,7 +54,7 @@ function edit(next: string): void {
 async function submit(): Promise<void> {
   if (pending.value || problem.value) return
   pending.value = true
-  failure.value = await creator.create({ scope: props.scope, name: name.value })
+  failure.value = await creator.create({ scope: props.scope, name: name.value.trim() })
   pending.value = false
   if (!failure.value) emit('close')
 }

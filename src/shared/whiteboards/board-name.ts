@@ -18,7 +18,7 @@ export const NEW_BOARD_FOLDER: Readonly<Record<WhiteboardScope, EntryPath>> = {
 }
 
 /** Warum ein Name nicht geht: leer, kein gültiger Dateiname, oder im Bereich schon vergeben. */
-export type BoardNameProblem = 'empty' | 'invalid' | 'exists'
+type BoardNameProblem = 'empty' | 'invalid' | 'exists'
 
 /** Der Pfad des neuen Boards relativ zur Wurzel des Bereichs, oder `undefined` für einen unbrauchbaren Namen. */
 export function newBoardPath(scope: WhiteboardScope, name: string): EntryPath | undefined {
