@@ -97,6 +97,18 @@ describe('featureSubject und Anfrage', () => {
       startSession: false
     })
   })
+
+  it('schickt ein gewähltes Epic mit, ohne Wahl („Kein Epic“) kein epic', () => {
+    expect(createFeatureRequest(fields({ title: 'Neu' }), false, false, 'welt')).toEqual({
+      slug: 'neu',
+      title: 'Neu',
+      description: '',
+      complete: false,
+      startSession: false,
+      epic: 'welt'
+    })
+    expect(createFeatureRequest(fields({ title: 'Neu' }), false, false, '')).not.toHaveProperty('epic')
+  })
 })
 
 describe('Ergebnisse', () => {

@@ -6,7 +6,8 @@ import {
   epicOptions,
   featureCountOf,
   NEW_EPIC,
-  noEpicChoice
+  noEpicChoice,
+  usableEpic
 } from '@src/renderer/src/workflow/epic-field'
 import { gameEpics, gameFeatures } from '../../../game-repo.testutil'
 
@@ -82,6 +83,14 @@ describe('Feld „Epic“', () => {
     const options = epicOptions(gameEpics, gameFeatures)
     expect(options.map(({ id }) => id)).toEqual([...gameEpics.map(({ id }) => id), 'aussenwelt'])
     expect(options.at(-1)).toEqual({ id: 'aussenwelt', title: 'aussenwelt', listed: false })
+  })
+
+  it('bietet keine von Hand geschriebene ungültige Epic-ID an und belegt sie auch nicht vor', () => {
+    const handwritten = [...gameFeatures, { epic: 'Farm Wirtschaft' }]
+    expect(epicOptions(gameEpics, handwritten).map(({ id }) => id)).not.toContain('Farm Wirtschaft')
+    expect(usableEpic('Farm Wirtschaft')).toBe('')
+    expect(usableEpic('aussenwelt')).toBe('aussenwelt')
+    expect(usableEpic(undefined)).toBe('')
   })
 
   it('verlangt für „Neues Epic …“ einen Titel und merkt, was sich ändert', () => {
