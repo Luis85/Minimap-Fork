@@ -139,7 +139,7 @@ export interface WorktreeMenuSources {
 }
 
 /** Was an einem Worktree hängt: die Sessions im Raster, seine offenen Terminals und das Ticket im Board. */
-export interface WorktreeHolders {
+interface WorktreeHolders {
   inRaster: readonly Session[] | undefined
   openShells: number
   progress: TicketProgress | undefined

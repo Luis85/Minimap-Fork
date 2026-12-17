@@ -7,7 +7,7 @@
 import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from './sidebar-width'
 
 /** Wie Spalte und Schublade gerade stehen. */
-export interface SidebarState {
+interface SidebarState {
   /** Das Fenster ist schmal (bis 760 px): Die Seitenleiste ist eine Schublade. */
   narrow: boolean
   /** Die Spalte ist im breiten Fenster eingeklappt. */
@@ -17,7 +17,7 @@ export interface SidebarState {
 }
 
 /** Was ein Knopf an Spalte oder Schublade auslöst. */
-export type SidebarAction = 'focus-panel' | 'collapse' | 'expand' | 'close' | 'open'
+type SidebarAction = 'focus-panel' | 'collapse' | 'expand' | 'close' | 'open'
 
 /**
  * Der Knopf in der Titelzeile und „Ansicht → Seitenleiste“: Kam er aus dem Fokusmodus
