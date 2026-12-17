@@ -52,6 +52,53 @@ export type PickerChoice =
   | { kind: 'shell'; id: string }
   | { kind: 'new'; what: NewKind }
 
+/** Was gewählt ist, nachgeschlagen (`pickerSelection`); `blocked`: noch nichts gewählt, oder es geht nicht (mehr). */
+export type PickerSelection<S extends { id: string }> = {
+  target: { kind: 'new'; what: NewKind } | { kind: 'shell'; id: string } | { kind: 'session'; session: S } | undefined
+  blocked: boolean
+}
+
+/**
+ * Schlägt die Wahl im Fenster „Daneben“ nach (technik/249, aus `use-picker-choice.ts`): eine Karte
+ * für Neues, ein Terminal oder eine Session, die es noch gibt. Gesperrt ist eine gesperrte Karte,
+ * ein Terminal, das nicht mehr frei ist, eine Session, die nicht wählbar ist, oder keine Wahl.
+ */
+export function pickerSelection<S extends { id: string }>(
+  choice: PickerChoice | undefined,
+  sources: {
+    sessions: readonly S[]
+    newCards: readonly { what: NewKind; blocked: boolean }[]
+    unavailable: (session: S) => boolean
+    shellAvailable: (id: string) => boolean
+  }
+): PickerSelection<S> {
+  const card = choice?.kind === 'new' ? sources.newCards.find(({ what }) => what === choice.what) : undefined
+  if (card) return { target: { kind: 'new', what: card.what }, blocked: card.blocked }
+  if (choice?.kind === 'shell' && choice.id)
+    return { target: { kind: 'shell', id: choice.id }, blocked: !sources.shellAvailable(choice.id) }
+  const session = choice?.kind === 'session' ? sources.sessions.find(({ id }) => id === choice.id) : undefined
+  if (!session) return { target: undefined, blocked: true }
+  return { target: { kind: 'session', session }, blocked: sources.unavailable(session) }
+}
+
+/** Wohin die Wahl kommt: an eine Seite oder in ein leeres Feld (`into`, nicht für Neues). */
+export type Placement<Id extends string = string> =
+  | { kind: 'new'; edge: Edge; what: NewKind }
+  | { kind: 'shell'; at: Edge | 'into'; id: string }
+  | { kind: 'session'; at: Edge | 'into'; id: Id }
+
+/** Was „an diese Seite“ oder „hinein“ mit der Wahl tut; nichts, wenn sie gesperrt ist. */
+export function placementOf<S extends { id: string }>(
+  selection: PickerSelection<S>,
+  at: Edge | 'into'
+): Placement<S['id']> | undefined {
+  const { target } = selection
+  if (selection.blocked || !target) return undefined
+  if (target.kind === 'new') return at === 'into' ? undefined : { kind: 'new', edge: at, what: target.what }
+  if (target.kind === 'shell') return { kind: 'shell', at, id: target.id }
+  return { kind: 'session', at, id: target.session.id }
+}
+
 /** Nur „Neue Session“ braucht Claude Code; „Neues Terminal“ sperrt nichts (Entscheidung 23). */
 export function isNewBlocked(what: NewKind, sessionBlock: string | undefined): boolean {
   return what === 'session' && sessionBlock !== undefined

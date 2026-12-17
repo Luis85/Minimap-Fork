@@ -10,7 +10,9 @@ import {
   newCards,
   onlyChoice,
   openHereIds,
+  pickerSelection,
   pickerSessions,
+  placementOf,
   pressedKey,
   shellCards,
   sideChoices
@@ -196,5 +198,48 @@ describe('Karten der Terminals und die einzige Wahl (technik/249)', () => {
     expect(onlyChoice(false, [one])).toBeUndefined()
     expect(onlyChoice(true, [one, two])).toBeUndefined()
     expect(onlyChoice(true, [])).toBeUndefined()
+  })
+})
+
+describe('pickerSelection und placementOf: die Wahl im Popup „Daneben“ (technik/249)', () => {
+  const free = session({ id: 'frei' })
+  const busy = session({ id: 'belegt' })
+  const sources = {
+    sessions: [free, busy],
+    newCards: [
+      { what: 'session' as const, blocked: true },
+      { what: 'shell' as const, blocked: false }
+    ],
+    unavailable: (one: { id: string }) => one.id === busy.id,
+    shellAvailable: (id: string) => id === 't1'
+  }
+
+  it('ohne Wahl oder mit einer Session, die es nicht mehr gibt, ist sie gesperrt', () => {
+    expect(pickerSelection(undefined, sources)).toEqual({ target: undefined, blocked: true })
+    expect(pickerSelection({ kind: 'session', id: 'weg' }, sources)).toEqual({ target: undefined, blocked: true })
+    expect(pickerSelection({ kind: 'shell', id: '' }, sources).blocked).toBe(true)
+  })
+
+  it('gesperrt ist eine gesperrte Karte, ein belegtes Terminal, eine nicht wählbare Session', () => {
+    expect(pickerSelection({ kind: 'new', what: 'session' }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'new', what: 'shell' }, sources).blocked).toBe(false)
+    expect(pickerSelection({ kind: 'shell', id: 't2' }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'shell', id: 't1' }, sources).blocked).toBe(false)
+    expect(pickerSelection({ kind: 'session', id: busy.id }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'session', id: free.id }, sources)).toEqual({
+      target: { kind: 'session', session: free },
+      blocked: false
+    })
+  })
+
+  it('Neues kommt nur an eine Seite, Terminal und Session auch in ein leeres Feld; Gesperrtes nirgends hin', () => {
+    const fresh = pickerSelection({ kind: 'new', what: 'shell' }, sources)
+    expect(placementOf(fresh, 'left')).toEqual({ kind: 'new', edge: 'left', what: 'shell' })
+    expect(placementOf(fresh, 'into')).toBeUndefined()
+    const shell = pickerSelection({ kind: 'shell', id: 't1' }, sources)
+    expect(placementOf(shell, 'into')).toEqual({ kind: 'shell', at: 'into', id: 't1' })
+    const one = pickerSelection({ kind: 'session', id: free.id }, sources)
+    expect(placementOf(one, 'top')).toEqual({ kind: 'session', at: 'top', id: free.id })
+    expect(placementOf(pickerSelection({ kind: 'session', id: busy.id }, sources), 'top')).toBeUndefined()
   })
 })
