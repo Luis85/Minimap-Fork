@@ -74,6 +74,15 @@ export const isCoreRibbonArea = (id: string): id is CoreRibbonArea =>
 export const pluginRibbonArea = (id: string): PluginAreaInfo | undefined =>
   pluginRibbonAreas.find((area) => area.id === id)
 
+/**
+ * Läuft, wozu der Bereich gehört? Ein Bereich des Kerns immer, einer einer Erweiterung nur, solange sie läuft
+ * (`running`, Schalter der Liste, erweiterungen/08); sonst zeigt ihn das Ribbon nicht.
+ */
+export const areaRuns = (id: string, running: ReadonlySet<string>): boolean => {
+  const plugin = pluginRibbonArea(id)?.plugin
+  return plugin === undefined || running.has(plugin)
+}
+
 /** Die Ribbon-Bereiche mit Übersichtsseite und Befehl, in der Reihenfolge des Ribbons. */
 export const ribbonAreas: readonly RibbonAreaInfo[] = RIBBON_AREAS.map((id) => ({
   id,

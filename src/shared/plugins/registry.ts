@@ -77,6 +77,8 @@ export interface PluginAreaInfo {
   /** Seine Übersichtsseite, eine Seite der Erweiterung. */
   page?: string | undefined
   focus: boolean
+  /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
+  plugin: string
 }
 
 /** Ein Platz in der Übersicht der Kürzel; `where` liest den Katalog. */
@@ -181,15 +183,19 @@ export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends 
 }
 
 /**
- * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07).
- * Menü und Suche bieten sie nicht an, bis die Erweiterung wieder läuft.
+ * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07),
+ * dazu „Gehe zu“ ihrer Ribbon-Bereiche (`go-<bereich>`, erweiterungen/08). Menü und Suche bieten sie nicht an, bis
+ * die Erweiterung wieder läuft.
  */
 export function stoppedCommands(list: readonly Plugin[], disabled: readonly string[]): ReadonlySet<string> {
   const { states } = switchedOrder(list, disabled)
   return new Set(
     list
       .filter(({ id }) => states.get(id)?.state !== 'ready')
-      .flatMap((plugin) => Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)))
+      .flatMap((plugin) => [
+        ...Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)),
+        ...Object.keys(plugin.ribbonAreas ?? {}).map((id) => `go-${nameIn(plugin, id)}`)
+      ])
   )
 }
 
@@ -223,11 +229,14 @@ export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): Overview
 /** Die Ribbon-Bereiche aller Erweiterungen in der Folge der Liste; ein Name zweier scheitert beim Start. */
 export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
   list.forEach(checkPlugin)
-  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string]>>(
-    named(list, (plugin) => Object.entries(plugin.ribbonAreas ?? {})),
+  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string] & { plugin: string }>>(
+    named(list, (plugin) =>
+      Object.entries(plugin.ribbonAreas ?? {}).map(([id, area]) => [id, { ...area, plugin: plugin.id }])
+    ),
     'ribbon-area'
   )
   return Object.entries(areas).map(([id, area]) => ({
+    plugin: area.plugin,
     id,
     title: (m) => area.title(m),
     icon: area.icon,
@@ -236,6 +245,24 @@ export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
     page: area.page,
     focus: area.focus === true
   }))
+}
+
+/** Die Inhaltsart eines Felds für eine Datei: welche Erweiterung sie mit welcher Ansicht zeigt (erweiterungen/08). */
+interface PaneKindRef {
+  readonly plugin: string
+  readonly kind: string
+}
+
+/**
+ * Welche Erweiterung der Liste eine Datei in ihrer eigenen Ansicht zeigt (`paneKinds`, an der Endung, ohne
+ * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt.
+ */
+export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef | undefined {
+  const lower = name.toLowerCase()
+  for (const plugin of list)
+    for (const [kind, { files }] of Object.entries(plugin.paneKinds ?? {}))
+      if (files.some((ending) => lower.endsWith(ending))) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
+  return undefined
 }
 
 /** Die Symbole der Befehle in der Suche der App, auch von `go-<bereich>` der Ribbon-Bereiche (`searchIcon`). */

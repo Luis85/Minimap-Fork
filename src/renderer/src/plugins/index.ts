@@ -2,57 +2,62 @@
  * Die Renderer-Teile der Kern-Erweiterungen (erweiterungen/03), in der Folge von `corePlugins`
  * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat.
  */
-import type { CorePlugins } from '../../../shared/plugins'
-import type { RibbonArea } from '../../../shared/ribbon-areas'
+import { corePlugins, type CorePlugins } from '../../../shared/plugins'
+import type { Plugin } from '../../../shared/plugins/define'
+import { paneKindOf } from '../../../shared/plugins/registry'
+import { m } from '../composables/use-i18n'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
+import { useNoticesStore } from '../stores/notices'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
-import { slotsOf, type PageLoader, type RendererPartsOf } from './define'
+import { canvasRenderer } from './canvas'
+import { slotsByPlugin, type PageLoader, type RendererPartsOf } from './define'
 import { inboxRenderer } from './inbox'
 import { systemMonitorRenderer } from './system-monitor'
 
-export const rendererPlugins = [systemMonitorRenderer, inboxRenderer] as const satisfies RendererPartsOf<CorePlugins>
+export const rendererPlugins = [
+  systemMonitorRenderer,
+  inboxRenderer,
+  canvasRenderer
+] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */
 export const pluginPages: readonly (readonly [string, PageLoader])[] = rendererPlugins.flatMap(({ pages }) =>
   Object.entries<PageLoader>(pages)
 )
 
+/** Ihr Name aus dem eigenen Katalog, wie in der Liste der Erweiterungen; ohne die `id`. */
+const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
+
 /**
  * Die Handler der Befehle aller Kern-Erweiterungen, je Erweiterung in ihrem Effekt-Bereich (`usePluginScopes`);
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
- * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite zum Raster.
+ * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite zum Raster, und
+ * Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort (erweiterungen/08).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const { running } = usePluginStates()
   const view = useViewStore()
+  const notices = useNoticesStore()
   const closePages = (id: string): void => {
-    const pages = rendererPlugins.find(({ plugin }) => plugin.id === id)?.pages ?? {}
+    const part = rendererPlugins.find(({ plugin }) => plugin.id === id)
+    const pages = part?.pages ?? {}
     if (view.page !== undefined && Object.hasOwn(pages, view.page)) void view.navigate({ type: 'grid' })
+    const shows = (path: string): boolean => paneKindOf(corePlugins, path)?.plugin === id
+    if (!part || ![...view.filesInPanes].some(shows)) return
+    view.closeDeletedFiles(shows)
+    notices.showNotice(m().extensions.panesClosed(nameOf(part.plugin)))
   }
   return usePluginScopes(rendererPlugins, { running: () => running.value, stopped: closePages }).commands
 }
 
-/** Die Beiträge zu den Behältern des Rahmens (erweiterungen/05), in der Folge der Liste. */
-const slots = slotsOf(rendererPlugins)
-
-/** Die Wörter der Erweiterungen in der Fußzeile. */
-export const pluginStatusItems: readonly object[] = slots.statusItems
-
-/** Je Ribbon-Bereich der Erweiterungen seine Liste in der Seitenleiste (erweiterungen/18, `SidePanel.vue`). */
-export const pluginSidebarLists = slots.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]
-
 /**
- * Gibt Stores, Suche, Einstellungen und Zählern des Ribbons ihre Beiträge (Store `plugin-slots`): Sie stehen nicht im Rahmen, und nur
- * der Rahmen kennt die Renderer-Teile. Im Setup der Umgebung zu rufen, vor `useEnvironmentFollowers`.
+ * Gibt den Behältern des Rahmens (Stores, Suche, Fußzeile, Einstellungen, Liste und Zähler der Seitenleiste,
+ * Hinweise, Agenten) die Beiträge je Erweiterung (Store `plugin-slots`, erweiterungen/05): Nur der Rahmen kennt die
+ * Renderer-Teile. Der Store liest nur die laufenden (erweiterungen/08). Im Setup der Umgebung zu rufen, vor
+ * `useEnvironmentFollowers`.
  */
 export function providePluginSlots(): void {
-  const store = usePluginSlotsStore()
-  store.followers = slots.followers
-  store.searchSources = slots.searchSources
-  store.folderSettings = slots.folderSettings
-  store.ribbonCounts = slots.ribbonCounts
-  store.sessionOverviewItems = slots.sessionOverviewItems
-  store.agentProfilesOf = slots.agentProfiles
+  usePluginSlotsStore().parts = slotsByPlugin(rendererPlugins)
 }

@@ -88,6 +88,16 @@ type PluginRibbonArea<M, Page extends string> = {
 )
 
 /**
+ * Eine Inhaltsart der Felder (erweiterungen/08, `contributes.paneKinds`): Dateien, die die Erweiterung in einem Feld
+ * in ihrer eigenen Ansicht zeigt statt als Text, erkannt an der Endung. Die Ansicht bringt der Renderer-Teil
+ * (`paneKinds`); läuft die Erweiterung nicht, zeigt das Feld die Datei als Text.
+ */
+interface PluginPaneKind {
+  /** Die Endungen ihrer Dateien, klein und mit Punkt (`.canvas`). */
+  readonly files: readonly `.${string}`[]
+}
+
+/**
  * Die Beschriftung einer Einstellung in der Liste der Erweiterungen (erweiterungen/07, Q18): ihr Titel, bei einer
  * Auswahl (`v.picklist`) dazu je Wert sein Name.
  */
@@ -135,6 +145,8 @@ interface PluginSpec<
   readonly uses?: U
   /** Ribbon-Bereiche (erweiterungen/18); bei Nutzer-Erweiterungen mit der ID `<id>.<bereich>`. */
   readonly ribbonAreas?: R
+  /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
+  readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
 }
 
 /** Eine erklärte Erweiterung. */
@@ -191,7 +203,8 @@ export function checkPlugin(plugin: Plugin): void {
   for (const id of [
     ...Object.keys(plugin.menuCommands),
     ...Object.keys(plugin.uiCommands ?? {}),
-    ...Object.keys(plugin.ribbonAreas ?? {})
+    ...Object.keys(plugin.ribbonAreas ?? {}),
+    ...Object.keys(plugin.paneKinds ?? {})
   ])
     if (!CLI_NAME.test(id)) throw new Error(`plugin-command-id:${plugin.id}:${id}`)
   if (plugin.origin !== 'user') return

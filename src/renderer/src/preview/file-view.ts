@@ -6,7 +6,6 @@ import type { MarkdownBlock } from './markdown-blocks'
  */
 import { PREVIEW_HTML_BYTES, type FilePreview } from '../../../shared/explorer'
 import type { Language } from '../../../shared/i18n'
-import type { CanvasMode } from '../canvas/notice'
 import { lineCount } from './line-count'
 import type { RenderJob } from './render-job'
 
@@ -61,12 +60,17 @@ export function shownText(editable: boolean, draft: string, preview: FilePreview
   return preview?.kind === 'text' ? preview.text : undefined
 }
 
-/** Die Canvas-Ansicht hat einen brauchbaren Stand oder ist dabei, ihn zu laden. */
-export const isCanvasUsable = (mode: CanvasMode): boolean =>
-  mode === 'loading' || mode === 'edit' || mode === 'readOnly'
+/**
+ * In welchem Stand die eigene Ansicht einer Inhaltsart ist (erweiterungen/08, etwa die Canvas): Ohne brauchbaren
+ * Stand zeigt die Vorschau den Quelltext.
+ */
+export type ViewMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable'
+
+/** Die eigene Ansicht (etwa die Canvas) hat einen brauchbaren Stand oder ist dabei, ihn zu laden. */
+export const isCanvasUsable = (mode: ViewMode): boolean => mode === 'loading' || mode === 'edit' || mode === 'readOnly'
 
 /** Die Canvas steht an Stelle von Text und Bild. */
-export const showsCanvas = (isCanvas: boolean, showSource: boolean, mode: CanvasMode): boolean =>
+export const showsCanvas = (isCanvas: boolean, showSource: boolean, mode: ViewMode): boolean =>
   isCanvas && !showSource && isCanvasUsable(mode)
 
 /** Der Umschalter Gerendert/Quelltext: bei Markdown oder HTML mit Text und bei einer brauchbaren Canvas. */
@@ -82,7 +86,7 @@ export const showsModeSwitch = (input: {
 export function canvasBannerKey(
   isCanvas: boolean,
   showSource: boolean,
-  mode: CanvasMode
+  mode: ViewMode
 ): 'invalidAtStart' | 'tooLarge' | undefined {
   if (!isCanvas || showSource) return undefined
   if (mode === 'invalidAtStart') return 'invalidAtStart'

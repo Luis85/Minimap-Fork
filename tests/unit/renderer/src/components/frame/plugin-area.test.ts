@@ -14,13 +14,9 @@ async function withProbe() {
   vi.resetModules()
   vi.doMock('@src/shared/plugins', async () => (await import('@tests/support/ribbon-probe')).withRibbonProbe())
   const { ribbonProbeRenderer } = await import('@tests/support/ribbon-probe-renderer')
-  const { slotsOf } = await import('@src/renderer/src/plugins/define')
-  vi.doMock('@src/renderer/src/plugins', async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    pluginSidebarLists: slotsOf([ribbonProbeRenderer]).sidebarLists
-  }))
+  const { slotsByPlugin } = await import('@src/renderer/src/plugins/define')
   return {
-    slots: slotsOf([ribbonProbeRenderer]),
+    slots: slotsByPlugin([ribbonProbeRenderer]),
     mountWithApp: (await import('@tests/unit/mount')).mountWithApp,
     useSettingsStore: (await import('@src/renderer/src/stores/settings')).useSettingsStore,
     useViewStore: (await import('@src/renderer/src/stores/view')).useViewStore,
@@ -42,7 +38,6 @@ afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.replaceChildren()
   vi.doUnmock('@src/shared/plugins')
-  vi.doUnmock('@src/renderer/src/plugins')
 })
 
 const api = {
@@ -58,6 +53,7 @@ describe('Ribbon-Bereich einer Erweiterung im Rahmen (erweiterungen/18)', () => 
       stubs: { FileExplorer: true, SidebarResizer: true }
     })
     mounted.push(wrapper as VueWrapper)
+    probe.usePluginSlotsStore().parts = probe.slots
     probe.useSettingsStore().follow()
     await flushPromises()
     const panel = wrapper.get('#sidebar-panel-probe')
@@ -84,7 +80,7 @@ describe('Ribbon-Bereich einer Erweiterung im Rahmen (erweiterungen/18)', () => 
     })
     const title = probe.mountWithApp(probe.TitleAttention, { pinia, api }).wrapper
     mounted.push(wrapper as VueWrapper, title as VueWrapper)
-    probe.usePluginSlotsStore().ribbonCounts = probe.slots.ribbonCounts
+    probe.usePluginSlotsStore().parts = probe.slots
     probe.useSettingsStore().follow()
     await flushPromises()
     const button = wrapper.get('#ribbon-probe')

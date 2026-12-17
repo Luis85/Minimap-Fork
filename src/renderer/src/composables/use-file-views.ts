@@ -1,7 +1,6 @@
 import { computed, ref } from 'vue'
 import { isHtmlFile, type FilePreview } from '../../../shared/explorer'
 import type { ReaderSettings, SettingValue } from '../../../shared/settings'
-import type { CanvasMode } from '../canvas/notice'
 import {
   canvasBannerKey,
   isCanvasUsable,
@@ -9,12 +8,14 @@ import {
   isTruncated,
   shownText,
   showsCanvas,
-  showsModeSwitch
+  showsModeSwitch,
+  type ViewMode
 } from '../preview/file-view'
 import { htmlModeOf } from '../preview/html-mode'
 import { readerStyle } from '../preview/reader-style'
 import type { Notice } from './use-edit-model'
 import { useMessages } from './use-i18n'
+import { usePaneKindView } from './use-pane-kind-view'
 import { useRenderedPreview } from './use-rendered-preview'
 
 type MarkdownMode = SettingValue<'markdownMode'>
@@ -36,7 +37,7 @@ interface FileViewInputs {
 
 /**
  * Wie die Vorschau eine Datei zeigt (infrastructure/24): Markdown gelesen, geteilt oder als Quelltext,
- * HTML im Rahmen, als „zu groß“ oder als Quelltext, eine Canvas in ihrer Ansicht oder ohne
+ * HTML im Rahmen, als „zu groß“ oder als Quelltext, eine Datei mit eigener Ansicht (Canvas) in ihr oder ohne
  * brauchbaren Stand als Quelltext, alles andere als Text oder Bild. Große Markdown-Dateien liest
  * die Vorschau abschnittsweise (`paged`), nie als ganzen Auftrag. Die Regeln stehen in
  * `file-view.ts` und `html-mode.ts`.
@@ -44,16 +45,18 @@ interface FileViewInputs {
 export function useFileViews(inputs: FileViewInputs) {
   const t = useMessages()
   const isMarkdown = isMarkdownName(inputs.name)
-  const isCanvas = inputs.name.toLowerCase().endsWith('.canvas')
+  // Die eigene Ansicht (die Canvas) bringt ihre Erweiterung, solange sie läuft (`paneKinds`, erweiterungen/08).
+  const ownView = usePaneKindView(inputs.name)
+  const isCanvas = computed(() => ownView.value !== undefined)
   const isHtml = isHtmlFile(inputs.name)
   /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
   const showSource = ref(false)
   const mode = ref(inputs.mode)
-  /** Wie die Canvas-Ansicht ihre Datei sieht; ohne brauchbaren Stand zeigt die Vorschau den Quelltext. */
-  const canvasMode = ref<CanvasMode>('loading')
+  /** Wie die eigene Ansicht ihre Datei sieht; ohne brauchbaren Stand zeigt die Vorschau den Quelltext. */
+  const canvasMode = ref<ViewMode>('loading')
 
-  // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
-  const editable = computed(() => !isCanvas && inputs.editing())
+  // Eine Datei mit eigener Ansicht schreibt nur sie, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
+  const editable = computed(() => !isCanvas.value && inputs.editing())
   const paged = computed(() => {
     const preview = inputs.preview()
     return preview?.kind === 'text' && preview.markdownMode
@@ -68,17 +71,17 @@ export function useFileViews(inputs: FileViewInputs) {
   const htmlTooLarge = computed(() => htmlMode.value?.show === 'too-large')
   /** Der Text ist zu sehen (als Code oder Markdown), nicht der Rahmen oder „zu groß“. */
   const showsText = computed(() => htmlMode.value === undefined || htmlMode.value.show === 'source')
-  /** Die Canvas steht an Stelle von Text und Bild. */
-  const showCanvas = computed(() => showsCanvas(isCanvas, showSource.value, canvasMode.value))
+  /** Die eigene Ansicht steht an Stelle von Text und Bild. */
+  const showCanvas = computed(() => showsCanvas(isCanvas.value, showSource.value, canvasMode.value))
   const canvasBanner = computed(() => {
-    const key = canvasBannerKey(isCanvas, showSource.value, canvasMode.value)
-    return key ? t.value.files.canvas[key] : undefined
+    const key = canvasBannerKey(isCanvas.value, showSource.value, canvasMode.value)
+    return key ? ownView.value?.banner(key) : undefined
   })
   const modeSwitch = computed(() =>
     showsModeSwitch({
       rendersText: isMarkdown || isHtml,
       hasText: text.value !== undefined,
-      isCanvas,
+      isCanvas: isCanvas.value,
       canvasUsable: isCanvasUsable(canvasMode.value)
     })
   )
@@ -102,6 +105,7 @@ export function useFileViews(inputs: FileViewInputs) {
   return {
     isMarkdown,
     isCanvas,
+    ownView,
     isHtml,
     showSource,
     mode,

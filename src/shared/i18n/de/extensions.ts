@@ -42,6 +42,8 @@ export const extensions = {
   },
   /** Die leise Meldung im Fenster nach dem Abschalten (Q23). */
   crashNotice: (name: string) => `„${name}“ ist abgestürzt und wurde abgeschaltet`,
+  /** Felder mit Dateien einer Inhaltsart der Erweiterung schlossen beim Abschalten (erweiterungen/08). */
+  panesClosed: (name: string) => `${name} ist aus: Felder geschlossen`,
   developer: {
     title: 'Entwicklung',
     mode: 'Entwicklermodus',
