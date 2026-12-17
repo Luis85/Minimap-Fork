@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Interaktionen und Ereignisse modellieren
 
 **What to build:** Modelliere die Zustandsübergänge und v1-Schemas als reine Funktionen in shared. Nutze eine injizierte Uhr und deterministische IDs für die Tests.
@@ -22,3 +26,4 @@ Testgrenze: Keine IO. Versionen und IDs sind Testdaten. Kein globaler Zeitgeber.
 ## Comments
 
 - 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
+- 2026-12-17: Gebaut in Welle 1, Prüfung am Ende. Commits 5adf7f47c, 57d78137f, 9a600cbff, 5e95df00c (`src/shared/interactions/`, 208 Tests, Fixtures unter `fixtures/interactions/`). Abweichungen: Schließgründe festgelegt auf `cancelled`, `superseded`, `answered_elsewhere`, `session_ended` (Spezifikation nennt nur einen „festen Katalog“); `revision` steht in der Ergebnisansicht, nicht im Ereignisumschlag (wie `vertrag.md`); `supersedes` nur bei `correction`; `expiresAt` als ISO-Zeit mit Offset; Inhalte außer `choice` noch ohne Typprüfung (Registrierung folgt mit 11/42); `update_interaction` nur mit vollständigem Inhalt, keine Teilersetzung über Abschnitts-IDs; „Hauptaktion“ nicht modelliert (Feldname offen).
