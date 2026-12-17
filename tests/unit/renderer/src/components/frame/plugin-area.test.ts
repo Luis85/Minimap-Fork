@@ -7,6 +7,7 @@
  */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RibbonArea } from '@src/shared/ribbon-areas'
 import { settingDefaults } from '@src/shared/settings'
 
 async function withProbe() {
@@ -44,7 +45,9 @@ afterEach(() => {
   vi.doUnmock('@src/renderer/src/plugins')
 })
 
-const api = { settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { [folder]: 'probe' } }) } }
+const api = {
+  settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { [folder]: 'probe' as RibbonArea } }) }
+}
 
 describe('Ribbon-Bereich einer Erweiterung im Rahmen (erweiterungen/18)', () => {
   it('Seitenleiste: ihre Liste unter der Kopfzeile mit ihrem Namen; der Name führt zu ihrer Seite, der Fokus in die Liste', async () => {

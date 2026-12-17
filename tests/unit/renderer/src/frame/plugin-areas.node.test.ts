@@ -12,6 +12,7 @@ import { ribbonGroups } from '@src/renderer/src/frame/ribbon-entries'
 import { orderedAreas } from '@src/renderer/src/frame/ribbon-order'
 import { headingLink } from '@src/renderer/src/frame/sidebar-heading'
 import type { GoCommand } from '@src/shared/app-menu-commands'
+import type { SessionId } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
 
@@ -86,7 +87,9 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
     const needing = { ...sources, plugins: { [probe]: { needs: 2, word: 'egal' } } }
     expect(areaCounts(needing)[probe]).toEqual({ text: de.workflow.needsYou.count(2), tone: 'needs-you', spoken: true })
     expect(ribbonBadges(needing)).toEqual({ [probe]: 2 })
-    expect(attentionTotal({ ...needing, sessions: [{ id: 'a', archived: false, status: 'needs-you' }] })).toBe(3)
+    expect(
+      attentionTotal({ ...needing, sessions: [{ id: 'a' as SessionId, archived: false, status: 'needs-you' }] })
+    ).toBe(3)
     const word = { ...sources, plugins: { [probe]: { word: '4 neu' } } }
     expect(areaCounts(word)[probe]).toEqual({ text: '4 neu', spoken: true })
     expect(ribbonBadges(word)).toEqual({})
