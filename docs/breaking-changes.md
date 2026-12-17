@@ -14,6 +14,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
 
 - Dateien der App in `userData` (`APP_FILES` in `src/main/ports/app-data.ts`): JSON-Objekt mit `version`; eine neuere `version` bleibt unverändert, eine kaputte Datei wird beiseitegelegt (`<name>.corrupt-<Zeitstempel>`).
 - Dateien der Umgebung: Tickets unter `.scratch/` (Format in `docs/agents/issue-tracker.md`), `.minimap/workflow.json`.
+- Journal der Ereignisse unter `userData/events/` (erweiterungen/15): JSON-Zeilen je Tag, eine Hülle je Zeile, Format und Ort in [ereignisse.md](ereignisse.md#journal-und-cursor). Die CLI (the-minimap-cli) liest es ohne App; Dateinamen, Hülle und Cursor (`<startkennung>:<nummer>`) ändern sich nur mit einem Eintrag hier.
 
 ## Liste der Brüche
 

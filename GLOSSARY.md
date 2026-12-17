@@ -394,6 +394,6 @@ _Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
 _English_: Event
 
 **Journal der Ereignisse**:
-Die Datei unter den Nutzerdaten, in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.
+Die Dateien unter den Nutzerdaten (`events/`, eine je Tag), in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach, der `id` des letzten Ereignisses, das er sah; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.
 _Avoid_: Event-Log, Audit-Log
 _English_: Event journal

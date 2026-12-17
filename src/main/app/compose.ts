@@ -133,7 +133,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const scopes = createConnectionScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
-  // Das Journal (erweiterungen/15) ist der zweite Ausgang; es schreibt unter `userData/events`.
+  // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = parts.eventJournal(appFiles.file('events'), log.error)
   own(eventJournal)
   const { events, liveEvents } = createEvents(scopeOf, log.error, eventJournal)

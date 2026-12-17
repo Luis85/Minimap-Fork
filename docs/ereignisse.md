@@ -5,6 +5,8 @@ Der Kern meldet, was geschah, als geschlossene Liste typisierter Ereignisse ([AD
 - **Hülle:** Jedes Ereignis kommt als `{ name, id, at, payload }`. `id` ist `<startkennung>:<nummer>`, fortlaufend je Start der App; `at` die Zeit in Millisekunden seit 1970. Beides vergibt nur der Sink im Hauptprozess.
 - **Nutzlast:** nur Kennungen, Marken und Wörter aus geschlossenen Mengen, keine Inhalte. Wer Inhalte braucht, liest sie über die API.
 - **Abo:** in einem Fenster `window.minimap.events.on(name, handler)`; das gibt das Abmelden zurück. Das Abo endet mit der Verbindung (Schließen, Neuladen, Absturz).
+- **Nachlesen:** `events.since(cursor)` liest aus dem [Journal](#journal-und-cursor), was nach einem Ereignis kam (erweiterungen/15).
+- **Gegendruck:** `events.on` quittiert, was ankommt. Wer nicht nachkommt, wird getrennt und liest nach ([unten](#gegendruck)).
 - **Keine hochfrequenten Ereignisse:** Terminal-Ausgabe und Tasten gehen über eigene Ströme mit Flusskontrolle (ADR 0026).
 - **Änderungen:** Jede Änderung an Name oder Nutzlast steht in [breaking-changes.md](breaking-changes.md).
 
@@ -43,3 +45,22 @@ Jedes Ereignis entsteht an genau einer Stelle im Kern, über den Port `EventSink
 | `environment.closed` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Das Fenster der Umgebung ist geschlossen. |
 | `terminal.ended` | `src/main/terminal/terminals.ts` (`dispatch`) | Der Prozess einer PTY jeder Art ist zu Ende (Ereignis `exit` des Lebenszyklus). |
 | `files.changed` | `src/main/explorer/watch.ts` (`createExplorerWatch`) | Der Inhalt eines Ordners, den ein Fenster im Explorer zeigt, hat sich geändert, gebündelt wie der Wächter. Nicht der erste Stand. |
+
+## Journal und Cursor
+
+Neben dem Live-Strom schreibt der Kern jedes Ereignis in ein Journal (erweiterungen/15, Q33). Es ist eine Hilfe für Integrationen, keine Quelle der Wahrheit: Der Stand steht weiter in Dateien, SQLite und bei Claude Code. Adapter: `src/main/adapters/event-journal/`, Port `EventJournal` (`src/main/ports/event-journal.ts`).
+
+Dieser Abschnitt ist die Schnittstelle für die CLI (the-minimap-cli), die das Journal auch ohne laufende App direkt liest.
+
+- **Ort:** der Ordner `events` in den Nutzerdaten der App: unter macOS `~/Library/Application Support/Minimap/events`, unter Windows `%APPDATA%\Minimap\events`, unter Linux `~/.config/Minimap/events`.
+- **Dateien:** je Tag (UTC) eine Datei `JJJJ-MM-TT.jsonl`, etwa `2026-12-17.jsonl`. Wird ein Tag größer als 5 MB, geht er in `2026-12-17.2.jsonl`, `2026-12-17.3.jsonl` und so weiter weiter. Gelesen wird nach Tag, dann Teil (ohne Nummer ist Teil 1); Namen, die nicht so aussehen, gehören nicht zum Journal.
+- **Zeilen:** UTF-8, eine Hülle `{ "name", "id", "at", "payload" }` je Zeile als JSON, mit `\n` am Ende, genau wie über jede Verbindung. In einer Datei stehen die Ereignisse in der Reihenfolge, in der der Sink sie vergab; über Dateien hinweg ebenso.
+- **Lesen:** Nur ganze Zeilen zählen. Das Stück nach dem letzten `\n` schreibt die App vielleicht gerade, oder ein Absturz hat es abgebrochen. Eine Zeile, die kein Ereignis des Katalogs ist (kaputt, unbekannter Name, andere Nutzlast), wird übersprungen. So liest `readJournal` (`src/main/adapters/event-journal/read.ts`); der Lesetest liest die Fixture `fixtures/erweiterungen/event-journal/`.
+- **Haltbarkeit:** Die App hängt jede Zeile ganz an, bevor eine Verbindung das Ereignis sieht. Findet sie beim Öffnen einer Datei ein halb geschriebenes Ende, schneidet sie es ab. Nach einem Absturz des Systems kann das Ende fehlen; ein Cursor darauf ist dann unbekannt.
+- **Grenzen:** höchstens 7 Tage (der neueste mitgezählt) und 50 MB. Beim Wechsel in eine neue Datei fallen die ältesten Dateien zuerst weg.
+- **Cursor:** die `id` des letzten Ereignisses, das ein Client gesehen hat, `<startkennung>:<nummer>`. Die Startkennung ist neu je Start der App (die Startzeit in Basis 36); die Nummer zählt je Start ab 1. Ein Cursor gilt über Starts hinweg, solange sein Ereignis im Journal steht.
+- **`events.since(cursor)`:** die Ereignisse nach dem Cursor in der Reihenfolge des Journals, höchstens 500 auf einmal (`JOURNAL_PAGE`). Mit `more: true` liest der Client ab dem letzten weiter. Steht der Cursor nicht (mehr) im Journal, lautet die Antwort `{ reason: 'expired' }`: Der Client liest dann den Stand neu, wie nach einem Wiederverbinden (ADR 0024).
+
+## Gegendruck
+
+Je Verbindung stehen höchstens 1000 Ereignisse unquittiert aus (`EVENT_QUEUE_LIMIT` in `src/main/page/event-sink.ts`). `events.on` quittiert mit der Nachricht `events.ack`, einmal je Runde mit der letzten `id`, nachdem alle Handler das Ereignis hatten. Passt das nächste Ereignis nicht mehr in die Warteschlange, trennt der Kern eine Verbindung über Rahmen (Erweiterungs-Host, später lokale Clients) mit dem Grund `slow-consumer` und schickt es nicht. Der Client sieht den Grund in `closed` seiner Verbindung (`connectFrames`), verbindet neu und liest mit der `id` seines letzten Ereignisses über `events.since` nach: Kein Ereignis fällt still weg. Ein Fenster lässt sich so nicht trennen; es bekommt weiter jedes Ereignis, ein hängendes Fenster meldet die Rückfrage bei hängender Seite (`page-health`).
