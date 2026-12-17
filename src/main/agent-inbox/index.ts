@@ -358,4 +358,4 @@ export { readInboxMemory, createInboxNotices } from './notices'
 
 export { createInboxJobs } from './jobs'
 
-export { createInboxBackground, type InboxBackground } from './background'
+export { createInboxBackground, type AppTrayInbox, type InboxBackground, type InboxTraySlot } from './background'

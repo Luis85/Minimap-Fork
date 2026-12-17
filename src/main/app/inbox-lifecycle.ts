@@ -1,21 +1,24 @@
+/**
+ * Die Inbox im Zusammenbau, bis sie in Ticket erweiterungen/08 als Kern-Erweiterung umzieht. Sie baut ihre
+ * Dienste und meldet ihre Beiträge zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray im Behälter an
+ * (`PluginContributions`, erweiterungen/05); der Zusammenbau fragt nur den Behälter. In 08 wird daraus ihr
+ * Haupt-Teil: `provides` baut die Dienste, `contributes` gibt die Beiträge.
+ */
 import type { AbsolutePath } from '../../shared/brands'
-import { createInboxBackground } from '../agent-inbox'
+import { messages } from '../../shared/i18n/current'
+import { createInboxBackground, type AppTrayInbox, type InboxTraySlot } from '../agent-inbox'
 import type { AppFiles } from '../host'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
 import type { InboxHost } from '../ports/inbox-host'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
-import type { AppTray } from '../ports/app-tray'
+import type { AppTraySection } from '../ports/app-tray'
 import type { AppWindows } from '../windows'
+import type { PluginContributions } from '../ipc/plugins/contributions'
 import type { createLifecycle } from './lifecycle'
-import type { quitFlow } from './quit-flow'
-import { app } from '../../shared/contract/app'
-import { broadcaster } from '../page/publish'
 import { createAppInbox } from './inbox-parts'
-import { createAppTray, type TrayParts } from './tray-parts'
+import type { AppTrayParts } from './tray-parts'
 
 export interface InboxPorts {
-  /** Der eine Tray der App (ADR 0025); die Inbox liefert ihm ihre Einträge zu. */
-  appTray?: AppTray
   notifyInbox?(count: number): void
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
@@ -27,24 +30,38 @@ interface Lifecycle {
   own: ReturnType<typeof createLifecycle>['own']
   sessions: Parameters<typeof createAppInbox>[2]
   windows(): AppWindows
-  quitting(): ReturnType<typeof quitFlow>
-  autopilot: TrayParts['autopilot']
+  /** Der eine Tray der App (ADR 0025); die Inbox liefert ihm ihren Abschnitt zu. */
+  tray: Pick<AppTrayParts, 'available' | 'refresh'>
+  contributions: Pick<PluginContributions, 'add'>
+}
+
+type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
+
+/** Der Abschnitt der Inbox im Tray: Status und Notstopp mit Rückfrage, wie bisher (agent-inbox/48). */
+function traySection(entries: TrayEntries): AppTraySection {
+  const t = messages().inboxBackground
+  return {
+    status: t.status(entries.roots, entries.running, entries.paused),
+    action: {
+      label: t.stop,
+      confirm: { message: t.confirm, cancel: t.cancel, confirm: t.emergency },
+      failure: { title: t.emergency, message: t.failure },
+      run: entries.emergency
+    }
+  }
 }
 
 export function composeInbox(ports: InboxPorts, parts: Parts, lifecycle: Lifecycle) {
-  const { own, sessions, windows, quitting } = lifecycle
+  const { own, sessions, windows, tray } = lifecycle
   const { file } = parts.appFiles
-  // Der Tray der App (ADR 0025, app-rahmen/78); er steht ab `ready` bis zum Abbau.
-  // Kommt das Symbol später (Linux, app-rahmen/81), fragen Inbox und Einstellungen erneut.
-  const tray = createAppTray(ports.appTray, {
-    windows,
-    quitting,
-    autopilot: lifecycle.autopilot,
-    arrived() {
-      inboxBackground.trayArrived()
-      broadcaster(() => windows().registry.pages())(app.trayAvailableChanged, true)
+  let entries: TrayEntries | undefined
+  const slot: InboxTraySlot = {
+    available: tray.available,
+    inbox(next) {
+      entries = next
+      tray.refresh()
     }
-  })
+  }
   const { watchInbox, ...services } = createAppInbox(
     {
       ...parts,
@@ -64,20 +81,27 @@ export function composeInbox(ports: InboxPorts, parts: Parts, lifecycle: Lifecyc
   if (inboxCoordinator) own(inboxCoordinator)
   own(services.inbox)
   own(inboxDelivery)
-  const inboxBackground = own(createInboxBackground({ tray, data: parts.data, delivery: inboxDelivery }))
-  function onEnvironmentOpen(root: AbsolutePath) {
+  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.data, delivery: inboxDelivery }))
+  function environmentOpened(root: AbsolutePath) {
     let active = true
     const attention = watchInbox(root, (ids) => windows().registry.showInboxAttention?.(root, ids))
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
-    // „Zeigen“ je offenem Ordner: Das Fenster steht schon in der Liste, beim Schließen ist es schon heraus.
-    tray.refresh()
     return {
       dispose() {
         active = false
         attention.dispose()
-        tray.refresh()
       }
     }
   }
-  return { routes: { ...services, inboxBackground }, onEnvironmentOpen, tray }
+  own(
+    lifecycle.contributions.add('inbox', {
+      running: () => inboxDelivery.runningCount(),
+      keepsAlive: () => inboxBackground.active(),
+      ownSessions: () => inboxDelivery.knownSessionIds(),
+      environmentOpened,
+      tray: () => entries && traySection(entries),
+      trayArrived: () => inboxBackground.trayArrived()
+    })
+  )
+  return { routes: { ...services, inboxBackground } }
 }

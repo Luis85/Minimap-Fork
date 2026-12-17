@@ -257,8 +257,7 @@ export function parts(id: PlatformId = 'linux') {
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
-    processMetrics: fakeProcessMetrics(),
-    systemProcesses: { list: async () => undefined },
+    pluginPorts: { processMetrics: fakeProcessMetrics(), systemProcesses: { list: async () => undefined } },
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,

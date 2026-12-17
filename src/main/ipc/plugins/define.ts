@@ -8,53 +8,133 @@
  * Jeder Teil läuft in einem eigenen Kind-`Scope`: Abschalten (`dispose`) gibt frei, was er angemeldet hat (Q11).
  */
 import type { Plugin } from '../../../shared/plugins/define'
+import { startOrder } from '../../../shared/plugins/order'
 import { Scope, type ParentScope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
+import type { MainContributions } from './contributions'
 
-interface MainPlugin<P extends Plugin, Parts> {
+/** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
+type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
+
+/** Was ein Haupt-Teil bietet; ein Nutzer nennt den Teil selbst und bekommt so den Typ (Q22). */
+// oxlint-disable-next-line typescript/no-explicit-any -- jeder Teil, gleich was er braucht und nutzt
+type AnyMainPlugin<Provided = unknown> = MainPlugin<Plugin, never, Provided, any>
+
+/** Je genutzter Erweiterung ihr Dienst. */
+type UsedOf<U> = { readonly [K in keyof U]: U[K] extends AnyMainPlugin<infer Provided> ? Provided : never }
+
+/** Was ein Haupt-Teil von sich selbst und den genutzten Erweiterungen bekommt. */
+interface Own<Provided, U> {
+  readonly provided: Provided
+  readonly used: UsedOf<U>
+}
+
+/** Ohne Dienst und ohne genutzte Erweiterung darf `own` fehlen (Systemmonitor). */
+type OwnArgs<Provided, U> = [Provided] extends [undefined]
+  ? [keyof U] extends [never]
+    ? [own?: Own<Provided, U>]
+    : [own: Own<Provided, U>]
+  : [own: Own<Provided, U>]
+
+interface MainPlugin<P extends Plugin, Parts, Provided, U> {
   readonly plugin: P
+  /**
+   * Je Erweiterung aus `uses` der Daten ihr Haupt-Teil (Q22): Ihr Dienst kommt typisiert als `used`, gestartet
+   * wird sie vorher. Zwei Teile, die sich gegenseitig nennen, übersetzen nicht (ein Kreis ohne Typ).
+   */
+  readonly uses?: U
+  /**
+   * Baut die Dienste der Erweiterung, bevor ihre Routen und die Erweiterungen starten, die sie nutzen. Was
+   * `scope.own` bekommt, endet mit der Erweiterung, auch beim Abschalten (Q11).
+   */
+  provides?(parts: Parts, used: UsedOf<U>, scope: Pick<Scope, 'own'>): Provided
   /**
    * @unstable `parts` reicht Ports und Dienste des Kerns durch, bis API v1 (erweiterungen/09) ein Kontextobjekt
    * bringt; nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
    */
-  routes(router: AppRouter, parts: Parts): { readonly [A in keyof P['contract']]: Disposable }
+  routes(
+    router: AppRouter,
+    parts: Parts,
+    ...own: OwnArgs<Provided, U>
+  ): { readonly [A in keyof P['contract']]: Disposable }
+  /** Beiträge zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray (`./contributions.ts`). */
+  contributes?(own: Own<Provided, U>): MainContributions
 }
 
-export function defineMainPlugin<P extends Plugin, Parts>(
-  plugin: P,
-  part: Omit<MainPlugin<P, Parts>, 'plugin'>
-): MainPlugin<P, Parts> {
+export function defineMainPlugin<
+  P extends Plugin,
+  Parts,
+  Provided = undefined,
+  const U extends { readonly [K in UsesOf<P>]: AnyMainPlugin } = { readonly [K in UsesOf<P>]: AnyMainPlugin }
+>(plugin: P, part: Omit<MainPlugin<P, Parts, Provided, U>, 'plugin'>): MainPlugin<P, Parts, Provided, U> {
   return { plugin, ...part }
 }
 
 /** Je Erweiterung der Liste ihr Haupt-Teil, in derselben Folge; was er braucht, prüft `startMainPlugins`. */
-export type MainPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]: MainPlugin<L[I], never> }
+// oxlint-disable-next-line typescript/no-explicit-any -- Dienst und genutzte Teile sind je Erweiterung frei
+export type MainPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]: MainPlugin<L[I], never, any, any> }
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
 
 /** Was alle Haupt-Teile der Liste zusammen brauchen; aus einer leeren Liste nichts. */
-type PartsOf<L extends readonly MainPlugin<Plugin, never>[]> = [L[number]] extends [never]
+type PartsOf<L extends readonly AnyMainPlugin[]> = [L[number]] extends [never]
   ? unknown
-  : Intersect<{ [I in keyof L]: L[I] extends MainPlugin<Plugin, infer Parts> ? Parts : never }[number]>
+  : Intersect<
+      { [I in keyof L]: L[I] extends MainPlugin<Plugin, infer Parts, unknown, unknown> ? Parts : never }[number]
+    >
 
 /**
- * Meldet die Routen jedes Haupt-Teils in einem eigenen Kind-`Scope` an. Der Bereich einer Erweiterung endet mit
- * `parent` oder vorher für sich, wenn sie abgeschaltet wird; je Erweiterung (`id`) ihr Bereich.
+ * Die Ports aller Haupt-Teile der Liste (`parts.ports`): Ein Port, den nur eine Erweiterung braucht, steht in ihren
+ * `Parts` unter `ports`; der Zusammenbau reicht das Bündel aus `AppParts.pluginPorts` durch, ohne es zu kennen.
+ * Kommt ein Port hinzu, ändern sich der Eintrag der Erweiterung und die Adapter (`app/host-parts.ts`), nicht
+ * `routes/all.ts` und `app/compose.ts` (erweiterungen/05).
  */
-export function startMainPlugins<L extends readonly MainPlugin<Plugin, never>[]>(
+export type PortsOf<L extends readonly AnyMainPlugin[]> =
+  PartsOf<L> extends { ports: infer Ports } ? Ports : Record<never, never>
+
+/** Wohin die Beiträge der Erweiterungen gehen (`createPluginContributions`). */
+type ContributionSink = { add(id: string, contributions: MainContributions): Disposable }
+
+interface StartOptions {
+  parent?: ParentScope | undefined
+  contributions?: ContributionSink | undefined
+}
+
+/**
+ * Startet die Haupt-Teile in Abhängigkeitsfolge (`startOrder`, Q22), jeden in einem eigenen Kind-`Scope`: erst
+ * seine Dienste (`provides`), dann seine Routen, dann seine Beiträge. Eine Erweiterung, die „braucht X“ oder in
+ * einem Kreis steht, startet nicht und hat keinen Bereich. Der Bereich einer Erweiterung endet mit `parent` oder
+ * vorher für sich, wenn sie abgeschaltet wird; je Erweiterung (`id`) ihr Bereich.
+ */
+export function startMainPlugins<L extends readonly AnyMainPlugin[]>(
   list: L,
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  parent?: ParentScope
+  { parent, contributions }: StartOptions = {}
 ): ReadonlyMap<string, Scope> {
-  return new Map(
-    list.map((part: MainPlugin<Plugin, PartsOf<L>>) => {
-      const scope = new Scope(log, `Erweiterung ${part.plugin.id}`, parent)
-      for (const area of Object.values<Disposable>(part.routes(router, parts))) scope.own(area)
-      return [part.plugin.id, scope] as const
-    })
+  const byId = new Map<string, MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>>(
+    list.map((part) => [part.plugin.id, part])
   )
+  const provided = new Map<string, unknown>()
+  const scopes = new Map<string, Scope>()
+  for (const id of startOrder(list.map(({ plugin }) => plugin)).start) {
+    const part = byId.get(id)
+    if (!part) continue
+    const scope = new Scope(log, `Erweiterung ${id}`, parent)
+    const used = Object.fromEntries((part.plugin.uses ?? []).map((name) => [name, provided.get(name)]))
+    const own = { provided: part.provides?.(parts, used as never, scope), used: used as never }
+    provided.set(id, own.provided)
+    for (const area of Object.values<Disposable>(
+      part.routes(router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
+    ))
+      scope.own(area)
+    const contributed = part.contributes?.(own)
+    if (contributed && contributions) scope.own(contributions.add(id, contributed))
+    scopes.set(id, scope)
+  }
+  // In der Folge der Liste, wie die Bereiche angemeldet sind; gestartet wurde in Abhängigkeitsfolge.
+  return new Map([...byId.keys()].flatMap((id) => (scopes.has(id) ? [[id, scopes.get(id) as Scope] as const] : [])))
 }

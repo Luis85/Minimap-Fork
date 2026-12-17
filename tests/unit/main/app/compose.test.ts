@@ -10,6 +10,7 @@ import { parse } from 'yaml'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { messages } from '@src/shared/i18n/current'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -304,7 +305,7 @@ describe('compose', () => {
     expect(spy.quit).not.toHaveBeenCalled()
     // Der Tray der App steht (app-rahmen/78), aber ohne Einträge der Inbox.
     expect(tray.created).toBe(1)
-    expect(tray.states.some((state) => state.inbox)).toBe(false)
+    expect(tray.states.some((state) => state.sections.length > 0)).toBe(false)
     composed.dispose()
   })
 
@@ -357,7 +358,7 @@ describe('compose', () => {
     )
     await settle()
     const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(absolutePath(run.folder))
-    await vi.waitFor(() => expect(tray.last()?.inbox).toMatchObject({ roots: 1 }))
+    await vi.waitFor(() => expect(tray.last()?.sections[0]?.status).toBe(messages().inboxBackground.status(1, 0, 0)))
     window?.dispose()
     emit('window-all-closed')
     await settle()
@@ -379,7 +380,7 @@ describe('compose', () => {
     expect(tray.created).toBe(0)
     await settle()
     expect(tray.created).toBe(1)
-    expect(tray.last()).toEqual({ folders: [], autopilot: 'off' })
+    expect(tray.last()).toEqual({ folders: [], autopilot: 'off', sections: [] })
     composed.dispose()
     expect(tray.disposed).toBe(1)
   })

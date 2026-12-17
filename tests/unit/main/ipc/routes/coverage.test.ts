@@ -23,6 +23,7 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         sessionIdOf: () => undefined,
         pty: {},
         preview: { studio: {} },
+        ports: {},
         sessions: {},
         windows: {},
         files: {},

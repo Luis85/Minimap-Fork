@@ -48,6 +48,7 @@ import {
   sharedProcessList,
   type SharedProcessList
 } from '../adapters/node-pty/process-list'
+import type { SystemProcesses } from '../ports/system-processes'
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
@@ -116,8 +117,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    processMetrics: electronProcessMetrics(),
-    systemProcesses: systemProcessesOn(platform.id, processList),
+    pluginPorts: {
+      processMetrics: electronProcessMetrics(),
+      systemProcesses: systemProcessesOn(platform.id, processList)
+    },
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -171,7 +174,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
 }
 
 /** Der Systemmonitor (systemmonitor/03) liest unter macOS und Linux dasselbe `ps` wie die Terminals, unter Windows nichts. */
-export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): AppParts['systemProcesses'] {
+export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 

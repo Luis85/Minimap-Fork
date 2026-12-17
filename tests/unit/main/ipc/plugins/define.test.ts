@@ -55,7 +55,7 @@ const window = fakePage(1)
 function started(parent?: Scope) {
   let scopes: ReadonlyMap<string, Scope> = new Map()
   const route = routeHarness<Page>((router) => {
-    scopes = startMainPlugins(list, router, { answer: 'pong', prefix: '> ' }, log, parent)
+    scopes = startMainPlugins(list, router, { answer: 'pong', prefix: '> ' }, log, { parent })
   })
   return { route, scopes }
 }

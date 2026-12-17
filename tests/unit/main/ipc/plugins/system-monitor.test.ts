@@ -25,7 +25,7 @@ function setUp() {
   const systemProcesses = { list: vi.fn(async () => undefined) }
   const terminals = { processTrees: vi.fn(async () => []), terminalToShow: vi.fn(() => undefined) }
   const registry = { environmentOf: () => null, focusPage: vi.fn(), pageShown: () => true }
-  const parts = { processMetrics, systemProcesses, terminals, registry, scopes, log: { error: vi.fn() } }
+  const parts = { ports: { processMetrics, systemProcesses }, terminals, registry, scopes, log: { error: vi.fn() } }
   const route = routeHarness((router) => systemMonitorMain.routes(router, parts))
   return { processMetrics, systemProcesses, route }
 }

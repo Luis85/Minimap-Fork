@@ -10,8 +10,8 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
-import type { ProcessMetrics } from '../ports/process-metrics'
-import type { SystemProcesses } from '../ports/system-processes'
+import type { PluginPorts } from '../ipc/plugins'
+import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
@@ -74,10 +74,14 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
-  /** CPU und Speicher der Prozesse von Electron für den Systemmonitor (Port `ProcessMetrics`, systemmonitor/01). */
-  processMetrics: ProcessMetrics
-  /** Die Prozesse des Systems für die Zeile „Claude Code“ im Systemmonitor (Port `SystemProcesses`, systemmonitor/03). */
-  systemProcesses: SystemProcesses
+  /**
+   * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
+   * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
+   * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03).
+   */
+  pluginPorts: PluginPorts
+  /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
+  appTray?: AppTray
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).

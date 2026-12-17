@@ -52,7 +52,8 @@ import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
-import { mainPlugins } from '../plugins'
+import { mainPlugins, type PluginPorts } from '../plugins'
+import type { PluginContributions } from '../plugins/contributions'
 import { startMainPlugins } from '../plugins/define'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
@@ -75,8 +76,6 @@ import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
-import type { ProcessMetrics } from '../../ports/process-metrics'
-import type { SystemProcesses } from '../../ports/system-processes'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -206,10 +205,10 @@ export interface RouteDependencies {
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
-  /** Die Prozesse der App; der Haupt-Teil des Systemmonitors baut daraus seinen Dienst (erweiterungen/04). */
-  processMetrics: ProcessMetrics
-  /** Die Prozessliste des Systems, für die Zeile „Claude Code“ des Systemmonitors (systemmonitor/03). */
-  systemProcesses: SystemProcesses
+  /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
+  ports: PluginPorts
+  /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
+  contributions?: Pick<PluginContributions, 'add'>
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -250,7 +249,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   return disposeAll(
     [
       // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03).
-      ...startMainPlugins(mainPlugins, router, parts, log).values(),
+      ...startMainPlugins(mainPlugins, router, parts, log, { contributions: parts.contributions }).values(),
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeInboxAccess(router, parts),
       routeInboxArtifacts(router, parts),

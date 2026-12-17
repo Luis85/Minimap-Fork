@@ -31,6 +31,7 @@ import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
 import { composeInbox } from './inbox-lifecycle'
+import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
@@ -146,13 +147,21 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
+  // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
+  // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
+  // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
+  const { contributions, tray, environmentOpened } = composeContributions(
+    log,
+    parts.appTray,
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot },
+    (entry, value) => broadcast(entry, value)
+  )
   const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
-  const { routes, onEnvironmentOpen, tray } = composeInbox(
+  const { routes } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
-    { own, sessions: () => sessions, windows: () => windows, quitting: () => quitting, autopilot: () => autopilot }
+    { own, sessions: () => sessions, windows: () => windows, tray, contributions }
   )
-  const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
@@ -190,7 +199,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen,
+    onEnvironmentOpen: environmentOpened,
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
@@ -236,7 +245,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     sessionCleared: terminals.clearedTerminal,
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
-    knownInboxSessions: inboxDelivery.knownSessionIds,
+    knownInboxSessions: contributions.ownSessions,
     nativeClaudeIds: () => nativeSessions.claudeIds(),
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
@@ -365,8 +374,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
-      processMetrics: parts.processMetrics,
-      systemProcesses: parts.systemProcesses,
+      ports: parts.pluginPorts,
+      contributions,
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
@@ -401,7 +410,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
             openSessions: sessions.openWindowSessions,
             runningShells: () => runningShells(terminals),
             runningNative: nativeSessions.runningCount,
-            runningInboxTurns: inboxDelivery.runningCount,
+            runningInboxTurns: contributions.running,
             dialog,
             windows: registry,
             log
@@ -411,7 +420,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       quiet: () =>
         registry.environmentPages().length === 0 &&
         !terminals.anyStopping() &&
-        !inboxDelivery.runningCount() &&
+        !contributions.running() &&
         !nativeSessions.outstanding() &&
         !nativeSessions.runningCount(),
       steps: lifecycle.quitSteps,
@@ -478,7 +487,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
   on('window-all-closed', () => {
-    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
+    const quitNow = !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
     historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
   return lifecycle
