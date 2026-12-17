@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import type { Page } from '@src/main/ports/page'
-import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
+import { routeWorkContexts, type SessionBindings } from '@src/main/ipc/routes/work-contexts'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import { routeHarness } from '@tests/support/route-harness'
@@ -29,6 +29,14 @@ const edit = (id: string, base: number, text: string) => ({
   changes: [{ kind: 'edit' as const, id: entry.id, text }]
 })
 
+/** Eine native Session im Ordner `/projekt/a` mit ihrer Bindung; sonst keine. */
+const sessions: SessionBindings = {
+  find: (root, id) =>
+    root === '/projekt/a' && id === 'sitzung-1'
+      ? { value: { snapshot: { sessionId: 'sitzung-1', providerId: 'codex', accountId: 'konto-a' } } }
+      : { reason: 'missing' }
+}
+
 /** Seiten, die Ereignisse sammeln: was jedes Fenster erfährt. */
 function harness() {
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
@@ -42,13 +50,18 @@ function harness() {
       } as unknown as Page
     }))
   const route = routeHarness<Page>((router) =>
-    routeWorkContexts(router, contexts, {
-      environmentOf: (sender) => {
-        const path = windows.get(sender.id)
-        return path ? { name: 'x', path } : undefined
-      },
-      environmentPages
-    } as Parameters<typeof routeWorkContexts>[2])
+    routeWorkContexts(
+      router,
+      contexts,
+      {
+        environmentOf: (sender) => {
+          const path = windows.get(sender.id)
+          return path ? { name: 'x', path } : undefined
+        },
+        environmentPages
+      } as Parameters<typeof routeWorkContexts>[2],
+      sessions
+    )
   )
   return Object.assign(route, { sent })
 }
@@ -99,5 +112,58 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     expect(await route.call(workContexts.list, undefined, page(3))).toEqual({ reason: 'unavailable' })
     const blank = { operationId: crypto.randomUUID(), title: ' ', entries: [] }
     expect(await route.call(workContexts.create, blank, page(1))).toEqual({ reason: 'invalid' })
+  })
+
+  it('gibt Freigaben nur an bestätigte Sessions, widerruft sie und meldet geänderte Rechte (Ticket 51)', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [entry] },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    const right = { section: 'notes', role: 'read' as const, confirm: true, export: false }
+    expect(await route.call(workContexts.setSectionRight, { id, right }, page(1))).toEqual({
+      value: { sections: [right], grants: [] }
+    })
+    expect(await route.call(workContexts.setSectionRight, { id, right }, page(2))).toEqual({ reason: 'not-found' })
+    // Ein externes Terminal oder eine unbekannte Session erhält keine Freigabe.
+    for (const session of ['terminal-7', 'sitzung-1'])
+      expect(
+        await route.call(
+          workContexts.grant,
+          { id, session, scope: 'session', use: 'target' },
+          page(session === 'terminal-7' ? 1 : 2)
+        )
+      ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
+    // Ohne nachgewiesenen ausgewählten Agenten erteilt die Route kein Dauerrecht.
+    expect(
+      await route.call(workContexts.grant, { id, session: 'sitzung-1', scope: 'durable', use: 'target' }, page(1))
+    ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
+    const granted = await route.call(
+      workContexts.grant,
+      { id, session: 'sitzung-1', scope: 'session', use: 'target' },
+      page(1)
+    )
+    expect(granted).toMatchObject({
+      value: {
+        scope: 'session',
+        use: 'target',
+        session: 'sitzung-1',
+        instance: 'codex',
+        agent: 'codex',
+        account: 'konto-a'
+      }
+    })
+    if (!('value' in granted)) throw new Error('nicht freigegeben')
+    const revoked = await route.call(workContexts.revoke, { id, grantId: granted.value.id }, page(1))
+    expect(revoked).toMatchObject({ value: { id: granted.value.id, revoked: expect.any(Number) } })
+    expect(await route.call(workContexts.access, { id }, page(1))).toMatchObject({
+      value: { sections: [right], grants: [{ id: granted.value.id, revoked: expect.any(Number) }] }
+    })
+    expect(route.sent.filter(({ channel }) => channel === 'work-contexts.access-changed')).toHaveLength(6)
+    // Der Nutzer im Fenster liest weiter alles, auch nach dem Widerruf.
+    expect(await route.call(workContexts.read, { id }, page(1))).toEqual(made)
   })
 })

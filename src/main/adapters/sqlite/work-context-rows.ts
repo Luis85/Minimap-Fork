@@ -36,7 +36,7 @@ export function nextGeneration(db: DatabaseSync) {
 }
 
 /** NULL-Spalten fallen weg, damit optionale Felder fehlen statt `null` zu sein. */
-function present(row: Record<string, SQLInputValue>) {
+export function present(row: Record<string, SQLInputValue>) {
   return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null))
 }
 

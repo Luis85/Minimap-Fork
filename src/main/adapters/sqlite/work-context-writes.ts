@@ -12,11 +12,15 @@ import { changeBase, highestBase, type Provenance } from '../../../shared/work-c
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf } from './work-context-rows'
+import { guardWrite, visibleContent } from './work-context-access'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
 
 /** Der Inhalt eines Vorgangs ohne Zeitpunkt: Gleicher Inhalt ergibt dieselbe Prüfsumme. */
-function digestOf({ at: _at, operationId: _id, ...content }: Op<'create'> | Op<'update'>) {
+function digestOf(request: Op<'create'> | Op<'update'>) {
+  // Die Prüfung des Empfängers gehört nicht zum Inhalt: Eine Wiederholung trägt einen neuen Zeitpunkt.
+  const { at: _at, operationId: _id, ...content } = request
+  if ('as' in content) delete content.as
   return createHash('sha256').update(JSON.stringify(content)).digest('hex')
 }
 
@@ -151,19 +155,27 @@ function merge(db: DatabaseSync, request: Op<'update'>, now: { revision: number;
   })
 }
 
+/** Das Ergebnis, wie der Empfänger es sehen darf. */
+function shown(db: DatabaseSync, request: Op<'update'>, result: ReturnType<typeof read>) {
+  return 'reason' in result ? result : visibleContent(db, request.id, request.as, result)
+}
+
 export function update(db: DatabaseSync, request: Op<'update'>) {
   return transaction(db, () => {
-    const replay = known(db, request)
-    if (replay) return replay
     const { projectId, id } = request
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
     if (!now) return refuse('not-found')
+    // Zuerst die Rechte, auch vor einer Wiederholung: Nach einem Widerruf liefert sie nichts mehr.
+    const denied = guardWrite(db, request)
+    if (denied) return denied
+    const replay = known(db, request)
+    if (replay) return shown(db, request, replay)
     if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
     const merged = merge(db, request, now)
     if ('reason' in merged) return merged
     record(db, request, id, commitMerge(db, request, now.revision, merged))
     if (request.draftId) dropDraft(db, request.draftId, id)
-    return read(db, projectId, id)
+    return shown(db, request, read(db, projectId, id))
   })
 }
 

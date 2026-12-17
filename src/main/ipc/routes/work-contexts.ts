@@ -1,11 +1,20 @@
 /**
- * Anfragen der Arbeitsstände (M15, Tickets 49 und 50). Es zählt nur der Ordner des Fensters;
+ * Anfragen der Arbeitsstände (M15, Tickets 49 bis 51). Es zählt nur der Ordner des Fensters;
  * der Hauptprozess ordnet ihn einem Projekt zu und liest und schreibt nur dort. Ein Fenster
  * schreibt als Nutzer: Urheber und Quellsession setzt nie die Oberfläche. Nach einer bestätigten
  * Änderung erfahren alle Umgebungs-Fenster die neue Revision (ADR 0028: erst danach benachrichtigen).
+ *
+ * Freigaben (Ticket 51): Die Oberfläche nennt nur die Session; Instanz, Agent und Konto liest der
+ * Hauptprozess aus der nativen Bindung. Ein externes Terminal oder eine unbekannte Session bleibt
+ * gesperrt (Forschung 46). Bis ein ausgewählter Agent eigens nachgewiesen ist, gilt als Agent der
+ * Hauptagent der Anbieterinstanz; ein Unteragent hat in dieser Bindung keine eigene Identität.
+ * Deshalb erteilt die Route noch keine Dauerrechte; Bestand und Prüfung kennen sie schon.
  */
+import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../../shared/brands'
 import { workContexts as entries } from '../../../shared/contract/work-contexts'
+import type { AgentRecipient } from '../../../shared/work-contexts/access'
 import type { WorkContextAccess, WorkContext } from '../../../shared/work-contexts/model'
+import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkContexts } from '../../work-contexts'
@@ -13,15 +22,28 @@ import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
 import type { AppRouter } from '../sender'
 
+/** Eine native Session des Ordners mit ihrer Bindung, falls es sie gibt. */
+export interface SessionBindings {
+  find(
+    root: AbsolutePath,
+    id: SessionId
+  ): { value: { snapshot: { sessionId: string; providerId: string; accountId: string } } } | { reason: string }
+}
+
 const user = { origin: 'user' } as const
+const owner = { kind: 'user' } as const
+const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
 export function routeWorkContexts(
   router: AppRouter,
   contexts: WorkContexts,
-  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
+  sessions: SessionBindings
 ): Disposable {
+  /** Der Zugang des Nutzers; erst beim Aufruf, die Route meldet sich auch ohne Teile an. */
+  const own = () => contexts.as(owner)
   /** Im Ordner des Fensters, sonst `no-environment`. */
-  function inWindow<T>(sender: Page, work: (environment: string) => Promise<T>) {
+  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
     const environment = registry.environmentOf(sender)?.path
     return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
   }
@@ -33,23 +55,51 @@ export function routeWorkContexts(
     }
     return reply
   }
+  /** Nach einer geänderten Freigabe oder Rolle prüfen offene Ansichten neu. */
+  function rightsChanged<T>(id: string, reply: WorkContextAccess<T>) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.accessChanged, { id })
+    return reply
+  }
+  /** Die bestätigte Identität einer nativen Session dieses Ordners; sonst keine. */
+  function identify(root: AbsolutePath, session: string): AgentRecipient | undefined {
+    const id = v.safeParse(sessionIdSchema, session)
+    const found = id.success ? sessions.find(root, id.output) : undefined
+    if (!found || 'reason' in found) return undefined
+    const { sessionId, providerId, accountId } = found.value.snapshot
+    return { kind: 'agent', session: sessionId, instance: providerId, agent: providerId, account: accountId }
+  }
   return router.area(entries, {
-    list: (_input, sender) => inWindow(sender, (environment) => contexts.list(environment)),
+    list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>
       inWindow(sender, async (environment) =>
-        announce(await contexts.create(environment, { ...input, provenance: user }))
+        announce(await own().create(environment, { ...input, provenance: user }))
       ),
-    read: ({ id }, sender) => inWindow(sender, (environment) => contexts.read(environment, id)),
+    read: ({ id }, sender) => inWindow(sender, (environment) => own().read(environment, id)),
     revision: ({ id, revision }, sender) =>
-      inWindow(sender, (environment) => contexts.revision(environment, id, revision)),
-    history: ({ id }, sender) => inWindow(sender, (environment) => contexts.history(environment, id)),
+      inWindow(sender, (environment) => own().revision(environment, id, revision)),
+    history: ({ id }, sender) => inWindow(sender, (environment) => own().history(environment, id)),
     update: ({ id, ...change }, sender) =>
       inWindow(sender, async (environment) =>
-        announce(await contexts.update(environment, id, { ...change, provenance: user }))
+        announce(await own().update(environment, id, { ...change, provenance: user }))
       ),
-    drafts: ({ id }, sender) => inWindow(sender, (environment) => contexts.drafts(environment, id)),
-    saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => contexts.saveDraft(environment, id, draft)),
+    drafts: ({ id }, sender) => inWindow(sender, (environment) => own().drafts(environment, id)),
+    saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => own().saveDraft(environment, id, draft)),
     discardDraft: ({ id, draftId }, sender) =>
-      inWindow(sender, (environment) => contexts.discardDraft(environment, id, draftId))
+      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId)),
+    access: ({ id }, sender) => inWindow(sender, (environment) => contexts.access(environment, id)),
+    setSectionRight: ({ id, right }, sender) =>
+      inWindow(sender, async (environment) =>
+        rightsChanged(id, await contexts.setSectionRight(environment, id, right))
+      ),
+    grant: ({ id, session, scope, use }, sender) =>
+      inWindow(sender, async (environment) => {
+        const recipient = identify(environment, session)
+        // Ein Dauerrecht braucht einen nachgewiesenen ausgewählten Agenten (Forschung 46); den gibt es noch nicht.
+        if (!recipient || scope === 'durable') return unclear
+        return rightsChanged(id, await contexts.grant(environment, id, { scope, use, recipient }))
+      }),
+    revoke: ({ id, grantId }, sender) =>
+      inWindow(sender, async (environment) => rightsChanged(id, await contexts.revoke(environment, id, grantId)))
   })
 }
