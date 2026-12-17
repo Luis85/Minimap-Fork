@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { m } from '@src/renderer/src/composables/use-i18n'
-import { fileViewOf } from '@src/renderer/src/preview/file-view'
+import { failedSave, fileViewOf } from '@src/renderer/src/preview/file-view'
 import type { FilePreview } from '@src/shared/explorer'
 import type { ReaderSettings } from '@src/shared/settings'
 
@@ -74,5 +74,12 @@ describe('fileViewOf: wie die Vorschau eine Datei zeigt (technik/249)', () => {
   it('Code färbt es immer ein, Markdown nur gelesen', () => {
     expect(view('main.ts', { mode: 'source' }).rendersText).toBe(true)
     expect(view('Plan.md', { mode: 'source' }).rendersText).toBe(false)
+  })
+})
+
+describe('failedSave', () => {
+  it('macht aus einem Fehler ein gescheitertes Speichern mit Grund', () => {
+    expect(failedSave(new Error('kaputt'))).toEqual({ ok: false, reason: 'failed', message: 'kaputt' })
+    expect(failedSave('weg')).toEqual({ ok: false, reason: 'failed', message: 'weg' })
   })
 })

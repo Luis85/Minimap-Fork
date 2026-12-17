@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FilePreview, FileSaveResult } from '@src/shared/explorer'
 import { AUTO_SAVE_DELAY_MS } from '@src/renderer/src/preview/auto-saver'
-import { createEditorSession, failedSave } from '@src/renderer/src/composables/use-editor-session'
+import { createEditorSession } from '@src/renderer/src/composables/use-editor-session'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -22,13 +22,6 @@ function setup(autoSave = true) {
   session.model.accept(text('alt', 'h1'))
   return { session, save, state }
 }
-
-describe('failedSave', () => {
-  it('macht aus einem Fehler ein gescheitertes Speichern mit Grund', async () => {
-    expect(failedSave(new Error('kaputt'))).toEqual({ ok: false, reason: 'failed', message: 'kaputt' })
-    expect(failedSave('weg')).toEqual({ ok: false, reason: 'failed', message: 'weg' })
-  })
-})
 
 describe('createEditorSession', () => {
   it('schreibt mit dem gelesenen Hash und ohne Überschreiben', async () => {

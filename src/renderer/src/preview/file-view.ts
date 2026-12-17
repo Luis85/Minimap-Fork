@@ -4,7 +4,14 @@ import type { MarkdownBlock } from './markdown-blocks'
  * Zeilennummern und der Auftrag an den Arbeits-Thread. Reine Entscheidungen
  * ohne Oberfläche.
  */
-import { entryName, isHtmlFile, isMarkdownName, PREVIEW_HTML_BYTES, type FilePreview } from '../../../shared/explorer'
+import {
+  entryName,
+  isHtmlFile,
+  isMarkdownName,
+  PREVIEW_HTML_BYTES,
+  type FilePreview,
+  type FileSaveResult
+} from '../../../shared/explorer'
 import type { Language, Messages } from '../../../shared/i18n'
 import type { ReaderSettings, SettingValue } from '../../../shared/settings'
 import type { CanvasMode } from '../canvas/notice'
@@ -150,6 +157,11 @@ export function clampSelection(caret: { start: number; end: number }, length: nu
 /** Ein Stand der Datei, der zu dieser Ansicht gehört, nicht zur vorigen Datei oder einem anderen Feld. */
 export const isOwnUpdate = (update: { slot: string; path: string }, own: { pane: string; path: string }): boolean =>
   update.slot === own.pane && update.path === own.path
+
+/** Scheitert der Aufruf selbst, ist es ein gescheitertes Speichern mit Grund (aus `use-editor-session.ts`, technik/249). */
+export function failedSave(error: unknown): FileSaveResult {
+  return { ok: false, reason: 'failed', message: error instanceof Error ? error.message : String(error) }
+}
 
 /** Cmd+S gilt nur dem aktiven Feld, und nur wenn es etwas zu speichern gibt. */
 export const savesOnRequest = (active: boolean, editable: boolean): boolean => active && editable
