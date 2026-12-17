@@ -2,7 +2,7 @@ import type { Messages } from '../../../shared/i18n'
 import type { Session } from '../../../shared/session'
 import type { Edge } from '../frame/layout'
 import { shellStateWord } from '../terminal/shell-facts'
-import { canOpen } from './session-facts'
+import { openable } from './session-facts'
 
 /** Jede Session ist höchstens einmal offen: die Sessions aller Felder, ohne Leeres. */
 export function openHereIds(ids: Iterable<string | null | undefined>): Set<string> {
@@ -11,7 +11,7 @@ export function openHereIds(ids: Iterable<string | null | undefined>): Set<strin
 
 /** Eine Karte ist gesperrt, wenn die Session schon hier offen ist oder ihr Ort unbekannt (und sie nirgends angehängt). */
 export function isUnavailable(session: Session, openHere: ReadonlySet<string>, openIds: readonly string[]): boolean {
-  return openHere.has(session.id) || !(canOpen(session) || openIds.includes(session.id))
+  return openHere.has(session.id) || !openable(session, openIds)
 }
 
 /** Warum eine Karte gesperrt ist: schon in einem Feld offen, oder der Ort ist unbekannt; frei `undefined`. */

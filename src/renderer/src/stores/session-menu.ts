@@ -20,7 +20,7 @@ import { useStartupStore } from './startup'
 import { stopOption, useTerminalsStore } from './terminals'
 import { useViewStore } from './view'
 import { useWorkflowStateStore } from './workflow-state'
-import { canOpen } from '../sessions/session-facts'
+import { canOpen, openable } from '../sessions/session-facts'
 import { canOpenBeside } from '../sessions/session-tree'
 
 /**
@@ -104,7 +104,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
     const state: SessionMenuState = {
       native: session.kind === 'native',
       place,
-      openable: canOpen(session) || terminals.openIds.includes(session.id),
+      openable: openable(session, terminals.openIds),
       // Nur, was in keinem Feld steht (app-rahmen/39).
       canOpenBeside: canOpenBeside({ openable: canOpen(session), inField: view.sessionsInPanes.has(session.id) }),
       canMoveToSidebar: sidebar.canMoveSession(session),

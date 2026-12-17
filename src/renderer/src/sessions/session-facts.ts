@@ -5,6 +5,7 @@
  * kommen in der Sprache der App. Beide Stellen nehmen dieselben Regeln, damit
  * eine Session überall gleich heißt.
  */
+import type { SessionId } from '../../../shared/brands'
 import type { Session, SessionStatus, Subagent } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { connectingLine, failureLine, isComplete, stepLine, type Build } from './start-steps'
@@ -13,6 +14,11 @@ import { originIcon, originTitle, originWord, sessionStatusWord, subagentLabel, 
 /** Ist der Ort bekannt, geht die Session auf: als Terminal oder als Leseansicht. */
 export function canOpen(session: Pick<Session, 'location'>): boolean {
   return session.location !== undefined
+}
+
+/** Die Session geht auf: Ihr Ort ist bekannt, oder ihr Terminal hängt hier schon an (auch mit Fehler). */
+export function openable(session: Pick<Session, 'location'> & { id: string }, openIds: readonly string[]): boolean {
+  return canOpen(session) || openIds.includes(session.id)
 }
 
 /**
@@ -96,6 +102,32 @@ export function tileSurface(input: {
   if (input.queued) return { text: m().environment.terminal.waitingForTurn, retry: false }
   if (!build) return { text: connectingLine(), retry: false }
   return isComplete(build) ? undefined : { text: stepLine(build), retry: false }
+}
+
+/** Woher die Kachel ihr Terminal kennt (`useTerminalsStore()`). */
+interface TileTerminals {
+  openIds: readonly SessionId[]
+  builds: ReadonlyMap<SessionId, Build>
+  /** Der Start einer neuen Session ohne ID. */
+  newSession: { build: Build; failure?: unknown } | undefined
+  /** Das Terminal wartet, bis es anhängen darf. */
+  waitsForTurn: (id: SessionId) => boolean
+}
+
+/**
+ * Das Terminal auf der Kachel einer Session (technik/249): ob es eins gibt, sein Aufbau (ohne ID
+ * der des Starts), ob sie startet oder scheiterte, und was die Terminal-Fläche zeigt, solange es
+ * kein Bild gibt (T1). Eine Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session
+ * startet (`provisional`).
+ */
+export function tileTerminal(id: SessionId | '', provisional: boolean, terminals: TileTerminals) {
+  const hasTerminal = !!id && terminals.openIds.includes(id)
+  const build = id ? terminals.builds.get(id) : terminals.newSession?.build
+  const hasSurface = hasTerminal || provisional
+  const failed = hasFailed(build, !id && !!terminals.newSession?.failure)
+  const queued = !!id && terminals.waitsForTurn(id)
+  const surface = tileSurface({ hasSurface, build, failed, queued })
+  return { hasTerminal, hasSurface, build, starting: isStarting(build), failed, surface }
 }
 
 /**

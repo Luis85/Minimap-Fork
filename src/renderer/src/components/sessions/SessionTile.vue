@@ -7,14 +7,14 @@ import { shortModel } from '../../sessions/model-name'
 import { useNow } from '../../composables/use-now'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
 import { useTileSlot } from '../../composables/use-tile-slot'
-import { useTileTerminal } from '../../composables/use-tile-terminal'
 import {
-  canOpen,
+  openable,
   pulseDelay,
   startStatusText,
   startTitle,
   tileOriginLine,
-  tileSummary
+  tileSummary,
+  tileTerminal
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
@@ -76,13 +76,9 @@ const now = useNow()
 
 // Neu gesetzt, sobald der Status wechselt.
 const pulse = computed(() => pulseDelay(props.session.status, Date.now()))
-const { hasTerminal, hasSurface, build, starting, failed, surface, retry } = useTileTerminal(
-  () => props.session,
-  () => !!props.provisional,
-  { terminals, retryNewSession: () => void newSessions.retryNewSession() }
-)
+const terminal = computed(() => tileTerminal(props.session.id, !!props.provisional, terminals))
 // Auch die Meldung eines gescheiterten Terminals soll man öffnen können.
-const openable = computed(() => props.provisional || hasTerminal.value || canOpen(props.session))
+const opens = computed(() => props.provisional || openable(props.session, terminals.openIds))
 
 useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile'), {
   slot: (id, element) => emit('slot', id, element),
@@ -90,16 +86,13 @@ useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile
 })
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
-const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
+const titleText = computed(() => startTitle(props.session, terminal.value.build, !!props.provisional))
 /** Solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts. */
 const ending = computed(() => endingStatus(notices.stopPhaseOf(props.session.id)))
 const statusText = computed(
   () =>
     ending.value?.text ??
-    (startStatusText(props.session.status, build.value, {
-      starting: starting.value,
-      failed: failed.value
-    }) ||
+    (startStatusText(props.session.status, terminal.value.build, terminal.value) ||
       inventory.statusFallback(props.session.id))
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
@@ -132,7 +125,13 @@ function showMenu(): void {
 }
 
 function open(): void {
-  if (openable.value) emit('open')
+  if (opens.value) emit('open')
+}
+
+/** Neue Session: der Start noch einmal; sonst das Terminal neu anhängen. */
+function retry(): void {
+  if (props.session.id) terminals.retryAttach(props.session.id)
+  else void newSessions.retryNewSession()
 }
 </script>
 
@@ -140,7 +139,10 @@ function open(): void {
   <article
     ref="tile"
     class="tile session"
-    :class="[statusClass(session.status), { openable, 'has-live': hasTerminal, 'starting-tile': provisional, failed }]"
+    :class="[
+      statusClass(session.status),
+      { openable: opens, 'has-live': terminal.hasTerminal, 'starting-tile': provisional, failed: terminal.failed }
+    ]"
     :style="pulseStyle"
     @click="open"
     @contextmenu.prevent="showMenu"
@@ -148,7 +150,7 @@ function open(): void {
     <div class="heading">
       <h2 class="title" :title="titleText">
         <button
-          v-if="openable"
+          v-if="opens"
           type="button"
           class="open-session"
           :aria-label="openLabel"
@@ -178,9 +180,14 @@ function open(): void {
     <!-- Die letzte Nachricht steht immer hier, über der Fläche, mit und ohne Terminal (app-rahmen/21, F1). -->
     <p class="message" :title="session.lastMessage">{{ session.lastMessage }}</p>
     <!-- Hierher zieht das Live-Terminal der Session. Darüber, bis das Bild steht: Schritt oder Fehler. -->
-    <div v-if="hasSurface" ref="slot" class="live">
-      <SessionReconnect v-if="build?.restartBlocked" @retry="retry" />
-      <TileSurface v-else-if="surface" :text="surface.text" :retry="surface.retry" @retry="retry" />
+    <div v-if="terminal.hasSurface" ref="slot" class="live">
+      <SessionReconnect v-if="terminal.build?.restartBlocked" @retry="retry" />
+      <TileSurface
+        v-else-if="terminal.surface"
+        :text="terminal.surface.text"
+        :retry="terminal.surface.retry"
+        @retry="retry"
+      />
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
