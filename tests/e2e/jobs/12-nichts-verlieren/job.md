@@ -86,10 +86,10 @@ Datei: `arbeitsstand-ueber-neustart.e2e.mjs` (M15, Ticket 53)
 
 ### Journey: Bestätigter Inhalt und offener Entwurf stehen nach dem Neustart wieder im Editor
 
-1. Umgebung Nordlicht öffnen, im Ribbon „Arbeitsstände“ → Überschrift „Arbeitsstände“.
+1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände (ein Klick im Ribbon klappte einen gemerkten Bereich ein) → Bereich gewählt, Überschrift „Arbeitsstände“.
 2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
 3. „Eintrag hinzufügen“, Text tippen → „Entwurf gesichert“.
 4. „Bestätigen“ → „Bestätigt · Version 2“.
 5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
-6. App neu starten, Nordlicht öffnen, „Arbeitsstände“ → der Stand steht in der Liste, mit „Aktiv“.
+6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
 7. Den Stand öffnen → bestätigter Text und Entwurf sind da, der Zustand nennt den Entwurf.

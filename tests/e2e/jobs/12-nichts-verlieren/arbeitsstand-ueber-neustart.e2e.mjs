@@ -2,7 +2,7 @@
 // des Profils (`work-contexts.sqlite`); der Neustart startet Electron mit demselben Profil. Der Name
 // trägt die Zeit des Laufs, damit ein Stand aus einem früheren Fall derselben Datei nicht stört.
 import { byRole, expect, find, keys, test } from '../../support/harness.mjs'
-import { ribbonArea } from '../../support/shared.mjs'
+import { goTo, ribbonArea } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
 const name = `Ribbon prüfen ${Date.now()}`
@@ -16,20 +16,22 @@ const sidebarList = () => byRole('list', 'Arbeitsstände des Projekts')
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Nichts verlieren › Arbeitsstand über einen Neustart', () => {
     /*
-     * 1. Umgebung Nordlicht öffnen, im Ribbon „Arbeitsstände“ → Überschrift „Arbeitsstände“.
+     * 1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände → Bereich gewählt, Überschrift „Arbeitsstände“.
      * 2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
      * 3. „Eintrag hinzufügen“, Text tippen → „Entwurf gesichert“.
      * 4. „Bestätigen“ → „Bestätigt · Version 2“.
      * 5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
-     * 6. App neu starten, Nordlicht öffnen, „Arbeitsstände“ → der Stand steht in der Liste, mit „Aktiv“.
+     * 6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
      * 7. Den Stand öffnen → bestätigter Text und Entwurf sind da, der Zustand nennt den Entwurf.
      */
     test('Bestätigter Inhalt und offener Entwurf stehen nach dem Neustart wieder im Editor', async () => {
       test.setTimeout(120_000)
 
-      await test.step('Nordlicht öffnen, im Ribbon „Arbeitsstände“', async () => {
+      await test.step('Nordlicht öffnen, Gehe zu › Arbeitsstände', async () => {
         await openProject()
-        await ribbonArea('workContexts').click()
+        // „Gehe zu“ statt Klick im Ribbon: Wäre der Bereich aus einem früheren Fall gemerkt, klappte der Klick ein.
+        await goTo('workContexts')
+        await expect(ribbonArea('workContexts')).toHaveAttribute('aria-current', 'true')
         await expect(byRole('heading', 'Arbeitsstände')).toBeVisible()
       })
 
@@ -61,7 +63,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
 
       await test.step('Neu starten: der Stand steht in der Liste mit Zustand als Wort', async () => {
         await restartAndOpenProject()
-        await ribbonArea('workContexts').click()
+        await goTo('workContexts')
+        await expect(ribbonArea('workContexts')).toHaveAttribute('aria-current', 'true')
         const row = sidebarList().getByRole('listitem').filter({ hasText: name })
         await expect(row).toContainText('Aktiv')
         await row.click()

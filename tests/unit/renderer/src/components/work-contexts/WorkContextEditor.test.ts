@@ -116,6 +116,21 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.findAll('textarea')).toHaveLength(1)
   })
 
+  it('Text in einem neuen Eintrag geht mit dem Anlegen in den Entwurf und in die Bestätigung', async () => {
+    const { wrapper, api } = await editor(a)
+    await wrapper.get('.body > .button').trigger('click')
+    await wrapper.findAll('textarea')[1]!.setValue('Neuer Text')
+    const added = useWorkContextDraftsStore().drafts[a]?.changes
+    expect(added).toEqual([{ kind: 'add', entry: expect.objectContaining({ section: 'notes', text: 'Neuer Text' }) }])
+    await wrapper.get('.actions .button.primary').trigger('click')
+    await flushPromises()
+    expect(api.workContexts.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [{ kind: 'add', entry: expect.objectContaining({ text: 'Neuer Text' }) }]
+      })
+    )
+  })
+
   it('bietet die Entwürfe anderer Fenster an, nicht nur den neuesten, und übernimmt einen davon', async () => {
     const mine = {
       id: a,
