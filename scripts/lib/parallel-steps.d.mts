@@ -8,3 +8,15 @@ export declare function runSteps(
   io: { log: (text: string) => void; now: () => number }
 ): Promise<{ ok: boolean; failed: string[] }>
 export declare function runStepsInTerminal(steps: Step[], root: string): Promise<number>
+export declare function checkPhases(node: string, npmCli: string): Step[][][]
+export declare function runLane(
+  lane: Step[],
+  run: (step: Step) => Promise<{ code: number | null; out: string }>,
+  now: () => number
+): Promise<{ code: number | null; out: string }>
+export declare function runPhases(
+  phases: Step[][][],
+  run: (step: Step) => Promise<{ code: number | null; out: string }>,
+  io: { log: (text: string) => void; now: () => number }
+): Promise<{ ok: boolean; failed: string[] }>
+export declare function runPhasesInTerminal(phases: Step[][][], root: string): Promise<number>
