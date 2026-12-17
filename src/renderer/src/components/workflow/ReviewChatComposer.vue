@@ -43,6 +43,11 @@ watch(
     failed.value = false
   }
 )
+async function discard() {
+  const active = props.path
+  const done = await store.discard(active)
+  if (active === props.path) failed.value = !done
+}
 async function send() {
   if (!canSend.value) return
   const active = props.path
@@ -65,7 +70,12 @@ defineExpose({ focus: () => area.value?.focus() })
       ><textarea ref="area" v-model="body" :disabled="busy" maxlength="65536" rows="3" />
     </label>
     <p v-if="sendFailed" role="alert">{{ words.failed }}</p>
-    <button type="submit" class="button primary" :disabled="!canSend">{{ compose.send }}</button>
+    <div class="actions">
+      <button v-if="thread?.pending" type="button" class="button" :disabled="busy" @click="discard">
+        {{ words.discard }}
+      </button>
+      <button type="submit" class="button primary" :disabled="!canSend">{{ compose.send }}</button>
+    </div>
   </form>
 </template>
 <style scoped>
@@ -74,6 +84,11 @@ label {
   display: grid;
   gap: 5px;
   min-width: 0;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 form {
   border-top: 1px solid var(--line);

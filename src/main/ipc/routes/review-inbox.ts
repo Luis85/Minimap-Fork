@@ -53,6 +53,11 @@ export function reviewInboxRoutes(
       if ('reason' in state) return unavailable
       return reviewLinks(data, binding.id).send(question, state.journal[0]?.note.id, (input) => post(input, sender))
     },
+    async discardReview({ path, requestId }: { path: string; requestId: string }, sender: Page) {
+      const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
+      if (!binding || !data) return unavailable
+      return reviewLinks(data, binding.id).discard(path, requestId)
+    },
     async reviewThreads(_input: unknown, sender: Page) {
       const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
       if (!binding || !notes) return unavailable
