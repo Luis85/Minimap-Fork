@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { createHash } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
-import { asObject } from '../../shared/util/as-object'
+import { asObject, isRecord } from '../../shared/util/as-object'
 import { assignment, type Assignment } from '../../shared/workflow/assignment'
 import { sessionPhase } from '../../shared/workflow/board'
 import { readTicket } from '../../shared/workflow/markdown'
@@ -43,6 +43,32 @@ async function sourcesOf(files: EnvironmentFiles, base: AbsolutePath, ticket: Ti
     sources.push(item)
   }
   return sources
+}
+
+/** Ein Auftrag älter als ein halbes Jahr gehört zu keiner laufenden Prüfung mehr. */
+const RETENTION_MS = 183 * 86_400_000
+/** Die Datei wird bei jedem Lesen ganz geparst: Über dieser Größe fallen die ältesten Aufträge weg. */
+const MAX_BYTES = 32_000_000
+
+function startedAt(value: unknown) {
+  return isRecord(value) && typeof value['startedAt'] === 'number' ? value['startedAt'] : undefined
+}
+
+/** Entfernt alte Aufträge und hält die Datei klein. Der neue Auftrag bleibt immer; Unbekanntes bleibt unberührt. */
+export function prunedAssignments(entries: Record<string, unknown>, keep: string, now: number) {
+  const dated = Object.entries(entries)
+    .flatMap(([key, value]) => {
+      const at = startedAt(value)
+      return at === undefined || key === keep ? [] : [{ key, at, size: JSON.stringify(value).length }]
+    })
+    .sort((a, b) => b.at - a.at)
+  const next = { ...entries }
+  let total = JSON.stringify(entries[keep] ?? null).length
+  for (const item of dated) {
+    if (item.at >= now - RETENTION_MS && total + item.size <= MAX_BYTES) total += item.size
+    else delete next[item.key]
+  }
+  return next
 }
 
 function isImplementation(ticket: Ticket, config: WorkflowConfig) {
@@ -95,7 +121,7 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
       data.update(file, (current) => {
         const entries = asObject(current)
         if (Object.hasOwn(entries, key)) return undefined
-        return { ...entries, [key]: original }
+        return prunedAssignments({ ...entries, [key]: original }, key, original.startedAt)
       })
       return !!read(environment, ticket.path)
     } catch {

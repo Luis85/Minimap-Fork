@@ -9,7 +9,7 @@ import { readTicket } from '@src/shared/workflow/markdown'
 import { relativePath } from '@src/shared/workflow/paths'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { compareAssignment } from '@src/shared/workflow/assignment'
-import { createAssignments } from '@src/main/workflow/assignment'
+import { createAssignments, prunedAssignments } from '@src/main/workflow/assignment'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -111,4 +111,22 @@ it('sichert den Auftrag auch nach einer Planungssession in der eigenen Bereit-Sp
   expect(ticket(text).sessions).toHaveLength(1)
   expect(await store.begin(state, root, plan, entry, ticket(text).hash)).toBe(true)
   expect(store.read(root, entry)?.hash).toBe(ticket(text).hash)
+})
+it('entfernt beim Sichern Aufträge älter als ein halbes Jahr und die ältesten über der Größengrenze', () => {
+  const now = 400 * 86_400_000
+  const day = 86_400_000
+  const entries = {
+    neu: { startedAt: now },
+    gestern: { startedAt: now - day },
+    alt: { startedAt: now - 200 * day },
+    fremd: { anders: true }
+  }
+  expect(Object.keys(prunedAssignments(entries, 'neu', now)).sort()).toEqual(['fremd', 'gestern', 'neu'])
+  const big = 'x'.repeat(20_000_000)
+  const large = {
+    neu: { startedAt: now, big },
+    vorher: { startedAt: now - day, big },
+    kurz: { startedAt: now - 2 * day }
+  }
+  expect(Object.keys(prunedAssignments(large, 'neu', now)).sort()).toEqual(['kurz', 'neu'])
 })
