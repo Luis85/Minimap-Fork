@@ -68,11 +68,26 @@ export function entryAt(db: DatabaseSync, id: string, entryId: string, revision:
   return rowOf(stateRow, row)
 }
 
+/** Die erste Revision, seit der der Titel `title` lautet. */
+export const titleSince = (db: DatabaseSync, id: string, title: string) =>
+  rowOf(
+    v.object({ since: v.number() }),
+    db
+      .prepare('SELECT coalesce(max(revision),0)+1 AS since FROM revisions WHERE contextId=? AND title<>?')
+      .get(id, title)
+  )?.since ?? 1
+
+/** Die Revision der Fassung, die heute im Inhalt steht: beim Titel seit wann er gilt (55). */
+const keptNow =
+  'CASE WHEN k.entryId IS NULL THEN (SELECT coalesce(max(t.revision),0)+1 FROM revisions t WHERE t.contextId=k.contextId ' +
+  'AND t.title<>(SELECT n.title FROM revisions n JOIN contexts c ON c.contextId=n.contextId AND c.revision=n.revision ' +
+  'WHERE n.contextId=k.contextId)) ELSE (SELECT max(w.revision) FROM entry_versions w WHERE w.contextId=k.contextId ' +
+  'AND w.entryId=k.entryId) END AS current'
 const provenance = 'r.origin,r.author,r.sourceSession,r.created'
 function openConflicts(db: DatabaseSync, id: string) {
   return db
     .prepare(
-      `SELECT k.conflictId AS id,k.entryId,k.base,k.revision,k.kept,k.proposal,${provenance} FROM conflicts k ` +
+      `SELECT k.conflictId AS id,k.entryId,k.base,k.revision,k.kept,${keptNow},k.proposal,${provenance} FROM conflicts k ` +
         'JOIN revisions r ON r.contextId=k.contextId AND r.revision=k.revision WHERE k.contextId=? AND k.resolved IS NULL ' +
         'ORDER BY k.revision,k.rowid'
     )

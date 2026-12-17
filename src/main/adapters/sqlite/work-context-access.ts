@@ -112,6 +112,8 @@ export function guardWrite(db: DatabaseSync, request: Op<'update'>): Denied | un
   const context = guardContext(db, id, as, 'read')
   if (context) return context
   if (request.draftId !== undefined || !request.changes.length) return deny('user-only')
+  // Konflikte entscheidet nur der Nutzer (55).
+  if (request.resolve?.length || request.reopen?.length) return deny('user-only')
   if (request.title !== undefined) return deny('title-reserved')
   const sectionOf = sectionsOf(db, id)
   for (const change of request.changes) {

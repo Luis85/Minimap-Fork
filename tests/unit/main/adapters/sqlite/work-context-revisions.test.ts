@@ -96,6 +96,7 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', () => {
         base: 1,
         revision: 3,
         kept: 2,
+        current: 2,
         proposal: { kind: 'edit', text: 'Ziel B' },
         ...agentB,
         created: 1000

@@ -11,7 +11,8 @@ import type { WorkContextRequest } from '../../ports/work-context-store'
 import { changeBase, highestBase, type Provenance } from '../../../shared/work-contexts/entries'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
-import { current, entryAt, nextGeneration, read, refuse, rowOf } from './work-context-rows'
+import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
+import { decisionsOf, markDecisions } from './work-context-resolve'
 import { guardWrite, visibleContent } from './work-context-access'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
@@ -95,13 +96,6 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
 }
 
 const currentRow = v.object({ revision: v.number(), title: v.string() })
-const titleSince = (db: DatabaseSync, id: string, title: string) =>
-  rowOf(
-    v.object({ since: v.number() }),
-    db
-      .prepare('SELECT coalesce(max(revision),0)+1 AS since FROM revisions WHERE contextId=? AND title<>?')
-      .get(id, title)
-  )?.since ?? 1
 
 /** Je betroffenem Eintrag der Stand zu `revision`, ohne sie zur eigenen Basis der Änderung. */
 function statesOf(db: DatabaseSync, request: Op<'update'>, revision?: number) {
@@ -134,7 +128,12 @@ function commitMerge(db: DatabaseSync, request: Op<'update'>, current: number, m
 }
 
 const titleRow = v.object({ title: v.string() })
-function merge(db: DatabaseSync, request: Op<'update'>, now: { revision: number; title: string }) {
+function merge(
+  db: DatabaseSync,
+  request: Op<'update'>,
+  now: { revision: number; title: string },
+  resolving: ReadonlySet<string>
+) {
   const { id } = request
   const atBase = rowOf(
     titleRow,
@@ -151,7 +150,8 @@ function merge(db: DatabaseSync, request: Op<'update'>, now: { revision: number;
       next: request.title,
       keptSince: titleSince(db, id, now.title)
     },
-    changes: request.changes
+    changes: request.changes,
+    resolving
   })
 }
 
@@ -171,9 +171,15 @@ export function update(db: DatabaseSync, request: Op<'update'>) {
     const replay = known(db, request)
     if (replay) return shown(db, request, replay)
     if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
-    const merged = merge(db, request, now)
+    // Entscheidungen über Konflikte (55) vor dem Zusammenführen: Eine veraltete endet nie als neuer Konflikt.
+    const decisions = decisionsOf(db, request, now)
+    if ('reason' in decisions) return decisions
+    const merged = merge(db, request, now, decisions.resolving)
     if ('reason' in merged) return merged
-    record(db, request, id, commitMerge(db, request, now.revision, merged))
+    const decided = decisions.resolve.length + decisions.reopen.length > 0
+    const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })
+    markDecisions(db, revision, decisions)
+    record(db, request, id, revision)
     if (request.draftId) dropDraft(db, request.draftId, id)
     return shown(db, request, read(db, projectId, id))
   })
