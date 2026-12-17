@@ -8,6 +8,7 @@
  * Hauptprozess aus der nativen Bindung. Ein externes Terminal oder eine unbekannte Session bleibt
  * gesperrt (Forschung 46). Bis ein ausgewählter Agent eigens nachgewiesen ist, gilt als Agent der
  * Hauptagent der Anbieterinstanz; ein Unteragent hat in dieser Bindung keine eigene Identität.
+ * Deshalb erteilt die Route noch keine Dauerrechte; Bestand und Prüfung kennen sie schon.
  */
 import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../../shared/brands'
 import { workContexts as entries } from '../../../shared/contract/work-contexts'
@@ -94,7 +95,8 @@ export function routeWorkContexts(
     grant: ({ id, session, scope, use }, sender) =>
       inWindow(sender, async (environment) => {
         const recipient = identify(environment, session)
-        if (!recipient) return unclear
+        // Ein Dauerrecht braucht einen nachgewiesenen ausgewählten Agenten (Forschung 46); den gibt es noch nicht.
+        if (!recipient || scope === 'durable') return unclear
         return rightsChanged(id, await contexts.grant(environment, id, { scope, use, recipient }))
       }),
     revoke: ({ id, grantId }, sender) =>

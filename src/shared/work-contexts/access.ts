@@ -159,8 +159,12 @@ function grantOf(grants: readonly Grant[], who: AgentRecipient, at: number): { g
   const exact = inSession.filter((grant) => grant.instance === who.instance && sameAgent(grant))
   const durable = grants.filter((grant) => grant.scope === 'durable' && sameAgent(grant))
   const live = (grant: Grant) => grant.revoked === undefined && grant.created <= at
-  const found = exact.find(live) ?? durable.find(live)
-  if (found) return { grant: found }
+  const own = exact.find(live)
+  if (own) return { grant: own }
+  // Ein Wechsel innerhalb einer freigegebenen Session verlangt neue Bestätigung, auch bei passendem Dauerrecht.
+  if (inSession.some((grant) => live(grant) && !exact.includes(grant))) return deny('identity-changed')
+  const lasting = durable.find(live)
+  if (lasting) return { grant: lasting }
   if ([...exact, ...durable].some((grant) => grant.revoked !== undefined)) return deny('revoked')
   return deny(inSession.length && !exact.length ? 'identity-changed' : 'no-grant')
 }

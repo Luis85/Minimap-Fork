@@ -98,25 +98,44 @@ function sectionsOf(db: DatabaseSync, id: string) {
   return new Map(rows.map((row) => rowOf(sectionRow, row)).flatMap((row) => (row ? [[row.entryId, row.section]] : [])))
 }
 
+const deny = (cause: Denied['cause']): Denied => ({ reason: 'denied', cause })
+
 /**
- * Ein Agent ändert nur, wenn jeder berührte Abschnitt `apply` erlaubt. `propose` und `confirm`
+ * Ein Agent ändert nur, wenn jeder berührte Abschnitt `apply` erlaubt. Einen Entwurf bestätigen
+ * oder einen leeren Vorgang aufzeichnen bleibt beim Nutzer; der Titel gehört keinem Abschnitt.
+ * Der Abschnitt eines vorhandenen Eintrags ist der gespeicherte, nie der aus der Anfrage. `propose` und `confirm`
  * ändern keinen bestätigten Inhalt; sie gehen später als offener Beitrag an den Nutzer (61).
  */
 export function guardWrite(db: DatabaseSync, request: Op<'update'>): Denied | undefined {
   const { as, id } = request
   if (!as || as.recipient.kind === 'user') return guardContext(db, id, as, 'write')
-  if (request.title !== undefined) return { reason: 'denied', cause: 'title-reserved' }
   const context = guardContext(db, id, as, 'read')
   if (context) return context
+  if (request.draftId !== undefined || !request.changes.length) return deny('user-only')
+  if (request.title !== undefined) return deny('title-reserved')
   const sectionOf = sectionsOf(db, id)
   for (const change of request.changes) {
-    const section = change.kind === 'add' ? change.entry.section : sectionOf.get(change.id)
-    // Ein unbekannter Eintrag hat keinen Abschnitt und damit keine Rechte: privat.
-    const decision = decide(db, id, as, 'write', section ?? '')
-    if (!allowed(decision)) return section === undefined ? { reason: 'denied', cause: 'private' } : decision
-    if (decision.effect === 'confirm') return { reason: 'denied', cause: 'confirmation-required' }
+    const denied = changeDenied(db, id, as, sectionOf, change)
+    if (denied) return denied
   }
   return undefined
+}
+
+/** Eine einzelne Änderung: nur mit `apply` im gespeicherten Abschnitt des Eintrags. */
+function changeDenied(
+  db: DatabaseSync,
+  id: string,
+  as: AccessScope,
+  sectionOf: Map<string, string>,
+  change: Op<'update'>['changes'][number]
+): Denied | undefined {
+  const section =
+    change.kind === 'add' ? (sectionOf.get(change.entry.id) ?? change.entry.section) : sectionOf.get(change.id)
+  // Ein unbekannter Eintrag hat keinen Abschnitt und damit keine Rechte: privat.
+  if (section === undefined) return deny('private')
+  const decision = decide(db, id, as, 'write', section)
+  if (!allowed(decision)) return decision
+  return decision.effect === 'confirm' ? deny('confirmation-required') : undefined
 }
 
 export function accessOf(db: DatabaseSync, { projectId, id }: Op<'access'>) {

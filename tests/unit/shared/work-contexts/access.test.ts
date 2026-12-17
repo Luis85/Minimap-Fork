@@ -98,6 +98,12 @@ describe('Zentrale Zugriffsprüfung (M15, Ticket 51)', () => {
     expect(ask('suggest', given, other)).toEqual({ reason: 'denied', cause: 'durable-read-only' })
     expect(ask('write', given, other)).toEqual({ reason: 'denied', cause: 'durable-read-only' })
     expect(ask('read', given, { ...other, agent: 'claude' })).toEqual({ reason: 'denied', cause: 'no-grant' })
+    // Ein Kontowechsel innerhalb einer freigegebenen Session verlangt neue Bestätigung, auch mit passendem Dauerrecht.
+    const switched = state([right('edit')], [sessionGrant(), { ...durable, account: 'konto-b' }])
+    expect(ask('read', switched, { ...agent, account: 'konto-b' })).toEqual({
+      reason: 'denied',
+      cause: 'identity-changed'
+    })
     expect(ask('read', given, { ...other, account: 'konto-b' })).toEqual({ reason: 'denied', cause: 'no-grant' })
   })
 

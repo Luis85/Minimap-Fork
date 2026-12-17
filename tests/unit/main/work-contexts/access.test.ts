@@ -88,6 +88,16 @@ describe('Zugriffe der Agenten auf Arbeitsstände (M15, Ticket 51)', () => {
     await contexts.setSectionRight(env, id, right('notes', 'edit'))
     expect(await view.update(env, id, edit(personal.id, 'fremd'))).toEqual(denied('private'))
     expect(await view.update(env, id, { ...edit(notes.id, 'x'), title: 'Neu' })).toEqual(denied('title-reserved'))
+    // Ein neuer Eintrag mit der ID eines privaten behält dessen Abschnitt; Entwürfe und leere Vorgänge bleiben beim Nutzer.
+    const reuse = {
+      ...edit(notes.id, 'x'),
+      changes: [{ kind: 'add' as const, entry: { ...personal, section: 'notes' } }]
+    }
+    expect(await view.update(env, id, reuse)).toEqual(denied('private'))
+    expect(await view.update(env, id, { ...edit(notes.id, 'x'), draftId: crypto.randomUUID() })).toEqual(
+      denied('user-only')
+    )
+    expect(await view.update(env, id, { ...edit(notes.id, 'x'), changes: [] })).toEqual(denied('user-only'))
     const written = await view.update(env, id, edit(notes.id, 'vom Agenten'))
     expect(written).toMatchObject({ value: { revision: 2, entries: [{ id: notes.id, text: 'vom Agenten' }] } })
     expect(written).not.toMatchObject({ value: { entries: [expect.anything(), expect.anything()] } })
@@ -138,6 +148,7 @@ describe('Zugriffe der Agenten auf Arbeitsstände (M15, Ticket 51)', () => {
     for (const purpose of ['search', 'compare', 'milestone'] as const)
       expect(await view.check(env, id, purpose, 'notes')).toEqual(denied('revoked'))
     expect(await view.update(env, id, edit(notes.id, 'danach', 2))).toEqual(denied('revoked'))
+    expect(await view.update(env, id, { ...edit(notes.id, 'danach', 2), title: 'Neu' })).toEqual(denied('revoked'))
     // Auch die Wiederholung eines schon geschriebenen Vorgangs liefert nach dem Widerruf keinen Inhalt.
     expect(await view.update(env, id, replay)).toEqual(denied('revoked'))
   })

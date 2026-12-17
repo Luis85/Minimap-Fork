@@ -137,6 +137,10 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
           page(session === 'terminal-7' ? 1 : 2)
         )
       ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
+    // Ohne nachgewiesenen ausgewählten Agenten erteilt die Route kein Dauerrecht.
+    expect(
+      await route.call(workContexts.grant, { id, session: 'sitzung-1', scope: 'durable', use: 'target' }, page(1))
+    ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
     const granted = await route.call(
       workContexts.grant,
       { id, session: 'sitzung-1', scope: 'session', use: 'target' },
