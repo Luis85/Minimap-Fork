@@ -16,7 +16,7 @@ import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerTexts } from '../../sessions/native-composer'
+import { composerKey, composerTexts } from '../../sessions/native-composer'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -97,14 +97,11 @@ function togglePicker() {
 }
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
-  if (event.isComposing) return
-  if (query.value) {
-    key(event)
-    return
-  }
-  if (event.key !== 'Enter' || event.shiftKey) return
+  const action = composerKey(event, !!query.value, props.canSend)
+  if (action === 'picker') return key(event)
+  if (action === 'none') return
   event.preventDefault()
-  if (props.canSend) emit('submit')
+  if (action === 'send') emit('submit')
 }
 function leave(event: FocusEvent) {
   const form = event.currentTarget
