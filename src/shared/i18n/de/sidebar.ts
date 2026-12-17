@@ -24,6 +24,9 @@ const heldFailed = {
 export const sidebar = {
   label: 'Seitenleiste',
   rightLabel: 'Rechte Seitenleiste',
+  /** Der Schalter bei geschlossener rechter Seitenleiste mit vorhandenem Entwurf (M15, D53). */
+  rightDraft: 'Entwurf',
+  rightLabelDraft: 'Rechte Seitenleiste · Entwurf vorhanden',
   toRightSidebar: 'In rechte Seitenleiste verschieben',
   inRightSidebar: 'In rechter Seitenleiste',
   toWorkspace: 'In den Workspace verschieben',
@@ -50,6 +53,7 @@ export const sidebar = {
       inbox: 'Inbox',
       workflows: 'Workflows',
       explorer: 'Dateien',
+      workContexts: 'Arbeitsstände',
       worktrees: 'Worktrees',
       studio: 'Studio'
     },

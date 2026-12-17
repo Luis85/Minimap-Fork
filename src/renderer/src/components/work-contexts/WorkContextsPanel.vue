@@ -1,0 +1,74 @@
+<script setup lang="ts">
+/**
+ * Der Bereich Arbeitsstände der Seitenleiste (M15, Ticket 53; Clickdummy `side`): Kopfzeile mit
+ * Plus zum Anlegen, darunter die Liste des Projekts dieses Fensters. Ein Fenster zeigt genau ein
+ * Projekt (D50): Die Liste kommt aus dem Hauptprozess für den Ordner dieses Fensters. Die
+ * Liste lädt, sobald der Bereich zum ersten Mal zu sehen ist. Unter dem Abschnitt der Stände
+ * kommt mit Ticket 74 die Gruppe der Worktrees dazu (D46, ADR 0032).
+ */
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { useWorkContextRows } from '../../composables/use-work-context-rows'
+import { useWorkContextsStore } from '../../stores/work-contexts'
+import SidebarHeading from '../frame/SidebarHeading.vue'
+import WorkContextCreate from './WorkContextCreate.vue'
+import WorkContextList from './WorkContextList.vue'
+
+const props = defineProps<{ shown: boolean }>()
+
+const contexts = useWorkContextsStore()
+const actions = useSidebarActions()
+const { query, state, rows, total } = useWorkContextRows()
+const creating = ref(false)
+const list = useTemplateRef('list')
+
+watch(
+  () => props.shown,
+  (shown) => {
+    if (shown && !contexts.loaded) void contexts.load()
+  },
+  { immediate: true }
+)
+
+async function created(id: string): Promise<void> {
+  creating.value = false
+  await actions.openWorkContext(id)
+}
+
+async function cancel(): Promise<void> {
+  creating.value = false
+  await nextTick()
+  list.value?.focusList()
+}
+
+/** Das Plus der Kopfzeile oder „Neuer Arbeitsstand“ in der Übersicht. */
+function create(): void {
+  creating.value = true
+}
+
+defineExpose({ focusList: () => list.value?.focusList(), create })
+</script>
+
+<template>
+  <section class="work-contexts-section" role="region" aria-labelledby="sidebar-heading-name-workContexts">
+    <SidebarHeading area="workContexts" @add-work-context="create" />
+    <WorkContextCreate v-if="creating" @created="created" @cancel="cancel" />
+    <WorkContextList
+      ref="list"
+      v-model:query="query"
+      v-model:state="state"
+      :rows="rows"
+      :total="total"
+      @open="actions.openWorkContext"
+    />
+  </section>
+</template>
+
+<style scoped>
+.work-contexts-section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+</style>

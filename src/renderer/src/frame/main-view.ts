@@ -64,6 +64,8 @@ export type ViewEvent =
   | { type: 'grid' }
   /** Die Ansicht eines Worktrees; `null` der Hauptordner (worktree-management/09). */
   | { type: 'worktree'; path: string | null }
+  /** Ein Arbeitsstand im Editor; ohne `id` die Übersicht (M15, Ticket 53). */
+  | { type: 'workContext'; id?: string | undefined }
   /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
   | { type: 'page'; kind: SimplePage }
   | ({ type: 'workflows' } & WorkflowTarget)
@@ -246,6 +248,8 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
     }
     case 'worktree':
       return { kind: 'worktree', path: event.path }
+    case 'workContext':
+      return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
     case 'features':
       return workflow(view, withEpic({ kind: 'features' as const }, event.epic))
     case 'board':

@@ -134,9 +134,20 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(invalid).toEqual([])
     })
 
-    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+    it('nimmt jeden der acht Ribbon-Bereiche und das frühere „sessions“ an', () => {
       const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
+    })
+
+    it('Arbeitsstände (M15, 53) lassen sich merken, in Reihenfolge und ausgeblendet; die bisherigen Werte bleiben', () => {
+      const { values } = readSettings({
+        sidebarTabs: { '/a': 'workContexts', '/b': 'worktrees' },
+        ribbonOrder: ['studio', 'workContexts', 'worktrees'],
+        ribbonHidden: ['workContexts']
+      })
+      expect(values.sidebarTabs).toEqual({ '/a': 'workContexts', '/b': 'worktrees' })
+      expect(values.ribbonOrder).toEqual(['studio', 'workContexts', 'worktrees'])
+      expect(values.ribbonHidden).toEqual(['workContexts'])
     })
   })
 

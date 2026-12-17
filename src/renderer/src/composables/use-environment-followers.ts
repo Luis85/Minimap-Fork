@@ -30,6 +30,7 @@ import { useStudioCheckStore } from '../stores/studio-check'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
+import { useWorkContextsStore } from '../stores/work-contexts'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
@@ -80,6 +81,8 @@ function laterFollowers() {
     workflowFollower(),
     // Die Worktrees der Umgebung: Erst mit ihnen gehören Sessions neben dem Ordner dazu (worktree-management/08).
     useWorktreesStore(),
+    // Arbeitsstände: Änderungen aus anderen Fenstern und von Agenten (M15, Ticket 53).
+    useWorkContextsStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
     // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).

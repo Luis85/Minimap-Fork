@@ -33,6 +33,7 @@ import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
 import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
+import WorkContextsPanel from '../work-contexts/WorkContextsPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
 import SidebarInboxList from './SidebarInboxList.vue'
@@ -68,6 +69,7 @@ function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
 }
 const sessionTree = useTemplateRef('sessionTree')
 const worktreeList = useTemplateRef('worktreeList')
+const workContexts = useTemplateRef('workContexts')
 const studioPanel = useTemplateRef('studioPanel')
 const fileExplorer = useTemplateRef('fileExplorer')
 const workspaceList = useTemplateRef('workspaceList')
@@ -98,6 +100,7 @@ watch(sessionsVisible, (visible) => {
 })
 /** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<RibbonArea, () => void> = {
+  workContexts: () => workContexts.value?.focusList(),
   worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
@@ -189,6 +192,9 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="features" />
       <SidebarFeatureList ref="featureList" />
+    </div>
+    <div v-show="shown === 'workContexts'" id="sidebar-panel-workContexts" class="area-panel">
+      <WorkContextsPanel ref="workContexts" :shown="shown === 'workContexts'" />
     </div>
     <div
       v-show="shown === 'worktrees'"

@@ -32,7 +32,12 @@ const props = defineProps<{
   /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
 }>()
-const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement]; 'add-workspace': [] }>()
+const emit = defineEmits<{
+  collapse: []
+  'add-prototype': [opener: HTMLElement]
+  'add-workspace': []
+  'add-work-context': []
+}>()
 
 const t = useMessages()
 const mainView = useViewStore()
@@ -111,6 +116,8 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   inbox: () => [],
   workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
   explorer: () => [collapse()],
+  // Das Plus legt einen Arbeitsstand an; die Liste trägt das Feld für den Namen (M15, Ticket 53).
+  workContexts: () => [plus(t.value.workContexts.create, () => emit('add-work-context'))],
   // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
   worktrees: () => [],
   studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })],
@@ -128,6 +135,7 @@ const link = computed(() => {
     kind: view.kind,
     epic: mainView.epic,
     ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
+    ...(view.kind === 'workContext' && { id: view.id }),
     sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session')
   })
 })

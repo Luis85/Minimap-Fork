@@ -18,6 +18,10 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   const current = ref<WorkContext | null>(null)
   /** Der Grund des letzten Fehlschlags; `relink` mit Ursache, wenn der Ordner erst zuzuordnen ist. */
   const problem = ref<Problem | null>(null)
+  /** Die Liste ist einmal geladen; vorher gilt jeder Stand als vorhanden (Zurück und Vor, Ticket 53). */
+  const loaded = ref(false)
+  /** Der zuletzt angefragte Stand: Eine spätere Antwort zu einem anderen ersetzt ihn nicht im Editor. */
+  let wanted: string | undefined
 
   function settle<T>(reply: WorkContextAccess<T>): T | undefined {
     if ('reason' in reply) {
@@ -41,24 +45,42 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
 
   async function load() {
     const listed = settle(await api.workContexts.list())
-    if (listed) contexts.value = listed
+    if (listed) {
+      contexts.value = listed
+      loaded.value = true
+    }
     return listed
   }
   async function create(title: string, entries: WorkContextEntry[] = []) {
-    return show(settle(await api.workContexts.create({ operationId: crypto.randomUUID(), title, entries })))
+    const created = settle(await api.workContexts.create({ operationId: crypto.randomUUID(), title, entries }))
+    if (created) wanted = created.id
+    return show(created)
   }
+  /** Öffnet einen Stand; wurde inzwischen ein anderer angefragt (A, B, A), bleibt dessen Antwort außen vor. */
   async function open(id: string) {
-    return show(settle(await api.workContexts.read({ id })))
+    wanted = id
+    return reread(id)
   }
+  async function reread(id: string) {
+    const context = settle(await api.workContexts.read({ id }))
+    if (wanted !== undefined && wanted !== id) return context
+    return show(context)
+  }
+  /** Ob es den Stand im Projekt dieses Fensters gibt; solange die Liste fehlt, ja. */
+  const exists = (id: string): boolean => !loaded.value || contexts.value.some((entry) => entry.id === id)
 
-  /** Ein anderes Fenster oder ein Agent hat geschrieben: neu lesen, Entwürfe bleiben unberührt. */
+  /**
+   * Ein anderes Fenster oder ein Agent hat geschrieben: neu lesen, Entwürfe bleiben unberührt. Die
+   * Umgebung meldet an und mit ihr wieder ab (`use-environment-followers.ts`, Ticket 53).
+   */
   const follow = followOnce(() => [
     api.workContexts.onChanged(({ id, revision }) => {
-      if (current.value?.id === id && current.value.revision < revision) void open(id)
+      if (current.value?.id === id && current.value.revision < revision) void reread(id)
       else if (contexts.value.some((entry) => entry.id === id && entry.revision < revision)) void load()
+      // Ein neuer Stand aus einem anderen Fenster: Die Liste nimmt ihn auf.
+      else if (loaded.value && !contexts.value.some((entry) => entry.id === id)) void load()
     })
   ])
-  follow()
 
-  return { contexts, current, problem, settle, show, load, create, open }
+  return { contexts, current, problem, loaded, settle, show, load, create, open, exists, follow }
 })

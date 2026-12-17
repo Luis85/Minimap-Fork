@@ -20,6 +20,8 @@ export interface HeadingView {
   run?: string | undefined
   definition?: string | undefined
   create?: boolean | undefined
+  /** Der Arbeitsstand im Editor (M15, Ticket 53). */
+  id?: string | undefined
   /** Ein Feld zeigt eine Session, oder eine neue startet. */
   sessionOpen: boolean
 }
@@ -50,7 +52,11 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
-  studio: (view) => ({ current: view.kind === 'studio', back: false })
+  studio: (view) => ({ current: view.kind === 'studio', back: false }),
+  workContexts: (view) => {
+    const here = view.kind === 'workContext'
+    return { current: here && !view.id, back: here && !!view.id }
+  }
 }
 
 /** Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. */

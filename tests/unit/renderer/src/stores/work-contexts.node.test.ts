@@ -46,6 +46,7 @@ describe('Arbeitsstände des Fensters (M15, Tickets 49 und 50)', () => {
     api.answer(contract.workContexts.read, () => ({ value: context }))
     api.answer(contract.workContexts.list, () => ({ value: [summary] }))
     const store = useWorkContextsStore()
+    store.follow()
     await store.open(id)
     api.answer(contract.workContexts.read, () => ({ value: newer }))
     api.emit('workContexts.changed', { id, revision: 3 })

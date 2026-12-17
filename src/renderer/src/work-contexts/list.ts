@@ -1,0 +1,88 @@
+/**
+ * Die Liste der Arbeitsstände eines Projekts (M15, Ticket 53; Clickdummy `documentList`): je
+ * Stand Name, Zustand als Wort, Verknüpfungen und letzte Änderung, gefiltert nach Suche und
+ * Zustand. Reine Logik ohne Vue; die Zeilen zeigen `WorkContextList.vue` in der Seitenleiste
+ * und die Übersicht im Hauptbereich.
+ */
+import type { WorkContextSummary } from '../../../shared/work-contexts/model'
+
+/**
+ * Die Zustände, nach denen sich filtern lässt. Bis zum Lebenszyklus (Ticket 57) ist jeder
+ * Stand aktiv; neue Zustände kommen hier und im Katalog unter `workContexts.states` dazu.
+ */
+export const WORK_CONTEXT_STATES = ['active'] as const
+export type WorkContextState = (typeof WORK_CONTEXT_STATES)[number]
+
+/** Der Filter nach Zustand; `all` zeigt jeden. */
+export type StateFilter = WorkContextState | 'all'
+
+/** Was die Zeilen über einen Stand hinaus wissen müssen. */
+export interface RowFacts {
+  /** Der Zustand eines Stands; bis Ticket 57 `active`. */
+  state(summary: WorkContextSummary): WorkContextState
+  /** Wie viele Features, Tickets oder Branches verknüpft sind; bis Ticket 75 keine. */
+  links(summary: WorkContextSummary): number
+  /** Der Stand im Editor (`aria-current`). */
+  current?: string | undefined
+}
+
+/** Die Wörter einer Zeile aus dem Katalog. */
+export interface RowTexts {
+  states: Record<WorkContextState, string>
+  links(count: number): string
+  noLinks: string
+  changed(when: string): string
+  when(stamp: number): string
+}
+
+export interface WorkContextRow {
+  id: string
+  title: string
+  state: WorkContextState
+  /** Der Zustand als Wort. */
+  stateWord: string
+  links: string
+  changed: string
+  current: boolean
+}
+
+/** Die Standardfakten: aktiv und ohne Verknüpfung, solange Lebenszyklus (57) und Zuordnung (75) fehlen. */
+export const plainFacts = (current?: string): RowFacts => ({
+  state: () => 'active',
+  links: () => 0,
+  current
+})
+
+const matches = (title: string, query: string): boolean => title.toLocaleLowerCase().includes(query)
+
+/**
+ * Die Zeilen, zuletzt geänderte zuerst. Die Suche trifft Teile des Namens ohne Rücksicht auf
+ * Groß- und Kleinschreibung; der Zustandsfilter wirkt zusätzlich.
+ */
+export function workContextRows(
+  summaries: readonly WorkContextSummary[],
+  filter: { query: string; state: StateFilter },
+  facts: RowFacts,
+  texts: RowTexts
+): WorkContextRow[] {
+  const query = filter.query.trim().toLocaleLowerCase()
+  return summaries
+    .map((summary) => ({ summary, state: facts.state(summary) }))
+    .filter(({ summary, state }) => matches(summary.title, query) && (filter.state === 'all' || filter.state === state))
+    .sort((a, b) => b.summary.updated - a.summary.updated)
+    .map(({ summary, state }) => {
+      const links = facts.links(summary)
+      return {
+        id: summary.id,
+        title: summary.title,
+        state,
+        stateWord: texts.states[state],
+        links: links ? texts.links(links) : texts.noLinks,
+        changed: texts.changed(texts.when(summary.updated)),
+        current: facts.current === summary.id
+      }
+    })
+}
+
+/** Leer, weil es keinen Stand gibt, oder weil Suche und Filter keinen treffen. */
+export const emptyKind = (total: number): 'empty' | 'noMatch' => (total ? 'noMatch' : 'empty')
