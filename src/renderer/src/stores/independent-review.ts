@@ -51,9 +51,9 @@ export const useIndependentReviewStore = defineStore('independent-review', () =>
     busy.value = true
     try {
       const current = state.value
-      failed.value = !(await api.workflow.setIndependentReview(!current.enabled))
-      if (state.value === current)
-        state.value = { ...current, enabled: failed.value ? current.enabled : !current.enabled }
+      const result = await api.workflow.setIndependentReview(!current.enabled)
+      failed.value = 'reason' in result
+      if (state.value === current && !('reason' in result)) state.value = { ...current, enabled: result.enabled }
     } catch {
       failed.value = true
     } finally {

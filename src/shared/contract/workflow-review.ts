@@ -8,7 +8,7 @@ import { evidenceReply, assetReply, assetRequest, changeEvidence } from '../work
 import { bugRequest, bugReply } from '../workflow/review-bug'
 import { assignment } from '../workflow/assignment'
 import { identifier, nativeSessionId } from '../sessions/native-values'
-import { independentState } from '../workflow/independent-review'
+import { independentState, independentSwitch } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
 import { event, none, request } from './define'
 import { filledPath, filledEntry } from './values'
@@ -67,7 +67,7 @@ export const reviewRequests = {
   }),
   adoptReview: request('workflow.adopt-review', { in: adoption, out: ticketWriteResult }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
-  setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: v.boolean() }),
+  setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: independentSwitch }),
   independentReviewChanged: event('workflow.independent-review-changed', v.string()),
   runbook: request('workflow.runbook', { in: filledPath, out: runbookReply, reads: true }),
   saveRunbook: request('workflow.save-runbook', {

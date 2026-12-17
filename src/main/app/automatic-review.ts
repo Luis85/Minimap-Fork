@@ -3,9 +3,10 @@ import type { AbsolutePath } from '../../shared/brands'
 import { providerId } from '../../shared/sessions/native-values'
 import { columnOf, isReviewColumn, isOpenWork } from '../../shared/workflow/board'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
-import { independentReport, type IndependentState } from '../../shared/workflow/independent-review'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { IndependentState, IndependentSwitch } from '../../shared/workflow/independent-review'
+import type { AppData } from '../ports/app-data'
 import type { NativeSessions } from '../sessions'
+import { createIndependentStore, reviewKey as key } from './independent-store'
 
 type Material = { brief: string; head: string; revision: string }
 interface Parts {
@@ -14,17 +15,14 @@ interface Parts {
   review: NativeSessions['review']
   material: (root: AbsolutePath, ticket: Ticket) => Promise<Material | undefined>
   notify: (root: AbsolutePath, path: string) => void
+  /** Die Version der installierten CLI; `undefined` ohne Freigabe oder ohne erkennbare Version. */
+  cliVersion?: (root: AbsolutePath) => Promise<string | undefined>
+  now?: () => number
 }
-const file = APP_FILES.independentReviews
-const key = (root: string, path: string) => JSON.stringify([root, path])
-const stored = v.object({
-  head: v.string(),
-  revision: v.string(),
-  hash: v.string(),
-  report: v.nullable(independentReport)
-})
 const claude = v.parse(providerId, 'claude')
 const empty = { state: 'idle', head: null, report: null } as const
+/** Nach einer abgelehnten CLI-Version höchstens so oft nachsehen, ob eine andere installiert ist. */
+export const VERSION_PROBE_MS = 5 * 60 * 1000
 
 function phase(item: Ticket, config: WorkflowConfig) {
   if (!isOpenWork(item) || !['task', 'bug'].includes(item.type)) return
@@ -34,52 +32,85 @@ function phase(item: Ticket, config: WorkflowConfig) {
   return
 }
 
-export function createAutomaticReview({ appData, review, material, notify, finding }: Parts) {
+/**
+ * Bericht und Abbruch hängen an der Code-Fassung (`revision` aus `review-material.ts`), nicht am
+ * Ticket: Ein Kommentar oder eine übernommene Empfehlung macht den Bericht nicht veraltet.
+ * Ein Lauf startet beim Übergang in die Prüfspalte; nach einer abgelehnten CLI-Version auch,
+ * sobald eine andere Version installiert ist. Nur ein fertiger Bericht sperrt dieselbe Fassung.
+ */
+export function createAutomaticReview({
+  appData,
+  review,
+  material,
+  notify,
+  finding,
+  cliVersion,
+  now = Date.now
+}: Parts) {
+  const store = createIndependentStore(appData, now)
   const last = new Map<AbsolutePath, Map<string, Ticket>>()
   const running = new Map<string, AbortController>()
   const revisions = new Map<string, string>()
   const failed = new Set<string>()
-  const enabled = (root: AbsolutePath) => {
-    const data = appData.readChecked(file)
-    return data.ok && data.value?.[root] === true
-  }
-  function set(root: AbsolutePath, on: boolean) {
+  const probed = new Map<AbsolutePath, number>()
+
+  function set(root: AbsolutePath, on: boolean): IndependentSwitch {
     if (!on) for (const path of last.get(root)?.keys() ?? []) running.get(key(root, path))?.abort()
-    try {
-      if (!appData.readChecked(file).ok) return false
-      appData.setKey(file, root, on)
-      notify(root, '')
-      return enabled(root) === on
-    } catch {
-      return false
-    }
+    const result = store.setEnabled(root, on)
+    if (!('reason' in result)) notify(root, '')
+    return result
   }
 
-  async function read(root: AbsolutePath, path: string, expectedHash?: string): Promise<IndependentState> {
+  async function read(root: AbsolutePath, path: string): Promise<IndependentState> {
     const id = key(root, path)
-    const state = { ...empty, enabled: enabled(root) }
+    const state = { ...empty, enabled: store.enabled(root) }
     if (running.has(id)) return { ...state, state: 'running' }
-    const data = appData.readChecked(file)
-    if (!data.ok || failed.has(id)) return { ...state, state: 'unavailable' }
-    const saved = v.safeParse(stored, data.value?.[id])
-    if (!saved.success) return state
-    const { head, hash, revision, report } = saved.output
-    if (expectedHash !== undefined && hash !== expectedHash) return { ...state, state: 'stale' }
+    const saved = store.read(root, path)
+    if (!saved.ok || failed.has(id)) return { ...state, state: 'unavailable' }
+    if (!saved.value) return state
+    const { head, revision, report, reason } = saved.value
+    if (reason === 'incompatible') return { ...state, head, state: 'unsupported' }
     if (!report || report.revision !== revision) return { ...state, head, state: 'incomplete' }
     const current = last.get(root)?.get(path)
-    const live = current?.hash === hash && (await material(root, current))?.revision === revision
-    return { ...state, head, report, state: !live ? 'stale' : report.unchecked.length ? 'incomplete' : 'complete' }
+    const live = current && (await material(root, current))
+    if (live?.revision !== revision) return { ...state, head, report, state: 'stale' }
+    return { ...state, head: live.head, report, state: report.unchecked.length ? 'incomplete' : 'complete' }
   }
 
-  function reserve(root: AbsolutePath, item: Ticket, { head, revision }: Material) {
-    const claim = JSON.stringify([root, item.path, revision])
-    const data = appData.readChecked(file)
-    if (!data.ok || data.value?.[claim]) return false
-    // Vor dem Start dauerhaft reservieren, auch wenn die App während der Prüfung endet.
-    appData.setKey(file, claim, true)
-    appData.setKey(file, key(root, item.path), { head, revision, hash: item.hash, report: null })
-    return true
+  async function unsupported(root: AbsolutePath, path: string, { head, revision }: Material) {
+    probed.set(root, now())
+    const version = await cliVersion?.(root)
+    store.write(root, path, { head, revision, report: null, reason: 'incompatible', cliVersion: version ?? null })
   }
+
+  async function reviewOnce(
+    root: AbsolutePath,
+    item: Ticket,
+    input: Material,
+    signal: AbortSignal,
+    allowed: () => boolean
+  ) {
+    const { brief, revision, head } = input
+    const result = await review(root, {
+      providerId: claude,
+      model: 'default',
+      brief,
+      revision,
+      reads: [],
+      signal,
+      allowed
+    })
+    if ('reason' in result) {
+      if (result.reason === 'incompatible' && allowed()) await unsupported(root, item.path, input)
+      return
+    }
+    if (result.value.revision !== revision || !allowed()) return
+    const current = await material(root, item)
+    if (!allowed() || current?.revision !== revision) return
+    store.write(root, item.path, { head, revision, report: result.value })
+    if (result.value.verdict.verdict === 'return') finding?.(root, item.path)
+  }
+
   async function run(root: AbsolutePath, item: Ticket) {
     const id = key(root, item.path)
     if (running.has(id)) return
@@ -87,31 +118,21 @@ export function createAutomaticReview({ appData, review, material, notify, findi
     running.set(id, controller)
     failed.delete(id)
     const { signal } = controller
-    const allowed = () => !signal.aborted && enabled(root) && last.get(root)?.get(item.path)?.hash === item.hash
+    const allowed = () =>
+      !signal.aborted && store.enabled(root) && last.get(root)?.get(item.path)?.worktree === item.worktree
     try {
       const input = await material(root, item)
       if (!input || !allowed()) {
         failed.add(id)
         return
       }
-      const { brief, revision, head } = input
-      if (!reserve(root, item, input)) return
+      const { revision, head } = input
+      if (store.done(root, item.path, revision)) return
+      // Ohne Bericht sperrt der Eintrag nichts: Ein abgebrochener Lauf wiederholt sich beim nächsten Anlass.
+      if (!store.write(root, item.path, { head, revision, report: null })) return
       revisions.set(id, revision)
       notify(root, item.path)
-      const result = await review(root, {
-        providerId: claude,
-        model: 'default',
-        brief,
-        revision,
-        reads: [],
-        signal,
-        allowed
-      })
-      if ('reason' in result || result.value.revision !== revision || !allowed()) return
-      const current = await material(root, item)
-      if (!allowed() || current?.revision !== revision) return
-      appData.setKey(file, id, { head, revision, hash: item.hash, report: result.value })
-      if (result.value.verdict.verdict === 'return') finding?.(root, item.path)
+      await reviewOnce(root, item, input, signal, allowed)
     } catch {
       failed.add(id)
     } finally {
@@ -121,18 +142,38 @@ export function createAutomaticReview({ appData, review, material, notify, findi
     }
   }
 
+  /** Nach einer abgelehnten CLI-Version: neu prüfen, sobald eine andere installiert ist. */
+  async function retryUnsupported(root: AbsolutePath, items: Ticket[]) {
+    if (!cliVersion || !store.enabled(root)) return []
+    const waiting = items.flatMap((item) => {
+      const saved = store.read(root, item.path)
+      return saved.ok && saved.value?.reason === 'incompatible' && !running.has(key(root, item.path))
+        ? [{ item, version: saved.value.cliVersion }]
+        : []
+    })
+    const at = probed.get(root)
+    if (!waiting.length || (at !== undefined && now() - at < VERSION_PROBE_MS)) return []
+    probed.set(root, now())
+    const version = await cliVersion(root)
+    if (version === undefined) return []
+    return waiting.filter((entry) => entry.version !== version).map(({ item }) => run(root, item))
+  }
+
   async function observe(root: AbsolutePath, tickets: Ticket[], config: WorkflowConfig) {
     const before = last.get(root)
     const current = new Map<string, Ticket>(tickets.map((item) => [item.path, item]))
     last.set(root, current)
-    if (!before) return
     const work = []
-    for (const [path, previous] of before) {
+    for (const [path, previous] of before ?? []) {
       const item = current.get(path)
-      if (item?.hash !== previous.hash || item?.worktree !== previous.worktree) running.get(key(root, path))?.abort()
-      if (item && phase(previous, config) === 'build' && phase(item, config) === 'review' && enabled(root))
+      // Ein Kommentar im Ticket bricht nicht ab; ein anderer Worktree oder das Verlassen der Prüfspalte schon.
+      if (!item || item.worktree !== previous.worktree || phase(item, config) !== 'review')
+        running.get(key(root, path))?.abort()
+      if (item && phase(previous, config) === 'build' && phase(item, config) === 'review' && store.enabled(root))
         work.push(run(root, item))
     }
+    const reviewing = tickets.filter((item) => phase(item, config) === 'review')
+    work.push(...(await retryUnsupported(root, reviewing)))
     await Promise.all(work)
   }
   function recheck(root: AbsolutePath) {
@@ -152,6 +193,7 @@ export function createAutomaticReview({ appData, review, material, notify, findi
   function dispose() {
     for (const run of running.values()) run.abort()
     last.clear()
+    store.forget()
   }
   return { read, set, observe, recheck, dispose }
 }

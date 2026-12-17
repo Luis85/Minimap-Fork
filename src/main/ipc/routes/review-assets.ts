@@ -34,7 +34,7 @@ export function reviewAssetRoutes(
     adoptReview: async ({ path, hash, revision, sessionId }: ReviewAdoption, sender: Page) => {
       const root = environmentPathOf(sender)
       const board = await build(parts, root)
-      const state = await parts.automaticReview?.read(root, path, hash)
+      const state = await parts.automaticReview?.read(root, path)
       const report = state?.report
       if (
         state?.state !== 'complete' ||

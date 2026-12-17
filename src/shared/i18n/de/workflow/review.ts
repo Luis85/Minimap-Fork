@@ -24,6 +24,7 @@ export const review = {
     complete: 'Geprüft',
     incomplete: 'Unvollständig',
     unavailable: 'Nicht verfügbar',
+    unsupported: 'Nicht verfügbar: CLI-Version',
     stale: 'Veraltet',
     failed: 'Die Einstellung konnte nicht gespeichert werden.',
     unchecked: 'Nicht geprüft'

@@ -11,6 +11,20 @@ import type { Logger } from '../ports/logger'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createAutomaticReview } from './automatic-review'
 import { reviewMaterial } from './review-material'
+import type { AbsolutePath } from '../../shared/brands'
+import { providerId } from '../../shared/sessions/native-values'
+import * as v from 'valibot'
+
+const claude = v.parse(providerId, 'claude')
+
+/** Die installierte CLI-Version, nur mit Freigabe zum Nachsehen (wie „Laufzeit prüfen“ in den Einstellungen). */
+export function cliVersionOf(sessions: NativeSessions) {
+  return async (root: AbsolutePath) => {
+    if (!sessions.canProbe(root, claude)) return undefined
+    const report = await sessions.providerFor(claude)?.inspectRuntime?.()
+    return report?.version ?? undefined
+  }
+}
 
 interface Parts {
   board: Board
@@ -44,6 +58,7 @@ export function wireReviews(parts: Parts) {
   const service = createAutomaticReview({
     appData,
     review: nativeSessions.review,
+    cliVersion: cliVersionOf(nativeSessions),
     finding: (root, path) => board.state.reviewHistory?.record(root, path, 'finding'),
     async material(root, item) {
       const original = board.state.assignments?.read(root, item.path)

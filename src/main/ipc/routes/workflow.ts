@@ -58,7 +58,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
-import type { IndependentState } from '../../../shared/workflow/independent-review'
+import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
 import { reviewBinding } from './review-inbox'
@@ -72,8 +72,8 @@ export interface WorkflowParts {
   reviewBusy?: (root: AbsolutePath, path: string) => boolean
   automaticReview?:
     | {
-        set(root: AbsolutePath, on: boolean): boolean
-        read(root: AbsolutePath, path: string, expectedHash?: string): Promise<IndependentState>
+        set(root: AbsolutePath, on: boolean): IndependentSwitch
+        read(root: AbsolutePath, path: string): Promise<IndependentState>
       }
     | undefined
   inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
@@ -203,7 +203,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         head: null,
         report: null
       },
-    setIndependentReview: (on, sender) => parts.automaticReview?.set(environmentPathOf(sender), on) ?? false,
+    setIndependentReview: (on, sender) =>
+      parts.automaticReview?.set(environmentPathOf(sender), on) ?? { reason: 'unsaved' as const },
     reviewNotes: async (path, sender) => {
       const root = await notesRoot(sender)
       return root ? notes.read(root, path) : { reason: 'unavailable' as const }
