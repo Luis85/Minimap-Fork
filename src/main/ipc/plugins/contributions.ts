@@ -5,13 +5,23 @@
  * Fenstern und Tray kommen (die Haupt-Teile starten mit den Routen). Ein Beitrag endet mit dem Bereich seiner
  * Erweiterung (`startMainPlugins`): Abschalten nimmt ihn heraus (Q11).
  *
- * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht.
+ * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dazu ein Dienst, den der
+ * Kern nutzt, ohne die Erweiterung zu importieren: die Zustellung einer Nachricht des Workflows (erweiterungen/18).
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
+
+/** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
+export interface AgentMessage {
+  text: string
+  target: string
+}
+
+/** Zugestellt mit der ID des Gesprächs, oder ungewiss: Vielleicht ist sie geschrieben, vielleicht nicht. */
+export type AgentDelivery = { ok: true; threadId: string } | { ok: false; failure: 'uncertain' }
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
@@ -27,6 +37,8 @@ export interface MainContributions {
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
   trayArrived?(): void
+  /** Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18). */
+  agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
 }
 
 export function createPluginContributions(log: Pick<Logger, 'error'>) {
@@ -54,7 +66,16 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       return disposeAll(opened, log)
     },
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
-    trayArrived: (): void => each().forEach((one) => one.trayArrived?.())
+    trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
+    /**
+     * Die Zustellung der ersten Erweiterung, die eine bietet; ohne eine `undefined`: Der Workflow lehnt die
+     * Nachricht dann ab, wie ohne Inbox.
+     */
+    agentDelivery(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery> | undefined {
+      return each()
+        .find((one) => one.agentDelivery)
+        ?.agentDelivery?.(environment, message)
+    }
   }
 }
 

@@ -207,8 +207,11 @@ export interface RouteDependencies {
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
-  /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
-  contributions?: Pick<PluginContributions, 'add'>
+  /**
+   * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
+   * für den Workflow (erweiterungen/18).
+   */
+  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery'>
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {

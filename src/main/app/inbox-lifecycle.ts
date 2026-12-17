@@ -13,7 +13,8 @@ import type { InboxHost } from '../ports/inbox-host'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { AppTraySection } from '../ports/app-tray'
 import type { AppWindows } from '../windows'
-import type { PluginContributions } from '../ipc/plugins/contributions'
+import type { InboxThreadWriter } from '../agent-inbox'
+import type { MainContributions, PluginContributions } from '../ipc/plugins/contributions'
 import type { createLifecycle } from './lifecycle'
 import { createAppInbox } from './inbox-parts'
 import type { AppTrayParts } from './tray-parts'
@@ -48,6 +49,26 @@ function traySection(entries: TrayEntries): AppTraySection {
       failure: { title: t.emergency, message: t.failure },
       run: entries.emergency
     }
+  }
+}
+
+/**
+ * Die Zustellung einer Nachricht des Workflows als neues Gespräch der Inbox (erweiterungen/18): Der Kern fragt sie
+ * über den Behälter (`agentDelivery`), nicht über `inboxWriter`.
+ */
+export function inboxAgentDelivery(
+  writer: Pick<InboxThreadWriter, 'create'>
+): NonNullable<MainContributions['agentDelivery']> {
+  return async (environment, { text, target }) => {
+    const chat = await writer.create(environment, {
+      kind: 'message',
+      body: text,
+      to: [target],
+      mode: 'addressed',
+      expectsResponse: false,
+      references: []
+    })
+    return 'reason' in chat ? { ok: false, failure: 'uncertain' } : { ok: true, threadId: chat.id }
   }
 }
 
@@ -100,7 +121,8 @@ export function composeInbox(ports: InboxPorts, parts: Parts, lifecycle: Lifecyc
       ownSessions: () => inboxDelivery.knownSessionIds(),
       environmentOpened,
       tray: () => entries && traySection(entries),
-      trayArrived: () => inboxBackground.trayArrived()
+      trayArrived: () => inboxBackground.trayArrived(),
+      agentDelivery: inboxAgentDelivery(services.inboxWriter)
     })
   )
   return { routes: { ...services, inboxBackground } }

@@ -38,7 +38,8 @@ const probeMain = defineMainPlugin(probe, {
     keepsAlive: () => provided.level() > 0,
     ownSessions: async () => new Set(['probe-session' as never]),
     environmentOpened: (root) => ({ dispose: () => closed(root) }),
-    tray: () => ({ status: `Probe · ${provided.level()}` })
+    tray: () => ({ status: `Probe · ${provided.level()}` }),
+    agentDelivery: async (root, { text }) => ({ ok: true, threadId: `${root}:${text}` })
   })
 })
 
@@ -62,6 +63,10 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
     expect(contributions.tray()).toEqual([{ status: 'Probe · 2' }])
     contributions.environmentOpened('/p' as never).dispose()
     expect(closed).toHaveBeenCalledWith('/p')
+    expect(await contributions.agentDelivery('/p' as never, { text: 'Hallo', target: 'human:local' })).toEqual({
+      ok: true,
+      threadId: '/p:Hallo'
+    })
   })
 
   it('aus der Liste genommen: kein Behälter kennt sie, nichts sonst ändert sich', async () => {
@@ -74,6 +79,21 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
     expect(contributions.tray()).toEqual([])
     contributions.environmentOpened('/p' as never).dispose()
     expect(closed).not.toHaveBeenCalled()
+    expect(contributions.agentDelivery('/p' as never, { text: 'Hallo', target: 'human:local' })).toBeUndefined()
+  })
+
+  it('die Zustellung für den Kern (erweiterungen/18): die erste Erweiterung, die eine bietet; abgemeldet keine', async () => {
+    const contributions = createPluginContributions(log)
+    const first = vi.fn(async () => ({ ok: true as const, threadId: 'a' }))
+    const second = vi.fn(async () => ({ ok: false as const, failure: 'uncertain' as const }))
+    contributions.add('ohne', { running: () => 0 })
+    const added = contributions.add('erste', { agentDelivery: first })
+    contributions.add('zweite', { agentDelivery: second })
+    const message = { text: 'Fertig', target: 'human:local' }
+    expect(await contributions.agentDelivery('/p' as never, message)).toEqual({ ok: true, threadId: 'a' })
+    expect(first).toHaveBeenCalledWith('/p', message)
+    added.dispose()
+    expect(await contributions.agentDelivery('/p' as never, message)).toEqual({ ok: false, failure: 'uncertain' })
   })
 
   it('ihr Port steht im Bündel der Erweiterungen, nicht in den Abhängigkeiten des Kerns', () => {
