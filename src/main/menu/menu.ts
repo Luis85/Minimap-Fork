@@ -28,7 +28,9 @@ import type { Logger } from '../ports/logger'
 import type { AppLanguage } from '../i18n'
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeReady } from '../claude-check'
-import { AUTO_SAVE_MENU_ID, ENVIRONMENT_ONLY, NEEDS_CLAUDE, SIDEBAR_MENU_ID } from './app-menu-items'
+import { AUTO_SAVE_MENU_ID, ENVIRONMENT_ONLY, NEEDS_CLAUDE, PLUGIN_COMMANDS, SIDEBAR_MENU_ID } from './app-menu-items'
+import { corePlugins } from '../../shared/plugins'
+import { stoppedCommands } from '../../shared/plugins/registry'
 import { app as appContract } from '../../shared/contract/app'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
@@ -95,14 +97,20 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     return registry.environmentOf(focused) !== null
   }
 
+  /** Die Befehle der Erweiterungen, die gerade nicht laufen (erweiterungen/07). */
+  const stopped = (): ReadonlySet<string> => stoppedCommands(corePlugins, settings.get('disabledPlugins'))
+
   /**
    * Die Einträge einer Umgebung sind im Fenster der Startseite aus (U14); die für
    * eine neue Session auch, solange Claude Code nicht geprüft und bereit ist (app-rahmen/32).
+   * Die einer Erweiterung, solange sie nicht läuft (erweiterungen/07).
    */
   function updateEnvironmentItems(): void {
     const enabled = focusedIsEnvironment()
-    for (const id of ENVIRONMENT_ONLY) {
-      menus.setEnabled(id, enabled && (!NEEDS_CLAUDE.includes(id) || claudeReady.ready()))
+    const off = stopped()
+    for (const id of new Set([...ENVIRONMENT_ONLY, ...PLUGIN_COMMANDS])) {
+      const here = !ENVIRONMENT_ONLY.includes(id) || (enabled && (!NEEDS_CLAUDE.includes(id) || claudeReady.ready()))
+      menus.setEnabled(id, here && !off.has(id))
     }
   }
 
@@ -214,7 +222,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       claudeReady: claudeReady.ready(),
       recording: diagnostics.diagnosticsRecording()
     }
-    if (command.visible?.(state) === false || command.enabled?.(state) === false) return
+    if (command.visible?.(state) === false || command.enabled?.(state) === false || stopped().has(id)) return
     const context = { page, checked: false }
     if (isWindowCommand(id)) actions.toWindow(context, id)
     else actions.run(context, id)
@@ -242,6 +250,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
       // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
       if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
+      if (key === 'disabledPlugins') updateEnvironmentItems()
     }),
     language.onLanguageChanged((chosen) => {
       buildMenu()

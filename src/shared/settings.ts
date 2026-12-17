@@ -22,6 +22,7 @@ import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 import { corePlugins } from './plugins'
+import { CLI_NAME } from './plugins/define'
 import { settingsOf, withPlugins } from './plugins/registry'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
@@ -209,7 +210,12 @@ const CORE_SETTINGS = {
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
   closeHintShown: v.optional(v.boolean(), false),
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
-  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray')
+  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
+  /**
+   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
+   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   */
+  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => [])
 }
 
 /**

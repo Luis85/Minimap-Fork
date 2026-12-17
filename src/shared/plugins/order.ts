@@ -9,14 +9,16 @@
  */
 import type { Plugin } from './define'
 
-type PluginState =
+export type PluginState =
   | { readonly state: 'ready' }
+  /** Abgeschaltet über die Liste der Erweiterungen (erweiterungen/07, Q11). */
+  | { readonly state: 'off' }
   /** Diese Erweiterungen fehlen oder starten selbst nicht. */
   | { readonly state: 'needs'; readonly missing: readonly string[] }
   /** Der Kreis ab dieser Erweiterung, bis sie wieder erscheint. */
   | { readonly state: 'cycle'; readonly cycle: readonly string[] }
 
-interface StartOrder {
+export interface StartOrder {
   /** Die startbaren Erweiterungen, jede nach denen, die sie nutzt; sonst in der Folge der Liste. */
   readonly start: readonly string[]
   readonly states: ReadonlyMap<string, PluginState>
@@ -58,4 +60,17 @@ export function startOrder(list: readonly Node[]): StartOrder {
   }
   for (const { id } of list) visit(id)
   return { start, states }
+}
+
+/**
+ * Die Folge mit dem Schalter der Liste (erweiterungen/07, Q11): Eine abgeschaltete steht als „aus“ und startet
+ * nicht; wer sie nutzt, steht als „braucht X“. Kennungen ohne Erweiterung in `disabled` zählen nicht.
+ */
+export function switchedOrder(list: readonly Node[], disabled: readonly string[]): StartOrder {
+  const off = new Set(disabled)
+  const order = startOrder(list.filter(({ id }) => !off.has(id)))
+  const states = new Map<string, PluginState>(
+    list.map(({ id }) => [id, off.has(id) ? { state: 'off' } : (order.states.get(id) ?? { state: 'off' })])
+  )
+  return { start: order.start, states }
 }

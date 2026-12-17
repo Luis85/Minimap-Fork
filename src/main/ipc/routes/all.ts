@@ -54,7 +54,7 @@ import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
-import { startMainPlugins } from '../plugins/define'
+import { switchMainPlugins } from '../plugins/switch'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
@@ -251,8 +251,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const jobs = scheduledChecks(parts)
   return disposeAll(
     [
-      // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03).
-      ...startMainPlugins(mainPlugins, router, parts, log, { contributions: parts.contributions }).values(),
+      // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
+      switchMainPlugins(mainPlugins, router, parts, log, {
+        contributions: parts.contributions,
+        settings: parts.settings
+      }),
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeInboxAccess(router, parts),
       routeInboxArtifacts(router, parts),

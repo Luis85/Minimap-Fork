@@ -10,6 +10,7 @@
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 import { checkPlugin, nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
+import { switchedOrder } from './order'
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
 /** Die Schnittmenge als ein Objekt; aus einer leeren Liste ein leeres. */
@@ -176,6 +177,19 @@ export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends 
       )
     ),
     'command'
+  )
+}
+
+/**
+ * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07).
+ * Menü und Suche bieten sie nicht an, bis die Erweiterung wieder läuft.
+ */
+export function stoppedCommands(list: readonly Plugin[], disabled: readonly string[]): ReadonlySet<string> {
+  const { states } = switchedOrder(list, disabled)
+  return new Set(
+    list
+      .filter(({ id }) => states.get(id)?.state !== 'ready')
+      .flatMap((plugin) => Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)))
   )
 }
 

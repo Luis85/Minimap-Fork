@@ -19,7 +19,7 @@ import type { MainContributions } from './contributions'
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
 
 /** Was ein Haupt-Teil bietet; ein Nutzer nennt den Teil selbst und bekommt so den Typ (Q22). */
-type AnyMainPlugin<Provided = unknown> = MainPlugin<Plugin, never, Provided, unknown>
+export type AnyMainPlugin<Provided = unknown> = MainPlugin<Plugin, never, Provided, unknown>
 
 /** Je genutzter Erweiterung ihr Dienst. */
 type UsedOf<U> = { readonly [K in keyof U]: U[K] extends AnyMainPlugin<infer Provided> ? Provided : never }
@@ -87,7 +87,7 @@ type PartsOfOne<T> =
     : never
 
 /** Was alle Haupt-Teile der Liste zusammen brauchen; aus einer leeren Liste nichts. */
-type PartsOf<L extends readonly AnyMainPlugin[]> = [L[number]] extends [never]
+export type PartsOf<L extends readonly AnyMainPlugin[]> = [L[number]] extends [never]
   ? unknown
   : Intersect<{ [I in keyof L]: PartsOfOne<L[I]> }[number]>
 
@@ -103,44 +103,66 @@ export type PortsOf<L extends readonly AnyMainPlugin[]> =
 /** Wohin die Beiträge der Erweiterungen gehen (`createPluginContributions`). */
 type ContributionSink = { add(id: string, contributions: MainContributions): Disposable }
 
-interface StartOptions {
+export interface StartOptions {
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
 }
 
 /**
- * Startet die Haupt-Teile in Abhängigkeitsfolge (`startOrder`, Q22), jeden in einem eigenen Kind-`Scope`: erst
- * seine Dienste (`provides`), dann seine Routen, dann seine Beiträge. Eine Erweiterung, die „braucht X“ oder in
- * einem Kreis steht, startet nicht und hat keinen Bereich. Der Bereich einer Erweiterung endet mit `parent` oder
- * vorher für sich, wenn sie abgeschaltet wird; je Erweiterung (`id`) ihr Bereich.
+ * Startet einzelne Haupt-Teile der Liste, jeden in einem eigenen Kind-`Scope`: erst seine Dienste (`provides`), dann
+ * seine Routen, dann seine Beiträge. Wer eine andere Erweiterung nutzt, bekommt deren Dienst vom letzten Start; die
+ * Folge wählt der Aufrufer (`startOrder`, `switchedOrder`). Je Erweiterung (`id`) ihr Bereich; er endet mit
+ * `parent` oder vorher für sich, wenn sie abgeschaltet wird.
+ */
+export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
+  list: L,
+  router: AppRouter,
+  parts: PartsOf<L>,
+  log: Pick<Logger, 'error'>,
+  { parent, contributions }: StartOptions = {}
+) {
+  // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
+  type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
+  const byId = new Map(list.map((part) => [part.plugin.id, part as unknown as Runnable] as const))
+  const provided = new Map<string, unknown>()
+  return {
+    plugins: list.map(({ plugin }): Plugin => plugin),
+    start(id: string): Scope | undefined {
+      const part = byId.get(id)
+      if (!part) return undefined
+      const scope = new Scope(log, `Erweiterung ${id}`, parent)
+      const used = Object.fromEntries((part.plugin.uses ?? []).map((name) => [name, provided.get(name)]))
+      const own = { provided: part.provides?.(parts, used as never, scope), used: used as never }
+      provided.set(id, own.provided)
+      for (const area of Object.values<Disposable>(
+        part.routes(router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
+      ))
+        scope.own(area)
+      const contributed = part.contributes?.(own)
+      if (contributed && contributions) scope.own(contributions.add(id, contributed))
+      return scope
+    }
+  }
+}
+
+/**
+ * Startet die Haupt-Teile in Abhängigkeitsfolge (`startOrder`, Q22) mit `mainPluginStarter`. Eine Erweiterung, die
+ * „braucht X“ oder in einem Kreis steht, startet nicht und hat keinen Bereich. Mit dem Schalter der Liste startet
+ * `switchMainPlugins` (`./switch.ts`, erweiterungen/07).
  */
 export function startMainPlugins<L extends readonly AnyMainPlugin[]>(
   list: L,
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions }: StartOptions = {}
+  options: StartOptions = {}
 ): ReadonlyMap<string, Scope> {
-  // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
-  type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
-  const byId = new Map(list.map((part) => [part.plugin.id, part as unknown as Runnable] as const))
-  const provided = new Map<string, unknown>()
+  const starter = mainPluginStarter(list, router, parts, log, options)
   const scopes = new Map<string, Scope>()
-  for (const id of startOrder(list.map(({ plugin }) => plugin)).start) {
-    const part = byId.get(id)
-    if (!part) continue
-    const scope = new Scope(log, `Erweiterung ${id}`, parent)
-    const used = Object.fromEntries((part.plugin.uses ?? []).map((name) => [name, provided.get(name)]))
-    const own = { provided: part.provides?.(parts, used as never, scope), used: used as never }
-    provided.set(id, own.provided)
-    for (const area of Object.values<Disposable>(
-      part.routes(router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
-    ))
-      scope.own(area)
-    const contributed = part.contributes?.(own)
-    if (contributed && contributions) scope.own(contributions.add(id, contributed))
-    scopes.set(id, scope)
+  for (const id of startOrder(starter.plugins).start) {
+    const scope = starter.start(id)
+    if (scope) scopes.set(id, scope)
   }
   // In der Folge der Liste, wie die Bereiche angemeldet sind; gestartet wurde in Abhängigkeitsfolge.
-  return new Map([...byId.keys()].flatMap((id) => (scopes.has(id) ? [[id, scopes.get(id) as Scope] as const] : [])))
+  return new Map(starter.plugins.flatMap(({ id }) => (scopes.has(id) ? [[id, scopes.get(id) as Scope] as const] : [])))
 }

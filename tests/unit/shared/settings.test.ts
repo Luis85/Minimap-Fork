@@ -53,7 +53,18 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupOffered: [],
       setupAutoOffer: true,
       closeHintShown: false,
-      closeButton: 'tray'
+      closeButton: 'tray',
+      disabledPlugins: []
+    })
+  })
+
+  it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {
+    const { values, invalid } = readSettings({ disabledPlugins: ['system-monitor', 'Kein Name', 7, 'inbox'] })
+    expect(invalid).toEqual([])
+    expect(values.disabledPlugins).toEqual(['system-monitor', 'inbox'])
+    expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({
+      values: { disabledPlugins: [] },
+      invalid: ['disabledPlugins']
     })
   })
 

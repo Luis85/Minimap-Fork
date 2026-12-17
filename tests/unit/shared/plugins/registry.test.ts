@@ -16,6 +16,7 @@ import {
   pageOptions,
   pagesOf,
   settingsOf,
+  stoppedCommands,
   withPlugins,
   type PagesOf
 } from '@src/shared/plugins/registry'
@@ -154,6 +155,14 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       'other.autoSave'
     )
     expect(() => withPlugins({ a: 1 }, { b: 2 })).not.toThrow()
+  })
+})
+
+describe('Befehle abgeschalteter Erweiterungen (erweiterungen/07, Q11)', () => {
+  it('nennt die Befehle des App-Menüs jeder Erweiterung, die nicht läuft, mit dem Namen im Register', () => {
+    expect([...stoppedCommands([probe, other], [])]).toEqual([])
+    expect([...stoppedCommands([probe, other], ['probe'])]).toEqual(['open'])
+    expect([...stoppedCommands([userProbe], ['probe'])]).toEqual(['probe.open'])
   })
 })
 

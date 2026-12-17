@@ -168,7 +168,7 @@ export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): str
   plugin.origin === 'user' ? `${plugin.id}.${name}` : name
 
 /** Wie die ID einer Erweiterung und der Name eines Befehls aussehen dürfen: für die CLI ohne Anführungszeichen. */
-const CLI_NAME = /^[a-z][a-z0-9-]*$/
+export const CLI_NAME = /^[a-z][a-z0-9-]*$/
 
 /**
  * Prüft beim Start, was der Typ nicht sagen kann: IDs für die CLI (Q24) und die Kanäle einer Nutzer-Erweiterung

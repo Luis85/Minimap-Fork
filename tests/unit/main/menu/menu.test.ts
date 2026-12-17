@@ -39,7 +39,7 @@ function listeners<T extends unknown[]>() {
   }
 }
 
-function menuParts({ ready: isReady = true, focusedEnvironment = true } = {}) {
+function menuParts({ ready: isReady = true, focusedEnvironment = true, disabled = [] as string[] } = {}) {
   const native = fakeMenus()
   const language = listeners<[Language]>()
   const ready = listeners<[]>()
@@ -50,7 +50,12 @@ function menuParts({ ready: isReady = true, focusedEnvironment = true } = {}) {
     menus: native.menus,
     platform: { id: 'linux' },
     appFiles: { info: () => ({ packaged: false, version: '1.0.0', runtime: '1' }), logFolder: () => '/logs' },
-    settings: { get: () => false, set: vi.fn(), onSet: settings.add },
+    // Ohne Angabe ist keine Erweiterung abgeschaltet (erweiterungen/07); die übrigen Schalter sind aus.
+    settings: {
+      get: (key: SettingKey) => (key === 'disabledPlugins' ? disabled : false),
+      set: vi.fn(),
+      onSet: settings.add
+    },
     opener: { chooseEnvironment: vi.fn(() => Promise.resolve()) },
     broadcast,
     diagnostics: { diagnosticsRecording: () => false },
@@ -121,6 +126,24 @@ describe('installMenu', () => {
     expect(start.native.switched.get('open-folder')).toBeUndefined()
   })
 
+  it('schaltet die Befehle einer abgeschalteten Erweiterung aus und nach dem Einschalten wieder an (erweiterungen/07)', () => {
+    const disabled: string[] = ['system-monitor']
+    const off = menuParts({ disabled })
+    const menu = installMenu(off.parts)
+    expect(off.native.switched.get('system-monitor')).toBe(false)
+    expect(off.native.switched.get('file-search')).toBe(true)
+    const page = { ...fakePage(7), isClosed: () => false, send: vi.fn() }
+    menu.run(page as never, 'system-monitor')
+    expect(page.send).not.toHaveBeenCalled()
+
+    disabled.length = 0
+    for (const listener of off.settings.set) listener('disabledPlugins')
+    expect(off.native.switched.get('system-monitor')).toBe(true)
+    menu.run(page as never, 'system-monitor')
+    expect(page.send).toHaveBeenCalledOnce()
+    menu.dispose()
+  })
+
   it('hakt „Ansicht → Seitenleiste“ nach dem Stand an, auch wenn er gleich bleibt (app-rahmen/31)', () => {
     const { parts, settings, native } = menuParts()
     const menu = installMenu(parts)
@@ -134,7 +157,8 @@ describe('installMenu', () => {
   it('hakt „Datei → Automatisch speichern“ nach dem Stand an, auch wenn die Seite Einstellungen ihn setzt (app-rahmen/75)', () => {
     const { parts, settings, native } = menuParts()
     let autoSave = true
-    parts.settings.get = ((key: SettingKey) => (key === 'autoSave' ? autoSave : false)) as MenuParts['settings']['get']
+    const value = (key: SettingKey) => (key === 'disabledPlugins' ? [] : key === 'autoSave' ? autoSave : false)
+    parts.settings.get = value as MenuParts['settings']['get']
     const menu = installMenu(parts)
     for (const listener of settings.set) listener('autoSave')
     expect(native.menus.setChecked).toHaveBeenLastCalledWith('auto-save', true)

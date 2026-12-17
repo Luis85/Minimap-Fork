@@ -31,7 +31,9 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         system: {},
         appFiles: { file: (name: string) => `/profil/${name}` },
         claudeReady: {},
-        opener: {}
+        opener: {},
+        // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
+        settings: { get: () => [], onSet: () => () => {} }
       } as unknown as RouteDependencies).dispose()
     )
     registered = route.registered
