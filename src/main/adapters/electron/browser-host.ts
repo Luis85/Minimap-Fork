@@ -101,6 +101,10 @@ export function electronBrowserHost({
     const unprepared = await prepared.get(tab.partition)
     if (tabs.get(tabId) !== tab) return refused('gone')
     if (unprepared) return unprepared
+    // Steht die Abschottung des Gastes nicht, lädt er nicht (Interaktionsgast, Auftrag 03).
+    const unfit = await policy.checkGuest?.(tab.guest.contents)
+    if (tabs.get(tabId) !== tab) return refused('gone')
+    if (unfit) return unfit
     return tab.guest.load(url)
   }
 
