@@ -138,7 +138,7 @@ export type AccessState = v.InferOutput<typeof accessStateSchema>
 type Effect = 'disclose' | 'propose' | 'apply' | 'confirm'
 type AccessDecision = { effect: Effect } | Denied
 
-export interface AccessQuestion {
+interface AccessQuestion {
   recipient: Recipient
   purpose: AccessPurpose
   /** Der Zeitpunkt der Wirkung; eine später erteilte Freigabe gilt nicht rückwirkend. */
@@ -170,13 +170,30 @@ function byRole(right: SectionRight | undefined, purpose: AccessPurpose, grant?:
   if (right?.role === 'private') return deny('private')
   if (READING.has(purpose)) return { effect: 'disclose' }
   if (purpose === 'export') return !right || right.export ? { effect: 'disclose' } : deny('not-exported')
-  if (grant?.scope === 'durable') return deny('durable-read-only')
-  if (grant?.use === 'source') return deny('source-read-only')
+  return forChange(right, purpose, grant)
+}
+
+/** Was eine Freigabe unabhängig vom Abschnitt nur lesen lässt: ein Dauerrecht oder eine zusätzliche Quelle. */
+function readOnlyGrant(grant?: Grant): AccessReason | undefined {
+  if (grant?.scope === 'durable') return 'durable-read-only'
+  return grant?.use === 'source' ? 'source-read-only' : undefined
+}
+
+/** Vorschlagen und Ändern je Rolle; `apply` wird mit Bestätigungspflicht zu `confirm`. */
+const CHANGES: Record<SectionRight['role'], Record<'suggest' | 'write', AccessDecision>> = {
+  private: { suggest: deny('private'), write: deny('private') },
+  read: { suggest: deny('read-only'), write: deny('read-only') },
+  suggest: { suggest: { effect: 'propose' }, write: deny('suggest-only') },
+  edit: { suggest: { effect: 'propose' }, write: { effect: 'apply' } }
+}
+
+/** Vorschlagen und Ändern: nie mit Dauerrecht oder als Quelle, nie am Titel, nur nach Rolle. */
+function forChange(right: SectionRight | undefined, purpose: AccessPurpose, grant?: Grant): AccessDecision {
+  const locked = readOnlyGrant(grant)
+  if (locked) return deny(locked)
   if (!right) return deny('title-reserved')
-  if (right.role === 'read') return deny('read-only')
-  if (purpose === 'suggest') return { effect: 'propose' }
-  if (right.role === 'suggest') return deny('suggest-only')
-  return { effect: right.confirm ? 'confirm' : 'apply' }
+  const decision = CHANGES[right.role][purpose === 'suggest' ? 'suggest' : 'write']
+  return right.confirm && 'effect' in decision && decision.effect === 'apply' ? { effect: 'confirm' } : decision
 }
 
 /** Die Rechte eines Abschnitts; ohne gespeicherte Zeile privat. */

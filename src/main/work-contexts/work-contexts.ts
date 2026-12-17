@@ -37,7 +37,7 @@ type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
 type Effect = Extract<Awaited<ReturnType<WorkContextStore['check']>>, { value: unknown }>['value']
 
 /** Was ein Empfänger mit den Ständen eines Ordners tun kann; jede Anfrage geht durch die Prüfung. */
-export interface WorkContextView {
+interface WorkContextView {
   list(environment: string): Access<WorkContextSummary[]>
   create(environment: string, draft: NewWorkContext): Access<WorkContext>
   read(environment: string, id: string): Access<WorkContext>

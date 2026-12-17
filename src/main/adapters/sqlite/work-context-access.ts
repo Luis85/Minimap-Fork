@@ -28,7 +28,7 @@ export const exists = (db: DatabaseSync, projectId: string, id: string) =>
 
 const flags = v.object({ confirm: v.number(), export: v.number() })
 /** Die heutigen Abschnittsrechte und alle Freigaben des Stands. */
-export function stateOf(db: DatabaseSync, id: string): AccessState {
+function stateOf(db: DatabaseSync, id: string): AccessState {
   const sections = db
     .prepare('SELECT section,role,confirm,export FROM section_rights WHERE contextId=? ORDER BY section')
     .all(id)
@@ -46,7 +46,7 @@ export function stateOf(db: DatabaseSync, id: string): AccessState {
 }
 
 /** Die Entscheidung für einen Stand und, falls genannt, einen Abschnitt. */
-export function decide(db: DatabaseSync, id: string, as: AccessScope, purpose: AccessPurpose, section?: string) {
+function decide(db: DatabaseSync, id: string, as: AccessScope, purpose: AccessPurpose, section?: string) {
   return checkAccess({ ...as, purpose, section, state: stateOf(db, id) })
 }
 
