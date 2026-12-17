@@ -19,6 +19,8 @@ import { leaveListener } from './leave'
  * Was die Oberfläche vom Weg zum Hauptprozess braucht. Jeder Transport hält
  * diese Zusagen; die Konformitätssuite (`tests/unit/shared/contract/transport-conformance.ts`)
  * prüft sie für jeden.
+ * Heute: Electron (`preload/electron-transport.ts`) und Rahmen über einen Strom
+ * (`./frame-transport.ts`, architecture/114).
  *
  * - **Anmelden:** Eine Anmeldung mit `on` gilt, sobald `on` zurückkehrt, oder,
  *   gibt es ein `Promise` zurück, sobald dieses erfüllt ist. Ab dann kommt jedes
