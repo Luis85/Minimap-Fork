@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 05, 07
+**Blocked by:** 05, 07, 18
 
 **Status:** ready-for-agent
 
@@ -23,3 +23,8 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 2026-12-17 (Orchestrator): angepasst an Spike 02 und Entscheidung des Nutzers: Die Inbox wird hier Kern-Erweiterung statt in 04. Blocker 05 (Behälter) und 07 (Schalter) genügen; 04 ist über 05 vorausgesetzt.
 
 Die Worktrees speisen das Board: der Fall testet `provides`/`uses` (Q22).
+
+2026-12-17 (Orchestrator): Blockiert zusätzlich durch 18 (Ribbon, Seitenleiste, Dienst für den Kern). Anleitung aus 05 für den Umzug der Inbox:
+- Haupt: `src/main/app/inbox-lifecycle.ts` wird `src/main/ipc/plugins/inbox.ts` mit `provides` (createAppInbox, createInboxBackground, `scope.own`), `contributes` (das heutige Objekt an `contributions.add('inbox', …)`), `routes` (routeInbox, routeInboxAccess, routeInboxArtifacts, routeInboxExchange, routeInboxJobs aus all.ts); `composeInbox` aus compose.ts, Inbox-Felder aus `RouteDependencies` entfernen; `InboxPorts` nach `parts.ports`, Adapter in `pluginPortsOn` (host-parts.ts). Quit-Texte `dialogs.quit.inboxQuit`/`inboxClosing` in den Beitrag, `showInboxAttention`, `knownInboxSessions`/`isInboxSession` allgemein benennen.
+- Renderer: Span `inbox-paused` → `statusItems`; `<li>` in SettingsFolder.vue → `folderSettings`; `useInboxStore`/`useInboxDelivery` → `followers`; `chatSource`/`chatTextSource` → `searchSources` (Dateien search/sources/chats.ts, chat-text.ts ziehen mit); `inbox-search` → uiCommands der Inbox mit `overview`, Eintrag aus `corePlaces` streichen; `hasPageFilter` → `pages: { inbox: { filter: true } }`; `use-native-options` (`inboxProfile.efforts`) Texte in den Kern-Katalog; `inbox()`, `openInboxAction`, `openInboxChat` aus use-sidebar-actions in ein Composable der Inbox.
+- Tests: Inbox-Antworten aus fake-api.ts nach tests/web/plugins/inbox.ts (`defaults`), aus sample-data.ts als `sample`.
