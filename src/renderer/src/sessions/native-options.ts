@@ -1,5 +1,59 @@
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
+import { m } from '../composables/use-i18n'
+
+/** Ein Eintrag in einem Menü der Optionen einer nativen Session. */
+export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
+
+type Options = NativeDraft['options']
+
+/**
+ * Der Zugriff, den das Menü als gewählt zeigt (technik/249, aus `use-native-options.ts`): beim
+ * Planen `plan`, sonst der laufenden Session (`active`) oder des Entwurfs; Freigabe mit Befehlen
+ * heißt `shell`.
+ */
+export function accessOf(planning: boolean, active: Options | undefined, options: Options): string {
+  if (planning) return 'plan'
+  const current = active ?? options
+  return current.profile === 'approval' && current.shell ? 'shell' : current.profile
+}
+
+/**
+ * Die Einträge im Menü „Zugriff“: nur lesen, planen (gesperrt, wenn es nicht geht), Dateien
+ * freigeben (gesperrt ohne Freigabe), dazu Befehle erst fragen und freier Arbeitsbereich, wenn der
+ * Anbieter sie kann.
+ */
+export function permissionItems(state: {
+  profiles: readonly string[]
+  /** Freigaben gehen (`approval` erlaubt). */
+  approval: boolean
+  /** Auch Befehle lassen sich freigeben. */
+  commands: boolean
+  planAvailable: boolean
+  /** Ein Plan ist schon vorgemerkt. */
+  planReserved: boolean
+}): OptionItem[] {
+  const words = m().nativeOptions
+  const plan = m().nativePlan
+  const rows: OptionItem[] = [
+    { key: 'read-only', label: words.profiles['read-only'] },
+    {
+      key: 'plan',
+      label: plan.title,
+      detail: state.planReserved ? plan.reserved : plan.explanation,
+      disabled: !state.planAvailable
+    },
+    {
+      key: 'approval',
+      label: state.approval ? words.fileApproval : words.profiles.approval,
+      disabled: !state.approval
+    }
+  ]
+  if (state.commands) rows.push({ key: 'shell', label: words.askFirst, detail: words.askCommands })
+  if (state.profiles.includes('workspace'))
+    rows.push({ key: 'workspace', label: words.profiles.workspace, detail: words.workspaceHint })
+  return rows
+}
 
 export function selectModel(model: NativeCapabilities['models'][number], previous: string | null) {
   const effort = previous && model.efforts.includes(previous) ? previous : model.defaultEffort

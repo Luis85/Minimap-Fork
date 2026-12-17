@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
-import { selectModel, canApprove } from '@src/renderer/src/sessions/native-options'
+import { describe, expect, it } from 'vitest'
+import { m } from '@src/renderer/src/composables/use-i18n'
+import { accessOf, canApprove, permissionItems, selectModel } from '@src/renderer/src/sessions/native-options'
 import { permittedNativeProfiles, type NativeCapabilities } from '@src/shared/sessions/native-provider'
 
 const model = { id: 'g2', efforts: ['low', 'high'], defaultEffort: 'high' }
@@ -44,4 +45,45 @@ it('sperrt Freigaben ohne bestätigte Grenzen und getrennte Anfragen', () => {
   }
   expect(canApprove(data)).toBe(false)
   expect(canApprove({ ...data, features: { ...data.features, 'command-approval': 'confirmed' } })).toBe(true)
+})
+
+describe('Zugriff einer nativen Session (technik/249)', () => {
+  const options = { model: 'm', effort: null, profile: 'approval' as const }
+
+  it('zeigt beim Planen den Plan, sonst den der laufenden Session oder des Entwurfs; Freigabe mit Befehlen heißt shell', () => {
+    expect(accessOf(true, undefined, options)).toBe('plan')
+    expect(accessOf(false, undefined, options)).toBe('approval')
+    expect(accessOf(false, undefined, { ...options, shell: true })).toBe('shell')
+    expect(accessOf(false, { ...options, profile: 'read-only' }, options)).toBe('read-only')
+  })
+
+  it('bietet Lesen, Planen und Freigabe; Befehle und Arbeitsbereich nur, wenn der Anbieter sie kann', () => {
+    const words = m().nativeOptions
+    const plain = permissionItems({
+      profiles: ['read-only'],
+      approval: false,
+      commands: false,
+      planAvailable: false,
+      planReserved: false
+    })
+    expect(plain.map(({ key }) => key)).toEqual(['read-only', 'plan', 'approval'])
+    expect(plain.find(({ key }) => key === 'plan')).toMatchObject({
+      disabled: true,
+      detail: m().nativePlan.explanation
+    })
+    expect(plain.find(({ key }) => key === 'approval')).toMatchObject({
+      label: words.profiles.approval,
+      disabled: true
+    })
+    const full = permissionItems({
+      profiles: ['read-only', 'approval', 'workspace'],
+      approval: true,
+      commands: true,
+      planAvailable: true,
+      planReserved: true
+    })
+    expect(full.map(({ key }) => key)).toEqual(['read-only', 'plan', 'approval', 'shell', 'workspace'])
+    expect(full.find(({ key }) => key === 'plan')).toMatchObject({ disabled: false, detail: m().nativePlan.reserved })
+    expect(full.find(({ key }) => key === 'approval')).toMatchObject({ label: words.fileApproval, disabled: false })
+  })
 })
