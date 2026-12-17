@@ -1,0 +1,57 @@
+# Whiteboards · Umsetzungslauf ab 17. Dezember 2026
+
+Orchestrierter Lauf (`implement-feature`) über alle 45 freigegebenen Tickets aus [Übergabe](uebergabe.md). Branch `feature/whiteboards` in `.claude/worktrees/whiteboards`, Start `1f1494f2b` (main `ae3bbea95` + `codex/whiteboards`). Am Ende wird `feature/whiteboards` in `codex/whiteboards` (PR 79) gemergt. Nicht gebaut: Bibliothek 11, Canvas 27–30 (Clarify), Canvas 34 (needs-triage).
+
+Innerhalb des Laufs gilt ein in `feature/whiteboards` gemergtes Ticket als gebaut für seine Nachfolger.
+
+## Wellen
+
+| Welle | Tickets |
+|---|---|
+| 1 | B02, B06 |
+| 2 | C01 |
+| 3 | C07, B03 |
+| 4 | C04, C02, B04 |
+| 5 | V01, B05 |
+| 6 | B07, C03, B08, V02 |
+| 7 | B10, C18, V05 |
+| 8 | C08, C19, C20, V06 |
+| 9 | C31, C21 |
+| 10 | C05, C22, C09 |
+| 11 | C23, C06, C11, C10, C15 |
+| 12 | C26, C12, C16, C33 |
+| 13 | C13, C17, C24, C25 |
+| 14 | C14, V03, C32 |
+| 15 | V04 |
+| 16 | V07, B09 |
+
+B = `whiteboards`, C = `whiteboard-canvas`, V = `whiteboard-vorlagen`.
+
+Gegenüber der reinen Blockerfolge verschoben, um Merge-Konflikte zu vermeiden: B07 (teilt die Bezugslogik mit V01), C08 (Fläche und Gesten mit C18), C23 (Knotenrahmen mit C22 und C09), C26 (Modell mit C11), B09 ans Ende (betrifft alle Werkzeuge).
+
+## Dateibesitz
+
+- V01 legt `src/shared/whiteboards/references.ts` an (Bezüge behalten oder neutralisieren); B07 und V07 nutzen sie.
+- C03 legt ein versioniertes Erweiterungsmodul für `metadata.minimap` an; C09, C11, C26 und C33 erweitern es.
+- C20 besitzt den Formkatalog; C19 liest ihn nur.
+- B06 besitzt den Typ des Speicherbereichs; B02 importiert ihn.
+- Kataloge `src/shared/i18n/de|en/`, `APP_FILES`, `routes/all.ts`, `compose.ts`, `contract/index.ts`: nur ergänzen.
+- Ein Body-Baustein je Knotentyp; Dateien über 400 Codezeilen werden aufgeteilt, nicht verlängert.
+
+## Entscheidungen zu Lücken (vom Nutzer am 17. Dezember 2026 bestätigt)
+
+1. Archiv: Feld `archived` im Index; Speicher in B06, Aktion in B10.
+2. Die Bibliothek findet `*.canvas` im Projekt automatisch. Der Index `.minimap/whiteboards/index.json` (persönliche Boards im Profil) hält nur Metadaten wie Gruppen, Archiv und Vorlagen.
+3. B02 gilt mit leerer Übersicht und Leerzuständen als erfüllt.
+4. B03 filtert bis B04 nur nach „Alle“ und „Ohne Gruppe“.
+5. C19 zeigt „Beziehung“ deaktiviert, bis C11 sie freischaltet.
+6. Kriterien, die spätere Tickets brauchen (C07 „Aufträge“, V01/V02 Regeln und Arbeitsvorlage), werden nach diesen Tickets geprüft.
+7. C05 nutzt die vorhandenen Gruppenknoten von JSON Canvas.
+8. Der Board-Chat in C31 geht an den Standardanbieter wie der Workflow-Assistent (`routes/workflow-assistant.ts`).
+9. Eine Zuweisung in C16 ist eine Inbox-Nachricht über die vorhandene Zustellung.
+10. V07 tauscht eine neutralisierte `.canvas`-Datei aus; der Import erfolgt über den Erstellen-Dialog.
+
+## Stand
+
+| Welle | Stand |
+|---|---|
