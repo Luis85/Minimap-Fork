@@ -11,7 +11,6 @@ import { session } from '@tests/unit/builders'
 
 const none: CountSources = {
   sessions: [],
-  raster: 0,
   inboxNeeds: 0,
   inboxUnread: 0,
   features: 0,
@@ -42,7 +41,7 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
     }
     expect(attentionTotal(sources)).toBe(5)
     const badges = ribbonBadges(sources)
-    expect(badges).toEqual({ sessions: 2, inbox: 3 })
+    expect(badges).toEqual({ workspace: 2, inbox: 3 })
     expect(Object.values(badges).reduce((sum, n) => sum + n, 0)).toBe(attentionTotal(sources))
   })
 
@@ -54,9 +53,9 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
     expect(ribbonBadges(after)).toEqual({})
   })
 
-  it('nur Sessions und Inbox tragen eine Zahl, Feature Backlog und Workflows nie', () => {
+  it('nur die Sessions (auf Workspace) und die Inbox tragen eine Zahl, Feature Backlog und Workflows nie', () => {
     const sources = { ...none, features: 4, runs: 2, sessions: [session({ status: 'needs-you' })] }
-    expect(ribbonBadges(sources)).toEqual({ sessions: 1 })
+    expect(ribbonBadges(sources)).toEqual({ workspace: 1 })
     expect(areaCounts(sources).features?.tone).toBeUndefined()
   })
 
@@ -70,20 +69,20 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
 })
 
 describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', () => {
-  it('Sessions: braucht dich in Amber, sonst läuft in Blau, sonst die Zahl im Raster', () => {
-    expect(areaCounts({ ...none, sessions: [session({ status: 'needs-you' })], raster: 1 }).sessions).toEqual({
+  it('Workspace trägt die Sessions: braucht dich in Amber, sonst läuft in Blau, sonst die Zahl der Felder', () => {
+    expect(areaCounts({ ...none, sessions: [session({ status: 'needs-you' })], panes: 1 }).workspace).toEqual({
       text: '1 braucht dich',
       tone: 'needs-you',
       spoken: true
     })
     const running = [session({ id: 'a', status: 'running' }), session({ id: 'b', status: 'running' })]
-    expect(areaCounts({ ...none, sessions: running, raster: 2 }).sessions).toEqual({
+    expect(areaCounts({ ...none, sessions: running, panes: 3 }).workspace).toEqual({
       text: '2 laufen',
       tone: 'running',
       spoken: true
     })
-    expect(areaCounts({ ...none, sessions: [session({ status: 'free' })], raster: 1 }).sessions).toEqual({
-      text: '1',
+    expect(areaCounts({ ...none, sessions: [session({ status: 'free' })], panes: 3 }).workspace).toEqual({
+      text: '3',
       spoken: false
     })
   })
@@ -108,7 +107,7 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
     expect(areaCounts(none).workflows).toBeUndefined()
   })
 
-  it('Workspace und Worktrees als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
+  it('Workspace ohne laufende Sessions und Worktrees als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
     const counts = areaCounts({ ...none, panes: 3, worktrees: 2, prototypes: 4 })
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
     expect(counts.worktrees).toEqual({ text: '2', spoken: false })
@@ -117,7 +116,8 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
   })
 
   it('ohne geladene Daten und bei 0 steht kein Zähler, Dateien haben nie einen', () => {
-    expect(areaCounts({ ...none, sessions: undefined, raster: undefined })).toEqual({})
+    expect(areaCounts({ ...none, sessions: undefined })).toEqual({})
+    expect(areaCounts({ ...none, sessions: [session({ status: 'free' })] }).workspace).toBeUndefined()
     expect(areaCounts(none)).toEqual({})
     expect(areaCounts({ ...none, panes: 3 }).explorer).toBeUndefined()
   })

@@ -128,7 +128,7 @@ async function act(row: Delivery, action: DeliveryControl['action']): Promise<vo
                   v-for="action in actionState(row)"
                   :key="action.action"
                   type="button"
-                  class="button"
+                  class="button small"
                   :class="{ quiet: action.quiet }"
                   :disabled="action.disabled"
                   @click="act(row, action.action)"
@@ -200,12 +200,6 @@ td {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
-}
-
-.delivery-actions .button {
-  min-height: 26px;
-  padding: 3px 8px;
-  font-size: var(--text-s);
 }
 
 .file {

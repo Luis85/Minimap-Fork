@@ -24,3 +24,13 @@ it('übernimmt bei einer unerwarteten Ausgabe keine fremden Daten und achtet auf
   expect(await inspect()).toEqual({ protocol: 'blocked', version: null, reason: 'incompatible' })
   expect(print).toHaveBeenCalledOnce()
 })
+it.each([
+  ['2.1.346', 'approval'],
+  ['2.1.400', 'approval'],
+  ['2.2.0', 'approval'],
+  ['2.1.345', 'blocked'],
+  ['3.0.0', 'blocked']
+])('ordnet Claude Code %s dem Protokoll %s zu', async (version, protocol) => {
+  const { inspect } = fixture(help, `${version} (Claude Code)`)
+  expect(await inspect()).toMatchObject({ version, protocol })
+})

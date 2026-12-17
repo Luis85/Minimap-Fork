@@ -16,8 +16,6 @@ type CountedSession = Pick<Session, 'id' | 'archived' | 'status'>
 /** Was die Zähler lesen, ungefiltert; `undefined`, solange die Sessions nicht geladen sind. */
 export interface CountSources {
   sessions: readonly CountedSession[] | undefined
-  /** Sessions im Raster (nicht archiviert, nicht beendet). */
-  raster: number | undefined
   /** Einträge der Inbox, die dich brauchen. */
   inboxNeeds: number
   /** Gespräche der Inbox mit Ungelesenem. */
@@ -62,11 +60,15 @@ const running = (n: number): AreaCount => ({ text: m().workflow.needsYou.running
 const word = (text: string): AreaCount => ({ text, spoken: true })
 const plain = (n: number | undefined): AreaCount | undefined => (n ? { text: String(n), spoken: false } : undefined)
 
-function sessionsCount(sources: CountSources): AreaCount | undefined {
+/**
+ * Workspace trägt seit dem Zusammenlegen mit Sessions deren Zähler: was dich braucht, sonst
+ * was läuft, sonst die Zahl der Felder der Anordnung.
+ */
+function workspaceCount(sources: CountSources): AreaCount | undefined {
   const needing = sessionsNeedingYou(sources.sessions)
   if (needing) return needsYou(needing)
   const active = sessionsWith(sources.sessions, 'running')
-  return active ? running(active) : plain(sources.raster)
+  return active ? running(active) : plain(sources.panes)
 }
 
 function inboxCount({ inboxNeeds, inboxUnread }: CountSources): AreaCount | undefined {
@@ -77,8 +79,7 @@ function inboxCount({ inboxNeeds, inboxUnread }: CountSources): AreaCount | unde
 /** Der Zähler je Bereich; ohne Eintrag steht nichts unter dem Namen. Dateien haben keinen. */
 export function areaCounts(sources: CountSources): AreaCounts {
   return {
-    workspace: plain(sources.panes),
-    sessions: sessionsCount(sources),
+    workspace: workspaceCount(sources),
     features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
     inbox: inboxCount(sources),
     workflows: sources.runs ? running(sources.runs) : undefined,
@@ -88,14 +89,17 @@ export function areaCounts(sources: CountSources): AreaCounts {
 }
 
 /**
- * Die Zahl auf dem Symbol: nur Sessions und Inbox, nur was dich braucht, 0 zeigt nichts.
+ * Die Zahl auf dem Symbol: nur Sessions (auf Workspace) und Inbox, nur was dich braucht, 0 zeigt nichts.
  * Zusammen genau die Summe der Titelzeile (`attentionTotal`).
  */
 export function ribbonBadges(
   sources: Pick<CountSources, 'sessions' | 'inboxNeeds'>
 ): Partial<Record<RibbonArea, number>> {
   const sessions = sessionsNeedingYou(sources.sessions)
-  return { ...(sessions ? { sessions } : {}), ...(sources.inboxNeeds ? { inbox: sources.inboxNeeds } : {}) }
+  return {
+    ...(sessions ? { workspace: sessions } : {}),
+    ...(sources.inboxNeeds ? { inbox: sources.inboxNeeds } : {})
+  }
 }
 
 /** Ab 10 „9+“, damit die Zahl auf der Ecke klein bleibt. */

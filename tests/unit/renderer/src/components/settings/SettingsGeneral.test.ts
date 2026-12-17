@@ -17,7 +17,7 @@ describe('Einstellungen › Allgemein: Bereiche in der Leiste (app-rahmen/77)', 
     useSettingsStore().follow()
     await flushPromises()
     const boxes = wrapper.findAll<HTMLInputElement>('[role="group"] input')
-    expect(boxes).toHaveLength(8)
+    expect(boxes).toHaveLength(7)
     expect(boxes[0]!.attributes('name')).toBe('ribbon-studio')
     const inbox = wrapper.get<HTMLInputElement>('input[name="ribbon-inbox"]')
     expect(inbox.element.checked).toBe(false)

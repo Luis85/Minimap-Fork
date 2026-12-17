@@ -9,7 +9,7 @@ function setup(patch: Partial<RibbonState> = {}) {
   const actions = { pick: vi.fn(), settings: vi.fn(), setExpanded: vi.fn() }
   const state: RibbonState = {
     host: { id: 'win32' },
-    current: 'sessions',
+    current: 'features',
     visible: RIBBON_AREAS,
     onSettings: false,
     expanded: true,
@@ -27,8 +27,8 @@ describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, technik/248)', (
   it('nennt jeden Bereich mit Symbol und markiert den gewählten', () => {
     const { areas } = setup()
     expect(areas.map(({ id }) => id)).toEqual(ribbonAreas.map(({ id }) => `ribbon-${id}`))
-    const sessions = areas.find(({ id }) => id === 'ribbon-sessions')!
-    expect(sessions).toMatchObject({ icon: 'cards', name: texts.areas.sessions, current: 'true' })
+    const features = areas.find(({ id }) => id === 'ribbon-features')!
+    expect(features).toMatchObject({ icon: 'board', name: texts.areas.features, current: 'true' })
     expect(areas.filter(({ current }) => current)).toHaveLength(1)
   })
 
@@ -53,7 +53,7 @@ describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, technik/248)', (
   it('gibt den Tabstopp dem gewählten Bereich, mit Fokus dem fokussierten Knopf', () => {
     const chosen = setup()
     const all = [...chosen.areas, ...chosen.end]
-    expect(all.filter(({ tabindex }) => tabindex === 0).map(({ id }) => id)).toEqual(['ribbon-sessions'])
+    expect(all.filter(({ tabindex }) => tabindex === 0).map(({ id }) => id)).toEqual(['ribbon-features'])
     const focused = setup({ focused: 'ribbon-settings' })
     expect([...focused.areas, ...focused.end].find(({ tabindex }) => tabindex === 0)?.id).toBe('ribbon-settings')
   })

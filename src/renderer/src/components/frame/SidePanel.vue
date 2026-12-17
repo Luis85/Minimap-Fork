@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
  * Die Seitenleiste (sessions/42, app-rahmen/31, app-rahmen/65): der Inhalt des Bereichs,
- * den das Ribbon (AppRibbon.vue) gewählt hat. Sessions zeigt den Session-Baum, Dateien
- * den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue, StudioPanel.vue).
- * Workspace, Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
- * hier ihre Einträge (`SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`, app-rahmen/70;
+ * den das Ribbon (AppRibbon.vue) gewählt hat. Workspace zeigt oben seine Workspaces
+ * (`SidebarWorkspaceList.vue`) und darunter den Abschnitt Sessions mit dem Session-Baum,
+ * seit die beiden Bereiche zusammengelegt sind; der Name „Sessions“ führt zum Raster „Alle
+ * Sessions“. Dateien zeigt den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue,
+ * StudioPanel.vue). Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
+ * hier ihre Einträge (`SidebarFeatureList.vue`, app-rahmen/70;
  * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
- * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet in Sessions
+ * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet im Session-Baum
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63).
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
@@ -54,7 +56,7 @@ const dialogs = useDialogsStore()
 const mainView = useViewStore()
 
 /**
- * `/` im Bereich Sessions öffnet die Suche mit „Sessions“ (suche/07, Q27), im Bereich
+ * `/` im Abschnitt Sessions öffnet die Suche mit „Sessions“ (suche/07, Q27), im Bereich
  * Dateien mit „Dateien“ (app-rahmen/63). Der Session-Baum nimmt die Taste an seinen
  * Zeilen schon selbst; der Datei-Baum lässt sie durch.
  */
@@ -82,21 +84,20 @@ const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
  */
 const shown = computed<RibbonArea | 'settings'>(() => (mainView.page === 'settings' ? 'settings' : area.value))
 /**
- * Das Menü „Filtern“ steht im Bereich Sessions; verschwindet der (anderer Bereich, Seite
+ * Das Menü „Filtern“ steht im Abschnitt Sessions des Workspace; verschwindet der (anderer Bereich, Seite
  * Einstellungen, eingeklappt, Schublade zu, Fokusmodus), schließt es, statt versteckt offen
  * zu bleiben und den Fokus zu halten.
  */
 const documentFocus = useDocumentFocusStore()
 const filters = useSessionFilters()
 const sessionsVisible = computed(
-  () => shown.value === 'sessions' && !documentFocus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+  () => shown.value === 'workspace' && !documentFocus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed)
 )
 watch(sessionsVisible, (visible) => {
   if (!visible) filters.menuOpen = false
 })
 /** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<RibbonArea, () => void> = {
-  sessions: () => sessionTree.value?.focusTree(),
   worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
@@ -113,18 +114,22 @@ function addPrototype(opener: HTMLElement): void {
 
 function collapseAll(): void {
   if (area.value === 'explorer') explorer.collapseAll()
-  else if (area.value === 'sessions') sessionTree.value?.collapseAll()
+  else if (area.value === 'workspace') sessionTree.value?.collapseAll()
 }
 
-/** Strg+Umschalt+A: Ist der Bereich Sessions gewählt, deckt er die Session auf. */
+/** Strg+Umschalt+A: Ist der Workspace gewählt, deckt sein Session-Baum die Session auf. */
 function reveal(sessionId: SessionId): void {
-  if (area.value === 'sessions') void sessionTree.value?.reveal(sessionId)
+  if (area.value === 'workspace') void sessionTree.value?.reveal(sessionId)
 }
 
-/** Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade. */
-async function focusCurrent(): Promise<void> {
+/**
+ * Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade; mit
+ * `sessions` (Strg+Umschalt+S) in den Session-Baum des Workspace.
+ */
+async function focusCurrent(section?: 'sessions'): Promise<void> {
   await nextTick()
   if (shown.value === 'settings') settingsOutline.value?.focusList()
+  else if (section === 'sessions' && area.value === 'workspace') sessionTree.value?.focusTree()
   else focusers[area.value]()
 }
 
@@ -144,36 +149,36 @@ defineExpose({ reveal, focusCurrent })
       <SidebarHeading area="explorer" @collapse="collapseAll" />
       <FileExplorer ref="fileExplorer" :environment-name="environmentName" @open-file="actions.openedFile" />
     </div>
-    <div
-      v-show="shown === 'workspace'"
-      id="sidebar-panel-workspace"
-      class="area-panel"
-      role="region"
-      aria-labelledby="sidebar-heading-name-workspace"
-    >
-      <SidebarHeading area="workspace" />
-      <SidebarWorkspaceList ref="workspaceList" />
-    </div>
-    <div
-      v-show="shown === 'sessions'"
-      id="sidebar-panel-sessions"
-      class="area-panel"
-      role="region"
-      aria-labelledby="sidebar-heading-name-sessions"
-      @keydown="slashSearch($event, 'sessions')"
-    >
-      <SidebarHeading area="sessions" @collapse="collapseAll" />
-      <SessionTree
-        ref="sessionTree"
-        :current-id="currentId"
-        :environment-path="environmentPath"
-        @open="actions.open"
-        @open-beside="actions.openBeside"
-        @open-ticket="actions.openTicket"
-        @new-ticket-session="actions.newTicketSession"
-        @new-feature-session="actions.newFeatureSession"
-        @new-session="actions.newSession"
-      />
+    <div v-show="shown === 'workspace'" class="area-panel workspace-panel">
+      <div
+        id="sidebar-panel-workspace"
+        class="workspace-section"
+        role="region"
+        aria-labelledby="sidebar-heading-name-workspace"
+      >
+        <SidebarHeading area="workspace" @add-workspace="workspaceList?.saveNew()" />
+        <SidebarWorkspaceList ref="workspaceList" :folder-name="environmentName" />
+      </div>
+      <div
+        id="sidebar-panel-sessions"
+        class="sessions-section"
+        role="region"
+        aria-labelledby="sidebar-heading-name-sessions"
+        @keydown="slashSearch($event, 'sessions')"
+      >
+        <SidebarHeading area="sessions" @collapse="collapseAll" />
+        <SessionTree
+          ref="sessionTree"
+          :current-id="currentId"
+          :environment-path="environmentPath"
+          @open="actions.open"
+          @open-beside="actions.openBeside"
+          @open-ticket="actions.openTicket"
+          @new-ticket-session="actions.newTicketSession"
+          @new-feature-session="actions.newFeatureSession"
+          @new-session="actions.newSession"
+        />
+      </div>
     </div>
     <div
       v-show="shown === 'features'"
@@ -254,5 +259,27 @@ defineExpose({ reveal, focusCurrent })
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+/*
+ * Workspace: oben die Workspaces mit den Feldern des aktiven, so hoch wie nötig und höchstens
+ * zwei Fünftel; darunter der Abschnitt Sessions mit dem Baum im Rest. Beide rollen für sich.
+ */
+.workspace-section {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 40%;
+}
+
+.sessions-section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
 }
 </style>

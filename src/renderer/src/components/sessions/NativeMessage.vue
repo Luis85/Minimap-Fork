@@ -68,12 +68,12 @@ function created(path: string) {
     </button>
     <div class="tools">
       <slot />
-      <button class="button quiet" type="button" @click="emit('copy', text)">
+      <button class="button quiet small" type="button" @click="emit('copy', text)">
         {{ copyLabel }}
       </button>
       <button
         v-if="kind === 'assistant' && html !== undefined"
-        class="button quiet save"
+        class="button quiet save small"
         type="button"
         :disabled="editing"
         @click="edit($event)"
@@ -83,14 +83,14 @@ function created(path: string) {
       <button
         v-if="kind === 'user' && !ended"
         type="button"
-        class="button quiet edit-prompt"
+        class="button quiet edit-prompt small"
         :title="t.editHint"
         :disabled="editing"
         @click="emit('restore', $event.currentTarget)"
       >
         {{ t.editPrompt }}
       </button>
-      <button v-if="!ended" class="button quiet" type="button" :disabled="editing" @click="edit($event, text)">
+      <button v-if="!ended" class="button quiet small" type="button" :disabled="editing" @click="edit($event, text)">
         {{ t.reply }}
       </button>
     </div>
@@ -183,9 +183,6 @@ article:focus-within .tools {
 }
 .tools .button,
 .tools :slotted(.fork) {
-  min-height: 26px;
-  padding: 3px 6px;
-  font-size: var(--text-s);
   color: var(--muted);
 }
 .answer {

@@ -2,7 +2,7 @@
 // und dem Dialog „Neue Session“ wieder geben; Rückfrage, stale und Tastatur der Gruppe prüft
 // tests/unit/renderer/src/components/settings/SettingsProviders.test.ts.
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
-import { ribbonArea } from '../../support/shared.mjs'
+import { allSessions } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { group, pageHeading, selectNamed, settingsButton, useStartState } from './ausgangslage.mjs'
 
@@ -38,8 +38,8 @@ nordlicht(({ openProject }) => {
         await expect(pageHeading()).toBeVisible()
       })
 
-      await test.step('„Sessions“ im Ribbon', async () => {
-        await ribbonArea('sessions').click()
+      await test.step('„Sessions“ in der Seitenleiste des Workspace', async () => {
+        await allSessions()
         await expect(byRole('heading', 'Sessions')).toBeVisible()
         await expect(pageHeading()).not.toBeAttached()
       })
