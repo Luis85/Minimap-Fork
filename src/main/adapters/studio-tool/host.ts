@@ -49,8 +49,11 @@ function studioServerCommand(execPath: string, script: string): StudioServerComm
   return { command: execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1' } }
 }
 
-/** Liest Zeilen einer Verbindung, gibt sie nacheinander an `peer` und schreibt jede Antwort als Zeile zurück. */
-function serve(socket: Socket, peer: StudioPipePeer): void {
+/**
+ * Liest Zeilen einer Verbindung, gibt sie an `peer` und schreibt jede Antwort als Zeile zurück:
+ * `ordered` nacheinander in der Reihenfolge der Anfragen, sonst nebeneinander, sobald sie da ist.
+ */
+function serve(socket: Socket, peer: StudioPipePeer, ordered: boolean): void {
   let buffer = ''
   let queue = Promise.resolve()
   socket.setEncoding('utf8')
@@ -71,7 +74,8 @@ function serve(socket: Socket, peer: StudioPipePeer): void {
       } catch {
         message = undefined
       }
-      queue = queue
+      const turn = ordered ? queue : Promise.resolve()
+      const answered = turn
         .then(() => peer.receive(message))
         .then((reply) => {
           if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
@@ -79,6 +83,7 @@ function serve(socket: Socket, peer: StudioPipePeer): void {
         .catch(() => {
           socket.destroy()
         })
+      if (ordered) queue = answered
     }
   })
 }
@@ -90,7 +95,29 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
-export function studioToolHost({ folder, packaged, system, execPath }: HostOptions): StudioToolHost {
+/** Eine Pipe mit eigenem Präfix und MCP-Skript; das Studio und `minimap-interactions` teilen sie. */
+interface LocalToolOptions extends HostOptions {
+  /** Anfang des Namens von Pipe und Socket-Ordner, etwa `minimap-studio-`. */
+  prefix: string
+  /** Das gebündelte Skript des MCP-Prozesses (`?modulePath`). */
+  script: string
+  /** Antworten in der Reihenfolge der Anfragen (Studio) oder nebeneinander (lange Warteaufrufe). */
+  ordered: boolean
+}
+
+export function studioToolHost(options: HostOptions): StudioToolHost {
+  return localToolHost({ ...options, prefix: 'minimap-studio-', script: serverPath, ordered: true })
+}
+
+export function localToolHost({
+  folder,
+  packaged,
+  system,
+  execPath,
+  prefix,
+  script,
+  ordered
+}: LocalToolOptions): StudioToolHost {
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
@@ -98,11 +125,11 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
     const server = createServer((socket) => {
       sockets.add(socket)
       socket.on('close', () => sockets.delete(socket))
-      serve(socket, accept())
+      serve(socket, accept(), ordered)
     })
-    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), 'minimap-studio-')).catch(() => undefined)
+    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), prefix)).catch(() => undefined)
     if (system !== 'win32' && !own) return { reason: 'failed' }
-    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\minimap-studio-${randomUUID()}`
+    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${prefix}${randomUUID()}`
     if (!(await listenOn(server, address))) return { reason: 'failed' }
     if (own) await chmod(address, 0o600).catch(() => undefined)
     return {
@@ -116,7 +143,7 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
   }
 
   return {
-    server: packaged ? undefined : studioServerCommand(execPath, serverPath),
+    server: packaged ? undefined : studioServerCommand(execPath, script),
     listen,
     async writeConfig(key, text) {
       if (!KEY.test(key)) return { reason: 'failed' }

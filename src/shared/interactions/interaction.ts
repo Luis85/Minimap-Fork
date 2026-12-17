@@ -26,14 +26,14 @@ import {
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
 
-const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
+export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
 export type InteractionState = (typeof INTERACTION_STATES)[number]
 
 const FINAL_STATES: readonly InteractionState[] = ['declined', 'expired', 'closed']
 
 /** Transportfrist von wait: höchstens 30 s, Vorgabe 0. Gehört nicht zur fachlichen Identität. */
-const MAX_WAIT_MS = 30_000
-const waitMsSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_WAIT_MS))
+export const MAX_WAIT_MS = 30_000
+export const waitMsSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_WAIT_MS))
 
 /** Größter JSON-Text eines Inhalts. */
 const MAX_CONTENT_LENGTH = 256_000
@@ -97,7 +97,7 @@ function readContent(raw: unknown): { content: Content } | Refusal<'invalid_inpu
   return choice.success ? { content: choice.output } : invalidInput(choice.issues, '/content')
 }
 
-const createFrameSchema = v.strictObject({
+export const createFrameSchema = v.strictObject({
   requestKey: requestKeySchema,
   content: v.unknown(),
   title: v.optional(text(200)),
@@ -221,7 +221,7 @@ export function expireIfDue(
   return { interaction: withEvent(interaction, event, 'expired'), event }
 }
 
-const closeInputSchema = v.strictObject({
+export const closeInputSchema = v.strictObject({
   requestKey: requestKeySchema,
   interactionId: interactionIdSchema,
   revision: counterSchema,
@@ -256,7 +256,7 @@ export function closeInteraction(
   return { interaction: withEvent(interaction, event, 'closed'), event }
 }
 
-const reviseInputSchema = v.strictObject({
+export const reviseInputSchema = v.strictObject({
   requestKey: requestKeySchema,
   interactionId: interactionIdSchema,
   baseVersion: counterSchema,
