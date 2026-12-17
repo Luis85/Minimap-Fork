@@ -70,7 +70,10 @@ export function composeInteractions(
     controller
   })
   const launch = host && own(createInteractionLaunch({ enabled: settings.enabled, host, gateway, principal: 'claude' }))
-  return { controller, launch }
+  /** Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau. */
+  const frame = (later: Pick<FrameSources, 'scopeOf' | 'broadcast'>) =>
+    composeInteractionFrame({ parts, controller, log, own, ...later })
+  return { controller, launch, frame }
 }
 
 interface FrameSources {
@@ -86,14 +89,7 @@ interface FrameSources {
  * Der App-Rahmen mit seinem Browser-Host. Ein Fenster, das endet, nimmt seine
  * Gäste mit; jede Änderung einer Frage geht als `interactions.changed` an alle Fenster.
  */
-export function composeInteractionFrame({
-  parts,
-  controller,
-  log,
-  scopeOf,
-  own,
-  broadcast
-}: FrameSources): InteractionFrame {
+function composeInteractionFrame({ parts, controller, log, scopeOf, own, broadcast }: FrameSources): InteractionFrame {
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
   const tracked = new WeakSet<object>()

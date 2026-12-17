@@ -61,7 +61,7 @@ import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
-import { composeInteractionFrame, composeInteractions } from './interactions-parts'
+import { composeInteractions } from './interactions-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -137,14 +137,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
-  const interactionFrame = composeInteractionFrame({
-    parts,
-    controller: interactionCore.controller,
-    log,
-    scopeOf,
-    own,
-    broadcast: (entry, value) => broadcast(entry, value)
-  })
+  const interactionFrame = interactionCore.frame({ scopeOf, broadcast: (entry, value) => broadcast(entry, value) })
   // Gäste beider Browser-Hosts setzen ihre Policy selbst; den Schutz der App-Seiten bekommen sie nicht.
   const isGuest = (page: { id: number }) => browser.isGuest(page) || interactionFrame.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
