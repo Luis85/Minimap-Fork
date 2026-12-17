@@ -4,11 +4,8 @@ import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { openTerminal, tid } from '@tests/fakes/terminal-id'
 import TerminalView from '@src/renderer/src/components/terminal/TerminalView.vue'
-import {
-  useTerminalView,
-  type ClipboardPaste,
-  type TerminalViewModel
-} from '@src/renderer/src/composables/use-terminal-view'
+import { useTerminalView, type TerminalViewModel } from '@src/renderer/src/composables/use-terminal-view'
+import type { ClipboardPaste } from '@src/renderer/src/terminal/terminal-actions'
 import { useTerminalConnectionsStore } from '@src/renderer/src/stores/terminal-connections'
 import type { TerminalKeys } from '@src/renderer/src/terminal/terminal-keys'
 import { xterm } from './xterm.testutil'
@@ -108,6 +105,7 @@ describe('TerminalView (terminal/79)', () => {
     expect(terminal.written).toEqual([])
   })
 
+  // Die Fälle des Einfügens stehen in `terminal-actions.node.test.ts`; hier nur die Verdrahtung.
   describe('Einfügen über den Rechtsklick', () => {
     async function rightClick(clipboard: ClipboardPaste, content: unknown) {
       const mounted = mountView()
@@ -120,13 +118,6 @@ describe('TerminalView (terminal/79)', () => {
       return mounted
     }
 
-    it('fügt Text ein', async () => {
-      const clipboard = clipboardPaste()
-      const { wrapper } = await rightClick(clipboard, { kind: 'text', text: 'kopiert' })
-      expect(clipboard.insert).toHaveBeenCalledWith('kopiert')
-      wrapper.unmount()
-    })
-
     it('ein Bild geht als Taste ans Programm, wenn die Art es kennt', async () => {
       const clipboard = clipboardPaste({ imageKey: '\x1bv' })
       const { wrapper, api, view } = await rightClick(clipboard, { kind: 'image' })
@@ -137,27 +128,6 @@ describe('TerminalView (terminal/79)', () => {
       })
       expect(clipboard.insert).not.toHaveBeenCalled()
       wrapper.unmount()
-    })
-
-    it('ohne Passendes nur der Hinweis', async () => {
-      const notice = vi.fn()
-      const clipboard = clipboardPaste({ notice })
-      const { wrapper, api } = await rightClick(clipboard, { kind: 'image' })
-      expect(notice).toHaveBeenCalledOnce()
-      expect(api.terminal.write).not.toHaveBeenCalled()
-      wrapper.unmount()
-    })
-
-    it('nichts, solange Einfügen nicht gilt oder der Wunsch inzwischen vorbei ist', async () => {
-      const refused = clipboardPaste({ allowed: () => false })
-      const first = await rightClick(refused, { kind: 'text', text: 'kopiert' })
-      expect(first.api.clipboard.readPaste).not.toHaveBeenCalled()
-      first.wrapper.unmount()
-
-      const late = clipboardPaste({ intent: () => () => false })
-      const second = await rightClick(late, { kind: 'text', text: 'kopiert' })
-      expect(late.insert).not.toHaveBeenCalled()
-      second.wrapper.unmount()
     })
   })
 })
