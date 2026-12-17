@@ -26,3 +26,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q39, Q74. [Übergabe und Prüfwege
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 897cf7886 · gebaut in Welle 3, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md). Schreibschutz mit einem echten Anbieter separat prüfen.
+- 2026-12-17 Review-Befund behoben: Test mit isolierter Fixture: Schreibanfragen verworfen, Dateien unverändert, --tools leer (008eac322)

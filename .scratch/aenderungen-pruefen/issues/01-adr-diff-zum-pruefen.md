@@ -29,3 +29,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · a043a108b · gebaut in Welle 1, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Tests für die Pfadwache `reviewPath` (Traversal, absolute Pfade, Windows-Trenner, Groß/Klein) (6d6bbe5de)

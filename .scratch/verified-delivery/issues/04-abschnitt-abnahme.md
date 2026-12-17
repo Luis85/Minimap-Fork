@@ -39,3 +39,6 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 220302f7d, c14e2edd5, caf51692b · gebaut in Welle 6, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Erklärsätze im Katalog zu Statusphrasen gekürzt (7d3f5600d)
+- 2026-12-17 Review-Befund behoben: Non-null-Assertions auf leere Abfragen abgesichert (e05ae1a74)
+- 2026-12-17 Review-Befund behoben: außerhalb der Prüfspalte hebt der erste Befund hervor (Q53); Prüfaktionen der Kriterien mit einem Tabstopp und Pfeiltasten (Q54) (bf871459a)
