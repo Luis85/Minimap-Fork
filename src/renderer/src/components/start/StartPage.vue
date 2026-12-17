@@ -7,7 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
-import { nextEntryIndex } from '../../menus/roving-focus'
+import { focusNextEntry } from '../../menus/roving-focus'
 import { shortcutsFor } from '../../menus/shortcuts'
 import {
   ariaShortcut,
@@ -119,13 +119,7 @@ async function restoreFocus(): Promise<void> {
 
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
 function moveFocus(event: KeyboardEvent): void {
-  const items = entries()
-  const index = items.indexOf(document.activeElement as HTMLElement)
-  if (index < 0) return
-  const next = nextEntryIndex(event.key, index, items.length)
-  if (next === undefined) return
-  event.preventDefault()
-  items[next]?.focus()
+  focusNextEntry(event, entries(), document.activeElement as HTMLElement)
 }
 </script>
 
