@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Persönliche und projektbezogene Whiteboards speichern
 
 **What to build:** Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil.
@@ -25,3 +29,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 7, 9, 15.
 [Clickdummy](../prototype/bibliothek/clickdummy.html#personal) · Projektvorlagen werden geteilt. Reihenfolge und Anheftungen bleiben lokal.
 
 15.12.2026 · Übergabe an den Autopilot. Getrennte Speicher und Metadaten mit zwei Profilen.
+
+17.12.2026 · Gebaut in Welle 1 des Umsetzungslaufs (`feature/whiteboards`), Commits c118c4784,f415a4f71,9775be7c4. Prüfung am Ende.

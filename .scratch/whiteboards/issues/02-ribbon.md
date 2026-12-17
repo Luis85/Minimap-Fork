@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Whiteboards im Ribbon öffnen
 
 **What to build:** Eine eigene Übersicht in die Navigation aus PR 65 einbinden.
@@ -22,3 +26,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 1, 2, 4, 11.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Ribbon, Bereichswahl und Navigation mit leerer Übersicht.
+
+17.12.2026 · Gebaut in Welle 1 des Umsetzungslaufs (`feature/whiteboards`), Commits 31a6241b3. Prüfung am Ende.

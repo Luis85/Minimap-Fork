@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Vertrag für die Whiteboard-Bibliothek (whiteboards/06): zwei getrennte
  * Speicherbereiche. „Projekt“ liegt in der Umgebung des Fensters (Boards als
  * `*.canvas` irgendwo im Projekt, neue unter `.minimap/whiteboards/`, geteilte
@@ -13,7 +13,7 @@ import { request, schemaOf } from './define'
 import { fileProblemFields, filledEntry, MAX_PATH } from './values'
 
 /** Die Speicherbereiche, in der Reihenfolge des Umschalters; der Einstieg startet im Projekt. */
-const WHITEBOARD_SCOPES = ['project', 'personal'] as const
+export const WHITEBOARD_SCOPES = ['project', 'personal'] as const
 
 /** Ein Speicherbereich der Whiteboards: `project` (Umgebung, über Git geteilt) oder `personal` (Profil). */
 export type WhiteboardScope = (typeof WHITEBOARD_SCOPES)[number]
