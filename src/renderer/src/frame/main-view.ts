@@ -238,24 +238,32 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return withVia({ kind: 'starting' }, viaOf(view))
     case 'arrange':
       return withVia({ kind: 'open', layout: event.layout }, viaOf(view))
-    case 'grid':
-      return { kind: 'grid' }
-    case 'page':
-      return { kind: event.kind }
     case 'workflows': {
       const { type, ...target } = event
       return { kind: type, ...target }
     }
-    case 'worktree':
-      return { kind: 'worktree', path: event.path }
-    case 'workContext':
-      return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
     case 'features':
       return workflow(view, withEpic({ kind: 'features' as const }, event.epic))
     case 'board':
       return workflow(view, withEpic({ kind: 'board' as const, feature: event.feature }, event.epic))
     case 'closeBoard':
       return workflow(view, undefined)
+    default:
+      return placeView(event)
+  }
+}
+
+/** Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
+function placeView(event: Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>): View {
+  switch (event.type) {
+    case 'grid':
+      return { kind: 'grid' }
+    case 'page':
+      return { kind: event.kind }
+    case 'worktree':
+      return { kind: 'worktree', path: event.path }
+    case 'workContext':
+      return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
   }
 }
 

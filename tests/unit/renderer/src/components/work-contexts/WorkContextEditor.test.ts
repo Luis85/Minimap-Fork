@@ -22,7 +22,10 @@ const context = (id: string, title: string, entry: string) => ({
   entries: [{ id: entry, section: 'notes', text: `Text ${title}` }],
   conflicts: []
 })
-const contexts = { [a]: context(a, 'A', entryA), [b]: context(b, 'B', entryB) }
+const contexts: Record<string, ReturnType<typeof context>> = {
+  [a]: context(a, 'A', entryA),
+  [b]: context(b, 'B', entryB)
+}
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {

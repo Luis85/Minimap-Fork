@@ -11,7 +11,7 @@ import type { WorkContextSummary } from '../../../shared/work-contexts/model'
  * Stand aktiv; neue Zustände kommen hier und im Katalog unter `workContexts.states` dazu.
  */
 export const WORK_CONTEXT_STATES = ['active'] as const
-export type WorkContextState = (typeof WORK_CONTEXT_STATES)[number]
+type WorkContextState = (typeof WORK_CONTEXT_STATES)[number]
 
 /** Der Filter nach Zustand; `all` zeigt jeden. */
 export type StateFilter = WorkContextState | 'all'
@@ -43,6 +43,8 @@ export interface WorkContextRow {
   stateWord: string
   links: string
   changed: string
+  /** Verknüpfungen und letzte Änderung in einer Zeile, hinter dem Zustandswort. */
+  detail: string
   current: boolean
 }
 
@@ -71,14 +73,17 @@ export function workContextRows(
     .filter(({ summary, state }) => matches(summary.title, query) && (filter.state === 'all' || filter.state === state))
     .sort((a, b) => b.summary.updated - a.summary.updated)
     .map(({ summary, state }) => {
-      const links = facts.links(summary)
+      const count = facts.links(summary)
+      const links = count ? texts.links(count) : texts.noLinks
+      const changed = texts.changed(texts.when(summary.updated))
       return {
         id: summary.id,
         title: summary.title,
         state,
         stateWord: texts.states[state],
-        links: links ? texts.links(links) : texts.noLinks,
-        changed: texts.changed(texts.when(summary.updated)),
+        links,
+        changed,
+        detail: `${links} · ${changed}`,
         current: facts.current === summary.id
       }
     })

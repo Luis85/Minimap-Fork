@@ -69,7 +69,12 @@ describe('Navigation zu Arbeitsständen (M15, Ticket 53)', () => {
     expect(pageResolves({ kind: 'workContext', id: foreign }, facts)).toBe(false)
     expect(pageResolves({ kind: 'workContext' }, facts)).toBe(true)
     // Ohne Auskunft (Liste noch nicht geladen) gilt der Stand.
-    expect(pageResolves({ kind: 'workContext', id: foreign }, { ...facts, workContextExists: undefined })).toBe(true)
+    expect(
+      pageResolves(
+        { kind: 'workContext', id: foreign },
+        { featureExists: facts.featureExists, epicExists: facts.epicExists }
+      )
+    ).toBe(true)
 
     let history = push(empty, { kind: 'workContext', id })
     history = push(history, { kind: 'workContext', id: foreign })

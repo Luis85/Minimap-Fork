@@ -16,7 +16,7 @@ interface EditorEntry extends WorkContextEntry {
   changed: boolean
 }
 
-interface EditorSection {
+export interface EditorSection {
   key: string
   entries: EditorEntry[]
 }

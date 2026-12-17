@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
+import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 
@@ -24,7 +25,7 @@ const summary = (id: string, title: string) => {
   const { entries: _entries, conflicts: _conflicts, ...rest } = context(id, title)
   return rest
 }
-const stored = (id: string, saved: number, text: string) => ({
+const stored = (id: string, saved: number, text: string): WorkContextDraftState => ({
   id,
   base: 1,
   operationId: id,

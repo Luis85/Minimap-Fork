@@ -32,15 +32,11 @@ defineExpose({ focusList })
 
 const items = (): HTMLElement[] => [...(list.value?.querySelectorAll<HTMLElement>('li[data-key]') ?? [])]
 
-function onKeydown(event: KeyboardEvent): void {
-  const item = event.target as HTMLElement
-  if (!item.matches('li[data-key]') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  if (event.key === 'Enter') {
-    event.preventDefault()
-    emit('open', item.dataset['key']!)
-    return
-  }
-  focusNextEntry(event, items(), item)
+/** Pfeile, Pos1 und Ende ohne Umschalttasten wandern über die Zeilen; Enter hört die Zeile selbst. */
+function onArrows(event: KeyboardEvent): void {
+  const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+  const row = (event.target as HTMLElement).closest<HTMLElement>('li[data-key]')
+  if (row && !modified) focusNextEntry(event, items(), row)
 }
 
 function onFocusin(event: FocusEvent): void {
@@ -72,7 +68,7 @@ function focusList(): void {
         </option>
       </select>
     </div>
-    <div ref="list" class="scroller" @keydown="onKeydown" @focusin="onFocusin">
+    <div ref="list" class="scroller" @keydown="onArrows" @focusin="onFocusin">
       <p v-if="!rows.length" class="side-empty" role="status">{{ emptyText }}</p>
       <ul v-else :id="id" class="side-items" :aria-label="t.workContexts.list">
         <li
@@ -84,12 +80,10 @@ function focusList(): void {
           :tabindex="row.id === tabKey ? 0 : -1"
           :aria-current="row.current ? 'page' : undefined"
           @click="emit('open', row.id)"
+          @keydown.enter.exact.prevent="emit('open', row.id)"
         >
           <span class="title">{{ row.title }}</span>
-          <span class="meta">
-            <span class="state">{{ row.stateWord }}</span>
-            · {{ row.links }} · {{ row.changed }}
-          </span>
+          <span class="meta"><span class="state">{{ row.stateWord }}</span> · {{ row.detail }}</span>
         </li>
       </ul>
     </div>

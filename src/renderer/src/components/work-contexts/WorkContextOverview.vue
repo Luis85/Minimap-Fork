@@ -40,11 +40,8 @@ onMounted(() => {
       <ul v-else class="entries" :aria-label="t.workContexts.list">
         <li v-for="row in rows" :key="row.id">
           <button type="button" class="entry" @click="actions.openWorkContext(row.id)">
-            <span class="name">{{ row.title }}</span>
-            <span class="meta">
-              <span class="state">{{ row.stateWord }}</span>
-              · {{ row.links }} · {{ row.changed }}
-            </span>
+            <strong>{{ row.title }}</strong>
+            <small>{{ row.stateWord }} · {{ row.detail }}</small>
           </button>
         </li>
       </ul>
@@ -89,16 +86,8 @@ onMounted(() => {
   background: var(--hover);
 }
 
-.name {
-  font-weight: 600;
-}
-
-.meta {
+.entry small {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.state {
-  color: var(--text);
 }
 </style>

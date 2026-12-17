@@ -13,11 +13,9 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextDraftsStore } from '../../stores/work-context-drafts'
 import { useWorkContextsStore } from '../../stores/work-contexts'
-import { formatWhen } from '../../util/format'
-import { DEFAULT_SECTION, editorView, otherDrafts } from '../../work-contexts/editor'
-import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
+import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
-import AppIcon from '../ui/AppIcon.vue'
+import WorkContextEntries from './WorkContextEntries.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -30,7 +28,6 @@ const actions = useSidebarActions()
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
 const draft = computed(() => drafts.drafts[props.id])
 const shown = computed(() => context.value && editorView(context.value, draft.value))
-const others = computed(() => otherDrafts(drafts.storedDrafts[props.id] ?? [], draft.value?.id))
 const text = computed(() => t.value.workContexts.editor)
 const problem = computed(() => contexts.problem && t.value.workContexts.problems[contexts.problem.reason])
 
@@ -51,30 +48,15 @@ watch(() => props.id, load, { immediate: true })
 // Zurück im Fenster: Entwürfe anderer Fenster neu lesen.
 useDomEvent('window', 'focus', () => void drafts.loadStored(props.id))
 
-const base = (): number | undefined => context.value?.revision
-function edit(entry: string, value: string): void {
-  const revision = base()
-  if (revision) drafts.change(props.id, revision, { kind: 'edit', id: entry, text: value })
-}
-function remove(entry: string): void {
-  const revision = base()
-  if (revision) drafts.change(props.id, revision, { kind: 'remove', id: entry })
-}
-function add(): void {
-  const revision = base()
-  const entry = { id: crypto.randomUUID(), section: DEFAULT_SECTION, text: '' }
-  if (revision) drafts.change(props.id, revision, { kind: 'add', entry })
-}
 function rename(value: string): void {
-  const revision = base()
+  const revision = context.value?.revision
   if (revision) drafts.rename(props.id, revision, value)
 }
 async function discard(): Promise<void> {
   await drafts.discard(props.id)
   await drafts.loadStored(props.id)
 }
-const sectionName = (key: string): string => text.value.sections[key] ?? key
-const valueOf = (event: Event): string => (event.target as HTMLInputElement | HTMLTextAreaElement).value
+const valueOf = (event: Event): string => (event.target as HTMLInputElement).value
 </script>
 
 <template>
@@ -109,43 +91,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
           @input="rename(valueOf($event))"
         />
       </label>
-      <p v-if="!shown.sections.length" class="notice">{{ text.noEntries }}</p>
-      <section v-for="section in shown.sections" :key="section.key" class="section">
-        <h2>{{ sectionName(section.key) }}</h2>
-        <div
-          v-for="(entry, index) in section.entries"
-          :key="entry.id"
-          class="entry"
-          :class="{ changed: entry.changed }"
-        >
-          <textarea
-            :value="entry.text"
-            rows="3"
-            :maxlength="ENTRY_LIMITS.text"
-            :aria-label="text.entry(sectionName(section.key), index + 1)"
-            @input="edit(entry.id, valueOf($event))"
-          />
-          <button
-            type="button"
-            class="icon-button square"
-            :aria-label="text.removeEntry"
-            :title="text.removeEntry"
-            @click="remove(entry.id)"
-          >
-            <AppIcon name="close" />
-          </button>
-        </div>
-      </section>
-      <button type="button" class="button" @click="add">{{ text.addEntry }}</button>
-      <section v-if="others.length" class="section others">
-        <h2>{{ text.otherDrafts }}</h2>
-        <ul>
-          <li v-for="other in others" :key="other.id">
-            <span>{{ text.draftFrom(formatWhen(other.saved)) }}</span>
-            <button type="button" class="button small" @click="drafts.adopt(id, other.id)">{{ text.adopt }}</button>
-          </li>
-        </ul>
-      </section>
+      <WorkContextEntries :id="id" :revision="context.revision" :sections="shown.sections" />
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>
@@ -183,46 +129,5 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
 .caption {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.section {
-  display: grid;
-  gap: 8px;
-}
-
-.section h2 {
-  margin: 0;
-  font-size: var(--text-l);
-}
-
-.entry {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-.entry textarea {
-  flex: 1;
-  min-width: 0;
-  resize: vertical;
-}
-
-/* Im Entwurf geändert: ein Strich am Rand, das Wort steht oben im Zustand. */
-.entry.changed textarea {
-  border-inline-start: 3px solid var(--line-accent);
-}
-
-.others ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.others li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
 }
 </style>

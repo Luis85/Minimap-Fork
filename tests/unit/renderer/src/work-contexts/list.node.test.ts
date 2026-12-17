@@ -40,6 +40,7 @@ describe('Liste der Arbeitsstände (M15, Ticket 53)', () => {
       stateWord: 'Aktiv',
       links: 'Ohne Verknüpfung',
       changed: 'Geändert @200',
+      detail: 'Ohne Verknüpfung · Geändert @200',
       current: true
     })
     expect(rows.filter(({ current }) => current)).toHaveLength(1)
