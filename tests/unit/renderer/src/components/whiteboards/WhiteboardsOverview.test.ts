@@ -24,7 +24,10 @@ vi.mock('@src/renderer/src/components/canvas/CanvasView.vue', () => ({
 
 /** Eine Kachel kommt sofort ins Bild, sobald sie beobachtet wird. */
 class SeenAtOnce {
-  constructor(private readonly report: IntersectionObserverCallback) {}
+  private readonly report: IntersectionObserverCallback
+  constructor(report: IntersectionObserverCallback) {
+    this.report = report
+  }
   observe(target: Element): void {
     this.report([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never)
   }
