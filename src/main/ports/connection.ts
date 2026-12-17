@@ -12,9 +12,10 @@
  */
 import * as v from 'valibot'
 import { connectionIdSchema, type ConnectionId } from '../../shared/brands'
+import type { ClientKind } from '../../shared/contract/define'
 
-/** Die Arten von Verbindungen (ADR 0024): heute gibt es nur Fenster. */
-export type ConnectionKind = 'window' | 'extension-host' | 'local'
+/** Die Arten von Verbindungen (ADR 0024), aus dem Vertrag: heute gibt es nur Fenster. */
+export type ConnectionKind = ClientKind
 
 export interface Connection {
   readonly id: ConnectionId
@@ -37,6 +38,16 @@ export interface WindowConnection extends Connection {
   isCrashed(): boolean
   isLoading(): boolean
 }
+
+/**
+ * Die Verbindung einer der Arten `Kind`, wie der Router sie einem Handler gibt
+ * (architecture/113): `window` ist eine `WindowConnection`, jede andere Art nur
+ * eine `Connection` dieser Art. Ein Eintrag ohne `clients` gibt so seinem
+ * Handler eine `WindowConnection`.
+ */
+export type ConnectionOf<Kind extends ConnectionKind> = Kind extends 'window'
+  ? WindowConnection
+  : Connection & { readonly kind: Kind }
 
 /** Die Kennung der Verbindung der Seite `pageId`; vergeben nur hier, im Kern. */
 export function windowConnectionId(pageId: number): ConnectionId {

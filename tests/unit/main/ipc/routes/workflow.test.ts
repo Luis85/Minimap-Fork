@@ -104,7 +104,7 @@ const call = <E extends Parameters<RouteHarness<Page>['call']>[0]>(
   entry: E,
   input: v.InferInput<E['input']>,
   folder = '/ost'
-): Promise<OutputOf<E>> => route.call(entry, input, { environment: folder } as unknown as Page)
+): Promise<OutputOf<E>> => route.call(entry, input, { kind: 'window', environment: folder } as unknown as Page)
 
 let following: { dispose(): void }
 

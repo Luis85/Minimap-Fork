@@ -72,7 +72,8 @@ function routes(setupAllowed?: SetupParts['setupAllowed']) {
 type Route = ReturnType<typeof routes>
 
 /** Das Fenster eines Ordners. */
-const from = (folder: string): WindowConnection => ({ environment: folder }) as unknown as WindowConnection
+const from = (folder: string): WindowConnection =>
+  ({ kind: 'window', environment: folder }) as unknown as WindowConnection
 
 const status = (route: Route, folder: string): Promise<SetupStatus> => route.call(setup.status, undefined, from(folder))
 

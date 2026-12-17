@@ -17,7 +17,7 @@ vi.mock('@src/main/workflow/worktree-board', () => ({ copyOfTicket: mocks.copyOf
 
 const TICKET = '.scratch/board/issues/12-karte.md'
 const slot = 'p3'
-const sender = { environment: '/ost' } as unknown as Page
+const sender = { kind: 'window', environment: '/ost' } as unknown as Page
 const board = { state: {}, watch: {} }
 let route: RouteHarness<Page>
 
