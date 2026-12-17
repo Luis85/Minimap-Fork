@@ -101,6 +101,41 @@ describe('createWorkbench', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('nimmt System und Sprache aus dem Hash, sonst aus den Optionen', () => {
+    expect(open('', { ...options, host: 'darwin', language: 'de' }).workbench).toEqual(
+      expect.objectContaining({ host: 'darwin', language: 'de' })
+    )
+    expect(open('#host=win32&lang=en', { ...options, host: 'darwin' }).workbench).toEqual(
+      expect.objectContaining({ host: 'win32', language: 'en' })
+    )
+  })
+
+  it('wechselt System und Sprache über den Hash und lädt neu', () => {
+    const { workbench, reload } = open('#dialog&panel')
+
+    workbench.setHost('win32')
+    expect(location.hash).toBe('#dialog&host=win32&panel')
+    workbench.setLanguage('en')
+    expect(location.hash).toBe('#dialog&lang=en&panel')
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('lädt neu, wenn ein geänderter Hash ein anderes System verlangt', () => {
+    const { reload } = open('#liste')
+
+    changeHash('#liste&host=linux')
+
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('setzt System und Sprache mit „Zurücksetzen“ auf die Vorgabe zurück', () => {
+    const { workbench } = open('#dialog&host=linux&lang=en&panel')
+
+    workbench.reset()
+
+    expect(location.hash).toBe('#panel')
+  })
+
   it('führt das Protokoll mit dem jüngsten Schreibzugriff zuerst', () => {
     const { workbench } = open('')
 

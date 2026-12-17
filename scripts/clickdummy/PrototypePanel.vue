@@ -30,6 +30,7 @@ const { panel, log } = props.workbench
     </header>
     <div class="body">
       <p>Clickdummy aus den echten Komponenten mit Beispieldaten. Nichts wird gespeichert.</p>
+      <p v-if="workbench.options.hint">{{ workbench.options.hint }}</p>
       <PanelChoices :workbench="workbench" />
       <div class="control-row">
         <button type="button" class="button" @click="workbench.reset()">Zurücksetzen</button>

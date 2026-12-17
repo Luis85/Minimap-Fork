@@ -14,7 +14,6 @@ import { createPinia } from 'pinia'
 import { createApp, type App, type Component } from 'vue'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { createApi } from '@src/shared/contract/client'
-import type { Language } from '@src/shared/i18n'
 import { createSampleTransport } from '@tests/web/sample-data'
 import PrototypePanel from './PrototypePanel.vue'
 import {
@@ -34,8 +33,6 @@ export interface ClickdummyOptions extends WorkbenchOptions {
   /** Die Wurzelkomponente, geladen erst nach `window.minimap`. */
   root: () => Promise<{ default: Component }>
   data?: ClickdummyData
-  /** Sprache des Katalogs und des Transports; Vorgabe Deutsch. */
-  language?: Language
 }
 
 let current: Workbench | undefined
@@ -52,15 +49,16 @@ export function useClickdummy(): Workbench {
 /**
  * Hängt den Clickdummy in `#app` ein und das Panel „Prototyp“ daneben, außerhalb der App-Fläche; gibt die Vue-App, den
  * Transport und die Steuerung zurück. Die Daten bauen sich auf aus den Beispieldaten, `data`, mit `#last` `loadData`
- * und den Daten der eingeschalteten Randfälle, in dieser Reihenfolge.
+ * und den Daten der eingeschalteten Randfälle, in dieser Reihenfolge. System und Sprache kommen aus dem Hash oder den
+ * Optionen (`host`, `language`).
  */
 export async function mountClickdummy(
   options: ClickdummyOptions
 ): Promise<{ app: App; sample: SampleTransport; workbench: Workbench }> {
-  const language = options.language ?? 'de'
   const workbench = createWorkbench(options)
+  const { language, host } = workbench
   current = workbench
-  const sample = createSampleTransport('environment', language)
+  const sample = createSampleTransport('environment', language, { id: host })
   options.data?.(sample)
   if (workbench.load) options.loadData?.(sample)
   for (const name of workbench.edgeCases) options.edgeCases?.[name]?.data?.(sample)

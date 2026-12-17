@@ -134,6 +134,26 @@ describe('Panel „Prototyp“', () => {
     expect(panelText()).not.toContain('Noch nichts.')
   })
 
+  it('nimmt System und Sprache aus dem Hash und bietet beide im Panel an', async () => {
+    await openBeispiel('#start&host=win32&lang=en&panel')
+
+    await vi.waitFor(() => expect(text()).toContain(messagesFor('en').start.recent))
+    expect(window.minimap.host.id).toBe('win32')
+    expect(window.minimap.language).toBe('en')
+    for (const label of ['macOS', 'Windows', 'Linux', 'Deutsch', 'English']) expect(panelText()).toContain(label)
+  })
+
+  it('zeigt den Hinweis des Clickdummys zum Durchklicken im Panel', async () => {
+    history.replaceState(null, '', '/#panel')
+    const { app } = await mountClickdummy({
+      root: () => import('@clickdummy/beispiel/BeispielSeite.vue'),
+      hint: 'Ins Raster klicken und ? drücken.'
+    })
+    mounted.push(app)
+
+    await vi.waitFor(() => expect(panelText()).toContain('Ins Raster klicken und ? drücken.'))
+  })
+
   it('nimmt mit `#last` die Lastdaten, mit einem Randfall dessen Daten', async () => {
     await openBeispiel('#last')
     await vi.waitFor(() => expect(text()).toContain('Ort 60'))

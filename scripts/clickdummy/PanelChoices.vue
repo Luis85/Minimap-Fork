@@ -1,11 +1,22 @@
 <script setup lang="ts">
-// Zustände, Lastdaten und Randfälle im Panel „Prototyp“ (technik/250). Ein Zustand wechselt sofort, Daten laden neu.
+// Zustände, Lastdaten und Randfälle im Panel „Prototyp“ (technik/250), dazu System und Sprache der App (technik/252).
+// Ein Zustand wechselt sofort; Daten, System und Sprache laden neu.
+import type { HostId } from './hash'
 import type { Workbench } from './workbench'
 
 const props = defineProps<{ workbench: Workbench }>()
 const { state, load, options } = props.workbench
 const states = Object.entries(options.states ?? {})
 const edgeCases = Object.entries(options.edgeCases ?? {})
+const hosts: [HostId, string][] = [
+  ['darwin', 'macOS'],
+  ['win32', 'Windows'],
+  ['linux', 'Linux']
+]
+const languages = [
+  ['de', 'Deutsch'],
+  ['en', 'English']
+] as const
 </script>
 
 <template>
@@ -20,6 +31,35 @@ const edgeCases = Object.entries(options.edgeCases ?? {})
         :aria-pressed="state === name"
         :title="`#${name}`"
         @click="state = name"
+      >
+        {{ label }}
+      </button>
+    </div>
+  </section>
+  <section aria-labelledby="clickdummy-host">
+    <h2 id="clickdummy-host">System und Sprache</h2>
+    <div class="control-row">
+      <button
+        v-for="[id, label] in hosts"
+        :key="id"
+        type="button"
+        class="button"
+        :aria-pressed="workbench.host === id"
+        :title="`#host=${id}`"
+        @click="workbench.setHost(id)"
+      >
+        {{ label }}
+      </button>
+    </div>
+    <div class="control-row">
+      <button
+        v-for="[id, label] in languages"
+        :key="id"
+        type="button"
+        class="button"
+        :aria-pressed="workbench.language === id"
+        :title="`#lang=${id}`"
+        @click="workbench.setLanguage(id)"
       >
         {{ label }}
       </button>
