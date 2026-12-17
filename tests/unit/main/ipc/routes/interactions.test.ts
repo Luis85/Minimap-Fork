@@ -10,9 +10,9 @@ import { interactions } from '@src/shared/contract/interactions'
 import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakeBrowserHost } from '../../../../fakes/browser-host'
-import { memoryInteractionStore } from '../../../../fakes/interaction-store'
-import { sid } from '../../../../fakes/session-id'
+import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { memoryInteractionStore } from '@tests/fakes/interaction-store'
+import { sid } from '@tests/fakes/session-id'
 
 const ENV = '/projekt'
 const page = (id: number) => ({ id, isDestroyed: () => false }) as Page

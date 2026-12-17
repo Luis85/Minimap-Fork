@@ -5,7 +5,7 @@ import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { interactions } from '@src/shared/contract/interactions'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
-import { sid } from '../../../../../fakes/session-id'
+import { sid } from '@tests/fakes/session-id'
 
 describe('OverviewTop', () => {
   it('der Knopf „Autopilot“ steht vor „Beendet“, der Zustand als Wort (always-on-agents/08)', async () => {

@@ -7,7 +7,7 @@ import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
-import { sid } from '../../../../fakes/session-id'
+import { sid } from '@tests/fakes/session-id'
 
 const item: FrameItem = {
   interactionId: 'i1',
