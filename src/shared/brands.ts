@@ -13,6 +13,8 @@
  * `AttachId` mit `attachIdFrom` steht in `claude/claude-cli.ts`. `TerminalId`
  * (terminal/77) vergibt nur der Kern (`terminalIdOf` in `main/terminal/terminal-ids.ts`);
  * die Oberfläche bekommt sie über den Vertrag und liest sie über ihr Schema.
+ * `ConnectionId` (architecture/112) vergibt ebenso nur der Kern (`windowConnectionId`
+ * in `main/ports/connection.ts`).
  *
  * - `EntryPath`: ein Eintrag der Umgebung, relativ zu ihr, mit `/`; `''` ist die Umgebung selbst.
  *   Ob er wirklich in der Umgebung liegt, prüft der Datei-Port bei jedem Aufruf.
@@ -50,6 +52,15 @@ export function sessionIdFrom(value: unknown): SessionId | undefined {
  */
 export const terminalIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64), v.brand('TerminalId'))
 export type TerminalId = v.InferOutput<typeof terminalIdSchema>
+
+/**
+ * Die Kennung einer Verbindung zum Kern (architecture/112, ADR 0024): eines
+ * Fensters, später des Erweiterungs-Hosts oder eines lokalen Clients. Der Kern
+ * vergibt sie, kein Client wählt sie; nach ihr hängt der Besitz am Bereich der
+ * Verbindung (`main/page/connection-scope.ts`).
+ */
+export const connectionIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64), v.brand('ConnectionId'))
+export type ConnectionId = v.InferOutput<typeof connectionIdSchema>
 
 /** Die Umgebung selbst als Eintrag; der Anfang jedes festen Pfads der App (`childEntry(ROOT_ENTRY, '.minimap')`). */
 export const ROOT_ENTRY = '' as EntryPath

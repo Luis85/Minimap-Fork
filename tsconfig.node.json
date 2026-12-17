@@ -27,6 +27,7 @@
     "tests/file-symlink.ts",
     "tests/file-watcher/**/*.ts",
     "tests/files/**/*.ts",
+    "tests/connection/**/*.ts",
     "tests/skipped-reporter.ts"
   ],
   "exclude": ["tests/unit/scripts/clickdummy/**"]
