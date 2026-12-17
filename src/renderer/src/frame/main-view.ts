@@ -255,16 +255,10 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
 
 /** Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
 function placeView(event: Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>): View {
-  switch (event.type) {
-    case 'grid':
-      return { kind: 'grid' }
-    case 'page':
-      return { kind: event.kind }
-    case 'worktree':
-      return { kind: 'worktree', path: event.path }
-    case 'workContext':
-      return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
-  }
+  if (event.type === 'page') return { kind: event.kind }
+  if (event.type === 'worktree') return { kind: 'worktree', path: event.path }
+  if (event.type === 'workContext') return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
+  return { kind: 'grid' }
 }
 
 /**
