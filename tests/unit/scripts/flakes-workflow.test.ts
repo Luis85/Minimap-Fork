@@ -53,6 +53,14 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
   expect(loop).toMatch(/--reporter=list,json \$WEB \\\s+\|\| /)
 })
 
+it('baut vor den Durchgängen das Beispiel der Clickdummy-Werkbank, das test:web über file:/// öffnet', () => {
+  const steps = jobs.flakes.steps.map(({ name, run }) => name ?? run)
+  expect(steps.indexOf('npm run clickdummy:build -- beispiel')).toBeGreaterThan(-1)
+  expect(steps.indexOf('npm run clickdummy:build -- beispiel')).toBeLessThan(
+    steps.indexOf('Wiederhole Fake-Stufe und test:web')
+  )
+})
+
 it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () => {
   expect(named('Wiederhole Fake-Stufe und test:web')).toMatchObject({
     'timeout-minutes': '${{ fromJSON(needs.plan.outputs.schleife) }}'

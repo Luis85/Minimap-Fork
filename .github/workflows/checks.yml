@@ -123,6 +123,9 @@ jobs:
       # Budget des Einstiegs am gebauten Paket (codebase-quality/74).
       - run: npm run build
       - run: npm run budget
+      # Das Beispiel der Clickdummy-Werkbank als eine Datei (technik/251): Bricht eine Änderung an Komponenten die
+      # Werkbank, scheitert der Build. Etwa eine Sekunde, darum hier statt in einem eigenen Job.
+      - run: npm run clickdummy:build -- beispiel
       # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
       # CRAP, gemessen mit der Coverage aus npm test. Den Rest von fallow prüft die Schnellprüfung.
       - run: npm run quality:health

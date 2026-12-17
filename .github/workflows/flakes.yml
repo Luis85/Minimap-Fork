@@ -100,6 +100,9 @@ jobs:
       - name: Erlaube User-Namespaces für die Sandbox
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # test:web öffnet das Beispiel der Clickdummy-Werkbank als gebaute Datei über file:/// (technik/251).
+      - run: npm run clickdummy:build -- beispiel
+        timeout-minutes: 3
       # Ein roter Durchgang hält die Schleife nicht an: Jeder Bericht zählt. tests/e2e/run.mjs legt seinen Bericht
       # als fake-result.json bei den Protokollen ab (MINIMAP_E2E_ARTIFACTS); fehlt er, nennt die Auswertung den
       # Durchgang ohne Bericht.

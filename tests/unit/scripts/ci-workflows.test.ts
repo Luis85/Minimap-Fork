@@ -155,6 +155,8 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
       'npm test',
       'npm run build',
       'npm run budget',
+      // Der statische Build der Clickdummy-Werkbank (technik/251): Bricht eine Komponente die Werkbank, scheitert er.
+      'npm run clickdummy:build -- beispiel',
       'npm run quality:health',
       'npm run test:pty'
     ])
