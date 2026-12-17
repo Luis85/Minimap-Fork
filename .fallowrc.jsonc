@@ -26,6 +26,12 @@
     "tests/web/*.web.mjs",
     "tests/web/entry.ts",
     "vite.config.web.ts",
+    // Clickdummy-Werkbank (user-interface/14, 16): serve.mjs und build.mjs starten Vite mit vite.config.ts, das den Einstieg des Clickdummys
+    // an index.html hängt. Das Beispiel ist ein solcher Einstieg; die Clickdummys unter .scratch/ liest fallow nicht.
+    "scripts/clickdummy/serve.mjs",
+    "scripts/clickdummy/build.mjs",
+    "scripts/clickdummy/vite.config.ts",
+    "scripts/clickdummy/beispiel/main.ts",
     "tests/e2e/**/*.e2e.mjs",
     "tests/e2e/build/main*.ts",
     "tests/e2e/fixtures/*.cjs",

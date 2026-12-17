@@ -26,6 +26,7 @@ import edges from '../../fixtures/markdown/edges.md?raw'
 import { staticSvg } from '../../src/shared/diagram-file'
 import { contract } from '../../src/shared/contract'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
+import type { HostInfo } from '../../src/shared/host'
 import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/shared/explorer'
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
@@ -279,8 +280,9 @@ function sampleMarkdown(mib: number): string {
   return title + paragraph.repeat(mib * 2048).slice(title.length)
 }
 
-export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de') {
-  const fake = createFakeTransport({ host: { id: 'linux' }, language })
+/** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (user-interface/17). */
+export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
+  const fake = createFakeTransport({ host, language })
   sampleProviders(fake, environment.path)
   const { answer, emit } = fake
   const {

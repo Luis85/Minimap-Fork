@@ -6,11 +6,15 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import type { InlineConfig } from 'vitest/node'
 
 // Tests importieren src, tests und fixtures über Aliase statt über ../../../../ (quality/35); gilt für jedes
-// Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json.
+// Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json. `@clickdummy` ist die
+// Clickdummy-Werkbank (scripts/clickdummy/, user-interface/14), wie in ihrer Vite-Konfiguration.
 export const resolveAlias = {
-  alias: Object.fromEntries(
-    ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
-  )
+  alias: {
+    ...Object.fromEntries(
+      ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
+    ),
+    '@clickdummy': fileURLToPath(new URL('./scripts/clickdummy', import.meta.url))
+  }
 }
 
 const realApi = fileURLToPath(new URL('./src/renderer/src/app/api.ts', import.meta.url))
@@ -31,6 +35,9 @@ function fakeApiModule(): Plugin {
 
 const normalize = (path: string): string => path.replaceAll('\\', '/').toLowerCase()
 const isRealApi = (id: string | undefined): boolean => normalize(id ?? '') === normalize(realApi)
+
+/** Die Tests der Clickdummy-Werkbank: eigenes Projekt `clickdummy`, nicht `node`. */
+const clickdummyTests = 'tests/unit/scripts/clickdummy/**/*.test.ts'
 
 // Worktrees anderer Sessions liegen im Projektordner und haben eigene Tests.
 const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.test.ts']
@@ -88,7 +95,7 @@ export default defineConfig({
             name: 'node',
             environment: 'node',
             include: ['tests/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', ...ioSuites]
+            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', clickdummyTests, ...ioSuites]
           }
         },
         {
@@ -164,6 +171,19 @@ export default defineConfig({
             name: 'ssr',
             environment: 'node',
             include: ['tests/unit/renderer/**/*.ssr.test.ts'],
+            exclude
+          }
+        },
+        {
+          // Das Kit der Clickdummy-Werkbank (user-interface/14) in happy-dom, ohne die Fake-API von `dom`: Die Komponenten
+          // lesen wie im Browser `window.minimap`, das `mountClickdummy` aus dem falschen Transport setzt.
+          plugins: [vue()],
+          resolve: resolveAlias,
+          define: { __MINIMAP_E2E__: 'false' },
+          test: {
+            name: 'clickdummy',
+            environment: 'happy-dom',
+            include: [clickdummyTests],
             exclude
           }
         }
