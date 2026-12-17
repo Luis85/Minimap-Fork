@@ -19,7 +19,8 @@ declare const process: {
 }
 
 const mocking = /\bvi\.(doMock|mock)\(/
-const imports = /\bfrom\s+'((?:\.{1,2}\/|@tests\/)[^']+)'/g
+// `from '…'` und `import '…'`: Eine Hilfe, die eine Datei nur für ihre Wirkung lädt, kann ebenso Attrappen setzen.
+const imports = /\b(?:from|import)\s+'((?:\.{1,2}\/|@tests\/)[^']+)'/g
 
 /** Die Hilfen aus `tests/`, die `source` im Ordner `folder` lädt, als Pfade. */
 function helpersOf(source: string, folder: string, tests: string): string[] {
@@ -33,8 +34,7 @@ function helpersOf(source: string, folder: string, tests: string): string[] {
     .filter((path) => path.startsWith(tests) && existsSync(path))
 }
 
-export function mocksModules(): boolean {
-  const start = expect.getState().testPath
+export function mocksModules(start = expect.getState().testPath): boolean {
   if (start === undefined) throw new Error('Keine laufende Testdatei')
   const { readFileSync } = process.getBuiltinModule('node:fs')
   const { resolve, dirname } = process.getBuiltinModule('node:path')
