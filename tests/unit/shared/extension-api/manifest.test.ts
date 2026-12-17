@@ -1,11 +1,46 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
+import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
+import gueltigNurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
+import gueltigVollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
+import ungueltigAuswahlOhneVorgabe from '@fixtures/erweiterungen/manifeste/ungueltig/auswahl-ohne-vorgabe.json'
+import ungueltigBefehlName from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-name.json'
+import ungueltigEinstellungArt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-art.json'
+import ungueltigEinstiegAbsolut from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-absolut.json'
+import ungueltigEinstiegNachDraussen from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-nach-draussen.json'
+import ungueltigEinstiegTypescript from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-typescript.json'
+import ungueltigIdGross from '@fixtures/erweiterungen/manifeste/ungueltig/id-gross.json'
+import ungueltigKeinObjekt from '@fixtures/erweiterungen/manifeste/ungueltig/kein-objekt.json'
+import ungueltigNutztSichSelbst from '@fixtures/erweiterungen/manifeste/ungueltig/nutzt-sich-selbst.json'
+import ungueltigOhneEnglisch from '@fixtures/erweiterungen/manifeste/ungueltig/ohne-englisch.json'
+import ungueltigOhneVersion from '@fixtures/erweiterungen/manifeste/ungueltig/ohne-version.json'
+import ungueltigTitelFehltImKatalog from '@fixtures/erweiterungen/manifeste/ungueltig/titel-fehlt-im-katalog.json'
+import ungueltigVersionKeinSemver from '@fixtures/erweiterungen/manifeste/ungueltig/version-kein-semver.json'
+import ungueltigVorgabeAusserhalb from '@fixtures/erweiterungen/manifeste/ungueltig/vorgabe-ausserhalb.json'
 
-const folder = join('fixtures', 'erweiterungen', 'manifeste')
-const json = (kind: string, file: string): unknown => JSON.parse(readFileSync(join(folder, kind, file), 'utf8'))
+const valid: Record<string, unknown> = {
+  'nur-daten.json': gueltigNurDaten,
+  'nur-englisch.json': gueltigNurEnglisch,
+  'vollstaendig.json': gueltigVollstaendig
+}
+const invalid: Record<string, unknown> = {
+  'auswahl-ohne-vorgabe.json': ungueltigAuswahlOhneVorgabe,
+  'befehl-name.json': ungueltigBefehlName,
+  'einstellung-art.json': ungueltigEinstellungArt,
+  'einstieg-absolut.json': ungueltigEinstiegAbsolut,
+  'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
+  'einstieg-typescript.json': ungueltigEinstiegTypescript,
+  'id-gross.json': ungueltigIdGross,
+  'kein-objekt.json': ungueltigKeinObjekt,
+  'nutzt-sich-selbst.json': ungueltigNutztSichSelbst,
+  'ohne-englisch.json': ungueltigOhneEnglisch,
+  'ohne-version.json': ungueltigOhneVersion,
+  'titel-fehlt-im-katalog.json': ungueltigTitelFehltImKatalog,
+  'version-kein-semver.json': ungueltigVersionKeinSemver,
+  'vorgabe-ausserhalb.json': ungueltigVorgabeAusserhalb
+}
+const json = (kind: 'gueltig' | 'ungueltig', file: string): unknown => (kind === 'gueltig' ? valid : invalid)[file]
 
 /** Je ungültigem Manifest die Stelle, an der es scheitert (Anfang des Pfads). */
 const failing: Record<string, string> = {
@@ -26,13 +61,13 @@ const failing: Record<string, string> = {
 }
 
 describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
-  it.each(readdirSync(join(folder, 'gueltig')))('liest das gültige Manifest %s', (file) => {
+  it.each(Object.keys(valid))('liest das gültige Manifest %s', (file) => {
     const read = readManifest(json('gueltig', file))
     expect(read).not.toHaveProperty('reason')
   })
 
-  it('jedes ungültige Fixture hat eine erwartete Stelle, und jede erwartete Stelle ein Fixture', () => {
-    expect(readdirSync(join(folder, 'ungueltig')).toSorted()).toEqual(Object.keys(failing).toSorted())
+  it('jedes geladene ungültige Fixture hat eine erwartete Stelle, und jede erwartete Stelle ein Fixture', () => {
+    expect(Object.keys(invalid).toSorted()).toEqual(Object.keys(failing).toSorted())
   })
 
   it.each(Object.entries(failing))('weist %s ab, mit Grund und Stelle %s', (file, path) => {
