@@ -1,14 +1,16 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { createWindowScopes, WindowPart, WindowScope } from '@src/main/page/window-scope'
+import { windowConnectionId } from '@src/main/ports/connection'
+import { ConnectionScope, createConnectionScopes, WindowPart } from '@src/main/page/connection-scope'
+import { fakeConnection } from '@tests/fakes/connection'
 
 const resource = (name: string, order: string[] = []) => ({
   dispose: vi.fn(() => void order.push(name))
 })
 
-describe('WindowScope', () => {
+describe('ConnectionScope', () => {
   it('beendet alles, was es hält, das Jüngste zuerst, und nur einmal', () => {
-    const scope = new WindowScope(vi.fn())
+    const scope = new ConnectionScope(vi.fn())
     const order: string[] = []
     scope.own(resource('erst', order))
     scope.own(resource('dann', order))
@@ -21,7 +23,7 @@ describe('WindowScope', () => {
   })
 
   it('beendet nicht, was vorher abgegeben wurde', () => {
-    const scope = new WindowScope(vi.fn())
+    const scope = new ConnectionScope(vi.fn())
     const given = scope.own(resource('weg'))
 
     scope.disown(given)
@@ -32,7 +34,7 @@ describe('WindowScope', () => {
 
   it('beendet weiter, wenn eines dabei scheitert, und protokolliert das', () => {
     const log = vi.fn()
-    const scope = new WindowScope(log)
+    const scope = new ConnectionScope(log)
     const after = scope.own(resource('danach'))
     scope.own({
       dispose: () => {
@@ -47,7 +49,7 @@ describe('WindowScope', () => {
   })
 
   it('beendet sofort, was ein schon beendeter Bereich bekommt', () => {
-    const scope = new WindowScope(vi.fn())
+    const scope = new ConnectionScope(vi.fn())
     scope.dispose()
 
     const late = scope.own(resource('spät'))
@@ -59,7 +61,7 @@ describe('WindowScope', () => {
 describe('WindowPart', () => {
   it('legt je Bereich einen Teil an und beendet ihn mit dem Bereich', () => {
     const part = new WindowPart<{ dispose(): void }>()
-    const scope = new WindowScope(vi.fn())
+    const scope = new ConnectionScope(vi.fn())
     const create = vi.fn(() => resource('teil'))
 
     const first = part.of(scope, create)
@@ -74,10 +76,10 @@ describe('WindowPart', () => {
 })
 
 describe('Grenze je Seite', () => {
-  const { endScopeOf, rateLimitPerPage } = createWindowScopes(vi.fn())
+  const { endScopeOf, rateLimitPerConnection } = createConnectionScopes(vi.fn())
 
   it('zählt je Seite für sich und nach id, nicht nach Objekt', () => {
-    const limit = rateLimitPerPage(1, 1000)
+    const limit = rateLimitPerConnection(1, 1000)
     const first = new FakeContents()
     const same = Object.assign(new FakeContents(), { id: first.id })
     const other = new FakeContents()
@@ -90,20 +92,22 @@ describe('Grenze je Seite', () => {
   })
 })
 
-/** Wie WebContents: Ereignisse und ob es zerstört ist. */
+/** Wie die Seite eines Fensters (`WebContents` als Verbindung): Ereignisse und ob sie zerstört ist. */
 class FakeContents extends EventEmitter {
   static next = 0
-  id = ++FakeContents.next
+  readonly kind = 'window'
+  readonly pageId = ++FakeContents.next
+  id = windowConnectionId(this.pageId)
   destroyed = false
-  isDestroyed(): boolean {
+  isClosed(): boolean {
     return this.destroyed
   }
 }
 
 describe('Fenster-Bereich je Seite', () => {
   const log = vi.fn()
-  const scopes = createWindowScopes(log)
-  const { endScopeOf, rateLimitPerPage, scopeOf } = scopes
+  const scopes = createConnectionScopes(log)
+  const { endScopeOf, rateLimitPerConnection, scopeOf } = scopes
 
   /** Wie die Hülle der App: `on` gibt zurück, was den Zuhörer wieder abmeldet. */
   const shellOf = (app: EventEmitter) => ({
@@ -196,7 +200,7 @@ describe('Fenster-Bereich je Seite', () => {
   it('hält nach dem Ende des Bereichs keinen Eintrag der Seite', () => {
     const contents = new FakeContents()
     const before = scopeOf(contents)
-    const limit = rateLimitPerPage(1, 1000)
+    const limit = rateLimitPerConnection(1, 1000)
     limit(contents).take(0)
 
     endScopeOf(contents)
@@ -219,7 +223,7 @@ describe('Fenster-Bereich je Seite', () => {
 
   it('hängt nach dem Abbau keinen Zuhörer mehr an die App und beendet jeden offenen Bereich', () => {
     const app = new EventEmitter()
-    const owned = createWindowScopes(vi.fn())
+    const owned = createConnectionScopes(vi.fn())
     const tracking = owned.track(shellOf(app))
     const contents = new FakeContents()
     const held = owned.scopeOf(contents).own(resource('terminal'))
@@ -237,7 +241,7 @@ describe('Fenster-Bereich je Seite', () => {
     const contents = new FakeContents()
     const mine = scopeOf(contents)
 
-    expect(createWindowScopes(vi.fn()).scopeOf(contents)).not.toBe(mine)
+    expect(createConnectionScopes(vi.fn()).scopeOf(contents)).not.toBe(mine)
     expect(mine.alive).toBe(true)
   })
 
@@ -252,5 +256,59 @@ describe('Fenster-Bereich je Seite', () => {
     endScopeOf(contents)
 
     expect(log).toHaveBeenCalledWith('Fenster-Bereich beenden', expect.any(Error))
+  })
+})
+
+describe('Bereich einer Verbindung ohne Fenster (architecture/112)', () => {
+  it('hat einen eigenen Bereich nach ihrer Kennung, der endet, wenn sie schließt', () => {
+    const scopes = createConnectionScopes(vi.fn())
+    const host = fakeConnection('erweiterungen-1', 'extension-host')
+    const window = new FakeContents()
+    const held = scopes.scopeOf(host).own(resource('abo'))
+
+    expect(scopes.scopeOf(host)).not.toBe(scopes.scopeOf(window))
+    scopes.endScopeOf(host)
+
+    expect(held.dispose).toHaveBeenCalled()
+    expect(scopes.scopeOf(window).alive).toBe(true)
+  })
+
+  it('kennt kein Neuladen: `reloading` gibt es nur bei Fenstern', () => {
+    const scopes = createConnectionScopes(vi.fn())
+    const local = fakeConnection('lokal-1', 'local')
+    const scope = scopes.scopeOf(local)
+    let seen: boolean | undefined
+    scope.own({ dispose: () => (seen = scope.reloading) })
+
+    // @ts-expect-error Neu laden kann nur ein Fenster.
+    scopes.endScopeOf(local, 'reload')
+
+    expect(scope.alive).toBe(false)
+    expect(seen).toBe(false)
+    expect(new ConnectionScope(vi.fn(), undefined, 'extension-host').reloading).toBe(false)
+  })
+
+  it('gibt einer geschlossenen Verbindung einen beendeten Bereich', () => {
+    const scopes = createConnectionScopes(vi.fn())
+    const host = fakeConnection('erweiterungen-2', 'extension-host')
+    host.close()
+
+    const late = scopes.scopeOf(host).own(resource('spät'))
+
+    expect(late.dispose).toHaveBeenCalled()
+  })
+
+  it('nennt im Protokoll den Bereich der Verbindung, beim Fenster weiter den Fenster-Bereich', () => {
+    const log = vi.fn()
+    const scopes = createConnectionScopes(log)
+    scopes.scopeOf(fakeConnection('erweiterungen-3', 'extension-host')).own({
+      dispose: () => {
+        throw new Error('kaputt')
+      }
+    })
+
+    scopes.endScopeOf(fakeConnection('erweiterungen-3', 'extension-host'))
+
+    expect(log).toHaveBeenCalledWith('Verbindungs-Bereich beenden', expect.any(Error))
   })
 })
