@@ -86,7 +86,7 @@ export function useOverviewRaster(sources: RasterSources) {
   const visibleShells = computed(() =>
     shellsInView(sources.shells(), {
       worktree: worktreeShown.value,
-      roots: sources.roots(),
+      roots: worktreeShown.value ? sources.roots() : [],
       platform: sources.platform,
       accepts: filters.acceptsShell
     })
