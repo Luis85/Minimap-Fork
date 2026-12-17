@@ -25,7 +25,14 @@ export const PROTOCOL = 1
  * abreißt; sonst passte ein Rahmen nicht (`invalid-frame`), kam vor dem `hello`
  * (`hello-missing`) oder das `hello` nannte eine andere Fassung oder einen anderen Build.
  */
-export type CloseReason = 'closed' | 'invalid-frame' | 'hello-missing' | 'protocol-mismatch' | 'build-mismatch'
+export const CLOSE_REASONS = [
+  'closed',
+  'invalid-frame',
+  'hello-missing',
+  'protocol-mismatch',
+  'build-mismatch'
+] as const
+export type CloseReason = (typeof CLOSE_REASONS)[number]
 
 /** Grenzen für das, was ein Client schickt: Ein Kanal heißt `bereich.eintrag`. */
 const text = v.pipe(v.string(), v.maxLength(200))

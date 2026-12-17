@@ -34,7 +34,7 @@ interface FrameSession {
 }
 
 /** Die Verbindung steht, oder der Grund, warum sie vor dem `welcome` endete. */
-type FrameConnectResult = FrameSession | Refused<CloseReason>
+export type FrameConnectResult = FrameSession | Refused<CloseReason>
 
 /** Ein Rahmen des Kerns, wie das Schema ihn liest (die Kennung als Marke). */
 type Received = v.InferOutput<typeof serverFrameSchema>

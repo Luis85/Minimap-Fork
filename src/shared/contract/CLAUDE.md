@@ -18,7 +18,7 @@ Die Regel steht im Kopf von `src/shared/contract/define.ts`; nicht abweichen, ni
 - Ändert ein Eintrag nichts im Backend (liest, oder bedient nur das Fenster und seine Fläche), bekommt er `reads: true`. Nur diese darf eine Komponente rufen; `eslint.config.js` (`componentApi`) und `tests/lint/komponenten-ohne-schreiben.test.ts` lesen die Marke. Ohne Marke gilt er als ändernd.
 - Ereignis je Wert: `event(kanal, schema, { key: 'terminalId' })` (Terminals, terminal/77), `{ key: 'connection' }` (`terminal.opened`) oder `{ key: 'sessionId' }`; der Client ordnet nach dem Feld zu (`by-key.ts`), je Wert gilt die letzte Anmeldung.
 - Was der Transport zusagt (sofortiges Anmelden, geordnete Leitung, Fehlerform): Kommentar an `Transport`, Quelle `.scratch/architecture/issues/59-transport-zusagen-fehlerform-konformitaet.md`.
-- Rahmen für Verbindungen ohne Fenster (`hello`/`welcome`/`req`/`res`/`err`/`msg`/`evt`) stehen in `frames.ts`, die Clientseite in `frame-transport.ts` (architecture/114, ADR 0024). Eine Änderung an einem Rahmen erhöht `PROTOCOL`; ein neuer Grund zum Schließen kommt in `CloseReason`.
+- Rahmen für Verbindungen ohne Fenster (`hello`/`welcome`/`req`/`res`/`err`/`msg`/`evt`) stehen in `frames.ts`, die Clientseite in `frame-transport.ts` (architecture/114, ADR 0024). Eine Änderung an einem Rahmen erhöht `PROTOCOL`; ein neuer Grund zum Schließen kommt in `CLOSE_REASONS`. Über einen MessagePort gehen Rahmen in der Hülle `{ frame }` und der Grund als letzte Nachricht `{ close }` (`message-port.ts`, architecture/115); beide Seiten nutzen `portStream`, keine eigene Hülle daneben.
 
 ## Bekannte Fallen
 
