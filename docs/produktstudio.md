@@ -30,6 +30,10 @@ Die [Ideation](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdum
 
 Die [Feature-Arbeitsfläche](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#feature=F-04) zeigt links Research, User Flows und die jeweils neueste Prototypversion. Der Chat rechts verwendet die Definition als Kontext. „Interview“ öffnet den ursprünglichen Verlauf mit seinem eigenen Entwurf. Wähle im Chat einen bestehenden Flow und schreibe zum Beispiel `Schritt 2: Kurzlink erzeugen`. Erst die Übernahme im Prüfdialog speichert die neue Flow-Version. Der Prototyp behält seine freigegebene Fassung.
 
+Im [Whiteboard-Beispiel](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html#beispiel) schaltet das Sparkle-Symbol den Chat und die Uhr den Verlauf. Prüfe den Kontext vor dem Senden. „User Flow aus Auswahl“ übernimmt die Reihenfolge erst nach Bestätigung. Der Klick auf einen Schritt zeigt seine Quelle.
+
+Die [Flow-Demos](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#features) enthalten drei vorbereitete Entscheidungen. Öffne im Feature „Ablauf ansehen“ und starte den Test. Im [Wareneingang](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=scan) verändert ein Doppelscan den Bestand erst nach der Bestätigung. Beim [Dateiwechsel](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=file) entscheidest du über ungespeicherten Text. Beim [Teilen eines Warenkorbs](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=cart) kannst du Leserechte, eine eigene Kopie und einen abgelaufenen Link prüfen.
+
 ## Bisheriger App-Flow 01 · Von der Idee zur zweiten spielbaren Version
 
 **Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)

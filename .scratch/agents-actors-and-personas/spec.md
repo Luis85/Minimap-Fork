@@ -123,6 +123,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [62 · Elementfeedback gemeinsam zur nächsten Version entwickeln](issues/62-elementfeedback.md)
 - [63 · Gemeinsame Index- und CRUD-Ansichten](issues/63-index-und-verwaltung.md)
 - [64 · Feature-Arbeitsfläche mit Agentenchat](issues/64-feature-arbeitsflaeche.md)
+- [65 · Visuelle User Flows und interaktive Tests](issues/65-user-flow-ansichten.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -183,5 +184,7 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I28** Der Feature-Name öffnet eine breite Arbeitsfläche mit Research, User Flows und Prototypen. Rechts beginnt ein eigener Chat mit dem Agenten. Die bisherige Definition liefert den Kontext. Der Verlauf des Interviews bleibt getrennt erreichbar.
 - **I29** Im Feature-Chat lassen sich neue Flows und Änderungen an bestehenden Flows vorschlagen. Die Person prüft und bearbeitet den Vorschlag vor der Übernahme. Änderungen an bestehenden Flows erzeugen eine neue Version. Prototypen ändern sich dabei nicht.
 - **I30** Jede aktive Prototypfamilie erscheint genau einmal mit ihrer neuesten Fassung. Der Weg aus Research, Flow-Editor, Interview und Prototyp führt zum zugehörigen Feature zurück. [Arbeitsfläche](issues/64-feature-arbeitsflaeche.md)
+- **I31** Die Übersicht am Feature öffnet den visuellen Ablauf mit Schrittdetails. Im interaktiven Test werden gewählte Wege und Systemreaktionen sichtbar. Wareneingang, Dateiwechsel und Warenkorb teilen sind getrennte Demos.
+- **I32** Der Board-Chat schwebt unten auf der Arbeitsfläche. Das Sparkle-Symbol schaltet ihn ein und aus, die Uhr zeigt den Verlauf. Der Kontext folgt der Auswahl und lässt sich weiter eingrenzen. Siehe [Abstimmung Whiteboards](specs/zusammenarbeit.md#board-chat-und-flow-übergabe).
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

@@ -18,7 +18,7 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 ## Agents, Actors, and Personas
 
-[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I30, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
+[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I32, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
 
 ## Pläne
 
@@ -136,3 +136,6 @@ Runde 2 am 2026-12-11 abgenommen ([Clickdummy](prototype/design-studio/clickdumm
 
 
 [Ticket 64](../agents-actors-and-personas/issues/64-feature-arbeitsflaeche.md) verbindet Research, User Flows und Prototypen mit einem getrennten Feature-Chat. [Feature öffnen](prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#feature=F-04)
+
+
+[Ticket 65](../agents-actors-and-personas/issues/65-user-flow-ansichten.md) ergänzt den Weg über [Whiteboard und interaktive User Flows](prototype/produktstudio-gesamt/README.md#whiteboard-und-user-flows).

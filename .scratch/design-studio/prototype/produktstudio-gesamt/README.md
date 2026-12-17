@@ -175,6 +175,32 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Bei vorbereiteten Mustern folgt der Testfortschritt deinen Aktionen. „Eigener Leitfaden“ zeigt die vereinbarten Schritte separat. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
 8. Probiere „Zur Research“ und „Interview“. Auch eine ungesendete Antwort bleibt stehen. Weitere Runden sind über die Auswahl „Research-Runde“ erreichbar. „Als User Flow öffnen“ überträgt die freigegebene Fassung in den Flow-Editor.
 
+## Whiteboard und User Flows
+
+### Board-Chat
+
+[Mit drei Notizen starten](clickdummy.html#beispiel) · [Leeres Board](clickdummy.html#board) · [Geänderter Stand](clickdummy.html#konflikt)
+
+1. Das Sparkle-Symbol oben rechts blendet den schwebenden Chat ein und aus. Die Uhr öffnet den scrollbaren Verlauf über der nativen Eingabe. Beide Aktionen lassen den Entwurf unangetastet.
+2. Wähle eine Notiz, mehrere mit Umschalt+Klick oder die Gruppe durch Klick auf ihren Titel. „Im Chat besprechen“ fokussiert den Composer. Über die Kontextangabe kannst du die Notizen für den nächsten Beitrag weiter einschränken.
+3. „Zuhören“ hält die Nachricht im Gespräch fest. Wähle „Co-Design“ und sende einen Auftrag. „Zum Vorschlag“ bringt die Karte in den sichtbaren Bereich. Wechsle das Profil und wieder zurück. Vorschlag und Entwurf gehören zum jeweiligen Profil und Board.
+4. Verschiebe eine Notiz, während der Vorschlag offen ist. „Neu prüfen“ stellt den Auftrag wieder her. Prüfe den Kontext und sende ihn erneut. „Verwerfen“ lässt das Board unverändert, „Übernehmen“ fügt eine Notiz hinzu. Die Übernahme ist rückgängig zu machen.
+5. Über die Werkzeugleiste oder das Kontextmenü einer Notiz öffnest du „User Flow aus Auswahl“. Prüfe Titel, Ziel und Reihenfolge. Ändere einzelne Schritte und bestätige. Jeder Schritt zeigt seine Ausgangsnotiz. „Auf dem Board zeigen“ führt zur Quelle zurück.
+
+### Drei interaktive Flow-Demos
+
+Öffne die [Feature-Übersicht](clickdummy.html?bestand=flows#features). Wähle den Feature-Namen und dann „Ablauf ansehen“. Die Demoauswahl in der Kopfzeile wechselt das Beispiel. Mit „Zum Feature“ kommst du zurück. Das normale Projekt öffnet „Flow-Demos“ in einem eigenen Tab.
+
+| Ablauf | Probe | Beobachtung |
+|---|---|---|
+| [Wareneingang](clickdummy.html?bestand=flows#demo=scan) | „Test starten“, scannen, zur Entscheidung gehen und „Erneut scannen“ wählen. | Der Bestand bleibt bei 12. Erst die Bestätigung erhöht ihn einmal auf 13. Probiere auch die ausbleibende Antwort und den Statusabgleich. |
+| [Dateiwechsel](clickdummy.html?bestand=flows#demo=file) | Notiz ändern, Session wechseln, zwischen Speichern, Hierbleiben und Verwerfen entscheiden. | Bei Abbruch bleibt der Text offen. Speichern erhält ihn. Verwerfen zeigt die ursprüngliche Fassung. |
+| [Warenkorb teilen](clickdummy.html?bestand=flows#demo=cart) | Menge wählen, Link erstellen, in der Kopie die Menge ändern. | Das Original bleibt unverändert. Vergleiche den Leselink und einen abgelaufenen Link. |
+
+Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test starten“ führt durch die simulierten Aktionen. „Anderen Weg testen“ kehrt zur Entscheidung zurück. Im Editor bleiben Varianten, Vergleich und Abnahme verfügbar.
+
+**Grenzen.** Die drei verzweigten Ablaufmodelle sind für die Demos vorbereitet. Eigene Flows und neue Fassungen werden als Schrittfolgen dargestellt. Die App öffnet keine echten Dateien oder Freigabelinks und führt keine Buchungen aus. Der Studio-Clickdummy übernimmt die Interaktion aus dem Whiteboards-Entwurf für Notizen und Gruppen. Es gibt keinen gemeinsamen Speicher mit dem separaten Whiteboards-Editor.
+
 ## Elementfeedback und gemeinsame Freigabe
 
 1. Öffne [Dateiwechsel](clickdummy.html#testen). Wähle „Kommentieren“ und klicke „Session wechseln“. Schreibe `Nenne den Button „Wechseln“`. Speichere den Kommentar. Die Schaltfläche führt ihre eigentliche Aktion dabei nicht aus.

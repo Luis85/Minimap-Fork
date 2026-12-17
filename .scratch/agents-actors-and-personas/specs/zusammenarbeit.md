@@ -74,3 +74,14 @@ Die [Abstimmung mit Whiteboards](https://github.com/MichaelKayos/Minimap/blob/02
 Alex erfasst zwei Notizen, während die kreative Leitung zwei Wege zeichnet. Sam darf auf Einladung den ausgewählten Schritt prüfen. Die Einladung zeigt, wer welchen Ausschnitt für welche Aufgabe erhält. Der Scanner ist eine modellierte Gegenstelle. Seine Antwort löst keinen Agentenauftrag aus.
 
 Am Hauptboard folgt ein Bezug dem aktuellen Flow. Ein abgeleitetes Fokusboard verweist zurück und kann Variante A in Version 2 fixieren. Wird A3 veröffentlicht, bleibt die Abnahme an A2 gebunden. Ein Vorschlag von Sam benennt Urheber, Auswahl, Ausgangsstand und erlaubte Änderung. Hat sich die Auswahl seitdem verändert, wird die Differenz zur Prüfung vorgelegt. Die technische Prüfung ersetzt die Entscheidung der kreativen Leitung über die Abnahme nicht.
+
+
+## Board-Chat und Flow-Übergabe
+
+17.12.2026 · Direkte Abstimmung mit „Whiteboards-Epic konsolidieren“ in [PR 79](https://github.com/MichaelKayos/Minimap/pull/79), Stand 3ad0d41b0. Die Referenzen dort sind `.scratch/whiteboard-canvas/spec.md` (32–34, 36, 39–40), `issues/31-board-chat.md`, `issues/28-flow-auswahl.md`, `issues/29-actor-freigabe.md` und `specs/produktstudio.md`. Für den Studio-Lebenszyklus gilt inzwischen I27. Die Umwandlung erzeugt das Feature, die Research wird separat bestätigt.
+
+- Chat und Verlauf werden unabhängig geschaltet. Die Eingabe bleibt der native Composer. Der Actor, sein Modus und die Auswahl sind vor dem Senden erkennbar. Öffnen und „Im Chat besprechen“ senden keinen Auftrag.
+- Im Standardmodus „Zuhören“ entsteht keine Änderung. Vorschläge benötigen eine ausdrückliche Entscheidung und tragen den Urheber. Ist das Board inzwischen verändert, stellt „Neu prüfen“ den ursprünglichen Auftrag zur erneuten Prüfung bereit.
+- Die Studio-Probe übergibt Notizen in bestätigter Reihenfolge mit Ziel und Quellen. Die Whiteboards-Spezifikation umfasst zusätzlich Rahmen, Kanten und gemeinsame Referenzen. Der eigenständige Studio-Clickdummy simuliert den Rückweg über lokale Board- und Notizkennungen. Produktive Anbindung, Berechtigungsprüfung und geteilte Speicherung bleiben offen.
+
+[Prüfweg am Whiteboard](../../design-studio/prototype/produktstudio-gesamt/README.md#board-chat) · [Ticket 65](../issues/65-user-flow-ansichten.md)
