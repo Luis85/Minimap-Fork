@@ -45,16 +45,17 @@ Hinweise, Rückfragen und Änderungsvorschläge sind zunächst eingeklappt. Nebe
 | Zustand | Was existiert? | Was löst den Übergang aus? |
 |---|---|---|
 | Offene Eingabe | Ein leeres Chatfeld für die Idee | Erste nicht leere Nachricht senden |
-| Feature-Refinement | Lokale Session, Wortlaut, editierbare Definition und ungesendete Antwort | Die Person bestätigt den Start der Feature Research |
+| Feature-Refinement | Lokale Session, Wortlaut, editierbare Definition und ungesendete Antwort | Die Person wandelt den Entwurf um oder ordnet ihn einem Feature zu |
+| Feature | Gespräch und Definition unter stabiler Feature-ID | Die Person bestätigt den Research-Auftrag |
 | Feature Research | Feature, geprüfte Definition und Research-Runde | Der Actor schlägt anhand der Ergebnisse einen User Flow vor |
 | Freigabe | Bearbeitbare Schritte und ausgewählte Erkenntnisse | Die Person bestätigt den vollständigen Auftrag an den Clickdummy-Skill |
 | Iteration | Spielbarer Stand mit Bezug zum verwendeten User Flow | Ausprobieren, Feedback und nächste Version |
 
-Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation und aktive Interviews oben, dann Features mit ihren Werkzeugen und darunter die vorhandenen Prototypen. Der Chat gehört zum geöffneten Projekt.
+Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation und Entwürfe oben, dann Features mit ihren Werkzeugen und darunter die vorhandenen Prototypen. Der Chat gehört zum geöffneten Projekt.
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
-Die lokale Session ist vor dem ersten Research-Start keine Backlog-Karte. „Interview fortsetzen“ öffnet dieselbe Unterhaltung im selben Projekt. Nach dem Start ist die Unterhaltung über das Feature erreichbar. Eine erneute Research erzeugt eine weitere Runde am vorhandenen Feature. Die Grundlage einer früheren Runde bleibt lesbar.
+„In Feature umwandeln“ legt ein favorisiertes Feature an. „Interview fortsetzen“ öffnet bis dahin den Entwurf. Danach ist die Unterhaltung am Feature erreichbar. Erst ein eigener Auftrag startet die Research. Weitere Runden behalten die Feature-ID.
 
 Zur ersten Nachricht gehören zwei Prüfungen. Leerer Text einschließlich Leerzeichen erzeugt nichts. Das erste Senden legt Gespräch und Entwurf zusammen an. Ab diesem Zeitpunkt wird auch die noch nicht gesendete nächste Antwort lokal je Projektordner aufbewahrt. Sie erscheint weder im Research-Auftrag noch im Feature-Entwurf, solange sie ungesendet ist.
 

@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Die Person kann die Prüffrage ändern und ein bestehendes oder neues Feature wählen. Abbrechen legt weder Feature noch Auftrag an.
+- [ ] Die Person kann die Prüffrage am Feature ändern. Abbrechen erhält das bereits angelegte Feature und erzeugt keinen Auftrag.
 - [ ] Der Auftrag läuft im Hintergrund. Die Person kann weitere Antworten senden oder schreiben. Der Hinweis auf den fertigen Vorschlag wechselt weder Fokus noch Ansicht.
 - [ ] Bei einem neueren Entwurf ist der Research-Stand erkennbar. Weitere Runden bleiben getrennt. Der Auftrag in der Leitstelle führt zur richtigen Runde.
 - [ ] Links lassen sich Prüffrage, Gegenprobe und Experiment besprechen und eigene Befunde mit Quelle ergänzen. Rechts sind Schritte und Variante veränderbar.

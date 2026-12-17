@@ -6,30 +6,30 @@
 
 Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Ein [zweites Beispielprojekt](clickdummy.html?projekt=nordlicht#ideas) simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
 
-Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Alle aktiven Favoriten stehen oben, der zuletzt gesetzte Stern zuerst. Darunter folgen bis zu drei zuletzt verwendete weitere Einträge. „Alle anzeigen“ öffnet den Index im Hauptbereich.
+Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Alle aktiven Favoriten stehen oben, der zuletzt gesetzte Stern zuerst. „Alle anzeigen“ führt zum vollständigen Index im Hauptbereich. Weitere Einträge zeigt die Sidebar nur während einer Suche.
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
 ## Studio-Sidebar bei vielen Einträgen
 
-Der [große Beispielbestand](clickdummy.html?bestand=gross#ideas) enthält 38 Interviews, 26 Features und 12 Prototypen mit je vier Versionen. Das bestehende Wareneingangsbeispiel, die Kundenportal-Ansichten und das Archiv kommen hinzu. In diesem Modus werden die gespeicherten Interviews weder gelesen noch überschrieben. Neuladen setzt die Beispielinterviews und Prototypen zurück.
+Der [große Beispielbestand](clickdummy.html?bestand=gross#ideas) enthält 12 Entwürfe, 26 Features mit je einem Interview und 12 Prototypen mit je vier Versionen. Das bestehende Wareneingangsbeispiel, die Kundenportal-Ansichten und das Archiv kommen hinzu. In diesem Modus werden die gespeicherten Interviews weder gelesen noch überschrieben. Neuladen setzt die Beispielinterviews und Prototypen zurück.
 
-1. Öffne „Alle anzeigen“ bei Interviews und markiere vier Interviews. Der Index zeigt 38 Interviews. Die Sidebar zeigt die vier Favoriten und drei weitere Einträge.
+1. Öffne „Alle anzeigen“ bei Entwürfen und markiere vier Einträge. Im Beispielbestand zeigt der Index zwölf Entwürfe. In der Sidebar erscheinen nur die vier Favoriten.
 2. Klappe „Features“ ein und suche nach „F-04 User“. Enter öffnet den passenden User Flow. Escape leert die Suche. Pfeiltasten wechseln zwischen Treffern.
-3. Suche „Rechnung korrigieren“ und öffne den Prototyp. Er startet bei #48. Der Verlauf und die Versionsauswahl enthalten nur seine vier Versionen. Wechsle zu #45. Die Sidebar kennzeichnet #48 als neueste Version und öffnet sie beim nächsten Klick.
+3. Suche „Rechnung korrigieren“, markiere den Prototyp als Favoriten und öffne ihn. Er startet bei #48. Der Verlauf und die Versionsauswahl enthalten nur seine vier Versionen. Wechsle zu #45. Die Sidebar kennzeichnet #48 als neueste Version und öffnet sie beim nächsten Klick.
 
-4. Markiere je einen Eintrag in Interviews, Features und Prototypen mit dem Stern. Prüfe, dass die geöffnete Ansicht stehen bleibt und die Suche auch weitere Favoriten findet. Mit „Rückgängig“ kannst du die letzte Markierung zurücknehmen.
+4. Markiere je einen Eintrag in Entwürfen, Features und Prototypen mit dem Stern. Prüfe, dass die geöffnete Ansicht stehen bleibt und die Suche auch weitere Favoriten findet. Mit „Rückgängig“ kannst du die letzte Markierung zurücknehmen.
 
-Die Sterne für gespeicherte Interviews und Features bleiben im normalen Beispielprojekt im Browser erhalten. Das große Beispiel und neue Prototypen behalten ihre Sterne nur im Tab. Der [Prüfbericht](../../../agents-actors-and-personas/research/agent-runtime/review-studio-favoriten.md) enthält die Ergebnisse für Maus und Tastatur.
+Die Sterne für gespeicherte Entwürfe und Features bleiben im normalen Beispielprojekt im Browser erhalten. Das große Beispiel und neue Prototypen behalten ihre Sterne nur im Tab. Der [Prüfbericht](../../../agents-actors-and-personas/research/agent-runtime/review-studio-favoriten.md) enthält die Ergebnisse für Maus und Tastatur.
 
 ### Index und Verwaltung
 
-[Interviews](clickdummy.html?bestand=gross#interviews) · [Features](clickdummy.html?bestand=gross#features) · [Prototypen](clickdummy.html?bestand=gross#prototypes) · [Komponentenvertrag für die App](../../../agents-actors-and-personas/specs/index-und-verwaltung.md)
+[Entwürfe](clickdummy.html?bestand=gross#interviews) · [Features](clickdummy.html?bestand=gross#features) · [Prototypen](clickdummy.html?bestand=gross#prototypes) · [Komponentenvertrag für die App](../../../agents-actors-and-personas/specs/index-und-verwaltung.md)
 
-1. Suche im Interview-Index nach „Bestellung stornieren“. Ein Klick auf den Namen zeigt die Details. „Öffnen“ führt direkt zum Gespräch.
+1. Suche im Entwurfsindex nach „Lieferfenster reservieren“. Ein Klick auf den Namen zeigt die Details. „Öffnen“ führt direkt zum Gespräch.
 2. Ändere über „Bearbeiten“ den Anzeigenamen und die Notiz. Das ursprüngliche Interview bleibt als Quelle erhalten.
-3. Archiviere nur das Interview. Öffne es im Archiv und folge dem verknüpften Feature. Der Prototyp und das Feature bleiben aktiv. Kehre über die Verknüpfung zum archivierten Interview zurück und stelle es wieder her.
-4. Über „Neues Feature“ wählst du ein Interview oder beginnst eine Idee. Erst der Research-Start legt das Feature an. „Neuer Prototyp“ bietet vorhandene Flows und den Einstieg für externe Quellen an.
+3. Wähle „In Feature umwandeln“. Der Entwurf verschwindet aus der Liste und das neue Feature wird automatisch favorisiert. Öffne das Interview unter „Features“. Starte die Research erst, wenn der Entwurf für dich passt.
+4. Über „Neues Feature“ wählst du einen Entwurf oder beginnst mit einer Idee. „Neuer Prototyp“ bietet vorhandene Flows und den Einstieg für externe Quellen an.
 
 Die Verwaltung speichert Anzeigenamen, Notizen und Archivstatus im lokalen Browser je Beispielprojekt. Der große Bestand und neu erzeugte Prototypen bleiben auf den offenen Tab beschränkt.
 
@@ -158,7 +158,7 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 1. Schreib direkt in den Chat oder wähle eine Beispielsituation. Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Erst die erste gesendete Nachricht startet die Refinement-Session.
 2. Beantworte die nächste Frage. Passe rechts den Entwurf an. Der Chat behält den Wortlaut deiner Antworten. Kehre über „Ideation“ auf die Startseite zurück und öffne das Gespräch unter „Interview fortsetzen“. Auch nach dem Neuladen ist eine noch nicht gesendete Antwort vorhanden.
 3. Öffne den Feature Backlog. Der Entwurf zählt noch nicht als Feature. „Idee ausarbeiten“ führt hier und aus der Kopfzeile in den Chat.
-4. Wähle „Feature Research starten“. Ändere die Prüffrage. Der vollständige Auftrag für `feature-discovery-research` ist aufklappbar. Wenn Features existieren, wähle ein vorgeschlagenes Ziel oder ein neues Feature. Abbrechen legt nichts an.
+4. Wähle „In Feature umwandeln“ oder ordne den Entwurf einem bestehenden Feature zu. Öffne am Feature „Feature Research“. Prüfe die Frage und den aufklappbaren Auftrag für `feature-discovery-research`. Abbrechen erhält das Feature ohne einen Research-Auftrag.
 5. Starte die Research und schreibe im Interview weiter. Der Actor arbeitet mit einer Kopie des Entwurfs. Über „Details“ kannst du die Simulation vorzeitig abschließen. Beim Verlassen des Studios ist die Runde auch über „Agents und Inbox“ erreichbar. Nach einem Neuladen kann eine unterbrochene Runde über „Runde fortsetzen“ neu simuliert werden.
 6. Öffne „Flow prüfen“. Frage „Warum dieser Flow?“ oder lass dir eine Alternative zeigen. Probiere „Schritt 2: Artikel scannen“ und „Neuer Schritt: Menge bestätigen“. Weitere Texte landen als Designhinweis in der Übergabe. Bearbeite rechts direkt die Schritte und ihre Reihenfolge. Die Auswahl der Research-Beiträge und eigene Befunde mit Quelle bleiben pro Runde erhalten.
 7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Bei vorbereiteten Mustern folgt der Testfortschritt deinen Aktionen. „Eigener Leitfaden“ zeigt die vereinbarten Schritte separat. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
