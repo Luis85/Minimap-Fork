@@ -2,7 +2,6 @@ import type { Terminal } from '@xterm/xterm'
 import type { MinimapApi } from '../../../shared/contract'
 import { pasteStepOf } from './clipboard-paste'
 import { terminalKeysFor, type TerminalAction, type TerminalKeys } from './terminal-keys'
-import { holdsFocus } from '../composables/use-terminal-intent'
 
 /** Was die Tastatur einer Shell schreibt, liest und bindet; die Komponente reicht API und xterm herein. */
 export interface ShellKeyboardServices {
@@ -29,8 +28,8 @@ interface ShellKeyboardInputs {
   covered: () => boolean
   /** Der Zustand der Shell im Store (`open`, wenn sie läuft). */
   state: () => string | undefined
-  /** Wohin das Terminal gehört: in ihm steckt die Kopfzeile des Feldes. */
-  target: () => HTMLElement | undefined
+  /** Die Kopfzeile des Feldes oder die Suche darin hat den Fokus (`holdsFocus` auf `.shell-pane`). */
+  paneHoldsFocus: () => boolean
   /** Welcher Dialog offen ist und ob das Fenster „Daneben“ offen ist. */
   dialog: () => string | undefined
   pickerOpen: () => boolean
@@ -54,7 +53,7 @@ export function shellKeyboard(inputs: ShellKeyboardInputs, services: ShellKeyboa
 
   /** Die Kopfzeile des Feldes, die Suche, ein Dialog oder das Fenster „Daneben“ hat die Tastatur und behält sie. */
   function keysHeldElsewhere(): boolean {
-    if (holdsFocus(inputs.target()?.closest('.shell-pane'))) return true
+    if (inputs.paneHoldsFocus()) return true
     const kind = inputs.dialog()
     return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search' || inputs.pickerOpen()
   }

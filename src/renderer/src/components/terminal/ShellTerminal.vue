@@ -7,7 +7,7 @@ import { m } from '../../composables/use-i18n'
 import { useShellDrop } from '../../composables/use-shell-drop'
 import { useShellStream } from '../../composables/use-shell-stream'
 import { useXterm } from '../../composables/use-xterm'
-import { useTerminalFocus } from '../../composables/use-terminal-intent'
+import { holdsFocus, useTerminalFocus } from '../../composables/use-terminal-intent'
 import { shellKeyboard } from '../../terminal/shell-keyboard'
 import { reportError } from '../../errors/report-error'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -84,7 +84,7 @@ const keyboard = shellKeyboard(
     hasKeys: () => hasKeys.value,
     covered: () => overlays.covered,
     state: () => shells.byId(shellId)?.state,
-    target: () => props.target,
+    paneHoldsFocus: () => holdsFocus(props.target?.closest('.shell-pane')),
     dialog: () => dialogs.open?.kind,
     pickerOpen: () => drag.pickerOpen,
     alive: () => !unmounted,

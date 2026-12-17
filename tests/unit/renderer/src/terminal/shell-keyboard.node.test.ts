@@ -1,11 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { shellKeyboard, type ShellKeyboardServices } from '@src/renderer/src/terminal/shell-keyboard'
 import type { TerminalAction } from '@src/renderer/src/terminal/terminal-keys'
 
-afterEach(() => vi.unstubAllGlobals())
-
 function setup(
-  options: { host?: string; fullscreen?: boolean; state?: string; dialog?: string; wanted?: boolean } = {}
+  options: {
+    host?: string
+    fullscreen?: boolean
+    state?: string
+    dialog?: string
+    wanted?: boolean
+    paneFocus?: boolean
+  } = {}
 ) {
   const terminal = {
     element: {} as HTMLElement,
@@ -36,7 +41,7 @@ function setup(
       hasKeys: () => true,
       covered: () => false,
       state: () => options.state ?? 'open',
-      target: () => undefined,
+      paneHoldsFocus: () => options.paneFocus ?? false,
       dialog: () => options.dialog,
       pickerOpen: () => false,
       alive: () => true,
@@ -50,7 +55,6 @@ function setup(
 
 describe('shellKeyboard: Tastatur einer Shell (technik/249)', () => {
   it('im Feld bekommt das Terminal die Tastatur, außerhalb gibt es sie ab', () => {
-    vi.stubGlobal('document', { activeElement: null })
     const { keyboard, terminal, services } = setup()
     keyboard.activate()
     expect(services.fit).toHaveBeenCalledOnce()
@@ -62,8 +66,13 @@ describe('shellKeyboard: Tastatur einer Shell (technik/249)', () => {
   })
 
   it('ein offenes Umbenennen behält die Tastatur', () => {
-    vi.stubGlobal('document', { activeElement: null })
     const { keyboard, terminal } = setup({ dialog: 'rename-shell' })
+    keyboard.activate()
+    expect(terminal.focus).not.toHaveBeenCalled()
+  })
+
+  it('hat die Kopfzeile des Feldes den Fokus, behält sie ihn', () => {
+    const { keyboard, terminal } = setup({ paneFocus: true })
     keyboard.activate()
     expect(terminal.focus).not.toHaveBeenCalled()
   })
