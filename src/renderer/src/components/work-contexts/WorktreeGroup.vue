@@ -7,7 +7,7 @@
  * Kein Filter verbirgt einen Worktree. Zugeklappt bleibt die Liste geladen, damit Fokus und
  * zuletzt gewählte Zeile beim Aufklappen zurückkehren.
  */
-import { nextTick, useId, useTemplateRef } from 'vue'
+import { nextTick, useId, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorktreeGroupStore } from '../../stores/worktree-group'
@@ -35,6 +35,22 @@ async function focusList(): Promise<void> {
   list.value?.focusList()
   if (!toggleButton.value?.parentElement?.contains(document.activeElement)) toggleButton.value?.focus()
 }
+
+/** Ein Wunsch aus dem Store (`focusRow`): die Zeile dieses Worktrees, sonst wie „Gehe zu › Worktrees“. */
+watch(
+  () => group.focusRequest,
+  async (request) => {
+    if (!request) return
+    group.focusRequest = undefined
+    group.open = true
+    await nextTick()
+    const rows = [...(toggleButton.value?.parentElement?.querySelectorAll<HTMLElement>('[data-worktree-item]') ?? [])]
+    const row = rows.find((one) => (one.dataset['path'] ?? null) === request.path)
+    if (row) row.focus()
+    else await focusList()
+  },
+  { immediate: true }
+)
 
 defineExpose({ focusList })
 </script>

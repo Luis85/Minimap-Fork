@@ -16,6 +16,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorkflowDialogsStore } from '../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
+import { useWorktreeGroupStore } from '../stores/worktree-group'
 import { measureAfterPaint } from '../util/performance'
 import { useItemDetail } from './use-item-detail'
 import { useQuickStartHere } from './use-quick-start-here'
@@ -74,6 +75,7 @@ export function useSidebarActions() {
   const attention = useInboxAttentionStore()
   const chatOpen = useInboxChatOpenStore()
   const settingsPage = useSettingsPageStore()
+  const worktreeGroup = useWorktreeGroupStore()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
   /** Ein Ticket aus dem Baum im Board, auch aus dem Vollbild. */
@@ -159,6 +161,15 @@ export function useSidebarActions() {
       drawer.close()
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+    },
+    /**
+     * Der Worktree-Chip im Kopf einer Session (M15, Ticket 74): seine Ansicht und links die Gruppe
+     * unter Arbeitsstände mit seiner Zeile im Fokus.
+     */
+    async showWorktree(path: string): Promise<void> {
+      const shown = await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+      drag.closePicker()
+      if (shown) worktreeGroup.focusRow(path)
     },
     /**
      * Eine Datei aus dem Explorer ist in der Vorschau offen. Die Schublade schließt

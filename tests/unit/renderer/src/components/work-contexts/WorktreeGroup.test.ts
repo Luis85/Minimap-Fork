@@ -178,6 +178,19 @@ describe('Gruppe Worktrees unter Arbeitsstände (M15, Ticket 74)', () => {
     expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
   })
 
+  it('der Worktree-Chip einer Session: Arbeitsstände, Gruppe auf, Seitenleiste aus und seine Zeile im Fokus', async () => {
+    const { wrapper } = await panel({ area: 'explorer' })
+    useWorktreeGroupStore().open = false
+    useSidebarStore().setCollapsed(true)
+    useWorktreeGroupStore().focusRow(board.path)
+    await flushPromises()
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    expect(useSidebarStore().collapsed).toBe(false)
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(group(wrapper).get(`[data-path="${board.path}"]`).element)
+    expect(useWorktreeGroupStore().focusRequest).toBeUndefined()
+  })
+
   it('ein früherer Weg in den Bereich Worktrees wählt Arbeitsstände und klappt die Gruppe auf', async () => {
     const { wrapper } = await panel({ area: 'explorer' })
     useWorktreeGroupStore().open = false

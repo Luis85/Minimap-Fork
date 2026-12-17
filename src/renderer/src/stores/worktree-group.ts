@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import { useDocumentFocusStore } from './document-focus'
+import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useSidebarStore } from './sidebar'
 import { useViewStore } from './view'
@@ -13,6 +15,8 @@ import { useViewStore } from './view'
 export const useWorktreeGroupStore = defineStore('worktree-group', () => {
   const view = useViewStore()
   const open = ref(true)
+  /** Die Zeile, die den Fokus bekommen soll (`null` der Hauptordner); die Gruppe nimmt den Wunsch an und löscht ihn. */
+  const focusRequest = ref<{ path: string | null }>()
 
   watch(
     () => view.worktree,
@@ -35,5 +39,19 @@ export const useWorktreeGroupStore = defineStore('worktree-group', () => {
     open.value = true
   }
 
-  return { open, toggle, reveal }
+  /**
+   * Der Worktree-Chip im Kopf einer Session (früherer Direkteinstieg): wie „Gehe zu › Worktrees“
+   * Arbeitsstände mit aufgeklappter Gruppe, die Seitenleiste oder Schublade offen und der Fokus auf
+   * der Zeile dieses Worktrees (`WorktreeGroup.vue`).
+   */
+  function focusRow(path: string | null): void {
+    reveal()
+    useDocumentFocusStore().exit(false)
+    const drawer = useDrawerStore()
+    if (drawer.narrow) drawer.show('toggle')
+    else useSidebarStore().setCollapsed(false)
+    focusRequest.value = { path }
+  }
+
+  return { open, focusRequest, toggle, reveal, focusRow }
 })

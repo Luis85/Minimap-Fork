@@ -35,9 +35,12 @@ describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Cl
     expect(followedArea('studio', 'inbox')).toBe('inbox')
   })
 
-  it('Dateien bleibt stehen; Arbeitsstände mit den Worktrees folgen wie jeder Bereich mit Seite (M15, 74)', () => {
+  it('Dateien bleibt stehen; Arbeitsstände bleiben bei Session und Raster wie früher Worktrees (M15, 74)', () => {
     expect(followedArea('explorer', 'features')).toBeUndefined()
-    expect(followedArea('workContexts', 'workspace')).toBe('workspace')
+    expect(followedArea('workContexts', 'workspace')).toBeUndefined()
+    // Seiten anderer Bereiche wählen weiter ihren Bereich.
+    expect(followedArea('workContexts', 'inbox')).toBe('inbox')
+    expect(followedArea('workContexts', 'features')).toBe('features')
   })
 
   it('nichts zu tun ohne Bereich der Seite oder beim selben Bereich', () => {

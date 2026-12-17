@@ -179,6 +179,24 @@ describe('AppRibbon: der Bereich folgt der Seite (app-rahmen/65)', () => {
     await flushPromises()
     expect(useSidebarStore().areaOf(folder)).toBe('explorer')
   })
+
+  it('Arbeitsstände bleiben bei Worktree, Hauptordner, Session und Raster stehen; eine andere Seite wählt ihren Bereich (M15, 74)', async () => {
+    await ribbon({ sidebarTabs: { [folder]: 'workContexts' } })
+    const view = useViewStore()
+    await view.navigate([{ type: 'park' }, { type: 'worktree', path: '/projekte/demo.worktrees/karte' }])
+    await view.navigate([{ type: 'park' }, { type: 'worktree', path: null }])
+    await flushPromises()
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    await view.showDetail({ kind: 'session', id: session({ id: 'a' }).id, reading: true })
+    await flushPromises()
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    await view.navigate({ type: 'grid' })
+    await flushPromises()
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    await view.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    await flushPromises()
+    expect(useSidebarStore().areaOf(folder)).toBe('inbox')
+  })
 })
 
 describe('AppRibbon: Grenzfälle', () => {
