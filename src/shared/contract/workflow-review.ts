@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { reviewHistory } from '../workflow/review-history'
+import { reviewHistoryReply } from '../workflow/review-history'
 import { runbookState, runbookReply } from '../workflow/runbook'
 import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
 import { decisionAction, noteVersions } from '../workflow/review-write'
@@ -38,12 +38,16 @@ export const reviewRequests = {
   }),
   undoQuick: request('workflow.undo-quick', { in: token, out: v.union([v.object({ ticket }), refusal]) }),
   reportBug: request('workflow.report-bug', { in: bugRequest, out: bugReply }),
-  reviewHistory: request('workflow.review-history', { in: none, out: v.nullable(reviewHistory), reads: true }),
-  setReviewHistory: request('workflow.set-review-history', { in: v.boolean(), out: v.nullable(reviewHistory) }),
+  reviewHistory: request('workflow.review-history', { in: none, out: v.nullable(reviewHistoryReply), reads: true }),
+  setReviewHistory: request('workflow.set-review-history', { in: v.boolean(), out: v.nullable(reviewHistoryReply) }),
   pointEvidence: request('workflow.point-evidence', { in: filledPath, out: evidenceReply, reads: true }),
   pointAsset: request('workflow.point-asset', { in: assetRequest, out: assetReply, reads: true }),
   changePointEvidence: request('workflow.change-point-evidence', { in: changeEvidence, out: evidenceReply }),
-  extraChoices: request('workflow.extra-choices', { in: extraScope, out: extraChoices, reads: true }),
+  extraChoices: request('workflow.extra-choices', {
+    in: extraScope,
+    out: v.union([extraChoices, v.object({ reason: v.literal('unavailable') })]),
+    reads: true
+  }),
   chooseExtra: request('workflow.choose-extra', {
     in: v.object({ ...extraScope.entries, choice: extraChoice }),
     out: v.boolean()

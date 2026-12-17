@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { APP_FILES } from '@src/main/ports/app-data'
+import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { createReviewHistory } from '@src/main/workflow/review-history'
 import { reviewDecision } from '@src/shared/workflow/review-decision'
 
@@ -9,6 +10,7 @@ const root = absolutePath('/geheimes-projekt')
 const path = '.scratch/privat/issues/01-rechnung.md'
 const start = 1_800_000_000_000
 const period = 28 * 86_400_000
+const hash = createHash('sha256').update(root).digest('hex')
 it('sammelt ohne Einwilligung nichts und beendet die Erfassung sofort', () => {
   const { appData, files } = memoryAppData()
   const history = createReviewHistory(appData, () => start)
@@ -54,9 +56,36 @@ it('unterbricht bei einem Speicherfehler weder die eigentliche Aktion noch die A
     throw Error()
   })
   history.record(root, path, 'repeat')
-  expect(history.set(root, false)).toBeNull()
+  expect(history.set(root, false)).toEqual({ reason: 'not-deleted' })
   write.mockRestore()
   history.record(root, path, 'finding')
-  expect(history.read(root)).toBeNull()
+  expect(history.read(root)).toEqual({ reason: 'not-deleted' })
   expect(JSON.stringify(appData.read(APP_FILES.reviewHistory))).not.toContain('finding')
+})
+it('bleibt nach gescheitertem Löschen auch nach einem Neustart aus und sammelt nichts', () => {
+  const { appData } = memoryAppData()
+  const history = createReviewHistory(appData, () => start)
+  history.set(root, true)
+  history.record(root, path, 'objection')
+  const locked = {
+    ...appData,
+    setKey: (file: AppFile, key: string, value: unknown) => {
+      if (file === APP_FILES.reviewHistory) throw Error()
+      appData.setKey(file, key, value)
+    }
+  }
+  expect(createReviewHistory(locked, () => start).set(root, false)).toEqual({ reason: 'not-deleted' })
+  const restarted = createReviewHistory(appData, () => start + 1)
+  restarted.record(root, path, 'finding')
+  expect(restarted.read(root)).toEqual({ reason: 'not-deleted' })
+  expect(JSON.stringify(appData.read(APP_FILES.reviewHistory))).not.toContain('finding')
+  expect(restarted.set(root, false)).toEqual({ enabled: false, events: [] })
+  expect(restarted.set(root, true)).toEqual({ enabled: true, events: [] })
+  restarted.record(root, path, 'finding')
+  expect(restarted.read(root)).toMatchObject({ enabled: true, events: [{ kind: 'finding' }] })
+})
+it('unterscheidet einen nicht lesbaren Rückblick von einem leeren', () => {
+  const broken = createReviewHistory(memoryAppData({ 'review-history.json': { [hash]: { salt: 'x' } } }).appData)
+  expect(broken.read(root)).toEqual({ reason: 'unavailable' })
+  expect(createReviewHistory(memoryAppData().appData).read(root)).toEqual({ enabled: false, events: [] })
 })

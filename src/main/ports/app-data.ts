@@ -12,6 +12,8 @@ export const APP_FILES = {
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   reviewHistory: 'review-history.json',
+  /** Die Umgebungen, für die der lokale Rückblick ausgeschaltet wurde (verified-delivery/11). */
+  reviewHistoryOff: 'review-history-off.json',
   reviewTimes: 'review-times.json',
   assignments: 'workflow-assignments.json',
   independentReviews: 'independent-reviews.json',
