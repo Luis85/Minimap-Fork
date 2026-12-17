@@ -133,20 +133,20 @@ export async function runPhases(phases, run, io) {
   return { ok: true, failed: [] }
 }
 
+/** Ausgabe ins Terminal, Zeit aus `performance`. */
+const terminalIo = { log: (text) => process.stdout.write(text), now: () => performance.now() }
+
+/** Startet einen Schritt als Kindprozess im Ordner `root`. */
+const childIn = (root) => (step) => runChild(step.file, step.args, { cwd: root })
+
 /** Für `check`: die Phasen im Ordner `root`, Ausgabe ins Terminal; der Exit-Code des Ganzen. */
 export async function runPhasesInTerminal(phases, root) {
-  const { ok } = await runPhases(phases, (step) => runChild(step.file, step.args, { cwd: root }), {
-    log: (text) => process.stdout.write(text),
-    now: () => performance.now()
-  })
+  const { ok } = await runPhases(phases, childIn(root), terminalIo)
   return ok ? 0 : 1
 }
 
 /** Für die Skripte: die Schritte im Ordner `root` starten, ihre Ausgabe ins Terminal; der Exit-Code des Ganzen. */
 export async function runStepsInTerminal(steps, root) {
-  const { ok } = await runSteps(steps, (step) => runChild(step.file, step.args, { cwd: root }), {
-    log: (text) => process.stdout.write(text),
-    now: () => performance.now()
-  })
+  const { ok } = await runSteps(steps, childIn(root), terminalIo)
   return ok ? 0 : 1
 }
