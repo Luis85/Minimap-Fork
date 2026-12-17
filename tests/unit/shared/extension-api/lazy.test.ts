@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { ExtensionApi, ExtensionModule } from '@src/shared/extension-api/api'
+import { lazyExtension } from '@src/shared/extension-api/lazy'
+
+const api = () => ({ id: 'probe', logger: { error: vi.fn() } }) as unknown as ExtensionApi
+
+describe('Code startet beim ersten Gebrauch, mit Kontextobjekt (erweiterungen/09, Q17)', () => {
+  it('lädt nichts, bis ein Befehl läuft; dann einmal activate und der Handler mit demselben Kontext', async () => {
+    const activate = vi.fn()
+    const hello = vi.fn()
+    const load = vi.fn(async () => ({ default: { activate, commands: { hello } } satisfies ExtensionModule }))
+    const extension = lazyExtension(load, api())
+    expect(load).not.toHaveBeenCalled()
+    expect(extension.loaded).toBe(false)
+    expect(await extension.run('hello')).toEqual({ ran: true })
+    expect(await extension.run('hello')).toEqual({ ran: true })
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(activate).toHaveBeenCalledTimes(1)
+    expect(hello).toHaveBeenCalledTimes(2)
+    expect(hello.mock.calls[0]?.[0]).toBe(activate.mock.calls[0]?.[0])
+    expect(extension.loaded).toBe(true)
+  })
+
+  it('ein Bündel, das nicht lädt oder keine Erweiterung ist, ist load-failed', async () => {
+    const broken = lazyExtension(async () => Promise.reject(new SyntaxError('kaputt')), api())
+    expect(await broken.run('hello')).toEqual({ reason: 'load-failed' })
+    const wrong = lazyExtension(async () => ({ default: 42 }), api())
+    expect(await wrong.run('hello')).toEqual({ reason: 'load-failed' })
+    const failing = lazyExtension(async () => ({ activate: () => Promise.reject(new Error('x')) }), api())
+    expect(await failing.run('hello')).toEqual({ reason: 'load-failed' })
+  })
+
+  it('ein unbekannter Befehl und ein Handler, der wirft, sind Gründe, keine Ausnahmen', async () => {
+    const own = api()
+    const extension = lazyExtension(async () => ({ commands: { boom: () => Promise.reject(new TypeError('x')) } }), own)
+    expect(await extension.run('fehlt')).toEqual({ reason: 'unknown-command' })
+    expect(await extension.run('boom')).toEqual({ reason: 'failed' })
+    expect(own.logger.error).toHaveBeenCalledWith('Befehl boom gescheitert: TypeError')
+  })
+
+  it('abschalten gibt frei, was own bekam (das Jüngste zuerst), dann deactivate; danach läuft nichts mehr', async () => {
+    const order: string[] = []
+    const extension = lazyExtension(
+      async () => ({
+        activate: ({ own }: { own(dispose: () => void): void }) => {
+          own(() => order.push('erstes'))
+          own(() => order.push('zweites'))
+        },
+        commands: { hello: () => undefined },
+        deactivate: () => void order.push('deactivate')
+      }),
+      api()
+    )
+    await extension.run('hello')
+    extension.dispose()
+    expect(order).toEqual(['zweites', 'erstes', 'deactivate'])
+    expect(await extension.run('hello')).toEqual({ reason: 'disposed' })
+  })
+})

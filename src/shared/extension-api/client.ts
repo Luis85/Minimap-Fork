@@ -1,0 +1,251 @@
+/**
+ * Baut die API v1 einer Erweiterung aus dem Vertrag (erweiterungen/09): aus den Bereichen `extensionApi` und `events`
+ * einer Verbindung, wie `createApi` sie liefert (im Fenster `window.minimap`, im Erweiterungs-Host über den
+ * MessagePort). Die Gurte (Q6) greifen hier zuerst, damit eine verweigerte Änderung gar nicht erst hinausgeht; die
+ * Route prüft dasselbe noch einmal.
+ *
+ * Alles, was die Erweiterung anmeldet (`events.on`, `follow`, `poll`), endet mit `dispose` (Abschalten, Q11).
+ */
+import * as v from 'valibot'
+import { runnableCommandIds } from '../app-menu-commands'
+import type { ContractApi } from '../contract'
+import { MAX_EXTENSION_TEXT } from '../contract/extension-api'
+import type { EventsApi } from '../contract/events/subscribe'
+import { sessionIdFrom } from '../brands'
+import { environment as environmentSchema } from '../contract/events/define'
+import { filledEntry } from '../contract/values'
+import type { Ticket, TicketWriteResult } from '../workflow/model'
+import type {
+  ExtensionApi,
+  FileText,
+  ReadReason,
+  Refusal,
+  SettingValue,
+  TicketInfo,
+  TicketReason,
+  Unsubscribe
+} from './api'
+import { updateRefusal } from './guards'
+import { settingSchemaOf, type SettingSpec } from './manifest'
+
+/** Was die API von einer Verbindung braucht. */
+export type ExtensionApiClient = Pick<ContractApi, 'extensionApi' | 'events'>
+
+interface Options {
+  /** Die Kennung der Erweiterung (Manifest). */
+  readonly id: string
+  /** Die Einstellungen aus dem Manifest (`settings`), je Schlüssel. */
+  readonly settings?: Readonly<Record<string, SettingSpec>>
+}
+
+/** So oft liest `poll` höchstens, und so oft ohne Angabe. */
+const POLL_MIN_MS = 1000
+const POLL_DEFAULT_MS = 5000
+
+type FileState = FileText | Refusal<ReadReason>
+
+const parentOf = (entry: string): string => entry.split('/').slice(0, -1).join('/')
+
+/** Was die Erweiterung als Text gibt, als Marke: gelesen mit dem Schema des Vertrags (fremde Daten). */
+const branded = <S extends v.GenericSchema<unknown, unknown>>(
+  schema: S,
+  raw: unknown
+): v.InferOutput<S> | undefined => {
+  const read = v.safeParse(schema, raw)
+  return read.success ? read.output : undefined
+}
+const asEnvironment = (raw: string) => branded(environmentSchema, raw)
+const asEntry = (raw: string) => branded(filledEntry, raw)
+const notOpen = { reason: 'not-open' } as const
+const outside = { reason: 'outside' } as const
+
+const ticketInfo = ({ path, feature, number, title, type, status, stage, markdown, hash }: Ticket): TicketInfo => ({
+  path,
+  feature,
+  number,
+  title,
+  type,
+  status,
+  stage,
+  markdown,
+  hash
+})
+
+/** Das Ergebnis von `writeTicket` als Wert oder Grund. */
+function written(result: TicketWriteResult | Refusal<'not-open'>): { ticket: TicketInfo } | Refusal<TicketReason> {
+  if ('reason' in result && !('kind' in result)) return result
+  switch (result.kind) {
+    case 'saved':
+      return { ticket: ticketInfo(result.ticket) }
+    case 'changed':
+      return { reason: 'changed' }
+    case 'refused':
+      return { reason: result.reason }
+    case 'failed':
+      return { reason: result.reason === 'missing' ? 'missing' : 'failed' }
+  }
+}
+
+/** Meldet nur neue Stände: gleiche `version` oder gleicher Grund bleiben still. */
+function changes(handler: (state: FileState) => void): (state: FileState) => void {
+  let last: string | undefined
+  return (state) => {
+    const key = 'reason' in state ? `reason:${state.reason}` : `version:${state.version}`
+    if (key === last) return
+    last = key
+    handler(state)
+  }
+}
+
+export function createExtensionApi(
+  client: ExtensionApiClient,
+  options: Options
+): {
+  api: ExtensionApi
+  dispose(): void
+} {
+  const { extensionApi: area } = client
+  const extension = options.id
+  const specs = options.settings ?? {}
+  const owned = new Set<Unsubscribe>()
+  const own = (unsubscribe: Unsubscribe): Unsubscribe => {
+    owned.add(unsubscribe)
+    return () => {
+      if (owned.delete(unsubscribe)) unsubscribe()
+    }
+  }
+
+  async function read(raw: string, rawEntry: string): Promise<FileState> {
+    const environment = asEnvironment(raw)
+    const entry = asEntry(rawEntry)
+    if (!environment) return notOpen
+    return entry ? area.readFile({ environment, entry }) : outside
+  }
+
+  const events: EventsApi = {
+    on: (name, handler) => own(client.events.on(name, handler)),
+    since: (cursor) => client.events.since(cursor)
+  }
+
+  async function listSessions(raw: string) {
+    const environment = asEnvironment(raw)
+    return environment ? area.sessions({ environment }) : notOpen
+  }
+  async function listTickets(raw: string) {
+    const environment = asEnvironment(raw)
+    return environment ? area.tickets({ environment }) : notOpen
+  }
+
+  const api: ExtensionApi = {
+    id: extension,
+    environment: { active: () => area.active() },
+    files: {
+      read,
+      async update(raw, rawEntry, text, { expect }) {
+        const refused = updateRefusal(rawEntry, expect)
+        if (refused) return { reason: refused }
+        const environment = asEnvironment(raw)
+        const entry = asEntry(rawEntry)
+        if (!environment) return notOpen
+        return entry ? area.updateFile({ environment, entry, text, expect }) : outside
+      },
+      follow(environment, entry, handler) {
+        const report = changes(handler)
+        const refresh = () => void read(environment, entry).then(report)
+        refresh()
+        return events.on('files.changed', ({ payload }) => {
+          if (payload.environment === environment && payload.folder === parentOf(entry)) refresh()
+        })
+      },
+      poll(environment, entry, handler, { everyMs = POLL_DEFAULT_MS } = {}) {
+        const report = changes(handler)
+        const refresh = () => void read(environment, entry).then(report)
+        refresh()
+        const timer = setInterval(refresh, Math.max(POLL_MIN_MS, everyMs))
+        return own(() => clearInterval(timer))
+      }
+    },
+    sessions: {
+      list: listSessions,
+      async status(environment, sessionId) {
+        const listed = await listSessions(environment)
+        if ('reason' in listed) return listed
+        const id = sessionIdFrom(sessionId)
+        const found = listed.sessions.find((session) => session.id === id)
+        return found ? { status: found.status } : { reason: 'unknown' }
+      },
+      async start(raw, { template }) {
+        const environment = asEnvironment(raw)
+        return environment ? area.startSession({ environment, template }) : notOpen
+      }
+    },
+    tickets: {
+      async list(environment) {
+        const listed = await listTickets(environment)
+        return 'reason' in listed ? listed : { tickets: listed.tickets.map(ticketInfo) }
+      },
+      async read(environment, path) {
+        const listed = await listTickets(environment)
+        if ('reason' in listed) return listed
+        const found = listed.tickets.find((ticket) => ticket.path === path)
+        return found ? { ticket: ticketInfo(found) } : { reason: 'missing' }
+      },
+      async writeTicket(raw, rawPath, { hash, change }) {
+        const environment = asEnvironment(raw)
+        const path = asEntry(rawPath)
+        if (!environment) return notOpen
+        return path ? written(await area.writeTicket({ environment, path, hash, change })) : outside
+      }
+    },
+    commands: {
+      async run(id) {
+        const known = runnableCommandIds.find((candidate) => candidate === id)
+        return known ? area.runCommand({ id: known }) : { reason: 'unknown-command' }
+      }
+    },
+    settings: {
+      async get(environment) {
+        const folder = environment === undefined ? undefined : asEnvironment(environment)
+        const stored = await area.settings({ extension, ...(folder ? { environment: folder } : {}) })
+        const values: Record<string, SettingValue> = {}
+        for (const [key, spec] of Object.entries(specs)) {
+          const raw = (spec.scope === 'folder' ? stored.folder : stored.app)[key]
+          values[key] = v.parse(settingSchemaOf(spec), raw) as SettingValue
+        }
+        return values
+      },
+      async set(key, value, environment) {
+        const spec = specs[key]
+        if (!spec) return { reason: 'unknown-setting' }
+        if (!v.is(settingSchemaOf(spec, { strict: true }), value)) return { reason: 'invalid-value' }
+        if (spec.scope === 'app') return area.setSetting({ scope: 'app', extension, key, value })
+        const folder = environment === undefined ? undefined : asEnvironment(environment)
+        return folder ? area.setSetting({ scope: 'folder', extension, key, value, environment: folder }) : notOpen
+      }
+    },
+    data: {
+      loadData: () => area.loadData({ extension }),
+      async saveData(data) {
+        if ((JSON.stringify(data)?.length ?? 0) > MAX_EXTENSION_TEXT) return { reason: 'too-large' }
+        return area.saveData({ extension, data: { ...data } })
+      }
+    },
+    logger: {
+      error: (text) => area.log({ extension, level: 'error', text }),
+      warn: (text) => area.log({ extension, level: 'warn', text }),
+      info: (text) => area.log({ extension, level: 'info', text }),
+      debug: (text) => area.log({ extension, level: 'debug', text })
+    },
+    events
+  }
+
+  return {
+    api,
+    dispose() {
+      for (const unsubscribe of [...owned]) {
+        owned.delete(unsubscribe)
+        unsubscribe()
+      }
+    }
+  }
+}
