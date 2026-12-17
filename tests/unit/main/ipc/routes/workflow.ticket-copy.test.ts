@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { workflow } from '@src/shared/contract/workflow'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 

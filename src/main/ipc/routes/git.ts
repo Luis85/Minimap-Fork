@@ -19,7 +19,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
-import type { ScopeOf } from '../../page/window-scope'
+import type { ScopeOf } from '../../page/connection-scope'
 import { stopIfFree, type StopDependencies } from '../../quit'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
@@ -185,7 +185,7 @@ export function routeGit(
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'unknown' }
       const permitted = (folder: string) =>
-        !sender.isDestroyed() &&
+        !sender.isClosed() &&
         registry.environmentOf(sender)?.path === environment.path &&
         folder === path &&
         (setupAllowed?.(environment.path, folder, chat?.providerId) ?? !chat)

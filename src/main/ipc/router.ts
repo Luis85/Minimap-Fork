@@ -1,7 +1,9 @@
 /**
  * Nimmt Anfragen und Nachrichten der Oberfläche an. Vor dem Handler prüft der
  * Router zwei Dinge: Kommt es aus dem Hauptrahmen eines Fensters der App? Passt
- * die Eingabe zum Vertrag? Sonst läuft der Handler nicht. Das Ergebnis prüft er
+ * die Eingabe zum Vertrag? Sonst läuft der Handler nicht. Der Handler bekommt
+ * die Eingabe und den Absender als Verbindung (`Event['sender']`, eine
+ * `Connection`; architecture/112). Das Ergebnis prüft er
  * je nach Build (`../page/outgoing`): In Vitest wirft eine Abweichung, im
  * Entwicklungs- und E2E-Build kommt sie ins Protokoll.
  *
@@ -14,6 +16,7 @@ import type { Entry, MessageEntry, OutputOf, RequestEntry } from '../../shared/c
 import { failureOf, ipcError } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { IpcEventLike, RouterIpc } from '../ports/app-shell'
+import type { Connection } from '../ports/connection'
 import { checkOutgoing } from '../page/outgoing'
 import type { Disposable } from '../ports/disposable'
 import { disposeAll } from '../lifecycle'
@@ -22,8 +25,10 @@ import { disposeAll } from '../lifecycle'
  * Die Handler eines Bereichs: je Anfrage und je Nachricht des Vertrags genau
  * einer, unter dem Namen des Eintrags; Ereignisse haben keinen. Fehlt einer,
  * scheitert der Übersetzer, ebenso bei einem Namen, den der Bereich nicht kennt.
+ * Jeder bekommt die Verbindung `Sender`; ein Handler, der mehr verlangt (etwa
+ * eine `WindowConnection` von einem Router für jede Verbindung), scheitert auch.
  */
-type AreaHandlers<C, Sender> = {
+type AreaHandlers<C, Sender extends Connection> = {
   [
     K in keyof C as C[K] extends RequestEntry<v.GenericSchema, unknown> | MessageEntry<v.GenericSchema> ? K : never
   ]: C[K] extends RequestEntry<infer In, infer Out>
@@ -77,7 +82,7 @@ export function createRouter<Event extends IpcEventLike>(
   ipc: RouterIpc<Event>,
   isAppFrame: (event: Event) => boolean,
   log: (operation: string, error: unknown) => void,
-  /** Ein Handler für eine Nachricht ist gescheitert: Das Fenster, von dem sie kam, bekommt einen Hinweis. */
+  /** Ein Handler für eine Nachricht ist gescheitert: Die Verbindung, von der sie kam, bekommt einen Hinweis. */
   onMessageFailed: (sender: Event['sender'], error: unknown) => void = () => {},
   /** Der Kontext der Vorgänge; ohne ihn tragen die Zeilen keine Kennung. */
   withRequest: WithRequest = (_id, run) => run()
