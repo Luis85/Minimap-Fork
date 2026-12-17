@@ -108,3 +108,26 @@ it('überschreibt weder eine beschädigte Datei noch ungültige Einträge', asyn
   expect(restart().change(root, path, create, 'human')).toEqual({ reason: 'unavailable' })
   expect(restart().read(root, path)).toEqual({ reason: 'unavailable' })
 })
+
+it('lässt einen kaputten Eintrag in der Übersicht aus, ohne die anderen Tickets zu sperren oder ihn zu überschreiben', async () => {
+  const other = path.replace('03', '04')
+  change({ kind: 'handoff', targets: [change({ ...create, note: { ...note, kind: 'note' } }).notes[0]!] })
+  const broken = JSON.stringify([root, other])
+  profile().setKey(APP_FILES.reviewNotes, broken, { notes: 'kaputt' })
+  const result = restart().journals(root)
+  expect(result).toHaveProperty('entries')
+  if ('reason' in result) return
+  expect(result.entries.map((entry) => entry.path)).toEqual([path])
+  expect(restart().change(root, other, create, 'human')).toEqual({ reason: 'invalid' })
+  expect(profile().read(APP_FILES.reviewNotes)).toHaveProperty([broken], { notes: 'kaputt' })
+})
+
+it('legt eine Notiz mit derselben ID auch bei wiederholtem Anlegen nur einmal an', () => {
+  const id = '6f1c2a4e-3b7d-4c8e-9a1f-2b3c4d5e6f70'
+  const once = change({ ...create, id, note: { ...note, kind: 'note' } })
+  const twice = change({ ...create, id, note: { ...note, kind: 'note', text: 'Anders' } })
+  expect(twice).toEqual(once)
+  expect(twice.notes).toMatchObject([{ id, text: note.text }])
+  const removed = change({ kind: 'remove', id, version: 1 })
+  expect(change({ ...create, id, note: { ...note, kind: 'note' } })).toEqual(removed)
+})
