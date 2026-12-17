@@ -11,8 +11,11 @@ const series = useReviewSeriesStore()
 const labels = computed(() => words.value.workflow.reviewSeries)
 </script>
 <template>
-  <div class="series-entry" v-if="board.reviewTickets.length">
-    <button type="button" class="button quiet" @click="selecting = true">
+  <div class="series-entry" v-if="board.reviewTickets.length || series.done">
+    <button type="button" v-if="series.done" class="button quiet" @click="series.showResult()">
+      {{ labels.results }}
+    </button>
+    <button type="button" v-if="board.reviewTickets.length" class="button quiet" @click="selecting = true">
       {{ series.current ? labels.choose : labels.start }}
     </button>
     <button type="button" v-if="series.current" class="button quiet" @click="series.resume()">

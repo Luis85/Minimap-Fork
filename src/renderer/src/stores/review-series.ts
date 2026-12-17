@@ -23,10 +23,13 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
   const order = shallowRef<Ticket[]>([])
   const outcomes = shallowRef<Outcome[]>([])
   const current = computed(() => order.value[0])
-  const finishedAt = ref('')
+  // Die Bilanz hängt am zuletzt entschiedenen Ticket und bleibt bis zum bewussten Schließen erreichbar.
+  const resultAt = ref('')
+  const showing = ref(false)
   const available = computed(() => new Set(board.reviewTickets.map((t) => t.path)))
   const viewing = (path?: string) => view.view.kind === 'review' && view.view.path === path
-  const finished = computed(() => !!finishedAt.value && viewing(finishedAt.value))
+  const finished = computed(() => !!resultAt.value && showing.value && viewing(resultAt.value))
+  const done = computed(() => !!resultAt.value && !current.value)
   const count = computed(() => outcomes.value.length + order.value.length)
   function resume() {
     const path = current.value?.path
@@ -37,7 +40,8 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
   function reset() {
     order.value = []
     outcomes.value = []
-    finishedAt.value = ''
+    resultAt.value = ''
+    showing.value = false
   }
   watch(() => environment.environment?.path, reset)
   function start(tickets: Ticket[]) {
@@ -57,9 +61,13 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
     if (receipt)
       outcomes.value = [...outcomes.value, { ticket: first, kind: receipt.kind, quick: receipt.quick === true }]
     order.value = order.value.slice(1).filter((t) => available.value.has(t.path))
-    if (!viewing(first.path)) return
-    if (current.value) resume()
-    else finishedAt.value = first.path
+    const here = viewing(first.path)
+    if (current.value) {
+      if (here) resume()
+      return
+    }
+    resultAt.value = first.path
+    showing.value = here
   }
   const ready = computed(() => !!board.snapshot && !!board.config)
   // Eine laufende Übergabe darf beim Wechsel der Spalte nicht als fremder Abschluss gelten.
@@ -90,13 +98,30 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
       const follow = finished.value || viewing(current.value?.path)
       outcomes.value = outcomes.value.filter((item) => item !== row)
       order.value = [row.ticket, ...order.value]
-      finishedAt.value = ''
+      resultAt.value = ''
+      showing.value = false
       if (follow) resume()
     }
   )
+  // Wer die Bilanz verlässt, kehrt über „Ergebnisse ansehen“ zurück, nicht über das Ticket selbst.
+  watch(
+    () => viewing(resultAt.value),
+    (here) => {
+      if (!here) showing.value = false
+    }
+  )
   function inspect(path: string) {
-    finishedAt.value = ''
+    showing.value = false
     navigation.openReview(path)
   }
-  return { start, resume, defer, current, outcomes, count, finished, inspect }
+  function showResult() {
+    if (!done.value) return
+    showing.value = true
+    navigation.openReview(resultAt.value)
+  }
+  function close() {
+    reset()
+    navigation.showFeatures()
+  }
+  return { start, resume, defer, current, outcomes, count, finished, done, inspect, showResult, close }
 })

@@ -11,7 +11,10 @@ const board = useWorkflowStateStore()
 const t = useMessages()
 const labels = computed(() => t.value.workflow.reviewSeries)
 const titles = computed(() => new Map(board.features.map((f) => [f.id, f.title])))
-const accepted = computed(() => series.outcomes.filter((row) => row.kind === 'accept').length)
+// Abgenommene und zurückgegebene Tickets stehen getrennt, jeweils in Entscheidungsreihenfolge.
+const groups = computed(() =>
+  (['accept', 'return'] as const).map((kind) => ({ kind, rows: series.outcomes.filter((row) => row.kind === kind) }))
+)
 const heading = useTemplateRef('heading')
 onMounted(() => heading.value?.focus())
 </script>
@@ -20,30 +23,37 @@ onMounted(() => heading.value?.focus())
     <header><h1 ref="heading" class="page-title" tabindex="-1">{{ labels.finished }}</h1></header>
     <QuickUndo />
     <div class="body">
-      <p class="totals">
-        <span>{{ labels.accept }} · {{ accepted }}</span>
-        <span>{{ labels.return }} · {{ series.outcomes.length - accepted }}</span>
-      </p>
-      <ul>
-        <li v-for="{ ticket, kind } in series.outcomes" :key="ticket.path">
-          <button class="series-outcome" type="button" @click="series.inspect(ticket.path)">
-            <span class="truncate"
-              >{{ titles.get(ticket.feature) || ticket.feature }} · #{{ ticket.number }} {{ ticket.title }}</span
-            ><strong>{{ labels[kind] }}</strong>
-          </button>
-        </li>
-      </ul>
-      <button type="button" class="button quiet" @click="navigation.showFeatures()">
-        {{ t.workflow.features.title }}
-      </button>
+      <section v-for="group in groups" :key="group.kind" :class="'series-group ' + group.kind">
+        <h2>{{ labels[group.kind] }} · {{ group.rows.length }}</h2>
+        <ul v-if="group.rows.length">
+          <li v-for="{ ticket } in group.rows" :key="ticket.path">
+            <button class="series-outcome" type="button" @click="series.inspect(ticket.path)">
+              <span class="truncate"
+                >{{ titles.get(ticket.feature) || ticket.feature }} · #{{ ticket.number }} {{ ticket.title }}</span
+              ><strong>{{ labels[group.kind] }}</strong>
+            </button>
+          </li>
+        </ul>
+      </section>
+      <div class="series-actions">
+        <button type="button" class="button quiet" @click="navigation.showFeatures()">
+          {{ t.workflow.features.title }}
+        </button>
+        <button type="button" class="button quiet series-close" @click="series.close()">{{ labels.close }}</button>
+      </div>
     </div>
   </section>
 </template>
 <style scoped>
-.totals {
+h2 {
+  margin: 16px 0 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.series-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 6px;
 }
 ul {
   list-style: none;
