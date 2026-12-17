@@ -56,3 +56,4 @@ Gegenüber der reinen Blockerfolge verschoben, um Merge-Konflikte zu vermeiden: 
 | Welle | Stand |
 |---|---|
 | 1 | B02, B06 gemergt; Bereichstyp aus B06 vereinheitlicht. MainPages-Ladetest schlägt schon ohne den Lauf fehl. |
+| 2 | C01 gemergt: gemeinsamer Dokumentspeicher `stores/canvas-documents.ts`, `WhiteboardEditor.vue`, Store `whiteboard-library`. |

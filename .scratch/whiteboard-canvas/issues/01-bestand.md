@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Bestehende Canvas öffnen
 
 **What to build:** Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen.
@@ -21,3 +25,5 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 1–3, 35.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Gemeinsamer Dokumentzustand für beide Einstiege.
+
+17.12.2026 · Gebaut in Welle 2 des Umsetzungslaufs (`feature/whiteboards`), Commits f3c1960c9,746d9c59b,1f8b5535d,f2f1dfac7,30b7e5bfc. Prüfung am Ende.
