@@ -15,13 +15,13 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 
 /** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
-export interface AgentMessage {
+interface AgentMessage {
   text: string
   target: string
 }
 
 /** Zugestellt mit der ID des Gesprächs, oder ungewiss: Vielleicht ist sie geschrieben, vielleicht nicht. */
-export type AgentDelivery = { ok: true; threadId: string } | { ok: false; failure: 'uncertain' }
+type AgentDelivery = { ok: true; threadId: string } | { ok: false; failure: 'uncertain' }
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
