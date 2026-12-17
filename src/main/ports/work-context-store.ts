@@ -163,6 +163,14 @@ const draftInput = v.object({
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 
+/** Eine Ablehnung des Bestands oder die Antwort nach Schema; sonst `corrupt`. */
+function answer<T>(reply: unknown, schema: v.GenericSchema<unknown, T>): StoreReply<T> {
+  const refused = v.safeParse(failure, reply)
+  if (refused.success) return refused.output
+  const read = v.safeParse(schema, reply)
+  return read.success ? { value: read.output } : { reason: 'corrupt' }
+}
+
 /** Ohne `undefined`-Felder: Der Vorgang vergleicht seinen Inhalt Feld für Feld. */
 function defined<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
@@ -176,12 +184,8 @@ export function workContextClient(
   let closed = false
   async function call<T>(request: WorkContextRequest, schema: v.GenericSchema<unknown, T>): Promise<StoreReply<T>> {
     if (closed) return { reason: 'storage' }
-    if (request.op === 'close') closed = true
-    const reply = await send(request)
-    const refused = v.safeParse(failure, reply)
-    if (refused.success) return refused.output
-    const read = v.safeParse(schema, reply)
-    return read.success ? { value: read.output } : { reason: 'corrupt' }
+    closed = request.op === 'close'
+    return answer(await send(request), schema)
   }
   const invalid = { reason: 'invalid' } as const
   /** Prüft Projekt und Stand, dazu eine Eingabe; erst dann geht die Anfrage hinaus. */

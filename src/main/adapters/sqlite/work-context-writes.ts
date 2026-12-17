@@ -102,55 +102,56 @@ function statesOf(db: DatabaseSync, request: Op<'update'>, revision: number) {
   return states
 }
 
+type Merged = Exclude<ReturnType<typeof mergeChanges>, { reason: string }>
+
+/** Schreibt die neue Revision mit Einträgen und Konflikten; die Revision des Vorgangs. */
+function commitMerge(db: DatabaseSync, request: Op<'update'>, current: number, merged: Merged) {
+  const { id, base, provenance, operationId, at } = request
+  if (!merged.changed) {
+    nextGeneration(db)
+    return current
+  }
+  const revision = current + 1
+  addRevision(db, { id, revision, title: merged.title, provenance, operationId, at })
+  for (const write of merged.writes) writeEntry(db, id, revision, write)
+  const conflict = db.prepare('INSERT INTO conflicts VALUES(?,?,?,?,?,?,?,NULL)')
+  for (const { entryId, kept, proposal } of merged.conflicts)
+    conflict.run(randomUUID(), id, entryId, base, revision, kept, JSON.stringify(proposal))
+  db.prepare('UPDATE contexts SET revision=? WHERE contextId=?').run(revision, id)
+  return revision
+}
+
+const titleRow = v.object({ title: v.string() })
+function merge(db: DatabaseSync, request: Op<'update'>, now: { revision: number; title: string }) {
+  const { id, base } = request
+  const atBase = rowOf(
+    titleRow,
+    db.prepare('SELECT title FROM revisions WHERE contextId=? AND revision=?').get(id, base)
+  )
+  return mergeChanges({
+    atBase: statesOf(db, request, base),
+    now: statesOf(db, request, now.revision),
+    title: {
+      atBase: atBase?.title ?? now.title,
+      now: now.title,
+      next: request.title,
+      keptSince: titleSince(db, id, now.title)
+    },
+    changes: request.changes
+  })
+}
+
 export function update(db: DatabaseSync, request: Op<'update'>) {
   return transaction(db, () => {
     const replay = known(db, request)
     if (replay) return replay
-    const { projectId, id, base, at } = request
+    const { projectId, id } = request
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
     if (!now) return refuse('not-found')
-    if (base > now.revision) return refuse('invalid')
-    const baseTitle = rowOf(
-      v.object({ title: v.string() }),
-      db.prepare('SELECT title FROM revisions WHERE contextId=? AND revision=?').get(id, base)
-    )
-    const merged = mergeChanges({
-      atBase: statesOf(db, request, base),
-      now: statesOf(db, request, now.revision),
-      title: {
-        atBase: baseTitle?.title ?? now.title,
-        now: now.title,
-        next: request.title,
-        keptSince: titleSince(db, id, now.title)
-      },
-      changes: request.changes
-    })
+    if (request.base > now.revision) return refuse('invalid')
+    const merged = merge(db, request, now)
     if ('reason' in merged) return merged
-    let revision = now.revision
-    if (merged.changed) {
-      revision += 1
-      addRevision(db, {
-        id,
-        revision,
-        title: merged.title,
-        provenance: request.provenance,
-        operationId: request.operationId,
-        at
-      })
-      for (const write of merged.writes) writeEntry(db, id, revision, write)
-      for (const conflict of merged.conflicts)
-        db.prepare('INSERT INTO conflicts VALUES(?,?,?,?,?,?,?,NULL)').run(
-          randomUUID(),
-          id,
-          conflict.entryId,
-          base,
-          revision,
-          conflict.kept,
-          JSON.stringify(conflict.proposal)
-        )
-      db.prepare('UPDATE contexts SET revision=? WHERE contextId=?').run(revision, id)
-    } else nextGeneration(db)
-    record(db, request, id, revision)
+    record(db, request, id, commitMerge(db, request, now.revision, merged))
     if (request.draftId) db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=?').run(request.draftId, id)
     return read(db, projectId, id)
   })

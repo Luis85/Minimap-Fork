@@ -1,19 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { EntryChange } from '../../../shared/work-contexts/entries'
-import type { WorkContext, WorkContextReason } from '../../../shared/work-contexts/model'
+import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { isEmpty, rebase, withChange, type LocalDraft } from '../work-contexts/draft'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
+type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
+
 /** Wie lange das Sichern beim Schließen höchstens dauern darf, bevor die Rückfrage kommt. */
 export const LEAVE_SAVE_MS = 3_000
 /** Verzögerung, mit der Eingaben als Entwurf gesichert werden. */
 export const DRAFT_DELAY_MS = 300
 /** Ausgang offen: Die Änderung kann geschrieben sein, die Antwort fehlt. Dann mit derselben ID abgleichen. */
-const UNCERTAIN: readonly WorkContextReason[] = ['storage', 'busy']
+const UNCERTAIN: readonly string[] = ['storage', 'busy']
 
 /**
  * Nutzerentwürfe zu Arbeitsständen (M15, Ticket 50), getrennt vom bestätigten Inhalt. Eingaben
@@ -92,19 +94,29 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!draft) return undefined
     sent.set(id, draft)
     const reply = await send(id, draft)
-    if ('reason' in reply) {
-      if (!UNCERTAIN.includes(reply.reason as WorkContextReason)) sent.delete(id)
-      contexts.settle(reply)
-      if (drafts.value[id]) void persist(id)
-      return undefined
-    }
+    if ('reason' in reply) return refused(id, reply)
     sent.delete(id)
     const context = contexts.show(contexts.settle(reply))
+    const rest = advance(id, draft, reply.value.revision)
+    return retry && rest ? commit(id) : context
+  }
+  /** Bei offenem Ausgang bleibt der gesendete Vorgang für den Abgleich; der Entwurf bleibt in jedem Fall. */
+  function refused(id: string, reply: Problem) {
+    if (!UNCERTAIN.includes(reply.reason)) sent.delete(id)
+    contexts.settle(reply)
+    if (drafts.value[id]) void persist(id)
+    return undefined
+  }
+  /** Hebt den Entwurf nach bestätigtem `draft` auf `revision`. `true`: Es bleibt etwas zu bestätigen. */
+  function advance(id: string, draft: LocalDraft, revision: number) {
     const now = drafts.value[id]
-    const next = now && rebase(now, draft, reply.value.revision, crypto.randomUUID())
-    if (!next || isEmpty(next)) drop(id)
-    else put(id, next)
-    return retry && next && !isEmpty(next) ? commit(id) : context
+    const next = now && rebase(now, draft, revision, crypto.randomUUID())
+    if (!next || isEmpty(next)) {
+      drop(id)
+      return false
+    }
+    put(id, next)
+    return true
   }
 
   /** Verwirft ausdrücklich, auch den gesicherten Entwurf. */

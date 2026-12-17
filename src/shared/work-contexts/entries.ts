@@ -14,7 +14,7 @@ export const ENTRY_LIMITS = {
 } as const
 
 /** Woher eine Revision stammt: Nutzer, Agent oder technische Erfassung (61). */
-export const REVISION_ORIGINS = ['user', 'agent', 'system'] as const
+const REVISION_ORIGINS = ['user', 'agent', 'system'] as const
 
 const id = v.pipe(v.string(), v.uuid())
 const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))

@@ -63,29 +63,23 @@ function list(db: DatabaseSync, projectId: string) {
   return db.prepare(current + ' ORDER BY c.created,c.rowid').all(projectId)
 }
 
-function execute(db: DatabaseSync, request: Exclude<WorkContextRequest, { op: 'close' }>) {
-  switch (request.op) {
-    case 'bind':
-      return bind(db, request.facts, request.at)
-    case 'list':
-      return list(db, request.projectId)
-    case 'create':
-      return create(db, request)
-    case 'read':
-      return read(db, request.projectId, request.id)
-    case 'revision':
-      return revisionOf(db, request.projectId, request.id, request.revision)
-    case 'history':
-      return historyOf(db, request.projectId, request.id)
-    case 'update':
-      return update(db, request)
-    case 'drafts':
-      return 'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id)
-    case 'save-draft':
-      return saveDraft(db, request)
-    case 'discard-draft':
-      return discardDraft(db, request)
-  }
+type Ops = Exclude<WorkContextRequest, { op: 'close' }>
+type Handlers = { [K in Ops['op']]: (db: DatabaseSync, request: Extract<Ops, { op: K }>) => unknown }
+const handlers: Handlers = {
+  bind: (db, request) => bind(db, request.facts, request.at),
+  list: (db, request) => list(db, request.projectId),
+  create,
+  read: (db, request) => read(db, request.projectId, request.id),
+  revision: (db, request) => revisionOf(db, request.projectId, request.id, request.revision),
+  history: (db, request) => historyOf(db, request.projectId, request.id),
+  update,
+  drafts: (db, request) =>
+    'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id),
+  'save-draft': saveDraft,
+  'discard-draft': discardDraft
+}
+function execute(db: DatabaseSync, request: Ops) {
+  return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
 }
 
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */

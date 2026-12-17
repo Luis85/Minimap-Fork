@@ -45,6 +45,8 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     api.emit('workContexts.changed', { id, revision: 2 })
     await vi.waitFor(() => expect(contexts.current?.revision).toBe(2))
     expect(drafts.drafts[id]).toMatchObject({ base: 1, changes: [edit('b')] })
+    drafts.rename(id, 2, 'Neu')
+    expect(drafts.drafts[id]).toMatchObject({ base: 1, title: 'Neu', changes: [edit('b')] })
   })
   it('bestätigt gegen die Basis des Entwurfs und gleicht einen offenen Ausgang mit derselben ID ab', async () => {
     const drafts = useWorkContextDraftsStore()
