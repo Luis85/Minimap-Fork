@@ -80,7 +80,9 @@ const paths = {
   pointer: 'M5 3.5 15 9.5l-4.5 1-2 4.5-3.5-11.5Z',
   text: 'M4.5 5V3.5h11V5M10 3.5v13m-2.5 0h5',
   group: 'M3.5 6V3.5H6m8 0h2.5V6m0 8v2.5H14m-8 0H3.5V14M7 7.5h6v5H7z',
-  redo: 'M12.5 4.5 16 8l-3.5 3.5M15.5 8h-7a4 4 0 0 0 0 8H11'
+  redo: 'M12.5 4.5 16 8l-3.5 3.5M15.5 8h-7a4 4 0 0 0 0 8H11',
+  // Anheften auf der Kachel und in der Seitenleiste der Whiteboards (whiteboards/05), aus dem Clickdummy.
+  pin: 'M7 3h7l-1 6 3 3v1H5v-1l3-3z M10.5 13v5'
 }
 
 defineProps<{ name: keyof typeof paths }>()

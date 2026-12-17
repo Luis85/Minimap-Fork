@@ -3,7 +3,9 @@
  * Die Gruppe eines Boards aus der Übersicht (whiteboards/04, Spec Entscheidung 14; Clickdummy
  * „Name und Gruppe“): Das Kontextmenü einer Kachel öffnet am Mauszeiger, über die Tastatur an
  * der Kachel, und führt zum Dialog, der das Board einer Gruppe oder „Ohne Gruppe“ zuordnet. Die
- * Datei des Boards bleibt, wie sie ist. Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
+ * Datei des Boards bleibt, wie sie ist. Dazu Anheften oder Loslösen und „Nach vorne“/„Nach hinten“
+ * im eigenen Abschnitt der gezeigten Ansicht: dieselbe Reihenfolge wie beim Ziehen (whiteboards/05).
+ * Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
  */
 import { computed, shallowRef } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
@@ -12,6 +14,7 @@ import { whiteboardTileCommands } from '../../../../shared/whiteboard-group-comm
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
+import { useWhiteboardPriority } from '../../composables/use-whiteboard-priority'
 import { toMenuItems } from '../../menus/menu-items'
 import ContextMenu from '../ui/ContextMenu.vue'
 import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
@@ -21,6 +24,7 @@ type Board = WhiteboardLibrary['boards'][number]
 const t = useMessages()
 // Zuordnen wechselt keine Ansicht: Die Kachel bleibt, wo sie ist, oder verlässt die Gruppe.
 const grouping = useWhiteboardGroups(() => {})
+const priority = useWhiteboardPriority()
 
 interface Menu {
   board: Board
@@ -47,8 +51,16 @@ function closeMenu(restoreFocus: boolean): void {
 const menuItems = computed(() => {
   const board = menu.value?.board
   if (!board) return []
-  return toMenuItems(menuEntries(whiteboardTileCommands, t.value, undefined, api.host.id), {
-    'whiteboard-tile-group': () => grouping.askAssign(board)
+  const state = {
+    pinned: priority.isPinned(board.id),
+    forward: priority.neighbourOf(board.id, -1) !== undefined,
+    backward: priority.neighbourOf(board.id, 1) !== undefined
+  }
+  return toMenuItems(menuEntries(whiteboardTileCommands, t.value, state, api.host.id), {
+    'whiteboard-tile-pin': () => priority.toggle(board.id),
+    'whiteboard-tile-group': () => grouping.askAssign(board),
+    'whiteboard-tile-forward': () => priority.step(board.id, -1),
+    'whiteboard-tile-backward': () => priority.step(board.id, 1)
   })
 })
 

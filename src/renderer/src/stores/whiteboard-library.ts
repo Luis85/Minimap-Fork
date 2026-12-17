@@ -2,11 +2,13 @@
  * Die Boards eines Speicherbereichs und das im Editor offene Board (whiteboard-canvas/01).
  * Die Übersicht lädt die Bibliothek des gewählten Bereichs; ein Board öffnet sich im
  * vorhandenen Canvas-Editor mit demselben Dokument wie im Explorer (`stores/canvas-documents.ts`).
- * Kacheln, Filter und Gruppen folgen in whiteboards/03 und 04.
+ * Kacheln, Filter und Gruppen folgen in whiteboards/03 und 04. Anheften und Umordnen
+ * (whiteboards/05) gelten sofort und gehen danach ins Profil; scheitert das, gilt wieder der
+ * gespeicherte Stand.
  */
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
-import type { WhiteboardLibrary, WhiteboardScope } from '../../../shared/contract/whiteboards'
+import type { WhiteboardLibrary, WhiteboardScope, WhiteboardView } from '../../../shared/contract/whiteboards'
 import { api } from '../app/api'
 
 /** Ein offenes Board: Bereich, Pfad relativ zu dessen Wurzel und Name. */
@@ -41,5 +43,20 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     opened.value = undefined
   }
 
-  return { library, opened, load, open, close }
+  /** Setzt Anheftungen und Reihenfolge einer Ansicht; `false`, wenn das Profil sie nicht nahm. */
+  async function setView(scope: WhiteboardScope, view: string, next: WhiteboardView): Promise<boolean> {
+    const current = library.value
+    if (current?.scope !== scope) return false
+    library.value = { ...current, views: { ...current.views, [view]: next } }
+    let written = false
+    try {
+      written = 'ok' in (await api.whiteboards.setView({ scope, view, pinned: next.pinned, order: next.order }))
+    } catch {
+      written = false
+    }
+    if (!written) await load(scope)
+    return written
+  }
+
+  return { library, opened, load, open, close, setView }
 })
