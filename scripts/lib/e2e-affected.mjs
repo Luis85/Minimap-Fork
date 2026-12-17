@@ -114,7 +114,7 @@ export const AREAS = [
   [`${COMPONENTS}frame/SidebarHeading`, SESSION_PAGE],
   [`${RENDERER}frame/sidebar-heading`, SESSION_PAGE],
   [`${COMPONENTS}frame/SidebarFeatureList`, ['jobs/07-']],
-  [`${COMPONENTS}frame/SidebarInboxList`, ['jobs/09-']],
+  [`${COMPONENTS}agent-inbox/SidebarInboxList`, ['jobs/09-']],
   [`${RENDERER}sessions/session-filter`, SESSION_PAGE],
   [`${COMPONENTS}sessions/SessionFilter`, SESSION_PAGE],
   [`${COMPONENTS}sessions/OverviewFilterRow`, SESSION_PAGE],
