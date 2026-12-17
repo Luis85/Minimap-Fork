@@ -79,4 +79,26 @@ describe('Direktes PTY-Spawning in createTerminals', () => {
     expect(built.terminals.isAttached(id)).toBe(false)
     expect(built.terminals.isDirectTerminal(id)).toBe(false)
   })
+  it('automatische Eingabe (terminalForInput) geht durch den Lebenszyklus: nichts in ein gehaltenes direktes Terminal', async () => {
+    const fake = fakePtyPort()
+    current = { platform, port: fake.port, log }
+    built = terminalsFor(() => current)
+    const page = window()
+    const id = sid('gem-direct-2')
+    const command = { file: '/opt/homebrew/bin/agy', args: [], env: {}, startMarker: null }
+    built.terminals.beginStart(page, '/repo', 'posix')({ id, direct: true, directCommand: { command, cwd: '/repo' } })
+    await built.terminals.attachSession(id, { cols: 80, rows: 24 }, page, {
+      environment: '/repo',
+      lookUp: async () => undefined,
+      check: async () => ({ id, command, cwd: '/repo' })
+    })
+    const pty = fake.spawned[0]!
+    const slot = built.terminals.terminalForInput(id)!
+    expect(slot.write('vorher')).toBe(true)
+    // Das Fenster lädt neu (terminal/73): Das direkte Terminal läuft weiter, gehalten (`away`), bis die neue Seite es anhängt.
+    built.scopes.endScopeOf(page, 'reload')
+    expect(built.terminals.terminalForInput(id)?.write('gehalten') ?? false).toBe(false)
+    expect(slot.write('gehalten')).toBe(false)
+    expect(pty.written).toEqual(['vorher'])
+  })
 })

@@ -29,7 +29,7 @@ export interface RowMenuServices {
 
 /**
  * Das Kontextmenü einer gespeicherten Ansicht oder Vorlage in der Auswahl der Workspaces
- * (technik/248): öffnet unter der Zeile, bietet Bearbeiten, Umbenennen, Duplizieren und
+ * (infrastructure/24): öffnet unter der Zeile, bietet Bearbeiten, Umbenennen, Duplizieren und
  * Entfernen an und gibt beim Schließen mit `focus` den Fokus an die Zeile zurück.
  */
 export function useWorkspaceRowMenu(services: RowMenuServices) {

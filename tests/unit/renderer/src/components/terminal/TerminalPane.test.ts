@@ -2,7 +2,7 @@ import { xterm } from './terminal-pane.testutil'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
-import type { AttachSessionResult } from '@src/shared/terminal'
+import type { AttachSessionResult, PtyExit } from '@src/shared/terminal'
 import TerminalPane from '@src/renderer/src/components/terminal/TerminalPane.vue'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
@@ -16,6 +16,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { sid } from '@tests/fakes/session-id'
+import { openedConnection, openTerminal } from '@tests/fakes/terminal-id'
 
 const exited = { kind: 'exited', code: 0, beforeOutput: false, killed: false } as const
 
@@ -77,6 +78,45 @@ describe('TerminalPane: verspätetes Anhängen', () => {
     wrapper.unmount()
   })
 
+  it('zeichnet Ausgabe nur von der aktuellen Verbindung derselben Session', async () => {
+    const sessionId = sid('a')
+    const { wrapper, api } = mountWithApp(TerminalPane, {
+      props: { sessionId, fullscreen: true },
+      api: { terminal: { attach: () => Promise.resolve({ ok: true, attached: true }) } },
+      attach: true
+    })
+    await vi.waitFor(() => expect(api.terminal.attach).toHaveBeenCalledOnce())
+    const connection = api.terminal.attach.mock.calls[0]![0].connection!
+
+    const terminalId = openTerminal(api, connection)
+    api.emitFor('terminal.data', terminalId, {
+      terminalId,
+      connection: crypto.randomUUID(),
+      phase: 'live',
+      data: 'alt'
+    })
+    api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'aktuell' })
+
+    expect(xterm.instances[0]!.written).toEqual(['aktuell'])
+    wrapper.unmount()
+  })
+
+  // terminal/78: Die Quittung gilt für jede Art; sonst hielte der Hauptprozess `claude attach` nach `highChars` an.
+  it('bestätigt gezeichnete Ausgabe seiner Verbindung (Flusskontrolle)', async () => {
+    const { wrapper, api } = mountWithApp(TerminalPane, {
+      props: { sessionId: sid('a'), fullscreen: true },
+      api: { terminal: { attach: () => Promise.resolve({ ok: true, attached: true }) } },
+      attach: true
+    })
+    await vi.waitFor(() => expect(api.terminal.attach).toHaveBeenCalledOnce())
+    const connection = api.terminal.attach.mock.calls[0]![0].connection!
+    const terminalId = openTerminal(api, connection)
+    for (const data of ['x'.repeat(3_000), 'y'.repeat(3_000)])
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data })
+    expect(api.terminal.ack).toHaveBeenCalledExactlyOnceWith({ terminalId, chars: 6_000, connection })
+    wrapper.unmount()
+  })
+
   it.each([false, true])(
     'holt ein anderes Fenster nur beim aktuellen Fokuswunsch nach vorn (Wechsel: %s)',
     async (switches) => {
@@ -118,7 +158,13 @@ describe('TerminalPane: Hinweis zum Ende', () => {
       store.follow()
       await flushPromises()
       if (shown) store.buildProgress(sessionId, 'settled', 0)
-      api.emitFor('terminal.exit', sessionId, { sessionId, exit: { kind: 'host-lost', restartBlocked: true } })
+      const terminalId = openTerminal(api, openedConnection(api))
+      api.emitFor('terminal.exit', terminalId, {
+        terminalId,
+        kind: 'attach',
+        sessionId,
+        exit: { kind: 'host-lost', restartBlocked: true }
+      })
       await flushPromises()
       expect(useNoticesStore().notice).toBeUndefined()
       expect(store.attempts.has(sessionId)).toBe(false)
@@ -139,27 +185,46 @@ describe('TerminalPane: Hinweis zum Ende', () => {
       language
     })
     await flushPromises()
-    return { ...result, terminal: xterm.instances[0]! }
+    const terminalId = openTerminal(result.api, openedConnection(result.api))
+    return { ...result, terminal: xterm.instances[0]!, terminalId }
   }
 
-  // Texte je Art des Endes und Sprache: tests/unit/shared/terminal-notice.test.ts.
-  it('schreibt den Hinweis in der Sprache der App ins Terminal', async () => {
-    const { wrapper, api, terminal } = await mounted('en')
-    api.emitFor('terminal.exit', 'a', { sessionId: sid('a'), exit: { ...exited, code: 1, beforeOutput: true } })
-    expect(terminal.written[0]).toBe('The terminal could not be started (code 1).\r\n')
+  it.each([
+    ['de', { kind: 'open-failed', error: 'Error: EINVAL' }, 'Öffnen nicht möglich: Error: EINVAL\r\n'],
+    ['de', { kind: 'start-timeout' }, 'Zeitlimit beim Verbinden des Terminals überschritten.\r\n'],
+    ['de', { kind: 'host-lost' }, '\r\nDie Terminalverbindung ist abgebrochen.\r\n'],
+    ['de', { ...exited, code: 1, beforeOutput: true }, 'Das Terminal konnte nicht gestartet werden (Code 1).\r\n'],
+    ['en', { kind: 'open-failed', error: 'Error: EINVAL' }, 'Could not open: Error: EINVAL\r\n'],
+    ['en', { kind: 'start-timeout' }, 'Connecting the terminal took too long.\r\n'],
+    ['en', { kind: 'host-lost' }, '\r\nThe terminal connection was lost.\r\n'],
+    ['en', { ...exited, code: 1, beforeOutput: true }, 'The terminal could not be started (code 1).\r\n']
+  ] as const)('zeigt es in der Sprache der App (%s: %o)', async (language, exit: PtyExit, text) => {
+    const { wrapper, api, terminal, terminalId } = await mounted(language)
+    api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit })
+    expect(terminal.written[0]).toBe(text)
     wrapper.unmount()
   })
 
   it('schreibt zu einem gewöhnlichen Ende keinen Hinweis', async () => {
-    const { wrapper, api, terminal } = await mounted('de')
-    api.emitFor('terminal.exit', 'a', { sessionId: sid('a'), exit: exited })
+    const { wrapper, api, terminal, terminalId } = await mounted('de')
+    api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit: exited })
     expect(terminal.written).toEqual([])
     wrapper.unmount()
   })
 })
 
 describe('TerminalPane: Abbau (terminal/28)', () => {
-  it('meldet beim Abbau das Ende seines attach, nach /clear mit der neuen ID', async () => {
+  it('meldet beim Abbau das Ende seines attach', async () => {
+    const { wrapper, api } = mountWithApp(TerminalPane, {
+      props: { sessionId: sid('a'), fullscreen: true },
+      attach: true
+    })
+    await flushPromises()
+    wrapper.unmount()
+    expect(api.terminal.detach).toHaveBeenCalledExactlyOnceWith({ sessionId: 'a', connection: expect.any(String) })
+  })
+
+  it('zog es nach /clear zur neuen ID, nennt es diese', async () => {
     const { wrapper, api } = mountWithApp(TerminalPane, {
       props: { sessionId: sid('a'), fullscreen: true },
       attach: true
@@ -207,12 +272,9 @@ describe('TerminalPane: Abbau (terminal/28)', () => {
 describe('TerminalPane: Anhängen scheitert (sessions/50)', () => {
   const message = 'Die Terminalverbindung ließ sich nicht vollständig trennen.'
 
-  // Als Ergebnis (`{ ok: false, failure }`) prüft es tests/unit/renderer/src/composables/use-session-attach.node.test.ts.
-  it('zeigt `busy` als abgelehnte Anfrage mit demselben Satz wie als Ergebnis', async () => {
+  async function failedWith(answer: () => AttachSessionResult): Promise<string[]> {
     const api = createFakeApi()
-    api.answer(terminal.attach, () => {
-      throw new Failed('busy', message)
-    })
+    api.answer(terminal.attach, answer)
     const { wrapper } = mountWithApp(TerminalPane, {
       props: { sessionId: sid('a'), fullscreen: true },
       attach: true,
@@ -220,8 +282,18 @@ describe('TerminalPane: Anhängen scheitert (sessions/50)', () => {
     })
     const written = xterm.instances.at(-1)!.written
     // Das Anhängen wartet auf Schrift und Layout (`calmLayout`), dann auf die Antwort.
-    await vi.waitFor(() => expect(written.join('')).toContain(`Öffnen nicht möglich: ${message}`))
+    await vi.waitFor(() => expect(written.join('')).toContain('Öffnen nicht möglich'))
     wrapper.unmount()
+    return written
+  }
+
+  it('zeigt `busy` als Ergebnis mit demselben Satz wie früher als abgelehnte Anfrage', async () => {
+    const asResult = await failedWith(() => ({ ok: false, failure: { kind: 'busy', message } }))
+    const asRejection = await failedWith(() => {
+      throw new Failed('busy', message)
+    })
+    expect(asResult.join('')).toContain(`Öffnen nicht möglich: ${message}`)
+    expect(asResult).toEqual(asRejection)
   })
 })
 
@@ -244,24 +316,42 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
   const click = new MouseEvent('click')
   const range = { start: { x: 1, y: 1 }, end: { x: 1, y: 1 } }
 
-  // Zeile und Spalte (`:42`, `:42-50`, `:42:7`): path-candidates.test.ts.
-  it('öffnet Dateipfade im Feld wie Cmd+P, relative gegen den Arbeitsordner der Session, zeigt sie im Explorer und meldet den Anbieter beim Abbau ab', async () => {
-    const { wrapper, terminal, showFile, reveal, linksAt } = await mounted(true, ['src/foo.ts', 'web/src/foo.ts'])
-    useTerminalsStore().syncWithSessions([session({ id: 'a', cwd: 'C:\\umgebung\\web' })])
-    terminal.lines = ['● Update(C:\\umgebung\\src\\foo.ts:12)', 'Read(src/foo.ts)']
+  it('öffnet einen Dateipfad im Feld wie Cmd+P und zeigt die Datei im Explorer', async () => {
+    const { wrapper, terminal, showFile, reveal, linksAt } = await mounted(true)
+    terminal.lines = ['● Update(C:\\umgebung\\src\\foo.ts:12)']
     const [link] = (await linksAt(1)) ?? []
     expect(link?.text).toBe('C:\\umgebung\\src\\foo.ts:12')
     link!.activate(click, link!.text)
     await flushPromises()
     expect(showFile).toHaveBeenCalledExactlyOnceWith('src/foo.ts', { line: 12 })
     expect(reveal).toHaveBeenCalledExactlyOnceWith('src/foo.ts')
-    const [relative] = (await linksAt(2)) ?? []
-    relative!.activate(click, relative!.text)
-    await flushPromises()
-    expect(showFile).toHaveBeenLastCalledWith('web/src/foo.ts', undefined)
-    expect(terminal.linkProviders).toHaveLength(1)
     wrapper.unmount()
-    expect(terminal.linkProviders).toHaveLength(0)
+  })
+
+  it.each([
+    [':42', { line: 42 }],
+    [':42-50', { line: 42 }],
+    [':42:7', { line: 42, column: 7 }]
+  ])('springt bei pfad%s zur Zeile (terminal/60)', async (suffix, target) => {
+    const { wrapper, terminal, showFile, linksAt } = await mounted(true)
+    terminal.lines = [`siehe C:\\umgebung\\src\\foo.ts${suffix}`]
+    const [link] = (await linksAt(1)) ?? []
+    link!.activate(click, link!.text)
+    await flushPromises()
+    expect(showFile).toHaveBeenCalledOnce()
+    expect(showFile.mock.calls[0]).toStrictEqual(['src/foo.ts', target])
+    wrapper.unmount()
+  })
+
+  it('löst einen relativen Pfad gegen den Arbeitsordner der Session auf', async () => {
+    const { wrapper, terminal, showFile, linksAt } = await mounted(true, ['web/src/foo.ts'])
+    useTerminalsStore().syncWithSessions([session({ id: 'a', cwd: 'C:\\umgebung\\web' })])
+    terminal.lines = ['Read(src/foo.ts)']
+    const [link] = (await linksAt(1)) ?? []
+    link!.activate(click, link!.text)
+    await flushPromises()
+    expect(showFile).toHaveBeenCalledExactlyOnceWith('web/src/foo.ts', undefined)
+    wrapper.unmount()
   })
 
   it('macht in der Kachel keine Links und öffnet nichts', async () => {
@@ -275,7 +365,14 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     wrapper.unmount()
   })
 
-  it('öffnet einen OSC-8-Link mit file:// in der Umgebung in der App, eine andere Adresse nie im System', async () => {
+  it('meldet den Link-Anbieter beim Abbau ab', async () => {
+    const { wrapper, terminal } = await mounted(true)
+    expect(terminal.linkProviders).toHaveLength(1)
+    wrapper.unmount()
+    expect(terminal.linkProviders).toHaveLength(0)
+  })
+
+  it('öffnet einen OSC-8-Link mit file:// in der Umgebung in der App, nie im System', async () => {
     const { wrapper, api, terminal, showFile, reveal } = await mounted(true)
     const handler = terminal.init.linkHandler!
     expect(handler.allowNonHttpProtocols).toBe(true)
@@ -283,16 +380,17 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     await flushPromises()
     expect(showFile).toHaveBeenCalledExactlyOnceWith('src/foo.ts', undefined)
     expect(reveal).toHaveBeenCalledExactlyOnceWith('src/foo.ts')
-    // Außerhalb der Umgebung oder ohne Datei: openFileUri in file-links.test.ts.
-    handler.activate(click, 'mailto:a@example.com', range)
+    for (const uri of ['file:///C:/Windows/win.ini', 'file:///C:/umgebung/src/weg.ts', 'mailto:a@example.com']) {
+      handler.activate(click, uri, range)
+    }
     await flushPromises()
     expect(showFile).toHaveBeenCalledOnce()
     expect(api.app.openExternal).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
-  it('Web-Links: zeigt ihr Ziel als Tooltip, öffnet über app.openExternal und fragt bei abweichendem Text; ein Dateilink hat keinen Tooltip', async () => {
-    const { wrapper, api, terminal } = await mounted(true)
+  it('zeigt bei einem Dateilink keinen Tooltip, bei einem Web-Link sein Ziel', async () => {
+    const { wrapper, terminal } = await mounted(true)
     const handler = terminal.init.linkHandler!
     handler.hover!(new MouseEvent('mousemove'), 'file:///C:/umgebung/src/foo.ts', range)
     await flushPromises()
@@ -301,8 +399,13 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     await flushPromises()
     expect(document.querySelector('.link-tip')?.textContent?.trim()).toBe('https://example.com/hilfe')
     handler.leave!(new MouseEvent('mouseleave'), 'https://example.com/hilfe', range)
+    wrapper.unmount()
+  })
 
+  it('öffnet Web-Links weiter über app.openExternal und fragt bei abweichendem Text', async () => {
+    const { wrapper, api, terminal } = await mounted(true)
     terminal.lines = ['example.com/hilfe und Dokumentation']
+    const handler = terminal.init.linkHandler!
     handler.activate(click, 'https://example.com/hilfe', { start: { x: 1, y: 1 }, end: { x: 17, y: 1 } })
     expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: 'https://example.com/hilfe' })
     handler.activate(click, 'https://evil.example.net/x', { start: { x: 23, y: 1 }, end: { x: 35, y: 1 } })

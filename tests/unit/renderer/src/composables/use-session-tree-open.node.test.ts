@@ -36,7 +36,7 @@ function setup(list: Session[]) {
   return { tree, services, sessions, tipKey }
 }
 
-describe('useSessionTreeOpen: Öffnen aus dem Session-Baum (technik/248)', () => {
+describe('useSessionTreeOpen: Öffnen aus dem Session-Baum (infrastructure/24)', () => {
   it('ohne bekannten Ort zeigt die Zeile den Grund, zählt mit und behält den Fokus; mit Ort geht sie auf', () => {
     const { tree, services, tipKey } = setup([lost, known])
     tree.openSession(lost)

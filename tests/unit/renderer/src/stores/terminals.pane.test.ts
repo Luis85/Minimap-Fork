@@ -10,6 +10,7 @@ import { titleOf } from '@src/renderer/src/sessions/status'
 import { messagesFor } from '@src/shared/i18n'
 import { sid, sids } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
+import { tid } from '@tests/fakes/terminal-id'
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
 let api: FakeApi
@@ -30,7 +31,13 @@ beforeEach(() => {
   exit = api.terminal.onExit.mock.calls[0]![0] as typeof exit
 })
 
-const lost = (sessionId: SessionId): TerminalExit => ({ sessionId, exit: { kind: 'host-lost' }, stopping: false })
+const lost = (sessionId: SessionId): TerminalExit => ({
+  terminalId: tid(1),
+  kind: 'attach',
+  sessionId,
+  exit: { kind: 'host-lost' },
+  stopping: false
+})
 
 describe('Absturz des ConPTY-Helfers', () => {
   it('zeigt den Hinweis einmal, auch wenn mehrere Terminals zugleich verloren gehen', () => {
@@ -66,6 +73,8 @@ describe('Absturz des ConPTY-Helfers', () => {
 
 describe('Ende eines Terminals und „Neu verbinden“ (technik/249)', () => {
   const exited = (sessionId: SessionId, code: number): TerminalExit => ({
+    terminalId: tid(1),
+    kind: 'attach',
     sessionId,
     exit: { kind: 'exited', code, beforeOutput: false, killed: false },
     stopping: false

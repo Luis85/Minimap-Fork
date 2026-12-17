@@ -1,5 +1,5 @@
 /**
- * Das Menü der App im Befehls-Register (technik/140, app-rahmen/49): Titel,
+ * Das Menü der App im Befehls-Register (user-interface/05, app-rahmen/49): Titel,
  * Kürzel, Untermenü und Abschnitt, ob ein Eintrag wählbar ist und wer ihn
  * ausführt. Ein Befehl mit `window: true` geht als `app.commandRequested` an das
  * Fenster vorn; die übrigen führt der Hauptprozess aus (`menu/menu.ts`). Die
@@ -202,6 +202,18 @@ export const appMenuCommands = {
   // Unter macOS steht „Über Minimap“ als Rolle im App-Menü.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
   'log-folder': { title: (m) => m.menu.help.logFolder, menu: 'help', section: 'log' },
+  // Die Seite mit den Prozessen der App (systemmonitor/01, Q26), oben unter „Diagnose“: im Hauptbereich eines
+  // Ordners, darum nur dort.
+  // Strg+Umschalt+J: Die Buchstaben eines Merkworts (M, P, S, T, U) sind vergeben; Strg+J bleibt für `claude`.
+  'system-monitor': {
+    title: (m) => m.menu.diagnostics.systemMonitor,
+    keys: 'Mod+Shift+J',
+    scope: 'app',
+    enabled: inEnvironment,
+    menu: 'diagnostics',
+    section: 'monitor',
+    window: true
+  },
   'diagnostics-start': {
     title: (m) => m.menu.diagnostics.start,
     enabled: ({ recording }) => !recording,
@@ -220,7 +232,7 @@ export const appMenuCommands = {
     menu: 'diagnostics',
     section: 'diagnostics'
   },
-  // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (technik/182).
+  // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (security/07).
   'diagnostics-devtools': { title: (m) => m.menu.diagnostics.devTools, menu: 'diagnostics', section: 'diagnostics' }
 } as const satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 

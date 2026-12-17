@@ -2,7 +2,7 @@
 
 > Wenn ich ein Fenster oder die App schließe, will ich, dass laufende Arbeit und ungespeicherte Änderungen erhalten bleiben.
 
-`describe` je Use Case: `Nichts verlieren › <Use Case>`. Bestand und Herkunft der Fälle: technik/217, `## Comments`.
+`describe` je Use Case: `Nichts verlieren › <Use Case>`. Bestand und Herkunft der Fälle: testing/53, `## Comments`.
 
 ## Ausgangslage
 
@@ -75,3 +75,25 @@ Datei: `beendete-session-zurueckholen.e2e.mjs`
 3. Maus auf den Hinweis → „Fortsetzen“ wählbar.
 4. „Fortsetzen“ → der Hinweis ist weg.
 5. Ohne Rückfrage zum geteilten Ordner (ADR 0024) → Mitschrift `eingabe-weiter16`: das Terminal der fortgesetzten Session hängt an.
+
+## 4. Fenster schließen, während eine Shell läuft
+
+Datei: `schliessen-verbirgt-das-fenster.e2e.mjs`
+
+- **Auslöser:** Das Fenster schließen, während in einer Shell ein Programm läuft, mit Tray (ADR 0025, app-rahmen/79).
+- **Ergebnis:** Das Fenster wird verborgen, ohne Rückfrage; die Shell läuft weiter, „Zeigen“ im Tray holt das Fenster mit unverändertem Inhalt zurück. Beim ersten Verbergen kommt einmal ein ruhiger Hinweis. „Beenden“ im Tray geht durch die Rückfrage von heute.
+- **Grenzen:** Schließen aus dem Hauptprozess (`host.window.close`), der Tray (`host.tray`, Ersatz über `MINIMAP_E2E_TRAY=1`), PTY der Shell, `settings.json` (`closeHintShown`), Zahl und Sichtbarkeit der Fenster.
+
+Die Journey startet die App mit dem Ersatz des Trays neu und danach ohne ihn; ohne Tray schließt Schließen wie vorher (app-rahmen/81).
+
+### Journey: Die Shell läuft im verborgenen Fenster weiter; „Beenden“ im Tray fragt wie heute
+
+1. Umgebung Nordlicht öffnen, „Neues Terminal“ → Eingabezeile `fake$`.
+2. `warten` tippen → das Programm läuft (`WARTEN`).
+3. Fenster schließen → verborgen, ohne Rückfrage, dasselbe Fenster, der Tray nennt Nordlicht.
+4. „Zeigen“ im Tray → das Fenster mit derselben Seite, das Programm läuft noch.
+5. → einmal der Hinweis „Minimap läuft weiter.“, gemerkt in den Einstellungen.
+6. ^C, dann wieder `warten` → die Shell nimmt Eingaben an.
+7. Hinweis schließen, Fenster schließen, Linksklick auf den Tray → das Fenster, ohne Hinweis.
+8. Fenster schließen, „Beenden“ im Tray → Rückfrage „… 1 Terminal wird geschlossen.“
+9. „Abbrechen“ → die Rückfrage ist weg, alle Fenster bleiben.

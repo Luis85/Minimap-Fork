@@ -165,7 +165,7 @@ describe('Gescheiterte Vorbereitung eines neuen Worktrees (worktree-management/0
   it('„Erneut versuchen“ von der Kachel startet nichts, sondern zeigt die Wahl im Vollbild', async () => {
     api.newSession.start.mockResolvedValueOnce({ ok: false, failure: preparationFailed, worktree: created })
     await newSessions.startNewSession(request)
-    // Der Fehler steht auf der Kachel im Raster; wer den Start verlässt, verwirft ihn sonst (technik/178).
+    // Der Fehler steht auf der Kachel im Raster; wer den Start verlässt, verwirft ihn sonst (user-interface/10).
     const failed = terminals.newSession!
     await mainView.navigate({ type: 'leave' })
     terminals.newSession = failed

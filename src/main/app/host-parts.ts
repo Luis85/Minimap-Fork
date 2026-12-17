@@ -2,12 +2,13 @@
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
- * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
+ * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
-import { inboxTray } from '../adapters/electron/inbox-tray'
+import { appTray } from '../adapters/electron/app-tray'
+import { statusNotifierWatched } from '../adapters/platform/status-notifier'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { imageNetwork } from '../adapters/node-https/image'
@@ -30,6 +31,7 @@ import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
+import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
@@ -39,6 +41,13 @@ import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import {
+  listProcesses,
+  noSystemProcesses,
+  psSystemProcesses,
+  sharedProcessList,
+  type SharedProcessList
+} from '../adapters/node-pty/process-list'
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
@@ -49,9 +58,11 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
-import type { HostPlatform } from '../ports/host-platform'
+import type { AppTray } from '../ports/app-tray'
+import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
+import { envValue, readEnv } from '../../shared/env-catalog'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -60,13 +71,14 @@ import type { AppParts } from './compose'
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
   const executable = (file?: string) => resolveCodex(platform.id, file)
+  const processList = sharedProcessList(listProcesses)
   return {
     platform,
+    // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
+    env: readEnv(process.env),
+    fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
-    ...(platform.id === 'win32' &&
-      process.arch === 'x64' && {
-        directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env)
-      }),
+    ...directTerminalOn(platform, executable),
     imageNetwork,
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
@@ -80,16 +92,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     inboxJournal,
     inboxHost,
     notifyInbox,
-    inboxTray,
+    appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
-    // Unter Windows laufen alle Terminals im PTY-Helfer (`adapters/node-pty/win32/`),
-    // unter macOS und Linux im Hauptprozess.
-    pty: (log, appFiles) =>
-      platform.id === 'win32'
-        ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
-        : unixPty(log),
+    pty: ptyOn(platform.id, processList),
     appData: createAppData,
     native: {
       inventory: nativeInventory(platform, environmentFiles),
@@ -109,6 +116,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
+    processMetrics: electronProcessMetrics(),
+    systemProcesses: systemProcessesOn(platform.id, processList),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -135,5 +144,36 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/** Die Hülle der App von Electron (technik/123). */
+/** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
+export function directTerminalOn(
+  platform: HostPlatform,
+  executable: NonNullable<AppParts['resolveCodex']>,
+  arch: string = process.arch
+): Pick<AppParts, 'directTerminal'> {
+  if (platform.id !== 'win32' || arch !== 'x64') return {}
+  return { directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env) }
+}
+
+/** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */
+export function trayOn(system: PlatformId): AppTray {
+  return appTray(system, system === 'linux' ? () => statusNotifierWatched() : undefined)
+}
+
+/**
+ * Unter Windows laufen alle Terminals im PTY-Helfer (`adapters/node-pty/win32/`),
+ * unter macOS und Linux im Hauptprozess, mit dem geteilten `ps` (`tree()`).
+ */
+export function ptyOn(system: PlatformId, processList: SharedProcessList): AppParts['pty'] {
+  if (system === 'win32')
+    return (log, appFiles) =>
+      windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
+  return (log) => unixPty(log, undefined, undefined, processList)
+}
+
+/** Der Systemmonitor (systemmonitor/03) liest unter macOS und Linux dasselbe `ps` wie die Terminals, unter Windows nichts. */
+export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): AppParts['systemProcesses'] {
+  return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
+}
+
+/** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell

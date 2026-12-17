@@ -2,7 +2,7 @@
 // (tests/e2e/fixtures/terminal-fixture.cjs) gibt mit `scheitert…` vor dem ersten Bild mit einem Grund auf
 // und endet mit `kaputt…` mit Code 1, sobald seine Mitschrift fehlt. Jeder Start legt die Mitschrift neu an:
 // Daran zeigt sich, dass die App neu angehängt hat. Dass jede Kachel nach einem Absturz des PTY-Helfers unter
-// Windows von selbst wieder anhängt, prüfen Unit-Tests im Job „Plattform“ (technik/233).
+// Windows von selbst wieder anhängt, prüfen Unit-Tests im Job „Plattform“ (testing/64).
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { readmeShot } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'

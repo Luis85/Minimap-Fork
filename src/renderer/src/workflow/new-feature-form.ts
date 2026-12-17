@@ -118,7 +118,7 @@ interface FailureTexts {
   writeFailed: (message: string) => string
 }
 
-/** Der Text zu einem Ergebnis, das nicht „angelegt“ ist (technik/248, vorher ein `switch` im Dialog). */
+/** Der Text zu einem Ergebnis, das nicht „angelegt“ ist (infrastructure/24, vorher ein `switch` im Dialog). */
 export function featureFailureText(result: Exclude<CreateResult, { kind: 'created' }>, texts: FailureTexts): string {
   const failure = featureFailure(result)
   switch (failure.kind) {

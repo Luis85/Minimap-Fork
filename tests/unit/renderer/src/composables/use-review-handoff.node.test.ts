@@ -56,7 +56,7 @@ function setup(snapshot = withNotes) {
   return { handoff, services, props }
 }
 
-describe('useReviewHandoff: Weitergabe der Review-Fragen (technik/248)', () => {
+describe('useReviewHandoff: Weitergabe der Review-Fragen (infrastructure/24)', () => {
   it('kopiert den geprüften Prompt (copied) oder meldet failed', async () => {
     const { handoff, services } = setup()
     await handoff.copy()

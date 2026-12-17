@@ -10,7 +10,7 @@ import {
 import { advance } from '@src/renderer/src/frame/main-view'
 import { viewKey } from '@src/renderer/src/frame/view-history'
 
-/** Das Register der Seiten (technik/178). */
+/** Das Register der Seiten (user-interface/10). */
 
 const facts: PageFacts = { featureExists: (id) => id === 'f', epicExists: (id) => id === 'e' }
 

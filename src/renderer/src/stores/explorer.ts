@@ -114,7 +114,7 @@ export const useExplorerStore = defineStore('explorer', () => {
 
   const following = ref(false)
   // Gezeigte Ordner meldet der Store, solange er folgt (in der Liste von `EnvironmentView`,
-  // technik/179). Als ein Text, damit nur eine andere Auswahl zählt, nicht jede neue
+  // architecture/100). Als ein Text, damit nur eine andere Auswahl zählt, nicht jede neue
   // Liste. Das Nullzeichen kommt in keinem Namen vor.
   watch(
     () => (following.value ? tree.value.folders.join('\0') : undefined),
@@ -138,7 +138,7 @@ export const useExplorerStore = defineStore('explorer', () => {
       api.explorer.onListing((listing) => {
         // Der Ordner kann inzwischen zugeklappt sein.
         if (!tree.value.folders.includes(listing.folder)) return
-        // Ein älterer Stand des Ordners, der nach einem neueren ankommt, ändert nichts (technik/149).
+        // Ein älterer Stand des Ordners, der nach einem neueren ankommt, ändert nichts (architecture/82).
         const known = listings.value.get(listing.folder)
         if (known && listing.revision <= known.revision) return
         listings.value.set(listing.folder, listing)

@@ -1,5 +1,5 @@
 /**
- * Die Zeile unter einem Vorschlag des Assistenten (`AssistantProposal.vue`, technik/248: vorher ein `switch` in der
+ * Die Zeile unter einem Vorschlag des Assistenten (`AssistantProposal.vue`, infrastructure/24: vorher ein `switch` in der
  * Komponente): der neue Name, die Anweisung, die Bedingung oder bei einer Aufgabe Art, Name, Agent, Skill und Prompt.
  */
 import type { Suggestion } from '../../../shared/workflows/assistant'

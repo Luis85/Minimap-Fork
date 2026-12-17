@@ -48,6 +48,7 @@ function windows() {
     startPage: () => null,
     focusedPage: () => sender,
     focusPage: vi.fn(),
+    pageShown: () => true,
     closePage: vi.fn(),
     setProgress: vi.fn(),
     showAttention: vi.fn()

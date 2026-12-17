@@ -46,7 +46,7 @@ const session = (fields: Partial<SessionMenuState> = {}): SessionMenuState => ({
 })
 const ids = <Id extends string>(entries: { id: Id }[]): Id[] => entries.map(({ id }) => id)
 
-describe('Befehls-Register (technik/140)', () => {
+describe('Befehls-Register (user-interface/05)', () => {
   it('jede Kennung kommt in allen Gruppen nur einmal vor', () => {
     const groups = [
       appMenuCommands,
@@ -344,6 +344,7 @@ describe('Befehls-Register (technik/140)', () => {
       'e',
       'f',
       'g',
+      'j',
       'm',
       'n',
       'o',

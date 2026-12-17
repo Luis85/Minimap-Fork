@@ -25,7 +25,7 @@ function file(name: string, dirty: boolean): EditGuard {
   } as never
 }
 
-describe('Wächter der Felder (technik/136)', () => {
+describe('Wächter der Felder (user-interface/02)', () => {
   it('eine Ansicht mit Wächter, die nichts über Ungespeichertes sagt, gilt als ungespeichert', () => {
     guards.registerLeaveGuard('p1', () => Promise.resolve(true))
     expect(guards.hasUnsaved(['p1'])).toBe(true)

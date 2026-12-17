@@ -5,8 +5,8 @@ import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
 const grid: ShownPage = { kind: 'grid', page: undefined, workflowView: undefined, fullscreen: false }
 
 describe('Ribbon: Bereich der Seite im Hauptbereich (app-rahmen/65)', () => {
-  it('das Raster gehört zu Sessions, Feature Backlog und Board zum Feature Backlog', () => {
-    expect(areaOfPage(grid)).toBe('sessions')
+  it('das Raster gehört zum Workspace mit dem Session-Baum, Feature Backlog und Board zum Feature Backlog', () => {
+    expect(areaOfPage(grid)).toBe('workspace')
     expect(areaOfPage({ ...grid, kind: 'features', workflowView: 'features' })).toBe('features')
     expect(areaOfPage({ ...grid, kind: 'board', workflowView: 'board' })).toBe('features')
   })
@@ -30,36 +30,36 @@ describe('Ribbon: Bereich der Seite im Hauptbereich (app-rahmen/65)', () => {
 describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Clickdummy)', () => {
   it('folgt, wenn der gewählte Bereich selbst eine Seite hat', () => {
     // Etwa Mod+Shift+F, Zurück oder die Suche öffnen eine andere Seite.
-    expect(followedArea('sessions', 'features')).toBe('features')
-    expect(followedArea('workspace', 'sessions')).toBe('sessions')
+    expect(followedArea('workspace', 'features')).toBe('features')
+    expect(followedArea('features', 'workspace')).toBe('workspace')
     expect(followedArea('studio', 'inbox')).toBe('inbox')
   })
 
   it('Dateien und Worktrees bleiben stehen', () => {
     expect(followedArea('explorer', 'features')).toBeUndefined()
-    expect(followedArea('worktrees', 'sessions')).toBeUndefined()
+    expect(followedArea('worktrees', 'workspace')).toBeUndefined()
   })
 
   it('nichts zu tun ohne Bereich der Seite oder beim selben Bereich', () => {
-    expect(followedArea('sessions', undefined)).toBeUndefined()
+    expect(followedArea('workspace', undefined)).toBeUndefined()
     expect(followedArea('features', 'features')).toBeUndefined()
   })
 })
 
 describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
   it('der gewählte klappt die Seitenleiste ein und aus', () => {
-    expect(chooseArea('sessions', 'sessions')).toEqual({ do: 'toggle' })
+    expect(chooseArea('workspace', 'workspace')).toEqual({ do: 'toggle' })
   })
 
   it('ein anderer zeigt sich mit seiner Übersicht, wo es eine gibt', () => {
-    expect(chooseArea('features', 'sessions')).toEqual({ do: 'show', area: 'features', overview: true })
-    expect(chooseArea('explorer', 'sessions')).toEqual({ do: 'show', area: 'explorer', overview: false })
+    expect(chooseArea('features', 'workspace')).toEqual({ do: 'show', area: 'features', overview: true })
+    expect(chooseArea('explorer', 'workspace')).toEqual({ do: 'show', area: 'explorer', overview: false })
     expect(chooseArea('worktrees', 'explorer')).toEqual({ do: 'show', area: 'worktrees', overview: false })
   })
 
   it('auf der Seite Einstellungen verlässt jeder Bereich die Seite, auch der gewählte, ohne einzuklappen (Entscheidung 28)', () => {
-    expect(chooseArea('sessions', 'sessions', true)).toEqual({ do: 'show', area: 'sessions', overview: true })
-    expect(chooseArea('features', 'sessions', true)).toEqual({ do: 'show', area: 'features', overview: true })
+    expect(chooseArea('workspace', 'workspace', true)).toEqual({ do: 'show', area: 'workspace', overview: true })
+    expect(chooseArea('features', 'workspace', true)).toEqual({ do: 'show', area: 'features', overview: true })
     expect(chooseArea('explorer', 'explorer', true)).toEqual({ do: 'show', area: 'explorer', overview: false })
   })
 

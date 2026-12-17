@@ -44,7 +44,7 @@ function setup(inRaster: Session[], shellsShown: ShellEntry[] = shells) {
   return { raster, worktree, table, filters }
 }
 
-describe('useOverviewRaster: Verdrahtung der Stores (technik/248, technik/249)', () => {
+describe('useOverviewRaster: Verdrahtung der Stores (infrastructure/24, technik/249)', () => {
   const sessions = [
     session({ id: 'a', status: 'running' }),
     session({ id: 'b', status: 'needs-you', worktree: '/umgebung/wt' })

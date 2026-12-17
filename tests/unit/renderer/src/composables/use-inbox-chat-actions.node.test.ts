@@ -43,7 +43,7 @@ function setup(options: { lifecycle?: InboxThread['lifecycle']; confirm?: boolea
 
 const delivery = (threadId: string, status: Delivery['status']) => ({ threadId, status }) as Delivery
 
-describe('useInboxChatActions: Aktionen am Chat (technik/248)', () => {
+describe('useInboxChatActions: Aktionen am Chat (infrastructure/24)', () => {
   it('schließt das Umbenennen nach einer gelungenen Änderung und meldet keinen Fehler', async () => {
     const { actions, services } = setup()
     void actions.menu.value.find(({ label }) => label === m().inbox.chatWrites.rename)?.run()

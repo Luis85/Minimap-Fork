@@ -28,7 +28,7 @@ interface TreeFocusInputs {
 }
 
 /**
- * Der wandernde Tabindex im Session-Baum (technik/248): Er steht auf der zuletzt fokussierten
+ * Der wandernde Tabindex im Session-Baum (infrastructure/24): Er steht auf der zuletzt fokussierten
  * Zeile, sonst auf der aktuellen Session, sonst auf der ersten Zeile. Ändert sich der Baum,
  * bleibt der Fokus in ihm, auch wenn seine Zeile wegfällt. `reveal` deckt eine Session auf.
  */

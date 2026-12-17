@@ -1,4 +1,4 @@
-/** Einstieg von src/main/studio: nur, was andere Ordner brauchen (codebase-quality/77). */
+/** Einstieg von src/main/studio: nur, was andere Ordner brauchen (architecture/108). */
 export { createStudioAssignments } from './assignments'
 export { prototypeEntry, readStudio } from './read'
 export { createStudioWatch } from './watch'
@@ -11,3 +11,12 @@ export { createHandoffQueue } from './handoff-queue'
 export { createHandoffResults } from './handoff-results'
 export { createStudioTool, type StudioTool } from './tool'
 export { createCheckApprovals, type CheckApprovals } from './check-approvals'
+export { ideaHistory, previousIdea, saveIdea } from './idea-files'
+export { generateIdea, researchIdea } from './ideation'
+export { listPersonas, savePersona } from './personas'
+export { accessResearchPool } from './research-pool'
+export { interviewStore } from './interview-store'
+export { interviewTurn } from './interview-turn'
+
+export { bindEvidence, readEvidence, validSources } from './persona-evidence'
+export { localDraft } from './persona-drafts'

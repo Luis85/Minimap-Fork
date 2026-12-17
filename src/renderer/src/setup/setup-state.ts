@@ -118,7 +118,7 @@ export const setupSessionStarts = (
   legacyBlock: Parameters<typeof providerAvailability>[2]
 ): boolean => wanted && !isProviderBlocked(providerAvailability(provider, state, legacyBlock))
 
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (technik/164), sonst der Text des Fehlers; ohne Fehler leer. */
+/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (reliability/09), sonst der Text des Fehlers; ohne Fehler leer. */
 export function setupFailureText(
   failure: Pick<FailedResult, 'path' | 'reason' | 'fileReason' | 'message'> | undefined,
   texts: { dialog: Messages['setup']['dialog']; file: Messages['failures']['file'] }

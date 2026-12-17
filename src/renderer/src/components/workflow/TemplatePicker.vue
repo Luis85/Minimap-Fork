@@ -175,7 +175,7 @@ onMounted(() => list.value?.querySelector<HTMLInputElement>('input:checked')?.fo
             <label class="caption" :for="ids.prompt">{{ words.prompt }}</label>
             <template v-if="edited">
               <span class="edited">{{ words.edited }}</span>
-              <button type="button" class="button quiet reset" @click="reset">{{ words.reset }}</button>
+              <button type="button" class="button quiet reset small" @click="reset">{{ words.reset }}</button>
             </template>
           </div>
           <textarea :id="ids.prompt" v-model="text" rows="10" spellcheck="false"></textarea>
@@ -328,12 +328,6 @@ onMounted(() => list.value?.querySelector<HTMLInputElement>('input:checked')?.fo
 .edited {
   margin-inline-start: auto;
   color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.reset {
-  min-height: 26px;
-  padding: 3px 8px;
   font-size: var(--text-s);
 }
 </style>

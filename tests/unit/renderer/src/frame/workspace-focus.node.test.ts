@@ -22,7 +22,7 @@ function setup(state: { fullscreen?: boolean; hidden?: boolean; overlaid?: boole
   return { focus: workspaceFocus(services), services, inner, pane, calls }
 }
 
-describe('workspaceFocus: nach der Schublade (technik/248)', () => {
+describe('workspaceFocus: nach der Schublade (infrastructure/24)', () => {
   it('gibt im Vollbild das Terminal oder die Vorschau des aktiven Feldes', () => {
     const { focus, inner, services } = setup({ fullscreen: true })
     expect(focus.focusWorkspace()).toBe(true)
@@ -53,7 +53,7 @@ describe('workspaceFocus: nach der Schublade (technik/248)', () => {
   })
 })
 
-describe('workspaceFocus: Workspace öffnen und zurück (technik/248)', () => {
+describe('workspaceFocus: Workspace öffnen und zurück (infrastructure/24)', () => {
   it('schließt nach „Workspace öffnen“ die Schubladen und fokussiert das zuletzt aktive Feld', async () => {
     const { focus, inner, services, calls } = setup()
     await focus.openArrangement()

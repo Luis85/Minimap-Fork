@@ -135,7 +135,7 @@ const lists = computed(() =>
       </button>
     </div>
     <p v-if="operationText" class="operation">{{ operationText }}</p>
-    <p v-if="showClean" class="clean">{{ t.gitBar.changes.clean }}</p>
+    <p v-if="showClean" class="clean git-note">{{ t.gitBar.changes.clean }}</p>
     <GitChangeGroup
       v-for="list in lists"
       :key="list.key"
@@ -184,12 +184,5 @@ const lists = computed(() =>
   color: var(--amber);
   font-size: var(--text-s);
   font-weight: 600;
-}
-
-.clean {
-  margin: 0;
-  padding: 0 22px 4px;
-  color: var(--hidden);
-  font-size: var(--text-s);
 }
 </style>

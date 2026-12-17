@@ -1672,7 +1672,7 @@ iteration: ITER-01
 - iteration: ITER-01
 - observed: Status: resolved. „Die Seitenleiste bekommt die ruhigere Form aus dem Klick-Dummy … die Reiter sind ein Schalter über die volle Breite, und Suche und Ordnerwechsel … verschwinden aus ihr.“ „Nicht in diesem Ticket: Die flache Liste ‚Alle Sessions / Features / Aktiv / Beendet‘ aus dem Dummy. Sie war nur Platzhalter; der Session-Baum bleibt.“ Aufbau: „main/sidebar-collapsed.ts … Vertrag app.sidebarCollapsed … Menü: ‚Ansicht → Seitenleiste‘ (sidebar-toggle)“. „2026-12-08: Vom Nutzer unter Windows von Hand geprüft: alles wie gewünscht.“
 - interpretation: Junge, abgenommene Entscheidung zur Form; Einklappen hängt am Hauptprozess.
-- limitations: Beschreibt den Stand vom 2026-12-08; spätere Änderungen (technik/144) können den Speicherort verschoben haben.
+- limitations: Beschreibt den Stand vom 2026-12-08; spätere Änderungen (user-interface/07) können den Speicherort verschoben haben.
 
 ### E-099
 - title: Spec suche/app-suche und Ticket suche/07: keine Suchfelder in der Seitenleiste
@@ -1993,7 +1993,7 @@ iteration: ITER-01
 - confidence: high
 - status: current
 - iteration: ITER-01
-- observed: grep Status:/stage: über 52 Tickets mit „seitenleiste|sidebar“: app-rahmen/51, app-rahmen/60, terminal/45, worktree-management/22, workflow-board/49 je „ready-for-agent | verify“; technik/144 „resolved“ (stage verify); design-studio/23 und kosten/06 „needs-triage“; app-rahmen/51 auf origin/main „stage: verify, ready-for-agent“. terminal/45: „Der Reiter ‚Sessions‘ der Seitenleiste zeigt offene und beendete Shells in einer eigenen Gruppe ‚Terminals‘“.
+- observed: grep Status:/stage: über 52 Tickets mit „seitenleiste|sidebar“: app-rahmen/51, app-rahmen/60, terminal/45, worktree-management/22, workflow-board/49 je „ready-for-agent | verify“; user-interface/07 „resolved“ (stage verify); design-studio/23 und kosten/06 „needs-triage“; app-rahmen/51 auf origin/main „stage: verify, ready-for-agent“. terminal/45: „Der Reiter ‚Sessions‘ der Seitenleiste zeigt offene und beendete Shells in einer eigenen Gruppe ‚Terminals‘“.
 - interpretation: Fast alle Tickets der Fläche liegen in der Prüfspalte; offen sind nur Vorschläge und Randtickets.
 - limitations: Nur erste Status-/stage-Zeile je Datei; für viele Tickets nicht gegen main geprüft.
 
@@ -2316,7 +2316,7 @@ iteration: ITER-01
 - confidence: medium
 - status: current
 - iteration: ITER-01
-- observed: `git show --shortstat -- src tests`: e557e9b15 (2026-12-08, sessions/42 Umschalter und Session-Baum) 21 Dateien +2342/−83; 03dcd0b52 (2026-12-08, app-rahmen/31) 25 Dateien +467/−204, E2E 1 Datei +5/−8, berührte src/main (sidebar-collapsed.ts, menu-template.ts, menu.ts); c6efd9960 (2026-12-09, technik/144 Reiter in die App-Daten) 11 Dateien +223/−32, berührte src/main/sidebar-tabs.ts und src/main/ipc/routes/app.ts; 1c3c27e8a (2026-12-10, app-rahmen/51) 14 Dateien +895/−711; 30a4e1a61 (2026-12-10, Reiter Worktrees) 11 Dateien +1654/−14, SidePanel +35, E2E 1 Datei +24/−1; 0dd16c364 (2026-12-11, Sessions zuerst) 2 Dateien +20/−3; 9c18bc147 (2026-12-11, Work-Reiter u. a.) 38 Dateien +371/−108, E2E 3 Dateien +46/−28; cb42120ce (2026-12-12, Reiter Studio) 26 Dateien +1530/−19; b35945fc5 (2026-12-12, suche/07) 56 Dateien +499/−1065, E2E 4 Dateien +45/−42. SidePanel.vue: 33 Commits seit 2026-12-08 (git log --oneline --follow); SidebarViews.vue: 27 Commits. Repository: 4064 Commits seit 2026-11-28.
+- observed: `git show --shortstat -- src tests`: e557e9b15 (2026-12-08, sessions/42 Umschalter und Session-Baum) 21 Dateien +2342/−83; 03dcd0b52 (2026-12-08, app-rahmen/31) 25 Dateien +467/−204, E2E 1 Datei +5/−8, berührte src/main (sidebar-collapsed.ts, menu-template.ts, menu.ts); c6efd9960 (2026-12-09, user-interface/07 Reiter in die App-Daten) 11 Dateien +223/−32, berührte src/main/sidebar-tabs.ts und src/main/ipc/routes/app.ts; 1c3c27e8a (2026-12-10, app-rahmen/51) 14 Dateien +895/−711; 30a4e1a61 (2026-12-10, Reiter Worktrees) 11 Dateien +1654/−14, SidePanel +35, E2E 1 Datei +24/−1; 0dd16c364 (2026-12-11, Sessions zuerst) 2 Dateien +20/−3; 9c18bc147 (2026-12-11, Work-Reiter u. a.) 38 Dateien +371/−108, E2E 3 Dateien +46/−28; cb42120ce (2026-12-12, Reiter Studio) 26 Dateien +1530/−19; b35945fc5 (2026-12-12, suche/07) 56 Dateien +499/−1065, E2E 4 Dateien +45/−42. SidePanel.vue: 33 Commits seit 2026-12-08 (git log --oneline --follow); SidebarViews.vue: 27 Commits. Repository: 4064 Commits seit 2026-11-28.
 - interpretation: Basis für die Größen in F-057 und die Umbaurate in F-106.
 - limitations: Mehrere Commits bündeln fremde Änderungen (z. B. 9c18bc147, b35945fc5); Dauer zwischen Commits ist bei agentischer Arbeit kein Aufwandmaß; eine Quelle, daher höchstens low für die Größe.
 
@@ -2407,13 +2407,13 @@ iteration: ITER-01
 
 ### E-142
 - title: Fundament-Plan: Virtualisierung erst messen
-- source_url: repo:.scratch/technik/specs/fundament.md@b7a743e1b
+- source_url: repo:.scratch/architecture/specs/fundament.md@b7a743e1b
 - source_type: internal-doc
 - publisher: Minimap
 - published: unknown
 - retrieved: 2026-12-13
 - evidence_class: verified-fact
-- origin_key: repo:.scratch/technik/specs/fundament.md@b7a743e1b
+- origin_key: repo:.scratch/architecture/specs/fundament.md@b7a743e1b
 - duplicate_of: none
 - confidence: medium
 - status: current
@@ -2424,13 +2424,13 @@ iteration: ITER-01
 
 ### E-143
 - title: Politur-Plan wiederholt „erst messen“
-- source_url: repo:.scratch/technik/specs/politur.md@b7a743e1b
+- source_url: repo:.scratch/architecture/specs/politur.md@b7a743e1b
 - source_type: internal-doc
 - publisher: Minimap
 - published: unknown
 - retrieved: 2026-12-13
 - evidence_class: verified-fact
-- origin_key: repo:.scratch/technik/specs/politur.md@b7a743e1b
+- origin_key: repo:.scratch/architecture/specs/politur.md@b7a743e1b
 - duplicate_of: none
 - confidence: medium
 - status: current

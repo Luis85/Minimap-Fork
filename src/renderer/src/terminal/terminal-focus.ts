@@ -1,7 +1,7 @@
 /**
- * Wann das Terminal einer Session die Tastatur nimmt (technik/248; aus
- * `use-session-focus.ts` gezogen, technik/249). Reine Funktionen; wer fragt und
- * wann, bleibt im Composable.
+ * Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24,
+ * technik/249). Reine Funktionen; wer fragt und
+ * wann, bleibt in `useSessionTerminal` und `useShellTerminal`.
  */
 
 /**

@@ -46,8 +46,8 @@ export function useOpenSession(): (session: Session) => void {
   }
 }
 
-/** Die Bereiche mit Übersichtsseite im Hauptbereich; Dateien und Worktrees haben keine. */
-export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'>
+/** Ein Bereich mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
+export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'> | 'sessions'
 
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }
@@ -121,6 +121,12 @@ export function useSidebarActions() {
         mainView.page === 'settings' ||
         (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
       if (shown && group) settingsPage.jumpTo(group)
+    },
+    /** Die Seite „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die Anordnung bleibt dahinter behalten. */
+    systemMonitor(): void {
+      drawer.close()
+      drag.closePicker()
+      void mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
     },
     /**
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite

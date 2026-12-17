@@ -28,7 +28,8 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
       approval: approval.value,
       commands: commands.value,
       planAvailable: planAvailable.value,
-      planReserved: !!props.draft.plan
+      planReserved: !!props.draft.plan,
+      claude: props.snapshot.providerId === 'claude'
     })
   )
   const profileLabel = computed(
@@ -70,6 +71,11 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     if (commands.value) return t.value.shellWarning
     return approval.value ? t.value.fileApprovalHint : t.value.unavailable
   }
+  function selectable(key: string): key is Options['profile'] {
+    if (key === 'read-only') return true
+    if (key === 'approval') return approval.value
+    return (key === 'workspace' || key === 'bypass') && profiles.value.includes(key)
+  }
   function changeAccess(key: string) {
     if (props.snapshot.phase !== 'free') return
     const { model, effort } = options.value
@@ -81,12 +87,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     }
     props.draft.planning = false
     if (key === 'shell' && commands.value) options.value = { model, effort, profile: 'approval', shell: true }
-    else if (
-      key === 'read-only' ||
-      (key === 'approval' && approval.value) ||
-      (key === 'workspace' && profiles.value.includes('workspace'))
-    )
-      options.value = { model, effort, profile: key }
+    else if (selectable(key)) options.value = { model, effort, profile: key }
   }
   function choose(kind: OptionKind, key: string) {
     if (props.busy) return

@@ -1,4 +1,4 @@
-// Job 03 „Mit einer Session arbeiten“, Use Case 8 (job.md), übernommen von technik/210 (13-links-absichern):
+// Job 03 „Mit einer Session arbeiten“, Use Case 8 (job.md), übernommen von testing/46 (13-links-absichern):
 // Schutz bei Links aus der Ausgabe. Die Links schreibt das nachgebaute `claude attach`
 // (tests/e2e/fixtures/terminal-fixture.cjs); den Browser ersetzt `host.mockShell('openUrl')`. Ob ein
 // Pfad eine Datei ist, prüft der Hauptprozess echt.

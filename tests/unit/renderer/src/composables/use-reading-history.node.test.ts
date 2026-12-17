@@ -44,7 +44,7 @@ function setup(history: (id: SessionId) => Promise<HistoryEntry[]>) {
   return { id, reading, jobs, answer, scope, close }
 }
 
-describe('useReadingHistory: Verlauf der Leseansicht (technik/248)', () => {
+describe('useReadingHistory: Verlauf der Leseansicht (infrastructure/24)', () => {
   it('zählt nur die letzte Antwort, wenn die Session wechselt', async () => {
     const late = deferred<HistoryEntry[]>()
     const history = vi.fn((id: SessionId) => (id === first ? late.promise : Promise.resolve([message('neu')])))

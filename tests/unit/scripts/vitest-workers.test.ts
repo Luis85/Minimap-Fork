@@ -13,7 +13,7 @@ it.each([1, 3])('übergibt %i als Worker-Limit an Vitest', (limit) => {
   expect(configuredWorkers(String(limit))).toBe(limit)
 })
 
-it('nimmt ohne gesetzte Variable lokal die Hälfte der Kerne (technik/248)', () => {
+it('nimmt ohne gesetzte Variable lokal die Hälfte der Kerne (infrastructure/24)', () => {
   vi.stubEnv('CI', '')
   expect(configuredWorkers(undefined)).toBe(Math.max(1, Math.floor(availableParallelism() / 2)))
 })

@@ -5,6 +5,7 @@ import TerminalPane from '@src/renderer/src/components/terminal/TerminalPane.vue
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { sid } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
+import { openTerminal } from '@tests/fakes/terminal-id'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -13,7 +14,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// Strg+V ohne Text, Bild oder Dateien in der Zwischenablage (T14), aus der E2E 12-f (technik/206).
+// Strg+V ohne Text, Bild oder Dateien in der Zwischenablage (T14), aus der E2E 12-f (testing/42).
 it('zeigt bei Strg+V ohne Einfügbares „Nichts zum Einfügen“, schickt nichts und blendet es nach 3 s aus', async () => {
   const { wrapper, api } = mountWithApp(TerminalPane, {
     props: { sessionId: sid('a'), fullscreen: true },
@@ -45,7 +46,7 @@ it('zeigt bei Strg+V ohne Einfügbares „Nichts zum Einfügen“, schickt nicht
 
 // Aus den E2E „Strg+V, Umschalt+Enter und Rechtsklick wirken wie in Windows Terminal“ (Job 03) und
 // „Kopiertes Bild und kopierte Dateien kommen mit Strg+V bei der Session an“ (Job 05), die nur unter
-// Windows liefen (technik/233). Die Kennung `win32` steht im Test, nicht im System, auf dem er läuft.
+// Windows liefen (testing/64). Die Kennung `win32` steht im Test, nicht im System, auf dem er läuft.
 describe('Einfügen und Rechtsklick unter Windows', () => {
   const sessionId = sid('a')
 
@@ -64,7 +65,8 @@ describe('Einfügen und Rechtsklick unter Windows', () => {
     // Unter Windows wartet das Terminal vor dem Anhängen kurz auf ein ruhiges Layout.
     await vi.advanceTimersByTimeAsync(200)
     const connection = api.terminal.attach.mock.calls[0]![0].connection!
-    api.emitFor('terminal.data', sessionId, { sessionId, connection, data: 'Bereit.\r\n' })
+    const terminalId = openTerminal(api, connection)
+    api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'Bereit.\r\n' })
     await vi.advanceTimersByTimeAsync(1_000)
     const terminal = xterm.instances[0]!
     const ctrlV = async () => {
@@ -79,11 +81,11 @@ describe('Einfügen und Rechtsklick unter Windows', () => {
       target.dispatchEvent(event)
       return event
     }
-    return { wrapper, api, terminal, ctrlV, rightClick, host: terminal.element! }
+    return { wrapper, api, terminal, ctrlV, rightClick, host: terminal.element!, terminalId, connection }
   }
 
   it('Strg+V fügt Text ein, Umschalt+Enter schickt eine neue Zeile, ohne abzuschicken', async () => {
-    const { wrapper, api, terminal, ctrlV } = await runningOnWindows()
+    const { wrapper, api, terminal, ctrlV, terminalId, connection } = await runningOnWindows()
     try {
       api.clipboard.readPaste.mockResolvedValueOnce({ kind: 'text', text: 'aus der Ablage' })
       await ctrlV()
@@ -93,7 +95,7 @@ describe('Einfügen und Rechtsklick unter Windows', () => {
       const shiftEnter = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, cancelable: true })
       expect(terminal.keyHandler!(shiftEnter)).toBe(false)
       expect(shiftEnter.defaultPrevented).toBe(true)
-      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({ sessionId, data: '\n' })
+      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({ terminalId, connection, data: '\n' })
     } finally {
       wrapper.unmount()
     }
@@ -150,11 +152,11 @@ describe('Einfügen und Rechtsklick unter Windows', () => {
   })
 
   it('ein kopiertes Bild holt Claude Code mit Alt+V, kopierte Dateien kommen als Pfade an', async () => {
-    const { wrapper, api, terminal, ctrlV } = await runningOnWindows()
+    const { wrapper, api, terminal, ctrlV, terminalId, connection } = await runningOnWindows()
     try {
       api.clipboard.readPaste.mockResolvedValueOnce({ kind: 'image' })
       await ctrlV()
-      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({ sessionId, data: '\x1bv' })
+      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({ terminalId, connection, data: '\x1bv' })
       expect(terminal.pasted).toEqual([])
 
       api.clipboard.readPaste.mockResolvedValueOnce({

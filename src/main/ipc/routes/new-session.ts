@@ -132,11 +132,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
-  terminals: NewSessionDependencies['terminals'] &
-    Pick<
-      Terminals,
-      'openStartTerminal' | 'stopStartTerminal' | 'writeStartTerminal' | 'resizeStartTerminal' | 'closeStartTerminal'
-    >
+  terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   log: Logger
@@ -206,7 +202,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         running.end()
       }
     },
-    start: ({ request, requestId, terminal }, sender) =>
+    start: ({ request, requestId, terminal, connection }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
@@ -216,7 +212,19 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((args, cwd, stop, env) =>
-            runInStartTerminal(platform, args, cwd, terminal, sender, requestId, pty, log, terminals, stop, env))
+            runInStartTerminal(
+              platform,
+              args,
+              cwd,
+              { size: terminal, connection },
+              sender,
+              requestId,
+              pty,
+              log,
+              terminals,
+              stop,
+              env
+            ))
         const output = outputReporter(sender, requestId)
         const progress = (phase: StartPhase) => {
           output.flush()
@@ -276,8 +284,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       return prepares && !form.unavailable ? { ...form, prepares } : form
     },
     folders: (_input, sender) => listFolders(files, environmentPathOf(sender)),
-    writeTerminal: ({ requestId, data }, sender) => terminals.writeStartTerminal(sender, requestId, data),
-    resizeTerminal: ({ requestId, size }, sender) => terminals.resizeStartTerminal(sender, requestId, size),
-    closeTerminal: ({ requestId }, sender) => terminals.closeStartTerminal(sender, requestId)
+    // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Sessions und Shells.
+    closeTerminal: ({ requestId }, sender) => terminals.close({ kind: 'start', requestId }, sender)
   })
 }

@@ -1,7 +1,7 @@
 /**
  * Wann Esc eine Ansicht verlässt. Gemeinsam für die Dateivorschau und die
  * Leseansicht. Was darüber liegt, nimmt Esc vorher: Die Ansicht hört über
- * `useWindowKey` und bekommt die Taste unter einem Overlay gar nicht (technik/137).
+ * `useWindowKey` und bekommt die Taste unter einem Overlay gar nicht (user-interface/03).
  */
 
 /** `true`: Diese Ansicht verlässt sich. */
@@ -22,7 +22,7 @@ interface EscapeServices {
 }
 
 /**
- * Esc in einer Datei (technik/248): Es schließt nie ein Feld (app-rahmen/41), sondern führt zurück
+ * Esc in einer Datei (infrastructure/24): Es schließt nie ein Feld (app-rahmen/41), sondern führt zurück
  * zum Raster; ein vergrößertes Feld oder die Fokusansicht stellt es zuerst wieder her
  * (app-rahmen/42). Auch wenn nur die Anordnung zurückgeht, gilt die Taste als genommen: Sonst
  * schlösse dieses Esc eine Rückfrage, die dabei erst aufgeht.

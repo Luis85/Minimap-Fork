@@ -1,4 +1,4 @@
-// Starttest der gebauten App unter Linux und macOS (technik/44, 45).
+// Starttest der gebauten App unter Linux und macOS (infrastructure/10, infrastructure/11).
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'

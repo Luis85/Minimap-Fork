@@ -273,13 +273,15 @@ function admit(state: SessionAccess, { attempt: id, generation, attachId, size }
   if (attempt?.phase !== 'ready' || attempt.generation !== generation) return same(state)
   const blocked = admissionBlocked(state, id, attempt)
   if (blocked) return blocked
-  const { sessionId, owner } = attempt
+  const { sessionId, owner, direct, connection } = attempt
   const admitted = terminal(withAttempt(state, id, { ...attempt, phase: 'over' }), {
     type: 'attach',
     sessionId,
     ...(attachId !== undefined && { attachId }),
     owner,
-    size
+    size,
+    ...(direct && { direct }),
+    ...(connection !== undefined && { connection })
   })
   return { state: admitted.state, effects: [...admitted.effects, { kind: 'attach-admitted' }] }
 }
@@ -413,7 +415,7 @@ function windowGone(state: SessionAccess, { owner, reload }: { owner: number; re
  */
 function terminal(state: SessionAccess, event: LifecycleEvent): AccessStep {
   // Zwischen automatisiertem Einfügen und Enter darf keine manuelle Eingabe an dasselbe PTY gelangen.
-  if (event.type === 'write' && state.typing[event.sessionId] === 'prompt') return same(state)
+  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt') return same(state)
   const step = nextTerminals(state.terminals, event)
   const settled = step.effects.flatMap((effect) =>
     effect.kind === 'settled' && effect.pty in state.terminals.ending ? [effect.pty] : []

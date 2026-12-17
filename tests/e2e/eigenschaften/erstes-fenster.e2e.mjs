@@ -1,8 +1,8 @@
-// Eigenschaft: Das erste Fenster eines Starts misst wie in der CI 1024 × 684 (technik/191).
+// Eigenschaft: Das erste Fenster eines Starts misst wie in der CI 1024 × 684 (testing/31).
 // Die Datei läuft als erste des Laufs mit dem ersten Fenster: Playwright fährt die Specs alphabetisch
 // nach Pfad, `eigenschaften/` vor `jobs/`, und keine andere Eigenschaft sortiert vor diesem Namen
 // (`stageSpecs` in scripts/lib/e2e-plan.mjs, geprüft in tests/unit/scripts/e2e-plan.test.ts).
-// Übernommen aus dem alten Fall 01-erster-start (technik/207, 218).
+// Übernommen aus dem alten Fall 01-erster-start (testing/43, testing/54).
 import { expect, inPage, test } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 

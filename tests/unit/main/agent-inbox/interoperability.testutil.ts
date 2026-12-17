@@ -26,7 +26,7 @@ import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
 import type { InboxConnection } from '@src/main/ports/inbox-host'
 import { fixtureRuntime } from './delivery-fixture'
 
-// Gemeinsamer Aufbau der Inbox-Wege (interoperability.*.test.ts), geteilt für einen kürzeren kritischen Pfad (technik/248).
+// Gemeinsamer Aufbau der Inbox-Wege (interoperability.*.test.ts), geteilt für einen kürzeren kritischen Pfad (infrastructure/24).
 
 export const builder = 'agent:builder',
   reviewer = 'agent:reviewer'

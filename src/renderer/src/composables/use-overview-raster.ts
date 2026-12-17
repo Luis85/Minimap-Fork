@@ -45,7 +45,7 @@ interface RasterSources {
 }
 
 /**
- * Was das Raster der Übersicht zeigt (technik/248): die Kacheln samt startender Session und
+ * Was das Raster der Übersicht zeigt (infrastructure/24): die Kacheln samt startender Session und
  * dem Platz der Karte „Neue Session“, welche davon Filter oder Worktree-Ansicht nur unsichtbar
  * machen (samt Terminal), die Zähler und wann die Zeile der Filter, der leere Hinweis, die
  * Filtermeldung und die Hinweise auf wartende Sessions stehen. Jede Entscheidung steht in

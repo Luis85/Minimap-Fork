@@ -57,14 +57,15 @@ describe('Zugriff einer nativen Session (technik/249)', () => {
     expect(accessOf(false, { ...options, profile: 'read-only' }, options)).toBe('read-only')
   })
 
-  it('bietet Lesen, Planen und Freigabe; Befehle und Arbeitsbereich nur, wenn der Anbieter sie kann', () => {
+  it('bietet Lesen, Planen und Freigabe; Befehle, Arbeitsbereich und ohne Rückfrage nur, wenn der Anbieter sie kann', () => {
     const words = m().nativeOptions
     const plain = permissionItems({
       profiles: ['read-only'],
       approval: false,
       commands: false,
       planAvailable: false,
-      planReserved: false
+      planReserved: false,
+      claude: false
     })
     expect(plain.map(({ key }) => key)).toEqual(['read-only', 'plan', 'approval'])
     expect(plain.find(({ key }) => key === 'plan')).toMatchObject({
@@ -76,14 +77,32 @@ describe('Zugriff einer nativen Session (technik/249)', () => {
       disabled: true
     })
     const full = permissionItems({
-      profiles: ['read-only', 'approval', 'workspace'],
+      profiles: ['read-only', 'approval', 'workspace', 'bypass'],
       approval: true,
       commands: true,
       planAvailable: true,
-      planReserved: true
+      planReserved: true,
+      claude: false
     })
-    expect(full.map(({ key }) => key)).toEqual(['read-only', 'plan', 'approval', 'shell', 'workspace'])
+    expect(full.map(({ key }) => key)).toEqual(['read-only', 'plan', 'approval', 'shell', 'workspace', 'bypass'])
+    expect(full.find(({ key }) => key === 'workspace')).toMatchObject({ detail: words.workspaceHint })
+    expect(full.find(({ key }) => key === 'bypass')).toMatchObject({
+      label: words.profiles.bypass,
+      detail: words.bypassHint
+    })
     expect(full.find(({ key }) => key === 'plan')).toMatchObject({ disabled: false, detail: m().nativePlan.reserved })
     expect(full.find(({ key }) => key === 'approval')).toMatchObject({ label: words.fileApproval, disabled: false })
+  })
+
+  it('nennt beim Arbeitsbereich von Claude einen eigenen Hinweis, denn er ändert nur Dateien', () => {
+    const items = permissionItems({
+      profiles: ['read-only', 'workspace'],
+      approval: false,
+      commands: false,
+      planAvailable: true,
+      planReserved: false,
+      claude: true
+    })
+    expect(items.find(({ key }) => key === 'workspace')).toMatchObject({ detail: m().nativeOptions.autoEditHint })
   })
 })

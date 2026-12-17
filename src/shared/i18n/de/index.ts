@@ -48,6 +48,7 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
+import { systemMonitor } from './system-monitor'
 
 const inboxMessages = {
   inbox,
@@ -112,7 +113,8 @@ export const de = {
   studio,
   search,
   keyOverview,
-  autopilot
+  autopilot,
+  systemMonitor
 }
 
 export type Messages = typeof de

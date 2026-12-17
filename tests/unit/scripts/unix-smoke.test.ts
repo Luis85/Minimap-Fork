@@ -27,7 +27,7 @@ vi.mock('../../../scripts/lib/smoke.mjs', async (original) => ({
   }
 }))
 
-describe('Vor dem Start des Unix-Pakets (technik/45)', () => {
+describe('Vor dem Start des Unix-Pakets (infrastructure/11)', () => {
   it('nennt für ein fehlendes Paket den passenden Baubefehl', async () => {
     const missing = join(process.execPath, 'fehlt')
     await expect(runUnixSmoke(missing, false, 'darwin')).rejects.toThrow('npm run build:mac')
@@ -84,7 +84,7 @@ it('startet unter Linux das AppImage und prüft das Programm darin (release-work
   expect(vi.mocked(spawn).mock.calls[0]?.[0]).toBe('/x/Minimap.AppImage')
 })
 
-describe('Starttest des macOS-Pakets (technik/45)', () => {
+describe('Starttest des macOS-Pakets (infrastructure/11)', () => {
   it('öffnet nur das Testprojekt und findet das nachgebaute claude auch nach dem Login', ({ onTestFinished }) => {
     const work = mkdtempSync(join(tmpdir(), 'minimap smoke-'))
     onTestFinished(() => rmSync(work, { recursive: true, force: true }))
@@ -99,6 +99,7 @@ describe('Starttest des macOS-Pakets (technik/45)', () => {
     expect(JSON.parse(readFileSync(join(profile, 'environments.json'), 'utf8'))).toEqual([
       { path: project, openedAt: expect.any(Number) }
     ])
+    expect(JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8'))).toMatchObject({ closeButton: 'quit' })
     const fake = join(work, 'bin', 'claude')
     const agents = spawnSync(process.execPath, [fake, 'agents'], { encoding: 'utf8' })
     expect(JSON.parse(agents.stdout)).toMatchObject([{ cwd: project }])

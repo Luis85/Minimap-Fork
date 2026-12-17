@@ -22,7 +22,7 @@ describe('leaveKind', () => {
   })
 })
 
-describe('leaveOnEscape: Esc in einer Datei (technik/248)', () => {
+describe('leaveOnEscape: Esc in einer Datei (infrastructure/24)', () => {
   /** Was Esc ausgelöst hat, in Reihenfolge; `prevented`: Die Taste gilt als genommen. */
   function press(event: Partial<typeof esc>, options: { active?: boolean; focus?: boolean; maximized?: boolean } = {}) {
     const calls: string[] = []

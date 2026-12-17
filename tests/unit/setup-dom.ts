@@ -51,7 +51,7 @@ beforeEach(() => {
 })
 
 // Verzögert geladene Komponenten (`defineAsyncComponent`) starten ihren Import beim Einhängen. Endete er erst nach dem
-// Abbau der Umgebung, brach Vitest den Lauf ab: „Cannot load … after the environment was torn down“ (technik/248, 249).
+// Abbau der Umgebung, brach Vitest den Lauf ab: „Cannot load … after the environment was torn down“ (infrastructure/24, technik/249).
 // Darum wartet jeder Test auf alle Importe, die er gestartet hat, samt deren Importen. Als letzter `afterEach` läuft
 // dieser nach denen der Testdatei, also auch nach dem Aushängen.
 afterEach(() => vi.dynamicImportSettled())

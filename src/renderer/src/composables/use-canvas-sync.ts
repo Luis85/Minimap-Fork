@@ -26,7 +26,7 @@ interface CanvasSyncServices {
 }
 
 /**
- * Die Verbindung einer Canvas zum Hauptprozess und zum Feld (technik/248): `start` meldet den
+ * Die Verbindung einer Canvas zum Hauptprozess und zum Feld (infrastructure/24): `start` meldet den
  * Wächter für das Verlassen an, folgt Stand und Dateien dieser Canvas in diesem Feld, nimmt den
  * Slot und lässt die Datei beobachten. Vor dem Entladen des Fensters sichert sie, was geht.
  * `stop` meldet alles ab und schließt die Canvas; die Beobachtung endet nur, wenn diese Ansicht

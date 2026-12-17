@@ -22,7 +22,7 @@ async function panel(language: 'de' | 'en' = 'de') {
     language,
     attach: true,
     api: {
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { [folder]: 'sessions' } }) },
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { [folder]: 'workspace' } }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
     stubs: { FileExplorer: true, SidebarResizer: true, SessionTree: true }
@@ -46,6 +46,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
   it('zeigt statt des gewählten Bereichs die Kopfzeile „Einstellungen“ ohne Aktionen und die Gliederung', async () => {
     const wrapper = await panel()
     expect(outline(wrapper).isVisible()).toBe(true)
+    expect(wrapper.get('#sidebar-panel-workspace').isVisible()).toBe(false)
     expect(wrapper.get('#sidebar-panel-sessions').isVisible()).toBe(false)
     expect(outline(wrapper).attributes('aria-labelledby')).toBe('sidebar-heading-name-settings')
     const heading = outline(wrapper).get('.sidebar-heading')
@@ -95,8 +96,9 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
     await useViewStore().navigate([{ type: 'grid' }])
     await flushPromises()
     expect(outline(wrapper).isVisible()).toBe(false)
+    expect(wrapper.get('#sidebar-panel-workspace').isVisible()).toBe(true)
     expect(wrapper.get('#sidebar-panel-sessions').isVisible()).toBe(true)
-    expect(useSidebarStore().areaOf(folder)).toBe('sessions')
+    expect(useSidebarStore().areaOf(folder)).toBe('workspace')
   })
 
   it('Englisch aus dem Katalog', async () => {

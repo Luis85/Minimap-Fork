@@ -21,15 +21,15 @@ nordlicht(({ openProject }) => {
     test('Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
-        await expect(buttons().first()).toHaveAccessibleName('Workspace')
-        await expect(buttons()).toHaveCount(10)
+        await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
+        await expect(buttons()).toHaveCount(9)
       })
 
       await test.step('„Studio“ vor „Workspace“ ziehen', async () => {
         // Die obere Hälfte des Ziels heißt davor.
         await ribbonArea('studio').dragTo(ribbonArea('workspace'), { targetPosition: { x: 16, y: 6 } })
         await expect(buttons().first()).toHaveAccessibleName(/^Studio/)
-        await expect(buttons().nth(1)).toHaveAccessibleName('Workspace')
+        await expect(buttons().nth(1)).toHaveAccessibleName(/^Workspace/)
       })
 
       await test.step('„Inbox“ ausblenden', async () => {

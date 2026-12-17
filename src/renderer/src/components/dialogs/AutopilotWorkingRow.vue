@@ -38,7 +38,7 @@ const status = computed(() => {
     <span v-if="row.worktree" class="worktree"
       ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span
     >
-    <button v-if="row.session" type="button" class="button open" @click="emit('open', row.session)">
+    <button v-if="row.session" type="button" class="button open small" @click="emit('open', row.session)">
       {{ t.autopilot.tickets.open }}
     </button>
   </AutopilotTicketRow>

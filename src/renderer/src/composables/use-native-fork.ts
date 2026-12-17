@@ -30,7 +30,7 @@ interface ForkInputs {
 }
 
 /**
- * „Von hier abzweigen“ in einer nativen Session (technik/248): eine neue Session aus dem Entwurf
+ * „Von hier abzweigen“ in einer nativen Session (infrastructure/24): eine neue Session aus dem Entwurf
  * anlegen und ausgewählte Dateien auf den Stand vor dem Turn zurücksetzen. Was schon gelang (die
  * neue Session, jede zurückgesetzte Datei), bleibt bei einem zweiten Versuch stehen.
  * `failed`: die Session ließ sich nicht anlegen oder öffnen; `conflict`: eine Datei nicht

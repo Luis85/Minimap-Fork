@@ -2428,7 +2428,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]

@@ -8,6 +8,7 @@ import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
@@ -45,7 +46,7 @@ import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
 
-/** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, technik/142). */
+/** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
 const WorkspaceSwitcher = defineAsyncComponent(() => import('./WorkspaceSwitcher.vue'))
 
@@ -61,7 +62,6 @@ const mainView = useViewStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
-const gitBar = useGitBarStore()
 const t = useMessages()
 const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
@@ -129,7 +129,8 @@ onMounted(() => void shells.restore())
 useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void sidebarDrawer.toggleSidebar(),
-  'git-bar-toggle': () => gitBar.toggle(),
+  'git-bar-toggle': () => useGitBarStore().toggle(),
+  'system-monitor': useSidebarActions().systemMonitor,
   ...useGoCommands({
     backToGrid,
     showArea: areas.show,

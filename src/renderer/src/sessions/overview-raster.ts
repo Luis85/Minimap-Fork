@@ -1,5 +1,5 @@
 /**
- * Was das Raster der Übersicht zeigt (`SessionOverview.vue`, technik/248, technik/249): die
+ * Was das Raster der Übersicht zeigt (`SessionOverview.vue`, infrastructure/24, technik/249): die
  * Kacheln in ihrer Reihenfolge, welche davon Filter oder Worktree-Ansicht nur unsichtbar machen
  * (samt Terminal), welche Terminals dazu stehen und wann die Zeile der Filter, der leere
  * Hinweis, die Filtermeldung und die Hinweise auf wartende Sessions stehen. Je Frage eine

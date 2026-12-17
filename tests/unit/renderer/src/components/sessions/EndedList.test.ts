@@ -24,7 +24,7 @@ function mountList(sessions?: ReturnType<typeof session>[]) {
 }
 
 describe('EndedList', () => {
-  // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (technik/209).
+  // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (testing/45).
   it('der Knopf zurück nennt im Tooltip das Kürzel zum Raster', () => {
     const { wrapper } = mountList([])
     expect(wrapper.get('button.back').attributes('title')).toBe('Zurück zu den Sessions (Ctrl+Shift+R)')
@@ -63,8 +63,8 @@ describe('EndedList', () => {
   it('übergeht den Statusfilter der Zähler und zeigt so viele wie „Beendet (n)“ (app-rahmen/74)', async () => {
     const codex = { providerId: 'codex' } as const
     const { wrapper } = mountList([
-      ended('a', codex),
-      ended('b'),
+      ended('a', { ...codex, lastActivity: 2_000 }),
+      ended('b', { lastActivity: 1_000 }),
       session({ id: 'c', location: 'app', status: 'needs-you' })
     ])
     const filters = useSessionFilters()
@@ -133,7 +133,7 @@ describe('EndedList', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.get('.failure').text()).toBe('Fortsetzen nicht möglich: Kein Platz.')
     expect(wrapper.get('.failure').attributes('role')).toBe('alert')
-    // Die Art steht am Element, für Tests über das echte IPC (technik/164).
+    // Die Art steht am Element, für Tests über das echte IPC (reliability/09).
     expect(wrapper.get('.failure').attributes('data-failure-kind')).toBe('cli-failed')
   })
 

@@ -13,6 +13,7 @@ import { MAX_STORED_PANES, type StoredLayout } from '@src/shared/contract/stored
 import { openView, session } from '../../../builders'
 import { fakeApi } from '../../../api-module'
 import { sid } from '@tests/fakes/session-id'
+import { tid } from '@tests/fakes/terminal-id'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
 
@@ -75,7 +76,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
       active: 0
     }
     fakeApi().app.layout.mockResolvedValue({ layout: withShells, missing: [] })
-    fakeApi().answer(shell.kept, () => [{ shellId: '2', shell: 'zsh', folder: '/u', ended: false }])
+    fakeApi().answer(shell.kept, () => [{ shellId: '2', terminalId: tid(2), shell: 'zsh', folder: '/u', ended: false }])
     useSessionsStore().sessions = []
     const view = useViewStore()
     void useLayoutMemoryStore().follow()

@@ -22,7 +22,7 @@ export interface ComposerServices {
 }
 
 /**
- * Entwurf und Senden im Eingabefeld eines Chats (technik/248). Jede Änderung legt den Entwurf mit
+ * Entwurf und Senden im Eingabefeld eines Chats (infrastructure/24). Jede Änderung legt den Entwurf mit
  * neuem Schlüssel gegen doppeltes Senden ab. „Senden“ sichert erst; ändert sich der Entwurf
  * währenddessen, sendet es nicht. Nach dem Senden wird der Entwurf nur geleert, wenn er noch der
  * gesendete ist.

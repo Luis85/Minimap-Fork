@@ -65,14 +65,19 @@ export function browserDriver(main, windowIdOf) {
         [url, expression]
       ),
 
-    /** Führt `script` im Gast aus, dessen Adresse mit `url` beginnt. */
+    /** Führt `script` im Gast aus, dessen Adresse mit `url` beginnt oder dessen ID angegeben ist. */
     run: (url, script) =>
       main(
         (electron, [url, script]) => {
           const browserHost = globalThis.__minimapBrowserHost
           const contents = electron.webContents
             .getAllWebContents()
-            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+            .find(
+              (found) =>
+                !found.isDestroyed() &&
+                browserHost.isGuest(found) &&
+                (typeof url === 'number' ? found.id === url : found.getURL().startsWith(url))
+            )
           return contents ? contents.executeJavaScript(script, true) : undefined
         },
         [url, script]
@@ -89,7 +94,12 @@ export function browserDriver(main, windowIdOf) {
           const browserHost = globalThis.__minimapBrowserHost
           const contents = electron.webContents
             .getAllWebContents()
-            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+            .find(
+              (found) =>
+                !found.isDestroyed() &&
+                browserHost.isGuest(found) &&
+                (typeof url === 'number' ? found.id === url : found.getURL().startsWith(url))
+            )
           if (!contents) return 'kein Gast'
           switch (action) {
             case 'crash':

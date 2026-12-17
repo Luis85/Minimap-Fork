@@ -44,7 +44,7 @@ const facts = (change: Partial<Parameters<typeof isOnlyCard>[0]> = {}) => ({
   ...change
 })
 
-describe('overviewTiles: Kacheln und ihre Reihenfolge (technik/248)', () => {
+describe('overviewTiles: Kacheln und ihre Reihenfolge (infrastructure/24)', () => {
   it('leer, bis die Sessions gelesen sind', () => {
     expect(
       overviewTiles({
@@ -76,7 +76,7 @@ describe('overviewTiles: Kacheln und ihre Reihenfolge (technik/248)', () => {
   })
 })
 
-describe('isTileHidden und shellsInView: nur unsichtbar, samt Terminal (technik/248)', () => {
+describe('isTileHidden und shellsInView: nur unsichtbar, samt Terminal (infrastructure/24)', () => {
   const all = () => true
 
   it('der Statusfilter, die Identität und ein anderer Worktree verbergen eine Kachel', () => {
@@ -105,7 +105,7 @@ describe('isTileHidden und shellsInView: nur unsichtbar, samt Terminal (technik/
   })
 })
 
-describe('Hinweise über und im Raster (technik/248)', () => {
+describe('Hinweise über und im Raster (infrastructure/24)', () => {
   it('ein Filter ohne Treffer meldet sich, nur wenn er gesetzt ist und die Sessions zu lesen waren', () => {
     const none = { visibleTiles: 0, visibleShells: 0 }
     expect(isEmptyFilter(facts(none))).toBe(false)

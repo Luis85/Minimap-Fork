@@ -60,8 +60,10 @@ const stashOutcome = computed(() => {
       @dismiss="stashes.clearOutcome()"
     />
     <LoadingNotice v-if="stashes.read.kind === 'reading'" class="loading" :label="t.gitBar.loading" />
-    <p v-else-if="stashes.read.kind === 'failed'" class="empty">{{ t.gitBar.reasons[stashes.read.reason] }}</p>
-    <p v-else-if="list && list.length === 0" ref="empty" tabindex="-1" class="empty">{{ t.gitStashes.none }}</p>
+    <p v-else-if="stashes.read.kind === 'failed'" class="empty git-note">{{ t.gitBar.reasons[stashes.read.reason] }}</p>
+    <p v-else-if="list && list.length === 0" ref="empty" tabindex="-1" class="empty git-note">
+      {{ t.gitStashes.none }}
+    </p>
     <ul v-else-if="list" ref="rows" tabindex="-1" class="stashes">
       <li v-for="stash in list" :key="`${stash.index}:${stash.hash}`" class="stash-item">
         <button
@@ -161,13 +163,6 @@ const stashOutcome = computed(() => {
 
 .stash-outcome {
   margin: 0 8px 6px;
-}
-
-.empty {
-  margin: 0;
-  padding: 0 22px 4px;
-  color: var(--hidden);
-  font-size: var(--text-s);
 }
 
 .loading {

@@ -1,9 +1,9 @@
 /**
- * Port „Fenster-Register“ (technik/118): welche Seiten offen sind, was sie
+ * Port „Fenster-Register“ (architecture/61): welche Seiten offen sind, was sie
  * zeigen, und die wenigen Dinge, die der Hauptprozess an ihrem Fenster tut.
  * Heraus kommen nur `Page` und JSON, nie ein Fenster-Objekt; Fenster gelten
  * nach der `id` ihrer Seite. Fenster anlegen und Menüs zeigen gehört nicht
- * dazu: Das sind die Ports `app-windows.ts` und `menu-host.ts` (technik/169).
+ * dazu: Das sind die Ports `app-windows.ts` und `menu-host.ts` (architecture/93).
  * Umgesetzt in `windows/windows.ts` über den Port `WindowHost`.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -32,6 +32,12 @@ export interface WindowRegistry {
   focusedPage(): Page | null
   /** Das Fenster der Seite nach vorn. Ohne offenes Fenster geschieht nichts. */
   focusPage(pageId: number): void
+  /**
+   * Ob das Fenster der Seite zu sehen ist: offen, nicht verborgen (Tray), nicht
+   * minimiert. Die Seite selbst weiß das nicht: Ohne Bremse im Hintergrund
+   * (app-rahmen/79) bleibt sie für die Page Visibility API immer sichtbar.
+   */
+  pageShown(pageId: number): boolean
   /** Die Seiten aller offenen Fenster. */
   pages(): Page[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */

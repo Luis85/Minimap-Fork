@@ -170,7 +170,7 @@ describe('EnvironmentView: Seitenleiste ein- und ausklappen (app-rahmen/31)', ()
       attach: true
     })
     mounted = wrapper
-    // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
+    // Den Einstellungen folgt die App für das ganze Fenster (architecture/100).
     useSettingsStore(pinia).follow()
     await flushPromises()
     expect(wrapper.get('.environment').classes()).toContain('side-closed')
@@ -342,7 +342,7 @@ describe('EnvironmentView: Listen statt des Rasters', () => {
     expect(document.activeElement).not.toBe(heading)
   })
 
-  // Früher E2E (alter Fall 02-umgebung-und-sessions, Ende von Fall 02-b), nach unten gezogen mit technik/218.
+  // Früher E2E (alter Fall 02-umgebung-und-sessions, Ende von Fall 02-b), nach unten gezogen mit testing/54.
   it('„Zurück zum Raster“ aus dem Archiv gibt den Fokus an „Archiv (…)“ zurück', async () => {
     const archived = session({ id: 'd', title: 'Abgelegt', status: 'free', location: 'nowhere', archived: true })
     const { wrapper } = await view([review, finished, live, archived])

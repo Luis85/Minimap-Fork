@@ -1,4 +1,4 @@
-// Der nächtliche Flake-Lauf (.github/workflows/flakes.yml, technik/230): Zeitplan, Eingabe, ein System nach dem
+// Der nächtliche Flake-Lauf (.github/workflows/flakes.yml, testing/62): Zeitplan, Eingabe, ein System nach dem
 // anderen, und die Auswertung läuft auch nach roten Durchgängen.
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
@@ -51,6 +51,14 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
   expect(loop).toContain('node tests/e2e/run.mjs --stage=fake || ')
   expect(loop).toContain('fake-result.json')
   expect(loop).toMatch(/--reporter=list,json \$WEB \\\s+\|\| /)
+})
+
+it('baut vor den Durchgängen den Piloten der Clickdummy-Werkbank, den test:web über file:/// öffnet', () => {
+  const steps = jobs.flakes.steps.map(({ name, run }) => name ?? run)
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeGreaterThan(-1)
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeLessThan(
+    steps.indexOf('Wiederhole Fake-Stufe und test:web')
+  )
 })
 
 it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () => {

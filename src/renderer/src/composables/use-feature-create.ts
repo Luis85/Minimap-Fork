@@ -42,7 +42,7 @@ interface FeatureCreateInputs {
 }
 
 /**
- * „Anlegen“ im Dialog „Neues Feature“ (technik/248): legt ein gewähltes neues Epic an, schreibt
+ * „Anlegen“ im Dialog „Neues Feature“ (infrastructure/24): legt ein gewähltes neues Epic an, schreibt
  * das Feature, schließt, öffnet es und startet mit Haken eine Session daran. Scheitert es, steht
  * der Grund im Dialog (`problem`); nach einem Teilzustand bietet er an, Fehlendes zu ergänzen
  * (`offerComplete`). Ein Feld „Epic“, das nicht reicht, wird erst nach einem Versuch rot.

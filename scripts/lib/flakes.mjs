@@ -1,4 +1,4 @@
-// Flake-Liste aus wiederholten Läufen (technik/230): je Fall, wie oft er lief, wie oft er scheiterte und mit
+// Flake-Liste aus wiederholten Läufen (testing/62): je Fall, wie oft er lief, wie oft er scheiterte und mit
 // welcher ersten Meldung. Liest die JSON-Berichte von Playwright (`reporter: json`), wie sie die E2E-Stufe `fake`
 // (tests/e2e/run.mjs) und `test:web` schreiben.
 

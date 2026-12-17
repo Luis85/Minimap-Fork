@@ -20,12 +20,12 @@ afterEach(() => {
 })
 const view = viewFor((wrapper) => (mounted = wrapper))
 
-/** Die Umgebung im schmalen Fenster (bis 760 px), Sessions gewählt, Schublade zu. */
+/** Die Umgebung im schmalen Fenster (bis 760 px), Workspace mit dem Session-Baum gewählt, Schublade zu. */
 async function narrowView() {
   const mounted = await view()
   const drawer = useDrawerStore()
   drawer.narrow = true
-  useSidebarStore().setArea(environment.path, 'sessions')
+  useSidebarStore().setArea(environment.path, 'workspace')
   await flushPromises()
   return { ...mounted, drawer }
 }
@@ -103,11 +103,11 @@ describe('EnvironmentView: schmales Fenster mit Ribbon und Schublade (app-rahmen
     await flushPromises()
     expect(drawer.visible).toBe(true)
     // Mit dem gewählten Bereich.
-    expect(useSidebarStore().areaOf(environment.path)).toBe('sessions')
+    expect(useSidebarStore().areaOf(environment.path)).toBe('workspace')
     escape()
     expect(drawer.visible).toBe(false)
     expect(focusToggle).toHaveBeenCalledOnce()
-    expect(document.activeElement).not.toBe(wrapper.get('#ribbon-sessions').element)
+    expect(document.activeElement).not.toBe(wrapper.get('#ribbon-workspace').element)
   })
 
   it('wird das Fenster breit, schließt die Schublade, und ein Klick auf den gewählten klappt wieder die Spalte', async () => {

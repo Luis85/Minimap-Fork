@@ -94,7 +94,7 @@ describe('Grund einer gesperrten Karte', () => {
   })
 })
 
-describe('Listen, Karten und Seiten im Popup (technik/248)', () => {
+describe('Listen, Karten und Seiten im Popup (infrastructure/24)', () => {
   const words = messagesFor('de')
   const free = session({ id: 'frei', title: 'Frei' })
   const busy = session({ id: 'belegt', title: 'Belegt' })

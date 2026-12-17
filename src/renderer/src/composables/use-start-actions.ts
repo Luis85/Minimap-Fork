@@ -18,7 +18,7 @@ export interface StartActionServices {
 }
 
 /**
- * Öffnen, Entfernen und Rückgängig auf der Startseite (technik/248). Öffnen sperrt, bis der
+ * Öffnen, Entfernen und Rückgängig auf der Startseite (infrastructure/24). Öffnen sperrt, bis der
  * Ordner offen ist; ein zweites Öffnen in der Zeit tut nichts. Entfernt wird nur aus der Liste,
  * Ordner und Sessions bleiben; „Rückgängig“ geht `UNDO_MS` lang (U19). Scheitert etwas, steht ein
  * Hinweis über der Liste (`actionFailure`), die Karten bleiben.

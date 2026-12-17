@@ -25,9 +25,9 @@ import { canOpenBeside } from '../sessions/session-tree'
 
 /**
  * Das Rechtsklick-Menü einer Session und was daraus folgt: Beenden mit seinen
- * Hinweisen, Umbenennen, Fortsetzen. Aus dem Terminals-Store gezogen (technik/136).
+ * Hinweisen, Umbenennen, Fortsetzen. Aus dem Terminals-Store gezogen (user-interface/02).
  * Kachel (natives Menü) und Session-Baum (`ContextMenu.vue`) zeigen dasselbe
- * Menü aus dem Register (`sessionMenuCommands`, technik/140); den Zustand dafür
+ * Menü aus dem Register (`sessionMenuCommands`, user-interface/05); den Zustand dafür
  * trägt `entries` hier zusammen.
  */
 export const useSessionMenuStore = defineStore('sessionMenu', () => {

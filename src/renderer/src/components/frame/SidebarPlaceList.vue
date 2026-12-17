@@ -10,6 +10,9 @@
  * Statt `rows` nimmt sie auch Abschnitte (`groups`) mit Überschrift, etwa „Braucht dich“
  * in der Inbox, und Zeilen mit Einzug (`depth`), etwa Läufe unter ihrem Workflow
  * (app-rahmen/71). Über alle Abschnitte bleibt es ein Tabstopp.
+ *
+ * Rechtsklick, die Kontextmenütaste und Umschalt+F10 an einer Zeile melden `menu`, etwa für
+ * Umbenennen und Löschen eines gespeicherten Workspace; wer kein Menü hat, hört nicht hin.
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
@@ -25,7 +28,7 @@ const props = defineProps<{
   /** Was `aria-current` am offenen Eintrag sagt; die Gliederung der Einstellungen nennt `location` (app-rahmen/75). */
   currentToken?: 'true' | 'location'
 }>()
-const emit = defineEmits<{ open: [key: string] }>()
+const emit = defineEmits<{ open: [key: string]; menu: [key: string, opener: HTMLElement] }>()
 
 const list = useTemplateRef('list')
 const id = useId()
@@ -47,8 +50,17 @@ function rememberFocus(event: FocusEvent): void {
   if (key !== undefined) focusedKey.value = key
 }
 
+/** Die Kontextmenütaste oder Umschalt+F10 an einer Zeile. */
+const menuKey = (event: KeyboardEvent): boolean =>
+  event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.altKey && !event.ctrlKey)
+
 function onKeydown(event: KeyboardEvent): void {
   const item = event.target as HTMLElement
+  if (item.matches('li[data-key]') && menuKey(event)) {
+    event.preventDefault()
+    emit('menu', item.dataset['key']!, item)
+    return
+  }
   if (!item.matches('li[data-key]') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'Enter') {
     event.preventDefault()
@@ -80,6 +92,7 @@ defineExpose({ focusList })
           class="row side-row"
           v-bind="row.attrs"
           @click="emit('open', row.key)"
+          @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
         >
           <AppIcon v-if="row.icon" :name="row.icon" class="small" />
           <span class="title">{{ row.title }}</span>

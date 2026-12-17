@@ -49,7 +49,6 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/sessions/TerminalOverviewTable.vue',
     'components/terminal/ShellPane.vue',
     'components/terminal/ShellRowMenu.vue',
-    'components/terminal/ShellTerminal.vue',
     'components/terminal/ShellTile.vue',
     // Ausschließlich der Direktstart aus Startdialog und Schnellstart (agent-providers/16, 20 und 21).
     'composables/use-direct-start.ts',
@@ -57,12 +56,14 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'composables/use-environment-followers.ts',
     // Die Suche findet Terminals und öffnet sie wie ein Klick oder daneben (suche/03).
     'composables/use-environment-search-sources.ts',
-    // Aus SessionOverview.vue, SessionTree.vue und ShellTerminal.vue gezogen (technik/248): Raster, Gruppe „Terminals“
+    // Aus SessionOverview.vue, SessionTree.vue und ShellTerminal.vue gezogen (infrastructure/24): Raster, Gruppe „Terminals“
     // im Baum und Ablegen auf einer Shell.
     'composables/use-overview-raster.ts',
     'composables/use-session-nodes.ts',
     'composables/use-shell-drop.ts',
     'composables/use-shell-menu.ts',
+    // Aus ShellTerminal.vue gezogen (terminal/79).
+    'composables/use-shell-terminal.ts',
     'composables/use-view-history.ts',
     // Gemerkte Shell nur auflösen, solange sie im Fenster existiert (app-rahmen/59).
     'composables/use-workspace-restore.ts',

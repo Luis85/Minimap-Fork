@@ -22,10 +22,17 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
   it('„Zurück zu den Sessions“, „Features“ und „Session wechseln“ führen aus, was ihr Name sagt', () => {
     expect(planGo('backToGrid', state())).toEqual({ do: 'backToGrid' })
     // Strg+Umschalt+F, E und S wählen ihren Bereich im Ribbon (app-rahmen/65): das Feature
-    // Backlog mit seiner Seite, Dateien und Sessions mit dem Fokus im Baum, ohne die Seite zu wechseln.
+    // Backlog mit seiner Seite, Dateien mit dem Fokus im Baum. Sessions ist kein Bereich mehr:
+    // Es wählt den Workspace und bringt den Fokus in dessen Session-Baum, ohne die Seite zu wechseln.
     expect(planGo('features', state())).toEqual({ do: 'area', area: 'features', overview: true, focus: false })
     expect(planGo('explorer', state())).toEqual({ do: 'area', area: 'explorer', overview: false, focus: true })
-    expect(planGo('sessions', state())).toEqual({ do: 'area', area: 'sessions', overview: false, focus: true })
+    expect(planGo('sessions', state())).toEqual({
+      do: 'area',
+      area: 'workspace',
+      overview: false,
+      focus: true,
+      section: 'sessions'
+    })
   })
 
   it('die übrigen Ribbon-Bereiche wählen sich und zeigen ihre Seite oder ihre Liste (app-rahmen/65)', () => {

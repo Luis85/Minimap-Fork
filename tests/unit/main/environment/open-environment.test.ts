@@ -27,7 +27,7 @@ const windows = {
   showEnvironmentWindow: vi.fn(),
   /** Was die Startseite als neue Liste bekommt. */
   recentShown: vi.fn(),
-  /** Das Fenster-Register (technik/118): Schließen nach der `id` der Seite. */
+  /** Das Fenster-Register (architecture/61): Schließen nach der `id` der Seite. */
   closePage: vi.fn((pageId: number, _permission?: ClosePermission) =>
     known.find((window) => window.webContents.id === pageId && !window.destroyed)?.close()
   ),
@@ -355,7 +355,7 @@ describe('Zuletzt geöffnete Umgebungen', () => {
     expect(windows.recentShown).toHaveBeenCalledWith([expect.objectContaining({ path, missing: true })])
   })
 
-  it('„fehlt“ kommt nach (technik/165): Die Liste entsteht ohne Prüfen, dann meldet refreshMissing den Hinweis', async () => {
+  it('„fehlt“ kommt nach (reliability/10): Die Liste entsteht ohne Prüfen, dann meldet refreshMissing den Hinweis', async () => {
     const da = folder('da')
     const weg = join(root, 'weg')
     remember(da, weg)

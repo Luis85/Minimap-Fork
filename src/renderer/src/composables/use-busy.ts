@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
 
 /**
- * Ein Riegel für Abläufe einer Komponente, die auf eine Antwort warten (technik/248): `busy` ist
+ * Ein Riegel für Abläufe einer Komponente, die auf eine Antwort warten (infrastructure/24): `busy` ist
  * wahr, solange ein Ablauf läuft; ein zweiter Start in dieser Zeit tut nichts und liefert
  * `undefined`. Mehrere Abläufe einer Komponente teilen sich einen Riegel. `blocked` sperrt den
  * Start zusätzlich, etwa nach dem Abbau oder für eine andere Session. `busy` fällt zurück, wie

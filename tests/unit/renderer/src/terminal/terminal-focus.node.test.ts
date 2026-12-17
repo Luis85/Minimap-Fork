@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dialogKeepsKeys, focusStep, holdsFocus, intentTracker } from '@src/renderer/src/terminal/terminal-focus'
 
-// Wann das Terminal einer Session die Tastatur nimmt (technik/248, 249).
+// Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24, technik/249).
 
 const free = {
   fullscreen: true,

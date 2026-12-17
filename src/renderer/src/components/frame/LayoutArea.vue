@@ -28,7 +28,7 @@ import ItemDetailView from './ItemDetailView.vue'
 import SplitDivider from './SplitDivider.vue'
 
 /**
- * Der äußere Rand liegt nicht im Einstieg (Budget, technik/142). Er lädt schon,
+ * Der äußere Rand liegt nicht im Einstieg (Budget, performance/02). Er lädt schon,
  * sobald die Anordnung steht: Sonst griffe beim ersten Ziehen an den Rand noch
  * die Randzone des Feldes darunter.
  */

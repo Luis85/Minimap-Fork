@@ -24,6 +24,10 @@ Minimap is meant to be a new kind of AI IDE: you develop your project together w
 
 Success means a developer sees at once what needs them, whether a session or a ticket, picks up exactly there, and moves the project forward through agents without juggling several tools.
 
+## Product direction under investigation
+
+The [digital product studio concept](docs/produktstudio.md) explores how a person directing a feature could explain an idea on a shared board, try alternative user flows with an AI teammate and review the result without editing code. The key question is whether the reason for choosing a variant survives the handoff to implementation. This is a research direction. The [first discovery report](docs/produktstudio-research.md) separates current capabilities from proposed work and describes how to test the idea.
+
 ## Positioning
 
 What a terminal or VS Code with Claude Code beside it does not give you:

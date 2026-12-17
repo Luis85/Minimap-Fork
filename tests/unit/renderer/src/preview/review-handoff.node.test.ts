@@ -4,7 +4,7 @@ import { handoffLocked, handoffTarget, handoffWords, promptUnsafe } from '@src/r
 import { MAX_PROMPT } from '@src/shared/contract/values'
 import { messagesFor } from '@src/shared/i18n'
 
-// Was die Weitergabe der Review-Fragen entscheidet (technik/248, 249).
+// Was die Weitergabe der Review-Fragen entscheidet (infrastructure/24, technik/249).
 
 const chat = { id: sid('chat') }
 const free = { id: sid('ziel') }

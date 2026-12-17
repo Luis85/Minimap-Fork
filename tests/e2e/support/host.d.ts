@@ -1,4 +1,4 @@
-// Beschreibung von `host` aus `driver.mjs` (technik/106): Das ist die Schnittstelle,
+// Beschreibung von `host` aus `driver.mjs` (testing/23): Das ist die Schnittstelle,
 // die ein Treiber für ein anderes Backend erfüllen muss. `driver.mjs` ist mit
 // `@type` daran gebunden; `npm run typecheck` prüft Treiber und Fälle dagegen.
 import type { Page } from '@playwright/test'
@@ -105,6 +105,18 @@ export interface Host {
     >
   }
 
+  /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
+  tray: {
+    /** Der zuletzt gemeldete Zustand: je offenem Ordner `{ page, name }`, der Autopilot als Wort. */
+    state(): Promise<{ folders: { page: number; name: string }[]; autopilot: string } | undefined>
+    /** „Zeigen“ des Ordners mit diesem Namen. */
+    show(folder: string): Promise<void>
+    /** Linksklick bzw. „Minimap öffnen“: das zuletzt benutzte Fenster. */
+    showLast(): Promise<void>
+    /** „Beenden“: derselbe Weg wie App-Menü und Cmd+Q, mit den Fragen von heute. */
+    quit(): Promise<void>
+  }
+
   /** Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`). */
   mockDialog(method: string): Promise<HostMock>
   /** Ersetzt eine Methode des Ports `ShellHost` (`openUrl`, `openPath`, `openFolder`, `reveal`, `trash`). */
@@ -117,6 +129,8 @@ export interface Host {
     /** Die Titel aller Fenster ohne „(2) “ davor und „ – Minimap“ dahinter, sortiert. */
     titles(): Promise<string[]>
     count(): Promise<number>
+    /** Ob `window` zu sehen ist; ein verborgenes nicht. */
+    visible(window: WindowSelector): Promise<boolean>
     /** Ob ein Fenster der App im Vollbild ist. */
     anyFullScreen(): Promise<boolean>
     /** Das nächste neue Fenster, auf das `predicate` passt (ohne `async`, damit keins verpasst wird). */
@@ -182,11 +196,11 @@ export interface Host {
     /** Die IDs aller WebContents und die Zahl der Renderer. */
     census(): Promise<{ ids: number[]; renderers: number }>
     /** Führt `script` im Gast aus; `undefined` ohne Gast. */
-    run(url: string, script: string): Promise<unknown>
+    run(url: string | number, script: string): Promise<unknown>
     /** Die backendNodeIds der Elemente, die `expression` im Gast als Liste liefert; `null` ohne Treffer. */
     nodeIds(url: string, expression: string): Promise<(number | null)[]>
     /** Eine Handlung am Gast; liefert einen Fehlertext, `''` oder bei `bounds` das Rechteck als JSON. */
-    act(url: string, action: 'crash' | 'detach' | 'attach' | 'escape' | 'click' | 'bounds'): Promise<string>
+    act(url: string | number, action: 'crash' | 'detach' | 'attach' | 'escape' | 'click' | 'bounds'): Promise<string>
     /** Eine `NodeRef` oder `{ reason }`. */
     hitTest(
       document: { tabId: string; documentEpoch: number },

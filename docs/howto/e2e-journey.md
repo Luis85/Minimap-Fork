@@ -2,7 +2,7 @@
 
 Jeder E2E-Test der Stufe `fake` ist eine Journey unter `tests/e2e/jobs/` oder eine Eigenschaft ohne Auslöser unter `tests/e2e/eigenschaften/`. Was eine Journey ist und wann sie sich lohnt: [e2e-teststrategie.md](../e2e-teststrategie.md). Stufen, Läufer und Fehlersuche: [electron-testing.md](../electron-testing.md).
 
-Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`](../../tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs), Journey „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (Pilot technik/206), mit `job.md` und `ausgangslage.mjs` im selben Ordner.
+Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`](../../tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs), Journey „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (Pilot testing/42), mit `job.md` und `ausgangslage.mjs` im selben Ordner.
 
 ## Schritte
 
@@ -23,6 +23,7 @@ Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen
 - **Terminal lesen und schreiben** (Ausgabe am Eingang des Renderers, Puffer als Text, Scrollstand, Auswahl, Lage eines Textes): `tests/e2e/support/terminal-text.mjs`, je Aufruf mit dem Selektor des Terminals.
 - **Hauptprozess** (Menü, Kontextmenü, Dialoge des Systems, Zwischenablage, Fenster): `host.*` aus `tests/e2e/support/driver.mjs`. Fehlt ein Aufruf, bekommt der Treiber einen benannten dazu: die Funktion in `driver.mjs`, ihr Typ in `host.d.ts`. Ein Ticket, das `driver.mjs`, `shared.mjs` oder `fixtures.mjs` ändert, nennt das unter `## Comments`.
 - **Zwischenablage:** `holdClipboard()` aus `tests/e2e/support/clipboard.mjs` in jeder Journey, die sie liest oder schreibt. Die Sperre gilt für alle parallelen Teile und endet mit dem Fall (`atTestEnd` in `harness.mjs`).
+- **Tray:** Die E2E-App hat keinen Tray, darum schließt Schließen ein Fenster wie ohne Tray (ADR 0025, app-rahmen/81). Eine Journey mit Tray startet die App in `beforeAll` mit `restartApp({ env: { MINIMAP_E2E_TRAY: '1' } })` neu, bedient den Tray über `host.tray` und startet sie in `afterAll` ohne ihn neu (Vorbild `tests/e2e/jobs/12-nichts-verlieren/schliessen-verbirgt-das-fenster.e2e.mjs`).
 - **README-Bild:** `readmeShot(name)` in dem Schritt, der die Ansicht zeigt.
 - **Instabil:** `test.fixme` mit Ticketnummer im Kommentar darüber. Erneute Versuche (Retries) gibt es nicht.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readSettings, settingDefaults } from '@src/shared/settings'
-import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
+import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
 describe('Liste der Einstellungen (app-rahmen/50)', () => {
@@ -51,7 +51,9 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       workflowBugSession: undefined,
       setupHintDismissed: [],
       setupOffered: [],
-      setupAutoOffer: true
+      setupAutoOffer: true,
+      closeHintShown: false,
+      closeButton: 'tray'
     })
   })
 
@@ -79,6 +81,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     const first = settingDefaults()
     first.setupOffered.push('/a')
     expect(settingDefaults().setupOffered).toEqual([])
+  })
+
+  it('ein ungültiger Knopf Schließen fällt auf „in den Tray“ und zählt als ungültig (app-rahmen/80)', () => {
+    expect(readSettings({ closeButton: 'quit' }).values.closeButton).toBe('quit')
+    expect(readSettings({ closeButton: 'verbergen' })).toMatchObject({
+      values: { closeButton: 'tray' },
+      invalid: ['closeButton']
+    })
   })
 
   it('unbekannte Schlüssel lesen sich nicht mit und zählen nicht als ungültig', () => {
@@ -112,6 +122,15 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(values).toMatchObject({ ribbonOrder: ['studio'], ribbonHidden: ['inbox'] })
   })
 
+  it('ein gemerktes „sessions“ fällt aus Reihenfolge und Ausgeblendeten, seit es im Workspace aufgegangen ist', () => {
+    const { values, invalid } = readSettings({
+      ribbonOrder: ['workspace', 'sessions', 'studio'],
+      ribbonHidden: ['sessions', 'inbox']
+    })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['workspace', 'studio'], ribbonHidden: ['inbox'] })
+  })
+
   describe('gemerkter Ribbon-Bereich in `sidebarTabs` (app-rahmen/64, Entscheidung 14)', () => {
     it('die alten Reiter lesen sich unverändert; ein fremder Wert fällt nur für seinen Ordner weg', () => {
       const { values, invalid } = readSettings(sidebarTabs)
@@ -124,8 +143,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(invalid).toEqual([])
     })
 
-    it('nimmt jeden der acht Ribbon-Bereiche an', () => {
-      const stored = Object.fromEntries(RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
+    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+      const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
     })
   })

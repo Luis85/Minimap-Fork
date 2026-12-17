@@ -1,5 +1,5 @@
 /**
- * Gründe und Wiederholung beim Ersetzen je System (technik/233): Das System kommt
+ * Gründe und Wiederholung beim Ersetzen je System (testing/64): Das System kommt
  * als Kennung in den Test, nicht von `process.platform`; Pfade und Dateisystem
  * bleiben die des Rechners.
  */
@@ -47,7 +47,7 @@ afterEach(() => {
   vi.mocked(fs.rename).mockReset().mockImplementation(actual.rename)
 })
 
-describe('Ersetzen mit EPERM je System (technik/233)', () => {
+describe('Ersetzen mit EPERM je System (testing/64)', () => {
   it('win32: nennt die Datei gesperrt, nach zehn Versuchen', async () => {
     host.id = 'win32'
     vi.mocked(fs.rename).mockRejectedValue(refused('EPERM'))

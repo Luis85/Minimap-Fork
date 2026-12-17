@@ -1,6 +1,6 @@
 /**
  * Konformitätssuite für Adapter des Ports `FileWatcher`, gegen echte Ordner
- * (technik/80, 121). Ein Adapter bringt nur eine Fabrik mit; ein anderer
+ * (architecture/46, performance/01). Ein Adapter bringt nur eine Fabrik mit; ein anderer
  * (etwa `notify` in Rust) muss dieselben Fälle bestehen. Die Fabrik soll
  * kurze Abstände wählen, wo der Adapter nach einer fehlenden Wurzel sieht:
  * Die Fälle warten höchstens `WAIT`.

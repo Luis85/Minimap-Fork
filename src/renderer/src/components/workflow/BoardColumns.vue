@@ -130,7 +130,7 @@ onBeforeUnmount(() => resize.disconnect())
           :aria-controls="`column-info-${column.id}`"
           @click="toggleInfo(column.id)"
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
+          <svg class="line-icon small" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="7" />
             <path d="M10 9v4.5M10 6.5v.01" />
           </svg>
@@ -251,15 +251,6 @@ onBeforeUnmount(() => resize.disconnect())
 .column-head .info[aria-expanded='true'] {
   color: var(--text);
   background: var(--hover);
-}
-
-.column-head .info svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.45;
-  stroke-linecap: round;
 }
 
 /* Anzahl als kleine Marke rechts. */

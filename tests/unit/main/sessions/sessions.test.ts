@@ -1,5 +1,5 @@
 /**
- * Der Abbau der Sessions-Daten (technik/148): Nach `dispose()` ist kein Zeitgeber
+ * Der Abbau der Sessions-Daten (architecture/81): Nach `dispose()` ist kein Zeitgeber
  * aus `sessions/` mehr offen, und die Wächter über Transkripte und Archiv sind zu.
  */
 import { absolutePath } from '@src/shared/brands'
@@ -72,7 +72,7 @@ it('eine Abfrage, die erst nach dem Abbau verlangt wird, fragt nicht laufend ab'
   expect(listAgents.mock.calls.length).toBeLessThanOrEqual(1)
 })
 
-it('gibt aufeinanderfolgenden Ständen steigende revision, Ereignissen wie Antworten (technik/149)', async () => {
+it('gibt aufeinanderfolgenden Ständen steigende revision, Ereignissen wie Antworten (architecture/82)', async () => {
   vi.useFakeTimers()
   const sent: SessionList[] = []
   const page = {

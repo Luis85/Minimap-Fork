@@ -1,7 +1,7 @@
-// Prüft nach `build:linux` das Paket (technik/44), wie check-win-package.mjs
+// Prüft nach `build:linux` das Paket (infrastructure/10), wie check-win-package.mjs
 // unter Windows: dieselbe node-pty-Version wie in package.json, das native
 // Modul für linux-x64 außerhalb des asar-Archivs, keine Binärdateien fremder
-// Systeme, das ausführbare Programm samt Electron-Fuses (technik/102), ripgrep
+// Systeme, das ausführbare Programm samt Electron-Fuses (security/03), ripgrep
 // außerhalb des asar-Archivs, das mit `--version` startet (suche/06), die Lizenzen und das AppImage.
 //
 // `node scripts/package/check-linux-package.mjs [Ordner der entpackten App | Pfad zum AppImage]`

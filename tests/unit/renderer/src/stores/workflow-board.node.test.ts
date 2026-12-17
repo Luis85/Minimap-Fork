@@ -73,7 +73,7 @@ beforeEach(() => {
   }
 })
 
-describe('Lesen des Workflows scheitert (technik/98)', () => {
+describe('Lesen des Workflows scheitert (reliability/06)', () => {
   it('zeigt einen Fehlerstand, wenn `show` abgelehnt wird, statt auf einen Stand zu warten', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     workflow.snapshot = undefined
@@ -86,7 +86,7 @@ describe('Lesen des Workflows scheitert (technik/98)', () => {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
 
-describe('Zähler des Stands (technik/149)', () => {
+describe('Zähler des Stands (architecture/82)', () => {
   it('ein Stand mit älterer revision, der nach einem neueren ankommt, ändert nichts', () => {
     useWorkflowBoardStore().follow()
     const deliver = fakeApi().workflow.onSnapshot.mock.calls[0]![0] as (next: PublishedWorkflowSnapshot) => void

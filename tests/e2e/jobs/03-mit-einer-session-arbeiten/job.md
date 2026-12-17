@@ -2,7 +2,7 @@
 
 > Wenn ich einem Agenten etwas sagen will, will ich seine Session öffnen und tippen, damit er weiterarbeitet.
 
-`describe` je Use Case: `Mit einer Session arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: technik/209, `## Comments`.
+`describe` je Use Case: `Mit einer Session arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: testing/45, `## Comments`.
 
 ## Ausgangslage
 
@@ -70,7 +70,7 @@ Datei: `session-oeffnen-und-tippen.e2e.mjs`
 
 ## 3. Aus dem Terminal mit Kürzeln weiter (Plattform-Job: Unit-/Komponententests)
 
-Keine Journey mehr (technik/233). Dass die Kürzel der App unter Windows aus dem Vollbild-Terminal zum Ziel führen und die Session nur Strg+O bekommt, prüfen Unit- und Komponententests im Job „Plattform“ unter Windows (Kürzeltabelle und Tasten des Terminal-Felds). Die Nummer bleibt, damit die übrigen Use Cases ihre Nummer behalten.
+Keine Journey mehr (testing/64). Dass die Kürzel der App unter Windows aus dem Vollbild-Terminal zum Ziel führen und die Session nur Strg+O bekommt, prüfen Unit- und Komponententests im Job „Plattform“ unter Windows (Kürzeltabelle und Tasten des Terminal-Felds). Die Nummer bleibt, damit die übrigen Use Cases ihre Nummer behalten.
 
 ## 4. Ausgabe lesen und kopieren
 
@@ -114,7 +114,7 @@ Datei: `wenn-das-anhaengen-scheitert.e2e.mjs`
 3. „Neu verbinden“ → `attach` startet neu.
 4. Meldung weg, das Terminal da.
 
-Den Absturz des PTY-Helfers unter Windows (jede Kachel hängt von selbst wieder an, ein Hinweis) prüft keine Journey mehr, sondern der Plattform-Job: Unit-/Komponententests (technik/233).
+Den Absturz des PTY-Helfers unter Windows (jede Kachel hängt von selbst wieder an, ein Hinweis) prüft keine Journey mehr, sondern der Plattform-Job: Unit-/Komponententests (testing/64).
 
 ## 6. Session umbenennen
 
@@ -150,11 +150,11 @@ Datei: `session-beenden.e2e.mjs`
 4. „Session beendet“, keine Meldung des Systems.
 5. `agents.json` → ohne die Session.
 
-Die Rückfrage vor dem Trennen eines offenen Terminals unter Windows samt „Abbrechen“ prüft der Plattform-Job: Unit-/Komponententests (technik/233).
+Die Rückfrage vor dem Trennen eines offenen Terminals unter Windows samt „Abbrechen“ prüft der Plattform-Job: Unit-/Komponententests (testing/64).
 
 ## 8. Links aus der Ausgabe öffnen
 
-Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von technik/210, Fall 13-links-absichern)
+Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von testing/46, Fall 13-links-absichern)
 
 - **Auslöser:** Klick auf einen Link oder Dateipfad in der Ausgabe der Session.
 - **Ergebnis:** Nennt der Text ein anderes Ziel als den Link, fragt die App, bevor der Browser öffnet; ein ehrlicher Link öffnet direkt; ein Dateipfad öffnet die Datei im Feld daneben.
@@ -182,7 +182,7 @@ Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von technik/210, Fal
 
 ## 9. Wenn das Beenden scheitert
 
-Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von technik/217, Fall 06-b aus `06-rueckfragen`)
+Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von testing/53, Fall 06-b aus `06-rueckfragen`)
 
 - **Auslöser:** ■ auf der Kachel einer Session im Hintergrund; `claude stop` scheitert.
 - **Ergebnis:** Der Grund steht als Hinweis im Fenster, ohne Meldung des Systems; die Session läuft weiter.
@@ -199,7 +199,7 @@ Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von technik/217, Fall 0
 
 ## 10. Codex im Terminal starten
 
-Datei: `codex-im-terminal.e2e.mjs` (übernommen von technik/222, Fall `70-codex-terminal` aus main)
+Datei: `codex-im-terminal.e2e.mjs` (übernommen von testing/58, Fall `70-codex-terminal` aus main)
 
 - **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“ (nach der Freigabe „Codex im Terminal · Experimentell“ in den Einstellungen).
 - **Ergebnis:** Codex läuft in einem Terminal der App und bekommt den Auftrag unverändert als ein Argument; das Terminal übersteht das Neuladen der Seite mit demselben Prozess.

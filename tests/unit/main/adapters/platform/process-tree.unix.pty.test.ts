@@ -37,7 +37,7 @@ const WAIT_MS = 10_000
 /** Länger als die Sekunde bis zum SIGKILL an die Sitzung (terminal/54). */
 const SETTLE_MS = 1_500
 const SYSTEM_PATH = '/usr/bin:/bin'
-const log = { error: () => {}, info: () => {} }
+const log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 

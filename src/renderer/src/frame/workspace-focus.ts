@@ -21,7 +21,7 @@ export interface WorkspaceFocusServices {
 }
 
 /**
- * Wohin die Tastatur in der Umgebung geht (technik/248): nach der Schublade ins aktive Feld oder
+ * Wohin die Tastatur in der Umgebung geht (infrastructure/24): nach der Schublade ins aktive Feld oder
  * zurück ins Raster, nach „Workspace öffnen“ ins zuletzt aktive Feld und nach „Zurück“ aus dem
  * Vollbild oder einer Seite wieder ins Raster, sobald es da ist.
  */

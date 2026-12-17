@@ -20,8 +20,8 @@ export function accessOf(planning: boolean, active: Options | undefined, options
 
 /**
  * Die Einträge im Menü „Zugriff“: nur lesen, planen (gesperrt, wenn es nicht geht), Dateien
- * freigeben (gesperrt ohne Freigabe), dazu Befehle erst fragen und freier Arbeitsbereich, wenn der
- * Anbieter sie kann.
+ * freigeben (gesperrt ohne Freigabe), dazu Befehle erst fragen, freier Arbeitsbereich und ohne
+ * Rückfrage (`bypass`), wenn der Anbieter sie kann.
  */
 export function permissionItems(state: {
   profiles: readonly string[]
@@ -32,6 +32,8 @@ export function permissionItems(state: {
   planAvailable: boolean
   /** Ein Plan ist schon vorgemerkt. */
   planReserved: boolean
+  /** Der Anbieter ist Claude Code. */
+  claude: boolean
 }): OptionItem[] {
   const words = m().nativeOptions
   const plan = m().nativePlan
@@ -50,8 +52,15 @@ export function permissionItems(state: {
     }
   ]
   if (state.commands) rows.push({ key: 'shell', label: words.askFirst, detail: words.askCommands })
+  // Claudes Arbeitsordnerprofil ändert nur Dateien; das von Codex führt auch Befehle in der Sandbox aus.
   if (state.profiles.includes('workspace'))
-    rows.push({ key: 'workspace', label: words.profiles.workspace, detail: words.workspaceHint })
+    rows.push({
+      key: 'workspace',
+      label: words.profiles.workspace,
+      detail: state.claude ? words.autoEditHint : words.workspaceHint
+    })
+  if (state.profiles.includes('bypass'))
+    rows.push({ key: 'bypass', label: words.profiles.bypass, detail: words.bypassHint })
   return rows
 }
 

@@ -70,7 +70,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => {
     // Der Stand kommt nur als Ereignis, ohne Anfrage dazu; darum ohne `followValue`.
-    // Ein älterer Stand, der nach einem neueren ankommt, ändert nichts (technik/149).
+    // Ein älterer Stand, der nach einem neueren ankommt, ändert nichts (architecture/82).
     let seenRevision = -1
     const stopSnapshot = api.workflow.onSnapshot((next) => {
       if (next.revision <= seenRevision) return

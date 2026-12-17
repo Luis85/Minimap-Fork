@@ -42,7 +42,7 @@ interface ProfileInputs {
 }
 
 /**
- * Anlegen und Bearbeiten von Agentenprofilen der Inbox (technik/248): erst Name oder Vorlage
+ * Anlegen und Bearbeiten von Agentenprofilen der Inbox (infrastructure/24): erst Name oder Vorlage
  * (`prep`), dann die Felder mit Vorschau der Datei. „Speichern“ holt die Vorschau; braucht sie
  * eine Freigabe, zeigt der Dialog erst die Rechte (`review`) und speichert mit „Erlauben“. Jede
  * Änderung an den Feldern verwirft Vorschau und Rückfrage; eine ältere Vorschau zählt dann nicht.

@@ -75,7 +75,7 @@ describe('Umbenennen einer Session', () => {
   })
 })
 
-describe('Öffnen aus dem Baum (technik/248)', () => {
+describe('Öffnen aus dem Baum (infrastructure/24)', () => {
   const lost = session({ id: 'weg', location: undefined })
   const here = session({ id: 'da', location: 'app' })
   const node = (one = here): TreeNode<typeof one> => ({

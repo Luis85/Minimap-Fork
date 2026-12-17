@@ -25,7 +25,7 @@ import {
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 
-/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (technik/62). */
+/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (testing/12). */
 interface EnvironmentCase {
   name: string
   input: Record<string, string>
@@ -133,7 +133,7 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     expect(deps.find).toHaveBeenCalledTimes(2)
   })
 
-  it('nennt den Installationsbefehl für PowerShell (technik/233)', () => {
+  it('nennt den Installationsbefehl für PowerShell (testing/64)', () => {
     expect(platformWith().platform.claudeInstallCommand).toBe('irm https://claude.ai/install.ps1 | iex')
   })
 
