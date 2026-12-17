@@ -112,6 +112,7 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       'plugin-duplicate:setting:enabled'
     )
     expect(() => pagesOf([probe, { ...other, pages: probe.pages }])).toThrow('plugin-duplicate:page:probe')
+    expect(pagesOf([{ ...other, pages: { constructor: {} } }])).toEqual(['constructor'])
     expect(() => menuCommandsOf([probe, { ...other, menuCommands: probe.menuCommands }])).toThrow(
       'plugin-duplicate:command:open'
     )

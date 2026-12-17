@@ -74,7 +74,7 @@ function merged<T>(parts: readonly Readonly<Record<string, unknown>>[], what: st
   for (const part of parts)
     for (const [key, value] of Object.entries(part)) {
       // Eine Kennung statt eines Satzes: Das darf nicht vorkommen, und der Lint `feste-texte` hält Sätze im Katalog.
-      if (key in out) throw new Error(`plugin-duplicate:${what}:${key}`)
+      if (Object.hasOwn(out, key)) throw new Error(`plugin-duplicate:${what}:${key}`)
       out[key] = value
     }
   return out as T
