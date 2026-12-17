@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
@@ -7,8 +7,9 @@ import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
 const projectId = '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11'
-const context = { id, projectId, title: 'Stand', revision: 1, created: 1, updated: 1, content: 'a' }
-const { content: _content, ...summary } = context
+const entry = { id: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b', section: 'notes', text: 'a' }
+const context = { id, projectId, title: 'Stand', revision: 1, created: 1, updated: 1, entries: [entry], conflicts: [] }
+const { entries: _entries, conflicts: _conflicts, ...summary } = context
 
 let api: FakeApi
 beforeEach(() => {
@@ -16,7 +17,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
 })
 
-describe('Arbeitsstände des Fensters (M15, Ticket 49)', () => {
+describe('Arbeitsstände des Fensters (M15, Tickets 49 und 50)', () => {
   it('lädt die Liste und meldet eine nötige Wiederverknüpfung als Grund', async () => {
     api.answer(contract.workContexts.list, () => ({ value: [summary] }))
     const store = useWorkContextsStore()
@@ -27,23 +28,33 @@ describe('Arbeitsstände des Fensters (M15, Ticket 49)', () => {
     expect(store.problem).toEqual({ reason: 'relink', cause: 'moved' })
     expect(store.contexts).toEqual([summary])
   })
-  it('legt an, öffnet und speichert gegen die geöffnete Revision', async () => {
-    api.answer(contract.workContexts.create, (draft) => ({ value: { ...context, ...draft } }))
+  it('legt mit eigener Vorgangs-ID an und öffnet', async () => {
+    api.answer(contract.workContexts.create, ({ title, entries }) => ({ value: { ...context, title, entries } }))
     api.answer(contract.workContexts.read, () => ({ value: context }))
-    api.answer(contract.workContexts.update, ({ base, content, title }) => ({
-      value: { ...context, revision: base + 1, content, title: title ?? context.title }
-    }))
     const store = useWorkContextsStore()
-    expect(await store.save('nichts offen')).toBeUndefined()
-    await store.create('Stand', 'a')
+    await store.create('Stand', [entry])
     expect(store.contexts).toEqual([summary])
+    expect(api.workContexts.create).toHaveBeenCalledWith({
+      operationId: expect.stringMatching(/^[\da-f-]{36}$/u),
+      title: 'Stand',
+      entries: [entry]
+    })
+    expect(await store.open(id)).toEqual(context)
+  })
+  it('liest nach einer Änderung aus einem anderen Fenster neu und ersetzt nie mit einer älteren Fassung', async () => {
+    const newer = { ...context, revision: 3, entries: [{ ...entry, text: 'fremd' }] }
+    api.answer(contract.workContexts.read, () => ({ value: context }))
+    api.answer(contract.workContexts.list, () => ({ value: [summary] }))
+    const store = useWorkContextsStore()
     await store.open(id)
-    expect(await store.save('b', 'Neu')).toMatchObject({ revision: 2, content: 'b', title: 'Neu' })
-    expect(store.contexts).toEqual([{ ...summary, revision: 2, title: 'Neu' }])
-    expect(api.workContexts.update).toHaveBeenCalledWith({ id, base: 1, content: 'b', title: 'Neu' })
-    api.answer(contract.workContexts.update, () => ({ reason: 'stale' }))
-    expect(await store.save('c')).toBeUndefined()
-    expect(store.problem).toEqual({ reason: 'stale' })
-    expect(store.current).toMatchObject({ revision: 2, content: 'b' })
+    api.answer(contract.workContexts.read, () => ({ value: newer }))
+    api.emit('workContexts.changed', { id, revision: 3 })
+    await vi.waitFor(() => expect(store.current).toEqual(newer))
+    store.show(context)
+    expect(store.current).toEqual(newer)
+    const reads = vi.mocked(api.workContexts.read).mock.calls.length
+    api.emit('workContexts.changed', { id: crypto.randomUUID(), revision: 9 })
+    api.emit('workContexts.changed', { id, revision: 2 })
+    expect(vi.mocked(api.workContexts.read).mock.calls).toHaveLength(reads)
   })
 })

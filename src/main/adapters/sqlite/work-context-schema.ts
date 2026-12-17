@@ -26,6 +26,25 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE INDEX contexts_by_project ON contexts(projectId)',
     // Die Kennung des Bestands unterscheidet ihn von Kopien und Sicherungen (Forschung 47).
     'INSERT INTO store VALUES(1,lower(hex(randomblob(16))),0)'
+  ],
+  // Ticket 50: Einträge statt eines Texts, Herkunft je Revision, Vorgänge, Konflikte und Entwürfe.
+  [
+    'CREATE TABLE entries(contextId TEXT NOT NULL REFERENCES contexts,entryId TEXT NOT NULL,section TEXT NOT NULL,revision INTEGER NOT NULL,PRIMARY KEY(contextId,entryId)) STRICT',
+    // Je Eintrag eine Zeile je Revision, die ihn änderte; `text` NULL heißt gelöscht.
+    'CREATE TABLE entry_versions(contextId TEXT NOT NULL,entryId TEXT NOT NULL,revision INTEGER NOT NULL,text TEXT,PRIMARY KEY(contextId,entryId,revision),FOREIGN KEY(contextId,entryId) REFERENCES entries) STRICT',
+    'ALTER TABLE revisions ADD COLUMN author TEXT',
+    'ALTER TABLE revisions ADD COLUMN sourceSession TEXT',
+    'ALTER TABLE revisions ADD COLUMN operationId TEXT',
+    'CREATE TABLE operations(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL) STRICT',
+    // `entryId` NULL: der Titel. `proposal` ist die abweichende Fassung als JSON; `resolved` setzt die Entscheidung (55).
+    'CREATE TABLE conflicts(conflictId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,entryId TEXT,base INTEGER NOT NULL,revision INTEGER NOT NULL,kept INTEGER NOT NULL,proposal TEXT NOT NULL,resolved INTEGER) STRICT',
+    'CREATE INDEX conflicts_open ON conflicts(contextId) WHERE resolved IS NULL',
+    'CREATE TABLE drafts(draftId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,base INTEGER NOT NULL,operationId TEXT NOT NULL,title TEXT,titleBase INTEGER,changes TEXT NOT NULL,saved INTEGER NOT NULL) STRICT',
+    'CREATE INDEX drafts_by_context ON drafts(contextId)',
+    // Der bisherige Text wird ein Eintrag mit der ID des Stands, mit seiner Fassung je Revision.
+    "INSERT INTO entries SELECT contextId,contextId,'notes',min(revision) FROM revisions WHERE content<>'' GROUP BY contextId",
+    'INSERT INTO entry_versions SELECT r.contextId,r.contextId,r.revision,r.content FROM revisions r JOIN entries e ON e.contextId=r.contextId AND e.entryId=r.contextId WHERE r.revision>=e.revision',
+    'ALTER TABLE revisions DROP COLUMN content'
   ]
 ]
 

@@ -9,13 +9,31 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { createSqliteWorkContexts } from '@src/main/adapters/sqlite/work-contexts'
 import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
+import type { WorkContext } from '@src/shared/work-contexts/model'
 
 vi.mock('@src/main/adapters/sqlite/work-context-worker?modulePath', () => ({ default: '' }))
 
 const main: CheckoutFacts = { kind: 'git', path: '/a/main', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/main/.git' }
 const linked: CheckoutFacts = { ...main, path: '/a/wt', folder: 'f-wt' }
 const clone: CheckoutFacts = { kind: 'git', path: '/b/main', folder: 'f-b', anchor: 'g-b', anchorPath: '/b/main/.git' }
-const draft = { title: 'Release vorbereiten', content: '# Ziel\n' }
+const entry = { id: '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01', section: 'notes', text: '# Ziel\n' }
+const user = { origin: 'user' } as const
+/** Je Aufruf ein neuer Vorgang; dieselbe ID legte sonst nur einmal an. */
+const draft = (title = 'Release vorbereiten') => ({
+  operationId: crypto.randomUUID(),
+  title,
+  entries: [entry],
+  provenance: user
+})
+const edit = (base: number, text: string, title?: string) => ({
+  operationId: crypto.randomUUID(),
+  base,
+  changes: [{ kind: 'edit' as const, id: entry.id, text }],
+  provenance: user,
+  ...(title !== undefined && { title })
+})
+const summaryOf = ({ entries: _entries, conflicts: _conflicts, ...summary }: WorkContext) => summary
+const latest = SCHEMA_STEPS.length
 
 function storeAt(path: string, steps: SchemaSteps = SCHEMA_STEPS, clock = { now: 1000 }): WorkContextStore {
   const execute = workContextDatabase(path, steps)
@@ -29,8 +47,8 @@ async function project(store: WorkContextStore, facts: CheckoutFacts) {
   if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
   return bound.value
 }
-async function created(store: WorkContextStore, projectId: string, title = draft.title) {
-  const made = await store.create(projectId, { ...draft, title })
+async function created(store: WorkContextStore, projectId: string, title?: string) {
+  const made = await store.create(projectId, draft(title))
   if (!('value' in made)) throw new Error(made.reason)
   return made.value
 }
@@ -56,7 +74,7 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
     const other = await created(store, b.projectId)
     expect(new Set([first.id, second.id, other.id]).size).toBe(3)
     expect(await store.list(a.projectId)).toEqual({
-      value: [first, second].map(({ content: _content, ...summary }) => summary)
+      value: [first, second].map(summaryOf)
     })
     expect(await store.read(a.projectId, other.id)).toEqual({ reason: 'not-found' })
     expect(await store.read(b.projectId, other.id)).toEqual({ value: other })
@@ -87,11 +105,16 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
     const { projectId } = await project(store, main)
     const first = await created(store, projectId)
     expect(first).toMatchObject({ revision: 1, created: first.updated })
-    const changed = await store.update(projectId, first.id, { base: 1, content: 'neu' })
-    expect(changed).toEqual({ value: { ...first, revision: 2, content: 'neu', updated: expect.any(Number) } })
-    expect(await store.update(projectId, first.id, { base: 1, content: 'verloren' })).toEqual({ reason: 'stale' })
-    const renamed = await store.update(projectId, first.id, { base: 2, title: ' Umbenannt ', content: 'neu' })
-    expect(renamed).toMatchObject({ value: { title: 'Umbenannt', revision: 3 } })
+    const changed = await store.update(projectId, first.id, edit(1, 'neu'))
+    expect(changed).toEqual({
+      value: { ...first, revision: 2, entries: [{ ...entry, text: 'neu' }], updated: expect.any(Number) }
+    })
+    // Eine Änderung auf alter Basis überschreibt nicht mehr still: Sie bleibt als Konflikt (Ticket 50).
+    expect(await store.update(projectId, first.id, edit(1, 'verloren'))).toMatchObject({
+      value: { revision: 3, entries: [{ text: 'neu' }], conflicts: [{ proposal: { kind: 'edit', text: 'verloren' } }] }
+    })
+    const renamed = await store.update(projectId, first.id, edit(3, 'neu', ' Umbenannt '))
+    expect(renamed).toMatchObject({ value: { title: 'Umbenannt', revision: 4 } })
     const initial = await store.revision(projectId, first.id, 1)
     expect(initial).toEqual({
       value: {
@@ -99,19 +122,21 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
         revision: 1,
         generation: expect.any(Number),
         origin: 'user',
-        ...draft,
+        operationId: expect.any(String),
+        title: first.title,
+        entries: [entry],
         created: first.created
       }
     })
-    expect(await store.revision(projectId, first.id, 4)).toEqual({ reason: 'not-found' })
-    expect(await store.update(projectId, crypto.randomUUID(), { base: 1, content: '' })).toEqual({
+    expect(await store.revision(projectId, first.id, 5)).toEqual({ reason: 'not-found' })
+    expect(await store.update(projectId, crypto.randomUUID(), edit(1, ''))).toEqual({
       reason: 'not-found'
     })
   })
   it('erhöht die Bestandsgeneration mit jeder schreibenden Transaktion', async () => {
     const { projectId } = await project(store, main)
     const { id } = await created(store, projectId)
-    await store.update(projectId, id, { base: 1, content: 'zwei' })
+    await store.update(projectId, id, edit(1, 'zwei'))
     const one = await store.revision(projectId, id, 1)
     const two = await store.revision(projectId, id, 2)
     expect('value' in one && 'value' in two && two.value.generation > one.value.generation).toBe(true)
@@ -119,16 +144,20 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
   it('weist ungültige Eingaben mit Grund ab, ohne zu schreiben', async () => {
     const { projectId } = await project(store, main)
     const invalid = { reason: 'invalid' }
-    expect(await store.create(projectId, { title: '  ', content: '' })).toEqual(invalid)
-    expect(await store.create(projectId, { title: 'a\0b', content: '' })).toEqual(invalid)
-    expect(await store.create(projectId, { title: 'x'.repeat(201), content: '' })).toEqual(invalid)
-    expect(await store.create(projectId, { title: 'x', content: 'y'.repeat(1_000_001) })).toEqual(invalid)
-    expect(await store.create('kein-projekt', draft)).toEqual(invalid)
-    expect(await store.create(crypto.randomUUID(), draft)).toEqual({ reason: 'not-found' })
+    expect(await store.create(projectId, draft('  '))).toEqual(invalid)
+    expect(await store.create(projectId, draft('a\0b'))).toEqual(invalid)
+    expect(await store.create(projectId, draft('x'.repeat(201)))).toEqual(invalid)
+    const huge = { ...entry, text: 'y'.repeat(1_000_001) }
+    expect(await store.create(projectId, { ...draft(), entries: [huge] })).toEqual(invalid)
+    expect(await store.create(projectId, { ...draft(), entries: [{ ...entry, section: 'Notizen' }] })).toEqual(invalid)
+    expect(await store.create(projectId, { ...draft(), operationId: 'x' })).toEqual(invalid)
+    expect(await store.create(projectId, { ...draft(), entries: [entry, entry] })).toEqual(invalid)
+    expect(await store.create('kein-projekt', draft())).toEqual(invalid)
+    expect(await store.create(crypto.randomUUID(), draft())).toEqual({ reason: 'not-found' })
     expect(await store.read(projectId, '../x')).toEqual(invalid)
     expect(await store.revision(projectId, crypto.randomUUID(), 0)).toEqual(invalid)
-    expect(await store.update(projectId, crypto.randomUUID(), { base: 1, title: '', content: '' })).toEqual(invalid)
-    expect(await store.update(projectId, crypto.randomUUID(), { base: 0.5, content: '' })).toEqual(invalid)
+    expect(await store.update(projectId, crypto.randomUUID(), edit(1, '', ''))).toEqual(invalid)
+    expect(await store.update(projectId, crypto.randomUUID(), edit(0.5, ''))).toEqual(invalid)
     expect(await store.bind({ ...main, path: '' })).toEqual(invalid)
     expect(await store.list('*')).toEqual(invalid)
     expect(await store.list(projectId)).toEqual({ value: [] })
@@ -148,7 +177,7 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     const store = storeAt(path)
     const { projectId } = await project(store, main)
     const first = await created(store, projectId)
-    await store.update(projectId, first.id, { base: 1, content: 'später' })
+    await store.update(projectId, first.id, edit(1, 'später'))
     expect(await store.close()).toEqual({ value: true })
     return { projectId, first }
   }
@@ -162,22 +191,24 @@ describe('Bestand der Arbeitsstände als Datei', () => {
   it('zeigt nach Neustart den aktuellen Inhalt und die erste Revision', async () => {
     const { projectId, first } = await seeded()
     const reopened = storeAt(path)
-    expect(await reopened.read(projectId, first.id)).toMatchObject({ value: { revision: 2, content: 'später' } })
-    expect(await reopened.revision(projectId, first.id, 1)).toMatchObject({ value: { content: draft.content } })
+    expect(await reopened.read(projectId, first.id)).toMatchObject({
+      value: { revision: 2, entries: [{ text: 'später' }] }
+    })
+    expect(await reopened.revision(projectId, first.id, 1)).toMatchObject({ value: { entries: [entry] } })
     expect(await project(reopened, main)).toMatchObject({ projectId })
     await reopened.close()
   })
   it('lässt einen Bestand einer neueren Fassung Byte für Byte unverändert', async () => {
     const { projectId, first } = await seeded()
     const newer = new DatabaseSync(path)
-    newer.exec('PRAGMA user_version=2')
+    newer.exec(`PRAGMA user_version=${latest + 1}`)
     newer.close()
     const before = await fingerprint()
     const store = storeAt(path)
     const refused = { reason: 'unsupported-version' }
     expect(await store.bind(clone)).toEqual(refused)
-    expect(await store.create(projectId, draft)).toEqual(refused)
-    expect(await store.update(projectId, first.id, { base: 2, content: 'überschrieben' })).toEqual(refused)
+    expect(await store.create(projectId, draft())).toEqual(refused)
+    expect(await store.update(projectId, first.id, edit(2, 'überschrieben'))).toEqual(refused)
     await store.close()
     expect(await fingerprint()).toEqual(before)
   })
@@ -201,14 +232,14 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     await seeded()
     const holder = new DatabaseSync(path)
     holder.exec('PRAGMA wal_autocheckpoint=0')
-    holder.exec('PRAGMA user_version=2')
+    holder.exec(`PRAGMA user_version=${latest + 1}`)
     const copy = join(directory, 'kopie')
     await mkdir(copy)
     await copyFile(path, join(copy, 'db.sqlite'))
     await copyFile(path + '-wal', join(copy, 'db.sqlite-wal'))
     holder.close()
-    // Im Kopf der Datei steht noch Fassung 1; die neuere steht nur im WAL.
-    expect((await readFile(join(copy, 'db.sqlite'))).readUInt32BE(60)).toBe(1)
+    // Im Kopf der Datei steht noch die aktuelle Fassung; die neuere steht nur im WAL.
+    expect((await readFile(join(copy, 'db.sqlite'))).readUInt32BE(60)).toBe(latest)
     const hashes = async () =>
       Promise.all(
         ['db.sqlite', 'db.sqlite-wal'].map(async (name) =>
@@ -223,14 +254,16 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     await store.close()
     expect(await hashes()).toEqual(before)
   })
-  it('hebt Fassung 1 schrittweise an und legt neue Dateien in derselben Gestalt an', async () => {
+  it('hebt die aktuelle Fassung schrittweise an und legt neue Dateien in derselben Gestalt an', async () => {
     const { projectId, first } = await seeded()
     const v2: SchemaSteps = [...SCHEMA_STEPS, ["ALTER TABLE contexts ADD COLUMN state TEXT NOT NULL DEFAULT 'active'"]]
     const upgraded = storeAt(path, v2)
-    expect(await upgraded.read(projectId, first.id)).toMatchObject({ value: { revision: 2, content: 'später' } })
+    expect(await upgraded.read(projectId, first.id)).toMatchObject({
+      value: { revision: 2, entries: [{ text: 'später' }] }
+    })
     await upgraded.close()
     const again = storeAt(path, v2)
-    expect(await again.revision(projectId, first.id, 1)).toMatchObject({ value: { content: draft.content } })
+    expect(await again.revision(projectId, first.id, 1)).toMatchObject({ value: { entries: [entry] } })
     await again.close()
     const fresh = storeAt(join(directory, 'neu.sqlite'), v2)
     expect(await fresh.bind(main)).toMatchObject({ value: { kind: 'bound' } })
@@ -245,10 +278,12 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     expect(await broken.list(projectId)).toEqual({ reason: 'corrupt' })
     await broken.close()
     const check = new DatabaseSync(path)
-    expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 })
+    expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: latest })
     check.close()
     const store = storeAt(path)
-    expect(await store.read(projectId, first.id)).toMatchObject({ value: { revision: 2, content: 'später' } })
+    expect(await store.read(projectId, first.id)).toMatchObject({
+      value: { revision: 2, entries: [{ text: 'später' }] }
+    })
     await store.close()
   })
   it('meldet eine belegte Schreibsperre als busy', async () => {
@@ -257,9 +292,9 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     try {
       other.exec('BEGIN IMMEDIATE')
       const store = storeAt(path)
-      expect(await store.create(projectId, draft)).toEqual({ reason: 'busy' })
+      expect(await store.create(projectId, draft())).toEqual({ reason: 'busy' })
       other.exec('ROLLBACK')
-      expect(await store.create(projectId, draft)).toMatchObject({ value: { revision: 1 } })
+      expect(await store.create(projectId, draft())).toMatchObject({ value: { revision: 1 } })
       await store.close()
     } finally {
       other.close()

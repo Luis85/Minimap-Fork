@@ -2,19 +2,22 @@
  * Arbeitsstände (M15, Ticket 49): Daten, Grenzen und Gründe des privaten Bestands.
  * Ein Arbeitsstand gehört zu einem lokalen Projekt, nicht zu einer Session, einem
  * Ordnerpfad oder einer Git-Historie (ADR 0027). Jede Änderung ergibt eine neue
- * Revision; die erste entsteht mit dem Anlegen (ADR 0028, Historie in Ticket 50).
+ * Revision; die erste entsteht mit dem Anlegen (ADR 0028). Seit Ticket 50 besteht der Inhalt aus
+ * Einträgen (`entries.ts`); Revisionen tragen Urheber, Quellsession und Vorgang.
  */
 import * as v from 'valibot'
+import { conflictSchema, entrySchema, ENTRY_LIMITS, historyItemSchema } from './entries'
 
 /** Höchstlängen, gleich an der Portgrenze und im Vertrag. */
-export const WORK_CONTEXT_LIMITS = { title: 200, content: 1_000_000 } as const
+export const WORK_CONTEXT_LIMITS = { title: 200 } as const
 
 /**
  * Warum der Bestand eine Anfrage ablehnt. `invalid`: Eingabe außerhalb der Grenzen;
  * `not-found`: kein Stand mit dieser ID in diesem Projekt; `stale`: die Ausgangsrevision
  * ist nicht mehr die aktuelle; `busy`: ein anderer Schreiber hält die Sperre; `corrupt`:
  * Datei oder Zeilen passen nicht zum Schema; `unsupported-version`: eine neuere Fassung
- * der App schrieb den Bestand, er bleibt unberührt; `storage`: sonst nicht nutzbar.
+ * der App schrieb den Bestand, er bleibt unberührt; `storage`: sonst nicht nutzbar;
+ * `operation-reused`: dieselbe Vorgangs-ID kam schon mit anderem Inhalt (Ticket 50).
  */
 export const WORK_CONTEXT_REASONS = [
   'invalid',
@@ -23,7 +26,8 @@ export const WORK_CONTEXT_REASONS = [
   'busy',
   'corrupt',
   'unsupported-version',
-  'storage'
+  'storage',
+  'operation-reused'
 ] as const
 export type WorkContextReason = (typeof WORK_CONTEXT_REASONS)[number]
 
@@ -37,9 +41,6 @@ export type WorkContextReason = (typeof WORK_CONTEXT_REASONS)[number]
 export const UNCLEAR_CAUSES = ['moved', 'path-reused', 'unreadable'] as const
 export type UnclearCause = (typeof UNCLEAR_CAUSES)[number]
 
-/** Woher eine Revision stammt. Ticket 50 und 51 ergänzen Agenten, Übernahmen und Wiederherstellung. */
-const REVISION_ORIGINS = ['user'] as const
-
 const id = v.pipe(v.string(), v.uuid())
 const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const revisionNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -50,7 +51,6 @@ const text = (max: number) =>
     v.check((value) => !value.includes('\0'))
   )
 export const workContextTitle = v.pipe(text(WORK_CONTEXT_LIMITS.title), v.trim(), v.nonEmpty())
-export const workContextContent = text(WORK_CONTEXT_LIMITS.content)
 
 const workContextFields = {
   id,
@@ -64,18 +64,21 @@ const workContextFields = {
 export const workContextSummarySchema = v.object(workContextFields)
 export type WorkContextSummary = v.InferOutput<typeof workContextSummarySchema>
 
-export const workContextSchema = v.object({ ...workContextFields, content: workContextContent })
+const entries = v.pipe(v.array(entrySchema), v.maxLength(ENTRY_LIMITS.entries))
+/** Der bestätigte Inhalt mit den offenen Konflikten; ungesicherte Entwürfe stehen getrennt. */
+export const workContextSchema = v.object({
+  ...workContextFields,
+  entries,
+  conflicts: v.array(conflictSchema)
+})
 export type WorkContext = v.InferOutput<typeof workContextSchema>
 
+/** Der Inhalt zu einer Revision mit ihrer Herkunft; `generation` ist die der schreibenden Transaktion. */
 export const workContextRevisionSchema = v.object({
   id,
-  revision: revisionNumber,
-  /** Die Bestandsgeneration der Transaktion, die die Revision schrieb. */
-  generation: revisionNumber,
-  origin: v.picklist(REVISION_ORIGINS),
+  ...historyItemSchema.entries,
   title: workContextFields.title,
-  content: workContextContent,
-  created: stamp
+  entries
 })
 export type WorkContextRevision = v.InferOutput<typeof workContextRevisionSchema>
 

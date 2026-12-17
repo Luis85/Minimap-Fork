@@ -1,22 +1,34 @@
 /**
- * Vertrag der Arbeitsstände (M15, Ticket 49): Liste, Anlegen, Lesen und Ändern im Projekt
- * des Ordners dieses Fensters. Den Ordner bestimmt der Hauptprozess, nie die Oberfläche.
- * Navigation und Editor folgen mit Ticket 53.
+ * Vertrag der Arbeitsstände (M15, Tickets 49 und 50): Liste, Anlegen, Lesen, Historie, Ändern
+ * je Eintrag und Entwürfe im Projekt des Ordners dieses Fensters. Den Ordner bestimmt der
+ * Hauptprozess, nie die Oberfläche; ebenso den Urheber: Ein Fenster schreibt als Nutzer.
+ * Navigation und Editor folgen mit Ticket 53, die Entscheidung über Konflikte mit Ticket 55.
  */
 import * as v from 'valibot'
+import {
+  draftSchema,
+  ENTRY_LIMITS,
+  entryChangeSchema,
+  entrySchema,
+  historyItemSchema,
+  type HistoryItem,
+  type WorkContextDraftState
+} from '../work-contexts/entries'
 import {
   idSchema,
   revisionSchema,
   UNCLEAR_CAUSES,
   WORK_CONTEXT_ACCESS_REASONS,
   WORK_CONTEXT_LIMITS,
+  workContextRevisionSchema,
   workContextSchema,
   workContextSummarySchema,
   type WorkContext,
   type WorkContextAccess,
+  type WorkContextRevision,
   type WorkContextSummary
 } from '../work-contexts/model'
-import { none, request, schemaOf } from './define'
+import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
   return schemaOf<WorkContextAccess<T>>()(
@@ -30,17 +42,66 @@ function access<T>(value: v.GenericSchema<unknown, T>) {
 const summaries = access<WorkContextSummary[]>(v.array(workContextSummarySchema))
 const one = access<WorkContext>(workContextSchema)
 const title = v.pipe(v.string(), v.maxLength(WORK_CONTEXT_LIMITS.title))
-const content = v.pipe(v.string(), v.maxLength(WORK_CONTEXT_LIMITS.content))
+const entries = v.pipe(v.array(entrySchema), v.maxLength(ENTRY_LIMITS.entries))
+const changes = v.pipe(v.array(entryChangeSchema), v.maxLength(ENTRY_LIMITS.entries))
+const draft = v.object({
+  id: idSchema,
+  base: revisionSchema,
+  operationId: idSchema,
+  title: v.optional(title),
+  titleBase: v.optional(revisionSchema),
+  changes
+})
 
 export const workContexts = {
   /** Die Stände des Projekts; `relink`, wenn der Ordner erst manuell zuzuordnen ist. */
   list: request('work-contexts.list', { in: none, out: summaries, reads: true }),
-  /** Legt einen Stand mit seiner ersten Revision an. */
-  create: request('work-contexts.create', { in: v.object({ title, content }), out: one }),
-  read: request('work-contexts.read', { in: v.object({ id: idSchema }), out: one, reads: true }),
-  /** Ändert gegen die gelesene Revision (`base`); sonst `stale`. */
-  update: request('work-contexts.update', {
-    in: v.object({ id: idSchema, base: revisionSchema, title: v.optional(title), content }),
+  /** Legt einen Stand mit seiner ersten Revision an; dieselbe Vorgangs-ID legt nur einmal an. */
+  create: request('work-contexts.create', {
+    in: v.object({ operationId: idSchema, title, entries }),
     out: one
-  })
+  }),
+  /** Der bestätigte Inhalt mit offenen Konflikten. */
+  read: request('work-contexts.read', { in: v.object({ id: idSchema }), out: one, reads: true }),
+  revision: request('work-contexts.revision', {
+    in: v.object({ id: idSchema, revision: revisionSchema }),
+    out: access<WorkContextRevision>(workContextRevisionSchema),
+    reads: true
+  }),
+  history: request('work-contexts.history', {
+    in: v.object({ id: idSchema }),
+    out: access<HistoryItem[]>(v.array(historyItemSchema)),
+    reads: true
+  }),
+  /**
+   * Ändert gegen die gelesene Revision (`base`) und führt je Eintrag zusammen; Widersprüche
+   * bleiben als Konflikt. Mit `draftId` entfällt der bestätigte Entwurf in derselben Transaktion.
+   */
+  update: request('work-contexts.update', {
+    in: v.object({
+      id: idSchema,
+      operationId: idSchema,
+      base: revisionSchema,
+      title: v.optional(title),
+      titleBase: v.optional(revisionSchema),
+      changes,
+      draftId: v.optional(idSchema)
+    }),
+    out: one
+  }),
+  drafts: request('work-contexts.drafts', {
+    in: v.object({ id: idSchema }),
+    out: access<WorkContextDraftState[]>(v.array(draftSchema)),
+    reads: true
+  }),
+  saveDraft: request('work-contexts.save-draft', {
+    in: v.object({ id: idSchema, draft }),
+    out: access<WorkContextDraftState>(draftSchema)
+  }),
+  discardDraft: request('work-contexts.discard-draft', {
+    in: v.object({ id: idSchema, draftId: idSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
+  changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema }))
 }

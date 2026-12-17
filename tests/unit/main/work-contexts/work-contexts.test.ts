@@ -13,7 +13,14 @@ import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 const run = promisify(execFile)
 const git = (cwd: string, ...args: string[]) =>
   run('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args], { cwd, windowsHide: true })
-const draft = { title: 'Gemeinsamer Stand', content: 'Inhalt' }
+const entry = { id: '9b2d8a10-6f0e-4c3a-8d61-3a1f9e7c2b40', section: 'notes', text: 'Inhalt' }
+/** Je Aufruf ein eigener Vorgang. */
+const draft = () => ({
+  operationId: crypto.randomUUID(),
+  title: 'Gemeinsamer Stand',
+  entries: [entry],
+  provenance: { origin: 'user' } as const
+})
 
 /** Alle Einträge unter `root`, auch in `.git`, sortiert. */
 async function listing(root: string): Promise<string[]> {
@@ -42,19 +49,33 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     await mkdir(at('ordner'))
     const before = await Promise.all(['main', 'wt', 'klon', 'ordner'].map((name) => listing(at(name))))
     const contexts = createWorkContexts(store, nodeGitFiles)
-    const created = await contexts.create(at('wt'), draft)
+    const created = await contexts.create(at('wt'), draft())
     if (!('value' in created)) throw new Error(created.reason)
     expect(await contexts.read(at('main'), created.value.id)).toEqual(created)
     expect(await contexts.list(at('main'))).toMatchObject({ value: [{ id: created.value.id }] })
     expect(await contexts.list(at('klon'))).toEqual({ value: [] })
     expect(await contexts.read(at('klon'), created.value.id)).toEqual({ reason: 'not-found' })
-    const sameName = await contexts.create(at('klon'), draft)
-    expect(sameName).toMatchObject({ value: { title: draft.title } })
+    const sameName = await contexts.create(at('klon'), draft())
+    expect(sameName).toMatchObject({ value: { title: 'Gemeinsamer Stand' } })
     expect('value' in sameName && sameName.value.id).not.toBe(created.value.id)
-    expect(await contexts.create(at('ordner'), draft)).toMatchObject({ value: { revision: 1 } })
-    expect(await contexts.update(at('main'), created.value.id, { base: 1, content: 'weiter' })).toMatchObject({
-      value: { revision: 2, content: 'weiter' }
+    expect(await contexts.create(at('ordner'), draft())).toMatchObject({ value: { revision: 1 } })
+    const change = {
+      operationId: crypto.randomUUID(),
+      base: 1,
+      changes: [{ kind: 'edit' as const, id: entry.id, text: 'weiter' }],
+      provenance: { origin: 'user' } as const
+    }
+    expect(await contexts.update(at('main'), created.value.id, change)).toMatchObject({
+      value: { revision: 2, entries: [{ text: 'weiter' }] }
     })
+    expect(await contexts.history(at('wt'), created.value.id)).toMatchObject({
+      value: [{ revision: 1 }, { revision: 2 }]
+    })
+    expect(await contexts.revision(at('wt'), created.value.id, 1)).toMatchObject({ value: { entries: [entry] } })
+    const saved = { id: crypto.randomUUID(), base: 2, operationId: crypto.randomUUID(), changes: [] }
+    expect(await contexts.saveDraft(at('wt'), created.value.id, saved)).toMatchObject({ value: saved })
+    expect(await contexts.drafts(at('main'), created.value.id)).toMatchObject({ value: [saved] })
+    expect(await contexts.discardDraft(at('main'), created.value.id, saved.id)).toEqual({ value: true })
     expect(await Promise.all(['main', 'wt', 'klon', 'ordner'].map((name) => listing(at(name))))).toEqual(before)
   })
   it('liest den gemeinsamen Git-Ordner verknüpfter Worktrees aus commondir', async () => {
@@ -67,7 +88,7 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
   })
   it('verbindet einen umgezogenen Ordner und einen neuen Klon am alten Pfad nicht automatisch', async () => {
     const contexts = createWorkContexts(store, nodeGitFiles)
-    expect(await contexts.create(at('main'), draft)).toMatchObject({ value: { revision: 1 } })
+    expect(await contexts.create(at('main'), draft())).toMatchObject({ value: { revision: 1 } })
     await rename(at('main'), at('umgezogen'))
     expect(await contexts.list(at('umgezogen'))).toEqual({ reason: 'relink', cause: 'moved' })
     await git(root, 'clone', '--quiet', '--no-local', at('umgezogen'), at('main'))
