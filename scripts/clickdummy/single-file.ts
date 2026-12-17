@@ -8,7 +8,7 @@
 import type { Plugin } from 'vite'
 
 /** Die Seite mit allem darin und die Dateien, die sich nicht einlegen ließen. */
-export interface InlinedPage {
+interface InlinedPage {
   html: string
   leftovers: string[]
 }
