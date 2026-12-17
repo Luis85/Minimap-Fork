@@ -6,7 +6,8 @@ import {
   isFullscreen,
   showsFeaturesAfterBack,
   startsInTerminal,
-  unfinishedBuild
+  unfinishedBuild,
+  workspaceFocusTarget
 } from '@src/renderer/src/frame/workspace-view'
 
 describe('isFullscreen', () => {
@@ -66,5 +67,13 @@ describe('closesDrawerOn', () => {
     expect(closesDrawerOn(esc, false)).toBe(false)
     expect(closesDrawerOn({ key: 'a', defaultPrevented: false }, true)).toBe(false)
     expect(closesDrawerOn({ ...esc, defaultPrevented: true }, true)).toBe(false)
+  })
+})
+
+describe('workspaceFocusTarget (technik/249)', () => {
+  it('im Vollbild zuerst Terminal oder Vorschau, in der Einzelansicht ersatzweise das Feld; sonst das Raster', () => {
+    expect(workspaceFocusTarget({ fullscreen: true, hasDetail: false })).toEqual([true])
+    expect(workspaceFocusTarget({ fullscreen: true, hasDetail: true })).toEqual([true, false])
+    expect(workspaceFocusTarget({ fullscreen: false, hasDetail: true })).toEqual([])
   })
 })

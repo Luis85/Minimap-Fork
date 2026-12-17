@@ -24,6 +24,16 @@ export function showsFeaturesAfterBack(state: Parameters<typeof isFullscreen>[0]
   return !isFullscreen(state)
 }
 
+/**
+ * Wohin die Tastatur nach der Schublade geht (technik/249): im Vollbild ins Terminal oder die
+ * Vorschau des aktiven Feldes, in der Einzelansicht ersatzweise ins Feld selbst; die Liste nennt
+ * `inside` für `paneElement` in dieser Reihenfolge. Leer: zurück ins Raster.
+ */
+export function workspaceFocusTarget(state: { fullscreen: boolean; hasDetail: boolean }): readonly boolean[] {
+  if (!state.fullscreen) return []
+  return state.hasDetail ? [true, false] : [true]
+}
+
 /** Der Aufbau, solange er läuft oder scheiterte. Danach ist das Terminal zu sehen. */
 export function unfinishedBuild(build: Build | undefined): Build | undefined {
   return build && !build.restartBlocked && !isComplete(build) ? build : undefined

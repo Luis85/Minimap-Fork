@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
 import { useEnvironmentScope } from '../../composables/use-environment-scope'
@@ -14,7 +14,7 @@ import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
-import { useWorkspaceFocus } from '../../composables/use-workspace-focus'
+import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
 import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -80,7 +80,7 @@ const { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSes
   dialogs
 )
 
-const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = useWorkspaceFocus({
+const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = workspaceFocus({
   paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
@@ -89,7 +89,8 @@ const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = us
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
-  openActive: () => workspace.openActive()
+  openActive: () => workspace.openActive(),
+  rendered: () => nextTick()
 })
 
 const sidebarDrawer = useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)

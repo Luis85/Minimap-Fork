@@ -1,4 +1,4 @@
-import { nextTick } from 'vue'
+import { workspaceFocusTarget } from './workspace-view'
 
 /** Was die Fokuswege der Umgebung lesen und auslösen; EnvironmentView reicht Stores, DOM und Raster herein. */
 export interface WorkspaceFocusServices {
@@ -16,6 +16,8 @@ export interface WorkspaceFocusServices {
   navigate: (type: 'park' | 'grid') => Promise<unknown>
   closeDrawers: () => void
   openActive: () => Promise<{ ok: boolean }>
+  /** Wartet, bis die Oberfläche gezeichnet ist (`nextTick`). */
+  rendered: () => Promise<void>
 }
 
 /**
@@ -23,13 +25,13 @@ export interface WorkspaceFocusServices {
  * zurück ins Raster, nach „Workspace öffnen“ ins zuletzt aktive Feld und nach „Zurück“ aus dem
  * Vollbild oder einer Seite wieder ins Raster, sobald es da ist.
  */
-export function useWorkspaceFocus(services: WorkspaceFocusServices) {
+export function workspaceFocus(services: WorkspaceFocusServices) {
   /** Nach der Schublade: ins aktive Feld oder zurück ins Raster; `false`, wenn es kein Ziel gibt. */
   function focusWorkspace(): boolean {
     const fullscreen = services.fullscreen()
-    const target = fullscreen
-      ? (services.paneElement(true) ?? (services.hasDetail() ? services.paneElement(false) : undefined))
-      : undefined
+    const target = workspaceFocusTarget({ fullscreen, hasDetail: services.hasDetail() }).reduce<
+      HTMLElement | undefined
+    >((found, inside) => found ?? services.paneElement(inside), undefined)
     target?.focus({ preventScroll: true })
     // Eine Seite setzt den Fokus selbst auf ihre Überschrift (`MainPages.vue`).
     if (!services.overviewHidden()) services.restoreOverview()
@@ -38,7 +40,7 @@ export function useWorkspaceFocus(services: WorkspaceFocusServices) {
 
   async function focusActiveWorkspace(): Promise<void> {
     services.closeDrawers()
-    await nextTick()
+    await services.rendered()
     ;(services.paneElement(true) ?? services.paneElement(false))?.focus()
   }
 
@@ -53,7 +55,7 @@ export function useWorkspaceFocus(services: WorkspaceFocusServices) {
    */
   async function backToGrid(): Promise<void> {
     await services.navigate(services.fullscreen() ? 'park' : 'grid')
-    await nextTick()
+    await services.rendered()
     if (services.overviewHidden() || services.overlaid()) return
     services.restoreOverview()
   }
