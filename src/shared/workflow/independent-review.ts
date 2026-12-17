@@ -2,7 +2,8 @@ import * as v from 'valibot'
 import { MAX_PROMPT } from '../contract/values'
 import type { Language } from '../i18n'
 import { identifier, nativeSessionId } from '../sessions/native-values'
-import { verdictWords } from './review-verdict'
+import { latestReviewVerdict, verdictWords, type ReviewVerdict } from './review-verdict'
+import type { Ticket } from './model'
 const line = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4000))
 export const independentReport = v.object({
   sessionId: nativeSessionId,
@@ -33,6 +34,12 @@ export function independentAccepted(state: IndependentState | undefined | null, 
     state.report?.verdict.verdict === 'accept' &&
     !state.report.unchecked.length
   )
+}
+
+/** Steht die Empfehlung schon als jüngstes Urteil im Ticket? Dann nicht ein zweites Mal übernehmen. */
+export function independentAdopted(ticket: Pick<Ticket, 'comments'>, { date, verdict, reason }: ReviewVerdict) {
+  const latest = latestReviewVerdict(ticket)
+  return latest?.date === date && latest.verdict === verdict && latest.reason === reason.trim()
 }
 
 const formats = (date: string) =>

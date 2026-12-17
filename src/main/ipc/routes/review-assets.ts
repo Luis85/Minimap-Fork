@@ -13,6 +13,7 @@ import {
   type BoardWrite
 } from '../../workflow'
 import type { WorkflowParts } from './workflow'
+import { independentAdopted } from '../../../shared/workflow/independent-review'
 
 /** Projektdateien der Prüfung. Die Umgebung kommt ausschließlich vom fragenden Fenster. */
 export function reviewAssetRoutes(
@@ -45,12 +46,13 @@ export function reviewAssetRoutes(
       )
         return { kind: 'refused', reason: 'gone' } as const
       const { verdict } = report
-      const result = await updateTicket(board, path, hash, {
-        kind: 'review',
-        action: { kind: 'recommend', verdict },
-        date: verdict.date,
-        notes: []
-      })
+      const result = await updateTicket(
+        board,
+        path,
+        hash,
+        { kind: 'review', action: { kind: 'recommend', verdict }, date: verdict.date, notes: [] },
+        async (ticket) => !independentAdopted(ticket, verdict)
+      )
       if (result.kind === 'saved') parts.board.watch.refreshWorkflow(sender)
       return result
     },

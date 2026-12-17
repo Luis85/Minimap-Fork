@@ -34,7 +34,8 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
   const brief = JSON.stringify({ original, head, changes })
   if (brief.length > independentMaterialBudget) return
   const revision = createHash('sha256').update(JSON.stringify({ original, changes })).digest('hex')
-  return { brief, head, revision }
+  const binary = changes.flatMap((change) => ('binary' in change ? [change.path] : []))
+  return { brief, head, revision, binary }
 }
 
 /** Die Reihenfolge geht ins Kennzeichen ein. Bei Umbenennungen beide Namen prüfen. */

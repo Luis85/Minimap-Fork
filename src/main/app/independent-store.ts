@@ -14,7 +14,7 @@ const file = APP_FILES.independentReviews
 /** So lange bleibt ein Eintrag ohne neuen Lauf erhalten. */
 export const KEEP_DAYS = 90
 /** Ein Widerruf greift spätestens nach dieser Zeit, auch mitten im Strom der Ausgabe. */
-export const SWITCH_CACHE_MS = 500
+const SWITCH_CACHE_MS = 500
 
 const entry = v.object({
   head: v.string(),
@@ -24,7 +24,7 @@ const entry = v.object({
   cliVersion: v.optional(v.nullable(v.string())),
   at: v.optional(v.number())
 })
-export type ReviewEntry = v.InferOutput<typeof entry>
+type ReviewEntry = v.InferOutput<typeof entry>
 
 export const reviewKey = (root: string, path: string) => JSON.stringify([root, path])
 

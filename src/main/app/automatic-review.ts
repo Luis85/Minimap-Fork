@@ -8,7 +8,14 @@ import type { AppData } from '../ports/app-data'
 import type { NativeSessions } from '../sessions'
 import { createIndependentStore, reviewKey as key } from './independent-store'
 
-type Material = { brief: string; head: string; revision: string }
+type Material = { brief: string; head: string; revision: string; binary?: readonly string[] }
+type Report = Extract<Awaited<ReturnType<NativeSessions['review']>>, { value: unknown }>['value']
+
+/** Nicht gezeigte binäre Dateien sind nie geprüft, auch wenn die Antwort sie nicht nennt. */
+function withBinary(report: Report, binary: readonly string[]): Report {
+  const missing = binary.filter((path) => !report.unchecked.some((line) => line.includes(path)))
+  return { ...report, unchecked: [...report.unchecked, ...missing.map((path) => `${path}: binary`)].slice(0, 100) }
+}
 interface Parts {
   appData: AppData
   finding?: (root: AbsolutePath, path: string) => void
@@ -107,7 +114,7 @@ export function createAutomaticReview({
     if (result.value.revision !== revision || !allowed()) return
     const current = await material(root, item)
     if (!allowed() || current?.revision !== revision) return
-    store.write(root, item.path, { head, revision, report: result.value })
+    store.write(root, item.path, { head, revision, report: withBinary(result.value, input.binary ?? []) })
     if (result.value.verdict.verdict === 'return') finding?.(root, item.path)
   }
 

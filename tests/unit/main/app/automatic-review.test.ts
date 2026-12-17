@@ -244,3 +244,14 @@ it('meldet einen nicht lesbaren Schalter mit Grund', () => {
   vi.spyOn(appData, 'readChecked').mockReturnValue({ ok: false, reason: 'io' })
   expect(service.set(root, true)).toEqual({ reason: 'unreadable' })
 })
+it('nennt nicht gezeigte binäre Dateien immer als ungeprüft', async () => {
+  const { service, observe, material } = setup()
+  material.mockResolvedValue({ brief: 'A', revision: 'c'.repeat(40), head: 'c'.repeat(40), binary: ['logo.png'] })
+  service.set(root, true)
+  await observe(build)
+  await observe()
+  expect(await service.read(root, ready.path)).toMatchObject({
+    state: 'incomplete',
+    report: { unchecked: ['logo.png: binary'] }
+  })
+})

@@ -97,6 +97,7 @@ it('lässt Belege unter issues/assets aus und nennt binäre Dateien ohne Inhalt'
     change: 'modified',
     binary: true
   })
+  expect(result?.binary).toEqual(['logo.png'])
 })
 it('behält die Fassung, wenn ein Commit nur Ticketdateien ändert', async () => {
   const before = await reviewMaterial(root, item, original, trees())
