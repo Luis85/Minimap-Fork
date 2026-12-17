@@ -123,3 +123,35 @@ it('bewahrt den eigenen Auftrag, entfernt abgewählte Belege und verlangt die er
   )
   expect(api.newSession.start).not.toHaveBeenCalled()
 })
+it('behält einen Anhang, wenn die Rückgabe abgebrochen wird', async () => {
+  const api = createFakeApi()
+  api.answer(workflow.reviewNotes, () => ({ notes: [first], journal: [] }))
+  const asset = {
+    id: crypto.randomUUID(),
+    src: 'assets/02-proof-' + crypto.randomUUID() + '-1.bin',
+    name: 'protokoll.log',
+    mime: null,
+    size: 6,
+    hash: 'a'.repeat(64)
+  }
+  api.answer(workflow.pointEvidence, () => ({
+    entries: [{ anchorKey: '#1', revision: 'head', pointId: 'criterion:0', target: 'point', text: '', files: [asset] }]
+  }))
+  const { wrapper } = mountWithApp(ReviewPage, { api, attach: true })
+  close = () => wrapper.unmount()
+  openBoard({ tickets: [item] })
+  useWorkflowNavigationStore().openReview(item.path)
+  await flushPromises()
+  const giveBack = async () => {
+    await wrapper.get('.return-ticket').trigger('click')
+    await flushPromises()
+    return wrapper.get('dialog').text()
+  }
+  expect(await giveBack()).toContain('protokoll.log')
+  await wrapper.get('.cancel-decision').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(api.workflow.changePointEvidence).not.toHaveBeenCalled()
+  expect(api.workflow.decide).not.toHaveBeenCalled()
+  expect(await giveBack()).toContain('protokoll.log')
+})
