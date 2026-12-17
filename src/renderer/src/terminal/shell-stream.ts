@@ -17,7 +17,7 @@ import { resizeThrottle } from './terminal-sizing'
  * (`replay`), und bei einer gehaltenen Shell beginnen sie erst mit dem Live-Abschnitt (`waiting`).
  * xterm verarbeitet die Schreib-Rückrufe in Reihenfolge vor dem jeweils nächsten Stück.
  */
-export type ShellStream = 'waiting' | 'replay' | 'live'
+type ShellStream = 'waiting' | 'replay' | 'live'
 
 /** Vor dem Start: Eine gehaltene oder schon verbundene Shell wartet auf ihren Live-Abschnitt. */
 export function streamAtStart(entry: { fromReload?: true; connected?: boolean } | undefined): ShellStream {
