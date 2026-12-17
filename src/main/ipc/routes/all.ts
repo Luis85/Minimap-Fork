@@ -45,6 +45,7 @@ import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
+import type { ExtensionTools } from '../plugins/extension-tools'
 import { switchMainPlugins } from '../plugins/switch'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
@@ -204,6 +205,8 @@ export interface RouteDependencies {
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
+  extensionTools?: Pick<ExtensionTools, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /**

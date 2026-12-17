@@ -58,6 +58,7 @@ import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
 import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
+import { extensionToolsHost } from '../adapters/extension-tools/host'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -116,7 +117,17 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     extensionHost: {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, HOST_BUNDLE))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
-      relaunch: relaunchApp
+      relaunch: relaunchApp,
+      // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
+      // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
+      tools: (appFiles) =>
+        extensionToolsHost({
+          folder: appFiles.file('extension-tools'),
+          packaged: appFiles.info().packaged,
+          system: platform.id,
+          execPath: process.execPath,
+          template: appFiles.bundled('packages', 'extension-api', 'template')
+        })
     },
     windows: (parts) =>
       createWindows(

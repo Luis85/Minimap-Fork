@@ -309,7 +309,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, broadcast, log, appFiles, platform, language }
+  const needs = { router, scopes, userExtensions, settings, broadcast, log, appFiles, appData, platform, language }
   const hostProcess = own(extensionHostParts({ ...needs, parts: parts.extensionHost, quit: () => quitting.request() }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -357,7 +357,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       eventJournal,
       ownEvents,
       userExtensions,
-      extensionHost: hostProcess.host,
+      ...hostProcess.routes,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),

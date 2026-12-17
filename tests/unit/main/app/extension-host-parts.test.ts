@@ -5,32 +5,42 @@
 import { describe, expect, it, vi } from 'vitest'
 import { extensionHostParts, type ExtensionHostAppParts } from '@src/main/app/extension-host-parts'
 import type { AppRouter } from '@src/main/ipc/sender'
+import { absolutePath } from '@src/shared/brands'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 
 function built(withParts = true) {
   const serve = vi.fn(() => ({ dispose: vi.fn() }))
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
   const quit = vi.fn()
+  const tools = fakeStudioToolHost()
   const parts: ExtensionHostAppParts = {
     ipc: { start, onConnection: vi.fn() } as unknown as ExtensionHostAppParts['ipc'],
     safeMode: false,
-    relaunch
+    relaunch,
+    tools: () => tools
   }
   const main = { key: 'zaehler', id: 'zaehler', manifest: {} as never, code: '' }
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     router: { serve } as unknown as AppRouter,
-    appFiles: { info: () => ({ version: '0.1.0' }) as never },
+    appFiles: {
+      info: () => ({ version: '0.1.0' }) as never,
+      file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`),
+      bundled: (...parts: string[]) => `/app/${parts.join('/')}`
+    },
+    appData: memoryAppData().appData,
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
-    userExtensions: { list: vi.fn(async () => []), mainParts: vi.fn(async () => [main]) },
+    userExtensions: { list: vi.fn(async () => []), mainParts: vi.fn(async () => [main]), readyManifests: () => [] },
     settings: { get: () => [] as never, onSet: () => () => {} },
     broadcast: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() },
     quit
   })
-  return { made, serve, start, relaunch, quit }
+  return { made, serve, start, relaunch, quit, tools }
 }
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
@@ -59,5 +69,17 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await made.host.refresh()
     expect(serve).not.toHaveBeenCalled()
     expect(start).not.toHaveBeenCalled()
+  })
+
+  it('gibt den Werkzeugen „extensions“ Pipe und Dateien unter den Nutzerdaten (erweiterungen/17)', async () => {
+    const { made, tools } = built()
+    const started = await made.tools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
+    expect(started?.config).toMatch(/^\/daten\/studio-tool\/ext-/)
+    expect([...tools.configs.values()].join()).toContain('/projekt/.minimap/extensions/zaehler')
+  })
+
+  it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {
+    const { made } = built(false)
+    expect(await made.tools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })).toBeUndefined()
   })
 })
