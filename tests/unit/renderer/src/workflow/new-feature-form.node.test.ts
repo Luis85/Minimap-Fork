@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canCreateFeature,
   createFeatureRequest,
+  featureStartRequest,
   featureFailure,
   featureSubject,
   offersComplete,
@@ -116,5 +117,20 @@ describe('Ergebnisse', () => {
     expect(offersComplete({ kind: 'failed', reason: 'failed', entry: 'a', created: ['a'] })).toBe(true)
     expect(offersComplete({ kind: 'failed', reason: 'failed', entry: 'a', created: [] })).toBe(false)
     expect(offersComplete({ kind: 'exists', path: 'x' })).toBe(false)
+  })
+})
+
+describe('featureStartRequest (technik/249)', () => {
+  it('gibt Titel und Beschreibung ohne Rand, Ort, Ticket, Haken und Vorlage an die Session', () => {
+    const fields = { title: ' Suche ', description: ' Finden \n' }
+    const created = { kind: 'created' as const, path: '.scratch/suche', ticket: '01-start.md' }
+    expect(featureStartRequest(fields, created, true, 'standard')).toEqual({
+      title: 'Suche',
+      path: '.scratch/suche',
+      description: 'Finden',
+      ticket: '01-start.md',
+      startSession: true,
+      choice: 'standard'
+    })
   })
 })

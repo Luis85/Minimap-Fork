@@ -3,7 +3,7 @@ import type { TicketImage } from '../../../shared/workflow/model'
 import { errorText } from '../errors/readable-error'
 import type { useWorkflowBoardStore } from '../stores/workflow-board'
 import type { useWorkflowWritesStore } from '../stores/workflow-writes'
-import { createProblem, createTicketRequest, type TicketFields } from '../workflow/new-ticket-form'
+import { createProblem, createTicketRequest, ticketStart, type TicketFields } from '../workflow/new-ticket-form'
 import type { TemplateChoice } from '../workflow/template-picker'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
@@ -66,7 +66,7 @@ export function useTicketCreate(inputs: TicketCreateInputs, services: TicketCrea
     services.close()
     // Der Hinweis steht im Ticket, nicht in der Ecke: Dort läge er über „Session starten“.
     // Mit Haken startet gleich eine Session am neuen Ticket und kommt ins Vollbild (workflow-board/53).
-    const start: TicketStart = inputs.startNow() ? { entry: inputs.entry, choice } : undefined
+    const start: TicketStart = ticketStart(inputs.startNow(), inputs.entry, choice)
     services.openCreated(result.path, inputs.created(result.path), start)
   }
 
