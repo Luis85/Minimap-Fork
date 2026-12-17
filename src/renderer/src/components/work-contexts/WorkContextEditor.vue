@@ -17,6 +17,7 @@ import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
+import WorkContextVersions from './WorkContextVersions.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -94,6 +95,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       </label>
       <WorkContextConflicts :context="context" />
       <WorkContextEntries :id="id" :revision="context.revision" :sections="shown.sections" />
+      <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>

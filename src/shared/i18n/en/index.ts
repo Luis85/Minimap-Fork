@@ -51,6 +51,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
+import { workContextVersions } from './work-context-versions'
 
 const inboxMessages = {
   inbox,
@@ -117,5 +118,6 @@ export const en: Messages = {
   keyOverview,
   autopilot,
   workContexts,
-  workContextConflicts
+  workContextConflicts,
+  workContextVersions
 }
