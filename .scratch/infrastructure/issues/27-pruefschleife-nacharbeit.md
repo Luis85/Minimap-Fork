@@ -87,3 +87,14 @@ Offen: ein voller `check` auf ruhigem Rechner zum sauberen Vergleich mit gleiche
 - Kriterium 5 offen: Nach dem Merge von main haben `SidebarHeading.vue` (152) und `SidePanel.vue` (135) wieder mehr als 130 Skriptzeilen; beides kam mit main.
 - `TerminalPane.test.ts` und `ShellTerminal.test.ts` sind nach dem Merge wieder mains lange Fassung (main hat die Terminals neu gebaut).
 - Ein voller `npm run check` auf einem ruhigen Rechner mit gleicher Workerzahl vorher/nachher fehlt; die Werte je Projekt stehen oben.
+
+**17.12.2026, check vorher/nachher auf ruhigem Rechner:** Je zwei volle `npm run check` nacheinander, nie gleichzeitig, mit `MINIMAP_TEST_WORKERS=4` und ohne `CI`. Vorher ist 73006c62d (nach PR #97, eigener Worktree mit eigenem `npm ci`), nachher der Stand dieses Branchs. Die Dauer ist die Wandzeit des ganzen `check`; „davon Tests“ ist die Vitest-Dauer. Nachher laufen Lint, Typprüfung, Build und Tests in Phasen teilweise nebeneinander. Die Ausgaben liegen im Scratchpad unter `runs/check-<vorher|nachher>-<n>.log`.
+
+| Lauf | Stand | Worker | Dauer gesamt | davon Tests | Ergebnis | freier Speicher/Last |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | vorher | 4 | 977 s | 793 s | grün (1498 Dateien, 14934 Tests) | vor dem Lauf 38,4 GB frei, 30 % Last; Tiefstand 35,6 GB frei, Spitze 100 %; node-Prozesse höchstens 4,9 GB |
+| 1 | nachher | 4 | 567 s | 506 s | grün (1611 Dateien, 15606 Tests) | vor dem Lauf 38,7 GB frei, 9 %; Tiefstand 32,5 GB frei, Spitze 83 %; node-Prozesse höchstens 8,3 GB |
+| 2 | vorher | 4 | 913 s | 754 s | grün (1498 Dateien, 14934 Tests) | vor dem Lauf 38,5 GB frei, 22 %; Tiefstand 37,1 GB frei, Spitze 81 %; node-Prozesse höchstens 3,4 GB |
+| 2 | nachher | 4 | 536 s | 495 s | grün (1611 Dateien, 15606 Tests) | vor dem Lauf 38,3 GB frei, 10 %; Tiefstand 32,9 GB frei, Spitze 87 %; node-Prozesse höchstens 7,8 GB |
+
+Alle vier Läufe sind grün, es gab keine roten Dateien und keine Fristabläufe. Fazit: Bei gleicher Workerzahl braucht `check` nachher im Mittel 552 s statt 945 s (etwa 42 % weniger), die Tests allein 501 s statt 774 s (etwa 35 % weniger), bei höherer Speicherspitze der node-Prozesse (bis 8,3 GB statt 4,9 GB, weiter innerhalb des Budgets). Die Last vor den Läufen war nicht null (9 bis 30 %), bei vorher etwas höher; die Streuung zwischen den Paaren ist klein (vorher 64 s, nachher 31 s). Die Dateizahl ist nachher größer, weil der Stand mit main und neuen Tests zusammengeführt ist; der Vergleich läuft deshalb nachher mit mehr Arbeit; der Gewinn ist eher unterschätzt.
