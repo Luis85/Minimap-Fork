@@ -18,6 +18,8 @@ import {
   rootNote,
   rootToPlan,
   runInput,
+  setupFailureText,
+  setupSessionStarts,
   shouldOffer,
   shouldStartSession,
   shownPath,
@@ -218,5 +220,29 @@ describe('planArrival: was ein angekommener Plan ändert (technik/249)', () => {
 
   it('ein anderer Plan ändert nichts', () => {
     expect(planArrival({ kind: 'configured' } as SetupPlan, undefined)).toEqual({})
+  })
+})
+
+describe('Einrichtungs-Session und Fehlertext (technik/249)', () => {
+  it('startet die Session nur mit Haken und ohne gesperrten Anbieter', () => {
+    expect(setupSessionStarts(true, 'claude', 'ready', undefined)).toBe(true)
+    expect(setupSessionStarts(false, 'claude', 'ready', undefined)).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', 'signed-out', undefined)).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', undefined, undefined)).toBe(true)
+    // Ohne eigenen Stand gilt für Claude Code die Sperre des Starts.
+    expect(setupSessionStarts(true, 'claude', undefined, 'claudePending')).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', undefined, 'claudeUnavailable')).toBe(true)
+  })
+
+  it('übersetzt einen Grund des Datei-Ports, sonst nimmt es den Text des Fehlers; ohne Fehler leer', () => {
+    const texts = { dialog: de.setup.dialog, file: de.failures.file }
+    const failed = { path: 'AGENTS.md', reason: 'error' as const }
+    expect(setupFailureText({ ...failed, fileReason: 'no-space' }, texts)).toBe(
+      de.setup.dialog.failed('AGENTS.md', 'error', de.failures.file.noSpace)
+    )
+    expect(setupFailureText({ ...failed, message: 'kaputt' }, texts)).toBe(
+      de.setup.dialog.failed('AGENTS.md', 'error', 'kaputt')
+    )
+    expect(setupFailureText(undefined, texts)).toBe('')
   })
 })

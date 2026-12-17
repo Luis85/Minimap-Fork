@@ -3,8 +3,11 @@
  * was der Dialog zeigt, wann „Einrichten“ gesperrt ist und wann der Dialog von
  * selbst aufgeht. `SetupDialog.vue` und `ProjectSetup.vue` stellen nur dar.
  */
-import type { Language } from '../../../shared/i18n'
+import type { AgentProviderId, ProviderCheckState } from '../../../shared/agent-provider'
+import { fileReasonText } from '../../../shared/file-problem'
+import type { Language, Messages } from '../../../shared/i18n'
 import type { SetupPlan, SetupPlanItem, SetupResult, SetupStatus } from '../../../shared/setup/model'
+import { isProviderBlocked, providerAvailability } from '../sessions/new-session-form'
 
 type ReadyPlan = Extract<SetupPlan, { kind: 'ready' }>
 type FailedResult = Extract<SetupResult, { kind: 'failed' }>
@@ -102,6 +105,28 @@ export const requestFailed = (error: unknown): FailedResult => ({
 /** Die Einrichtungs-Session startet nur nach „Einrichten“ (nicht, wenn es schon eingerichtet war) und mit Haken. */
 export const shouldStartSession = (result: SetupResult | undefined, wanted: boolean): result is DoneResult =>
   result?.kind === 'done' && wanted
+
+/**
+ * Startet danach die Einrichtungs-Session? Nur mit Haken und nur, wenn der
+ * gewählte Anbieter nicht ausdrücklich gesperrt ist (`isProviderBlocked`);
+ * der Knopf sagt dasselbe.
+ */
+export const setupSessionStarts = (
+  wanted: boolean,
+  provider: AgentProviderId,
+  state: ProviderCheckState | undefined,
+  legacyBlock: Parameters<typeof providerAvailability>[2]
+): boolean => wanted && !isProviderBlocked(providerAvailability(provider, state, legacyBlock))
+
+/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (technik/164), sonst der Text des Fehlers; ohne Fehler leer. */
+export function setupFailureText(
+  failure: Pick<FailedResult, 'path' | 'reason' | 'fileReason' | 'message'> | undefined,
+  texts: { dialog: Messages['setup']['dialog']; file: Messages['failures']['file'] }
+): string {
+  if (!failure) return ''
+  const detail = failure.fileReason ? fileReasonText(failure.fileReason, texts.file) : failure.message
+  return texts.dialog.failed(failure.path, failure.reason, detail)
+}
 
 /** Welcher Text auf „Einrichten“ steht: Der Knopf sagt, dass danach eine Session startet. */
 export function submitLabel(busy: boolean, startSession: boolean): 'running' | 'submitAndStart' | 'submit' {

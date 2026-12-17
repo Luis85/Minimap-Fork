@@ -9,7 +9,6 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { AgentProviderId } from '../../../../shared/agent-provider'
-import { fileReasonText } from '../../../../shared/file-problem'
 import { api } from '../../app/api'
 import {
   canSubmit as canSubmitNow,
@@ -21,7 +20,9 @@ import {
   isFinished,
   planProblem,
   rootNote,
-  runInput
+  runInput,
+  setupFailureText,
+  setupSessionStarts
 } from '../../setup/setup-state'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { useSetupPlan } from '../../composables/use-setup-plan'
@@ -31,7 +32,7 @@ import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
 import CreatedPaths from './CreatedPaths.vue'
 import { groupPlan } from '../../setup/plan-groups'
-import { isProviderBlocked, providerAvailability, resolveInitialProvider } from '../../sessions/new-session-form'
+import { providerAvailability, resolveInitialProvider } from '../../sessions/new-session-form'
 import { useSettingsStore } from '../../stores/settings'
 import { useSetupStore } from '../../stores/setup'
 import { useStartupStore } from '../../stores/startup'
@@ -63,9 +64,11 @@ const { busy, result, submit } = useSetupRun(
     reload: () => load(locked.value ? undefined : root.value),
     // Ohne bereiten gewählten Anbieter keine Einrichtungs-Session.
     startWanted: () =>
-      startSession.value &&
-      !isProviderBlocked(
-        providerAvailability(providerId.value, startup.providerState(providerId.value), startup.sessionBlock)
+      setupSessionStarts(
+        startSession.value,
+        providerId.value,
+        startup.providerState(providerId.value),
+        startup.sessionBlock
       ),
     providerId: () => providerId.value
   },
@@ -94,13 +97,9 @@ const configured = computed(() => configuredPlan(plan.value))
 const notice = computed(() => configuredNotice(plan.value, result.value))
 const finished = computed(() => isFinished(result.value))
 const failure = computed(() => failureOf(result.value))
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (technik/164), sonst der Text des Fehlers. */
-const failureText = computed(() => {
-  const found = failure.value
-  if (!found) return ''
-  const detail = found.fileReason ? fileReasonText(found.fileReason, t.value.failures.file) : found.message
-  return t.value.setup.dialog.failed(found.path, found.reason, detail)
-})
+const failureText = computed(() =>
+  setupFailureText(failure.value, { dialog: t.value.setup.dialog, file: t.value.failures.file })
+)
 const canSubmit = computed(() =>
   canSubmitNow({ plan: plan.value, checking: checking.value, busy: busy.value, result: result.value })
 )
