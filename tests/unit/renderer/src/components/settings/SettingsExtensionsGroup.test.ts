@@ -1,8 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import SettingsExtensionsGroup from '@src/renderer/src/components/settings/SettingsExtensionsGroup.vue'
+import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { settingDefaults, type SettingValues } from '@src/shared/settings'
 
 async function group(values: Partial<SettingValues> = {}, language: 'de' | 'en' = 'de') {
@@ -66,6 +68,27 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(state.text()).toBe('off')
     expect(row(wrapper).get('input').attributes('aria-describedby')).toBe(state.attributes('id'))
     expect(wrapper.get('.fixed').text()).toContain('Always on')
+    wrapper.unmount()
+  })
+
+  it('Canvas aus mit ungespeichertem Feld: „Abbrechen“ lässt sie an, der Schalter springt zurück (erweiterungen/08)', async () => {
+    const { wrapper, api } = await group()
+    const view = useViewStore()
+    await view.navigate({ type: 'show', content: { kind: 'file', path: 'plan.canvas' } })
+    const prepare = vi.fn(async () => undefined)
+    useLeaveGuardsStore().registerLeaveGuard(
+      view.panes[0]!.id,
+      async () => true,
+      () => true,
+      prepare
+    )
+    const canvas = wrapper.get('[data-extension="canvas"]')
+    await canvas.get('input').setValue(false)
+    await flushPromises()
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(api.settings.set).not.toHaveBeenCalled()
+    expect(canvas.get<HTMLInputElement>('input').element.checked).toBe(true)
+    expect(canvas.get('.state').text()).toBe('an')
     wrapper.unmount()
   })
 })

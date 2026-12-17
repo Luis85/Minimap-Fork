@@ -26,6 +26,16 @@ const name = computed(() => localized(props.entry.name, currentLanguage()))
 
 /** Der Status als Wort, bei einem Fehlschlag mit seinem Grund. */
 const status = computed(() => stateWord(props.entry.state))
+
+/**
+ * Der Schalter zeigt, was gilt, nicht den Klick: Ändert sich der Zustand, folgt er ihm; bleibt er (etwa nach
+ * „Abbrechen“ in der Rückfrage zu ungespeicherten Feldern), springt er zurück (erweiterungen/08).
+ */
+function toggle(event: Event): void {
+  const box = event.target as HTMLInputElement
+  emit('toggle', box.checked)
+  box.checked = isEnabled(props.entry.state)
+}
 </script>
 
 <template>
@@ -38,7 +48,7 @@ const status = computed(() => stateWord(props.entry.state))
           :name="`extension-${entry.id}`"
           :checked="isEnabled(entry.state)"
           :aria-describedby="statusId"
-          @change="emit('toggle', ($event.target as HTMLInputElement).checked)"
+          @change="toggle"
         />
         <span v-else class="no-switch" aria-hidden="true" />
         <span class="names">
