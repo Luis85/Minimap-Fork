@@ -164,6 +164,24 @@ export const whiteboards = {
     out: groupResult
   }),
   /**
+   * Sichert ein Board als Vorlage im selben Bereich (whiteboard-vorlagen/01): eine eigene Datei mit dem
+   * Layout, zulässige Bezüge bleiben, die anderen werden neutrale Platzhalter. Die ID vergibt die App.
+   */
+  saveTemplate: request('whiteboards.save-template', {
+    in: v.object({ scope: whiteboardScope, path: filledEntry, name: v.pipe(name, v.nonEmpty()) }),
+    out: groupResult
+  }),
+  /** Benennt eine Vorlage um; nur ihr Name im Index ändert sich. */
+  renameTemplate: request('whiteboards.rename-template', {
+    in: v.object({ scope: whiteboardScope, id, name: v.pipe(name, v.nonEmpty()) }),
+    out: groupResult
+  }),
+  /** Entfernt eine Vorlage: ihren Eintrag im Index und ihre Datei im Ordner der Vorlagen. */
+  removeTemplate: request('whiteboards.remove-template', {
+    in: v.object({ scope: whiteboardScope, id }),
+    out: groupResult
+  }),
+  /**
    * Das Board, das der Editor dieses Fensters zeigt, ohne `path` keines. Sein
    * Inhalt kommt über `update`, danach bei jeder Änderung (whiteboard-canvas/01).
    */

@@ -23,17 +23,22 @@ import type {
 } from '../../shared/contract/whiteboards'
 import { fileProblem, type FileReason, type Refused } from '../../shared/file-problem'
 import { newBoardPath } from '../../shared/whiteboards/board-name'
+import { inTemplateFolder, TEMPLATE_FOLDER } from '../../shared/whiteboards/template-path'
 import { readCanvas, saveCanvas } from '../explorer'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
+import { whiteboardTemplates } from './library-templates'
 import { boardName, findBoards, isCanvasEntry } from './scan'
 import { viewsOf } from './views'
 
 /** Der Ordner der persönlichen Boards im Profil. */
 export const PERSONAL_FOLDER = childEntry(ROOT_ENTRY, 'whiteboards')
+
+/** Der Ordner der persönlichen Vorlagen im Profil. */
+const PERSONAL_TEMPLATES = childEntry(PERSONAL_FOLDER, 'templates')
 
 /** Ein Bereich mit seiner Wurzel; im Projekt die Umgebung des Fensters. */
 export type WhiteboardPlace =
@@ -73,21 +78,27 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     const [found, index] = await Promise.all([findBoards(files, rootOf(place)), rawIndex(place).then(readIndex)])
     const byPath = new Map([...index.boards].map(([id, board]) => [board.path, { id, board }]))
     const groups = new Set(index.groups.map((group) => group.id))
+    // Vorlagen sind keine Boards (whiteboard-vorlagen/01): weder im Ordner der Vorlagen noch als Vorlage eingetragen.
+    const templatePaths = new Set(index.templates.map((template) => template.path))
+    const isTemplate = (path: string) => templatePaths.has(path) || inTemplateFolder(place.scope, path)
+    const existing = new Set<string>(found.paths)
     return {
       scope: place.scope,
-      boards: found.paths.map((path) => {
-        const indexed = byPath.get(path)
-        const group = indexed?.board.group
-        return {
-          id: indexed?.id ?? path,
-          path,
-          name: boardName(path),
-          archived: indexed?.board.archived ?? false,
-          ...(group !== undefined && groups.has(group) ? { group } : {})
-        }
-      }),
+      boards: found.paths
+        .filter((path) => !isTemplate(path))
+        .map((path) => {
+          const indexed = byPath.get(path)
+          const group = indexed?.board.group
+          return {
+            id: indexed?.id ?? path,
+            path,
+            name: boardName(path),
+            archived: indexed?.board.archived ?? false,
+            ...(group !== undefined && groups.has(group) ? { group } : {})
+          }
+        }),
       groups: index.groups,
-      templates: index.templates,
+      templates: index.templates.filter((template) => existing.has(template.path)),
       views: viewsOf(appData, place.scope, place.scope === 'project' ? place.environment : undefined),
       truncated: found.truncated
     }
@@ -143,5 +154,23 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     return 'refused' in written ? fileProblem('failed', board.path) : written
   }
 
-  return { library, read, save, create, setArchived, ...whiteboardGroups(indexStore, newId) }
+  /** Legt den Ordner der Vorlagen an; im Profil `whiteboards/templates/`, im Projekt `.minimap/whiteboards/templates/`. */
+  async function templateFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>> {
+    const made =
+      place.scope === 'project'
+        ? await files.makeFolder(place.environment, TEMPLATE_FOLDER.project, { parents: true })
+        : await files.makeFolder(profile.folder, PERSONAL_TEMPLATES, { parents: true })
+    if (typeof made === 'object') return made
+    return rootOf(place)
+  }
+
+  return {
+    library,
+    read,
+    save,
+    create,
+    setArchived,
+    ...whiteboardGroups(indexStore, newId),
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId })
+  }
 }
