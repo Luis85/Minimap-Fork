@@ -1,4 +1,4 @@
-import { mkdtemp, rmdir } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
@@ -61,6 +61,15 @@ async function run(print: Print, input: Input, cwd: string, signal: AbortSignal)
   return { value: text }
 }
 
+/** Unter Windows hält ein eben beendeter Prozess den Ordner kurz fest. Ein Rest verwirft nie das Ergebnis. */
+async function cleanUp(folder: string) {
+  try {
+    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch {
+    // Der leere Ordner bleibt im Temp-Verzeichnis; das System räumt ihn später ab.
+  }
+}
+
 export function sealedReview(
   print: Print | undefined,
   available: () => Promise<boolean>,
@@ -79,7 +88,7 @@ export function sealedReview(
     try {
       return await run(print, input, folder, signal)
     } finally {
-      await rmdir(folder)
+      await cleanUp(folder)
     }
   }
   return async (input) => {

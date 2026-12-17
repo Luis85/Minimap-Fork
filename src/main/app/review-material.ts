@@ -1,34 +1,41 @@
 import { createHash } from 'node:crypto'
 import { isFullHash } from '../../shared/git/history'
-import { MAX_PROMPT } from '../../shared/contract/values'
+import type { ReviewDiff, ReviewDiffRequest } from '../../shared/git/review-diff'
 import type { Ticket } from '../../shared/workflow/model'
 import type { Assignment } from '../../shared/workflow/assignment'
+import { independentMaterialBudget } from '../../shared/workflow/independent-review'
 import type { Worktrees } from '../git'
 import type { AbsolutePath } from '../../shared/brands'
-import type { WorktreeDetails, CommittedFile, UncommittedFile } from '../../shared/git/worktree-details'
+import type { CommittedFile, UncommittedFile } from '../../shared/git/worktree-details'
 
-/** Die Selbsteinschätzung steckt auch im Patch der Ticketdatei.
- * Keine Tickettexte, Sitzungsverläufe oder Commit-Kommentare an die Review. */
+/** Die Selbsteinschätzung steckt auch im Patch der Ticketdatei, Belege liegen unter `issues/assets/`.
+ * Keine Tickettexte, Anhänge, Sitzungsverläufe oder Commit-Kommentare an die Review. */
 function excluded(path: string) {
-  return /(?:^|\/)issues\/[^/]+\.md$/i.test(path) || path.startsWith('.minimap/')
+  return /(?:^|\/)issues\/(?:[^/]+\.md$|assets\/)/i.test(path) || path.startsWith('.minimap/')
 }
 
-export async function reviewMaterial(
-  root: AbsolutePath,
-  item: Ticket,
-  original: Assignment | null,
-  trees: Pick<Worktrees, 'details' | 'reviewDiff'>
-) {
+type Read = Awaited<ReturnType<Worktrees['reviewRead']>>
+type Trees = { reviewRead: (root: AbsolutePath, path: string) => Promise<Read> | Read }
+
+/**
+ * Das Material der unabhängigen Review aus einer eigenen Lesung des Worktrees.
+ * `revision` kennzeichnet den Code-Stand: Auftrag und Änderungen ohne Ticketdateien.
+ * Ein Commit, der nur Ticketdateien ändert, lässt sie gleich.
+ */
+export async function reviewMaterial(root: AbsolutePath, item: Ticket, original: Assignment | null, trees: Trees) {
   const path = item.worktree
   if (!path || !original || !original.criteria.length || original.sources.some((s) => s.text === null)) return
-  const details = await trees.details(root, path)
+  const { details, diff } = await trees.reviewRead(root, path)
   if (!details.ok || !details.head || !isFullHash(details.head)) return
-  const changes = await changesOf(root, path, details, trees)
-  if (!changes?.length) return
   const head = details.head
+  const room = independentMaterialBudget - JSON.stringify({ original, head, changes: [] }).length
+  const changes = await changesOf(path, details, diff, room)
+  if (!changes?.length) return
   const brief = JSON.stringify({ original, head, changes })
-  const revision = createHash('sha256').update(brief).digest('hex')
-  return { brief, head, revision }
+  if (brief.length > independentMaterialBudget) return
+  const revision = createHash('sha256').update(JSON.stringify({ original, changes })).digest('hex')
+  const binary = changes.flatMap((change) => ('binary' in change ? [change.path] : []))
+  return { brief, head, revision, binary }
 }
 
 /** Die Reihenfolge geht ins Kennzeichen ein. Bei Umbenennungen beide Namen prüfen. */
@@ -44,22 +51,27 @@ function* reviewFiles(files: CommittedFile[], uncommitted: UncommittedFile[]) {
   }
 }
 
+type Listing = Extract<Read['details'], { ok: true }>
+
+/** Binäre Dateien stehen ohne Inhalt in der Liste; die Review nennt sie als ungeprüft. */
 async function changesOf(
-  root: AbsolutePath,
   path: string,
-  details: WorktreeDetails,
-  trees: Pick<Worktrees, 'reviewDiff'>
+  details: Listing,
+  diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>,
+  room: number
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return
   const changes = []
-  let remaining = MAX_PROMPT
+  let remaining = room
   for (const { source, entry } of reviewFiles(files, uncommitted)) {
-    const patch = await trees.reviewDiff(root, { path, source, file: entry.path })
-    if ('reason' in patch || patch.binary) return
-    const change = { source, path: entry.path, from: entry.from, change: entry.change, hunks: patch.hunks }
-    remaining -= JSON.stringify(change).length
-    if (remaining <= 0) return
+    const patch = await diff({ path, source, file: entry.path })
+    const binary = 'reason' in patch ? patch.reason === 'binary' : patch.binary
+    if ('reason' in patch && !binary) return
+    const base = { source, path: entry.path, from: entry.from, change: entry.change }
+    const change = binary || 'reason' in patch ? { ...base, binary: true } : { ...base, hunks: patch.hunks }
+    remaining -= JSON.stringify(change).length + 1
+    if (remaining < 0) return
     changes.push(change)
   }
   return changes

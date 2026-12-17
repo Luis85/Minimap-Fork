@@ -57,9 +57,13 @@ async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--h
   return { value: data }
 }
 
-// Unbeaufsichtigte Sitzungen und die werkzeuglose Prüfung haben getrennte Freigaben.
-function supportsSealedReview(version: string, help: string) {
-  return version === '2.1.346' && help.match(/--[A-Za-z][A-Za-z-]*/g)?.includes('--no-session-persistence')
+/** Was die werkzeuglose Prüfung zusätzlich zu `required` braucht. */
+const sealedFlags = ['--no-session-persistence', '--tools', '--setting-sources', '--strict-mcp-config', '--restricted']
+
+// Die werkzeuglose Prüfung gilt für dieselben Versionen wie Sitzungen; `--help` muss ihre Optionen nennen.
+function supportsSealedReview(help: string) {
+  const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
+  return sealedFlags.every((name) => flags.has(name))
 }
 
 export async function inspectClaude(
@@ -91,7 +95,7 @@ export async function probeClaude(
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blocked(help.reason, version)
-    if (sealed && !supportsSealedReview(version, help.value)) return blocked('incompatible', version)
+    if (sealed && !supportsSealedReview(help.value)) return blocked('incompatible', version)
     if (!qualifiedFlags(help.value)) return blocked('incompatible', version)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
   } catch {

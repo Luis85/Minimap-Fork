@@ -3,7 +3,8 @@ import { absolutePath, sessionIdFrom } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { config } from '../autopilot/start-ticket-world'
-import { createAutomaticReview } from '@src/main/app/automatic-review'
+import { createAutomaticReview, VERSION_PROBE_MS } from '@src/main/app/automatic-review'
+import { KEEP_DAYS } from '@src/main/app/independent-store'
 import type { NativeSessions } from '@src/main/sessions'
 
 const root = absolutePath('/demo')
@@ -16,17 +17,28 @@ const report = {
   unchecked: []
 } as const
 type Input = Parameters<NativeSessions['review']>[1]
-function setup() {
-  const { appData } = memoryAppData()
+function setup(cliVersion?: () => Promise<string | undefined>) {
+  const { appData, files } = memoryAppData()
+  let time = 0
   const review = vi.fn<NativeSessions['review']>(async (_root, input) => ({
     value: { ...report, revision: input.revision, observations: ['Dialog'], unchecked: [] }
   }))
   const material = vi.fn(async () => ({ brief: 'Auftrag', revision: 'a'.repeat(40), head: 'a'.repeat(40) }))
   const finding = vi.fn()
-  const make = () => createAutomaticReview({ appData, review, material, notify: vi.fn(), finding })
+  const make = () =>
+    createAutomaticReview({
+      appData,
+      review,
+      material,
+      notify: vi.fn(),
+      finding,
+      now: () => time,
+      ...(cliVersion ? { cliVersion } : {})
+    })
   const service = make()
   const observe = (item = ready) => service.observe(root, [item], config)
-  return { service, make, review, material, observe, finding }
+  const later = (ms: number) => (time += ms)
+  return { service, make, review, material, observe, finding, appData, files, later }
 }
 
 it.each(['accept', 'return'] as const)('zählt nur eine tatsächlich beanstandete Fassung (%s)', async (verdict) => {
@@ -50,7 +62,7 @@ it('startet weder ohne Freigabe noch bei einem bereits prüfbaren Ticket', async
   const { service, observe, review } = setup()
   await observe(build)
   await observe()
-  expect(service.set(root, true)).toBe(true)
+  expect(service.set(root, true)).toEqual({ enabled: true })
   await observe()
   await observe({ ...build, stage: 'ready' })
   await observe()
@@ -66,7 +78,6 @@ it('prüft einen Übergang genau einmal über parallele Meldungen und Neustart h
   const restarted = make()
   await restarted.observe(root, [build], config)
   await restarted.observe(root, [ready], config)
-  expect(await restarted.read(root, ready.path, 'fremd')).toMatchObject({ state: 'stale', report: null })
   expect(await restarted.read(root, ready.path)).toMatchObject({ enabled: true, state: 'complete', report })
   expect(review).toHaveBeenCalledTimes(1)
   expect((await restarted.read(absolutePath('/other'), ready.path)).enabled).toBe(false)
@@ -119,4 +130,128 @@ it.each(['Widerruf', 'Fassung', 'Abbruch', 'ungeprüft'])('vermeidet eine Bestä
   const state = await service.read(root, ready.path)
   expect(state.state).not.toBe('complete')
   if (reason === 'ungeprüft') expect(state.report?.unchecked).toEqual(['Test'])
+})
+
+const pending = (_root: unknown, input: Input) =>
+  new Promise<Awaited<ReturnType<NativeSessions['review']>>>((resolve) => {
+    input.signal.addEventListener('abort', () => resolve({ reason: 'unavailable' }), { once: true })
+  })
+
+it('bleibt geprüft, wenn das Ticket danach einen Kommentar erhält', async () => {
+  const { service, observe } = setup()
+  service.set(root, true)
+  await observe(build)
+  await observe()
+  const adopted = { ...ready, hash: '3', comments: '- 2026-12-15, Review: abnehmen — OK' }
+  await observe(adopted)
+  expect(await service.read(root, ready.path)).toMatchObject({ state: 'complete', report })
+})
+it('bricht bei einem Ticketkommentar nicht ab, wohl aber beim Verlassen der Prüfspalte', async () => {
+  const { service, observe, review, material } = setup()
+  service.set(root, true)
+  await observe(build)
+  review.mockImplementationOnce(async (_root, input) => {
+    await observe({ ...ready, hash: '3' })
+    expect(input.signal.aborted).toBe(false)
+    return { value: { ...report, revision: input.revision, observations: ['Dialog'], unchecked: [] } }
+  })
+  await observe()
+  expect((await service.read(root, ready.path)).state).toBe('complete')
+  review.mockImplementationOnce(pending)
+  material.mockResolvedValue({ brief: 'Neu', revision: 'b'.repeat(40), head: 'b'.repeat(40) })
+  await observe(build)
+  const second = observe({ ...ready, hash: '4' })
+  await vi.waitFor(() => expect(review).toHaveBeenCalledTimes(2))
+  void observe({ ...build, hash: '5' })
+  await second
+  expect(review.mock.calls[1]![1].signal.aborted).toBe(true)
+})
+it('wiederholt einen abgebrochenen Lauf derselben Fassung beim nächsten Übergang', async () => {
+  const { service, observe, review } = setup()
+  service.set(root, true)
+  await observe(build)
+  review.mockImplementationOnce(async () => ({ reason: 'unavailable' }))
+  await observe()
+  expect((await service.read(root, ready.path)).state).toBe('incomplete')
+  await observe(build)
+  await observe()
+  expect(review).toHaveBeenCalledTimes(2)
+  expect((await service.read(root, ready.path)).state).toBe('complete')
+  await observe(build)
+  await observe()
+  expect(review).toHaveBeenCalledTimes(2)
+})
+it('zeigt eine abgelehnte CLI-Version und prüft erst mit einer anderen Version neu', async () => {
+  let version = '2.1.400'
+  const probe = vi.fn(async () => version)
+  const { service, observe, review, later } = setup(probe)
+  service.set(root, true)
+  await observe(build)
+  review.mockImplementation(async () => ({ reason: 'incompatible' }))
+  await observe()
+  expect(await service.read(root, ready.path)).toMatchObject({ state: 'unsupported', report: null })
+  later(VERSION_PROBE_MS)
+  await observe()
+  expect(review).toHaveBeenCalledTimes(1)
+  version = '2.1.346'
+  review.mockImplementation(async (_root, input) => ({
+    value: { ...report, revision: input.revision, observations: ['Dialog'], unchecked: [] }
+  }))
+  await observe()
+  expect(review).toHaveBeenCalledTimes(1)
+  later(VERSION_PROBE_MS)
+  await observe()
+  expect(review).toHaveBeenCalledTimes(2)
+  expect((await service.read(root, ready.path)).state).toBe('complete')
+})
+it('liest die Einstellung im Ausgabestrom höchstens alle 500 ms', async () => {
+  const { service, observe, review, appData, later } = setup()
+  service.set(root, true)
+  await observe(build)
+  const reads = vi.spyOn(appData, 'readChecked')
+  review.mockImplementationOnce(async (_root, input) => {
+    reads.mockClear()
+    for (let part = 0; part < 100; part++) input.allowed()
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(1)
+    later(500)
+    appData.setKey('independent-reviews.json', root, false)
+    expect(input.allowed()).toBe(false)
+    return { reason: 'permission-required' }
+  })
+  await observe()
+})
+it('entfernt alte Ansprüche und lange unberührte Einträge beim Schreiben', async () => {
+  const { service, observe, files, later } = setup()
+  const legacy = JSON.stringify([root, ready.path, 'a'.repeat(40)])
+  const old = JSON.stringify([root, 'alt.md'])
+  service.set(root, true)
+  await observe(build)
+  files.set('independent-reviews.json', {
+    ...(files.get('independent-reviews.json') as object),
+    [legacy]: true,
+    [old]: { head: 'h', revision: 'r', report: null, at: 0 }
+  })
+  later(KEEP_DAYS * 24 * 60 * 60 * 1000 + 1)
+  await observe()
+  const stored = files.get('independent-reviews.json') as Record<string, unknown>
+  expect(stored).not.toHaveProperty(legacy)
+  expect(stored).not.toHaveProperty(old)
+  expect(stored[root]).toBe(true)
+  expect((await service.read(root, ready.path)).state).toBe('complete')
+})
+it('meldet einen nicht lesbaren Schalter mit Grund', () => {
+  const { service, appData } = setup()
+  vi.spyOn(appData, 'readChecked').mockReturnValue({ ok: false, reason: 'io' })
+  expect(service.set(root, true)).toEqual({ reason: 'unreadable' })
+})
+it('nennt nicht gezeigte binäre Dateien immer als ungeprüft', async () => {
+  const { service, observe, material } = setup()
+  material.mockResolvedValue({ brief: 'A', revision: 'c'.repeat(40), head: 'c'.repeat(40), binary: ['logo.png'] })
+  service.set(root, true)
+  await observe(build)
+  await observe()
+  expect(await service.read(root, ready.path)).toMatchObject({
+    state: 'incomplete',
+    report: { unchecked: ['logo.png: binary'] }
+  })
 })

@@ -67,7 +67,7 @@ it('zeigt den unabhängigen Prüfstand und aktiviert die Option ausdrücklich f�
   }))
   api.answer(workflow.setIndependentReview, (on) => {
     enabled = on
-    return true
+    return { enabled: on }
   })
   const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: item } })
   close = () => wrapper.unmount()

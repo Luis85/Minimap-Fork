@@ -5,6 +5,10 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { createNativeSessions } from '@src/main/sessions/native-sessions'
+import * as v from 'valibot'
+import { nativeMessage } from '@src/shared/sessions/native-provider'
+import { useLanguage } from '@src/shared/i18n/current'
+import { independentMaterialBudget, independentReviewTasks } from '@src/shared/workflow/independent-review'
 
 const root = absolutePath('/app')
 const entry = entryPath('feature.ts')
@@ -90,4 +94,30 @@ it('verwirft Antworten nach Widerruf oder mit fremder Fassung', async () => {
     return { value: reply }
   }
   expect(await run()).toEqual({ reason: 'permission-required' })
+})
+it('nimmt Material bis zum Budget an, ohne es doppelt zu kodieren', async () => {
+  const { run, input, provider, reply } = setup()
+  const send = vi.fn(async () => ({ value: reply }))
+  provider.review = send
+  input.reads = []
+  const empty = JSON.stringify({ changes: [''] }).length
+  input.brief = JSON.stringify({ changes: ['"'.repeat((independentMaterialBudget - empty) / 2)] })
+  expect(input.brief.length).toBeLessThanOrEqual(independentMaterialBudget)
+  expect(await run()).toHaveProperty('value')
+  const prompt = (send.mock.calls[0] as unknown as [{ prompt: string }])[0].prompt
+  expect(v.is(nativeMessage.prompt, prompt)).toBe(true)
+})
+it('nimmt den Auftrag je Sprache aus dem gemeinsamen Text', async () => {
+  const { run, provider, reply } = setup()
+  const send = vi.fn(async () => ({ value: reply }))
+  provider.review = send
+  try {
+    useLanguage('en')
+    await run()
+    const prompt = (send.mock.calls[0] as unknown as [{ prompt: string }])[0].prompt
+    expect(prompt.startsWith(independentReviewTasks.en + '\n')).toBe(true)
+    expect(prompt).toContain('abnehmen')
+  } finally {
+    useLanguage('de')
+  }
 })

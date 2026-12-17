@@ -25,6 +25,7 @@ export const review: Messages['workflow']['review'] = {
     complete: 'Reviewed',
     incomplete: 'Incomplete',
     unavailable: 'Unavailable',
+    unsupported: 'Unavailable: CLI version',
     stale: 'Outdated',
     failed: 'Could not save this setting.',
     unchecked: 'Not checked'
