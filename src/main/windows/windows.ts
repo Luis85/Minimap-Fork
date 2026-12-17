@@ -82,7 +82,7 @@ export function createWindows(
 ) {
   // Titel und Zahl „braucht dich“ je Fenster gehören zu diesen Fenstern, nicht zum Modul.
   const titles = createWindowTitles()
-  const { showAttention, showInboxAttention } = createAttention(titles)
+  const { showAttention, showPluginAttention } = createAttention(titles)
   let startWindow: AppWindow | undefined
   /** Das Fenster, das zuletzt den Fokus hatte; der Tray der App zeigt es (app-rahmen/78). */
   let lastUsed: AppWindow | undefined
@@ -318,11 +318,11 @@ export function createWindows(
       titles.setTitleProgress(pageId, window, text)
     },
 
-    showInboxAttention(root, ids) {
+    showPluginAttention(root, ids) {
       const current = environmentWindows.get(root)
       if (!current) return
       const { window, environment } = current
-      showInboxAttention(host, window.page.pageId, window, environment.name, root, ids, {
+      showPluginAttention(host, window.page.pageId, window, environment.name, root, ids, {
         dock: (badge, bounce) => native.setDock(badge, bounce),
         log
       })

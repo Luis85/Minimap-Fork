@@ -139,7 +139,7 @@ function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(re
   const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => registry.showInboxAttention?.(root, ids))
+    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids))
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {

@@ -58,6 +58,9 @@ export interface WindowRegistry {
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */
   showAttention(pageId: number, name: string, sessions: readonly Session[]): void
-  /** Meldet offene Inbox-Aktionen nach ihrem kanonischen Umgebungsordner. */
-  showInboxAttention?(root: AbsolutePath, ids: readonly string[]): void
+  /**
+   * Meldet, was in einer Erweiterung auf dich wartet (Inbox: offene Aktionen), nach dem kanonischen Umgebungsordner;
+   * es zählt im Titel und im Dock wie wartende Sessions (erweiterungen/08).
+   */
+  showPluginAttention?(root: AbsolutePath, ids: readonly string[]): void
 }
