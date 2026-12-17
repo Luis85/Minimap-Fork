@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -75,9 +75,9 @@ describe('Seitenleiste Whiteboards', () => {
     const wrapper = mount(WhiteboardsPanel)
     await wrapper.get('li[data-key="all"]').trigger('click')
     await flushPromises()
+    expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBe('true')
     useWhiteboardLibraryStore().open({ scope: 'project', path: 'a.canvas', name: 'A' })
-    await flushPromises()
-    expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBeUndefined()
+    await vi.waitFor(() => expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBeUndefined())
   })
 
   it('der Fokus geht auf „Alle Whiteboards“', async () => {
