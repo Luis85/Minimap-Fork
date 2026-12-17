@@ -40,7 +40,7 @@ export function useTicketSource(node: () => CanvasNode): SourceCard<Ticket> {
   const navigation = useWorkflowNavigationStore()
   const t = useMessages()
   const file = computed(() => node().file ?? '')
-  const path = computed(() => context.resolved(file.value) ?? file.value)
+  const path = computed(() => context.resolved(file.value))
   const state = computed(() => ticketState(path.value, backlog.snapshot, context.file(file.value)))
   const ticket = computed(() => valueOf(state.value))
   return {

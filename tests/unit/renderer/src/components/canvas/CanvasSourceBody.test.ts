@@ -54,7 +54,7 @@ afterEach(() => {
 
 /** Zwei Karten nebeneinander, wie zwei Vorschauen derselben Quelle. */
 function mountCards(render: () => ReturnType<typeof h>[], file: FilePreview | undefined = undefined) {
-  const context = { file: () => file, resolved: () => undefined } as unknown as CanvasContext
+  const context = { file: () => file, resolved: (path: string) => path } as unknown as CanvasContext
   const Host = defineComponent({
     setup() {
       provide(canvasContextKey, context)

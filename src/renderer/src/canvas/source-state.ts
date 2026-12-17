@@ -20,52 +20,50 @@ const LOADING = { kind: 'loading' } as const
 const MISSING = { kind: 'missing' } as const
 const DENIED = { kind: 'denied' } as const
 
-/** Die Datei-Vorschau als Zustand; `outside` und `unreadable` heißen: kein Zugriff. */
-export function fileState(preview: FilePreview | undefined): SourceState<FilePreview> {
-  if (!preview) return LOADING
-  if (preview.kind !== 'unavailable') return { kind: 'found', value: preview }
-  return preview.reason === 'missing' ? MISSING : DENIED
-}
+/** Kein Zugriff auf die Datei: `outside` und `unreadable`. Dateiknoten selbst nennen den Grund über `cardReason`. */
+const deniedFile = (preview: FilePreview | undefined): boolean =>
+  preview?.kind === 'unavailable' && preview.reason !== 'missing'
 
-/** Dateiname, Name ohne Nummer, Nummer und Feature aus `<feature>/issues/<NN>-<name>.md`, so weit vorhanden. */
-function ticketPlace(path: string): { name: string; slug: string; number?: string; feature?: string } {
+/** Dateiname, Nummer und Feature aus `<feature>/issues/<NN>-<name>.md`, so weit der Pfad sie hergibt. */
+function ticketPlace(path: string): { name: string; number?: string; feature?: string } {
   const parts = path.split('/')
   const name = parts.at(-1) ?? ''
-  const match = /^(\d+)-(.+)$/.exec(name)
+  const number = /^(\d+)-/.exec(name)?.[1]
   const feature = parts.at(-2) === 'issues' ? parts.at(-3) : undefined
-  return { name, slug: match?.[2] ?? name, ...(match?.[1] && { number: match[1] }), ...(feature && { feature }) }
+  return { name, ...(number && { number }), ...(feature && { feature }) }
 }
 
 /** Genau ein Treffer, sonst keiner. */
 const only = (tickets: Ticket[]): Ticket | undefined => (tickets.length === 1 ? tickets[0] : undefined)
 
 /**
- * Ein Ticket an anderem Ort, nur eindeutig: gleicher Dateiname (anderer Ordner), gleicher Name mit
- * neuer Nummer (anderes Feature) oder gleiche Nummer im selben Feature (umbenannt).
+ * Ein Ticket an anderem Ort, nur eindeutig: gleiches Feature mit gleicher Nummer (umbenannt, wie
+ * Blocker ein Ticket nennen), sonst derselbe Dateiname in einem anderen Ordner.
  */
 function movedTicket(path: string, tickets: readonly Ticket[]): Ticket | undefined {
   const place = ticketPlace(path)
-  const places = tickets.map((one) => [one, ticketPlace(one.path)] as const)
-  const sameName = places.filter(([, other]) => other.name === place.name)
-  if (sameName.length > 0) return only(sameName.map(([one]) => one))
-  const sameSlug = places.filter(([, other]) => other.slug === place.slug)
-  if (sameSlug.length > 0) return only(sameSlug.map(([one]) => one))
-  if (!place.number || !place.feature) return undefined
-  return only(tickets.filter((one) => one.feature === place.feature && Number(one.number) === Number(place.number)))
+  if (place.number && place.feature) {
+    const same = only(
+      tickets.filter((one) => one.feature === place.feature && Number(one.number) === Number(place.number))
+    )
+    if (same) return same
+  }
+  return only(tickets.filter((one) => ticketPlace(one.path).name === place.name))
 }
 
 /**
- * Das Ticket hinter einem Dateiknoten. `path` relativ zur Umgebung; `backlog` fehlt, solange der
+ * Das Ticket hinter einem Dateiknoten. `path` relativ zur Umgebung, fehlt bis zur Meldung des Ziels; `backlog` fehlt, solange der
  * Stand des Boards nicht gelesen ist; `preview` ist der Zugriff auf die Datei selbst, sobald bekannt.
  */
 export function ticketState(
-  path: string,
+  path: string | undefined,
   backlog: Pick<WorkflowSnapshot, 'tickets' | 'unreadable' | 'problem'> | undefined,
   preview: FilePreview | undefined
 ): SourceState<Ticket> {
   // Ohne Zugriff auf die Datei gibt es kein Ticket, ob der Backlog schon gelesen ist oder nicht.
-  if (fileState(preview).kind === 'denied') return DENIED
-  if (!backlog) return LOADING
+  if (deniedFile(preview)) return DENIED
+  // Solange das Ziel des Knotens nicht gemeldet ist, ist der Pfad im Knoten noch keiner der Umgebung.
+  if (!backlog || path === undefined) return LOADING
   const found = backlog.tickets.find((one) => one.path === path)
   if (found) return { kind: 'found', value: found }
   if (backlog.unreadable.includes(path)) return DENIED

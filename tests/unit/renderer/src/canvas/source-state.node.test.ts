@@ -5,8 +5,8 @@ import { parseCanvas } from '@src/shared/canvas/parse'
 import { sourceRefOf } from '@src/shared/canvas/source-ref'
 import type { Session } from '@src/shared/session'
 import type { Ticket, WorkflowSnapshot } from '@src/shared/workflow/model'
+import { cardReason } from '@src/renderer/src/canvas/node-view'
 import {
-  fileState,
   sessionState,
   sourceStateWord,
   ticketState,
@@ -46,14 +46,13 @@ const outside: FilePreview = { kind: 'unavailable', reason: 'outside' }
 const unreadable: FilePreview = { kind: 'unavailable', reason: 'unreadable' }
 const always = (value: SessionAvailability) => () => value
 
-describe('fileState', () => {
-  it('unterscheidet Laden, Inhalt, fehlend und kein Zugriff', () => {
-    expect(fileState(undefined).kind).toBe('loading')
-    expect(fileState(text)).toEqual({ kind: 'found', value: text })
-    expect(fileState(gone).kind).toBe('missing')
-    expect(fileState(outside).kind).toBe('denied')
-    expect(fileState(unreadable).kind).toBe('denied')
-  })
+/** Wie ein Dateiknoten (Markdown oder Bild) seine Quelle zeigt: mit Inhalt, als fehlend oder ohne Zugriff. */
+const reasons = {
+  preview: { missing: 'missing', outside: 'denied', unreadable: 'denied', imageTooLarge: () => 'zu groß' },
+  canvas: { noPreview: 'keine Vorschau', imageBroken: 'kaputt' }
+}
+const fileKind = (preview: FilePreview, markdown: boolean) => ({
+  kind: cardReason(preview, { markdown, imageBroken: false }, reasons) ?? 'found'
 })
 
 describe('ticketState', () => {
@@ -66,10 +65,17 @@ describe('ticketState', () => {
   it('erkennt ein umbenanntes oder in ein anderes Feature verschobenes Ticket nur eindeutig', () => {
     const renamed = ticket('.scratch/demo/issues/04-quellen-und-vorschau.md')
     expect(ticketState(path, backlog([renamed]), gone)).toEqual({ kind: 'moved', value: renamed })
-    const elsewhere = ticket('.scratch/anderes/issues/09-quellen.md', { feature: 'anderes', number: '09' })
+    const elsewhere = ticket('.scratch/anderes/issues/04-quellen.md', { feature: 'anderes' })
     expect(ticketState(path, backlog([elsewhere]), gone)).toEqual({ kind: 'moved', value: elsewhere })
-    const twin = ticket('.scratch/drittes/issues/01-quellen.md', { feature: 'drittes', number: '01' })
+    const twin = ticket('.scratch/drittes/issues/04-quellen.md', { feature: 'drittes' })
     expect(ticketState(path, backlog([elsewhere, twin]), gone).kind).toBe('missing')
+    // Nur der gleiche Name in einem anderen Feature ist ein anderes Ticket.
+    const namesake = ticket('.scratch/anderes/issues/12-quellen.md', { feature: 'anderes', number: '12' })
+    expect(ticketState(path, backlog([namesake]), gone).kind).toBe('missing')
+  })
+
+  it('wartet, bis das Ziel des Knotens gemeldet ist', () => {
+    expect(ticketState(undefined, backlog([ticket(path)]), undefined).kind).toBe('loading')
   })
 
   it('kein Zugriff bei unlesbarer Datei, Datei außerhalb oder unlesbarem Backlog', () => {
@@ -110,20 +116,20 @@ describe('lokales Beispiel: Ticket, Session, Markdown und Bild (whiteboard-canva
     missing: {
       ticket: ticketState(ticketPath, backlog([]), gone),
       session: sessionState(id, [], always('missing')),
-      markdown: fileState(gone),
-      bild: fileState(gone)
+      markdown: fileKind(gone, true),
+      bild: fileKind(gone, false)
     },
     allowed: {
       ticket: ticketState(ticketPath, backlog([ticket(ticketPath)]), text),
       session: sessionState(id, [session(id, { status: 'running' })], always('available')),
-      markdown: fileState(text),
-      bild: fileState(image)
+      markdown: fileKind(text, true),
+      bild: fileKind(image, false)
     },
     denied: {
       ticket: ticketState(ticketPath, backlog([], { unreadable: [ticketPath] }), unreadable),
       session: sessionState(id, undefined, always('unavailable')),
-      markdown: fileState(outside),
-      bild: fileState(unreadable)
+      markdown: fileKind(outside, true),
+      bild: fileKind(unreadable, false)
     }
   }
 
