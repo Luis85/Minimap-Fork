@@ -17,7 +17,7 @@ import { isRecord } from '../util/as-object'
 import { canonicalJson } from './canonical-json'
 import { invalidInput, refuse, type Refusal } from './reasons'
 
-export const ANSWER_SCHEMA_LIMITS = {
+const ANSWER_SCHEMA_LIMITS = {
   depth: 6,
   nodes: 200,
   properties: 50,

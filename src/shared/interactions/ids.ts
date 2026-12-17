@@ -13,7 +13,7 @@ import * as v from 'valibot'
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
 
 /** Größter Zählerstand; so veröffentlicht ihn auch das Ausgabeschema der Werkzeuge. */
-export const MAX_COUNTER = 2_147_483_647
+const MAX_COUNTER = 2_147_483_647
 
 const stableId = v.pipe(v.string(), v.regex(ID_PATTERN))
 

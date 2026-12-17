@@ -26,17 +26,17 @@ import {
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
 
-export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
+const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
 export type InteractionState = (typeof INTERACTION_STATES)[number]
 
 const FINAL_STATES: readonly InteractionState[] = ['declined', 'expired', 'closed']
 
 /** Transportfrist von wait: höchstens 30 s, Vorgabe 0. Gehört nicht zur fachlichen Identität. */
-export const MAX_WAIT_MS = 30_000
-export const waitMsSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_WAIT_MS))
+const MAX_WAIT_MS = 30_000
+const waitMsSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_WAIT_MS))
 
 /** Größter JSON-Text eines Inhalts. */
-export const MAX_CONTENT_LENGTH = 256_000
+const MAX_CONTENT_LENGTH = 256_000
 
 /** Wer eine Interaktion angelegt hat; nur diese Verbindung darf sie lesen und ändern. */
 export interface Owner {
@@ -187,7 +187,7 @@ export function withEvent(
 }
 
 /** Die Felder, die jedes neue Ereignis dieser Interaktion trägt. */
-export const nextEnvelope = (interaction: Interaction, eventId: EventId): Envelope => ({
+const nextEnvelope = (interaction: Interaction, eventId: EventId): Envelope => ({
   contract: CONTRACT_VERSION,
   interactionId: interaction.id,
   version: interaction.version,

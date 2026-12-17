@@ -30,8 +30,6 @@ export const INTERACTION_REASONS = [
 
 export type InteractionReason = (typeof INTERACTION_REASONS)[number]
 
-export const interactionReasonSchema = v.picklist(INTERACTION_REASONS)
-
 /** Ein abgewiesener Aufruf: einer der Gründe `R` und optional der JSON-Pointer auf das Feld. */
 export interface Refusal<R extends InteractionReason = InteractionReason> extends Refused<R> {
   path?: string
@@ -61,7 +59,7 @@ export type CloseReason = (typeof CLOSE_REASONS)[number]
 export const closeReasonSchema = v.picklist(CLOSE_REASONS)
 
 /** JSON-Pointer eines Valibot-Befunds, relativ zu `base`. */
-export function pointerOf(issues: readonly v.BaseIssue<unknown>[], base = ''): string {
+function pointerOf(issues: readonly v.BaseIssue<unknown>[], base = ''): string {
   const keys = (issues[0]?.path ?? []).map((item) => String(item.key))
   return base + keys.map((key) => '/' + key.replaceAll('~', '~0').replaceAll('/', '~1')).join('')
 }

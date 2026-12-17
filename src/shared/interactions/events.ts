@@ -29,13 +29,13 @@ export const EVENT_KINDS = [
 export type EventKind = (typeof EVENT_KINDS)[number]
 
 /** Größter JSON-Text eines Ereignisses. */
-export const MAX_EVENT_LENGTH = 64_000
+const MAX_EVENT_LENGTH = 64_000
 
 /** Eigener Text: 1 bis 2.000 Zeichen mit mindestens einem sichtbaren. */
-export const customTextSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(2_000), v.regex(/\S/))
+const customTextSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(2_000), v.regex(/\S/))
 
 /** Strukturierte Antwort: ein Objekt; das Nutzschema der Interaktion prüft den Inhalt. */
-export const answerPayloadSchema = v.record(v.string(), v.unknown())
+const answerPayloadSchema = v.record(v.string(), v.unknown())
 
 const envelope = {
   contract: v.literal(CONTRACT_VERSION),
@@ -52,7 +52,7 @@ const points = v.pipe(v.number(), v.finite(), v.minValue(0))
  * Ein freigegebener Quizversuch: `aggregate` nur Punkte, ohne Lösungen,
  * Einzelantworten, Hinweise oder Zeitverläufe; `selected` nur bestätigte Aufgaben.
  */
-export const quizResultSchema = v.variant('scope', [
+const quizResultSchema = v.variant('scope', [
   v.pipe(
     v.strictObject({ ...quizBase, scope: v.literal('aggregate'), score: points, possible: points }),
     v.check((result) => result.score <= result.possible)
@@ -70,7 +70,7 @@ export const quizResultSchema = v.variant('scope', [
 
 const empty = v.strictObject({})
 
-export const eventSchema = v.variant('kind', [
+const eventSchema = v.variant('kind', [
   v.strictObject({ ...envelope, kind: v.literal('quiz_result'), payload: quizResultSchema }),
   v.strictObject({ ...envelope, kind: v.literal('answer'), payload: answerPayloadSchema }),
   v.strictObject({
