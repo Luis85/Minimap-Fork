@@ -30,8 +30,21 @@ const entries = <T extends v.GenericSchema>(item: T) =>
     v.check((value) => Object.keys(value).length <= MAX_ITEMS)
   )
 
-/** Ein Zweig: die lokalen Antworten und ob der Nutzer sie bestätigt hat. */
-const branchSchema = v.strictObject({ answers: entries(v.unknown()), confirmed: v.boolean() })
+/**
+ * Wogegen eine Antwort bestätigt wurde: die verlangten Optionen ihrer
+ * Voraussetzungen und die damals gezeigte Empfehlung (paths.ts).
+ */
+const basisSchema = v.strictObject({
+  prerequisites: entries(localIdSchema),
+  recommendation: v.optional(localIdSchema)
+})
+
+/** Ein Zweig: die lokalen Antworten, ob der Nutzer sie bestätigt hat, und optional die Grundlage dazu. */
+const branchSchema = v.strictObject({
+  answers: entries(v.unknown()),
+  confirmed: v.boolean(),
+  basis: v.optional(basisSchema)
+})
 
 /** Ein Quizversuch mit eigener ID, gebundener Fragenfassung, Aufgabenfolge und Hinweisen. */
 const attemptSchema = v.strictObject({
