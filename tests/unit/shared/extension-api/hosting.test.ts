@@ -20,6 +20,21 @@ describe('Adressen der Erweiterungsdateien', () => {
     expect(targetOf(url)).toEqual({ kind: 'file', id: 'zaehler', entry: 'dist/renderer.js' })
   })
 
+  it('eine Erweiterung aus einem vertrauten Ordner trägt die Umgebung im Namen (erweiterungen/11)', () => {
+    const url = extensionUrl('team', 'dist/renderer.js', 'f2')
+    expect(url).toBe(`${EXTENSION_SCHEME}://team.f2/dist/renderer.js`)
+    expect(targetOf(url)).toEqual({ kind: 'file', id: 'team', scope: 'f2', entry: 'dist/renderer.js' })
+    // Relative Importe im Bündel bleiben in derselben Umgebung.
+    expect(targetOf(new URL('./chunk.js', url).href)).toEqual({
+      kind: 'file',
+      id: 'team',
+      scope: 'f2',
+      entry: 'dist/chunk.js'
+    })
+    for (const host of ['team.', 'team.F2', 'team.f2.x', '.f2'])
+      expect(targetOf(`${EXTENSION_SCHEME}://${host}/a.js`), host).toBeUndefined()
+  })
+
   it('die gemeinsamen Module stehen unter dem Namen host', () => {
     expect(targetOf(`${EXTENSION_SCHEME}://host/vue.js`)).toEqual({ kind: 'shared', name: 'vue' })
     expect(targetOf(`${EXTENSION_SCHEME}://host/extension-api.js`)).toEqual({

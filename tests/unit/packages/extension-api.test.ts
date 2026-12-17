@@ -18,6 +18,7 @@ import { absolutePath } from '@src/shared/brands'
 import { corePlugins } from '@src/shared/plugins'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
+import { fakeAppData } from '@tests/fakes/app-data'
 
 const template = join('packages', 'extension-api', 'template')
 const out = mkdtempSync(join(tmpdir(), 'minimap-extension-'))
@@ -113,7 +114,8 @@ describe('Die Vorlage als Nutzer-Erweiterung (erweiterungen/10)', () => {
       files: environmentFiles,
       userFolder: absolutePath(userData),
       appVersion: '0.1.0',
-      reserved: corePlugins.map(({ id }) => id)
+      reserved: corePlugins.map(({ id }) => id),
+      data: fakeAppData()
     })
     const [found] = await loader.list()
     expect(found?.state).toEqual({ kind: 'ready' })

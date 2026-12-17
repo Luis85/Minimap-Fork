@@ -9,17 +9,20 @@ import { createPreviewTickets, handlePreviewScheme } from '../explorer'
 import type { AppFiles } from '../host'
 import { createUserExtensions, type UserExtensions } from '../ipc/plugins/user-extensions'
 import { IMAGE_SCHEME, type ImageResources } from '../page/image-resources'
+import type { AppData } from '../ports/app-data'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 /**
  * Was die Schemata einlösen: die Tickets der HTML-Vorschau und der Lader der Nutzer-Erweiterungen aus
- * `userData/extensions` und dem Ordner; Kern-IDs sind reserviert (Q16).
+ * `userData/extensions` und dem Ordner; Kern-IDs sind reserviert (Q16). Das Vertrauen je Ordner steht in den App-Daten
+ * (erweiterungen/11).
  */
 export function schemeParts(
   files: EnvironmentFiles,
-  appFiles: Pick<AppFiles, 'file' | 'info'>
+  appFiles: Pick<AppFiles, 'file' | 'info'>,
+  appData: Pick<AppData, 'read' | 'setKey'>
 ): { previewTickets: PreviewTickets; userExtensions: UserExtensions } {
   return {
     previewTickets: createPreviewTickets(),
@@ -27,7 +30,8 @@ export function schemeParts(
       files,
       userFolder: appFiles.file('extensions'),
       appVersion: appFiles.info().version,
-      reserved: corePlugins.map(({ id }) => id)
+      reserved: corePlugins.map(({ id }) => id),
+      data: appData
     })
   }
 }

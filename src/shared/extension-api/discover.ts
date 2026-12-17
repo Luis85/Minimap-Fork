@@ -9,10 +9,14 @@
  * - Ein Manifest, das fehlt, kein JSON ist oder nicht passt, und eine `id`, die nicht der Name ihres Ordners ist:
  *   `invalid-manifest`. Eine `id` des Kerns: `reserved-id`. Eine `minAppVersion` neuer als die App:
  *   `incompatible-version`. Der Rest der App läuft weiter; ein Zustand, nie ein Wurf.
- * - Aus dem Ordner startet bis zur Vertrauensfrage (erweiterungen/11) nichts: `untrusted`.
+ * - Aus dem Ordner startet nichts ohne Vertrauen: `untrusted`. Ob dem Ordner vertraut wird, entscheidet danach der
+ *   Lader mit dem Inhalts-Hash (`./trust.ts`, erweiterungen/11).
  */
 import type { FailureReason } from '../plugins/failure'
 import { readManifest, type ExtensionManifest } from './manifest'
+
+/** Warum erneut gefragt wird: neu im Ordner oder seit dem Vertrauen geändert (Q7). */
+export type TrustChange = 'new' | 'changed'
 
 /** Woher eine Nutzer-Erweiterung kommt: Nutzerdaten oder der Ordner der Umgebung. */
 export type ExtensionPlace = 'user' | 'folder'
@@ -28,8 +32,11 @@ export interface FoundExtension {
 
 export type LoadState =
   | { readonly kind: 'ready' }
-  /** Aus einem Ordner, dem (noch) nicht vertraut wird (Q7, erweiterungen/11). */
-  | { readonly kind: 'untrusted' }
+  /**
+   * Aus einem Ordner, dem (noch) nicht vertraut wird (Q7, erweiterungen/11). `change`, wenn dem Ordner schon vertraut
+   * wurde: `new` kam seitdem hinzu, `changed` hat einen anderen Inhalt. Beim ersten Mal ohne.
+   */
+  | { readonly kind: 'untrusted'; readonly change?: TrustChange }
   | { readonly kind: 'failed'; readonly reason: FailureReason }
 
 export interface UserExtension {
@@ -39,6 +46,10 @@ export interface UserExtension {
   readonly state: LoadState
   /** Das gelesene Manifest, wenn es gültig ist (auch bei `reserved-id` und `incompatible-version`). */
   readonly manifest?: ExtensionManifest
+  /** Aus dem Ordner: der Hash über ihren Inhalt, an den das Vertrauen gebunden ist (Q7, erweiterungen/11). */
+  readonly hash?: string
+  /** Aus dem Ordner und vertraut: die Umgebung in der Adresse ihrer Dateien (`extensionUrl`, erweiterungen/11). */
+  readonly scope?: string
 }
 
 interface Rules {

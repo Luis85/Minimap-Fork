@@ -231,13 +231,21 @@ export const SHARED_EXPORTS: Readonly<Record<SharedModule, readonly string[]>> =
   '@minimap/extension-api': ['defineExtension']
 }
 
-/** Die Adresse einer Datei im Ordner der Erweiterung `id`. */
-export const extensionUrl = (id: string, entry: string): string => `${EXTENSION_SCHEME}://${id}/${entry}`
+/**
+ * Die Adresse einer Datei im Ordner der Erweiterung `id`. Aus einem vertrauten Ordner trägt der Name die Umgebung mit
+ * (`<id>.<scope>`, erweiterungen/11): Zwei Fenster können verschiedene Ordner mit derselben `id` zeigen. Relative Importe
+ * eines Bündels bleiben so in ihrer Umgebung.
+ */
+export const extensionUrl = (id: string, entry: string, scope?: string): string =>
+  `${EXTENSION_SCHEME}://${scope ? `${id}.${scope}` : id}/${entry}`
+
+/** Die Kennung einer Umgebung in den Adressen: vom Lader vergeben, klein, ohne Punkt. */
+const SCOPE = /^[a-z0-9]+$/
 
 const sharedUrl = (name: SharedModule): string => extensionUrl(SHARED_HOST, SHARED_MODULES[name])
 
 type Target =
-  | { readonly kind: 'file'; readonly id: string; readonly entry: string }
+  | { readonly kind: 'file'; readonly id: string; readonly scope?: string; readonly entry: string }
   | { readonly kind: 'shared'; readonly name: SharedModule }
 
 /** Ein Schritt eines Pfads: nicht leer, nicht `.` oder `..`, ohne `\\` und Nullbyte. */
@@ -258,7 +266,10 @@ export function targetOf(url: string): Target | undefined {
     const name = (Object.keys(SHARED_MODULES) as SharedModule[]).find((one) => SHARED_MODULES[one] === path)
     return name && { kind: 'shared', name }
   }
-  return CLI_NAME.test(parsed.host) ? { kind: 'file', id: parsed.host, entry: path } : undefined
+  const [id = '', scope, ...rest] = parsed.host.split('.')
+  if (!CLI_NAME.test(id) || rest.length > 0) return undefined
+  if (scope === undefined) return { kind: 'file', id, entry: path }
+  return SCOPE.test(scope) ? { kind: 'file', id, scope, entry: path } : undefined
 }
 
 /** Ein Import eines gemeinsamen Moduls: `from "vue"`, `import "vue"`, `import("vue")`. */

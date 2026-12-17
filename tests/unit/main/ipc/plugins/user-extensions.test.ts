@@ -9,6 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
+import { fakeAppData } from '@tests/fakes/app-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
@@ -18,7 +19,8 @@ const loader = (appVersion = '0.1.0') =>
     files: environmentFiles,
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion,
-    reserved: ['inbox', 'canvas']
+    reserved: ['inbox', 'canvas'],
+    data: fakeAppData()
   })
 
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
@@ -45,7 +47,8 @@ describe('Orte und Vorrang (erweiterungen/10, Q16)', () => {
       files: environmentFiles,
       userFolder: absolutePath(resolve(places, 'gibt-es-nicht')),
       appVersion: '0.1.0',
-      reserved: []
+      reserved: [],
+      data: fakeAppData()
     })
     expect(await none.list(absolutePath(resolve(places, 'gibt-es-auch-nicht')))).toEqual([])
   })

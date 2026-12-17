@@ -90,7 +90,7 @@ export interface RouteDependencies {
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
   eventJournal: Pick<EventJournal, 'since'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10). */
-  userExtensions: Pick<UserExtensions, 'list'>
+  userExtensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust'>
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
