@@ -12,6 +12,7 @@
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
+    "src/extension-host/**/*.ts",
     "tests/e2e/**/*.ts",
     "tests/fakes/**/*.ts",
     "tests/pty/**/*.ts",
@@ -21,6 +22,7 @@
     "tests/unit/fake-window.ts",
     "tests/unit/builders.ts",
     "tests/unit/main/**/*.ts",
+    "tests/unit/extension-host/**/*.ts",
     "tests/unit/preload/**/*.ts",
     "tests/unit/scripts/**/*.ts",
     "tests/unit/shared/**/*.ts",
@@ -28,6 +30,7 @@
     "tests/file-watcher/**/*.ts",
     "tests/files/**/*.ts",
     "tests/connection/**/*.ts",
+    "tests/connection-ipc/**/*.ts",
     "tests/skipped-reporter.ts"
   ],
   "exclude": ["tests/unit/scripts/clickdummy/**"]

@@ -19,6 +19,7 @@
   "exclude": [
     "tests/unit/fake-window.ts",
     "tests/unit/main/**",
+    "tests/unit/extension-host/**",
     "tests/unit/preload/**",
     "tests/unit/scripts/*.ts",
     "scripts/clickdummy/vite.config.ts",

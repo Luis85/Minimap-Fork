@@ -7,6 +7,9 @@
   "entry": [
     // Preload-Skript: electron-vite baut es als eigenen Einstieg.
     "src/preload/index.ts",
+    // Einstieg des Erweiterungs-Host-Prozesses (architecture/115): ein utilityProcess, den der Kern startet;
+    // gebaut und gestartet wird er ab erweiterungen/12.
+    "src/extension-host/index.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
@@ -153,6 +156,9 @@
       // wissen, steht in src/main/page (architecture/74).
       { "name": "main", "patterns": ["src/main/**"] },
       { "name": "preload", "patterns": ["src/preload/**"] },
+      // Der Erweiterungs-Host-Prozess (architecture/115, ADR 0024): ein utilityProcess, der nur shared kennt und
+      // den nichts importiert; mit dem Kern spricht er über den MessagePort.
+      { "name": "extension-host", "patterns": ["src/extension-host/**"] },
       // Die Oberfläche in Schichten (architecture/78): Einstieg, API-Zugang, Stores, Composables, Komponenten
       // und reine Module. Der Einstieg main.ts ist die Wurzel der Importe: Keine Zone darf ihn importieren.
       // index.html lädt ihn per <script>.
@@ -186,6 +192,7 @@
       { "name": "test-app", "patterns": ["tests/unit/main/app/**"] },
       { "name": "test-main", "patterns": ["tests/unit/main/**"] },
       { "name": "test-preload", "patterns": ["tests/unit/preload/**"] },
+      { "name": "test-extension-host", "patterns": ["tests/unit/extension-host/**"] },
       { "name": "test-renderer", "patterns": ["tests/unit/renderer/**"] },
       // Testhilfen und übrige Tests (E2E, Lint, Skripte): ohne Regel, darum unbeschränkt.
       { "name": "tests", "patterns": ["tests/**"] }
@@ -198,6 +205,7 @@
       { "from": "app", "allow": ["main", "ipc", "ports", "adapters", "shared"] },
       { "from": "main", "allow": ["ports", "adapters", "shared"] },
       { "from": "preload", "allow": ["shared"] },
+      { "from": "extension-host", "allow": ["shared"] },
       {
         "from": "renderer-entry",
         "allow": [
@@ -320,6 +328,7 @@
         "allow": ["main", "ports", "adapters", "shared", "test-ports", "test-adapters", "test-shared", "tests"]
       },
       { "from": "test-preload", "allow": ["preload", "shared", "test-shared", "tests"] },
+      { "from": "test-extension-host", "allow": ["extension-host", "shared", "test-shared", "tests"] },
       {
         "from": "test-renderer",
         "allow": [
