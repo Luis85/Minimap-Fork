@@ -37,6 +37,14 @@ import {
   type WorkContextRevision,
   type WorkContextSummary
 } from '../work-contexts/model'
+import {
+  comparisonSchema,
+  milestoneNameSchema,
+  milestoneSchema,
+  restoreSelectionSchema,
+  type Comparison,
+  type Milestone
+} from '../work-contexts/history'
 import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
@@ -145,6 +153,39 @@ export const workContexts = {
     in: v.object({ id: idSchema, grantId: idSchema }),
     out: access<Grant>(grantSchema)
   }),
+  /** Die Meilensteine eines Stands (Ticket 56), älteste Revision zuerst. */
+  milestones: request('work-contexts.milestones', {
+    in: v.object({ id: idSchema }),
+    out: access<Milestone[]>(v.array(milestoneSchema)),
+    reads: true
+  }),
+  /** Benennt eine Revision als Meilenstein oder benennt ihn um. */
+  mark: request('work-contexts.mark', {
+    in: v.object({ id: idSchema, revision: revisionSchema, name: milestoneNameSchema }),
+    out: access<Milestone[]>(v.array(milestoneSchema))
+  }),
+  /** Zwei beliebige Fassungen samt Urheber und Zeitpunkt, nach den heutigen Rechten gefiltert. */
+  compare: request('work-contexts.compare', {
+    in: v.object({ id: idSchema, from: revisionSchema, to: revisionSchema }),
+    out: access<Comparison>(comparisonSchema),
+    reads: true
+  }),
+  /**
+   * Bringt die gewählten Einträge (ohne Auswahl den ganzen Inhalt) auf die Fassung `from`, als neue
+   * Revision auf der gesehenen `base`; seither geänderte Einträge werden zum Konflikt.
+   */
+  restore: request('work-contexts.restore', {
+    in: v.object({
+      id: idSchema,
+      operationId: idSchema,
+      base: revisionSchema,
+      from: revisionSchema,
+      selection: restoreSelectionSchema
+    }),
+    out: one
+  }),
+  /** Erst nach der bestätigten Transaktion: Die Meilensteine eines Stands haben sich geändert. */
+  milestonesChanged: event('work-contexts.milestones-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
   accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */

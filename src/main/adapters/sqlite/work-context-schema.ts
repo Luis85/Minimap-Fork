@@ -52,6 +52,13 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE section_rights(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,role TEXT NOT NULL,confirm INTEGER NOT NULL,export INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT',
     'CREATE TABLE grants(grantId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,scope TEXT NOT NULL,use TEXT NOT NULL,session TEXT,instance TEXT,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,revoked INTEGER) STRICT',
     'CREATE INDEX grants_by_context ON grants(contextId)'
+  ],
+  // Schritt 3 gehört Ticket 54 (Struktur der Abschnitte); bis zum Zusammenführen leer.
+  [],
+  // Ticket 56: Meilensteine nennen eine feste Revision, außerhalb der Revisionen. Je Revision ein
+  // Name; neu benennen ersetzt ihn. Normale Bearbeitung und Neustart lassen sie unberührt.
+  [
+    'CREATE TABLE milestones(contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,name TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,revision),FOREIGN KEY(contextId,revision) REFERENCES revisions) STRICT'
   ]
 ]
 

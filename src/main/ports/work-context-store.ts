@@ -54,6 +54,7 @@ import {
   type AccessScope,
   type WorkContextAccessStore
 } from './work-context-access'
+import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -103,7 +104,7 @@ export type DraftInput = Omit<WorkContextDraftState, 'saved'>
  * darf, auch für frühere Revisionen; Änderungen nur mit `apply` für jeden berührten Abschnitt.
  * Ohne `as` liest und schreibt der Eigentümer (Tests und Wartung); der Dienst setzt es immer.
  */
-export interface WorkContextStore extends WorkContextAccessStore {
+export interface WorkContextStore extends WorkContextAccessStore, WorkContextHistoryStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   list(projectId: string, as?: AccessScope): Promise<StoreReply<WorkContextSummary[]>>
@@ -140,6 +141,7 @@ export type WorkContextRequest =
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
   | ContextOp<'discard-draft', { draftId: string }>
   | AccessRequest
+  | HistoryRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -289,6 +291,7 @@ export function workContextClient(
         workContextSchema
       ),
     ...accessMethods(inContext, now),
+    ...historyMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>
