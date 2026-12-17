@@ -2,11 +2,16 @@
  * Der Sink der Ereignisse des Katalogs (erweiterungen/14, ADR 0027) und sein
  * erster Ausgang, die Abos der Verbindungen. Der Zusammenbau baut beides
  * einmal (`app/compose.ts`); die Stellen im Kern bekommen nur den Port
- * `EventSink` (`ports/event-sink.ts`).
+ * `EventSink` (`ports/event-sink.ts`). Eigene Ereignisse der Erweiterungen
+ * (erweiterungen/16) nimmt derselbe Sink über `publishOwn`, nur von den Routen
+ * `extension-events.*`, nachdem sie Absender und Manifest geprüft haben.
  */
 import { eventIdOf, type ConnectionId, type EventId } from '../../shared/brands'
 import { outgoingProblem } from '../../shared/contract/define'
-import { coreEventEntry, type CoreEvent, type CoreEventEntry, type CoreEventName } from '../../shared/contract/events'
+import { coreEventEntry, type CoreEvent, type CoreEventName } from '../../shared/contract/events'
+import { isExtEventName, type ExtEventName, type ExtPayload } from '../../shared/contract/events/extension'
+import { events as eventsArea, type EventName } from '../../shared/contract/events/subscribe'
+import type { EventEntry } from '../../shared/contract/define'
 import type { Connection } from '../ports/connection'
 import type { EventOutlet, EventSink } from '../ports/event-sink'
 import type { ScopeOf } from './connection-scope'
@@ -22,6 +27,17 @@ interface EventSinkParts {
   log?(operation: string, error: unknown): void
 }
 
+/** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16): dieselbe Folge von `id`, dieselben Ausgänge. */
+export interface OwnEventSink {
+  /** Gibt ein geprüftes Ereignis `ext.<id>.*` weiter; zurück kommt seine `id`, oder nichts, wenn die Hülle nicht passt. */
+  publishOwn(name: ExtEventName, payload: ExtPayload): { readonly id: EventId } | undefined
+}
+
+/** Der Eintrag, nach dem ein Ereignis geprüft und verschickt wird: sein eigener im Katalog, oder `events.extension`. */
+function entryOf(name: string): EventEntry<unknown> {
+  return isExtEventName(name) ? eventsArea.extension : coreEventEntry(name as CoreEventName)
+}
+
 /** Eine Startkennung für `createEventSink`: die Zeit des Starts in Basis 36. */
 function bootId(startedAt: number): string {
   return Math.floor(startedAt).toString(36)
@@ -32,36 +48,42 @@ function bootId(startedAt: number): string {
  * Vertrag (immer; in Vitest wirft eine Abweichung, `checkOutgoing`) und gibt sie jedem
  * Ausgang. Was nicht passt, geht nicht hinaus und verbraucht keine Nummer.
  */
-export function createEventSink({ boot, now, outlets, log }: EventSinkParts): EventSink {
+export function createEventSink({ boot, now, outlets, log }: EventSinkParts): EventSink & OwnEventSink {
   let last = 0
   const report = log ?? ((operation, error) => console.error(operation, error))
-  return {
-    publish(name, payload) {
-      const entry = coreEventEntry(name)
-      const event: CoreEvent = { name, id: eventIdOf(boot, last + 1), at: now(), payload }
-      // Immer geprüft, auch im ausgelieferten Build: Ereignisse sind selten, und ins Journal darf kein Inhalt.
-      const problem = outgoingProblem(entry, event)
-      if (problem !== undefined) {
-        // In Vitest wirft das; sonst steht die Abweichung im Protokoll.
-        checkOutgoing(entry, event, () => {})
-        return report('Ereignis melden', new Error(problem))
-      }
-      last += 1
-      for (const outlet of outlets) {
-        try {
-          outlet.deliver(event)
-        } catch (error) {
-          report(`Ereignis ${name} weitergeben`, error)
-        }
+  function emit(entry: EventEntry<unknown>, name: string, payload: unknown): { id: EventId } | undefined {
+    const event: CoreEvent = { name, id: eventIdOf(boot, last + 1), at: now(), payload }
+    // Immer geprüft, auch im ausgelieferten Build: Ereignisse sind selten, und ins Journal darf kein Inhalt.
+    const problem = outgoingProblem(entry, event)
+    if (problem !== undefined) {
+      // In Vitest wirft das; sonst steht die Abweichung im Protokoll.
+      checkOutgoing(entry, event, () => {})
+      report('Ereignis melden', new Error(problem))
+      return undefined
+    }
+    last += 1
+    for (const outlet of outlets) {
+      try {
+        outlet.deliver(event)
+      } catch (error) {
+        report(`Ereignis ${name} weitergeben`, error)
       }
     }
+    return { id: event.id }
+  }
+  return {
+    publish(name, payload) {
+      emit(coreEventEntry(name), name, payload)
+    },
+    // Immer gegen die Hülle eigener Ereignisse: Ein Name des Kerns passt nicht und geht nicht hinaus.
+    publishOwn: (name, payload) => emit(eventsArea.extension, name, payload)
   }
 }
 
 /** Die Abos der Verbindungen: welche Verbindung welche Namen bekommt. */
 export interface LiveEvents extends EventOutlet {
-  /** Ab jetzt bekommt `connection` diese Namen, bis ihr Bereich endet. */
-  subscribe(connection: Connection, names: readonly CoreEventName[]): void
+  /** Ab jetzt bekommt `connection` diese Namen, bis ihr Bereich endet; auch eigene `ext.<id>.*` (erweiterungen/16). */
+  subscribe(connection: Connection, names: readonly EventName[]): void
   /** `connection` hat alles bis zum Ereignis `id` verarbeitet: Ihre Plätze bis dahin werden frei. */
   ack(connection: Pick<Connection, 'id'>, id: EventId): void
   /** Wie viele Verbindungen gerade etwas abonniert haben. */
@@ -77,7 +99,7 @@ const EVENT_QUEUE_LIMIT = 1_000
 
 interface Subscriber {
   readonly connection: Connection
-  readonly names: Set<CoreEventName>
+  readonly names: Set<string>
   /** Was die Verbindung bekam und noch nicht quittiert hat, in der Reihenfolge. */
   readonly unacked: EventId[]
 }
@@ -99,7 +121,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
   const subscribers = new Map<ConnectionId, Subscriber>()
 
   /** Schickt `event` an `subscriber`, oder trennt die Verbindung, wenn ihre Warteschlange voll ist. */
-  function offer(subscriber: Subscriber, entry: CoreEventEntry, event: CoreEvent): void {
+  function offer(subscriber: Subscriber, entry: EventEntry<unknown>, event: CoreEvent): void {
     const { connection, unacked } = subscriber
     if (!connection.disconnect) return publish(connection, entry, event)
     if (unacked.length >= limit) {
@@ -116,7 +138,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
       if (!scope.alive) return
       let known = subscribers.get(connection.id)
       if (!known) {
-        const created: Subscriber = { connection, names: new Set<CoreEventName>(), unacked: [] }
+        const created: Subscriber = { connection, names: new Set<string>(), unacked: [] }
         known = created
         subscribers.set(connection.id, created)
         scope.own({
@@ -134,8 +156,8 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
     },
     count: () => subscribers.size,
     deliver(event) {
-      const name = event.name as CoreEventName
-      const entry: CoreEventEntry = coreEventEntry(name)
+      const { name } = event
+      const entry = entryOf(name)
       for (const subscriber of [...subscribers.values()]) {
         if (subscriber.names.has(name) && entry.clients.includes(subscriber.connection.kind)) {
           offer(subscriber, entry, event)
@@ -155,10 +177,8 @@ export function createEvents(
   scopeOf: ScopeOf,
   log: (operation: string, error: unknown) => void,
   journal: EventOutlet
-): { events: EventSink; liveEvents: LiveEvents } {
+): { events: EventSink; ownEvents: OwnEventSink; liveEvents: LiveEvents } {
   const live = liveEvents(scopeOf)
-  return {
-    events: createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [journal, live], log }),
-    liveEvents: live
-  }
+  const sink = createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [journal, live], log })
+  return { events: sink, ownEvents: sink, liveEvents: live }
 }

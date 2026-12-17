@@ -4,11 +4,15 @@
  * (the-minimap-cli) es nachbauen (Format in `docs/ereignisse.md`). Nur ganze
  * Zeilen zählen (mit `\n` am Ende); eine Zeile, die kein Ereignis des Katalogs
  * ist (kaputt, halb geschrieben, aus einer anderen Fassung), wird übersprungen.
+ * Eigene Ereignisse der Erweiterungen `ext.<id>.*` (erweiterungen/16) liest es
+ * roh mit, in ihrer Hülle (Nutzlast aus Wörtern): Ohne App weiß der Leser nicht,
+ * welche Erweiterung sie heute noch erklärt. Das entscheidet nur `since` im Kern.
  */
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
-import { coreEventSchema, type CoreEvent } from '../../../shared/contract/events'
+import type { CoreEvent } from '../../../shared/contract/events'
+import { anyEventSchema } from '../../../shared/contract/events/extension'
 import { byAge, fileName, journalFile } from './files'
 
 /** Die Dateien des Journals in `folder`, älteste zuerst; ein fehlender Ordner hat keine. */
@@ -31,7 +35,7 @@ export async function* journalLines(folder: string): AsyncGenerator<string> {
   }
 }
 
-/** Das Ereignis einer Zeile, oder `undefined`, wenn sie keins des Katalogs ist. */
+/** Das Ereignis einer Zeile, oder `undefined`, wenn sie keins des Katalogs und kein eigenes einer Erweiterung ist. */
 export function parseJournalLine(line: string): CoreEvent | undefined {
   let value: unknown
   try {
@@ -39,7 +43,7 @@ export function parseJournalLine(line: string): CoreEvent | undefined {
   } catch {
     return undefined
   }
-  const parsed = v.safeParse(coreEventSchema, value)
+  const parsed = v.safeParse(anyEventSchema, value)
   return parsed.success ? parsed.output : undefined
 }
 

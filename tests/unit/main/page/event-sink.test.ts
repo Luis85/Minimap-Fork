@@ -157,3 +157,53 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     expect(subscriptions.count()).toBe(1)
   })
 })
+
+describe('Eigene Ereignisse ext.<id>.* über denselben Sink (erweiterungen/16, Q32)', () => {
+  it('vergibt id und at in derselben Folge, schreibt ins Journal und schickt über events.extension', () => {
+    const journal = memoryJournal()
+    const scopes = createConnectionScopes(vi.fn())
+    const { events, liveEvents: subscriptions, ownEvents } = createEvents(scopes.scopeOf, vi.fn(), journal)
+    const host = fakeConnection('extension-host-1', 'extension-host')
+    subscriptions.subscribe(host, ['ext.zaehler.gezaehlt'])
+
+    events.publish('session.ended', { sessionId: sid('s1') })
+    const sent = ownEvents.publishOwn('ext.zaehler.gezaehlt', { art: 'offen' })
+
+    expect(sent?.id.split(':')[1]).toBe('2')
+    expect(journal.events.map((event) => event.name)).toEqual(['session.ended', 'ext.zaehler.gezaehlt'])
+    expect(host.send).toHaveBeenCalledTimes(1)
+    expect(host.send).toHaveBeenCalledWith('events.extension', {
+      name: 'ext.zaehler.gezaehlt',
+      id: sent?.id,
+      at: expect.any(Number),
+      payload: { art: 'offen' }
+    })
+  })
+
+  it('ein eigenes Ereignis bekommt nur, wer genau diesen Namen abonniert hat', () => {
+    const { subscriptions, sink } = live()
+    const window = fakePage(1)
+    subscriptions.subscribe(window, ['ext.zaehler.geleert'])
+
+    sink.publishOwn('ext.zaehler.gezaehlt', {})
+
+    expect(window.send).not.toHaveBeenCalled()
+  })
+
+  it('eine Hülle, die nicht passt (Name des Kerns, Nutzlast mit Zahl), geht nicht hinaus und verbraucht keine Nummer', () => {
+    const delivered: CoreEvent[] = []
+    const log = vi.fn()
+    const sink = createEventSink({
+      boot: 'x',
+      now: () => 7,
+      outlets: [{ deliver: (event) => delivered.push(event) }],
+      log
+    })
+
+    expect(() => sink.publishOwn('session.ended' as never, {})).toThrow()
+    expect(() => sink.publishOwn('ext.zaehler.gezaehlt', { anzahl: 3 } as never)).toThrow()
+    sink.publishOwn('ext.zaehler.gezaehlt', {})
+
+    expect(delivered.map((event) => event.id)).toEqual(['x:1'])
+  })
+})

@@ -76,12 +76,13 @@ import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { routeEvents } from './events'
+import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
-import type { LiveEvents } from '../../page/event-sink'
+import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
@@ -90,8 +91,10 @@ export interface RouteDependencies {
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
   eventJournal: Pick<EventJournal, 'since'>
+  /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16). */
+  ownEvents: OwnEventSink
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10). */
-  userExtensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust' | 'keyOf'>
+  userExtensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests'>
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
   extensions?: NativeExtensions | undefined
@@ -256,6 +259,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   })
   // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt.
   const pluginParts = { ...parts, worktreeHeld: holds.held }
+  // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
+  const extensionEvents = extensionEventsOf(parts, registry)
   return disposeAll(
     [
       // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
@@ -266,7 +271,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
-      routeEvents(router, parts.liveEvents, parts.eventJournal),
+      routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
+      routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),

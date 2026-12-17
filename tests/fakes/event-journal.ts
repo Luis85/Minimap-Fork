@@ -26,10 +26,10 @@ export function memoryJournal(): MemoryJournal {
       const kept = events.filter((known) => dayOf(known.at) > newest - 7)
       events.splice(0, events.length, ...kept, event)
     },
-    async since(cursor) {
+    async since(cursor, keep = () => true) {
       const index = events.findIndex((event) => event.id === cursor)
       if (index < 0) return { reason: 'expired' }
-      const after = events.slice(index + 1)
+      const after = events.slice(index + 1).filter(keep)
       return { events: after.slice(0, JOURNAL_PAGE), more: after.length > JOURNAL_PAGE }
     },
     dispose() {}

@@ -82,6 +82,10 @@ export interface UserExtensions {
   mainParts(): Promise<MainPart[]>
   /** Die Instanz von `id` für ein Fenster mit dem Ordner `environment`: Nutzerdaten vor Ordner (Q16). */
   keyOf(id: string, environment?: AbsolutePath): string | undefined
+  /** Das Manifest der Instanz, die `keyOf` wählt (erweiterungen/16: eigene Ereignisse eines Renderer-Teils). */
+  manifestOf(id: string, environment?: AbsolutePath): ExtensionManifest | undefined
+  /** Die Manifeste aller bereiten der letzten Lesungen, aus den Nutzerdaten und den vertrauten Ordnern. */
+  readyManifests(): ExtensionManifest[]
 }
 
 export function createUserExtensions(options: Options): UserExtensions {
@@ -207,7 +211,15 @@ export function createUserExtensions(options: Options): UserExtensions {
       if (ready.has(id)) return id
       const scope = environment && scopes.get(environment)
       return scope && folders.get(scope)?.ready.has(id) ? `${id}.${scope}` : undefined
-    }
+    },
+    manifestOf(id, environment) {
+      const scope = environment && scopes.get(environment)
+      return ready.get(id)?.manifest ?? (scope ? folders.get(scope)?.ready.get(id)?.manifest : undefined)
+    },
+    readyManifests: () =>
+      [...ready.values(), ...[...folders.values()].flatMap((folder) => [...folder.ready.values()])].flatMap(
+        ({ manifest }) => (manifest ? [manifest] : [])
+      )
   }
 
   /** Beide Orte, entschieden nach Vorrang, reservierten IDs und `minAppVersion` (Q16). */

@@ -15,6 +15,11 @@ const DAY = 24 * 60 * 60 * 1000
 /** 17. Dezember 2026, 10 Uhr UTC. */
 const START = Date.UTC(2026, 11, 17, 10)
 
+/** Ein eigenes Ereignis einer Erweiterung (erweiterungen/16): `ext.<id>.<was-geschah>`, Nutzlast aus Wörtern. */
+export function ownJournalEvent(boot: string, n: number, owner = 'zaehler'): CoreEvent {
+  return { name: `ext.${owner}.gezaehlt`, id: eventIdOf(boot, n), at: START, payload: { art: 'offen' } }
+}
+
 /** Das `n`-te Ereignis des Starts `boot`, zur Zeit `at`. */
 export function journalEvent(boot: string, n: number, at = START): CoreEvent {
   return { name: 'session.ended', id: eventIdOf(boot, n), at, payload: { sessionId: `s${n}` } }
@@ -87,6 +92,37 @@ export function eventJournalConformance(name: string, open: () => Promise<EventJ
 
       const rest = await subject.since(first.events.at(-1)!.id)
       expect(rest).toEqual({ events: events.slice(JOURNAL_PAGE + 1), more: false })
+    })
+
+    it('hält eigene Ereignisse ext.<id>.* wie die des Kerns (erweiterungen/16)', async () => {
+      const subject = await journal()
+      const events = [journalEvent('a1', 1), ownJournalEvent('a1', 2), journalEvent('a1', 3)]
+      for (const event of events) subject.deliver(event)
+
+      expect(await subject.since(events[0]!.id)).toEqual({ events: events.slice(1), more: false })
+    })
+
+    it('mit keep liefert es nur, was keep will; ein Cursor auf ein ausgelassenes Ereignis gilt weiter', async () => {
+      const subject = await journal()
+      const gone = ownJournalEvent('a1', 2, 'entfernt')
+      const events = [journalEvent('a1', 1), gone, ownJournalEvent('a1', 3), journalEvent('a1', 4)]
+      for (const event of events) subject.deliver(event)
+      const keep = (event: CoreEvent) => !event.name.startsWith('ext.entfernt.')
+
+      expect(await subject.since(events[0]!.id, keep)).toEqual({ events: [events[2], events[3]], more: false })
+      expect(await subject.since(gone.id, keep)).toEqual({ events: [events[2], events[3]], more: false })
+    })
+
+    it(`zählt für die Seite von ${JOURNAL_PAGE} nur, was keep will`, async () => {
+      const subject = await journal()
+      const skipped = Array.from({ length: JOURNAL_PAGE + 5 }, (_, index) =>
+        ownJournalEvent('d', index + 2, 'entfernt')
+      )
+      const events = [journalEvent('d', 1), ...skipped, journalEvent('d', JOURNAL_PAGE + 7)]
+      for (const event of events) subject.deliver(event)
+
+      const read = await subject.since(events[0]!.id, (event) => !event.name.startsWith('ext.'))
+      expect(read).toEqual({ events: [events.at(-1)], more: false })
     })
   })
 }

@@ -10,6 +10,9 @@
  *   `EventSink` (`.publish('<name>', …)`), in der Datei, die `ORIGINS` nennt.
  *   Die Einträge des Katalogs selbst (zum Senden mit `publish` oder `broadcast`)
  *   nimmt nur der Sink `src/main/page/event-sink.ts`: Keine Route sendet am Sink vorbei.
+ * - Eigene Ereignisse der Erweiterungen `ext.<id>.*` (erweiterungen/16) gibt nur
+ *   der Katalog `src/main/ipc/plugins/extension-events.ts` dem Sink (`publishOwn`),
+ *   nachdem er Absender und Manifest geprüft hat.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -124,5 +127,10 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
     const names = Object.keys(ORIGINS).join('|').replaceAll('.', '\\.')
     const raw = new RegExp(`\\.send\\(\\s*'(${names})'`)
     expect(mainFiles.filter(({ text }) => raw.test(text)).map(({ path }) => path)).toEqual([])
+  })
+
+  it('eigene Ereignisse der Erweiterungen gibt nur der Katalog dem Sink (erweiterungen/16)', () => {
+    const callers = mainFiles.filter(({ text }) => /\.publishOwn\(/.test(text)).map(({ path }) => path)
+    expect(callers).toEqual(['src/main/ipc/plugins/extension-events.ts'])
   })
 })

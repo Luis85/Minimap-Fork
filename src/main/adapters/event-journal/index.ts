@@ -149,7 +149,7 @@ export function fileEventJournal({ folder, limits: given, log }: JournalOptions)
         failing = true
       }
     },
-    async since(cursor) {
+    async since(cursor, keep = () => true) {
       const events: CoreEvent[] = []
       let found = false
       for await (const line of journalLines(folder)) {
@@ -159,7 +159,7 @@ export function fileEventJournal({ folder, limits: given, log }: JournalOptions)
           continue
         }
         const event = parseJournalLine(line)
-        if (!event) continue
+        if (!event || !keep(event)) continue
         if (events.length === JOURNAL_PAGE) return { events, more: true }
         events.push(event)
       }

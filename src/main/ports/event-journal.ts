@@ -2,7 +2,7 @@
  * Port „Journal der Ereignisse“ (erweiterungen/15, ADR 0027): der zweite
  * Ausgang des Sinks (`EventOutlet`, `./event-sink`) neben den Abos der
  * Verbindungen. Jedes Ereignis kommt mit Hülle hinein, in der Reihenfolge der
- * Vergabe; `since` liest ab einem Cursor nach. Der Adapter schreibt unter
+ * Vergabe, auch eigene `ext.<id>.*` der Erweiterungen; `since` liest ab einem Cursor nach. Der Adapter schreibt unter
  * `userData/events/` eine Datei mit JSON-Zeilen je Tag
  * (`adapters/event-journal/`), höchstens 7 Tage und 50 MB.
  *
@@ -28,6 +28,10 @@ interface JournalPage {
 type JournalSinceResult = JournalPage | Refused<'expired'>
 
 export interface EventJournal extends EventOutlet, Disposable {
-  /** Was nach dem Ereignis `cursor` kam, in der Reihenfolge; das Ereignis selbst nicht. */
-  since(cursor: EventId): Promise<JournalSinceResult>
+  /**
+   * Was nach dem Ereignis `cursor` kam, in der Reihenfolge; das Ereignis selbst nicht. Mit `keep` nur, was es will,
+   * und nur das zählt für die Seite; der Cursor darf auch auf ein ausgelassenes zeigen (erweiterungen/16: eigene
+   * Ereignisse einer Erweiterung, die sie nicht mehr erklärt).
+   */
+  since(cursor: EventId, keep?: (event: CoreEvent) => boolean): Promise<JournalSinceResult>
 }

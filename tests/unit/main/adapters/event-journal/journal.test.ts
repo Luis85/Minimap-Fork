@@ -19,7 +19,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fileEventJournal, readJournal } from '@src/main/adapters/event-journal'
 import { eventIdOf } from '@src/shared/brands'
-import { eventJournalConformance, journalEvent } from '@tests/event-journal/conformance'
+import { eventJournalConformance, journalEvent, ownJournalEvent } from '@tests/event-journal/conformance'
 
 const folders: string[] = []
 afterEach(() => {
@@ -161,5 +161,30 @@ describe('readJournal: Lesen ohne App (wie the-minimap-cli)', () => {
 
   it('ein fehlender Ordner ist ein leeres Journal', async () => {
     expect(await readJournal(join(eventsFolder(), 'fehlt'))).toEqual([])
+  })
+})
+
+describe('readJournal: eigene Ereignisse der Erweiterungen (erweiterungen/16)', () => {
+  it('liest Zeilen ext.<id>.* mit ihrer Nutzlast aus Wörtern roh mit; andere Formen überspringt es', async () => {
+    const folder = eventsFolder()
+    const journal = fileEventJournal({ folder })
+    journal.deliver(journalEvent('a1', 1, START))
+    journal.deliver(ownJournalEvent('a1', 2))
+    journal.dispose()
+    const day = readdirSync(folder)[0]!
+    const foreign = [
+      { name: 'ext.Gross.x', id: 'a1:3', at: START, payload: {} },
+      { name: 'ext.zaehler.gezaehlt', id: 'a1:4', at: START, payload: { anzahl: 3 } },
+      { name: 'ext.zaehler', id: 'a1:5', at: START, payload: {} }
+    ]
+    appendFileSync(join(folder, day), foreign.map((line) => JSON.stringify(line) + '\n').join(''))
+
+    const events = await readJournal(folder)
+
+    expect(events.map((event) => [event.name, event.id])).toEqual([
+      ['session.ended', 'a1:1'],
+      ['ext.zaehler.gezaehlt', 'a1:2']
+    ])
+    expect(events[1]?.payload).toEqual({ art: 'offen' })
   })
 })
