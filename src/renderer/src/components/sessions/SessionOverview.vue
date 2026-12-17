@@ -14,11 +14,11 @@ import { useOverviewFocus } from '../../composables/use-overview-focus'
 import { useOverviewRaster } from '../../composables/use-overview-raster'
 import { useStepAnnouncer } from '../../composables/use-step-announcer'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
-import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
 import { hasId, tileAction, type RasterTile } from '../../sessions/raster-tiles'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useNewSessionStore } from '../../stores/new-session'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSessionsStore } from '../../stores/sessions'
 import { useSettingsStore } from '../../stores/settings'
 import { useShellsStore } from '../../stores/shells'
@@ -37,6 +37,8 @@ import OverviewFilterRow from './OverviewFilterRow.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import type { SessionId } from '../../../../shared/brands'
 
+/** Hinweise der Erweiterungen über dem Raster (die Inbox: was dich braucht, erweiterungen/08). */
+const slots = usePluginSlotsStore()
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
   /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
@@ -158,7 +160,9 @@ defineExpose({
       @show-all="showAll"
     />
     <OverviewFilterRow v-if="showFilterRow" :without-grouping="!!worktreeShown" @cleared="rasterTop?.focusHeading()" />
-    <InboxAttentionLinks v-if="showAttention" />
+    <template v-if="showAttention">
+      <component :is="item" v-for="(item, index) in slots.sessionOverviewItems" :key="index" />
+    </template>
     <div class="raster" :class="{ empty: onlyCard, 'table-mode': tableMode }" @keydown="moveInRaster">
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
       <template v-for="{ key, tile } in places" :key="key">

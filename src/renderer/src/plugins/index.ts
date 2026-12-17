@@ -9,9 +9,10 @@ import { usePluginStates } from '../composables/use-plugin-states'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { slotsOf, type PageLoader, type RendererPartsOf } from './define'
+import { inboxRenderer } from './inbox'
 import { systemMonitorRenderer } from './system-monitor'
 
-export const rendererPlugins = [systemMonitorRenderer] as const satisfies RendererPartsOf<CorePlugins>
+export const rendererPlugins = [systemMonitorRenderer, inboxRenderer] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */
 export const pluginPages: readonly (readonly [string, PageLoader])[] = rendererPlugins.flatMap(({ pages }) =>
@@ -52,4 +53,6 @@ export function providePluginSlots(): void {
   store.searchSources = slots.searchSources
   store.folderSettings = slots.folderSettings
   store.ribbonCounts = slots.ribbonCounts
+  store.sessionOverviewItems = slots.sessionOverviewItems
+  store.agentProfilesOf = slots.agentProfiles
 }

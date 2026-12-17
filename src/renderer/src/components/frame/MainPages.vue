@@ -41,13 +41,6 @@ const StudioView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
-// Die Inbox gehört erst beim Öffnen zum geladenen Code.
-const InboxView = defineAsyncComponent({
-  loader: () => import('../agent-inbox/InboxView.vue'),
-  loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
-})
-
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
@@ -74,7 +67,6 @@ const current = useTemplateRef<ComponentPublicInstance>('current')
 const components: Record<PageKind, Component> = {
   archive: ArchiveList,
   ended: EndedList,
-  inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,

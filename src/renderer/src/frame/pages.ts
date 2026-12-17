@@ -13,10 +13,7 @@ import { corePlugins } from '../../../shared/plugins'
 import { pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
-const simplePages = [
-  ...(['archive', 'ended', 'inbox', 'studio', 'settings'] as const),
-  ...pagesOf(corePlugins)
-] as const
+const simplePages = [...(['archive', 'ended', 'studio', 'settings'] as const), ...pagesOf(corePlugins)] as const
 export type SimplePage = (typeof simplePages)[number]
 
 /** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
@@ -67,11 +64,11 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
 }
 
 /**
- * Seiten mit eigenem Filter (Board, Feature Backlog, Inbox): Dort fokussiert Strg+F den Filter
+ * Seiten mit eigenem Filter (Board, Feature Backlog, `filter` einer Kern-Erweiterung wie der Inbox): Dort fokussiert Strg+F den Filter
  * der Seite statt die Suche mit „Sessions“ zu öffnen (suche/07, Q13).
  */
 export const hasPageFilter = (kind: PageKind | undefined): boolean =>
-  kind === 'board' || kind === 'features' || kind === 'inbox' || pageOptions(corePlugins, kind)?.filter === true
+  kind === 'board' || kind === 'features' || pageOptions(corePlugins, kind)?.filter === true
 
 /** Will die Seite wissen, ob sie verdeckt ist? Studio (die native View), `hidden` einer Kern-Erweiterung (Systemmonitor). */
 export const pageWantsHidden = (kind: PageKind | undefined): boolean =>

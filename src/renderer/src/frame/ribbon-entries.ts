@@ -12,7 +12,6 @@ import { badgeText, type AreaCount, type AreaCounts } from './ribbon-counts'
 const ICONS = {
   workspace: 'split',
   features: 'board',
-  inbox: 'inbox',
   workflows: 'workflow',
   explorer: 'folder',
   worktrees: 'branch',

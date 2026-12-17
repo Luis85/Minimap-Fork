@@ -3,11 +3,11 @@
  * Ordners in der Folge der Inbox, auch archivierte; diese stehen hinten und sind
  * gekennzeichnet. Rechts die Agenten im Chat.
  */
-import type { AgentProfile } from '../../../../shared/agent-inbox/model'
-import type { Messages } from '../../../../shared/i18n'
-import { agentNames, type InboxThread } from '../../agent-inbox/threads'
-import type { SearchSource } from '../app-search'
-import { endedHit, rankedHits } from './ranked'
+import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import type { Messages } from '../../../shared/i18n'
+import { agentNames, type InboxThread } from './threads'
+import type { SearchSource } from '../search/app-search'
+import { endedHit, rankedHits } from '../search/sources/ranked'
 
 export interface ChatSearchData {
   messages: Messages

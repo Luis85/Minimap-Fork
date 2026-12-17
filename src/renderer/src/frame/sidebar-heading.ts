@@ -35,8 +35,8 @@ const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definit
 /**
  * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
  * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
- * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Die
- * Inbox zeigt Liste und Nachricht auf einer Seite, Studio bekommt den Pfeil erst mit einer
+ * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Studio
+ * bekommt den Pfeil erst mit einer
  * Übersicht ohne gewählten Prototyp (Spec, Offen).
  */
 const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = {
@@ -45,7 +45,6 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     current: view.kind === 'features' && !view.epic,
     back: view.kind === 'board' || (view.kind === 'features' && !!view.epic)
   }),
-  inbox: (view) => ({ current: view.kind === 'inbox', back: false }),
   workflows: (view) => {
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
@@ -55,7 +54,7 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
 
 /**
  * Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. Ein Bereich einer Erweiterung mit Übersicht
- * wie Inbox und Studio: aktuell, solange ihre Seite steht (erweiterungen/18).
+ * wie die Inbox: aktuell, solange ihre Seite steht (erweiterungen/18).
  */
 export function headingLink(area: HeadingArea, view: HeadingView): HeadingLink | undefined {
   const page = pluginRibbonArea(area)?.page

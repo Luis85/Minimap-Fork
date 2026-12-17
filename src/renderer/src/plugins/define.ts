@@ -4,6 +4,7 @@
  * (`components/frame/MainPages.vue`, `EnvironmentView.vue`) setzt die Teile ein; nur er importiert diesen Ordner
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
+import type { AgentProfile } from '../../../shared/agent-inbox/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
@@ -64,6 +65,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Titelzeile rufen ihn in ihrer Rechnung, er bleibt so reaktiv.
    */
   readonly ribbonCount?: { readonly [K in AreasOf<P>]?: () => PluginAreaCount }
+  /**
+   * Hinweise über dem Raster „Alle Sessions“ (`SessionOverview.vue`), solange es Hinweise zeigt (erweiterungen/08;
+   * die Inbox: was dich braucht).
+   */
+  readonly sessionOverviewItems?: readonly object[]
+  /**
+   * Die Agenten, die Workflows als Schritt wählen (erweiterungen/08; die Inbox: ihre Profile): liest Stores, keine
+   * Composables, wie `ribbonCount`. Es gilt die erste Erweiterung, die welche bietet; ohne keine.
+   */
+  readonly agentProfiles?: () => readonly AgentProfile[]
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -76,7 +87,15 @@ export function defineRendererPlugin<P extends Plugin>(
 /** Was die Behälter des Rahmens aus einem Renderer-Teil lesen. */
 type SlotPart = Pick<
   RendererPlugin,
-  'plugin' | 'followers' | 'searchSources' | 'statusItems' | 'folderSettings' | 'sidebarLists' | 'ribbonCount'
+  | 'plugin'
+  | 'followers'
+  | 'searchSources'
+  | 'statusItems'
+  | 'folderSettings'
+  | 'sidebarLists'
+  | 'ribbonCount'
+  | 'sessionOverviewItems'
+  | 'agentProfiles'
 >
 
 /** Je Bereich der Beitrag eines Teils, mit dem Namen des Bereichs im Register (`nameIn`). */
@@ -96,7 +115,9 @@ export function slotsOf(list: readonly SlotPart[]) {
     statusItems: list.flatMap(({ statusItems }) => statusItems ?? []),
     folderSettings: list.flatMap(({ folderSettings }) => folderSettings ?? []),
     sidebarLists: perArea<object>(list, ({ sidebarLists }) => sidebarLists ?? {}),
-    ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(list, ({ ribbonCount }) => ribbonCount ?? {}))
+    ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(list, ({ ribbonCount }) => ribbonCount ?? {})),
+    sessionOverviewItems: list.flatMap(({ sessionOverviewItems }) => sessionOverviewItems ?? []),
+    agentProfiles: list.find(({ agentProfiles }) => agentProfiles)?.agentProfiles
   }
 }
 

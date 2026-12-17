@@ -31,13 +31,12 @@ interface AreaStep {
  * wer den Fokus in die Seitenleiste bringt, klappt sie aus (`reveal` folgt `focus` in
  * `use-ribbon-areas.ts`): Dateien und Worktrees bringen den Fokus in ihren Baum wie früher
  * die Reiter (Strg+Umschalt+E); Studio zeigt Seite und Liste. Feature Backlog
- * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen die
+ * (Strg+Umschalt+F), Workspace und Workflows zeigen nur ihre Seite und lassen die
  * Seitenleiste, wie sie ist. „Gehe zu › Sessions“ (Strg+Umschalt+S) steht unten bei `SESSIONS_STEP`.
  */
 const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   workspace: { overview: true, focus: false },
   features: { overview: true, focus: false },
-  inbox: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
   explorer: { overview: false, focus: true },
   worktrees: { overview: false, focus: true },

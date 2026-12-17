@@ -11,7 +11,6 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { checkoutParts } from '../../frame/checkout-parts'
 import { pluginStatusItems } from '../../plugins'
-import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
@@ -20,7 +19,6 @@ import AppIcon from '../ui/AppIcon.vue'
 defineProps<{ path: string }>()
 
 const t = useMessages()
-const delivery = useInboxDelivery()
 /** Der Git-Branch der Umgebung; den Beobachter teilt sie mit dem Umschalter der Titelzeile. */
 const store = useGitBranchStore()
 const { branch: gitBranch } = storeToRefs(store)
@@ -69,7 +67,6 @@ onBeforeUnmount(() => {
         >
       </span>
     </button>
-    <span v-if="delivery.snapshot.settings.paused" class="inbox-paused">{{ t.inbox.delivery.settings.paused }}</span>
     <component :is="item" v-for="(item, index) in pluginStatusItems" :key="index" />
   </footer>
 </template>
@@ -173,11 +170,6 @@ onBeforeUnmount(() => {
 
 .checkout [data-kind='operation'] {
   color: var(--amber);
-}
-
-.inbox-paused {
-  color: var(--red);
-  font-weight: 600;
 }
 
 .statusbar .ui-icon {

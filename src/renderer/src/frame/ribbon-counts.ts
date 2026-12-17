@@ -3,7 +3,7 @@
  * `.scratch/app-rahmen/specs/seitenleiste.md`, Entscheidungen 3, 5, 10 und 13;
  * Clickdummy Variante D, `placeCount` und `ribbonBadge`). Eine Zählregel für beide,
  * damit die Summe immer stimmt: „braucht dich“ in Amber zählt nur, was du
- * beantwortest, Sessions und Inbox. Die Titelzeile zeigt die Summe genau dieser
+ * beantwortest, Sessions und Bereiche der Erweiterungen (die Inbox). Die Titelzeile zeigt die Summe genau dieser
  * Zähler als Wort. Die Filter der Seitenleiste wirken nicht darauf; die Quellen
  * kommen ungefiltert.
  */
@@ -25,10 +25,6 @@ export interface PluginAreaCount {
 /** Was die Zähler lesen, ungefiltert; `undefined`, solange die Sessions nicht geladen sind. */
 export interface CountSources {
   sessions: readonly CountedSession[] | undefined
-  /** Einträge der Inbox, die dich brauchen. */
-  inboxNeeds: number
-  /** Gespräche der Inbox mit Ungelesenem. */
-  inboxUnread: number
   /** Features im Feature Backlog. */
   features: number
   /** Laufende Workflows. */
@@ -66,12 +62,9 @@ export const sessionsNeedingYou = (sessions: readonly CountedSession[] | undefin
 const pluginNeeds = (sources: Pick<CountSources, 'plugins'>): [string, number][] =>
   Object.entries(sources.plugins ?? {}).flatMap(([area, { needs }]) => (needs ? [[area, needs]] : []))
 
-/** Die Summe in der Titelzeile: Sessions, Inbox und Bereiche der Erweiterungen, die dich brauchen. */
-export const attentionTotal = (sources: Pick<CountSources, 'sessions' | 'inboxNeeds' | 'plugins'>): number =>
-  pluginNeeds(sources).reduce(
-    (sum, [, needs]) => sum + needs,
-    sessionsNeedingYou(sources.sessions) + sources.inboxNeeds
-  )
+/** Die Summe in der Titelzeile: Sessions und Bereiche der Erweiterungen (die Inbox), die dich brauchen. */
+export const attentionTotal = (sources: Pick<CountSources, 'sessions' | 'plugins'>): number =>
+  pluginNeeds(sources).reduce((sum, [, needs]) => sum + needs, sessionsNeedingYou(sources.sessions))
 
 const needsYou = (n: number): AreaCount => ({ text: m().workflow.needsYou.count(n), tone: 'needs-you', spoken: true })
 const running = (n: number): AreaCount => ({ text: m().workflow.needsYou.running(n), tone: 'running', spoken: true })
@@ -89,11 +82,6 @@ function workspaceCount(sources: CountSources): AreaCount | undefined {
   return active ? running(active) : plain(sources.panes)
 }
 
-function inboxCount({ inboxNeeds, inboxUnread }: CountSources): AreaCount | undefined {
-  if (inboxNeeds) return needsYou(inboxNeeds)
-  return inboxUnread ? word(m().inbox.unread(inboxUnread)) : undefined
-}
-
 /** Der Zähler eines Bereichs einer Erweiterung: was dich braucht vor ihrem Wort. */
 function pluginCount({ needs, word: text }: PluginAreaCount): AreaCount | undefined {
   if (needs) return needsYou(needs)
@@ -106,7 +94,6 @@ export function areaCounts(sources: CountSources): AreaCounts {
     ...Object.fromEntries(Object.entries(sources.plugins ?? {}).map(([area, count]) => [area, pluginCount(count)])),
     workspace: workspaceCount(sources),
     features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
-    inbox: inboxCount(sources),
     workflows: sources.runs ? running(sources.runs) : undefined,
     worktrees: plain(sources.worktrees),
     studio: sources.openNotes ? word(m().studio.openNotes(sources.openNotes)) : plain(sources.prototypes)
@@ -114,17 +101,14 @@ export function areaCounts(sources: CountSources): AreaCounts {
 }
 
 /**
- * Die Zahl auf dem Symbol: nur Sessions (auf Workspace), Inbox und Bereiche der Erweiterungen, nur was dich
+ * Die Zahl auf dem Symbol: nur Sessions (auf Workspace) und Bereiche der Erweiterungen, nur was dich
  * braucht, 0 zeigt nichts. Zusammen genau die Summe der Titelzeile (`attentionTotal`).
  */
-export function ribbonBadges(
-  sources: Pick<CountSources, 'sessions' | 'inboxNeeds' | 'plugins'>
-): Partial<Record<RibbonArea, number>> {
+export function ribbonBadges(sources: Pick<CountSources, 'sessions' | 'plugins'>): Partial<Record<RibbonArea, number>> {
   const sessions = sessionsNeedingYou(sources.sessions)
   return {
     ...Object.fromEntries(pluginNeeds(sources)),
-    ...(sessions ? { workspace: sessions } : {}),
-    ...(sources.inboxNeeds ? { inbox: sources.inboxNeeds } : {})
+    ...(sessions ? { workspace: sessions } : {})
   }
 }
 

@@ -4,8 +4,6 @@ import type { SimplePage } from '../frame/pages'
 import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
 import { useDrawerStore } from '../stores/drawer'
-import { useInboxAttentionStore } from '../stores/inbox-attention'
-import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { useNewSessionStore } from '../stores/new-session'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSettingsPageStore } from '../stores/settings-page'
@@ -22,7 +20,6 @@ import { useItemDetail } from './use-item-detail'
 import { useQuickStartHere } from './use-quick-start-here'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
-import type { InboxAttentionItem } from '../../../shared/agent-inbox/questions'
 
 /**
  * Öffnet eine Session aus jeder Ansicht: im Vollbild wechselt die gemeinsame Leiste die
@@ -74,8 +71,6 @@ export function useSidebarActions() {
   const workflowDialogs = useWorkflowDialogsStore()
   const recent = useRecentItemsStore()
   const quickStartHere = useQuickStartHere()
-  const attention = useInboxAttentionStore()
-  const chatOpen = useInboxChatOpenStore()
   const settingsPage = useSettingsPageStore()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
@@ -101,11 +96,6 @@ export function useSidebarActions() {
       drag.closePicker()
       return mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
     },
-    async inbox(): Promise<boolean> {
-      drawer.close()
-      drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
-    },
     /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
     async studio(): Promise<boolean> {
       drawer.close()
@@ -129,10 +119,10 @@ export function useSidebarActions() {
      * Eine Seite ohne Angaben aus einem Befehl, etwa „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die
      * Anordnung bleibt dahinter behalten. Für die Befehle der Kern-Erweiterungen (erweiterungen/04).
      */
-    openPage(kind: SimplePage): void {
+    openPage(kind: SimplePage): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      void mainView.navigate([{ type: 'park' }, { type: 'page', kind }])
+      return mainView.navigate([{ type: 'park' }, { type: 'page', kind }])
     },
     /**
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
@@ -219,18 +209,6 @@ export function useSidebarActions() {
       drag.closePicker()
       navigation.showBoard(id)
     },
-    /** Ein Eintrag aus „Braucht dich“ in der Seitenleiste (app-rahmen/71): die Inbox an seiner Nachricht. */
-    async openInboxAction(item: InboxAttentionItem): Promise<void> {
-      drawer.close()
-      drag.closePicker()
-      if (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])) attention.target = item
-    },
-    /** Eine übrige Unterhaltung aus der Seitenleiste (app-rahmen/71): die Inbox mit ihr. */
-    async openInboxChat(threadId: string): Promise<void> {
-      drawer.close()
-      drag.closePicker()
-      await chatOpen.openChat(threadId)
-    },
     /** Ein Workflow oder ein laufender Lauf aus der Seitenleiste (app-rahmen/71) auf der Seite Workflows. */
     async openWorkflowItem(target: { definition: string } | { run: string }): Promise<void> {
       drawer.close()
@@ -260,12 +238,11 @@ export function useSidebarActions() {
       actions.features()
       return true
     },
-    inbox: () => actions.inbox(),
     workflows: () => actions.workflows(),
     studio: () => actions.studio()
   }
 
-  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite, wie Inbox und Studio. */
+  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite, wie Studio (etwa die Inbox). */
   async function pluginOverview(area: string): Promise<boolean> {
     const page = pluginRibbonArea(area)?.page
     if (!page) return true

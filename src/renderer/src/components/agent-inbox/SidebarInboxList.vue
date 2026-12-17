@@ -9,20 +9,21 @@
 import { computed, useTemplateRef } from 'vue'
 import { nameOf, shortTime } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { inboxGroups, sideListTarget } from '../../frame/sidebar-activity-rows'
+import { useInboxSidebar } from '../../composables/use-inbox-sidebar'
+import { inboxGroups } from '../../agent-inbox/sidebar-rows'
+import { sideListTarget } from '../../frame/sidebar-activity-rows'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { useViewStore } from '../../stores/view'
-import SidebarPlaceList from './SidebarPlaceList.vue'
+import SidebarPlaceList from '../frame/SidebarPlaceList.vue'
 
 const t = useMessages()
 const inbox = useInboxStore()
 const attention = useInboxAttentionStore()
 const memory = useInboxViewStore()
 const view = useViewStore()
-const actions = useSidebarActions()
+const actions = useInboxSidebar()
 const list = useTemplateRef('list')
 
 const groups = computed(() =>

@@ -1,9 +1,6 @@
 import { computed, type ComputedRef } from 'vue'
-import { matchesFilter } from '../agent-inbox/threads'
 import { areaCounts, ribbonBadges, type AreaCounts } from '../frame/ribbon-counts'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
-import { useInboxStore } from '../stores/inbox'
-import { useInboxAttentionStore } from '../stores/inbox-attention'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
 import { useStudioStore } from '../stores/studio'
@@ -16,7 +13,7 @@ import { visibleFeatures } from '../workflow/feature-list'
 
 /**
  * Die Zähler des Ribbons aus den Stores (app-rahmen/69): Wort je Bereich und die Zahl
- * auf dem Symbol bei Sessions, Inbox und den Bereichen der Erweiterungen (`ribbonCount`, Store `plugin-slots`). Die Regel steht rein in `frame/ribbon-counts.ts`;
+ * auf dem Symbol bei Sessions und den Bereichen der Erweiterungen (etwa der Inbox) (`ribbonCount`, Store `plugin-slots`). Die Regel steht rein in `frame/ribbon-counts.ts`;
  * hier kommen die Quellen dazu, ungefiltert (Entscheidung 10).
  */
 export function useRibbonCounts(): {
@@ -24,8 +21,6 @@ export function useRibbonCounts(): {
   badges: ComputedRef<Partial<Record<RibbonArea, number>>>
 } {
   const sessions = useSessionsStore()
-  const inbox = useInboxStore()
-  const attention = useInboxAttentionStore()
   const board = useWorkflowStateStore()
   const navigation = useWorkflowNavigationStore()
   const runs = useWorkflowRunsStore()
@@ -36,8 +31,6 @@ export function useRibbonCounts(): {
 
   const sources = computed(() => ({
     sessions: sessions.sessions,
-    inboxNeeds: attention.items.length,
-    inboxUnread: inbox.rows.filter((row) => matchesFilter(row, 'unread')).length,
     features: visibleFeatures(board.features, navigation.showSunset).length,
     runs: runs.active.length,
     panes: view.arrangementPanes.length,

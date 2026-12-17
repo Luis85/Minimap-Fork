@@ -6,15 +6,15 @@
  * jede neue Eingabe bricht ab. Ein Treffer steht unter seinem Chat, mit Absender
  * und der Zeile der Nachricht, sonst dem Ausschnitt des Index.
  */
-import type { AgentProfile } from '../../../../shared/agent-inbox/model'
-import { INBOX_SEARCH_LIMIT, queryTerms, type InboxHit } from '../../../../shared/agent-inbox/inbox-search'
-import type { Messages } from '../../../../shared/i18n'
-import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../../shared/text-search'
-import { messagePreview } from '../../agent-inbox/lists'
-import { agentNames, nameOf, type InboxThread } from '../../agent-inbox/threads'
-import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../app-search'
-import type { TextPart } from '../match'
-import { markedRanges, pause, snippetParts, TEXT_DELAY_MS } from './text'
+import type { AgentProfile } from '../../../shared/agent-inbox/model'
+import { INBOX_SEARCH_LIMIT, queryTerms, type InboxHit } from '../../../shared/agent-inbox/inbox-search'
+import type { Messages } from '../../../shared/i18n'
+import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../shared/text-search'
+import { messagePreview } from './lists'
+import { agentNames, nameOf, type InboxThread } from './threads'
+import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../search/app-search'
+import type { TextPart } from '../search/match'
+import { markedRanges, pause, snippetParts, TEXT_DELAY_MS } from '../search/sources/text'
 
 /** Die Eingabe für den Index: so lang wie in der Textsuche und nie länger, als der Vertrag annimmt. */
 const QUERY_LENGTH = Math.min(TEXT_SEARCH_LIMITS.queryLength, 1000)

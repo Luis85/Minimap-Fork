@@ -1,9 +1,5 @@
 import type { Session } from '../../../shared/session'
-import { api } from '../app/api'
-import type { InboxThread } from '../agent-inbox/threads'
 import type { SearchSource } from '../search/app-search'
-import { chatTextSource } from '../search/sources/chat-text'
-import { chatSource } from '../search/sources/chats'
 import { sessionSource } from '../search/sources/sessions'
 import { shellSource } from '../search/sources/shells'
 import { ticketSource } from '../search/sources/tickets'
@@ -11,8 +7,6 @@ import { worktreeSource } from '../search/sources/worktrees'
 import { canOpen } from '../sessions/session-facts'
 import { useDrawerStore } from '../stores/drawer'
 import { useGitBranchStore } from '../stores/git-branch'
-import { useInboxStore } from '../stores/inbox'
-import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
@@ -27,12 +21,11 @@ import { useSidebarActions } from './use-sidebar-actions'
 
 /**
  * Die Quellen aus den Stores des offenen Ordners (suche/03): Sessions, Tickets,
- * Chats, Worktrees und Terminals, dazu die Nachrichten der Chats (suche/08, über
- * den Index der Inbox, suche/10).
+ * Worktrees und Terminals.
  * Jede liest den Stand erst beim Suchen, damit eine Änderung in einem Store
  * (etwa der Status einer Session) die offene Suche und ihre Markierung nicht
  * neu beginnt. Öffnen tut, was ein Klick tut (Q19). Die Quellen der Erweiterungen (erweiterungen/05) stehen
- * nach den Chats, vor Worktrees und Terminals.
+ * nach den Tickets, vor Worktrees und Terminals (die Inbox: Chats, `use-inbox-search-sources.ts`).
  */
 export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const t = useMessages()
@@ -40,8 +33,6 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const terminals = useTerminalsStore()
   const workflow = useWorkflowStateStore()
   const navigation = useWorkflowNavigationStore()
-  const inbox = useInboxStore()
-  const chatOpen = useInboxChatOpenStore()
   const worktrees = useWorktreesStore()
   const gitBranch = useGitBranchStore()
   const shells = useShellsStore()
@@ -51,16 +42,6 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const pluginSources = usePluginSlotsStore().searchSources.flatMap((make) => make())
 
   const openable = (session: Session): boolean => canOpen(session) || terminals.openIds.includes(session.id)
-  const threads = (): InboxThread[] => inbox.rows.map(({ thread }) => thread)
-
-  // Die Chats erst, wenn die Inbox ihren ersten Stand hat; sonst fände eine frühe Suche keinen Chat.
-  const afterInbox = (source: SearchSource): SearchSource => ({
-    ...source,
-    search: (query, signal, progress) =>
-      inbox.waiting
-        ? inbox.settled().then(() => source.search(query, signal, progress))
-        : source.search(query, signal, progress)
-  })
 
   const toWorkspace = (shown: boolean): void => {
     if (shown) drawer.close({ focusWorkspace: true })
@@ -100,27 +81,6 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         }
       }
     }),
-    // Namen wie in der Inbox: Profile und freigegebene Postfächer (Inbox V2).
-    afterInbox(
-      chatSource({
-        read: () => ({ messages: t.value, threads: threads(), profiles: inbox.recipients }),
-        open: (threadId) => {
-          drawer.close()
-          void chatOpen.openChat(threadId)
-        }
-      })
-    ),
-    // suche/08, suche/10: Nachrichten der Chats im Reiter „Text“, gefunden vom Index der Inbox.
-    afterInbox(
-      chatTextSource({
-        find: (query) => api.inbox.search({ query }),
-        read: () => ({ messages: t.value, threads: threads(), profiles: inbox.recipients }),
-        open: (threadId, messageId) => {
-          drawer.close()
-          void chatOpen.openChat(threadId, messageId)
-        }
-      })
-    ),
     ...pluginSources,
     worktreeSource({
       read: () => ({

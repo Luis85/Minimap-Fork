@@ -12,8 +12,6 @@ import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useExplorerStore } from '../stores/explorer'
 import { useGitActionsStore } from '../stores/git-actions'
-import { useInboxDelivery } from '../stores/inbox-delivery'
-import { useInboxStore } from '../stores/inbox'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
 import { useNewSessionStore } from '../stores/new-session'
 import { useNoticesStore } from '../stores/notices'
@@ -45,9 +43,6 @@ import { recentOpensFollower } from './use-recent-opens'
 export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void>): void {
   const plugins = usePluginSlotsStore().followers.flatMap((make) => make())
   const notices = useNoticesStore()
-  const inbox = useInboxStore()
-  const delivery = useInboxDelivery()
-  const deliveryFollower = { follow: () => delivery.follow() }
   const windowCommands = {
     follow: followOnce(() => [
       followCommands(commands),
@@ -56,15 +51,7 @@ export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void
   }
   // Was der Nutzer öffnet, zählt als zuletzt verwendet (suche/05).
   const recentOpens = recentOpensFollower()
-  useFollowers([
-    ...firstFollowers(),
-    ...laterFollowers(),
-    inbox,
-    deliveryFollower,
-    ...plugins,
-    windowCommands,
-    recentOpens
-  ])
+  useFollowers([...firstFollowers(), ...laterFollowers(), ...plugins, windowCommands, recentOpens])
 }
 
 /** Die Stores in der Folge, in der sie folgen; geteilt nur, damit keine Funktion zu viele Hooks ruft. */

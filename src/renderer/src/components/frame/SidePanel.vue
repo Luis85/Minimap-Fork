@@ -5,9 +5,9 @@
  * (`SidebarWorkspaceList.vue`) und darunter den Abschnitt Sessions mit dem Session-Baum,
  * seit die beiden Bereiche zusammengelegt sind; der Name „Sessions“ führt zum Raster „Alle
  * Sessions“. Dateien zeigt den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue,
- * StudioPanel.vue). Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
+ * StudioPanel.vue). Feature Backlog und Workflows zeigen ihre Seite im Hauptbereich und
  * hier ihre Einträge (`SidebarFeatureList.vue`, app-rahmen/70;
- * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
+ * `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
@@ -37,7 +37,6 @@ import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
-import SidebarInboxList from './SidebarInboxList.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SidebarWorkflowList from './SidebarWorkflowList.vue'
 import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
@@ -74,7 +73,6 @@ const studioPanel = useTemplateRef('studioPanel')
 const fileExplorer = useTemplateRef('fileExplorer')
 const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
-const inboxList = useTemplateRef('inboxList')
 const workflowList = useTemplateRef('workflowList')
 const settingsOutline = useTemplateRef('settingsOutline')
 
@@ -108,7 +106,6 @@ const focusers: Record<CoreRibbonArea, () => void> = {
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
   features: () => featureList.value?.focusList(),
-  inbox: () => inboxList.value?.focusList(),
   workflows: () => workflowList.value?.focusList(),
   explorer: () => fileExplorer.value?.focusTree()
 }
@@ -216,16 +213,6 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="studio" :menu="studioPanel?.addMenu" @add-prototype="addPrototype" />
       <StudioPanel ref="studioPanel" />
-    </div>
-    <div
-      v-show="shown === 'inbox'"
-      id="sidebar-panel-inbox"
-      class="area-panel"
-      role="region"
-      aria-labelledby="sidebar-heading-name-inbox"
-    >
-      <SidebarHeading area="inbox" />
-      <SidebarInboxList ref="inboxList" />
     </div>
     <div
       v-show="shown === 'workflows'"
