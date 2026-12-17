@@ -9,10 +9,10 @@ import { splitHead } from '../../shared/frontmatter'
 import { isRecord } from '../../shared/util/as-object'
 
 /** Warum ein Dokument nicht gelesen wurde. */
-export type FrontmatterProblem = {
+type FrontmatterProblem = {
   reason: 'too-large' | 'invalid-frontmatter' | 'unsupported-version' | 'invalid-fields'
 }
-export type FrontmatterDocument = { data: Record<string, unknown>; body: string }
+type FrontmatterDocument = { data: Record<string, unknown>; body: string }
 
 /** `check` prüft die Felder des Kopfs, etwa Version und Schema; ein Grund lehnt das Dokument ab. */
 export function readFrontmatter<P extends { reason: string }>(
