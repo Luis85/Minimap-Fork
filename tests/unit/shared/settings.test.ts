@@ -51,7 +51,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       workflowBugSession: undefined,
       setupHintDismissed: [],
       setupOffered: [],
-      setupAutoOffer: true
+      setupAutoOffer: true,
+      contextThresholds: [70, 85, 95]
     })
   })
 

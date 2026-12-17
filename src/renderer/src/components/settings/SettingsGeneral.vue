@@ -9,6 +9,7 @@ import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shar
 import { useMessages } from '../../composables/use-i18n'
 import { useRibbonLayout } from '../../composables/use-ribbon-layout'
 import { useSettingsStore } from '../../stores/settings'
+import { withThreshold } from '../../../../shared/sessions/native-context-usage'
 
 const t = useMessages()
 const settings = useSettingsStore()
@@ -23,6 +24,13 @@ const autoSave = computed({
   get: () => settings.values.autoSave,
   set: (value: boolean) => settings.set('autoSave', value)
 })
+/** Eine ungültige Reihe (nicht aufsteigend, außerhalb 1–99) wird nicht gespeichert, das Feld zeigt wieder den Wert. */
+function setThreshold(index: number, input: HTMLInputElement) {
+  const current = settings.values.contextThresholds
+  const next = withThreshold(current, index, input.valueAsNumber)
+  if (next) settings.set('contextThresholds', next)
+  else input.value = String(current[index])
+}
 /** Die Namen der Sprachen stehen in ihrer eigenen Sprache. */
 const languages = computed(() => [
   { value: 'system' as const, label: t.value.language.system },
@@ -50,5 +58,19 @@ const languages = computed(() => [
         @change="setHidden(area, !($event.target as HTMLInputElement).checked)"
       />{{ t.sidebar.ribbon.areas[area] }}</label
     >
+  </div>
+  <h3 id="settings-context-hints">{{ t.settingsPage.contextHints }}</h3>
+  <div class="settings-fields" role="group" aria-labelledby="settings-context-hints">
+    <label v-for="(value, index) in settings.values.contextThresholds" :key="index"
+      >{{ t.settingsPage.contextHint[index as 0 | 1 | 2] }}
+      <input
+        type="number"
+        min="1"
+        max="99"
+        step="1"
+        :name="`context-threshold-${index}`"
+        :value="value"
+        @change="setThreshold(index, $event.target as HTMLInputElement)"
+    /></label>
   </div>
 </template>
