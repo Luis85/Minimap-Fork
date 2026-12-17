@@ -1,16 +1,16 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
-import type { InboxBackgroundControl, InboxBackgroundResult } from '../../ports/agent-provider'
+import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { ClaudeProcess } from '../../ports/claude-cli'
 import { claudePrintAuth } from './turns'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Print = NonNullable<ClaudeProcess['printClaude']>
-export function createInboxBackground(print: Print, policy: ClaudeTurnSettings): InboxBackgroundControl {
+export function createBackgroundTurns(print: Print, policy: ClaudeTurnSettings): BackgroundTurnControl {
   async function run(
     args: string[],
     cwd: string,
     guard?: () => Promise<boolean>
-  ): Promise<InboxBackgroundResult<string>> {
+  ): Promise<BackgroundTurnResult<string>> {
     if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
     const options = { cwd, stdin: '', deadline: Date.now() + 15_000, signal: new AbortController().signal }
     try {

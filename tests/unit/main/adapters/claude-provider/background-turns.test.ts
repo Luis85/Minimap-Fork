@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createInboxBackground } from '@src/main/adapters/claude-provider/inbox-background'
+import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'
 import { claudeTurnSettings } from '@src/main/adapters/claude-provider'
 import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
@@ -53,7 +53,7 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
   )
 
   function adapter() {
-    return createInboxBackground(
+    return createBackgroundTurns(
       print,
       claudeTurnSettings({ claudeDir: () => directory, managedSettingsDir: () => join(directory, 'managed') })
     )

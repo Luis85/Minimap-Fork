@@ -15,7 +15,7 @@ import {
 import { inboxProviderId } from '../../../shared/agent-inbox/model'
 import type { ProfileProvider } from '../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import { readInboxCheckout } from '../../git'
+import { readSettledCheckout } from '../../git'
 import type { AppFiles } from '../../host'
 import type { AgentProvider } from '../../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../../ports/autopilot-questions'
@@ -103,7 +103,7 @@ export function createAppInbox(
   runs?: AutopilotQuestionRuns
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
-  const branchOf = (root: AbsolutePath) => readInboxCheckout(root, gitFiles)
+  const branchOf = (root: AbsolutePath) => readSettledCheckout(root, gitFiles)
   const inboxWriter = createInboxThreadWriter(files)
   const inboxCoordinator =
     parts.host &&

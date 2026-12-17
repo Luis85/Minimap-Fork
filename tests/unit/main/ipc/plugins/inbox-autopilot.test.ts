@@ -5,14 +5,14 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { wakingBackground } from '@src/main/ipc/plugins/inbox-autopilot'
-import type { InboxBackgroundControl } from '@src/main/ports/agent-provider'
+import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'
 import type { AttachId } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
 
 const session = sid('11111111-1111-4111-8111-111111111111')
 const stopped = 'bg-1' as AttachId
 
-function background(order: string[]): InboxBackgroundControl {
+function background(order: string[]): BackgroundTurnControl {
   return {
     stop: async () => ({ value: true }),
     async resume(_id, _attach, _cwd, _answer, stillStopped) {

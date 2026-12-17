@@ -22,7 +22,7 @@ const files = { ...parts.files }
 if (!platform.printClaude) throw new Error('Ersatz für Claude fehlt')
 const turns = claudeTurns(platform.printClaude.bind(platform), {
   ...claudeTurnSettings(platform),
-  inboxCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
+  managedMcpCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
 })
 compose(
   {

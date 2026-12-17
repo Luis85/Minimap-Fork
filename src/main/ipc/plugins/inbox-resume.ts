@@ -1,14 +1,14 @@
 import { setTimeout as pause } from 'node:timers/promises'
 import type { AttachId } from '../../../shared/claude/claude-cli'
 import type { AutopilotQuestionSessions } from '../../agent-inbox'
-import type { InboxBackgroundControl } from '../../ports/agent-provider'
+import type { BackgroundTurnControl } from '../../ports/agent-provider'
 import type { AutopilotQuestionRun } from '../../ports/autopilot-questions'
 import type { Sessions } from '../../sessions'
 
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined
   sessions(): Pick<Sessions, 'sessionIdOfAttachId'>
-  background: InboxBackgroundControl
+  background: BackgroundTurnControl
   inspect: AutopilotQuestionSessions['inspect']
 }
 type BackgroundState = Awaited<ReturnType<AutopilotQuestionSessions['inspect']>>
@@ -29,7 +29,7 @@ function matchesStoppedJob(state: BackgroundState, attachId: AttachId | undefine
 
 async function observeResumedJob(
   sessions: ResumeParts['sessions'],
-  background: InboxBackgroundControl,
+  background: BackgroundTurnControl,
   run: AutopilotQuestionRun,
   attachId: AttachId
 ): Promise<boolean | undefined> {
@@ -42,7 +42,7 @@ async function observeResumedJob(
 
 async function confirmResume(
   sessions: ResumeParts['sessions'],
-  background: InboxBackgroundControl,
+  background: BackgroundTurnControl,
   run: AutopilotQuestionRun,
   { attachId, copy }: { attachId: AttachId; copy: boolean }
 ): Promise<boolean> {

@@ -2,7 +2,7 @@
 export { readMarkdownHead } from './markdown-head'
 export { inspectRepository } from './git-requirement'
 export { createNativeFolders } from './native-folders'
-export { readInboxCheckout } from './branch'
+export { readSettledCheckout } from './branch'
 export { createBranchWatch, type BranchWatch } from './branch-watch'
 export { readCheckout, createCheckoutWatch, type GitCheckoutWatch } from './checkout-watch'
 export { createWorktrees, type Worktrees } from './worktree-watch'

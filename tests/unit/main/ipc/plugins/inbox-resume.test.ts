@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { resumeQuestion } from '@src/main/ipc/plugins/inbox-resume'
 import type { AutopilotQuestionSessions } from '@src/main/agent-inbox'
 import type { AutopilotQuestionRun } from '@src/main/ports/autopilot-questions'
-import type { InboxBackgroundControl } from '@src/main/ports/agent-provider'
+import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { aid, sid } from '@tests/fakes/session-id'
 
@@ -27,8 +27,8 @@ function setup(automation?: (root: string, cwd: string) => boolean) {
   const inspect = vi
     .fn<AutopilotQuestionSessions['inspect']>()
     .mockResolvedValue({ state: 'stopped', attachId: stoppedId })
-  const stop = vi.fn<InboxBackgroundControl['stop']>().mockResolvedValue({ value: true })
-  const resume = vi.fn<InboxBackgroundControl['resume']>(async (_id, _job, _cwd, _body, check) => {
+  const stop = vi.fn<BackgroundTurnControl['stop']>().mockResolvedValue({ value: true })
+  const resume = vi.fn<BackgroundTurnControl['resume']>(async (_id, _job, _cwd, _body, check) => {
     if (!(await check())) return { reason: 'unavailable' }
     return { value: { attachId: aid('next'), copy: false } }
   })

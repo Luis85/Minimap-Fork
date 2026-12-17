@@ -3,7 +3,7 @@ import type { AttachId } from '../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../shared/path-containment'
 import { createAutopilotQuestions, type AutopilotQuestionSessions, type InboxReadModel } from '../../agent-inbox'
-import type { AgentSessions, InboxBackgroundControl } from '../../ports/agent-provider'
+import type { AgentSessions, BackgroundTurnControl } from '../../ports/agent-provider'
 import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '../../ports/autopilot-questions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -30,9 +30,9 @@ type Parts = {
  * hinge ihr MCP-Prozess an einem verbrauchten (`no-token`).
  */
 export function wakingBackground(
-  background: InboxBackgroundControl,
+  background: BackgroundTurnControl,
   wake: ((session: SessionId) => Promise<void>) | undefined
-): InboxBackgroundControl {
+): BackgroundTurnControl {
   if (!wake) return background
   return {
     stop: (attachId, cwd) => background.stop(attachId, cwd),
@@ -100,7 +100,7 @@ function liveBackgroundState(listed: ListedNow): BackgroundState {
 function backgroundSessions(
   { files, platform, sessions, terminals, automation }: Parts,
   provider: Pick<AgentSessions, 'listAgents'>,
-  background: InboxBackgroundControl
+  background: BackgroundTurnControl
 ): AutopilotQuestionSessions {
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
@@ -121,13 +121,13 @@ function backgroundSessions(
 
 export function appAutopilotQuestions(parts: Parts) {
   const { runs, providerSessions, inbox } = parts
-  if (!runs || !providerSessions?.inboxBackground) return undefined
+  if (!runs || !providerSessions?.backgroundTurns) return undefined
   return createAutopilotQuestions({
     runs,
     sessions: backgroundSessions(
       parts,
       providerSessions,
-      wakingBackground(providerSessions.inboxBackground, parts.wake)
+      wakingBackground(providerSessions.backgroundTurns, parts.wake)
     ),
     inbox
   })
