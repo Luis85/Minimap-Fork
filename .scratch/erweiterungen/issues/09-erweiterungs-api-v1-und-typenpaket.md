@@ -21,3 +21,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 Die Sperrliste für Claude-Code-Dateien vorher aus der Doku von Claude Code ergänzen (Research FU-02).
+
+2026-12-17 (Orchestrator): Aus Ticket 03 übernommen: Q17 „Code startet beim ersten Gebrauch“ ist im Host nur für Seiten (lazy) erfüllt; die Fabriken der Renderer-Befehle laufen beim Setup der Umgebung. Die API v1 löst das mit einem Kontextobjekt statt Composables im Setup, sodass Befehle und Haupt-Teile erst beim ersten Aufruf starten.
