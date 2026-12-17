@@ -11,7 +11,6 @@ import * as v from 'valibot'
 
 /** Vier Stufen des Agentenzugriffs je Abschnitt (D20). */
 const SECTION_ROLES = ['private', 'read', 'suggest', 'edit'] as const
-type SectionRole = (typeof SECTION_ROLES)[number]
 
 /**
  * Wozu ein Zugriff dient. Lesende Zwecke legen Inhalt offen; `suggest` hinterlegt einen offenen
