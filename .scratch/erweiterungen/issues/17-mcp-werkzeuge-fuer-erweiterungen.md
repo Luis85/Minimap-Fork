@@ -26,3 +26,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 1
 2026-12-17 (Orchestrator): Hinweis aus 14: `tests/support/event-catalog.ts` zeigt, wie man aus `contractManifest()` je Ereignis Name, Satz, Felder und Arten liest; für `list_events` gehört das nach src.
 
 2026-12-17 (Orchestrator): Hinweis aus 15: Antwort von `events.since` hat das Schema `sinceOutput` (src/shared/contract/events/since.ts); Lesen ohne App über `readJournal(folder)` (src/main/adapters/event-journal/read.ts), Format in docs/ereignisse.md#journal-und-cursor.
+
+2026-12-17 (Orchestrator): Hinweis aus 09: `validate_manifest` kann die `issues` von `readManifest` (Punktpfade) direkt nutzen; Vorlage unter packages/extension-api/template/ für `scaffold_extension`.

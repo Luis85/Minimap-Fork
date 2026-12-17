@@ -21,3 +21,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 2026-12-17 (Orchestrator): Hinweis aus 07: Nutzer-Erweiterungen brauchen einen Weg vom Hauptprozess in die Liste (z. B. `extensions.list` plus Ereignis), ihre Einträge kommen zu `coreEntries`; `origins` in `use-extension-list.ts` auf alle drei Orte erweitern; `disabledPlugins` taugt für Nutzer-ids; Fehlschläge setzen `FailureReason` (src/shared/plugins/failure.ts).
+
+2026-12-17 (Orchestrator): Hinweise aus 09: `readManifest` (src/shared/extension-api/manifest.ts) und `lazyExtension` nutzen; Kontext über `createExtensionApi(client, {id, settings: manifest.settings})`. Offen für 10: reservierte IDs, Vergleich mit `minAppVersion`, Tastenkürzel im Manifest.

@@ -24,3 +24,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 
 2026-12-17 (Orchestrator): Hinweise aus 14: `coreEventEntry`/`coreEventNames` kennen nur den Kern-Katalog; `events.subscribe` nimmt nur dessen Namen (Picklist) – für `ext.<id>.*` braucht es eine zweite Quelle für Namen und Schemas. `CORE_EVENT_NAME` schließt `ext.<id>.x` aus. `liveEvents.subscribe` ist nach Namen allgemein genug. ESLint-Regel `componentApi` lässt `api.events.on` in Komponenten nicht zu.
 
 2026-12-17 (Orchestrator): Hinweis aus 15: Das Journal liest nur Zeilen, die zu `coreEventSchema` passen; für `ext.<id>.*` muss der Leser die Schemas aus dem Manifest kennen, sonst überspringt er sie.
+
+2026-12-17 (Orchestrator): Hinweis aus 09: `events` gehören noch nicht zum Manifest (src/shared/extension-api/manifest.ts).
