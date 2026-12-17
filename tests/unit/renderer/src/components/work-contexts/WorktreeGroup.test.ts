@@ -119,6 +119,9 @@ describe('Gruppe Worktrees unter Arbeitsstände (M15, Ticket 74)', () => {
     expect(wrapper.get('.work-context-list li .title').text()).toBe('Git-Leiste')
     expect(group(wrapper).text()).toContain('Kein Git')
     expect(toggle(wrapper).text()).toBe('Worktrees')
+    // „Gehe zu › Worktrees“ ohne Zeile: der Fokus auf den Kopf der Gruppe, nicht ins Leere.
+    await (wrapper.vm as unknown as { focusCurrent(section?: 'worktrees'): Promise<void> }).focusCurrent('worktrees')
+    expect(document.activeElement).toBe(toggle(wrapper).element)
   })
 
   it('zu- und wieder aufgeklappt; die Suche der Stände verbirgt keinen Worktree', async () => {

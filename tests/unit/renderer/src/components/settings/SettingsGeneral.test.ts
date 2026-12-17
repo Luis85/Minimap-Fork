@@ -27,6 +27,34 @@ describe('Einstellungen › Allgemein: Bereiche in der Leiste (app-rahmen/77)', 
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'ribbonHidden', value: ['studio'] })
     wrapper.unmount()
   })
+
+  it('ein gemerktes „worktrees“ steht als Arbeitsstände an seiner Stelle; wieder eingeblendet bleibt kein Altwert (M15, 74)', async () => {
+    const { wrapper, api } = mountWithApp(SettingsGeneral, {
+      api: {
+        settings: {
+          all: () =>
+            Promise.resolve({ ...settingDefaults(), ribbonOrder: ['worktrees', 'studio'], ribbonHidden: ['worktrees'] })
+        }
+      }
+    })
+    useSettingsStore().follow()
+    await flushPromises()
+    const boxes = wrapper.findAll<HTMLInputElement>('[aria-labelledby="settings-ribbon-areas"] input')
+    expect(boxes.map((box) => box.attributes('name'))).toEqual([
+      'ribbon-workContexts',
+      'ribbon-studio',
+      'ribbon-workspace',
+      'ribbon-features',
+      'ribbon-inbox',
+      'ribbon-workflows',
+      'ribbon-explorer'
+    ])
+    const contexts = wrapper.get<HTMLInputElement>('input[name="ribbon-workContexts"]')
+    expect(contexts.element.checked).toBe(false)
+    await contexts.setValue(true)
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'ribbonHidden', value: [] })
+    wrapper.unmount()
+  })
 })
 
 describe('Einstellungen › Allgemein: Kontexthinweise (M15, D41)', () => {

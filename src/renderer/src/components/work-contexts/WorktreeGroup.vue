@@ -20,15 +20,20 @@ const group = useWorktreeGroupStore()
 const worktrees = useWorktreesStore()
 const actions = useSidebarActions()
 const list = useTemplateRef('list')
+const toggleButton = useTemplateRef('toggleButton')
 const nameId = useId()
 const bodyId = useId()
 const countId = useId()
 
-/** Klappt auf und gibt der Liste den Fokus, etwa über „Gehe zu › Worktrees“. */
+/**
+ * Klappt auf und gibt der Liste den Fokus, etwa über „Gehe zu › Worktrees“. Ohne Zeile (kein Git,
+ * Liste noch unbekannt) bekommt ihn der Kopf der Gruppe, damit er nicht verloren geht.
+ */
 async function focusList(): Promise<void> {
   group.open = true
   await nextTick()
   list.value?.focusList()
+  if (!toggleButton.value?.parentElement?.contains(document.activeElement)) toggleButton.value?.focus()
 }
 
 defineExpose({ focusList })
@@ -37,6 +42,7 @@ defineExpose({ focusList })
 <template>
   <section id="sidebar-panel-worktrees" class="worktree-group" role="region" :aria-labelledby="nameId">
     <button
+      ref="toggleButton"
       type="button"
       class="group-toggle"
       :aria-expanded="group.open"
