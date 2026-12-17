@@ -8,10 +8,10 @@ import { terminalIdSchema } from '../../brands'
 import { coreEvent } from './define'
 
 /** Die Arten eines Terminals (ADR 0026 Q37). */
-export const TERMINAL_KINDS = ['attach', 'start', 'direct', 'shell'] as const
+const TERMINAL_KINDS = ['attach', 'start', 'direct', 'shell'] as const
 
 /** Wie es endete: `killed`, wenn die App es beendet hat; die übrigen wie `PtyExit`. */
-export const TERMINAL_ENDS = ['exited', 'killed', 'open-failed', 'start-timeout', 'host-lost'] as const
+const TERMINAL_ENDS = ['exited', 'killed', 'open-failed', 'start-timeout', 'host-lost'] as const
 
 export const terminalEvents = [
   coreEvent('terminal.ended', 'Der Prozess eines Terminals ist zu Ende.', {

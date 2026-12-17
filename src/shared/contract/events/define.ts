@@ -11,14 +11,14 @@
  * (Q34): Es hat eigene Ströme mit Flusskontrolle (ADR 0026).
  */
 import * as v from 'valibot'
-import { eventIdSchema } from '../../brands'
+import { eventIdSchema, type EventId } from '../../brands'
 import { CLIENT_KINDS, type EventEntry } from '../define'
 
 /** Die Hülle eines Ereignisses, wie jede Verbindung es bekommt. */
 export interface CoreEvent<Name extends string = string, Payload = unknown> {
   readonly name: Name
   /** `<startkennung>:<nummer>`, fortlaufend je Start (`eventIdSchema`). */
-  readonly id: v.InferOutput<typeof eventIdSchema>
+  readonly id: EventId
   /** Wann der Sink es annahm, in Millisekunden seit 1970. */
   readonly at: number
   readonly payload: Payload

@@ -10,7 +10,7 @@ import { LIVE_STATUSES } from '../contract/events/session'
 
 type LiveStatus = (typeof LIVE_STATUSES)[number]
 
-export type SessionChange =
+type SessionChange =
   | { readonly kind: 'status'; readonly sessionId: SessionId; readonly status: LiveStatus }
   | { readonly kind: 'ended'; readonly sessionId: SessionId }
 
