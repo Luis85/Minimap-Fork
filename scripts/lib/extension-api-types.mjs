@@ -19,7 +19,9 @@ const HEADER = '// Erzeugt aus src/shared/ (scripts/lib/extension-api-types.mjs)
 const CATALOG = 'shared/i18n/de/index.d.ts'
 const CATALOG_STUB = [
   '/** Der Katalog der Oberfläche gehört nicht zur API v1 (scripts/lib/extension-api-types.mjs). */',
-  'export type Messages = Record<string, any>;',
+  'export interface Messages {',
+  '    readonly [key: string]: Messages;',
+  '}',
   'export declare const de: Messages;',
   ''
 ].join('\n')
