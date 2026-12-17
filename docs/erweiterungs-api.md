@@ -44,7 +44,7 @@ Jede Funktion mit `environment` nimmt den Ordner einer Umgebung, wie `environmen
 | `settings` | `get(env?)` → je Einstellung des Manifests ihr Wert, bei fehlendem oder falschem Wert die Vorgabe; `set(key, value, env?)` | `unknown-setting`, `invalid-value`, `not-open` |
 | `data` | `loadData()` → `{ data }`, `{}` ohne Daten; `saveData(data)` ersetzt sie (JSON-Objekt bis 1 MB). Kein `localStorage` | `unreadable`, `failed`, `too-large` |
 | `logger` | `error`, `warn`, `info`, `debug` mit einem Text; die Zeile trägt die Kennung der Erweiterung. Keine Inhalte von Nutzern protokollieren | – |
-| `events` | `on(name, handler)` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)), `since(cursor)` liest aus dem Journal nach; nur lesen, nie senden (Q29) | `expired` |
+| `events` | `on(name, handler)` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)) und eigene `ext.<id>.*` (eigene und aus `uses`), `since(cursor)` liest aus dem Journal nach; `publish(name, nutzlast)` sendet ein eigenes Ereignis `ext.<eigene id>.*` → `{ id }` ([unten](#eigene-ereignisse-erweiterungen16-q32)); Ereignisse des Kerns nie (Q29) | `expired`; beim Senden `PublishReason`: `not-own`, `not-running`, `unknown-event`, `invalid-payload` |
 
 Nicht in v1: PTY und Schreiben in Terminals, der Agent-Provider-Port, rohes Git, Benachrichtigungen, Töne, eigene Farben in der Statusleiste.
 
@@ -90,8 +90,26 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
 | `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
 | `provides`, `uses` | nein | Dienste und genutzte Erweiterungen (Q22); sich selbst nutzen ist ungültig |
+| `events` | nein | eigene Ereignisse, je Name `<was-geschah>` (wie ein Befehl) `{ title, payload? }`; `payload` je Feld (`sessionId`-Form, höchstens 20) `{ type: 'id' }` (eine Kennung: eine Zeile ohne Steuerzeichen, bis 4096 Zeichen) oder `{ type: 'choice', options }`. Der volle Name ist `ext.<id>.<was-geschah>` |
 | `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
 | `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
+
+## Eigene Ereignisse (erweiterungen/16, Q32)
+
+Eine Erweiterung erklärt im Manifest unter `events`, was sie meldet, und sendet es mit `api.events.publish`:
+
+```ts
+// extension.json: "events": { "gezaehlt": { "title": "counted", "payload": { "art": { "type": "choice", "options": ["offen", "alle"] } } } }
+own(api.events.on('ticket.moved', () => void api.events.publish('ext.zaehler.gezaehlt', { art: 'offen' })))
+// Eine andere Erweiterung mit "uses": ["zaehler"]:
+own(api.events.on('ext.zaehler.gezaehlt', ({ id, payload }) => api.logger.info(`${id}: ${payload.art}`)))
+```
+
+- **Senden nur über den Kern** (`extension-events.publish`, für Fenster und Erweiterungs-Host): Der Kern prüft, dass der Name unter `ext.<eigene id>.` steht (sonst `not-own`, auch für jedes Ereignis des Kerns), dass die Erweiterung für den Absender läuft (im Fenster für dessen Ordner, im Host als Haupt-Teil; sonst `not-running`), dass ihr Manifest das Ereignis erklärt (`unknown-event`) und dass die Nutzlast genau passt, ohne Feld zu viel (`invalid-payload`). Dann vergibt der Sink `id` und `at` in derselben Folge wie für den Kern, schreibt es ins Journal und gibt es an die Abos. Die API prüft `not-own` vorher, ohne zu senden.
+- **Abonnieren:** eigene Ereignisse und die einer Erweiterung aus `uses` (Q22). Steht sie nicht in `uses`, meldet `events.on` nichts an, sagt es im Protokoll und gibt ein Abmelden, das nichts tut; `events.since` lässt ihre Ereignisse aus. Das prüft die API der Erweiterung, nicht der Kern: Mehrere Erweiterungen teilen sich eine Verbindung. Ein Fenster der App (`window.minimap.events.on`) kann jedes `ext.<id>.*` abonnieren.
+- **Nur lesen:** Wie die des Kerns greifen eigene Ereignisse nicht ein; `publish` gibt nur die `id` zurück. Gehandelt wird über Befehle und den eigenen Vertrag.
+- **Abgeschaltet oder entfernt:** Ihre Ereignisse gehören nicht mehr zum Katalog. Senden geht nicht mehr (`not-running`), und `events.since` überspringt ihre alten Zeilen im Journal ohne Fehler; ein Cursor auf eine solche Zeile gilt weiter. Ebenso, wenn ein neues Manifest das Schema ändert: Alte Zeilen, die nicht mehr passen, fallen beim Nachlesen weg.
+- **Eine Kennung in zwei Ordnern:** Zwei vertraute Ordner können verschiedene Erweiterungen mit derselben `id` haben. Beim Senden gilt das Manifest der Instanz des Absenders; beim Nachlesen genügt es, wenn eine laufende Instanz das Ereignis mit passendem Schema erklärt.
 
 ## Orte, Vorrang und Laden (erweiterungen/10, Q16)
 
@@ -135,7 +153,7 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 
 ## Über den Vertrag
 
-Die Fläche entsteht aus den Einträgen `extension-api.*` (`src/shared/contract/extension-api.ts`), freigeschaltet für `window` und `extension-host` (ADR 0024); dazu `events.subscribe`, `events.ack` und `events.since`. Die Routen stehen in `src/main/ipc/routes/extension-api.ts` und prüfen die Gurte noch einmal. `createExtensionApi(client, { id, settings })` (`src/shared/extension-api/client.ts`) baut die Fläche aus `createApi(transport)`; im Fenster aus `window.minimap`, im Erweiterungs-Host aus der Verbindung von `connectToCore`.
+Die Fläche entsteht aus den Einträgen `extension-api.*` (`src/shared/contract/extension-api.ts`), freigeschaltet für `window` und `extension-host` (ADR 0024); dazu `events.subscribe`, `events.ack` und `events.since` und für eigene Ereignisse `extension-events.publish` (Route `src/main/ipc/routes/extension-events.ts`, Katalog `src/main/ipc/plugins/extension-events.ts`). Die Routen stehen in `src/main/ipc/routes/extension-api.ts` und prüfen die Gurte noch einmal. `createExtensionApi(client, { id, settings })` (`src/shared/extension-api/client.ts`) baut die Fläche aus `createApi(transport)`; im Fenster aus `window.minimap`, im Erweiterungs-Host aus der Verbindung von `connectToCore`.
 
 Die Kennung `extension` in den Anfragen nennt die Erweiterung selbst. Sie ordnet Einstellungen, Daten und Protokoll zu und ist keine Berechtigung.
 
