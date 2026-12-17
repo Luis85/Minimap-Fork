@@ -659,8 +659,10 @@ const componentLogic = {
 
 export default tseslint.config(
   {
+    // `packages/extension-api/types` erzeugt scripts/lib/extension-api-types.mjs aus `src/shared/` (geprüft in
+    // tests/lint/typenpaket.test.ts); dort bleibt von einer Konstante, die nur ein Typ nennt, `declare const` übrig.
     ignores:
-      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben'
+      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types'
         .split(' ')
         .map((folder) => `${folder}/**`)
   },
