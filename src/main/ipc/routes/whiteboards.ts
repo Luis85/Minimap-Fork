@@ -11,7 +11,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { createWhiteboardLibrary, PERSONAL_FOLDER, type WhiteboardPlace } from '../../whiteboards'
+import { createWhiteboardLibrary, PERSONAL_FOLDER, type WhiteboardPlace, type WhiteboardWatch } from '../../whiteboards'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
@@ -20,10 +20,12 @@ interface WhiteboardParts {
   appData: AppData
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentOf'>
+  /** Der Wächter des Boards, das der Editor eines Fensters zeigt (whiteboard-canvas/01). */
+  watch: WhiteboardWatch
 }
 
 export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Disposable {
-  const { files, appData, appFiles, registry } = parts
+  const { files, appData, appFiles, registry, watch } = parts
   const environmentPathOf = environmentPathIn(registry)
   const library = createWhiteboardLibrary({
     files,
@@ -40,6 +42,11 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
       library.save(placeOf(scope, sender), { path, baseHash, text, create: create ?? false }),
     create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
     setArchived: ({ scope, id, path, archived }, sender) =>
-      library.setArchived(placeOf(scope, sender), { id, path }, archived)
+      library.setArchived(placeOf(scope, sender), { id, path }, archived),
+    show: ({ scope, path }, sender) => {
+      // Ohne Umgebung gibt es kein Projekt; das persönliche Board liegt immer im Profil.
+      const root = scope === 'project' ? registry.environmentOf(sender)?.path : appFiles.file(PERSONAL_FOLDER)
+      if (root) watch.show(root, scope, path, sender)
+    }
   })
 }

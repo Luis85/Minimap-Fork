@@ -19,6 +19,7 @@ let projectA: AbsolutePath
 let projectB: AbsolutePath
 let environment: AbsolutePath | undefined
 const page = fakePage(1)
+const watch = { show: vi.fn() }
 
 function profile(name: string, files: EnvironmentFiles = environmentFiles) {
   const folder = join(directory, name)
@@ -30,7 +31,8 @@ function profile(name: string, files: EnvironmentFiles = environmentFiles) {
       files,
       appData,
       appFiles: { file: (...parts) => absolutePath(join(folder, ...parts)) },
-      registry: { environmentOf: () => (environment ? ({ path: environment } as never) : null) }
+      registry: { environmentOf: () => (environment ? ({ path: environment } as never) : null) },
+      watch
     })
   )
   return { folder, appData, route }
@@ -131,6 +133,29 @@ describe('Speicherbereich Projekt', () => {
     environment = undefined
 
     await expect(route.call(whiteboards.library, { scope: 'project' }, page)).rejects.toThrow()
+  })
+})
+
+describe('Offenes Board im Editor (whiteboard-canvas/01)', () => {
+  it('beobachtet ein Board unter der Wurzel seines Bereichs', () => {
+    const { folder, route } = profile('profil-1')
+    watch.show.mockClear()
+    route.send(whiteboards.show, { scope: 'project', path: 'docs/alt.canvas' }, page)
+    route.send(whiteboards.show, { scope: 'personal', path: 'Notiz.canvas' }, page)
+    route.send(whiteboards.show, { scope: 'personal' }, page)
+    expect(watch.show.mock.calls).toEqual([
+      [projectA, 'project', 'docs/alt.canvas', page],
+      [join(folder, 'whiteboards'), 'personal', 'Notiz.canvas', page],
+      [join(folder, 'whiteboards'), 'personal', undefined, page]
+    ])
+  })
+
+  it('beobachtet ohne Umgebung kein Projektboard', () => {
+    const { route } = profile('profil-1')
+    environment = undefined
+    watch.show.mockClear()
+    route.send(whiteboards.show, { scope: 'project', path: 'a.canvas' }, page)
+    expect(watch.show).not.toHaveBeenCalled()
   })
 })
 

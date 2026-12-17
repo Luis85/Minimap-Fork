@@ -8,8 +8,9 @@
  */
 import * as v from 'valibot'
 import type { FileProblem } from '../file-problem'
+import type { CanvasState } from '../canvas/model'
 import { canvas, canvasSaveResult, canvasState } from './canvas'
-import { request, schemaOf } from './define'
+import { event, message, request, schemaOf } from './define'
 import { fileProblemFields, filledEntry, MAX_PATH } from './values'
 
 /** Die Speicherbereiche, in der Reihenfolge des Umschalters; der Einstieg startet im Projekt. */
@@ -75,6 +76,13 @@ export interface WhiteboardLibrary {
 /** Nach dem Anlegen: das neue Board, oder warum nicht (`exists` bei gleichem Namen im selben Bereich). */
 export type WhiteboardCreateResult = { board: WhiteboardSummary } | FileProblem
 
+/** Der Stand eines im Editor offenen Boards, vom Wächter des Fensters (whiteboard-canvas/01). */
+export interface WhiteboardUpdate {
+  scope: WhiteboardScope
+  path: string
+  state: CanvasState
+}
+
 /** Nach einer Änderung der Metadaten: erledigt, oder warum nicht. Nie in einem anderen Bereich. */
 export type WhiteboardMetaResult = { ok: true } | FileProblem
 
@@ -95,6 +103,7 @@ const library = schemaOf<WhiteboardLibrary>()(
 const problem = v.object(fileProblemFields)
 const createResult = schemaOf<WhiteboardCreateResult>()(v.union([v.object({ board: summary }), problem]))
 const metaResult = schemaOf<WhiteboardMetaResult>()(v.union([v.object({ ok: v.literal(true) }), problem]))
+const update = schemaOf<WhiteboardUpdate>()(v.object({ scope: whiteboardScope, path: v.string(), state: canvasState }))
 
 export const whiteboards = {
   /** Boards, Gruppen, Vorlagen und die persönliche Priorisierung eines Bereichs. Schreibt nichts. */
@@ -123,5 +132,14 @@ export const whiteboards = {
   setArchived: request('whiteboards.set-archived', {
     in: v.object({ scope: whiteboardScope, id, path: filledEntry, archived: v.boolean() }),
     out: metaResult
-  })
+  }),
+  /**
+   * Das Board, das der Editor dieses Fensters zeigt, ohne `path` keines. Sein
+   * Inhalt kommt über `update`, danach bei jeder Änderung (whiteboard-canvas/01).
+   */
+  show: message('whiteboards.show', {
+    in: v.object({ scope: whiteboardScope, path: v.optional(filledEntry) }),
+    reads: true
+  }),
+  update: event('whiteboards.update', update)
 }
