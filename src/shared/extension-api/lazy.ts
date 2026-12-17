@@ -9,9 +9,10 @@
  * Protokoll der App.
  */
 import { isRecord } from '../util/as-object'
-import type { ExtensionApi, ExtensionContext, ExtensionModule, Refusal } from './api'
+import type { Refused } from '../file-problem'
+import type { ExtensionApi, ExtensionContext, ExtensionModule } from './api'
 
-export type RunResult = { readonly ran: true } | Refusal<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
+export type RunResult = { readonly ran: true } | Refused<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
 
 interface LazyExtension {
   /** Lädt beim ersten Mal und führt den Befehl `name` aus `contributes.commands` aus. */

@@ -1,0 +1,112 @@
+# Erweiterungs-API v1
+
+Referenz der API, die Erweiterungen von Minimap nutzen (erweiterungen/09, Q15, Q17, Q18, Q21, [ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md)). Dieselbe Fläche gilt für Haupt-Teile (im Erweiterungs-Host, Node) und Renderer-Teile (im Fenster). Für Autoren steht sie im Typenpaket `@minimap/extension-api` (`packages/extension-api/`), mit einer Vorlage, die eine Beispiel-Erweiterung zu ESM-Bündeln baut.
+
+Kein Semver-Versprechen vor einer öffentlichen Veröffentlichung (Q27). Jede Änderung an der API, an `extension.json` und an den Ablagen steht in [breaking-changes.md](breaking-changes.md#erweiterungs-api).
+
+## Die Gurte sind kein Sicherheitsrand
+
+Die API schützt die Invarianten der App vor **ehrlichen** Erweiterungen (Q6): `files.update` schreibt nur mit `expect`; Dateien von Claude Code sind gesperrt; es gibt kein Schreiben in Terminals, keine Benachrichtigung, keinen Ton; Status kommt als Wort. **Das ist kein Schutz vor böswilligem Code.** Ein Haupt-Teil läuft mit Node und kann Dateien direkt schreiben; ein Renderer-Teil läuft im Fenster und erreicht `window.minimap` ganz. Schutz vor fremdem Code geben die Vertrauensfrage je Ordner (Q7), der Vorrang der Nutzerdaten vor dem Repository (Q16) und der abgesicherte Start (Q23).
+
+Gesperrt für `files.update` (`blockedWrite` in `src/shared/extension-api/guards.ts`, Groß- und Kleinschreibung egal, in jeder Tiefe):
+
+| Gesperrt | Warum |
+|---|---|
+| jeder Ordner `.claude/` | Einstellungen, Agenten, Befehle, Skills und Hooks von Claude Code; Claude Code findet auch verschachtelte `.claude/skills` |
+| jeder Ordner `.claude-plugin/` | Plugin-Marktplätze von Claude Code im Repository |
+| `.mcp.json` | MCP-Server des Projekts |
+| `CLAUDE.md`, `CLAUDE.local.md` | Gedächtnis von Claude Code, auch in Unterordnern |
+| `.minimap/extensions/` | Erweiterungen eines Ordners; ihr Inhalt trägt den Hash der Vertrauensfrage |
+| `.minimap/extension-settings/` | Einstellungen je Ordner; schreiben tut nur der Kern |
+
+Eine Datei, die `CLAUDE.md` mit `@pfad` einbindet, ist nicht gesperrt: Die Sperrliste kennt nur feste Namen.
+
+## Ergebnisse
+
+Jede Funktion liefert einen Wert oder `{ reason }` aus einer geschlossenen Menge, nie eine Ausnahme und nie einen Satz:
+
+```ts
+const read = await api.files.read(environment, 'docs/plan.md')
+if ('reason' in read) return api.logger.warn(`nicht lesbar: ${read.reason}`)
+```
+
+## Bereiche
+
+Jede Funktion mit `environment` nimmt den Ordner einer Umgebung, wie `environment.active()` oder ein Ereignis ihn liefert. Zeigt kein Fenster diesen Ordner, ist die Antwort `not-open`.
+
+| Bereich | Funktionen | Gründe |
+|---|---|---|
+| `environment` | `active()`: der Ordner des Fensters, im Host der des Fensters mit dem Fokus | `none` |
+| `files` | `read(env, entry)` → `{ text, version }`; `update(env, entry, text, { expect })` → `{ version }`, `expect` ist `{ version }` oder `'absent'`; `follow(env, entry, handler)` meldet jeden neuen Stand (folgt `files.changed`, also nur Ordnern, die ein Fenster zeigt); `poll(env, entry, handler, { everyMs })` liest im Takt (mindestens 1000 ms, Vorgabe 5000) | `ReadReason`, `UpdateReason` mit `expect-required` und `blocked` |
+| `sessions` | `list(env)` → `{ sessions: { id, status, title? }[] }`; `status(env, id)`; `start(env, { template })` öffnet im Fenster der Umgebung den Dialog „Neue Session“ mit der Vorlage, der Nutzer startet (`{ asked: true }`); die neue Session meldet `session.status-changed` | `not-open`, `unknown`, `unknown-template` |
+| `tickets` | `list(env)`, `read(env, path)` → Tickets wie die Karten (`path`, `feature`, `number`, `title`, `type`, `status`, `stage`, `markdown`, `hash`); `writeTicket(env, path, { hash, change })` ändert über `writeTicket` des Boards, wenn das Ticket noch den Stand `hash` hat | `changed`, `missing`, die Gründe des Boards (`blocked`, `criteria`, `closed`, `column`, `triage`, …) |
+| `commands` | `run(id)` führt einen Befehl des App-Menüs aus (stabile ID) | `no-window`, `unknown-command` |
+| `settings` | `get(env?)` → je Einstellung des Manifests ihr Wert, bei fehlendem oder falschem Wert die Vorgabe; `set(key, value, env?)` | `unknown-setting`, `invalid-value`, `not-open` |
+| `data` | `loadData()` → `{ data }`, `{}` ohne Daten; `saveData(data)` ersetzt sie (JSON-Objekt bis 1 MB). Kein `localStorage` | `unreadable`, `failed`, `too-large` |
+| `logger` | `error`, `warn`, `info`, `debug` mit einem Text; die Zeile trägt die Kennung der Erweiterung. Keine Inhalte von Nutzern protokollieren | – |
+| `events` | `on(name, handler)` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)), `since(cursor)` liest aus dem Journal nach; nur lesen, nie senden (Q29) | `expired` |
+
+Nicht in v1: PTY und Schreiben in Terminals, der Agent-Provider-Port, rohes Git, Benachrichtigungen, Töne, eigene Farben in der Statusleiste.
+
+Alles, was eine Erweiterung anmeldet (`events.on`, `follow`, `poll`, `own`), endet, wenn sie abgeschaltet wird.
+
+## Erst erklären, dann starten (Q17)
+
+Menü, Befehle, Seiten und Einstellungen kommen aus dem Manifest; Code der Erweiterung läuft dafür nicht. Ein Bündel exportiert eine Erweiterung:
+
+```ts
+import { defineExtension } from '@minimap/extension-api'
+
+export default defineExtension({
+  activate({ api, own }) {
+    own(api.events.on('ticket.moved', ({ payload }) => api.logger.info(`verschoben nach ${payload.to}`)))
+  },
+  commands: {
+    async zaehlen({ api }) {
+      const active = await api.environment.active()
+      if ('reason' in active) return
+      const listed = await api.tickets.list(active.environment)
+      if (!('reason' in listed)) api.logger.info(`Tickets: ${listed.tickets.length}`)
+    }
+  }
+})
+```
+
+Der Host lädt das Bündel erst beim ersten Gebrauch (`lazyExtension` in `src/shared/extension-api/lazy.ts`): Dann läuft einmal `activate(context)`, danach der Handler mit demselben Kontextobjekt `{ api, own }`. Das Kontextobjekt ersetzt Composables im Setup. Ein Bündel, das nicht lädt, ist `load-failed`; ein Handler, der wirft, ist `failed`. Abschalten gibt in umgekehrter Folge frei, was `own` bekam, dann läuft `deactivate`.
+
+## Manifest `extension.json`
+
+Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures unter `fixtures/erweiterungen/manifeste/`. Ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen als Pfade (`settings.grenze.default`).
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | ja | Kleinbuchstaben, Ziffern und `-`, höchstens 64 Zeichen (CLI-tauglich, Q24) |
+| `name` | ja | Name in der Liste der Erweiterungen |
+| `version`, `minAppVersion` | ja | `1.2.0` oder `1.2.0-beta.1` |
+| `renderer`, `main` | nein | Fertige ESM-Bündel relativ zum Ordner, `.js` oder `.mjs`, ohne `..`; ohne beide ist es eine Erweiterung ohne Code (Q9) |
+| `contributes.commands` | nein | je Befehl `{ title }`, ein Schlüssel des Katalogs; die ID wird `<id>.<befehl>` |
+| `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
+| `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
+| `provides`, `uses` | nein | Dienste und genutzte Erweiterungen (Q22); sich selbst nutzen ist ungültig |
+| `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
+| `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
+
+## Ablagen (Q18)
+
+| Was | Wo | Schreibt |
+|---|---|---|
+| Einstellungen `scope: 'app'` | `userData/extension-data/<id>/settings.json` | Kern |
+| Einstellungen `scope: 'folder'` | `.minimap/extension-settings/<id>.json` im Ordner | Kern |
+| Daten (`loadData`/`saveData`) | `userData/extension-data/<id>/data.json` | Kern |
+
+## Über den Vertrag
+
+Die Fläche entsteht aus den Einträgen `extension-api.*` (`src/shared/contract/extension-api.ts`), freigeschaltet für `window` und `extension-host` (ADR 0024); dazu `events.subscribe`, `events.ack` und `events.since`. Die Routen stehen in `src/main/ipc/routes/extension-api.ts` und prüfen die Gurte noch einmal. `createExtensionApi(client, { id, settings })` (`src/shared/extension-api/client.ts`) baut die Fläche aus `createApi(transport)`; im Fenster aus `window.minimap`, im Erweiterungs-Host aus der Verbindung von `connectToCore`.
+
+Die Kennung `extension` in den Anfragen nennt die Erweiterung selbst. Sie ordnet Einstellungen, Daten und Protokoll zu und ist keine Berechtigung.
+
+## Typenpaket und Vorlage
+
+`packages/extension-api/` enthält `index.d.ts` (die Typen, ohne Importe), `index.js` (`defineExtension`) und `template/`: `extension.json`, `src/renderer.ts`, `src/main.ts`, `vite.config.ts` und `package.json` mit `npm run build`. Die Vorlage baut mit Vite `dist/renderer.js` und `dist/main.js` als ESM; `vue`, `pinia` und `@minimap/extension-api` bleiben Importe, der Host stellt sie bereit (Q14). Der Test `tests/unit/packages/extension-api.test.ts` baut die Vorlage, führt die Bündel mit `lazyExtension` aus und prüft, dass der Host die Typen des Pakets erfüllt.
+
+Eine Erweiterung bauen: Vorlage in einen eigenen Ordner kopieren, `id`, `name` und Texte in `extension.json` setzen, `npm install`, `npm run build`. Den Ordner nach `userData/extensions/<id>/` (für alle Ordner) oder `.minimap/extensions/<id>/` (je Ordner, hinter der Vertrauensfrage) legen; das Laden kommt mit erweiterungen/10.
