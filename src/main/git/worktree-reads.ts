@@ -42,6 +42,23 @@ export function createWorktreeReads(
       commits.setListed(environmentPath, path, details.ok ? (details.commits ?? []) : undefined)
       return details
     },
+    /**
+     * Eine eigene Lesung für die automatische Review: Liste und Diffs aus demselben Stand.
+     * Sie ändert weder den Stand der Ansicht noch deren Commit-Liste, und ein Neuladen der
+     * Ansicht ändert ihren Stand nicht.
+     */
+    async reviewRead(environmentPath: string, path: string) {
+      let reviewed: ReviewSnapshot | undefined
+      const details = await worktreeDetails(environmentPath, path, sources, memory, (_, snapshot) => {
+        reviewed = snapshot
+      })
+      const own = rootsOf?.(environmentPath).includes(path) ? reviewed : undefined
+      return {
+        details,
+        diff: (input: ReviewDiffRequest) =>
+          readReviewDiff(environmentPath, input, input.path === path ? own : undefined, sources)
+      }
+    },
     reviewText(repo: string, input: ReviewDiffRequest) {
       return readWorktreeText(input, reviews.get(repo)?.get(input.path), sources.files)
     },
