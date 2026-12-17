@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 12: Erweiterungs-Host-Prozess, Vertrag ext.<id> und Fehlerverhalten
 
 **What to build:** Startet die Haupt-Teile der Nutzer-Erweiterungen in einem gemeinsamen `utilityProcess`, verbindet ihren Vertragsbereich `ext.<id>.*` per MessagePort mit dem Renderer-Teil und regelt Absturz, Neustart und abgesicherten Start (Q12, Q20, Q23).
@@ -33,3 +36,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 2026-12-17 (Orchestrator): Hinweis aus 10: `mainEntries()` in src/main/ipc/plugins/user-extensions.ts liefert die Einträge für die Übergabe an den Host; der Haupt-Teil wird noch nicht gestartet.
 
 2026-12-17 (Orchestrator): Hinweise aus 11: `mainEntries()` liefert nur Nutzerdaten-Erweiterungen; vertraute Ordner-Erweiterungen mit `main` stehen in `folders` (je `scope`: `root`, `ready` mit `digests`). Beim Start eines Haupt-Teils aus dem Ordner die Bytes gegen `digests` prüfen (wie `readTrusted` fürs Protokoll), sonst läuft zwischen Liste und Start ungeprüfter Code. Abgesicherter Start startet einfach nichts aus `folder`.
+
+2026-12-17 (Orchestrator): gebaut in Welle 19 (Lauf PR #49), Prüfung am Ende. Commits 306092829, 87dc9e02c, 7460242a2, 1282dc9f1, 83f077a55, 658985c72, f4568e5d5, 695595f22, b99ce19be, 52fba7447. Host-Prozess (`src/extension-host/run.ts`, eigenes Bündel `out/main/extension-host.js`), Aufsicht mit Ping 5 s/10 s, ein Neustart, dann Abschalten der zuletzt aktiven Erweiterung mit `crashed` (nur im Speicher), Vertrag `ext.<id>.*` mit Standard-Schema auf beiden Seiten, abgesicherter Start über `--safe-mode` und Hilfe-Menü (über den Ablauf beim Beenden), Wort „ohne Erweiterungen“ in der Statusleiste. check:fast: Vitest 9821 grün; Typen grün (E2E nach Fix), oxlint und vue-tsc einzeln grün; quality:change und fallow-Grenzen ohne Befund; electron-vite build grün. E2E-Journey `16-minimap-einstellen/erweiterung-abgestuerzt` geschrieben, läuft am Ende. Abweichungen: Absturzmeldung erreicht nur Fenster, die beim Absturz offen sind; slow-consumer führt zum Neustart des Hosts; Build-Kennung = App-Version; Haupt-Teile aktivieren beim Host-Start (nicht lazy); `uses` im Host nicht beachtet; Handler ohne `environment`; Haupt-Teil muss ein ESM-Bündel ohne relative Importe sein; abgebrochene Rückfrage lässt den Neustart-Wunsch hängen; geteiltes Chunk 1,2 MB. **Für das Review:** prüfen, ob der Start eines Haupt-Teils aus einem vertrauten Ordner die Bytes gegen `digests` prüft (Hinweis aus 11).

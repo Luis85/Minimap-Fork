@@ -27,3 +27,5 @@ Späte Stufe; vor dem Bau neu triagieren.
 2026-12-17 (Orchestrator): Hinweis aus 10: Neuladen im Entwicklermodus kann `users.load()` nutzen (liest die Liste neu); ein geladenes Bündel bleibt bis `dispose`; Antworten des Protokolls tragen `Cache-Control: no-cache`.
 
 2026-12-17 (Orchestrator): Hinweise aus 11: Nach jedem Bau ändert sich der Hash und es wird neu gefragt (Q36) – für den Entwicklungsordner im Entwicklermodus eine Ausnahme bauen (eigenes Vertrauen ohne Hash oder automatisches Bestätigen für den gewählten Ordner), Eingriff in `withTrust` (src/main/ipc/plugins/user-extensions.ts). `user-extensions.trust` ist nur für `window` freigegeben – MCP-Werkzeuge dürfen es nie erreichen.
+
+2026-12-17 (Orchestrator): Hinweis aus 12: Neuladen über `host.refresh()` (vergleicht Schlüssel und Code, startet den Host bei Änderung neu). Vorlage `packages/extension-api/template` hat noch kein Beispiel für `contract`/`handlers`.

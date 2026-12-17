@@ -26,3 +26,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 
 2026-12-17 (Orchestrator): Hinweis aus 15: Das Journal liest nur Zeilen, die zu `coreEventSchema` passen; für `ext.<id>.*` muss der Leser die Schemas aus dem Manifest kennen, sonst überspringt er sie.
 
 2026-12-17 (Orchestrator): Hinweis aus 09: `events` gehören noch nicht zum Manifest (src/shared/extension-api/manifest.ts).
+
+2026-12-17 (Orchestrator): Hinweis aus 12: Eigene Ereignisse `ext.<id>.*` können denselben Weg wie `called`/`reply` nehmen; `channelOf` und `extChannel` (src/shared/extension-api/own-contract.ts) gibt es schon.
