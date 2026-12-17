@@ -78,12 +78,18 @@ export type MainPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
 
+/** Was ein Teil braucht; braucht er nichts (`unknown`), nichts: Sonst schluckte die Vereinigung alle anderen. */
+type PartsOfOne<T> =
+  T extends MainPlugin<Plugin, infer Parts, unknown, unknown>
+    ? unknown extends Parts
+      ? Record<never, never>
+      : Parts
+    : never
+
 /** Was alle Haupt-Teile der Liste zusammen brauchen; aus einer leeren Liste nichts. */
 type PartsOf<L extends readonly AnyMainPlugin[]> = [L[number]] extends [never]
   ? unknown
-  : Intersect<
-      { [I in keyof L]: L[I] extends MainPlugin<Plugin, infer Parts, unknown, unknown> ? Parts : never }[number]
-    >
+  : Intersect<{ [I in keyof L]: PartsOfOne<L[I]> }[number]>
 
 /**
  * Die Ports aller Haupt-Teile der Liste (`parts.ports`): Ein Port, den nur eine Erweiterung braucht, steht in ihren

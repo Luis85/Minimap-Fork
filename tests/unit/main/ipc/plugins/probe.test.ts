@@ -77,10 +77,14 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
   })
 
   it('ihr Port steht im Bündel der Erweiterungen, nicht in den Abhängigkeiten des Kerns', () => {
-    const list = [probeMain] as const
+    // Daneben ein Teil, der nichts braucht: Sein `unknown` darf die Ports der anderen nicht schlucken.
+    const free = defineMainPlugin(definePlugin({ ...probe, id: 'free', contract: {} }), { routes: () => ({}) })
+    const list = [free, probeMain] as const
     const ports: PortsOf<typeof list> = { gauge: { read: () => 1 } }
     // @ts-expect-error Ohne den Port `gauge` übersetzt der Start nicht.
     void (() => startMainPlugins(list, {} as never, { ports: {} }, log))
-    expect(ports.gauge.read()).toBe(1)
+    // @ts-expect-error Ein Port, den keine Erweiterung braucht, gehört nicht ins Bündel.
+    const unknownPort: PortsOf<typeof list> = { gauge: { read: () => 1 }, nope: 1 }
+    expect([ports.gauge.read(), unknownPort.gauge.read()]).toEqual([1, 1])
   })
 })
