@@ -43,9 +43,11 @@ it('unterscheidet Wiederöffnen und Rückgabe und zählt keinen Schreibkonflikt'
   at++
   expect(await decide(reopened.ticket.hash)).toMatchObject({ write: { kind: 'saved' } })
   const history = await route.call(workflow.reviewHistory, undefined, sender)
-  expect(history?.events).toMatchObject([
-    { at: 100, kind: 'reopened' },
-    { at: 101, kind: 'objection' }
-  ])
+  expect(history).toMatchObject({
+    events: [
+      { at: 100, kind: 'reopened' },
+      { at: 101, kind: 'objection' }
+    ]
+  })
   expect(JSON.stringify(history)).not.toContain('Vertraulich')
 })
