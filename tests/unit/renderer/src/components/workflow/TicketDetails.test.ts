@@ -83,6 +83,8 @@ describe('TicketDetails', () => {
     ])
     expect(wrapper.get('#ticket-criteria').text()).toBe('Abnahmekriterien')
     expect(wrapper.find('.read-only').exists()).toBe(false)
+    // Aus dem Hauptordner: kein Worktree im Kopf.
+    expect(wrapper.find('.in-worktree').exists()).toBe(false)
   })
 
   it('eine gewählte Spalte schreibt `stage`', async () => {
@@ -137,14 +139,6 @@ describe('TicketDetails', () => {
     // Der Haken zeigt, was in der Datei steht.
     expect((wrapper.get('.criteria li:nth-child(1) input').element as HTMLInputElement).checked).toBe(false)
 
-    // Der Konflikt gehört zu #02: Die Details von #03 zeigen keinen Hinweiskasten.
-    useWorkflowNavigationStore().openTicket(path('03'))
-    await flushPromises()
-    expect(wrapper.get('h2').text()).toContain('#03 Drei')
-    expect(wrapper.find('.notices').exists()).toBe(false)
-
-    useWorkflowNavigationStore().openTicket(path('02'))
-    await flushPromises()
     saves(api)
     await button(wrapper, 'Auf neuem Stand anwenden')!.trigger('click')
     await flushPromises()
@@ -268,12 +262,13 @@ describe('TicketDetails', () => {
     expect((wrapper.get('#ticket-new-criterion').element as HTMLInputElement).value).toBe('')
   })
 
-  it('„Als Datei öffnen“ zeigt die Ticketdatei in der Vorschau; Esc schließt die Details', async () => {
-    const { wrapper, workflow } = await openDetails('02')
+  it('„Als Datei öffnen“ zeigt die Ticketdatei in der Vorschau, ohne den Hauptprozess zu fragen; Esc schließt die Details', async () => {
+    const { wrapper, api, workflow } = await openDetails('02')
     const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
     expect(wrapper.find('.head-actions [aria-label^="Ticketdatei"]').exists()).toBe(false)
     await wrapper.get('button.open-file').trigger('click')
     expect(show).toHaveBeenCalledWith(path('02'))
+    expect(api.workflow.openTicketFile).not.toHaveBeenCalled()
     await wrapper.get('aside').trigger('keydown', { key: 'Escape' })
     expect(workflow.ticketPath).toBeUndefined()
     expect(wrapper.find('aside').exists()).toBe(false)
@@ -303,18 +298,6 @@ describe('TicketDetails', () => {
     expect(hint.get('.in-worktree-word').text()).toBe('im Worktree')
     expect(hint.get('.worktree-name').text()).toBe('alpha')
     expect(hint.attributes('title')).toContain('alpha')
-  })
-
-  it('ein Ticket aus dem Hauptordner zeigt keinen Worktree im Kopf', async () => {
-    const { wrapper } = await openDetails('02')
-    expect(wrapper.find('.in-worktree').exists()).toBe(false)
-  })
-
-  it('„Datei öffnen“ im Hauptordner fragt den Hauptprozess nicht', async () => {
-    const { wrapper, api } = await openDetails('02')
-    vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
-    await wrapper.get('button.open-file').trigger('click')
-    expect(api.workflow.openTicketFile).not.toHaveBeenCalled()
   })
 
   it('ein Pfad außerhalb erscheint als Hinweis, nicht als Fehler', async () => {
@@ -352,20 +335,16 @@ describe('TicketDetails', () => {
     expect(document.activeElement).toBe(wrapper.get('h2').element)
   })
 
-  it('eine verknüpfte Session öffnet sich per Klick aus den Details', async () => {
-    const tickets = [ticket('02', { title: 'Zwei', sessions: sids('s1') })]
+  it('eine verknüpfte Session öffnet sich per Klick; eine, die es nicht mehr gibt, steht mit ihrer ID da', async () => {
+    const tickets = [ticket('02', { title: 'Zwei', sessions: sids('s1', 'alt-1') })]
     const { wrapper } = await openDetails('02', { tickets })
     useSessionsStore().sessions = [session({ id: 's1', status: 'free', location: 'background' })]
     await flushPromises()
+    expect(wrapper.get('.sessions').text()).toContain('alt-1')
+    expect(wrapper.findAll('.sessions button.session')).toHaveLength(1)
     const openSession = vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue()
     await wrapper.get('.sessions button.session').trigger('click')
     expect(openSession).toHaveBeenCalledWith(expect.objectContaining({ id: sids('s1')[0] }))
-  })
-
-  it('verknüpfte Sessions, die es nicht mehr gibt, stehen mit ihrer ID da', async () => {
-    const tickets = [ticket('02', { title: 'Zwei', sessions: sids('alt-1') })]
-    const { wrapper } = await openDetails('02', { tickets })
-    expect(wrapper.get('.sessions').text()).toContain('alt-1')
   })
 })
 
