@@ -55,7 +55,8 @@ export function routeWorkContexts(
   }
   /** Nach einer geänderten Freigabe oder Rolle prüfen offene Ansichten neu. */
   function rightsChanged<T>(id: string, reply: WorkContextAccess<T>) {
-    if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.accessChanged, { id })
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.accessChanged, { id })
     return reply
   }
   /** Die bestätigte Identität einer nativen Session dieses Ordners; sonst keine. */
@@ -83,7 +84,9 @@ export function routeWorkContexts(
       inWindow(sender, (environment) => own.discardDraft(environment, id, draftId)),
     access: ({ id }, sender) => inWindow(sender, (environment) => contexts.access(environment, id)),
     setSectionRight: ({ id, right }, sender) =>
-      inWindow(sender, async (environment) => rightsChanged(id, await contexts.setSectionRight(environment, id, right))),
+      inWindow(sender, async (environment) =>
+        rightsChanged(id, await contexts.setSectionRight(environment, id, right))
+      ),
     grant: ({ id, session, scope, use }, sender) =>
       inWindow(sender, async (environment) => {
         const recipient = identify(environment, session)

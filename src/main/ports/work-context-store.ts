@@ -47,7 +47,13 @@ import {
   type WorkContextRevision,
   type WorkContextSummary
 } from '../../shared/work-contexts/model'
-import { accessMethods, accessScopeSchema, type AccessRequest, type AccessScope, type WorkContextAccessStore } from './work-context-access'
+import {
+  accessMethods,
+  accessScopeSchema,
+  type AccessRequest,
+  type AccessScope,
+  type WorkContextAccessStore
+} from './work-context-access'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -218,7 +224,8 @@ export function workContextClient(
     return read.success ? call(request(read.output), schema) : invalid
   }
   /** Die Prüfung des Empfängers als Teil der Eingabe; ungültig ist die ganze Anfrage. */
-  const guarded = <S extends v.GenericSchema>(schema: S) => v.object({ value: schema, as: v.optional(accessScopeSchema) })
+  const guarded = <S extends v.GenericSchema>(schema: S) =>
+    v.object({ value: schema, as: v.optional(accessScopeSchema) })
   const plain = v.object({ as: v.optional(accessScopeSchema) })
   return {
     bind: async (input) => (v.is(facts, input) ? call({ op: 'bind', facts: input, at: now() }, binding) : invalid),
@@ -260,7 +267,14 @@ export function workContextClient(
         projectId,
         id,
         [guarded(change), { value: input, as }],
-        (output) => ({ op: 'update', projectId, id, at: now(), ...defined(output.value), ...defined({ as: output.as }) }),
+        (output) => ({
+          op: 'update',
+          projectId,
+          id,
+          at: now(),
+          ...defined(output.value),
+          ...defined({ as: output.as })
+        }),
         workContextSchema
       ),
     ...accessMethods(inContext, now),

@@ -23,15 +23,7 @@ import {
   rowOf
 } from './work-context-rows'
 import { create, discardDraft, saveDraft, update } from './work-context-writes'
-import {
-  accessOf,
-  check,
-  grant,
-  guardContext,
-  revoke,
-  setSectionRight,
-  visibleContent
-} from './work-context-access'
+import { accessOf, check, grant, guardContext, revoke, setSectionRight, visibleContent } from './work-context-access'
 
 const text = v.string()
 const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })

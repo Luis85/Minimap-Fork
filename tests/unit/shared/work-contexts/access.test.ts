@@ -83,7 +83,10 @@ describe('Zentrale Zugriffsprüfung (M15, Ticket 51)', () => {
     const edit = [right('edit')]
     expect(ask('write', state(edit))).toEqual({ effect: 'apply' })
     for (const changed of [{ instance: 'codex-2' }, { agent: 'claude' }, { account: 'konto-b' }])
-      expect(ask('read', state(edit), { ...agent, ...changed })).toEqual({ reason: 'denied', cause: 'identity-changed' })
+      expect(ask('read', state(edit), { ...agent, ...changed })).toEqual({
+        reason: 'denied',
+        cause: 'identity-changed'
+      })
     expect(ask('read', state(edit), { ...agent, session: 's2' })).toEqual({ reason: 'denied', cause: 'no-grant' })
   })
 
@@ -103,8 +106,7 @@ describe('Zentrale Zugriffsprüfung (M15, Ticket 51)', () => {
     const before = state([right('edit')], [grant])
     expect(ask('read', before)).toEqual({ effect: 'disclose' })
     const after = state([right('edit')], [{ ...grant, revoked: 50 }])
-    for (const purpose of ACCESS_PURPOSES)
-      expect(ask(purpose, after)).toEqual({ reason: 'denied', cause: 'revoked' })
+    for (const purpose of ACCESS_PURPOSES) expect(ask(purpose, after)).toEqual({ reason: 'denied', cause: 'revoked' })
     // Auch ein Widerruf mit späterem Zeitstempel als die Frage gilt: endgültig ist endgültig.
     expect(ask('read', state([right('edit')], [{ ...grant, revoked: 500 }]))).toEqual({
       reason: 'denied',

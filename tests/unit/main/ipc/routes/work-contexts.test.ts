@@ -50,13 +50,18 @@ function harness() {
       } as unknown as Page
     }))
   const route = routeHarness<Page>((router) =>
-    routeWorkContexts(router, contexts, {
-      environmentOf: (sender) => {
-        const path = windows.get(sender.id)
-        return path ? { name: 'x', path } : undefined
-      },
-      environmentPages
-    } as Parameters<typeof routeWorkContexts>[2], sessions)
+    routeWorkContexts(
+      router,
+      contexts,
+      {
+        environmentOf: (sender) => {
+          const path = windows.get(sender.id)
+          return path ? { name: 'x', path } : undefined
+        },
+        environmentPages
+      } as Parameters<typeof routeWorkContexts>[2],
+      sessions
+    )
   )
   return Object.assign(route, { sent })
 }
@@ -126,11 +131,26 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     // Ein externes Terminal oder eine unbekannte Session erhält keine Freigabe.
     for (const session of ['terminal-7', 'sitzung-1'])
       expect(
-        await route.call(workContexts.grant, { id, session, scope: 'session', use: 'target' }, page(session === 'terminal-7' ? 1 : 2))
+        await route.call(
+          workContexts.grant,
+          { id, session, scope: 'session', use: 'target' },
+          page(session === 'terminal-7' ? 1 : 2)
+        )
       ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
-    const granted = await route.call(workContexts.grant, { id, session: 'sitzung-1', scope: 'session', use: 'target' }, page(1))
+    const granted = await route.call(
+      workContexts.grant,
+      { id, session: 'sitzung-1', scope: 'session', use: 'target' },
+      page(1)
+    )
     expect(granted).toMatchObject({
-      value: { scope: 'session', use: 'target', session: 'sitzung-1', instance: 'codex', agent: 'codex', account: 'konto-a' }
+      value: {
+        scope: 'session',
+        use: 'target',
+        session: 'sitzung-1',
+        instance: 'codex',
+        agent: 'codex',
+        account: 'konto-a'
+      }
     })
     if (!('value' in granted)) throw new Error('nicht freigegeben')
     const revoked = await route.call(workContexts.revoke, { id, grantId: granted.value.id }, page(1))

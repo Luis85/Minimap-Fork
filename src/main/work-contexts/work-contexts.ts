@@ -8,7 +8,14 @@
  * den heutigen Rechten in derselben Transaktion wie die Wirkung (ADR 0029, D28). Rechte und
  * Freigaben ändert nur der Nutzer.
  */
-import type { AccessPurpose, AccessState, Grant, NewGrant, Recipient, SectionRight } from '../../shared/work-contexts/access'
+import type {
+  AccessPurpose,
+  AccessState,
+  Grant,
+  NewGrant,
+  Recipient,
+  SectionRight
+} from '../../shared/work-contexts/access'
 import type { HistoryItem, WorkContextDraftState } from '../../shared/work-contexts/entries'
 import type {
   WorkContext,
@@ -96,9 +103,7 @@ export function createWorkContexts(
       list: inProject((projectId) => store.list(projectId, as())),
       create: ownerOnly(recipient, (projectId, draft: NewWorkContext) => store.create(projectId, draft)),
       read: inProject((projectId, id: string) => store.read(projectId, id, as())),
-      revision: inProject((projectId, id: string, revision: number) =>
-        store.revision(projectId, id, revision, as())
-      ),
+      revision: inProject((projectId, id: string, revision: number) => store.revision(projectId, id, revision, as())),
       history: inProject((projectId, id: string) => store.history(projectId, id, as())),
       update: inProject((projectId, id: string, change: WorkContextChange) =>
         store.update(projectId, id, author(change), as())
