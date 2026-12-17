@@ -13,12 +13,15 @@
  * Bytes noch den Hash der Lesung haben. In Bündeln biegt es die Importe von `vue`, `pinia` und
  * `@minimap/extension-api` auf die Module des Hosts um (Q14).
  *
- * Den Haupt-Teil (`main` im Manifest) startet erst der Erweiterungs-Host-Prozess (erweiterungen/12); `mainEntries`
- * nennt ihm, was bereit ist.
+ * Den Haupt-Teil (`main` im Manifest) startet der Erweiterungs-Host-Prozess (erweiterungen/12): `mainParts` gibt ihm
+ * den Code der bereiten aus den Nutzerdaten und den vertrauten aus den Ordnern, dort nur Bytes mit dem Hash der Lesung.
+ * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
+ * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { resolveExtensions, type ExtensionPlace, type UserExtension } from '../../../shared/extension-api/discover'
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
+import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { trustState, type TrustedHashes } from '../../../shared/extension-api/trust'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AppData } from '../../ports/app-data'
@@ -51,6 +54,16 @@ interface Options {
   reserved: readonly string[]
   /** Wo das Vertrauen je Ordner steht (erweiterungen/11). */
   data: Pick<AppData, 'read' | 'setKey'>
+  /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
+  safeMode?: boolean
+}
+
+/** Ein Haupt-Teil für den Erweiterungs-Host: die Instanz (`<id>` oder `<id>.<scope>`), ihr Manifest und der Code. */
+export interface MainPart {
+  readonly key: string
+  readonly id: string
+  readonly manifest: ExtensionManifest
+  readonly code: string
 }
 
 export interface UserExtensions {
@@ -62,11 +75,17 @@ export interface UserExtensions {
   trust(environment: AbsolutePath, confirmed: TrustedHashes): SaveResult
   /** Nimmt das Vertrauen für den Ordner zurück; seine Dateien liefert das Protokoll sofort nicht mehr. */
   revokeTrust(environment: AbsolutePath): SaveResult
-  /** Die Haupt-Teile der bereiten Erweiterungen aus den Nutzerdaten, für den Erweiterungs-Host-Prozess (erweiterungen/12). */
-  mainEntries(): readonly { readonly id: string; readonly folder: AbsolutePath; readonly entry: string }[]
+  /**
+   * Die Haupt-Teile der letzten Lesungen für den Erweiterungs-Host-Prozess (erweiterungen/12): aus den Nutzerdaten
+   * jede bereite mit `main`, aus jedem gelesenen Ordner jede vertraute, nur mit Bytes vom Hash der Lesung.
+   */
+  mainParts(): Promise<MainPart[]>
+  /** Die Instanz von `id` für ein Fenster mit dem Ordner `environment`: Nutzerdaten vor Ordner (Q16). */
+  keyOf(id: string, environment?: AbsolutePath): string | undefined
 }
 
-export function createUserExtensions({ files, userFolder, appVersion, reserved, data }: Options): UserExtensions {
+export function createUserExtensions(options: Options): UserExtensions {
+  const { files, userFolder, appVersion, reserved, data, safeMode = false } = options
   const trust = createExtensionTrust({ files, data })
   /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
   let ready = new Map<string, UserExtension>()
@@ -75,7 +94,7 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
   /** Je Kennung die Umgebung, ihre vertrauten Erweiterungen der letzten Lesung und alle Erweiterungen dort. */
   const folders = new Map<
     string,
-    { root: AbsolutePath; ready: ReadonlyMap<string, ExtensionContent>; present: readonly string[] }
+    { root: AbsolutePath; ready: ReadonlyMap<string, Served>; present: readonly string[] }
   >()
 
   const scopeOf = (environment: AbsolutePath): string => {
@@ -88,7 +107,7 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
   async function withTrust(environment: AbsolutePath, resolved: readonly UserExtension[]): Promise<UserExtension[]> {
     const trusted = trust.trusted(environment)
     const scope = scopeOf(environment)
-    const served = new Map<string, ExtensionContent>()
+    const served = new Map<string, Served>()
     const listed = await Promise.all(
       resolved.map(async (one): Promise<UserExtension> => {
         if (one.place !== 'folder' || one.state.kind !== 'untrusted') return one
@@ -96,7 +115,7 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
         const content = folder && (await trust.contentOf(environment, folder))
         if (!content) return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
         const state = trustState(one.id, content.hash, trusted)
-        if (state.kind === 'ready') served.set(one.id, content)
+        if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest })
         return { ...one, state, hash: content.hash, ...(state.kind === 'ready' && { scope }) }
       })
     )
@@ -127,6 +146,11 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
     return read && !('reason' in read) && (await digestOf(read.data)) === digest ? read : undefined
   }
 
+  async function mainOf(key: string, manifest: ExtensionManifest | undefined, read: Promise<Bytes>) {
+    const bytes = manifest?.main ? await read : undefined
+    return manifest && bytes ? [{ key, id: manifest.id, manifest, code: new TextDecoder().decode(bytes.data) }] : []
+  }
+
   async function readOwn(id: string, entry: string) {
     const path = ready.has(id) ? childEntry(ROOT_ENTRY, id, ...entry.split('/')) : undefined
     const read = path && (await files.readBytes(userFolder, path, FILE_BYTES))
@@ -146,11 +170,8 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
 
   return {
     async list(environment) {
-      const found = [
-        ...(await scan(userFolder, ROOT_ENTRY, 'user')),
-        ...(environment ? await scan(environment, IN_FOLDER, 'folder') : [])
-      ]
-      const resolved = resolveExtensions(found, { reserved: [...reserved, SHARED_HOST], appVersion })
+      if (safeMode) return withoutCode(await scanBoth(environment))
+      const resolved = await scanBoth(environment)
       ready = new Map(
         resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
       )
@@ -173,12 +194,40 @@ export function createUserExtensions({ files, userFolder, appVersion, reserved, 
       folders.delete(scopeOf(environment))
       return trust.revoke(environment)
     },
-    mainEntries: () =>
-      [...ready.values()].flatMap(({ id, manifest }) =>
-        manifest?.main ? [{ id, folder: userFolder, entry: `${id}/${manifest.main}` }] : []
+    async mainParts() {
+      const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
+      const trusted = [...folders].flatMap(([scope, { ready: served }]) =>
+        [...served].map(([id, { manifest }]) =>
+          mainOf(`${id}.${scope}`, manifest, readTrusted(scope, id, manifest?.main ?? ''))
+        )
       )
+      return (await Promise.all([...own, ...trusted])).flat()
+    },
+    keyOf(id, environment) {
+      if (ready.has(id)) return id
+      const scope = environment && scopes.get(environment)
+      return scope && folders.get(scope)?.ready.has(id) ? `${id}.${scope}` : undefined
+    }
+  }
+
+  /** Beide Orte, entschieden nach Vorrang, reservierten IDs und `minAppVersion` (Q16). */
+  async function scanBoth(environment: AbsolutePath | undefined) {
+    const found = [
+      ...(await scan(userFolder, ROOT_ENTRY, 'user')),
+      ...(environment ? await scan(environment, IN_FOLDER, 'folder') : [])
+    ]
+    return resolveExtensions(found, { reserved: [...reserved, SHARED_HOST], appVersion })
   }
 }
+
+/** Was ein vertrauter Ordner ausliefert: Hash und Datei-Hashes der Lesung, dazu das Manifest für den Haupt-Teil. */
+type Served = ExtensionContent & { readonly manifest?: ExtensionManifest | undefined }
+
+type Bytes = { readonly data: Uint8Array } | undefined
+
+/** Im abgesicherten Start: Was nicht schon fehlschlug, steht als `safe-mode`; nichts wird bereit (Q23). */
+const withoutCode = (resolved: readonly UserExtension[]): UserExtension[] =>
+  resolved.map((one) => (one.state.kind === 'failed' ? one : { ...one, state: { kind: 'safe-mode' } }))
 
 /** Ein Bündel lädt als Modul aus einem fremden Ursprung (`app://minimap`, beim Entwickeln der Dev-Server): mit CORS. */
 const headersOf = (type: string) => ({

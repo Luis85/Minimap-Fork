@@ -57,6 +57,7 @@ import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { handleSchemes, schemeParts } from './scheme-parts'
+import { extensionHostParts } from './extension-host-parts'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
@@ -180,7 +181,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
-  const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData)
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData, parts.extensionHost?.safeMode)
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
@@ -308,6 +309,18 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
+  // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
+  const extensionHost = own(
+    extensionHostParts({
+      ...{ parts: parts.extensionHost, router, scopes, userExtensions, settings, broadcast, log },
+      ...{
+        build: appFiles.info().version,
+        boot: () => ({ host: { id: platform.id }, language: language.chosenLanguage() })
+      },
+      quit: () => quitting.request()
+    })
+  )
+
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
 
@@ -352,6 +365,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       liveEvents,
       eventJournal,
       userExtensions,
+      extensionHost: extensionHost.host,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),
@@ -383,6 +397,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
+    extensionHost.start()
   }
 
   shell.useDarkTheme()
@@ -470,7 +485,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           registry,
           language,
           claudeReady,
-          log
+          log,
+          restartWithoutExtensions: () => extensionHost.host.restart(true)
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.

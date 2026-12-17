@@ -54,6 +54,8 @@ export interface MenuParts {
   log: Pick<Logger, 'error'>
   /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (architecture/81). */
   shell: Pick<AppShell, 'on'>
+  /** „Ohne Erweiterungen neu starten“ (erweiterungen/12, Q23): über den Ablauf zum Beenden. */
+  restartWithoutExtensions?: () => void
 }
 
 const isWindowCommand = (id: RunnableCommandId): id is WindowCommandId =>
@@ -193,6 +195,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     about: ({ page }) => void showAbout(page),
     'log-folder': () =>
       void openFolder(appFiles.logFolder(), 'menu.log-folder', messages().dialogs.about.logFolderFailed),
+    'restart-without-extensions': () => parts.restartWithoutExtensions?.(),
     'diagnostics-start': () => void changeDiagnostics(true),
     'diagnostics-stop': () => void changeDiagnostics(false),
     'diagnostics-folder': () => void showDiagnosticFolder(),

@@ -15,6 +15,7 @@ import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
+import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
@@ -86,6 +87,8 @@ export interface AppParts extends StudioAppParts {
   pluginPorts: PluginPorts
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
+  /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */
+  extensionHost?: ExtensionHostAppParts
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).

@@ -209,6 +209,8 @@ const coreAppMenuCommands = {
   // Unter macOS steht „Über Minimap“ als Rolle im App-Menü.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
   'log-folder': { title: (m) => m.menu.help.logFolder, menu: 'help', section: 'log' },
+  // Abgesicherter Start (erweiterungen/12, Q23): neu starten ohne Erweiterungen von Nutzern; auch `--safe-mode`.
+  'restart-without-extensions': { title: (m) => m.extensions.safeMode.menu, menu: 'help', section: 'extensions' },
   'diagnostics-start': {
     title: (m) => m.menu.diagnostics.start,
     enabled: ({ recording }) => !recording,

@@ -1,9 +1,20 @@
+import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'electron-vite'
 import { entryReportPlugin } from './scripts/quality/entry-report.mjs'
 
+/**
+ * Die Einstiege des Hauptprozesses: der Kern und der Erweiterungs-Host-Prozess (erweiterungen/12), ein eigenes Bündel
+ * `out/main/extension-host.js`, das der Kern als `utilityProcess` startet. Nichts importiert ihn.
+ */
+export const mainInputs = { 'extension-host': resolve(import.meta.dirname, 'src/extension-host/index.ts') }
+
 export default defineConfig({
-  main: {},
+  main: {
+    build: {
+      rollupOptions: { input: { index: resolve(import.meta.dirname, 'src/main/index.ts'), ...mainInputs } }
+    }
+  },
   // CommonJS, weil ein Preload-Skript in der Sandbox kein ES-Modul sein darf.
   preload: {
     build: {

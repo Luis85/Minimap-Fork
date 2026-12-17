@@ -4,6 +4,7 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { join } from 'node:path'
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -26,6 +27,8 @@ import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
+import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
@@ -65,6 +68,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
 import { envValue, readEnv } from '../../shared/env-catalog'
+import { HOST_BUNDLE, SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -108,6 +112,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+    // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js`; `--safe-mode` startet ohne ihn (Q23).
+    extensionHost: {
+      ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, HOST_BUNDLE))),
+      safeMode: process.argv.includes(SAFE_MODE_SWITCH),
+      relaunch: relaunchApp
+    },
     windows: (parts) =>
       createWindows(
         electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),

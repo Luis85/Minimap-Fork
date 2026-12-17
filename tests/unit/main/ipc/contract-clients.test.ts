@@ -38,9 +38,11 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
     })
   })
 
-  it('jeder Eintrag nimmt Fenster an', () => {
+  it('jeder Eintrag nimmt Fenster an, außer denen des Erweiterungs-Hosts: Die nimmt nur er (erweiterungen/12)', () => {
     expect(routed.length).toBeGreaterThan(50)
-    for (const entry of routed) expect(entry.clients, entry.channel).toContain('window')
+    for (const entry of routed)
+      if (entry.channel.startsWith('extension-host.')) expect(entry.clients, entry.channel).toEqual(['extension-host'])
+      else expect(entry.clients, entry.channel).toContain('window')
   })
 
   it.each(refusals.map(({ entry, kind }) => [entry.channel, kind, entry] as const))(
@@ -71,7 +73,7 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
     for (const entry of sessionTerminals) expect(entry.clients, entry.channel).toEqual(['window'])
   })
 
-  it('freigeschaltet sind nur die Ereignisse (erweiterungen/14, 15) und die API v1 (erweiterungen/09)', () => {
+  it('freigeschaltet sind nur die Ereignisse (erweiterungen/14, 15), die API v1 (erweiterungen/09) und der Host (12)', () => {
     expect(routed.filter((entry) => entry.clients.join() !== 'window').map((entry) => entry.channel)).toEqual([
       'events.subscribe',
       'events.ack',
@@ -88,7 +90,12 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
       'extension-api.set-setting',
       'extension-api.load-data',
       'extension-api.save-data',
-      'extension-api.log'
+      'extension-api.log',
+      'extension-host.parts',
+      'extension-host.enter',
+      'extension-host.failed',
+      'extension-host.reply',
+      'extension-host.alive'
     ])
   })
 

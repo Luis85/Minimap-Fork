@@ -1,0 +1,210 @@
+/**
+ * Die Aufsicht über den Erweiterungs-Host-Prozess (erweiterungen/12, Q12, Q23): startet ihn mit den Haupt-Teilen,
+ * die laufen sollen, startet ihn nach einem Absturz einmal neu und schaltet danach die Erweiterung mit Grund ab, der
+ * er galt; leise gemeldet, ihre Einstellungen bleiben. Eine Endlosschleife (kein Lebenszeichen) gilt als Absturz.
+ * Aufrufe des eigenen Vertrags reicht sie an den Host und wartet höchstens eine Frist. Im abgesicherten Start startet
+ * sie nichts. Prozess und Verbindung sind Ersatzteile; den echten Port prüft `extension-host-port.test.ts`.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { extensionHost as contract } from '@src/shared/contract/extension-host'
+import { SLOW_CONSUMER_EXIT } from '@src/shared/extension-api/host-process'
+import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
+import { createExtensionHost, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
+import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
+
+const part = (key: string): MainPart => ({
+  key,
+  id: key.split('.')[0] ?? key,
+  manifest: { id: key.split('.')[0] ?? key } as MainPart['manifest'],
+  code: `code ${key}`
+})
+
+/** Ein Host-Prozess zum Nachspielen: `exit` beendet ihn von selbst, wie ein Absturz. */
+function fakeHosts() {
+  const started: Array<{ dispose: ReturnType<typeof vi.fn>; exit(code: number): void }> = []
+  const start = vi.fn(() => {
+    let listener: ((code: number, stderr: string) => void) | undefined
+    const handle = {
+      dispose: vi.fn(),
+      onExit: (next: (code: number, stderr: string) => void) => void (listener = next),
+      exit: (code: number) => listener?.(code, 'stderr am Ende')
+    }
+    started.push(handle)
+    return handle
+  })
+  return { start, started }
+}
+
+function supervised(keys: string[], { safeMode = false, disabled = [] as string[] } = {}) {
+  const hosts = fakeHosts()
+  const notify = vi.fn()
+  const log = { error: vi.fn(), info: vi.fn() }
+  let parts = keys.map(part)
+  const host = createExtensionHost({
+    start: hosts.start,
+    parts: async () => parts,
+    disabled: () => disabled,
+    safeMode,
+    notify,
+    log
+  })
+  let connection: FakeConnection | undefined
+  /** Der zuletzt gestartete Host verbindet sich. */
+  const connect = () => {
+    connection = fakeConnection(`extension-host:${hosts.started.length}`, 'extension-host')
+    host.opened(connection)
+    return connection
+  }
+  return {
+    host,
+    hosts,
+    notify,
+    log,
+    connect,
+    connection: () => connection,
+    setParts: (next: string[]) => void (parts = next.map(part))
+  }
+}
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+describe('Start des Erweiterungs-Hosts (erweiterungen/12)', () => {
+  it('startet ihn nur mit Haupt-Teilen; der Host holt genau diese', async () => {
+    const empty = supervised([])
+    await empty.host.refresh()
+    expect(empty.hosts.start).not.toHaveBeenCalled()
+
+    const { host, hosts } = supervised(['zaehler', 'team.f1'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(1)
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['zaehler', 'team.f1'])
+  })
+
+  it('abgeschaltete laufen nicht; ändert sich, was laufen soll, startet er neu, sonst nicht', async () => {
+    const { host, hosts, setParts } = supervised(['zaehler', 'aus'], { disabled: ['aus'] })
+    await host.refresh()
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['zaehler'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(1)
+    setParts(['zaehler', 'neu'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(2)
+    expect(hosts.started[0]?.dispose).toHaveBeenCalled()
+    setParts([])
+    await host.refresh()
+    expect(hosts.started[1]?.dispose).toHaveBeenCalled()
+  })
+
+  it('im abgesicherten Start startet nichts (Q23)', async () => {
+    const { host, hosts } = supervised(['zaehler'], { safeMode: true })
+    await host.refresh()
+    expect(hosts.start).not.toHaveBeenCalled()
+    expect(host.safeMode).toBe(true)
+  })
+})
+
+describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)', () => {
+  it('nach dem ersten Absturz startet er neu; nach dem zweiten schaltet er die ab, der er galt', async () => {
+    const { host, hosts, notify, log } = supervised(['zaehler', 'kaputt'])
+    await host.refresh()
+    host.enter('kaputt')
+    hosts.started[0]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(2))
+    expect(notify).not.toHaveBeenCalled()
+    expect(log.error).toHaveBeenCalledWith('Erweiterungs-Host beendet', expect.stringContaining('stderr am Ende'))
+
+    host.enter('zaehler')
+    host.enter('kaputt')
+    hosts.started[1]?.exit(1)
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('kaputt', 'crashed'))
+    expect(host.failures()).toEqual(new Map([['kaputt', 'crashed']]))
+    // Die übrigen laufen weiter, in einem neuen Host.
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(3))
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['zaehler'])
+  })
+
+  it('ohne Erweiterung, der es galt, gilt der zweite Absturz allen dieses Hosts', async () => {
+    const { host, hosts, notify } = supervised(['a', 'b'])
+    await host.refresh()
+    hosts.started[0]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(2))
+    hosts.started[1]?.exit(1)
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(2))
+    expect([...host.failures().keys()]).toEqual(['a', 'b'])
+  })
+
+  it('getrennt wegen slow-consumer ist kein Absturz: neu starten, nichts zählen', async () => {
+    const { host, hosts, notify } = supervised(['zaehler'])
+    await host.refresh()
+    for (const index of [0, 1, 2]) {
+      hosts.started[index]?.exit(SLOW_CONSUMER_EXIT)
+      await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(index + 2))
+    }
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('ein Bündel, das nicht lädt, schaltet er mit load-failed ab', async () => {
+    const { host, notify } = supervised(['zaehler'])
+    await host.refresh()
+    host.failed('zaehler', 'load-failed')
+    expect(notify).toHaveBeenCalledWith('zaehler', 'load-failed')
+    expect(host.failures().get('zaehler')).toBe('load-failed')
+  })
+
+  it('eine Endlosschleife: Bleibt das Lebenszeichen aus, endet der Host und zählt als Absturz', async () => {
+    const { host, hosts, connect } = supervised(['schleife'])
+    await host.refresh()
+    const connection = connect()
+    await vi.advanceTimersByTimeAsync(HOST_TIMING.pingMs)
+    expect(connection.send).toHaveBeenCalledWith(contract.ping.channel, null)
+    host.alive()
+    await vi.advanceTimersByTimeAsync(HOST_TIMING.pingMs)
+    expect(hosts.started[0]?.dispose).not.toHaveBeenCalled()
+    host.enter('schleife')
+    await vi.advanceTimersByTimeAsync(HOST_TIMING.aliveMs + HOST_TIMING.pingMs)
+    expect(hosts.started[0]?.dispose).toHaveBeenCalled()
+    expect(hosts.start).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Aufrufe des eigenen Vertrags über den Kern (erweiterungen/12, Q20)', () => {
+  it('reicht den Aufruf an den Host und gibt seine Antwort zurück', async () => {
+    const { host, connect } = supervised(['zaehler'])
+    await host.refresh()
+    const connection = connect()
+    const answer = host.call('zaehler', 'zaehlen', { von: 2 })
+    const [channel, value] = connection.send.mock.calls.at(-1) ?? []
+    expect(channel).toBe(contract.called.channel)
+    expect(value).toMatchObject({ key: 'zaehler', name: 'zaehlen', input: { von: 2 } })
+    host.reply((value as { call: number }).call, { output: 3 })
+    expect(await answer).toEqual({ output: 3 })
+  })
+
+  it('ohne laufenden Host oder Instanz not-running; ohne Antwort in der Frist timeout; Absturz beendet wartende', async () => {
+    const { host, hosts, connect } = supervised(['zaehler'])
+    expect(await host.call('zaehler', 'zaehlen', {})).toEqual({ reason: 'not-running' })
+    await host.refresh()
+    connect()
+    expect(await host.call(undefined, 'zaehlen', {})).toEqual({ reason: 'not-running' })
+    // Der Host lebt, antwortet aber nicht auf diesen Aufruf.
+    const living = setInterval(() => host.alive(), 1000)
+    const late = host.call('zaehler', 'zaehlen', {})
+    await vi.advanceTimersByTimeAsync(HOST_TIMING.callMs)
+    clearInterval(living)
+    expect(await late).toEqual({ reason: 'timeout' })
+    const lost = host.call('zaehler', 'zaehlen', {})
+    hosts.started[0]?.exit(1)
+    expect(await lost).toEqual({ reason: 'not-running' })
+  })
+
+  it('der Abbau beendet den Host und jeden wartenden Aufruf', async () => {
+    const { host, hosts, connect } = supervised(['zaehler'])
+    await host.refresh()
+    connect()
+    const waiting = host.call('zaehler', 'zaehlen', {})
+    host.dispose()
+    expect(await waiting).toEqual({ reason: 'not-running' })
+    expect(hosts.started[0]?.dispose).toHaveBeenCalled()
+  })
+})

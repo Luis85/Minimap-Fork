@@ -22,7 +22,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 export function schemeParts(
   files: EnvironmentFiles,
   appFiles: Pick<AppFiles, 'file' | 'info'>,
-  appData: Pick<AppData, 'read' | 'setKey'>
+  appData: Pick<AppData, 'read' | 'setKey'>,
+  safeMode = false
 ): { previewTickets: PreviewTickets; userExtensions: UserExtensions } {
   return {
     previewTickets: createPreviewTickets(),
@@ -31,7 +32,9 @@ export function schemeParts(
       userFolder: appFiles.file('extensions'),
       appVersion: appFiles.info().version,
       reserved: corePlugins.map(({ id }) => id),
-      data: appData
+      data: appData,
+      // Abgesicherter Start (erweiterungen/12, Q23): von Nutzern läuft nichts.
+      safeMode
     })
   }
 }

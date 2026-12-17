@@ -91,6 +91,7 @@ const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
   'go-closePane': 'close',
   about: 'app',
   'log-folder': 'folder',
+  'restart-without-extensions': 'play',
   'diagnostics-start': 'play',
   'diagnostics-stop': 'stop',
   'diagnostics-folder': 'folder',

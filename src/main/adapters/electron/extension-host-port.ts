@@ -42,7 +42,7 @@ export interface HostSpawn<Port extends MessagePortLike> {
   fork(): HostChild<Port>
 }
 
-interface ExtensionHostIpc extends ConnectionIpc {
+export interface ExtensionHostIpc extends ConnectionIpc {
   /** Startet den Host-Prozess und verbindet ihn; der Abbau schließt die Verbindung und beendet den Prozess. */
   start(build: string): HostHandle
 }

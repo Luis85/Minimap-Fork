@@ -78,7 +78,8 @@ import { routeWorkflows } from './workflows'
 import { routeEvents } from './events'
 import { routeExtensionApi } from './extension-api'
 import { extensionApiParts } from './extension-api-parts'
-import { routeUserExtensions } from './user-extensions'
+import { routeUserExtensions, type HostRoutes } from './user-extensions'
+import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
@@ -90,7 +91,9 @@ export interface RouteDependencies {
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
   eventJournal: Pick<EventJournal, 'since'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10). */
-  userExtensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust'>
+  userExtensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust' | 'keyOf'>
+  /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
+  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -266,7 +269,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeEvents(router, parts.liveEvents, parts.eventJournal),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
-      routeUserExtensions(router, parts.userExtensions, registry),
+      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
+      routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
         router,
