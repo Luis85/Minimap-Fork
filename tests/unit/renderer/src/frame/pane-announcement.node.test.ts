@@ -93,7 +93,7 @@ describe('paneFactsFrom: Titel und Status aus den Stores (technik/249)', () => {
     build: () => undefined,
     shells: { byId: () => undefined, titleOf: (id: string) => 'Terminal ' + id }
   }
-  const pane = (content: Pane['content']): Pane => ({ kind: 'pane', id: paneIdOf(1), content })
+  const pane = (content?: Pane['content']): Pane => ({ kind: 'pane', id: paneIdOf(1), ...(content && { content }) })
 
   it('eine Session mit Titel und Statuswort, ein Terminal ohne Eintrag als beendet, ein leeres Feld mit Namen', () => {
     expect(paneFactsFrom(pane({ kind: 'session', id: sid('s1'), reading: false }), sources).title).toBe('Plan')
@@ -101,6 +101,6 @@ describe('paneFactsFrom: Titel und Status aus den Stores (technik/249)', () => {
       title: 'Terminal x',
       status: shellStateWord({ state: 'ended' }, m().environment.shell)
     })
-    expect(paneFactsFrom(pane(undefined), sources)).toEqual({ title: m().environment.pane.empty, status: '' })
+    expect(paneFactsFrom(pane(), sources)).toEqual({ title: m().environment.pane.empty, status: '' })
   })
 })
