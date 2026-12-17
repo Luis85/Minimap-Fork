@@ -32,9 +32,9 @@ const draftSchema = v.union([
 export type AnswerDraft = v.InferOutput<typeof draftSchema>
 
 /** Eine Antwort im Ergebnis eines Grillings (`answers[{stepId, optionId|text, comment?}]`). */
-export type GrillingAnswer = { stepId: string; comment?: string } & ({ optionId: string } | { text: string })
+type GrillingAnswer = { stepId: string; comment?: string } & ({ optionId: string } | { text: string })
 
-export const STALE_CAUSES = [
+const STALE_CAUSES = [
   /** Der Zweig war inaktiv und gilt wieder; der Entwurf blieb erhalten. */
   'reactivated',
   /** Die Voraussetzungen der Frage sind andere als bei der Bestätigung. */
@@ -43,16 +43,16 @@ export const STALE_CAUSES = [
   'recommendation_changed'
 ] as const
 
-export type StaleCause = (typeof STALE_CAUSES)[number]
+type StaleCause = (typeof STALE_CAUSES)[number]
 
-export type QuestionStatus =
+type QuestionStatus =
   | { status: 'open' }
   | { status: 'draft' }
   | { status: 'confirmed' }
   | { status: 'stale'; cause: StaleCause }
 
 /** Der ausgewertete Pfad: nur aktive Fragen tragen einen Stand und zählen. */
-export interface PathState extends ActiveSet {
+interface PathState extends ActiveSet {
   /** Fragen des Modells, die gerade nicht gelten, in Modellreihenfolge. */
   inactive: string[]
   questions: Record<string, QuestionStatus>
@@ -175,21 +175,24 @@ export function answerQuestion(
   })
 }
 
-/** Bestätigt die genannten aktiven, beantworteten Fragen gegen ihre jetzige Grundlage; andere bleiben. */
+/**
+ * Bestätigt die genannten aktiven, beantworteten Fragen gegen ihre jetzige
+ * Grundlage; andere bleiben. Ordnet vorher die Zweige, damit auch eine nach
+ * Wiederaufnahme zurückgekehrte Frage bestätigt werden kann.
+ */
 export function confirmAnswers(
   model: QuestionModel,
   view: CheckpointView,
   questionIds: readonly string[]
 ): CheckpointView {
-  const isActive = new Set(activeQuestions(model, view).active)
-  const active: Branches = { ...view.branches.active }
+  const placed = reconcileBranches(model, view)
+  const active: Branches = { ...placed.branches.active }
   for (const question of model.questions) {
     const branch = own(active, question.id)
-    if (!branch || !questionIds.includes(question.id) || !isActive.has(question.id)) continue
-    if (usableDraft(question, branch))
-      active[question.id] = { ...branch, confirmed: true, basis: basisFor(model, question) }
+    if (!branch || !questionIds.includes(question.id) || !usableDraft(question, branch)) continue
+    active[question.id] = { ...branch, confirmed: true, basis: basisFor(model, question) }
   }
-  return { ...view, branches: { ...view.branches, active } }
+  return { ...placed, branches: { ...placed.branches, active } }
 }
 
 function toAnswer(stepId: string, draft: AnswerDraft): GrillingAnswer {

@@ -54,7 +54,7 @@ export function readQuestionModel(raw: unknown): { model: QuestionModel } | Refu
   return read.success ? { model: read.output } : invalidInput(read.issues)
 }
 
-export const PATH_PROBLEMS = [
+const PATH_PROBLEMS = [
   /** Die Bedingung nennt eine Frage, die das Modell nicht hat. */
   'missing_question',
   /** Die genannte Frage hat die verlangte Option nicht. */
@@ -63,7 +63,7 @@ export const PATH_PROBLEMS = [
   'cycle'
 ] as const
 
-export type PathProblem = { questionId: string; reason: (typeof PATH_PROBLEMS)[number] }
+type PathProblem = { questionId: string; reason: (typeof PATH_PROBLEMS)[number] }
 
 /** Die aktiven Fragen in Modellreihenfolge und die Fehler im Pfad; eine leere Menge ist gültig. */
 export interface ActiveSet {
@@ -72,7 +72,7 @@ export interface ActiveSet {
 }
 
 /** Die Option, die zu einer Frage gerade gewählt ist; Freitext ist keine Auswahl. */
-export type SelectionOf = (questionId: string) => string | undefined
+type SelectionOf = (questionId: string) => string | undefined
 
 interface Walk {
   byId: ReadonlyMap<string, Question>

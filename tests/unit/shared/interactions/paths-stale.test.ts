@@ -87,6 +87,18 @@ describe('Wiederaufnahme mit neuer Fassung', () => {
     expect(state.blocking).toEqual(['pilotdauer'])
   })
 
+  it('bestätigt eine Frage, die mit der neuen Fassung aus dem inaktiven Zweig zurückkehrt', () => {
+    const pilot = resumedPilot()
+    const stored = confirmedSteps(release(), [['zielgruppe', { option: 'all' }]], pilot)
+    const next = withSteps((step) =>
+      step.id === 'pilotdauer' ? { ...step, when: { step: 'feedback', equals: 'inbox' } } : step
+    )
+    expect(evaluatePath(next, stored).blocking).toEqual(['pilotdauer', 'starttag'])
+    const confirmed = confirmAnswers(next, stored, ['pilotdauer'])
+    expect(evaluatePath(next, confirmed).questions['pilotdauer']).toEqual({ status: 'confirmed' })
+    expect(confirmed.branches.active['pilotdauer']?.confirmed).toBe(true)
+  })
+
   it('eine bestätigte abhängige Antwort ohne Grundlage gilt als veraltet', () => {
     const old = {
       branches: {
