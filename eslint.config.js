@@ -221,6 +221,14 @@ export const allowedModules = {
     patterns: { regex: '^@(src|tests|fixtures)/' },
     source: '^@(src|tests|fixtures)[^\\w-]',
     message: 'Die Aliase @src, @tests und @fixtures gelten nur in Tests: Der Quelltext importiert relativ.'
+  },
+  // Die Clickdummy-Werkbank (user-interface/14) ist kein Teil der App, auch nicht über ihren Alias @clickdummy. Eine Zeile
+  // hier statt einer Zone in fallow, weil fallow .scratch/ nicht liest (ignorePatterns in .fallowrc.jsonc).
+  clickdummy: {
+    patterns: { regex: String.raw`(^@clickdummy|\.scratch|scripts/clickdummy)(/|$)` },
+    source: '(^@clickdummy|\\.scratch|scripts[^\\w-]clickdummy)([^\\w-]|$)',
+    message:
+      'Der Quelltext importiert nichts aus .scratch/ oder scripts/clickdummy/: Die Clickdummy-Werkbank ist kein Teil der App (user-interface/14).'
   }
 }
 

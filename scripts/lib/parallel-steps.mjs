@@ -41,8 +41,8 @@ export function typecheckSteps(node, root) {
 }
 
 /**
- * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node und ssr
- * (`changed`: Argumente).
+ * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und
+ * clickdummy (`changed`: Argumente).
  */
 export function checkFastSteps(node, root, changed) {
   const vitest = join(root, 'node_modules', 'vitest', 'vitest.mjs')
@@ -67,7 +67,9 @@ export function checkFastSteps(node, root, changed) {
         '--project',
         'renderer-node',
         '--project',
-        'ssr'
+        'ssr',
+        '--project',
+        'clickdummy'
       ]
     }
   ]

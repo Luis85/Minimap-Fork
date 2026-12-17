@@ -321,6 +321,10 @@ _Avoid_: Berechtigung, Zugriff, Permission
 Die Regel, ab wann das Terminal statt der Schritte gezeigt wird: nach der ersten echten Ausgabe von `claude` 150 ms lang nichts Neues, oder 50 ms nach dem Ende einer synchronisierten Ausgabe (`ESC[?2026l`), spätestens 2 s nach der ersten Ausgabe. Platzhalter wie „Attaching…“, „Session is starting“ und „Starting background service…“ zählen nicht als Ausgabe; kommt 20 s lang nichts anderes, wird gezeigt, was da ist. Im Code `src/shared/screen-settle.ts`, in der Aufzeichnung `terminal:settled`.
 _Avoid_: erstes Bild (zählt schon die Platzhalter), fertig geladen
 
+**Clickdummy-Werkbank**:
+Das Werkzeug unter `scripts/clickdummy/`, mit dem Clickdummies aus den echten Vue-Komponenten, Stores, Texten und Stilen der App entstehen, mit dem falschen Transport und den Beispieldaten von `npm run dev:web`. Ein Clickdummy ist ein Einstieg `.scratch/<bereich>/prototype/<thema>/main.ts` mit `mountClickdummy` aus dem Kit; das Panel „Prototyp“ zeigt Zustände, Randfälle, Lastdaten und das Protokoll der Schreibzugriffe. `npm run clickdummy -- <bereich>/<thema>` öffnet ihn mit Neuladen, `npm run clickdummy:build -- <bereich>/<thema>` baut ihn als eine HTML-Datei. Kein Produktfeature: `src/` importiert nie daraus. Ein Entwurf als `.vue` zieht beim Bau des Tickets nach `src/` um. Rezept `docs/howto/clickdummy.md`, Plan `.scratch/user-interface/specs/clickdummy-werkbank.md`.
+_Avoid_: Storybook, Komponentenkatalog, Prototyp-Feature
+
 **PTY-Helfer**:
 Unter Windows der eine Hilfsprozess, in dem alle Terminals der App laufen (`utilityProcess` „Minimap ConPTY“, `src/main/adapters/node-pty/win32/`). Er startet mit der App, bündelt die Ausgabe und beantwortet die DA1-Abfrage des ConPTY. Endet er unerwartet, verlieren alle Terminals ihre Verbindung, und die App verbindet sie einmal von selbst neu. Unter macOS gibt es ihn nicht. Siehe ADR 0008.
 _Avoid_: ConPTY (das ist die Schicht von Windows darunter), Worker, Pty-Host
