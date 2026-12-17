@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { templateReferences } from '../../../shared/workflows/bindings'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { WorkflowDefinition, WorkflowNode } from '../../../shared/workflows/model'
 import { taskSettingsSchema, definitionSettingsSchema, type WorkflowField } from '../../../shared/workflows/settings'
 import { relativePath } from '../../../shared/workflow/paths'
 
@@ -80,6 +80,13 @@ function update(current: Settings | undefined, patch: Settings) {
   for (const key of Object.keys(patch)) if (patch[key] === undefined) delete next[key]
   return next
 }
+/** Die anderen Dienste des Ablaufs als mögliche Ziele der Rücknahme, mit Namen oder ID (technik/249). */
+export function previousServices(doc: WorkflowDefinition, node: WorkflowNode): { id: string; title: string }[] {
+  return doc.nodes
+    .filter((n) => n.kind === 'service' && n.id !== node.id)
+    .map((n) => ({ id: n.id, title: n.name || n.id }))
+}
+
 export function applySettings(doc: WorkflowDefinition, id: string, patch: Settings) {
   if (doc.id === id) return { ...doc, settings: update(doc.settings, patch) }
   if (!doc.nodes.some((n) => n.id === id)) return doc
