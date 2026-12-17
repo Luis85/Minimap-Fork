@@ -1,7 +1,7 @@
 export const reviewHistory = {
   title: 'Lokaler Rückblick · letzte vier Wochen',
   enable: 'Prüfereignisse für diesen Ordner lokal erfassen',
-  privacy: 'Nur Ereignisart, Zeitpunkt und Ticket-Pseudonym. Ausschalten löscht die Statistik für diesen Ordner.',
+  privacy: 'Nur Ereignisart, Zeitpunkt und Ticket-Pseudonym',
   failed: 'Rückblick nicht verfügbar. Einstellungen konnten nicht bestätigt werden.',
   stop: 'Erfassung stoppen und Rückblick löschen',
   retry: 'Erneut lesen',

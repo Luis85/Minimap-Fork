@@ -8,7 +8,7 @@ export const handoff: Messages['workflow']['handoff'] = {
   bug: 'Bug',
   chat: 'Inbox chat',
   link: 'Link entire inbox chat',
-  warning: 'Includes deselected review notes and earlier versions.',
+  warning: 'Including deselected review notes and earlier versions',
   unavailable: 'Chat snapshot unavailable',
   failed: 'Evidence unavailable',
   preview: 'Preview',
