@@ -1,7 +1,7 @@
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { usePageFiltersStore } from '@src/renderer/src/stores/page-filters'
@@ -20,12 +20,14 @@ import MainPages from '@src/renderer/src/components/frame/MainPages.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { settingDefaults } from '@src/shared/settings'
 import { session } from '@tests/unit/builders'
-import { environment, finished, live, review, stubs, viewFor } from './EnvironmentView.testutil'
+import { environment, finished, live, loadInbox, review, stubs, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
   default: { render: () => null }
 }))
+
+beforeAll(loadInbox)
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
