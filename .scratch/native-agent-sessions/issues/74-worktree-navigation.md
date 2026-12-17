@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 74: M15 · Worktrees in die Arbeitsstände-Navigation übernehmen
 
 **What to build:** Den bisherigen Ribbon-Eintrag Worktrees durch den gemeinsamen Bereich Arbeitsstände ersetzen. Die vorhandene Worktree-Liste einschließlich Hauptordner und aller Zugänge bleibt erreichbar.
@@ -21,3 +25,5 @@
 Welle 2 · [D46](../specs/m15-entscheidungen.md) · [Navigation und Migration](../../../docs/adr/0032-arbeitsstaende-und-worktrees.md) · [Weg 02](../prototype/m15/clickdummy.html#2). Vor der Prüfspalte gelten die [gemeinsamen Prüfschritte](../specs/m15-plan.md).
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 5 (76e5171a3, 48cd4e535, 84e8fff8c), Prüfung am Ende. Der Bereich „worktrees“ ist im Ribbon in Arbeitsstände aufgegangen; gespeicherte Werte und `go-worktrees` führen in die Gruppe. Der Arbeitsstandfilter lässt Worktrees unberührt. Höhenbegrenzung und schmale Schublade nur live belegbar.
