@@ -16,7 +16,7 @@ type Board = { id: string }
 export const EMPTY_VIEW: WhiteboardView = { pinned: [], order: [] }
 
 /** Die angehefteten und die übrigen Boards, je Abschnitt geordnet. */
-export interface Arranged<B> {
+interface Arranged<B> {
   pinned: B[]
   rest: B[]
 }

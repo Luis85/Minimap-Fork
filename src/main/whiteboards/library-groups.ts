@@ -28,7 +28,7 @@ const withId = (written: IndexWrite, id: string): WhiteboardGroupResult =>
   'ok' in written ? { ok: true, id } : written
 
 /** Was die Gruppen an der persönlichen Priorisierung ändern; Fehler dort halten die Zuordnung nicht auf. */
-export interface GroupViewHooks {
+interface GroupViewHooks {
   /** Das Board hat die Gruppe gewechselt; `ungrouped` steht für „Ohne Gruppe“. */
   boardMoved(place: Place, board: string, from: string, to: string): void
   /** Die Gruppe ist aufgelöst; `boards` waren ihr direkt zugeordnet und stehen jetzt ohne Gruppe. */

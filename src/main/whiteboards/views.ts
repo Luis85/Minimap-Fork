@@ -61,7 +61,7 @@ export function viewsOf(
 }
 
 /** Wessen Ansichten: die einer Umgebung im Projekt oder die persönlichen. */
-export type ViewsPlace = { scope: 'project'; environment: AbsolutePath } | { scope: 'personal' }
+type ViewsPlace = { scope: 'project'; environment: AbsolutePath } | { scope: 'personal' }
 
 type Views = Record<string, WhiteboardView>
 

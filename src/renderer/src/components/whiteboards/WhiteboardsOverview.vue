@@ -184,7 +184,7 @@ watch(
                   :pinned="priority.isPinned(board.id)"
                   :class="{ dragging: dragged === board.id, 'drop-target': over === board.id }"
                   @open="open(board)"
-                  @pin="priority.toggle(board.id)"
+                  @pin="void priority.toggle(board.id)"
                 />
               </div>
             </div>

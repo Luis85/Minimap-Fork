@@ -4,7 +4,7 @@
  * gilt immer für die Ansicht, die die Übersicht zeigt („Alle Whiteboards“, „Ohne Gruppe“ oder
  * eine Gruppe), auch während ein Board offen ist; jede Ansicht hat ihre eigene.
  */
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import type { WhiteboardView } from '../../../shared/contract/whiteboards'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
@@ -35,8 +35,15 @@ export function useWhiteboardPriority() {
     if (next) void library.setView(scope.scope, view.value, next)
   }
 
-  function toggle(id: string): void {
+  /**
+   * Heftet an oder löst. Die Kachel wechselt dabei den Abschnitt und entsteht neu; der Fokus geht
+   * auf ihren neuen Pin, damit Tastatur und Vorleser beim neuen Zustand bleiben.
+   */
+  async function toggle(id: string): Promise<void> {
     write(togglePin(priority.value, id, known.value))
+    await nextTick()
+    const tile = [...document.querySelectorAll<HTMLElement>('.board-tile')].find((el) => el.dataset['id'] === id)
+    tile?.querySelector<HTMLElement>('.tile-pin')?.focus()
   }
 
   /** Setzt `id` an den Platz von `target`; über die Grenze zwischen Angehefteten und übrigen nicht. */

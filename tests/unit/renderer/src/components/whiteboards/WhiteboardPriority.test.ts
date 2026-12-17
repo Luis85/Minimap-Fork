@@ -8,8 +8,21 @@ import type { WhiteboardLibrary, WhiteboardMetaResult } from '@src/shared/contra
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
+import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 
 /** Anheften und manuell sortieren in Übersicht, Kachelmenü und Seitenleiste (whiteboards/05). */
+
+vi.mock('@src/renderer/src/components/canvas/CanvasView.vue', () => ({
+  __esModule: true,
+  default: defineComponent({
+    name: 'CanvasView',
+    props: { path: String, scope: String },
+    setup: (props, { expose }) => {
+      expose({ confirmLeave: () => Promise.resolve(true) })
+      return () => h('div', { class: 'canvas-stub' }, `${props.scope}:${props.path}`)
+    }
+  })
+}))
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -81,6 +94,8 @@ describe('Pin auf der Kachel', () => {
       'Weitere Whiteboards · 3'
     ])
     expect(pinRows(wrapper)).toEqual(['b'])
+    // Die Kachel steht jetzt im Abschnitt „Angeheftet“; der Fokus bleibt auf ihrem Pin.
+    expect(document.activeElement).toBe(pin(wrapper, 'b').element)
 
     await pin(wrapper, 'b').trigger('click')
     await flushPromises()
@@ -107,6 +122,22 @@ describe('Pin auf der Kachel', () => {
     useWhiteboardOverviewStore().show('ungrouped')
     await flushPromises()
     expect(pinRows(wrapper)).toEqual(['a'])
+  })
+
+  it('ein angeheftetes Board in der Seitenleiste wechselt aus einem offenen Board direkt dorthin', async () => {
+    const { wrapper } = mount()
+    await flushPromises()
+    await pin(wrapper, 'b').trigger('click')
+    useWhiteboardLibraryStore().open({ scope: 'project', path: 'a.canvas', name: 'Alpha' })
+    await flushPromises()
+    expect(wrapper.find('.canvas-stub').text()).toBe('project:a.canvas')
+
+    await wrapper.get('li[data-key="pin:b"]').trigger('click')
+    await flushPromises()
+
+    expect(useWhiteboardLibraryStore().opened).toMatchObject({ path: 'b.canvas', name: 'Beta' })
+    expect(wrapper.find('.canvas-stub').text()).toBe('project:b.canvas')
+    expect(wrapper.get('li[data-key="pin:b"]').attributes('aria-current')).toBe('true')
   })
 
   it('nimmt einen abgewiesenen Pin zurück und lädt den gespeicherten Stand', async () => {

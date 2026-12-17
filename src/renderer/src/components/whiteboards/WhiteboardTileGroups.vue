@@ -57,7 +57,7 @@ const menuItems = computed(() => {
     backward: priority.neighbourOf(board.id, 1) !== undefined
   }
   return toMenuItems(menuEntries(whiteboardTileCommands, t.value, state, api.host.id), {
-    'whiteboard-tile-pin': () => priority.toggle(board.id),
+    'whiteboard-tile-pin': () => void priority.toggle(board.id),
     'whiteboard-tile-group': () => grouping.askAssign(board),
     'whiteboard-tile-forward': () => priority.step(board.id, -1),
     'whiteboard-tile-backward': () => priority.step(board.id, 1)

@@ -13,7 +13,7 @@ export const whiteboardGroupCommands = {
 } as const satisfies Group<string, void>
 
 /** Was das Kachelmenü über die Kachel weiß: angeheftet, und ob sie im Abschnitt vor- oder zurückrücken kann. */
-export interface WhiteboardTileMenuState {
+interface WhiteboardTileMenuState {
   pinned: boolean
   forward: boolean
   backward: boolean
