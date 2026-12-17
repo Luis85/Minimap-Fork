@@ -185,7 +185,48 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/prompt.ts',
     text: 'noch keine Features',
     why: 'Text für claude: Epic ohne Features in der ersten Nachricht (workflow-board/57)'
-  }
+  },
+  {
+    file: '**/event-journal/index.ts',
+    text: 'Journal der Ereignisse schreiben',
+    why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
+  },
+  ...[
+    'Einstellungen einer Erweiterung lesen',
+    'Einstellung einer Erweiterung speichern',
+    'Daten einer Erweiterung lesen',
+    'Daten einer Erweiterung speichern'
+  ].map((text) => ({
+    file: '**/extension-api-store.ts',
+    text,
+    why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
+  })),
+  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  {
+    file: '**/extension-api/client.ts',
+    text: 'steht nicht in uses',
+    why: 'Log der Erweiterung (`api.logger.warn`) für ihren Autor, nicht der Oberfläche'
+  },
+  {
+    file: '**/contract/manifest.ts',
+    text: 'Manifest für',
+    why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
+  },
+  // Der Satz eines Ereignisses des Kerns steht im Manifest und daraus im Katalog der Doku und in `list_events` für
+  // `claude` (erweiterungen/14, 17); `summary` ist ein deutscher Satz (`coreEvent`), kein Text der Oberfläche.
+  ...[
+    'Das Fenster der Umgebung ist geschlossen.',
+    'In einem Ordner, den ein Fenster zeigt',
+    'Eine laufende Session hat einen anderen Status.',
+    'Eine Session läuft nicht mehr',
+    'Der Prozess eines Terminals ist zu Ende.',
+    'Die App hat ein Ticket angelegt.',
+    'Die App hat ein Ticket geändert'
+  ].map((text) => ({
+    file: '**/contract/events/*.ts',
+    text,
+    why: 'Satz des Ereigniskatalogs (Doku und MCP-Werkzeug `list_events`), nicht der Oberfläche'
+  }))
 ]
 
 function files(directory: string): string[] {
