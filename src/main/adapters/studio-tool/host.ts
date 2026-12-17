@@ -33,7 +33,7 @@ import serverPath from './server?modulePath'
 const MAX_LINE = 1024 * 1024
 const KEY = /^[a-z0-9-]{1,64}$/
 
-interface HostOptions {
+export interface HostOptions {
   /** Der Ordner der Konfigurationsdateien in den App-Daten. */
   folder: AbsolutePath
   /** Ein ausgeliefertes Paket startet keinen MCP-Prozess (siehe oben). */
@@ -44,9 +44,17 @@ interface HostOptions {
   execPath: string
 }
 
+/** Was ein MCP-Prozess dieser Art anders hat: sein Skript, der Name der Pipe und Variablen für ihn. */
+interface ServerOptions {
+  script: string
+  /** Anfang des Namens der Pipe bzw. des Temp-Ordners, etwa `minimap-studio`. */
+  prefix: string
+  env?: Readonly<Record<string, string>>
+}
+
 /** Wie `claude` den MCP-Prozess startet: das Programm der App als Node mit dem gebündelten Skript. */
-function studioServerCommand(execPath: string, script: string): StudioServerCommand {
-  return { command: execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1' } }
+function serverCommand(execPath: string, { script, env }: ServerOptions): StudioServerCommand {
+  return { command: execPath, args: [script], env: { ...env, ELECTRON_RUN_AS_NODE: '1' } }
 }
 
 /** Liest Zeilen einer Verbindung, gibt sie nacheinander an `peer` und schreibt jede Antwort als Zeile zurück. */
@@ -90,7 +98,15 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
-export function studioToolHost({ folder, packaged, system, execPath }: HostOptions): StudioToolHost {
+export function studioToolHost(options: HostOptions): StudioToolHost {
+  return pipeToolHost(options, { script: serverPath, prefix: 'minimap-studio' })
+}
+
+/**
+ * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
+ * (erweiterungen/17, `../extension-tools/host.ts`), mit eigenem Skript und eigener Pipe.
+ */
+export function pipeToolHost({ folder, packaged, system, execPath }: HostOptions, kind: ServerOptions): StudioToolHost {
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
@@ -100,9 +116,9 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
       socket.on('close', () => sockets.delete(socket))
       serve(socket, accept())
     })
-    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), 'minimap-studio-')).catch(() => undefined)
+    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), `${kind.prefix}-`)).catch(() => undefined)
     if (system !== 'win32' && !own) return { reason: 'failed' }
-    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\minimap-studio-${randomUUID()}`
+    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${kind.prefix}-${randomUUID()}`
     if (!(await listenOn(server, address))) return { reason: 'failed' }
     if (own) await chmod(address, 0o600).catch(() => undefined)
     return {
@@ -116,7 +132,7 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
   }
 
   return {
-    server: packaged ? undefined : studioServerCommand(execPath, serverPath),
+    server: packaged ? undefined : serverCommand(execPath, kind),
     listen,
     async writeConfig(key, text) {
       if (!KEY.test(key)) return { reason: 'failed' }
