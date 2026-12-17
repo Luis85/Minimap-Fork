@@ -39,7 +39,8 @@ export function routeWorkContexts(
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
   sessions: SessionBindings
 ): Disposable {
-  const own = contexts.as(owner)
+  /** Der Zugang des Nutzers; erst beim Aufruf, die Route meldet sich auch ohne Teile an. */
+  const own = () => contexts.as(owner)
   /** Im Ordner des Fensters, sonst `no-environment`. */
   function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
     const environment = registry.environmentOf(sender)?.path
@@ -68,20 +69,23 @@ export function routeWorkContexts(
     return { kind: 'agent', session: sessionId, instance: providerId, agent: providerId, account: accountId }
   }
   return router.area(entries, {
-    list: (_input, sender) => inWindow(sender, (environment) => own.list(environment)),
+    list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>
-      inWindow(sender, async (environment) => announce(await own.create(environment, { ...input, provenance: user }))),
-    read: ({ id }, sender) => inWindow(sender, (environment) => own.read(environment, id)),
-    revision: ({ id, revision }, sender) => inWindow(sender, (environment) => own.revision(environment, id, revision)),
-    history: ({ id }, sender) => inWindow(sender, (environment) => own.history(environment, id)),
+      inWindow(sender, async (environment) =>
+        announce(await own().create(environment, { ...input, provenance: user }))
+      ),
+    read: ({ id }, sender) => inWindow(sender, (environment) => own().read(environment, id)),
+    revision: ({ id, revision }, sender) =>
+      inWindow(sender, (environment) => own().revision(environment, id, revision)),
+    history: ({ id }, sender) => inWindow(sender, (environment) => own().history(environment, id)),
     update: ({ id, ...change }, sender) =>
       inWindow(sender, async (environment) =>
-        announce(await own.update(environment, id, { ...change, provenance: user }))
+        announce(await own().update(environment, id, { ...change, provenance: user }))
       ),
-    drafts: ({ id }, sender) => inWindow(sender, (environment) => own.drafts(environment, id)),
-    saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => own.saveDraft(environment, id, draft)),
+    drafts: ({ id }, sender) => inWindow(sender, (environment) => own().drafts(environment, id)),
+    saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => own().saveDraft(environment, id, draft)),
     discardDraft: ({ id, draftId }, sender) =>
-      inWindow(sender, (environment) => own.discardDraft(environment, id, draftId)),
+      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId)),
     access: ({ id }, sender) => inWindow(sender, (environment) => contexts.access(environment, id)),
     setSectionRight: ({ id, right }, sender) =>
       inWindow(sender, async (environment) =>

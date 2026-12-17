@@ -23,7 +23,16 @@ import {
   rowOf
 } from './work-context-rows'
 import { create, discardDraft, saveDraft, update } from './work-context-writes'
-import { accessOf, check, grant, guardContext, revoke, setSectionRight, visibleContent } from './work-context-access'
+import {
+  accessOf,
+  check,
+  exists,
+  grant,
+  guardContext,
+  revoke,
+  setSectionRight,
+  visibleContent
+} from './work-context-access'
 
 const text = v.string()
 const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })
@@ -71,8 +80,7 @@ const withEntries = v.object({ entries: v.array(v.unknown()) })
 type Read = Extract<WorkContextRequest, { op: 'read' | 'revision' | 'history' }>
 /** Erst die Prüfung des Stands, dann der Inhalt, gefiltert nach den heutigen Abschnittsrechten. */
 function guarded(db: DatabaseSync, request: Read, purpose: 'read' | 'history', work: () => unknown) {
-  if (!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(request.projectId, request.id))
-    return refuse('not-found')
+  if (!exists(db, request.projectId, request.id)) return refuse('not-found')
   const denied = guardContext(db, request.id, request.as, purpose)
   if (denied) return denied
   const result = work()

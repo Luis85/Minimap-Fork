@@ -5,7 +5,7 @@
  * eine frühere Fassung wird mit den heutigen Rechten gefiltert (D25).
  */
 import { randomUUID } from 'node:crypto'
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { AccessScope, AccessRequest } from '../../ports/work-context-access'
 import type { WorkContextRequest } from '../../ports/work-context-store'
@@ -19,16 +19,12 @@ import {
   type Denied
 } from '../../../shared/work-contexts/access'
 import { transaction } from './work-context-schema'
-import { nextGeneration, refuse, rowOf } from './work-context-rows'
+import { nextGeneration, present, refuse, rowOf } from './work-context-rows'
 
 type Op<K> = Extract<AccessRequest | WorkContextRequest, { op: K }>
 
-const exists = (db: DatabaseSync, projectId: string, id: string) =>
+export const exists = (db: DatabaseSync, projectId: string, id: string) =>
   !!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id)
-
-/** NULL-Spalten fallen weg, damit optionale Felder fehlen. */
-const present = (row: Record<string, SQLInputValue>) =>
-  Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null))
 
 const flags = v.object({ confirm: v.number(), export: v.number() })
 /** Die heutigen Abschnittsrechte und alle Freigaben des Stands. */

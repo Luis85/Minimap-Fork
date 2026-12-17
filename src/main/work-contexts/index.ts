@@ -1,1 +1,1 @@
-export { createWorkContexts, type WorkContexts, type WorkContextView } from './work-contexts'
+export { createWorkContexts, type WorkContexts } from './work-contexts'

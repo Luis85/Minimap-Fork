@@ -10,7 +10,7 @@
 import * as v from 'valibot'
 
 /** Vier Stufen des Agentenzugriffs je Abschnitt (D20). */
-export const SECTION_ROLES = ['private', 'read', 'suggest', 'edit'] as const
+const SECTION_ROLES = ['private', 'read', 'suggest', 'edit'] as const
 type SectionRole = (typeof SECTION_ROLES)[number]
 
 /**
@@ -55,7 +55,7 @@ export const ACCESS_REASONS = [
   'title-reserved',
   'user-only'
 ] as const
-export type AccessReason = (typeof ACCESS_REASONS)[number]
+type AccessReason = (typeof ACCESS_REASONS)[number]
 
 /** Eine Ablehnung der Prüfung, wie `relink` mit eigenem Feld für den Grund. */
 export type Denied = { reason: 'denied'; cause: AccessReason }
@@ -67,7 +67,7 @@ const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const section = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 
 /** Ein Agent, dessen Session, Anbieterinstanz, Agent und Konto der Hauptprozess bestätigt hat. */
-export const agentRecipientSchema = v.object({
+const agentRecipientSchema = v.object({
   kind: v.literal('agent'),
   session: key,
   instance: key,
@@ -77,7 +77,7 @@ export const agentRecipientSchema = v.object({
 export type AgentRecipient = v.InferOutput<typeof agentRecipientSchema>
 
 /** Warum eine Identität ungeklärt ist (Forschung 46): Ohne Nachweis kein automatischer Zugriff. */
-export const UNCLEAR_IDENTITIES = ['external-terminal', 'sub-agent', 'unknown-session'] as const
+const UNCLEAR_IDENTITIES = ['external-terminal', 'sub-agent', 'unknown-session'] as const
 export const recipientSchema = v.variant('kind', [
   v.object({ kind: v.literal('user') }),
   agentRecipientSchema,
@@ -137,7 +137,7 @@ export type AccessState = v.InferOutput<typeof accessStateSchema>
  * nach Bestätigung des Nutzers.
  */
 type Effect = 'disclose' | 'propose' | 'apply' | 'confirm'
-export type AccessDecision = { effect: Effect } | Denied
+type AccessDecision = { effect: Effect } | Denied
 
 export interface AccessQuestion {
   recipient: Recipient
@@ -181,7 +181,7 @@ function byRole(right: SectionRight | undefined, purpose: AccessPurpose, grant?:
 }
 
 /** Die Rechte eines Abschnitts; ohne gespeicherte Zeile privat. */
-export function rightOf(state: AccessState, key: string): SectionRight {
+function rightOf(state: AccessState, key: string): SectionRight {
   return state.sections.find((right) => right.section === key) ?? privateRight(key)
 }
 
