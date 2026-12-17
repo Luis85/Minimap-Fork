@@ -21,7 +21,8 @@ function reset(): void {
   for (const key of keys) fields[key] = String(Math.round(props.box[key]))
   touched.value = false
 }
-watch(() => props.box, reset, { immediate: true, deep: true })
+// Nur ein neuer Wert setzt die Felder zurück, nicht jede andere Änderung am Dokument (etwa eine Farbe).
+watch(() => keys.map((key) => props.box[key]).join(','), reset, { immediate: true })
 
 const min = (key: (typeof keys)[number]): number | undefined =>
   key === 'width' || key === 'height' ? MIN_NODE_SIZE[key] : undefined

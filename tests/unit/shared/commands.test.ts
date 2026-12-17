@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
 import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
-import { whiteboardMenuCommands } from '@src/shared/whiteboard-menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
@@ -62,7 +61,6 @@ describe('Befehls-Register (user-interface/05)', () => {
       boardNewMenuCommands,
       entryMenuCommands,
       ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
-      whiteboardMenuCommands,
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))

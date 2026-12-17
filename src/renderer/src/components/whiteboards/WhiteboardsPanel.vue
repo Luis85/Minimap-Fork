@@ -23,7 +23,7 @@ const library = useWhiteboardLibraryStore()
 const list = useTemplateRef('list')
 
 const rows = computed<SideListRow[]>(() => [
-  { key: 'all', icon: 'cards', title: t.value.whiteboards.all, current: view.page === 'whiteboards' }
+  { key: 'all', icon: 'cards', title: t.value.whiteboards.all, current: view.page === 'whiteboards' && !library.opened }
 ])
 
 /** „Alle Whiteboards“ führt auch aus einem offenen Board zur Übersicht, nachdem es geschrieben oder verworfen ist. */

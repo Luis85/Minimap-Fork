@@ -11,6 +11,7 @@ import { applyGeometry, inspectorSubject } from '../canvas/inspector'
 import { toMenuItems, type MenuItem } from '../menus/menu-items'
 import { useElementSize } from './use-element-size'
 import { useMessages } from './use-i18n'
+import { isTypingTarget } from '../util/typing-target'
 
 type Selection = { nodes: string[]; edges: string[] }
 
@@ -106,7 +107,8 @@ export function useCanvasBoard(deps: BoardDeps) {
 
   /** Rechtsklick auf eine Karte: Sie wird gewählt, falls sie es nicht schon ist, dann das Menü. */
   function onNodeMenu({ event, node }: NodeMouseEvent): void {
-    if (!(event instanceof MouseEvent)) return
+    // Beim Schreiben im Textfeld bleibt das Textmenü des Systems.
+    if (!(event instanceof MouseEvent) || isTypingTarget(event.target as HTMLElement | null)) return
     event.preventDefault()
     if (!deps.selection.value.nodes.includes(node.id)) {
       deps.clearSelection()

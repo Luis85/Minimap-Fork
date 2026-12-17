@@ -60,10 +60,15 @@ describe('Seitenleiste Whiteboards', () => {
 
   it('aus einem offenen Board führt „Alle Whiteboards“ erst nach der Rückfrage zur Übersicht', async () => {
     const wrapper = mount(WhiteboardsPanel)
+    await wrapper.get('li[data-key="all"]').trigger('click')
+    await flushPromises()
     const library = useWhiteboardLibraryStore()
     library.open({ scope: 'project', path: 'plan.canvas', name: 'Plan' })
     const answer = vi.fn(() => Promise.resolve(false))
     const unregister = useWhiteboardEditorStore().register(answer)
+    await flushPromises()
+    // Im offenen Board ist die Übersicht nicht die aktuelle Seite.
+    expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBeUndefined()
 
     await wrapper.get('li[data-key="all"]').trigger('click')
     await flushPromises()

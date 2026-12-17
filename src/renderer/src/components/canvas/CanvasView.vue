@@ -290,6 +290,9 @@ onBeforeUnmount(sync.stop)
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.canvas-stage.board {
   container-type: inline-size;
 }
 
@@ -299,7 +302,6 @@ onBeforeUnmount(sync.stop)
   top: 56px;
   left: 10px;
   z-index: 10;
-  max-height: calc(100% - 68px);
 }
 
 /* Schmal überdeckt der Inspektor die Fläche, statt sie zu teilen. */

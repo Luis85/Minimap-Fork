@@ -49,6 +49,8 @@ function more(event: MouseEvent): void {
 
 <style scoped>
 .board-head {
+  /* Zwei Wurzeln: `:slotted` der Leiste erreicht sie nicht, darum fangen sie die Maus selbst. */
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 2px;
