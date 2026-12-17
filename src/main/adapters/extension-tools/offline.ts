@@ -4,6 +4,9 @@
  * dem Build der Vorlage im Ordner der Erweiterung, nie im Repository von Minimap. Jedes liefert einen Wert oder einen
  * Grund aus `EXTENSION_TOOL_REASONS`; geschrieben wird nur über `writeTarget`.
  *
+ * Das Gerüst bringt das Typenpaket als Kopie unter `vendor/extension-api/` mit (`./vendor.ts`, erweiterungen/13): Es
+ * kommt aus dem Ordner über der Vorlage (`packages/extension-api/`), damit `npm install` ohne Registry geht.
+ *
  * Bauen startet `vite build` aus `node_modules` des Ordners mit dem Programm des Servers als Node; fehlt es, sagt
  * das Werkzeug `dependencies-missing` und installiert nichts. Was der Build selbst schreibt, bestimmt die
  * `vite.config.ts` im Ordner; danach prüft das Werkzeug, dass die Bündel des Manifests im Ordner liegen.
@@ -14,6 +17,7 @@ import { basename, dirname, join } from 'node:path'
 import { readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
 import { inside, writeTarget } from './folder'
+import { vendoredPackage } from './vendor'
 
 /** Ordner der Vorlage, die das Gerüst nicht übernimmt. */
 const SKIPPED = new Set(['node_modules', 'dist'])
@@ -64,11 +68,13 @@ export async function scaffold(
   name?: string
 ): Promise<ExtensionToolAnswer> {
   const files = template ? await templateFiles(template) : undefined
-  if (!template || !files?.includes(MANIFEST)) return refused('no-template')
+  const vendored = template ? await vendoredPackage(dirname(template)) : undefined
+  if (!template || !files?.includes(MANIFEST) || !vendored) return refused('no-template')
   if (await stat(join(folder, MANIFEST)).catch(() => undefined)) return refused('exists')
   const id = basename(folder)
+  const texts = new Map(vendored.map(({ file, text }) => [file, text]))
   const targets = []
-  for (const file of files) {
+  for (const file of [...files, ...texts.keys()]) {
     const target = await writeTarget(folder, file)
     if ('reason' in target) return refused(target.reason, { file })
     targets.push({ file, path: target.path })
@@ -76,13 +82,13 @@ export async function scaffold(
   try {
     for (const { file, path } of targets) {
       await mkdir(dirname(path), { recursive: true })
-      const text = await readFile(join(template, file), 'utf8')
-      await writeFile(path, personalized(file, text, id, name ?? id), { flag: 'wx' })
+      const text = texts.get(file) ?? personalized(file, await readFile(join(template, file), 'utf8'), id, name ?? id)
+      await writeFile(path, text, { flag: 'wx' })
     }
   } catch {
     return refused('failed')
   }
-  return { ok: true, result: { id, files } }
+  return { ok: true, result: { id, files: [...files, ...texts.keys()] } }
 }
 
 /** Liest und prüft `extension.json`; die Kennung muss der Name des Ordners sein. */

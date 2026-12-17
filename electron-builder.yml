@@ -8,6 +8,8 @@ fileOptions:
   files:
     - out/**
     - package.json
+    # Vorlage und Typenpaket für die Werkzeuge „extensions“ (erweiterungen/13, scaffold_extension).
+    - packages/extension-api/**
     # Das Agent SDK bringt ein eigenes claude mit (rund 370 MB). Minimap listet
     # damit nur Sessions auf und startet das lokal installierte Claude Code.
     - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
@@ -54,6 +56,8 @@ mac:
     files:
       - out/**
       - package.json
+      # Vorlage und Typenpaket für die Werkzeuge „extensions“ (erweiterungen/13, scaffold_extension).
+      - packages/extension-api/**
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
@@ -73,6 +77,8 @@ win:
     files:
       - out/**
       - package.json
+      # Vorlage und Typenpaket für die Werkzeuge „extensions“ (erweiterungen/13, scaffold_extension).
+      - packages/extension-api/**
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{darwin-*,linux-*,win32-arm64}/**"
@@ -119,6 +125,8 @@ linux:
     files:
       - out/**
       - package.json
+      # Vorlage und Typenpaket für die Werkzeuge „extensions“ (erweiterungen/13, scaffold_extension).
+      - packages/extension-api/**
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{darwin-*,win32-*}/**"

@@ -12,5 +12,13 @@
       "default": "./index.js"
     }
   },
-  "files": ["index.js", "index.d.ts", "template"]
+  "dependencies": {
+    "valibot": "1.6.0"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "types",
+    "template"
+  ]
 }
