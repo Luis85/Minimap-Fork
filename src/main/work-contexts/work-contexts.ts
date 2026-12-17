@@ -30,6 +30,7 @@ import type {
   WorkContextChange,
   WorkContextStore
 } from '../ports/work-context-store'
+import type { SectionChange, SectionLayout } from '../../shared/work-contexts/structure'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -60,6 +61,11 @@ export interface WorkContexts {
   setSectionRight(environment: string, id: string, right: SectionRight): Access<AccessState>
   grant(environment: string, id: string, grant: NewGrant): Access<Grant>
   revoke(environment: string, id: string, grantId: string): Access<Grant>
+  /** Struktur der Abschnitte (Ticket 54); nur für den Nutzer, Inhalt und Rechte bleiben unberührt. */
+  structure(environment: string, id: string): Access<SectionLayout[]>
+  setSection(environment: string, id: string, change: SectionChange): Access<SectionLayout[]>
+  moveSection(environment: string, id: string, section: string, position: number): Access<SectionLayout[]>
+  addSection(environment: string, id: string, name: string): Access<SectionLayout[]>
   /** Schließt den Bestand beim Beenden der App. */
   dispose(): void
 }
@@ -128,6 +134,12 @@ export function createWorkContexts(
     ),
     grant: inProject((projectId, id: string, grant: NewGrant) => store.grant(projectId, id, grant)),
     revoke: inProject((projectId, id: string, grantId: string) => store.revoke(projectId, id, grantId)),
+    structure: inProject((projectId, id: string) => store.structure(projectId, id)),
+    setSection: inProject((projectId, id: string, change: SectionChange) => store.setSection(projectId, id, change)),
+    moveSection: inProject((projectId, id: string, section: string, position: number) =>
+      store.moveSection(projectId, id, section, position)
+    ),
+    addSection: inProject((projectId, id: string, name: string) => store.addSection(projectId, id, name)),
     dispose: () => void store.close()
   }
 }

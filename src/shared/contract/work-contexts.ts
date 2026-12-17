@@ -37,6 +37,14 @@ import {
   type WorkContextRevision,
   type WorkContextSummary
 } from '../work-contexts/model'
+import {
+  sectionChangeSchema,
+  sectionKeySchema,
+  sectionNameSchema,
+  structureSchema,
+  type SectionLayout
+} from '../work-contexts/structure'
+import { templateSchema } from '../work-contexts/templates'
 import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
@@ -50,6 +58,7 @@ function access<T>(value: v.GenericSchema<unknown, T>) {
   )
 }
 const summaries = access<WorkContextSummary[]>(v.array(workContextSummarySchema))
+const structure = access<SectionLayout[]>(structureSchema)
 const one = access<WorkContext>(workContextSchema)
 const title = v.pipe(v.string(), v.maxLength(WORK_CONTEXT_LIMITS.title))
 const entries = v.pipe(v.array(entrySchema), v.maxLength(ENTRY_LIMITS.entries))
@@ -68,7 +77,7 @@ export const workContexts = {
   list: request('work-contexts.list', { in: none, out: summaries, reads: true }),
   /** Legt einen Stand mit seiner ersten Revision an; dieselbe Vorgangs-ID legt nur einmal an. */
   create: request('work-contexts.create', {
-    in: v.object({ operationId: idSchema, title, entries }),
+    in: v.object({ operationId: idSchema, title, entries, template: v.optional(templateSchema) }),
     out: one
   }),
   /** Der bestätigte Inhalt mit offenen Konflikten. */
@@ -141,6 +150,28 @@ export const workContexts = {
     in: v.object({ id: idSchema, grantId: idSchema }),
     out: access<Grant>(grantSchema)
   }),
+  /** Die Abschnitte eines Stands in ihrer Reihenfolge, mit Name, Sichtbarkeit und Grundkontext (Ticket 54). */
+  structure: request('work-contexts.structure', { in: v.object({ id: idSchema }), out: structure, reads: true }),
+  /** Umbenennen, Aus- und Einblenden, Grundkontext; Inhalt, Art und Rechte bleiben. */
+  setSection: request('work-contexts.set-section', {
+    in: v.object({ id: idSchema, change: sectionChangeSchema }),
+    out: structure
+  }),
+  moveSection: request('work-contexts.move-section', {
+    in: v.object({
+      id: idSchema,
+      section: sectionKeySchema,
+      position: v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+    }),
+    out: structure
+  }),
+  /** Ein eigener Abschnitt; er beginnt privat und ohne Automatik. */
+  addSection: request('work-contexts.add-section', {
+    in: v.object({ id: idSchema, name: sectionNameSchema }),
+    out: structure
+  }),
+  /** Erst nach der bestätigten Transaktion: Die Struktur eines Stands hat sich geändert. */
+  structureChanged: event('work-contexts.structure-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
   accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
