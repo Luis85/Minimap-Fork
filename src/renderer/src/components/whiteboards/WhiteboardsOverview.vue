@@ -58,12 +58,13 @@ const title = computed(() =>
     ? t.value.whiteboards.ungrouped
     : shown.value === 'all'
       ? t.value.whiteboards.title
-      : groupPathText(groupTree(current.value?.groups ?? []), shown.value)
+      : groupPathText(tree.value, shown.value)
 )
 
-const groupNames = computed(() => new Map((current.value?.groups ?? []).map((group) => [group.id, group.name])))
+/** Die Gruppe einer Kachel mit vollständigem Pfad: Gleiche Namen unter verschiedenen Eltern bleiben unterscheidbar. */
+const tree = computed(() => groupTree(current.value?.groups ?? []))
 const groupOf = (board: Board): string =>
-  (board.group !== undefined ? groupNames.value.get(board.group) : undefined) ?? t.value.whiteboards.ungrouped
+  (board.group !== undefined ? groupPathText(tree.value, board.group) : '') || t.value.whiteboards.ungrouped
 
 function open(board: Board): void {
   overview.remember(board.id)

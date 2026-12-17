@@ -91,7 +91,7 @@ export type WhiteboardMetaResult = { ok: true } | FileProblem
  * Name steht unter demselben Elternknoten schon, `gone` Gruppe oder Ziel gibt es nicht mehr,
  * `loop` das Ziel ist die Gruppe selbst oder einer ihrer Nachfahren.
  */
-export const WHITEBOARD_GROUP_REASONS = ['empty', 'taken', 'gone', 'loop'] as const
+const WHITEBOARD_GROUP_REASONS = ['empty', 'taken', 'gone', 'loop'] as const
 
 export type WhiteboardGroupReason = (typeof WHITEBOARD_GROUP_REASONS)[number]
 

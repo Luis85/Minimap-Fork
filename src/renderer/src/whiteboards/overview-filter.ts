@@ -7,13 +7,13 @@
  */
 
 /** Die festen Ansichten der Übersicht; dazu kommt je Gruppe ihre ID. */
-export const OVERVIEW_VIEWS = ['all', 'ungrouped'] as const
+const OVERVIEW_VIEWS = ['all', 'ungrouped'] as const
 
 /** Eine feste Ansicht oder die ID einer Gruppe. */
 export type OverviewView = (typeof OVERVIEW_VIEWS)[number] | (string & {})
 
 /** Ob die Ansicht eine der festen ist und keine Gruppe. */
-export const isFixedView = (view: OverviewView): view is (typeof OVERVIEW_VIEWS)[number] =>
+const isFixedView = (view: OverviewView): view is (typeof OVERVIEW_VIEWS)[number] =>
   (OVERVIEW_VIEWS as readonly string[]).includes(view)
 
 /**
