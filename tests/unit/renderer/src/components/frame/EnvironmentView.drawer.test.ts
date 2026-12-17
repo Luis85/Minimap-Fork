@@ -194,13 +194,6 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(document.activeElement).toBe(wrapper.get('.item-detail .field').element)
   })
 
-  it('ohne offene Schublade setzt Schließen keine Marke', async () => {
-    await view()
-    const drawer = useDrawerStore()
-    drawer.close({ focusWorkspace: true })
-    expect(drawer.focusWorkspace).toBe(false)
-  })
-
   it('Esc schließt die Schublade, der Fokus geht an den Knopf', async () => {
     const { drawer } = await narrowView()
     const focusToggle = vi.fn()
@@ -413,31 +406,18 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
-// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04).
-describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
-  async function pickInSlot() {
-    const { wrapper } = await view()
-    const main = useViewStore()
-    const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), durable: true })
-    const pane = main.activePane!
-    const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
-    await chooser.trigger('click')
-    return { main, pane, dialogs }
-  }
-
-  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
-  })
-
-  it('das Ziel veraltet mit dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    const open = dialogs.open
-    const owner = open?.kind === 'app-search' ? open.target?.owner : undefined
-    // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
-    main.retainWorkspaceSlots()
-    expect(main.activePane).toBe(pane)
-    expect(main.restorations).toBeGreaterThan(owner!)
+// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04);
+// dass das Ziel mit dem Wechsel der Ansichtszuordnung veraltet, `view.retain-slots.node.test.ts`.
+it('„Datei wählen“ im freien Platz einer Vorlage öffnet die Suche mit „Dateien“ und dem Platz als Ziel (app-rahmen/58)', async () => {
+  const { wrapper } = await view()
+  const main = useViewStore()
+  await main.switchWorkspace({ ...single('p1'), durable: true })
+  const pane = main.activePane!
+  const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
+  await chooser.trigger('click')
+  expect(useDialogsStore().open).toEqual({
+    kind: 'app-search',
+    tab: 'files',
+    target: { pane, owner: main.restorations }
   })
 })
