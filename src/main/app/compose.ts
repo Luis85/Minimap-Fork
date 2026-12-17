@@ -60,6 +60,7 @@ import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
+import { createWorkContexts } from '../work-contexts'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
@@ -364,6 +365,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       log,
       startReport,
       autopilot,
+      workContexts: own(createWorkContexts(parts.workContexts(appFiles.file), gitFiles)),
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))

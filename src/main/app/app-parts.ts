@@ -30,6 +30,7 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
+import type { WorkContextStore } from '../ports/work-context-store'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends InboxPorts, StudioAppParts {
@@ -55,6 +56,8 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
+  /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
+  workContexts(file: AppFiles['file']): WorkContextStore
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

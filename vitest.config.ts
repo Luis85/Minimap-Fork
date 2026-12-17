@@ -41,6 +41,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (testing/61).
 const ioSuites = [
   'adapters/sqlite/conformance',
+  'adapters/sqlite/work-contexts',
   'agent-inbox/claims',
   'agent-inbox/delivery-crash',
   'agent-inbox/publication',
@@ -48,7 +49,8 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'ipc/routes/studio',
-  'setup/setup'
+  'setup/setup',
+  'work-contexts/work-contexts'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne

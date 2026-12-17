@@ -1,0 +1,173 @@
+/**
+ * Schema und Öffnen des Bestands der Arbeitsstände (Ticket 49). Die Fassung steht in
+ * `user_version`. Eine neuere Fassung bleibt Byte für Byte unberührt: Die Prüfung läuft
+ * vor jeder schreibenden Verbindung, Transaktion und dem Wechsel der Journalbetriebsart (Forschung 47, wie `prepareVersion` in `worker.ts`).
+ */
+import { closeSync, openSync, readSync, statSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
+import * as v from 'valibot'
+import type { WorkContextReason } from '../../../shared/work-contexts/model'
+
+/**
+ * Die Schritte der Fassungen: Schritt n hebt Fassung n auf n + 1, Schritt 0 legt Fassung 1 an.
+ * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
+ * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
+ * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte (51), Vorlagen und
+ * Aufgaben (54), Lebenszyklus und Verknüpfungen (57) hängen weitere Schritte an.
+ */
+export type SchemaSteps = readonly (readonly string[])[]
+export const SCHEMA_STEPS: SchemaSteps = [
+  [
+    'CREATE TABLE store(singleton INTEGER PRIMARY KEY CHECK(singleton=1),storeId TEXT NOT NULL,generation INTEGER NOT NULL) STRICT',
+    'CREATE TABLE projects(projectId TEXT PRIMARY KEY,kind TEXT NOT NULL,anchor TEXT NOT NULL UNIQUE,anchorPath TEXT NOT NULL,created INTEGER NOT NULL) STRICT',
+    'CREATE TABLE checkouts(checkoutId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,path TEXT NOT NULL UNIQUE,folder TEXT NOT NULL UNIQUE,confirmed INTEGER NOT NULL) STRICT',
+    'CREATE TABLE contexts(contextId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,revision INTEGER NOT NULL,created INTEGER NOT NULL) STRICT',
+    'CREATE TABLE revisions(contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,generation INTEGER NOT NULL,origin TEXT NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,revision)) STRICT',
+    'CREATE INDEX contexts_by_project ON contexts(projectId)',
+    // Die Kennung des Bestands unterscheidet ihn von Kopien und Sicherungen (Forschung 47).
+    'INSERT INTO store VALUES(1,lower(hex(randomblob(16))),0)'
+  ]
+]
+
+const codes: Partial<Record<number, WorkContextReason>> = {
+  1: 'corrupt',
+  5: 'busy',
+  6: 'busy',
+  11: 'corrupt',
+  26: 'corrupt'
+}
+/** Der Grund zu einem Fehler von SQLite; die erweiterten Codes stehen in den oberen Bits. */
+export function failureOf(error: unknown): WorkContextReason {
+  const read = v.safeParse(v.object({ errcode: v.number() }), error)
+  return (read.success && codes[read.output.errcode & 0xff]) || 'storage'
+}
+
+type Opened = { db: DatabaseSync } | { reason: WorkContextReason }
+
+/** Ganz oder gar nicht; was `work` wirft, rollt zurück. */
+export function transaction<T>(db: DatabaseSync, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = work()
+    db.exec('COMMIT')
+    return result
+  } finally {
+    if (db.isTransaction) db.exec('ROLLBACK')
+  }
+}
+
+function versionOf(db: DatabaseSync): number | undefined {
+  const version = db.prepare('PRAGMA user_version').get()?.['user_version']
+  return typeof version === 'number' && version >= 0 ? version : undefined
+}
+
+const MAGIC = 'SQLite format 3\0'
+function readFileHead(path: string) {
+  const handle = openSync(path, 'r')
+  try {
+    const head = Buffer.alloc(100)
+    return head.subarray(0, readSync(handle, head, 0, head.length, 0))
+  } finally {
+    closeSync(handle)
+  }
+}
+
+/** Die Fassung, wie sie nach einem Absturz noch im WAL stehen kann; nur lesend, ohne Checkpoint. */
+function versionInWal(path: string, latest: number): WorkContextReason | undefined {
+  if (!(statSync(path + '-wal', { throwIfNoEntry: false })?.size ?? 0)) return undefined
+  try {
+    const db = new DatabaseSync(path, { readOnly: true })
+    try {
+      const version = versionOf(db)
+      if (version === undefined) return 'corrupt'
+      return version > latest ? 'unsupported-version' : undefined
+    } finally {
+      db.close()
+    }
+  } catch (error) {
+    return failureOf(error)
+  }
+}
+
+/**
+ * Prüft die Fassung vor jeder schreibenden Verbindung: zuerst den Kopf der Datei ohne SQLite,
+ * bei nicht leerem WAL zusätzlich nur lesend. Fehlt die Datei oder ist sie leer, `undefined`.
+ */
+function probe(path: string, latest: number): WorkContextReason | undefined {
+  let head: Buffer
+  try {
+    head = readFileHead(path)
+  } catch (error) {
+    return v.is(v.object({ code: v.literal('ENOENT') }), error) ? undefined : 'storage'
+  }
+  if (head.length === 0) return undefined
+  if (head.length < 100 || head.toString('latin1', 0, MAGIC.length) !== MAGIC) return 'corrupt'
+  if (head.readUInt32BE(60) > latest) return 'unsupported-version'
+  return versionInWal(path, latest)
+}
+
+function upgrade(db: DatabaseSync, steps: SchemaSteps): WorkContextReason | undefined {
+  return transaction(db, () => {
+    const version = versionOf(db)
+    if (version === undefined) return 'corrupt'
+    if (version > steps.length) return 'unsupported-version'
+    if (version === 0 && db.prepare('SELECT 1 FROM sqlite_schema').get()) return 'corrupt'
+    for (const step of steps.slice(version)) for (const sql of step) db.exec(sql)
+    db.exec(`PRAGMA user_version=${steps.length}`)
+    return undefined
+  })
+}
+
+const SHAPE =
+  'SELECT m.type,m.name,m.tbl_name,p.name AS col,p.type AS kind,p."notnull",p.pk,p.dflt_value FROM sqlite_schema m ' +
+  "LEFT JOIN pragma_table_info(m.name) p WHERE m.name NOT LIKE 'sqlite_%' ORDER BY m.type,m.name,p.cid"
+/** Tabellen, Spalten und Indizes; unabhängig davon, ob sie mit CREATE oder ALTER entstanden. */
+const shapeOf = (db: DatabaseSync) => JSON.stringify(db.prepare(SHAPE).all())
+
+/** Die Gestalt, die die Schritte auf einer leeren Datenbank ergeben. */
+function expectedShape(steps: SchemaSteps) {
+  const db = new DatabaseSync(':memory:')
+  try {
+    for (const sql of steps.flat()) db.exec(sql)
+    return shapeOf(db)
+  } finally {
+    db.close()
+  }
+}
+
+/** Auch eine Datei mit der richtigen Fassung kann fremde oder fehlende Tabellen haben. */
+function intact(db: DatabaseSync, steps: SchemaSteps) {
+  return shapeOf(db) === expectedShape(steps) && !!db.prepare('SELECT 1 FROM store').get()
+}
+
+function prepare(db: DatabaseSync, steps: SchemaSteps, memory: boolean): WorkContextReason | undefined {
+  const version = versionOf(db)
+  if (version === undefined) return 'corrupt'
+  if (version > steps.length) return 'unsupported-version'
+  if (db.prepare('PRAGMA quick_check').get()?.['quick_check'] !== 'ok') return 'corrupt'
+  if (version < steps.length) {
+    const failure = upgrade(db, steps)
+    if (failure) return failure
+  }
+  if (!intact(db, steps) || db.prepare('PRAGMA foreign_key_check').get()) return 'corrupt'
+  if (!memory) db.exec('PRAGMA journal_mode=WAL')
+  return undefined
+}
+
+/** Öffnet den Bestand, legt ihn bei Bedarf an oder hebt ihn auf die aktuelle Fassung. */
+export function openStore(path: string, steps: SchemaSteps): Opened {
+  const memory = path === ':memory:'
+  const refused = memory ? undefined : probe(path, steps.length)
+  if (refused) return { reason: refused }
+  let db: DatabaseSync | undefined
+  try {
+    db = new DatabaseSync(path, { timeout: 150 })
+    const failure = prepare(db, steps, memory)
+    if (!failure) return { db }
+    db.close()
+    return { reason: failure }
+  } catch (error) {
+    db?.close()
+    return { reason: failureOf(error) }
+  }
+}
