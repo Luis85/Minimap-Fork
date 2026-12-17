@@ -36,6 +36,8 @@ Die [Flow-Demos](../.scratch/design-studio/prototype/produktstudio-gesamt/clickd
 
 Für [eigene Verzweigungen](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md#eigene-verzweigungen) wähle einen Schritt im Diagramm. „Flow prüfen“ simuliert die Suche nach fehlenden Wegen im gesamten Ablauf. Verfeinere einen Vorschlag im Chat und teste ihn direkt an der Entscheidung. Erst die Übernahme legt eine neue Version an.
 
+Mit „Prototyp erstellen“ öffnest du den [spielbaren Ablauf](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md#vom-flow-zum-spielbaren-prototyp). Unter „Wege“ kannst du zu einer Entscheidung zurückkehren und eine Alternative mit denselben Eingaben ausprobieren. „Zum Flow“ führt zur jeweiligen Quelle. Eine geänderte Flow-Fassung lässt sich als weitere Prototyp-Version durchspielen.
+
 ## Bisheriger App-Flow 01 · Von der Idee zur zweiten spielbaren Version
 
 **Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)

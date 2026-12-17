@@ -125,6 +125,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [64 · Feature-Arbeitsfläche mit Agentenchat](issues/64-feature-arbeitsflaeche.md)
 - [65 · Visuelle User Flows und interaktive Tests](issues/65-user-flow-ansichten.md)
 - [66 · Eigene Verzweigungen modellieren und prüfen](issues/66-flow-verzweigungen.md)
+- [67 · Spielbare Prototypen aus verzweigten Flows](issues/67-flow-prototyp.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -189,5 +190,6 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I32** Der Board-Chat schwebt unten auf der Arbeitsfläche. Das Sparkle-Symbol schaltet ihn ein und aus, die Uhr zeigt den Verlauf. Der Kontext folgt der Auswahl und lässt sich weiter eingrenzen. Siehe [Abstimmung Whiteboards](specs/zusammenarbeit.md#board-chat-und-flow-übergabe).
 - **I33** Ein Schritt wird im Diagramm zur Entscheidung. Benannte Ausgänge führen zu einem neuen oder vorhandenen Schritt, einem Ende oder einem früheren Schritt. Der Test folgt dem gewählten Weg. Die Freigabe versioniert alle Wege gemeinsam.
 - **I34** Der Agent prüft auf Wunsch zuerst den gesamten erreichbaren Flow auf fehlende Wege. Vorschläge lassen sich im Chat verfeinern und direkt an der Entscheidung durchspielen. Erst die ausdrückliche Übernahme erzeugt die nächste Fassung. Im Detail bleibt der bearbeitete Weg lesbar. „Übersicht“ passt den gesamten Ablauf ein. Standardmäßig startet der Test an der bearbeiteten Entscheidung. Der Test ab dem Einstieg ist zusätzlich verfügbar. Beide folgen der gewählten Fassung.
+- **I35** „Prototyp erstellen“ öffnet alle erreichbaren Wege einer gespeicherten Flow-Fassung mit einem Klick. Die Quelle bleibt verknüpft. Eine geänderte Fassung erzeugt eine weitere Prototyp-Version. Im Prototyp wählt die Person die Aktionen selbst. Die Wegübersicht stellt besuchte Entscheidungen samt Eingaben wieder her. Die drei Demos erhalten fachliche Bedienelemente, eigene Schritte einfache interaktive Screens.
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

@@ -212,6 +212,21 @@ Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test s
 
 **Grenzen.** Die Prüfung simuliert den Agenten lokal mit Regeln für Fehler, Abbruch, Wiederholung und vorbereitete Fälle je Demo. Eigene Ausgänge testen die Navigation im Diagramm. Die App öffnet keine echten Dateien oder Freigabelinks und führt keine Buchungen aus. Der Studio-Clickdummy übernimmt die Interaktion aus dem Whiteboards-Entwurf für Notizen und Gruppen. Es gibt keinen gemeinsamen Speicher mit dem separaten Whiteboards-Editor.
 
+### Vom Flow zum spielbaren Prototyp
+
+Öffne einen gespeicherten visuellen Ablauf und wähle „Prototyp erstellen“. Der Prototyp startet mit allen erreichbaren Wegen. „Test starten“ bleibt die Prüfung im Diagramm. In einer offenen Änderungsvorschau kannst du den Weg vorab testen. Übernimm sie, um daraus einen Prototyp zu erzeugen.
+
+- [Wareneingang](clickdummy.html?bestand=flows#demo=scan) · Artikel scannen, Antwort simulieren und erneut scannen. Bestätige die erste Buchung. Springe rechts unter „Wege“ zur Entscheidung zurück und lasse die Antwort aus. Prüfe den Bestand nach dem Statusabgleich.
+- [Dateiwechsel](clickdummy.html?bestand=flows#demo=file) · Ändere die Notiz und verwirf sie beim Wechsel. Springe zurück und speichere denselben Text. Die Wegübersicht zählt beide Ausgänge.
+- [Warenkorb](clickdummy.html?bestand=flows#demo=cart) · Ändere die Menge in einer Kopie. Springe zurück und öffne den Leselink. Das Original behält die ursprüngliche Menge.
+- Eigene Flows · Die Schritte werden zu Screens, die benannten Ausgänge zu Aktionen. Zusätzliche Wege kannst du an der Quelle modellieren. Über „Zum Flow“ öffnest du die verknüpfte Variante und Version.
+
+Bei einem Rücksprung werden Eingaben und Stand der gewählten Entscheidung wiederhergestellt. Unter „Andere besuchte Entscheidungen“ erreichst du zuletzt besuchte Entscheidungen aus verlassenen Zweigen. „Neu spielen“ setzt den Lauf zurück. Die Anzahl ausprobierter Ausgänge bleibt für diese Prototyp-Version erhalten.
+
+„Prototyp öffnen“ setzt den vorhandenen Stand fort. Nach einer Änderung am Flow erzeugt „Prototyp erstellen“ eine weitere Version desselben Prototyps. Der Versionswähler öffnet frühere Fassungen mit ihrem jeweiligen Spielstand. „Feedback“ unterstützt Elementkommentare und den Vergleich von Änderungen. Eine neue Generierung basiert auf dem gewählten Flow. Frühere Anpassungen am Prototyp bleiben in dessen bisheriger Version.
+
+Die Simulation der drei Beispiele läuft lokal. Eigene Schritte übernehmen Text und Navigation. Prototypen und Spielstände gelten für den geöffneten Tab.
+
 ## Elementfeedback und gemeinsame Freigabe
 
 1. Öffne [Dateiwechsel](clickdummy.html#testen). Wähle „Kommentieren“ und klicke „Session wechseln“. Schreibe `Nenne den Button „Wechseln“`. Speichere den Kommentar. Die Schaltfläche führt ihre eigentliche Aktion dabei nicht aus.
