@@ -44,6 +44,7 @@ export const menu = {
     workspace: 'Workspace',
     inbox: 'Inbox',
     workflows: 'Workflows',
+    workContexts: 'Arbeitsstände',
     worktrees: 'Worktrees',
     studio: 'Studio',
     settings: 'Einstellungen',

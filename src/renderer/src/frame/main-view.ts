@@ -64,6 +64,8 @@ export type ViewEvent =
   | { type: 'grid' }
   /** Die Ansicht eines Worktrees; `null` der Hauptordner (worktree-management/09). */
   | { type: 'worktree'; path: string | null }
+  /** Ein Arbeitsstand im Editor; ohne `id` die Übersicht (M15, Ticket 53). */
+  | { type: 'workContext'; id?: string | undefined }
   /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
   | { type: 'page'; kind: SimplePage }
   | ({ type: 'workflows' } & WorkflowTarget)
@@ -225,6 +227,7 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return view.layout.active === event.pane ? viewOfVia(view.via) : view
     return inLayout(view, (layout) => changeLayout(layout, event, id))
   }
+  if (isPlaceEvent(event)) return placeView(event)
   switch (event.type) {
     case 'show':
       return show(view, event.content, false, id)
@@ -236,16 +239,10 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return withVia({ kind: 'starting' }, viaOf(view))
     case 'arrange':
       return withVia({ kind: 'open', layout: event.layout }, viaOf(view))
-    case 'grid':
-      return { kind: 'grid' }
-    case 'page':
-      return { kind: event.kind }
     case 'workflows': {
       const { type, ...target } = event
       return { kind: type, ...target }
     }
-    case 'worktree':
-      return { kind: 'worktree', path: event.path }
     case 'features':
       return workflow(view, withEpic({ kind: 'features' as const }, event.epic))
     case 'board':
@@ -253,6 +250,18 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
     case 'closeBoard':
       return workflow(view, undefined)
   }
+}
+
+/** Ereignisse für Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
+type PlaceEvent = Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>
+const PLACE_EVENTS: ReadonlySet<ViewEvent['type']> = new Set(['grid', 'page', 'worktree', 'workContext'])
+const isPlaceEvent = (event: ViewEvent): event is PlaceEvent => PLACE_EVENTS.has(event.type)
+
+function placeView(event: PlaceEvent): View {
+  if (event.type === 'page') return { kind: event.kind }
+  if (event.type === 'worktree') return { kind: 'worktree', path: event.path }
+  if (event.type === 'workContext') return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
+  return { kind: 'grid' }
 }
 
 /**

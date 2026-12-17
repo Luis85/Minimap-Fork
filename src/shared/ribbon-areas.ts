@@ -10,12 +10,24 @@
  * Reiter „Work“) ist im Workspace aufgegangen: Sein Session-Baum steht dort unter den
  * Workspaces. Ein gemerktes `sessions` liest sich weiter und gilt als Workspace
  * (`STORED_RIBBON_AREAS`, `ribbonAreaOf`).
+ *
+ * Arbeitsstände (`workContexts`, M15 Ticket 53) stehen vor Worktrees: Löst der gemeinsame
+ * Einstieg den Bereich Worktrees ab (Ticket 74, D46), behalten alle anderen ihre Plätze.
  */
 
 import type { GoCommandId } from './app-menu-commands'
 
 /** Die Ribbon-Bereiche in der Reihenfolge des Ribbons. */
-export const RIBBON_AREAS = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio'] as const
+export const RIBBON_AREAS = [
+  'workspace',
+  'features',
+  'inbox',
+  'workflows',
+  'explorer',
+  'workContexts',
+  'worktrees',
+  'studio'
+] as const
 export type RibbonArea = (typeof RIBBON_AREAS)[number]
 
 /** Was `sidebarTabs` annimmt: die Bereiche und der frühere Bereich Sessions. */
@@ -37,8 +49,15 @@ interface RibbonAreaInfo {
   command: GoCommandId
 }
 
-/** Bereiche mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Studio. */
-const WITH_OVERVIEW: ReadonlySet<RibbonArea> = new Set(['workspace', 'features', 'inbox', 'workflows', 'studio'])
+/** Bereiche mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Arbeitsstände, Studio. */
+const WITH_OVERVIEW: ReadonlySet<RibbonArea> = new Set([
+  'workspace',
+  'features',
+  'inbox',
+  'workflows',
+  'workContexts',
+  'studio'
+])
 
 /** Die Ribbon-Bereiche mit Übersichtsseite und Befehl, in der Reihenfolge des Ribbons. */
 export const ribbonAreas: readonly RibbonAreaInfo[] = RIBBON_AREAS.map((id) => ({

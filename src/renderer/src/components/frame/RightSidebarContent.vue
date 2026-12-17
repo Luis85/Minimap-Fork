@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { useMessages } from '../../composables/use-i18n'
+import { useRightDraft } from '../../composables/use-right-draft'
 import { startSessionDrag, startShellDrag } from '../../explorer/file-drag'
 import { startTitle } from '../../sessions/session-facts'
 import { sessionStatusWord } from '../../sessions/status'
@@ -34,6 +35,8 @@ const terminals = useTerminalsStore()
 const studioSidebar = useStudioSidebarStore()
 const { focus } = useItemDetail()
 const t = useMessages()
+// Auch geschlossen eingehängt: Die Titelzeile zeigt dann einen Entwurf hier am Schalter (M15, D53).
+useRightDraft()
 const stage = useTemplateRef<HTMLElement>('stage')
 const returnButton = useTemplateRef('returnButton')
 const empty = useTemplateRef('empty')

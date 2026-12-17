@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import type { EntryChange } from '../../../shared/work-contexts/entries'
+import type { EntryChange, WorkContextDraftState } from '../../../shared/work-contexts/entries'
 import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { isEmpty, rebase, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { localDraftOf } from '../work-contexts/editor'
 import { useDomEvent } from '../composables/use-dom-event'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
@@ -32,6 +33,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   const drafts = shallowRef<Record<string, LocalDraft>>({})
   /** Stände, deren letzter Entwurf nicht gesichert ist. */
   const unsaved = ref<string[]>([])
+  /** Je Stand die gesicherten Entwürfe aller Fenster, zuletzt gelesen (Ticket 53). */
+  const storedDrafts = shallowRef<Record<string, WorkContextDraftState[]>>({})
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const sent = new Map<string, LocalDraft>()
   /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
@@ -143,17 +146,34 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Übernimmt nach Neustart den zuletzt gesicherten Entwurf, wenn hier keiner offen ist. */
   async function restore(id: string) {
-    const stored = contexts.settle(await api.workContexts.drafts({ id }))
+    const stored = await loadStored(id)
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
-    const { saved: _saved, title, titleBase, ...rest } = latest
-    const draft: LocalDraft = {
-      ...rest,
-      ...(title !== undefined && { title }),
-      ...(titleBase !== undefined && { titleBase })
-    }
+    const draft = localDraftOf(latest)
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
+  }
+
+  /** Liest die gesicherten Entwürfe eines Stands, auch die anderer Fenster. */
+  async function loadStored(id: string) {
+    const stored = contexts.settle(await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const })))
+    if (stored) storedDrafts.value = { ...storedDrafts.value, [id]: stored }
+    return stored
+  }
+
+  /**
+   * Übernimmt einen gesicherten Entwurf, etwa den eines anderen Fensters, als offenen Entwurf.
+   * Der bisher offene wird zuerst gesichert und bleibt so erreichbar. `false`: nicht übernommen.
+   */
+  async function adopt(id: string, draftId: string): Promise<boolean> {
+    const chosen = storedDrafts.value[id]?.find((draft) => draft.id === draftId)
+    if (!chosen) return false
+    if (drafts.value[id] && !(await persist(id))) return false
+    clearTimeout(timers.get(id))
+    drafts.value = { ...drafts.value, [id]: localDraftOf(chosen) }
+    mark(id, true)
+    await loadStored(id)
+    return true
   }
 
   /** Sichert alle Entwürfe, höchstens `LEAVE_SAVE_MS` lang. */
@@ -204,5 +224,19 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
   if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)
 
-  return { drafts, unsaved, change, rename, persist, commit, discard, restore, confirmLeave, leave }
+  return {
+    drafts,
+    unsaved,
+    storedDrafts,
+    change,
+    rename,
+    persist,
+    commit,
+    discard,
+    restore,
+    loadStored,
+    adopt,
+    confirmLeave,
+    leave
+  }
 })

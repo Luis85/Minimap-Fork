@@ -75,6 +75,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
 
   it.each([
     ['explorer', 'Dateien'],
+    ['workContexts', 'Arbeitsstände'],
     ['worktrees', 'Worktrees'],
     ['studio', 'Studio'],
     ['workspace', 'Workspace'],
@@ -107,7 +108,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.get('#sidebar-panel-sessions').element.contains(document.activeElement)).toBe(true)
   })
 
-  it.each(['worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
+  it.each(['workContexts', 'worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
     '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
     async (area) => {
       const wrapper = await panel(area)

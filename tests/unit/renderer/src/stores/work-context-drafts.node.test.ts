@@ -34,6 +34,7 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
   it('sichert Eingaben verzögert als Entwurf, getrennt vom bestätigten Inhalt', async () => {
     const drafts = useWorkContextDraftsStore()
     const contexts = useWorkContextsStore()
+    contexts.follow()
     contexts.show(context)
     drafts.change(id, 1, edit('b'))
     expect(drafts.unsaved).toEqual([id])

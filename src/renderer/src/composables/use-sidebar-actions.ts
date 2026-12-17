@@ -225,6 +225,15 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'workflows', ...target }])
     },
+    /**
+     * Ein Arbeitsstand im Editor oder, ohne `id`, die Übersicht der Arbeitsstände (M15, Ticket 53);
+     * die Anordnung bleibt dahinter behalten.
+     */
+    async openWorkContext(id?: string): Promise<boolean> {
+      drawer.close()
+      drag.closePicker()
+      return mainView.navigate([{ type: 'park' }, { type: 'workContext', id }])
+    },
     /** Das Plus neben „Features“: dort „Neues Feature“; der Dialog gehört zur Feature-Ansicht. */
     newFeature(): void {
       features()
@@ -250,6 +259,7 @@ export function useSidebarActions() {
     },
     inbox: () => actions.inbox(),
     workflows: () => actions.workflows(),
+    workContexts: () => actions.openWorkContext(),
     studio: () => actions.studio()
   }
 

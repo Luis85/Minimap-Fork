@@ -34,6 +34,8 @@ const AREA_STEPS: Record<RibbonArea, AreaStep> = {
   inbox: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
   explorer: { overview: false, focus: true },
+  // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie Studio.
+  workContexts: { overview: true, focus: true },
   worktrees: { overview: false, focus: true },
   studio: { overview: true, focus: true }
 }

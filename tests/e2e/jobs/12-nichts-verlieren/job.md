@@ -75,3 +75,21 @@ Datei: `beendete-session-zurueckholen.e2e.mjs`
 3. Maus auf den Hinweis → „Fortsetzen“ wählbar.
 4. „Fortsetzen“ → der Hinweis ist weg.
 5. Ohne Rückfrage zum geteilten Ordner (ADR 0024) → Mitschrift `eingabe-weiter16`: das Terminal der fortgesetzten Session hängt an.
+
+## 4. Arbeitsstand über einen Neustart
+
+Datei: `arbeitsstand-ueber-neustart.e2e.mjs` (M15, Ticket 53)
+
+- **Auslöser:** Einen Arbeitsstand anlegen, einen Eintrag bestätigen, einen weiteren nur tippen; dann Minimap neu starten.
+- **Ergebnis:** Der Stand steht in der Liste mit Zustand als Wort; der Editor zeigt den bestätigten Eintrag und den offenen Entwurf.
+- **Grenzen:** Bestand der Arbeitsstände im Profil (`work-contexts.sqlite`, Hauptprozess), Neustart von Electron mit demselben Profil. Der Name trägt die Zeit des Laufs; der Bestand bleibt bis zum nächsten frischen Profil.
+
+### Journey: Bestätigter Inhalt und offener Entwurf stehen nach dem Neustart wieder im Editor
+
+1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände (ein Klick im Ribbon klappte einen gemerkten Bereich ein) → Bereich gewählt, Überschrift „Arbeitsstände“.
+2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
+3. „Eintrag hinzufügen“, Text tippen → „Entwurf gesichert“.
+4. „Bestätigen“ → „Bestätigt · Version 2“.
+5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
+6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
+7. Den Stand öffnen → bestätigter Text und Entwurf sind da, der Zustand nennt den Entwurf.

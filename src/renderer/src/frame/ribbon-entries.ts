@@ -13,6 +13,7 @@ const ICONS = {
   inbox: 'inbox',
   workflows: 'workflow',
   explorer: 'folder',
+  workContexts: 'layers',
   worktrees: 'branch',
   studio: 'studio'
 } as const satisfies Record<RibbonArea, string>

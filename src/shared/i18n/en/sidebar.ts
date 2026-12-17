@@ -22,6 +22,8 @@ const heldFailed = {
 export const sidebar: SidebarMessages = {
   label: 'Sidebar',
   rightLabel: 'Right sidebar',
+  rightDraft: 'Draft',
+  rightLabelDraft: 'Right sidebar · draft present',
   toRightSidebar: 'Move to right sidebar',
   inRightSidebar: 'In right sidebar',
   toWorkspace: 'Move to workspace',
@@ -47,6 +49,7 @@ export const sidebar: SidebarMessages = {
       inbox: 'Inbox',
       workflows: 'Workflows',
       explorer: 'Files',
+      workContexts: 'Work Contexts',
       worktrees: 'Worktrees',
       studio: 'Studio'
     },

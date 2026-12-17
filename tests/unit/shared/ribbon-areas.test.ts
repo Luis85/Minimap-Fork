@@ -10,13 +10,14 @@ import {
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die sieben Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace (Entscheidung 2)', () => {
+  it('nennt die acht Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace (Entscheidung 2)', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
       'inbox',
       'workflows',
       'explorer',
+      'workContexts',
       'worktrees',
       'studio'
     ])
@@ -29,6 +30,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'features',
       'inbox',
       'workflows',
+      'workContexts',
       'studio'
     ])
   })
@@ -40,6 +42,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       inbox: 'go-inbox',
       workflows: 'go-workflows',
       explorer: 'go-explorer',
+      workContexts: 'go-workContexts',
       worktrees: 'go-worktrees',
       studio: 'go-studio'
     })
@@ -53,6 +56,20 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
     expect(isRibbonArea('sessions')).toBe(false)
     expect(isRibbonArea('nextNeedsYou')).toBe(false)
     expect(DEFAULT_RIBBON_AREA).toBe('workspace')
+  })
+
+  it('Arbeitsstände stehen vor Worktrees: Löst der gemeinsame Einstieg Worktrees ab, bleiben alle anderen an ihrem Platz (M15, 53, 74)', () => {
+    const at = RIBBON_AREAS.indexOf('workContexts')
+    expect(RIBBON_AREAS[at + 1]).toBe('worktrees')
+    expect(RIBBON_AREAS.filter((area) => area !== 'workContexts' && area !== 'worktrees')).toEqual([
+      'workspace',
+      'features',
+      'inbox',
+      'workflows',
+      'explorer',
+      'studio'
+    ])
+    expect(STORED_RIBBON_AREAS).toContain('worktrees')
   })
 
   it('ein gemerktes „sessions“ wird weiter angenommen und gilt als Workspace', () => {
