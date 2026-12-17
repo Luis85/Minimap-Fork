@@ -43,6 +43,8 @@ function definedEnvironment() {
  * Startet Minimap mit dem Testprofil, wie zuvor der Electron-Dienst von WebdriverIO.
  * `env`: Variablen nur für diesen Start, etwa `MINIMAP_E2E_TRAY` (app-rahmen/79); `args`: Schalter nur für diesen
  * Start, etwa `--safe-mode` (erweiterungen/12).
+ * @param {Record<string, string>} [env]
+ * @param {string[]} [args]
  */
 async function launch(env = {}, args = []) {
   // MINIMAP_E2E_OUT: ein anderer Bau, etwa für den Vergleich zweier Fassungen bei der Messung.
@@ -251,7 +253,10 @@ export async function clickClosingWindow(locator) {
  */
 export const launchedAt = () => session.launchedAt
 
-/** Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern. */
+/**
+ * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern.
+ * @param {{ afterCrash?: boolean, env?: Record<string, string>, args?: string[] }} [options]
+ */
 export async function restartApp({ afterCrash = false, env = {}, args = [] } = {}) {
   if (afterCrash) {
     const process = electronApp().process()
