@@ -138,6 +138,7 @@ export function createWhiteboardLibrary({ files, appData, profile }: LibraryPart
     board: { id: string; path: EntryPath },
     archived: boolean
   ): Promise<WhiteboardMetaResult> {
+    if (!isCanvasEntry(board.path)) return fileProblem('outside', board.path)
     // Der Index bleibt, wie er ist: neuere Fassung oder unlesbar.
     let kept = false
     const change = (raw: Record<string, unknown>): Record<string, unknown> | undefined => {

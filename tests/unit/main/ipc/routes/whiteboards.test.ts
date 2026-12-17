@@ -21,8 +21,8 @@ let environment: AbsolutePath | undefined
 const page = fakePage(1)
 
 function profile(name: string, files: EnvironmentFiles = environmentFiles) {
-  // Den Nutzerdatenordner legt Electron an; die App nur `whiteboards/` darin.
   const folder = join(directory, name)
+  // Den Nutzerdatenordner legt Electron an; die App nur `whiteboards/` darin.
   mkdirSync(folder, { recursive: true })
   const appData = createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
   const route = routeHarness<Page>((router) =>
@@ -115,6 +115,17 @@ describe('Speicherbereich Projekt', () => {
     expect(saved).toMatchObject({ kind: 'changed', state: { kind: 'text', text: board('von außen') } })
   })
 
+  it('zeigt nach dem Wechsel nur die Boards des neuen Projekts und legt dort an', async () => {
+    const { route } = profile('profil-1')
+    await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)
+    environment = projectB
+
+    expect((await route.call(whiteboards.library, { scope: 'project' }, page)).boards).toEqual([])
+    await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)
+    expect(await filesUnder(projectB)).toEqual(['.minimap/whiteboards/Plan.canvas'])
+    expect(await filesUnder(projectA)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
+  })
+
   it('scheitert ohne Umgebung des Fensters', async () => {
     const { route } = profile('profil-1')
     environment = undefined
@@ -159,6 +170,22 @@ describe('Speicherbereich Persönlich', () => {
       kind: 'text',
       text: board('privat')
     })
+  })
+
+  it('schreibt ein persönliches Board nicht über einen veralteten Stand', async () => {
+    const { route, folder } = profile('profil-1')
+    await route.call(whiteboards.create, { scope: 'personal', name: 'Notizen' }, page)
+    const opened = await route.call(whiteboards.read, { scope: 'personal', path: 'Notizen.canvas' }, page)
+    if (opened.kind !== 'text') throw new Error('Board nicht lesbar')
+    await writeFile(join(folder, 'whiteboards', 'Notizen.canvas'), board('anderes Fenster'))
+
+    expect(
+      await route.call(
+        whiteboards.save,
+        { scope: 'personal', path: 'Notizen.canvas', baseHash: opened.hash, text: board('meins') },
+        page
+      )
+    ).toMatchObject({ kind: 'changed', state: { kind: 'text', text: board('anderes Fenster') } })
   })
 })
 
@@ -222,6 +249,37 @@ describe('Getrennte Bereiche', () => {
       entry: '.minimap/whiteboards/Plan.canvas'
     })
     await expect(readdir(join(folder, 'whiteboards'))).rejects.toThrow()
+  })
+
+  it('weicht bei abgewiesenem persönlichem Schreiben nicht ins Projekt aus', async () => {
+    const denied: EnvironmentFiles = { ...environmentFiles, update: async () => ({ reason: 'denied' }) }
+    const { route } = profile('profil-1', denied)
+
+    expect(await route.call(whiteboards.create, { scope: 'personal', name: 'Notizen' }, page)).toEqual({
+      reason: 'denied',
+      entry: 'Notizen.canvas'
+    })
+    expect(
+      await route.call(
+        whiteboards.save,
+        { scope: 'personal', path: 'Notizen.canvas', baseHash: 'x', text: '{}', create: true },
+        page
+      )
+    ).toEqual({ kind: 'failed', reason: 'denied', entry: 'Notizen.canvas' })
+    expect(await filesUnder(projectA)).toEqual(['docs/alt.canvas'])
+  })
+
+  it('nimmt Metadaten nur für Canvas-Dateien an', async () => {
+    const { route } = profile('profil-1')
+
+    expect(
+      await route.call(
+        whiteboards.setArchived,
+        { scope: 'project', id: 'x', path: 'docs/notiz.md', archived: true },
+        page
+      )
+    ).toEqual({ reason: 'outside', entry: 'docs/notiz.md' })
+    expect(await filesUnder(projectA)).toEqual(['docs/alt.canvas'])
   })
 })
 
