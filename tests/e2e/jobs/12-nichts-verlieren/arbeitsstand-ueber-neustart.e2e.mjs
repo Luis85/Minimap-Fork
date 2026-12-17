@@ -8,7 +8,9 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 const name = `Ribbon prüfen ${Date.now()}`
 const confirmed = 'Ribbon in beiden Breiten prüfen'
 const drafted = 'Noch offen: englische Texte'
-const entry = (index) => byRole('textbox', `Notizen, Eintrag ${index}`)
+// Ohne gewählte Vorlage legt „Anlegen“ eine Feature-Entwicklung an; Einträge gehen ins Ziel (Ticket 54).
+const entry = (index) => byRole('textbox', `Ziel und Beschreibung, Eintrag ${index}`)
+const addEntry = () => byRole('button', 'Eintrag in Ziel und Beschreibung')
 // ohne Namen: das Zustandswort steht als Text in der Kopfzeile des Editors
 const status = () => find('.work-context-editor .meta')
 const sidebarList = () => byRole('list', 'Arbeitsstände des Projekts')
@@ -18,7 +20,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     /*
      * 1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände → Bereich gewählt, Überschrift „Arbeitsstände“.
      * 2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
-     * 3. „Eintrag hinzufügen“, Text tippen → „Entwurf gesichert“.
+     * 3. „Eintrag hinzufügen“ im Ziel, Text tippen → „Entwurf gesichert“.
      * 4. „Bestätigen“ → „Bestätigt · Version 2“.
      * 5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
      * 6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
@@ -43,7 +45,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       })
 
       await test.step('Eintrag hinzufügen und tippen: als Entwurf gesichert', async () => {
-        await byRole('button', 'Eintrag hinzufügen').click()
+        await addEntry().click()
         await entry(1).click()
         await keys(confirmed)
         await expect(status()).toContainText('Entwurf gesichert')
@@ -55,7 +57,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       })
 
       await test.step('Noch einen Eintrag tippen, nicht bestätigen', async () => {
-        await byRole('button', 'Eintrag hinzufügen').click()
+        await addEntry().click()
         await entry(2).click()
         await keys(drafted)
         await expect(status()).toContainText('Entwurf gesichert')
