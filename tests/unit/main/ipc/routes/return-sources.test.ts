@@ -108,11 +108,12 @@ function withArtifacts() {
   return { ...trees, reviewDiff: stamped }
 }
 
-it('nennt den Code trotz Urteil und Belegordner im Worktree vollständig, mit Fingerabdruck über alles', async () => {
+it('nennt den Code trotz Urteil und Belegordner im Worktree vollständig und sauber, behält aber alle offenen Dateien', async () => {
   const trees = withArtifacts()
   const code = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
   expect(code).toMatchObject({ complete: true, open: [{ path: item.path }, { path: artifacts[1]!.path }] })
-  expect(code?.partialFingerprint).toMatch(/^[a-f0-9]{64}$/)
+  expect(code?.fingerprint).toBeUndefined()
+  expect(code?.partialFingerprint).toBeUndefined()
 })
 
 it('zählt Prüfartefakte seit der Rückgabe nicht als geänderte Dateien', async () => {

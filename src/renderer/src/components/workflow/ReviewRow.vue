@@ -4,7 +4,6 @@ import { computed, reactive } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import { latestReviewVerdict } from '../../../../shared/workflow/review-verdict'
 import { reviewDecision } from '../../../../shared/workflow/review-decision'
-import { withoutReviewArtifacts } from '../../../../shared/git/review-artifacts'
 import { useTicketSummary } from '../../composables/use-ticket-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
@@ -22,8 +21,7 @@ const verdict = computed(() => latestReviewVerdict(props.ticket))
 const checked = computed(() => props.ticket.criteria.filter((item) => item.checked).length)
 const status = computed(() => {
   const text = t.value.workflow.board.reviewDecision
-  const tree = details.value ? withoutReviewArtifacts(details.value, props.ticket.path) : null
-  const counts = reviewDecision(props.ticket.criteria, tree, repeats.options).evidenceCounts
+  const counts = reviewDecision(props.ticket.criteria, details.value ?? null, repeats.options).evidenceCounts
   if (!props.ticket.criteria.length) return text.empty
   const states = (['stale', 'unknown', 'missing', 'current'] as const).filter((key) => counts[key])
   return states.map((key) => (states.length === 1 ? text[key] : counts[key] + ' ' + text[key])).join(' · ')

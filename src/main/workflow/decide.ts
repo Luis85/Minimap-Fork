@@ -52,9 +52,9 @@ function matches(selection: ReviewSelection | undefined, code: ReturnSnapshot['c
   )
 }
 
-/** Bestätigt wird nur ein vollständig erfasster Stand ohne offenen Code; Prüfartefakte zählen nicht (Q73). */
+/** Bestätigt wird nur ein Stand mit Commit und ohne offenen Code; Prüfartefakte zählen nicht (Q73). */
 function cleanCode(code: ReturnSnapshot['code'], path: string) {
-  return !!code?.complete && code.open.every((file) => isReviewArtifact(file, path))
+  return !!code?.head && code.open.every((file) => isReviewArtifact(file, path))
 }
 
 function localProofs(board: BoardWrite, data: AppData, path: EntryPath, missing: ReturnSnapshot['missing']) {

@@ -79,15 +79,15 @@ export async function captureCode(
   const after = await trees.details(root, worktree)
   const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)
   if (!stable) return null
+  // Minimaps eigene Prüfartefakte (Q3, Q73) gehören nicht zum geprüften Stand; der
+  // Fingerabdruck übergeht sie wie die Oberfläche, der Snapshot behält alle offenen Dateien.
+  const code = open.filter((file) => !isReviewArtifact(file, item.path))
   const version = await patchVersion(
     worktree,
-    current,
-    open.map((file) => file.patch?.stamp ?? null),
+    withoutReviewArtifacts(current, item.path),
+    code.map((file) => file.patch?.stamp ?? null),
     (text) => createHash('sha256').update(text).digest('hex')
   )
-  // Minimaps eigene Prüfartefakte (Q3, Q73) machen den geprüften Code nicht unvollständig;
-  // der Fingerabdruck bleibt über alle offenen Dateien, wie ihn die Oberfläche bildet.
-  const code = open.filter((file) => !isReviewArtifact(file, item.path))
   const complete = !!(head && files && files.length === current.fileCount && code.every(completePatch))
   return { worktree, head, files, open, accepted, complete, ...version }
 }
