@@ -52,6 +52,8 @@ import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
+import { mainPlugins } from '../plugins'
+import { startMainPlugins } from '../plugins/define'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
@@ -245,6 +247,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const jobs = scheduledChecks(parts)
   return disposeAll(
     [
+      // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03).
+      ...startMainPlugins(mainPlugins, router, parts, log).values(),
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeInboxAccess(router, parts),
       routeInboxArtifacts(router, parts),
