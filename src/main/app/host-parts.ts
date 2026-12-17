@@ -117,10 +117,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: {
-      processMetrics: electronProcessMetrics(),
-      systemProcesses: systemProcessesOn(platform.id, processList)
-    },
+    pluginPorts: pluginPortsOn(platform.id, processList),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -174,6 +171,15 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
 }
 
 /** Der Systemmonitor (systemmonitor/03) liest unter macOS und Linux dasselbe `ps` wie die Terminals, unter Windows nichts. */
+/**
+ * Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). Kein Objekt im Ausdruck
+ * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
+ * überzählige Felder); er bleibt im Kern wie seine Adapter.
+ */
+function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
+  return { processMetrics: electronProcessMetrics(), systemProcesses: systemProcessesOn(system, processList) }
+}
+
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
