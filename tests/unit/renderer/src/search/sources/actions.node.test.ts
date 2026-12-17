@@ -89,6 +89,8 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     ['de', 'Workspace', 'go-workspace'],
     ['de', 'Inbox', 'go-inbox'],
     ['de', 'Workflows', 'go-workflows'],
+    ['de', 'Arbeitsstände', 'go-workContexts'],
+    ['en', 'Work Contexts', 'go-workContexts'],
     ['de', 'Worktrees', 'go-worktrees'],
     ['de', 'Studio', 'go-studio'],
     ['en', 'Studio', 'go-studio']

@@ -108,6 +108,16 @@ describe('Seitenleiste: Arbeitsstände des Projekts (M15, Ticket 53)', () => {
     expect(document.activeElement).toBe(rows[1]!.element)
   })
 
+  it('der Fokus in den Bereich geht auf die Tab-Stelle der Liste, ohne Stand ins Suchfeld', async () => {
+    const { wrapper } = await panel()
+    await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
+    expect(document.activeElement).toBe(wrapper.findAll('#sidebar-panel-workContexts li')[0]!.element)
+    mounted?.unmount()
+    const empty = await panel([])
+    await (empty.wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
+    expect(document.activeElement).toBe(empty.wrapper.get('#sidebar-panel-workContexts input[type="search"]').element)
+  })
+
   it('das Plus legt mit Namen an und öffnet den neuen Stand; Escape bricht ab', async () => {
     const { wrapper, api } = await panel([])
     const created = { ...summary(a, 'Neuer Stand', 5), entries: [], conflicts: [] }

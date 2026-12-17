@@ -111,6 +111,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
+  // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
   fake.answer(contract.environments.recent, () => [])
   fake.answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
   fake.answer(contract.inbox.search, () => [])
