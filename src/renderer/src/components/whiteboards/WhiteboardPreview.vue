@@ -33,7 +33,7 @@ const drawing = computed(() => (props.preview?.kind === 'board' ? props.preview 
           :width="box.width"
           :height="box.height"
           :rx="Math.min(4, box.width / 10)"
-          :stroke="box.color"
+          :style="box.color ? { stroke: box.color } : undefined"
         />
         <text v-if="box.label" :x="box.x + 4" :y="box.kind === 'group' ? box.y - 3 : box.y + box.height / 2 + 4">
           {{ box.label }}
@@ -85,6 +85,6 @@ const drawing = computed(() => (props.preview?.kind === 'board' ? props.preview 
 
 .box text {
   fill: var(--text);
-  font-size: 11px;
+  font-size: 12px;
 }
 </style>

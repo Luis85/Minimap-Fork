@@ -5,8 +5,8 @@
  * Speicherbereichs als Kacheln mit Vorschau; Suche (hier) und Ansicht (Seitenleiste: „Alle
  * Whiteboards“, „Ohne Gruppe“) wirken zusammen. Ein Board öffnet sich im Canvas-Editor
  * (whiteboard-canvas/01). Die Übersicht bleibt dabei stehen, nur verborgen: Zurück findet
- * denselben Ausschnitt samt Scrollstand, die Kachel des Boards bekommt den Fokus und liest ihre
- * Vorschau neu. Im schmalen Fenster trägt der Kopf den Speicherbereich selbst.
+ * denselben Ausschnitt (Suche und Ansicht im Store), die Kachel des Boards bekommt den Fokus und
+ * liest ihre Vorschau neu. Im schmalen Fenster trägt der Kopf den Speicherbereich selbst.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
@@ -78,36 +78,43 @@ watch(
 </script>
 
 <template>
-  <WhiteboardEditor v-if="library.opened" :board="library.opened" @close="library.close()" />
-  <section v-show="!library.opened" class="page whiteboards" aria-labelledby="whiteboards-title">
-    <header>
-      <div class="title-row">
-        <h1 id="whiteboards-title" class="page-title">{{ title }}</h1>
-        <WhiteboardScopeSwitch v-if="drawer.narrow" />
-      </div>
-      <input
-        :value="overview.query"
-        type="search"
-        class="search board-search"
-        autocomplete="off"
-        :placeholder="t.whiteboards.search"
-        :aria-label="t.whiteboards.search"
-        @input="overview.search(($event.target as HTMLInputElement).value)"
-      />
-    </header>
-    <div class="body">
-      <div v-if="result.kind === 'boards'" ref="grid" class="board-grid" :aria-label="title" role="list">
-        <div v-for="board in result.boards" :key="board.id" role="listitem">
-          <WhiteboardTile :scope="scope.scope" :board="board" :group="groupOf(board)" @open="open(board)" />
+  <div class="whiteboards-page">
+    <WhiteboardEditor v-if="library.opened" :board="library.opened" @close="library.close()" />
+    <section v-show="!library.opened" class="page whiteboards" aria-labelledby="whiteboards-title">
+      <header>
+        <div class="title-row">
+          <h1 id="whiteboards-title" class="page-title">{{ title }}</h1>
+          <WhiteboardScopeSwitch v-if="drawer.narrow" />
         </div>
+        <input
+          :value="overview.query"
+          type="search"
+          class="search board-search"
+          autocomplete="off"
+          :placeholder="t.whiteboards.search"
+          :aria-label="t.whiteboards.search"
+          @input="overview.search(($event.target as HTMLInputElement).value)"
+        />
+      </header>
+      <div class="body">
+        <div v-if="result.kind === 'boards'" ref="grid" class="board-grid" :aria-label="title" role="list">
+          <div v-for="board in result.boards" :key="board.id" role="listitem">
+            <WhiteboardTile :scope="scope.scope" :board="board" :group="groupOf(board)" @open="open(board)" />
+          </div>
+        </div>
+        <p v-else-if="result.kind === 'noMatch'" class="notice empty">{{ t.whiteboards.noMatch }}</p>
+        <p v-else class="notice empty">{{ t.whiteboards.empty }}</p>
       </div>
-      <p v-else-if="result.kind === 'noMatch'" class="notice empty">{{ t.whiteboards.noMatch }}</p>
-      <p v-else class="notice empty">{{ t.whiteboards.empty }}</p>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
 
 <style scoped>
+/* Eine Wurzel für `v-show` der Hauptseiten; Editor und Übersicht bleiben Kinder des Hauptbereichs. */
+.whiteboards-page {
+  display: contents;
+}
+
 .whiteboards {
   flex: 1;
 }

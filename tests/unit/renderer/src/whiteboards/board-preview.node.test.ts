@@ -96,6 +96,13 @@ describe('boardPreview', () => {
     expect(preview.boxes.map((box) => box.label)).toEqual(['Ziel', 'plan.md', 'example.org/x'])
   })
 
+  it('lässt Knoten ohne endliche Lage weg', () => {
+    // JSON liest 1e999 als Unendlich.
+    const raw = JSON.stringify({ nodes: [node('a', 0, 0), node('b', 0, 0, { width: 7 })], edges: [] })
+    const state = { kind: 'text', text: raw.replace('"width":7', '"width":1e999'), hash: 'h' } as const
+    expect(boxes(boardPreview(state)).boxes).toHaveLength(1)
+  })
+
   it('Farben nur als Preset oder Hex; Fremdes bleibt farblos', () => {
     const doc = { nodes: [node('a', 0, 0, { color: '1' }), node('b', 300, 0, { color: 'url(x)' })], edges: [] }
     const preview = boxes(boardPreview(text(doc)))

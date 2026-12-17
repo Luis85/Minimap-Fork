@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import type { SideListGroup } from '../../frame/sidebar-lists'
 import { useViewStore } from '../../stores/view'
+import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
 import { OVERVIEW_VIEWS, type OverviewView } from '../../whiteboards/overview-filter'
 import SidebarPlaceList from '../frame/SidebarPlaceList.vue'
@@ -23,7 +24,10 @@ const actions = useSidebarActions()
 const overview = useWhiteboardOverviewStore()
 const list = useTemplateRef('list')
 
-const shows = (key: OverviewView): boolean => view.page === 'whiteboards' && overview.view === key
+const library = useWhiteboardLibraryStore()
+
+/** Aktuell ist die Ansicht nur, solange die Übersicht und kein Board offen ist (Clickdummy `sidebar`). */
+const shows = (key: OverviewView): boolean => view.page === 'whiteboards' && !library.opened && overview.view === key
 
 const groups = computed<SideListGroup[]>(() => [
   { key: 'library', rows: [{ key: 'all', icon: 'cards', title: t.value.whiteboards.all, current: shows('all') }] },

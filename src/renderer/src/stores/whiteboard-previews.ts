@@ -35,16 +35,16 @@ export const useWhiteboardPreviewsStore = defineStore('whiteboard-previews', () 
   let generation = 0
 
   async function read(board: Wanted, run: number): Promise<void> {
-    let state: CanvasState
+    let preview: BoardPreview
     try {
-      state = await api.whiteboards.read({ scope: board.scope, path: board.path })
+      preview = boardPreview(await api.whiteboards.read({ scope: board.scope, path: board.path }))
     } catch {
-      state = unreadable
+      preview = boardPreview(unreadable)
     }
     if (run !== generation) return
     const key = keyOf(board)
     asked.delete(key)
-    previews.set(key, boardPreview(state))
+    previews.set(key, preview)
     if (again.delete(key)) enqueue(board)
   }
 

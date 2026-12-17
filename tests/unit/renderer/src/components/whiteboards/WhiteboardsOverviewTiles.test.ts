@@ -81,6 +81,14 @@ const defaultRead = (path: string): CanvasState => {
   if (path === 'fehlt.canvas') return { kind: 'unavailable', reason: 'missing' }
   if (path === 'kaputt.canvas') return { kind: 'text', text: '{kaputt', hash: 'k' }
   if (path === 'wirft.canvas') throw new Error('Kanal zu')
+  if (path === 'retro.canvas')
+    return {
+      kind: 'text',
+      hash: 'r',
+      text: JSON.stringify({
+        nodes: [{ id: 'r', type: 'text', text: 'Rot', color: '1', x: 0, y: 0, width: 300, height: 120 }]
+      })
+    }
   return canvasText('Ziel', 'Weg')
 }
 
@@ -97,6 +105,9 @@ describe('Übersicht Whiteboards: Kacheln', () => {
     expect(plan.findAll('svg text').map((text) => text.text())).toEqual(['Ziel', 'Weg'])
     expect(plan.get('.tile-meta').text()).toBe('Ohne Gruppe')
     expect(tile(wrapper, 'retro').get('.tile-meta').text()).toBe('Produkt')
+    // Die Farbe des Knotens gilt gegen die Vorgabe des Stils, darum inline.
+    expect(tile(wrapper, 'retro').get('svg rect').attributes('style')).toMatch(/stroke: (#[0-9a-f]{6}|rgb)/)
+    expect(plan.get('svg rect').attributes('style')).toBeUndefined()
   })
 
   it('eine fehlende, ungültige oder nicht lesbare Datei zeigt ihren Fehler nur auf ihrer Kachel', async () => {
@@ -107,7 +118,7 @@ describe('Übersicht Whiteboards: Kacheln', () => {
     expect(tile(wrapper, 'wirft').get('.problem').text()).toBe('Nicht lesbar')
     expect(tile(wrapper, 'fehlt').get('.tile-open').attributes('aria-label')).toBe('Fehlt · Datei fehlt · Ohne Gruppe')
     expect(tile(wrapper, 'plan').find('.problem').exists()).toBe(false)
-    expect(tile(wrapper, 'retro').findAll('svg rect')).toHaveLength(2)
+    expect(tile(wrapper, 'retro').findAll('svg rect')).toHaveLength(1)
 
     await tile(wrapper, 'plan').get('.tile-open').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.canvas-stub').exists()).toBe(true))

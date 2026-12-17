@@ -56,6 +56,10 @@ export type BoardPreview =
 
 const KNOWN_TYPES: ReadonlySet<string> = new Set(['text', 'file', 'link', 'group'])
 
+/** Ein Knoten, den die Vorschau zeichnen kann: bekannte Art und endliche Lage und Größe. */
+const drawable = (node: CanvasNode): boolean =>
+  KNOWN_TYPES.has(node.type) && [node.x, node.y, node.width, node.height].every(Number.isFinite)
+
 /** Die erste Zeile mit Text, ohne Zeichen von Markdown am Anfang. */
 function firstLine(text: string): string {
   for (const line of text.split(/\r?\n/)) {
@@ -104,7 +108,7 @@ const behindFirst = (a: CanvasNode, b: CanvasNode): number => Number(b.type === 
 
 /** Die Vorschau eines gültigen Boards, eingepasst und mittig in der Fläche. */
 function drawn(allNodes: readonly CanvasNode[], edges: readonly { fromNode: string; toNode: string }[]): BoardPreview {
-  const nodes = allNodes.filter((node) => KNOWN_TYPES.has(node.type)).slice(0, MAX_NODES)
+  const nodes = allNodes.filter(drawable).slice(0, MAX_NODES)
   if (nodes.length === 0) return { kind: 'blank' }
   const bounds = boundsOf(nodes)
   const scale = Math.min(
