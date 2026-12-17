@@ -1,0 +1,89 @@
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef } from 'vue'
+import type { FrameAction } from '../../../shared/interactions/custom-page'
+import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
+import { api } from '../app/api'
+import { useEnvironmentStore } from './environment'
+
+/** Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag oder `failed`, wenn die Anfrage selbst scheiterte. */
+export type SendProblem = string
+
+/**
+ * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
+ * (agent-driven-interactions/04): ihr Stand aus dem Hauptprozess, neu gelesen
+ * bei jedem `interactions.changed` dieser Umgebung. Eine Aktion bekommt ihre
+ * `eventId` einmal; scheitert die Anfrage, nimmt der nächste Versuch derselben
+ * Aktion dieselbe ID, damit ein zweiter Klick nie ein zweites Ereignis ergibt.
+ */
+export const useInteractionsStore = defineStore('interactions', () => {
+  const items = shallowRef<FrameItem[]>([])
+  /** Welche Frage gerade sendet; solange ist jede Aktion an ihr aus. */
+  const sending = ref<string>()
+  /** Der Grund des letzten gescheiterten Versands je Frage. */
+  const problems = ref<Record<string, SendProblem>>({})
+  const environment = useEnvironmentStore()
+  /** Die ID je Frage, Fassung und Aktion, bis die Aktion angekommen ist. */
+  const pendingIds = new Map<string, string>()
+  let users = 0
+  let stop: (() => void) | undefined
+
+  /** Wie viele Fragen auf den Nutzer warten oder noch nicht zugestellt sind. */
+  const open = computed(() => items.value.filter(shownInFrame).length)
+
+  async function refresh(): Promise<void> {
+    items.value = await api.interactions.items()
+  }
+
+  /** Beginnt zu folgen; gibt zurück, was wieder loslässt. */
+  function follow(): () => void {
+    if (users++ === 0) {
+      stop = api.interactions.onChanged(({ environmentPath }) => {
+        if (environmentPath === environment.environment?.path) void refresh()
+      })
+      void refresh()
+    }
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--users === 0) {
+        stop?.()
+        stop = undefined
+      }
+    }
+  }
+
+  /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung, höchstens einmal zugleich je Frage. */
+  async function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
+    if (sending.value === item.interactionId) return false
+    const key = `${item.interactionId}:${item.version}:${action}`
+    const eventId = pendingIds.get(key) ?? crypto.randomUUID()
+    pendingIds.set(key, eventId)
+    sending.value = item.interactionId
+    const { [item.interactionId]: _old, ...rest } = problems.value
+    problems.value = rest
+    try {
+      const result = await api.interactions.send({
+        interactionId: item.interactionId,
+        action,
+        version: item.version,
+        eventId,
+        ...(text !== undefined && { text })
+      })
+      if ('reason' in result) {
+        problems.value = { ...problems.value, [item.interactionId]: result.reason }
+        return false
+      }
+      pendingIds.delete(key)
+      items.value = items.value.map((each) => (each.interactionId === result.interactionId ? result : each))
+      return true
+    } catch {
+      problems.value = { ...problems.value, [item.interactionId]: 'failed' }
+      return false
+    } finally {
+      sending.value = undefined
+    }
+  }
+
+  return { items, open, sending, problems, follow, refresh, act }
+})

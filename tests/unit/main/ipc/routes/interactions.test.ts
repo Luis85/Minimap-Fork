@@ -52,7 +52,7 @@ async function setup() {
     routeInteractions(router, {
       frame,
       registry: {
-        environmentOf: (sender) =>
+        environmentOf: (sender: Pick<Page, 'id'>) =>
           sender.id === here.id ? { path: absolutePath(ENV), id: 'e' } : { path: absolutePath('/anders'), id: 'f' }
       } as never
     })

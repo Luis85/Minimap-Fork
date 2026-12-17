@@ -42,6 +42,7 @@ import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
+import { interactions } from './interactions'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -110,6 +111,7 @@ export const de = {
   settingsPage,
   sessionFilters,
   studio,
+  interactions,
   search,
   keyOverview,
   autopilot

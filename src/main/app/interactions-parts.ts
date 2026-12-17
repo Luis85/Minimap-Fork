@@ -94,8 +94,8 @@ export function composeInteractionFrame({
   own,
   broadcast
 }: FrameSources): InteractionFrame {
-  let frame: InteractionFrame | undefined
-  const host = parts.interactionGuests?.(log, (instance, proposal) => frame?.propose(instance, proposal))
+  // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
+  const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
   const tracked = new WeakSet<object>()
   const track = (owner: Pick<Page, 'id' | 'isDestroyed'>) => {
     const scope = scopeOf(owner)
@@ -103,10 +103,10 @@ export function composeInteractionFrame({
     tracked.add(scope)
     scope.own({
       dispose: () =>
-        void frame?.closeScope(owner).catch((error: unknown) => log.error('Interaktionsgäste schließen', error))
+        void frame.closeScope(owner).catch((error: unknown) => log.error('Interaktionsgäste schließen', error))
     })
   }
-  frame = own(
+  const frame = own(
     createInteractionFrame({ controller, ...(host && { host }), newInstance: () => fresh('g'), opened: track })
   )
   own(frame.onChange((environmentPath) => broadcast(interactions.changed, { environmentPath })))
