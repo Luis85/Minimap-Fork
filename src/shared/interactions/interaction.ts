@@ -88,7 +88,7 @@ const choiceContentSchema = v.pipe(
 const contentSchema = v.looseObject({ type: localIdSchema })
 
 /** Der Inhalt einer Fassung, eingepackt: Ein Inhalt darf selbst ein Feld `reason` haben. */
-function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
+export function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
   if (jsonLength(raw) > MAX_CONTENT_LENGTH) return refuse('limit_exceeded', '/content')
   const frame = v.safeParse(contentSchema, raw)
   if (!frame.success) return invalidInput(frame.issues, '/content')

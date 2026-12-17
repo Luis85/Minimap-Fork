@@ -44,7 +44,9 @@ export const APP_FILES = {
   studioTool: 'studio-tool.json',
   /** Welche Umgebung den MCP-Server `minimap-interactions` bekommt (agent-driven-interactions/02, Q75). */
   interactionSettings: 'interaction-settings.json',
-  recentItems: 'recent-items.json'
+  recentItems: 'recent-items.json',
+  /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */
+  interactions: 'interactions.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
