@@ -56,17 +56,18 @@ async function launch() {
     env: definedEnvironment(),
     timeout: 30_000
   })
+  const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
-  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1') {
+  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
     app.windows().forEach(emulateFocus)
     app.on('window', emulateFocus)
   }
   session.app = app
   await fixWindowSize(app)
-  // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (codebase-quality/60).
+  // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  await first.bringToFront()
+  if (!background) await first.bringToFront()
   return app
 }
 
@@ -145,7 +146,7 @@ function forwardLogs(app) {
     }
     // Eine Abweichung vom Vertrag, die der Hauptprozess protokolliert (`src/main/page/outgoing.ts`,
     // im E2E-Build an): `run.mjs` lässt die Stufe scheitern, sobald die Datei etwas enthält
-    // (technik/171). Synchron: Die Zeile muss stehen, bevor der Worker endet.
+    // (testing/29). Synchron: Die Zeile muss stehen, bevor der Worker endet.
     const mismatches = process.env.MINIMAP_E2E_MISMATCHES
     if (
       mismatches &&
@@ -164,7 +165,7 @@ function forwardLogs(app) {
 /**
  * Die laufende Electron-App (Playwright `ElectronApplication`). Nicht exportiert:
  * Der Treiber (`driver.mjs`) greift nur über `evaluateMain`, `nextWindow` und
- * `windowIdOf` darauf zu (technik/83, 106; `tests/lint/harnessRestriction in eslint.config.js`).
+ * `windowIdOf` darauf zu (testing/15, testing/23; `tests/lint/harnessRestriction in eslint.config.js`).
  */
 function electronApp() {
   if (!session.app) throw new Error('Die App läuft nicht.')
@@ -191,7 +192,7 @@ export function windows() {
 export async function switchTo(target) {
   if (target.isClosed()) throw new Error('Das Fenster ist geschlossen.')
   session.current = target
-  await target.bringToFront()
+  if (process.env.MINIMAP_E2E_BACKGROUND !== '1') await target.bringToFront()
   return target
 }
 
@@ -231,7 +232,7 @@ export async function clickClosingWindow(locator) {
 /**
  * Wann die laufende App gestartet wurde, in ms seit 1970. Ihr Profil und ihre
  * Protokolle teilt sie mit den Apps davor: Nach einem gescheiterten Fall startet
- * Playwright sie neu (technik/159).
+ * Playwright sie neu (testing/27).
  */
 export const launchedAt = () => session.launchedAt
 
@@ -250,7 +251,7 @@ export async function restartApp({ afterCrash = false } = {}) {
 
 /**
  * Führt `fn` im Hauptprozess aus. Nur für das Gerüst und den Treiber (`driver.mjs`);
- * Fälle gehen über `host.*` (technik/83).
+ * Fälle gehen über `host.*` (testing/15).
  */
 export function evaluateMain(fn, arg) {
   return electronApp().evaluate(fn, arg)

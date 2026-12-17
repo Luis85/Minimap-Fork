@@ -31,6 +31,7 @@ import { visibleName } from '../../terminal/mention'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
+import WorktreeDiffButton from '../sessions/WorktreeDiffButton.vue'
 import BoardWorktreeHint from '../workflow/BoardWorktreeHint.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 
@@ -122,6 +123,7 @@ onBeforeUnmount(() => {
         <p class="path-line"><BoardWorktreeHint :worktree="shownWorktree" /></p>
       </div>
       <div class="preview-actions">
+        <WorktreeDiffButton v-if="worktreeFile" :path="path" :worktree="worktree" />
         <MaximizeButton :pane="pane" />
         <PaneCloseButton
           :pane="pane"

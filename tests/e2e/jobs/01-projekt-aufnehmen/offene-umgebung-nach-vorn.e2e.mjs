@@ -1,4 +1,4 @@
-// Job 01 „Projekt aufnehmen“, Use Case 4 (job.md); übernommen von technik/208 (02-umgebung-und-sessions).
+// Job 01 „Projekt aufnehmen“, Use Case 4 (job.md); übernommen von testing/44 (02-umgebung-und-sessions).
 // Die Ordnerwahl des Systems ersetzt der Treiber (`withDialogs`); ob die App das Fenster nach vorn holt,
 // zählt der Treiber im Hauptprozess (`watchFocus`).
 import { projectName } from '../../fixtures/fixtures.mjs'

@@ -1,9 +1,17 @@
 /** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
 import type { AbsolutePath } from '../../../shared/brands'
 import { gitActions } from '../../../shared/contract/git-actions'
+import { needsSessionGuard } from '../../../shared/git/git-actions'
 import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import { createCommitSuggest, createGitActions, type GitCheckoutWatch } from '../../git'
+import {
+  createCommitSuggest,
+  createGitActions,
+  inspectRepository,
+  type GitAuthorization,
+  type GitCheckoutWatch
+} from '../../git'
+import { windowQuestions } from '../../page/window-question'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
@@ -17,10 +25,11 @@ import type { Sessions } from '../../sessions'
 import type { AppRouter } from '../sender'
 
 export interface GitActionsRouteParts {
+  authorize?: (...args: [...Parameters<GitAuthorization>, Page]) => ReturnType<GitAuthorization>
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
-  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude'>
+  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude' | 'gitSupport'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -30,7 +39,18 @@ export interface GitActionsRouteParts {
 
 export function routeGitActions(
   router: AppRouter,
-  { gitCli, gitFiles, pty, platform, pathPlatform, registry, scopeOf, checkouts, sessions }: GitActionsRouteParts
+  {
+    gitCli,
+    gitFiles,
+    pty,
+    platform,
+    pathPlatform,
+    registry,
+    scopeOf,
+    checkouts,
+    sessions,
+    authorize
+  }: GitActionsRouteParts
 ): Disposable {
   /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
   const refresh = (folder: AbsolutePath): void => {
@@ -60,13 +80,42 @@ export function routeGitActions(
       }
     }))
   }
+  const questions = windowQuestions(false)
+  const pending = new Map<string, () => void>()
   const route = router.area(gitActions, {
+    answer: ({ requestId, confirmed }, sender) => questions.answer(requestId, confirmed, sender),
+    requirement: async ({ refresh }, sender) => {
+      const installation = (await platform.gitSupport?.check(refresh)) ?? {
+        state: 'unusable' as const,
+        file: null,
+        version: null
+      }
+      return inspectRepository(installation, registry.environmentOf(sender)?.path, gitFiles, gitCli, pathPlatform)
+    },
+    discardPreview: (selection, sender) => {
+      const folder = registry.environmentOf(sender)?.path
+      return folder ? actions.previewDiscard(folder, selection) : null
+    },
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'missing' }
+      if (!authorize && needsSessionGuard(action.kind)) return { ok: false, reason: 'refused' }
       trackPage(sender)
+      const scope = scopeOf(sender)
       return actions.run(environment.path, action, {
         page: sender.id,
+        publishing: (force) => publish(sender, gitActions.publishing, { requestId, force }),
+        confirm: (question) => {
+          const key = sender.id + ':' + requestId
+          return questions
+            .ask(sender, scopeOf, (id) => {
+              pending.set(key, () => questions.answer(id, false, sender))
+              publish(sender, gitActions.question, { requestId: id, ...question })
+            })
+            .finally(() => pending.delete(key))
+        },
+        current: () => scope.alive && registry.environmentOf(sender)?.path === environment.path,
+        ...(authorize && { authorize: (...args: Parameters<GitAuthorization>) => authorize(...args, sender) }),
         requestId,
         output: (data) => publish(sender, gitActions.output, { requestId, data }),
         prompt: () => publish(sender, gitActions.prompt, { requestId })
@@ -74,11 +123,19 @@ export function routeGitActions(
     },
     input: ({ requestId, data }, sender) => actions.input(sender.id, requestId, data),
     resize: ({ requestId, cols, rows }, sender) => actions.resize(sender.id, requestId, cols, rows),
-    cancel: async ({ requestId }, sender) => actions.cancel(sender.id, requestId),
+    cancel: async ({ requestId }, sender) => {
+      actions.cancel(sender.id, requestId)
+      pending.get(sender.id + ':' + requestId)?.()
+    },
     sessionsInFolder: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
-      if (!environment) return []
-      return sessionsInMainFolder(await sessions.environmentSessions(environment.path, { fresh: true }))
+      if (!environment) return null
+      const current = await sessions.environmentSessions(environment.path, { fresh: true }).catch(() => undefined)
+      // Nur die ergänzende Liste ist entbehrlich. Der Schreiber muss im Main
+      // weiterhin die vollständige, aktuelle Reservierung erhalten.
+      if (!current) return 'preview-unavailable'
+      if (current.some((item) => !item.worktree && !item.location && item.status !== 'ended')) return null
+      return sessionsInMainFolder(current)
     },
     suggestCommit: async ({ requestId }, sender) => {
       const environment = registry.environmentOf(sender)
@@ -92,6 +149,7 @@ export function routeGitActions(
     dispose() {
       route.dispose()
       actions.dispose()
+      for (const cancel of pending.values()) cancel()
       suggest.dispose()
     }
   }

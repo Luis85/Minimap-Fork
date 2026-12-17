@@ -159,7 +159,7 @@ nordlicht(({ openProject }) => {
         }
         await writeFile(agentsFile, JSON.stringify(agents))
         await waitUntil(() => inPage(async (id) => 'ok' in (await window.minimap.inbox.transcript(id)), sessionId))
-        await sidebarTab('sessions').click()
+        await sidebarTab('workspace').click()
         await treeRow(visible.title).waitFor()
         await expect(treeRow(title)).toHaveCount(0)
       })

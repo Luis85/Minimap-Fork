@@ -10,12 +10,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { AgentProviderId } from '../../../../shared/agent-provider'
 import { fileReasonText } from '../../../../shared/file-problem'
-import type { Language } from '../../../../shared/i18n'
-import type { SetupPlan, SetupPlanItem, SetupResult } from '../../../../shared/setup/model'
+import type { SetupResult } from '../../../../shared/setup/model'
 import { api } from '../../app/api'
 import { errorText } from '../../errors/readable-error'
 import {
-  canChooseLanguage,
   canSubmit as canSubmitNow,
   closeOnly as closeOnlyNow,
   configuredNotice,
@@ -23,17 +21,14 @@ import {
   createdNote,
   failureOf,
   isFinished,
-  isRootLocked,
-  planInput,
   planProblem,
   requestFailed,
   rootNote,
-  rootToPlan,
   runInput,
   shouldStartSession
 } from '../../setup/setup-state'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { latest } from '../../util/latest'
+import { useSetupPlan } from '../../composables/use-setup-plan'
 import { useNoticesStore } from '../../stores/notices'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
@@ -64,65 +59,27 @@ const providerId = ref<AgentProviderId>(
   })
 )
 
-const root = ref('')
-/** Die Sprache der Dateien (setup-onboarding/05): vorbelegt mit der der App, geraten wird nicht. */
-const language = ref<Language>(currentLanguage())
-const plan = ref<SetupPlan>()
-/** Die Liste des letzten tauglichen Plans: Sie bleibt stehen, während ein neuer Pfad geprüft wird. */
-const items = ref<SetupPlanItem[]>([])
-const checking = ref(true)
 const busy = ref(false)
 const result = ref<SetupResult>()
-const loadFailed = ref(false)
-
-const nextCheck = latest()
-async function load(wanted: string | undefined): Promise<void> {
-  const isLatest = nextCheck()
-  checking.value = true
-  try {
-    const latest = await api.setup.plan(planInput(wanted, language.value))
-    if (!isLatest()) return
-    plan.value = latest
-    loadFailed.value = false
-    if (latest.kind === 'ready') {
-      items.value = latest.items
-      // Die Vorbelegung (oder der Ordner aus `.minimap/workflow.json`) steht im Feld.
-      if (wanted === undefined || latest.rootLocked) root.value = latest.root
-    }
-  } catch {
-    if (isLatest()) loadFailed.value = true
-  } finally {
-    if (isLatest()) checking.value = false
-  }
-}
-
+/** Ticket-Ordner, Sprache der Dateien (setup-onboarding/05, vorbelegt mit der der App) und der Plan dazu. */
+const { root, language, plan, items, checking, loadFailed, locked, load, input, chooseLanguage, dispose } =
+  useSetupPlan(currentLanguage(), {
+    plan: (request) => api.setup.plan(request),
+    setTimer: (run, ms) => {
+      const id = setTimeout(run, ms)
+      return () => clearTimeout(id)
+    },
+    busy: () => busy.value
+  })
 onMounted(() => void load(undefined))
+onBeforeUnmount(dispose)
 
-/** Geprüft wird erst, wenn eine Weile nichts getippt wird; bis dahin gilt die Liste als veraltet. */
-let pending: ReturnType<typeof setTimeout> | undefined
-function input(value: string): void {
-  root.value = value
-  checking.value = true
-  clearTimeout(pending)
-  pending = setTimeout(() => void load(value), 250)
-}
-onBeforeUnmount(() => clearTimeout(pending))
-
-/** Eine andere Sprache ändert Namen und Inhalte (etwa das erste Feature): neu planen. */
-function chooseLanguage(next: Language): void {
-  if (!canChooseLanguage(next, language.value, busy.value)) return
-  language.value = next
-  clearTimeout(pending)
-  void load(rootToPlan(locked.value, root.value))
-}
-
-const locked = computed(() => isRootLocked(plan.value))
 const problem = computed(() => planProblem(plan.value))
 const configured = computed(() => configuredPlan(plan.value))
 const notice = computed(() => configuredNotice(plan.value, result.value))
 const finished = computed(() => isFinished(result.value))
 const failure = computed(() => failureOf(result.value))
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (technik/164), sonst der Text des Fehlers. */
+/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (reliability/09), sonst der Text des Fehlers. */
 const failureText = computed(() => {
   const found = failure.value
   if (!found) return ''

@@ -1,7 +1,7 @@
 // Eigenschaft: Das Workflow-Board hält seine Maße im echten Fenster: Der Schalter „Nur offene“ springt
 // nicht, die Liste neben den Details rollt bei 1200 px nicht seitlich, die Aktionen bei 1200 × 800 stehen
 // in einer Zeile, und bei 640 px läuft nichts über (workflow-board/28, 46). happy-dom misst kein Layout.
-// Übernommen aus dem alten Fall 04-workflow-board (technik/212, 218).
+// Übernommen aus dem alten Fall 04-workflow-board (testing/48, testing/54).
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, exists, expect, find, inPage, innerText, pause, test, waitUntil } from '../support/harness.mjs'

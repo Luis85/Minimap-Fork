@@ -88,6 +88,33 @@ export function featureFailure(result: Exclude<CreateResult, { kind: 'created' }
   return result.reason === 'root' ? { kind: 'invalidRoot' } : { kind: 'invalidName' }
 }
 
+/** Die Texte, die `featureFailureText` braucht: aus dem Katalog (`workflow.newFeature`, `workflow.ticket.writeFailed`). */
+interface FailureTexts {
+  exists: string
+  reserved: string
+  invalidRoot: string
+  invalidName: string
+  partial: (created: string[]) => string
+  writeFailed: (message: string) => string
+}
+
+/** Der Text zu einem Ergebnis, das nicht „angelegt“ ist (infrastructure/24, vorher ein `switch` im Dialog). */
+export function featureFailureText(result: Exclude<CreateResult, { kind: 'created' }>, texts: FailureTexts): string {
+  const failure = featureFailure(result)
+  switch (failure.kind) {
+    case 'exists':
+      return texts.exists
+    case 'reserved':
+      return texts.reserved
+    case 'invalidRoot':
+      return texts.invalidRoot
+    case 'invalidName':
+      return texts.invalidName
+    case 'partial':
+      return `${texts.writeFailed(failure.message)} ${texts.partial(failure.created)}`
+  }
+}
+
 /** Nach einem Teilzustand: „Fehlendes ergänzen“ ist sinnvoll, wenn schon etwas entstand. */
 export function offersComplete(result: Exclude<CreateResult, { kind: 'created' }>): boolean {
   return result.kind === 'failed' && result.created.length > 0

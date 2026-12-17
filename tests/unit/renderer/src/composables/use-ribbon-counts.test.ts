@@ -31,7 +31,7 @@ async function counts() {
 }
 
 describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', () => {
-  it('Sessions: „braucht dich“ als Wort und als Zahl auf dem Symbol, archivierte zählen nicht', async () => {
+  it('Sessions am Workspace: „braucht dich“ als Wort und als Zahl auf dem Symbol, archivierte zählen nicht', async () => {
     const { counts: words, badges } = await counts()
     useSessionsStore().sessions = [
       session({ id: 'a', status: 'needs-you' }),
@@ -39,16 +39,16 @@ describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', 
       session({ id: 'c', status: 'needs-you', archived: true }),
       session({ id: 'd', status: 'running' })
     ]
-    expect(words.value.sessions).toMatchObject({ tone: 'needs-you', spoken: true })
-    expect(words.value.sessions?.text).toMatch(/^2 /)
-    expect(badges.value.sessions).toBe(2)
+    expect(words.value.workspace).toMatchObject({ tone: 'needs-you', spoken: true })
+    expect(words.value.workspace?.text).toMatch(/^2 /)
+    expect(badges.value.workspace).toBe(2)
   })
 
   it('ohne „braucht dich“ zählt „läuft“, ohne Zahl auf dem Symbol', async () => {
     const { counts: words, badges } = await counts()
     useSessionsStore().sessions = [session({ id: 'a', status: 'running' })]
-    expect(words.value.sessions).toMatchObject({ tone: 'running', spoken: true })
-    expect(badges.value.sessions).toBeUndefined()
+    expect(words.value.workspace).toMatchObject({ tone: 'running', spoken: true })
+    expect(badges.value.workspace).toBeUndefined()
   })
 
   it('Worktrees als bloße Zahl, die nicht in den Namen des Knopfs gehört; 0 zeigt nichts', async () => {
@@ -61,9 +61,9 @@ describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', 
   it('die Filter der Seitenleiste wirken nicht auf die Zähler (Entscheidung 10)', async () => {
     const { counts: words, badges } = await counts()
     useSessionsStore().sessions = [session({ id: 'a', status: 'needs-you' }), session({ id: 'b', status: 'running' })]
-    const before = words.value.sessions
+    const before = words.value.workspace
     useSessionFilters().selection.status = ['running']
-    expect(words.value.sessions).toEqual(before)
-    expect(badges.value.sessions).toBe(1)
+    expect(words.value.workspace).toEqual(before)
+    expect(badges.value.workspace).toBe(1)
   })
 })

@@ -1,6 +1,6 @@
 /**
  * Was die Aktionen an einer Session brauchen: Fortsetzen, Beenden, Umbenennen und
- * Archivieren (technik/168). Die Bündel entstehen aus den Sessions-Daten, nicht im
+ * Archivieren (architecture/92). Die Bündel entstehen aus den Sessions-Daten, nicht im
  * Zusammenbau; `app/compose.ts` reicht sie an die Routen und an die Rückfrage beim Beenden.
  */
 import type { AbsolutePath } from '../../shared/brands'

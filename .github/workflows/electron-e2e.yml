@@ -1,11 +1,11 @@
 name: Electron E2E
 
-# Die E2E-Suite außerhalb der Pull-Request-Prüfung (technik/232, technik/237, ADR 0023). Bei jedem Pull Request läuft
+# Die E2E-Suite außerhalb der Pull-Request-Prüfung (infrastructure/22, infrastructure/23, ADR 0023). Bei jedem Pull Request läuft
 # sie nur unter Linux, als Job „E2E (Linux)“ in checks.yml: Die Fake-Stufe ersetzt Plattform, `claude` und Terminal und
 # prüft darum auf jedem System dasselbe. Was ein System eigen hat, prüft der Job „Plattform“ in checks.yml.
 # Hier laufen:
 # - nachts auf main alle drei Systeme, die README-Screenshots unter macOS und der Rauchtest im Browser unter macOS
-#   (`test:web`, Chromium und WebKit; Schrift und Layout sind Sache des Systems, technik/235);
+#   (`test:web`, Chromium und WebKit; Schrift und Layout sind Sache des Systems, testing/66);
 # - von Hand Linux, mit `systeme: alle` auch macOS, Windows und der Rauchtest;
 # - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows und der Rauchtest. Ohne das Label
 #   startet ein Pull Request hier keinen Job.
@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Erstes Tor (technik/225): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
+  # Erstes Tor (infrastructure/18): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
   schnellpruefung:
     name: Schnellprüfung
     if: >-
@@ -95,7 +95,7 @@ jobs:
       package-timeout: 35
       screenshots: ${{ github.event_name == 'schedule' }}
 
-  # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (technik/235), darum
+  # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (testing/66), darum
   # unter macOS. 170 Fälle mit einem Worker brauchen gut 10 Minuten; im Pull Request nur mit dem Label.
   browser:
     name: Rauchtest im Browser (macOS)
@@ -121,3 +121,11 @@ jobs:
           browsers: chromium webkit
       - run: npm run test:web
         timeout-minutes: 20
+      - name: Browser-Spuren bei Fehlern sichern
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-spuren
+          path: artifacts/web/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7

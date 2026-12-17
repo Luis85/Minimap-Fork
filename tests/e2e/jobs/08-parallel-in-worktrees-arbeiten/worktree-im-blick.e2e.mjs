@@ -79,7 +79,11 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Die Ansicht nennt die geänderten Dateien', async () => {
-        await expect(byRole('button', 'src/karte.ts geändert 12 hinzugefügt, 3 entfernt', main())).toBeVisible()
+        const row = main()
+          .getByRole('listitem')
+          .filter({ has: page().getByRole('button', { name: 'Diff von src/karte.ts', exact: true }) })
+        await expect(row).toContainText('geändert')
+        await expect(byRole('img', '12 hinzugefügt, 3 entfernt', row)).toBeVisible()
       })
 
       await test.step('In der Ansicht steht nur die Session des Worktrees', async () => {

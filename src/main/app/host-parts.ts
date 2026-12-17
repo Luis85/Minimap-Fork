@@ -2,7 +2,7 @@
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
- * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
+ * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -42,6 +42,7 @@ import { environmentFiles } from '../adapters/node-files/text-files'
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
+import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
@@ -56,7 +57,8 @@ import type { AppParts } from './compose'
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
-export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
+export function hostParts(host: HostPlatform = systemPlatform): AppParts {
+  const platform = withRequiredGit(host)
   const executable = (file?: string) => resolveCodex(platform.id, file)
   return {
     platform,
@@ -133,5 +135,5 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/** Die Hülle der App von Electron (technik/123). */
+/** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell

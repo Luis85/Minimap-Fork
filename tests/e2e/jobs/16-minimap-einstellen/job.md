@@ -2,13 +2,13 @@
 
 > Wenn Minimap anders arbeiten soll, als es vorgibt, will ich die Einstellungen an einer Stelle finden und ändern, damit die Änderung überall gilt, wo sie wirkt.
 
-`describe` je Use Case: `Minimap einstellen › <Use Case>`. Bestand und Herkunft der Fälle: technik/224, `## Comments`.
+`describe` je Use Case: `Minimap einstellen › <Use Case>`. Bestand und Herkunft der Fälle: testing/60, `## Comments`.
 
 ## Ausgangslage
 
 Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit ihren Sessions, Dateien in der Seitenleiste.
 
-`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`) und Claude Code im Terminal als Vorgabe des Anbieters.
+`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`), Reihenfolge und Auswahl der Bereiche im Ribbon und Claude Code im Terminal als Vorgabe des Anbieters.
 
 Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Menü des Hauptprozesses und die gespeicherten Einstellungen.
 
@@ -20,7 +20,7 @@ Datei: `einstellungen-oeffnen.e2e.mjs`
 - **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich, ihre Überschrift hat den Fokus, die Seitenleiste zeigt die Gliederung; ein Eintrag springt zu seiner Gruppe; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
 - **Grenzen:** Menü des Hauptprozesses (Gehe zu, Häkchen), Fenster und Fokus nach dem Sprung, `settings.json` über IPC.
 
-Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
+Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.node.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
 
 ### Journey: Gehe zu öffnet die Einstellungen, die Gliederung springt, und Automatisch speichern folgt im Menü
 
@@ -50,3 +50,21 @@ Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
 6. Esc → der Dialog ist zu.
+
+## 3. Die Leiste anpassen
+
+Datei: `leiste-anpassen.e2e.mjs`
+
+- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen unter „Bereiche in der Leiste“.
+- **Ergebnis:** Das Ribbon zeigt die gewählten Bereiche in der eigenen Reihenfolge, auch nach einem Neustart.
+- **Grenzen:** Ziehen im echten Fenster, `settings.json` über einen Neustart.
+
+Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
+
+### Journey: Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart
+
+1. Umgebung Nordlicht öffnen → das Ribbon beginnt mit Workspace.
+2. „Studio“ vor „Workspace“ ziehen → Studio steht zuoberst, Workspace darunter.
+3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
+4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
+5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.

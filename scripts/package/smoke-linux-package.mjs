@@ -1,4 +1,4 @@
-// Startet das gepackte Linux-Paket einmal wirklich (technik/44), wie
+// Startet das gepackte Linux-Paket einmal wirklich (infrastructure/10), wie
 // smoke-win-package.mjs unter Windows: frisches Profil, ein nachgebautes
 // `claude` im PATH, eine Umgebung öffnen, ein Terminal anhängen, eine Zeile
 // Ausgabe lesen, beenden, prüfen, dass kein Prozess bleibt. Der Ablauf steht in

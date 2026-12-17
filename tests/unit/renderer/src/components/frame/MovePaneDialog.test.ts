@@ -41,6 +41,10 @@ describe('MovePaneDialog', () => {
       { pane: 'root', edge: 'right' },
       { kind: 'gitDiff', target: { kind: 'unstaged', path: 'src/index.ts', from: null } }
     )
+    view.splitAt(
+      { pane: 'root', edge: 'right' },
+      { kind: 'worktreeDiff', target: { worktree: null, comparison: { kind: 'uncommitted' }, path: 'src/offen.ts' } }
+    )
     view.splitAt({ pane: 'root', edge: 'right' }, { kind: 'gitRemoteBranches' })
     view.splitAt({ pane: 'root', edge: 'right' }, { kind: 'shell', shell: 'sh-1' as never })
     view.splitAt({ pane: 'root', edge: 'right' }, { kind: 'session', id: 'sess-1' as never, reading: false })
@@ -57,9 +61,10 @@ describe('MovePaneDialog', () => {
     expect(labels).toContain('.scratch/a.md')
     expect(labels).toContain('src/app.ts')
     expect(labels).toContain('src/index.ts')
+    expect(labels).toContain('src/offen.ts')
     expect(labels).toContain('Remote-Branches')
     expect(labels).toContain('Build-Shell')
     expect(labels).toContain('Release prüfen')
-    expect(labels.some((text) => text.includes('9'))).toBe(true)
+    expect(labels.some((text) => text.includes('10'))).toBe(true)
   })
 })

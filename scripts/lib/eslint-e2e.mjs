@@ -1,4 +1,4 @@
-// Drei Regeln für die E2E-Suite (technik/205, 233, docs/e2e-teststrategie.md), in eslint.config.js als
+// Drei Regeln für die E2E-Suite (testing/41, testing/64, docs/e2e-teststrategie.md), in eslint.config.js als
 // lokales Plugin `e2e`. Die ersten beiden hängen an Kommentaren, die `no-restricted-syntax` nicht sieht; die
 // dritte steht hier, weil ein eigener Block mit `no-restricted-*` die Optionen der übrigen Blöcke ersetzte.
 // - `named-selectors` (nur tests/e2e/jobs/**): Ein fester Selektor-Text mit CSS-Klasse, ID oder XPath
@@ -10,7 +10,7 @@
 //   Ticketnummer `<bereich>/<NN>` im Kommentar direkt darüber; `<bereich>` ist ein Ordner unter `.scratch/`.
 // - `no-platform-checks` (tests/e2e/jobs/**, tests/e2e/eigenschaften/**): kein `isMac`, `isWindows`,
 //   `process.platform` und kein `platform` aus `node:os`. Was der Treiber je System anders tun muss, steht in
-//   tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests (technik/233, ADR 0023).
+//   tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests (testing/64, ADR 0023).
 
 import { readdirSync } from 'node:fs'
 
@@ -151,7 +151,7 @@ const fixmeWithTicket = {
     type: 'problem',
     messages: {
       missing:
-        'test.fixme nur mit Ticketnummer (<bereich>/<NN>, etwa technik/205) im Kommentar direkt darüber: Das Ticket repariert den Fall (docs/e2e-teststrategie.md).'
+        'test.fixme nur mit Ticketnummer (<bereich>/<NN>, etwa testing/41) im Kommentar direkt darüber: Das Ticket repariert den Fall (docs/e2e-teststrategie.md).'
     },
     schema: []
   },
@@ -199,7 +199,7 @@ const noPlatformChecks = {
     type: 'problem',
     messages: {
       platform:
-        'Journeys und Eigenschaften prüfen das System nicht (isMac, isWindows, process.platform, platform()). Was der Treiber je System anders tun muss, gehört nach tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests im Job „Plattform“ (docs/e2e-teststrategie.md, technik/233).'
+        'Journeys und Eigenschaften prüfen das System nicht (isMac, isWindows, process.platform, platform()). Was der Treiber je System anders tun muss, gehört nach tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests im Job „Plattform“ (docs/e2e-teststrategie.md, testing/64).'
     },
     schema: []
   },

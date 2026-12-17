@@ -1,7 +1,7 @@
 /**
  * Wann Esc eine Ansicht verlässt. Gemeinsam für die Dateivorschau und die
  * Leseansicht. Was darüber liegt, nimmt Esc vorher: Die Ansicht hört über
- * `useWindowKey` und bekommt die Taste unter einem Overlay gar nicht (technik/137).
+ * `useWindowKey` und bekommt die Taste unter einem Overlay gar nicht (user-interface/03).
  */
 
 /** `true`: Diese Ansicht verlässt sich. */

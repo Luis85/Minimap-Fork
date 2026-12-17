@@ -29,7 +29,7 @@ export type UiErrorReport = v.InferOutput<typeof uiErrorReportSchema>
 /** Zeitpunkte in Millisekunden seit 1970; der Hauptprozess rechnet sie auf seine Zeitachse um. */
 const startTime = v.pipe(v.number(), v.minValue(0), v.maxValue(8.64e15))
 
-/** Die Startzeiten der Oberfläche für die Zeile `start` im Protokoll (technik/151). */
+/** Die Startzeiten der Oberfläche für die Zeile `start` im Protokoll (performance/03). */
 const startReportSchema = v.object({ firstPaint: startTime, usable: startTime })
 
 export type StartReport = v.InferOutput<typeof startReportSchema>
@@ -202,7 +202,7 @@ export const app = {
   reportError: message('app.report-error', { in: uiErrorReportSchema }),
   /**
    * Das erste Bild und die bedienbare Oberfläche, einmal je Seitenladen. Der
-   * Hauptprozess schreibt daraus die Zeile `start` (technik/151). Eine Nachricht:
+   * Hauptprozess schreibt daraus die Zeile `start` (performance/03). Eine Nachricht:
    * Ginge sie verloren, fehlte nur die Zeile.
    */
   reportStart: message('app.report-start', { in: startReportSchema }),
@@ -214,7 +214,9 @@ export const app = {
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
   leaveRequested: event('app.leave-requested', v.number()),
-  /** Die Antwort auf `leaveRequested`: Darf das Fenster schließen? */
+  /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
+  checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
+  /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
   answerLeave: message('app.answer-leave', {
     in: v.object({
       requestId,

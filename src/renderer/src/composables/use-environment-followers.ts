@@ -37,7 +37,7 @@ import { recentOpensFollower } from './use-recent-opens'
 /**
  * Die Stores, die dem Hauptprozess folgen, solange die Umgebung steht, und die Befehle
  * und Meldungen des Hauptprozesses für dieses Fenster (U8). `EnvironmentView` ruft es
- * auf; alles läuft in ihrem Scope und endet mit ihr (technik/179, app-rahmen/51).
+ * auf; alles läuft in ihrem Scope und endet mit ihr (architecture/100, app-rahmen/51).
  */
 export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void>): void {
   const notices = useNoticesStore()

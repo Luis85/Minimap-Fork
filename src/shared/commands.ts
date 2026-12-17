@@ -1,5 +1,5 @@
 /**
- * Befehls-Register (technik/140, Review 5.2 O6): Kennung, Titel, Kürzel je System,
+ * Befehls-Register (user-interface/05, Review 5.2 O6): Kennung, Titel, Kürzel je System,
  * `visible`/`enabled` über einen kleinen Zustand. Was ein Befehl tut, steht in
  * einer Tabelle von Handlern je Gruppe bei dem, der ihn ausführt; Menü und Taste
  * rufen sie über `execute` (app-rahmen/49). App-Menü und Explorer-Menü: eigene Module.
@@ -18,13 +18,14 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
+import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
 // Das Menü ⋯ eines Worktrees steht in einer eigenen Datei (worktree-management/20, sonst zu viele Zeilen).
 export {
-  mergeable,
+  mainFolderCommands,
   worktreeMenuCommands,
   type WorktreeMenuCommandId,
   type WorktreeMenuState
@@ -346,6 +347,7 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | WorktreeMenuCommandId
+  | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId
   | ShellMenuCommandId

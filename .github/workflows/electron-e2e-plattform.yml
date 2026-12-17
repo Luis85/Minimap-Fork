@@ -1,12 +1,12 @@
 name: Electron E2E je System
 
-# Die Electron-E2E eines Systems (technik/232, ADR 0023), aufgerufen von electron-e2e.yml (nachts, von Hand und mit dem
+# Die Electron-E2E eines Systems (infrastructure/22, ADR 0023), aufgerufen von electron-e2e.yml (nachts, von Hand und mit dem
 # Label `alle-systeme`), von checks.yml (Linux bei jedem bereiten Pull Request) und von pakete.yml vor einem Beta-Release
 # je System (release-workflow/07). Kein `concurrency`: Mehrere Aufrufe aus einem Lauf laufen nebeneinander, es gilt die
 # Gruppe des Aufrufers. Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
-# Zuerst baut der Job build die Testbuilds einmal (technik/228). Die Fake-Stufe läuft danach in drei Teilen, geteilt
+# Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach in drei Teilen, geteilt
 # nach den Zeiten in tests/e2e/timings.json, mit `fail-fast: true`: Ein roter Teil bricht die anderen ab. Die weiteren Stufen,
 # die README-Screenshots und das Paket starten nur nach drei grünen Teilen (kein `!cancelled()`).
 # Die Wartezeit auf einen Runner zählt zu `timeout-minutes`: Ein macOS-Job, der hinter den Jobs aus checks.yml wartete,
@@ -190,7 +190,7 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
 
-  # Das Paket des Systems (suche/06, technik/44, technik/45): Bau, Prüfung des Inhalts samt Start des mitgelieferten
+  # Das Paket des Systems (suche/06, infrastructure/10, infrastructure/11): Bau, Prüfung des Inhalts samt Start des mitgelieferten
   # ripgrep (check-*-package.mjs, Teil von build:*), dann ein Start der App mit frischem Profil, nachgebautem `claude`
   # und angehängtem Terminal (smoke-*-package.mjs). macOS: Apple Silicon, ad hoc signiert (electron-builder.yml).
   # Erst nach der Fake-Stufe: Sonst wartete unter macOS ein sechster Job ohne Runner.

@@ -151,7 +151,7 @@ export function failureOf(error: unknown): Failure {
 }
 
 /**
- * Der Fehler als Ergebnis, mit seiner Art (technik/164): eine markierte
+ * Der Fehler als Ergebnis, mit seiner Art (reliability/09): eine markierte
  * Ablehnung aus dem Hauptprozess (`remoteFailure`) oder ein `Failed` behält
  * sie, alles andere ist `unexpected`. Ist eine Ablehnung ohne Art,
  * ersetzt `unexpectedText` ihren rohen Text, etwa durch einen allgemeinen

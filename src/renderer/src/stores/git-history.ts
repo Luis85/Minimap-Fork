@@ -6,7 +6,7 @@ import { HISTORY_PAGE, MAX_HISTORY_COMMITS, type History } from '../../../shared
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { latest } from '../util/latest'
-import { useViewStore } from './view'
+import { useGitBarStore } from './git-bar'
 
 /** Was die Leiste über den Verlauf weiß. */
 type HistoryRead = { kind: 'reading' } | { kind: 'read'; history: History } | { kind: 'failed'; reason: GitBarReason }
@@ -86,7 +86,7 @@ export const useGitHistoryStore = defineStore('git-history', () => {
 
   /** Zeigt den Diff einer Datei im Feld (git/06). */
   function openDiff(target: GitDiffTarget): void {
-    void useViewStore().showOverlay({ kind: 'gitDiff', target })
+    void useGitBarStore().showInWorkspace({ kind: 'gitDiff', target })
   }
 
   /** „Hash kopieren“: in die Zwischenablage; `true`, wenn es ging. */

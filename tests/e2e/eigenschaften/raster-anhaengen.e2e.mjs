@@ -1,7 +1,7 @@
 // Eigenschaft: Das Raster hält viele Sessions aus: Zehn hängen an, ohne dass eine Kachel leer steht,
 // Ziehen am Fensterrand rechnet die Kacheln erst am Ende neu, und eine Kachel, die nach vorn rückt,
 // ändert keine Größe. Übernommen aus dem alten Fall 05b-raster-anhaengen-und-last und
-// 05c-raster-zwanzig-kacheln (technik/218).
+// 05c-raster-zwanzig-kacheln (testing/54).
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
@@ -95,7 +95,7 @@ nordlicht(({ openProject }) => {
         console.log('FITS beim Ziehen je Kachel', JSON.stringify(perTile))
         expect(perTile).toHaveLength(10)
         // Wie oft eine Kachel beim Ziehen anpasst, fassen die Systeme verschieden zusammen; die Grenze von zwei
-        // Anpassungen prüft tests/unit/renderer/src/terminal/terminal-sizing.test.ts (technik/233).
+        // Anpassungen prüft tests/unit/renderer/src/terminal/terminal-sizing.node.test.ts (testing/64).
       })
     })
 

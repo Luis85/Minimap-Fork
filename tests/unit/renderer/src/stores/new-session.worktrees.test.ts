@@ -81,6 +81,18 @@ describe('Schnellstart aus Menü und Kürzel mit Schalter „Worktree“ (worktr
     expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { worktree: '/repo/feature' } })
     expect(api.newSession.start).not.toHaveBeenCalled()
   })
+  it('auch über dem Diff aus der Ansicht des Worktrees', async () => {
+    const worktree = '/repo/feature'
+    await mainView.navigate({ type: 'worktree', path: worktree })
+    const target = { worktree, comparison: { kind: 'uncommitted' as const }, path: 'x.md' }
+    await mainView.showOverlay({ kind: 'worktreeDiff', target })
+    useSettingsStore().set('preferredSessionKind', 'native')
+    newSessions.onQuickStart(useQuickStartHere())
+    newSessions.follow()
+    api.emit('app.commandRequested', 'new-session')
+    await flushPromises()
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { worktree } })
+  })
   it('übernimmt der Schalter, startet der Store nicht selbst; sonst wie bisher', async () => {
     let inWorktree = true
     const route = vi.fn(() => inWorktree)
@@ -153,7 +165,7 @@ describe('Gescheiterte Vorbereitung eines neuen Worktrees (worktree-management/0
   it('„Erneut versuchen“ von der Kachel startet nichts, sondern zeigt die Wahl im Vollbild', async () => {
     api.newSession.start.mockResolvedValueOnce({ ok: false, failure: preparationFailed, worktree: created })
     await newSessions.startNewSession(request)
-    // Der Fehler steht auf der Kachel im Raster; wer den Start verlässt, verwirft ihn sonst (technik/178).
+    // Der Fehler steht auf der Kachel im Raster; wer den Start verlässt, verwirft ihn sonst (user-interface/10).
     const failed = terminals.newSession!
     await mainView.navigate({ type: 'leave' })
     terminals.newSession = failed

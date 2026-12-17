@@ -1,4 +1,4 @@
-// Terminal lesen und schreiben, für Journeys mehrerer Jobs (technik/219): Ausgabe am Eingang des
+// Terminal lesen und schreiben, für Journeys mehrerer Jobs (testing/55): Ausgabe am Eingang des
 // Renderers, wie von der PTY, damit die Folge auf jeder Plattform dieselbe ist (terminal/69); Puffer als
 // Text; Scrollstand; Auswahl; Lage eines Textes. Jede Hilfe nimmt den Selektor des Elements, an dem
 // `minimapTerminal` hängt; die Funktionen in `inPage` laufen in der Seite und sehen nur ihr Argument.
@@ -75,7 +75,7 @@ export const selectWrappedLine = (selector, prefix) =>
 export const textCenter = (selector, text) =>
   inPage(
     ({ selector, wanted }) => {
-      // Aus Puffer und Zellgröße gerechnet: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+      // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
       const element = document.querySelector(selector)
       const terminal = element?.minimapTerminal
       const cell = terminal?._core?._renderService?.dimensions?.css?.cell

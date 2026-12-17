@@ -1,6 +1,6 @@
 // Eigenschaft: Geben drei Sessions zugleich je 5 MB aus, kommt jede Flut bis zum Ende, und eine vierte
 // Session gibt dabei jedes Echo zurück. Die Messwerte (MESSUNG08) stehen in der Ausgabe. Übernommen aus
-// dem alten Fall 05b-raster-anhaengen-und-last (technik/218).
+// dem alten Fall 05b-raster-anhaengen-und-last (testing/54).
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
@@ -83,7 +83,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Jede Flut zeigt ihr Ende', async () => {
-        // Aus dem Puffer gelesen: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+        // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
         const ended = () =>
           inPage(
             () =>

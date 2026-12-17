@@ -16,3 +16,13 @@ export function initialRecipients(thread: InboxThread, available: string[]) {
   if (last) return [last.from]
   return available.length === 1 ? [...available] : []
 }
+
+/**
+ * Der Text nach der Wahl eines Empfängers: Kam die Wahl über ein getipptes „@“ an der Stelle `at`,
+ * ersetzt `@name ` dieses Zeichen, und `caret` steht dahinter; sonst bleibt der Text, wie er ist.
+ */
+export function insertMention(text: string, at: number | undefined, id: string): { body: string; caret?: number } {
+  if (at === undefined) return { body: text }
+  const inserted = '@' + id.slice(id.indexOf(':') + 1) + ' '
+  return { body: text.slice(0, at) + inserted + text.slice(at + 1), caret: at + inserted.length }
+}

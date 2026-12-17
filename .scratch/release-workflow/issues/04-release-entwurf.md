@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Bezug: [Spezifikation](../spec.md) Entscheidungen 10 bis 18; [release/02](../../release/issues/02-pakete-veroeffentlichen.md); [technik/107](../../technik/issues/107-entscheidung-signieren-vor-veroeffentlichung.md).
+Bezug: [Spezifikation](../spec.md) Entscheidungen 10 bis 18; [release/02](../../release/issues/02-pakete-veroeffentlichen.md); [security/05](../../security/issues/05-entscheidung-signieren-vor-veroeffentlichung.md).
 
 ## Abnahmekriterien
 

@@ -38,7 +38,7 @@ Aus dem Grilling [01](issues/01-grilling-release-workflow.md), 2026-12-15.
 15. **Vorabversionen.** Enthält die Version einen Bindestrich, markiert der Workflow den Entwurf als Pre-release.
 16. **Prüfsummen und Herkunft.** Der Entwurf trägt eine `SHA256SUMS.txt` und eine Herkunftsbescheinigung von GitHub (`actions/attest-build-provenance`), prüfbar mit `gh attestation verify`. Sie ersetzt keine Signatur.
 17. **Text des Releases.** Englisch. Vorerst kein `CHANGELOG.md` (Ticket 05). Der Workflow legt einen festen Text an: Version, Hinweise zu SmartScreen und Gatekeeper, wie man Prüfsummen und Herkunft kontrolliert. Wer veröffentlicht, ergänzt den Inhalt vorher im Entwurf von Hand. Der Text erscheint später in der App (`updates/05`).
-18. **Rechte.** Nur der letzte Job bekommt `contents: write` und `attestations: write` (mit `id-token: write`), alle Bau-Jobs lesen nur. Actions von Fremden werden auf einen Commit-SHA festgelegt. Signier-Secrets aus `technik/107` kommen später in eine Umgebung `release`.
+18. **Rechte.** Nur der letzte Job bekommt `contents: write` und `attestations: write` (mit `id-token: write`), alle Bau-Jobs lesen nur. Actions von Fremden werden auf einen Commit-SHA festgelegt. Signier-Secrets aus `security/05` kommen später in eine Umgebung `release`.
 
 ## Beta-Releases (Runde 2, 2026-12-16)
 
@@ -54,11 +54,13 @@ Der Test-Build reichte nur als Artefakt in Actions; Nutzer sollen Betas als GitH
 
 ## Plattformen unabhängig (Runde 3, 2026-12-16)
 
-Der erste Beta-Lauf scheiterte, weil ein einziger macOS-Job keinen Runner bekam; dann entstand gar nichts. Diese Entscheidungen ersetzen für Beta-Releases Entscheidung 14 („alles oder nichts“) und schärfen 23.
+Der erste Beta-Lauf scheiterte, weil ein einziger macOS-Job keinen Runner bekam; dann entstand gar nichts. Diese Entscheidungen (26 bis 29) ersetzen für Beta-Releases Entscheidung 14 („alles oder nichts“) und schärfen 23.
 
 26. **Prüfungen je Plattform.** Die systemübergreifenden Prüfungen (Schnellprüfung; ESLint, Unit-Tests mit Coverage und fallow unter Linux; Node 26) sind Voraussetzung für alle drei Pakete. Darüber hinaus wartet jedes Paket nur auf die Prüfungen seines Systems: Windows auf „Plattform (windows)“ und den E2E-Strang Windows, macOS auf „Plattform (macos)“ und den E2E-Strang macOS, Linux auf den E2E-Strang Linux. Ein rotes oder ausbleibendes macOS hält Windows und Linux nicht auf.
 27. **Entwurf mit einem Teil.** Der Entwurf entsteht, sobald mindestens ein Paket gebaut, installiert und gestartet wurde. `SHA256SUMS.txt` und Herkunftsbescheinigung decken die vorhandenen Pakete ab. Der Text nennt die fehlenden Systeme („not included in this build“).
 28. **Nachliefern.** „Re-run failed jobs“ im selben Lauf (gleiche Version) ergänzt den bestehenden Entwurf: fehlende Pakete werden angehängt, `SHA256SUMS.txt` und Text neu geschrieben. Ist das Release schon veröffentlicht, bricht der Job ab; gibt es einen Entwurf mit dieser Version aus einem anderen Lauf, ebenso.
+
+29. **macOS ohne E2E vor einer Beta.** Das Konto hat fünf macOS-Runner für alle Branches; der macOS-E2E-Strang allein braucht sechs Jobs, und GitHub meldet zusätzlich knappe arm64-Runner. Vor einer Beta prüfen unter macOS nur „Plattform (macos)“ (Unit-, Komponenten-, PTY-Tests, Paket und Start) und der Paket-Job (Installieren und Starten). Die macOS-E2E laufen nachts auf `main`. Ändert 26 für macOS.
 
 ## Tickets
 

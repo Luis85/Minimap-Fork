@@ -40,7 +40,7 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   imageNetwork: ImageNetwork
   platform: HostPlatform
   files: EnvironmentFiles
-  /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
+  /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   textSearch: TextSearch
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
@@ -65,7 +65,7 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
-  /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
+  /** Das native Menü und die Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
   menu(parts: MenuParts): Disposable & AppCommands
@@ -73,10 +73,10 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
-   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (technik/147).
+   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).
    */
   logged(log: Logger): LoggedParts
-  /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
+  /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void

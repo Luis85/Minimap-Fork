@@ -1,5 +1,5 @@
 // Job 07 „Backlog steuern“, Use Case 8 (job.md). Übernommen aus dem alten Fall 22b-session-baum-menue,
-// Fall 22b-b (technik/208 → 212 → 218). Das Ticket nennt seine Session im Frontmatter (`sessions:`);
+// Fall 22b-b (testing/44 → 212 → 218). Das Ticket nennt seine Session im Frontmatter (`sessions:`);
 // der Hauptprozess liest es aus `.scratch/` und meldet es über den Dateiwächter.
 import { writeFile } from 'node:fs/promises'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
@@ -29,7 +29,7 @@ nordlicht(({ openProject }) => {
       await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Bereich „Sessions“', async () => {
         await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${ticketTwo}`)
         await openProject()
-        await sidebarTab('sessions').click()
+        await sidebarTab('workspace').click()
         await expect(heading()).toBeVisible({ timeout: 20_000 })
       })
 

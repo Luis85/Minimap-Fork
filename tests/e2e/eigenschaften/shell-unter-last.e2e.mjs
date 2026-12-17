@@ -1,7 +1,7 @@
 // Eigenschaft: Eine Shell, die ohne Pause ausgibt (5 MB, oder ohne Ende wie yes), hält weder Fenster noch
 // andere Shells noch den Helfer auf; Speicher und Echo bleiben in Grenzen, ^C wirkt sofort, und die Shell
 // übersteht das Neuladen mitten in einer angehaltenen Flut (terminal/42, 48). Die Messwerte (MESSUNG42…)
-// stehen in der Ausgabe. Übernommen aus dem alten Fall 28-shell-oeffnen (technik/216, 218); die Shell ist
+// stehen in der Ausgabe. Übernommen aus dem alten Fall 28-shell-oeffnen (testing/52, testing/54); die Shell ist
 // `tests/e2e/fixtures/fake-shell.cjs`, das Öffnen einer Shell prüft Job 11.
 import { expect, find, findAll, inPage, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
@@ -89,7 +89,7 @@ nordlicht(({ openProject }) => {
         await inPage(() => {
           window.m42.echoRun = window.m42.echo()
         })
-        // Aus dem Puffer gelesen: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+        // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
         await waitUntil(async () => /ENDE \d+/.test(await screenOf()), {
           timeout: 120_000,
           interval: 250,

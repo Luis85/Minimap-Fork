@@ -89,7 +89,7 @@ describe('Der Baum folgt dem Dateisystem (dateien/22)', { timeout: 15_000 }, () 
     expect(listings).toHaveLength(count)
   })
 
-  it('gibt aufeinanderfolgenden Ständen steigende revision, auch einem wieder aufgeklappten Ordner (technik/149)', async () => {
+  it('gibt aufeinanderfolgenden Ständen steigende revision, auch einem wieder aufgeklappten Ordner (architecture/82)', async () => {
     await mkdir(join(environment, 'docs'))
     showExplorerFolders(environment, ['', 'docs'], contents)
     await vi.waitFor(() => expect(listings).toHaveLength(2), settle)
@@ -108,7 +108,7 @@ describe('Der Baum folgt dem Dateisystem (dateien/22)', { timeout: 15_000 }, () 
     expect(listings.map(({ folder }) => folder).slice(2)).toEqual(['docs', 'docs'])
   })
 
-  it('schickt dasselbe Listing in anderer Lesereihenfolge nicht noch einmal, ein geändertes schon (technik/155)', async () => {
+  it('schickt dasselbe Listing in anderer Lesereihenfolge nicht noch einmal, ein geändertes schon (testing/26)', async () => {
     await writeFile(join(environment, 'a.md'), '')
     await writeFile(join(environment, 'b.md'), '')
     // Das Dateisystem liefert den Ordner beim zweiten Lesen umgekehrt.

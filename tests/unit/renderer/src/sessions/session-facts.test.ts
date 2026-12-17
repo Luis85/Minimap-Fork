@@ -13,6 +13,7 @@ import {
   subagentCount,
   subagentTooltip,
   tileOrigin,
+  tileOriginLine,
   tileSummary,
   tileSurface
 } from '@src/renderer/src/sessions/session-facts'
@@ -243,11 +244,29 @@ describe('Subagents in der Kopfzeile', () => {
   })
 })
 
-describe('canOpen (technik/143)', () => {
+describe('canOpen (architecture/78)', () => {
   it('geht auf, sobald der Ort der Session bekannt ist, als Terminal, Leseansicht oder nirgends', () => {
     expect(canOpen(session({ location: 'app' }))).toBe(true)
     expect(canOpen(session({ location: 'terminal' }))).toBe(true)
     expect(canOpen(session({ location: 'nowhere' }))).toBe(true)
     expect(canOpen(session({ location: undefined }))).toBe(false)
+  })
+})
+
+describe('tileOriginLine (infrastructure/24)', () => {
+  it('mit Symbol erklärt der Tooltip die Herkunft, ohne Symbol wiederholt er das Wort', () => {
+    const background = tileOriginLine({ location: 'background' }, false)
+    expect(background).toMatchObject({ icon: 'layers', text: 'Hintergrund' })
+    expect(background!.title).not.toBe('Hintergrund')
+    expect(tileOriginLine({ automatic: true }, false)).toEqual({
+      icon: undefined,
+      text: 'automatisch',
+      title: 'automatisch'
+    })
+  })
+
+  it('native Sessions und Kacheln ohne Herkunft zeigen keine', () => {
+    expect(tileOriginLine({ location: 'background', kind: 'native' }, false)).toBeUndefined()
+    expect(tileOriginLine({}, false)).toBeUndefined()
   })
 })

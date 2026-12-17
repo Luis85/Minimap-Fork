@@ -2,7 +2,7 @@
 
 > Wenn ich nicht weiß, wie ich etwas mit der Tastatur erreiche, will ich die Kürzel dort nachsehen, wo ich gerade bin.
 
-`describe` je Use Case: `Tastenkürzel nachschlagen › <Use Case>`. Bestand und Herkunft der Fälle: technik/223, `## Comments`.
+`describe` je Use Case: `Tastenkürzel nachschlagen › <Use Case>`. Bestand und Herkunft der Fälle: testing/59, `## Comments`.
 
 ## Ausgangslage
 
@@ -20,7 +20,7 @@ Datei: `uebersicht-oeffnen.e2e.mjs`
 - **Ergebnis:** Der Dialog „Tastenkürzel“ nennt die Kürzel, die im Fenster gelten, und der Filter hat den Fokus; Esc leert den Filter, dann schließt es; das Kürzel schaltet die Übersicht um. Im Terminal bleibt `?` ein Zeichen für claude, und vom Kürzel kommt dort nichts an.
 - **Grenzen:** Fenster und Fokus (Dialog mit `showModal()`), Menü des Hauptprozesses. Abzweig: PTY (Mitschrift von `attach`) und die echte Taste F1 durch xterm.js zum Menü.
 
-Was darunter liegt: die Bereiche je Fensterart und System (`tests/unit/shared/key-overview.test.ts`, `tests/unit/renderer/src/App.test.ts`), Tasten im Dialog (`tests/unit/renderer/src/menus/key-overview-keys.test.ts`, `KeyOverviewDialog.test.ts`), kein Öffnen über einem anderen Dialog (`tests/unit/renderer/src/stores/dialogs.key-overview.test.ts`, `App.test.ts`), F1 aus dem Terminal zum Menü (`tests/unit/renderer/src/terminal/terminal-keys.test.ts`), der Eintrag im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
+Was darunter liegt: die Bereiche je Fensterart und System (`tests/unit/shared/key-overview.test.ts`, `tests/unit/renderer/src/App.test.ts`), Tasten im Dialog (`tests/unit/renderer/src/menus/key-overview-keys.node.test.ts`, `KeyOverviewDialog.test.ts`), kein Öffnen über einem anderen Dialog (`tests/unit/renderer/src/stores/dialogs.key-overview.node.test.ts`, `App.test.ts`), F1 aus dem Terminal zum Menü (`tests/unit/renderer/src/terminal/terminal-keys.node.test.ts`), der Eintrag im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
 
 ### Journey: Die Übersicht nennt die Kürzel im Raster, „Hilfe → Tastenkürzel“ öffnet und das Kürzel schließt sie
 

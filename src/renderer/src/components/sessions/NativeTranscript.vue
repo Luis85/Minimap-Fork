@@ -127,7 +127,7 @@ async function copy(id: string, text: string) {
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"
       >
-        <button v-if="row.fork" class="button quiet fork" type="button" @click="emit('fork', row.id.slice(1))">
+        <button v-if="row.fork" class="button quiet fork small" type="button" @click="emit('fork', row.id.slice(1))">
           {{ messages.nativeFork.action }}
         </button>
       </NativeMessage>

@@ -24,7 +24,7 @@ import {
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 
-/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (technik/62). */
+/** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (testing/12). */
 interface EnvironmentCase {
   name: string
   input: Record<string, string>
@@ -132,7 +132,7 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     expect(deps.find).toHaveBeenCalledTimes(2)
   })
 
-  it('nennt den Installationsbefehl für PowerShell (technik/233)', () => {
+  it('nennt den Installationsbefehl für PowerShell (testing/64)', () => {
     expect(platformWith().platform.claudeInstallCommand).toBe('irm https://claude.ai/install.ps1 | iex')
   })
 
@@ -323,6 +323,23 @@ describe('git unter Windows (ADR 0017)', () => {
 })
 
 describe('Ergebnis von git im Worker (worktree-management/19)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('verweigert den Worker vor dem Start bei umgebogenem Arbeitsordner', async () => {
+    vi.stubEnv('GIT_CONFIG_COUNT', '1')
+    vi.stubEnv('GIT_CONFIG_KEY_0', 'core.worktree')
+    vi.stubEnv('GIT_CONFIG_VALUE_0', 'anderes-repo')
+    expect(await runGitInWorker(process.execPath, ['--version'], undefined, 1000)).toEqual({ reason: 'refused' })
+  })
+
+  it('beachtet einen bereits erfolgten Abbruch vor dem Workerstart', async () => {
+    vi.stubEnv('GIT_CONFIG', undefined)
+    vi.stubEnv('GIT_CONFIG_PARAMETERS', undefined)
+    vi.stubEnv('GIT_CONFIG_COUNT', '0')
+    const run = await runGitInWorker(process.execPath, ['--version'], undefined, 1000, AbortSignal.abort())
+    expect(run).toEqual({ reason: 'failed' })
+  })
+
   it('nennt ein fehlendes git „missing“, ein Zeitlimit „timeout“, alles andere „failed“', () => {
     expect(gitFailure(new ClaudeNotStarted('weg'))).toEqual({ reason: 'missing' })
     expect(gitFailure(new CommandTimedOut('zu lange'))).toEqual({ reason: 'timeout' })

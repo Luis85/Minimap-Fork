@@ -27,6 +27,9 @@ const worktrees = {
   show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
+  announceNextLook: vi.fn(),
+  commitContent: async () => ({ ok: false as const, reason: 'git' as const }),
+  diff: async () => ({ ok: false as const, reason: 'git' as const }),
   fileIn: async (_environment: string, path: string, file: string) =>
     path === '/repo.worktrees/a' && !file.includes('..') ? `${path}/${file}` : undefined,
   fileForPreview: async (_environment: string, path: string, file: string) =>
@@ -99,7 +102,7 @@ const sessions = {
   ])
 }
 
-/** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (technik/177). */
+/** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (architecture/99). */
 function routeWith(
   router: Parameters<typeof routeGit>[0],
   cli: ReturnType<typeof fakeGitCli>,

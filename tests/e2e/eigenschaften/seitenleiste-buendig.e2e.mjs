@@ -1,14 +1,14 @@
 // Eigenschaft: Die Seitenleiste steht im echten Fenster bündig. In Sessions, Dateien, Worktrees und Studio beginnen
 // der Name des Bereichs und die ersten Zeilen bei 16 px (app-rahmen/66). Ohne Gruppierung beginnt auch die Zeile
 // einer Session bei 16 px, ohne Pfeilspalte, und hinter dem Titel steht „· Feature › Nr“ nur, wenn es bei 252 px
-// ganz in die Zeile passt (app-rahmen/73). happy-dom misst kein Layout. Übernommen aus 22c und 22h (technik/222);
-// Wörter und Ordnung prüfen SidePanel.heading.test.ts, session-flat-list.test.ts und SessionTree.flat.test.ts.
+// ganz in die Zeile passt (app-rahmen/73). happy-dom misst kein Layout. Übernommen aus 22c und 22h (testing/58);
+// Wörter und Ordnung prüfen SidePanel.heading.test.ts, session-flat-list.node.test.ts und SessionTree.flat.test.ts.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, inPage, keys, test } from '../support/harness.mjs'
 import { setSettings, writeSettingsFile } from '../support/start-state.mjs'
-import { aside, choose, project, seedTicket, scratch, showSessions } from '../support/session-tree.mjs'
+import { aside, choose, treeProject as project, seedTicket, scratch, showSessions } from '../support/session-tree.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Ein Feature mit Ticket und ein Clickdummy ohne Prototyp: Studio zeigt ihn unter „Nicht eingerichtet“. */
@@ -121,7 +121,8 @@ nordlicht(({ openProject }) => {
         ['studio', ['.side-section', '[data-studio-unset]'], '[data-studio-unset]']
       ]
       for (const [area, selectors, ready] of cases) {
-        await choose(area)
+        // Der Abschnitt Sessions steht im Workspace, seit es den eigenen Bereich nicht mehr gibt.
+        await choose(area === 'sessions' ? 'workspace' : area)
         const panel = find(`#sidebar-panel-${area}`)
         await expect(panel).toBeVisible()
         await expect(find(ready, panel)).toBeAttached()

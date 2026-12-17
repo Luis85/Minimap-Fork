@@ -1,6 +1,6 @@
 # Menübefehl mit Kürzel
 
-Das native Menü baut der Hauptprozess aus dem Befehls-Register in `src/shared` (technik/140, app-rahmen/49). Ein Eintrag in `appMenuCommands` (`src/shared/app-menu-commands.ts`) nennt Titel, Kürzel, Untermenü (`menu`), Abschnitt (`section`, zwischen zwei Abschnitten ein Strich), wann er wählbar ist (`enabled`, `visible`) und wer ihn ausführt: Mit `window: true` geht er als Ereignis `app.commandRequested` an das Fenster, in dem gewählt wurde; sonst führt ihn der Hauptprozess aus seiner Tabelle in `src/main/menu/menu.ts` aus. Die Vorlage für Electron (`src/main/adapters/electron/menu-template.ts`, Port `MenuHost` in `src/main/ports/menu-host.ts`) setzt jeden Eintrag von selbst in sein Untermenü; sie ordnet nichts einzeln zu. Die Kennung ist die `id` im nativen Menü und bleibt nach der Auslieferung gleich (Kopf von `src/shared/commands.ts`).
+Das native Menü baut der Hauptprozess aus dem Befehls-Register in `src/shared` (user-interface/05, app-rahmen/49). Ein Eintrag in `appMenuCommands` (`src/shared/app-menu-commands.ts`) nennt Titel, Kürzel, Untermenü (`menu`), Abschnitt (`section`, zwischen zwei Abschnitten ein Strich), wann er wählbar ist (`enabled`, `visible`) und wer ihn ausführt: Mit `window: true` geht er als Ereignis `app.commandRequested` an das Fenster, in dem gewählt wurde; sonst führt ihn der Hauptprozess aus seiner Tabelle in `src/main/menu/menu.ts` aus. Die Vorlage für Electron (`src/main/adapters/electron/menu-template.ts`, Port `MenuHost` in `src/main/ports/menu-host.ts`) setzt jeden Eintrag von selbst in sein Untermenü; sie ordnet nichts einzeln zu. Die Kennung ist die `id` im nativen Menü und bleibt nach der Auslieferung gleich (Kopf von `src/shared/commands.ts`).
 
 Beispiele: „Datei suchen“ (`file-search`, ans Fenster, ausgeführt in `src/renderer/src/stores/dialogs.ts`); „Gehe zu → Explorer“ (`go-explorer`, über `planGo`); „Ordner öffnen …“ (`open-folder`, im Hauptprozess).
 
@@ -28,7 +28,7 @@ Ein Befehl mit Taste braucht einen Platz in der Übersicht: Eintrag in `commandP
 
 - `tests/unit/shared/commands.test.ts`: Kürzel je System, jede Taste trifft ihren Befehl, keine zwei Befehle eines Bereichs teilen eine Taste, kein Kürzel der Oberfläche nimmt eine Taste des App-Menüs.
 - `tests/unit/main/adapters/electron/menu-template.test.ts` (Eintrag, Kürzel, gesperrt ohne Umgebung; wer ihn ausführt) und `tests/unit/main/menu/app-menu-items.test.ts` (was `menu.ts` nachschaltet; feste Liste der Einträge mit `inEnvironment`).
-- „Gehe zu“: `tests/unit/renderer/src/frame/go-commands.test.ts`. Im Test der Oberfläche: `api.emit('app.commandRequested', 'kennung')`.
+- „Gehe zu“: `tests/unit/renderer/src/frame/go-commands.node.test.ts`. Im Test der Oberfläche: `api.emit('app.commandRequested', 'kennung')`.
 - E2E: Eintrag über den Treiber klicken, `host.menu.clickId('kennung')` (`tests/e2e/support/driver.mjs`).
 
 ## Kürzel der Oberfläche (ohne Menüeintrag)

@@ -33,8 +33,8 @@ nordlicht(({ openProject }) => {
         await byRole('button', 'Mit Optionen').click()
         await expect(byRole('textbox', /^Erste Nachricht/)).toBeVisible()
         // Nordlicht ist kein Git-Repository; die wartende und die laufende Session der Vorlage zählen.
-        await expect(byRole('option', 'Kein Git · 2 aktiv', worktreeChoice())).toBeAttached()
-        // Das README-Bild des Dialogs, noch leer (bis technik/210 im Fall 03-explorer-loeschen).
+        await expect(byRole('option', 'Kein Repo · 2 aktiv', worktreeChoice())).toBeAttached()
+        // Das README-Bild des Dialogs, noch leer (bis testing/46 im Fall 03-explorer-loeschen).
         await readmeShot('neue-session')
       })
 

@@ -1,5 +1,5 @@
 /**
- * Marken für Pfade (technik/185, 187): Ein `string`, das der Übersetzer nicht mit
+ * Marken für Pfade (architecture/101, architecture/103): Ein `string`, das der Übersetzer nicht mit
  * einem anderen verwechselt. Eine Marke aus einem `string` entsteht nur an den
  * Rändern: in den Schemas für gespeicherte oder fremde Daten (`v.brand` mit
  * demselben Namen, `entry` in `contract/values.ts`), in den Adaptern und dort,
@@ -8,7 +8,7 @@
  * `allowedCalls` (`eslint.config.js`) begrenzt `entryPath` und `absolutePath`
  * auf diese Orte. Überall sonst verlängert `childEntry` einen schon markierten
  * Eintrag. Ein `as` für eine Marke gibt es nur in den Funktionen dieser Datei.
- * `SessionId` (technik/186) entsteht nur über ihr Schema: `sessionIdSchema` beim
+ * `SessionId` (architecture/102) entsteht nur über ihr Schema: `sessionIdSchema` beim
  * Lesen, `sessionIdFrom` für einen einzelnen Wert; beide prüfen, keines castet.
  * `AttachId` mit `attachIdFrom` steht in `claude/claude-cli.ts`.
  *
@@ -25,7 +25,7 @@ export type AbsolutePath = string & v.Brand<'AbsolutePath'>
 
 /**
  * Die volle ID einer Session, wie `claude agents` und die Transkripte sie nennen
- * (technik/186). Sessions, Terminal und Board führen sie nur als Marke.
+ * (architecture/102). Sessions, Terminal und Board führen sie nur als Marke.
  */
 export const sessionIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200), v.brand('SessionId'))
 export type SessionId = v.InferOutput<typeof sessionIdSchema>

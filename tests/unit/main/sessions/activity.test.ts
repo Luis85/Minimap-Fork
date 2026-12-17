@@ -66,7 +66,7 @@ it('plant die nächste Abfrage auch nach einem Wurf außerhalb der Abfrage (A14)
   expect(runClaude).toHaveBeenCalledTimes(3)
 })
 
-describe('Abbau (technik/148)', () => {
+describe('Abbau (architecture/81)', () => {
   it('nach dispose ist kein Zeitgeber mehr offen, und es folgt keine Abfrage', async () => {
     vi.useFakeTimers()
     const runClaude = vi.fn(async () => ({ exitCode: 0, stdout: '[]', stderr: '' }))

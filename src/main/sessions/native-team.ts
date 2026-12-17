@@ -3,6 +3,7 @@ import { MAX_PROMPT } from '../../shared/contract/values'
 import type { ChangeQuery } from '../../shared/sessions/native-changes'
 import { teamPrompt, type TeamEvidence, type TeamLaunch, type TeamState } from '../../shared/sessions/native-team'
 import type { NativeReply } from '../ports/native-agent-provider'
+import { isUnattended } from '../../shared/sessions/native-values'
 import type { NativeConversation } from './native-conversation'
 import type { NativeSessions } from './native-sessions'
 import { member, collectEvidence } from './team-evidence'
@@ -13,7 +14,7 @@ const busy = { reason: 'busy' } as const
 type Owner = (id: SessionId) => boolean
 function validSelection(input: TeamLaunch) {
   const { options, evidence, kind } = input
-  if (options.profile === 'workspace' || (options.shell && options.profile !== 'approval')) return false
+  if (isUnattended(options.profile) || (options.shell && options.profile !== 'approval')) return false
   if (kind === 'task') return !evidence
   return options.profile === 'read-only' && evidence?.query.sessionId === input.sessionId && !evidence.query.since
 }

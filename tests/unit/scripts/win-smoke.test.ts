@@ -13,7 +13,7 @@ function run(script: string) {
   })
 }
 
-describe('Starttest des Windows-Pakets (technik/198)', () => {
+describe('Starttest des Windows-Pakets (infrastructure/17)', () => {
   it('erfasst nur die eigene von zwei Instanzen derselben ausführbaren Datei', ({ skip }) => {
     if (process.platform !== 'win32') return skip('Das Job-Objekt gibt es unter Windows.')
     // Auch der Testläufer ist eine Instanz derselben node.exe außerhalb des Jobs.

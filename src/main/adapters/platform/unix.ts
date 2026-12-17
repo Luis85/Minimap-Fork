@@ -164,9 +164,9 @@ export function createUnixPlatform(
       return runClaudePrint(found.file, args, found.env, options, stdout)
     },
     runGit: gitRunner(
-      async () =>
+      async (refresh) =>
         findPosixGit(
-          await runtime().then(
+          await (refresh ? resolveAfresh() : runtime()).then(
             (found) => found.env,
             () => ({ ...process.env })
           ),

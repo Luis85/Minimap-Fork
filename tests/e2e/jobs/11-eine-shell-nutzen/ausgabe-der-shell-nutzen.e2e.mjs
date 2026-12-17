@@ -1,4 +1,4 @@
-// Job 11 „Eine Shell nutzen“, Use Case 5 (job.md), übernommen von technik/209 (69-terminals-ausgabe-links).
+// Job 11 „Eine Shell nutzen“, Use Case 5 (job.md), übernommen von testing/45 (69-terminals-ausgabe-links).
 // Die Ausgabe kommt am Eingang des Renderers an, wie von der PTY, damit die Folge auf jeder Plattform dieselbe
 // ist (terminal/69). Den Browser ersetzt `host.mockShell('openUrl')`.
 import { exists, expect, find, pointer, test } from '../../support/harness.mjs'

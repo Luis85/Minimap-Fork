@@ -118,7 +118,7 @@ describe('SessionTree: Verknüpfen im Kontextmenü (sessions/55)', () => {
   })
 })
 
-// Vorher E2E in 14c-feld-verschieben-und-einmal, Fall „Session-Baum: … im Feld …“ (technik/211).
+// Vorher E2E in 14c-feld-verschieben-und-einmal, Fall „Session-Baum: … im Feld …“ (testing/47).
 describe('SessionTree: eine Session im Feld (app-rahmen/39)', () => {
   it('trägt „im Feld“ im Namen der Zeile und bleibt ziehbar, für die rechte Seitenleiste', async () => {
     const { wrapper } = await tree()

@@ -90,3 +90,9 @@ export function rowLabel(row: AnyTreeRow<Session>, facts: TreeLabelFacts): strin
   }
   return `${node.title}${activity}`
 }
+
+/** Steht die Zeile in einem Feld der Anordnung? Shells wie Sessions; Überschriften nie (app-rahmen/39). */
+export function rowInField(node: TreeNode, facts: Pick<TreeLabelFacts, 'inField' | 'shellInField'>): boolean {
+  if (node.kind === 'shell') return facts.shellInField(node.shell.id)
+  return node.kind === 'session' && facts.inField(node.session)
+}

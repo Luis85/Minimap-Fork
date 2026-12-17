@@ -52,14 +52,14 @@ const refusal = computed(() => {
       <button
         v-if="row.output"
         type="button"
-        class="button quiet output-toggle"
+        class="button quiet output-toggle small"
         :aria-expanded="expanded"
         :aria-controls="outputId"
         @click="emit('toggle')"
       >
         {{ t.autopilot.tickets.output }}<AppIcon name="right" />
       </button>
-      <button type="button" class="button retry" :disabled="retrying" @click="autopilot.retry(path)">
+      <button type="button" class="button retry small" :disabled="retrying" @click="autopilot.retry(path)">
         {{ retrying ? t.autopilot.tickets.retrying : t.autopilot.tickets.retry }}
       </button>
     </span>

@@ -7,6 +7,20 @@ import type { GitFacts } from '../../shared/git/git-location'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
 export interface GitFiles extends GitFacts {
+  fileStamp?(root: string, path: string): Promise<string | undefined>
+  recoveryFolder?(gitDir: string): Promise<string | undefined>
+  secureFile?(root: string, folder: string, path: string, stamp: string): Promise<'saved' | 'changed' | 'refused'>
+  bareHead?(
+    url: string,
+    lock: boolean
+  ): Promise<
+    { branch: string; id: string; held(): Promise<boolean>; release(keep?: boolean): Promise<boolean> } | undefined
+  >
+  /** Exklusive Arbeitsfassung des Index für den interaktiven Commit. */
+  acquireIndex?(gitDir: string): Promise<{ path: string; finish(commit: boolean): Promise<boolean> } | undefined>
+  /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */
+  realPath?: WorktreeFiles['realPath']
+  directoryId?: WorktreeFiles['directoryId']
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
@@ -26,6 +40,12 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
   /** Die Identität desselben Ordners bleibt über Umbenennungen seiner Dateien erhalten. */
   directoryId(path: string): Promise<string | undefined>
   /**
+   * Der Anfang einer Datei innerhalb von `root`, höchstens `maxBytes`
+   * (worktree-management/30); folgt keiner Verknüpfung aus `root` hinaus und
+   * keiner am Ende. Nichts, wenn sie fehlt, keine Datei ist oder draußen liegt.
+   */
+  readStartInside(root: string, relative: string, maxBytes: number): Promise<FileStart | undefined>
+  /**
    * Kopiert eine Datei in den Worktree `root`, etwa die Datei des Tickets in
    * einen neuen Worktree (worktree-management/04); legt fehlende Ordner an und
    * ersetzt eine vorhandene Datei. Führt das Ziel über eine Verknüpfung aus
@@ -33,6 +53,9 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
    */
   copyFile(from: string, to: string, root: string): Promise<FileCopy>
 }
+
+/** Der Anfang einer Datei: ihr Text, `truncated`, wenn sie länger ist, oder `binary` (mit Nullbyte, wie Git es sieht). */
+export type FileStart = { text: string; truncated: boolean } | 'binary'
 
 /**
  * Wie eine Datei in einen Worktree kam: `copied`, oder warum nicht: `outside`
