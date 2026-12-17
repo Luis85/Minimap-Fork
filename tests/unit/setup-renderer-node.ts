@@ -5,13 +5,12 @@
  * keine aktive Pinia; nach der Datei echte Uhr, Globals und Umgebungsvariablen. Vitest lädt sie vor jeder Testdatei
  * neu und stellt Spione danach selbst zurück.
  */
-import { readFileSync } from 'node:fs'
-import { afterAll, expect, vi } from 'vitest'
+import { afterAll, vi } from 'vitest'
+import { mocksModules } from './mocks-modules'
 
-// Eine Datei mit `vi.mock` braucht frische Module: Davor geladene hingen noch am echten Modul, und danach blieben ihre
-// Attrappen im Speicher, sodass die nächste Datei sie bekäme. Die übrigen Dateien teilen sich ihre Module.
-const mocksModules = /\bvi\.(doMock|mock)\(/.test(readFileSync(expect.getState().testPath ?? '', 'utf8'))
-if (mocksModules) vi.resetModules()
+// Eine Datei mit `vi.mock` bekommt frische Module, die übrigen teilen sich ihre (siehe `mocks-modules.ts`).
+const fresh = mocksModules()
+if (fresh) vi.resetModules()
 
 const [{ useFakeApi }, { createFakeApi }, { setLanguage }, { setActivePinia }] = await Promise.all([
   import('./api-module'),
@@ -27,5 +26,5 @@ afterAll(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
-  if (mocksModules) vi.resetModules()
+  if (fresh) vi.resetModules()
 })
