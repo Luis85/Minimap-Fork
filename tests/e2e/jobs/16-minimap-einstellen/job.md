@@ -8,7 +8,7 @@
 
 Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit ihren Sessions, Dateien in der Seitenleiste.
 
-`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`), Reihenfolge und Auswahl der Bereiche im Ribbon und Claude Code im Terminal als Vorgabe des Anbieters.
+`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`), Reihenfolge und Auswahl der Bereiche im Ribbon, keine abgeschaltete Erweiterung und Claude Code im Terminal als Vorgabe des Anbieters.
 
 Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Menü des Hauptprozesses und die gespeicherten Einstellungen.
 
@@ -86,3 +86,21 @@ Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in de
 3. „Zeigen“ im Tray → das Fenster ist wieder sichtbar.
 4. „Knopf Schließen“ auf „beenden“ → gespeichert, ohne Neustart.
 5. Alle Fenster schließen → die App endet.
+
+## 5. Eine Erweiterung abschalten
+
+Datei: `erweiterung-abschalten.e2e.mjs` (erweiterungen/07)
+
+- **Auslöser:** Der Schalter einer Kern-Erweiterung in der Gruppe „Erweiterungen“ am Ende der Seite Einstellungen.
+- **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück.
+- **Grenzen:** Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart.
+
+Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`, `tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts`), Einstellungen aus dem Schema (`tests/unit/renderer/src/extensions/core-entries.node.test.ts`, `tests/unit/renderer/src/composables/use-extension-list.node.test.ts`), Bereiche im Hauptprozess (`tests/unit/main/ipc/plugins/switch.test.ts`), Menü und Suche (`tests/unit/main/menu/menu.test.ts`, `tests/unit/renderer/src/search/sources/actions.node.test.ts`), offene Seite und Effekt-Bereiche im Fenster (`tests/unit/renderer/src/plugins/switch.node.test.ts`).
+
+### Journey: Abschalten wirkt ohne Neustart, bleibt über einen Neustart, und Einschalten bringt den Systemmonitor zurück
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon, „Erweiterungen“ in der Gliederung → die Überschrift „Erweiterungen“ hat den Fokus, der Systemmonitor steht als „an“.
+2. Den Systemmonitor abhaken → „aus“, „Diagnose › Systemmonitor“ ist im Menü aus.
+3. Minimap neu starten, Nordlicht öffnen → der Eintrag im Menü ist weiter aus; in den Einstellungen steht der Systemmonitor als „aus“.
+4. Den Systemmonitor anhaken → „an“, der Eintrag im Menü ist wieder wählbar.
+5. „Diagnose › Systemmonitor“ → die Seite Systemmonitor.
