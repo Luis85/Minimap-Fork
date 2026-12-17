@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 51: M15 · Zugriffe und Widerruf zentral prüfen
 
 **What to build:** Eine gemeinsame Prüfung für Abschnitt, Rolle, Empfänger, Zweck und Zeitpunkt bereitstellen.
@@ -24,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 Welle 0 · Die [Anbieterprüfung](../research/m15/46-anbieter.md) belegt keine Identität von Unteragenten oder externen Terminals allein über die native Kontobindung. Unklare Bindungen bleiben gesperrt. Wiederhergestellte Freigaben nicht ungeprüft aktivieren.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 3 (158151566 bis b46db9b0f), Prüfung am Ende. Die Route erteilt noch keine Dauerrechte, weil die Bindung keinen ausgewählten Agenten nachweist (Forschung 46). Suche, Vergleich, Meilensteine und Export sind nur über `check` belegt, ihre Tickets reichen `as` in die eigene Transaktion. `setSectionRight` ersetzt die ganze Zeile: 54 gibt `confirm` mit.
