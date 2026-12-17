@@ -37,7 +37,6 @@ import OverviewFilterRow from './OverviewFilterRow.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import type { SessionId } from '../../../../shared/brands'
 
-/** Hinweise der Erweiterungen über dem Raster (die Inbox: was dich braucht, erweiterungen/08). */
 const slots = usePluginSlotsStore()
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
@@ -131,6 +130,8 @@ function openTile(tile: RasterTile): void {
   else void openSession(tile.session, tileAction(tile) === 'show')
 }
 
+/** Hinweise der Erweiterungen über dem Raster, solange es sie zeigt (die Inbox: was dich braucht, erweiterungen/08). */
+const attentionItems = computed(() => (showAttention.value ? slots.sessionOverviewItems : []))
 defineExpose({
   restoreFocus,
   /** Die Sessions der Kacheln in der Reihenfolge des Rasters, für „Gehe zu“. */
@@ -160,9 +161,7 @@ defineExpose({
       @show-all="showAll"
     />
     <OverviewFilterRow v-if="showFilterRow" :without-grouping="!!worktreeShown" @cleared="rasterTop?.focusHeading()" />
-    <template v-if="showAttention">
-      <component :is="item" v-for="(item, index) in slots.sessionOverviewItems" :key="index" />
-    </template>
+    <component :is="item" v-for="(item, index) in attentionItems" :key="index" />
     <div class="raster" :class="{ empty: onlyCard, 'table-mode': tableMode }" @keydown="moveInRaster">
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
       <template v-for="{ key, tile } in places" :key="key">

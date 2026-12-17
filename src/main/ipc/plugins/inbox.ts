@@ -8,7 +8,7 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { messages } from '../../../shared/i18n/current'
 import { inboxPlugin } from '../../../shared/plugins/inbox'
 import { createInboxBackground, type AppTrayInbox, type InboxThreadWriter, type InboxTraySlot } from '../../agent-inbox'
-import { createAppInbox } from '../../app/inbox-parts'
+import { createAppInbox } from './inbox-parts'
 import type { AppFiles } from '../../host'
 import type { ConnectionScopes } from '../../page/connection-scope'
 import type { AgentProvider } from '../../ports/agent-provider'
@@ -36,7 +36,7 @@ import type { MainContributions } from './contributions'
 import { defineMainPlugin } from './define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
-export interface InboxPorts {
+interface InboxPorts {
   notifyInbox?(count: number): void
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal

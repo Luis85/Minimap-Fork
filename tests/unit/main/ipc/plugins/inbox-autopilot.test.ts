@@ -4,7 +4,7 @@
  * für das Studio-Werkzeug, aber erst, wenn sie wirklich noch gestoppt ist.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { wakingBackground } from '@src/main/app/inbox-autopilot'
+import { wakingBackground } from '@src/main/ipc/plugins/inbox-autopilot'
 import type { InboxBackgroundControl } from '@src/main/ports/agent-provider'
 import type { AttachId } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'

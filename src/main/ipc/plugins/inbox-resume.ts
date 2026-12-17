@@ -1,9 +1,9 @@
 import { setTimeout as pause } from 'node:timers/promises'
-import type { AttachId } from '../../shared/claude/claude-cli'
-import type { AutopilotQuestionSessions } from '../agent-inbox'
-import type { InboxBackgroundControl } from '../ports/agent-provider'
-import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
-import type { Sessions } from '../sessions'
+import type { AttachId } from '../../../shared/claude/claude-cli'
+import type { AutopilotQuestionSessions } from '../../agent-inbox'
+import type { InboxBackgroundControl } from '../../ports/agent-provider'
+import type { AutopilotQuestionRun } from '../../ports/autopilot-questions'
+import type { Sessions } from '../../sessions'
 
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined

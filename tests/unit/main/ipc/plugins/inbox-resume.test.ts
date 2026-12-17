@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { resumeQuestion } from '@src/main/app/inbox-resume'
+import { resumeQuestion } from '@src/main/ipc/plugins/inbox-resume'
 import type { AutopilotQuestionSessions } from '@src/main/agent-inbox'
 import type { AutopilotQuestionRun } from '@src/main/ports/autopilot-questions'
 import type { InboxBackgroundControl } from '@src/main/ports/agent-provider'
