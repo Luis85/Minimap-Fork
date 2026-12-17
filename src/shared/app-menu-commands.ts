@@ -54,11 +54,13 @@ const startsSession = (state: AppMenuState): boolean => state.inEnvironment && s
  * Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`, die der Ribbon-Bereiche einer Erweiterung in
  * ihren Daten (erweiterungen/18).
  */
-export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'> | PluginRibbonArea
+export type GoCommand = CoreGoCommand | PluginRibbonArea
+/** Die Befehle unter „Gehe zu“ mit Titel unter `menu.go`. */
+type CoreGoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
 
 /** Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. Sein Titel liest keinen Zustand. */
 const go = (
-  command: GoCommand,
+  command: CoreGoCommand,
   section: string,
   keys: KeySpec
 ): Omit<AppMenuCommand, 'title'> & {
@@ -72,7 +74,7 @@ const go = (
  * und Dateien (app-rahmen/64, Entscheidung 16).
  */
 const goArea = (
-  command: Exclude<GoCommand, PluginRibbonArea>,
+  command: CoreGoCommand,
   section: string,
   title: (m: Messages) => string = (m) => m.menu.go[command]
 ): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } => ({
