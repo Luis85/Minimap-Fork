@@ -6,7 +6,7 @@
 
 **Blocked by:** 46
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -22,3 +22,5 @@ Welle 1 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 Welle 0 · Die [Messwege](../research/m15/46-anbieter.md) liefern bei Claude direkte und abgeleitete Werte. Die Herkunft bis zur Anzeige erhalten. Nach Verdichtung ist eine leere Messung unbekannt.
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

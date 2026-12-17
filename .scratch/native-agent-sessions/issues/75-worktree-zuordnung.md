@@ -6,7 +6,7 @@
 
 **Blocked by:** 57, 74
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -22,3 +22,5 @@
 ## Comments
 
 Welle 2 · [D46 und Ausgestaltung](../specs/m15-entscheidungen.md) · [Projektidentität](../research/m15/48-projekt.md) · [Weg 02](../prototype/m15/clickdummy.html#2). Der Prototyp zeigt die Zuordnung mit Beispieldaten. Die reale Verhaltensgleichheit ist im Produkt separat zu belegen. [Gemeinsame Prüfschritte](../specs/m15-plan.md).
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

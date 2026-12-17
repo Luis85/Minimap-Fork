@@ -22,3 +22,5 @@
 ## Comments
 
 Welle 3 · [Abstimmung zu PR #68](../specs/m15-reviews.md) · [Prüfplan](../specs/m15-plan.md). Der externe Integrationsstand ist zusätzlich zur Board-Abhängigkeit Voraussetzung. Kein separater Ribbon-Bereich.
+
+17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).

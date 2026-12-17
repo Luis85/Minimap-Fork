@@ -6,7 +6,7 @@
 
 **Blocked by:** 65
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -18,3 +18,5 @@
 ## Comments
 
 Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). 52 liefert die modellbezogene Anzeige, 65 ergänzt die belegten Quellen. Beide Ergebnisse gemeinsam gegen D40 und D41 prüfen.
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

@@ -6,7 +6,7 @@
 
 **Blocked by:** 53
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -19,3 +19,5 @@
 ## Comments
 
 Welle 2 · [D46](../specs/m15-entscheidungen.md) · [Navigation und Migration](../../../docs/adr/0032-arbeitsstaende-und-worktrees.md) · [Weg 02](../prototype/m15/clickdummy.html#2). Vor der Prüfspalte gelten die [gemeinsamen Prüfschritte](../specs/m15-plan.md).
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

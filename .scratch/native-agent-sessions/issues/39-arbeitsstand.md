@@ -92,3 +92,5 @@ Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). Die 5
 16.12.2026 · Gemeinsame Schnittstelle für native Werkzeuge, optionalen lokalen MCP-Zugriff und kontrollierte Textübergabe bestätigt. Minimap verwaltet Speicherung, Freigaben und Versionen.
 
 16.12.2026 · Sessionbezogene Freigaben mit optionalen dauerhaften Leserechten für ausgewählte Agenten bestätigt. Alle Freigaben sind einzeln widerrufbar.
+
+17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).

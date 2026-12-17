@@ -6,7 +6,7 @@
 
 **Blocked by:** 62, 64
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -22,3 +22,5 @@ Welle 4 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 Welle 0 · Die [Gegenprobe mit einer älteren Sicherung](../research/m15/47-speicher.md) brachte den gelöschten Eintrag und das frühere Recht zurück. Vor Aktivierung gegen die aktuelle Generation prüfen. Ohne Nachweis höchstens isoliert öffnen.
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

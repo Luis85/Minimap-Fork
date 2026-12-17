@@ -1,0 +1,32 @@
+# M15 · Umsetzungslauf
+
+17.12.2026 · Freigabe durch den Nutzer: das ganze Feature M15 aus PR #100 mit `implement-feature` umsetzen. Grundlage sind [Plan](m15-plan.md), [Entscheidungen](m15-entscheidungen.md) und [Clickdummy](../prototype/m15/README.md).
+
+- **Branch:** `feature/m15-arbeitsstaende` in `.claude/worktrees/m15-arbeitsstaende`, aus PR #100 (Stand 75ff93c93) mit `main` (3653c7f8c) zusammengeführt. Startcommit für die Gesamtprüfung: siehe erster Commit nach diesem Dokument. Der Nutzer führt den Branch selbst zusammen.
+- **Speicher:** `node:sqlite` aus Electron nach [47](../research/m15/47-speicher.md), keine neue Abhängigkeit.
+- **Review 60:** unabhängiger Prüfer mit vorab festgehaltenen Sollfällen, festem Commit, `npm run check` und gezielten E2E. Sperrende Befunde werden behoben und neu geprüft. Erst ein positiver Prüfentscheid öffnet Welle 9. Bleibt er negativ, hält der Lauf an.
+- **Zurückgestellt:** 76 und 77 brauchen den Prüffluss aus PR #68 (offen). Damit warten 39 und 73.
+- **Dächer 37 und 38:** keine eigene Umsetzung. Am Ende anhand der Nachweise abhaken und reale Anbieternachweise als offen benennen.
+
+## Wellen
+
+| Welle | Tickets | Braucht |
+| --- | --- | --- |
+| 1 | 49, 52 | Welle 0 (erledigt) |
+| 2 | 50 | 49 |
+| 3 | 51 | 50 |
+| 4 | 53 | 51 |
+| 5 | 54, 55, 74 | 53 |
+| 6 | 56, 57 | 55, 54 |
+| 7 | 75 | 57, 74 |
+| 8 | 58, danach 59 | 75, 58 |
+| Prüfung | 60 | 52, 56, 59 |
+| 9 | 61, 63 | 60 |
+| 10 | 62, 65, danach 64 | 61, 63, 61 + 63 |
+| 11 | 66, 67, 70, 72 | 64, 64, 62 + 64 + 65, 62 + 64 |
+| 12 | 68, 69, 71 | 67, 66, 70 |
+| Abschluss | 37, 38 | 65, 37 + 71 |
+
+## Stand
+
+Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits `native-agent-sessions/<NN>: …`.

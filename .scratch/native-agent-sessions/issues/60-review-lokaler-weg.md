@@ -6,7 +6,7 @@
 
 **Blocked by:** 52, 56, 59
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -23,3 +23,5 @@
 Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D01, D04, D06, D07, D19, D22, D23, D42, D43](../specs/m15-entscheidungen.md)
 
 Prüfbericht mit unverändertem Prüfstand und offenen Befunden verlinken. Korrekturen und erneute Prüfung getrennt halten.
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).

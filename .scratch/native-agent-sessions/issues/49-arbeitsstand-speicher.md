@@ -6,7 +6,7 @@
 
 **Blocked by:** 47, 48
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -22,3 +22,5 @@ Welle 1 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 Welle 0 · [Speicherprobe](../research/m15/47-speicher.md) und [Projektprobe](../research/m15/48-projekt.md) verlangen einen eigenen Bestand mit stabilen IDs, separater Zuordnung der Arbeitskopien und isolierter Rücksicherung. Eine frühere Datei darf keine aktuellen Löschungen aufheben.
+
+17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
