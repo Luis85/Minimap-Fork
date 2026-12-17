@@ -26,7 +26,7 @@ Entscheidungen:
 - [x] `EnvironmentView.worktree-diff.test.ts` schreibt nichts auf stderr; jedes `skip` nennt seinen Grund; das E2E-Log hat keine CSP-Warnung.
 - [x] `useOverviewRaster` gibt nur zurück, was die Komponente braucht.
 - [x] `npm run check` ist messbar schneller, mit Vorher/Nachher im Ticket.
-- [ ] Kein Skript in `.vue` hat mehr als 130 Zeilen.
+- [x] Kein Skript in `.vue` hat mehr als 130 Zeilen.
 - [x] Die größten Komponententests sind kürzer, ihre Logik-Fälle stehen in `*.node.test.ts`.
 - [x] `npm run check` und `npm run quality:change` grün.
 
@@ -98,3 +98,9 @@ Offen: ein voller `check` auf ruhigem Rechner zum sauberen Vergleich mit gleiche
 | 2 | nachher | 4 | 536 s | 495 s | grün (1611 Dateien, 15606 Tests) | vor dem Lauf 38,3 GB frei, 10 %; Tiefstand 32,9 GB frei, Spitze 87 %; node-Prozesse höchstens 7,8 GB |
 
 Alle vier Läufe sind grün, es gab keine roten Dateien und keine Fristabläufe. Fazit: Bei gleicher Workerzahl braucht `check` nachher im Mittel 552 s statt 945 s (etwa 42 % weniger), die Tests allein 501 s statt 774 s (etwa 35 % weniger), bei höherer Speicherspitze der node-Prozesse (bis 8,3 GB statt 4,9 GB, weiter innerhalb des Budgets). Die Last vor den Läufen war nicht null (9 bis 30 %), bei vorher etwas höher; die Streuung zwischen den Paaren ist klein (vorher 64 s, nachher 31 s). Die Dateizahl ist nachher größer, weil der Stand mit main und neuen Tests zusammengeführt ist; der Vergleich läuft deshalb nachher mit mehr Arbeit; der Gewinn ist eher unterschätzt.
+
+**17.12.2026, Nacharbeit (PR #106):** Die offenen Punkte des Abschlusses sind geschlossen.
+- Kriterium 5: `SidebarHeading.vue` 142 → 99 (`frame/sidebar-heading-actions.ts`), `EnvironmentView.vue` 131 → 108 (`use-environment-lifecycle.ts`); kein `.vue`-Skript über 130. ESLint bleibt bei 150; die 130 sind Luft, keine Grenze.
+- Terminals aus main nach der Composable-Regel: Entscheidungen in `terminal/terminal-actions.ts`, `terminal/terminal-mouse.ts`, `sessions/attach-outcome.ts`, `terminal/shell-stream.ts`, `terminal/terminal-focus.ts`; `TerminalPane.test.ts` 34 → 22, `ShellTerminal.test.ts` 26 → 20, `TerminalView.test.ts` 7 → 4 Fälle, Abdeckung je Datei gleich oder besser.
+- 37 rote dom-Dateien: zwei Lecks ohne Isolation gefunden und behoben. (1) Nachläufer abgelaufener Fälle vererbten die aktive Pinia (449 von 458 Dateien begannen mit der Pinia der Vorgängerin) und eingehängte Komponenten; `setup-dom.ts` ruft jetzt vor und nach jeder Datei `forgetApp()` und setzt echte Timer. (2) `mocksModules` übersah `import …` von Testhilfen mit `vi.mock`; mit sechs Dateien eines Workers vorher 4 von 10 Seeds rot, nachher 0 von 4. Beide mit Probe-Test rot→grün. Dass sie genau den alten Lauf erklären, ist nicht beweisbar (keine Reihenfolge je Worker erhalten). Restrisiko: Ein Fall, der nach seiner Frist weiterläuft, kann eine laufende Datei stören.
+- Voller `check` vorher/nachher auf ruhigem Rechner: siehe Absatz oben.
