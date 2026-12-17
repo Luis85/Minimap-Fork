@@ -25,6 +25,8 @@ import WhiteboardTileGroups from './WhiteboardTileGroups.vue'
 import WhiteboardEditor from './WhiteboardEditor.vue'
 import WhiteboardScopeSwitch from './WhiteboardScopeSwitch.vue'
 import WhiteboardTile from './WhiteboardTile.vue'
+import WhiteboardTemplates from './WhiteboardTemplates.vue'
+import { useWhiteboardTemplatesStore } from '../../stores/whiteboard-templates'
 
 type Board = WhiteboardLibrary['boards'][number]
 
@@ -38,6 +40,8 @@ const overview = useWhiteboardOverviewStore()
 const previews = useWhiteboardPreviewsStore()
 const grid = useTemplateRef<HTMLElement>('grid')
 const newWhiteboard = useNewWhiteboard()
+/** Statt der Boards die Vorlagen (whiteboard-vorlagen/01). */
+const templates = useWhiteboardTemplatesStore()
 
 watch(
   () => scope.scope,
@@ -92,7 +96,8 @@ watch(
 <template>
   <div class="whiteboards-page">
     <WhiteboardEditor v-if="library.opened" :board="library.opened" @close="library.close()" />
-    <section v-show="!library.opened" class="page whiteboards" aria-labelledby="whiteboards-title">
+    <WhiteboardTemplates v-if="templates.shown" v-show="!library.opened" />
+    <section v-show="!library.opened && !templates.shown" class="page whiteboards" aria-labelledby="whiteboards-title">
       <header>
         <div class="title-row">
           <h1 id="whiteboards-title" class="page-title">{{ title }}</h1>

@@ -141,9 +141,32 @@ describe('Als Vorlage sichern', () => {
         name: 'Retro',
         environment: project
       })
-    ).toMatchObject({ reason: 'exists' })
+    ).toEqual({ refused: 'taken' })
     expect(await readFile(templateFile('Retro'), 'utf8')).toBe(before)
     expect((await library.library(projectPlace())).templates).toHaveLength(1)
+    expect(await canvasFiles(join(project, '.minimap'))).toEqual(['whiteboards/templates/Retro.canvas'])
+  })
+
+  it('weicht nach einem Umbenennen auf einen freien Dateinamen aus', async () => {
+    const { library } = profile('p1')
+    await library.saveTemplate(projectPlace(), {
+      source: entryPath('docs/plan.canvas'),
+      name: 'Retro',
+      environment: project
+    })
+    await library.renameTemplate(projectPlace(), 'p1-t1', 'Alt')
+
+    expect(
+      await library.saveTemplate(projectPlace(), {
+        source: entryPath('docs/plan.canvas'),
+        name: 'Retro',
+        environment: project
+      })
+    ).toEqual({ ok: true, id: 'p1-t2' })
+    expect((await library.library(projectPlace())).templates.map((one) => [one.name, one.path])).toEqual([
+      ['Alt', '.minimap/whiteboards/templates/Retro.canvas'],
+      ['Retro', '.minimap/whiteboards/templates/Retro 2.canvas']
+    ])
   })
 
   it('sichert keine Vorlage aus einer Vorlage und kein fehlendes Board', async () => {

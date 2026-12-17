@@ -57,6 +57,9 @@ function templateFile(place: WhiteboardPlace, path: string): EntryPath | undefin
   return name.includes('/') ? undefined : childEntry(TEMPLATE_FOLDER[place.scope], name)
 }
 
+/** So viele Dateinamen probiert das Sichern, bevor es aufgibt. */
+const MAX_FILE_TRIES = 20
+
 const withId = (written: IndexWrite, id: string): WhiteboardGroupResult =>
   'ok' in written ? { ok: true, id } : written
 
@@ -77,18 +80,35 @@ export function whiteboardTemplates({ files, store, rootOf, folderOf, newId }: T
     return { text: serializeCanvas({ ...parsed.file, doc: carryReferences(parsed.file.doc, policy).doc }) }
   }
 
+  /**
+   * Schreibt die Datei unter dem Namen, sonst unter „Name 2“, „Name 3“ …: Nach einem Umbenennen
+   * trägt eine Datei noch den alten Namen. Nichts wird überschrieben.
+   */
+  async function writeFree(root: AbsolutePath, place: WhiteboardPlace, name: string, text: string) {
+    let last = fileProblem('exists', name)
+    for (let count = 1; count <= MAX_FILE_TRIES; count++) {
+      const target = newTemplatePath(place.scope, count === 1 ? name : `${name.trim()} ${count}`)
+      if (target === undefined) return fileProblem('outside', name)
+      const written = await files.update(root, target, () => text, { expect: 'absent' })
+      if (!('reason' in written)) return target
+      last = fileProblem(written.reason, target)
+      if (written.reason !== 'exists') return last
+    }
+    return last
+  }
+
   async function saveTemplate(place: WhiteboardPlace, input: TemplateSource): Promise<WhiteboardGroupResult> {
     if (!isCanvasEntry(input.source) || inTemplateFolder(place.scope, input.source))
       return fileProblem('outside', input.source)
     if (!input.name.trim()) return { refused: 'empty' }
-    const target = newTemplatePath(place.scope, input.name)
-    if (target === undefined) return fileProblem('outside', input.name)
-    const layout = await layoutOf(place, input, target)
+    const first = newTemplatePath(place.scope, input.name)
+    if (first === undefined) return fileProblem('outside', input.name)
+    const layout = await layoutOf(place, input, first)
     if ('reason' in layout) return layout
     const root = await folderOf(place)
-    if (typeof root === 'object') return fileProblem(root.reason, target)
-    const written = await files.update(root, target, () => layout.text, { expect: 'absent' })
-    if ('reason' in written) return fileProblem(written.reason, target)
+    if (typeof root === 'object') return fileProblem(root.reason, first)
+    const target = await writeFree(root, place, input.name, layout.text)
+    if (typeof target === 'object') return target
     const id = newId()
     const indexed = await store.change(place, (raw) => withNewTemplate(raw, { id, name: input.name, path: target }), '')
     // Ohne Eintrag bliebe die Datei verwaist: Sie geht wieder, der Grund des Index zählt.

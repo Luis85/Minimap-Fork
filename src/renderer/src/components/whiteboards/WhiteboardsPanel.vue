@@ -23,12 +23,16 @@ import { useWhiteboardEditorStore } from '../../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
+import { useWhiteboardTemplatesStore } from '../../stores/whiteboard-templates'
 import { groupRows, viewOfKey } from '../../whiteboards/group-rows'
 import { shownView, type OverviewView } from '../../whiteboards/overview-filter'
 import SidebarPlaceList from '../frame/SidebarPlaceList.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
 import WhiteboardScopeSwitch from './WhiteboardScopeSwitch.vue'
+
+/** Die Zeile der Vorlagen (whiteboard-vorlagen/01); keine Ansicht der Boards. */
+const TEMPLATES_KEY = 'templates'
 
 const t = useMessages()
 const view = useViewStore()
@@ -40,6 +44,7 @@ const list = useTemplateRef('list')
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const editor = useWhiteboardEditorStore()
+const templates = useWhiteboardTemplatesStore()
 
 /** Ohne die Übersicht lädt die Seitenleiste die Bibliothek selbst, damit der Gruppenbaum da ist. */
 watch(
@@ -54,7 +59,9 @@ const current = computed(() => (library.library?.scope === scope.scope ? library
 
 /** Aktuell ist die Ansicht nur, solange die Übersicht und kein Board offen ist (Clickdummy `sidebar`). */
 const currentView = computed<OverviewView | undefined>(() =>
-  view.page === 'whiteboards' && !library.opened ? shownView(overview.view, current.value?.groups ?? []) : undefined
+  view.page === 'whiteboards' && !library.opened && !templates.shown
+    ? shownView(overview.view, current.value?.groups ?? [])
+    : undefined
 )
 
 const groups = computed<SideListGroup[]>(() => {
@@ -62,7 +69,15 @@ const groups = computed<SideListGroup[]>(() => {
   return [
     {
       key: 'library',
-      rows: [{ key: 'all', icon: 'cards', title: words.all, current: currentView.value === 'all' }]
+      rows: [
+        { key: 'all', icon: 'cards', title: words.all, current: currentView.value === 'all' },
+        {
+          key: TEMPLATES_KEY,
+          icon: 'layers',
+          title: t.value.whiteboardTemplates.title,
+          current: view.page === 'whiteboards' && !library.opened && templates.shown
+        }
+      ]
     },
     {
       key: 'groups',
@@ -84,11 +99,18 @@ const groups = computed<SideListGroup[]>(() => {
 async function show(next: OverviewView): Promise<void> {
   if (!(await editor.leave())) return
   library.close()
+  templates.hide()
   overview.show(next)
   await actions.whiteboards()
 }
 
 async function open(key: string): Promise<void> {
+  if (key === TEMPLATES_KEY) {
+    if (!(await editor.leave())) return
+    library.close()
+    templates.show()
+    return actions.whiteboards()
+  }
   const next = viewOfKey(key)
   if (next !== undefined) await show(next)
 }

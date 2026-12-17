@@ -9,10 +9,14 @@ import { computed, shallowRef } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
 import { menuEntries } from '../../../../shared/commands'
 import { whiteboardTileCommands } from '../../../../shared/whiteboard-group-commands'
+import { whiteboardSaveTemplateCommands } from '../../../../shared/whiteboard-template-commands'
+import { useWhiteboardTemplates } from '../../composables/use-whiteboard-templates'
+import WhiteboardTemplateDialog from './WhiteboardTemplateDialog.vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
 import { toMenuItems } from '../../menus/menu-items'
+import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
 import ContextMenu from '../ui/ContextMenu.vue'
 import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
 
@@ -21,6 +25,9 @@ type Board = WhiteboardLibrary['boards'][number]
 const t = useMessages()
 // Zuordnen wechselt keine Ansicht: Die Kachel bleibt, wo sie ist, oder verlässt die Gruppe.
 const grouping = useWhiteboardGroups(() => {})
+/** „Als Vorlage sichern …“ (whiteboard-vorlagen/01). */
+const templates = useWhiteboardTemplates()
+const scope = useWhiteboardScopeStore()
 
 interface Menu {
   board: Board
@@ -47,9 +54,15 @@ function closeMenu(restoreFocus: boolean): void {
 const menuItems = computed(() => {
   const board = menu.value?.board
   if (!board) return []
-  return toMenuItems(menuEntries(whiteboardTileCommands, t.value, undefined, api.host.id), {
-    'whiteboard-tile-group': () => grouping.askAssign(board)
-  })
+  const saving = toMenuItems(menuEntries(whiteboardSaveTemplateCommands, t.value, undefined, api.host.id), {
+    'whiteboard-tile-save-template': () => templates.askSave(board)
+  }).map((item) => ({ ...item, separated: true }))
+  return [
+    ...toMenuItems(menuEntries(whiteboardTileCommands, t.value, undefined, api.host.id), {
+      'whiteboard-tile-group': () => grouping.askAssign(board)
+    }),
+    ...saving
+  ]
 })
 
 defineExpose({ showMenu })
@@ -72,5 +85,15 @@ defineExpose({ showMenu })
     :error="grouping.error.value"
     @close="grouping.cancel"
     @save="(name, target) => void grouping.submit(name, target)"
+  />
+  <WhiteboardTemplateDialog
+    v-if="templates.request.value"
+    :request="templates.request.value"
+    :scope="scope.scope"
+    :templates="templates.templates.value"
+    :busy="templates.busy.value"
+    :error="templates.error.value"
+    @close="templates.cancel"
+    @submit="(name) => void templates.submit(name)"
   />
 </template>

@@ -21,6 +21,7 @@ import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 import type { WhiteboardGroupCommandId } from './whiteboard-group-commands'
+import type { WhiteboardTemplateCommandId } from './whiteboard-template-commands'
 import type { WhiteboardMenuCommandId } from './whiteboard-menu-commands'
 
 export type { Command, Group } from './command-types'
@@ -354,6 +355,7 @@ export type CommandId =
   | StudioAddCommandId
   | WhiteboardMenuCommandId
   | WhiteboardGroupCommandId
+  | WhiteboardTemplateCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

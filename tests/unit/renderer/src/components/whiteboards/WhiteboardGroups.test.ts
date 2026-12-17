@@ -84,6 +84,7 @@ describe('Gruppenbaum in der Seitenleiste', () => {
 
     expect(keys(wrapper)).toEqual([
       'all',
+      'templates',
       'group:g-dev',
       'group:g-produkt',
       'group:g-konzept',
