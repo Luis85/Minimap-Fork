@@ -7,7 +7,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 
 let folder: string
 let data: AppData
-const log = { error: vi.fn(), info: vi.fn() }
+const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'minimap-app-data-'))
   log.error.mockClear()

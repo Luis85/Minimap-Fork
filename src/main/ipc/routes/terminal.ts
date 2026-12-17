@@ -42,6 +42,8 @@ function attach(
     environment: environmentOfAsking()?.path,
     // Eine gestoppte Session ist noch nicht gelistet. Erst `attach` weckt sie.
     async lookUp() {
+      // Ein gehaltenes direktes Terminal hat keine kurze ID (terminal/73).
+      if (terminals.heldDirect?.(sessionId, asking)) return undefined
       const current = await sessions.listedNow(sessionId)
       live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
       return live?.attachId ?? data.liveJobAttachId(sessionId)
@@ -53,6 +55,9 @@ function attach(
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
+      // Nach dem Neuladen: Das direkte Terminal lief weiter; dieselben Regeln wie beim ersten Anhängen (terminal/73).
+      const held = terminals.heldDirect?.(sessionId, asking)
+      if (held) return held.permission?.() ?? held
       if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
       return checkBackgroundAttach(
         { sessionId, attachId, own, live, environment, launch },
@@ -158,12 +163,13 @@ export interface TerminalDependencies {
     | 'attachSession'
     | 'terminalOwner'
     | 'resumingWindow'
-    | 'writeTerminal'
-    | 'resizeTerminal'
-    | 'detachTerminal'
+    | 'write'
+    | 'resize'
+    | 'ack'
+    | 'close'
     | 'terminalScreenReceived'
   > &
-    Partial<Pick<Terminals, 'takeDirectCommand'>>
+    Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect'>>
   log: Logger
 }
 
@@ -178,10 +184,13 @@ export function routeTerminal(router: AppRouter, dependencies: TerminalDependenc
         : windowFocus.prepare(input.sessionId, sender, input.includeResuming),
     focusElsewhere: (permit, sender) => windowFocus.focus(permit, sender),
     attach: (input, sender) => timeOperation('terminal:attach', () => attach(input, sender, dependencies)),
-    write: ({ sessionId, data }, sender) => terminals.writeTerminal(sessionId, data, sender),
-    resize: ({ sessionId, size }, sender) => terminals.resizeTerminal(sessionId, size, sender),
+    // Der eine Weg hinein (terminal/76) für jede Art, nach der Kennung (terminal/77).
+    write: ({ terminalId, connection, data }, sender) => terminals.write({ terminalId, connection }, data, sender),
+    resize: ({ terminalId, connection, size }, sender) => terminals.resize({ terminalId, connection }, size, sender),
+    ack: ({ terminalId, connection, chars }, sender) => terminals.ack({ terminalId, connection }, chars, sender),
+    close: ({ terminalId, connection }, sender) => terminals.close({ terminalId, connection }, sender),
     detach: ({ sessionId, movedTo, connection }, sender) =>
-      terminals.detachTerminal(sessionId, sender, movedTo, connection),
+      terminals.close({ kind: 'session', sessionId, connection }, sender, movedTo),
     sendScreen: ({ requestId, screen }, sender) => terminals.terminalScreenReceived(requestId, screen, sender)
   })
 }

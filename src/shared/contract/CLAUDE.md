@@ -15,7 +15,7 @@ Die Regel steht im Kopf von `src/shared/contract/define.ts`; nicht abweichen, ni
 - Nichts je Eintrag außerhalb des Vertrags: `createApi` (`client.ts`), `MinimapApi` (`index.ts`), die Fake-API und das Manifest entstehen in einer Schleife über `contract` (architecture/95). Keine Liste von Einträgen an zweiter Stelle; wer alle braucht, nimmt `contractEntries` aus `index.ts`.
 - Route je Bereich mit `router.area(bereich, { name: handler })`: Ein Eintrag ohne Handler scheitert beim Übersetzen (Probe in architecture/95).
 - Ändert ein Eintrag nichts im Backend (liest, oder bedient nur das Fenster und seine Fläche), bekommt er `reads: true`. Nur diese darf eine Komponente rufen; `eslint.config.js` (`componentApi`) und `tests/lint/komponenten-ohne-schreiben.test.ts` lesen die Marke. Ohne Marke gilt er als ändernd.
-- Ereignis je Session: `event(kanal, schema, { key: 'sessionId' })`; der Client ordnet nach dem Feld zu (`by-key.ts`), je Wert gilt die letzte Anmeldung.
+- Ereignis je Wert: `event(kanal, schema, { key: 'terminalId' })` (Terminals, terminal/77), `{ key: 'connection' }` (`terminal.opened`) oder `{ key: 'sessionId' }`; der Client ordnet nach dem Feld zu (`by-key.ts`), je Wert gilt die letzte Anmeldung.
 - Was der Transport zusagt (sofortiges Anmelden, geordnete Leitung, Fehlerform): Kommentar an `Transport`, Quelle `.scratch/architecture/issues/59-transport-zusagen-fehlerform-konformitaet.md`.
 
 ## Bekannte Fallen

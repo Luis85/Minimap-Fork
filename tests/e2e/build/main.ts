@@ -9,6 +9,7 @@ import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/t
 import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
+import { exposedAppTray } from '../../fakes/app-tray'
 import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
@@ -47,6 +48,9 @@ compose(
     },
     pty: (log, appFiles) => withEarlyAttachFailures(parts.pty(log, appFiles), terminalFixture),
     autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot),
+    // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
+    // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
+    appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
     logged: (log) => {
       const services = parts.logged(log)
       const system = replaceableSystemHost(log, files)

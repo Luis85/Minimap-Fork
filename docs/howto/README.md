@@ -17,6 +17,7 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Clickdummy mit der Werkbank](clickdummy.md) | keine: Einstieg `main.ts` und Entwürfe als `.vue` unter `.scratch/`, nichts in `src/` |
 | [Neues beobachtetes Ding](beobachtetes-ding.md) | 3 bis 5, meist 4 |
 | [Fixtures für eine neue Version von Claude Code](fixtures-neue-claude-version.md) | 1 Skript, dazu `expected/<version>.json` |
+| [Neue Art von Terminal](neue-art-von-terminal.md) | 6 bis 8, dazu die Komponente; Programm ohne Lebenszyklus 1 bis 2 |
 | [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |
 

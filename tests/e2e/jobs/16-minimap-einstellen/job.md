@@ -68,3 +68,21 @@ Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`
 3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
 4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
 5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.
+
+## 4. Knopf Schließen
+
+Datei: `knopf-schliessen-beendet.e2e.mjs`
+
+- **Auslöser:** Die Einstellung „Knopf Schließen“ auf „beenden“, danach das letzte Fenster schließen (ADR 0025, app-rahmen/80).
+- **Ergebnis:** Mit der Vorgabe „in den Tray“ verbirgt Schließen das Fenster; mit „beenden“ beendet das letzte geschlossene Fenster die App, sofort und ohne Neustart.
+- **Grenzen:** Schließen aus dem Hauptprozess (`host.window`), der Tray (`host.tray`, Ersatz über `MINIMAP_E2E_TRAY=1`), `settings.json` über IPC, das Ende des Hauptprozesses.
+
+Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in den Tray“ wieder ein und startet ohne Tray. Die Seite Einstellungen prüft `tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`.
+
+### Journey: Mit „in den Tray“ verbirgt Schließen, mit „beenden“ beendet das letzte Fenster die App
+
+1. Umgebung Nordlicht öffnen → der Tray nennt Nordlicht.
+2. Fenster schließen → verborgen, dieselbe Zahl Fenster.
+3. „Zeigen“ im Tray → das Fenster ist wieder sichtbar.
+4. „Knopf Schließen“ auf „beenden“ → gespeichert, ohne Neustart.
+5. Alle Fenster schließen → die App endet.

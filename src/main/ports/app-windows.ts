@@ -59,6 +59,11 @@ export interface AppWindow {
   bringToFront(): void
   /** Schließt; das Fenster meldet vorher `close`. */
   close(): void
+  /** Verbirgt das Fenster, ohne es zu schließen; Seite und Terminals laufen weiter (ADR 0025). */
+  hide(): void
+  /** Verborgen oder nicht; ein minimiertes Fenster gilt als sichtbar. */
+  isVisible(): boolean
+  isMinimized(): boolean
   /** Fortschritt in der Taskleiste: unbestimmt an oder aus. */
   setBusy(busy: boolean): void
   /** Blinken in der Taskleiste, unter Linux der Dringlichkeits-Hinweis. */

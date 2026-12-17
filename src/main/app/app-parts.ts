@@ -10,6 +10,8 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { ProcessMetrics } from '../ports/process-metrics'
+import type { SystemProcesses } from '../ports/system-processes'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
@@ -30,6 +32,7 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
+import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends InboxPorts, StudioAppParts {
@@ -71,6 +74,10 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
+  /** CPU und Speicher der Prozesse von Electron für den Systemmonitor (Port `ProcessMetrics`, systemmonitor/01). */
+  processMetrics: ProcessMetrics
+  /** Die Prozesse des Systems für die Zeile „Claude Code“ im Systemmonitor (Port `SystemProcesses`, systemmonitor/03). */
+  systemProcesses: SystemProcesses
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).
@@ -80,6 +87,10 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
+  /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
+  env?: EnvReading
+  /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
+  fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */

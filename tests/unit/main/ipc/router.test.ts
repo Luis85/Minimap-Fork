@@ -236,6 +236,27 @@ describe('Router für Nachrichten', () => {
     expect(notice).toHaveBeenCalledWith(fromApp.sender, new Error('wirft'))
   })
 
+  it('scheitert der Hinweis an das Fenster, steht auch das im Protokoll, nicht auf der Konsole (architecture/120)', () => {
+    const { ipc, listeners } = fakeIpc()
+    const log = vi.fn()
+    const console = vi.spyOn(globalThis.console, 'error').mockImplementation(() => {})
+    const router = createRouter(ipc, isAppFrame, log, () => {
+      throw new Error('Fenster weg')
+    })
+    router.on(write, () => {
+      throw new Error('wirft')
+    })
+
+    expect(() => listeners.get('test.write')?.(fromApp, { id: 's1', data: 'ls' })).not.toThrow()
+
+    expect(log.mock.calls).toEqual([
+      ['Nachricht test.write', new Error('wirft')],
+      ['Hinweis test.write', new Error('Fenster weg')]
+    ])
+    expect(console).not.toHaveBeenCalled()
+    console.mockRestore()
+  })
+
   it('verwirft falsch geformte Nachrichten und solche von fremden Absendern', () => {
     const { ipc, listeners } = fakeIpc()
     const log = vi.fn()
