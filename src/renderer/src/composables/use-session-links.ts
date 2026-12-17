@@ -1,6 +1,6 @@
 import type { IBuffer, IDisposable, ILinkProvider } from '@xterm/xterm'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { fileLinkProvider, type FileLinkSetup } from '../terminal/file-links'
+import { fileLinkContext, fileLinkProvider, type FileLinkSetup } from '../terminal/file-links'
 import { useTerminalLinks } from './use-terminal-links'
 
 interface SessionLinkInputs {
@@ -29,11 +29,13 @@ interface SessionLinkServices {
 export function useSessionLinks(inputs: SessionLinkInputs, services: SessionLinkServices) {
   const fileLinks: FileLinkSetup = {
     buffer: inputs.buffer,
-    context: () => {
-      const root = inputs.root()
-      if (!inputs.fullscreen() || !root) return undefined
-      return { root, cwd: inputs.cwd(), platform: inputs.platform }
-    },
+    context: () =>
+      fileLinkContext({
+        fullscreen: inputs.fullscreen(),
+        root: inputs.root(),
+        cwd: inputs.cwd(),
+        platform: inputs.platform
+      }),
     existing: services.existing,
     // Wie Cmd+P; `:42-50` geht zu Zeile 42, ohne Auswahl (terminal/60).
     open: services.open
