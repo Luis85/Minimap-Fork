@@ -208,7 +208,7 @@ export function fakeShell({
   /** Schickt eine Nachricht aus dem Hauptrahmen der Seite `page`, wie die Oberfläche es täte. */
   const send = (channel: string, page: object, ...args: unknown[]): void => {
     const frame = { url: 'app://index.html' }
-    const sender = { isClosed: () => false, ...page, mainFrame: frame }
+    const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
   return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
