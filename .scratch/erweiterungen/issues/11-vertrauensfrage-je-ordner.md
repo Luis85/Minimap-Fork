@@ -20,3 +20,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 2026-12-17 (Orchestrator): Clickdummy 06 abgenommen. Entwurf `ExtensionTrustDialog.vue` zieht unverändert nach `src/`; dazu eine kurze Zeile zum Risiko, nur wenn eine Erweiterung Node braucht.
+
+2026-12-17 (Orchestrator): Hinweis aus 07: `ExtensionTrustDialog.vue` liegt noch im Clickdummy und liest `t.extensions.trustDialog`; die Zeile zum Risiko fehlt im Katalog. `SettingsExtensions` sendet `trust`/`revokeTrust`, `SettingsExtensionsGroup.vue` verbindet sie noch nicht (Vorbild `.scratch/erweiterungen/prototype/einstellungen/daten.ts`).

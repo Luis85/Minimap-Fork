@@ -19,3 +19,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 - [ ] Code aus dem Repository startet nur mit Vertrauen (bis 11 fertig ist: gar nicht).
 
 ## Comments
+
+2026-12-17 (Orchestrator): Hinweis aus 07: Nutzer-Erweiterungen brauchen einen Weg vom Hauptprozess in die Liste (z. B. `extensions.list` plus Ereignis), ihre Einträge kommen zu `coreEntries`; `origins` in `use-extension-list.ts` auf alle drei Orte erweitern; `disabledPlugins` taugt für Nutzer-ids; Fehlschläge setzen `FailureReason` (src/shared/plugins/failure.ts).

@@ -23,3 +23,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 Die Sperrliste für Claude-Code-Dateien vorher aus der Doku von Claude Code ergänzen (Research FU-02).
 
 2026-12-17 (Orchestrator): Aus Ticket 03 übernommen: Q17 „Code startet beim ersten Gebrauch“ ist im Host nur für Seiten (lazy) erfüllt; die Fabriken der Renderer-Befehle laufen beim Setup der Umgebung. Die API v1 löst das mit einem Kontextobjekt statt Composables im Setup, sodass Befehle und Haupt-Teile erst beim ersten Aufruf starten.
+
+2026-12-17 (Orchestrator): Aus Ticket 07 übernommen: Einstellungen je Ordner (Q18, `.minimap/`) – die API v1 legt fest, wie eine Erweiterung eine Einstellung als „je Ordner“ erklärt (z. B. `scope: 'folder'` am Schema), in welcher Datei sie steht (Vorschlag `.minimap/extensions/<id>.json` bzw. ein Abschnitt der vorhandenen Ordner-Einstellungen) und dass nur der Kern schreibt. Die Liste in 07 zeigt heute nur app-weite Einstellungen (`core-entries.ts`, `settingChange`).

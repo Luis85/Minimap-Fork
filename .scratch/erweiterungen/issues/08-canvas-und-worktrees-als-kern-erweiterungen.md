@@ -35,3 +35,5 @@ Die Worktrees speisen das Board: der Fall testet `provides`/`uses` (Q22).
 - Zähler: `inboxNeeds`/`inboxUnread` aus `CountSources`, `inboxCount` aus `areaCounts`, Inbox-Felder aus `ribbonBadges`; dafür `ribbonCount.inbox`. Das `total` aus `stores/inbox-attention.ts` zieht in einen Store des Kerns (`attentionTotal({ sessions, plugins: slots.counts })`).
 - Zustellung: `inboxAgentDelivery` in `contributes`, danach `inboxWriter` aus `RouteDependencies` entfernen.
 - Tests: `tests/unit/shared/plugins/ribbon-areas.test.ts` erwartet `pluginRibbonAreas` leer – anpassen.
+
+2026-12-17 (Orchestrator): Hinweis aus 07: Die Behälter des Rahmens (`followers`, `searchSources`, `statusItems`, `folderSettings`, `sidebarLists`, `ribbonCount`, Ribbon-Bereiche, `go-<bereich>`, `uiCommands`) werden nur einmal gelesen und folgen dem Schalter `disabledPlugins` noch nicht; `stoppedCommands` deckt nur das App-Menü ab. Für „Alle drei abschaltbar“ müssen sie dem Zustand aus `use-plugin-states.ts` folgen. Jede Kern-Erweiterung bekommt `title` und, wo sie Einstellungen hat, `settingLabels`.

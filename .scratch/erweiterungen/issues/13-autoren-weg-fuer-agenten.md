@@ -21,3 +21,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 Späte Stufe; vor dem Bau neu triagieren.
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): Hinweis aus 07: Der Abschnitt „Entwicklung“ erscheint über die Prop `withDeveloper`; Entwicklermodus und Ordnerwahl sind nicht verbunden.
