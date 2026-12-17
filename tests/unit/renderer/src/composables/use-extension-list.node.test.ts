@@ -6,6 +6,7 @@ import { useExtensionList } from '@src/renderer/src/composables/use-extension-li
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { contract } from '@src/shared/contract'
 import { readSettings } from '@src/shared/settings'
 
 // Eine Probe mit Einstellungen in der Liste der Kern-Erweiterungen (erweiterungen/07, Q18): `SETTINGS` leitet sich
@@ -56,8 +57,55 @@ describe('useExtensionList: Einstellungen einer Erweiterung speichern (erweiteru
     expect(readSettings({ probeLimit: 7 }).values).toMatchObject({ probeLimit: 7 })
   })
 
-  it('bis zum Lader (10) gibt es nur den Ort „eingebaut“', () => {
-    expect(useExtensionList().origins).toEqual(['core'])
+  it('mit dem Lader (10) alle drei Orte: eingebaut, für alle Ordner, aus diesem Ordner (Q16)', () => {
+    expect(useExtensionList().origins).toEqual(['core', 'user', 'folder'])
+  })
+})
+
+describe('useExtensionList: Nutzer-Erweiterungen (erweiterungen/10)', () => {
+  const manifest = (id: string) => ({
+    id,
+    name: id,
+    version: '1.0.0',
+    minAppVersion: '0.1.0',
+    settings: { grenze: { type: 'number', default: 3, title: 'limit' } },
+    messages: { en: { limit: 'Limit' } }
+  })
+
+  it('liest beim Erscheinen beide Orte und zeigt sie nach den eingebauten, mit Zustand als Wort', async () => {
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') },
+      { id: 'zu-neu', place: 'user', state: { kind: 'failed', reason: 'incompatible-version' } },
+      { id: 'team', place: 'folder', state: { kind: 'untrusted' }, manifest: manifest('team') }
+    ])
+    api.answer(contract.extensionApi.settings, () => ({ app: {}, folder: {} }))
+    const list = useExtensionList()
+    await vi.waitFor(() => expect(list.entries.value).toHaveLength(4))
+    expect(list.entries.value.map(({ id, origin, state }) => ({ id, origin, state }))).toEqual([
+      { id: 'probe', origin: 'core', state: { kind: 'on' } },
+      { id: 'zaehler', origin: 'user', state: { kind: 'on' } },
+      { id: 'zu-neu', origin: 'user', state: { kind: 'failed', reason: 'incompatible-version' } },
+      { id: 'team', origin: 'folder', state: { kind: 'untrusted' } }
+    ])
+  })
+
+  it('eine Einstellung einer Nutzer-Erweiterung speichert die API v1 nach ihrem Manifest, nicht settings.json', async () => {
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') }
+    ])
+    api.answer(contract.extensionApi.settings, () => ({ app: {}, folder: {} }))
+    api.answer(contract.extensionApi.setSetting, () => ({ saved: true }))
+    const list = useExtensionList()
+    await vi.waitFor(() => expect(list.entries.value).toHaveLength(2))
+    list.setting('zaehler', 'grenze', 5)
+    await vi.waitFor(() => expect(list.entries.value[1]?.settings?.[0]).toMatchObject({ value: 5 }))
+    expect(api.extensionApi.setSetting).toHaveBeenCalledWith({
+      scope: 'app',
+      extension: 'zaehler',
+      key: 'grenze',
+      value: 5
+    })
+    expect(api.settings.set).not.toHaveBeenCalled()
   })
 })
 

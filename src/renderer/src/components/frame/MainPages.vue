@@ -13,13 +13,14 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, pageWantsHidden, type PageKind } from '../../frame/pages'
+import { isSimplePage, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
+import ExtensionPage from '../extensions/ExtensionPage.vue'
 import type { CorePlugins } from '../../../../shared/plugins'
 import type { PagesOf } from '../../../../shared/plugins/registry'
 import { pluginPages } from '../../plugins'
@@ -82,6 +83,8 @@ const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainVie
  * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
  */
 const pageProps = computed(() => {
+  // Die Seite einer Nutzer-Erweiterung (erweiterungen/10) erfährt, welche sie ist.
+  if (isUserPage(page.value)) return { page: page.value }
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
   return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
@@ -111,7 +114,7 @@ watch(
 
 <template>
   <component
-    :is="components[page]"
+    :is="isUserPage(page) ? ExtensionPage : components[page]"
     v-if="page"
     v-show="!hidden"
     ref="current"

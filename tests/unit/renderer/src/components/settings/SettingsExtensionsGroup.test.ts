@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { contract } from '@src/shared/contract'
 import SettingsExtensionsGroup from '@src/renderer/src/components/settings/SettingsExtensionsGroup.vue'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -22,7 +24,12 @@ const row = (wrapper: Awaited<ReturnType<typeof group>>['wrapper']) => wrapper.g
 describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () => {
   it('zeigt die Kern-Erweiterungen mit Schalter, Namen, Kennung und Status als Wort, dazu die festen Kernteile', async () => {
     const { wrapper } = await group()
-    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Eingebaut'])
+    // Seit dem Lader (10) alle drei Orte (Q16).
+    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
+      'Eingebaut',
+      'Für alle Ordner',
+      'Aus diesem Ordner'
+    ])
     expect(row(wrapper).get('.name').text()).toBe('Systemmonitor')
     expect(row(wrapper).get('.meta').text()).toBe('system-monitor')
     expect(row(wrapper).get('.state').text()).toBe('an')
@@ -30,9 +37,8 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(wrapper.get('.fixed').text()).toBe(
       'Immer anSessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung'
     )
-    // Ohne Fehlschlag keine Summenzeile, ohne Lader (10) keine Orte der Nutzer, ohne 13 keine Entwicklung.
+    // Ohne Fehlschlag keine Summenzeile, ohne 13 keine Entwicklung.
     expect(wrapper.find('.summary').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Für alle Ordner')
     expect(wrapper.text()).not.toContain('Entwicklung')
     wrapper.unmount()
   })
@@ -89,6 +95,24 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(api.settings.set).not.toHaveBeenCalled()
     expect(canvas.get<HTMLInputElement>('input').element.checked).toBe(true)
     expect(canvas.get('.state').text()).toBe('an')
+    wrapper.unmount()
+  })
+
+  it('Nutzer-Erweiterungen stehen unter ihrem Ort, Fehlschläge mit Grund als Wort, aus dem Ordner nicht vertraut (10)', async () => {
+    const manifest = (id: string) => ({ id, name: id, version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } })
+    const api = createFakeApi()
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') },
+      { id: 'inbox', place: 'user', state: { kind: 'failed', reason: 'reserved-id' } },
+      { id: 'team', place: 'folder', state: { kind: 'untrusted' }, manifest: manifest('team') }
+    ])
+    const { wrapper } = mountWithApp(SettingsExtensionsGroup, { api })
+    await flushPromises()
+    const inSection = (origin: string) =>
+      wrapper.findAll(`[data-origin="${origin}"] [data-extension]`).map((one) => one.get('.state').text())
+    expect(inSection('user')).toEqual(['fehlgeschlagen · Kennung vergeben', 'an'])
+    expect(inSection('folder')).toEqual(['nicht vertraut'])
+    expect(wrapper.get('.summary').text()).toBe('1 fehlgeschlagen')
     wrapper.unmount()
   })
 })

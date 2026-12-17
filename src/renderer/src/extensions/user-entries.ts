@@ -1,0 +1,155 @@
+/**
+ * Die Nutzer-Erweiterungen in der Oberfläche (erweiterungen/10, Q16, Q18, Q19, Q22): was der Lader fand, als Einträge
+ * der Liste der Erweiterungen („Für alle Ordner“, „Aus diesem Ordner“) und als Menge der laufenden. Reine Logik ohne
+ * Vue; Code der Erweiterungen läuft dafür nicht (Q17).
+ *
+ * Eine bereite läuft, solange sie nicht in `disabledPlugins` steht und alles, was sie nutzt (`uses`), läuft: eine
+ * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen.
+ */
+import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
+import { readManifest, type ExtensionManifest, type SettingSpec } from '../../../shared/extension-api/manifest'
+import { switchedOrder } from '../../../shared/plugins/order'
+import {
+  localized,
+  type ExtensionEntry,
+  type ExtensionState,
+  type Localized,
+  type SettingField
+} from './extension-view'
+
+export interface LoadedExtension {
+  readonly id: string
+  readonly place: ExtensionPlace
+  readonly state: LoadState
+  readonly manifest?: ExtensionManifest
+}
+
+/** Was der Vertrag liefert: das Manifest als Daten. */
+interface Listed {
+  readonly id: string
+  readonly place: ExtensionPlace
+  readonly state: LoadState
+  readonly manifest?: unknown
+}
+
+type Language = 'de' | 'en'
+type SettingValue = boolean | string | number
+
+/** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
+export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[] {
+  return listed.map(({ id, place, state, manifest }) => {
+    if (manifest === undefined) return { id, place, state }
+    const read = readManifest(manifest)
+    return 'reason' in read
+      ? { id, place, state: { kind: 'failed', reason: 'invalid-manifest' } }
+      : { id, place, state, manifest: read.manifest }
+  })
+}
+
+interface Switches {
+  /** `disabledPlugins`. */
+  readonly disabled: readonly string[]
+  /** Die Kern-Erweiterungen, die laufen. */
+  readonly core: readonly string[]
+}
+
+/** Die Folge der bereiten mit Schalter und `uses`; Kern-Erweiterungen, die laufen, zählen als da. */
+function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches) {
+  const ready = list.flatMap(({ id, state, manifest }) =>
+    state.kind === 'ready' && manifest ? [{ id, uses: manifest.uses }] : []
+  )
+  return switchedOrder([...core.map((id) => ({ id })), ...ready], disabled)
+}
+
+/** Die Nutzer-Erweiterungen, die laufen dürfen: Ihre Beiträge erscheinen, ihr Code lädt beim ersten Gebrauch. */
+export function userRunning(list: readonly LoadedExtension[], switches: Switches): ReadonlySet<string> {
+  const users = new Set(list.map(({ id }) => id))
+  return new Set(orderOf(list, switches).start.filter((id) => users.has(id)))
+}
+
+/** Ein Text des eigenen Katalogs in beiden Sprachen; fehlt er im Englischen, keiner (Q19). */
+export function textOf(manifest: ExtensionManifest, key: string): Localized | undefined {
+  const en = manifest.messages.en[key]
+  if (en === undefined) return undefined
+  const de = manifest.messages.de?.[key]
+  return de === undefined ? { en } : { en, de }
+}
+
+/** Der Name: `name` des Katalogs, sonst der des Manifests. */
+export const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
+
+function fieldOf(manifest: ExtensionManifest, key: string, spec: SettingSpec, stored: unknown): SettingField {
+  const label = textOf(manifest, spec.title) ?? { en: spec.title }
+  switch (spec.type) {
+    case 'boolean':
+      return { key, label, kind: 'boolean', value: typeof stored === 'boolean' ? stored : spec.default }
+    case 'string':
+      return { key, label, kind: 'text', value: typeof stored === 'string' ? stored : spec.default }
+    case 'number':
+      return {
+        key,
+        label,
+        kind: 'number',
+        value: typeof stored === 'number' ? stored : spec.default,
+        ...(spec.min !== undefined && { min: spec.min }),
+        ...(spec.max !== undefined && { max: spec.max })
+      }
+    case 'choice':
+      return {
+        key,
+        label,
+        kind: 'choice',
+        value: typeof stored === 'string' && spec.options.includes(stored) ? stored : spec.default,
+        options: spec.options.map((value) => ({ value, label: { en: value } }))
+      }
+  }
+}
+
+function stateOf(extension: LoadedExtension, order: ReturnType<typeof orderOf>, name: (id: string) => string) {
+  const { state } = extension
+  if (state.kind !== 'ready') return state.kind === 'failed' ? state : { kind: 'untrusted' as const }
+  const switched = order.states.get(extension.id)
+  switch (switched?.state) {
+    case 'ready':
+      return { kind: 'on' as const }
+    case 'needs':
+      return { kind: 'needs' as const, dependency: name(switched.missing[0] ?? '') }
+    case 'cycle':
+      return { kind: 'needs' as const, dependency: name(switched.cycle[1] ?? '') }
+    default:
+      return { kind: 'off' as const }
+  }
+}
+
+interface EntryInput extends Switches {
+  /** Die gespeicherten Einstellungen je Erweiterung. */
+  readonly values: Readonly<Record<string, Readonly<Record<string, SettingValue>>>>
+  readonly language: Language
+}
+
+const partsOf = (manifest: ExtensionManifest | undefined): ExtensionEntry['parts'] =>
+  manifest?.main ? 'main' : manifest?.renderer ? 'renderer' : 'files'
+
+export function userEntries(list: readonly LoadedExtension[], input: EntryInput): ExtensionEntry[] {
+  const order = orderOf(list, input)
+  const name = (id: string): string => {
+    const manifest = list.find((one) => one.id === id)?.manifest
+    return manifest ? localized(nameOf(manifest), input.language).text : id
+  }
+  return list.map((extension) => {
+    const { id, place, manifest } = extension
+    const state: ExtensionState = stateOf(extension, order, name)
+    const settings = Object.entries(manifest?.settings ?? {}).map(([key, spec]) =>
+      fieldOf(manifest as ExtensionManifest, key, spec, input.values[id]?.[key])
+    )
+    return {
+      id,
+      name: manifest ? nameOf(manifest) : { en: id },
+      ...(manifest && { version: manifest.version }),
+      origin: place,
+      state,
+      parts: partsOf(manifest),
+      ...(settings.length > 0 && { settings })
+    }
+  })
+}

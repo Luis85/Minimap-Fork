@@ -91,9 +91,9 @@ describe('gemeinsame Module', () => {
     const shared = globalThis as unknown as Record<symbol, unknown>
     shared[key] = { '@minimap/extension-api': { defineExtension: (x: unknown) => x } }
     const source = sharedModuleSource('@minimap/extension-api')
-    const module = (await import(
-      /* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
-    )) as { defineExtension(x: unknown): unknown }
+    const module = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`)) as {
+      defineExtension(x: unknown): unknown
+    }
     expect(module.defineExtension(1)).toBe(1)
     delete shared[key]
   })

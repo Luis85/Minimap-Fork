@@ -33,6 +33,8 @@ export interface ActionState {
   ui: Partial<Record<UiCommandId, () => void>>
   /** Die Befehle der Erweiterungen, die gerade nicht laufen (`stoppedCommands`, erweiterungen/07). */
   stopped?: ReadonlySet<string>
+  /** Befehle und Seiten der Nutzer-Erweiterungen, die laufen (erweiterungen/10), mit Titel aus ihrem Katalog. */
+  extensions?: readonly { id: string; title: string; run(): void }[]
 }
 
 interface ActionSourceInput {
@@ -121,7 +123,13 @@ function actionsOf(input: ActionState, run: ActionSourceInput['run']): Action[] 
     const entry = menuEntries({ [id]: uiCommands[id] }, messages, undefined, state.host)[0]
     return entry ? [{ id, title: entry.label, keys: entry.keys, run: handler }] : []
   })
-  return [...menu, ...own]
+  const extensions = (input.extensions ?? []).map(({ id, title, run: start }) => ({
+    id,
+    title,
+    keys: undefined,
+    run: start
+  }))
+  return [...menu, ...own, ...extensions]
 }
 
 export function actionSource(input: ActionSourceInput): Omit<SearchSource, 'search'> & {

@@ -10,11 +10,13 @@ import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
 import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
+import { useUserExtensionsStore } from '../stores/user-extensions'
+import type { SimplePage } from '../frame/pages'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
 import { useEnvironmentSearchSources } from './use-environment-search-sources'
 import { useFileSource } from './use-file-source'
-import { useMessages } from './use-i18n'
+import { currentLanguage, useMessages } from './use-i18n'
 import { useRecentSearch } from './use-recent-search'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
 import { useTextSearchRun } from './use-text-search'
@@ -46,6 +48,18 @@ export function useSearchSources(): SearchSources {
   const view = useViewStore()
   const settings = useSettingsStore()
   const inEnvironment = computed(() => !!environments.environment)
+  // Befehle und Seiten der Nutzer-Erweiterungen (erweiterungen/10): aus dem Manifest, Code erst beim Ausführen.
+  const users = useUserExtensionsStore()
+  void users.load()
+  const extensionActions = () =>
+    users.actions(currentLanguage()).map(({ id, title, kind }) => ({
+      id,
+      title,
+      run: () =>
+        kind === 'command'
+          ? void users.run(id.slice(0, id.indexOf('.')), id.slice(id.indexOf('.') + 1))
+          : void view.navigate([{ type: 'park' }, { type: 'page', kind: id as SimplePage }])
+    }))
 
   // Ob eine Aufzeichnung läuft, weiß nur der Hauptprozess; er prüft beim Ausführen noch einmal.
   const recording = ref(false)
@@ -66,6 +80,7 @@ export function useSearchSources(): SearchSources {
       },
       fileOpen: view.activeFile !== undefined,
       stopped: stoppedCommands(corePlugins, settings.values.disabledPlugins),
+      extensions: inEnvironment.value ? extensionActions() : [],
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value
         ? {

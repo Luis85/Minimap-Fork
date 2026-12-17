@@ -14,7 +14,17 @@ import { pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
 const simplePages = [...(['archive', 'ended', 'studio', 'settings'] as const), ...pagesOf(corePlugins)] as const
-export type SimplePage = (typeof simplePages)[number]
+
+/**
+ * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.
+ * Seiten des Kerns und der Kern-Erweiterungen haben keinen Punkt. Sie zeigt `ExtensionPage.vue`.
+ */
+export type UserPage = `${string}.${string}`
+const USER_PAGE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
+
+export const isUserPage = (kind: string | undefined): kind is UserPage => kind !== undefined && USER_PAGE.test(kind)
+
+export type SimplePage = (typeof simplePages)[number] | UserPage
 
 /** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
 export type PageKind = SimplePage | 'features' | 'board' | 'workflows'
@@ -47,7 +57,7 @@ const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => 
 
 /** Eine Seite ohne Angaben, etwa das Archiv. */
 export const isSimplePage = (kind: string | undefined): kind is SimplePage =>
-  (simplePages as readonly (string | undefined)[]).includes(kind)
+  (simplePages as readonly (string | undefined)[]).includes(kind) || isUserPage(kind)
 
 const isPage = (kind: string): kind is PageKind =>
   kind === 'features' || kind === 'board' || kind === 'workflows' || isSimplePage(kind)

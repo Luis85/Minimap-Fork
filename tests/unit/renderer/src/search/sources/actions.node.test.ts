@@ -179,3 +179,15 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(found).not.toContain('diagnostics-start')
   })
 })
+
+describe('Befehle und Seiten der Nutzer-Erweiterungen (erweiterungen/10)', () => {
+  it('stehen unter „Aktionen“ mit dem Titel aus ihrem Katalog und laufen über ihren eigenen Weg', () => {
+    const run = vi.fn()
+    const { actions, input } = source({ extensions: [{ id: 'zaehler.zaehlen', title: 'Tickets zählen', run }] })
+    const hit = actions.search('zählen', signal).find(({ id }) => id === 'zaehler.zaehlen')
+    expect(hit).toMatchObject({ source: 'actions', icon: 'arrow', keys: undefined })
+    actions.open(hit!, 'here')
+    expect(run).toHaveBeenCalledOnce()
+    expect(input.run).not.toHaveBeenCalled()
+  })
+})
