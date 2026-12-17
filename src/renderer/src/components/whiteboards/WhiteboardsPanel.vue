@@ -2,21 +2,32 @@
 /**
  * Der Bereich Whiteboards der Seitenleiste (whiteboards/02, Spec Entscheidung 11; Clickdummy
  * `sidebar`): unter der Kopfzeile der Speicherbereich, darunter „Alle Whiteboards“ als Weg
- * zur Übersicht und der Abschnitt Gruppen. Bis whiteboards/04 steht dort nur „Ohne Gruppe“
- * (Umsetzung, Entscheidung 4): Beide Einträge wählen die Ansicht der Übersicht (whiteboards/03).
- * Aus einem offenen Board führen sie zurück, nachdem es geschrieben oder verworfen ist (whiteboard-canvas/07).
- * Gruppenbaum, Anheftungen, Suche und Anlegen folgen in whiteboards/04, 05 und 08.
+ * zur Übersicht und der Abschnitt Gruppen mit dem Gruppenbaum und „Ohne Gruppe“ (whiteboards/04,
+ * Entscheidungen 6, 13 und 14): Der Name wählt die Ansicht der Übersicht (whiteboards/03), nur
+ * der Pfeil klappt einen Zweig; das Plus an „Gruppen“ legt eine Gruppe an, das Kontextmenü einer
+ * Gruppe eine Untergruppe oder öffnet „Gruppe bearbeiten“ (Umbenennen, Verschieben, Auflösen).
+ * Aus einem offenen Board führen die Einträge zurück, nachdem es geschrieben oder verworfen ist
+ * (whiteboard-canvas/07). Anheftungen, Boards im Baum, Suche und Anlegen folgen in whiteboards/05 und 08.
  */
-import { computed, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { menuEntries } from '../../../../shared/commands'
+import { whiteboardGroupCommands } from '../../../../shared/whiteboard-group-commands'
+import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
 import type { SideListGroup } from '../../frame/sidebar-lists'
+import { toMenuItems } from '../../menus/menu-items'
 import { useViewStore } from '../../stores/view'
 import { useWhiteboardEditorStore } from '../../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
-import { OVERVIEW_VIEWS, type OverviewView } from '../../whiteboards/overview-filter'
+import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
+import { groupRows, viewOfKey } from '../../whiteboards/group-rows'
+import { shownView, type OverviewView } from '../../whiteboards/overview-filter'
 import SidebarPlaceList from '../frame/SidebarPlaceList.vue'
+import ContextMenu from '../ui/ContextMenu.vue'
+import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
 import WhiteboardScopeSwitch from './WhiteboardScopeSwitch.vue'
 
 const t = useMessages()
@@ -26,28 +37,100 @@ const actions = useSidebarActions()
 const overview = useWhiteboardOverviewStore()
 const list = useTemplateRef('list')
 
+const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const editor = useWhiteboardEditorStore()
 
+/** Ohne die Übersicht lädt die Seitenleiste die Bibliothek selbst, damit der Gruppenbaum da ist. */
+watch(
+  () => scope.scope,
+  (next) => {
+    if (library.library?.scope !== next) void library.load(next)
+  },
+  { immediate: true }
+)
+
+const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
+
 /** Aktuell ist die Ansicht nur, solange die Übersicht und kein Board offen ist (Clickdummy `sidebar`). */
-const shows = (key: OverviewView): boolean => view.page === 'whiteboards' && !library.opened && overview.view === key
+const currentView = computed<OverviewView | undefined>(() =>
+  view.page === 'whiteboards' && !library.opened ? shownView(overview.view, current.value?.groups ?? []) : undefined
+)
 
-const groups = computed<SideListGroup[]>(() => [
-  { key: 'library', rows: [{ key: 'all', icon: 'cards', title: t.value.whiteboards.all, current: shows('all') }] },
-  {
-    key: 'groups',
-    heading: t.value.whiteboards.groups,
-    rows: [{ key: 'ungrouped', icon: 'folder', title: t.value.whiteboards.ungrouped, current: shows('ungrouped') }]
-  }
-])
+const groups = computed<SideListGroup[]>(() => {
+  const words = t.value.whiteboards
+  return [
+    {
+      key: 'library',
+      rows: [{ key: 'all', icon: 'cards', title: words.all, current: currentView.value === 'all' }]
+    },
+    {
+      key: 'groups',
+      heading: words.groups,
+      action: { label: words.grouping.newGroup },
+      rows: groupRows(
+        {
+          groups: current.value?.groups ?? [],
+          boards: current.value?.boards ?? [],
+          collapsed: overview.collapsed,
+          current: currentView.value
+        },
+        { ungrouped: words.ungrouped, ...words.grouping }
+      )
+    }
+  ]
+})
 
-const isView = (key: string): key is OverviewView => (OVERVIEW_VIEWS as readonly string[]).includes(key)
+async function show(next: OverviewView): Promise<void> {
+  if (!(await editor.leave())) return
+  library.close()
+  overview.show(next)
+  await actions.whiteboards()
+}
 
 async function open(key: string): Promise<void> {
-  if (!isView(key) || !(await editor.leave())) return
-  library.close()
-  overview.show(key)
-  await actions.whiteboards()
+  const next = viewOfKey(key)
+  if (next !== undefined) await show(next)
+}
+
+const grouping = useWhiteboardGroups(show)
+
+interface Menu {
+  id: string
+  name: string
+  opener: HTMLElement
+  x: number
+  y: number
+}
+const menu = shallowRef<Menu>()
+
+/** Nur eine Gruppe hat ein Menü; „Alle Whiteboards“ und „Ohne Gruppe“ nicht. */
+function showMenu(key: string, opener: HTMLElement): void {
+  const id = viewOfKey(key)
+  const group = id === undefined ? undefined : grouping.tree.value.group(id)
+  if (!group) return
+  const box = opener.getBoundingClientRect()
+  menu.value = { id: group.id, name: group.name, opener, x: box.left, y: box.bottom }
+}
+
+function closeMenu(restoreFocus: boolean): void {
+  const opener = menu.value?.opener
+  menu.value = undefined
+  if (restoreFocus && opener?.isConnected) opener.focus()
+}
+
+const menuItems = computed(() => {
+  const id = menu.value?.id
+  if (id === undefined) return []
+  return toMenuItems(menuEntries(whiteboardGroupCommands, t.value, undefined, api.host.id), {
+    'whiteboard-group-subgroup': () => grouping.askCreate(id),
+    'whiteboard-group-edit': () => grouping.askEdit(id)
+  })
+})
+
+function toggle(key: string): void {
+  const id = viewOfKey(key)
+  if (id !== undefined) overview.toggle(id)
 }
 
 defineExpose({ focusList: () => list.value?.focusList() })
@@ -64,8 +147,29 @@ defineExpose({ focusList: () => list.value?.focusList() })
       :label="t.whiteboards.title"
       :empty="t.whiteboards.empty"
       @open="(key) => void open(key)"
+      @toggle="toggle"
+      @menu="showMenu"
+      @action="() => grouping.askCreate()"
     />
   </div>
+  <ContextMenu
+    v-if="menu"
+    :items="menuItems"
+    :x="menu.x"
+    :y="menu.y"
+    :label="t.whiteboards.grouping.actions(menu.name)"
+    @close="closeMenu"
+  />
+  <WhiteboardGroupDialog
+    v-if="grouping.request.value"
+    :request="grouping.request.value"
+    :choices="grouping.choices.value"
+    :busy="grouping.busy.value"
+    :error="grouping.error.value"
+    @close="grouping.cancel"
+    @save="(name, target) => void grouping.submit(name, target)"
+    @dissolve="() => void grouping.dissolve()"
+  />
 </template>
 
 <style scoped>

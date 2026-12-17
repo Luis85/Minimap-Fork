@@ -13,6 +13,11 @@
  *
  * Rechtsklick, die Kontextmenütaste und Umschalt+F10 an einer Zeile melden `menu`, etwa für
  * Umbenennen und Löschen eines gespeicherten Workspace; wer kein Menü hat, hört nicht hin.
+ *
+ * Eine Zeile mit `expanded` ist ein Zweig (whiteboards/04, Spec Entscheidung 13): Nur ihr Pfeil
+ * und →/← an der Zeile melden `toggle`; Klick und Enter auf die Zeile öffnen sie wie sonst. Der
+ * Pfeil ist kein eigener Tabstopp. Ein Abschnitt mit `action` hat neben der Überschrift einen
+ * Knopf, der `action` meldet, etwa „Neue Gruppe“.
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
@@ -28,7 +33,12 @@ const props = defineProps<{
   /** Was `aria-current` am offenen Eintrag sagt; die Gliederung der Einstellungen nennt `location` (app-rahmen/75). */
   currentToken?: 'true' | 'location'
 }>()
-const emit = defineEmits<{ open: [key: string]; menu: [key: string, opener: HTMLElement] }>()
+const emit = defineEmits<{
+  open: [key: string]
+  menu: [key: string, opener: HTMLElement]
+  toggle: [key: string]
+  action: [group: string, opener: HTMLElement]
+}>()
 
 const list = useTemplateRef('list')
 const id = useId()
@@ -62,6 +72,12 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (!item.matches('li[data-key]') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const expanded = item.dataset['expanded']
+  if (expanded !== undefined && event.key === (expanded === 'true' ? 'ArrowLeft' : 'ArrowRight')) {
+    event.preventDefault()
+    emit('toggle', item.dataset['key']!)
+    return
+  }
   if (event.key === 'Enter') {
     event.preventDefault()
     emit('open', item.dataset['key']!)
@@ -82,7 +98,19 @@ defineExpose({ focusList })
   <div ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
     <p v-if="!shown.length" class="side-empty">{{ empty }}</p>
     <template v-for="group in shown" :key="group.key">
-      <h3 v-if="group.heading" :id="group.heading.id" class="side-section" :class="group.heading.class">
+      <div v-if="group.heading && group.action" class="section-head">
+        <h3 :id="group.heading.id" class="side-section" :class="group.heading.class">{{ group.heading.text }}</h3>
+        <button
+          type="button"
+          class="icon-button section-action"
+          :title="group.action.label"
+          :aria-label="group.action.label"
+          @click="emit('action', group.key, $event.currentTarget as HTMLElement)"
+        >
+          <AppIcon name="plus" class="small" />
+        </button>
+      </div>
+      <h3 v-else-if="group.heading" :id="group.heading.id" class="side-section" :class="group.heading.class">
         {{ group.heading.text }}
       </h3>
       <ul class="side-items" v-bind="group.list">
@@ -91,9 +119,21 @@ defineExpose({ focusList })
           :key="row.key"
           class="row side-row"
           v-bind="row.attrs"
+          :data-expanded="row.toggle?.expanded"
           @click="emit('open', row.key)"
           @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
         >
+          <button
+            v-if="row.toggle"
+            type="button"
+            class="branch"
+            tabindex="-1"
+            :aria-expanded="row.toggle.expanded"
+            :aria-label="row.toggle.label"
+            @click.stop="emit('toggle', row.key)"
+          >
+            <AppIcon :name="row.toggle.expanded ? 'down' : 'right'" class="small" />
+          </button>
           <AppIcon v-if="row.icon" :name="row.icon" class="small" />
           <span class="title">{{ row.title }}</span>
           <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
@@ -140,6 +180,29 @@ defineExpose({ focusList })
   flex: none;
   color: var(--muted);
   font-size: var(--text-s);
+}
+
+/* Überschrift mit Knopf daneben, etwa „Neue Gruppe“ (whiteboards/04). */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 8px;
+}
+
+/* Der Pfeil eines Zweigs: klein, ohne eigenen Rahmen, vor dem Symbol. */
+.branch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 -2px 0 -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
 }
 
 /* Die Überschrift eines Abschnitts als Statuswort, etwa „Braucht dich“ in Amber. */

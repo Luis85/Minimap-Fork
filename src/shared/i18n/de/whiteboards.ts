@@ -20,6 +20,38 @@ export const whiteboards = {
     label: 'Speicherbereich',
     project: 'Projekt',
     personal: 'Persönlich'
+  },
+  /** Gruppenbaum und Zuordnungen (whiteboards/04). */
+  grouping: {
+    newGroup: 'Neue Gruppe',
+    newSubgroup: 'Neue Untergruppe',
+    newSubgroupMenu: 'Neue Untergruppe …',
+    edit: 'Gruppe bearbeiten',
+    editMenu: 'Gruppe bearbeiten …',
+    dissolve: 'Gruppe auflösen',
+    dissolveTitle: (name: string) => `Gruppe „${name}“ auflösen?`,
+    dissolveBoards: 'Direkt zugeordnete Whiteboards wechseln zu „Ohne Gruppe“.',
+    dissolveChildren: 'Untergruppen rücken eine Ebene nach oben.',
+    dissolveConfirm: 'Auflösen',
+    name: 'Name',
+    parent: 'Übergeordnete Gruppe',
+    topLevel: 'Oberste Ebene',
+    group: 'Gruppe',
+    assign: 'Gruppe zuordnen',
+    assignMenu: 'Gruppe …',
+    create: 'Erstellen',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    actions: (name: string) => `Aktionen für ${name}`,
+    expand: (name: string) => `${name} aufklappen`,
+    collapse: (name: string) => `${name} zuklappen`,
+    count: (count: number) => (count === 1 ? '1 Whiteboard' : `${count} Whiteboards`),
+    refused: {
+      empty: 'Name fehlt',
+      taken: 'Name in dieser Ebene schon vergeben',
+      gone: 'Gruppe nicht mehr vorhanden',
+      loop: 'Eine Gruppe kann nicht in ihre eigene Untergruppe'
+    }
   }
 }
 

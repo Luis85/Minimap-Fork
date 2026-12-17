@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesQuery, overviewResult } from '@src/renderer/src/whiteboards/overview-filter'
+import { matchesQuery, overviewResult, shownView } from '@src/renderer/src/whiteboards/overview-filter'
 
 /** Suche und Ansicht der Übersicht (whiteboards/03). */
 
@@ -36,8 +36,23 @@ describe('overviewResult', () => {
     )
   })
 
+  it('eine Gruppe zeigt nur ihre direkt zugeordneten Boards (whiteboards/04)', () => {
+    const nested = [...boards, { name: 'Recherche', archived: false, group: 'g2' }]
+    expect(names(overviewResult(nested, { query: '', view: 'g1' }))).toEqual(['Retro'])
+    expect(overviewResult(nested, { query: '', view: 'g-leer' }).kind).toBe('noMatch')
+  })
+
   it('nur archivierte Boards gelten als leer', () => {
     expect(overviewResult([{ name: 'Alt', archived: true }], { query: '', view: 'all' }).kind).toBe('empty')
+  })
+})
+
+describe('shownView', () => {
+  it('fällt bei einer verschwundenen Gruppe auf „Alle“ zurück', () => {
+    const groups = [{ id: 'g1' }]
+    expect(shownView('g1', groups)).toBe('g1')
+    expect(shownView('weg', groups)).toBe('all')
+    expect(shownView('ungrouped', [])).toBe('ungrouped')
   })
 })
 
