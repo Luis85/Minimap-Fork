@@ -126,6 +126,37 @@ describe('MessagePort-Adapter für den Erweiterungs-Host', () => {
     expect(children[0]?.kill).toHaveBeenCalled()
   })
 
+  it('endet der Prozess von selbst, meldet onExit den Code und das Ende von stderr (erweiterungen/12)', () => {
+    const { spawn, children } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const running = ipc.start(BUILD)
+    const exits = vi.fn()
+    running.onExit(exits)
+
+    children[0]?.stderr.emit('data', Buffer.from('x'.repeat(3000)))
+    children[0]?.stderr.emit('data', Buffer.from('Fehler am Ende'))
+    children[0]?.crash()
+
+    expect(exits).toHaveBeenCalledTimes(1)
+    const [code, tail] = exits.mock.calls[0] ?? []
+    expect(code).toBe(1)
+    expect(tail).toMatch(/Fehler am Ende$/)
+    expect(String(tail).length).toBeLessThanOrEqual(2000)
+  })
+
+  it('nach dem Abbau meldet onExit nichts: Das Ende war gewollt', () => {
+    const { spawn, children } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const running = ipc.start(BUILD)
+    const exits = vi.fn()
+    running.onExit(exits)
+
+    running.dispose()
+    children[0]?.crash()
+
+    expect(exits).not.toHaveBeenCalled()
+  })
+
   it('ein Worker-Thread, der abstürzt, beendet die Verbindung', async () => {
     const { spawn, exited } = workerSpawn()
     const ipc = extensionHostIpc(spawn)
@@ -148,8 +179,10 @@ describe('MessagePort-Adapter für den Erweiterungs-Host', () => {
 
     expect(spawn.channel()).toMatchObject({ port1: { side: 1 }, port2: { side: 2 } })
     expect(spawn.fork()).toEqual({ kind: 'utility' })
+    // stderr fürs Protokoll beim Absturz; stdout liest niemand, eine Leitung dafür könnte volllaufen.
     expect(electron.fork).toHaveBeenCalledWith('/app/out/main/extension-host.js', [], {
-      serviceName: 'Minimap Extension Host'
+      serviceName: 'Minimap Extension Host',
+      stdio: ['ignore', 'ignore', 'pipe']
     })
   })
 })

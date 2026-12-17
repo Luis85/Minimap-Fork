@@ -17,11 +17,13 @@ import { channelMain, type NodePortMain } from './node-port'
 export class FakeChild extends EventEmitter implements HostChild<NodePortMain> {
   readonly received: Array<{ message: unknown; transfer: NodePortMain[] }> = []
   readonly kill = vi.fn(() => true)
+  /** stderr des Prozesses: `emit('data', …)` schreibt hinein. */
+  readonly stderr = new EventEmitter()
   postMessage(message: unknown, transfer: NodePortMain[]): void {
     this.received.push({ message, transfer })
   }
-  crash(): void {
-    this.emit('exit', 1)
+  crash(code = 1): void {
+    this.emit('exit', code)
   }
 }
 
