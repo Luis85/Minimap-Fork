@@ -150,6 +150,8 @@
         "src/main/adapters/**",
         "src/shared/**",
         "src/preload/**",
+        // Der Erweiterungs-Host-Prozess (architecture/115): Seine Zone steht in .fallowrc.jsonc.
+        "src/extension-host/**",
         "src/renderer/**",
         "tests/**",
         "scripts/**",

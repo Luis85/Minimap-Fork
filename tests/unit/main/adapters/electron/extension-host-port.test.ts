@@ -1,14 +1,10 @@
 /**
  * Der MessagePort-Adapter für den Erweiterungs-Host (architecture/115, ADR 0024).
- * Electron gibt es in Vitest nicht: `MessageChannelMain` vertritt ein
- * `MessageChannel` von Node (`channelMain`), den `utilityProcess` ein Ersatz
- * oder ein Worker-Thread, der abstürzt. Dass `MessagePortMain` und ein echter
- * `utilityProcess` sich ebenso verhalten (Nachricht vor dem Schließen kommt an,
- * Ende des Prozesses meldet `exit`), belegt erst der E2E-Test mit einer Probe-
- * Erweiterung, die abstürzt (erweiterungen/12).
+ * Electron gibt es in Vitest nicht: Stellvertreter aus
+ * `tests/connection-ipc/host-spawn.ts` (Kanal von Node, Ersatz oder Worker-Thread
+ * für den `utilityProcess`). Der Rundlauf mit dem echten Router, der Transport
+ * und das Ende des Bereichs stehen in `tests/unit/main/ipc/extension-host-port.test.ts`.
  */
-import { EventEmitter } from 'node:events'
-import { Worker } from 'node:worker_threads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const electron = vi.hoisted(() => ({ fork: vi.fn(() => ({ kind: 'utility' })) }))
@@ -20,74 +16,27 @@ vi.mock('electron', () => ({
   utilityProcess: { fork: electron.fork }
 }))
 
-import { PROTOCOL } from '@src/shared/contract/frames'
-import { connectFrames } from '@src/shared/contract/frame-transport'
+import type { CloseReason } from '@src/shared/contract/frames'
 import { portStream } from '@src/shared/contract/message-port'
-import { createRouter } from '@src/main/ipc/router'
-import type { RouterIpc } from '@src/main/ports/app-shell'
-import type { Connection } from '@src/main/ports/connection'
-import {
-  electronHostSpawn,
-  extensionHostIpc,
-  type HostChild,
-  type HostSpawn
-} from '@src/main/adapters/electron/extension-host-port'
+import type { OpenedStream } from '@src/main/ports/connection-ipc'
+import { electronHostSpawn, extensionHostIpc } from '@src/main/adapters/electron/extension-host-port'
 import { connectionIpcConformance } from '@tests/connection-ipc/conformance'
-import { channelMain, type NodePortMain } from '@tests/connection-ipc/node-port'
-import { area, transportConformance, type TransportUnderTest } from '@tests/unit/shared/contract/transport-conformance'
+import { fakeSpawn, workerSpawn } from '@tests/connection-ipc/host-spawn'
 
 const BUILD = 'build-1'
-const boot = { host: { id: 'linux' }, language: 'de' } as const
-const noWindows: RouterIpc<{ sender: Connection }> = {
-  handle: () => {},
-  removeHandler: () => {},
-  on: () => {},
-  removeListener: () => {}
-}
-
-/** Ein gestarteter Prozess, nachgebaut: Was er bekommt, liegt in `received`; `crash` beendet ihn. */
-class FakeChild extends EventEmitter implements HostChild<NodePortMain> {
-  readonly received: Array<{ message: unknown; transfer: NodePortMain[] }> = []
-  readonly kill = vi.fn(() => true)
-  postMessage(message: unknown, transfer: NodePortMain[]): void {
-    this.received.push({ message, transfer })
-  }
-  crash(): void {
-    this.emit('exit', 1)
-  }
-}
-
-const opened: NodePortMain[] = []
+const cleanups: Array<() => void> = []
 afterEach(() => {
-  for (const port of opened.splice(0)) port.close()
+  for (const cleanup of cleanups.splice(0)) cleanup()
 })
 
-function fakeSpawn() {
-  const children: FakeChild[] = []
-  const spawn: HostSpawn<NodePortMain> = {
-    channel() {
-      const pair = channelMain()
-      opened.push(pair.port1, pair.port2)
-      return pair
-    },
-    fork() {
-      const child = new FakeChild()
-      children.push(child)
-      return child
-    }
-  }
-  /** Die Seite des Kanalpaars, die der zuletzt gestartete Prozess bekommen hat. */
-  const childPort = (): NodePortMain => {
-    const port = children.at(-1)?.received[0]?.transfer[0]
-    if (!port) throw new Error('kein Port übergeben')
-    return port
-  }
-  return { spawn, children, childPort }
+function spawned() {
+  const fake = fakeSpawn()
+  cleanups.push(fake.closeAll)
+  return fake
 }
 
-/** Server und Client über den Adapter: `start`, dann der Port des Prozesses als Strom des Clients. */
-function served() {
-  const { spawn, childPort } = fakeSpawn()
+connectionIpcConformance('MessagePort zum Erweiterungs-Host', () => {
+  const { spawn, childPort } = spawned()
   const ipc = extensionHostIpc(spawn)
   return {
     ipc,
@@ -96,50 +45,24 @@ function served() {
       return portStream(childPort())
     }
   }
-}
+})
 
-connectionIpcConformance('MessagePort zum Erweiterungs-Host', served)
-
-/** Der echte Router hinter dem Adapter, davor die Clientseite (`connectFrames`) über den Port des Prozesses. */
-async function overPort(): Promise<TransportUnderTest> {
-  const { spawn, childPort } = fakeSpawn()
-  const ipc = extensionHostIpc(spawn)
-  const router = createRouter(noWindows, () => false, vi.fn())
-  let host: Connection | undefined
-  router.serve(ipc, { build: BUILD, boot, scopes: { endScopeOf: () => {} }, opened: (c) => void (host = c) })
-  ipc.start(BUILD)
-  const connected = await connectFrames(portStream(childPort()), { build: BUILD })
-  if ('reason' in connected) throw new Error(connected.reason)
-  const forHost = { clients: ['window', 'extension-host'] } as const
-  return {
-    transport: connected.transport,
-    handle(channel, handler) {
-      if (channel === area.ask.channel) router.handle({ ...area.ask, ...forHost }, (input) => String(handler(input)))
-      else router.on({ ...area.note, ...forHost }, (input) => void handler(input))
-    },
-    emit: (channel, value) => host?.send(channel, value)
-  }
-}
-
-transportConformance('MessagePort zum Erweiterungs-Host, echter Router', overPort)
-
-/** Ein Router, der den Adapter liest, und was er von Verbindungen sieht. */
-function serving(spawn: HostSpawn<NodePortMain>) {
-  const ipc = extensionHostIpc(spawn)
-  const endScopeOf = vi.fn<(connection: Pick<Connection, 'id'>) => void>()
-  const connections: Connection[] = []
-  createRouter(noWindows, () => false, vi.fn()).serve(ipc, {
-    build: BUILD,
-    boot,
-    scopes: { endScopeOf },
-    opened: (connection) => void connections.push(connection)
+/** Die Seite des Kerns an der zuletzt angemeldeten Verbindung, mit dem, was an ihr ankommt. */
+function listened(ipc: ReturnType<typeof extensionHostIpc>) {
+  const seen: { stream?: OpenedStream; frames: unknown[]; reasons: CloseReason[] } = { frames: [], reasons: [] }
+  ipc.onConnection((stream) => {
+    seen.stream = stream
+    stream.receive({
+      frame: (value) => void seen.frames.push(value),
+      closed: (reason) => void seen.reasons.push(reason)
+    })
   })
-  return { ipc, endScopeOf, connections }
+  return seen
 }
 
 describe('MessagePort-Adapter für den Erweiterungs-Host', () => {
   it('gibt die eine Seite des Kanalpaars nur dem Prozess, den start selbst gestartet hat, mit dem Build', () => {
-    const { spawn, children } = fakeSpawn()
+    const { spawn, children } = spawned()
     const announced = vi.fn()
     const ipc = extensionHostIpc(spawn)
     ipc.onConnection(announced)
@@ -158,86 +81,66 @@ describe('MessagePort-Adapter für den Erweiterungs-Host', () => {
     expect(announced.mock.calls[0]?.[0]).toMatchObject({ kind: 'extension-host' })
   })
 
-  it('stürzt der Prozess ab, endet die Verbindung und ihr Bereich, auch wenn der Port nichts meldet', async () => {
-    const { spawn, children, childPort } = fakeSpawn()
-    const { ipc, endScopeOf, connections } = serving(spawn)
+  it('Rahmen des Prozesses kommen an der angemeldeten Verbindung an', async () => {
+    const { spawn, childPort } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const seen = listened(ipc)
+
     ipc.start(BUILD)
-    const connected = await connectFrames(portStream(childPort()), { build: BUILD })
-    expect('reason' in connected).toBe(false)
+    portStream(childPort()).post({ type: 'hello' })
+
+    await vi.waitFor(() => expect(seen.frames).toEqual([{ type: 'hello' }]))
+  })
+
+  it('stürzt der Prozess ab, endet die Verbindung, auch wenn der Port nichts meldet', () => {
+    const { spawn, children } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const seen = listened(ipc)
+    ipc.start(BUILD)
 
     children[0]?.crash()
 
-    await vi.waitFor(() => expect(endScopeOf).toHaveBeenCalledWith(connections[0]))
-    expect(connections[0]?.isClosed()).toBe(true)
+    expect(seen.reasons).toEqual(['closed'])
   })
 
-  it('schließt der Port, endet die Verbindung und ihr Bereich', async () => {
-    const { spawn, childPort } = fakeSpawn()
-    const { ipc, endScopeOf, connections } = serving(spawn)
+  it('schließt der Port des Prozesses, endet die Verbindung', async () => {
+    const { spawn, childPort } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const seen = listened(ipc)
     ipc.start(BUILD)
-    const connected = await connectFrames(portStream(childPort()), { build: BUILD })
-    expect('reason' in connected).toBe(false)
 
     childPort().close()
 
-    await vi.waitFor(() => expect(endScopeOf).toHaveBeenCalledWith(connections[0]))
+    await vi.waitFor(() => expect(seen.reasons).toEqual(['closed']))
   })
 
-  it('der Abbau von start schließt die Verbindung und beendet den Prozess', async () => {
-    const { spawn, children, childPort } = fakeSpawn()
-    const { ipc, endScopeOf } = serving(spawn)
+  it('der Abbau von start schließt die Verbindung und beendet den Prozess', () => {
+    const { spawn, children } = spawned()
+    const ipc = extensionHostIpc(spawn)
+    const seen = listened(ipc)
     const running = ipc.start(BUILD)
-    const client = await connectFrames(portStream(childPort()), { build: BUILD })
-    expect('reason' in client).toBe(false)
 
     running.dispose()
 
-    await vi.waitFor(() => expect(endScopeOf).toHaveBeenCalledTimes(1))
+    expect(seen.reasons).toEqual(['closed'])
     expect(children[0]?.kill).toHaveBeenCalled()
   })
 
-  it('ein Worker-Thread, der nach dem welcome abstürzt, beendet die Verbindung und ihren Bereich', async () => {
-    // Der Thread grüßt mit dem Build aus der Übergabe und wirft beim welcome: wie ein Host-Prozess, der abstürzt.
-    const code = `
-      const { parentPort } = require('node:worker_threads')
-      parentPort.once('message', ({ message, port }) => {
-        port.on('message', (data) => {
-          if (data && data.frame && data.frame.type === 'welcome') throw new Error('Absturz')
-        })
-        port.postMessage({ frame: { type: 'hello', protocol: ${PROTOCOL}, build: message.build } })
-      })`
-    const workers: Worker[] = []
-    const spawn: HostSpawn<NodePortMain> = {
-      channel: channelMain,
-      fork() {
-        const worker = new Worker(code, { eval: true })
-        worker.on('error', () => {})
-        workers.push(worker)
-        return {
-          postMessage: (message, [port]) => {
-            if (!port) return
-            const { raw } = port
-            worker.postMessage({ message, port: raw }, [raw])
-          },
-          once: (event, listener) => worker.once(event, listener),
-          kill: () => {
-            void worker.terminate()
-            return true
-          }
-        }
-      }
-    }
-    const { ipc, endScopeOf, connections } = serving(spawn)
-    const exited = new Promise<number>((resolve) => {
-      ipc.start(BUILD)
-      workers[0]?.once('exit', resolve)
+  it('ein Worker-Thread, der abstürzt, beendet die Verbindung', async () => {
+    const { spawn, exited } = workerSpawn()
+    const ipc = extensionHostIpc(spawn)
+    const seen = listened(ipc)
+
+    ipc.start(BUILD)
+    await vi.waitFor(() => expect(seen.frames).toHaveLength(1))
+    seen.stream?.post({
+      type: 'welcome',
+      connection: 'extension-host:1',
+      boot: { host: { id: 'linux' }, language: 'de' }
     })
 
     expect(await exited).toBe(1)
-    await vi.waitFor(() => expect(endScopeOf).toHaveBeenCalledTimes(1))
-    expect(connections).toHaveLength(1)
-    expect(endScopeOf).toHaveBeenCalledWith(connections[0])
-    expect(connections[0]?.isClosed()).toBe(true)
+    await vi.waitFor(() => expect(seen.reasons).toEqual(['closed']))
   })
 
   it('Electron: ein Kanalpaar aus MessageChannelMain und ein utilityProcess mit dem Einstieg des Hosts', () => {
