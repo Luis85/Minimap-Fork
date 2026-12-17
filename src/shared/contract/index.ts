@@ -13,6 +13,7 @@ import { environments } from './environments'
 import { coreEvents } from './events'
 import { events, type EventsApi } from './events/subscribe'
 import { explorer } from './explorer'
+import { extensionApi } from './extension-api'
 import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
@@ -40,6 +41,7 @@ const coreContract = {
   browser,
   events,
   extensions,
+  extensionApi,
   app,
   environments,
   sessions,

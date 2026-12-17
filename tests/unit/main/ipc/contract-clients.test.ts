@@ -71,11 +71,29 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
     for (const entry of sessionTerminals) expect(entry.clients, entry.channel).toEqual(['window'])
   })
 
-  it('freigeschaltet sind nur Abo, Quittung und Nachlesen der Ereignisse (erweiterungen/14, 15); die Freigaben für API v1 kommen mit erweiterungen/09', () => {
+  it('freigeschaltet sind nur die Ereignisse (erweiterungen/14, 15) und die API v1 (erweiterungen/09)', () => {
     expect(routed.filter((entry) => entry.clients.join() !== 'window').map((entry) => entry.channel)).toEqual([
       'events.subscribe',
       'events.ack',
-      'events.since'
+      'events.since',
+      'extension-api.active',
+      'extension-api.read-file',
+      'extension-api.update-file',
+      'extension-api.sessions',
+      'extension-api.start-session',
+      'extension-api.tickets',
+      'extension-api.write-ticket',
+      'extension-api.run-command',
+      'extension-api.settings',
+      'extension-api.set-setting',
+      'extension-api.load-data',
+      'extension-api.save-data',
+      'extension-api.log'
     ])
+  })
+
+  it('die API v1 ist nur für Fenster und Erweiterungs-Host freigeschaltet, nicht für lokale Clients', () => {
+    const api = routed.filter((entry) => entry.channel.startsWith('extension-api.'))
+    for (const entry of api) expect(entry.clients, entry.channel).toEqual(['window', 'extension-host'])
   })
 })

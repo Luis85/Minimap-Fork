@@ -31,14 +31,6 @@ const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const messageKey = key
 
 const names = <S extends v.GenericSchema>(item: S) => v.pipe(v.array(item), v.maxLength(50))
-const byName = <K extends v.GenericSchema<string, string>, S extends v.GenericSchema>(name: K, value: S) =>
-  v.optional(
-    v.pipe(
-      v.record(name, value),
-      v.check((record) => Object.keys(record).length <= 100)
-    ),
-    {}
-  )
 
 const scope = v.optional(v.picklist(['app', 'folder']), 'app')
 const common = { title: messageKey, scope }
@@ -73,10 +65,7 @@ const settingSpec = v.variant('type', [
 export type SettingSpec = v.InferOutput<typeof settingSpec>
 
 /** Ein Teil des Katalogs: Schlüssel → Text. */
-const catalog = v.pipe(
-  v.record(key, v.pipe(v.string(), v.maxLength(500))),
-  v.check((record) => Object.keys(record).length <= 500)
-)
+const catalog = v.pipe(v.record(key, v.pipe(v.string(), v.maxLength(500))), v.maxEntries(500))
 
 const manifestSchema = v.object({
   id: cliName,
@@ -88,21 +77,33 @@ const manifestSchema = v.object({
   main: v.optional(entry),
   contributes: v.optional(
     v.object({
-      commands: byName(cliName, v.object({ title: messageKey })),
-      pages: byName(
-        cliName,
-        v.object({ title: messageKey, filter: v.optional(v.literal(true)), hidden: v.optional(v.literal(true)) })
+      commands: v.optional(v.pipe(v.record(cliName, v.object({ title: messageKey })), v.maxEntries(100)), {}),
+      pages: v.optional(
+        v.pipe(
+          v.record(
+            cliName,
+            v.object({ title: messageKey, filter: v.optional(v.literal(true)), hidden: v.optional(v.literal(true)) })
+          ),
+          v.maxEntries(100)
+        ),
+        {}
       ),
-      paneKinds: byName(
-        cliName,
-        v.object({ files: v.pipe(v.array(v.pipe(v.string(), v.regex(/^\.[a-z0-9]{1,16}$/))), v.minLength(1)) })
+      paneKinds: v.optional(
+        v.pipe(
+          v.record(
+            cliName,
+            v.object({ files: v.pipe(v.array(v.pipe(v.string(), v.regex(/^\.[a-z0-9]{1,16}$/))), v.minLength(1)) })
+          ),
+          v.maxEntries(100)
+        ),
+        {}
       )
     }),
     { commands: {}, pages: {}, paneKinds: {} }
   ),
   provides: v.optional(names(cliName), []),
   uses: v.optional(names(cliName), []),
-  settings: byName(key, settingSpec),
+  settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 

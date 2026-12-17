@@ -76,6 +76,8 @@ import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { routeEvents } from './events'
+import { routeExtensionApi } from './extension-api'
+import { extensionApiParts } from './extension-api-parts'
 import type { LiveEvents } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
 
@@ -258,6 +260,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal),
+      // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
+      routeExtensionApi(router, extensionApiParts(parts)),
       jobs,
       routeNative(
         router,

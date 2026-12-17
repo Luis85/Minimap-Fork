@@ -54,6 +54,9 @@ export type AppFile =
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
   | `inbox-history-${string}.json`
+  | ExtensionFile
+/** Einstellungen und Daten einer Erweiterung, in ihrem eigenen Ordner (erweiterungen/09, Q18). */
+export type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
 
