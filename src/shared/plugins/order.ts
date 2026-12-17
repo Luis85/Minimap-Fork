@@ -9,7 +9,7 @@
  */
 import type { Plugin } from './define'
 
-export type PluginState =
+type PluginState =
   | { readonly state: 'ready' }
   /** Diese Erweiterungen fehlen oder starten selbst nicht. */
   | { readonly state: 'needs'; readonly missing: readonly string[] }

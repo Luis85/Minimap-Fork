@@ -19,8 +19,7 @@ import type { MainContributions } from './contributions'
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
 
 /** Was ein Haupt-Teil bietet; ein Nutzer nennt den Teil selbst und bekommt so den Typ (Q22). */
-// oxlint-disable-next-line typescript/no-explicit-any -- jeder Teil, gleich was er braucht und nutzt
-type AnyMainPlugin<Provided = unknown> = MainPlugin<Plugin, never, Provided, any>
+type AnyMainPlugin<Provided = unknown> = MainPlugin<Plugin, never, Provided, unknown>
 
 /** Je genutzter Erweiterung ihr Dienst. */
 type UsedOf<U> = { readonly [K in keyof U]: U[K] extends AnyMainPlugin<infer Provided> ? Provided : never }
@@ -73,8 +72,9 @@ export function defineMainPlugin<
 }
 
 /** Je Erweiterung der Liste ihr Haupt-Teil, in derselben Folge; was er braucht, prüft `startMainPlugins`. */
-// oxlint-disable-next-line typescript/no-explicit-any -- Dienst und genutzte Teile sind je Erweiterung frei
-export type MainPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]: MainPlugin<L[I], never, any, any> }
+export type MainPartsOf<L extends readonly Plugin[]> = {
+  readonly [I in keyof L]: MainPlugin<L[I], never, unknown, unknown>
+}
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
 
@@ -121,9 +121,9 @@ export function startMainPlugins<L extends readonly AnyMainPlugin[]>(
   log: Pick<Logger, 'error'>,
   { parent, contributions }: StartOptions = {}
 ): ReadonlyMap<string, Scope> {
-  const byId = new Map<string, MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>>(
-    list.map((part) => [part.plugin.id, part])
-  )
+  // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
+  type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
+  const byId = new Map(list.map((part) => [part.plugin.id, part as unknown as Runnable] as const))
   const provided = new Map<string, unknown>()
   const scopes = new Map<string, Scope>()
   for (const id of startOrder(list.map(({ plugin }) => plugin)).start) {

@@ -19,7 +19,7 @@ type WindowCommands<P extends Plugin> = {
 }[keyof P['menuCommands']] &
   string
 
-export interface RendererPlugin<P extends Plugin = Plugin> {
+interface RendererPlugin<P extends Plugin = Plugin> {
   readonly plugin: P
   /** Je Seite der Erweiterung ihre Komponente; fehlt eine, scheitert die Typprüfung. */
   readonly pages: { readonly [K in keyof P['pages']]: PageLoader }
