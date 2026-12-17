@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 14: Ereigniskatalog im Vertrag
 
 **What to build:** Der Kern veröffentlicht eine geschlossene Liste typisierter Ereignisse als Einträge des Vertrags. Jedes Ereignis entsteht an genau einer Stelle über einen Port `EventSink`. Fenster abonnieren es über `window.minimap.events.on` (Q29–Q31, Q34, ADR 0027).
@@ -22,3 +25,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9
 ## Comments
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): gebaut in Welle 14 (Lauf PR #49), Prüfung am Ende. Commits 0aecf53cd, 48e701737, ac755f044, 74ffea994, 7815ea14c. Acht Ereignisse (session.status-changed, session.ended, ticket.created, ticket.moved, environment.opened/closed, terminal.ended, files.changed), Katalog in docs/ereignisse.md aus dem Manifest, Lint-Test ereignisse-des-kerns. check:fast: Vitest 12729 grün; tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. Geänderte Erwartung: contract-clients.test.ts (events.subscribe ist freigeschaltet). **Offene Produktfrage für die Abnahme:** ticket.* melden nur Schreibvorgänge der App (nicht direkte Dateiänderungen durch Agenten, nicht das „Erste Konzept“ aus write-feature.ts); files.changed nur für im Explorer gezeigte Ordner; session.* nur, solange die Abfrage läuft (offenes Fenster). Die ESLint-Regel componentApi lässt `api.events.on` in Komponenten nicht zu (Stores dürfen).

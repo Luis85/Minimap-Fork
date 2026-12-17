@@ -21,3 +21,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9
 ## Comments
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): Hinweise aus 14: Journal als zweiter `EventOutlet` in `createEvents` (src/main/page/event-sink.ts) – bekommt die Hülle geprüft und in Vergabe-Reihenfolge. `id` ist schon `<startkennung>:<nummer>` (`bootId`, Startzeit Basis 36) und taugt als Cursor; ADR 0027/Architektur §9 sagen `<startkennung>:<id>` – angleichen. Ersatz `recordingEvents` und Suite `tests/event-sink/conformance.ts` weiterverwenden. Katalog-Leser: `tests/support/event-catalog.ts` (für src nachbauen, falls nötig).

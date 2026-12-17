@@ -20,3 +20,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 
 ## Comments
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): Hinweise aus 14: `coreEventEntry`/`coreEventNames` kennen nur den Kern-Katalog; `events.subscribe` nimmt nur dessen Namen (Picklist) – für `ext.<id>.*` braucht es eine zweite Quelle für Namen und Schemas. `CORE_EVENT_NAME` schließt `ext.<id>.x` aus. `liveEvents.subscribe` ist nach Namen allgemein genug. ESLint-Regel `componentApi` lässt `api.events.on` in Komponenten nicht zu.

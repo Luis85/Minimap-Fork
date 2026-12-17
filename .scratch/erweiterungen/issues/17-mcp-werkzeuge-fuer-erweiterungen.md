@@ -22,3 +22,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 1
 ## Comments
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): Hinweis aus 14: `tests/support/event-catalog.ts` zeigt, wie man aus `contractManifest()` je Ereignis Name, Satz, Felder und Arten liest; für `list_events` gehört das nach src.
