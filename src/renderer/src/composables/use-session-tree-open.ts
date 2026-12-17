@@ -1,7 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Session } from '../../../shared/session'
 import { canOpen } from '../sessions/session-facts'
-import { movedSessionId } from '../sessions/session-tree-rows'
+import { describedByIds, failureStale, movedSessionId, rowOpenAction } from '../sessions/session-tree-rows'
 import {
   renamedKeys,
   shellKey,
@@ -81,26 +81,28 @@ export function useSessionTreeOpen(services: TreeOpenServices) {
     else failedId.value = undefined
   }
 
+  /** Öffnet, was `rowOpenAction` für die Zeile sagt. */
+  function openRow(row: TreeRow, onChevron: boolean): void {
+    const action = rowOpenAction(row.node, onChevron)
+    if (action.kind === 'session') openSession(action.session)
+    else if (action.kind === 'shell') openShell(action.id)
+    else services.toggle(row)
+  }
+
   /** Enter auf einer Zeile. */
   function activate(row: TreeRow): void {
-    if (row.node.kind === 'session') openSession(row.node.session)
-    else if (row.node.kind === 'shell') openShell(row.node.shell.id)
-    else services.toggle(row)
+    openRow(row, false)
   }
 
   /** Ein Klick; der Pfeil einer Session klappt nur. */
   function clicked(row: TreeRow, event: MouseEvent): void {
     focusKey.value = row.node.key
-    const onChevron = (event.target as Element).closest('.chevron')
-    if (row.node.kind === 'session' && !onChevron) openSession(row.node.session)
-    else if (row.node.kind === 'shell') openShell(row.node.shell.id)
-    else services.toggle(row)
+    openRow(row, !!(event.target as Element).closest('.chevron'))
   }
 
   /** Ist die Session weg oder lässt sie sich inzwischen öffnen, gilt ihr Fehler nicht mehr. */
   function dropStaleFailure(sessions: readonly Session[] | undefined): void {
-    const failed = failedId.value && sessions?.find(({ id }) => id === failedId.value)
-    if (failedId.value && (!failed || canOpen(failed))) failedId.value = undefined
+    if (failureStale(failedId.value, sessions)) failedId.value = undefined
   }
 
   watch(services.sessions, (sessions) => {
@@ -118,9 +120,7 @@ export function useSessionTreeOpen(services: TreeOpenServices) {
 
   /** Was die Zeile beschreibt: ihr Tooltip und, wenn sie nicht aufging, der Grund. */
   function describedBy(row: TreeRow): string | undefined {
-    const ids = [services.tipKey() === row.node.key && 'session-tree-tip', failedHere(row) && 'session-tree-error']
-    const present = ids.filter(Boolean)
-    return present.length ? present.join(' ') : undefined
+    return describedByIds(services.tipKey() === row.node.key, failedHere(row))
   }
 
   return {
