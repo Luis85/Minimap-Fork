@@ -220,13 +220,13 @@ describe('Texte der Rückfragen mit Terminals (terminal/44)', () => {
 
   it('nennt Inbox-Turns allein oder zusätzlich zu Sessions und Terminals', () => {
     useLanguage('de')
-    expect(questionText(0, 0, 1)).toEqual({
+    expect(questionText(0, 0, ['1 Inbox-Turn wird beendet.'])).toEqual({
       message: '1 Inbox-Turn wird beendet. Minimap beenden?',
       keep: 'Minimap beenden',
       cancel: 'Abbrechen',
       focusCancel: true
     })
-    expect(questionText(2, 1, 3)).toMatchObject({
+    expect(questionText(2, 1, ['3 Inbox-Turns werden beendet.'])).toMatchObject({
       message: 'Minimap beenden? 2 Sessions arbeiten noch. 1 Terminal wird geschlossen. 3 Inbox-Turns werden beendet.',
       stop: '2 laufende beenden',
       focusCancel: true
@@ -377,12 +377,12 @@ describe('Rückfrage beim Schließen eines Fensters mit Terminals (terminal/44)'
   })
 })
 it('unterscheidet weiterlaufende Terminal-Sessions von endenden Agenten-Aufträgen', () => {
-  const question = questionText(2, 1, 1, 3)
+  const question = questionText(2, 1, ['1 Inbox-Turn wird beendet.'], 3)
   expect(question.message).toContain('3 Agenten-Aufträge')
   expect(question.message).toContain('1 Terminal')
   expect(question.message).toContain('1 Inbox-Turn')
   expect(question.focusCancel).toBe(true)
-  expect(questionText(0, 0, 0, 1).message).toContain('1 Agenten-Auftrag')
+  expect(questionText(0, 0, [], 1).message).toContain('1 Agenten-Auftrag')
   expect(closeWindowText(0, 1).message).toContain('1 Agenten-Auftrag')
   expect(closeWindowText(2, 1).message).toContain('2 Terminals')
 })

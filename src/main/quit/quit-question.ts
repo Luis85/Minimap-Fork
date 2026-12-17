@@ -36,14 +36,20 @@ export function questionPage(
  * Die Texte der Rückfrage beim Beenden. Ohne Shells genau wie vor terminal/44.
  * Mit laufender Session hängt der Titel die Shells an; ohne Session nennt er
  * nur sie, und es gibt nur „Minimap beenden“ und „Abbrechen“ (Entscheidung 20: kein Erklärsatz).
+ * `work`: je Erweiterung mit laufender Arbeit ihr Satz, was endet (erweiterungen/08, Inbox: ihre Turns).
  */
-export function questionText(count: number, shells = 0, turns = 0, native = 0): Omit<QuitQuestion, 'requestId'> {
+export function questionText(
+  count: number,
+  shells = 0,
+  work: readonly string[] = [],
+  native = 0
+): Omit<QuitQuestion, 'requestId'> {
   const text = messages().dialogs.quit
   const shellText = messages().dialogs.shells
   if (native) {
     const base =
-      count || shells || turns
-        ? questionText(count, shells, turns)
+      count || shells || work.length
+        ? questionText(count, shells, work)
         : { message: shellText.quitButton + '?', keep: shellText.quitButton, cancel: text.cancel }
     return {
       ...base,
@@ -53,8 +59,8 @@ export function questionText(count: number, shells = 0, turns = 0, native = 0): 
     }
   }
   if (!count) {
-    const message = turns
-      ? [shells ? shellText.closing(shells) : '', text.inboxQuit(turns)].filter(Boolean).join(' ')
+    const message = work.length
+      ? [shells ? shellText.closing(shells) : '', ...work, shellText.quitButton + '?'].filter(Boolean).join(' ')
       : shellText.quit(shells)
     return { message, keep: shellText.quitButton, cancel: text.cancel, focusCancel: true }
   }
@@ -65,7 +71,7 @@ export function questionText(count: number, shells = 0, turns = 0, native = 0): 
     stop: text.stopAll(count),
     cancel: text.cancel
   }
-  const closing = [shells ? shellText.closing(shells) : '', turns ? text.inboxClosing(turns) : ''].filter(Boolean)
+  const closing = [shells ? shellText.closing(shells) : '', ...work].filter(Boolean)
   return closing.length
     ? { ...question, message: [question.message, ...closing].join(' '), focusCancel: true }
     : question
@@ -126,10 +132,10 @@ export function createQuitQuestion() {
     count: number,
     { dialog, windows, scopeOf }: QuitQuestionHost,
     shells = 0,
-    turns = 0,
+    work: readonly string[] = [],
     native = 0
   ): Promise<QuitChoice> {
-    const question = questionText(count, shells, turns, native)
+    const question = questionText(count, shells, work, native)
     const page = questionPage(windows.focusedPage(), windows.pages(), (open) => windows.environmentOf(open) !== null)
     if (!page) return askNatively(question, dialog)
     windows.focusPage(page.pageId)

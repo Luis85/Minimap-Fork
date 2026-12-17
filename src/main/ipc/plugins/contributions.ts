@@ -27,6 +27,11 @@ type AgentDelivery = { ok: true; threadId: string } | { ok: false; failure: 'unc
 export interface MainContributions {
   /** Arbeit, nach der das Beenden fragt und ohne die es still beendet (Inbox: laufende Züge). */
   running?(): number
+  /**
+   * Der Satz der Rückfrage beim Beenden, was von `count` laufender Arbeit mit der App endet, aus dem eigenen Katalog
+   * (Inbox: „2 Inbox-Turns werden beendet.“). Der Kern zeigt ihn, ohne die Erweiterung zu kennen (erweiterungen/08).
+   */
+  closing?(count: number): string
   /** Hält die App, wenn alle Fenster zu sind (Inbox: Zustellung im Hintergrund). */
   keepsAlive?(): boolean
   /** Sessions der Erweiterung: Die Liste der Sessions zeigt sie nicht (Inbox: ihre Züge). */
@@ -54,6 +59,13 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       return { dispose: () => void all.delete(entry) }
     },
     running: (): number => each().reduce((sum, one) => sum + (one.running?.() ?? 0), 0),
+    /** Je Erweiterung mit laufender Arbeit ihr Satz für die Rückfrage beim Beenden. */
+    runningWork(): readonly string[] {
+      return each().flatMap((one) => {
+        const count = one.running?.() ?? 0
+        return count > 0 && one.closing ? [one.closing(count)] : []
+      })
+    },
     keepsAlive: (): boolean => each().some((one) => one.keepsAlive?.() === true),
     async ownSessions(): Promise<ReadonlySet<SessionId>> {
       const sets = await Promise.all(each().map((one) => one.ownSessions?.() ?? none))

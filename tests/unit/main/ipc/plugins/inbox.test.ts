@@ -56,12 +56,27 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     const { added } = start()
     const given = added.get('inbox')
     expect(Object.keys(given ?? {}).sort()).toEqual(
-      ['agentDelivery', 'environmentOpened', 'keepsAlive', 'ownSessions', 'running', 'tray', 'trayArrived'].sort()
+      [
+        'agentDelivery',
+        'closing',
+        'environmentOpened',
+        'keepsAlive',
+        'ownSessions',
+        'running',
+        'tray',
+        'trayArrived'
+      ].sort()
     )
     // Ohne laufende Zustellung hält die Inbox nichts auf, hat keine eigenen Sessions und noch keinen Tray-Abschnitt.
     expect(given?.running?.()).toBe(0)
     expect(given?.keepsAlive?.()).toBe(false)
     expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
     expect(given?.tray?.()).toBeUndefined()
+  })
+
+  it('nennt beim Beenden ihre laufenden Turns mit Texten aus ihrem Katalog (erweiterungen/08)', () => {
+    const given = start().added.get('inbox')
+    expect(given?.closing?.(1)).toBe('1 Inbox-Turn wird beendet.')
+    expect(given?.closing?.(3)).toBe('3 Inbox-Turns werden beendet.')
   })
 })

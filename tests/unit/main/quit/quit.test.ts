@@ -19,7 +19,7 @@ const question = {
 }
 /** Shells mit laufendem Programm in allen Fenstern (terminal/44); gelesen erst beim Beenden. */
 const runningShells = vi.fn(async () => 0)
-const runningInboxTurns = vi.fn(() => 0)
+const runningWork = vi.fn((): readonly string[] => [])
 const stop = vi.hoisted(() => ({
   stopsSucceeded: vi.fn(async () => true),
   runningOf: vi.fn(),
@@ -44,7 +44,7 @@ const ask = (
   mayQuit({
     openSessions,
     runningShells,
-    runningInboxTurns,
+    runningWork,
     windows,
     dialog: host.dialog,
     log,
@@ -61,7 +61,7 @@ beforeEach(() => {
   stop.stopsSucceeded.mockResolvedValue(true)
   question.askQuit.mockResolvedValue('keep')
   runningShells.mockResolvedValue(0)
-  runningInboxTurns.mockReturnValue(0)
+  runningWork.mockReturnValue([])
 })
 
 describe('Die Rückfrage beim Beenden der App', () => {
@@ -71,10 +71,10 @@ describe('Die Rückfrage beim Beenden der App', () => {
   })
 
   it('fragt bei laufenden Inbox-Turns auch ohne Sessions oder Terminals', async () => {
-    runningInboxTurns.mockReturnValue(2)
+    runningWork.mockReturnValue(['2 Inbox-Turns werden beendet.'])
     question.askQuit.mockResolvedValue('cancel')
     expect(await ask()).toBe(false)
-    expect(question.askQuit).toHaveBeenCalledWith(0, expect.anything(), 0, 2)
+    expect(question.askQuit).toHaveBeenCalledWith(0, expect.anything(), 0, ['2 Inbox-Turns werden beendet.'])
     expect(stop.runningOf).not.toHaveBeenCalled()
   })
 

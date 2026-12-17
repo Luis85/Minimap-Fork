@@ -29,12 +29,6 @@ export const dialogs = {
     keepTerminals: 'Terminal-Sessions weiterlaufen lassen',
     nativeDetail:
       'Nur Terminal-Sessions können im Hintergrund weiterlaufen. Die Verläufe der Agenten-Sessions bleiben gespeichert.',
-    inboxClosing: (count: number) =>
-      count === 1 ? '1 Inbox-Turn wird beendet.' : `${count} Inbox-Turns werden beendet.`,
-    inboxQuit: (count: number) =>
-      count === 1
-        ? '1 Inbox-Turn wird beendet. Minimap beenden?'
-        : `${count} Inbox-Turns werden beendet. Minimap beenden?`,
     stillRunning: (count: number) =>
       count === 1 ? 'Minimap beenden? 1 Session arbeitet noch.' : `Minimap beenden? ${count} Sessions arbeiten noch.`,
     stillRunningDetail:

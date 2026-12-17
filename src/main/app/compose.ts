@@ -401,7 +401,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
             openSessions: sessions.openWindowSessions,
             runningShells: () => runningShells(terminals),
             runningNative: nativeSessions.runningCount,
-            runningInboxTurns: contributions.running,
+            runningWork: contributions.runningWork,
             dialog,
             windows: registry,
             log

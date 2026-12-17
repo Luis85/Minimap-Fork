@@ -35,6 +35,7 @@ const probeMain = defineMainPlugin(probe, {
   routes: (router, _parts, { provided }) => ({ probe: router.area(probe.contract.probe, { level: provided.level }) }),
   contributes: ({ provided }) => ({
     running: provided.level,
+    closing: (count) => `${count} Proben enden.`,
     keepsAlive: () => provided.level() > 0,
     ownSessions: async () => new Set(['probe-session' as never]),
     environmentOpened: (root) => ({ dispose: () => closed(root) }),
@@ -58,6 +59,7 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
     const { contributions, route } = compose([probeMain])
     expect(await route.call(level, undefined, fakePage(1))).toBe(2)
     expect(contributions.running()).toBe(2)
+    expect(contributions.runningWork()).toEqual(['2 Proben enden.'])
     expect(contributions.keepsAlive()).toBe(true)
     expect([...(await contributions.ownSessions())]).toEqual(['probe-session'])
     expect(contributions.tray()).toEqual([{ status: 'Probe · 2' }])
@@ -74,6 +76,7 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
     const { contributions, route } = compose([])
     await expect(route.call(level, undefined, fakePage(1))).rejects.toThrow('Kein Handler für probe.level.')
     expect(contributions.running()).toBe(0)
+    expect(contributions.runningWork()).toEqual([])
     expect(contributions.keepsAlive()).toBe(false)
     expect((await contributions.ownSessions()).size).toBe(0)
     expect(contributions.tray()).toEqual([])

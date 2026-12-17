@@ -150,6 +150,7 @@ function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(re
   }
   const contributions: MainContributions = {
     running: () => inboxDelivery.runningCount(),
+    closing: (count) => messages().inboxBackground.closing(count),
     keepsAlive: () => inboxBackground.active(),
     ownSessions: () => inboxDelivery.knownSessionIds(),
     environmentOpened,
