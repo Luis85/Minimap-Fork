@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Gruppen verwalten
 
 **What to build:** Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen.
@@ -25,3 +29,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 5, 6, 9, 13, 14.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Baum und Zuordnung ohne Änderung an Dateien.
+
+17.12.2026 · Gebaut in Welle 4 des Umsetzungslaufs (`feature/whiteboards`), Commits 07a4bc6b9,52503a24b,8daf44cf4. Prüfung am Ende.

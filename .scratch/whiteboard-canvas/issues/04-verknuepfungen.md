@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Minimap-Inhalte verknüpfen
 
 **What to build:** Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen.
@@ -23,3 +27,5 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 2, 4, 24, 35.
 [Editor im Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#editor)
 
 15.12.2026 · Übergabe an den Autopilot. Quellbezüge und Vorschauen ohne Seiteneffekte.
+
+17.12.2026 · Gebaut in Welle 4 des Umsetzungslaufs (`feature/whiteboards`), Commits 11f1b7751,79b88b0bb,2c67fdffc,8a8d7dee0. Prüfung am Ende.
