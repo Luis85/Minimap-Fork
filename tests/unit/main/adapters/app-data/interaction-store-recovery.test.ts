@@ -89,6 +89,25 @@ describe('Unlesbare Daten werden geprüft und isoliert', () => {
     expect('reason' in loaded ? [] : loaded.pending.map(({ job }) => job.eventId)).toEqual(['e1'])
   })
 
+  it('isoliert eine Umgebung oder Umgebungsliste, die kein Objekt ist, statt sie still zu ersetzen', () => {
+    commitAnswer(storeOver())
+    rewrite((content) => {
+      content['environments'][ENV] = ['kaputt']
+      content['environments']['/projekte/beta'] = 7
+    })
+    const store = storeOver()
+    expect(store.load(ENV)).toMatchObject({ interactions: [], losses: [{ kind: 'interaction', key: '' }] })
+    store.save(ENV, { interaction: opened('i2'), view: EMPTY_VIEW, base: 0 })
+    expect(raw()['environments'][ENV]['quarantine']).toMatchObject([{ kind: 'interaction', data: ['kaputt'] }])
+    expect(raw()['environments']['/projekte/beta']).toBe(7)
+    rewrite((content) => {
+      content['environments'] = 'kaputt'
+    })
+    expect(storeOver().load(ENV)).toMatchObject({ losses: [{ kind: 'file', key: '' }] })
+    storeOver().save(ENV, { interaction: opened('i3'), view: EMPTY_VIEW, base: 0 })
+    expect(raw()['environments'][ENV]['quarantine']).toMatchObject([{ kind: 'file', data: 'kaputt' }])
+  })
+
   it('meldet eine ganz unlesbare Datei als corrupt und sichert sie vor dem nächsten Schreiben', () => {
     commitAnswer(storeOver())
     writeFileSync(file(), '{"format":1,"environments":{"/proj')

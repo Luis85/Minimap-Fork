@@ -123,10 +123,12 @@ export interface InteractionStore {
   /**
    * Die Empfangsbestätigung bis zur Sequenz `through` (lückenlos, wie `ackThrough`):
    * setzt `acknowledged` der Interaktion und die Aufträge bis dahin auf `delivered`, in einem Zug.
+   * Nur hier ändert sich `acknowledged`: `save` und `commit` mit einem anderen Wert sind `conflict`.
+   * Zurück kommen die neu zugestellten Aufträge und die Interaktion mit der Bestätigung.
    */
   acknowledge(
     environment: string,
     id: InteractionId,
     through: number
-  ): { delivered: DeliveryJob[] } | Refused<InteractionStoreReason>
+  ): { delivered: DeliveryJob[]; interaction: Interaction } | Refused<InteractionStoreReason>
 }

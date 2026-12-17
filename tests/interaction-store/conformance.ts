@@ -161,18 +161,44 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
       it('setzt erst mit der Bestätigung auf zugestellt; danach ändert ein Versuch nichts mehr', () => {
         const { store } = make()
         commitAnswer(store)
-        expect(store.acknowledge(ENV, iid('i1'), 0)).toEqual({ delivered: [] })
+        expect(store.acknowledge(ENV, iid('i1'), 0)).toMatchObject({ delivered: [] })
         expect(store.pending(ENV)).toHaveLength(1)
         store.acknowledge(ENV, iid('i1'), 1)
         expect(store.markAttempt(ENV, iid('i1'), eid('e1'))).toMatchObject({ state: 'delivered', attempts: 0 })
-        expect(store.acknowledge(ENV, iid('i1'), 1)).toEqual({ delivered: [] })
+        expect(store.acknowledge(ENV, iid('i1'), 1)).toMatchObject({ delivered: [], interaction: { acknowledged: 1 } })
       })
 
       it('weist eine Bestätigung über die letzte Sequenz hinaus als conflict ab', () => {
         const { store } = make()
         commitAnswer(store)
         expect(store.acknowledge(ENV, iid('i1'), 2)).toEqual({ reason: 'conflict' })
+        expect(store.acknowledge(ENV, iid('i1'), -1)).toEqual({ reason: 'invalid' })
         expect(store.pending(ENV)).toHaveLength(1)
+      })
+
+      it('lässt die Bestätigung nur über acknowledge ändern, nicht über einen gespeicherten Stand', () => {
+        const { store } = make()
+        commitAnswer(store)
+        const latest = store.latest(ENV, iid('i1'))
+        if ('reason' in latest) throw new Error(latest.reason)
+        const acked = { ...latest.interaction, acknowledged: 1 }
+        expect(store.save(ENV, { interaction: acked, view: EMPTY_VIEW, base: 2 })).toEqual({ reason: 'conflict' })
+        expect(store.pending(ENV)).toHaveLength(1)
+        const confirmed = store.acknowledge(ENV, iid('i1'), 1)
+        expect(confirmed).toMatchObject({ interaction: { acknowledged: 1, revision: 2 } })
+        const stale = { interaction: latest.interaction, view: resumeView, base: 2 }
+        expect(store.save(ENV, stale)).toEqual({ reason: 'conflict' })
+        expect(store.latest(ENV, iid('i1'))).toMatchObject({ interaction: { acknowledged: 1 } })
+      })
+
+      it('weist eine bestätigte Antwort ohne Empfänger als invalid ab', () => {
+        const { store } = make()
+        const interaction = opened()
+        store.save(ENV, { interaction, view: EMPTY_VIEW, base: 0 })
+        const { interaction: next, event } = answered(interaction)
+        const write = { interaction: next, event, view: EMPTY_VIEW, base: 1, recipient: '' }
+        expect(store.commit(ENV, write)).toEqual({ reason: 'invalid' })
+        expect(store.pending(ENV)).toEqual([])
       })
 
       it('weist eine veraltete Basis und ein entferntes Ereignis als conflict ab', () => {

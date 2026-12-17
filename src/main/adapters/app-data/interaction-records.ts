@@ -71,6 +71,8 @@ export interface EnvironmentState {
 export interface StoreDocument {
   environments: Record<string, unknown>
   fileLosses: number[]
+  /** `environments`, wenn es kein Objekt war; es kommt in die Quarantäne der nächsten geschriebenen Umgebung. */
+  stray?: unknown
 }
 
 /** Der Inhalt der Datei; `newer`, wenn eine neuere Fassung ihn schrieb. */
@@ -80,13 +82,10 @@ export function readDocument(content: unknown): StoreDocument | 'newer' {
   if (typeof format === 'number' && format > FORMAT) return 'newer'
   return {
     environments: isRecord(environments) ? environments : {},
-    fileLosses: v.is(v.array(time), fileLosses) ? fileLosses : []
+    fileLosses: v.is(v.array(time), fileLosses) ? fileLosses : [],
+    ...(environments !== undefined && !isRecord(environments) && { stray: environments })
   }
 }
-
-/** Der Eintrag einer Umgebung, nur als eigener Schlüssel. */
-export const environmentEntry = (document: StoreDocument, environment: string): unknown =>
-  Object.hasOwn(document.environments, environment) ? document.environments[environment] : undefined
 
 function readRevision(key: string, raw: unknown): Restored | undefined {
   const frame = v.safeParse(revisionFrame, raw)
@@ -135,13 +134,22 @@ function readRecord(key: string, raw: unknown, at: number): { record?: StoredRec
   return { record: { revisions, outbox }, lost }
 }
 
-/** Die gültigen Einträge einer Umgebung; was nicht passt, steht danach in `quarantine`. */
-export function readEnvironment(raw: unknown, at: number): EnvironmentState {
+/** Die gültigen Einträge einer Umgebung (nur ein eigener Schlüssel); was nicht passt, steht danach in `quarantine`. */
+export function readEnvironment(document: StoreDocument, environment: string, at: number): EnvironmentState {
+  const raw = Object.hasOwn(document.environments, environment) ? document.environments[environment] : undefined
+  const state = readEntry(raw, at)
+  if (document.stray === undefined) return state
+  return { ...state, quarantine: [...state.quarantine, { kind: 'file', key: '', at, data: document.stray }] }
+}
+
+function readEntry(raw: unknown, at: number): EnvironmentState {
   const entry = isRecord(raw) ? raw : {}
   const kept: unknown = entry['quarantine']
   const quarantine: Quarantined[] = Array.isArray(kept)
     ? kept.filter((item): item is Quarantined => v.is(quarantinedSchema, item))
     : []
+  // Ein Eintrag, der kein Objekt ist, wird beim nächsten Schreiben ersetzt: Seine Daten bleiben in der Quarantäne.
+  if (raw !== undefined && !isRecord(raw)) quarantine.push({ kind: 'interaction', key: '', at, data: raw })
   const records = new Map<string, StoredRecord>()
   const interactions = entry['interactions']
   if (interactions !== undefined && !isRecord(interactions))

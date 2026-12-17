@@ -49,7 +49,7 @@ const reportSchema = v.strictObject({
   annotations: entries(text(2_000))
 })
 
-export const checkpointViewSchema = v.pipe(
+const checkpointViewSchema = v.pipe(
   v.strictObject({
     step: v.optional(localIdSchema),
     branches: v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),

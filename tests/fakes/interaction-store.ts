@@ -54,13 +54,14 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
     )
   }
 
-  /** Prüft einen Stand wie der Adapter: gültig, auf der Basis, Ereignisse nur angehängt. */
+  /** Prüft einen Stand wie der Adapter: gültig, auf der Basis, Ereignisse nur angehängt, Bestätigung unverändert. */
   function check(environment: string, write: CheckpointWrite): 'invalid' | 'conflict' | Entry | undefined {
     const interaction = readStoredInteraction(copy(write.interaction))
     if (!interaction || !readCheckpointView(copy(write.view))) return 'invalid'
     const entry = entries(environment).get(interaction.id)
     const known = entry?.restored.interaction
-    if ((known?.revision ?? 0) !== write.base) return 'conflict'
+    if ((known?.revision ?? 0) !== write.base || interaction.revision < write.base) return 'conflict'
+    if (interaction.acknowledged !== (known?.acknowledged ?? 0)) return 'conflict'
     const kept = (known?.events ?? []).every((event, index) => sameJson(event, interaction.events[index]))
     return kept ? entry : 'conflict'
   }
@@ -98,7 +99,8 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
         return sameJson(earlier, write.event) ? { job: copy(job), repeated: true } : { reason: 'conflict' }
       const entry = check(environment, write)
       if (typeof entry === 'string') return { reason: entry }
-      if (!sameJson(write.interaction.events.at(-1), write.event)) return { reason: 'invalid' }
+      const recipient = write.recipient.length > 0 && write.recipient.length <= 200
+      if (!sameJson(write.interaction.events.at(-1), write.event) || !recipient) return { reason: 'invalid' }
       const { interactionId, eventId, sequence } = write.event
       const made: DeliveryJob = {
         interactionId,
@@ -125,12 +127,12 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
       const entry = entries(environment).get(id)
       if (!entry) return { reason: 'missing' }
       const acked = acknowledge(entry.restored.interaction, through)
-      if ('reason' in acked) return { reason: 'conflict' }
+      if ('reason' in acked) return { reason: acked.reason === 'conflict' ? 'conflict' : 'invalid' }
       if (failing) return { reason: 'unavailable' }
       const delivered = entry.jobs.filter((job) => job.state === 'stored' && job.sequence <= through)
       for (const job of delivered) Object.assign(job, { state: 'delivered', deliveredAt: now() })
       entry.restored = { ...entry.restored, interaction: acked }
-      return { delivered: copy(delivered) }
+      return { delivered: copy(delivered), interaction: copy(acked) }
     }
   }
 

@@ -15,6 +15,7 @@ import { sameJson } from '../../../shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '../../../shared/interactions/checkpoint'
 import { acknowledge } from '../../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../../shared/interactions/events'
+import type { Interaction } from '../../../shared/interactions/interaction'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type {
   AnswerWrite,
@@ -26,7 +27,6 @@ import type {
 } from '../../ports/interaction-store'
 import {
   boundedFileLosses,
-  environmentEntry,
   FORMAT,
   lossesOf,
   pendingOf,
@@ -71,6 +71,8 @@ function checkWrite(state: EnvironmentState, write: CheckpointWrite): Checked | 
   const known = record?.revisions.at(-1)?.interaction
   if ((known?.revision ?? 0) !== write.base || interaction.revision < write.base) return refuse('conflict')
   if (!keepsEvents(known?.events ?? [], interaction.events)) return refuse('conflict')
+  // Die Bestätigung setzt nur `acknowledge`, sonst stünde ein Auftrag aus, dessen Ereignis als empfangen gilt.
+  if (interaction.acknowledged !== (known?.acknowledged ?? 0)) return refuse('conflict')
   return { entry: { interaction, view }, record }
 }
 
@@ -130,7 +132,7 @@ function acknowledgeStep(
   id: string,
   through: number,
   at: number
-): Step<{ delivered: DeliveryJob[] }> {
+): Step<{ delivered: DeliveryJob[]; interaction: Interaction }> {
   const record = state.records.get(id)
   const latest = record?.revisions.at(-1)
   if (!record || !latest) return refuse('missing')
@@ -140,10 +142,10 @@ function acknowledgeStep(
   const delivered = record.outbox
     .filter(due)
     .map((job): DeliveryJob => ({ ...job, state: 'delivered', deliveredAt: at }))
-  if (delivered.length === 0 && acked === latest.interaction) return { result: { delivered } }
+  if (delivered.length === 0 && acked === latest.interaction) return { result: { delivered, interaction: acked } }
   const outbox = record.outbox.map((job) => delivered.find((done) => done.eventId === job.eventId) ?? job)
   const revisions = [...record.revisions.slice(0, -1), { ...latest, interaction: acked }]
-  return { result: { delivered }, next: withRecord(state, id, { revisions, outbox }) }
+  return { result: { delivered, interaction: acked }, next: withRecord(state, id, { revisions, outbox }) }
 }
 
 export function createInteractionStore(appData: AppData, now: () => number = Date.now): InteractionStore {
@@ -155,7 +157,7 @@ export function createInteractionStore(appData: AppData, now: () => number = Dat
       if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
       const document = readDocument(checked.value)
       if (document === 'newer') return refuse('unsupported-version')
-      return { document, state: readEnvironment(environmentEntry(document, environment), now()) }
+      return { document, state: readEnvironment(document, environment, now()) }
     } catch {
       return refuse('unavailable')
     }
@@ -176,7 +178,7 @@ export function createInteractionStore(appData: AppData, now: () => number = Dat
         const document = readDocument(current)
         if (document === 'newer') return undefined
         const at = now()
-        const state = readEnvironment(environmentEntry(document, environment), at)
+        const state = readEnvironment(document, environment, at)
         const done = step(state, at)
         outcome = 'reason' in done ? done : done.result
         const next = 'reason' in done ? undefined : done.next
