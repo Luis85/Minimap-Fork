@@ -274,21 +274,6 @@ describe('TicketDetails', () => {
     expect(wrapper.find('aside').exists()).toBe(false)
   })
 
-  it('„Datei öffnen“ bei einer Fassung aus einem Worktree: die Kopie in der Vorschau, mit dem Worktree (worktree-management/23)', async () => {
-    const tickets = standardTickets().map((one) =>
-      one.number === '02' ? { ...one, worktree: '/repo.worktrees/alpha' } : one
-    )
-    const { wrapper, api } = await openDetails('02', { tickets })
-    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
-    const open = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
-    await wrapper.get('button.open-file').trigger('click')
-    await flushPromises()
-    // Nur der Pfad im Hauptordner; welcher Ordner gilt, bestimmt der Hauptprozess beim Lesen.
-    expect(open).toHaveBeenCalledWith({ kind: 'ticketCopy', path: path('02'), worktree: '/repo.worktrees/alpha' })
-    expect(show).not.toHaveBeenCalled()
-    expect(api.workflow.openTicketFile).not.toHaveBeenCalled()
-  })
-
   it('eine Fassung aus einem Worktree nennt im Kopf „im Worktree <Name>“ wie die Karte (worktree-management/23)', async () => {
     const tickets = standardTickets().map((one) =>
       one.number === '02' ? { ...one, worktree: '/repo.worktrees/alpha' } : one

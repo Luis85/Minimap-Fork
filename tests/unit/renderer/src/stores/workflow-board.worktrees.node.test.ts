@@ -16,6 +16,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { sids } from '@tests/fakes/session-id'
 
 const titles = {
@@ -160,5 +161,25 @@ describe('Worktree an Ticket und Feature (worktree-management/05)', () => {
     await flush()
     expect(useWorkflowBoardStore().startQuestion).toMatchObject({ path, sessionId: 'frei' })
     expect(started).not.toHaveBeenCalled()
+  })
+})
+
+describe('„Datei öffnen“ eines Tickets (worktree-management/23)', () => {
+  const path = '.scratch/alpha/issues/02-t.md'
+
+  it('zeigt die Datei im Hauptordner', () => {
+    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+    const open = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
+    useWorkflowBoardStore().openTicketFile({ path })
+    expect(show).toHaveBeenCalledWith(path)
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('zeigt die Fassung aus einem Worktree als Kopie mit dem Worktree; welcher Ordner gilt, bestimmt der Hauptprozess', () => {
+    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+    const open = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
+    useWorkflowBoardStore().openTicketFile({ path, worktree: '/repo.worktrees/alpha' })
+    expect(open).toHaveBeenCalledWith({ kind: 'ticketCopy', path, worktree: '/repo.worktrees/alpha' })
+    expect(show).not.toHaveBeenCalled()
   })
 })
