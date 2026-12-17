@@ -57,18 +57,7 @@ describe('ShellTerminal (terminal/42)', () => {
     wrapper.unmount()
   })
 
-  it('„Terminal hier öffnen“: schickt den Ordner mit, den der Hauptprozess prüft (terminal/46)', async () => {
-    const { wrapper, api } = mountShell(true, 'src/main')
-    await flushPromises()
-    expect(api.shell.open).toHaveBeenCalledWith({
-      shellId: '1',
-      size: { cols: 80, rows: 24 },
-      folder: 'src/main',
-      connection: expect.any(String)
-    })
-    wrapper.unmount()
-  })
-
+  // Ordner und `retained`: `openOptions` in `shell-stream.node.test.ts`.
   it('„Im Terminal öffnen“: schickt den Ordner des Worktrees mit, den der Hauptprozess prüft (worktree-management/22)', async () => {
     const { wrapper, api } = mountShell(true, { worktree: 'C:\\arbeit\\projekt.worktrees\\board-12' })
     await flushPromises()
@@ -81,24 +70,17 @@ describe('ShellTerminal (terminal/42)', () => {
     wrapper.unmount()
   })
 
-  it('übernimmt den Titel aus der Sequenz höchstens einmal je Bild; der Pfad einer .exe gilt als leer (terminal/47)', async () => {
+  // Leere Titel und höchstens einer je Bild: `shell-title.node.test.ts`.
+  it('übernimmt den Titel aus der Sequenz mit dem nächsten Bild (terminal/47)', async () => {
     const frames: FrameRequestCallback[] = []
     const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => frames.push(run))
     const { wrapper } = mountShell()
     await flushPromises()
     const shells = useShellsStore()
-    xterm.instances[0]!.setTitle('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
-    frames.splice(0).forEach((run) => run(0))
-    expect(shells.titleOf('1')).toBe('Terminal · projekt')
-    xterm.instances[0]!.setTitle('npm run dev')
     xterm.instances[0]!.setTitle('npm test')
-    expect(frames).toHaveLength(1)
     expect(shells.titleOf('1')).toBe('Terminal · projekt')
     frames.splice(0).forEach((run) => run(0))
     expect(shells.titleOf('1')).toBe('npm test')
-    xterm.instances[0]!.setTitle('')
-    frames.splice(0).forEach((run) => run(0))
-    expect(shells.titleOf('1')).toBe('Terminal · projekt')
     wrapper.unmount()
     frame.mockRestore()
   })
@@ -266,6 +248,8 @@ describe('ShellTerminal (terminal/42)', () => {
       wrapper.unmount()
     })
 
+    // Wann Antworten an die Shell gehen (neu eingehängt, leerer oder ausstehender Puffer, markierte
+    // Wiedergabe): `shell-stream.node.test.ts`.
     it('was xterm.js auf Anfragen im Puffer antwortet, geht nicht an die Shell; nach dem Puffer wieder alles', async () => {
       const { wrapper, api } = await mountKept('PS C:\\arbeit> \x1b[c\x1b]11;?\x07')
       const terminal = xterm.instances[0]!
@@ -282,74 +266,12 @@ describe('ShellTerminal (terminal/42)', () => {
       wrapper.unmount()
     })
 
-    it('ebenso, wenn eine Shell dieser Seite ein neues Terminal bekommt (neu eingehängt)', async () => {
-      const first = mountShell()
-      await flushPromises()
-      output(first.api, 'live', 'PS> ')
-      first.wrapper.unmount()
-      first.api.shell.open.mockImplementation(coreOpen(() => first.api, opened, 'PS> \x1b[6n'))
-      const again = mountWithApp(ShellTerminal, {
-        props: { shellId: '1', fullscreen: true },
-        api: first.api,
-        pinia: first.pinia,
-        attach: true
-      })
-      await flushPromises()
-      const terminal = xterm.instances[1]!
-      terminal.type('\x1b[1;1R')
-      expect(first.api.terminal.write).not.toHaveBeenCalled()
-      terminal.drawn()
-      terminal.type('dir\r')
-      expect(first.api.terminal.write).toHaveBeenCalledExactlyOnceWith({
-        terminalId: tid(1),
-        data: 'dir\r',
-        connection: expect.any(String)
-      })
-      again.wrapper.unmount()
-    })
-
     it('nach einem ausdrücklich leeren Puffer antwortet es sofort', async () => {
       const { wrapper, api } = await mountKept('')
       xterm.instances[0]!.type('dir\r')
       expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({
         terminalId: tid(1),
         data: 'dir\r',
-        connection: expect.any(String)
-      })
-      wrapper.unmount()
-    })
-
-    it('eine wiederhergestellte Shell sendet vor einem noch ausstehenden Puffer nichts', async () => {
-      let release!: () => void
-      const wait = new Promise<void>((resolve) => (release = resolve))
-      const { wrapper, api } = await mountKept('', wait)
-      const terminal = xterm.instances[0]!
-      terminal.type('zu früh')
-      expect(api.terminal.write).not.toHaveBeenCalled()
-      release()
-      await flushPromises()
-      terminal.type('jetzt')
-      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({
-        terminalId: tid(1),
-        data: 'jetzt',
-        connection: expect.any(String)
-      })
-      wrapper.unmount()
-    })
-
-    it('unterdrückt Antworten auf die markierte Wiedergabe bis zu ihrem Rückruf', async () => {
-      const { wrapper, api } = mountShell()
-      await flushPromises()
-      const terminal = xterm.instances[0]!
-      output(api, 'replay', '\x1b[6n')
-      output(api, 'live', '\x1b[c')
-      terminal.type('\x1b[1;1R')
-      expect(api.terminal.write).not.toHaveBeenCalled()
-      terminal.drawing.shift()?.()
-      terminal.type('\x1b[?1;2c')
-      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({
-        terminalId: tid(1),
-        data: '\x1b[?1;2c',
         connection: expect.any(String)
       })
       wrapper.unmount()
@@ -375,6 +297,7 @@ describe('ShellTerminal (terminal/42)', () => {
     })
   })
 
+  // Welche Taste was tut: `terminal-keys.node.test.ts`; was die Aktion tut: `terminal-actions.node.test.ts`.
   describe('Tasten unter Windows und Linux wie im Terminal einer Session', () => {
     async function mountOnWindows() {
       const later = laterApi()
@@ -411,7 +334,8 @@ describe('ShellTerminal (terminal/42)', () => {
       wrapper.unmount()
     })
 
-    it.each([false, true])('verwirft altes Einfügen nach einem Feldwechsel (Rückkehr: %s)', async (returns) => {
+    // Wann ein Fokuswunsch gilt: `intentTracker` in `terminal-focus.node.test.ts`.
+    it('verwirft altes Einfügen nach einem Feldwechsel, auch bei Rückkehr', async () => {
       const { wrapper, api, terminal } = await mountOnWindows()
       let paste!: (value: { kind: 'text'; text: string }) => void
       api.clipboard.readPaste.mockReturnValueOnce(new Promise((resolve) => (paste = resolve)))
@@ -419,26 +343,11 @@ describe('ShellTerminal (terminal/42)', () => {
 
       const shells = useShellsStore()
       shells.openNew()
-      if (returns) await shells.show('1')
+      await shells.show('1')
       paste({ kind: 'text', text: 'verspätet' })
       await flushPromises()
 
       expect(terminal.pasted).toEqual([])
-      wrapper.unmount()
-    })
-
-    it('Umschalt+Enter schickt eine neue Zeile an die Shell; Buchstaben und Menü-Kürzel bleiben, wo sie hingehören', async () => {
-      const { wrapper, api, terminal } = await mountOnWindows()
-      expect(terminal.keyHandler!(key({ key: 'Enter', shiftKey: true }))).toBe(false)
-      expect(api.terminal.write).toHaveBeenCalledWith({
-        terminalId: tid(1),
-        data: '\n',
-        connection: expect.any(String)
-      })
-      expect(terminal.keyHandler!(key({ key: 'a', code: 'KeyA' }))).toBe(true)
-      const menu = key({ key: 'ArrowLeft', ctrlKey: true, altKey: true, cancelable: true })
-      expect(terminal.keyHandler!(menu)).toBe(false)
-      expect(menu.defaultPrevented).toBe(false)
       wrapper.unmount()
     })
 

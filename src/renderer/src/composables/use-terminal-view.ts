@@ -4,9 +4,9 @@ import type { SessionId, TerminalId } from '../../../shared/brands'
 import type { TerminalSize } from '../../../shared/terminal'
 import { api } from '../app/api'
 import { useTerminalConnectionsStore } from '../stores/terminal-connections'
-import { pasteStepOf } from '../terminal/clipboard-paste'
+import { terminalActionRunner, type TerminalActions } from '../terminal/terminal-actions'
 import { followTerminal, type TerminalListeners } from '../terminal/terminal-follow'
-import type { TerminalAction, TerminalKeys } from '../terminal/terminal-keys'
+import type { TerminalKeys } from '../terminal/terminal-keys'
 import { resizeThrottle, terminalSizingFor, type ResizeThrottle } from '../terminal/terminal-sizing'
 import { useOutputAcks } from './use-output-acks'
 import { useXterm, type Xterm, type XtermSetup } from './use-xterm'
@@ -16,27 +16,6 @@ interface TerminalViewSetup extends XtermSetup {
   sessionId?: SessionId
   /** Was ein Link in der Ausgabe öffnet (`WebLinksAddon`); ohne Angabe erkennt xterm keine. */
   openLink?: (event: MouseEvent, uri: string) => void
-}
-
-/** Strg+V und der Rechtsklick: was die Art erlaubt und was sie mit dem Inhalt der Zwischenablage tut. */
-export interface ClipboardPaste {
-  /** Ob Einfügen jetzt gilt (Feld, Tastatur, kein Overlay, das Terminal läuft). */
-  allowed(): boolean
-  /** Der Wunsch nach der Tastatur, solange die Zwischenablage gelesen wird; das Ergebnis sagt, ob er noch gilt. */
-  intent(): () => boolean
-  insert(text: string): void
-  /** Die Tasten, mit denen das Programm ein Bild selbst aus der Zwischenablage liest; ohne Angabe kein Bild. */
-  imageKey?: string | undefined
-  /** Nichts Passendes in der Zwischenablage. */
-  notice?(): void
-}
-
-interface TerminalActions {
-  /** Das Terminal gehört noch zu dieser Hülle; sonst tut keine Taste etwas. */
-  alive(): boolean
-  /** Ob der Rechtsklick dem Terminal gehört. */
-  menuAllowed(): boolean
-  clipboard: ClipboardPaste
 }
 
 export interface TerminalViewModel extends Omit<Xterm, 'bindKeys'> {
@@ -99,22 +78,14 @@ export function useTerminalView(setup: TerminalViewSetup = {}): TerminalViewMode
     if (id) api.terminal.resize({ terminalId: id, connection, size })
   }
 
-  async function perform(action: TerminalAction, { alive, clipboard }: TerminalActions): Promise<void> {
-    if (!alive()) return
-    if (action.kind === 'send') return write(action.data)
-    if (action.kind === 'copy') {
-      void api.clipboard.writeText(terminal.getSelection())
-      return terminal.clearSelection()
-    }
-    if (action.kind !== 'paste' || !clipboard.allowed()) return
-    const stillWanted = clipboard.intent()
-    const content = await api.clipboard.readPaste()
-    if (!stillWanted()) return
-    const step = pasteStepOf(content, clipboard.imageKey)
-    if (step.kind === 'insert') clipboard.insert(step.text)
-    else if (step.kind === 'image') write(step.data)
-    else clipboard.notice?.()
-  }
+  /** Kopieren, Senden und Einfügen der eigenen Tasten: `terminalActionRunner`. */
+  const perform = terminalActionRunner({
+    write,
+    selection: () => terminal.getSelection(),
+    clearSelection: () => terminal.clearSelection(),
+    copy: (text) => void api.clipboard.writeText(text),
+    readPaste: () => api.clipboard.readPaste()
+  })
 
   onUnmounted(() => {
     connections.release(connection, sessionId)

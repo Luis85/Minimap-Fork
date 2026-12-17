@@ -21,7 +21,8 @@ import { openedConnection, openTerminal } from '@tests/fakes/terminal-id'
 const exited = { kind: 'exited', code: 0, beforeOutput: false, killed: false } as const
 
 describe('TerminalPane: verspätetes Einfügen', () => {
-  it.each(['gleich', 'wechselt', 'zurück'] as const)('prüft den Fokuswunsch, wenn das Feld %s bleibt', async (how) => {
+  // Wann ein Fokuswunsch gilt, prüft `terminal-focus.node.test.ts` (`intentTracker`).
+  it.each(['gleich', 'zurück'] as const)('prüft den Fokuswunsch, wenn das Feld %s bleibt', async (how) => {
     const { wrapper, api } = mountWithApp(TerminalPane, {
       props: { sessionId: sid('a'), fullscreen: true },
       api: {
@@ -146,37 +147,34 @@ describe('TerminalPane: verspätetes Anhängen', () => {
 })
 
 describe('TerminalPane: Hinweis zum Ende', () => {
-  it.each([false, true])(
-    'wartet bei gesperrtem Helfer ohne Banner auf „Neu verbinden“ (Bild da: %s)',
-    async (shown) => {
-      const sessionId = sid('a')
-      const { wrapper, api } = mountWithApp(TerminalPane, {
-        props: { sessionId, fullscreen: true },
-        api: { terminal: { attach: () => Promise.resolve({ ok: true, attached: true }) } }
-      })
-      const store = useTerminalsStore()
-      store.follow()
-      await flushPromises()
-      if (shown) store.buildProgress(sessionId, 'settled', 0)
-      const terminalId = openTerminal(api, openedConnection(api))
-      api.emitFor('terminal.exit', terminalId, {
-        terminalId,
-        kind: 'attach',
-        sessionId,
-        exit: { kind: 'host-lost', restartBlocked: true }
-      })
-      await flushPromises()
-      expect(useNoticesStore().notice).toBeUndefined()
-      expect(store.attempts.has(sessionId)).toBe(false)
-      expect(wrapper.find('.lost').exists()).toBe(false)
-      expect(wrapper.text()).toContain('Verbindung verloren')
-      expect(wrapper.get('button').text()).toBe('Neu verbinden')
-      expect(api.terminal.reconnect).not.toHaveBeenCalled()
-      await wrapper.get('button').trigger('click')
-      expect(api.terminal.reconnect).toHaveBeenCalledOnce()
-      expect(store.attempts.get(sessionId)).toBe(1)
-    }
-  )
+  it('wartet bei gesperrtem Helfer ohne Banner auf „Neu verbinden“', async () => {
+    const sessionId = sid('a')
+    const { wrapper, api } = mountWithApp(TerminalPane, {
+      props: { sessionId, fullscreen: true },
+      api: { terminal: { attach: () => Promise.resolve({ ok: true, attached: true }) } }
+    })
+    const store = useTerminalsStore()
+    store.follow()
+    await flushPromises()
+    store.buildProgress(sessionId, 'settled', 0)
+    const terminalId = openTerminal(api, openedConnection(api))
+    api.emitFor('terminal.exit', terminalId, {
+      terminalId,
+      kind: 'attach',
+      sessionId,
+      exit: { kind: 'host-lost', restartBlocked: true }
+    })
+    await flushPromises()
+    expect(useNoticesStore().notice).toBeUndefined()
+    expect(store.attempts.has(sessionId)).toBe(false)
+    expect(wrapper.find('.lost').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Verbindung verloren')
+    expect(wrapper.get('button').text()).toBe('Neu verbinden')
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+    await wrapper.get('button').trigger('click')
+    expect(api.terminal.reconnect).toHaveBeenCalledOnce()
+    expect(store.attempts.get(sessionId)).toBe(1)
+  })
 
   async function mounted(language: 'de' | 'en') {
     const result = mountWithApp(TerminalPane, {
@@ -189,21 +187,19 @@ describe('TerminalPane: Hinweis zum Ende', () => {
     return { ...result, terminal: xterm.instances[0]!, terminalId }
   }
 
+  // Hinweis und Meldung je Ende und Sprache: `attach-outcome.node.test.ts` (`exitReport`).
   it.each([
-    ['de', { kind: 'open-failed', error: 'Error: EINVAL' }, 'Öffnen nicht möglich: Error: EINVAL\r\n'],
     ['de', { kind: 'start-timeout' }, 'Zeitlimit beim Verbinden des Terminals überschritten.\r\n'],
-    ['de', { kind: 'host-lost' }, '\r\nDie Terminalverbindung ist abgebrochen.\r\n'],
-    ['de', { ...exited, code: 1, beforeOutput: true }, 'Das Terminal konnte nicht gestartet werden (Code 1).\r\n'],
-    ['en', { kind: 'open-failed', error: 'Error: EINVAL' }, 'Could not open: Error: EINVAL\r\n'],
-    ['en', { kind: 'start-timeout' }, 'Connecting the terminal took too long.\r\n'],
-    ['en', { kind: 'host-lost' }, '\r\nThe terminal connection was lost.\r\n'],
-    ['en', { ...exited, code: 1, beforeOutput: true }, 'The terminal could not be started (code 1).\r\n']
-  ] as const)('zeigt es in der Sprache der App (%s: %o)', async (language, exit: PtyExit, text) => {
-    const { wrapper, api, terminal, terminalId } = await mounted(language)
-    api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit })
-    expect(terminal.written[0]).toBe(text)
-    wrapper.unmount()
-  })
+    ['en', { kind: 'host-lost' }, '\r\nThe terminal connection was lost.\r\n']
+  ] as const)(
+    'schreibt den Hinweis in der Sprache der App ins Terminal (%s: %o)',
+    async (language, exit: PtyExit, text) => {
+      const { wrapper, api, terminal, terminalId } = await mounted(language)
+      api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit })
+      expect(terminal.written[0]).toBe(text)
+      wrapper.unmount()
+    }
+  )
 
   it('schreibt zu einem gewöhnlichen Ende keinen Hinweis', async () => {
     const { wrapper, api, terminal, terminalId } = await mounted('de')
@@ -241,6 +237,7 @@ describe('TerminalPane: Abbau (terminal/28)', () => {
     })
   })
 
+  // Was ein alter Versuch nach der Antwort tut: `attachFollowUp` in `attach-outcome.node.test.ts`.
   it.each([false, true])('eine alte Antwort räumt nur ihren eigenen Aufbau auf (zugesagt: %s)', async (attached) => {
     let reply!: (result: AttachSessionResult) => void
     const pending = new Promise<AttachSessionResult>((resolve) => (reply = resolve))
@@ -262,6 +259,7 @@ describe('TerminalPane: Abbau (terminal/28)', () => {
     await flushPromises()
 
     expect(done).not.toHaveBeenCalled()
+    // Einmal beim Abbau, mit Zusage noch einmal für sie.
     expect(api.terminal.detach.mock.calls).toEqual(
       Array.from({ length: attached ? 2 : 1 }, () => [{ sessionId: props.sessionId, connection: old }])
     )
@@ -297,6 +295,7 @@ describe('TerminalPane: Anhängen scheitert (sessions/50)', () => {
   })
 })
 
+// Zeilen und Spalten der Pfade: `path-candidates.test.ts`; keine Links in der Kachel: `use-session-links.node.test.ts`.
 describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
   /** Ein Terminal der Session `a` in der Umgebung `C:\\umgebung` (Windows); `files` sind die vorhandenen Dateien. */
   async function mounted(fullscreen: boolean, files: string[] = ['src/foo.ts']) {
@@ -328,21 +327,6 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     wrapper.unmount()
   })
 
-  it.each([
-    [':42', { line: 42 }],
-    [':42-50', { line: 42 }],
-    [':42:7', { line: 42, column: 7 }]
-  ])('springt bei pfad%s zur Zeile (terminal/60)', async (suffix, target) => {
-    const { wrapper, terminal, showFile, linksAt } = await mounted(true)
-    terminal.lines = [`siehe C:\\umgebung\\src\\foo.ts${suffix}`]
-    const [link] = (await linksAt(1)) ?? []
-    link!.activate(click, link!.text)
-    await flushPromises()
-    expect(showFile).toHaveBeenCalledOnce()
-    expect(showFile.mock.calls[0]).toStrictEqual(['src/foo.ts', target])
-    wrapper.unmount()
-  })
-
   it('löst einen relativen Pfad gegen den Arbeitsordner der Session auf', async () => {
     const { wrapper, terminal, showFile, linksAt } = await mounted(true, ['web/src/foo.ts'])
     useTerminalsStore().syncWithSessions([session({ id: 'a', cwd: 'C:\\umgebung\\web' })])
@@ -351,17 +335,6 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     link!.activate(click, link!.text)
     await flushPromises()
     expect(showFile).toHaveBeenCalledExactlyOnceWith('web/src/foo.ts', undefined)
-    wrapper.unmount()
-  })
-
-  it('macht in der Kachel keine Links und öffnet nichts', async () => {
-    const { wrapper, api, terminal, showFile, linksAt } = await mounted(false)
-    terminal.lines = ['src/foo.ts']
-    expect(await linksAt(1)).toBeUndefined()
-    await terminal.init.linkHandler!.activate(click, 'file:///C:/umgebung/src/foo.ts', range)
-    await flushPromises()
-    expect(api.explorer.existingFiles).not.toHaveBeenCalled()
-    expect(showFile).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

@@ -6,7 +6,7 @@ import { dialogKeepsKeys, focusStep, holdsFocus, intentTracker } from '@src/rend
 const free = {
   fullscreen: true,
   hasKeys: true,
-  startStepsHold: () => false,
+  paneHolds: () => false,
   dialogHolds: false,
   pickerOpen: false,
   covered: false
@@ -20,7 +20,7 @@ describe('Tastatur des Terminals', () => {
   })
 
   it('erste Schritte, Dialog, Auswahl beim Ziehen und Overlay behalten sie', () => {
-    expect(focusStep({ ...free, startStepsHold: () => true })).toBe('none')
+    expect(focusStep({ ...free, paneHolds: () => true })).toBe('none')
     expect(focusStep({ ...free, dialogHolds: true })).toBe('none')
     expect(focusStep({ ...free, pickerOpen: true })).toBe('none')
     expect(focusStep({ ...free, covered: true })).toBe('none')
@@ -28,9 +28,9 @@ describe('Tastatur des Terminals', () => {
 
   it('fragt die ersten Schritte nur im Vollbild der aktiven Hälfte', () => {
     const asked: string[] = []
-    const startStepsHold = () => (asked.push('gefragt'), true)
-    expect(focusStep({ ...free, fullscreen: false, startStepsHold })).toBe('blur')
-    expect(focusStep({ ...free, hasKeys: false, startStepsHold })).toBe('blur')
+    const paneHolds = () => (asked.push('gefragt'), true)
+    expect(focusStep({ ...free, fullscreen: false, paneHolds })).toBe('blur')
+    expect(focusStep({ ...free, hasKeys: false, paneHolds })).toBe('blur')
     expect(asked).toEqual([])
   })
 
