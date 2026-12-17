@@ -66,7 +66,14 @@ describe('Editor eines Arbeitsstands (M15, Ticket 53)', () => {
     ]
     expect(otherDrafts(stored, ids.a).map(({ id }) => id)).toEqual([ids.b, ids.c])
     expect(otherDrafts(stored, undefined)).toHaveLength(3)
-    expect(localDraftOf(stored[1]!)).toEqual({ id: ids.b, base: 1, operationId: ids.b, changes: [], title: 'X', titleBase: 1 })
+    expect(localDraftOf(stored[1]!)).toEqual({
+      id: ids.b,
+      base: 1,
+      operationId: ids.b,
+      changes: [],
+      title: 'X',
+      titleBase: 1
+    })
     expect(localDraftOf(stored[0]!)).not.toHaveProperty('title')
   })
 })

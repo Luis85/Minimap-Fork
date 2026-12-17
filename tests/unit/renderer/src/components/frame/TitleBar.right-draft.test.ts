@@ -81,7 +81,9 @@ describe('TitleBar: Schalter der rechten Leiste mit Entwurf (M15, D53)', () => {
     useNativeChatStore().draftFor('a' as never).text = 'Entwurf'
     await nextTick()
     expect(drawer.rightDrawerVisible).toBe(false)
-    expect(wrapper.get('.right-sidebar-toggle').attributes('aria-label')).toBe('Rechte Seitenleiste · Entwurf vorhanden')
+    expect(wrapper.get('.right-sidebar-toggle').attributes('aria-label')).toBe(
+      'Rechte Seitenleiste · Entwurf vorhanden'
+    )
     // Breit ist die Spalte wieder da, wie sie war: Der Schalter nennt keinen versteckten Entwurf.
     drawer.narrow = false
     await nextTick()

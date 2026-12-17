@@ -11,7 +11,6 @@ import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
-import { useRightDraft } from '../../composables/use-right-draft'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
@@ -130,7 +129,6 @@ const {
 
 // Zurück und Vor in der Titelzeile (app-rahmen/30).
 useViewHistory()
-useRightDraft()
 useWorkspaceSwitcherKey()
 useNewTerminalKey(() => shells.openHere())
 useSessionSearchKey()

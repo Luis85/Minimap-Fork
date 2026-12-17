@@ -11,17 +11,17 @@ import type { LocalDraft } from './draft'
 /** Der Abschnitt neuer Einträge, bis Vorlagen (Ticket 54) weitere anlegen. */
 export const DEFAULT_SECTION = 'notes'
 
-export interface EditorEntry extends WorkContextEntry {
+interface EditorEntry extends WorkContextEntry {
   /** Im Entwurf geändert oder neu, noch nicht bestätigt. */
   changed: boolean
 }
 
-export interface EditorSection {
+interface EditorSection {
   key: string
   entries: EditorEntry[]
 }
 
-export interface EditorView {
+interface EditorView {
   title: string
   titleChanged: boolean
   sections: EditorSection[]
@@ -34,7 +34,9 @@ export function editorView(context: Pick<WorkContext, 'title' | 'entries'>, draf
   for (const entry of context.entries) {
     const change = changes.find((item) => item.kind !== 'add' && item.id === entry.id)
     if (change?.kind === 'remove') continue
-    entries.push(change?.kind === 'edit' ? { ...entry, text: change.text, changed: true } : { ...entry, changed: false })
+    entries.push(
+      change?.kind === 'edit' ? { ...entry, text: change.text, changed: true } : { ...entry, changed: false }
+    )
   }
   for (const change of changes) if (change.kind === 'add') entries.push({ ...change.entry, changed: true })
   const sections: EditorSection[] = []

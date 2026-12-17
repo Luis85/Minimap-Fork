@@ -112,7 +112,12 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
       <p v-if="!shown.sections.length" class="notice">{{ text.noEntries }}</p>
       <section v-for="section in shown.sections" :key="section.key" class="section">
         <h2>{{ sectionName(section.key) }}</h2>
-        <div v-for="(entry, index) in section.entries" :key="entry.id" class="entry" :class="{ changed: entry.changed }">
+        <div
+          v-for="(entry, index) in section.entries"
+          :key="entry.id"
+          class="entry"
+          :class="{ changed: entry.changed }"
+        >
           <textarea
             :value="entry.text"
             rows="3"

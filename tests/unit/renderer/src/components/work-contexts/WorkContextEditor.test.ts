@@ -114,8 +114,20 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   })
 
   it('bietet die Entwürfe anderer Fenster an, nicht nur den neuesten, und übernimmt einen davon', async () => {
-    const mine = { id: a, base: 1, operationId: a, saved: 5, changes: [{ kind: 'edit' as const, id: entryA, text: 'eigen', base: 1 }] }
-    const foreign = { ...mine, id: other, operationId: other, saved: 3, changes: [{ kind: 'edit' as const, id: entryA, text: 'fremd', base: 1 }] }
+    const mine = {
+      id: a,
+      base: 1,
+      operationId: a,
+      saved: 5,
+      changes: [{ kind: 'edit' as const, id: entryA, text: 'eigen', base: 1 }]
+    }
+    const foreign = {
+      ...mine,
+      id: other,
+      operationId: other,
+      saved: 3,
+      changes: [{ kind: 'edit' as const, id: entryA, text: 'fremd', base: 1 }]
+    }
     const { wrapper } = await editor(a, { [a]: [foreign, mine] })
     // Der neueste ist der offene Entwurf (Ticket 50), der andere steht darunter.
     expect(textarea(wrapper).element.value).toBe('eigen')

@@ -28,7 +28,10 @@ afterEach(() => {
 })
 
 /** Die Seitenleiste mit gewähltem Bereich Arbeitsstände und den Ständen `list`. */
-async function panel(list: WorkContextSummary[] = [summary(a, 'Git-Leiste', 1), summary(b, 'Ribbon', 2)], language: Language = 'de') {
+async function panel(
+  list: WorkContextSummary[] = [summary(a, 'Git-Leiste', 1), summary(b, 'Ribbon', 2)],
+  language: Language = 'de'
+) {
   const { wrapper, api } = mountWithApp(SidePanel, {
     attach: true,
     language,
@@ -141,7 +144,9 @@ describe('Seitenleiste: Arbeitsstände des Projekts (M15, Ticket 53)', () => {
   it('scheitert das Anlegen, bleibt der Name, und der Grund steht als Wort darunter', async () => {
     const { wrapper, api } = await panel([])
     api.answer(contract.workContexts.create, () => ({ reason: 'busy' }))
-    await wrapper.get('#sidebar-panel-workContexts .sidebar-heading button[aria-label="Arbeitsstand anlegen"]').trigger('click')
+    await wrapper
+      .get('#sidebar-panel-workContexts .sidebar-heading button[aria-label="Arbeitsstand anlegen"]')
+      .trigger('click')
     await wrapper.get('#sidebar-panel-workContexts form input').setValue('Stand')
     await wrapper.get('#sidebar-panel-workContexts form').trigger('submit')
     await flushPromises()

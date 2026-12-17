@@ -35,12 +35,7 @@ onMounted(() => {
       </div>
     </header>
     <div class="body">
-      <WorkContextCreate
-        v-if="creating"
-        class="create"
-        @created="actions.openWorkContext"
-        @cancel="creating = false"
-      />
+      <WorkContextCreate v-if="creating" class="create" @created="actions.openWorkContext" @cancel="creating = false" />
       <p v-if="!rows.length" class="notice" role="status">{{ t.workContexts.empty }}</p>
       <ul v-else class="entries" :aria-label="t.workContexts.list">
         <li v-for="row in rows" :key="row.id">

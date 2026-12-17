@@ -27,7 +27,7 @@ export interface RowFacts {
 }
 
 /** Die Wörter einer Zeile aus dem Katalog. */
-export interface RowTexts {
+interface RowTexts {
   states: Record<WorkContextState, string>
   links(count: number): string
   noLinks: string

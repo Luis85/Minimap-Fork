@@ -18,12 +18,13 @@ export function useWorkContextRows() {
   const current = computed(() => (view.view.kind === 'workContext' ? view.view.id : undefined))
   const rows = computed(() => {
     const texts = t.value.workContexts
-    return workContextRows(
-      contexts.contexts,
-      { query: query.value, state: state.value },
-      plainFacts(current.value),
-      { states: texts.states, links: texts.links, noLinks: texts.noLinks, changed: texts.changed, when: formatWhen }
-    )
+    return workContextRows(contexts.contexts, { query: query.value, state: state.value }, plainFacts(current.value), {
+      states: texts.states,
+      links: texts.links,
+      noLinks: texts.noLinks,
+      changed: texts.changed,
+      when: formatWhen
+    })
   })
   const total = computed(() => contexts.contexts.length)
   return { query, state, rows, total }

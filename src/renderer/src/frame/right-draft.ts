@@ -5,7 +5,7 @@
  */
 
 /** Was in der rechten Leiste ein Entwurf sein kann: Chat der Session, Rückmeldung im Studio. */
-export interface RightDrafts {
+interface RightDrafts {
   /** Der Entwurf der Session in der Leiste, wenn sie einen Chat hat. */
   chat?: { text: string; quote: string; attachments: readonly unknown[] } | undefined
   /** Der Text der Rückmeldung, solange das Studio seine Rückmeldungen in der Leiste zeigt. */

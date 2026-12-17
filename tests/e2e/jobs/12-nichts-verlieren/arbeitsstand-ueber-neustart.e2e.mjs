@@ -9,7 +9,8 @@ const name = `Ribbon prüfen ${Date.now()}`
 const confirmed = 'Ribbon in beiden Breiten prüfen'
 const drafted = 'Noch offen: englische Texte'
 const entry = (index) => byRole('textbox', `Notizen, Eintrag ${index}`)
-const status = () => find('.work-context-editor .meta') // ohne Namen: das Zustandswort steht als Text in der Kopfzeile
+// ohne Namen: das Zustandswort steht als Text in der Kopfzeile des Editors
+const status = () => find('.work-context-editor .meta')
 const sidebarList = () => byRole('list', 'Arbeitsstände des Projekts')
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
