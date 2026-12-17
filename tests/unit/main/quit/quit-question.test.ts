@@ -1,12 +1,13 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuitQuestion } from '@src/shared/contract/app'
-import { createWindowScopes } from '@src/main/page/window-scope'
-import type { Page } from '@src/main/ports/page'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { QuitQuestionHost } from '@src/main/quit/quit-question'
+import { fakePage } from '@tests/fakes/connection'
 
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-const scopes = createWindowScopes(vi.fn())
+const scopes = createConnectionScopes(vi.fn())
 
 const electron = vi.hoisted(() => ({
   focused: null as unknown,
@@ -47,9 +48,9 @@ let lastPageId = 0
 function window(state: { destroyed?: boolean; loading?: boolean; crashed?: boolean } = {}): FakePage {
   const sent: QuitQuestion[] = []
   return Object.assign(new EventEmitter(), {
-    id: ++lastPageId,
+    ...fakePage(++lastPageId),
     sent,
-    isDestroyed: () => state.destroyed ?? false,
+    isClosed: () => state.destroyed ?? false,
     isLoading: () => state.loading ?? false,
     isCrashed: () => state.crashed ?? false,
     send: (_channel: string, question: QuitQuestion) => void sent.push(question)
@@ -109,7 +110,7 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
       stop: '2 laufende beenden',
       cancel: 'Abbrechen'
     })
-    expect(electron.focusedContents).toEqual([project.id])
+    expect(electron.focusedContents).toEqual([project.pageId])
 
     quitAnswerReceived(sent!.requestId, 'stop', other)
     quitAnswerReceived(sent!.requestId, 'keep', project)
@@ -337,7 +338,7 @@ describe('Rückfrage beim Schließen eines Fensters mit Terminals (terminal/44)'
       keep: 'Fenster schließen'
     })
     expect(sent).not.toHaveProperty('stop')
-    expect(electron.focusedContents).toEqual([project.id])
+    expect(electron.focusedContents).toEqual([project.pageId])
     quitAnswerReceived(sent!.requestId, 'keep', project)
     await expect(answer).resolves.toBe(true)
     scopes.endScopeOf(project)

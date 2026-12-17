@@ -27,7 +27,7 @@ import { inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from 
 import { sessionOrigins } from './session-origins'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 
 /** Änderungen in diesem Zeitraum ergeben nur eine Meldung. */
@@ -36,9 +36,9 @@ const PUSH_DELAY_MS = 250
 /** Ein gelesener Stand aller offenen Fenster, bereit zum Schicken. */
 interface ListState {
   revision: number
-  windows: { page: Page; path: AbsolutePath; name: string; sessions: Session[] }[]
+  windows: { page: WindowConnection; path: AbsolutePath; name: string; sessions: Session[] }[]
   /** Die Startseite, wenn sie offen ist. */
-  start: { page: Page; overviews: SessionOverviews } | undefined
+  start: { page: WindowConnection; overviews: SessionOverviews } | undefined
 }
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
@@ -423,7 +423,7 @@ export function createSessions({
     }
     if (!disposed)
       for (const { page } of registry.environmentPages()) {
-        if (!page.isDestroyed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
+        if (!page.isClosed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
       }
     return undefined
   }
@@ -443,7 +443,7 @@ export function createSessions({
     }
     const start = registry.startPage()
     const home =
-      start && !start.isDestroyed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
+      start && !start.isClosed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
     return { revision: counted, windows, start: home }
   }
 
@@ -463,16 +463,16 @@ export function createSessions({
         sessions.map((session) => (session.worktree ? `${session.cwd}\n${session.status ?? ''}` : session.cwd))
       )
       // Das Fenster kann inzwischen zu sein.
-      if (page.isDestroyed()) continue
+      if (page.isClosed()) continue
       publish(page, contract.changed, { revision: state.revision, sessions })
-      registry.showAttention(page.id, name, sessions)
+      registry.showAttention(page.pageId, name, sessions)
     }
     const before = pushedCwds
     pushedCwds = cwds
     for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
     announceListed(state)
     const { start } = state
-    if (start && !start.page.isDestroyed()) publish(start.page, contract.overviewsChanged, start.overviews)
+    if (start && !start.page.isClosed()) publish(start.page, contract.overviewsChanged, start.overviews)
   }
 
   /**

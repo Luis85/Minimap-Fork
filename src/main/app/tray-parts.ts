@@ -9,7 +9,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { AutopilotState } from '../../shared/autopilot/watch'
 import type { AppTray, AppTrayAutopilot, AppTrayInbox, AppTraySymbol } from '../ports/app-tray'
 import type { Disposable } from '../ports/disposable'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { AppWindows } from '../windows'
 
@@ -18,7 +18,10 @@ type Autopilot = Pick<AutopilotState, 'on' | 'paused'>
 export interface TrayParts {
   windows(): Pick<AppWindows, 'bringAppToFront'> & {
     registry: Pick<WindowRegistry, 'focusPage'> & {
-      environmentPages(): readonly { environment: Pick<OpenEnvironment, 'path' | 'name'>; page: Pick<Page, 'id'> }[]
+      environmentPages(): readonly {
+        environment: Pick<OpenEnvironment, 'path' | 'name'>
+        page: Pick<WindowConnection, 'pageId'>
+      }[]
     }
   }
   autopilot(): { stateOf(path: AbsolutePath): Autopilot }
@@ -48,7 +51,7 @@ export function createAppTray(port: AppTray | undefined, { windows, autopilot, q
     if (!symbol) return
     const pages = windows().registry.environmentPages()
     symbol.update({
-      folders: pages.map(({ environment, page }) => ({ page: page.id, name: environment.name })),
+      folders: pages.map(({ environment, page }) => ({ page: page.pageId, name: environment.name })),
       autopilot: autopilotWord(pages.map(({ environment }) => autopilot().stateOf(environment.path))),
       ...(inbox && { inbox: { roots: inbox.roots, running: inbox.running, paused: inbox.paused } })
     })

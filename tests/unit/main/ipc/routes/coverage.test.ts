@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { contractEntries } from '@src/shared/contract'
 import { app } from '@src/shared/contract/app'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeHarness } from '@tests/support/route-harness'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 
 const handled = contractEntries
@@ -26,7 +26,7 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         sessions: {},
         windows: {},
         files: {},
-        scopes: createWindowScopes(() => {}),
+        scopes: createConnectionScopes(() => {}),
         system: {},
         appFiles: { file: (name: string) => `/profil/${name}` },
         claudeReady: {},

@@ -3,7 +3,7 @@ import type { GitCli } from '../../ports/git-cli'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
@@ -38,15 +38,14 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   let closed = false
   const polls = new Set<ReturnType<typeof poll>>()
   const monitors = new Map<AbsolutePath, ReturnType<typeof createRunMonitor>>()
-  function monitor(sender: Page) {
+  function monitor(sender: Connection) {
     const environment = path(sender)
     const existing = monitors.get(environment)
     if (existing) return existing
     const local = createRunMonitor({
       environment,
       triggers: projectEvents(environment, parts.files, parts.gitCli),
-      owns: (page) =>
-        !closed && !!page && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === environment,
+      owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
       data: parts.appData,
       library: createWorkflowLibrary(parts.files, environment),
       cipher: parts.workflowCipher,

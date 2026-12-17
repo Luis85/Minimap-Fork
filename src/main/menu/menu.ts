@@ -23,7 +23,7 @@ import { claudeVersionOf } from './about'
 import type { AppWindows } from '../windows'
 import type { ZoomStep } from '../ports/app-windows'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 import type { AppLanguage } from '../i18n'
 import { messages } from '../../shared/i18n/current'
@@ -136,7 +136,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   }
 
   /** „Über Minimap“ unter Windows. Die Version von `claude` fragt es jedes Mal neu. */
-  async function showAbout(page: Page | null): Promise<void> {
+  async function showAbout(page: WindowConnection | null): Promise<void> {
     const claude = await platform.runClaude(['--version']).then(claudeVersionOf, (error: unknown) => {
       log.error('about.claude-version', error)
       return null
@@ -206,7 +206,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   }
 
   /** Aus der Suche: nur, was im Menü dieses Fensters gerade wählbar wäre. */
-  function runFromSearch(page: Page, id: RunnableCommandId): void {
+  function runFromSearch(page: WindowConnection, id: RunnableCommandId): void {
     const command: AppMenuCommand = appMenuCommands[id]
     const state: AppMenuState = {
       host: platform.id,

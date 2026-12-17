@@ -2,14 +2,14 @@ import { absolutePath, type AbsolutePath, entryPath } from '@src/shared/brands'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { WebContents } from 'electron'
+import type { WindowConnection } from '@src/main/ports/connection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CanvasState } from '@src/shared/canvas/model'
 import type { CanvasFilePreview } from '@src/shared/contract/canvas'
 import type { FilePreview } from '@src/shared/explorer'
 import { createImageResources } from '@src/main/page/image-resources'
-import { createFakeWebContents } from '@tests/unit/fake-window'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import {
   canvasFilesOf,
@@ -21,7 +21,7 @@ import {
 
 /** Das Protokoll, das die Route sonst reicht. */
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-const scopes = createWindowScopes(vi.fn())
+const scopes = createConnectionScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 const images = createImageResources({
   files: environmentFiles,
@@ -51,7 +51,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const close of closers) close()
-  scopes.endScopeOf(pageForFiles)
+  scopes.endScopeOf(asContents(pageForFiles))
   await rm(environment, { recursive: true, force: true })
 })
 
@@ -94,7 +94,7 @@ describe('watchCanvasFiles', () => {
       entryPath('vault/x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
-      images.forPage(pageForFiles),
+      images.forPage(asContents(pageForFiles)),
       log,
       20
     )
@@ -126,7 +126,7 @@ describe('watchCanvasFiles', () => {
       entryPath('x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
-      images.forPage(pageForFiles),
+      images.forPage(asContents(pageForFiles)),
       log,
       20
     )
@@ -158,7 +158,7 @@ describe('watchCanvasFiles', () => {
         entryPath('x.canvas'),
         (files) => batches.push(files),
         inMemory,
-        images.forPage(pageForFiles),
+        images.forPage(asContents(pageForFiles)),
         log,
         20
       )
@@ -188,7 +188,7 @@ describe('watchCanvasFiles', () => {
         entryPath('x.canvas'),
         (files) => batches.push(files),
         inMemory,
-        images.forPage(pageForFiles),
+        images.forPage(asContents(pageForFiles)),
         log,
         20
       )
@@ -213,7 +213,7 @@ describe('watchCanvasFiles', () => {
       entryPath('x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
-      images.forPage(pageForFiles),
+      images.forPage(asContents(pageForFiles)),
       log,
       20
     )
@@ -230,9 +230,9 @@ describe('showCanvas', () => {
     const canvas = entryPath('x.canvas')
     await writeFile(join(environment, canvas), '{}')
     await writeFile(join(environment, 'bild.svg'), '<svg/>')
-    showCanvas(environment, 'p1', canvas, contents)
-    closers.push(() => scopes.endScopeOf(contents))
-    watchFilesOf(environment, 'p1', canvas, ['bild.svg'], contents)
+    showCanvas(environment, 'p1', canvas, asContents(contents))
+    closers.push(() => scopes.endScopeOf(asContents(contents)))
+    watchFilesOf(environment, 'p1', canvas, ['bild.svg'], asContents(contents))
     const update = () =>
       contents.send.mock.calls.find(([channel]) => channel === 'canvas.files')?.[1] as
         | { files: Record<string, CanvasFilePreview> }
@@ -242,13 +242,13 @@ describe('showCanvas', () => {
     expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
     if (preview?.kind !== 'image') return
     expect((await images.respond(preview.url)).status).toBe(200)
-    watchFilesOf(environment, 'p1', canvas, [], contents)
+    watchFilesOf(environment, 'p1', canvas, [], asContents(contents))
     expect(await images.respond(preview.url)).toEqual({ status: 404 })
   })
 
-  function page(): { contents: WebContents; send: ReturnType<typeof vi.fn> } {
+  function page(): { contents: WindowConnection; send: ReturnType<typeof vi.fn> } {
     const send = vi.fn()
-    return { contents: { isDestroyed: () => false, send } as unknown as WebContents, send }
+    return { contents: { isClosed: () => false, send } as unknown as WindowConnection, send }
   }
 
   it('sieht nach dem Ende des Fenster-Bereichs nicht mehr nach', async () => {

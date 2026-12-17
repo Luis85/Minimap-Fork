@@ -6,11 +6,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sessions } from '@src/shared/contract/sessions'
 import { routeSessions, type SessionsDependencies } from '@src/main/ipc/routes/sessions'
-import { createWindowScopes } from '@src/main/page/window-scope'
-import type { Page } from '@src/main/ports/page'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { aid, sid } from '@tests/fakes/session-id'
 import { world } from './terminal-route-harness'
+import { fakePage } from '@tests/fakes/connection'
 
 const resumeSession = vi.hoisted(() => vi.fn())
 vi.mock('@src/main/sessions', async (importOriginal) => ({
@@ -18,7 +19,7 @@ vi.mock('@src/main/sessions', async (importOriginal) => ({
   resumeSession
 }))
 
-const asking = { id: 1, isDestroyed: () => false, send: vi.fn() } as unknown as Page
+const asking = { ...fakePage(1), isClosed: () => false, send: vi.fn() } as unknown as Page
 const inboxSession = sid('inbox-turn')
 
 describe('Sessions der Inbox', () => {
@@ -32,7 +33,7 @@ describe('Sessions der Inbox', () => {
       resume: {},
       list,
       registry: { environmentOf: () => ({ path: '/a', name: 'a' }), focusPage: vi.fn() },
-      scopes: createWindowScopes(vi.fn()),
+      scopes: createConnectionScopes(vi.fn()),
       terminals: { terminalOwner: vi.fn(() => undefined), resumingWindow: () => undefined }
     } as unknown as SessionsDependencies
     const route = routeHarness<Page>((router) => routeSessions(router, dependencies))

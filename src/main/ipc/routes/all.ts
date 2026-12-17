@@ -43,7 +43,7 @@ import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
-import type { WindowScopes } from '../../page/window-scope'
+import type { ConnectionScopes } from '../../page/connection-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
@@ -160,7 +160,7 @@ export interface RouteDependencies {
   quit: Quit
   registry: WindowRegistry
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
-  scopes: WindowScopes
+  scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
   previews: PreviewWatch

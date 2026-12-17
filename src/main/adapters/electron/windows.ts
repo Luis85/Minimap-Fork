@@ -12,11 +12,12 @@ import { readEnv } from '../../../shared/env-catalog'
 import type { AppWindow, WindowHost } from '../../ports/app-windows'
 import type { PlatformId } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import { pathPlatform } from '../platform'
 import { appPageMatcher } from './app-page'
 import { APP_CONTENT_SECURITY_POLICY, APP_PAGE_URL, APP_SCHEME, appFileOf } from './app-protocol'
 import { dotImage } from './attention-dot'
+import { pageOf } from './window-connection'
 import { changeZoom, fitTitleBarOverlay, frameOptions } from './title-bar'
 
 /**
@@ -40,23 +41,24 @@ async function serveAppFile(request: Request): Promise<Response> {
   return new Response(found.body, { status: found.status, headers })
 }
 
-/** Das offene Fenster der Seite, gefunden über ihre `id`. */
-export function browserWindowOf(page: Pick<Page, 'id'>): BrowserWindow | undefined {
-  return BrowserWindow.getAllWindows().find((open) => !open.isDestroyed() && open.webContents.id === page.id)
+/** Das offene Fenster der Seite, gefunden über ihre Nummer. */
+export function browserWindowOf(page: Pick<WindowConnection, 'pageId'>): BrowserWindow | undefined {
+  return BrowserWindow.getAllWindows().find((open) => !open.isDestroyed() && open.webContents.id === page.pageId)
 }
 
 /**
  * Das Fenster der Seite, als Eltern eines Dialogs (`dialog.ts`). `null`: Seite
  * oder Fenster sind weg.
  */
-export function windowOfPage(page: Page): BaseWindow | null {
-  return page.isDestroyed() ? null : (browserWindowOf(page) ?? null)
+export function windowOfPage(page: WindowConnection): BaseWindow | null {
+  return page.isClosed() ? null : (browserWindowOf(page) ?? null)
 }
 
 /** Die Seite eines Fensters, etwa aus dem Klick in ein Menü. `null`: kein Fenster der App. */
-export function pageOfWindow(window: BaseWindow | null | undefined): Page | null {
+export function pageOfWindow(window: BaseWindow | null | undefined): WindowConnection | null {
   if (!window) return null
-  return BrowserWindow.getAllWindows().find((open) => !open.isDestroyed() && open.id === window.id)?.webContents ?? null
+  const found = BrowserWindow.getAllWindows().find((open) => !open.isDestroyed() && open.id === window.id)
+  return found ? pageOf(found.webContents) : null
 }
 
 /** Nur im E2E-Bau: Fenster im Hintergrund öffnen, ohne unter macOS den Fokus des Nutzers zu nehmen. */
@@ -77,7 +79,7 @@ function appWindowOf(window: BrowserWindow): AppWindow {
 
 function wrap(window: BrowserWindow): AppWindow {
   return {
-    page: window.webContents,
+    page: pageOf(window.webContents),
     isDestroyed: () => window.isDestroyed(),
     isFocused: () => window.isFocused(),
     getTitle: () => window.getTitle(),

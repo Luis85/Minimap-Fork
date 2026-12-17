@@ -4,10 +4,11 @@ import { messagesFor, type Language } from '@src/shared/i18n'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
 import { menuTemplate } from '@src/main/adapters/electron/menu-template'
 import type { MenuActions, MenuState } from '@src/main/ports/menu-host'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage } from '@tests/fakes/connection'
 
 /** Die Seite des Fensters, in dem geklickt wurde; ohne Fenster keine. */
-const clickedPage = { id: 7 } as Page
+const clickedPage = fakePage(7)
 
 /** Die Seite zum Fenster des Klicks, wie `pageOfWindow` in `windows.ts`. */
 const pageOf = (window: unknown): Page | null => (window ? clickedPage : null)

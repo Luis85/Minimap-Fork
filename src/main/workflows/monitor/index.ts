@@ -9,7 +9,7 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { createChildCalls } from './children'
 import type { EngineEvent } from '../../../shared/workflows/engine'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
@@ -25,7 +25,7 @@ interface Parts {
   triggers?: TriggerSources
   data: AppData
   environment: AbsolutePath
-  owns?: (page: Page | undefined) => boolean
+  owns?: (page: WindowConnection | undefined) => boolean
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   cipher?: WorkflowCipher | undefined
   authority: WorkflowAuthority
@@ -132,7 +132,7 @@ export function createRunMonitor(parts: Parts) {
     return policy.preview({ ...version, file: doc.file })
   }
 
-  async function start(input: RunStart, page?: Page): Promise<Changed> {
+  async function start(input: RunStart, page?: WindowConnection): Promise<Changed> {
     const { id, version } = input.plan
     const ready = await preview({ id, version, file: input.plan.file })
     if ('reason' in ready) return ready
@@ -161,7 +161,7 @@ export function createRunMonitor(parts: Parts) {
     return { items: items.reverse() }
   }
 
-  function control(input: RunControl, page?: Page): Changed {
+  function control(input: RunControl, page?: WindowConnection): Changed {
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
@@ -176,7 +176,7 @@ export function createRunMonitor(parts: Parts) {
     return undefined
   }
 
-  function applyControl(input: RunControl, page?: Page): Changed {
+  function applyControl(input: RunControl, page?: WindowConnection): Changed {
     const { runId, sequence, kind } = input
     if (kind === 'fork') return delivery.accept(runs.fork(runId, sequence, crypto.randomUUID()), page)
     const current = runs.get(runId)
@@ -199,7 +199,7 @@ export function createRunMonitor(parts: Parts) {
   return {
     triggers,
     ready,
-    tick: async (page?: Page) => {
+    tick: async (page?: WindowConnection) => {
       await ready
       if (secrets.available()) await triggers.tick(page)
     },

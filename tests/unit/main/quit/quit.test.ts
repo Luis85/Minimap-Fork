@@ -7,7 +7,7 @@ import { session as buildSession } from '@tests/unit/builders'
 const windows = {
   environmentPages: vi.fn(() => [] as { page: unknown }[]),
   focusedPage: vi.fn(() => null),
-  pages: vi.fn(() => [] as { id: number }[]),
+  pages: vi.fn(() => [] as { pageId: number }[]),
   setProgress: vi.fn()
 }
 const host = fakeSystemHost()
@@ -127,7 +127,7 @@ describe('Die Rückfrage beim Beenden der App', () => {
     sessions = [running('a')]
     question.askQuit.mockResolvedValue('stop')
     stop.runningOf.mockRejectedValue(new Error('kaputt'))
-    windows.pages.mockReturnValue([{ id: 4 }, { id: 9 }])
+    windows.pages.mockReturnValue([{ pageId: 4 }, { pageId: 9 }])
     expect(await ask()).toBe(false)
     expect(host.dialog.message).toHaveBeenCalledOnce()
     // Fortschritt an jedem Fenster, nach der `id` seiner Seite, und danach wieder weg (architecture/61).

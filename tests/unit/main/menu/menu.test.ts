@@ -11,6 +11,7 @@ import type { MenuParts } from '@src/main/menu/menu'
 
 import { installMenu } from '@src/main/menu/menu'
 import type { MenuActions, MenuHost } from '@src/main/ports/menu-host'
+import { fakePage } from '@tests/fakes/connection'
 
 /** Das native Menü ohne Electron (Port `MenuHost`): zählt, wie oft es gesetzt wurde, und merkt sich die Schalter. */
 function fakeMenus() {
@@ -147,7 +148,7 @@ describe('installMenu', () => {
     const { parts, native } = menuParts()
     installMenu(parts).dispose()
     const actions = native.menus.setAppMenu.mock.calls[0]![0] as MenuActions
-    const page = { isDestroyed: () => false, send: vi.fn() }
+    const page = { isClosed: () => false, send: vi.fn() }
     actions.toWindow({ page: page as never, checked: false }, 'go-features')
     expect(page.send).toHaveBeenCalledOnce()
     expect(JSON.stringify(page.send.mock.calls[0])).toContain('go-features')
@@ -184,7 +185,7 @@ describe('installMenu', () => {
     const environmentOf = vi.fn((_page: { id: number }) => ({ path: '/a' }) as { path: string } | null)
     Object.assign(parts, { registry: { focusedPage: () => null, environmentOf } })
     const menu = installMenu(parts)
-    const page = { id: 7, isDestroyed: () => false, send: vi.fn() }
+    const page = { ...fakePage(7), isClosed: () => false, send: vi.fn() }
 
     menu.run(page as never, 'go-features')
     expect(page.send).toHaveBeenCalledOnce()
@@ -220,7 +221,7 @@ describe('installMenu', () => {
     function withDiagnostics(overrides: Record<string, unknown>) {
       const made = menuParts()
       let recording = false
-      const page = { isDestroyed: () => false, send: vi.fn() }
+      const page = { isClosed: () => false, send: vi.fn() }
       Object.assign(made.parts, {
         registry: { focusedPage: () => page, environmentOf: () => ({ path: '/a' }) },
         diagnostics: {

@@ -55,10 +55,10 @@ async function runningSessions(deps: QuitDependencies): Promise<Session[]> {
  */
 function showProgress(windows: QuitDependencies['windows'], text: string): () => void {
   const pages = windows.pages()
-  for (const page of pages) windows.setProgress(page.id, text)
+  for (const page of pages) windows.setProgress(page.pageId, text)
   return () => {
     // Mit dem Titel von jetzt: Die Zahl „braucht dich“ kann inzwischen gewechselt haben.
-    for (const page of pages) windows.setProgress(page.id, undefined)
+    for (const page of pages) windows.setProgress(page.pageId, undefined)
   }
 }
 

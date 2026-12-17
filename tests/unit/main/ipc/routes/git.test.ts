@@ -5,16 +5,17 @@ import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
 import { stop } from './git-stop'
 import { blocked } from '@src/shared/git/worktree-holds'
 import { routeGit } from '@src/main/ipc/routes/git'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { git } from '@src/shared/contract/git'
 import type { PrepareResult } from '@src/shared/git/worktree-preparation'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
 import { aid, sid } from '@tests/fakes/session-id'
+import { fakePage } from '@tests/fakes/connection'
 
-const scopes = createWindowScopes(vi.fn())
+const scopes = createConnectionScopes(vi.fn())
 /** Die Umgebung `/repo` mit Git-Ordner; das System darf `\` nehmen. */
 const files: GitFiles = {
   kind: async (entry) =>
@@ -136,10 +137,9 @@ afterEach(() => scopes.endScopeOf(page))
 function pageWith(id: number): Page & { sent: unknown[][] } {
   const sent: unknown[][] = []
   return {
-    id,
+    ...fakePage(id),
     sent,
     send: (...args) => sent.push(args),
-    isDestroyed: () => false,
     isCrashed: () => false,
     isLoading: () => false
   }

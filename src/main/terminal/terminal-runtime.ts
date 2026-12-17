@@ -17,7 +17,7 @@ import {
 import { terminal } from '../../shared/contract/terminal'
 import type { PtyExit, TerminalData, TerminalKind, TerminalSize } from '../../shared/terminal'
 import { publish } from '../page/publish'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { AttachId, TerminalCommand } from '../ports/claude-cli'
 import type { ShellCommand } from '../ports/host-platform'
 import type { Disposable } from '../ports/disposable'
@@ -37,7 +37,7 @@ export interface Runtime {
   /** Die Art des Terminals (ADR 0026 Q37). */
   kind: TerminalKind
   /** Das Fenster, das dieses Terminal zeigt. Verglichen wird seine `id`. */
-  owner: Page
+  owner: WindowConnection
   /** Die Verbindung des Renderers, der dieses Attach oder diese Shell geöffnet hat. */
   connection?: string | undefined
   /** Nur beim Anhängen: Die Aufzeichnung misst `claude attach`. */
@@ -330,7 +330,7 @@ export function openAttachPty(
   { attachSession, pty: ptyPort, log }: PtyParts,
   session: AttachTarget,
   { pty: id, size, connection }: { pty: number; size: TerminalSize; connection?: string | undefined },
-  owner: Page,
+  owner: WindowConnection,
   dispatch: (event: LifecycleEvent) => void
 ): Runtime {
   let command: TerminalCommand
@@ -397,7 +397,7 @@ export interface ShellOpening {
 }
 
 export function shellOpeningEvent(
-  owner: Page,
+  owner: WindowConnection,
   shellId: string,
   size: TerminalSize,
   opening: ShellOpening
@@ -405,7 +405,7 @@ export function shellOpeningEvent(
   const { agent, connection } = opening
   return {
     type: 'shell-open',
-    owner: owner.id,
+    owner: owner.pageId,
     shellId,
     size,
     ...(agent && { awaitView: true as const }),
@@ -415,7 +415,7 @@ export function shellOpeningEvent(
 
 export function openShellPty(
   { pty: port, log }: PtyParts,
-  { owner, shellId, opening }: { owner: Page; shellId: string; opening: ShellOpening },
+  { owner, shellId, opening }: { owner: WindowConnection; shellId: string; opening: ShellOpening },
   { pty: id, size }: { pty: number; size: TerminalSize },
   current: () => Runtime | undefined,
   dispatch: (event: LifecycleEvent) => void

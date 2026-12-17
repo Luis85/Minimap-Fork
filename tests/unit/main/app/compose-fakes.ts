@@ -9,7 +9,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/compose'
-import type { ScopeOf } from '@src/main/page/window-scope'
+import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
@@ -208,7 +208,7 @@ export function fakeShell({
   /** Schickt eine Nachricht aus dem Hauptrahmen der Seite `page`, wie die Oberfläche es täte. */
   const send = (channel: string, page: object, ...args: unknown[]): void => {
     const frame = { url: 'app://index.html' }
-    const sender = { isDestroyed: () => false, ...page, mainFrame: frame }
+    const sender = { isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
   return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }

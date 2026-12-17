@@ -1,24 +1,25 @@
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { describe, expect, it, vi } from 'vitest'
 import { messages, useLanguage } from '@src/shared/i18n/current'
 import { checkedAttachId, claudeCli } from '@src/main/adapters/claude-cli'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { resumeSession, type ResumeDependencies } from '@src/main/sessions/resume'
 import { createTerminals } from '@src/main/terminal/terminals'
 import { fakePtyPort } from '../../../fakes/pty'
 import type { AgentWorktree } from '@src/shared/git/worktree-agent'
 import { sid } from '@tests/fakes/session-id'
+import { fakePage } from '@tests/fakes/connection'
 
 /** Jede Attrappe einer Seite bekommt ihre eigene `id`: Besitz gilt nach der `id`. */
 let lastPageId = 0
 const pageId = (): number => ++lastPageId
 
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-const scopes = createWindowScopes(vi.fn())
+const scopes = createConnectionScopes(vi.fn())
 
 /** Der Zugang zu den Sessions, einer für alle Fälle wie im Zusammenbau (sessions/48). */
 const terminals = createTerminals({
@@ -43,7 +44,7 @@ function dependencies(cwd: string): ResumeDependencies {
   } as unknown as ResumeDependencies
 }
 
-const owner = { id: pageId(), isDestroyed: () => false } as Page
+const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
 
 describe('Fortsetzen ohne Arbeitsordner', () => {
   it('meldet „gone“ mit dem Text aus dem Katalog (Feinschliff 17)', async () => {
@@ -101,7 +102,7 @@ function fake(overrides: Partial<ResumeDependencies> = {}, cli: Partial<ResumeDe
   return deps as typeof deps & ResumeDependencies
 }
 
-const window = (): Page => ({ id: pageId(), isDestroyed: () => false }) as Page
+const window = (): Page => ({ ...fakePage(pageId()), isClosed: () => false }) as Page
 const failed = (kind: string, message: string) => ({ outcome: 'failed', failure: { kind, message } })
 
 describe('Fortsetzen: was vor dem Start geprüft wird', () => {
@@ -173,7 +174,7 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
     })
     expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
     // Bis ihr Fenster sie anhängt, bleibt sie ihm reserviert.
-    expect(resumingWindow(sid('im-hintergrund'))).toBe(owner.id)
+    expect(resumingWindow(sid('im-hintergrund'))).toBe(owner.pageId)
     scopes.endScopeOf(owner)
     expect(isResuming(sid('im-hintergrund'))).toBe(false)
   })
@@ -226,7 +227,7 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
     })
     expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
     // Die kurze ID nimmt das Anhängen dieses Fensters (Fall im Routentest `terminal.test.ts`).
-    expect(resumingWindow(sid('gestoppte'))).toBe(owner.id)
+    expect(resumingWindow(sid('gestoppte'))).toBe(owner.pageId)
     // Das Wecken startet ihren Prozess erst; seine vorläufige ID zählt nicht als eigene Session.
     expect(deps.holdStarting).toHaveBeenCalledExactlyOnceWith('gestoppt', sid('gestoppte'))
     scopes.endScopeOf(owner)
@@ -364,7 +365,7 @@ describe('Je Session ein Fortsetzen', () => {
     const other = window()
     const first = resumeSession(deps, absolutePath('/umgebung'), sid('doppelt'), owner)
     expect(isResuming(sid('doppelt'))).toBe(true)
-    expect(resumingWindow(sid('doppelt'))).toBe(owner.id)
+    expect(resumingWindow(sid('doppelt'))).toBe(owner.pageId)
     expect(await resumeSession(deps, absolutePath('/umgebung'), sid('doppelt'), other)).toEqual({
       outcome: 'elsewhere'
     })
@@ -393,7 +394,7 @@ describe('Je Session ein Fortsetzen', () => {
     expect(await resumeSession(deps, absolutePath('/umgebung'), sid('gleiche-id'), same)).not.toEqual({
       outcome: 'elsewhere'
     })
-    expect(resumingWindow(sid('gleiche-id'))).toBe(owner.id)
+    expect(resumingWindow(sid('gleiche-id'))).toBe(owner.pageId)
     scopes.endScopeOf(same)
     expect(isResuming(sid('gleiche-id'))).toBe(false)
   })

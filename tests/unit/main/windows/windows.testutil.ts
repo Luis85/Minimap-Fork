@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest'
 import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createFakeWindow, type FakeWindow } from '../../fake-window'
 import { fakeAppData } from '@tests/fakes/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
@@ -65,7 +65,7 @@ export const leave = { askToLeave: vi.fn(), stillAllowed: vi.fn(() => true), clo
 /** Die Rückfrage nach Shells mit laufendem Programm (terminal/44), ersetzt; ohne solche `true`. */
 export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-export const scopes = createWindowScopes(vi.fn())
+export const scopes = createConnectionScopes(vi.fn())
 
 /** Die gewählte Sprache der App; ein Test stellt sie mit `mockReturnValue` um. */
 export const chosenLanguage = vi.fn((): 'de' | 'en' => 'de')
