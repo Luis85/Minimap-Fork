@@ -8,13 +8,15 @@
  * Komponenten nie selbst, sondern nur über `root`, etwa `root: () => import('./Entwurf.vue')`.
  *
  * Dazu kommt das Panel „Prototyp“ (technik/250): benannte Zustände über den Hash (`#<zustand>`, `&panel`), Schalter für
- * Randfälle, die Lastdaten über `#last`, das Protokoll der Schreibzugriffe und „Zurücksetzen“ (siehe workbench.ts).
+ * Randfälle, die Lastdaten über `#last`, das Protokoll der Schreibzugriffe und „Zurücksetzen“ (siehe workbench.ts). Über
+ * einem modalen Dialog der App bleibt das Panel bedienbar (panel-host.ts).
  */
 import { createPinia } from 'pinia'
 import { createApp, type App, type Component } from 'vue'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { createApi } from '@src/shared/contract/client'
 import { createSampleTransport } from '@tests/web/sample-data'
+import { keepPanelReachable } from './panel-host'
 import PrototypePanel from './PrototypePanel.vue'
 import {
   createWorkbench,
@@ -69,10 +71,14 @@ export async function mountClickdummy(
   app.use(createPinia()).mount('#app')
   const panel = document.createElement('div')
   panel.id = 'clickdummy-panel'
+  // Kein eigener Kasten: Im Dialog der App (panel-host.ts) stünde er sonst in dessen Layout.
+  panel.style.display = 'contents'
   document.body.append(panel)
+  const stopHost = keepPanelReachable(panel)
   const panelApp = createApp(PrototypePanel, { workbench })
   panelApp.mount(panel)
   app.onUnmount(() => {
+    stopHost()
     panelApp.unmount()
     panel.remove()
     workbench.stop()
