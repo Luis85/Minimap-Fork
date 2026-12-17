@@ -62,7 +62,10 @@ function started(parent?: Scope) {
 
 describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
   it('die Liste der Haupt-Teile folgt den Kern-Erweiterungen', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toEqual(corePlugins.map(({ id }) => id))
+    // Breit typisiert: Auch eine leere Liste übersetzt, etwa ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/04).
+    const parts: readonly { plugin: { id: string } }[] = mainPlugins
+    const plugins: readonly { id: string }[] = corePlugins
+    expect(parts.map(({ plugin }) => plugin.id)).toEqual(plugins.map(({ id }) => id))
   })
 
   it('meldet die Routen jedes Teils mit seinen Parts an, je Erweiterung ein Kind-Scope', async () => {

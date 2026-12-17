@@ -30,7 +30,8 @@ describe('Folge der Übersicht der Kürzel (erweiterungen/03)', () => {
     const placed = Object.keys(commandPlaces)
     const ids = (general?.rows ?? []).flatMap((row) => row.ids).filter((id) => placed.includes(id))
     expect(ids).toEqual([...ids].sort((a, b) => placed.indexOf(a) - placed.indexOf(b)))
-    expect(ids.slice(-2)).toEqual(['key-overview', 'system-monitor'])
+    // Den Platz des Systemmonitors nach „Tastenkürzel“ hält tests/unit/shared/plugins/system-monitor.test.ts fest.
+    expect(ids).toContain('key-overview')
   })
 
   it('ein Befehl einer Erweiterung steht an seinem Platz `overview.before`, nicht am Anfang', () => {
