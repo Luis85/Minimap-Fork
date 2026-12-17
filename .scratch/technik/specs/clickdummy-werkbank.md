@@ -1,6 +1,6 @@
 # Clickdummy-Werkbank: Clickdummies aus den echten Vue-Komponenten
 
-Stand: 17. Dezember 2026. Kein Produktfeature: Die Werkbank dient nur der Entwicklung von Minimap. Tickets technik/249 bis 253.
+Stand: 17. Dezember 2026. Kein Produktfeature: Die Werkbank dient nur der Entwicklung von Minimap. Tickets technik/249 bis 256.
 
 ## Ziel
 
@@ -35,3 +35,6 @@ Vorschläge des Orchestrators, offen zur Abnahme:
 | 251 | Statischer Build als eine HTML-Datei, auch in der CI | 249 |
 | 252 | Pilot: ein bestehender Clickdummy als Vue nachgebaut | 250, 251 |
 | 253 | Skill `ui-clickdummy` und Rezept `docs/howto/clickdummy.md` auf die Werkbank | 252 |
+| 254 | Knopf „Prototyp“ verdeckt nichts (Vorschlag aus dem Pilot) | 252 |
+| 255 | Gleicher Start wie die App (Vorschlag aus dem Pilot) | 252 |
+| 256 | Eigene Aktionen im Panel (Vorschlag aus dem Pilot) | 252 |
