@@ -50,7 +50,7 @@ import { switchMainPlugins } from '../plugins/switch'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
-import { worktreeHolds } from './worktree-holds'
+import { worktreeHoldChecks } from './worktree-holds'
 import { routeGitBarAreas } from './git-bar-routes'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { gitWriterAuthorization } from './git-writer'
@@ -256,7 +256,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   }
   const jobs = scheduledChecks(parts)
   // Was Worktrees hält, mit einer laufenden Vorbereitung: für Git und die Erweiterung Worktrees (erweiterungen/08).
-  const holds = worktreeHolds({
+  const holds = worktreeHoldChecks({
     worktrees: parts.worktrees,
     files: gitFiles,
     platform: pathPlatformFor(platform.id),

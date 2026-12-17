@@ -24,7 +24,7 @@ interface WorktreeHoldParts {
 }
 
 /** „Vorbereiten“ (worktree-management/20) mit dem, was Worktrees hält; einmal je Zusammenbau der Routen. */
-export function worktreeHolds({ worktrees, files, platform, sessions, terminals, stop }: WorktreeHoldParts) {
+export function worktreeHoldChecks({ worktrees, files, platform, sessions, terminals, stop }: WorktreeHoldParts) {
   const activity = { sessions, terminals, end: (sessionId: SessionId) => stopIfFree(stop, sessionId) }
   const prepareAgain = createPrepareAgain({
     worktrees,
@@ -42,4 +42,4 @@ export function worktreeHolds({ worktrees, files, platform, sessions, terminals,
   return { activity, prepareAgain, held }
 }
 
-export type WorktreeHolds = ReturnType<typeof worktreeHolds>
+export type WorktreeHoldChecks = ReturnType<typeof worktreeHoldChecks>

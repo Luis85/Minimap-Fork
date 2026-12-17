@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch, createWorktrees } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/routes/git'
-import { worktreeHolds } from '@src/main/ipc/routes/worktree-holds'
+import { worktreeHoldChecks } from '@src/main/ipc/routes/worktree-holds'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { routeShell } from '@src/main/ipc/routes/shell'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -116,7 +116,7 @@ function world({ startedAtOnce = true } = {}) {
       // Ohne Sessions im Worktree beendet Aufräumen keine.
       stop: {} as StopDependencies
     }
-    const holds = worktreeHolds({
+    const holds = worktreeHoldChecks({
       ...activityParts,
       worktrees: { ...worktrees, prepare: vi.fn() },
       files: { ...gitFiles, readText: async () => undefined } as never

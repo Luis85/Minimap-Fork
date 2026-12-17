@@ -14,7 +14,7 @@ import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
 import { startCancels } from './start-cancels'
-import { worktreeHolds, type WorktreeHolds } from './worktree-holds'
+import { worktreeHoldChecks, type WorktreeHoldChecks } from './worktree-holds'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { ShellHost } from '../../ports/host-shell'
@@ -49,10 +49,10 @@ interface WorktreeRouteParts {
   /** Das Beenden einer Session, wie „Beenden“ es nutzt: Verwerfen beendet damit freie Sessions (Q38). */
   stop: StopDependencies
   /**
-   * „Vorbereiten“ und was Worktrees hält (`worktreeHolds`), geteilt mit der Erweiterung Worktrees (erweiterungen/08):
+   * „Vorbereiten“ und was Worktrees hält (`worktreeHoldChecks`), geteilt mit der Erweiterung Worktrees (erweiterungen/08):
    * Aufräumen dort wartet auf eine Vorbereitung hier. Ohne baut der Bereich sie selbst.
    */
-  holds?: WorktreeHolds | undefined
+  holds?: WorktreeHoldChecks | undefined
   shell: Pick<ShellHost, 'openPath'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
   approvals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
@@ -70,7 +70,7 @@ export function routeGit(
   checkouts: GitCheckoutWatch,
   { worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
 ): Disposable {
-  const { activity, prepareAgain, held } = holds ?? worktreeHolds({ ...activityParts, worktrees, files: gitFiles })
+  const { activity, prepareAgain, held } = holds ?? worktreeHoldChecks({ ...activityParts, worktrees, files: gitFiles })
   const preparations = startCancels()
   return router.area(git, {
     markdownHead: (path, sender) => {

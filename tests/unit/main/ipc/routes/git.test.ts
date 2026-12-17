@@ -5,7 +5,7 @@ import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
 import { stop } from './git-stop'
 import { blocked } from '@src/shared/git/worktree-holds'
 import { routeGit } from '@src/main/ipc/routes/git'
-import { worktreeHolds } from '@src/main/ipc/routes/worktree-holds'
+import { worktreeHoldChecks } from '@src/main/ipc/routes/worktree-holds'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -115,7 +115,7 @@ function routeWith(
 ) {
   const checkouts = createCheckoutWatch()
   // Die Verwaltung meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
-  const holds = worktreeHolds({ worktrees, files, platform: 'posix', sessions, terminals, stop })
+  const holds = worktreeHoldChecks({ worktrees, files, platform: 'posix', sessions, terminals, stop })
   routeWorktrees(router, { worktrees, registry: routeRegistry, shell, held: holds.held })
   return routeGit(router, files, cli, routeRegistry, scopes.scopeOf, createBranchWatch(checkouts), checkouts, {
     worktrees,
