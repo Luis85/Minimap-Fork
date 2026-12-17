@@ -10,6 +10,9 @@
  * Reiter „Work“) ist im Workspace aufgegangen: Sein Session-Baum steht dort unter den
  * Workspaces. Ein gemerktes `sessions` liest sich weiter und gilt als Workspace
  * (`STORED_RIBBON_AREAS`, `ribbonAreaOf`).
+ *
+ * Kern-Erweiterungen bringen eigene Bereiche in ihren Daten mit (`ribbonAreas`, erweiterungen/18); sie stehen in
+ * derselben Folge und werden gleich gemerkt. Fehlt die Erweiterung, fällt ein gemerkter Wert beim Lesen still weg.
  */
 
 import type { GoCommandId } from './app-menu-commands'
