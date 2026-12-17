@@ -92,7 +92,7 @@ type PluginRibbonArea<M, Page extends string> = {
  * in ihrer eigenen Ansicht zeigt statt als Text, erkannt an der Endung. Die Ansicht bringt der Renderer-Teil
  * (`paneKinds`); läuft die Erweiterung nicht, zeigt das Feld die Datei als Text.
  */
-export interface PluginPaneKind {
+interface PluginPaneKind {
   /** Die Endungen ihrer Dateien, klein und mit Punkt (`.canvas`). */
   readonly files: readonly `.${string}`[]
 }
