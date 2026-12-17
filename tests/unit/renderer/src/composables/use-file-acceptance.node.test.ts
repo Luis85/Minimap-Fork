@@ -69,7 +69,7 @@ describe('useFileAcceptance: gespeicherte Abnahmen', () => {
     api.answer(git.fileReview, () => ({ reason: 'unavailable' }))
     const { acceptance, stop } = await setup()
     expect(acceptance.unavailable).toBe(true)
-    expect(acceptance.ready).toBe(false)
+    expect(acceptance.status(file)).toBe('open')
     acceptance.remember(position)
     acceptance.toggle(file)
     await nextTick()

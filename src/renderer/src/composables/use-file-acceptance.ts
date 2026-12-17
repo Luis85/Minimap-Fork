@@ -89,14 +89,14 @@ export function useFileAcceptance(
         reportError('Dateiprüfung lesen', error)
         if (live) unavailable.value = true
       } finally {
-        if (live && !unavailable.value) ready.value = true
+        if (live) ready.value = true
       }
     },
     { immediate: true }
   )
 
   function save() {
-    if (!ready.value) return
+    if (!ready.value || unavailable.value) return
     const state = { accepted: [...accepted.values()].map((entry) => ({ ...entry })), position: position.value }
     void writes.saveFileReview({ ...scope.value, state }).then(
       (ok) => {
@@ -111,7 +111,7 @@ export function useFileAcceptance(
   function toggle(file: ReviewFile) {
     const key = fileKey(file)
     const stamp = versions.get(key)
-    if (!stamp || !ready.value) return
+    if (!stamp || !ready.value || unavailable.value) return
     if (status(file) === 'accepted') accepted.delete(key)
     else accepted.set(key, { path: file.path, source: file.source, stamp })
     save()
