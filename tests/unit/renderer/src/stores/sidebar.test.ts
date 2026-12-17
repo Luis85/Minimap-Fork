@@ -192,7 +192,7 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
       value: { '/projekte/a': 'workContexts', '/projekte/b': 'studio' }
     })
   })
-  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Worktrees und Studio (Entscheidung 14)', async () => {
+  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Arbeitsstände (früher Worktrees) und Studio (Entscheidung 14, M15 74)', async () => {
     stored({
       sidebarTabs: {
         '/projekte/a': 'explorer',
@@ -207,7 +207,7 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     expect(['a', 'b', 'c', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
       'explorer',
       'workspace',
-      'worktrees',
+      'workContexts',
       'studio'
     ])
   })

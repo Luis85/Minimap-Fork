@@ -49,7 +49,7 @@ export function areaOfPage(shown: ShownPage): RibbonArea | undefined {
 
 /**
  * Öffnet der Hauptbereich die Seite eines anderen Bereichs (Gehe zu, Suche, Zurück), folgt
- * der gewählte Bereich, solange er selbst eine Seite hat; Dateien und Worktrees bleiben stehen.
+ * der gewählte Bereich, solange er selbst eine Seite hat; Dateien bleibt stehen.
  * Gibt den neuen Bereich oder `undefined` (nichts ändern).
  */
 export function followedArea(current: RibbonArea, shown: RibbonArea | undefined): RibbonArea | undefined {

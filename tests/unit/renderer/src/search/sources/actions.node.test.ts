@@ -104,6 +104,11 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     }
   )
 
+  it.each(['de', 'en'] as const)('„Worktrees“ findet unter Aktionen genau einen Eintrag (%s, M15, 74)', (lang) => {
+    const { actions } = source({ messages: messagesFor(lang) })
+    expect(ids(actions.search('Worktrees', signal)).filter((id) => id.startsWith('go-'))).toEqual(['go-worktrees'])
+  })
+
   it.each([
     ['de', 'Einstellungen'],
     ['en', 'Settings']

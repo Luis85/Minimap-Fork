@@ -47,7 +47,7 @@ export function useOpenSession(): (session: Session) => void {
 }
 
 /** Ein Bereich mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
-export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'> | 'sessions'
+export type OverviewArea = Exclude<RibbonArea, 'explorer'> | 'sessions'
 
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }
@@ -123,7 +123,7 @@ export function useSidebarActions() {
       if (shown && group) settingsPage.jumpTo(group)
     },
     /**
-     * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
+     * Ein Bereich ohne Übersicht (Dateien) oder ein früherer (Worktrees, Sessions) aus dem Ribbon verlässt die Seite
      * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
      */
     async leaveSettings(): Promise<boolean> {

@@ -19,6 +19,7 @@ import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowStateStore } from '../stores/workflow-state'
+import { useWorktreeGroupStore } from '../stores/worktree-group'
 import { useWorktreesStore } from '../stores/worktrees'
 import { shellStateWord } from '../terminal/shell-facts'
 import { useMessages } from './use-i18n'
@@ -41,6 +42,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const inbox = useInboxStore()
   const chatOpen = useInboxChatOpenStore()
   const worktrees = useWorktreesStore()
+  const worktreeGroup = useWorktreeGroupStore()
   const gitBranch = useGitBranchStore()
   const shells = useShellsStore()
   const view = useViewStore()
@@ -125,7 +127,11 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         mainBranch: gitBranch.branch,
         worktrees: worktrees.worktrees
       }),
-      open: (path) => void sidebar.openWorktree(path)
+      // Unter Arbeitsstände mit aufgeklappter Gruppe, wie früher im Bereich Worktrees (M15, Ticket 74).
+      open: (path) => {
+        worktreeGroup.reveal()
+        void sidebar.openWorktree(path)
+      }
     }),
     shellSource({
       read: () =>

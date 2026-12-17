@@ -11,8 +11,10 @@
  * Workspaces. Ein gemerktes `sessions` liest sich weiter und gilt als Workspace
  * (`STORED_RIBBON_AREAS`, `ribbonAreaOf`).
  *
- * Arbeitsstände (`workContexts`, M15 Ticket 53) stehen vor Worktrees: Löst der gemeinsame
- * Einstieg den Bereich Worktrees ab (Ticket 74, D46), behalten alle anderen ihre Plätze.
+ * Arbeitsstände (`workContexts`, M15 Ticket 53) haben den Bereich Worktrees abgelöst (Ticket 74,
+ * D46, ADR 0032): Ein Eintrag im Ribbon, die Worktrees stehen als Gruppe in seiner Seitenleiste.
+ * Alle anderen behalten ihre Plätze. Ein gemerktes `worktrees` liest sich weiter und gilt als
+ * Arbeitsstände, in `sidebarTabs` wie in Reihenfolge und Ausblenden des Ribbons.
  */
 
 import type { GoCommandId } from './app-menu-commands'
@@ -25,17 +27,31 @@ export const RIBBON_AREAS = [
   'workflows',
   'explorer',
   'workContexts',
-  'worktrees',
   'studio'
 ] as const
 export type RibbonArea = (typeof RIBBON_AREAS)[number]
 
-/** Was `sidebarTabs` annimmt: die Bereiche und der frühere Bereich Sessions. */
-export const STORED_RIBBON_AREAS = [...RIBBON_AREAS, 'sessions'] as const
+/** Was Reihenfolge und Ausblenden des Ribbons annehmen: die Bereiche und der frühere Bereich Worktrees. */
+export const LISTED_RIBBON_AREAS = [...RIBBON_AREAS, 'worktrees'] as const
+export type ListedRibbonArea = (typeof LISTED_RIBBON_AREAS)[number]
+
+/** Was `sidebarTabs` annimmt: die Bereiche und die früheren Bereiche Worktrees und Sessions. */
+export const STORED_RIBBON_AREAS = [...LISTED_RIBBON_AREAS, 'sessions'] as const
 type StoredRibbonArea = (typeof STORED_RIBBON_AREAS)[number]
 
-/** Der Bereich zu einem gemerkten Wert: Das frühere `sessions` ist jetzt Workspace. */
-export const ribbonAreaOf = (stored: StoredRibbonArea): RibbonArea => (stored === 'sessions' ? 'workspace' : stored)
+/** Was ein früherer Bereich heute ist: Sessions steht im Workspace, Worktrees unter Arbeitsstände. */
+const FORMER: Record<Exclude<StoredRibbonArea, RibbonArea>, RibbonArea> = {
+  sessions: 'workspace',
+  worktrees: 'workContexts'
+}
+
+/** Der Bereich zu einem gemerkten Wert; ein früherer gilt als der, in dem er aufgegangen ist. */
+export const ribbonAreaOf = (stored: StoredRibbonArea): RibbonArea => (isRibbonArea(stored) ? stored : FORMER[stored])
+
+/** Eine gemerkte Liste des Ribbons als Bereiche: frühere übersetzt, jeder einmal, an seiner ersten Stelle. */
+export const ribbonAreasOf = (stored: readonly ListedRibbonArea[]): RibbonArea[] => [
+  ...new Set(stored.map(ribbonAreaOf))
+]
 
 /** Ohne gemerkten Bereich: Workspace (app-rahmen/65). */
 export const DEFAULT_RIBBON_AREA: RibbonArea = 'workspace'
@@ -49,7 +65,7 @@ interface RibbonAreaInfo {
   command: GoCommandId
 }
 
-/** Bereiche mit Übersichtsseite: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Arbeitsstände, Studio. */
+/** Bereiche mit Übersichtsseite: alle außer Dateien. */
 const WITH_OVERVIEW: ReadonlySet<RibbonArea> = new Set([
   'workspace',
   'features',

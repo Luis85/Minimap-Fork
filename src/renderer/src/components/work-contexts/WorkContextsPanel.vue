@@ -4,7 +4,7 @@
  * Plus zum Anlegen, darunter die Liste des Projekts dieses Fensters. Ein Fenster zeigt genau ein
  * Projekt (D50): Die Liste kommt aus dem Hauptprozess für den Ordner dieses Fensters. Die
  * Liste lädt, sobald der Bereich zum ersten Mal zu sehen ist. Unter dem Abschnitt der Stände
- * kommt mit Ticket 74 die Gruppe der Worktrees dazu (D46, ADR 0032).
+ * steht die Gruppe der Worktrees mit dem Hauptordner (Ticket 74, D46, ADR 0032), auch ohne Stände.
  */
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -13,6 +13,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import SidebarHeading from '../frame/SidebarHeading.vue'
 import WorkContextCreate from './WorkContextCreate.vue'
 import WorkContextList from './WorkContextList.vue'
+import WorktreeGroup from './WorktreeGroup.vue'
 
 const props = defineProps<{ shown: boolean }>()
 
@@ -21,6 +22,7 @@ const actions = useSidebarActions()
 const { query, state, rows, total } = useWorkContextRows()
 const creating = ref(false)
 const list = useTemplateRef('list')
+const worktreeGroup = useTemplateRef('worktreeGroup')
 
 watch(
   () => props.shown,
@@ -46,7 +48,12 @@ function create(): void {
   creating.value = true
 }
 
-defineExpose({ focusList: () => list.value?.focusList(), create })
+defineExpose({
+  focusList: () => list.value?.focusList(),
+  /** „Gehe zu › Worktrees“: die Gruppe aufgeklappt, der Fokus in ihrer Liste. */
+  focusWorktrees: () => worktreeGroup.value?.focusList(),
+  create
+})
 </script>
 
 <template>
@@ -61,6 +68,7 @@ defineExpose({ focusList: () => list.value?.focusList(), create })
       :total="total"
       @open="actions.openWorkContext"
     />
+    <WorktreeGroup ref="worktreeGroup" />
   </section>
 </template>
 
