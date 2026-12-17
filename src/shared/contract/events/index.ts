@@ -4,6 +4,7 @@
  * Abschnitt „Ereignis des Katalogs“. Jede Änderung an Name oder Nutzlast steht in
  * `docs/breaking-changes.md`.
  */
+import * as v from 'valibot'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
 import { fileEvents } from './files'
@@ -32,6 +33,9 @@ export type PayloadOf<N extends CoreEventName> =
 export type CoreEventOf<N extends CoreEventName> = CoreEvent<N, PayloadOf<N>>
 
 export const coreEventNames = coreEvents.map((entry) => entry.name) as [CoreEventName, ...CoreEventName[]]
+
+/** Irgendein Ereignis des Katalogs mit Hülle: so steht es auch im Journal (eine Zeile je Ereignis). */
+export const coreEventSchema = v.union(coreEvents.map((entry) => entry.value)) as v.GenericSchema<unknown, CoreEvent>
 
 const byName: ReadonlyMap<string, CoreEventEntry> = new Map(coreEvents.map((entry) => [entry.name, entry]))
 

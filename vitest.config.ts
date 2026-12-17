@@ -47,6 +47,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
 // `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (testing/61).
 const ioSuites = [
+  'adapters/event-journal/journal',
   'adapters/sqlite/conformance',
   'agent-inbox/claims',
   'agent-inbox/delivery-crash',
