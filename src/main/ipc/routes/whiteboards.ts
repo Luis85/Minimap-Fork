@@ -1,0 +1,45 @@
+/**
+ * Anfragen des Bereichs Whiteboards (whiteboards/06). Der Bereich „Projekt“ ist
+ * die Umgebung des Fensters (ohne Umgebung scheitert die Anfrage), „Persönlich“
+ * der Ordner `whiteboards/` im Profil.
+ */
+import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
+import { whiteboards } from '../../../shared/contract/whiteboards'
+import type { AppFiles } from '../../host'
+import type { AppData } from '../../ports/app-data'
+import type { Disposable } from '../../ports/disposable'
+import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { Page } from '../../ports/page'
+import type { WindowRegistry } from '../../ports/window-registry'
+import { createWhiteboardLibrary, PERSONAL_FOLDER, type WhiteboardPlace } from '../../whiteboards'
+import type { AppRouter } from '../sender'
+import { environmentPathIn } from './window'
+
+interface WhiteboardParts {
+  files: EnvironmentFiles
+  appData: AppData
+  appFiles: Pick<AppFiles, 'file'>
+  registry: Pick<WindowRegistry, 'environmentOf'>
+}
+
+export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Disposable {
+  const { files, appData, appFiles, registry } = parts
+  const environmentPathOf = environmentPathIn(registry)
+  const library = createWhiteboardLibrary({
+    files,
+    appData,
+    profile: { folder: appFiles.file(), boards: appFiles.file(PERSONAL_FOLDER) }
+  })
+  const placeOf = (scope: WhiteboardScope, sender: Pick<Page, 'id'>): WhiteboardPlace =>
+    scope === 'project' ? { scope, environment: environmentPathOf(sender) } : { scope }
+
+  return router.area(whiteboards, {
+    library: ({ scope }, sender) => library.library(placeOf(scope, sender)),
+    read: ({ scope, path }, sender) => library.read(placeOf(scope, sender), path),
+    save: ({ scope, path, baseHash, text, create }, sender) =>
+      library.save(placeOf(scope, sender), { path, baseHash, text, create: create ?? false }),
+    create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
+    setArchived: ({ scope, id, path, archived }, sender) =>
+      library.setArchived(placeOf(scope, sender), { id, path }, archived)
+  })
+}

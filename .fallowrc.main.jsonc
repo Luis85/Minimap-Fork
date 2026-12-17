@@ -63,6 +63,11 @@
       { "name": "windows", "patterns": ["src/main/windows/**"], "publicFiles": ["src/main/windows/index.ts"] },
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
+      {
+        "name": "whiteboards",
+        "patterns": ["src/main/whiteboards/**"],
+        "publicFiles": ["src/main/whiteboards/index.ts"]
+      },
       // Was der Hauptprozess von einer Seite weiß: keine Funktion, jede Datei darf importiert werden.
       { "name": "page", "patterns": ["src/main/page/**"] },
       // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg.
@@ -95,6 +100,8 @@
       // derselben Grenze wie `app.openExternal` (windows: `LINKS_PER_WINDOW`).
       { "from": "explorer", "allow": ["diagnostics", "environment", "host", "page", "windows"] },
       { "from": "quit", "allow": ["page", "terminal", "windows"] },
+      // Die Whiteboard-Bibliothek liest und schreibt Boards wie die Canvas (whiteboards/06).
+      { "from": "whiteboards", "allow": ["explorer"] },
       { "from": "sessions", "allow": ["environment", "page", "providers", "quit", "rename", "terminal"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
       { "from": "autopilot", "allow": ["sessions", "workflow"] },
@@ -128,6 +135,7 @@
           "windows",
           "workflow",
           "workflows",
+          "whiteboards",
           "page"
         ]
       }

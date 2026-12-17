@@ -1,0 +1,327 @@
+import { mkdirSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { routeWhiteboards } from '@src/main/ipc/routes/whiteboards'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { Page } from '@src/main/ports/page'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { whiteboards } from '@src/shared/contract/whiteboards'
+import { fakePage } from '@tests/fakes/page'
+import { routeHarness } from '@tests/support/route-harness'
+
+// Zwei Profile (Nutzerdatenordner) und zwei Projekte in einem temporären Ordner, mit echten Dateizugriffen.
+let directory: string
+let projectA: AbsolutePath
+let projectB: AbsolutePath
+let environment: AbsolutePath | undefined
+const page = fakePage(1)
+
+function profile(name: string, files: EnvironmentFiles = environmentFiles) {
+  // Den Nutzerdatenordner legt Electron an; die App nur `whiteboards/` darin.
+  const folder = join(directory, name)
+  mkdirSync(folder, { recursive: true })
+  const appData = createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
+  const route = routeHarness<Page>((router) =>
+    routeWhiteboards(router, {
+      files,
+      appData,
+      appFiles: { file: (...parts) => absolutePath(join(folder, ...parts)) },
+      registry: { environmentOf: () => (environment ? ({ path: environment } as never) : null) }
+    })
+  )
+  return { folder, appData, route }
+}
+
+const emptyBoard = `${JSON.stringify({ nodes: [], edges: [] }, null, 2)}\n`
+const board = (text: string) => JSON.stringify({ nodes: [{ id: 'n', type: 'text', text, x: 0, y: 0 }], edges: [] })
+
+/** Alle Dateien unter einem Ordner, relativ und mit `/`. */
+async function filesUnder(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true })
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      join(entry.parentPath, entry.name)
+        .slice(folder.length + 1)
+        .replaceAll('\\', '/')
+    )
+    .sort()
+}
+
+beforeEach(async () => {
+  directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-whiteboards-')))
+  projectA = absolutePath(join(directory, 'projekt-a'))
+  projectB = absolutePath(join(directory, 'projekt-b'))
+  await mkdir(join(projectA, 'docs'), { recursive: true })
+  await mkdir(projectB, { recursive: true })
+  await writeFile(join(projectA, 'docs', 'alt.canvas'), emptyBoard)
+  environment = projectA
+})
+afterEach(() => rm(directory, { recursive: true, force: true }))
+
+describe('Speicherbereich Projekt', () => {
+  it('legt Boards unter .minimap/whiteboards an und lässt vorhandene Canvas-Dateien an ihrem Ort', async () => {
+    const { route } = profile('profil-1')
+
+    expect(await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)).toEqual({
+      board: {
+        id: '.minimap/whiteboards/Plan.canvas',
+        path: '.minimap/whiteboards/Plan.canvas',
+        name: 'Plan',
+        archived: false
+      }
+    })
+    const library = await route.call(whiteboards.library, { scope: 'project' }, page)
+
+    expect(library.boards.map((entry) => entry.path)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
+    expect(await filesUnder(projectA)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
+  })
+
+  it('liest, schreibt und öffnet ein Board erneut', async () => {
+    const { route } = profile('profil-1')
+    const path = '.minimap/whiteboards/Plan.canvas'
+    await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)
+
+    const opened = await route.call(whiteboards.read, { scope: 'project', path }, page)
+    if (opened.kind !== 'text') throw new Error('Board nicht lesbar')
+    const saved = await route.call(
+      whiteboards.save,
+      { scope: 'project', path, baseHash: opened.hash, text: board('Ziel') },
+      page
+    )
+    const reopened = await route.call(whiteboards.read, { scope: 'project', path }, page)
+
+    expect(saved.kind).toBe('saved')
+    expect(reopened).toMatchObject({ kind: 'text', text: board('Ziel') })
+  })
+
+  it('schreibt nicht über einen veralteten Stand', async () => {
+    const { route } = profile('profil-1')
+    const path = 'docs/alt.canvas'
+    const opened = await route.call(whiteboards.read, { scope: 'project', path }, page)
+    if (opened.kind !== 'text') throw new Error('Board nicht lesbar')
+    await writeFile(join(projectA, 'docs', 'alt.canvas'), board('von außen'))
+
+    const saved = await route.call(
+      whiteboards.save,
+      { scope: 'project', path, baseHash: opened.hash, text: board('meins') },
+      page
+    )
+
+    expect(saved).toMatchObject({ kind: 'changed', state: { kind: 'text', text: board('von außen') } })
+  })
+
+  it('scheitert ohne Umgebung des Fensters', async () => {
+    const { route } = profile('profil-1')
+    environment = undefined
+
+    await expect(route.call(whiteboards.library, { scope: 'project' }, page)).rejects.toThrow()
+  })
+})
+
+describe('Speicherbereich Persönlich', () => {
+  it('legt Boards im Profil an, nie im Projekt, und behält sie beim Projektwechsel', async () => {
+    const { route, folder } = profile('profil-1')
+
+    await route.call(whiteboards.create, { scope: 'personal', name: 'Notizen' }, page)
+    await route.call(
+      whiteboards.setArchived,
+      { scope: 'personal', id: 'Notizen.canvas', path: 'Notizen.canvas', archived: true },
+      page
+    )
+    environment = projectB
+    const library = await route.call(whiteboards.library, { scope: 'personal' }, page)
+
+    expect(library.boards).toEqual([{ id: 'Notizen.canvas', path: 'Notizen.canvas', name: 'Notizen', archived: true }])
+    expect(await filesUnder(join(folder, 'whiteboards'))).toEqual(['Notizen.canvas'])
+    expect(await filesUnder(projectA)).toEqual(['docs/alt.canvas'])
+    expect(await filesUnder(projectB)).toEqual([])
+  })
+
+  it('liest, schreibt und öffnet ein persönliches Board erneut', async () => {
+    const { route } = profile('profil-1')
+    await route.call(whiteboards.create, { scope: 'personal', name: 'Notizen' }, page)
+    const opened = await route.call(whiteboards.read, { scope: 'personal', path: 'Notizen.canvas' }, page)
+    if (opened.kind !== 'text') throw new Error('Board nicht lesbar')
+
+    await route.call(
+      whiteboards.save,
+      { scope: 'personal', path: 'Notizen.canvas', baseHash: opened.hash, text: board('privat') },
+      page
+    )
+    environment = projectB
+
+    expect(await route.call(whiteboards.read, { scope: 'personal', path: 'Notizen.canvas' }, page)).toMatchObject({
+      kind: 'text',
+      text: board('privat')
+    })
+  })
+})
+
+describe('Getrennte Bereiche', () => {
+  it('hält gleichnamige Boards unabhängig', async () => {
+    const { route } = profile('profil-1')
+    await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)
+    await route.call(whiteboards.create, { scope: 'personal', name: 'Plan' }, page)
+    const personal = await route.call(whiteboards.read, { scope: 'personal', path: 'Plan.canvas' }, page)
+    if (personal.kind !== 'text') throw new Error('Board nicht lesbar')
+
+    await route.call(
+      whiteboards.save,
+      { scope: 'personal', path: 'Plan.canvas', baseHash: personal.hash, text: board('privat') },
+      page
+    )
+    await route.call(
+      whiteboards.setArchived,
+      { scope: 'personal', id: 'Plan.canvas', path: 'Plan.canvas', archived: true },
+      page
+    )
+
+    expect(await readFile(join(projectA, '.minimap/whiteboards/Plan.canvas'), 'utf8')).toBe(emptyBoard)
+    expect((await route.call(whiteboards.library, { scope: 'project' }, page)).boards.every((b) => !b.archived)).toBe(
+      true
+    )
+  })
+
+  it('weist ein Ziel außerhalb der Wurzel des Bereichs oder ohne .canvas ab', async () => {
+    const { route } = profile('profil-1')
+    await writeFile(join(directory, 'fremd.canvas'), emptyBoard)
+    const save = (scope: 'project' | 'personal', path: string) =>
+      route.call(whiteboards.save, { scope, path, baseHash: 'x', text: board('fremd'), create: true }, page)
+
+    expect(await save('project', '../fremd.canvas')).toEqual({
+      kind: 'failed',
+      reason: 'outside',
+      entry: '../fremd.canvas'
+    })
+    expect(await save('personal', '../../fremd.canvas')).toMatchObject({ kind: 'failed', reason: 'outside' })
+    expect(await save('project', 'docs/notiz.md')).toEqual({
+      kind: 'failed',
+      reason: 'outside',
+      entry: 'docs/notiz.md'
+    })
+    expect(await route.call(whiteboards.read, { scope: 'project', path: '../fremd.canvas' }, page)).toMatchObject({
+      kind: 'unavailable'
+    })
+    expect(await readFile(join(directory, 'fremd.canvas'), 'utf8')).toBe(emptyBoard)
+  })
+
+  it('meldet fehlende Schreibrechte, ohne in den anderen Bereich auszuweichen', async () => {
+    const denied: EnvironmentFiles = { ...environmentFiles, update: async () => ({ reason: 'denied' }) }
+    const { route, folder } = profile('profil-1', denied)
+
+    expect(
+      await route.call(whiteboards.save, { scope: 'project', path: 'docs/alt.canvas', baseHash: 'x', text: '{}' }, page)
+    ).toEqual({ kind: 'failed', reason: 'denied', entry: 'docs/alt.canvas' })
+    expect(await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)).toEqual({
+      reason: 'denied',
+      entry: '.minimap/whiteboards/Plan.canvas'
+    })
+    await expect(readdir(join(folder, 'whiteboards'))).rejects.toThrow()
+  })
+})
+
+describe('Geteilte Metadaten mit zwei Profilen', () => {
+  beforeEach(async () => {
+    // Testdaten nach einem Git-Abgleich: Board, Gruppenbaum, Zuordnung und Vorlage im Projektindex.
+    await mkdir(join(projectA, '.minimap', 'whiteboards'), { recursive: true })
+    await writeFile(join(projectA, '.minimap/whiteboards/retro.canvas'), emptyBoard)
+    await writeFile(
+      join(projectA, '.minimap/whiteboards/index.json'),
+      JSON.stringify({
+        version: 1,
+        boards: { 'b-alt': { path: 'docs/alt.canvas', group: 'g-dev' } },
+        groups: { 'g-produkt': { name: 'Produkt' }, 'g-dev': { name: 'Entwicklung', parent: 'g-produkt' } },
+        templates: { 't-retro': { name: 'Retro', path: '.minimap/whiteboards/retro.canvas' } }
+      })
+    )
+  })
+
+  it('liest im zweiten Profil Board, Gruppen, Zuordnung und Vorlage, aber nicht die Priorisierung des ersten', async () => {
+    const first = profile('profil-1')
+    const second = profile('profil-2')
+    first.appData.update('whiteboard-views.json', () => ({
+      project: { [projectA]: { all: { pinned: ['b-alt'], order: ['b-alt'] } } }
+    }))
+    await first.route.call(
+      whiteboards.setArchived,
+      { scope: 'project', id: 'b-alt', path: 'docs/alt.canvas', archived: true },
+      page
+    )
+
+    const own = await first.route.call(whiteboards.library, { scope: 'project' }, page)
+    const shared = await second.route.call(whiteboards.library, { scope: 'project' }, page)
+
+    expect(own.views).toEqual({ all: { pinned: ['b-alt'], order: ['b-alt'] } })
+    expect(shared).toMatchObject({
+      boards: [
+        { id: '.minimap/whiteboards/retro.canvas', name: 'retro', archived: false },
+        { id: 'b-alt', path: 'docs/alt.canvas', archived: true, group: 'g-dev' }
+      ],
+      groups: [
+        { id: 'g-dev', name: 'Entwicklung', parent: 'g-produkt' },
+        { id: 'g-produkt', name: 'Produkt' }
+      ],
+      templates: [{ id: 't-retro', name: 'Retro', path: '.minimap/whiteboards/retro.canvas' }],
+      views: {}
+    })
+    const index = await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')
+    expect(index).not.toMatch(/pinned|order/)
+  })
+
+  it('ändert einen Index einer neueren App nicht', async () => {
+    const { route } = profile('profil-1')
+    const newer = JSON.stringify({ version: 2, boards: {} })
+    await writeFile(join(projectA, '.minimap/whiteboards/index.json'), newer)
+
+    expect(
+      await route.call(
+        whiteboards.setArchived,
+        { scope: 'project', id: 'b-alt', path: 'docs/alt.canvas', archived: true },
+        page
+      )
+    ).toEqual({ reason: 'read-only', entry: '.minimap/whiteboards/index.json' })
+    expect(await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')).toBe(newer)
+  })
+
+  it('überschreibt einen unlesbaren Index nicht', async () => {
+    const { route } = profile('profil-1')
+    const conflict = '<<<<<<< HEAD\n{"boards":{}}\n=======\n{}\n>>>>>>> main\n'
+    await writeFile(join(projectA, '.minimap/whiteboards/index.json'), conflict)
+
+    expect(
+      await route.call(
+        whiteboards.setArchived,
+        { scope: 'project', id: 'b-alt', path: 'docs/alt.canvas', archived: true },
+        page
+      )
+    ).toEqual({ reason: 'read-only', entry: '.minimap/whiteboards/index.json' })
+    expect(await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')).toBe(conflict)
+    expect((await route.call(whiteboards.library, { scope: 'project' }, page)).boards).toHaveLength(2)
+  })
+
+  it('ändert einen persönlichen Index einer neueren App nicht', async () => {
+    const { route, folder } = profile('profil-1')
+    const newer = JSON.stringify({ version: 99_999, boards: {} })
+    await writeFile(join(folder, 'whiteboards-personal.json'), newer)
+
+    expect(
+      await route.call(whiteboards.setArchived, { scope: 'personal', id: 'a', path: 'a.canvas', archived: true }, page)
+    ).toEqual({ reason: 'read-only', entry: 'a.canvas' })
+    expect(await readFile(join(folder, 'whiteboards-personal.json'), 'utf8')).toBe(newer)
+  })
+
+  it('liest beim Öffnen, ohne den Index umzuschreiben', async () => {
+    const { route } = profile('profil-1')
+    const before = await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')
+
+    await route.call(whiteboards.library, { scope: 'project' }, page)
+    await route.call(whiteboards.read, { scope: 'project', path: 'docs/alt.canvas' }, page)
+
+    expect(await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')).toBe(before)
+  })
+})

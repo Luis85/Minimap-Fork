@@ -86,6 +86,7 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeWhiteboards } from './whiteboards'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
@@ -364,6 +365,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
+      routeWhiteboards(router, { files, appData, appFiles, registry }),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {
         data,

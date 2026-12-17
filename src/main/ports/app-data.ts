@@ -42,7 +42,11 @@ export const APP_FILES = {
   studioHandoffs: 'studio-handoffs.json',
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
   studioTool: 'studio-tool.json',
-  recentItems: 'recent-items.json'
+  recentItems: 'recent-items.json',
+  /** Der Index der persönlichen Whiteboards: Gruppen, Archiv, Vorlagen (whiteboards/06). */
+  whiteboardsPersonal: 'whiteboards-personal.json',
+  /** Anheftungen und Reihenfolge der Whiteboards je Bereich und Umgebung, nur lokal (whiteboards/06). */
+  whiteboardViews: 'whiteboard-views.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

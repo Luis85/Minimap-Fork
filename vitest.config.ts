@@ -55,6 +55,7 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'ipc/routes/studio',
+  'ipc/routes/whiteboards',
   'setup/setup'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 

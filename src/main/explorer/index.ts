@@ -1,5 +1,5 @@
 /** Einstieg von src/main/explorer: nur, was andere Ordner brauchen (architecture/108). */
-export { saveCanvas } from './canvas-file'
+export { readCanvas, saveCanvas } from './canvas-file'
 export { createCanvasWatch, type CanvasWatch } from './canvas-watch'
 export { showEntryMenu } from './context-menu'
 export { deleteEntries } from './delete'
