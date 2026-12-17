@@ -6,6 +6,8 @@ import type { TerminalExit } from '@src/shared/terminal'
 import { RECONNECT_AGAIN_AFTER_MS } from '@src/renderer/src/sessions/reconnect'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { titleOf } from '@src/renderer/src/sessions/status'
+import { messagesFor } from '@src/shared/i18n'
 import { sid, sids } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
 
@@ -75,7 +77,7 @@ describe('Ende eines Terminals und „Neu verbinden“ (technik/249)', () => {
     await store.open(sid('a'))
     exit(exited(sid('a'), 0))
     expect(store.openIds).toEqual([])
-    expect(notices.notice?.text).toBeTruthy()
+    expect(notices.notice?.text).toBe(messagesFor('de').environment.terminal.endedHere(titleOf(undefined)))
   })
 
   it('ein Ende mit Fehler hängt nicht von selbst neu an', () => {
