@@ -147,7 +147,7 @@ describe('Terminals in der Ansicht eines Worktrees', () => {
   })
 })
 
-describe('Gruppen und Tasten im Reiter „Worktrees“ (technik/248)', () => {
+describe('Gruppen und Tasten im Reiter „Worktrees“ (infrastructure/24)', () => {
   const words = (count: number) => `Zusammengeführt (${count})`
 
   it('offene ohne Überschrift direkt im Baum, Zusammengeführte als Gruppe mit Zahl darunter; leere Gruppen fehlen (worktree-management/33)', () => {

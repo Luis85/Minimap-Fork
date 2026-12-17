@@ -1,4 +1,4 @@
-// Verdrahtung der Aktionen am Chat (technik/248): Menü und Fußzeile lösen die Abläufe aus
+// Verdrahtung der Aktionen am Chat (infrastructure/24): Menü und Fußzeile lösen die Abläufe aus
 // `use-inbox-chat-actions.ts` mit den richtigen Argumenten aus; die Abläufe selbst prüft
 // `use-inbox-chat-actions.node.test.ts`.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -60,7 +60,7 @@ async function show(
 
 const words = () => m().inbox.chatWrites
 
-describe('InboxChatActions: Menü am offenen Chat (technik/248)', () => {
+describe('InboxChatActions: Menü am offenen Chat (infrastructure/24)', () => {
   it('sperrt „Als ungelesen markieren“ ohne eingehende Nachricht', async () => {
     const without = await show()
     expect(without.item(m().inbox.view.markUnread).attributes('disabled')).toBeDefined()
@@ -161,7 +161,7 @@ describe('InboxChatActions: Menü am offenen Chat (technik/248)', () => {
   })
 })
 
-describe('InboxChatActions: archivierter Chat (technik/248)', () => {
+describe('InboxChatActions: archivierter Chat (infrastructure/24)', () => {
   it('bietet im Menü Öffnen, Ordner und Löschen an', async () => {
     const { wrapper } = await show({ lifecycle: 'archived' })
     expect(wrapper.findAll('.chat-menu button').map((button) => button.text())).toEqual([

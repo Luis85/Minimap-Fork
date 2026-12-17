@@ -1,5 +1,5 @@
 /**
- * Zustände und Randfälle des Piloten (technik/252), wie im alten clickdummy.html (`#open`, `#q=shift`, `#q=zzz`).
+ * Zustände und Randfälle des Piloten (user-interface/17), wie im alten clickdummy.html (`#open`, `#q=shift`, `#q=zzz`).
  * Die Kürzel selbst kommen aus dem echten Befehls-Register und dem Katalog (`src/shared/key-overview.ts`), nicht aus
  * Daten des Clickdummys; darum gibt es keine Lastdaten.
  */

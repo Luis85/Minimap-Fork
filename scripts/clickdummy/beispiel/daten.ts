@@ -1,6 +1,6 @@
 /**
  * Die eigenen Daten des Beispiels: andere zuletzt geöffnete Ordner als in tests/web/sample-data.ts, dazu die Randfälle
- * und die Lastdaten (technik/250).
+ * und die Lastdaten (user-interface/15).
  */
 import { contract } from '@src/shared/contract'
 import type { RecentEnvironment } from '@src/shared/environment'

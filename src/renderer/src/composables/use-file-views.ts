@@ -35,7 +35,7 @@ interface FileViewInputs {
 }
 
 /**
- * Wie die Vorschau eine Datei zeigt (technik/248): Markdown gelesen, geteilt oder als Quelltext,
+ * Wie die Vorschau eine Datei zeigt (infrastructure/24): Markdown gelesen, geteilt oder als Quelltext,
  * HTML im Rahmen, als „zu groß“ oder als Quelltext, eine Canvas in ihrer Ansicht oder ohne
  * brauchbaren Stand als Quelltext, alles andere als Text oder Bild. Große Markdown-Dateien liest
  * die Vorschau abschnittsweise (`paged`), nie als ganzen Auftrag. Die Regeln stehen in

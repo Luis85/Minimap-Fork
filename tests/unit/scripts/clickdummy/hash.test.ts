@@ -1,4 +1,4 @@
-// Die Adresse eines Clickdummys (technik/250): `#<zustand>`, Randfälle, `last` für die Lastdaten und `panel` für das
+// Die Adresse eines Clickdummys (user-interface/15): `#<zustand>`, Randfälle, `last` für die Lastdaten und `panel` für das
 // Panel „Prototyp“, getrennt durch `&`. So springen Reviews und Bildschirmfotos direkt an eine Stelle.
 import { describe, expect, it } from 'vitest'
 import { readHash, writeHash } from '@clickdummy/hash'

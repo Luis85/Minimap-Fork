@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Das Panel „Prototyp“ der Clickdummy-Werkbank (technik/250): außerhalb der App-Fläche, mit den Stilen der App. Seine
+// Das Panel „Prototyp“ der Clickdummy-Werkbank (user-interface/15): außerhalb der App-Fläche, mit den Stilen der App. Seine
 // Texte gehören der Werkbank, nicht dem Katalog der App, und sind darum hier deutsch geschrieben.
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import PanelChoices from './PanelChoices.vue'

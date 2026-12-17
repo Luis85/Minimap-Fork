@@ -17,7 +17,7 @@ function tab(container: HTMLElement | undefined, shiftKey = false): KeyboardEven
 
 afterEach(() => document.body.replaceChildren())
 
-describe('trapTab: Tab bleibt im Popup (technik/248)', () => {
+describe('trapTab: Tab bleibt im Popup (infrastructure/24)', () => {
   it('vom letzten Ziel zum ersten und mit Umschalt zurück; gesperrte Knöpfe zählen nicht', () => {
     const box = popup('<button id="a">A</button><button id="b">B</button><button disabled>C</button>')
     box.querySelector<HTMLElement>('#b')!.focus()

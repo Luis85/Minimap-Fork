@@ -33,7 +33,7 @@ if (port) {
   const require = createRequire(import.meta.url)
   const packageFile = require.resolve('node-pty/package.json')
   // Nur im E2E-Bau: Ein Fall prüft das fehlende ConPTY, ohne die Datei umzubenennen, die
-  // parallele Läufe und andere Arbeitskopien mitbenutzen (technik/204).
+  // parallele Läufe und andere Arbeitskopien mitbenutzen (reliability/15).
   const hiddenForTest = import.meta.env.MINIMAP_E2E_SEAMS === 'on' && process.env['MINIMAP_E2E_HIDE_CONPTY'] === '1'
   // node-pty braucht beide Dateien: conpty.dll startet OpenConsole.exe daneben.
   const conpty = () => {

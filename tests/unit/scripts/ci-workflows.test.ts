@@ -41,7 +41,7 @@ const runs = (jobs: ReturnType<typeof jobsOf>) =>
 const runList = (jobs: ReturnType<typeof jobsOf>, job: string) => runs({ [job]: jobs[job]! }).map(([, run]) => run)
 const condition = (jobs: ReturnType<typeof jobsOf>, job: string) => String(jobs[job]?.if ?? '')
 
-describe('Schnellprüfung als erstes Tor (technik/225)', () => {
+describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
   it.each([
     ['checks.yml', ['schnellpruefung', 'umfang', 'gruen']],
     ['electron-e2e.yml', ['schnellpruefung']]
@@ -61,7 +61,7 @@ describe('Schnellprüfung als erstes Tor (technik/225)', () => {
     ])
   })
 
-  it('läuft je Push auf einen Pull Request einmal: die Linux-E2E ist ein Job in checks.yml (technik/237)', () => {
+  it('läuft je Push auf einen Pull Request einmal: die Linux-E2E ist ein Job in checks.yml (infrastructure/23)', () => {
     expect(jobsOf('checks.yml')['e2e']).toMatchObject({
       uses: './.github/workflows/electron-e2e-plattform.yml',
       with: { platform: 'linux' }
@@ -72,7 +72,7 @@ describe('Schnellprüfung als erstes Tor (technik/225)', () => {
   })
 })
 
-describe('Electron-E2E in CI (technik/226)', () => {
+describe('Electron-E2E in CI (infrastructure/19)', () => {
   const caller = jobsOf('electron-e2e.yml')
   const platform = jobsOf('electron-e2e-plattform.yml')
 
@@ -111,7 +111,7 @@ describe('Electron-E2E in CI (technik/226)', () => {
   })
 })
 
-describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
+describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () => {
   const checks = jobsOf('checks.yml')
   const e2e = jobsOf('electron-e2e.yml')
 
@@ -155,7 +155,7 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
       'npm test',
       'npm run build',
       'npm run budget',
-      // Der statische Build des Piloten der Clickdummy-Werkbank (technik/251, 252): Bricht eine Komponente ihn, scheitert er.
+      // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 252): Bricht eine Komponente ihn, scheitert er.
       'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht',
       'npm run quality:health',
       'npm run test:pty'
@@ -209,7 +209,7 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
   })
 })
 
-describe('Doku-PRs und das Tor „CI grün“ (technik/237)', () => {
+describe('Doku-PRs und das Tor „CI grün“ (infrastructure/23)', () => {
   const checks = jobsOf('checks.yml')
 
   it('überspringt bei reiner Doku alle prüfenden Jobs außer der Schnellprüfung', () => {
@@ -287,7 +287,7 @@ describe('Teile für pakete.yml (release-workflow/07)', () => {
   })
 })
 
-describe('Neustart ohne Runner (technik/237)', () => {
+describe('Neustart ohne Runner (infrastructure/23)', () => {
   const restart = v.parse(
     v.object({
       on: v.object({ workflow_run: v.object({ workflows: v.array(v.string()), types: v.array(v.string()) }) }),
@@ -316,7 +316,7 @@ describe('Neustart ohne Runner (technik/237)', () => {
   })
 })
 
-describe('Setup sparen (technik/228)', () => {
+describe('Setup sparen (infrastructure/21)', () => {
   const platform = jobsOf('electron-e2e-plattform.yml')
 
   it('baut die Testbuilds einmal je System; Teile und weitere Stufen laden das Artefakt', () => {

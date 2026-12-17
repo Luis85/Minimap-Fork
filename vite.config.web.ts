@@ -1,6 +1,6 @@
 /**
  * `npm run dev:web`: die Oberfläche in einem normalen Browser, mit dem falschen
- * Transport und festen Beispieldaten (tests/web/, technik/85). Gedacht für den
+ * Transport und festen Beispieldaten (tests/web/, testing/16). Gedacht für den
  * Rauchtest in Chromium und WebKit, nicht als zweite Fassung der App: Es gibt
  * keinen Hauptprozess.
  */

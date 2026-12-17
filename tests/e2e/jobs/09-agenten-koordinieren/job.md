@@ -2,7 +2,7 @@
 
 > Wenn Agenten aufeinander warten, will ich ihre Nachrichten sehen und beantworten.
 
-`describe` je Use Case: `Agenten koordinieren › <Use Case>`. Bestand und Herkunft der Fälle: technik/214, `## Comments`.
+`describe` je Use Case: `Agenten koordinieren › <Use Case>`. Bestand und Herkunft der Fälle: testing/50, `## Comments`.
 
 ## Ausgangslage
 

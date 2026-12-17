@@ -1,4 +1,4 @@
-// Umfang eines Pull Requests für die CI (technik/237): Ändert er nur Doku, laufen nur die Schnellprüfung und das Tor;
+// Umfang eines Pull Requests für die CI (infrastructure/23): Ändert er nur Doku, laufen nur die Schnellprüfung und das Tor;
 // ändert er Abhängigkeiten, läuft zusätzlich Node 26.
 import { describe, expect, it } from 'vitest'
 import { ciScope, scopeOutput } from '../../../scripts/lib/ci-umfang.mjs'
@@ -20,7 +20,7 @@ describe('ciScope', () => {
     expect(ciScope(['src/renderer/src/hilfe.md']).code).toBe(true)
   })
 
-  it('zählt die Quellen eines Vue-Clickdummys unter .scratch/ als Code: Die CI baut den Piloten (technik/252)', () => {
+  it('zählt die Quellen eines Vue-Clickdummys unter .scratch/ als Code: Die CI baut den Piloten (user-interface/17)', () => {
     expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/main.ts']).code).toBe(true)
     expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/Uebersicht.vue']).code).toBe(true)
     expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/README.md']).code).toBe(false)

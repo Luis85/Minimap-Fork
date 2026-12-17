@@ -1,5 +1,5 @@
 /**
- * Das Kit der Clickdummy-Werkbank (technik/249, .scratch/technik/specs/clickdummy-werkbank.md): Ein Clickdummy setzt
+ * Das Kit der Clickdummy-Werkbank (user-interface/14, .scratch/technik/specs/clickdummy-werkbank.md): Ein Clickdummy setzt
  * echte Komponenten, Stores, Texte und Stile der App zusammen, mit dem falschen Transport und den Beispieldaten aus
  * tests/web/ (wie `npm run dev:web`). Kein Teil der App: `src/` importiert nichts von hier.
  *
@@ -7,7 +7,7 @@
  * `mountClickdummy` die Wurzel erst, nachdem es `window.minimap` gesetzt hat, und ein Einstieg (`main.ts`) importiert
  * Komponenten nie selbst, sondern nur über `root`, etwa `root: () => import('./Entwurf.vue')`.
  *
- * Dazu kommt das Panel „Prototyp“ (technik/250): benannte Zustände über den Hash (`#<zustand>`, `&panel`), Schalter für
+ * Dazu kommt das Panel „Prototyp“ (user-interface/15): benannte Zustände über den Hash (`#<zustand>`, `&panel`), Schalter für
  * Randfälle, die Lastdaten über `#last`, das Protokoll der Schreibzugriffe und „Zurücksetzen“ (siehe workbench.ts). Über
  * einem modalen Dialog der App bleibt das Panel bedienbar (panel-host.ts).
  */

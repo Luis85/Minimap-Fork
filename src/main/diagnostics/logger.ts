@@ -111,7 +111,7 @@ export function folderLog(folder: string | undefined) {
 /**
  * Das Protokoll, wie `folderLog` es anlegt. `app/compose.ts` legt es einmal an
  * und reicht es weiter; die Teile nehmen davon, was sie brauchen, meist `Logger`
- * (technik/147).
+ * (architecture/80).
  */
 export type FolderLog = ReturnType<typeof folderLog>
 

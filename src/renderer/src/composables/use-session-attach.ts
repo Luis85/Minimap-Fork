@@ -58,7 +58,7 @@ interface AttachInputs {
 const toBottomLine = '\x1b[0m\x1b[999;1H\r\n'
 
 /**
- * `claude attach` für das Terminal einer Session (technik/248). Unter Windows hängen nur wenige
+ * `claude attach` für das Terminal einer Session (infrastructure/24). Unter Windows hängen nur wenige
  * zugleich an, die wichtigsten zuerst (`attach-queue.ts`). Bis zum ersten Bild meldet es dem
  * Aufbau jeden Schritt; endet es davor, steht sein Grund am Schritt: die nicht leeren Zeilen
  * ohne Platzhalter, dann die Meldung (T8). Danach führt jedes Ende mit Fehler zum Banner mit

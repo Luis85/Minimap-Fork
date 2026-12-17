@@ -1,4 +1,4 @@
-// Typbasierte Regeln (codebase-quality/65, technik/248): ein vergessenes Promise, ein Promise, wo ein Rückruf ohne
+// Typbasierte Regeln (quality/28, infrastructure/24): ein vergessenes Promise, ein Promise, wo ein Rückruf ohne
 // Ergebnis erwartet wird, und ein `switch`, dem ein Fall der Vereinigung fehlt, lassen `npm run lint` scheitern. Sie
 // prüft oxlint mit oxlint-tsgolint (`options.typeAware` in `.oxlintrc.json`), nicht mehr ESLint (dort kostete die Typinformation Minuten). Die
 // Proben liegen in einem Ordner, den ein tsconfig kennt, und sind sonst von oxlint und ESLint ausgenommen.
@@ -31,7 +31,7 @@ async function findings(file: string): Promise<string[]> {
   )
 }
 
-describe('Typbasierte Regeln mit oxlint (codebase-quality/65)', { timeout: 60_000 }, () => {
+describe('Typbasierte Regeln mit oxlint (quality/28)', { timeout: 60_000 }, () => {
   it('meldet ein vergessenes Promise, ein Promise als Rückruf und ein switch ohne alle Fälle', async () => {
     expect(await findings('befunde.ts')).toEqual([
       '2 no-floating-promises',

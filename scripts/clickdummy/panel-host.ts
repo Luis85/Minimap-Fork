@@ -1,5 +1,5 @@
 /**
- * Das Panel „Prototyp“ über modalen Dialogen der App (technik/252): Solange ein `<dialog>` modal offen ist, macht der
+ * Das Panel „Prototyp“ über modalen Dialogen der App (user-interface/17): Solange ein `<dialog>` modal offen ist, macht der
  * Browser alles außerhalb inert, auch das Panel. Es zieht darum in den obersten offenen Dialog (dort bleibt es
  * `position: fixed` am Rand des Fensters) und, sobald er schließt oder verschwindet, zurück an den Body.
  */

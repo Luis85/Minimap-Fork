@@ -1,5 +1,5 @@
 /**
- * Dialoge, Shell und Zwischenablage für Unit-Tests (technik/84): jede Methode
+ * Dialoge, Shell und Zwischenablage für Unit-Tests (architecture/47): jede Methode
  * ein `vi.fn`. Der Test reicht es weiter, wie der Zusammenbau die echten.
  */
 import { vi } from 'vitest'

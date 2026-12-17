@@ -44,7 +44,7 @@ function setup(options: { first?: boolean; offered?: boolean; confirmed?: boolea
   return { chat, services, calls }
 }
 
-describe('useInboxNewChat: Senden im Dialog Neuer Chat (technik/248)', () => {
+describe('useInboxNewChat: Senden im Dialog Neuer Chat (infrastructure/24)', () => {
   it('sichert, legt an, leert den Entwurf und meldet die ID, ohne leeren Titel', async () => {
     const { chat, services, calls } = setup()
     await chat.send()

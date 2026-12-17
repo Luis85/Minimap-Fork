@@ -2,7 +2,7 @@
 
 > Wenn ich nicht weiß, wie ich etwas mit der Tastatur erreiche, will ich die Kürzel dort nachsehen, wo ich gerade bin.
 
-`describe` je Use Case: `Tastenkürzel nachschlagen › <Use Case>`. Bestand und Herkunft der Fälle: technik/223, `## Comments`.
+`describe` je Use Case: `Tastenkürzel nachschlagen › <Use Case>`. Bestand und Herkunft der Fälle: testing/59, `## Comments`.
 
 ## Ausgangslage
 

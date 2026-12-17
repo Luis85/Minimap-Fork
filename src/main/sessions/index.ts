@@ -1,4 +1,4 @@
-/** Einstieg von src/main/sessions: nur, was andere Ordner brauchen (codebase-quality/77). */
+/** Einstieg von src/main/sessions: nur, was andere Ordner brauchen (architecture/108). */
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'

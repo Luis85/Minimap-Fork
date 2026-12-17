@@ -1,4 +1,4 @@
-// Terminal lesen und schreiben, für Journeys mehrerer Jobs (technik/219): Ausgabe am Eingang des
+// Terminal lesen und schreiben, für Journeys mehrerer Jobs (testing/55): Ausgabe am Eingang des
 // Renderers, wie von der PTY, damit die Folge auf jeder Plattform dieselbe ist (terminal/69); Puffer als
 // Text; Scrollstand; Auswahl; Lage eines Textes. Jede Hilfe nimmt den Selektor des Elements, an dem
 // `minimapTerminal` hängt; die Funktionen in `inPage` laufen in der Seite und sehen nur ihr Argument.

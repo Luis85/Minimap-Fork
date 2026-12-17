@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Das Protokoll der Schreibzugriffe im Panel „Prototyp“ (technik/250), der jüngste zuerst.
+// Das Protokoll der Schreibzugriffe im Panel „Prototyp“ (user-interface/15), der jüngste zuerst.
 import type { WriteEntry } from './write-log'
 
 defineProps<{ log: readonly WriteEntry[] }>()

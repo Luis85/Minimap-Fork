@@ -321,7 +321,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
     }
   })
 
-  it('zwei Objekte mit derselben id sind ein Fenster (technik/74)', async () => {
+  it('zwei Objekte mit derselben id sind ein Fenster (architecture/40)', async () => {
     const owner = { id: pageId(), isDestroyed: () => false } as Page
     const same = { ...owner }
     const viaTerminal = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))

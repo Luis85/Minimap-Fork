@@ -1,4 +1,4 @@
-// Der statische Build der Clickdummy-Werkbank (technik/251): `inlineBundle` legt die Dateien eines Vite-Builds in die
+// Der statische Build der Clickdummy-Werkbank (user-interface/16): `inlineBundle` legt die Dateien eines Vite-Builds in die
 // eine HTML-Datei, damit sie ohne Server über file:/// öffnet. Reine Auswertung, ohne Vite; Projekt `node` wie
 // vite.config.ts, das das Plugin lädt.
 import { describe, expect, it } from 'vitest'

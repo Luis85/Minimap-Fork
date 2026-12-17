@@ -1,4 +1,4 @@
-// Das Kit der Clickdummy-Werkbank (technik/249): `mountClickdummy` zeichnet echte Komponenten der App mit dem
+// Das Kit der Clickdummy-Werkbank (user-interface/14): `mountClickdummy` zeichnet echte Komponenten der App mit dem
 // falschen Transport aus tests/web/ und den eigenen Daten eines Clickdummys. Eigenes Vitest-Projekt `clickdummy`:
 // ohne die Fake-API des Projekts `dom`, damit die Komponenten wie im Browser `window.minimap` lesen.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

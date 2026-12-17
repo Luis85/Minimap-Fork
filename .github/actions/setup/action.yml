@@ -1,7 +1,7 @@
 name: Minimap einrichten
 description: >-
   Node, npm ci mit Electron aus dem Cache, auf Wunsch das Addon für das Job-Objekt (Windows) und die Browser von
-  Playwright, beide aus dem Cache (technik/228). Vorher actions/checkout.
+  Playwright, beide aus dem Cache (infrastructure/21). Vorher actions/checkout.
 
 # Ablageorte der Downloads, ausdrücklich außerhalb des Arbeitsordners gesetzt (für alle folgenden Schritte des Jobs):
 # - Electron: install-electron (postinstall in package.json) lädt über @electron/get nach `electron_config_cache`.
@@ -65,7 +65,7 @@ runs:
         path: ${{ runner.temp }}/ms-playwright
         key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.playwright }}-${{ steps.versions.outputs.browsers }}
     # Bei einem Treffer prüft install nur, ob alles da ist. Unter Linux fehlen WebKit Systembibliotheken, die
-    # `--with-deps` über apt nachlädt (technik/232).
+    # `--with-deps` über apt nachlädt (infrastructure/22).
     - if: inputs.browsers != ''
       shell: bash
       run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} ${{ inputs.browsers }}

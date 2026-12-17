@@ -31,7 +31,7 @@ function setup(currentId?: string) {
   return { focus, collapsed, openFolds, rows }
 }
 
-describe('useSessionTreeFocus: wandernder Tabindex im Session-Baum (technik/248)', () => {
+describe('useSessionTreeFocus: wandernder Tabindex im Session-Baum (infrastructure/24)', () => {
   it('steht auf der zuletzt fokussierten Zeile, sonst auf der aktuellen Session, sonst auf der ersten', () => {
     const first = setup().focus
     expect(first.activeKey.value).toBe(setup().rows.value[0]!.node.key)

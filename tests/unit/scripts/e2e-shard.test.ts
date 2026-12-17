@@ -1,4 +1,4 @@
-// Teile der ersten Stufe in der CI: `run.mjs --shard=<i>/<n>` teilt nach tests/e2e/timings.json (technik/228).
+// Teile der ersten Stufe in der CI: `run.mjs --shard=<i>/<n>` teilt nach tests/e2e/timings.json (infrastructure/21).
 import { describe, expect, it } from 'vitest'
 import { timedShard } from '../../../scripts/lib/e2e-plan.mjs'
 

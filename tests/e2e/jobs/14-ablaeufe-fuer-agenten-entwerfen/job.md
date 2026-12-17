@@ -2,7 +2,7 @@
 
 > Wenn Agenten eine Arbeit immer gleich erledigen sollen, will ich den Ablauf einmal entwerfen, durchspielen und freigeben, damit jeder Lauf ihm folgt.
 
-`describe` je Use Case: `Abläufe für Agenten entwerfen › <Use Case>`. Bestand und Herkunft der Fälle: technik/221, `## Comments`.
+`describe` je Use Case: `Abläufe für Agenten entwerfen › <Use Case>`. Bestand und Herkunft der Fälle: testing/57, `## Comments`.
 
 ## Ausgangslage
 

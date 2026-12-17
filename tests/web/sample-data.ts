@@ -3,7 +3,7 @@ import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
 /**
- * Feste Beispieldaten für `npm run dev:web` (technik/85): ein Transport ohne
+ * Feste Beispieldaten für `npm run dev:web` (testing/16): ein Transport ohne
  * Hauptprozess, der die Oberfläche in einem Browser zeigt. Er beantwortet nur,
  * was die Ansichten zum Zeigen brauchen: Startseite, Umgebungsansicht mit einigen
  * Sessions, Explorer mit einem kleinen Baum, ein Terminal ohne Ausgabe, Board
@@ -280,7 +280,7 @@ function sampleMarkdown(mib: number): string {
   return title + paragraph.repeat(mib * 2048).slice(title.length)
 }
 
-/** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (technik/252). */
+/** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (user-interface/17). */
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
   sampleProviders(fake, environment.path)
@@ -302,7 +302,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
     <T>(value: T) =>
     () =>
       value
-  /** Der Zähler der Stände, wie ihn der Hauptprozess mitgibt (technik/149). */
+  /** Der Zähler der Stände, wie ihn der Hauptprozess mitgibt (architecture/82). */
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
   answer(contract.gitActions.requirement, () => ({

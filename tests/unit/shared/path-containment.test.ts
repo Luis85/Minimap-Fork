@@ -24,7 +24,7 @@ describe('cwdMatches', () => {
   })
 })
 
-// Unter win32 nur gegen `path.win32`-Regeln ohne echtes Windows-Dateisystem geprüft (technik/113).
+// Unter win32 nur gegen `path.win32`-Regeln ohne echtes Windows-Dateisystem geprüft (architecture/56).
 describe('entryNamesAllowed', () => {
   it.each(table.entryNamesAllowed)('$platform: $note', ({ platform, entry, expected }) => {
     expect(entryNamesAllowed(entry, platform as PathPlatform)).toBe(expected)
@@ -44,7 +44,7 @@ describe('sameFolder', () => {
     expect(sameFolder('/repo/sub', '/repo', 'posix')).toBe(false)
   })
 
-  it('Schreibung: unter Linux exakt, unter macOS und Windows nachsichtig (technik/233)', () => {
+  it('Schreibung: unter Linux exakt, unter macOS und Windows nachsichtig (testing/64)', () => {
     expect(sameFolder('/Repo', '/repo', 'posix')).toBe(false)
     expect(sameFolder('/Repo', '/repo', 'darwin')).toBe(true)
     expect(sameFolder('C:\\Repo', 'c:\\repo', 'win32')).toBe(true)

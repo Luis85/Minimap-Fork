@@ -161,7 +161,7 @@ describe('toolLabel und toolSummary', () => {
   })
 })
 
-describe('liveLine (technik/248)', () => {
+describe('liveLine (infrastructure/24)', () => {
   it('nennt am Ende, was die Session tut; bei „braucht dich“, worauf sie wartet', () => {
     expect(liveLine({ status: 'running' }, true, 'Antworte dort.')).toMatchObject({ status: 'running' })
     const waiting = liveLine({ status: 'needs-you', waitingFor: 'Freigabe' }, true, 'Antworte dort.')

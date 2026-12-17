@@ -1,7 +1,7 @@
 /**
- * Die Adresse eines Clickdummys (technik/250): Teile, getrennt durch `&`, in beliebiger Reihenfolge. Ein angemeldeter
+ * Die Adresse eines Clickdummys (user-interface/15): Teile, getrennt durch `&`, in beliebiger Reihenfolge. Ein angemeldeter
  * Zustand (`#dialog`), angemeldete Randfälle (`#leer`), `last` für die Lastdaten und `panel` für das Panel „Prototyp“,
- * etwa `#dialog&leer&panel`. Dazu System und Sprache der App (technik/252): `host=darwin|win32|linux`, `lang=de|en`.
+ * etwa `#dialog&leer&panel`. Dazu System und Sprache der App (user-interface/17): `host=darwin|win32|linux`, `lang=de|en`.
  * Unbekannte Teile zählen nicht.
  */
 import type { HostInfo } from '@src/shared/host'

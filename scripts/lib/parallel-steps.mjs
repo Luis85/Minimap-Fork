@@ -1,4 +1,4 @@
-// Schritte nebeneinander (technik/248): `npm run typecheck` und `npm run check:fast` starten ihre Teile zugleich statt
+// Schritte nebeneinander (infrastructure/24): `npm run typecheck` und `npm run check:fast` starten ihre Teile zugleich statt
 // nacheinander. Die vier Typprüfungen sind voneinander unabhängig; nacheinander kosteten sie die Summe (gemessen 185
 // bis 300 s unter Last), nebeneinander etwa die längste (vue-tsc). Die Ausgabe eines Schritts erscheint am Stück, wenn
 // er fertig ist; scheitert einer, scheitert der Lauf.

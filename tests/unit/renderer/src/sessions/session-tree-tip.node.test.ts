@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { tipSpot, tipTop } from '@src/renderer/src/sessions/session-tree-tip'
 
-// Wohin der Tooltip einer Zeile im Session-Baum kommt (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (technik/208).
+// Wohin der Tooltip einer Zeile im Session-Baum kommt (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (testing/44).
 
 describe('Tooltip im Session-Baum', () => {
   it('steht rechts neben der Zeile, auf ihrer Höhe, mit Abstand', () => {

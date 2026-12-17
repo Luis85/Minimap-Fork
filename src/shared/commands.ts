@@ -1,5 +1,5 @@
 /**
- * Befehls-Register (technik/140, Review 5.2 O6): Kennung, Titel, Kürzel je System,
+ * Befehls-Register (user-interface/05, Review 5.2 O6): Kennung, Titel, Kürzel je System,
  * `visible`/`enabled` über einen kleinen Zustand. Was ein Befehl tut, steht in
  * einer Tabelle von Handlern je Gruppe bei dem, der ihn ausführt; Menü und Taste
  * rufen sie über `execute` (app-rahmen/49). App-Menü und Explorer-Menü: eigene Module.

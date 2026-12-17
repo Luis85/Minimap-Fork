@@ -86,7 +86,7 @@ export interface ActivityWatch {
    */
   forgetLocation(sessionId: SessionId): void
   /**
-   * Beendet die Abfrage mit dem Abbau (technik/148): Der geplante Lauf entfällt,
+   * Beendet die Abfrage mit dem Abbau (architecture/81): Der geplante Lauf entfällt,
    * und ein laufender plant danach keinen neuen und meldet nichts mehr.
    */
   dispose(): void

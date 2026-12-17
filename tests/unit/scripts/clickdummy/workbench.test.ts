@@ -1,4 +1,4 @@
-// Die Steuerung eines Clickdummys (technik/250): Zustand und Panel stehen im Hash, ein Wechsel schreibt ihn. Lastdaten
+// Die Steuerung eines Clickdummys (user-interface/15): Zustand und Panel stehen im Hash, ein Wechsel schreibt ihn. Lastdaten
 // und Randfälle ändern die Daten des Transports und laden darum die Seite neu, ebenso „Zurücksetzen“.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWorkbench, type WorkbenchOptions } from '@clickdummy/workbench'

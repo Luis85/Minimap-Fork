@@ -1,4 +1,4 @@
-// Das Panel „Prototyp“ bleibt bedienbar, während die App einen modalen Dialog zeigt (technik/252): Der Browser macht
+// Das Panel „Prototyp“ bleibt bedienbar, während die App einen modalen Dialog zeigt (user-interface/17): Der Browser macht
 // sonst alles außerhalb des Dialogs inert. Das Panel zieht darum in den obersten offenen Dialog und danach zurück.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { keepPanelReachable } from '@clickdummy/panel-host'

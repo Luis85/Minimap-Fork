@@ -1,6 +1,6 @@
 name: Flake-Lauf
 
-# Nachts auf main und von Hand (technik/230): Die E2E-Stufe `fake` und der Rauchtest im Browser (`test:web`) laufen
+# Nachts auf main und von Hand (testing/62): Die E2E-Stufe `fake` und der Rauchtest im Browser (`test:web`) laufen
 # n-mal hintereinander je System (Linux, Windows, macOS). Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall)
 # steht in der Zusammenfassung des Laufs und als Artefakt. Sie entscheidet über die Quarantäne (docs/electron-testing.md,
 # „Flakes und Quarantäne“); `retries` bleibt 0.
@@ -60,7 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux zuerst: Dort laufen die E2E bei jedem Pull Request (technik/232, ADR 0023).
+          # Linux zuerst: Dort laufen die E2E bei jedem Pull Request (infrastructure/22, ADR 0023).
           - platform: linux
             runner: ubuntu-24.04
             browsers: chromium webkit
@@ -100,7 +100,7 @@ jobs:
       - name: Erlaube User-Namespaces für die Sandbox
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      # test:web öffnet den Piloten der Clickdummy-Werkbank als gebaute Datei über file:/// (technik/251, 252).
+      # test:web öffnet den Piloten der Clickdummy-Werkbank als gebaute Datei über file:/// (user-interface/16, 252).
       - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
         timeout-minutes: 3
       # Ein roter Durchgang hält die Schleife nicht an: Jeder Bericht zählt. tests/e2e/run.mjs legt seinen Bericht

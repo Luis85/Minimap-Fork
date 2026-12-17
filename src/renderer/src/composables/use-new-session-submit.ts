@@ -42,7 +42,7 @@ export interface SubmitServices {
 }
 
 /**
- * „Starten“ im Dialog „Neue Session“ (technik/248), auf drei Wegen: im Chat über den Teil
+ * „Starten“ im Dialog „Neue Session“ (infrastructure/24), auf drei Wegen: im Chat über den Teil
  * „Agent“, direkt in einer Shell (`launchDirect`; scheitert es, bleibt der Dialog mit Hinweis
  * am Ordner offen, `directFailed`) oder im Terminal (`start` an das Raster). Gesperrt
  * (`startBlocked`) tut er nichts. Die Zuordnung zum Ticket gilt wie beim Öffnen gewählt, auch

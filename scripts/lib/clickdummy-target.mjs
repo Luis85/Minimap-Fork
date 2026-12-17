@@ -1,4 +1,4 @@
-// Welcher Einstieg zu `npm run clickdummy -- <bereich>/<thema>` gehört (Clickdummy-Werkbank, technik/249).
+// Welcher Einstieg zu `npm run clickdummy -- <bereich>/<thema>` gehört (Clickdummy-Werkbank, user-interface/14).
 import { join } from 'node:path'
 
 const usage =

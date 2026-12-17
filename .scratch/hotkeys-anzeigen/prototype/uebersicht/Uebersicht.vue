@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Der Pilot der Clickdummy-Werkbank (technik/252): das echte Fenster der App (`App.vue`) mit der echten Übersicht
+// Der Pilot der Clickdummy-Werkbank (user-interface/17): das echte Fenster der App (`App.vue`) mit der echten Übersicht
 // der Tastenkürzel (`KeyOverviewDialog.vue`). Neu ist hier nur, was der Browser nicht hat: das native Menü. Seine Taste
 // (Cmd+/ unter macOS, F1 sonst, aus dem Befehls-Register) und „Hilfe → Tastenkürzel“ (Zustand „Übersicht offen“ im
 // Panel) schalten die Übersicht wie das Menüereignis in `App.vue`. Zustand und Dialog folgen einander.

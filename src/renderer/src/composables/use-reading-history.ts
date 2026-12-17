@@ -32,7 +32,7 @@ function topLine(el: HTMLElement): { index: number; offset: number } | undefined
 }
 
 /**
- * Der Verlauf der Leseansicht (technik/248): Er lädt neu, wenn sich die Session oder ihre
+ * Der Verlauf der Leseansicht (infrastructure/24): Er lädt neu, wenn sich die Session oder ihre
  * Aktivität ändert; nur die letzte Antwort zählt. Nach einem Fehler steht nur die Meldung da.
  * Die Nachrichten erscheinen erst als Klartext und dann, in kleinen Aufträgen nacheinander,
  * als Markdown (`rendered`: je Text das HTML oder `null`, wenn es nicht ging).

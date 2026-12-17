@@ -1,7 +1,7 @@
 /**
  * Das Beenden als ein Objekt: Rückfragen, Beenden aus einem Fenster und die Rückfrage beim Beenden der App.
  * Was sie sich merken (offene Fragen, Sessions im Beenden), gehört zu diesem Objekt; der Zusammenbau baut es einmal
- * und reicht es weiter (technik/170).
+ * und reicht es weiter (architecture/94).
  */
 import type { Leave } from '../windows'
 import { mayQuit, type QuitDependencies } from './quit'

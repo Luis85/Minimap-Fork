@@ -1,5 +1,5 @@
 /**
- * Das Protokoll der Schreibzugriffe (technik/250): Ein Transport um den falschen Transport, der jede Anfrage und
+ * Das Protokoll der Schreibzugriffe (user-interface/15): Ein Transport um den falschen Transport, der jede Anfrage und
  * Nachricht meldet, die im Backend etwas ändern würde. Was ändert, steht am Eintrag des Vertrags (`reads` in
  * src/shared/contract/define.ts). Bei Dateien kommen Pfad und Inhalt dazu, damit das Panel zeigt, was wohin ginge.
  */

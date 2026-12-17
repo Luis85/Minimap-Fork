@@ -1,4 +1,4 @@
-// Das Protokoll der Schreibzugriffe (technik/250): Was die Oberfläche über den falschen Transport ändern würde, mit
+// Das Protokoll der Schreibzugriffe (user-interface/15): Was die Oberfläche über den falschen Transport ändern würde, mit
 // Kanal und Nutzlast, bei Dateien mit Pfad und Inhalt. Was nur liest (`reads: true` im Vertrag), steht nicht darin.
 import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'

@@ -2,7 +2,7 @@
  * Das Menü der App, je Sprache und Plattform. Das App-Menü gibt es nur unter
  * macOS; unter Windows beendet „Datei → Beenden“ die App.
  *
- * Die Befehle kommen aus dem Register (`shared/app-menu-commands.ts`, technik/140,
+ * Die Befehle kommen aus dem Register (`shared/app-menu-commands.ts`, user-interface/05,
  * app-rahmen/49): Kennung, Titel, Kürzel, Untermenü, Abschnitt, ob sie wählbar
  * sind und ob sie ans Fenster gehen. Ein neuer Befehl erscheint von selbst in
  * seinem Untermenü. Die Standard-Einträge kommen über ihre `role`, damit

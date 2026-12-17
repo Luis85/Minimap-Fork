@@ -20,7 +20,7 @@ export async function pruneRecordings(folder: string, keep: number): Promise<voi
 
 /**
  * Die Unterordner von Crashpad, in denen Berichte liegen. Ohne Hochladen bleiben
- * sie in `pending`. Linux (gemessen, technik/188): `pending/`, `completed/` mit
+ * sie in `pending`. Linux (gemessen, reliability/12): `pending/`, `completed/` mit
  * `<Kennung>.dmp` und `.meta`. macOS (aus der Crashpad-Doku, Beleg über die CI):
  * dieselben Ordner, `.dmp` ohne `.meta` (die Angaben stehen in erweiterten
  * Dateiattributen). Windows (aus der Doku, Beleg über die CI): `reports/` mit

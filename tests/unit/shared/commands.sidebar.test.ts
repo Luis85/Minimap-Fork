@@ -19,7 +19,7 @@ const session = (fields: Partial<SessionMenuState> = {}): SessionMenuState => ({
   ...fields
 })
 
-describe('Menü einer Session mit Platz in der rechten Seitenleiste (technik/208)', () => {
+describe('Menü einer Session mit Platz in der rechten Seitenleiste (testing/44)', () => {
   it('nennt „In rechte Seitenleiste verschieben“ nach „Daneben öffnen“', () => {
     expect(
       menuEntries(sessionMenuCommands, de, session({ canMoveToSidebar: true }), 'win32').map(({ label }) => label)

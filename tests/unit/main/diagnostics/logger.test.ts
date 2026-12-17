@@ -125,7 +125,7 @@ describe('logUncaught', () => {
     expect(target.listenerCount('uncaughtException')).toBe(0)
   })
 
-  it('meldet beide Zuhörer beim Abbau wieder ab (technik/123)', () => {
+  it('meldet beide Zuhörer beim Abbau wieder ab (architecture/64)', () => {
     const target = new EventEmitter()
 
     logUncaught(target as unknown as NodeJS.Process, folderLog(folder)).dispose()

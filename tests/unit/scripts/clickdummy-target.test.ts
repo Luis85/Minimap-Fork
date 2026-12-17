@@ -1,4 +1,4 @@
-// Welcher Einstieg zu `npm run clickdummy -- <bereich>/<thema>` gehört (technik/249): reine Auswertung, ohne Vite.
+// Welcher Einstieg zu `npm run clickdummy -- <bereich>/<thema>` gehört (user-interface/14): reine Auswertung, ohne Vite.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { clickdummyTarget } from '../../../scripts/lib/clickdummy-target.mjs'

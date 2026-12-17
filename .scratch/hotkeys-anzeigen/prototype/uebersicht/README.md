@@ -2,7 +2,7 @@
 
 Es gibt zwei Fassungen:
 
-- **Vue-Fassung (Pilot der Clickdummy-Werkbank, technik/252):** [`main.ts`](main.ts), [`Uebersicht.vue`](Uebersicht.vue) und [`zustaende.ts`](zustaende.ts). Sie zeigt das echte Fenster der App (`App.vue`) mit den Beispieldaten aus `tests/web/` und darin die echte Übersicht (`KeyOverviewDialog.vue`, `KeyOverviewRow.vue`) mit den Kürzeln aus dem Befehls-Register und dem Katalog (`src/shared/key-overview.ts`). Nichts ist nachgebaut, kein CSS kopiert.
+- **Vue-Fassung (Pilot der Clickdummy-Werkbank, user-interface/17):** [`main.ts`](main.ts), [`Uebersicht.vue`](Uebersicht.vue) und [`zustaende.ts`](zustaende.ts). Sie zeigt das echte Fenster der App (`App.vue`) mit den Beispieldaten aus `tests/web/` und darin die echte Übersicht (`KeyOverviewDialog.vue`, `KeyOverviewRow.vue`) mit den Kürzeln aus dem Befehls-Register und dem Katalog (`src/shared/key-overview.ts`). Nichts ist nachgebaut, kein CSS kopiert.
 - **HTML-Fassung (Dezember 2026, vor dem Bau):** [`clickdummy.html`](clickdummy.html), eine Datei mit kopiertem CSS und nachgebautem Markup, Stand der Spec vom 14. Dezember 2026. Sie bleibt liegen, wie sie ist.
 
 ## Vue-Fassung öffnen

@@ -17,7 +17,7 @@ export interface SetupPlanServices {
 }
 
 /**
- * Der Plan im Dialog „Projekt einrichten“ (setup-onboarding/01 und 05, technik/248): prüft den
+ * Der Plan im Dialog „Projekt einrichten“ (setup-onboarding/01 und 05, infrastructure/24): prüft den
  * Ticket-Ordner, sobald eine Weile nichts getippt wird, und nach einer anderen Sprache sofort.
  * Nur die letzte Antwort zählt. Die Liste des letzten tauglichen Plans bleibt stehen, während
  * ein neuer Pfad geprüft wird; die Vorbelegung (oder der Ordner aus `.minimap/workflow.json`)

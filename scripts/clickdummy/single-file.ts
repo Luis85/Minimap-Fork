@@ -1,5 +1,5 @@
 /**
- * Der statische Build der Clickdummy-Werkbank (technik/251): `npm run clickdummy:build -- <bereich>/<thema>` schreibt
+ * Der statische Build der Clickdummy-Werkbank (user-interface/16): `npm run clickdummy:build -- <bereich>/<thema>` schreibt
  * eine einzige Datei `dist/clickdummy.html` mit allem darin. Chromium lädt Module über file:/// nicht, Worker dort auch
  * nicht. Darum liegt das Skript als Inhalt eines `<script type="module">` in der Seite (ein Teil, dynamische Imports
  * eingebettet), die Stile als `<style>`, Schriften und Bilder als data:-Adresse und jeder Worker als blob:-Adresse, klassisch statt als Modul.

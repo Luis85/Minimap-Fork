@@ -10,7 +10,7 @@ beforeEach(() => {
   api = fakeApi()
 })
 
-describe('Startzeiten dieses Fensters (technik/151)', () => {
+describe('Startzeiten dieses Fensters (performance/03)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     api.app.reportStart.mockReset()

@@ -239,7 +239,7 @@ describe('saveFile', () => {
     expect(await readFile(join(root, 'geheim.txt'), 'utf8')).toBe('geheim')
   })
 
-  it('schreibt weder neu noch ersetzend durch einen Ordner-Verweis nach außen (technik/71)', async () => {
+  it('schreibt weder neu noch ersetzend durch einen Ordner-Verweis nach außen (architecture/37)', async () => {
     await symlink(root, join(environment, 'raus-ordner'), process.platform === 'win32' ? 'junction' : 'dir')
     expect(
       await saveFile(environmentFiles, environment, entryPath('raus-ordner/geheim.txt'), 'x', null, true)
@@ -324,7 +324,7 @@ describe('saveFile', () => {
   )
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'meldet fehlende Rechte am Ordner, für eine neue und eine vorhandene Datei (technik/111)',
+    'meldet fehlende Rechte am Ordner, für eine neue und eine vorhandene Datei (architecture/54)',
     async () => {
       await mkdir(join(environment, 'gesperrt'))
       const hash = await load(entryPath('gesperrt/da.txt'), 'alt')

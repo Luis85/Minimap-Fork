@@ -42,7 +42,7 @@ function setup(inRaster: Session[]) {
   return { raster, worktree, table, filters }
 }
 
-describe('useOverviewRaster: was das Raster der Übersicht zeigt (technik/248)', () => {
+describe('useOverviewRaster: was das Raster der Übersicht zeigt (infrastructure/24)', () => {
   const sessions = [
     session({ id: 'a', status: 'running' }),
     session({ id: 'b', status: 'needs-you', worktree: '/umgebung/wt' })

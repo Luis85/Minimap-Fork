@@ -1,8 +1,8 @@
 /**
- * Die Steuerung eines Clickdummys (technik/250), die das Panel „Prototyp“ zeigt und der Clickdummy über
+ * Die Steuerung eines Clickdummys (user-interface/15), die das Panel „Prototyp“ zeigt und der Clickdummy über
  * `useClickdummy()` liest. Zustand und Panel stehen im Hash und wechseln ohne Neuladen. Lastdaten und Randfälle ändern
  * die Antworten des falschen Transports, die nur beim Einhängen gelten; sie schreiben darum den Hash und laden neu,
- * ebenso System und Sprache der App (technik/252) und „Zurücksetzen“, das dazu localStorage und das Protokoll leert.
+ * ebenso System und Sprache der App (user-interface/17) und „Zurücksetzen“, das dazu localStorage und das Protokoll leert.
  */
 import { reactive, ref, watch, type Ref } from 'vue'
 import type { createSampleTransport } from '@tests/web/sample-data'

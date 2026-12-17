@@ -43,7 +43,7 @@ async function setup(overrides: Partial<Mocked> = {}) {
   return { fork, services, advance: () => (current.value = { ...snapshot, sequence: 6 }) }
 }
 
-describe('useNativeFork: Abzweigen und Dateien zurücksetzen (technik/248)', () => {
+describe('useNativeFork: Abzweigen und Dateien zurücksetzen (infrastructure/24)', () => {
   it('bietet nur Dateien an, die sich zurücksetzen lassen, und nur freie Ordner', async () => {
     const { fork } = await setup()
     expect(fork.files.value.map(({ entry }) => entry)).toEqual(['a.ts', 'b.ts'])

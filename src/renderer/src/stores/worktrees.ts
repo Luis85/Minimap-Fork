@@ -75,7 +75,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   const available = computed(() => support.value === 'git')
   /** Der Schalter je Einstieg (`switchKey`), wenn der Nutzer ihn umgelegt hat; bis zum Schließen des Fensters. */
   const toggled = reactive(new Map<string, boolean>())
-  /** Beginnt zu beobachten, einmal je Fenster; der Bereich der Umgebung meldet ab (technik/179). */
+  /** Beginnt zu beobachten, einmal je Fenster; der Bereich der Umgebung meldet ab (architecture/100). */
   const follow = followOnce(() => {
     const stops = [
       api.git.onWorktreeSupport((now) => (support.value = now)),

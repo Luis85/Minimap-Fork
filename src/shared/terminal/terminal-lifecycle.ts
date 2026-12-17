@@ -6,7 +6,7 @@
  * Zeit und kein Node: Ein Zeitgeber ist eine Wirkung, sein Ablauf ein Ereignis.
  * Das gilt auch fürs Start-Terminal (`claude --bg` im Fenster) und für die
  * Shell (ein Terminal ohne Claude, terminal/42), je mit eigener Nummer. Der Hauptprozess führt nur die Wirkungen aus, an einer Stelle:
- * `src/main/terminal/terminals.ts` (technik/129, terminal/29).
+ * `src/main/terminal/terminals.ts` (architecture/70, terminal/29).
  *
  * Invariante: Je Session gibt es höchstens einen Prozess, der in sie schreibt,
  * einen angehängten oder einen endenden. Die Fälle stehen in

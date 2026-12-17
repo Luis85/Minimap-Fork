@@ -5,7 +5,7 @@ import type { Session } from '@src/shared/session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import SessionTree from '@src/renderer/src/components/sessions/SessionTree.vue'
 
-// Der Tooltip einer Zeile im Session-Baum (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (technik/208).
+// Der Tooltip einer Zeile im Session-Baum (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (testing/44).
 // Die Stelle prüft tests/unit/renderer/src/sessions/session-tree-tip.node.test.ts, den Inhalt SessionTreeParts.test.ts.
 
 const session = {

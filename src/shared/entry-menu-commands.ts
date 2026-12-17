@@ -1,4 +1,4 @@
-/** Das Rechtsklick-Menü einer Datei oder eines Ordners (natives Menü) im Befehls-Register (technik/140). */
+/** Das Rechtsklick-Menü einer Datei oder eines Ordners (natives Menü) im Befehls-Register (user-interface/05). */
 import type { Group } from './commands'
 import type { HostInfo } from './host'
 

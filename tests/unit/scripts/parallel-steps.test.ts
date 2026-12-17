@@ -1,4 +1,4 @@
-// Schritte nebeneinander (technik/248): Typprüfung und check:fast starten ihre Teile zugleich, melden jeden Teil, wenn er
+// Schritte nebeneinander (infrastructure/24): Typprüfung und check:fast starten ihre Teile zugleich, melden jeden Teil, wenn er
 // fertig ist, und scheitern, wenn einer scheitert.
 import { describe, expect, it } from 'vitest'
 import { checkFastSteps, runSteps, typecheckSteps } from '../../../scripts/lib/parallel-steps.mjs'

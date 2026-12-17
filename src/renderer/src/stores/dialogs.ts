@@ -87,8 +87,8 @@ interface PendingQuestion extends ConfirmQuestion {
 /**
  * Was über dem Hauptbereich liegt: der offene Dialog (`open`) und die
  * Rückfragen (`confirm`), die über ihm erscheinen. Aus dem Terminals-Store
- * gezogen (technik/136). Was davon oben liegt, weiß der Stapel der Overlays
- * (`overlays.ts`, technik/137): Der offene Dialog steht dort, sobald er gesetzt
+ * gezogen (user-interface/02). Was davon oben liegt, weiß der Stapel der Overlays
+ * (`overlays.ts`, user-interface/03): Der offene Dialog steht dort, sobald er gesetzt
  * ist, auch solange seine Komponente noch nachlädt.
  */
 export const useDialogsStore = defineStore('dialogs', () => {

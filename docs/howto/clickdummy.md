@@ -47,11 +47,11 @@ Teile mit `&` getrennt, in beliebiger Reihenfolge, etwa `#offen&startseite&host=
 
 ## Panel „Prototyp“
 
-Das Kit hängt es neben die App (Knopf unten rechts, gestrichelt, nicht Teil der App; bei schmalen Fenstern kann er Inhalt verdecken, siehe technik/254). Es zeigt die Zustände, Schalter für Randfälle, Lastdaten, System und Sprache, „Zurücksetzen“ (leert localStorage und Protokoll), den `hint` und das Protokoll der Schreibzugriffe: jede Anfrage, die etwas schreiben würde, mit dem Eintrag des Vertrags. Es bleibt über einem modalen Dialog der App bedienbar. Kein eigenes Panel bauen; was fehlt (Aktionen als Knöpfe, technik/256), als Ticket melden.
+Das Kit hängt es neben die App (Knopf unten rechts, gestrichelt, nicht Teil der App; bei schmalen Fenstern kann er Inhalt verdecken, siehe user-interface/19). Es zeigt die Zustände, Schalter für Randfälle, Lastdaten, System und Sprache, „Zurücksetzen“ (leert localStorage und Protokoll), den `hint` und das Protokoll der Schreibzugriffe: jede Anfrage, die etwas schreiben würde, mit dem Eintrag des Vertrags. Es bleibt über einem modalen Dialog der App bedienbar. Kein eigenes Panel bauen; was fehlt (Aktionen als Knöpfe, user-interface/21), als Ticket melden.
 
 ## Was der Browser nicht hat
 
-Kein natives Menü, keine echten Terminals, kein Hauptprozess. Der Entwurf bildet nur nach, was er braucht, als Zustand oder in der `.vue` (der Pilot fängt die Taste des Menüs selbst ab); Code der App ändert man dafür nicht. Das Kit führt nicht alles aus, was `src/renderer/src/main.ts` beim Start tut (technik/255).
+Kein natives Menü, keine echten Terminals, kein Hauptprozess. Der Entwurf bildet nur nach, was er braucht, als Zustand oder in der `.vue` (der Pilot fängt die Taste des Menüs selbst ab); Code der App ändert man dafür nicht. Das Kit führt nicht alles aus, was `src/renderer/src/main.ts` beim Start tut (user-interface/20).
 
 ## Beim Bau des Tickets
 

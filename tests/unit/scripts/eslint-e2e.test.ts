@@ -110,16 +110,16 @@ describe('isFixme', () => {
 })
 
 describe('ticketPattern', () => {
-  const pattern = ticketPattern(['technik', 'app-rahmen'])
+  const pattern = ticketPattern(['testing', 'app-rahmen'])
 
-  it.each(['technik/205', '(technik/205)', 'siehe technik/205.', 'app-rahmen/27: Fokus', 'technik/83, 106'])(
+  it.each(['testing/41', '(testing/41)', 'siehe testing/41.', 'app-rahmen/27: Fokus', 'testing/15, testing/23'])(
     'findet eine Nummer in „%s“',
     (text) => {
       expect(pattern.test(text)).toBe(true)
     }
   )
 
-  it.each(['support/2', 'jobs/05-agenten', 'x/technik/2', 'technik/205-geruest', 'technik/205.md', 'terminal/62'])(
+  it.each(['support/2', 'jobs/05-agenten', 'x/testing/2', 'testing/205-geruest', 'testing/41.md', 'terminal/62'])(
     'findet keine Nummer in „%s“',
     (text) => {
       expect(pattern.test(text)).toBe(false)
@@ -153,12 +153,12 @@ describe('die Regeln im Linter', () => {
 
   it('meldet test.fixme ohne Ticketnummer und lässt es mit Nummer zu', () => {
     expect(ruleIds("test.fixme('Fall', () => {})")).toEqual(['e2e/fixme-with-ticket'])
-    expect(ruleIds("// technik/205\ntest.describe.fixme('Gruppe', () => {})")).toEqual([])
-    expect(ruleIds("/* technik/205 */\n\n// wackelt\ntest.fixme('Fall', () => {})")).toEqual(['e2e/fixme-with-ticket'])
+    expect(ruleIds("// testing/41\ntest.describe.fixme('Gruppe', () => {})")).toEqual([])
+    expect(ruleIds("/* testing/41 */\n\n// wackelt\ntest.fixme('Fall', () => {})")).toEqual(['e2e/fixme-with-ticket'])
   })
 })
 
-describe('Hilfen der Regel „noPlatformChecks“ (technik/233)', () => {
+describe('Hilfen der Regel „noPlatformChecks“ (testing/64)', () => {
   const id = (name: string) => ({ type: 'Identifier', name })
   const text = (value: unknown) => ({ type: 'Literal', value })
 

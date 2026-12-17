@@ -1,4 +1,4 @@
-// Ordner, wie die App und Git sie schreiben (technik/233): Journeys vergleichen Pfade damit, ohne das
+// Ordner, wie die App und Git sie schreiben (testing/64): Journeys vergleichen Pfade damit, ohne das
 // System selbst abzufragen.
 import { isWindows } from './shared.mjs'
 

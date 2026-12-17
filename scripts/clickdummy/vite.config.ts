@@ -1,9 +1,9 @@
 /**
- * Die Vite-Konfiguration der Clickdummy-Werkbank (technik/249): `npm run clickdummy -- <bereich>/<thema>` startet
+ * Die Vite-Konfiguration der Clickdummy-Werkbank (user-interface/14): `npm run clickdummy -- <bereich>/<thema>` startet
  * damit einen Dev-Server mit Neuladen für `.scratch/<bereich>/prototype/<thema>/main.ts`. Den Einstieg wählt
  * scripts/clickdummy/serve.mjs und gibt ihn in MINIMAP_CLICKDUMMY_ENTRY weiter. Wie `npm run dev:web`
  * (vite.config.web.ts): falscher Transport, kein Hauptprozess, dieselbe CSP wie die App. `npm run clickdummy:build`
- * (build.mjs, technik/251) baut damit eine einzige Datei `dist/clickdummy.html` (single-file.ts), ohne CSP.
+ * (build.mjs, user-interface/16) baut damit eine einzige Datei `dist/clickdummy.html` (single-file.ts), ohne CSP.
  */
 import { relative } from 'node:path'
 import { fileURLToPath } from 'node:url'

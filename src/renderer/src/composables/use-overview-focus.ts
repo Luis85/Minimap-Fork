@@ -19,7 +19,7 @@ interface OverviewFocusInputs {
 }
 
 /**
- * Der Fokus in der Übersicht (technik/248): Pfeiltasten von Kachel zu Kachel, zurück an die
+ * Der Fokus in der Übersicht (infrastructure/24): Pfeiltasten von Kachel zu Kachel, zurück an die
  * letzte Stelle, nicht in einer ausgeblendeten oder umgezogenen Kachel verloren, und nach
  * „Alle zeigen“ oder Esc am Zähler, der den Filter gesetzt hatte (F14).
  */

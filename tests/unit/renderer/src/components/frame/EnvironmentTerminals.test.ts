@@ -9,7 +9,7 @@ import { sids } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
 
 // Aus der E2E „Nach einem Absturz des Helfers hängt jede Kachel von selbst wieder an, mit einem Hinweis“
-// (Job 03), die nur unter Windows lief (technik/233): Nur dort halten die Terminals einen eigenen Helfer.
+// (Job 03), die nur unter Windows lief (testing/64): Nur dort halten die Terminals einen eigenen Helfer.
 // Die Kennung `win32` steht im Test, nicht im System, auf dem er läuft; unter ihr hängen höchstens
 // zwei Terminals zugleich an.
 

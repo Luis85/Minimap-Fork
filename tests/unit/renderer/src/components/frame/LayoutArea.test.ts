@@ -16,7 +16,7 @@ import type { Session } from '@src/shared/session'
 
 // Die Anordnung mit echten Feldern, Teilern und Knöpfen; Vorschau und Leseansicht haben eigene Tests
 // und stehen hier nur mit Titel, Vergrößern und ✕ wie in ihrer Kopfzeile (app-rahmen/38, 41, 42).
-// Vorher E2E in 14e-felder-per-tastatur und 14b-felder-teilen-und-vergroessern (technik/200).
+// Vorher E2E in 14e-felder-per-tastatur und 14b-felder-teilen-und-vergroessern (testing/37).
 
 const header = (title: string, pane: string, onClose: () => void) =>
   h('header', [
@@ -230,7 +230,7 @@ describe('LayoutArea: Feld vorübergehend vergrößern (app-rahmen/42)', () => {
   })
 })
 
-// Vorher E2E in 14e-felder-per-tastatur und 14f-zurueck-und-vor, je „… ins Bild …“ (technik/211).
+// Vorher E2E in 14e-felder-per-tastatur und 14f-zurueck-und-vor, je „… ins Bild …“ (testing/47).
 describe('LayoutArea: das aktive Feld kommt ins Bild, wenn der Hauptbereich rollt', () => {
   const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
   const scrolled = vi.fn<(this: Element, options?: ScrollIntoViewOptions) => void>()

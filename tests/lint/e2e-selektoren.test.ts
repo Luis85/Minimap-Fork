@@ -1,7 +1,7 @@
 // Journeys finden Elemente wie der Nutzer: über Rolle und Namen (`byRole`) oder sichtbaren Text
 // (`find('button=Speichern')`). CSS-Klassen, IDs und XPath in einem festen Selektor-Text für `find`, `findAll`
 // und die Methoden `querySelector`, `querySelectorAll`, `locator` und `closest` nur mit dem Kommentar
-// `// ohne Namen: …` in der Zeile darüber (docs/e2e-teststrategie.md, technik/205). Die Eigenschaften unter
+// `// ohne Namen: …` in der Zeile darüber (docs/e2e-teststrategie.md, testing/41). Die Eigenschaften unter
 // eigenschaften/ prüft die Regel nicht.
 import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
@@ -15,7 +15,7 @@ async function selectorFindings(file: string, body: string): Promise<string[]> {
   return found.filter((line) => line.startsWith('e2e/named-selectors:'))
 }
 
-describe('Selektoren in Journeys (technik/205)', { timeout: 30_000 }, () => {
+describe('Selektoren in Journeys (testing/41)', { timeout: 30_000 }, () => {
   it.each([
     ['eine Klasse', "export const x = find('button.keep')"],
     ['eine ID', "export const x = find('#session-tree')"],

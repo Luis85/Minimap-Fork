@@ -1,4 +1,4 @@
-// Das Beispiel der Clickdummy-Werkbank (technik/249, 250): `npm run clickdummy -- beispiel`. So beginnt jeder
+// Das Beispiel der Clickdummy-Werkbank (user-interface/14, 250): `npm run clickdummy -- beispiel`. So beginnt jeder
 // Clickdummy unter .scratch/<bereich>/prototype/<thema>/main.ts; Komponenten nur über `root`, siehe ../kit.ts.
 // Zustände `#start` und `#hinweis`, Randfälle `#lange-namen` und `#keine-orte`, Lastdaten `#last`, Panel `&panel`.
 import { mountClickdummy } from '@clickdummy/kit'

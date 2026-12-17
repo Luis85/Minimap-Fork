@@ -244,7 +244,7 @@ describe('Subagents in der Kopfzeile', () => {
   })
 })
 
-describe('canOpen (technik/143)', () => {
+describe('canOpen (architecture/78)', () => {
   it('geht auf, sobald der Ort der Session bekannt ist, als Terminal, Leseansicht oder nirgends', () => {
     expect(canOpen(session({ location: 'app' }))).toBe(true)
     expect(canOpen(session({ location: 'terminal' }))).toBe(true)
@@ -253,7 +253,7 @@ describe('canOpen (technik/143)', () => {
   })
 })
 
-describe('tileOriginLine (technik/248)', () => {
+describe('tileOriginLine (infrastructure/24)', () => {
   it('mit Symbol erklärt der Tooltip die Herkunft, ohne Symbol wiederholt er das Wort', () => {
     const background = tileOriginLine({ location: 'background' }, false)
     expect(background).toMatchObject({ icon: 'layers', text: 'Hintergrund' })

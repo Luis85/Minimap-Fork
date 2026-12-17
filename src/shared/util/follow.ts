@@ -1,5 +1,5 @@
 /**
- * Einem Ding folgen (technik/167): Die App liest es, wenn sich etwas getan
+ * Einem Ding folgen (architecture/91): Die App liest es, wenn sich etwas getan
  * haben kann, und meldet es, wenn es anders ist als zuletzt. Zwei Wege:
  *
  * - `follow`: Meldungen von außen (meist der Port `FileWatcher`) rufen

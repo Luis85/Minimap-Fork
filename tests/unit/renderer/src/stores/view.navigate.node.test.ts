@@ -7,7 +7,7 @@ import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useViewStore, type ViewChange } from '@src/renderer/src/stores/view'
 
-/** `navigate` (technik/178): erst die Wächter, dann der Reducer, dann Eintritt und Austritt. */
+/** `navigate` (user-interface/10): erst die Wächter, dann der Reducer, dann Eintritt und Austritt. */
 
 fakeApi()
 

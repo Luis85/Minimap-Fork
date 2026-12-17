@@ -1,16 +1,16 @@
 name: Prüfungen
 
-# Die Prüfungen jedes Pull Requests, schonend für die Runner (technik/232, technik/237, ADR 0023):
+# Die Prüfungen jedes Pull Requests, schonend für die Runner (infrastructure/22, infrastructure/23, ADR 0023):
 # - Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung) als erstes Tor, genau einmal
 #   je Push; daneben „Umfang“: Ändert der Pull Request nur Doku (scripts/lib/ci-umfang.mjs), läuft sonst nichts.
 # - Linux: ESLint und die Unit-Tests mit Coverage, Build mit Budget, fallow mit Coverage und PTY als zwei Jobs
 #   nebeneinander; die Linux-E2E (electron-e2e-plattform.yml) bei bereiten Pull Requests. Node 26, die zweite Version
-#   aus `engines` (technik/227), nur mit Typprüfung und Unit-Tests: auf main, nachts, von Hand und im Pull Request,
+#   aus `engines` (infrastructure/20), nur mit Typprüfung und Unit-Tests: auf main, nachts, von Hand und im Pull Request,
 #   wenn sich die Abhängigkeiten ändern.
 # - „CI grün“ fasst die Linux-Jobs zusammen und ist die Pflichtprüfung im Ruleset von main.
 # - macOS und Windows je ein Job „Plattform“ (Unit- und Komponententests ohne Coverage, PTY gegen echtes node-pty, Paket
 #   und sein Start): bei bereiten Pull Requests, nachts und von Hand, nicht beim Push auf main. Sie beraten, das Tor
-#   wartet nicht auf sie. Den Rauchtest im Browser unter macOS (technik/235) fährt electron-e2e.yml nachts und mit dem
+#   wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testing/66) fährt electron-e2e.yml nachts und mit dem
 #   Label `alle-systeme`. Fünf macOS-Runner teilen sich alle Branches; jeder macOS-Job je Push kostet Wartezeit.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe: nur die Linux-Prüfungen ohne E2E. `ready_for_review` löst den Workflow neu aus.
@@ -118,19 +118,19 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       # Schreibt auch coverage/coverage-final.json, die quality:health an fallow gibt (CRAP mit gemessener Abdeckung,
-      # codebase-quality/13). Der einzige Lauf mit Coverage.
+      # quality/19). Der einzige Lauf mit Coverage.
       - run: npm test
-      # Budget des Einstiegs am gebauten Paket (codebase-quality/74).
+      # Budget des Einstiegs am gebauten Paket (quality/33).
       - run: npm run build
       - run: npm run budget
-      # Der Pilot der Clickdummy-Werkbank als eine Datei (technik/251, 252): das ganze Fenster der App mit der Übersicht
+      # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 252): das ganze Fenster der App mit der Übersicht
       # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
       # darum hier statt in einem eigenen Job.
       - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
       # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
       # CRAP, gemessen mit der Coverage aus npm test. Den Rest von fallow prüft die Schnellprüfung.
       - run: npm run quality:health
-      # Echtes node-pty (technik/103), hier der Unix-Adapter.
+      # Echtes node-pty (infrastructure/14), hier der Unix-Adapter.
       - run: npm run test:pty
 
   node26:
@@ -232,7 +232,7 @@ jobs:
         timeout-minutes: 15
         env:
           MINIMAP_SERIAL_IO: ${{ runner.os == 'Windows' && '1' || '0' }}
-      # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
+      # Echtes node-pty (infrastructure/14); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
         timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),

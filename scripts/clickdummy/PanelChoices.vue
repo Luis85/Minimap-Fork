@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Zustände, Lastdaten und Randfälle im Panel „Prototyp“ (technik/250), dazu System und Sprache der App (technik/252).
+// Zustände, Lastdaten und Randfälle im Panel „Prototyp“ (user-interface/15), dazu System und Sprache der App (user-interface/17).
 // Ein Zustand wechselt sofort; Daten, System und Sprache laden neu.
 import type { HostId } from './hash'
 import type { Workbench } from './workbench'
