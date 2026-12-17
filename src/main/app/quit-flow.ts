@@ -40,6 +40,24 @@ interface QuitApp {
   quit(): void
 }
 
+/** Was `nothingToAsk` über den Stand der App fragt. */
+interface QuietParts {
+  registry: { environmentPages(): readonly unknown[] }
+  terminals: { anyStopping(): boolean }
+  contributions: { running(): number }
+  nativeSessions: { outstanding(): boolean; runningCount(): number }
+}
+
+/** Ohne Umgebung und ohne Stoppen gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
+export const nothingToAsk =
+  ({ registry, terminals, contributions, nativeSessions }: QuietParts) =>
+  (): boolean =>
+    registry.environmentPages().length === 0 &&
+    !terminals.anyStopping() &&
+    !contributions.running() &&
+    !nativeSessions.outstanding() &&
+    !nativeSessions.runningCount()
+
 export const quitTimeouts = {
   /** Höchstdauer eines einzelnen Schritts beim Beenden. */
   stepLimitMs: 10_000,

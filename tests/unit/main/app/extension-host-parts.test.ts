@@ -20,8 +20,9 @@ function built(withParts = true) {
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     router: { serve } as unknown as AppRouter,
-    build: '0.1.0',
-    boot: () => ({ host: { id: 'linux' }, language: 'de' }),
+    appFiles: { info: () => ({ version: '0.1.0' }) as never },
+    platform: { id: 'linux' },
+    language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
     userExtensions: { list: vi.fn(async () => []), mainParts: vi.fn(async () => [main]) },
     settings: { get: () => [] as never, onSet: () => () => {} },

@@ -39,7 +39,7 @@ import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
-import { quitFlow, quitTimeouts } from './quit-flow'
+import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
 import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
@@ -310,16 +310,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const extensionHost = own(
-    extensionHostParts({
-      ...{ parts: parts.extensionHost, router, scopes, userExtensions, settings, broadcast, log },
-      ...{
-        build: appFiles.info().version,
-        boot: () => ({ host: { id: platform.id }, language: language.chosenLanguage() })
-      },
-      quit: () => quitting.request()
-    })
-  )
+  const needs = { router, scopes, userExtensions, settings, broadcast, log, appFiles, platform, language }
+  const hostProcess = own(extensionHostParts({ ...needs, parts: parts.extensionHost, quit: () => quitting.request() }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
@@ -365,7 +357,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       liveEvents,
       eventJournal,
       userExtensions,
-      extensionHost: extensionHost.host,
+      extensionHost: hostProcess.host,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),
@@ -397,7 +389,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
-    extensionHost.start()
+    hostProcess.start()
   }
 
   shell.useDarkTheme()
@@ -435,13 +427,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
             log
           })
         ),
-      // Ohne Umgebung und ohne Stoppen gibt es nichts zu fragen; dann hält nichts das Beenden an.
-      quiet: () =>
-        registry.environmentPages().length === 0 &&
-        !terminals.anyStopping() &&
-        !contributions.running() &&
-        !nativeSessions.outstanding() &&
-        !nativeSessions.runningCount(),
+      quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions }),
       steps: lifecycle.quitSteps,
       log,
       ...quitTimeouts
@@ -486,7 +472,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           language,
           claudeReady,
           log,
-          restartWithoutExtensions: () => extensionHost.host.restart(true)
+          restartWithoutExtensions: () => hostProcess.host.restart(true)
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.

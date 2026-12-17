@@ -10,7 +10,9 @@
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
 import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
-import type { Boot } from '../../shared/contract/frames'
+import type { HostInfo } from '../../shared/host'
+import type { AppFiles } from '../host'
+import type { AppLanguage } from '../i18n'
 import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
@@ -36,10 +38,11 @@ export interface ExtensionHostAppParts {
 interface Options {
   parts: ExtensionHostAppParts | undefined
   router: AppRouter
-  /** Kern und Host nennen denselben Build. */
-  build: string
-  /** Was der Host mit `welcome` bekommt; gelesen beim Start, wenn die Sprache feststeht. */
-  boot(): Boot
+  /** Kern und Host nennen denselben Build: die Version der App. */
+  appFiles: Pick<AppFiles, 'info'>
+  /** Mit der Sprache, was der Host mit `welcome` bekommt (`Boot`); gelesen beim Start, wenn sie feststeht. */
+  platform: Pick<HostInfo, 'id'>
+  language: Pick<AppLanguage, 'chosenLanguage'>
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
   userExtensions: Pick<UserExtensions, 'list' | 'mainParts'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -54,8 +57,9 @@ export function extensionHostParts(
   options: Options
 ): Disposable & Shutdown & { host: ExtensionHost & HostRoutes; start(): void } {
   const { parts, router, settings, userExtensions } = options
+  const build = options.appFiles.info().version
   const host = createExtensionHost({
-    start: () => (parts ? parts.ipc.start(options.build) : { dispose() {}, onExit() {} }),
+    start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
     disabled: () => settings.get('disabledPlugins'),
     safeMode: parts?.safeMode ?? false,
@@ -77,8 +81,8 @@ export function extensionHostParts(
     },
     start() {
       if (!parts) return
-      const { build, scopes } = options
-      served = router.serve(parts.ipc, { build, boot: options.boot(), scopes, opened: host.opened })
+      const boot = { host: { id: options.platform.id }, language: options.language.chosenLanguage() }
+      served = router.serve(parts.ipc, { build, boot, scopes: options.scopes, opened: host.opened })
       void userExtensions.list().then(() => host.refresh())
     },
     name: 'extensions.relaunch',
