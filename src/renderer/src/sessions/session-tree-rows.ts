@@ -15,6 +15,20 @@ export function rowStarts(node: TreeNode, foldLabel: (count: number) => string):
   return [node.title]
 }
 
+/**
+ * Die Zeile mit dem wandernden Tabindex (technik/249, aus `use-session-tree-focus.ts`): die zuletzt
+ * fokussierte, sonst die der aktuellen Session (`currentKey`), sonst die erste.
+ */
+export function activeRowKey(
+  keys: readonly string[],
+  focusKey: string | undefined,
+  currentKey: string | undefined
+): string | undefined {
+  if (focusKey && keys.includes(focusKey)) return focusKey
+  if (currentKey && keys.includes(currentKey)) return currentKey
+  return keys[0]
+}
+
 /** Ein Schlüssel nach dem Umbenennen; ohne Schlüssel keiner. */
 export function movedKey(key: string | undefined, renamed: ReadonlyMap<string, string>): string | undefined {
   return key && (renamed.get(key) ?? key)

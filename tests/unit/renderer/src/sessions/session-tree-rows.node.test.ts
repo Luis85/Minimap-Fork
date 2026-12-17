@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
 import type { TreeNode } from '@src/renderer/src/sessions/session-tree'
 import {
+  activeRowKey,
   describedByIds,
   failureStale,
   movedKey,
@@ -112,5 +113,16 @@ describe('Öffnen aus dem Baum (technik/248)', () => {
     expect(describedByIds(false, true)).toBe('session-tree-error')
     expect(describedByIds(true, false)).toBe('session-tree-tip')
     expect(describedByIds(false, false)).toBeUndefined()
+  })
+})
+
+describe('activeRowKey: die Zeile mit dem wandernden Tabindex (technik/249)', () => {
+  const keys = ['f:a', 's:1', 's:2']
+
+  it('die zuletzt fokussierte, sonst die aktuelle Session, sonst die erste', () => {
+    expect(activeRowKey(keys, 's:2', 's:1')).toBe('s:2')
+    expect(activeRowKey(keys, 's:weg', 's:1')).toBe('s:1')
+    expect(activeRowKey(keys, undefined, 's:weg')).toBe('f:a')
+    expect(activeRowKey([], undefined, undefined)).toBeUndefined()
   })
 })
