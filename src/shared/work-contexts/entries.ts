@@ -24,7 +24,7 @@ const entryText = v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.text), v.check(noN
 const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(ENTRY_LIMITS.label), v.check(noNul))
 
 /** Schlüssel eines Abschnitts, etwa `notes`, `decisions` oder `tasks`; Vorlagen (54) legen weitere an. */
-const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/u))
+const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 
 export const entrySchema = v.object({ id, section: sectionKey, text: entryText })
 export type WorkContextEntry = v.InferOutput<typeof entrySchema>
