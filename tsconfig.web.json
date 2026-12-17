@@ -12,7 +12,9 @@
     "tests/support/**/*.ts",
     "tests/web/**/*.ts",
     "scripts/clickdummy/**/*.ts",
-    "scripts/clickdummy/**/*.vue"
+    "scripts/clickdummy/**/*.vue",
+    ".scratch/*/prototype/**/*.ts",
+    ".scratch/*/prototype/**/*.vue"
   ],
   "exclude": [
     "tests/unit/fake-window.ts",
