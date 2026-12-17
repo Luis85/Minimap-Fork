@@ -85,6 +85,8 @@ export const AREAS = [
   [`${RENDERER}sessions/worktree`, WORKTREES],
   [`${COMPONENTS}sessions/Worktree`, WORKTREES],
   [`${RENDERER}stores/worktree`, WORKTREES],
+  [`${COMPONENTS}worktrees/`, WORKTREES],
+  [`${RENDERER}plugins/worktrees`, WORKTREES],
   [`${RENDERER}setup/`, SETUP],
   [`${COMPONENTS}setup/`, SETUP],
   [`${RENDERER}stores/setup`, SETUP],
