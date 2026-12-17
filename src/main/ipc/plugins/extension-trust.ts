@@ -11,6 +11,7 @@
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { contentText, trustedAfter, trustedIn, type TrustedHashes } from '../../../shared/extension-api/trust'
+import type { Refused } from '../../../shared/file-problem'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 
@@ -25,7 +26,8 @@ export interface ExtensionContent {
   readonly digests: ReadonlyMap<string, string>
 }
 
-export type SaveResult = { saved: true } | { reason: 'failed' }
+/** Gespeichert, oder `failed`, wenn das Schreiben scheiterte. */
+export type SaveResult = { saved: true } | Refused<'failed'>
 
 interface ExtensionTrust {
   /** Der Inhalt des Ordners `folder` in `root`; `undefined`, wenn er sich nicht ganz lesen lässt. */

@@ -7,8 +7,11 @@ import { describe, expect, it } from 'vitest'
 // Ordner des Bündels (`main` in package.json, also out/main), nicht der Ordner der
 // Quelldatei. Wer eine Datei verschiebt, darf solche Pfade nicht mitverschieben.
 
-/** Was der Build neben dem Hauptprozess ablegt und der Hauptprozess lädt: der Ordner der Oberfläche (security/06) und der Preload. */
-const BUILD_FILES = ['out/renderer', 'out/preload/index.cjs']
+/**
+ * Was der Build neben dem Hauptprozess ablegt und der Hauptprozess lädt: der Ordner der Oberfläche (security/06), der
+ * Preload und der Einstieg des Erweiterungs-Host-Prozesses (erweiterungen/12, `mainInputs` in electron.vite.config.ts).
+ */
+const BUILD_FILES = ['out/renderer', 'out/preload/index.cjs', 'out/main/extension-host.js']
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { main: string }
 const bundleDir = resolve(dirname(pkg.main))

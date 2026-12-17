@@ -69,7 +69,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
 import { envValue, readEnv } from '../../shared/env-catalog'
-import { HOST_BUNDLE, SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
+import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -113,9 +113,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
-    // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js`; `--safe-mode` startet ohne ihn (Q23).
+    // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js` (`mainInputs` in
+    // `electron.vite.config.ts`); `--safe-mode` startet ohne ihn (Q23).
     extensionHost: {
-      ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, HOST_BUNDLE))),
+      ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den

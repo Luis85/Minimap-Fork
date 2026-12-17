@@ -10,6 +10,3 @@ export const SLOW_CONSUMER_EXIT = 75
 
 /** Der Schalter der Kommandozeile für den abgesicherten Start ohne Erweiterungen von Nutzern (Q23). */
 export const SAFE_MODE_SWITCH = '--safe-mode'
-
-/** Der Name des gebauten Einstiegs neben `out/main/index.js` (`electron.vite.config.ts`). */
-export const HOST_BUNDLE = 'extension-host.js'
