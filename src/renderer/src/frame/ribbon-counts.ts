@@ -26,7 +26,6 @@ export interface CountSources {
   runs: number
   /** Felder der Anordnung. */
   panes: number
-  worktrees: number
   prototypes: number
   /** Offene Rückmeldungen über alle Prototypen. */
   openNotes: number
@@ -83,7 +82,6 @@ export function areaCounts(sources: CountSources): AreaCounts {
     features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
     inbox: inboxCount(sources),
     workflows: sources.runs ? running(sources.runs) : undefined,
-    worktrees: plain(sources.worktrees),
     studio: sources.openNotes ? word(m().studio.openNotes(sources.openNotes)) : plain(sources.prototypes)
   }
 }

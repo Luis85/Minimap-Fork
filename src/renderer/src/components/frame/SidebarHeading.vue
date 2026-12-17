@@ -118,8 +118,6 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   explorer: () => [collapse()],
   // Das Plus legt einen Arbeitsstand an; die Liste trägt das Feld für den Namen (M15, Ticket 53).
   workContexts: () => [plus(t.value.workContexts.create, () => emit('add-work-context'))],
-  // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
-  worktrees: () => [],
   studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })],
   settings: () => []
 }
