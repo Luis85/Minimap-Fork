@@ -1,12 +1,12 @@
 import type { Terminal } from '@xterm/xterm'
 import { computed } from 'vue'
 import type { TerminalData } from '../../../shared/terminal'
-import { dialogKeepsKeys, focusStep } from '../terminal/terminal-focus'
+import { dialogKeepsKeys, focusStep, holdsFocus } from '../terminal/terminal-focus'
 import type { useDialogsStore } from '../stores/dialogs'
 import type { useDragStore } from '../stores/drag'
 import type { useOverlaysStore } from '../stores/overlays'
 import type { useViewStore } from '../stores/view'
-import { holdsFocus, useTerminalFocus } from './use-terminal-intent'
+import { useTerminalFocus } from './use-terminal-intent'
 
 interface FocusInputs {
   sessionId: () => TerminalData['sessionId']

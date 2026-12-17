@@ -32,3 +32,17 @@ export function focusStep(state: FocusState): 'blur' | 'focus' | 'none' {
   if (state.startStepsHold()) return 'none'
   return state.dialogHolds || state.pickerOpen || state.covered ? 'none' : 'focus'
 }
+
+/**
+ * Die Kopfzeile des Feldes behält die Tastatur; die Suche hält sie als Dialog (`holdsKeys`).
+ * Die Aufbauschritte einer Session geben sie nach dem ersten Bild ab (`yieldsFrom`). Aus
+ * `use-terminal-intent.ts` hierher gezogen (technik/249); `active` ist das fokussierte Element.
+ */
+export function holdsFocus(
+  pane: Element | null | undefined,
+  yieldsFrom?: string,
+  active: Element | null = document.activeElement
+): boolean {
+  if (!active) return false
+  return pane?.contains(active) === true && (yieldsFrom === undefined || !active.closest(yieldsFrom))
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialogKeepsKeys, focusStep } from '@src/renderer/src/terminal/terminal-focus'
+import { dialogKeepsKeys, focusStep, holdsFocus } from '@src/renderer/src/terminal/terminal-focus'
 
 // Wann das Terminal einer Session die Tastatur nimmt (technik/248, 249).
 
@@ -38,5 +38,25 @@ describe('Tastatur des Terminals', () => {
     expect(['rename', 'rename-shell', 'app-search'].map(dialogKeepsKeys)).toEqual([true, true, true])
     expect(dialogKeepsKeys('confirm')).toBe(false)
     expect(dialogKeepsKeys(undefined)).toBe(false)
+  })
+})
+
+describe('holdsFocus: das Feld behält die Tastatur (technik/249)', () => {
+  /** Ein Element, das nur `closest` kennt: `steps` liegt in den Aufbauschritten. */
+  const element = (steps = false) => ({ closest: () => (steps ? {} : null) }) as unknown as Element
+  const pane = (inside: Element) => ({ contains: (one: Element) => one === inside }) as unknown as Element
+
+  it('nur, wenn der Fokus im Feld liegt; ohne Fokus oder Feld nie', () => {
+    const active = element()
+    expect(holdsFocus(pane(active), undefined, active)).toBe(true)
+    expect(holdsFocus(pane(element()), undefined, active)).toBe(false)
+    expect(holdsFocus(undefined, undefined, active)).toBe(false)
+    expect(holdsFocus(pane(active), undefined, null)).toBe(false)
+  })
+
+  it('die Aufbauschritte geben die Tastatur ab', () => {
+    const steps = element(true)
+    expect(holdsFocus(pane(steps), '.start-steps', steps)).toBe(false)
+    expect(holdsFocus(pane(steps), undefined, steps)).toBe(true)
   })
 })
