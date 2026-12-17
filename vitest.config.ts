@@ -151,7 +151,12 @@ export default defineConfig({
             name: 'renderer-node',
             environment: 'node',
             include: ['tests/unit/renderer/**/*.node.test.ts'],
-            exclude
+            exclude,
+            // Ohne Isolation (technik/249): Die Dateien eines Workers teilen sich die geladenen Module, statt sie je
+            // Datei neu auszuwerten (Importe waren 78 % der Zeit). `setup-renderer-node.ts` gibt jeder Datei den
+            // Zustand, den sie mit eigenem Worker hätte.
+            isolate: false,
+            setupFiles: ['./tests/unit/setup-renderer-node.ts']
           }
         },
         {
