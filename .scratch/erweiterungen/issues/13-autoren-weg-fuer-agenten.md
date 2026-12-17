@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 11, 12
+**Blocked by:** 11, 12, 17
 
 **Status:** needs-triage
 
@@ -12,7 +12,7 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
 ## Abnahmekriterien
 
-- [ ] Die Vorlage legt das Gerüst aus der Vorlage von 09 unter `.minimap/extensions/<id>/` an und gibt der Session die API-Doku mit; keine Hooks, keine Änderung an der Konfiguration von Claude Code.
+- [ ] Die Vorlage gibt der Session den MCP-Werkzeugsatz „extensions“ aus 17 und legt das Gerüst aus der Vorlage von 09 unter `.minimap/extensions/<id>/` an und gibt der Session die API-Doku mit; keine Hooks, keine Änderung an der Konfiguration von Claude Code.
 - [ ] Im Entwicklermodus lädt eine geänderte Erweiterung ohne Neustart neu; Ladefehler stehen als Wort mit Grund bei der Erweiterung.
 - [ ] Eine mit der Vorlage von einem Agenten gebaute Beispiel-Erweiterung läuft (Research A-15).
 

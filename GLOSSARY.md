@@ -383,3 +383,13 @@ _English_: Core extension
 Der eine Hilfsprozess (`utilityProcess`), in dem die Haupt-Teile aller Nutzer-Erweiterungen laufen. Stürzt er ab, startet die App ihn einmal neu und schaltet danach die fehlerhafte Erweiterung ab. Im Renderer heißt der Teil, der Beiträge einsetzt, ebenfalls Host, ist aber kein Prozess.
 _Avoid_: Plugin-Host, Sandbox (er ist keine)
 _English_: Extension host
+
+**Ereignis**:
+Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
+_Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
+_English_: Event
+
+**Journal der Ereignisse**:
+Die Datei unter den Nutzerdaten, in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.
+_Avoid_: Event-Log, Audit-Log
+_English_: Event journal

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 05
+**Blocked by:** 05, 15
 
 **Status:** ready-for-agent
 
@@ -12,7 +12,7 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
 ## Abnahmekriterien
 
-- [ ] API v1: `files` (`read`, `update` nur mit `expect`, `follow`, `poll`), `sessions` (`list`, `status`, `start` mit Vorlage), `tickets` (lesen, `writeTicket`), `commands`, `settings`, `data` (`loadData`/`saveData`), `logger`, `environment`; Ergebnisse mit `reason` aus geschlossener Menge.
+- [ ] API v1: `files` (`read`, `update` nur mit `expect`, `follow`, `poll`), `sessions` (`list`, `status`, `start` mit Vorlage), `tickets` (lesen, `writeTicket`), `commands`, `settings`, `data` (`loadData`/`saveData`), `logger`, `environment`, `events` (`on`, `since`, aus 14 und 15); Ergebnisse mit `reason` aus geschlossener Menge.
 - [ ] Gurte mit Unit-Tests: `update` ohne `expect` verweigert; Schreiben unter `.claude/`, in `.mcp.json` und `CLAUDE.md` verweigert; kein Terminal-Schreiben, keine Benachrichtigung, kein Ton in der API.
 - [ ] Valibot-Schema für `extension.json` (id, Name, Version, `minAppVersion`, `renderer`, `main`, Beiträge, `provides`/`uses`, Einstellungen, Texte); Fixtures gültiger und ungültiger Manifeste unter `fixtures/erweiterungen/`.
 - [ ] Typenpaket und Vorlage bauen eine Beispiel-Erweiterung zu ESM-Bündeln; Doku der API sagt ausdrücklich, dass die Gurte kein Sicherheitsrand sind.

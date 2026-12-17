@@ -22,3 +22,5 @@ Noch keiner.
 ## Erweiterungs-API
 
 Die Plugin-API (`@minimap/extension-api`, Bereich `.scratch/erweiterungen/`, ADR 0021) hat bis zu einer öffentlichen Veröffentlichung kein Semver-Versprechen. Jede Änderung an ihr, an `extension.json` oder an den Behältern für Beiträge steht hier mit Datum, Grund und dem Weg für bestehende Erweiterungen; Teile mit `unstable` dürfen sich ändern, stehen aber trotzdem hier. Eine Erweiterung nennt in `minAppVersion` die älteste Version, mit der sie läuft. Befehls-IDs von Erweiterungen sind namensräumig (`<id>.<befehl>`) und so stabil wie die des Kerns.
+
+Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Kerns, das Format des Journals unter `userData/events/` und die Form des Cursors. Die CLI liest das Journal direkt; eine Änderung am Format steht hier mit dem Weg für bestehende Leser.

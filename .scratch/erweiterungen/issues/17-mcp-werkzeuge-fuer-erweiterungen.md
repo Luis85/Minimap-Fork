@@ -1,0 +1,22 @@
+# 17: MCP-Werkzeugsatz „extensions“ für Agenten
+
+**What to build:** Ein MCP-Server über stdio gibt Agenten Werkzeuge, um eine Erweiterung anzulegen, zu prüfen, zu bauen und neu zu laden: `scaffold_extension`, `validate_manifest`, `build_extension`, `reload_extension`, `extension_status`, `describe_api` und `list_events` (Q35, Q36).
+
+**Type:** task
+
+**Blocked by:** 09, 10, 11, 14
+
+**Status:** needs-triage
+
+Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 10.
+
+## Abnahmekriterien
+
+- [ ] Server unter `src/main/adapters/extension-tools/`, gestartet über `--mcp-config` wie der Server „studio“. Keine Hooks, kein Eintrag in `.mcp.json`, keine Änderung an der Konfiguration von Claude Code; die Datei für `--mcp-config` liegt unter den Nutzerdaten.
+- [ ] Freigegeben nur für Sessions aus der Vorlage „Neue Erweiterung“ oder nach Freigabe des Nutzers für eine Session. Ein Test zeigt: Andere Sessions bekommen den Server nicht.
+- [ ] Jedes Werkzeug hat ein Eingabe-Schema und liefert einen Wert oder einen `reason` aus geschlossener Menge. `describe_api` und `list_events` kommen aus der Laufzeitbeschreibung des Vertrags.
+- [ ] Schreibziel nur der Ordner der einen Erweiterung, geprüft nach dem Auflösen von Links. Pfade außerhalb, `.claude/`, `.mcp.json` und `CLAUDE.md` sind verweigert (Unit-Tests mit Links und `..`).
+- [ ] `reload_extension` und `extension_status` wirken nur im Entwicklungsordner und gehen über das Gateway an den Kern. Ohne laufende App liefern sie `reason: 'app-not-running'`.
+- [ ] Ein Agent baut mit den Werkzeugen eine Beispiel-Erweiterung, die ein Ereignis abonniert. Eine E2E-Journey oder ein Rundlauf-Test mit dem echten Server belegt das.
+
+## Comments

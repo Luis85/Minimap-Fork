@@ -1,0 +1,20 @@
+# 16: Ereignisse in der Erweiterungs-API und eigene Ereignisse
+
+**What to build:** Erweiterungen abonnieren Ereignisse des Kerns über `events.on` und lesen mit `events.since` nach. Sie dürfen eigene Ereignisse unter `ext.<id>.*` mit Schema im Manifest erklären und senden (Q30, Q32).
+
+**Type:** task
+
+**Blocked by:** 09, 12, 15
+
+**Status:** needs-triage
+
+Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 6 und 9.
+
+## Abnahmekriterien
+
+- [ ] `events.on` und `events.since` in der API v1 für Haupt- und Renderer-Teile, Kern- und Nutzer-Erweiterungen gleich. Abos enden beim Abschalten (`Scope`).
+- [ ] Manifest: `events` mit Schemas für `ext.<id>.*`. Der Host prüft beim Senden Schema und Absender. Ereignisse des Kerns oder einer fremden Kennung zu senden, ist verweigert (Unit-Tests).
+- [ ] Andere Erweiterungen abonnieren `ext.<id>.*` nur mit `uses` (Q22).
+- [ ] Eine Probe-Erweiterung im Erweiterungs-Host empfängt `ticket.moved` und sendet ein eigenes Ereignis, das eine zweite Erweiterung empfängt (Rundlauf-Test über MessagePort).
+
+## Comments

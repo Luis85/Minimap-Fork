@@ -125,3 +125,20 @@ Die Gurte sind kein Sicherheitsrand: Ein Haupt-Teil mit Node und ein Renderer-Te
 | Abschaltbare Kern-Erweiterungen | Freies DOM außerhalb von Behältern, eigene Benachrichtigungen |
 | Manifest mit `minAppVersion` | Store und Verzeichnis (erst nach Q3-Neubewertung) |
 | `loadData`/`saveData` | Verzögerte Ansichten nachträglich: hier von Anfang an lazy |
+
+## 9. Ereignisse (Q29–Q34, ADR 0027)
+
+- **Katalog:** `src/shared/contract/events/` hält die Ereignisse des Kerns als Einträge des Vertrags (`define.ts`, Art „Ereignis“), je Bereich eine Datei. Jedes hat ein Schema, `clients` (ADR 0024) und einen Satz im Katalog der Doku, der aus der Laufzeitbeschreibung erzeugt wird. Ein Lint-Test prüft: Name `<bereich>.<was-geschah>`, Nutzlast nur aus Kennungen, Marken und Picklisten, kein freier Text.
+- **Quelle:** Ein Ereignis entsteht an genau einer Stelle im Kern, dort, wo der Zustand wechselt (zum Beispiel `next` im Lebenszyklus der Terminals, `writeTicket`, der Wächter). Ein Port `EventSink` nimmt es an, vergibt `id` und `at`, schreibt es ins Journal und gibt es an die Verbindungen weiter, die es abonniert haben. Die Routen veröffentlichen keine Ereignisse am Sink vorbei.
+- **Abo:** `events.on(name, handler)` in der API v1 und für Fenster `window.minimap.events.on`. Beides läuft über `evt` im Strom der Verbindung; das Abo endet mit dem `Scope` (Erweiterung) bzw. dem `ConnectionScope` (Verbindung).
+- **Journal:** Adapter unter `src/main/adapters/event-journal/`, eine Datei mit JSON-Zeilen je Tag unter `userData/events/`, höchstens 7 Tage und 50 MB, haltbares Anhängen wie bei anderen Schreibern (Reliability). Der Cursor ist `<startkennung>:<id>`. `events.since(cursor)` liest daraus. Ein abgelaufener Cursor liefert `reason: 'expired'`. Die CLI liest die Datei ohne App.
+- **Gegendruck:** Je Verbindung eine begrenzte Warteschlange. Läuft sie über, trennt der Kern die Verbindung mit Grund `slow-consumer`; der Client liest über den Cursor nach.
+- **Eigene Ereignisse:** `ext.<id>.*` mit Schema im Manifest. Der Host prüft beim Senden gegen das Schema und gegen die Kennung der sendenden Erweiterung.
+
+## 10. Werkzeuge für Agenten (Q35, Q36)
+
+- **Server:** `src/main/adapters/extension-tools/` als stdio-Server mit Node, gestartet über `--mcp-config` wie der Server „studio“ (`src/main/adapters/studio-tool/`). Die Datei für `--mcp-config` liegt unter den Nutzerdaten, nicht im Repository.
+- **Ohne App:** `scaffold_extension`, `validate_manifest`, `build_extension`, `describe_api` und `list_events` brauchen den Kern nicht. Sie nutzen das Schema des Manifests, die Vorlage und die Laufzeitbeschreibung aus `src/shared/`.
+- **Mit App:** `reload_extension` und `extension_status` gehen über das Gateway an den Kern, wie beim Server „studio“, und sind nur für den Entwicklungsordner freigeschaltet.
+- **Grenzen:** Schreibziel ist nur der Ordner der einen Erweiterung, geprüft mit einem Pfadvergleich nach dem Auflösen von Links. Dazu gelten die Gurte aus Abschnitt 6. Jedes Werkzeug liefert einen Wert oder einen `reason` aus geschlossener Menge.
+
