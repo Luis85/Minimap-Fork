@@ -1,7 +1,8 @@
 /**
  * Der Bestand der Arbeitsstände in seinem Arbeits-Thread (Ticket 49). Jede schreibende
  * Anfrage ist eine Transaktion `BEGIN IMMEDIATE`: Zuordnung, Anlage und Änderung samt
- * Revision und Bestandsgeneration werden zusammen dauerhaft oder gar nicht.
+ * Revision und Bestandsgeneration werden zusammen dauerhaft oder gar nicht. Lesen steht in
+ * `work-context-rows.ts`, Änderungen und Entwürfe (Ticket 50) in `work-context-writes.ts`.
  */
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -9,32 +10,23 @@ import { parentPort, workerData } from 'node:worker_threads'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
 import { decideBinding, type CheckoutFacts } from '../../../shared/work-contexts/binding'
-import type { WorkContextReason } from '../../../shared/work-contexts/model'
 import { failureOf, openStore, SCHEMA_STEPS, transaction, type SchemaSteps } from './work-context-schema'
+import {
+  CorruptRow,
+  current,
+  draftsOf,
+  historyOf,
+  nextGeneration,
+  read,
+  refuse,
+  revisionOf,
+  rowOf
+} from './work-context-rows'
+import { create, discardDraft, saveDraft, update } from './work-context-writes'
 
-type Op<K> = Extract<WorkContextRequest, { op: K }>
-const refuse = (reason: WorkContextReason) => ({ reason })
-
-/** Eine gespeicherte Zeile passt nicht zum Schema. */
-class CorruptRow extends Error {}
 const text = v.string()
 const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })
 const checkoutRow = v.object({ ...projectRow.entries, checkoutId: text, path: text, folder: text })
-const currentRow = v.object({ revision: v.number(), title: text })
-function rowOf<T>(schema: v.GenericSchema<unknown, T>, row: unknown): T | undefined {
-  if (row === undefined) return undefined
-  const read = v.safeParse(schema, row)
-  if (!read.success) throw new CorruptRow()
-  return read.output
-}
-
-/** Die nächste Bestandsgeneration; jede schreibende Transaktion nimmt genau eine. */
-function nextGeneration(db: DatabaseSync) {
-  const row = db.prepare('UPDATE store SET generation=generation+1 RETURNING generation').get()
-  const generation = rowOf(v.object({ generation: v.number() }), row)?.generation
-  if (generation === undefined) throw new CorruptRow()
-  return generation
-}
 
 const knownCheckout =
   'SELECT c.checkoutId,c.projectId,c.path,c.folder,p.anchor,p.anchorPath FROM checkouts c JOIN projects p USING(projectId) WHERE '
@@ -67,55 +59,8 @@ function bind(db: DatabaseSync, facts: CheckoutFacts, at: number) {
   })
 }
 
-const current =
-  'SELECT c.contextId AS id,c.projectId,r.title,c.revision,c.created,r.created AS updated,r.content ' +
-  'FROM contexts c JOIN revisions r ON r.contextId=c.contextId AND r.revision=c.revision WHERE c.projectId=?'
-function read(db: DatabaseSync, projectId: string, id: string) {
-  return db.prepare(current + ' AND c.contextId=?').get(projectId, id) ?? refuse('not-found')
-}
-
 function list(db: DatabaseSync, projectId: string) {
-  return db
-    .prepare(current + ' ORDER BY c.created,c.rowid')
-    .all(projectId)
-    .map(({ content: _content, ...summary }) => summary)
-}
-
-function addRevision(db: DatabaseSync, id: string, revision: number, title: string, content: string, at: number) {
-  const generation = nextGeneration(db)
-  db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?,?,?)').run(id, revision, generation, 'user', title, content, at)
-}
-
-function create(db: DatabaseSync, { projectId, title, content, at }: Op<'create'>) {
-  return transaction(db, () => {
-    if (!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)) return refuse('not-found')
-    const id = randomUUID()
-    db.prepare('INSERT INTO contexts VALUES(?,?,1,?)').run(id, projectId, at)
-    addRevision(db, id, 1, title, content, at)
-    return read(db, projectId, id)
-  })
-}
-
-function update(db: DatabaseSync, { projectId, id, base, title, content, at }: Op<'update'>) {
-  return transaction(db, () => {
-    const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
-    if (!now) return refuse('not-found')
-    if (now.revision !== base) return refuse('stale')
-    const next = base + 1
-    addRevision(db, id, next, title ?? now.title, content, at)
-    db.prepare('UPDATE contexts SET revision=? WHERE contextId=?').run(next, id)
-    return read(db, projectId, id)
-  })
-}
-
-function revision(db: DatabaseSync, { projectId, id, revision }: Op<'revision'>) {
-  const found = db
-    .prepare(
-      'SELECT r.contextId AS id,r.revision,r.generation,r.origin,r.title,r.content,r.created FROM revisions r ' +
-        'JOIN contexts c USING(contextId) WHERE c.projectId=? AND r.contextId=? AND r.revision=?'
-    )
-    .get(projectId, id, revision)
-  return found ?? refuse('not-found')
+  return db.prepare(current + ' ORDER BY c.created,c.rowid').all(projectId)
 }
 
 function execute(db: DatabaseSync, request: Exclude<WorkContextRequest, { op: 'close' }>) {
@@ -129,9 +74,17 @@ function execute(db: DatabaseSync, request: Exclude<WorkContextRequest, { op: 'c
     case 'read':
       return read(db, request.projectId, request.id)
     case 'revision':
-      return revision(db, request)
+      return revisionOf(db, request.projectId, request.id, request.revision)
+    case 'history':
+      return historyOf(db, request.projectId, request.id)
     case 'update':
       return update(db, request)
+    case 'drafts':
+      return 'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id)
+    case 'save-draft':
+      return saveDraft(db, request)
+    case 'discard-draft':
+      return discardDraft(db, request)
   }
 }
 

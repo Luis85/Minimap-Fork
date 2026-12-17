@@ -42,6 +42,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 const ioSuites = [
   'adapters/sqlite/conformance',
   'adapters/sqlite/work-contexts',
+  'adapters/sqlite/work-context-revisions',
   'agent-inbox/claims',
   'agent-inbox/delivery-crash',
   'agent-inbox/publication',

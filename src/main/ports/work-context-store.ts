@@ -3,10 +3,12 @@
  * nie eine Datei im Projekt. Unabhängig von Quellchat und Git-Historie; ohne Netzwerk und Konto.
  * Umgesetzt mit `node:sqlite` in `adapters/sqlite/work-contexts.ts` (Forschung 47).
  *
- * Projekte und Arbeitsstände haben zufällige, nie wiederverwendete IDs. Jede schreibende
- * Transaktion erhöht die Bestandsgeneration; Revisionen tragen sie. Darauf bauen Historie
- * und Konflikte (50), Abschnittsrechte (51), Vorlagen und Aufgaben (54), Lebenszyklus und
- * Verknüpfungen (57) mit weiteren Schemaversionen auf.
+ * Projekte, Arbeitsstände, Einträge und Vorgänge haben zufällige, nie wiederverwendete IDs. Jede schreibende
+ * Transaktion erhöht die Bestandsgeneration; Revisionen tragen sie. Seit Ticket 50 sichert jede
+ * Änderung Einträge, Revision mit Urheber und Quellsession, Historie, Konflikte und den Vorgang
+ * in einer Transaktion; Entwürfe liegen getrennt vom bestätigten Inhalt. Abschnittsrechte (51),
+ * Vorlagen und Aufgaben (54), Meilensteine (56), Lebenszyklus und Verknüpfungen (57) folgen mit
+ * weiteren Schemaschritten.
  *
  * Sicherungen (Forschung 47): Den aktiven Bestand nie durch eine ältere Kopie ersetzen. Eine
  * Sicherung ist eine isolierte Eingabe, die erst gegen Löschstand und Rechte abzugleichen ist.
@@ -16,11 +18,24 @@ import * as v from 'valibot'
 import type { Refused } from '../../shared/file-problem'
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import {
+  draftSchema,
+  ENTRY_LIMITS,
+  entryChangeSchema,
+  entrySchema,
+  historyItemSchema,
+  provenanceSchema,
+  textLength,
+  type EntryChange,
+  type HistoryItem,
+  type Provenance,
+  type WorkContextDraftState,
+  type WorkContextEntry
+} from '../../shared/work-contexts/entries'
+import {
   idSchema,
   revisionSchema,
   UNCLEAR_CAUSES,
   WORK_CONTEXT_REASONS,
-  workContextContent,
   workContextRevisionSchema,
   workContextSchema,
   workContextSummarySchema,
@@ -39,40 +54,63 @@ type ProjectBinding =
   | { kind: 'bound'; projectId: string; checkoutId: string }
   | { kind: 'unclear'; cause: UnclearCause }
 
-export interface WorkContextDraft {
+export interface NewWorkContext {
+  /** Gleiche ID mit gleichem Inhalt legt nur einmal an. */
+  operationId: string
   title: string
-  content: string
+  entries: WorkContextEntry[]
+  provenance: Provenance
 }
 
 export interface WorkContextChange {
-  /** Die Revision, auf der die Änderung beruht; sonst `stale`. */
+  /** Gleiche ID mit gleichem Inhalt wirkt einmal; mit anderem Inhalt `operation-reused`. */
+  operationId: string
+  /** Die Revision, auf der die Änderung beruht; zusammengeführt wird je Eintrag. */
   base: number
   /** Ohne Titel bleibt der bisherige. */
   title?: string | undefined
-  content: string
+  changes: EntryChange[]
+  provenance: Provenance
+  /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion. */
+  draftId?: string | undefined
 }
+
+export type DraftInput = Omit<WorkContextDraftState, 'saved'>
 
 export interface WorkContextStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   list(projectId: string): Promise<StoreReply<WorkContextSummary[]>>
   /** Legt den Stand mit seiner ersten Revision in einer Transaktion an. */
-  create(projectId: string, draft: WorkContextDraft): Promise<StoreReply<WorkContext>>
+  create(projectId: string, draft: NewWorkContext): Promise<StoreReply<WorkContext>>
   /** `not-found` auch für einen Stand eines anderen Projekts. */
   read(projectId: string, id: string): Promise<StoreReply<WorkContext>>
+  /** Der Inhalt zu einer früheren Revision samt Herkunft. */
   revision(projectId: string, id: string, revision: number): Promise<StoreReply<WorkContextRevision>>
-  /** Hängt eine neue Revision an; frühere bleiben unverändert. */
+  /** Alle Revisionen, älteste zuerst. */
+  history(projectId: string, id: string): Promise<StoreReply<HistoryItem[]>>
+  /** Führt je Eintrag zusammen und hängt eine neue Revision an; frühere bleiben unverändert. */
   update(projectId: string, id: string, change: WorkContextChange): Promise<StoreReply<WorkContext>>
+  drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
+  /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
+  saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
+  /** Verwirft ausdrücklich; ein schon fehlender Entwurf gilt als verworfen. */
+  discardDraft(projectId: string, id: string, draftId: string): Promise<StoreReply<true>>
   close(): Promise<StoreReply<true>>
 }
 
+type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: string } & T
 export type WorkContextRequest =
   | { op: 'bind'; facts: CheckoutFacts; at: number }
   | { op: 'list'; projectId: string }
-  | { op: 'create'; projectId: string; title: string; content: string; at: number }
-  | { op: 'read'; projectId: string; id: string }
-  | { op: 'revision'; projectId: string; id: string; revision: number }
-  | { op: 'update'; projectId: string; id: string; base: number; title?: string; content: string; at: number }
+  | ({ op: 'create'; projectId: string; at: number } & NewWorkContext)
+  | ContextOp<'read'>
+  | ContextOp<'revision', { revision: number }>
+  | ContextOp<'history'>
+  | ContextOp<'update', WorkContextChange & { at: number }>
+  | ContextOp<'drafts'>
+  | ContextOp<'save-draft', { draft: DraftInput; at: number }>
+  | ContextOp<'discard-draft', { draftId: string }>
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -90,7 +128,45 @@ const binding = v.variant('kind', [
   v.object({ kind: v.literal('unclear'), cause: v.picklist(UNCLEAR_CAUSES) })
 ])
 const failure = v.object({ reason: v.picklist(WORK_CONTEXT_REASONS) })
-const valid = (checks: [v.GenericSchema, unknown][]) => checks.every(([schema, value]) => v.is(schema, value))
+const withinText = (items: (WorkContextEntry | EntryChange)[]) => textLength(items) <= ENTRY_LIMITS.text
+const entryList = v.pipe(
+  v.array(entrySchema),
+  v.maxLength(ENTRY_LIMITS.entries),
+  v.check((items: WorkContextEntry[]) => withinText(items))
+)
+const changeList = v.pipe(
+  v.array(entryChangeSchema),
+  v.maxLength(ENTRY_LIMITS.entries),
+  v.check((items: EntryChange[]) => withinText(items))
+)
+const optionalTitle = v.optional(workContextTitle)
+const newContext = v.object({
+  operationId: idSchema,
+  title: workContextTitle,
+  entries: entryList,
+  provenance: provenanceSchema
+})
+const change = v.object({
+  operationId: idSchema,
+  base: revisionSchema,
+  title: optionalTitle,
+  changes: changeList,
+  provenance: provenanceSchema,
+  draftId: v.optional(idSchema)
+})
+const draftInput = v.object({
+  id: idSchema,
+  base: revisionSchema,
+  operationId: idSchema,
+  title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))),
+  changes: changeList
+})
+const ids = v.object({ projectId: idSchema, id: idSchema })
+
+/** Ohne `undefined`-Felder: Der Vorgang vergleicht seinen Inhalt Feld für Feld. */
+function defined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
+}
 
 /** Gemeinsame Prüfung an der Portgrenze: Eingaben vor dem Senden, Antworten mit Schema. */
 export function workContextClient(
@@ -108,52 +184,65 @@ export function workContextClient(
     return read.success ? { value: read.output } : { reason: 'corrupt' }
   }
   const invalid = { reason: 'invalid' } as const
+  /** Prüft Projekt und Stand, dazu eine Eingabe; erst dann geht die Anfrage hinaus. */
+  async function inContext<I, T>(
+    projectId: string,
+    id: string,
+    input: [v.GenericSchema<unknown, I>, unknown] | undefined,
+    request: (input: I) => WorkContextRequest,
+    schema: v.GenericSchema<unknown, T>
+  ): Promise<StoreReply<T>> {
+    if (!v.is(ids, { projectId, id })) return invalid
+    const read = input ? v.safeParse(input[0], input[1]) : { success: true as const, output: undefined as I }
+    return read.success ? call(request(read.output), schema) : invalid
+  }
   return {
     bind: async (input) => (v.is(facts, input) ? call({ op: 'bind', facts: input, at: now() }, binding) : invalid),
     list: async (projectId) =>
       v.is(idSchema, projectId) ? call({ op: 'list', projectId }, v.array(workContextSummarySchema)) : invalid,
-    async create(projectId, { title, content }) {
-      const named = v.safeParse(workContextTitle, title)
-      if (
-        !named.success ||
-        !valid([
-          [idSchema, projectId],
-          [workContextContent, content]
-        ])
-      )
-        return invalid
-      return call({ op: 'create', projectId, title: named.output, content, at: now() }, workContextSchema)
+    async create(projectId, input) {
+      const read = v.safeParse(newContext, input)
+      if (!read.success || !v.is(idSchema, projectId)) return invalid
+      return call({ op: 'create', projectId, at: now(), ...defined(read.output) }, workContextSchema)
     },
-    read: async (projectId, id) =>
-      valid([
-        [idSchema, projectId],
-        [idSchema, id]
-      ])
-        ? call({ op: 'read', projectId, id }, workContextSchema)
-        : invalid,
-    revision: async (projectId, id, revision) =>
-      valid([
-        [idSchema, projectId],
-        [idSchema, id],
-        [revisionSchema, revision]
-      ])
-        ? call({ op: 'revision', projectId, id, revision }, workContextRevisionSchema)
-        : invalid,
-    async update(projectId, id, { base, title, content }) {
-      const named = title === undefined ? undefined : v.safeParse(workContextTitle, title)
-      if (named?.success === false) return invalid
-      if (
-        !valid([
-          [idSchema, projectId],
-          [idSchema, id],
-          [revisionSchema, base],
-          [workContextContent, content]
-        ])
-      )
-        return invalid
-      const request = { op: 'update', projectId, id, base, content, at: now() } as const
-      return call(named ? { ...request, title: named.output } : request, workContextSchema)
-    },
+    read: (projectId, id) =>
+      inContext(projectId, id, undefined, () => ({ op: 'read', projectId, id }), workContextSchema),
+    revision: (projectId, id, revision) =>
+      inContext(
+        projectId,
+        id,
+        [revisionSchema, revision],
+        (number) => ({ op: 'revision', projectId, id, revision: number }),
+        workContextRevisionSchema
+      ),
+    history: (projectId, id) =>
+      inContext(projectId, id, undefined, () => ({ op: 'history', projectId, id }), v.array(historyItemSchema)),
+    update: (projectId, id, input) =>
+      inContext(
+        projectId,
+        id,
+        [change, input],
+        (output) => ({ op: 'update', projectId, id, at: now(), ...defined(output) }),
+        workContextSchema
+      ),
+    drafts: (projectId, id) =>
+      inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
+    saveDraft: (projectId, id, input) =>
+      inContext(
+        projectId,
+        id,
+        [draftInput, input],
+        (draft) => ({ op: 'save-draft', projectId, id, draft: defined(draft), at: now() }),
+        draftSchema
+      ),
+    discardDraft: (projectId, id, draftId) =>
+      inContext(
+        projectId,
+        id,
+        [idSchema, draftId],
+        (draft) => ({ op: 'discard-draft', projectId, id, draftId: draft }),
+        v.literal(true)
+      ),
     close: () => call({ op: 'close' }, v.literal(true))
   }
 }
