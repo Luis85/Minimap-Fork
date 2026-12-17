@@ -23,15 +23,21 @@ import type { InteractionId } from '../../shared/interactions/ids'
 import type { Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
-import type { BrowserHost, BrowserOwner, Geometry } from '../ports/browser-host'
+import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { Page } from '../ports/page'
+
+/** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
+type BrowserOwner = Pick<Page, 'id' | 'isDestroyed'>
 
 interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange'>
-  /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`). */
-  host: BrowserHost
+  /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
+  host?: BrowserHost
   /** Eine neue Instanz: eine Kennung nach `ID_PATTERN`, die auch als Tab-ID taugt. */
   newInstance(): string
+  /** Ein Fenster bekam einen Gast; der Zusammenbau schließt dessen Gäste, wenn das Fenster endet. */
+  opened?(owner: BrowserOwner): void
 }
 
 /** Der aktive Gast einer Frage: Instanz, gezeigte Fassung und das Fenster, dem er gehört. */
@@ -73,7 +79,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (!guest) return Promise.resolve()
     guests.delete(id)
     instances.delete(guest.instance)
-    return host.close(guest.instance)
+    return host?.close(guest.instance) ?? Promise.resolve()
   }
 
   /** Die Fragen einer Umgebung im Rahmen, ohne geschlossene und abgelaufene. */
@@ -93,6 +99,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
     if (!interaction || !page) return refuse('unauthorized')
+    if (!host) return refuse('unavailable')
     const current = guests.get(id)
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
     await retire(id)
@@ -100,6 +107,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest: Guest = { instance, version: interaction.version, owner }
     guests.set(id, guest)
     instances.set(instance, id)
+    parts.opened?.(owner)
     const root = join(interaction.owner.environmentId, ...page.package.split('/'))
     const address = { kind: 'file' as const, root, entry: entryPath(page.entry), isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
@@ -139,7 +147,7 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Die Fläche des Gastes, nur für das Fenster, dem er gehört. */
   function place(owner: BrowserOwner, id: InteractionId, geometry: Geometry): void {
     const guest = guests.get(id)
-    if (guest?.owner.id === owner.id) host.place(guest.instance, geometry)
+    if (guest?.owner.id === owner.id) host?.place(guest.instance, geometry)
   }
 
   /** Das Fenster schließt den Rahmen: sein Gast endet, die Auswahl bleibt. */
@@ -161,7 +169,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (guest && (guest.version !== interaction.version || interaction.state === 'closed')) void retire(interaction.id)
     changed(interaction.owner.environmentId)
   })
-  const hostEvents = host.on((event) => {
+  const hostEvents = host?.on((event) => {
     if (event.kind !== 'closed') return
     const id = instances.get(event.tabId)
     if (id && guests.get(id)?.instance === event.tabId) guests.delete(id)
@@ -176,14 +184,14 @@ export function createInteractionFrame(parts: FrameParts) {
     place,
     close,
     closeScope,
-    isGuest: (page: BrowserOwner) => host.isGuest(page),
+    isGuest: (page: Pick<Page, 'id'>) => host?.isGuest(page) ?? false,
     onChange(listener: (environmentId: string) => void): Disposable {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
     },
     dispose(): void {
       stopChanges()
-      hostEvents.dispose()
+      hostEvents?.dispose()
       for (const id of [...guests.keys()]) void retire(id)
     }
   }

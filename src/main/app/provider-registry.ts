@@ -15,6 +15,7 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
+import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
 import type { AppData } from '../ports/app-data'
@@ -141,7 +142,8 @@ export function composeProviders(
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
-  status: () => ClaudeStatus
+  status: () => ClaudeStatus,
+  interactions?: InteractionLaunch
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -156,7 +158,7 @@ export function composeProviders(
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners))
+    parts.native.claude && own(parts.native.claude(owners, interactions))
   )
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)

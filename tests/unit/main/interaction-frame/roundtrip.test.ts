@@ -13,6 +13,7 @@ import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA, startHarness, type Harness } from '../interaction-mcp/harness'
 
 const T0 = Date.parse('2026-12-17T10:00:00Z')
+const win = (id: number) => ({ id, isDestroyed: () => false })
 const iid = (text: string): InteractionId => interactionIdFrom(text)!
 const eid = (text: string): EventId => eventIdFrom(text)!
 
@@ -57,7 +58,7 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     const { controller, frame } = setup(memory.store)
     harness = await startHarness(controller)
     const agent = await harness.agent()
-    const window = { id: 1 }
+    const window = win(1)
 
     const created = await agent.call('create_interaction', customQuestion('nav-1'))
     expect(created.isError).toBe(false)
@@ -140,8 +141,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     const request = v.parse(interactionRequestSchema, { tool: 'create_interaction', input: customQuestion('nav-1') })
     const created = await first.controller.call(caller, request, signal)
     const interactionId = iid(String('value' in created && Reflect.get(created.value, 'interactionId')))
-    await first.frame.open({ id: 1 }, interactionId)
-    first.frame.send({ id: 1 }, interactionId, { action: 'decline', version: 1, eventId: eid('nein-1') })
+    await first.frame.open(win(1), interactionId)
+    first.frame.send(win(1), interactionId, { action: 'decline', version: 1, eventId: eid('nein-1') })
 
     // Neuer Prozess über demselben Speicher: Die Antwort ist gespeichert, nicht zugestellt.
     const again = setup(memory.restart())

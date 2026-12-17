@@ -12,6 +12,7 @@ import { sessionA } from '../interaction-mcp/harness'
 
 const T0 = Date.parse('2026-12-17T10:00:00Z')
 const ENV = '/projekt'
+const win = (id: number) => ({ id, isDestroyed: () => false })
 const iid = (text: string): InteractionId => interactionIdFrom(text)!
 const eid = (text: string): EventId => eventIdFrom(text)!
 const caller = { environmentId: ENV, principal: 'claude', sessionId: sessionA, runId: 'run-1' }
@@ -44,7 +45,7 @@ async function setup() {
 }
 
 async function openIn(frame: Awaited<ReturnType<typeof setup>>['frame'], window: number, id: InteractionId) {
-  const opened = await frame.open({ id: window }, id)
+  const opened = await frame.open(win(window), id)
   if ('reason' in opened) throw new Error(opened.reason)
   return opened.tabId
 }
@@ -54,8 +55,8 @@ describe('Gast der Frage', () => {
     const { frame, host, id } = await setup()
     const tabId = await openIn(frame, 1, id)
     expect(host.calls).toContain(`open ${tabId} isolated ${tabId}`)
-    expect(await frame.open({ id: 1 }, id)).toEqual({ tabId })
-    expect(await frame.open({ id: 1 }, iid('fremd'))).toEqual({ reason: 'unauthorized' })
+    expect(await frame.open(win(1), id)).toEqual({ tabId })
+    expect(await frame.open(win(1), iid('fremd'))).toEqual({ reason: 'unauthorized' })
   })
 
   it('hat je Frage einen Besitzer: ein zweites Fenster übernimmt, der erste Gast endet', async () => {
@@ -67,10 +68,10 @@ describe('Gast der Frage', () => {
     frame.propose(first, pick('top'))
     expect(frame.items(ENV)[0]?.draft).toBeUndefined()
     frame.propose(second, pick('side'))
-    expect(frame.send({ id: 1 }, id, { action: 'send', version: 1, eventId: eid('x') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('x') })).toEqual({
       reason: 'unauthorized'
     })
-    expect(frame.send({ id: 2 }, id, { action: 'send', version: 1, eventId: eid('x') })).toMatchObject({
+    expect(frame.send(win(2), id, { action: 'send', version: 1, eventId: eid('x') })).toMatchObject({
       sent: { kind: 'answer', optionId: 'side' }
     })
   })
@@ -102,11 +103,11 @@ describe('Lokale Auswahl', () => {
     frame.propose(old, pick('top'))
     expect(frame.items(ENV)[0]?.draft).toBeUndefined()
     // Die Ansicht der alten Fassung bestätigt nichts mehr.
-    expect(frame.send({ id: 1 }, id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
       reason: 'unauthorized'
     })
     const current = await openIn(frame, 1, id)
-    expect(frame.send({ id: 1 }, id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
       reason: 'conflict'
     })
     frame.propose(current, pick('side'))
@@ -121,7 +122,7 @@ describe('Aktionen', () => {
       const { frame, id, controller } = await setup()
       const tabId = await openIn(frame, 1, id)
       frame.propose(tabId, pick('top'))
-      frame.send({ id: 1 }, id, { action, version: 1, eventId: eid('e1'), text: 'Beides' })
+      frame.send(win(1), id, { action, version: 1, eventId: eid('e1'), text: 'Beides' })
       answers.push(controller.book().interactions['i1']?.events.map((event) => event.kind))
     }
     expect(answers).toEqual([['answer'], ['declined'], ['custom_answer']])
@@ -130,12 +131,12 @@ describe('Aktionen', () => {
   it('sendet ohne Auswahl nichts und meldet einen gescheiterten Speicher', async () => {
     const { frame, memory, id } = await setup()
     const tabId = await openIn(frame, 1, id)
-    expect(frame.send({ id: 1 }, id, { action: 'send', version: 1, eventId: eid('e1') })).toMatchObject({
+    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('e1') })).toMatchObject({
       reason: 'invalid_input'
     })
     frame.propose(tabId, pick('top'))
     memory.fail(true)
-    expect(frame.send({ id: 1 }, id, { action: 'send', version: 1, eventId: eid('e1') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('e1') })).toEqual({
       reason: 'unavailable'
     })
     expect(frame.items(ENV)[0]).toMatchObject({ state: 'pending', draft: 'top' })
@@ -149,7 +150,7 @@ describe('Aktionen', () => {
     const tabId = await openIn(frame, 1, id)
     frame.propose(tabId, pick('top'))
     expect(seen).toEqual([ENV])
-    await frame.closeScope({ id: 1 })
+    await frame.closeScope(win(1))
     expect(host.tabs()).toEqual([])
     expect(frame.items(ENV)[0]?.draft).toBe('top')
   })

@@ -30,9 +30,11 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
+import type { InteractionLaunch } from '../ports/interaction-launch'
+import type { InteractionAppParts } from './interactions-parts'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends InboxPorts, StudioAppParts {
+export interface AppParts extends InboxPorts, StudioAppParts, InteractionAppParts {
   workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable
@@ -61,7 +63,7 @@ export interface AppParts extends InboxPorts, StudioAppParts {
     extensions?: NativeExtensions
     owners?(appFiles: AppFiles): CheckoutOwners
     codex(appFiles: AppFiles, owners?: CheckoutOwners): NativeAgentProvider & Disposable
-    claude?(owners?: CheckoutOwners): NativeAgentProvider & Disposable
+    claude?(owners?: CheckoutOwners, interactions?: InteractionLaunch): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows

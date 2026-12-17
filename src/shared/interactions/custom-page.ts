@@ -43,7 +43,7 @@ const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max),
 const questionSchema = v.pipe(
   v.strictObject({
     id: localIdSchema,
-    text: v.optional(text(2_000)),
+    text: v.exactOptional(text(2_000)),
     options: v.pipe(v.array(v.strictObject({ id: localIdSchema, label: text(200) })), v.minLength(2), v.maxLength(50))
   }),
   v.check(({ options }) => new Set(options.map((option) => option.id)).size === options.length)

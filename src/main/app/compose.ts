@@ -61,6 +61,7 @@ import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
+import { composeInteractionFrame, composeInteractions } from './interactions-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -110,6 +111,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
+  const interactionCore = composeInteractions(parts, { appData, appFiles, log, own })
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
@@ -118,7 +120,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       own,
       () => settings,
-      () => claudeStatus.status()
+      () => claudeStatus.status(),
+      interactionCore.launch
     )
   const { cli, data: claudeData, attach } = session
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
@@ -134,6 +137,16 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
+  const interactionFrame = composeInteractionFrame({
+    parts,
+    controller: interactionCore.controller,
+    log,
+    scopeOf,
+    own,
+    broadcast: (entry, value) => broadcast(entry, value)
+  })
+  // Gäste beider Browser-Hosts setzen ihre Policy selbst; den Schutz der App-Seiten bekommen sie nicht.
+  const isGuest = (page: { id: number }) => browser.isGuest(page) || interactionFrame.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -304,6 +317,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
       imageNetwork: parts.imageNetwork,
+      interactionFrame,
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
@@ -375,9 +389,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
-  own(guardEveryPage(shell, browser.isGuest))
+  own(guardEveryPage(shell, isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const drain = terminalDrain({
