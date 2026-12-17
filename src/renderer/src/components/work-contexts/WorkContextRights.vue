@@ -43,7 +43,11 @@ function base(item: SectionLayout, event: Event): void {
     <h2>{{ words.rights.sections }}</h2>
     <div v-for="row in rows" :key="row.item.section" class="right">
       <b>{{ row.name }}</b>
-      <select :value="row.controls.role" :aria-label="words.rights.role(row.name)" @change="role(row.item.section, $event)">
+      <select
+        :value="row.controls.role"
+        :aria-label="words.rights.role(row.name)"
+        @change="role(row.item.section, $event)"
+      >
         <option v-for="value in ROLES" :key="value" :value="value">{{ words.rights.roles[value] }}</option>
       </select>
       <label>

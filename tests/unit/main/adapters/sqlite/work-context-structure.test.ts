@@ -166,7 +166,9 @@ describe('Struktur und Vorlagen im Bestand (Ticket 54)', () => {
     const { projectId, id } = await seeded(store, undefined, [notes])
     expect(valueOf(await store.structure(projectId, id))).toEqual([])
     await store.setSectionRight(projectId, id, { section: 'notes', role: 'read', confirm: true, export: true })
-    const renamed = valueOf(await store.setSection(projectId, id, { section: 'notes', name: 'Notizen', hidden: false, base: false }))
+    const renamed = valueOf(
+      await store.setSection(projectId, id, { section: 'notes', name: 'Notizen', hidden: false, base: false })
+    )
     expect(renamed).toEqual([{ section: 'notes', kind: 'custom', name: 'Notizen', hidden: false, base: false }])
     expect(valueOf(await store.access(projectId, id)).sections).toEqual([
       { section: 'notes', role: 'read', confirm: true, export: true }
@@ -177,10 +179,18 @@ describe('Struktur und Vorlagen im Bestand (Ticket 54)', () => {
   it('lässt bestehende Stände unverändert, wenn sich eine Vorlage später ändert', async () => {
     const store = storeAt(path)
     const old = await seeded(store, 'feature')
-    const before = { sections: valueOf(await store.structure(old.projectId, old.id)), rights: valueOf(await store.access(old.projectId, old.id)) }
+    const before = {
+      sections: valueOf(await store.structure(old.projectId, old.id)),
+      rights: valueOf(await store.access(old.projectId, old.id))
+    }
     await store.close()
     override.sections = () => [
-      { section: 'tests', hidden: true, base: false, right: { section: 'tests', role: 'private', confirm: true, export: false } }
+      {
+        section: 'tests',
+        hidden: true,
+        base: false,
+        right: { section: 'tests', role: 'private', confirm: true, export: false }
+      }
     ]
     const restarted = storeAt(path)
     expect(valueOf(await restarted.structure(old.projectId, old.id))).toEqual(before.sections)

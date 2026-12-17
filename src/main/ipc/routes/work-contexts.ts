@@ -109,9 +109,7 @@ export function routeWorkContexts(
       inWindow(sender, async (environment) => rightsChanged(id, await contexts.revoke(environment, id, grantId))),
     structure: ({ id }, sender) => inWindow(sender, (environment) => contexts.structure(environment, id)),
     setSection: ({ id, change }, sender) =>
-      inWindow(sender, async (environment) =>
-        structureChanged(id, await contexts.setSection(environment, id, change))
-      ),
+      inWindow(sender, async (environment) => structureChanged(id, await contexts.setSection(environment, id, change))),
     moveSection: ({ id, section, position }, sender) =>
       inWindow(sender, async (environment) =>
         structureChanged(id, await contexts.moveSection(environment, id, section, position))

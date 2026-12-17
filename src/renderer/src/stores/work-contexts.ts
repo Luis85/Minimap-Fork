@@ -55,7 +55,9 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   /** Mit Vorlage kopiert der Bestand ihre Struktur und Rechte in den neuen Stand (Ticket 54). */
   async function create(title: string, entries: WorkContextEntry[] = [], template?: TemplateId) {
     const operationId = crypto.randomUUID()
-    const created = settle(await api.workContexts.create({ operationId, title, entries, ...(template && { template }) }))
+    const created = settle(
+      await api.workContexts.create({ operationId, title, entries, ...(template && { template }) })
+    )
     if (created) wanted = created.id
     return show(created)
   }

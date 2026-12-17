@@ -34,7 +34,9 @@ describe('Struktur, Rechte und Aufgaben eines Stands (M15, Ticket 54)', () => {
     const right: SectionRight = { section: 'goal', role: 'suggest', confirm: false, export: true }
     api.answer(contract.workContexts.access, () => ({ value: { sections: [right], grants: [] } }))
     api.answer(contract.workContexts.structure, () => ({ value: [goal] }))
-    api.answer(contract.workContexts.setSectionRight, ({ right: next }) => ({ value: { sections: [next], grants: [] } }))
+    api.answer(contract.workContexts.setSectionRight, ({ right: next }) => ({
+      value: { sections: [next], grants: [] }
+    }))
     const store = useWorkContextStructureStore()
     await store.load(id)
     await store.setRole(id, 'goal', 'edit')

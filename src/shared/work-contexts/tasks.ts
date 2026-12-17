@@ -61,7 +61,8 @@ export const isTaskSection = (section: string): boolean => section === OPEN || s
  * zählen mit, Ausblenden betrifft nur die Darstellung.
  */
 export function shortProgress(entries: readonly WorkContextEntry[]) {
-  const count = (section: SectionKind) => entries.filter((entry) => entry.section === section && entry.text.trim()).length
+  const count = (section: SectionKind) =>
+    entries.filter((entry) => entry.section === section && entry.text.trim()).length
   return { done: count(DONE), open: count(OPEN), blockers: count('blockers'), tests: count('tests') }
 }
 export type ShortProgress = ReturnType<typeof shortProgress>

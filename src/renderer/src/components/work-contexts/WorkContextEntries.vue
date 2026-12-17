@@ -59,7 +59,12 @@ const words = computed(() => t.value.workContextStructure.structure)
         <AppIcon name="close" />
       </button>
     </div>
-    <button type="button" class="button small add" :aria-label="words.addEntry(nameOf(section))" @click="add(section.key)">
+    <button
+      type="button"
+      class="button small add"
+      :aria-label="words.addEntry(nameOf(section))"
+      @click="add(section.key)"
+    >
       {{ text.addEntry }}
     </button>
   </section>

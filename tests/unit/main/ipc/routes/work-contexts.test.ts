@@ -167,3 +167,32 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     expect(await route.call(workContexts.read, { id }, page(1))).toEqual(made)
   })
 })
+
+describe('Struktur über die Route (M15, Ticket 54)', () => {
+  it('legt mit Vorlage an, ändert die Struktur nur im eigenen Projekt und meldet sie allen Fenstern', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [], template: 'release' },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    const first = (reply: { value: { section: string; name?: string }[] } | object) =>
+      'value' in reply ? reply.value.slice(0, 2).map(({ section, name }) => name ?? section) : reply
+    expect(first(await route.call(workContexts.structure, { id }, page(1)))).toEqual(['goal', 'tests'])
+    expect(await route.call(workContexts.structure, { id }, page(2))).toEqual({ reason: 'not-found' })
+    const change = { section: 'tests', name: 'Prüfungen', hidden: false, base: false }
+    expect(await route.call(workContexts.setSection, { id, change }, page(2))).toEqual({ reason: 'not-found' })
+    expect(first(await route.call(workContexts.setSection, { id, change }, page(1)))).toEqual(['goal', 'Prüfungen'])
+    expect(first(await route.call(workContexts.moveSection, { id, section: 'tests', position: 0 }, page(1)))).toEqual([
+      'Prüfungen',
+      'goal'
+    ])
+    const added = await route.call(workContexts.addSection, { id, name: 'Notizen' }, page(1))
+    expect(added).toMatchObject({ value: expect.arrayContaining([expect.objectContaining({ name: 'Notizen' })]) })
+    const channels = route.sent.filter(({ page: target }) => target === 2).map(({ channel }) => channel)
+    expect(channels.filter((channel) => channel === 'work-contexts.structure-changed')).toHaveLength(3)
+    expect(channels).toContain('work-contexts.access-changed')
+  })
+})

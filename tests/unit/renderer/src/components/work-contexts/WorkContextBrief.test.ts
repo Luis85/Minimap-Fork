@@ -129,8 +129,10 @@ describe('Freigaben und Rechte (M15, Ticket 54)', () => {
       props: { id },
       api: {
         workContexts: {
-          revoke: ({ grantId }) => Promise.resolve({ value: { ...grants.find((item) => item.id === grantId)!, revoked: 9 } }),
-          access: () => Promise.resolve({ value: { sections: [], grants: [{ ...grants[0]!, revoked: 9 }, grants[1]!] } })
+          revoke: ({ grantId }) =>
+            Promise.resolve({ value: { ...grants.find((item) => item.id === grantId)!, revoked: 9 } }),
+          access: () =>
+            Promise.resolve({ value: { sections: [], grants: [{ ...grants[0]!, revoked: 9 }, grants[1]!] } })
         }
       }
     })

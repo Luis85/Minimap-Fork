@@ -73,7 +73,10 @@ describe('Rechte je Abschnitt (Ticket 54)', () => {
       checked: true,
       disabled: true
     })
-    expect(rightControls({ ...right, role: 'read' }, { base: false }).confirm).toEqual({ checked: false, disabled: true })
+    expect(rightControls({ ...right, role: 'read' }, { base: false }).confirm).toEqual({
+      checked: false,
+      disabled: true
+    })
   })
 })
 

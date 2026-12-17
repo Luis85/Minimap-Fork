@@ -63,7 +63,12 @@ function complete(entry: WorkContextEntry): void {
     <ul v-if="openTasks.length" class="tasks">
       <li v-for="task in openTasks" :key="task.entry.id">
         <label>
-          <input type="checkbox" :aria-label="words.done(task.text)" :disabled="!editable" @change="complete(task.entry)" />
+          <input
+            type="checkbox"
+            :aria-label="words.done(task.text)"
+            :disabled="!editable"
+            @change="complete(task.entry)"
+          />
           <span v-if="task.priority !== undefined" class="priority">{{ words.priorityName(task.priority) }}</span>
           <span>{{ task.text }}</span>
         </label>
@@ -81,15 +86,21 @@ function complete(entry: WorkContextEntry): void {
         <span>{{ words.priority }}</span>
         <select v-model="priority">
           <option value="">{{ words.noPriority }}</option>
-          <option v-for="value in PRIORITIES" :key="value" :value="String(value)">{{ words.priorityName(value) }}</option>
+          <option v-for="value in PRIORITIES" :key="value" :value="String(value)">
+            {{ words.priorityName(value) }}
+          </option>
         </select>
       </label>
       <div class="actions">
-        <button type="submit" class="button primary small" :disabled="!description.trim() || busy">{{ words.add }}</button>
+        <button type="submit" class="button primary small" :disabled="!description.trim() || busy">
+          {{ words.add }}
+        </button>
         <button type="button" class="button quiet small" @click="adding = false">{{ words.cancel }}</button>
       </div>
     </form>
-    <button v-else-if="editable" type="button" class="button small add-task" @click="adding = true">{{ words.add }}</button>
+    <button v-else-if="editable" type="button" class="button small add-task" @click="adding = true">
+      {{ words.add }}
+    </button>
     <p v-if="progress.blockers || progress.tests" class="facts">
       <span v-if="progress.blockers">{{ words.blockers(progress.blockers) }}</span>
       <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
