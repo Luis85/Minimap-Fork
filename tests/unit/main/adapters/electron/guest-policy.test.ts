@@ -5,6 +5,7 @@ import { createSourcePolicy, fileResponse, partitionOf } from '@src/main/adapter
 import { createDenyProxy } from '@src/main/adapters/electron/guest-proxy'
 import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 import { GUEST_SCHEME, type GuestSource } from '@src/shared/browser-policy'
+import { interactionPartitionOf } from '@src/shared/interactions/guest-package'
 import { FRAME_CSP } from '@src/shared/preview-frame'
 
 const owner = { id: 7 }
@@ -48,6 +49,12 @@ describe('Partition und Adresse (S9)', () => {
     expect(partitionOf(owner, file)).toBe('studio:7:file:C:/projekt|docs/kunden.html')
     expect(partitionOf(owner, { ...file, root: 'C:/wt' })).not.toBe(partitionOf(owner, file))
     expect(partitionOf(owner, dev)).not.toMatch(/^persist:/)
+  })
+
+  it('trennt die Partitionen des Studios von denen der Interaktionsseiten (Q31)', () => {
+    const page = { ...file, isolation: 'int-1' }
+    expect(partitionOf(owner, page)).toMatch(/^studio:/)
+    expect(partitionOf(owner, page)).not.toBe(interactionPartitionOf('int-1'))
   })
 })
 

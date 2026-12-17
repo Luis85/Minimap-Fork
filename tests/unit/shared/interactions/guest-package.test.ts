@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
-import { partitionOf } from '@src/main/adapters/electron/guest-policy'
 import {
   allowsPackageRequest,
   interactionInstanceOf,
@@ -98,7 +97,6 @@ describe('Instanz und Partition (Q31)', () => {
     expect(interactionPartitionOf('int-1')).toBe('interaction:int-1')
     expect(interactionPartitionOf('int-1')).not.toBe(interactionPartitionOf('int-2'))
     expect(interactionPartitionOf('int-1')).not.toMatch(/^(persist|studio):/)
-    expect(partitionOf({ id: 1 }, page)).toMatch(/^studio:/)
   })
 })
 
