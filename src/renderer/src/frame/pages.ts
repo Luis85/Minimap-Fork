@@ -19,7 +19,7 @@ const simplePages = [...(['archive', 'ended', 'studio', 'settings'] as const), .
  * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.
  * Seiten des Kerns und der Kern-Erweiterungen haben keinen Punkt. Sie zeigt `ExtensionPage.vue`.
  */
-export type UserPage = `${string}.${string}`
+type UserPage = `${string}.${string}`
 const USER_PAGE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
 
 export const isUserPage = (kind: string | undefined): kind is UserPage => kind !== undefined && USER_PAGE.test(kind)

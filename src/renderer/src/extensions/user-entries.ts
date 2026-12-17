@@ -8,7 +8,7 @@
  */
 import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
 import { readManifest, type ExtensionManifest, type SettingSpec } from '../../../shared/extension-api/manifest'
-import { switchedOrder } from '../../../shared/plugins/order'
+import { switchedOrder, type PluginState } from '../../../shared/plugins/order'
 import {
   localized,
   type ExtensionEntry,
@@ -76,32 +76,53 @@ export function textOf(manifest: ExtensionManifest, key: string): Localized | un
 }
 
 /** Der Name: `name` des Katalogs, sonst der des Manifests. */
-export const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
+const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
+
+/** Der gespeicherte Wert, wenn er zur Art passt; sonst der Vorgabewert (Q18). */
+function valueOf(spec: SettingSpec, stored: unknown): SettingSpec['default'] {
+  const fits = spec.type === 'choice' ? spec.options.includes(stored as string) : typeof stored === spec.type
+  return fits ? (stored as SettingSpec['default']) : spec.default
+}
 
 function fieldOf(manifest: ExtensionManifest, key: string, spec: SettingSpec, stored: unknown): SettingField {
   const label = textOf(manifest, spec.title) ?? { en: spec.title }
+  const value = valueOf(spec, stored)
   switch (spec.type) {
     case 'boolean':
-      return { key, label, kind: 'boolean', value: typeof stored === 'boolean' ? stored : spec.default }
+      return { key, label, kind: 'boolean', value: value as boolean }
     case 'string':
-      return { key, label, kind: 'text', value: typeof stored === 'string' ? stored : spec.default }
+      return { key, label, kind: 'text', value: value as string }
     case 'number':
-      return {
-        key,
-        label,
-        kind: 'number',
-        value: typeof stored === 'number' ? stored : spec.default,
-        ...(spec.min !== undefined && { min: spec.min }),
-        ...(spec.max !== undefined && { max: spec.max })
-      }
+      return { key, label, kind: 'number', value: value as number, ...limitsOf(spec) }
     case 'choice':
       return {
         key,
         label,
         kind: 'choice',
-        value: typeof stored === 'string' && spec.options.includes(stored) ? stored : spec.default,
-        options: spec.options.map((value) => ({ value, label: { en: value } }))
+        value: value as string,
+        options: spec.options.map((option) => ({ value: option, label: { en: option } }))
       }
+  }
+}
+
+/** Nur die gesetzten Grenzen einer Zahl. */
+const limitsOf = ({ min, max }: { min?: number | undefined; max?: number | undefined }) => ({
+  ...(min !== undefined && { min }),
+  ...(max !== undefined && { max })
+})
+
+/** Der Zustand nach dem Schalter: an, wartet auf eine Abhängigkeit (auch im Kreis: die nächste) oder aus. */
+function switchedState(switched: PluginState | undefined, name: (id: string) => string): ExtensionState {
+  switch (switched?.state) {
+    case 'ready':
+      return { kind: 'on' }
+    case 'needs':
+      return { kind: 'needs', dependency: name(switched.missing[0] ?? '') }
+    case 'cycle':
+      return { kind: 'needs', dependency: name(switched.cycle[1] ?? '') }
+    case 'off':
+    case undefined:
+      return { kind: 'off' }
   }
 }
 
@@ -111,20 +132,9 @@ function stateOf(
   name: (id: string) => string
 ): ExtensionState {
   const { state } = extension
-  if (state.kind !== 'ready') return state.kind === 'failed' ? state : { kind: 'untrusted' }
-  const switched = order.states.get(extension.id)
-  switch (switched?.state) {
-    case 'ready':
-      return { kind: 'on' }
-    case 'needs':
-      return { kind: 'needs', dependency: name(switched.missing[0] ?? '') }
-    // Ein Kreis zwischen Nutzer-Erweiterungen: Sie nennt die nächste im Kreis.
-    case 'cycle':
-      return { kind: 'needs', dependency: name(switched.cycle[1] ?? '') }
-    case 'off':
-    case undefined:
-      return { kind: 'off' }
-  }
+  if (state.kind === 'failed') return state
+  if (state.kind === 'untrusted') return { kind: 'untrusted' }
+  return switchedState(order.states.get(extension.id), name)
 }
 
 interface EntryInput extends Switches {

@@ -56,20 +56,22 @@ function comparePart(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
+/** Die Vorab-Kennungen Teil für Teil; bei gleichem Anfang hat die längere Vorrang (Semver 2.0, §11). */
+function comparePrerelease(a: string, b: string): number {
+  const [pa, pb] = [a.split('.'), b.split('.')]
+  const order = pa.map((part, i) => comparePart(part, pb[i] ?? '')).slice(0, pb.length)
+  return order.find((one) => one !== 0) ?? pa.length - pb.length
+}
+
 function compareVersions(a: string, b: string): number {
   const [coreA = '', preA] = a.split(/-(.*)/s)
   const [coreB = '', preB] = b.split(/-(.*)/s)
-  const numbers = (core: string) => core.split('.').map(Number)
-  const [na, nb] = [numbers(coreA), numbers(coreB)]
-  for (let i = 0; i < 3; i++) if ((na[i] ?? 0) !== (nb[i] ?? 0)) return (na[i] ?? 0) - (nb[i] ?? 0)
+  const [na, nb] = [coreA.split('.').map(Number), coreB.split('.').map(Number)]
+  const core = [0, 1, 2].map((i) => (na[i] ?? 0) - (nb[i] ?? 0)).find((one) => one !== 0)
+  if (core !== undefined) return core
   // Eine Vorabversion steht vor ihrer Version.
-  if (preA === undefined || preB === undefined) return (preA === undefined ? 1 : 0) - (preB === undefined ? 1 : 0)
-  const [pa, pb] = [preA.split('.'), preB.split('.')]
-  for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
-    const order = comparePart(pa[i] ?? '', pb[i] ?? '')
-    if (order !== 0) return order
-  }
-  return pa.length - pb.length
+  if (preA === undefined || preB === undefined) return Number(preA === undefined) - Number(preB === undefined)
+  return comparePrerelease(preA, preB)
 }
 
 /** Ob `version` neuer ist als `than` (Semver mit Vorabversion). */

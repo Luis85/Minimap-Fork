@@ -33,7 +33,7 @@ type RunResult = Awaited<ReturnType<Started['run']>> | Refused<'not-running'>
 type PageResult = Awaited<ReturnType<Started['page']>> | Refused<'not-running'>
 
 /** Ein Beitrag für die Suche: ein Befehl oder das Öffnen einer Seite. */
-export interface ExtensionAction {
+interface ExtensionAction {
   /** `<id>.<befehl>` bzw. `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen. */
   id: string
   title: string
