@@ -61,7 +61,11 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
       area.failed({ key: part.key, reason: 'load-failed' })
       continue
     }
-    const made = createExtensionApi(core, { id: read.manifest.id, settings: read.manifest.settings })
+    const made = createExtensionApi(core, {
+      id: read.manifest.id,
+      settings: read.manifest.settings,
+      uses: read.manifest.uses
+    })
     const extension = lazyExtension(() => load(part), made.api)
     running.set(part.key, { extension, dispose: () => (extension.dispose(), made.dispose()) })
     area.enter({ key: part.key })

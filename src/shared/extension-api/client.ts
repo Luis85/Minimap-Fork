@@ -5,13 +5,15 @@
  * Route prüft dasselbe noch einmal.
  *
  * Alles, was die Erweiterung anmeldet (`events.on`, `follow`, `poll`), endet mit `dispose` (Abschalten, Q11).
+ * Eigene Ereignisse (erweiterungen/16): `events.publish` schickt nur `ext.<id>.*` der eigenen Kennung; `events.on` und
+ * `events.since` geben Ereignisse anderer Erweiterungen nur aus `uses` (Q22).
  */
 import * as v from 'valibot'
 import { runnableCommandIds } from '../app-menu-commands'
 import type { ContractApi } from '../contract'
 import { MAX_EXTENSION_TEXT } from '../contract/extension-api'
-import type { EventsApi } from '../contract/events/subscribe'
-import { sessionIdFrom } from '../brands'
+import { ownerOf } from '../contract/events/extension'
+import { sessionIdFrom, type EventId } from '../brands'
 import { environment as environmentSchema } from '../contract/events/define'
 import { filledEntry } from '../contract/values'
 import type { Ticket, TicketWriteResult } from '../workflow/model'
@@ -30,13 +32,15 @@ import { settingSchemaOf, type SettingSpec } from './manifest'
 import { CALL_REASONS, checked, extChannel } from './own-contract'
 
 /** Was die API von einer Verbindung braucht. */
-export type ExtensionApiClient = Pick<ContractApi, 'extensionApi' | 'events'>
+export type ExtensionApiClient = Pick<ContractApi, 'extensionApi' | 'events' | 'extensionEvents'>
 
 interface Options {
   /** Die Kennung der Erweiterung (Manifest). */
   readonly id: string
   /** Die Einstellungen aus dem Manifest (`settings`), je Schlüssel. */
   readonly settings?: Readonly<Record<string, SettingSpec>>
+  /** Die Erweiterungen, die sie nutzt (Manifest `uses`): Nur deren Ereignisse `ext.<id>.*` darf sie lesen (Q22). */
+  readonly uses?: readonly string[]
   /**
    * Der Weg zum Haupt-Teil für `ext.call` (erweiterungen/12): im Fenster `user-extensions.call`, die Antwort roh
    * (`{ output }` oder `{ reason }`). Ohne ihn, etwa im Haupt-Teil selbst, ist jeder Aufruf `not-running`.
@@ -131,9 +135,35 @@ export function createExtensionApi(
     return entry ? area.readFile({ environment, entry }) : outside
   }
 
-  const events: EventsApi = {
-    on: (name, handler) => own(client.events.on(name, handler)),
-    since: (cursor) => client.events.since(cursor)
+  /** Ob sie Ereignisse von `name` lesen darf: die des Kerns, eigene, und die aus `uses`. */
+  const visible = (name: string): boolean => {
+    const owner = ownerOf(name)?.id
+    return owner === undefined || owner === extension || (options.uses ?? []).includes(owner)
+  }
+  const on = (name: string, handler: (event: never) => void): Unsubscribe => {
+    if (visible(name))
+      return own((client.events.on as (n: string, h: (event: never) => void) => Unsubscribe)(name, handler))
+    api.logger.warn(`events.on ${name}: ${ownerOf(name)?.id ?? ''} steht nicht in uses`)
+    return () => {}
+  }
+  /** Liest weiter, solange eine Seite nur aus Ausgelassenen besteht: Ein Leser hört sonst vor dem Ende auf. */
+  async function since(cursor: EventId) {
+    for (let from = cursor; ;) {
+      const read = await client.events.since(from)
+      if ('reason' in read) return read
+      const events = read.events.filter(({ name }) => visible(name))
+      const last = read.events.at(-1)
+      if (events.length > 0 || !read.more || !last) return { events, more: read.more }
+      from = last.id
+    }
+  }
+  const events: ExtensionApi['events'] = {
+    on: on as ExtensionApi['events']['on'],
+    since,
+    async publish(name, payload) {
+      if (ownerOf(name)?.id !== extension) return { reason: 'not-own' }
+      return client.extensionEvents.publish({ extension, name, payload })
+    }
   }
 
   async function listSessions(raw: string) {

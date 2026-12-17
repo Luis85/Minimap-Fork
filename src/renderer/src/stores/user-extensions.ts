@@ -87,7 +87,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const apiOf = ({ id, manifest }: LoadedExtension) =>
     createExtensionApi(api, {
       id,
-      ...(manifest && { settings: manifest.settings }),
+      ...(manifest && { settings: manifest.settings, uses: manifest.uses }),
       call: (channel, input) => api.userExtensions.call({ channel, input })
     })
 

@@ -13,12 +13,17 @@
  * oder eine Seite öffnet, und gibt ihr dann das Kontextobjekt (`ExtensionContext`) statt Composables im Setup
  * (`./lazy.ts`).
  */
+import type { EventId } from '../brands'
+import type { ExtPayload } from '../contract/events/extension'
 import type { EventsApi } from '../contract/events/subscribe'
+import type { PublishReason } from '../contract/extension-events'
 import type { TicketChange } from '../workflow/model'
 import type { Expectation } from './guards'
 import type { CallReason, ExtensionEntry } from './own-contract'
 
 export type { CallReason, ExtensionEntry, StandardSchema } from './own-contract'
+export type { ExtEvent, ExtEventName, ExtPayload } from '../contract/events/extension'
+export type { PublishReason } from '../contract/extension-events'
 
 /** Ein Ergebnis, das nicht ging, mit einem Grund aus der Menge `R`. */
 export interface Refusal<R extends string> {
@@ -189,6 +194,20 @@ export interface OwnContractApi {
   call<I, O>(entry: ExtensionEntry<I, O>, input: I): Promise<{ readonly output: O } | Refusal<CallReason>>
 }
 
+/**
+ * Ereignisse in der API v1 (erweiterungen/16, Q29–Q32): die des Kerns und eigene `ext.<id>.*` lesen (`on`, `since`),
+ * nie eingreifen. Ereignisse einer anderen Erweiterung nur, wenn sie in `uses` steht (Q22); sonst meldet `on` nichts
+ * an, und `since` lässt sie aus.
+ */
+export interface ExtensionEventsApi extends EventsApi {
+  /**
+   * Sendet ein eigenes Ereignis `ext.<eigene id>.<was-geschah>`, wie das Manifest es unter `events` erklärt. Der Kern
+   * prüft Absender und Nutzlast und vergibt `id` und `at`. Ein Ereignis des Kerns oder einer fremden Kennung ist
+   * `not-own`.
+   */
+  publish(name: string, payload: ExtPayload): Promise<{ readonly id: EventId } | Refusal<PublishReason>>
+}
+
 export interface ExtensionApi {
   /** Die Kennung der Erweiterung, wie im Manifest. */
   readonly id: string
@@ -200,8 +219,8 @@ export interface ExtensionApi {
   readonly data: DataApi
   readonly logger: ExtensionLogger
   readonly environment: EnvironmentApi
-  /** Ereignisse des Kerns lesen (`on`, `since`), nie senden (Q29). */
-  readonly events: EventsApi
+  /** Ereignisse lesen (`on`, `since`), eigene `ext.<id>.*` senden (`publish`); die des Kerns nie (Q29, Q32). */
+  readonly events: ExtensionEventsApi
   /** Der eigene Vertrag mit dem Haupt-Teil (Q20). */
   readonly ext: OwnContractApi
 }
