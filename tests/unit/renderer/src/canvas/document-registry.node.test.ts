@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { createDocumentRegistry, documentKey } from '@src/renderer/src/canvas/document-registry'
 
 function setup() {
-  const made: { key: string; dispose: ReturnType<typeof vi.fn> }[] = []
-  const registry = createDocumentRegistry<{ key: string; dispose: ReturnType<typeof vi.fn> }>()
+  const made: { key: string; dispose: Mock<() => void> }[] = []
+  const registry = createDocumentRegistry<{ key: string; dispose: Mock<() => void> }>()
   const acquire = (key: string) =>
     registry.acquire(key, () => {
-      const document = { key, dispose: vi.fn() }
+      const document = { key, dispose: vi.fn<() => void>() }
       made.push(document)
       return document
     })
