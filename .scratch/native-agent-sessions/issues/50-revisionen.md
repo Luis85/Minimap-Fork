@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 50: M15 · Parallele Änderungen verlustfrei sichern
 
 **What to build:** Einträge, Revision, Herkunft, Historie und Konflikte gemeinsam sichern.
@@ -22,3 +26,5 @@ Welle 1 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 2 (dc2b8e553 bis b59b52afa), Prüfung am Ende. Echtes Fenster schließen und Beenden nur per E2E belegt. Entwürfe eines zweiten Fensters bleiben gespeichert, angeboten wird bisher nur der jüngste (Anschluss in 53).
