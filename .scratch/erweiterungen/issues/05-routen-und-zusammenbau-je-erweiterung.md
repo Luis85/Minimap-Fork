@@ -24,3 +24,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 2026-12-17 (Orchestrator): angepasst an Spike 02 und Entscheidung des Nutzers: Ticket 05 schafft die Behälter, die die Inbox braucht (Abweichung 8, Risiken des Spikes); die Inbox zieht in Ticket 08 um.
+
+2026-12-17 (Orchestrator): Hinweise aus 04: (1) Die fallow-Zone `system-monitor` in `.fallowrc.main.jsonc` ist fest; Zone je Erweiterung ableiten oder regeln (architektur.md §3). (2) `RouteDependencies` trägt Ports für nur einen Verwender; mit `uses`/`provides` reicht der Host Ports je Erweiterung. (3) Dienste einer Erweiterung haben kein eigenes `dispose`; für Abschalten zur Laufzeit (Q11) müssen laufende Polls mit dem Scope der Erweiterung enden, nicht nur mit dem Fenster-Scope.

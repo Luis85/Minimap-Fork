@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Systemmonitor als erste Kern-Erweiterung
 
 **What to build:** Registriert den Systemmonitor als erste Kern-Erweiterung mit eigenen Registrierungsdateien (Vertrag, Route, Seite, Befehl, Einstellungen, Texte); seine Dateien bleiben, wo sie sind. Er ist die Probe ohne Querbezüge: Der Spike ([02](02-spike-registries-aus-einer-liste.md)) zeigte, dass sich sein Eintrag ohne fremde Datei unter `src/` entfernen lässt. Die Inbox kommt später ([08](08-canvas-und-worktrees-als-kern-erweiterungen.md)).
@@ -23,3 +26,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md), [Spike 02](
 ## Comments
 
 2026-12-17 (Orchestrator): angepasst an Spike 02 und Entscheidung des Nutzers: Der Systemmonitor ersetzt die Inbox als erste Kern-Erweiterung (Inbox: Ticket 08). Datei umbenannt von `04-inbox-als-erste-kern-erweiterung.md`.
+
+2026-12-17 (Orchestrator): gebaut in Welle 4 (Lauf PR #49), Prüfung am Ende. Commits f2f359221, 18a5309bc, e76412549. check:fast: Typen grün, Vitest 9430 grün, oxlint einzeln grün (im Verbund SIGKILL); Lint-Tests gezielt 215/215; quality:change und fallow-Grenzen ohne Befund. Probe „Entfernen“ (3 Listen-Einträge + 21 eigene Dateien): 0 Fehler unter src/, nur eigene Tests plus die bekannten Ausnahmen request-context.test.ts und tests/web/sample-monitor.ts; die Zone `system-monitor` in .fallowrc.main.jsonc bliebe leer. Abweichungen: drei Tests aus 03 mit leerer Liste und der Lücken-Fall in key-overview-order.test.ts angepasst. Menütext jetzt unter `systemMonitor.menu` (breaking-changes).
