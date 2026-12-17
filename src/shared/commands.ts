@@ -20,6 +20,8 @@ import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
+import { corePlugins, type CorePlugins } from './plugins'
+import { uiCommandsOf, withPlugins } from './plugins/registry'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
@@ -291,7 +293,7 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * die übrigen in einer Ansicht oder an einem Element. Ein engerer Bereich darf
  * eine Taste des Fensters für sich nehmen (Strg+F auf Board, Feature Backlog und Inbox).
  */
-export const uiCommands = {
+const coreUiCommands = {
   'provider-first': { title: (m) => m.providerSettings.quickSlots.first, keys: 'Mod+F6', scope: 'window' },
   'provider-second': { title: (m) => m.providerSettings.quickSlots.second, keys: 'Mod+F7', scope: 'window' },
   'provider-third': { title: (m) => m.providerSettings.quickSlots.third, keys: 'Mod+F8', scope: 'window' },
@@ -337,6 +339,12 @@ export const uiCommands = {
   // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).
   'studio-escape': { title: (m) => m.browser.leaveMode, keys: 'Esc', scope: 'studio' }
 } as const satisfies Group<string, void>
+
+/** Der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/05); eine ID beider scheitert beim Übersetzen. */
+export const uiCommands = withPlugins(coreUiCommands, uiCommandsOf<CorePlugins, Messages>(corePlugins)) satisfies Group<
+  string,
+  void
+>
 
 export type UiCommandId = keyof typeof uiCommands
 

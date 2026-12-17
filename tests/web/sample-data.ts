@@ -1,5 +1,5 @@
 import { sampleProviders } from './sample-providers'
-import { sampleMonitor } from './sample-monitor'
+import { samplePlugins } from './plugin-samples'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
@@ -285,7 +285,8 @@ function sampleMarkdown(mib: number): string {
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
   sampleProviders(fake, environment.path)
-  sampleMonitor(fake)
+  // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
+  samplePlugins(fake)
   const { answer, emit } = fake
   const {
     app,

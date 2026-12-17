@@ -42,6 +42,19 @@ interface PluginMenuCommand<M> {
   icon?: SearchIcon
 }
 
+/**
+ * Ein Befehl der Oberfläche (erweiterungen/05): Knopf oder Kürzel in einer Ansicht, im Register `uiCommands`
+ * (`src/shared/commands.ts`). Wie beim App-Menü liest der Titel nur den eigenen Katalog.
+ */
+interface PluginUiCommand<M> {
+  title(m: M): string
+  keys?: KeySpec
+  /** Wo die Taste gilt (`Command.scope`); zwei Befehle im selben Bereich teilen keine Taste. */
+  scope?: string
+  /** Wo der Befehl in der Übersicht der Kürzel steht; Pflicht mit `keys`. `where` liest den eigenen Katalog. */
+  overview?: { area: OverviewAreaId; before?: string; where?(m: M): string }
+}
+
 /** Eine Hauptseite: ihr Name ist die Ansicht. */
 export interface PluginPage {
   /** Strg+F nimmt den Filter der Seite (suche/07). */
@@ -58,7 +71,8 @@ interface PluginSpec<
   S extends Readonly<Record<string, v.GenericSchema>>,
   Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
   P extends Readonly<Record<string, PluginPage>>,
-  U extends readonly string[] = readonly string[]
+  U extends readonly string[] = readonly string[],
+  UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -73,6 +87,8 @@ interface PluginSpec<
   /** Befehle des App-Menüs; bei Nutzer-Erweiterungen mit der ID `<id>.<befehl>`. */
   readonly menuCommands: Cmd
   readonly pages: P
+  /** Befehle der Oberfläche (`uiCommands`); bei Nutzer-Erweiterungen mit der ID `<id>.<befehl>`. */
+  readonly uiCommands?: UI
   /**
    * Die Erweiterungen, deren Dienste diese nutzt (Q22), mit ihrer `id`. Der Host startet sie vorher; fehlt eine,
    * steht diese als „braucht X“, ein Kreis scheitert (`./order.ts`). Was eine Erweiterung bietet, gibt ihr
@@ -92,7 +108,8 @@ export type Plugin = PluginSpec<
   // Der Titel liest den eigenen Katalog; als Methode ist sein Parameter bivariant, jeder Katalog passt.
   Readonly<Record<string, PluginMenuCommand<CatalogPart>>>,
   Readonly<Record<string, PluginPage>>,
-  readonly string[]
+  readonly string[],
+  Readonly<Record<string, PluginUiCommand<CatalogPart>>>
 >
 
 export function definePlugin<
@@ -102,11 +119,18 @@ export function definePlugin<
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
   const P extends Readonly<Record<string, PluginPage>>,
+  const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
   const O extends PluginOrigin = 'core',
   const U extends readonly string[] = readonly []
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U>): PluginSpec<Id, O, C, M, S, Cmd, P, U> {
-  return spec
+>(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>> {
+  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>>
 }
+
+/**
+ * Ohne `uiCommands` bleibt `UI` bei seiner Schranke (ein Index über `string`); dann keine Befehle. Eine Vorgabe
+ * statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
+ */
+type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
 /** Der Name eines Beitrags im Register: Kern-Erweiterungen behalten ihn, Nutzer-Erweiterungen bekommen `<id>.`. */
 export type NameIn<P extends Plugin, K extends string> = NonNullable<P['origin']> extends 'user' ? `${P['id']}.${K}` : K
@@ -123,7 +147,7 @@ const CLI_NAME = /^[a-z][a-z0-9-]*$/
  */
 export function checkPlugin(plugin: Plugin): void {
   if (!CLI_NAME.test(plugin.id)) throw new Error(`plugin-id:${plugin.id}`)
-  for (const id of Object.keys(plugin.menuCommands))
+  for (const id of [...Object.keys(plugin.menuCommands), ...Object.keys(plugin.uiCommands ?? {})])
     if (!CLI_NAME.test(id)) throw new Error(`plugin-command-id:${plugin.id}:${id}`)
   if (plugin.origin !== 'user') return
   for (const area of Object.values(plugin.contract))

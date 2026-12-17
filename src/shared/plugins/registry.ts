@@ -41,6 +41,27 @@ type MenuCommandsOf<L extends readonly Plugin[], AllMessages> = Merge<
   }[number]
 >
 
+/** Die Befehle der Oberfläche einer Erweiterung, oder keine. */
+type UiOf<P extends Plugin> = NonNullable<P['uiCommands']>
+
+/** Die Befehle der Oberfläche aller Erweiterungen (erweiterungen/05); der Titel bekommt den ganzen Katalog. */
+type UiCommandsOf<L extends readonly Plugin[], AllMessages> = Merge<
+  {
+    [I in keyof L]: {
+      [K in keyof UiOf<L[I]> & string as NameIn<L[I], K>]: Omit<UiOf<L[I]>[K], 'title' | 'overview'> & {
+        title(m: AllMessages): string
+      }
+    }
+  }[number]
+>
+
+/** Ein Platz in der Übersicht der Kürzel; `where` liest den Katalog. */
+interface OverviewPlace {
+  area: OverviewAreaId
+  before?: string
+  where?(m: CatalogPart): string
+}
+
 /** Die Befehle mit Platz in der Übersicht der Kürzel; die Übersicht verlangt einen für jeden mit Taste. */
 export type OverviewPlacesOf<L extends readonly Plugin[]> = Merge<
   {
@@ -49,7 +70,11 @@ export type OverviewPlacesOf<L extends readonly Plugin[]> = Merge<
         K in keyof L[I]['menuCommands'] & string as L[I]['menuCommands'][K] extends { overview: object }
           ? NameIn<L[I], K>
           : never
-      ]: { area: OverviewAreaId; before?: string }
+      ]: OverviewPlace
+    } & {
+      readonly [
+        K in keyof UiOf<L[I]> & string as UiOf<L[I]>[K] extends { overview: object } ? NameIn<L[I], K> : never
+      ]: OverviewPlace
     }
   }[number]
 >
@@ -131,12 +156,28 @@ export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends 
   )
 }
 
-/** Die Plätze der Befehle in der Übersicht der Kürzel. */
+/** Die Befehle der Oberfläche aller Erweiterungen, ohne ihren Platz in der Übersicht (erweiterungen/05). */
+export function uiCommandsOf<L extends readonly Plugin[], AllMessages extends CatalogPart>(
+  list: L
+): UiCommandsOf<L, AllMessages> {
+  list.forEach(checkPlugin)
+  return merged(
+    named(list, (plugin) =>
+      Object.entries(plugin.uiCommands ?? {}).map(
+        ([id, { overview: _overview, title, ...command }]) =>
+          [id, { ...command, title: (m: AllMessages) => title(m) }] as const
+      )
+    ),
+    'ui-command'
+  )
+}
+
+/** Die Plätze der Befehle in der Übersicht der Kürzel: aus dem App-Menü und der Oberfläche. */
 export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): OverviewPlacesOf<L> =>
   merged(
     named(list, (plugin) =>
-      Object.entries(plugin.menuCommands).flatMap(([id, command]) =>
-        command.overview ? [[id, command.overview] as const] : []
+      [...Object.entries(plugin.menuCommands), ...Object.entries(plugin.uiCommands ?? {})].flatMap(([id, command]) =>
+        command.overview ? [[id, command.overview as OverviewPlace] as const] : []
       )
     ),
     'command'

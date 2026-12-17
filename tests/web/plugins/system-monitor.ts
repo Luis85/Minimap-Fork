@@ -9,11 +9,12 @@
  * Dazu die Zeile „Claude Code“ (systemmonitor/03): drei Prozesse außerhalb von
  * Minimap, die CPU leicht schwankend.
  */
-import { contract } from '../../src/shared/contract'
-import type { AppProcess, ClaudeCodeEstimate, MonitoredTerminal } from '../../src/shared/system-monitor/snapshot'
-import { sampleAppProcesses } from '../fakes/process-metrics'
-import { tid } from '../fakes/terminal-id'
-import type { FakeTransport } from '../support/fake-transport'
+import { contract } from '../../../src/shared/contract'
+import type { AppProcess, ClaudeCodeEstimate, MonitoredTerminal } from '../../../src/shared/system-monitor/snapshot'
+import { sampleAppProcesses } from '../../fakes/process-metrics'
+import { tid } from '../../fakes/terminal-id'
+import type { FakeTransport } from '../../support/fake-transport'
+import type { PluginSample } from '../plugin-samples'
 
 const MB = 1024 * 1024
 
@@ -67,7 +68,7 @@ const claudeCode = (tick: number): ClaudeCodeEstimate => ({
   memoryBytes: 470 * MB
 })
 
-export function sampleMonitor({ answer, emit }: FakeTransport): void {
+function sampleMonitor({ answer, emit }: FakeTransport): void {
   const { monitor } = contract
   let timer: ReturnType<typeof setInterval> | undefined
   let tick = 0
@@ -90,3 +91,6 @@ export function sampleMonitor({ answer, emit }: FakeTransport): void {
     timer = undefined
   })
 }
+
+/** Die Beispieldaten des Systemmonitors, wenn er in der Liste steht (erweiterungen/05). */
+export const sample: PluginSample = { plugin: 'system-monitor', sample: sampleMonitor }
