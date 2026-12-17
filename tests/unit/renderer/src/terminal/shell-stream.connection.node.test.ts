@@ -129,6 +129,25 @@ describe('createShellStream (terminal/42, terminal/48)', () => {
     expect(services.shell.write).toHaveBeenCalledWith({ shellId: 's1', connection: 'c1', data: 'a' })
   })
 
+  it('eine ausdrücklich leere Wiedergabe schreibt nichts und gibt die Antworten sofort frei', async () => {
+    const { terminal, services, stream, send } = setup({ fromReload: true })
+    await stream.start()
+    send({ data: '', phase: 'replay', connection: 'c1' })
+    expect(terminal.written).toEqual([])
+    expect(services.connected).not.toHaveBeenCalled()
+    terminal.type('dir\r')
+    expect(services.shell.write).toHaveBeenCalledWith({ shellId: 's1', connection: 'c1', data: 'dir\r' })
+  })
+
+  it('bestätigt eine gezeichnete Wiedergabe nach dem Abbau nicht mehr', async () => {
+    const { terminal, services, stream, send, leave } = setup({ fromReload: true })
+    await stream.start()
+    send({ data: 'x'.repeat(6_000), phase: 'replay', connection: 'c1' })
+    leave()
+    terminal.flush()
+    expect(services.shell.ack).not.toHaveBeenCalled()
+  })
+
   it('fehlt die gehaltene Shell, gilt sie als verloren', async () => {
     const { services, stream } = setup({ fromReload: true }, async () => ({ ok: false, reason: 'cancelled' }))
     await stream.start()
