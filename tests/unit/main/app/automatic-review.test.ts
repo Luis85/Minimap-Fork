@@ -23,7 +23,11 @@ function setup(cliVersion?: () => Promise<string | undefined>) {
   const review = vi.fn<NativeSessions['review']>(async (_root, input) => ({
     value: { ...report, revision: input.revision, observations: ['Dialog'], unchecked: [] }
   }))
-  const material = vi.fn(async () => ({ brief: 'Auftrag', revision: 'a'.repeat(40), head: 'a'.repeat(40) }))
+  const material = vi.fn(async (): Promise<{ brief: string; revision: string; head: string; binary?: string[] }> => ({
+    brief: 'Auftrag',
+    revision: 'a'.repeat(40),
+    head: 'a'.repeat(40)
+  }))
   const finding = vi.fn()
   const make = () =>
     createAutomaticReview({

@@ -15,7 +15,7 @@ it('zeigt den optionalen Rückblick erst nach Einschalten und entfernt ihn beim 
   await flushPromises()
   expect(wrapper.find('ol').exists()).toBe(false)
   expect(wrapper.get('#' + wrapper.get('input').attributes('aria-describedby')).text()).toContain(
-    'Ausschalten löscht die Statistik'
+    'Nur Ereignisart, Zeitpunkt und Ticket-Pseudonym'
   )
   await wrapper.get('input').setValue(true)
   await flushPromises()

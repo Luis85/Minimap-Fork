@@ -224,7 +224,7 @@ it('nennt eine noch nicht zugestellte Frage im Prüfchat statt einer Notizänder
   })
   await w.get('dialog form').trigger('submit')
   await flushPromises()
-  expect(w.get('.decision-body').text()).toContain('Frage im Prüfchat noch nicht zugestellt')
+  expect(w.get('.decision-body').text()).toContain('Frage im Prüfchat nicht zugestellt')
   expect(w.get('.decision-body').text()).not.toContain('Notizen inzwischen geändert')
 })
 
