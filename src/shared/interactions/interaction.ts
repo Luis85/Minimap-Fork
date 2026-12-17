@@ -26,7 +26,7 @@ import {
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
 
-const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
+export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
 export type InteractionState = (typeof INTERACTION_STATES)[number]
 
 const FINAL_STATES: readonly InteractionState[] = ['declined', 'expired', 'closed']
@@ -88,7 +88,7 @@ const choiceContentSchema = v.pipe(
 const contentSchema = v.looseObject({ type: localIdSchema })
 
 /** Der Inhalt einer Fassung, eingepackt: Ein Inhalt darf selbst ein Feld `reason` haben. */
-function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
+export function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
   if (jsonLength(raw) > MAX_CONTENT_LENGTH) return refuse('limit_exceeded', '/content')
   const frame = v.safeParse(contentSchema, raw)
   if (!frame.success) return invalidInput(frame.issues, '/content')
