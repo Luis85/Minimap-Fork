@@ -118,6 +118,9 @@ const metaResult = schemaOf<WhiteboardMetaResult>()(v.union([v.object({ ok: v.li
 const groupResult = schemaOf<WhiteboardGroupResult>()(
   v.union([v.object({ ok: v.literal(true), id }), problem, v.object({ refused: v.picklist(WHITEBOARD_GROUP_REASONS) })])
 )
+/** So viele IDs nimmt eine Ansicht beim Schreiben höchstens an, wie beim Lesen (`views.ts`). */
+const MAX_VIEW_IDS = 5_000
+const viewIds = v.pipe(v.array(v.pipe(id, v.nonEmpty())), v.maxLength(MAX_VIEW_IDS))
 const groupFields = { scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()), parent: v.optional(id) }
 const update = schemaOf<WhiteboardUpdate>()(v.object({ scope: whiteboardScope, path: v.string(), state: canvasState }))
 
@@ -162,6 +165,14 @@ export const whiteboards = {
   setBoardGroup: request('whiteboards.set-board-group', {
     in: v.object({ scope: whiteboardScope, id, path: filledEntry, group: v.optional(id) }),
     out: groupResult
+  }),
+  /**
+   * Anheftungen und Reihenfolge einer Ansicht (`all`, `ungrouped` oder Gruppen-ID, whiteboards/05).
+   * Nur im Profil dieser Person; Projektindex und Arbeitsbaum bleiben unverändert.
+   */
+  setView: request('whiteboards.set-view', {
+    in: v.object({ scope: whiteboardScope, view: v.pipe(id, v.nonEmpty()), pinned: viewIds, order: viewIds }),
+    out: metaResult
   }),
   /**
    * Das Board, das der Editor dieses Fensters zeigt, ohne `path` keines. Sein

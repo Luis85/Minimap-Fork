@@ -391,6 +391,27 @@ describe('Geteilte Metadaten mit zwei Profilen', () => {
     expect(index).not.toMatch(/pinned|order/)
   })
 
+  it('schreibt Anheftung und Reihenfolge nur ins eigene Profil, nie ins Projekt (whiteboards/05)', async () => {
+    const first = profile('profil-1')
+    const second = profile('profil-2')
+    const before = await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')
+    const files = await filesUnder(projectA)
+
+    const written = await first.route.call(
+      whiteboards.setView,
+      { scope: 'project', view: 'g-dev', pinned: ['b-alt'], order: ['b-alt'] },
+      page
+    )
+
+    expect(written).toEqual({ ok: true })
+    expect((await first.route.call(whiteboards.library, { scope: 'project' }, page)).views).toEqual({
+      'g-dev': { pinned: ['b-alt'], order: ['b-alt'] }
+    })
+    expect((await second.route.call(whiteboards.library, { scope: 'project' }, page)).views).toEqual({})
+    expect(await readFile(join(projectA, '.minimap/whiteboards/index.json'), 'utf8')).toBe(before)
+    expect(await filesUnder(projectA)).toEqual(files)
+  })
+
   it('ändert einen Index einer neueren App nicht', async () => {
     const { route } = profile('profil-1')
     const newer = JSON.stringify({ version: 2, boards: {} })
