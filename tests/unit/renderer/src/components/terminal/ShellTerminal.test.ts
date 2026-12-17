@@ -266,6 +266,17 @@ describe('ShellTerminal (terminal/42)', () => {
       wrapper.unmount()
     })
 
+    it('nach einem ausdrücklich leeren Puffer antwortet es sofort', async () => {
+      const { wrapper, api } = await mountKept('')
+      xterm.instances[0]!.type('dir\r')
+      expect(api.terminal.write).toHaveBeenCalledExactlyOnceWith({
+        terminalId: tid(1),
+        data: 'dir\r',
+        connection: expect.any(String)
+      })
+      wrapper.unmount()
+    })
+
     it('bestätigt eine gezeichnete Wiedergabe nach dem Abbau nicht mehr', async () => {
       const { wrapper, api } = await mountKept('x'.repeat(6000))
       const terminal = xterm.instances[0]!
