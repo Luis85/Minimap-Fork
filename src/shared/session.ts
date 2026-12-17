@@ -88,7 +88,7 @@ export type SessionOverviews = Record<string, SessionOverview>
 
 /**
  * Die Sessions einer Umgebung, wie sie ans Fenster gehen. `revision` zählt die
- * Sessions-Daten des Hauptprozesses je Stand hoch; ein größerer Wert ist neuer (technik/149).
+ * Sessions-Daten des Hauptprozesses je Stand hoch; ein größerer Wert ist neuer (architecture/82).
  */
 export interface SessionList {
   revision: number

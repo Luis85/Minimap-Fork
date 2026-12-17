@@ -23,7 +23,7 @@ interface GoContext {
   /** Zurück ins Raster bzw. dorthin, wo das Vollbild geöffnet wurde; mit dem Fokus dort. */
   backToGrid(): Promise<void>
   /** Wählt einen Ribbon-Bereich und zeigt, was der Plan nennt (`use-ribbon-areas.ts`). */
-  showArea(area: RibbonArea, step: { overview: boolean; focus: boolean }): Promise<unknown>
+  showArea(area: RibbonArea, step: { overview: boolean; focus: boolean; section?: 'sessions' }): Promise<unknown>
   /** Deckt die Session im Session-Baum auf. */
   reveal(sessionId: SessionId): void
   /** Die Sessions der Kacheln in der Folge des Rasters. */
@@ -63,10 +63,10 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
       drag.closePicker()
       void context.backToGrid()
     },
-    area: ({ area, overview, focus }) => {
+    area: ({ area, overview, focus, section }) => {
       // Auch aus dem Vollbild; die Anordnung bleibt dahinter behalten und fragt nichts.
       drag.closePicker()
-      void context.showArea(area, { overview, focus })
+      void context.showArea(area, { overview, focus, ...(section && { section }) })
     },
     settings: () => void actions.settings(),
     openSession: (plan) => {

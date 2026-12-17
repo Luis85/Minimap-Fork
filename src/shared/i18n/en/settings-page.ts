@@ -3,6 +3,7 @@ import { providerSettings } from './provider-settings'
 
 export const settingsPage: SettingsPageMessages = {
   groups: { general: 'General', documents: 'Documents', providers: providerSettings.title, folder: 'This folder' },
+  ribbonAreas: 'Areas in the bar',
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',

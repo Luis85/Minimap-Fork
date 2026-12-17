@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue'
 import type { QuitChoice, QuitQuestion } from '../../shared/contract/app'
 import BackgroundStatus from './components/sessions/BackgroundStatus.vue'
 import LoadingNotice from './components/ui/LoadingNotice.vue'
+import EnvironmentLoading from './components/frame/EnvironmentLoading.vue'
 import StartPage from './components/start/StartPage.vue'
 import TitleBar from './components/frame/TitleBar.vue'
 import { liveText } from './composables/use-announcer'
@@ -21,9 +22,14 @@ import { receiveNotice } from './frame/window-notices'
 import { followCommands } from './menus/window-commands'
 import { questionMarkOpens } from './util/typing-target'
 
-// Die Umgebung lädt nach (technik/180): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
-// ein eigener Teil kostete beim Start rund 70 ms (technik/180, Nachmessung, Paket 6.18).
-const EnvironmentView = defineAsyncComponent(() => import('./components/frame/EnvironmentView.vue'))
+// Die Umgebung lädt nach (performance/04): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
+// ein eigener Teil kostete beim Start rund 70 ms (performance/04, Nachmessung, Paket 6.18).
+const GitRequirement = defineAsyncComponent(() => import('./components/setup/GitRequirement.vue'))
+const EnvironmentView = defineAsyncComponent({
+  loader: () => import('./components/frame/EnvironmentView.vue'),
+  loadingComponent: EnvironmentLoading,
+  delay: 0
+})
 // Die Suche erst beim ersten Öffnen (Budget des Einstiegs).
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
@@ -41,7 +47,7 @@ const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
 const dialogs = useDialogsStore()
-// Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (technik/179).
+// Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
   startup,
@@ -67,7 +73,7 @@ useKeys({ 'app-search': () => void dialogs.openAppSearch() }, { capture: true })
 useKeys({ 'key-overview-question-mark': ({ target }) => questionMarkOpens(target) && dialogs.openKeyOverview() })
 const searchTab = computed(() => (dialogs.open?.kind === 'app-search' ? dialogs.open.tab : undefined))
 
-// Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (technik/151).
+// Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (performance/03).
 const startReport = useStartReportStore()
 onMounted(async () => {
   measureStartup('minimap.start.first-paint', () => startReport.markFirstPaint())
@@ -80,6 +86,7 @@ onMounted(async () => {
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
     <TitleBar :environment="view === 'environment' && environment ? environment : undefined" />
+    <GitRequirement v-if="view !== 'loading'" :key="environment?.path ?? 'start'" :project="!!environment" />
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
     <div class="app-view lined" :class="{ fixed: view === 'environment' }">
       <LoadingNotice v-if="view === 'loading'" class="checking" :label="t.environment.app.opening" />

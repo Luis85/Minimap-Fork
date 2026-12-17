@@ -33,7 +33,7 @@ import { useWorkflowStateStore } from './workflow-state'
 
 /**
  * Eine Anfrage an Vorlagen, die selbst scheiterte: Der Router hat den Fehler
- * protokolliert, die Oberfläche sagt nur, dass es nicht ging (technik/164).
+ * protokolliert, die Oberfläche sagt nur, dass es nicht ging (reliability/09).
  */
 const requestFailed = { kind: 'failed', reason: 'failed', entry: '' } as const
 

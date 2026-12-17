@@ -1,6 +1,6 @@
 /** Anfragen, die zum Fenster und zur App gehören. */
 import { app } from '../../../shared/contract/app'
-import type { ClaudeStatusKeeper } from '../../claude-check'
+import type { ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import {
   LINKS_PER_WINDOW,
@@ -27,7 +27,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 /**
  * Was nur die Fenster von Electron können: die Startseite öffnen und das
  * App-Menü zeigen. Kommt aus `app/compose.ts` (`windows.ts`); die Routen
- * importieren `windows.ts` nicht (technik/118).
+ * importieren `windows.ts` nicht (architecture/61).
  */
 export interface AppWindowShell {
   showStartPage(): void
@@ -37,6 +37,7 @@ export interface AppWindowShell {
 /** Was die Routen der App brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface AppRouteDependencies {
   claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
+  providersStatus: Pick<ProviderStatusKeeper, 'status' | 'recheck'>
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
@@ -44,8 +45,8 @@ export interface AppRouteDependencies {
   /** Die Grenzen je Fenster (`page/window-scope.ts`). */
   scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
-  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (technik/170). */
-  leave: Pick<Leave, 'answerLeave'>
+  /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
+  leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
@@ -55,7 +56,7 @@ export interface AppRouteDependencies {
   files: Pick<EnvironmentFiles, 'kind'>
   /** Das Protokoll des Prozesses; dort landen auch die Fehler der Oberfläche (A15). */
   log: Pick<FolderLog, 'error' | 'info' | 'uiError'>
-  /** Schreibt die Zeile `start` (technik/151). */
+  /** Schreibt die Zeile `start` (performance/03). */
   startReport: Pick<StartReporter, 'rendered'>
 }
 
@@ -72,6 +73,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   return router.area(app, {
     claudeStatus: () => claude.status(),
     recheckClaude: () => claude.recheck(),
+    providersStatus: () => dependencies.providersStatus.status(),
+    recheckProviders: () => dependencies.providersStatus.recheck(),
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
     language: () => language.chosenLanguage(),
@@ -108,6 +111,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
     reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),
+    checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
     answerLeave: ({ requestId, allowed, drafts }, sender) =>
       dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
     openExternal: ({ url }, sender) =>

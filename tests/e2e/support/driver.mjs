@@ -1,4 +1,4 @@
-// Treiber der E2E-Suite (technik/83): alles, was ein Fall im Hauptprozess braucht,
+// Treiber der E2E-Suite (testing/15): alles, was ein Fall im Hauptprozess braucht,
 // hinter benannten Aufrufen. Die Fälle rufen `host.*` und nie den Hauptprozess
 // selbst; bei einem anderen Backend wird nur diese Datei neu geschrieben.
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
@@ -18,7 +18,7 @@ function main(fn, arg) {
 /**
  * Ersetzt eine Methode eines Ports des Hauptprozesses (`dialog`, `shell`), die der
  * E2E-Einstieg unter `globalThis.__minimapHost` ablegt (`tests/fakes/system-host.ts`,
- * technik/84). Der Ersatz liefert `undefined`, bis `resolveWith` oder `implement`
+ * architecture/47). Der Ersatz liefert `undefined`, bis `resolveWith` oder `implement`
  * etwas anderes festlegt, und zeichnet jeden Aufruf auf. Seiten und andere Objekte
  * aus Electron erscheinen in den Aufrufen als `{ type, id }`.
  */
@@ -134,9 +134,6 @@ const findByPath = `(menu, path) => path.reduce((items, label, index) => {
 export const host = {
   /** Das Menü der App. */
   menu: {
-    /** Die Beschriftungen der obersten Ebene. */
-    labels: () => main((electron) => electron.Menu.getApplicationMenu().items.map((item) => item.label)),
-
     /**
      * Klickt den Eintrag unter `path` (Beschriftungen, etwa `['Datei', 'Speichern']`),
      * mit `window` als Fenster, so wie ein Kürzel ihn auslöst. Liefert Kürzel und Haken.
@@ -261,7 +258,7 @@ export const host = {
 
   /**
    * Die Zwischenablage des Systems (Text), über den Port `ClipboardHost` des
-   * E2E-Einstiegs (`globalThis.__minimapHost`, technik/84). `clear` schreibt einen
+   * E2E-Einstiegs (`globalThis.__minimapHost`, architecture/47). `clear` schreibt einen
    * leeren Text: Das ersetzt auch ein Bild oder kopierte Dateien.
    */
   clipboard: {
@@ -398,14 +395,6 @@ export const host = {
         [which(window), matcherSource]
       ),
 
-    /** Sandbox, Kontext-Isolation und Node im ersten Fenster. */
-    webPreferences: () =>
-      main((electron) => {
-        const { sandbox, contextIsolation, nodeIntegration } =
-          electron.BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences()
-        return { sandbox, contextIsolation, nodeIntegration }
-      }),
-
     /**
      * Zählt, wie oft die App `window` nach vorn holt (`focus`). Den Stand liest
      * `focusCalls`.
@@ -413,10 +402,17 @@ export const host = {
     countFocus: (window) =>
       onWindow(window, (target) => {
         const focus = target.focus.bind(target)
+        const showInactive = target.showInactive.bind(target)
         globalThis.minimapFocusCalls = 0
         target.focus = () => {
           globalThis.minimapFocusCalls += 1
           focus()
+        }
+        if (process.env.MINIMAP_E2E_BACKGROUND === '1') {
+          target.showInactive = () => {
+            globalThis.minimapFocusCalls += 1
+            showInactive()
+          }
         }
       }),
     focusCalls: () => main(() => globalThis.minimapFocusCalls),
@@ -426,7 +422,7 @@ export const host = {
       onWindow(
         window,
         (target, [keyCode, modifiers]) => {
-          target.focus()
+          if (process.env.MINIMAP_E2E_BACKGROUND !== '1') target.focus()
           target.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
           target.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
         },
@@ -436,8 +432,11 @@ export const host = {
     /**
      * Lässt die Oberfläche von `window` nach 100 ms abstürzen; mit `kill` endet der
      * Prozess des Renderers hart. Die Seite bleibt für `evaluateCrashed` gemerkt.
+     * Ohne Angabe endet er unter Linux hart: Dort schreibt ein Absturz erst einen
+     * Core-Dump, das dauert. Ein beendeter Renderer meldet sich sofort („killed“),
+     * und die App behandelt jedes Ende außer „clean-exit“ gleich.
      */
-    crash: (window, { kill }) =>
+    crash: (window, { kill = process.platform === 'linux' } = {}) =>
       onWindow(
         window,
         (target, kill) => {

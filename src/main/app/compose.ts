@@ -1,15 +1,15 @@
 /**
  * Zusammenbau der App: Aus den Bausteinen von außen (Plattform, Dateien, Wächter,
  * CLI, PTY, App-Daten, Fenster, Menüs, Aufzeichnung) und der Hülle (`ports/app-shell.ts`) entsteht
- * der Hauptprozess. `compose` importiert keinen Adapter (technik/168): Die echten
+ * der Hauptprozess. `compose` importiert keinen Adapter (architecture/92): Die echten
  * Bausteine baut `app/host-parts.ts`; `main/index.ts` nimmt sie, der E2E-Einstieg
  * ersetzt einzelne davon, der Unit-Test alle. Kein anderes Modul holt sich ein
  * fertiges Plattform-Objekt.
  *
- * Was der Zusammenbau anmeldet, gibt er beim Abbau wieder frei (technik/123):
+ * Was der Zusammenbau anmeldet, gibt er beim Abbau wieder frei (architecture/64):
  * Routen, Ereignisse der Hülle, Rechte und die eigenen Zuhörer, dazu die
- * Zuhörer des Menüs, die Zeitgeber der Sessions und den PTY-Helfer (technik/148).
- * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
+ * Zuhörer des Menüs, die Zeitgeber der Sessions und den PTY-Helfer (architecture/81).
+ * Alles steht in einer Liste (`lifecycle.ts`, architecture/89); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
 import { createAppFiles, type SystemHost } from '../host'
@@ -35,9 +35,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
-import { composeProviders, registeredChat } from './provider-registry'
-import { createProviderPolicy, createSessionOwnership } from '../providers'
-import { targets } from '../../shared/provider-settings'
+import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -48,9 +46,6 @@ import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
-import { checkClaude, createClaudeReady, claudeStatusKeeper } from '../claude-check'
-import { app as appContract } from '../../shared/contract/app'
-import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -69,7 +64,7 @@ import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
-const APP_USER_MODEL_ID = 'local.minimap'
+const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
 
 /**
  * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je
@@ -99,10 +94,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // So früh wie möglich: Auch Fehler beim Start landen in der Datei.
   // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
   const appFiles = createAppFiles(shell.info())
-  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147).
+  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80).
   const log = folderLog(appFiles.logFolder())
   failure.log = log
-  // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (technik/163).
+  // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
   const lifecycle = createLifecycle(log)
   failure.lifecycle = lifecycle
   const { own } = lifecycle
@@ -110,28 +105,29 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const { agentProvider: background, sessionPreferences, dialog, shell: systemShell, clipboard } = logged(log)
+  const loggedParts = logged(log)
+  const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const { preferences, providers, agentProvider, nativeProvider, previousWriter } = composeProviders(
-    parts,
-    background,
-    appData,
-    appFiles,
-    own,
-    () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
-    () => claudeStatus.status()
-  )
-  const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
-  const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
+  const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
+    composeProviders(
+      parts,
+      loggedParts,
+      appData,
+      appFiles,
+      own,
+      () => settings,
+      () => claudeStatus.status()
+    )
+  const { cli, data: claudeData, attach } = session
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
   const pty = parts.pty(log, appFiles)
   own({ dispose: () => pty.shutdown() })
-  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (technik/156);
-  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
+  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (architecture/84);
+  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
@@ -139,7 +135,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
-  const ownership = createSessionOwnership()
   const terminals = createTerminals({
     ownership,
     attachSession: attach,
@@ -149,7 +144,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli }
+  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
@@ -162,7 +157,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
-  // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (technik/170).
+  // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
     writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
   })
@@ -176,7 +171,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktreesOf: (environmentPath) => worktrees.viewsOf(environmentPath)
   })
 
-  // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (technik/124).
+  // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   const previewTickets = createPreviewTickets()
@@ -214,9 +209,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
     mayCloseShells
   })
-  const claudeReady = createClaudeReady()
   const diagnostics = parts.diagnostics(appFiles, log)
-  // Vor `ready`; die Berichte bleiben auf dem Rechner (technik/183).
+  // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   diagnostics.startCrashReports()
 
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
@@ -232,7 +226,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
-    enabled: () => preferences.active(background.id),
+    enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
     platform,
     cli,
     data: claudeData,
@@ -262,7 +256,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     terminals,
     worktrees,
-    wake: studioTool.wake
+    wake: studioTool.wake,
+    directTerminalOf: session.directTerminalOf
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -273,6 +268,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       {
         platform,
         cli,
+        ...automaticTurns(providers, policy, ownership, own),
         data: claudeData,
         files,
         terminals,
@@ -292,15 +288,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
-  // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
-  const claudeStatus = claudeStatusKeeper(
-    () => checkClaude(platform, cli, log),
-    (status) => {
-      claudeReady.set(status.state === 'ok')
-      broadcast(appContract.claudeStatusChanged, status)
-    },
-    (error) => log.error('Claude Code prüfen', error)
-  )
+  // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
+  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
+  const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
@@ -316,7 +306,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       imageNetwork: parts.imageNetwork,
       platform,
       cli,
+      directTerminalFor: session.directTerminalFor,
       claudeStatus,
+      providersStatus,
       data: claudeData,
       sessionIdOf: sessions.sessionIdOfAttachId,
       pty,
@@ -381,7 +373,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
   own(scopes.track(shell))
-  // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
+  // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
   own(guardEveryPage(shell, browser.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
@@ -395,7 +387,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     waitMs: quitWaitMs(platform.id)
   })
   ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }])
-  // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (technik/120).
+  // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },
     {
@@ -446,7 +438,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()
       handleRequests()
-      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (technik/165).
+      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
       own(followWorkflow({ files, board, appData, appFiles, log }))
       appMenu = own(
         parts.menu({
@@ -468,8 +460,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       )
       windows.showStartWindow()
       startReport.window(registry.startPage()?.id)
-      // Nach dem ersten Fenster: Es lädt seine Projekte, während `claude` antwortet.
-      claudeStatus.start()
+      // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
+      startupStatus.start()
       // Erst nach „bereit“: Wer die App ohne Fenster aktiviert (macOS), bekommt die Startseite.
       on('activate', () => {
         if (!quitting.isQuitting() && showsStartOnActivate(registry.pages().length)) windows.showStartWindow()

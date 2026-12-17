@@ -5,7 +5,7 @@
  * laufende Befehle und Session-Rückfragen betitelt sind.
  */
 import type { CheckoutStatus } from '../../../shared/git/checkout-status'
-import type { PullMode, VisibleAction } from '../../../shared/git/git-actions'
+import { isVisibleAction, type GitAction, type PullMode, type VisibleAction } from '../../../shared/git/git-actions'
 import type { FolderSession } from '../../../shared/git/main-folder-sessions'
 import type { WorkingState } from '../../../shared/git/working-changes'
 import { m } from '../composables/use-i18n'
@@ -33,6 +33,8 @@ export function canPush(
 ): boolean {
   if (!state || state.branch === null || busy) return false
   if (state.upstream === null) return state.head !== null
+  const to = state.review?.push
+  if (to && to.remote + '/' + to.target !== state.upstream) return state.head !== null
   return (checkout?.ahead ?? 0) > 0
 }
 
@@ -91,4 +93,23 @@ export function sessionGuardBody(sessions: readonly FolderSession[]): string {
   const heading = m().gitActions.sessionsWorking(sessions.length)
   const names = sessions.map((session) => `• ${session.title?.trim() || m().gitStashes.unnamedSession}`).join('\n')
   return `${heading}:\n${names}`
+}
+
+export function runLabel(action: GitAction) {
+  if (isVisibleAction(action)) return { title: actionTitle(action), command: actionCommandText(action) }
+  const words = m().gitCommit
+  if (action.kind === 'amend') return { title: words.steps.amend, command: 'git commit --amend' }
+  if (action.kind === 'commit' && action.manual)
+    return { title: action.publish ? words.menu.commitPush : words.menu.commit, command: 'git commit' }
+}
+
+export function pushCaption(state: WorkingState, ahead: number) {
+  const words = m().gitSync
+  const to = state.review?.push
+  if (to?.choices) return words.chooseTarget
+  if (to && to.remote + '/' + to.target !== state.upstream) return words.push + ' · ' + to.remote + '/' + to.target
+  return state.upstream === null ? words.pushUpstream : words.pushCount(ahead)
+}
+export function pickerWords(target?: boolean) {
+  return target ? m().gitSync.targetPicker : m().gitSync.remotePicker
 }

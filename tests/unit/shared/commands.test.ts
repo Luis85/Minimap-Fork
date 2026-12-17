@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
 import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
@@ -45,7 +46,7 @@ const session = (fields: Partial<SessionMenuState> = {}): SessionMenuState => ({
 })
 const ids = <Id extends string>(entries: { id: Id }[]): Id[] => entries.map(({ id }) => id)
 
-describe('Befehls-Register (technik/140)', () => {
+describe('Befehls-Register (user-interface/05)', () => {
   it('jede Kennung kommt in allen Gruppen nur einmal vor', () => {
     const groups = [
       appMenuCommands,
@@ -59,8 +60,7 @@ describe('Befehls-Register (technik/140)', () => {
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
-      studioMenuCommands,
-      studioAddCommands,
+      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))

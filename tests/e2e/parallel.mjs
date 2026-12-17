@@ -6,12 +6,12 @@
 // in denselben Protokollordner. Vorher bauen: `npm run build:e2e`.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, readdir } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { MAX_REPEATS, SPEC_SUFFIX, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
-import { parseTimings } from '../../scripts/lib/e2e-timings.mjs'
+import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { timedSpecs } from './timed-specs.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
 const jobs = e2eJobs(requested, { cores: availableParallelism(), freeBytes: freemem() })
@@ -38,13 +38,8 @@ async function runPart(label, args, env) {
  * ersten Stufe, die keine Dateiliste kennt.
  */
 async function timedChunks() {
-  if (process.env.MINIMAP_E2E_INBOX_BENCH === '1') return undefined
-  const specs = (await readdir(join(import.meta.dirname, 'fake'))).filter((name) => name.endsWith(SPEC_SUFFIX))
-  const timings = await readFile(join(import.meta.dirname, 'timings.json'), 'utf8').then(
-    (text) => parseTimings(JSON.parse(text)),
-    () => ({})
-  )
-  return e2eChunks(specs, timings, jobs)
+  const timed = await timedSpecs()
+  return timed && e2eChunks(timed.specs, timed.timings, jobs)
 }
 
 const chunks = await timedChunks()

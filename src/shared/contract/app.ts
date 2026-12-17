@@ -6,6 +6,7 @@ import {
   type WindowCommandId
 } from '../app-menu-commands'
 import { draftReference } from '../markdown-draft'
+import { providersCheckStatusSchema, type ProvidersCheckStatus } from '../agent-provider'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
 import type { Language, LanguageSetting } from '../i18n'
@@ -28,7 +29,7 @@ export type UiErrorReport = v.InferOutput<typeof uiErrorReportSchema>
 /** Zeitpunkte in Millisekunden seit 1970; der Hauptprozess rechnet sie auf seine Zeitachse um. */
 const startTime = v.pipe(v.number(), v.minValue(0), v.maxValue(8.64e15))
 
-/** Die Startzeiten der Oberfläche für die Zeile `start` im Protokoll (technik/151). */
+/** Die Startzeiten der Oberfläche für die Zeile `start` im Protokoll (performance/03). */
 const startReportSchema = v.object({ firstPaint: startTime, usable: startTime })
 
 export type StartReport = v.InferOutput<typeof startReportSchema>
@@ -103,6 +104,22 @@ export const app = {
   recheckClaude: request('app.recheck-claude', { in: none, out: claudeStatus }),
   /** Der Stand der Prüfung hat sich geändert. Geht an alle Fenster. */
   claudeStatusChanged: event('app.claude-status-changed', claudeStatus),
+  /** Status aller registrierten KI-Anbieter (claude, gemini, …). */
+  providersStatus: request('app.providers-status', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema),
+    reads: true
+  }),
+  /** Prüft alle registrierten KI-Anbieter erneut. */
+  recheckProviders: request('app.recheck-providers', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  }),
+  /** Der Status der KI-Anbieter hat sich geändert. Geht an alle Fenster. */
+  providersStatusChanged: event(
+    'app.providers-status-changed',
+    schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  ),
   /** Umgebung dieses Fensters. `null` im Fenster mit der Startseite. */
   environment: request('app.environment', { in: none, out: v.nullable(environment), reads: true }),
   /** Öffnet die Startseite oder holt ihr Fenster nach vorn. */
@@ -185,7 +202,7 @@ export const app = {
   reportError: message('app.report-error', { in: uiErrorReportSchema }),
   /**
    * Das erste Bild und die bedienbare Oberfläche, einmal je Seitenladen. Der
-   * Hauptprozess schreibt daraus die Zeile `start` (technik/151). Eine Nachricht:
+   * Hauptprozess schreibt daraus die Zeile `start` (performance/03). Eine Nachricht:
    * Ginge sie verloren, fehlte nur die Zeile.
    */
   reportStart: message('app.report-start', { in: startReportSchema }),
@@ -197,7 +214,9 @@ export const app = {
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
   leaveRequested: event('app.leave-requested', v.number()),
-  /** Die Antwort auf `leaveRequested`: Darf das Fenster schließen? */
+  /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
+  checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
+  /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
   answerLeave: message('app.answer-leave', {
     in: v.object({
       requestId,

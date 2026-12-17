@@ -22,7 +22,7 @@ class SearchOfWindow implements Disposable {
   }
 }
 
-/** Die Dateiliste der Suche je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (technik/177). */
+/** Die Dateiliste der Suche je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 export function createFileSearch() {
   const searches = new WindowPart<SearchOfWindow>()
 

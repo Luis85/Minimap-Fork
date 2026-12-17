@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readSettings, settingDefaults } from '@src/shared/settings'
-import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
+import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
 describe('Liste der Einstellungen (app-rahmen/50)', () => {
@@ -30,8 +30,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       sidebarCollapsed: false,
       ribbonExpanded: false,
+      ribbonOrder: [],
+      ribbonHidden: [],
       sidebarTabs: {},
       nativeCompanions: {},
+      defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],
@@ -40,6 +43,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       gitBar: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      worktreeSections: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
@@ -91,6 +95,32 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     })
   })
 
+  it('liest den Standard-Anbieter und fällt bei unbekanntem Wert auf claude zurück', () => {
+    expect(readSettings({ defaultProvider: 'gemini' })).toEqual({
+      values: { ...settingDefaults(), defaultProvider: 'gemini' },
+      invalid: []
+    })
+    expect(readSettings({ defaultProvider: 'unbekannt' })).toEqual({
+      values: settingDefaults(),
+      invalid: ['defaultProvider']
+    })
+  })
+
+  it('aus Reihenfolge und Ausgeblendeten des Ribbons fallen nur fremde Bereiche (app-rahmen/77)', () => {
+    const { values, invalid } = readSettings({ ribbonOrder: ['studio', 'fremd'], ribbonHidden: ['inbox', 7] })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['studio'], ribbonHidden: ['inbox'] })
+  })
+
+  it('ein gemerktes „sessions“ fällt aus Reihenfolge und Ausgeblendeten, seit es im Workspace aufgegangen ist', () => {
+    const { values, invalid } = readSettings({
+      ribbonOrder: ['workspace', 'sessions', 'studio'],
+      ribbonHidden: ['sessions', 'inbox']
+    })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['workspace', 'studio'], ribbonHidden: ['inbox'] })
+  })
+
   describe('gemerkter Ribbon-Bereich in `sidebarTabs` (app-rahmen/64, Entscheidung 14)', () => {
     it('die alten Reiter lesen sich unverändert; ein fremder Wert fällt nur für seinen Ordner weg', () => {
       const { values, invalid } = readSettings(sidebarTabs)
@@ -103,8 +133,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(invalid).toEqual([])
     })
 
-    it('nimmt jeden der acht Ribbon-Bereiche an', () => {
-      const stored = Object.fromEntries(RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
+    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+      const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
     })
   })
@@ -114,6 +144,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionTreeGrouping: { '/a': 'flat', '/b': 'grouped', '/c': 'tabelle', '/d': 1 }
     })
     expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
+    expect(invalid).toEqual([])
+  })
+
+  it('Abschnitte der Ansicht eines Worktrees (worktree-management/29): ein fremder fällt weg, die anderen bleiben', () => {
+    const { values, invalid } = readSettings({
+      worktreeSections: { commits: false, ended: true, files: 'zu', archiv: true }
+    })
+    expect(values.worktreeSections).toEqual({ commits: false, ended: true })
     expect(invalid).toEqual([])
   })
 })

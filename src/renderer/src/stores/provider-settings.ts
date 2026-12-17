@@ -52,6 +52,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     if ('reason' in reply) return reply.reason
     current.value = reply.value
     settings.set('preferredSessionKind', input.primary.kind)
+    settings.set('defaultProvider', sameTarget(input.primary, targets.gemini) ? 'gemini' : 'claude')
   }
   async function remember(target: ProviderTarget) {
     if (!current.value?.remember) return

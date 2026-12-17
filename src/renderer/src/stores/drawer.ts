@@ -21,11 +21,13 @@ export const useDrawerStore = defineStore('drawer', () => {
   /** Dorthin kehrt der Fokus zurück, wenn Escape oder der Hintergrund die Schublade schließt. */
   const opener = ref<DrawerOpener>('toggle')
   const rightColumnOpen = ref(false)
+  const rightContent = ref<'standard' | 'git'>('standard')
   const rightDrawerOpen = ref(false)
-  const rightDrawerVisible = computed(() => narrow.value && rightDrawerOpen.value)
   const rightExpanded = computed(
-    () => !focus.active && (narrow.value ? rightDrawerVisible.value : rightColumnOpen.value)
+    () =>
+      !focus.active && (rightContent.value === 'git' || (narrow.value ? rightDrawerOpen.value : rightColumnOpen.value))
   )
+  const rightDrawerVisible = computed(() => narrow.value && rightExpanded.value)
   /**
    * Die Marke: Nach dem Schließen soll der Fokus in den Arbeitsbereich (Terminal, Vorschau
    * oder Raster). Die Umgebung löst sie ein (`use-sidebar-drawer.ts`), sie hält das DOM.
@@ -88,8 +90,25 @@ export const useDrawerStore = defineStore('drawer', () => {
     else focusToggle()
   }
 
+  /** Git belegt denselben Platz. Die bisherige Session oder Studio-Auswahl bleibt erhalten. */
+  function showGit(): void {
+    focus.exit(false)
+    open.value = false
+    rightContent.value = 'git'
+  }
+  function dismissGit(): void {
+    if (rightContent.value !== 'git') return
+    rightContent.value = 'standard'
+    if (narrow.value && !rightDrawerVisible.value) rightFocusHandler.call()
+  }
   function toggleRight(): void {
     if (focus.exit(false) && rightExpanded.value) return
+    if (rightContent.value === 'git') {
+      rightContent.value = 'standard'
+      if (narrow.value) rightDrawerOpen.value = false
+      else rightColumnOpen.value = false
+      return
+    }
     if (narrow.value) {
       if (!visible.value) rightDrawerOpen.value = !rightDrawerOpen.value
       return
@@ -98,6 +117,10 @@ export const useDrawerStore = defineStore('drawer', () => {
   }
 
   function revealRight(): void {
+    rightContent.value = 'standard'
+    expandRight()
+  }
+  function expandRight(): void {
     focus.exit(false)
     if (narrow.value) {
       open.value = false
@@ -106,8 +129,9 @@ export const useDrawerStore = defineStore('drawer', () => {
   }
 
   function closeRightDrawer(restoreFocus = false): void {
-    if (!rightDrawerOpen.value) return
+    if (!rightDrawerOpen.value && !rightDrawerVisible.value) return
     rightDrawerOpen.value = false
+    if (narrow.value) rightContent.value = 'standard'
     if (restoreFocus) rightFocusHandler.call()
   }
 
@@ -125,6 +149,9 @@ export const useDrawerStore = defineStore('drawer', () => {
     handleRibbonFocus: ribbonFocusHandler.register,
     toggle,
     focusToggle,
+    rightContent,
+    showGit,
+    dismissGit,
     focusOpener,
     rightDrawerVisible,
     rightExpanded,

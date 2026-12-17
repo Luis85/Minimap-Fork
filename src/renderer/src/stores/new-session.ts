@@ -40,7 +40,7 @@ interface BackgroundTarget extends StartDestination {
 /**
  * Der Start einer neuen Session: aus dem Dialog, als Schnellstart oder aus dem
  * Board. Den Stand der neuen Session und ihren Aufbau hält der
- * Terminals-Store; der Start ist aus ihm gezogen (technik/136).
+ * Terminals-Store; der Start ist aus ihm gezogen (user-interface/02).
  */
 export const useNewSessionStore = defineStore('newSession', () => {
   const terminals = useTerminalsStore()
@@ -197,7 +197,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
       return fullscreenFailed(current, result, terminal)
     }
     const { sessionId } = result
-    void providerSettings.remember(targets.background)
+    void providerSettings.remember(state.request?.providerId === 'gemini' ? targets.gemini : targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(
       sessionId,

@@ -7,9 +7,9 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { countTickets } from '../../../../shared/workflow/board'
-import type { Ticket } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
+import { useBoardKeyMove } from '../../composables/use-board-key-move'
 import { useKeys, type KeyContext } from '../../composables/use-keys'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowSessionsStore } from '../../stores/workflow-sessions'
@@ -31,10 +31,7 @@ import {
   boardTakesShortcut,
   filterTickets,
   filtersActive as filtersActiveOf,
-  keyMoveDirection,
-  keyMovePlan,
   listRows,
-  moveRefusalText,
   type Attention
 } from '../../workflow/board-view'
 
@@ -103,42 +100,21 @@ const showColumns = computed(() => hasTickets.value && navigation.layout === 'bo
 /** Die Liste: dieselben Tickets in derselben Reihenfolge wie in den Spalten. */
 const rows = computed(() => listRows(columns.value))
 
-/* Mit der Tastatur: Alt+←/→ auf dem Titel schiebt die Karte in die nächste erlaubte Spalte. */
-const refocus = ref<string>()
 /** Welche Spalte ihre Erklärung zeigt; hier statt in BoardColumns, damit ein Wechsel zur Liste sie nicht schließt. */
 const infoOpen = ref<string>()
-async function keyMove(event: KeyboardEvent, ticket: Ticket): Promise<void> {
-  const direction = keyMoveDirection(event, api.host.id)
-  const config = board.config
-  if (!direction || !config) return
-  event.preventDefault()
-  const plan = keyMovePlan(ticket, config, sunset.value, direction, (column) => board.moveRefusalOf(ticket, column))
-  if (!('target' in plan)) {
-    boardNotices.notifyBoard(moveRefusalText(plan.refusal, `#${ticket.number}`, t.value.workflow))
-    return
-  }
-  refocus.value = ticket.path
-  const moved = await writes.moveTicket(ticket.path, plan.target)
-  if (!moved) refocus.value = undefined
-  // Kommt der neue Stand nie, soll ein späteres Neuzeichnen den Fokus nicht mehr verschieben.
-  else setTimeout(() => refocus.value === ticket.path && (refocus.value = undefined), 3_000)
-}
-
-/** Die Karte wandert in eine andere Spalte und wird neu gebaut; der Fokus geht mit. */
-watch(
-  columns,
-  () => {
-    const path = refocus.value
-    if (!path) return
-    const title = page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`)
-    // Hat der Titel den Fokus noch, steht die Karte noch in der alten Spalte: weiter warten.
-    if (title && document.activeElement !== title) {
-      title.focus()
-      refocus.value = undefined
-    }
-  },
-  { flush: 'post' }
-)
+const titleOf = (path: string) =>
+  page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`) ?? undefined
+/* Mit der Tastatur: Alt+←/→ auf dem Titel schiebt die Karte in die nächste erlaubte Spalte. */
+const { keyMove } = useBoardKeyMove(() => columns.value, {
+  host: api.host.id,
+  config: () => board.config,
+  sunset: () => sunset.value,
+  refusalOf: (ticket, column) => board.moveRefusalOf(ticket, column),
+  notify: (text) => boardNotices.notifyBoard(text),
+  move: (path, column) => writes.moveTicket(path, column),
+  title: titleOf,
+  active: () => document.activeElement
+})
 
 /* Das geöffnete Ticket rollt ins Bild, etwa ein eben angelegtes unten in einer langen Spalte (workflow-board/39). */
 watch(
@@ -146,7 +122,7 @@ watch(
   async (path) => {
     if (!path) return
     await nextTick()
-    const title = page.value?.querySelector<HTMLElement>(`.card-title[data-path="${CSS.escape(path)}"]`)
+    const title = titleOf(path)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     title
       ?.closest('.card, tr')

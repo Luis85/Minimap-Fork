@@ -27,7 +27,7 @@ function keydown(event: KeyboardEvent): void {
 
 <template>
   <div v-if="store.inSidebar" class="studio-tabs-row">
-    <div class="studio-tabs" role="tablist" :aria-label="t.studio.notes.tabs" @keydown="keydown">
+    <div class="studio-tabs segmented" role="tablist" :aria-label="t.studio.notes.tabs" @keydown="keydown">
       <button
         v-for="tab in tabs"
         :key="tab.key"
@@ -53,38 +53,15 @@ function keydown(event: KeyboardEvent): void {
   border-bottom: 1px solid var(--line);
 }
 
-.studio-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
 .studio-tabs button {
+  display: block;
   flex: 1;
   min-width: 0;
   min-height: 26px;
   padding: 0 6px;
   overflow: hidden;
-  color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: none;
-  border: 0;
-  border-radius: 5px;
   font: var(--text-m) var(--sans);
-  cursor: pointer;
-}
-
-.studio-tabs button:hover {
-  color: var(--text);
-}
-
-.studio-tabs button[aria-selected='true'] {
-  color: var(--text);
-  background: var(--hover);
-  font-weight: 600;
 }
 </style>

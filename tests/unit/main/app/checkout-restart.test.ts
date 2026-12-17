@@ -71,12 +71,10 @@ it('sperrt nach Neustart andere Threads und Automatik bis zum belegten Ende, die
     expect(await first.provider.start(request)).toEqual({ value: true })
     first.latest().end()
     first.provider.dispose()
-    const confirm = vi.fn(async () => true)
-    expect(await folders.claim(root, undefined, true, { kind: 'chat', label: 'neu', confirm })).toEqual({
+    expect(await folders.claim(root, undefined, true, { kind: 'chat', label: 'neu', attended: true })).toEqual({
       reason: 'busy'
     })
-    expect(await folders.claimWriter(root, child, { kind: 'direct', confirm })).toEqual({ reason: 'busy' })
-    expect(confirm).not.toHaveBeenCalled()
+    expect(await folders.claimWriter(root, child, { kind: 'direct', attended: true })).toEqual({ reason: 'busy' })
     const read = await folders.claim(root, undefined, false)
     expect(read).toHaveProperty('value')
     if ('value' in read) read.value.dispose()

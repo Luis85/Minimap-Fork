@@ -41,7 +41,7 @@ tags: []
   - S05 | repo b7a743e1b | grep virtual package.json; docs/architecture.md (erlaubte Bibliotheken, Richtung → Werkzeug) | 2026-12-13 | read 2, relevant 2 | answered
   - S06 | repo b7a743e1b | tests/e2e/messen/inbox/agent-inbox-last.e2e.mjs (Aufbau eines Messlaufs) als Vorlage für einen Spike | 2026-12-13 | read 1, relevant 1 | answered
   - S08 | repo b7a743e1b | docs/architecture.md Z. 68 (App-Suche mit Quellen), SidebarViews.vue, Vergleichscommits 0dd16c364 und 30a4e1a61 | 2026-12-13 | read 3, relevant 3 | answered
-- Sources read: Repository-Dateien (Quellcode, Tests, Fixtures, docs/architecture.md, docs/breaking-changes.md, docs/user-flows.md, AGENTS.md, .scratch/technik/specs/fundament.md und politur.md), Git-Historie seit 2026-11-28, Skill-Referenzen (research-record.md §4/§4a/§7, evidence-policy.md, templates/staging.md, scoping-and-stories.md).
+- Sources read: Repository-Dateien (Quellcode, Tests, Fixtures, docs/architecture.md, docs/breaking-changes.md, docs/user-flows.md, AGENTS.md, .scratch/architecture/specs/fundament.md und politur.md), Git-Historie seit 2026-11-28, Skill-Referenzen (research-record.md §4/§4a/§7, evidence-policy.md, templates/staging.md, scoping-and-stories.md).
 - Negative results: keine Virtualisierungsbibliothek in package.json und keine Fenstertechnik im Session-Baum, in WorktreeList oder StudioPanel; keine Messung für Session-Baum oder Explorer unter tests/e2e/messen und keine `measureAfterPaint`-Marke dafür; kein Lesen des Feldes `version` der Einstellungsdatei in src/main/settings/ oder src/shared/settings.ts; keine Schwellen für die Größen `xs`–`xl` in den Skill-Referenzen; keine Release-Tags im Repository; keine veröffentlichten Berichte vergleichbarer Umbauten gesucht (Repository-Basis reicht für Q-feasibility-02).
 - Stop: answered, ca. 44 Suchen, ca. 50 Quellen gelesen, ca. 40 Minuten.
 
@@ -63,7 +63,7 @@ tags: []
 
 ### FEASIBILITY-F03 „Nur Oberfläche“ gilt für die Dateien, nicht für das Verhalten des Hauptprozesses
 - kind: feasibility
-- statement: [inference] Eine neue Struktur braucht voraussichtlich keine Änderung an Dateien unter `src/main/`, solange Einstellungs-Schlüssel und Menü-IDs bleiben; ändern sich aber `SIDEBAR_TABS` oder die `go-*`-Befehle, ändert sich über `src/shared/` auch das Verhalten des Hauptprozesses: er prüft `settings.json` mit dem Schema aus `src/shared/settings.ts` und baut das native Menü aus `app-menu-commands.ts`; dazu kommen Haupt-Tests (`app-menu-items.test.ts`, `settings.test.ts`) und der Katalog (`i18n`). A-05 hält also als „keine Prozessgrenze, kein neuer Vertragskanal“, nicht als „nur `src/renderer/`“. Der Vorgänger `technik/144` (c6efd9960) brauchte für den Umzug der Reiter in die App-Daten noch eine eigene Datei `src/main/sidebar-tabs.ts` und eine IPC-Route; heute leistet das der allgemeine Einstellungs-Mechanismus.
+- statement: [inference] Eine neue Struktur braucht voraussichtlich keine Änderung an Dateien unter `src/main/`, solange Einstellungs-Schlüssel und Menü-IDs bleiben; ändern sich aber `SIDEBAR_TABS` oder die `go-*`-Befehle, ändert sich über `src/shared/` auch das Verhalten des Hauptprozesses: er prüft `settings.json` mit dem Schema aus `src/shared/settings.ts` und baut das native Menü aus `app-menu-commands.ts`; dazu kommen Haupt-Tests (`app-menu-items.test.ts`, `settings.test.ts`) und der Katalog (`i18n`). A-05 hält also als „keine Prozessgrenze, kein neuer Vertragskanal“, nicht als „nur `src/renderer/`“. Der Vorgänger `user-interface/07` (c6efd9960) brauchte für den Umzug der Reiter in die App-Daten noch eine eigene Datei `src/main/sidebar-tabs.ts` und eine IPC-Route; heute leistet das der allgemeine Einstellungs-Mechanismus.
 - evidence: FEASIBILITY-E01, FEASIBILITY-E10, FEASIBILITY-E08, FEASIBILITY-E09, FEASIBILITY-E12, FEASIBILITY-E18
 - confidence: medium
 - notes: answers: Q-feasibility-01, Q-feasibility-02, S02; assumption: A-05 contradicts; related: FEASIBILITY-F04; Teilaspekt Migration und schrittweiser Umbau trägt (FEASIBILITY-F04, FEASIBILITY-F05, FEASIBILITY-F08)
@@ -91,7 +91,7 @@ tags: []
 
 ### FEASIBILITY-F07 Aufwand: Teilstücke s bis m nach Vergleichsänderungen, das Ganze `unknown`
 - kind: feasibility
-- statement: [inference] Belegbare Größen je Teilstück aus der Historie (nur `-- src tests` gezählt): Speicher je Ordner verlegen (technik/144, c6efd9960: 11 Dateien, +223/−32) ⇒ s; einen Reiter ergänzen (worktree-management/09, 30a4e1a61: SidePanel +35 Zeilen, E2E 1 Datei +24/−1; design-studio/08, cb42120ce: SidePanel +31) ⇒ xs bis s für die Seitenleiste selbst; Reihenfolge der Reiter (0dd16c364: 2 Dateien, +20/−3) ⇒ xs; E2E-Anpassung nach Entfernen der Suchfelder der Seitenleiste (suche/07, b35945fc5: 4 E2E-Dateien +45/−42, insgesamt 56 Dateien +499/−1065) ⇒ s für die E2E-Hilfen; Umbau der Seitenleiste in einen eingeklappten Rahmen (app-rahmen/31, 03dcd0b52: 25 Dateien, +467/−204) und Entlastung von EnvironmentView (app-rahmen/51, 1c3c27e8a: 14 Dateien, +895/−711) ⇒ m. Die Einführung von Umschalter und Session-Baum (sessions/42, e557e9b15: 21 Dateien, +2342/−83) zeigt die Obergrenze, wenn Inhalte neu entstehen (l). Für den ganzen Umbau ist die Größe `unknown`, weil die Informationsarchitektur noch offen ist; nach dem Clickdummy wird sie über die Zuordnung der Teilstücke zu diesen Vergleichen schätzbar.
+- statement: [inference] Belegbare Größen je Teilstück aus der Historie (nur `-- src tests` gezählt): Speicher je Ordner verlegen (user-interface/07, c6efd9960: 11 Dateien, +223/−32) ⇒ s; einen Reiter ergänzen (worktree-management/09, 30a4e1a61: SidePanel +35 Zeilen, E2E 1 Datei +24/−1; design-studio/08, cb42120ce: SidePanel +31) ⇒ xs bis s für die Seitenleiste selbst; Reihenfolge der Reiter (0dd16c364: 2 Dateien, +20/−3) ⇒ xs; E2E-Anpassung nach Entfernen der Suchfelder der Seitenleiste (suche/07, b35945fc5: 4 E2E-Dateien +45/−42, insgesamt 56 Dateien +499/−1065) ⇒ s für die E2E-Hilfen; Umbau der Seitenleiste in einen eingeklappten Rahmen (app-rahmen/31, 03dcd0b52: 25 Dateien, +467/−204) und Entlastung von EnvironmentView (app-rahmen/51, 1c3c27e8a: 14 Dateien, +895/−711) ⇒ m. Die Einführung von Umschalter und Session-Baum (sessions/42, e557e9b15: 21 Dateien, +2342/−83) zeigt die Obergrenze, wenn Inhalte neu entstehen (l). Für den ganzen Umbau ist die Größe `unknown`, weil die Informationsarchitektur noch offen ist; nach dem Clickdummy wird sie über die Zuordnung der Teilstücke zu diesen Vergleichen schätzbar.
 - evidence: FEASIBILITY-E18
 - confidence: low
 - notes: answers: Q-feasibility-02, S07; Die Historie umfasst nur 15 Tage (erster Commit 2026-11-28, 4064 Commits), daher sind Dauern als Basis schwach; Zeilen und Dateien sind die belastbarere Größe. Die Skill-Referenzen definieren keine Schwellen für `size` (grep ohne Treffer); die Zuordnung ist eigene, offen gelegte Regel relativ zur Historie dieses Repositorys (Zählung -- src tests): xs bis 2 Dateien und 50 geänderte Zeilen, s bis 15 Dateien und 300 Zeilen, m bis 30 Dateien und 2000 Zeilen, l darüber oder mit neu entstehenden Inhalten; die Etiketten sind relativ, die Rohzahlen sind die eigentliche Basis.
@@ -491,7 +491,7 @@ tags: []
 - confidence: medium
 - status: current
 - iteration: ITER-01
-- observed: `git show --shortstat -- src tests`: e557e9b15 (2026-12-08, sessions/42 Umschalter und Session-Baum) 21 Dateien +2342/−83; 03dcd0b52 (2026-12-08, app-rahmen/31) 25 Dateien +467/−204, E2E 1 Datei +5/−8, berührte src/main (sidebar-collapsed.ts, menu-template.ts, menu.ts); c6efd9960 (2026-12-09, technik/144 Reiter in die App-Daten) 11 Dateien +223/−32, berührte src/main/sidebar-tabs.ts und src/main/ipc/routes/app.ts; 1c3c27e8a (2026-12-10, app-rahmen/51) 14 Dateien +895/−711; 30a4e1a61 (2026-12-10, Reiter Worktrees) 11 Dateien +1654/−14, SidePanel +35, E2E 1 Datei +24/−1; 0dd16c364 (2026-12-11, Sessions zuerst) 2 Dateien +20/−3; 9c18bc147 (2026-12-11, Work-Reiter u. a.) 38 Dateien +371/−108, E2E 3 Dateien +46/−28; cb42120ce (2026-12-12, Reiter Studio) 26 Dateien +1530/−19; b35945fc5 (2026-12-12, suche/07) 56 Dateien +499/−1065, E2E 4 Dateien +45/−42. SidePanel.vue: 33 Commits seit 2026-12-08 (git log --oneline --follow); SidebarViews.vue: 27 Commits. Repository: 4064 Commits seit 2026-11-28.
+- observed: `git show --shortstat -- src tests`: e557e9b15 (2026-12-08, sessions/42 Umschalter und Session-Baum) 21 Dateien +2342/−83; 03dcd0b52 (2026-12-08, app-rahmen/31) 25 Dateien +467/−204, E2E 1 Datei +5/−8, berührte src/main (sidebar-collapsed.ts, menu-template.ts, menu.ts); c6efd9960 (2026-12-09, user-interface/07 Reiter in die App-Daten) 11 Dateien +223/−32, berührte src/main/sidebar-tabs.ts und src/main/ipc/routes/app.ts; 1c3c27e8a (2026-12-10, app-rahmen/51) 14 Dateien +895/−711; 30a4e1a61 (2026-12-10, Reiter Worktrees) 11 Dateien +1654/−14, SidePanel +35, E2E 1 Datei +24/−1; 0dd16c364 (2026-12-11, Sessions zuerst) 2 Dateien +20/−3; 9c18bc147 (2026-12-11, Work-Reiter u. a.) 38 Dateien +371/−108, E2E 3 Dateien +46/−28; cb42120ce (2026-12-12, Reiter Studio) 26 Dateien +1530/−19; b35945fc5 (2026-12-12, suche/07) 56 Dateien +499/−1065, E2E 4 Dateien +45/−42. SidePanel.vue: 33 Commits seit 2026-12-08 (git log --oneline --follow); SidebarViews.vue: 27 Commits. Repository: 4064 Commits seit 2026-11-28.
 - interpretation: Basis für die Größen in FEASIBILITY-F07 und die Umbaurate in FEASIBILITY-F19.
 - limitations: Mehrere Commits bündeln fremde Änderungen (z. B. 9c18bc147, b35945fc5); Dauer zwischen Commits ist bei agentischer Arbeit kein Aufwandmaß; eine Quelle, daher höchstens low für die Größe.
 
@@ -582,13 +582,13 @@ tags: []
 
 ### FEASIBILITY-E24
 - title: Fundament-Plan: Virtualisierung erst messen
-- source_url: repo:.scratch/technik/specs/fundament.md@b7a743e1b
+- source_url: repo:.scratch/architecture/specs/fundament.md@b7a743e1b
 - source_type: internal-doc
 - publisher: Minimap
 - published: unknown
 - retrieved: 2026-12-13
 - evidence_class: verified-fact
-- origin_key: repo:.scratch/technik/specs/fundament.md@b7a743e1b
+- origin_key: repo:.scratch/architecture/specs/fundament.md@b7a743e1b
 - duplicate_of: none
 - confidence: medium
 - status: current
@@ -599,13 +599,13 @@ tags: []
 
 ### FEASIBILITY-E25
 - title: Politur-Plan wiederholt „erst messen“
-- source_url: repo:.scratch/technik/specs/politur.md@b7a743e1b
+- source_url: repo:.scratch/architecture/specs/politur.md@b7a743e1b
 - source_type: internal-doc
 - publisher: Minimap
 - published: unknown
 - retrieved: 2026-12-13
 - evidence_class: verified-fact
-- origin_key: repo:.scratch/technik/specs/politur.md@b7a743e1b
+- origin_key: repo:.scratch/architecture/specs/politur.md@b7a743e1b
 - duplicate_of: none
 - confidence: medium
 - status: current

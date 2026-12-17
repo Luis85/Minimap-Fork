@@ -143,10 +143,10 @@ export function createSessions({
   let focusListener: Disposable | undefined
   let activity: ActivityWatch | undefined
   const background = pendingBackground(pathPlatform)
-  /** Nach `dispose`: kein Zeitgeber und keine Abfrage mehr (technik/148). */
+  /** Nach `dispose`: kein Zeitgeber und keine Abfrage mehr (architecture/81). */
   let disposed = false
   /**
-   * Der Zähler der Stände (technik/149). Vergeben, bevor ein Stand gelesen wird:
+   * Der Zähler der Stände (architecture/82). Vergeben, bevor ein Stand gelesen wird:
    * Ein Stand, dessen Lesen später begann, ist mindestens so neu.
    */
   let revision = 0
@@ -411,7 +411,7 @@ export function createSessions({
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
     if (!hasOpenWindow()) return undefined
-    // Vor dem Lesen vergeben (technik/149), siehe `revision`.
+    // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
       if (enabled()) {
@@ -476,7 +476,7 @@ export function createSessions({
   }
 
   /**
-   * Der Abbau (technik/148): Die Abfrage des Status endet, das Melden und der
+   * Der Abbau (architecture/81): Die Abfrage des Status endet, das Melden und der
    * Zeitgeber für den Abgleich auch, und die Wächter über Transkripte und Archiv
    * schließen. Ein laufendes Lesen der Liste meldet nichts mehr.
    */

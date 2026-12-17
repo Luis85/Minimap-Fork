@@ -13,8 +13,8 @@ interface AreaContext {
   reveal(from?: 'ribbon'): Promise<void>
   /** Der gewählte Bereich im Ribbon: Seitenleiste ein- und ausklappen, schmal die Schublade. */
   toggle(): Promise<void> | void
-  /** Der Fokus in den Baum oder die Liste des gewählten Bereichs (`SidePanel.vue`). */
-  focusPanel(): Promise<void> | undefined
+  /** Der Fokus in den Baum oder die Liste des gewählten Bereichs (`SidePanel.vue`); `sessions`: in den Session-Baum. */
+  focusPanel(section?: 'sessions'): Promise<void> | undefined
 }
 
 /** Was beim Zeigen eines Bereichs mitkommt. */
@@ -23,6 +23,8 @@ interface AreaStep {
   overview: boolean
   /** Der Fokus in seinen Baum. */
   focus: boolean
+  /** Im Workspace: der Fokus in den Session-Baum statt in die Liste der Workspaces. */
+  section?: 'sessions'
   /** Die Seitenleiste ausklappen; ohne Angabe nur, wenn der Fokus hinein soll. */
   reveal?: boolean
 }
@@ -42,7 +44,7 @@ export function useRibbonAreas(context: AreaContext) {
    * Änderungen, Abbruch), bleibt der alte Bereich gewählt und die Seitenleiste, wie sie ist;
    * dann `false`. Gemerkt wird der Bereich erst danach, damit nichts über der alten Seite steht.
    */
-  async function show(area: RibbonArea, { overview, focus, reveal = focus }: AreaStep): Promise<boolean> {
+  async function show(area: RibbonArea, { overview, focus, section, reveal = focus }: AreaStep): Promise<boolean> {
     const shown =
       overview && area !== 'explorer' && area !== 'worktrees'
         ? await actions.overview(area)
@@ -51,7 +53,7 @@ export function useRibbonAreas(context: AreaContext) {
     if (!shown) return false
     sidebar.setArea(context.folder(), area)
     if (reveal) await context.reveal()
-    if (focus) await context.focusPanel()
+    if (focus) await context.focusPanel(section)
     return true
   }
 

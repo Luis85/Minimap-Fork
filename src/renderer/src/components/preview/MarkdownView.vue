@@ -347,14 +347,6 @@ function followLink(event: MouseEvent): void {
 }
 
 .markdown-view :deep(.property-key svg) {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   opacity: 0.8;
 }
 
@@ -394,7 +386,6 @@ function followLink(event: MouseEvent): void {
 
 .markdown-view :deep(.property-value input[type='checkbox']) {
   margin: 0;
-  accent-color: var(--accent);
 }
 
 /* Aufgaben und Wahrheitswerte sind hier nur Anzeige: nicht blass wie gesperrte Felder (styles/fields.css). */

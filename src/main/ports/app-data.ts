@@ -24,6 +24,7 @@ export const APP_FILES = {
   worktreeSetup: 'worktree-setup.json',
   reviewCompletions: 'review-completions.json',
   markdownDrafts: 'markdown-drafts.json',
+  directAliases: 'direct-aliases.json',
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
   workflowTriggers: 'workflow-triggers.json',

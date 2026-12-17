@@ -21,6 +21,25 @@ const rules = (value: Record<string, unknown>) =>
   createProviderPolicy({ readChecked: () => ({ ok: true, value }) }, 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
+  it('fehlendes Git sperrt neue Arbeit und Automatik, ohne eine laufende Sitzung abzutrennen', () => {
+    let ready = false
+    const policy = createProviderPolicy(
+      { readChecked: () => ({ ok: true, value: {} }) },
+      'posix',
+      'test',
+      undefined,
+      () => ready
+    )
+    expect(policy.terminal(root)).toBe(false)
+    expect(policy.automation(root)).toBe(false)
+    expect(policy.setup(root)).toBe(false)
+    expect(policy.allows(root, { instanceId: 'test', kind: 'native' })).toBe(false)
+    expect(policy.attach(root, root)).toBe(true)
+    ready = true
+    expect(policy.terminal(root)).toBe(true)
+    expect(policy.automation(root)).toBe(true)
+    expect(policy.setup(root)).toBe(true)
+  })
   it('schränkt Angebote vor der Probe und bei einer geänderten Regel erneut ein', async () => {
     const config = { trusted: true, models: ['m'], readOnly: true }
     const policy = rules({ '/a': config })
@@ -108,4 +127,16 @@ describe('Lokale Grenzen', () => {
     expect(await offer({ model: 'm', effort: 'low' })).toMatchObject({ value: { state: 'ready' } })
     expect(await offer({ model: 'm', effort: 'high' })).toEqual({ reason: 'invalid-options' })
   })
+})
+
+it('prüft Start, Übernahme und automatische Turns gegen die konkrete Instanz', () => {
+  const policy = rules({ '/a': { trusted: true, instances: ['gemini'], kinds: ['terminal', 'turn'] } })
+  expect(policy.terminal(root)).toBe(false)
+  expect(policy.terminal(root, root, undefined, 'gemini')).toBe(true)
+  expect(policy.attach(root, root, undefined, 'gemini')).toBe(true)
+  expect(policy.automation(root, root, undefined, 'gemini')).toBe(true)
+  const restricted = rules({ '/a': { trusted: true, instances: ['claude'] } })
+  expect(restricted.terminal(root, root, undefined, 'gemini')).toBe(false)
+  expect(restricted.attach(root, root, undefined, 'gemini')).toBe(false)
+  expect(restricted.automation(root, root, undefined, 'gemini')).toBe(false)
 })

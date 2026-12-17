@@ -11,17 +11,9 @@ import type { Session } from '../../../../shared/session'
 import { announce, buildAnnouncement } from '../../composables/use-announcer'
 import { useMessages } from '../../composables/use-i18n'
 import type { Pane } from '../../frame/layout'
-import {
-  fileOf,
-  gitDiffOf,
-  gitRemoteBranchesOf,
-  readingOf,
-  shellOf,
-  terminalOf,
-  ticketCopyOf,
-  worktreeFileOf
-} from '../../frame/main-view'
+import { fileOf, readingOf, shellOf, terminalOf } from '../../frame/main-view'
 import { paneElementId } from '../../frame/pane-element'
+import { gitPaneOf, worktreePreviewOf } from '../../frame/pane-views'
 import { boxStyle, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
 import { useTerminalsStore } from '../../stores/terminals'
@@ -34,7 +26,7 @@ import ShellPane from '../terminal/ShellPane.vue'
 import ReadingView from '../sessions/ReadingView.vue'
 
 const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
-/** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, technik/142). */
+/** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, performance/02). */
 const RunMonitor = defineAsyncComponent(() => import('../workflows/monitor/RunMonitor.vue'))
 const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
@@ -42,8 +34,11 @@ const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
 /** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
 const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
+/** Der Diff aus der Ansicht eines Worktrees (worktree-management/30) lädt erst, wenn es einen gibt. */
+const WorktreeDiffPane = defineAsyncComponent(() => import('../sessions/WorktreeDiffPane.vue'))
 /** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
 const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
+const paneComponents = { diff: GitDiffPane, worktreeDiff: WorktreeDiffPane, remote: GitRemoteBranchesPane }
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
@@ -61,40 +56,10 @@ const nativeSession = computed(() =>
 )
 const filePath = computed(() => fileOf(props.pane.content))
 const shellId = computed(() => shellOf(props.pane.content))
-const ticketCopy = computed(() => ticketCopyOf(props.pane.content))
-const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
-const worktreePreview = computed(() => {
-  if (ticketCopy.value)
-    return {
-      ...ticketCopy.value,
-      worktreeFile: false,
-      key: `copy:${ticketCopy.value.worktree}:${ticketCopy.value.path}`
-    }
-  if (worktreeFile.value)
-    return {
-      ...worktreeFile.value,
-      worktreeFile: true,
-      key: `worktree:${worktreeFile.value.worktree}:${worktreeFile.value.path}`
-    }
-  return undefined
-})
+const worktreePreview = computed(() => worktreePreviewOf(props.pane.content))
 const gitPane = computed(() => {
-  const diff = gitDiffOf(props.pane.content)
-  if (diff) {
-    return {
-      component: GitDiffPane,
-      key: `diff:${JSON.stringify(diff.target)}`,
-      props: { pane: props.pane.id, target: diff.target }
-    }
-  }
-  if (gitRemoteBranchesOf(props.pane.content)) {
-    return {
-      component: GitRemoteBranchesPane,
-      key: 'git-remote-branches',
-      props: { pane: props.pane.id }
-    }
-  }
-  return undefined
+  const shown = gitPaneOf(props.pane.content, props.pane.id)
+  return shown && { ...shown, component: paneComponents[shown.kind] }
 })
 function nativeTitle(session: Session) {
   return session.title ?? session.model ?? session.cwd
@@ -147,7 +112,7 @@ onBeforeUnmount(() => {
 /**
  * Ein Klick oder der Fokus im Feld macht es aktiv; nicht sein ✕ (`data-closes-pane`):
  * Wer ein Feld schließt, wählt es nicht, und der Verlauf merkt sich das Feld, das
- * vorher aktiv war (app-rahmen/44, technik/178).
+ * vorher aktiv war (app-rahmen/44, user-interface/10).
  */
 function activate(event: Event): void {
   if (event.target instanceof Element && event.target.closest('[data-closes-pane]')) return

@@ -19,7 +19,7 @@ it('meldet den belegten Ausfall vor Start der Login-Shell als Ablehnung', async 
   expect(result).toMatchObject({ ok: false, failure: { kind: 'not-started' } })
 })
 
-/** Login-Shell und erwartete Wahl, auch für eine zweite Implementierung (technik/62). */
+/** Login-Shell und erwartete Wahl, auch für eine zweite Implementierung (testing/12). */
 interface ShellCase {
   name: string
   shell: string | null
@@ -103,6 +103,11 @@ describe('Linux: claude einmal auflösen, dann direkt starten', () => {
       args: ['attach', 'abc'],
       env: { PATH: '/usr/bin', COLORTERM: 'truecolor', LC_CTYPE: 'C.UTF-8' }
     })
+  })
+
+  it('nennt den Installationsbefehl mit curl und bash (testing/64)', () => {
+    const platform = createLinuxPlatform(vi.fn<LoginShell>(), vi.fn<DirectRun>(), '/bin/bash')
+    expect(platform.claudeInstallCommand).toBe('curl -fsSL https://claude.ai/install.sh | bash')
   })
 
   it('startet ein Terminal über die Login-Shell, solange claude nicht aufgelöst ist', () => {

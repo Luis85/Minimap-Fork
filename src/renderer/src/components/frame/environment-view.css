@@ -3,15 +3,14 @@
   --side-width: var(--sidebar-width, 252px);
   --left-track: var(--side-width);
   --right-track: 0px;
-  --git-track: 0px;
   position: relative;
   display: grid;
   /* Siehe `.app-view.fixed` in styles/layout.css: Nichts in der Umgebung schiebt den Rahmen. */
   overflow: clip;
   /* Das Ribbon (AppRibbon.vue) bringt seine Breite selbst mit: 44 px oder ausgeklappt. */
-  grid-template-columns: auto var(--left-track) minmax(0, 1fr) var(--right-track) var(--git-track);
+  grid-template-columns: auto var(--left-track) minmax(0, 1fr) var(--right-track);
   grid-template-rows: minmax(0, 1fr) 30px;
-  grid-template-areas: 'ribbon explorer workspace right git' 'status status status status status';
+  grid-template-areas: 'ribbon explorer workspace right' 'status status status status';
   height: 100%;
 }
 
@@ -42,11 +41,6 @@
 
 .environment.right-open {
   --right-track: var(--right-sidebar-width, 252px);
-}
-
-/* Die Git-Leiste ganz rechts, unabhängig vom Lesefenster (git/06, G1). */
-.environment.git-open {
-  --git-track: var(--git-bar-width, 320px);
 }
 
 /*
@@ -110,9 +104,7 @@
 
 @media (max-width: 760px) {
   /* Das Ribbon bleibt eingeklappt stehen (app-rahmen/68); die Seitenleiste wird zur Schublade. */
-  .environment,
-  .environment.git-open {
-    --git-track: 0px;
+  .environment {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'ribbon workspace' 'status status';
   }

@@ -1,3 +1,5 @@
+import { useGitBarStore } from '@src/renderer/src/stores/git-bar'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { EditorView } from '@codemirror/view'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -270,6 +272,33 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(panel.find('.empty-actions').exists()).toBe(true)
   })
 
+  it('Git wechselt den Inhalt rechts, ohne das dortige Terminal zu schließen', async () => {
+    const { wrapper, api } = await view()
+    api.gitBar.workingState.mockResolvedValue({ ok: false, reason: 'no-repo' })
+    api.gitBar.stashes.mockResolvedValue({ ok: true, stashes: [] })
+    api.gitBar.branches.mockResolvedValue({ ok: true, local: [], remote: [], defaultRemote: null })
+    api.gitBar.history.mockResolvedValue({ ok: true, line: [], more: false })
+    useEnvironmentStore().environment = environment
+    const sidebar = useRightSidebarStore()
+    const shells = useShellsStore()
+    const id = shells.create()
+    sidebar.showShell(id)
+    await nextTick()
+    const panel = wrapper.get('#environment-right-sidebar')
+    const stage = panel.get('.sidebar-terminal').element
+    const git = useGitBarStore()
+    git.toggle()
+    await nextTick()
+    expect(panel.find('.git-bar').exists()).toBe(true)
+    expect(sidebar.shellId).toBe(id)
+    expect(shells.byId(id)?.state).toBe('open')
+    git.close()
+    await nextTick()
+    expect(panel.find('.git-bar').exists()).toBe(false)
+    expect(panel.get('.sidebar-terminal').element).toBe(stage)
+    expect(sidebar.shellId).toBe(id)
+    expect(useDrawerStore().rightExpanded).toBe(true)
+  })
   it('öffnet die rechte Seitenleiste erst beim Loslassen einer eigenen Session', async () => {
     const { wrapper, terminals } = await view()
     const drawer = useDrawerStore()
@@ -330,7 +359,8 @@ it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65)', a
   expect(main.maximized).toBeUndefined()
   expect(wrapper.get('.item-detail .field').element).toBe(pane)
   const row = wrapper.get('#ribbon-workspace')
-  expect(row.attributes('aria-label')).toBe('Workspace')
+  // Der Workspace trägt seit dem Zusammenlegen die Sessions, die dich brauchen, im Namen.
+  expect(row.attributes('aria-label')).toMatch(/^Workspace(, |$)/)
   // Ohne gemerkten Bereich ist Workspace schon gewählt: Ein anderer Bereich zuerst, sonst klappte der Klick die Leiste ein.
   await wrapper.get('#ribbon-explorer').trigger('click')
   await flushPromises()

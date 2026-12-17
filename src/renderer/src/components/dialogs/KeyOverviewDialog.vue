@@ -181,7 +181,6 @@ function backdropClick(event: MouseEvent): void {
   min-height: 0;
   padding: 6px 16px 16px;
   overflow: auto;
-  scrollbar-width: thin;
 }
 
 section {

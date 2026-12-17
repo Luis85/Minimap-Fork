@@ -396,7 +396,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     columnClosed.value = false
     if (!inSidebar.value) return
     sidebarTab.value = 'notes'
-    if (useDrawerStore().narrow) useDrawerStore().revealRight()
+    useDrawerStore().revealRight()
   }
 
   const follow = followOnce(() => {

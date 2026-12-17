@@ -15,6 +15,7 @@ import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
 import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
 import { isFolder } from '../environment'
+import type { DirectTerminalSessions, TerminalCommand } from '../ports/agent-provider'
 import type { AttachId, ClaudeCli } from '../ports/claude-cli'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Whereabouts } from './activity'
@@ -24,7 +25,7 @@ import type { SessionFolderUse } from './session-folder'
 import { backgroundWriter, launchAttempt, type ManualWriter } from './background-writer'
 
 export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
-  terminalAllowed?: (root: string, cwd?: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   canLaunch?: () => Promise<boolean>
   cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
   /** Prüft den Arbeitsordner der Session. */
@@ -59,6 +60,8 @@ export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
    * Session nimmt ihre gespeicherten Schalter mit; neue gäbe es nur als Kopie.
    */
   wake?: ((sessionId: SessionId) => Promise<void>) | undefined
+  /** Direkter PTY-Anbieter für Sessions ohne Hintergrund-Attach. */
+  directTerminalOf?: ((sessionId: SessionId) => Promise<DirectTerminalSessions | undefined | null>) | undefined
 }
 
 /** Was beim Anhängen nach dem Fortsetzen gilt. */
@@ -67,6 +70,8 @@ type ResumeClaim =
   | {
       /** Nur für eine gestoppte Session: `claude attach` mit dieser ID weckt sie. */
       attachId?: AttachId | undefined
+      /** Vorbereiteter direkter PTY-Befehl für Anbieter ohne Hintergrund-Attach. */
+      directCommand?: { command: TerminalCommand; cwd: string; instanceId?: string | undefined } | undefined
     }
 
 /**
@@ -92,14 +97,18 @@ async function resume(
   // Bei einer unbekannten ID legte `claude --bg --resume` eine leere Session an.
   const cwd = /^[\w-]+$/.test(sessionId) ? await deps.cwdInEnvironment(environmentPath, sessionId) : undefined
   if (!cwd) return refused('gone', messages().failures.resume.noHistory)
-  if (deps.terminalAllowed && !deps.terminalAllowed(environmentPath, cwd))
+  const direct = await deps.directTerminalOf?.(sessionId)
+  if (
+    direct === null ||
+    (deps.terminalAllowed && !deps.terminalAllowed(environmentPath, cwd, undefined, direct?.instanceId))
+  )
     return refused('invalid-input', messages().failures.common.executionDenied)
   // Auch wenn es den Ordner wieder gibt: Er ist nicht mehr der Worktree der Session.
   if (deps.inRemovedWorktree(environmentPath, cwd)) return refused('gone', messages().failures.resume.worktreeRemoved)
   const use = await deps.reserveWorktreeShell(cwd)
   if (!use) return refused('busy', messages().failures.common.removingWorktree)
   try {
-    return await resumeInFolder({ deps, environmentPath, sessionId, cwd })
+    return await resumeInFolder({ deps, environmentPath, sessionId, cwd, direct })
   } finally {
     use.dispose()
   }
@@ -109,6 +118,7 @@ function refused(kind: Failure['kind'], message: string) {
   return { failure: { kind, message } }
 }
 interface ResumeContext {
+  direct: DirectTerminalSessions | undefined
   deps: ResumeDependencies
   environmentPath: AbsolutePath
   sessionId: SessionId
@@ -123,7 +133,7 @@ async function resumeInFolder(context: ResumeContext): Promise<ResumeClaim> {
   const found = await deps.whereabouts(sessionId)
   if (found.running || !deps.reserveManual) return continueSession(context, found)
   const lease = await deps.reserveManual(cwd)
-  if (!lease) return refused('busy', messages().nativeChat.writer.title)
+  if (!lease) return refused('busy', messages().nativeChat.writer.busy)
   const writer = backgroundWriter(deps, cwd, lease)
   try {
     // Während der Rückfrage kann sich die Session oder ihr Arbeitsordner geändert haben.
@@ -138,20 +148,42 @@ async function resumeInFolder(context: ResumeContext): Promise<ResumeClaim> {
   }
 }
 
+function claimRunning(found: Extract<Whereabouts, { running: true }>, hasDirect: boolean): ResumeClaim {
+  // Im Hintergrund genügt das Anhängen; direkte PTY-Anbieter übernehmen nie fremde laufende Sessions.
+  if (!hasDirect && found.location === 'background') return {}
+  return refused(
+    'elsewhere',
+    found.location === 'terminal' ? messages().failures.resume.inTerminal : messages().failures.resume.elsewhere
+  )
+}
+
+async function launchResumed(
+  context: ResumeContext,
+  direct: Awaited<ReturnType<NonNullable<ResumeDependencies['directTerminalOf']>>>,
+  accepted?: ReturnType<typeof backgroundWriter>['accepted']
+): Promise<ResumeClaim> {
+  const { deps, environmentPath, sessionId, cwd } = context
+  const worktree = await deps.worktreeOf(environmentPath, cwd)
+  const failure = await checkLaunch(deps, environmentPath, cwd, direct?.instanceId)
+  if (failure) return failure
+  const env = worktree && worktreeEnvironment(worktree)
+  if (direct) {
+    const built = await direct.resumeCommand(sessionId, cwd, env)
+    return built.ok
+      ? { directCommand: { command: built.value, cwd, ...(direct.instanceId && { instanceId: direct.instanceId }) } }
+      : { failure: built.failure }
+  }
+  return resumeInBackground(deps, sessionId, cwd, env, accepted)
+}
+
 async function continueSession(
   context: ResumeContext,
   found: Whereabouts,
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
   const { deps, environmentPath, sessionId, cwd } = context
-  if (found.running) {
-    // Im Hintergrund genügt das Anhängen.
-    if (found.location === 'background') return {}
-    return refused(
-      'elsewhere',
-      found.location === 'terminal' ? messages().failures.resume.inTerminal : messages().failures.resume.elsewhere
-    )
-  }
+  const { direct } = context
+  if (found.running) return claimRunning(found, !!direct)
   // Läuft sie unter einer neuen ID, entstünde aus der alten eine zweite. Die
   // Liste eines Fensters kann dafür noch zu alt sein. Erst nach der Abfrage
   // oben: So fällt auch ein `/bg` auf, das bis dahin kam.
@@ -159,26 +191,23 @@ async function continueSession(
     return refused('elsewhere', messages().failures.resume.newId)
   }
   if (accepted) {
-    const failure = await checkLaunch(deps, environmentPath, cwd)
+    const failure = await checkLaunch(deps, environmentPath, cwd, direct?.instanceId)
     if (failure) return failure
   }
   await deps.wake?.(sessionId)
-  if (found.stoppedAttachId) {
+  if (!direct && found.stoppedAttachId) {
     const failure = await checkLaunch(deps, environmentPath, cwd)
     if (failure) return failure
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
     deps.holdStarting(found.stoppedAttachId, sessionId)
     return { attachId: found.stoppedAttachId }
   }
-  const worktree = await deps.worktreeOf(environmentPath, cwd)
-  const failure = await checkLaunch(deps, environmentPath, cwd)
-  if (failure) return failure
-  return resumeInBackground(deps, sessionId, cwd, worktree && worktreeEnvironment(worktree), accepted)
+  return launchResumed(context, direct, accepted)
 }
 
-async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath) {
+async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath, instanceId?: string) {
   if (deps.canLaunch && !(await deps.canLaunch())) return refused('gone', messages().failures.common.launchDenied)
-  if (deps.terminalAllowed && !deps.terminalAllowed(root, cwd))
+  if (deps.terminalAllowed && !deps.terminalAllowed(root, cwd, undefined, instanceId))
     return refused('invalid-input', messages().failures.common.executionDenied)
 }
 

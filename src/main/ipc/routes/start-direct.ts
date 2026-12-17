@@ -1,7 +1,5 @@
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutWriter, NativeFolders } from '../../ports/native-folders'
-import type { DialogHost } from '../../ports/host-dialog'
-import { confirmWriter } from './confirm-writer'
 import { randomUUID } from 'node:crypto'
 import type * as v from 'valibot'
 import { ROOT_ENTRY, sessionIdFrom, type AbsolutePath } from '../../../shared/brands'
@@ -15,7 +13,6 @@ export interface DirectParts {
   policy: Pick<ProviderPolicy, 'allows'>
   ownership: SessionOwnership
   nativeSessions: Pick<NativeFolders, 'claimWriter'>
-  system: { dialog: Pick<DialogHost, 'message'> }
 }
 type Input = v.InferOutput<typeof shell.startAgent.input>
 type Output = v.InferOutput<typeof shell.startAgent.output>
@@ -55,10 +52,7 @@ async function reserveDirect(
   handoff?: Transfer
 ) {
   if (handoff) return { value: undefined }
-  const result = await direct.nativeSessions.claimWriter(root, cwd, {
-    ...owner,
-    confirm: confirmWriter(direct.system.dialog, page)
-  })
+  const result = await direct.nativeSessions.claimWriter(root, cwd, { ...owner, attended: true })
   if ('reason' in result) return result.reason === 'missing-folder' ? missing : unavailable
   return result
 }
@@ -75,7 +69,7 @@ export async function startDirect(
   if (!root) return { reason: 'no-environment' }
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
-  if (!scope.alive || !direct || terminal?.strategy !== 'direct') return unavailable
+  if (!scope.alive || !direct || terminal?.strategy !== 'direct' || terminal.sessions) return unavailable
   const choose = destination(parts, root, input, handoff)
   const cwd = await choose().catch(() => undefined)
   if (!cwd) return missing

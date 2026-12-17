@@ -111,7 +111,7 @@ describe('deleteEntries', () => {
       { path: 'a.md', result: 'failed', reason: 'locked' },
       { path: 'b.md', result: 'deleted' }
     ])
-    // Die Meldung des Systems mit dem absoluten Pfad steht nur im Protokoll (technik/164).
+    // Die Meldung des Systems mit dem absoluten Pfad steht nur im Protokoll (reliability/09).
     expect(used.log.error).toHaveBeenCalledWith('In den Papierkorb: a.md', expect.any(Error))
     expect(JSON.stringify(outcomes)).not.toContain(env)
   })

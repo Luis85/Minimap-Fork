@@ -1,5 +1,5 @@
 {
-  "comment": "Aufzeichnungen von `git show` und `git diff` für eine Datei (git/06, git 2.54.0 unter macOS, dasselbe kleine Repo wie `history.json`) und die Zeilen, die das Feld zeigt. Fälle mit „(von Hand)“ sind nicht aufgezeichnet.",
+  "comment": "Aufzeichnungen von `git show` und `git diff` für eine Datei (git/06, git 2.54.0 unter macOS, dasselbe kleine Repo wie `history.json`) und die Zeilen, die das Feld zeigt. Fälle mit „(von Hand)“ sind nicht aufgezeichnet. Fälle mit „worktree-management/30“ kamen für `fileDiff` dazu.",
   "patches": [
     {
       "name": "Datei eines Commits",
@@ -51,6 +51,88 @@
       "expected": {
         "binary": false,
         "hunks": []
+      }
+    },
+    {
+      "name": "Umbenennung mit Änderung, beide Pfade (worktree-management/30, git 2.48.1)",
+      "patch": "diff --git a/alt.md b/neu.md\nsimilarity index 84%\nrename from alt.md\nrename to neu.md\nindex 4450388..ff891c0 100644\n--- a/alt.md\n+++ b/neu.md\n@@ -1,6 +1,6 @@\n eins\n zwei\n-drei\n+DREI\n vier\n fünf\n sechs\n",
+      "expected": {
+        "binary": false,
+        "hunks": [
+          {
+            "header": "@@ -1,6 +1,6 @@",
+            "lines": [
+              {
+                "kind": "context",
+                "old": 1,
+                "new": 1,
+                "text": "eins"
+              },
+              {
+                "kind": "context",
+                "old": 2,
+                "new": 2,
+                "text": "zwei"
+              },
+              {
+                "kind": "removed",
+                "old": 3,
+                "new": null,
+                "text": "drei"
+              },
+              {
+                "kind": "added",
+                "old": null,
+                "new": 3,
+                "text": "DREI"
+              },
+              {
+                "kind": "context",
+                "old": 4,
+                "new": 4,
+                "text": "vier"
+              },
+              {
+                "kind": "context",
+                "old": 5,
+                "new": 5,
+                "text": "fünf"
+              },
+              {
+                "kind": "context",
+                "old": 6,
+                "new": 6,
+                "text": "sechs"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "gelöscht, Name mit Leerzeichen (worktree-management/30, git 2.48.1)",
+      "patch": "diff --git a/alte notiz.md b/alte notiz.md\ndeleted file mode 100644\nindex 6962a73..0000000\n--- a/alte notiz.md\t\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-weg\n-auch weg\n",
+      "expected": {
+        "binary": false,
+        "hunks": [
+          {
+            "header": "@@ -1,2 +0,0 @@",
+            "lines": [
+              {
+                "kind": "removed",
+                "old": 1,
+                "new": null,
+                "text": "weg"
+              },
+              {
+                "kind": "removed",
+                "old": 2,
+                "new": null,
+                "text": "auch weg"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -206,6 +288,14 @@
       "patch": "",
       "expected": {
         "binary": false,
+        "hunks": []
+      }
+    },
+    {
+      "name": "nicht verfolgte Binärdatei, von Minimap gesagt (worktree-management/30)",
+      "patch": "Binary files /dev/null and b/file differ\n",
+      "expected": {
+        "binary": true,
         "hunks": []
       }
     }

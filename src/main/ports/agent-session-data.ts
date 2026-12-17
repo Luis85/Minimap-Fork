@@ -1,3 +1,4 @@
+import type { AgentProviderId } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { HistoryEntry, HostApp, Origin } from '../../shared/session'
 import type { AttachId } from '../../shared/sessions/provider-io'
@@ -5,7 +6,8 @@ import type { AttachId } from '../../shared/sessions/provider-io'
 /** Eine Session, deren Arbeitsordner bekannt ist. */
 export interface LocatedSession {
   sessionId: SessionId
-  /** Der Arbeitsordner als voller Pfad, markiert im Adapter (technik/187). */
+  providerId?: AgentProviderId | undefined
+  /** Der Arbeitsordner als voller Pfad, markiert im Adapter (architecture/103). */
   cwd: AbsolutePath
   /** Titel oder Anfang der ersten Nachricht; leer, wenn nichts bekannt ist. */
   summary: string

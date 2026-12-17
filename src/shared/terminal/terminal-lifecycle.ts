@@ -6,7 +6,7 @@
  * Zeit und kein Node: Ein Zeitgeber ist eine Wirkung, sein Ablauf ein Ereignis.
  * Das gilt auch fürs Start-Terminal (`claude --bg` im Fenster) und für die
  * Shell (ein Terminal ohne Claude, terminal/42), je mit eigener Nummer. Der Hauptprozess führt nur die Wirkungen aus, an einer Stelle:
- * `src/main/terminal/terminals.ts` (technik/129, terminal/29).
+ * `src/main/terminal/terminals.ts` (architecture/70, terminal/29).
  *
  * Invariante: Je Session gibt es höchstens einen Prozess, der in sie schreibt,
  * einen angehängten oder einen endenden. Die Fälle stehen in
@@ -113,13 +113,13 @@ function attachDone(state: Lifecycle, { sessionId, token }: { sessionId: Session
 function attach(state: Lifecycle, { sessionId, attachId, owner, size }: Of<'attach'>): LifecycleStep {
   const open = state.attached[sessionId]
   if (open) return { state, effects: open.owner === owner ? [] : [{ kind: 'refused', reason: 'elsewhere' }] }
-  if (Object.values(state.attached).some((other) => other.attachId === attachId))
+  if (attachId !== undefined && Object.values(state.attached).some((other) => other.attachId === attachId))
     return { state, effects: [{ kind: 'refused', reason: 'elsewhere' }] }
   if (endingOf(state, sessionId, attachId).length) return { state, effects: [{ kind: 'refused', reason: 'ending' }] }
   const waiting = state.attaching[sessionId]
   const start = waiting?.owner === owner && waiting.size ? waiting.size : size
   const pty = state.nextId
-  const opened: Attached = { sessionId, attachId, pty, owner, started: false }
+  const opened: Attached = { sessionId, ...(attachId !== undefined && { attachId }), pty, owner, started: false }
   return {
     state: { ...state, nextId: pty + 1, attached: { ...state.attached, [sessionId]: opened } },
     effects: [
@@ -190,7 +190,7 @@ function exit(state: Lifecycle, { pty, exit: how, processEnded }: Of<'exit'>): L
         ...state.ending,
         [pty]: {
           sessionId,
-          attachId,
+          ...(attachId !== undefined && { attachId }),
           ending: { stage: 'over' as const, started },
           waitExpired: true as const
         }
@@ -224,7 +224,7 @@ function detach(
   const begun = beginEnding('hangup', open.started)
   const detached: Detached = {
     sessionId,
-    attachId: open.attachId,
+    ...(open.attachId !== undefined && { attachId: open.attachId }),
     ...(movedTo !== undefined && { successors: [movedTo] }),
     ending: begun.ending
   }

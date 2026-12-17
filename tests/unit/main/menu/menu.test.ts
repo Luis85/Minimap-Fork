@@ -1,7 +1,7 @@
 /**
- * Das Menü der App an und ab (technik/148): Es baut sich bei einem Wechsel der
+ * Das Menü der App an und ab (architecture/81): Es baut sich bei einem Wechsel der
  * Sprache neu, und der Abbau nimmt jeden seiner Zuhörer wieder ab. Früher prüfte
- * das der Test des Zusammenbaus; seit technik/168 ist das Menü dort ersetzt.
+ * das der Test des Zusammenbaus; seit architecture/92 ist das Menü dort ersetzt.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { app as appContract } from '@src/shared/contract/app'
@@ -172,7 +172,7 @@ describe('installMenu', () => {
     expect(parts.windows.showStartWindow).toHaveBeenCalledOnce()
     actions.run({ page, checked: false }, 'open-folder')
     expect(parts.opener.chooseEnvironment).toHaveBeenCalledWith(page)
-    // „Diagnose → Entwicklerwerkzeuge öffnen“ an der Seite vorn; ohne Fenster nichts (technik/182).
+    // „Diagnose → Entwicklerwerkzeuge öffnen“ an der Seite vorn; ohne Fenster nichts (security/07).
     actions.run({ page: null, checked: false }, 'diagnostics-devtools')
     expect(parts.windows.openDevTools).not.toHaveBeenCalled()
     actions.run({ page, checked: false }, 'diagnostics-devtools')

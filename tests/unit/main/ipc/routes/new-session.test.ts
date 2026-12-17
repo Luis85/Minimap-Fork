@@ -53,7 +53,7 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
     })
     const dependencies = {
       registry: { environmentOf: () => ({ path }) },
-      checkout: { nativeSessions: { claimWriter }, system: { dialog: { message: vi.fn() } } },
+      checkout: { nativeSessions: { claimWriter } },
       platform: { id: 'linux' },
       files: { kind: async () => 'folder' },
       terminalAllowed: () => allowed,
@@ -75,3 +75,53 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
     expect(dispose).toHaveBeenCalledTimes(fall === 'belegt' ? 0 : 1)
   }
 )
+
+it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfernt ein inkompatibles Claude-Modell', async () => {
+  const startCommand = vi.fn(async (_input: Record<string, unknown>) => ({
+    ok: true as const,
+    value: { file: '/opt/homebrew/bin/agy', args: [], env: {}, startMarker: null }
+  }))
+  const dependencies = {
+    registry: { environmentOf: () => ({ path: '/repo' }) },
+    platform: { id: 'darwin' },
+    files: { kind: async () => 'folder' },
+    appData: {
+      read: () => ({ '/repo': { folder: '', model: 'sonnet' } }),
+      setKey: vi.fn()
+    },
+    settings: { get: () => 'claude' },
+    providersStatus: {
+      status: () => ({
+        providers: [
+          { id: 'claude', state: 'unavailable' },
+          { id: 'gemini', state: 'ready' }
+        ],
+        anyReady: true
+      })
+    },
+    directTerminalFor: (providerId?: string) =>
+      providerId === 'gemini'
+        ? {
+            startCommand,
+            resumeCommand: vi.fn()
+          }
+        : undefined,
+    terminals: { beginStart: () => Object.assign(vi.fn(), { hold: vi.fn() }) },
+    worktrees: {
+      rootsOf: () => [],
+      locationFolderOf: () => undefined,
+      agentWorktreeOf: vi.fn(),
+      reserveShellFolder: async () => ({ dispose: vi.fn() }),
+      reserveWorktreeShell: async () => ({ dispose: vi.fn() })
+    }
+  } as unknown as NewSessionRouteDependencies
+
+  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+  const page = { id: 1, isDestroyed: () => false, send: vi.fn() } as unknown as Page
+  const result = await route.call(newSession.start, { requestId: 2 }, page)
+
+  expect(result).toMatchObject({ ok: true })
+  expect(startCommand).toHaveBeenCalledOnce()
+  expect(startCommand.mock.calls[0]?.[0]).toMatchObject({ providerId: 'gemini' })
+  expect(startCommand.mock.calls[0]?.[0]).not.toHaveProperty('model')
+})

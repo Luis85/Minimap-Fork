@@ -76,7 +76,7 @@ describe('apiOf', () => {
     }>()
   })
 
-  it('ordnet ein Ereignis mit Schlüssel je Wert zu, ohne Wert bekommt die Anmeldung jedes (technik/172)', () => {
+  it('ordnet ein Ereignis mit Schlüssel je Wert zu, ohne Wert bekommt die Anmeldung jedes (architecture/95)', () => {
     const { transport, emit } = fakeTransport()
     const api = apiOf(area, transport, connect(transport, ['area.output']).listen)
     const first = vi.fn()
@@ -257,7 +257,7 @@ describe('createApi', () => {
     expect(api.language).toBe('en')
   })
 
-  it('baut jeden Bereich des Vertrags aus der Schleife, ohne ready (technik/172)', () => {
+  it('baut jeden Bereich des Vertrags aus der Schleife, ohne ready (architecture/95)', () => {
     const api = createApi(fakeTransport().transport)
 
     expect(Object.keys(api).sort()).toEqual([...Object.keys(contract), 'host', 'language', 'onListenerError'].sort())
@@ -270,6 +270,7 @@ describe('createApi', () => {
       'markdownHead',
       'onBranch',
       'onCheckout',
+      'onLooked',
       'onPreparation',
       'onWorktreeSupport',
       'onWorktrees',
@@ -285,7 +286,9 @@ describe('createApi', () => {
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
-      'worktreeDetails'
+      'worktreeCommit',
+      'worktreeDetails',
+      'worktreeDiff'
     ])
   })
 

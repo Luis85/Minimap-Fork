@@ -10,6 +10,8 @@
  */
 import { childEntry, ROOT_ENTRY } from '../brands'
 import * as v from 'valibot'
+import { agentProviderIdSchema, type AgentProviderId } from '../agent-provider'
+import { sessionModelSchema, type SessionModel } from '../new-session'
 import { templateAgent, type TemplateAgent } from './template-agent'
 import { parsedJson } from './repo-config'
 import type { FileProblem } from '../file-problem'
@@ -102,6 +104,10 @@ export interface SessionTemplate {
    * stehen, sonst eine Spalten-ID (siehe `templateTarget`).
    */
   target?: string | undefined
+  /** Optionaler Standard-Anbieter für diese Vorlage (gemini-integration/06). */
+  provider?: AgentProviderId | undefined
+  /** Optionales Standard-Modell für diese Vorlage (gemini-integration/06). */
+  model?: SessionModel | undefined
   /** Der Prompt mit Platzhaltern wie `{{file}}`. */
   prompt: string
   /** Bei Dateien: Kennzeichen des gelesenen Stands, für Schreiben ohne Überschreiben. */
@@ -111,7 +117,7 @@ export interface SessionTemplate {
 /** Was in einer Vorlagen-Datei steht: alles außer ID, Herkunft und Kennzeichen. */
 export type TemplateContent = Pick<
   SessionTemplate,
-  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'prompt' | 'agent'
+  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'provider' | 'model' | 'prompt' | 'agent'
 >
 
 /** Eine Datei, die nicht taugt und darum fehlt: ihr Ordner und Name. */
@@ -202,6 +208,28 @@ function targetOf(frontmatter: string): string | undefined {
   return text.length <= MAX_COLUMN_ID && !/[\s"']/.test(text) ? text : undefined
 }
 
+function validatedField<Schema extends v.GenericSchema>(
+  frontmatter: string,
+  key: string,
+  schema: Schema
+): v.InferOutput<Schema> | undefined {
+  const raw = textField(frontmatter, key)?.trim()
+  if (!raw) return undefined
+  const parsed = v.safeParse(schema, raw)
+  return parsed.success ? parsed.output : undefined
+}
+
+function optionalTemplateFields(frontmatter: string): Pick<SessionTemplate, 'target' | 'provider' | 'model'> {
+  const target = targetOf(frontmatter)
+  const provider = validatedField(frontmatter, 'provider', agentProviderIdSchema)
+  const model = validatedField(frontmatter, 'model', sessionModelSchema)
+  return {
+    ...(target === undefined ? {} : { target }),
+    ...(provider === undefined ? {} : { provider }),
+    ...(model === undefined ? {} : { model })
+  }
+}
+
 /**
  * Liest den Text einer Vorlagen-Datei. `undefined`, wenn sie nicht taugt:
  * ID ungültig, keine Frontmatter, Prompt zu lang. Fehlt der Name, gilt die ID.
@@ -214,24 +242,21 @@ export function parseTemplate(id: string, origin: TemplateOrigin, markdown: stri
   if (frontmatter === undefined) return undefined
   const prompt = body.replace(/^\n+/, '').replace(/\s+$/, '')
   if (prompt.length > MAX_TEMPLATE_PROMPT) return undefined
+  const rawAgent = frontmatterField(frontmatter, 'agent')
+  const agent = rawAgent === undefined ? undefined : v.safeParse(templateAgent, parsedJson(scalar(rawAgent)))
+  if (agent && !agent.success) return undefined
   const entries = entriesOf(readList(frontmatterField(frontmatter, 'entries')))
   const defaults = entriesOf(readList(frontmatterField(frontmatter, 'default'))).filter((entry) =>
     entries.includes(entry)
   )
-  const name = (textField(frontmatter, 'name') ?? '').trim().slice(0, MAX_TEMPLATE_NAME) || id
-  const description = (textField(frontmatter, 'description') ?? '').trim().slice(0, MAX_TEMPLATE_DESCRIPTION)
-  const target = targetOf(frontmatter)
-  const raw = frontmatterField(frontmatter, 'agent')
-  const agent = raw === undefined ? undefined : v.safeParse(templateAgent, parsedJson(scalar(raw)))
-  if (agent && !agent.success) return undefined
   return {
     id,
     origin,
-    name,
-    description,
+    name: (textField(frontmatter, 'name') ?? '').trim().slice(0, MAX_TEMPLATE_NAME) || id,
+    description: (textField(frontmatter, 'description') ?? '').trim().slice(0, MAX_TEMPLATE_DESCRIPTION),
     entries,
     defaults,
-    ...(target === undefined ? {} : { target }),
+    ...optionalTemplateFields(frontmatter),
     ...(agent && { agent: agent.output }),
     prompt
   }
@@ -263,6 +288,8 @@ export function serializeTemplate(template: TemplateContent): string {
       entriesOf(template.defaults).filter((entry) => entries.includes(entry))
     ),
     ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`]),
+    ...(template.provider === undefined ? [] : [`provider: ${quoted(template.provider)}`]),
+    ...(template.model === undefined ? [] : [`model: ${quoted(template.model)}`]),
     ...(template.agent ? ['agent: ' + JSON.stringify(template.agent)] : [])
   ]
   const prompt = cleanPrompt(template.prompt)

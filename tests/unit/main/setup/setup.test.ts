@@ -93,7 +93,7 @@ describe('Einrichtung ausführen', () => {
     expect((await read('docs/adr/README.md')).startsWith('# Architekturentscheidungen\n')).toBe(true)
     const setup = await record()
     expect(setup).toMatchObject({ version: 1, minimap: '1.4.0', language: 'de', agentFile: 'AGENTS.md' })
-    // Byte für Byte der Wert von vor technik/77, als hashText in setup/plan noch selbst rechnete.
+    // Byte für Byte der Wert von vor architecture/43, als hashText in setup/plan noch selbst rechnete.
     expect(setup.files['CLAUDE.md']).toEqual({
       template: 'claude-import',
       templateVersion: 1,
@@ -372,7 +372,7 @@ describe('setup.json mit BOM', () => {
 })
 
 describe('Kennzeichen in setup.json', () => {
-  it('bleibt Byte für Byte, was es vor technik/77 war: sha256 über den Text in UTF-8', () => {
+  it('bleibt Byte für Byte, was es vor architecture/43 war: sha256 über den Text in UTF-8', () => {
     expect(hashText('@AGENTS.md\n')).toBe('sha256:336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49')
     expect(hashText('# Glossar\r\n\r\nUmgebung – ein Ordner mit Größe\r\n')).toBe(
       'sha256:2e6934ae4c8c484a8ecd6d513121023fcba4ffe4fb448c9fc1b94d0d43d9c3ad'

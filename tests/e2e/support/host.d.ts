@@ -1,4 +1,4 @@
-// Beschreibung von `host` aus `driver.mjs` (technik/106): Das ist die Schnittstelle,
+// Beschreibung von `host` aus `driver.mjs` (testing/23): Das ist die Schnittstelle,
 // die ein Treiber für ein anderes Backend erfüllen muss. `driver.mjs` ist mit
 // `@type` daran gebunden; `npm run typecheck` prüft Treiber und Fälle dagegen.
 import type { Page } from '@playwright/test'
@@ -50,8 +50,6 @@ export interface InputLatency {
 export interface Host {
   /** Das Menü der App. */
   menu: {
-    /** Die Beschriftungen der obersten Ebene. */
-    labels(): Promise<string[]>
     /** Klickt den Eintrag unter `path`; liefert Kürzel und Haken. */
     click(
       path: string[],
@@ -134,14 +132,13 @@ export interface Host {
     closeAllExcept(title: string): Promise<void>
     /** Ob `window` das einzige Fenster ist und sich weiterverwenden lässt. */
     isOnlyAndUsable(window: WindowSelector): Promise<boolean>
-    webPreferences(): Promise<{ sandbox: boolean | undefined; contextIsolation: boolean; nodeIntegration: boolean }>
     /** Zählt, wie oft die App `window` nach vorn holt; den Stand liest `focusCalls`. */
     countFocus(window: WindowSelector): Promise<void>
     focusCalls(): Promise<number>
     /** Ein Tastendruck wie von der Tastatur: erst an die Seite, dann ans Menü. */
     pressKey(window: WindowSelector, keyCode: string, modifiers: string[]): Promise<void>
-    /** Lässt die Oberfläche von `window` abstürzen; mit `kill` endet der Prozess des Renderers hart. */
-    crash(window: WindowSelector, options: { kill: boolean }): Promise<void>
+    /** Lässt die Oberfläche von `window` abstürzen; mit `kill` (Vorgabe: unter Linux) endet der Prozess des Renderers hart. */
+    crash(window: WindowSelector, options?: { kill?: boolean }): Promise<void>
     /** Führt `script` in der Seite aus, die `crash` traf; `''`, solange sie zerstört, abgestürzt oder am Laden ist. */
     evaluateCrashed(script: string): Promise<string>
   }

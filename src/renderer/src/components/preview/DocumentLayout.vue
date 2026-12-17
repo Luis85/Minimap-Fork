@@ -154,7 +154,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       <button
         v-for="entry in trail"
         :key="entry.id"
-        class="button quiet"
+        class="button quiet small"
         type="button"
         :title="entry.title"
         @click="jump(entry)"
@@ -165,7 +165,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
     <div v-if="count" class="change-tools">
       <button
         type="button"
-        class="button quiet next-change"
+        class="button quiet next-change small"
         :title="t.files.outline.nextChange"
         @click="
           history.jump();
@@ -176,7 +176,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       </button>
       <button
         type="button"
-        class="button quiet dismiss-changes"
+        class="button quiet dismiss-changes small"
         :aria-label="t.files.outline.dismiss"
         :title="t.files.outline.dismiss"
         @click="emit('acknowledge')"
@@ -186,7 +186,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
     </div>
     <button
       v-if="linkIssues"
-      class="button quiet link-issues"
+      class="button quiet link-issues small"
       type="button"
       :title="t.files.markdown.issues"
       @click="linkIssues.show()"
@@ -194,11 +194,11 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       {{ t.files.markdown.issues }} ({{ linkIssues.count }})
     </button>
     <ReviewAnchors :reviews="reviews" />
-    <button class="button quiet review-toggle" type="button" :aria-expanded="reviewOpen" @click="toggle(true)">
+    <button class="button quiet review-toggle small" type="button" :aria-expanded="reviewOpen" @click="toggle(true)">
       {{ t.reviewNotes.panel.open(openCount) }}
     </button>
     <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
-    <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
+    <button type="button" class="button quiet document-start small" @click="jump()">{{ t.files.outline.top }}</button>
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
@@ -297,9 +297,6 @@ async function jump(entry?: OutlineEntry): Promise<void> {
 }
 .reading-position button {
   display: block;
-  min-height: 26px;
-  padding: 3px 6px;
-  font-size: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -315,8 +312,6 @@ async function jump(entry?: OutlineEntry): Promise<void> {
 progress {
   flex: none;
   width: clamp(32px, 8cqw, 100px);
-  height: 5px;
-  accent-color: var(--accent);
 }
 .document-start {
   flex: none;

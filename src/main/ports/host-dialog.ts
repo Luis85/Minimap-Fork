@@ -1,6 +1,6 @@
 /**
  * Port „Dialoge“: Meldungen, Ordnerwahl und der Fehler beim Start, wie der
- * Hauptprozess sie vom System braucht (technik/84). Nur JSON und `Page`.
+ * Hauptprozess sie vom System braucht (architecture/47). Nur JSON und `Page`.
  * Umgesetzt in `adapters/electron/dialog.ts`; E2E reicht Fakes hinein.
  */
 import type { Page } from './page'

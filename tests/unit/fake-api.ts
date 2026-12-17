@@ -6,7 +6,7 @@
  * (`event(…, { key })`) `emitFor('terminal.data', sessionId, wert)`. Antworten gibt ein Test mit
  * `answer(eintrag, fn)`: Sie laufen durch den Fake-Transport und werden gegen
  * das Schema des Eintrags geprüft; ein Ergebnis, das nicht passt, lehnt die
- * Anfrage ab (technik/171). `mockResolvedValue` an einer Funktion umgeht das.
+ * Anfrage ab (testing/29). `mockResolvedValue` an einer Funktion umgeht das.
  *
  * Im Projekt `dom` ersetzt `tests/unit/api-module.ts` das Modul `app/api`; je
  * Test gilt eine frische Fake-API (`tests/unit/setup-dom.ts`), die der Test mit
@@ -93,13 +93,20 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
       policy: null
     }
   }))
-  fake.answer(contract.providers.targets, () => [targets.background, targets.chat])
-  fake.answer(contract.providers.offer, () => ({
+  fake.answer(contract.providers.targets, () => [targets.background, targets.chat, targets.gemini])
+  fake.answer(contract.providers.offer, (target) => ({
     value: {
-      target: targets.background,
+      target,
       state: 'ready',
       actions: ['start'],
-      options: { models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null })), profiles: [] }
+      options: {
+        models: (target.instanceId === 'gemini' ? ['gemini-4-neon-high', 'gemini-test-dynamic'] : models).map((id) => ({
+          id,
+          efforts: [...efforts],
+          defaultEffort: null
+        })),
+        profiles: []
+      }
     }
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.

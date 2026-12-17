@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
@@ -9,7 +9,9 @@ import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialo
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
 import { settingDefaults } from '@src/shared/settings'
-import type { RibbonArea } from '@src/shared/ribbon-areas'
+import type { HeadingArea } from '@src/renderer/src/frame/sidebar-heading'
+import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
+import { workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
 import type { SessionId } from '@src/shared/brands'
 import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
@@ -19,13 +21,15 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function panel(area: RibbonArea, language: 'de' | 'en' = 'de') {
+/** Der Abschnitt `sessions` steht im Workspace: Dann ist Workspace gewählt. */
+async function panel(area: HeadingArea, language: 'de' | 'en' = 'de') {
+  const stored = area === 'sessions' ? 'workspace' : area
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     language,
     attach: true,
     api: {
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': area } }) },
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': stored } }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
     stubs: { FileExplorer: true, SidebarResizer: true }
@@ -37,17 +41,17 @@ async function panel(area: RibbonArea, language: 'de' | 'en' = 'de') {
 }
 
 type Panel = Awaited<ReturnType<typeof panel>>
-const region = (wrapper: Panel, area: RibbonArea) => wrapper.get(`#sidebar-panel-${area}`)
-const heading = (wrapper: Panel, area: RibbonArea) => region(wrapper, area).get('.sidebar-heading')
-const actionNames = (wrapper: Panel, area: RibbonArea) =>
+const region = (wrapper: Panel, area: HeadingArea) => wrapper.get(`#sidebar-panel-${area}`)
+const heading = (wrapper: Panel, area: HeadingArea) => region(wrapper, area).get('.sidebar-heading')
+const actionNames = (wrapper: Panel, area: HeadingArea) =>
   heading(wrapper, area)
     .findAll('button.icon-button.square')
     .map((button) => button.attributes('aria-label'))
-const link = (wrapper: Panel, area: RibbonArea) => heading(wrapper, area).get('h2 button.heading-link')
+const link = (wrapper: Panel, area: HeadingArea) => heading(wrapper, area).get('h2 button.heading-link')
 
 describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', () => {
   it.each([
-    ['workspace', 'Workspace', ['Workspace wechseln']],
+    ['workspace', 'Workspace', ['Neuer Workspace …']],
     ['sessions', 'Sessions', ['Neue Session mit Optionen …', 'Filtern', 'Alle zuklappen']],
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
@@ -90,17 +94,59 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
 })
 
 describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', () => {
-  it('Workspace: das Plus öffnet den Umschalter der Workspaces an sich', async () => {
+  it('Workspace: das Plus „Neuer Workspace …“ speichert die Anordnung unter neuem Namen, ohne Anordnung ist es aus', async () => {
     const wrapper = await panel('workspace')
-    const plus = heading(wrapper, 'workspace').get('[data-workspace-side]')
+    const library = useWorkspaceLibraryStore()
+    library.ready = true
+    const plus = heading(wrapper, 'workspace').get('[data-action="plus"]')
+    expect(plus.attributes('aria-label')).toBe('Neuer Workspace …')
+    expect(plus.attributes('title')).toBe('Neuer Workspace …: aktuelle Anordnung unter neuem Namen speichern')
     expect(plus.attributes('aria-haspopup')).toBe('dialog')
-    expect(plus.attributes('aria-expanded')).toBe('false')
+    // Den Anker für das Kürzel des Umschalters trägt der aktive Workspace neben dem Namen.
+    expect(plus.attributes('data-workspace-side')).toBeUndefined()
+    expect(plus.attributes('disabled')).toBeDefined()
+
+    await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
+    await flushPromises()
+    expect(plus.attributes('disabled')).toBeUndefined()
+    const save = vi.spyOn(library, 'saveView').mockResolvedValue({ ok: true })
     await plus.trigger('click')
+    await flushPromises()
+    // Gleich der Namensdialog „Als Ansicht speichern“, kein Umschalter dazwischen.
+    expect(useWorkspaceSwitcherStore().open).toBe(false)
+    const body = new DOMWrapper(document.body)
+    expect(body.get('.workspace-name h1').text()).toBe('Als Ansicht speichern')
+    await body.get('.workspace-name input').setValue('Umsetzung')
+    await body.get('.workspace-name form').trigger('submit')
+    await flushPromises()
+    expect(save).toHaveBeenCalledWith('Umsetzung')
+    expect(body.find('.workspace-name').exists()).toBe(false)
+  })
+
+  it('Workspace: neben dem Namen steht der aktive Workspace mit Chevron und öffnet den Umschalter', async () => {
+    const wrapper = await panel('workspace')
+    // Auch ohne Anordnung steht die Arbeitsanordnung neben dem Namen: der Weg zu allen Workspaces.
+    expect(heading(wrapper, 'workspace').get('.workspace-trigger .workspace-current').text()).toBe('Aktuelle Anordnung')
+    await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
+    await flushPromises()
+    const trigger = heading(wrapper, 'workspace').get('button.workspace-trigger')
+    expect(trigger.get('.workspace-current').text()).toBe('Aktuelle Anordnung')
+    expect(trigger.find('svg').exists()).toBe(true)
+    expect(trigger.attributes('aria-label')).toBe('Workspace: Aktuelle Anordnung, wechseln')
+    expect(trigger.attributes('data-workspace-side')).toBe('')
+    // Die Region heißt weiter nur „Workspace“.
+    expect(heading(wrapper, 'workspace').get('#sidebar-heading-name-workspace').text()).toBe('Workspace')
+    const library = useWorkspaceLibraryStore()
+    library.views = [{ id: 'v1', name: 'Umsetzung', layout: workspaceShapes[1].layout }]
+    library.activeId = 'v1'
+    await flushPromises()
+    expect(trigger.get('.workspace-current').text()).toBe('Umsetzung')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('click')
     const switcher = useWorkspaceSwitcherStore()
     expect(switcher.open).toBe(true)
-    expect(switcher.anchor?.align).toBe('start')
-    expect(switcher.anchor?.origin).toBe(plus.element)
-    expect(plus.attributes('aria-expanded')).toBe('true')
+    expect(switcher.anchor).toMatchObject({ align: 'start', origin: trigger.element })
+    expect(trigger.attributes('aria-expanded')).toBe('true')
   })
 
   it('Sessions: das Plus öffnet „Neue Session“ über dem Raster, mit dem Kürzel im Tooltip', async () => {
@@ -143,6 +189,7 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     expect(plus.attributes('aria-controls')).toBe(menu?.id)
   })
 
+  // Auch aus dem E2E-Fall zu „Alle zuklappen“ im Reiter Dateien (testing/46).
   it('Dateien: „Alle zuklappen“ klappt den Baum des Explorers zu', async () => {
     const wrapper = await panel('explorer')
     const collapse = vi.spyOn(useExplorerStore(), 'collapseAll')

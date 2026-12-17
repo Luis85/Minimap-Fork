@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
+import { useEnvironmentScope } from '../../composables/use-environment-scope'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
@@ -14,17 +14,18 @@ import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
+import { useWorkspaceFocus } from '../../composables/use-workspace-focus'
 import { isFullscreen } from '../../frame/workspace-view'
 import { isSimplePage } from '../../frame/pages'
 import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePickerOpener } from '../../composables/use-picker-opener'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { useStudioNotesStore } from '../../stores/studio-notes'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -33,7 +34,6 @@ import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
-import GitBar from '../git-bar/GitBar.vue'
 import DropPreview from './DropPreview.vue'
 import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
@@ -41,13 +41,12 @@ import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
 
-/** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, technik/142). */
+/** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
 const WorkspaceSwitcher = defineAsyncComponent(() => import('./WorkspaceSwitcher.vue'))
 
@@ -55,13 +54,11 @@ const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
-const studioNotes = useStudioNotesStore()
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
-const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
@@ -73,18 +70,8 @@ const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
 const sidePanel = useTemplateRef('sidePanel')
 const rightSidebar = useTemplateRef('rightSidebar')
-const pickerOpener = ref<HTMLElement>()
+const pickerOpener = usePickerOpener()
 const sessions = computed(() => store.sessions ?? [])
-
-watch(
-  () => drag.picker,
-  (next, previous) => {
-    if (next === 'open' && previous === 'closed') {
-      pickerOpener.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    }
-  },
-  { flush: 'sync' }
-)
 
 const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots()
 
@@ -106,19 +93,20 @@ const showLayout = computed(() => !!(mainView.arrangement || mainView.detail))
 /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
 const activeContextSessionId = computed(() => mainView.activeTerminal ?? mainView.activeReading)
 
-/** Das aktive Feld; mit `inside` sein Terminal oder seine Vorschau. */
-function activePane(inside = false): HTMLElement | undefined {
-  return content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined
-}
-
-/** Nach der Schublade: ins aktive Feld oder zurück ins Raster; `false`, wenn es kein Ziel gibt. */
-function focusWorkspace(): boolean {
-  const target = fullscreen.value ? (activePane(true) ?? (mainView.detail ? activePane() : undefined)) : undefined
-  target?.focus({ preventScroll: true })
-  // Eine Seite setzt den Fokus selbst auf ihre Überschrift (`MainPages.vue`).
-  if (!overviewHidden.value) overview.value?.restoreFocus()
-  return !fullscreen.value || !!target
-}
+const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = useWorkspaceFocus({
+  paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
+  fullscreen: () => fullscreen.value,
+  overviewHidden: () => overviewHidden.value,
+  overlaid: () => newSessionOpen.value || drawerVisible.value,
+  hasDetail: () => !!mainView.detail,
+  restoreOverview: () => overview.value?.restoreFocus(),
+  navigate: (type) => mainView.navigate({ type }),
+  closeDrawers: () => {
+    drawer.close()
+    drawer.closeRightDrawer()
+  },
+  openActive: () => workspace.openActive()
+})
 
 const sidebarDrawer = useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
 const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar } = sidebarDrawer
@@ -131,39 +119,13 @@ const areas = useRibbonAreas({
 })
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
-const statusBarInert = computed(() => anyDrawer.value || drag.picker === 'open')
+const statusBarInert = computed(() => anyDrawer.value || drag.pickerBlocks)
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
   leave: leaveWorkspace,
   drop: dropInWorkspace
 } = useWorkspaceSidebarDrop()
-
-/**
- * „Workspace öffnen“ (app-rahmen/43): die behaltene Anordnung, wie sie war; die
- * Tastatur geht an ihr zuletzt aktives Feld.
- */
-async function openArrangement(): Promise<void> {
-  if ((await workspace.openActive()).ok) await focusActiveWorkspace()
-}
-
-async function focusActiveWorkspace(): Promise<void> {
-  drawer.close()
-  drawer.closeRightDrawer()
-  await nextTick()
-  ;(activePane(true) ?? activePane())?.focus()
-}
-
-/**
- * Aus dem Vollbild zurück dorthin, wo es geöffnet wurde, etwa ins Board; von
- * einer Seite selbst zurück ins Raster. Der Fokus kommt zurück, wenn das Raster da ist.
- */
-async function backToGrid(): Promise<void> {
-  await mainView.navigate(fullscreen.value ? { type: 'park' } : { type: 'grid' })
-  await nextTick()
-  if (overviewHidden.value || newSessionOpen.value || drawerVisible.value) return
-  overview.value?.restoreFocus()
-}
 
 // Zurück und Vor in der Titelzeile (app-rahmen/30).
 useViewHistory()
@@ -176,17 +138,17 @@ watch(newSessionOpen, (open) => {
   if (open && isSimplePage(mainView.page)) void mainView.navigate({ type: 'grid' })
 })
 
-// Bricht man ab oder lässt irgendwo sonst los, geht die Ansicht zurück ins
-// Vollbild. Das Ende meldet der Browser an der Quelle; verschwindet sie, kommt es
-// nicht an. Darum auch am Fenster, und zwar immer: Sonst bliebe das Ziehen hängen,
-// solange keine Randzonen da sind.
-useDomEvent('window', 'dragend', () => drag.fileDragEnded())
-useDomEvent('window', 'drop', () => drag.fileDragEnded())
+// Epic, Umschalter und ein hängendes Ziehen enden mit der Umgebung.
+useEnvironmentScope(() => props.environment.path, {
+  withoutEpic: () => navigation.withoutEpic(),
+  closeSwitcher: () => workspaceSwitcher.close(),
+  dragEnded: () => drag.fileDragEnded()
+})
 
 // Die Shells vom Neuladen kommen zurück (terminal/48); neue tragen den Vorsatz der Seite und warten nicht darauf.
 onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
-newSessions.onQuickStart(useQuickStartHere())
+useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => gitBar.toggle(),
@@ -198,22 +160,13 @@ useEnvironmentFollowers({
     currentId: () => activeContextSessionId.value
   })
 })
-// Ein geöffnetes Epic wird nicht in eine andere Umgebung mitgenommen (workflow-board/49).
-watch(
-  () => props.environment.path,
-  () => navigation.withoutEpic()
-)
-onBeforeUnmount(() => {
-  navigation.withoutEpic()
-  workspaceSwitcher.close()
-})
 </script>
 
 <template>
   <div
     class="environment"
-    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded, 'git-open': gitBar.open }"
-    :style="[sidebarStyle, { '--git-bar-width': `${gitBar.shown}px` }]"
+    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded }"
+    :style="sidebarStyle"
   >
     <button
       v-if="drawerBlocksWorkspace"
@@ -223,14 +176,14 @@ onBeforeUnmount(() => {
       type="button"
       @click="dismissDrawer"
     ></button>
-    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.picker === 'open'" />
+    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.pickerBlocks" />
     <aside
       v-show="!sidebarClosed"
       id="environment-explorer"
       class="explorer"
       :class="{ 'drawer-open': drawerVisible }"
       :aria-label="t.sidebar.label"
-      :inert="drag.picker === 'open'"
+      :inert="drag.pickerBlocks"
       tabindex="-1"
     >
       <SidePanel
@@ -265,7 +218,7 @@ onBeforeUnmount(() => {
         <LayoutArea
           v-if="showLayout"
           :sessions="sessions"
-          :inert="drag.picker === 'open'"
+          :inert="drag.pickerBlocks"
           @back="backToGrid"
           @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
         />
@@ -286,10 +239,9 @@ onBeforeUnmount(() => {
       id="environment-right-sidebar"
       class="right-sidebar"
       :aria-label="t.sidebar.rightLabel"
-      :inert="drag.picker === 'open'"
+      :inert="drag.pickerBlocks"
     >
-      <StudioSidebarTabs />
-      <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
+      <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right
@@ -298,7 +250,6 @@ onBeforeUnmount(() => {
         :value-text="t.sidebar.resizer.value"
       />
     </aside>
-    <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
     <OperationStack />

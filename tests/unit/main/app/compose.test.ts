@@ -1,11 +1,13 @@
 /**
- * Der Zusammenbau ohne Electron (technik/123), ohne `vi.mock` (technik/168): Alle
+ * Der Zusammenbau ohne Electron (architecture/64), ohne `vi.mock` (architecture/92): Alle
  * Teile kommen als `AppParts` und Hülle herein. Fenster, Menüs, Aufzeichnung und PTY sind hier
  * ersetzt und zählen nur in der Reihenfolge des Starts mit; App-Daten, Sprache,
  * Sessions und Routen sind die echten.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parse } from 'yaml'
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
@@ -30,11 +32,11 @@ describe('compose', () => {
       'hülle.einzigeInstanz',
       'hülle.angaben',
       'fenster.anlegen',
-      // Vor „bereit“ (technik/183).
+      // Vor „bereit“ (reliability/11).
       'absturzberichte',
       'hülle.dunkel',
       'hülle.on:web-contents-created',
-      // Der Schutz jeder Seite, vor dem ersten Fenster (technik/182).
+      // Der Schutz jeder Seite, vor dem ersten Fenster (security/07).
       'hülle.on:web-contents-created',
       'hülle.on:web-contents-created',
       'hülle.on:before-quit',
@@ -78,7 +80,7 @@ describe('compose', () => {
     expect(processListeners()).toBe(before)
   })
 
-  it('hängt die Bereiche der Fenster an den Abbau: Fehler im Bereich landen im Protokoll, danach hört niemand mehr auf neue Seiten (technik/156)', async () => {
+  it('hängt die Bereiche der Fenster an den Abbau: Fehler im Bereich landen im Protokoll, danach hört niemand mehr auf neue Seiten (architecture/84)', async () => {
     const { shell, emit, registered } = fakeShell()
     const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
     const composed = compose(parts(), shell)
@@ -112,7 +114,7 @@ describe('compose', () => {
     printed.mockRestore()
   })
 
-  it('wärmt den PTY-Port nach „bereit“ vor und beendet ihn mit dem Abbau genau einmal (technik/148)', async () => {
+  it('wärmt den PTY-Port nach „bereit“ vor und beendet ihn mit dem Abbau genau einmal (architecture/81)', async () => {
     const { shell } = fakeShell()
     const given = parts('win32')
 
@@ -128,7 +130,7 @@ describe('compose', () => {
     expect(pty!.shutdown).toHaveBeenCalledOnce()
   })
 
-  it('gibt nach dem Beenden jede Ressource frei, die own() bekommen hat: erst die Bereiche der Fenster, dann den PTY-Port (technik/163)', async () => {
+  it('gibt nach dem Beenden jede Ressource frei, die own() bekommen hat: erst die Bereiche der Fenster, dann den PTY-Port (architecture/89)', async () => {
     const before = processListeners()
     const { shell, spy, emit, registered } = fakeShell()
     compose(parts('win32'), shell)
@@ -199,8 +201,19 @@ describe('compose', () => {
 
     compose(parts('win32'), shell)
 
-    expect(spy.setAppUserModelId).toHaveBeenCalledWith('local.minimap')
+    expect(spy.setAppUserModelId).toHaveBeenCalledWith('io.github.michaelkayos.minimap')
     expect(started.order[0]).toBe('hülle.appId')
+  })
+
+  // release-workflow/03: Weichen sie ab, gehören Taskleiste und Blinken unter Windows nicht zum installierten Programm.
+  it('setzt als App-ID genau die appId aus electron-builder.yml', () => {
+    const builder = readFileSync(new URL('../../../../electron-builder.yml', import.meta.url), 'utf8')
+    const { appId } = v.parse(v.object({ appId: v.string() }), parse(builder))
+    const { shell, spy } = fakeShell({ single: false })
+
+    compose(parts('win32'), shell)
+
+    expect(spy.setAppUserModelId).toHaveBeenCalledWith(appId)
   })
 
   it('zeigt einen Fehler beim Start und endet mit 1', async () => {

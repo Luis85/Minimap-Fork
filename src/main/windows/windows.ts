@@ -37,7 +37,7 @@ export interface WindowParts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
-  leave: Pick<Leave, 'askToLeave' | 'closed'>
+  leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed'>
   /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
   mayCloseShells(page: Page): Promise<ClosePermission | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
@@ -94,11 +94,12 @@ export function createWindows(
     window.on('closed', () => leave.closed(pageId, confirmed || quitting() ? root : undefined))
 
     async function closeIfAllowed(prior: ClosePermission | undefined) {
-      if (!(await leave.askToLeave(window.page, dialog, scopeOf)) || window.isDestroyed()) return
+      const transition = Symbol()
+      if (!(await leave.askToLeave(window.page, dialog, scopeOf, transition)) || window.isDestroyed()) return
       const permission = prior ?? (await mayCloseShells(window.page))
-      if (!permission || window.isDestroyed()) return
+      if (!permission || window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
       if (permission !== true && (await permission.stop()) === false) return
-      if (window.isDestroyed()) return
+      if (window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
       confirmed = true
       window.close()
     }
@@ -139,7 +140,7 @@ export function createWindows(
     // Titel und Fortschritt gelten nach der `id` der Seite; nach `closed` ist sie nicht mehr zu lesen.
     const pageId = window.page.id
     window.on('closed', () => titles.forgetTitle(pageId))
-    // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, technik/182).
+    // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, security/07).
     watchPageHealth(
       window.page,
       (trouble) => askAboutPage(window.page, trouble),
@@ -218,7 +219,7 @@ export function createWindows(
     native.zoom(page, step)
   }
 
-  /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (technik/182). */
+  /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (security/07). */
   function openDevTools(page: Pick<Page, 'id'>): void {
     native.openDevTools(page)
   }
@@ -227,7 +228,7 @@ export function createWindows(
     if (startWindow) publish(startWindow.page, contract.recentChanged, environments)
   }
 
-  /** Port `WindowRegistry` über die Fenster (technik/118). Heraus gehen nur Seiten. */
+  /** Port `WindowRegistry` über die Fenster (architecture/61). Heraus gehen nur Seiten. */
   const registry: WindowRegistry = {
     environmentOf(page) {
       for (const { window, environment } of environmentWindows.values()) {

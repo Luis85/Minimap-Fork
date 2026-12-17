@@ -28,7 +28,7 @@ let windows: Windows
 let quitting = false
 const load = loaderFor(electron, () => quitting)
 const created = (): FakeWindow[] => electron.created as FakeWindow[]
-/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (technik/118). */
+/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (architecture/61). */
 const windowOf = (page: { id: number }): FakeWindow => created().find((window) => window.webContents.id === page.id)!
 /** Öffnet die Umgebung und gibt ihr Fenster zurück. */
 const openWindow = (shown: OpenEnvironment): FakeWindow => windowOf(windows.showEnvironmentWindow(shown).page)
@@ -56,7 +56,7 @@ describe('Rückfrage beim Schließen', () => {
     const event = closeEvent()
     window.emit('close', event)
     expect(event.preventDefault).toHaveBeenCalled()
-    expect(leave.askToLeave).toHaveBeenCalledWith(window.webContents, dialog, scopes.scopeOf)
+    expect(leave.askToLeave).toHaveBeenCalledWith(window.webContents, dialog, scopes.scopeOf, expect.any(Symbol))
     await vi.waitFor(() => expect(window.close).toHaveBeenCalledOnce())
     // Das erneute close geht ohne Rückfrage durch.
     expect(leave.askToLeave).toHaveBeenCalledOnce()
@@ -120,6 +120,17 @@ describe('Rückfrage beim Schließen', () => {
     expect(window.close).not.toHaveBeenCalled()
     window.emit('close', closeEvent())
     await vi.waitFor(() => expect(mayCloseShells).toHaveBeenCalledTimes(2))
+    expect(leave.closed).not.toHaveBeenCalled()
+  })
+
+  it('lässt beim Umgebungswechsel nach widerrufener Freigabe das alte Fenster offen', async () => {
+    leave.askToLeave.mockResolvedValue(true)
+    leave.stillAllowed.mockReturnValueOnce(false)
+    const window = openWindow(environment)
+    window.close.mockImplementationOnce(() => void window.emit('close', closeEvent()))
+    windows.registry.closePage(window.webContents.id, true)
+    await vi.waitFor(() => expect(leave.stillAllowed).toHaveBeenCalledOnce())
+    expect(window.close).toHaveBeenCalledOnce()
     expect(leave.closed).not.toHaveBeenCalled()
   })
 
