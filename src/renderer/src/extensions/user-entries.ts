@@ -105,19 +105,25 @@ function fieldOf(manifest: ExtensionManifest, key: string, spec: SettingSpec, st
   }
 }
 
-function stateOf(extension: LoadedExtension, order: ReturnType<typeof orderOf>, name: (id: string) => string) {
+function stateOf(
+  extension: LoadedExtension,
+  order: ReturnType<typeof orderOf>,
+  name: (id: string) => string
+): ExtensionState {
   const { state } = extension
-  if (state.kind !== 'ready') return state.kind === 'failed' ? state : { kind: 'untrusted' as const }
+  if (state.kind !== 'ready') return state.kind === 'failed' ? state : { kind: 'untrusted' }
   const switched = order.states.get(extension.id)
   switch (switched?.state) {
     case 'ready':
-      return { kind: 'on' as const }
+      return { kind: 'on' }
     case 'needs':
-      return { kind: 'needs' as const, dependency: name(switched.missing[0] ?? '') }
+      return { kind: 'needs', dependency: name(switched.missing[0] ?? '') }
+    // Ein Kreis zwischen Nutzer-Erweiterungen: Sie nennt die nächste im Kreis.
     case 'cycle':
-      return { kind: 'needs' as const, dependency: name(switched.cycle[1] ?? '') }
-    default:
-      return { kind: 'off' as const }
+      return { kind: 'needs', dependency: name(switched.cycle[1] ?? '') }
+    case 'off':
+    case undefined:
+      return { kind: 'off' }
   }
 }
 
@@ -138,7 +144,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
   }
   return list.map((extension) => {
     const { id, place, manifest } = extension
-    const state: ExtensionState = stateOf(extension, order, name)
+    const state = stateOf(extension, order, name)
     const settings = Object.entries(manifest?.settings ?? {}).map(([key, spec]) =>
       fieldOf(manifest as ExtensionManifest, key, spec, input.values[id]?.[key])
     )
