@@ -98,7 +98,7 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | Ort | Abschnitt in der Liste | Startet |
 |---|---|---|
 | `userData/extensions/<id>/` | „Für alle Ordner“ | ja, wenn das Manifest passt |
-| `.minimap/extensions/<id>/` im Ordner | „Aus diesem Ordner“ | erst nach der Vertrauensfrage je Ordner (erweiterungen/11); bis dahin „nicht vertraut“ |
+| `.minimap/extensions/<id>/` im Ordner | „Aus diesem Ordner“ | erst nach der Vertrauensfrage je Ordner, solange ihr Inhalt dem vertrauten Hash gleicht (erweiterungen/11, unten); sonst „nicht vertraut“ |
 
 - Der Name des Ordners ist die `id` des Manifests. Gibt es eine `id` an beiden Orten, gilt die Kopie der Nutzerdaten; die des Ordners erscheint nicht.
 - Reserviert sind die IDs der Kern-Erweiterungen und `host`.
@@ -107,6 +107,15 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 - Renderer-Bündel laden als ES-Module über `minimap-extension://<id>/<datei>` (`src/shared/extension-api/hosting.ts`, ausgeliefert von `src/main/ipc/plugins/user-extensions.ts`). Die CSP des Fensters erlaubt Skripte nur von der App und aus diesem Schema (`script-src 'self' minimap-extension:`); der Renderer bleibt abgeschottet (`sandbox`, kein Node). Importe von `vue`, `pinia` und `@minimap/extension-api` biegt der Host auf eigene Module um (`minimap-extension://host/…`), die die Instanzen des Fensters weitergeben: Eine Erweiterung folgt der Vue-Version der App.
 - Befehle und Seiten stehen in der Suche unter „Aktionen“ (`<id>.<befehl>`, `<id>.<seite>`), Titel aus dem Katalog der Erweiterung. Einstellungen stehen als Felder in der Liste der Erweiterungen und werden über `settings.set` nach dem Manifest gespeichert.
 - Den Haupt-Teil (`main`) startet der Erweiterungs-Host-Prozess (erweiterungen/12); bis dahin läuft nur der Renderer-Teil.
+
+## Vertrauen je Ordner (erweiterungen/11, Q7)
+
+- **Hash:** Je Erweiterung aus `.minimap/extensions/<id>/` rechnet der Lader SHA-256 über jede Datei ihres Ordners (auch in Unterordnern, also Manifest, Bündel und deren Teile) und daraus den Hash der Erweiterung über Pfade und Datei-Hashes (`contentText` in `src/shared/extension-api/trust.ts`, Rechnen in `src/main/ipc/plugins/extension-trust.ts`). Verweise zählen nicht und werden nicht geliefert. Eine Datei mit gleichem Stempel liest er nicht neu. Mehr als 2000 Dateien oder eine, die sich nicht lesen lässt: „fehlgeschlagen · lädt nicht“.
+- **Gespeichert:** `userData/extension-trust.json`, je Umgebung (ihr Pfad) die vertrauten Hashes je `id`; gelesen mit Valibot, was nicht passt, fällt weg und gilt als nicht vertraut. Ein Ordner hat nie mehr Vertrauen, als dort steht; ein anderer Ordner mit denselben Erweiterungen fragt selbst.
+- **Zustand:** Gleicht der Hash dem vertrauten, ist sie bereit. Sonst „nicht vertraut“: beim ersten Mal ohne Marke, danach `new` (seit dem Vertrauen hinzugekommen) oder `changed` (anderer Inhalt), in der Frage „neu“ bzw. „geändert“.
+- **Frage:** Das Fenster fragt beim Öffnen des Ordners (`ExtensionTrustQuestion.vue`, Store `extension-trust`), nach „Nicht starten“ nicht wieder von selbst für denselben Inhalt; „Vertrauen…“ in der Liste fragt jederzeit. Der Dialog nennt je Erweiterung Name, Kennung, Version, Marke und Teile; braucht eine Node, sagt eine Zeile das Risiko. Fokus auf „Nicht starten“, Esc und ✕ sind Nein.
+- **Vertrauen:** `user-extensions.trust` mit den Hashes, die die Frage zeigte (nur Fenster dürfen rufen); was sich seitdem änderte, fragt erneut. `user-extensions.revoke-trust` nimmt es für den Ordner des Fensters zurück; seine Erweiterungen hören auf, und das Protokoll liefert ihre Dateien sofort nicht mehr.
+- **Adressen:** Eine vertraute Erweiterung aus einem Ordner lädt unter `minimap-extension://<id>.<scope>/<datei>`; `scope` vergibt der Lader je Umgebung, damit zwei Fenster mit verschiedenen Ordnern dieselbe `id` haben können. Das Protokoll liefert eine Datei nur, wenn ihre Bytes noch den Hash der letzten Lesung haben.
 
 ## Ablagen (Q18)
 

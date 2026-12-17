@@ -1,7 +1,8 @@
 /**
  * Was die Oberfläche von einer Erweiterung kennt (erweiterungen/06, 07, Spec Q11, Q16, Q18, Q22, Q23): reine Daten und
  * Logik ohne Vue, aus dem Entwurf des Clickdummys. Die Einträge der Kern-Erweiterungen baut `./core-entries.ts`; die
- * der Nutzer-Erweiterungen `./user-entries.ts` (Lader, erweiterungen/10); die Vertrauensfrage kommt mit 11.
+ * der Nutzer-Erweiterungen `./user-entries.ts` (Lader, erweiterungen/10); die Vertrauensfrage stellt der Store
+ * `extension-trust` (erweiterungen/11).
  */
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { m } from '../composables/use-i18n'
