@@ -28,7 +28,7 @@ export const beispielDaten: ClickdummyData = orte(beispielOrte, {
 })
 
 /** Sechzig Orte, damit Größenprobleme der Liste früh auffallen. */
-export const lastOrte: RecentEnvironment[] = Array.from({ length: 60 }, (_, index) => ({
+const lastOrte: RecentEnvironment[] = Array.from({ length: 60 }, (_, index) => ({
   name: `Ort ${String(index + 1).padStart(2, '0')}`,
   path: `/last/ort-${index + 1}`,
   openedAt: Date.UTC(2026, 11, 16) - index * 36e5
