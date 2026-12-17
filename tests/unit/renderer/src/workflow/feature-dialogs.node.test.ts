@@ -6,6 +6,7 @@ import {
   canSunset,
   editDirty,
   editEffect,
+  featureEditRequest,
   restoresTickets,
   SHOWN_TICKETS
 } from '@src/renderer/src/workflow/feature-dialogs'
@@ -87,5 +88,23 @@ describe('affectedTickets', () => {
     expect(seven.shown.map(({ number }) => number)).toEqual(['01', '02', '03', '04', '05'])
     expect(seven.more).toBe(2)
     expect(affectedTickets([])).toEqual({ affected: [], shown: [], more: 0 })
+  })
+})
+
+describe('featureEditRequest', () => {
+  const feature = { id: 'alpha', specHash: 'h1' }
+
+  it('schreibt den Namen ohne Leerraum am Rand gegen den gelesenen Stand; ein unverändertes Epic bleibt weg', () => {
+    expect(featureEditRequest(feature, '  Alpha ', 'Text', { changed: false, id: 'welt' })).toEqual({
+      feature: 'alpha',
+      hash: 'h1',
+      title: 'Alpha',
+      description: 'Text'
+    })
+  })
+
+  it('nimmt ein geändertes Epic mit, auch leer zum Entfernen', () => {
+    expect(featureEditRequest(feature, 'Alpha', '', { changed: true, id: 'welt' })).toMatchObject({ epic: 'welt' })
+    expect(featureEditRequest(feature, 'Alpha', '', { changed: true, id: '' })).toMatchObject({ epic: '' })
   })
 })
