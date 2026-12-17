@@ -1,7 +1,7 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (architecture/108). */
 export { quickAcceptance } from './quick-accept'
 export { decideTicket } from './decide'
-export { returnArchive } from './return-history'
+export { currentTicket, returnArchive } from './return-history'
 export { createAssignments } from './assignment'
 export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'

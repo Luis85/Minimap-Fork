@@ -21,6 +21,7 @@ export const delivery: Messages['workflow']['delivery'] = {
   removed: 'Removed from “To review”',
   openAtClose: 'Open items at acceptance',
   overlap: 'Notes changed. Review the selection again.',
+  chatPending: 'Question in the review chat not delivered yet.',
   handoffFailed: 'Could not update the status of the notes.',
   failed: 'Decision not saved.',
   large: 'Return comment is too large.',

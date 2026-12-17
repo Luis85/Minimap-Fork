@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { copyOfTicket, returnArchive } from '../../workflow'
+import { currentTicket, returnArchive } from '../../workflow'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { ticketWorktrees, patchVersion } from '../../../shared/git/ticket-changes'
 import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
@@ -149,11 +149,7 @@ export function returnSources(
 
 export function readReturns(parts: WorkflowParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
   const { appData, files } = parts
-  return returnArchive(appData, root, path).history(async () => {
-    const base = await copyOfTicket(parts.board.state, files, environment, path)
-    const current = await files.readText(base ?? environment, path)
-    return 'text' in current ? files.hash.sha256OfText(current.text) : undefined
-  })
+  return returnArchive(appData, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }
 
 async function committedSince(

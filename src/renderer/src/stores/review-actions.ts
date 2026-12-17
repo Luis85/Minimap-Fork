@@ -118,7 +118,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     if (busy.value.has(path) || writes.isBusy(path)) return labels.saving
     busy.value.add(path)
     try {
-      const { write, handedOff, revisionChanged } = await api.workflow.decide({
+      const { write, handedOff, revisionChanged, chatPending } = await api.workflow.decide({
         review: input.review,
         confirmed: input.confirmed,
         path,
@@ -127,6 +127,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
         notes: notes.map(({ id, version }) => ({ id, version }))
       })
       if (revisionChanged) return delivery.stateChanged
+      if (chatPending) return delivery.chatPending
       if (write.kind !== 'saved') return refusal(write)
       await record(input, write.ticket, handedOff)
       return undefined
