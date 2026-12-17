@@ -73,7 +73,7 @@ export interface LiveEvents extends EventOutlet {
  * Ereignisse sind selten (Q34); ein Schub entsteht nur, wenn sich viele Ordner
  * auf einmal ändern. Ein Client, der nachkommt, quittiert in derselben Runde.
  */
-export const EVENT_QUEUE_LIMIT = 1_000
+const EVENT_QUEUE_LIMIT = 1_000
 
 interface Subscriber {
   readonly connection: Connection

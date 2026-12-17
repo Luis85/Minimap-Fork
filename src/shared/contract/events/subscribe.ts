@@ -36,7 +36,7 @@ export const events = {
 }
 
 /** Die Antwort von `events.since`: Ereignisse nach dem Cursor, oder `expired`. */
-export type EventsSince = v.InferOutput<typeof sinceOutput>
+type EventsSince = v.InferOutput<typeof sinceOutput>
 
 /** Was ein Client von den Ereignissen des Katalogs sieht. */
 export interface EventsApi {

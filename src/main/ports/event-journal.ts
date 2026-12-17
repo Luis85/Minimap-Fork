@@ -18,14 +18,14 @@ import type { Disposable } from './disposable'
 import type { EventOutlet } from './event-sink'
 
 /** Ereignisse nach einem Cursor, höchstens `JOURNAL_PAGE` (`shared/contract/events/since.ts`). */
-export interface JournalPage {
+interface JournalPage {
   events: CoreEvent[]
   /** Nach dem letzten gibt es mehr: weiter mit seiner `id` als Cursor. */
   more: boolean
 }
 
 /** Die Ereignisse nach dem Cursor, oder `expired`: Er ist abgelaufen oder unbekannt. */
-export type JournalSinceResult = JournalPage | Refused<'expired'>
+type JournalSinceResult = JournalPage | Refused<'expired'>
 
 export interface EventJournal extends EventOutlet, Disposable {
   /** Was nach dem Ereignis `cursor` kam, in der Reihenfolge; das Ereignis selbst nicht. */
