@@ -9,7 +9,7 @@
  * - `msg { channel, input }` vom Client, `evt { channel, value }` vom Kern.
  *
  * Vor `welcome` läuft keine Anfrage. Ein Rahmen, der nicht passt, schließt die
- * Verbindung mit einem Grund aus `CLOSE_REASONS`.
+ * Verbindung mit einem Grund aus `CloseReason`.
  */
 import * as v from 'valibot'
 import { connectionIdSchema } from '../brands'
@@ -25,15 +25,7 @@ export const PROTOCOL = 1
  * abreißt; sonst passte ein Rahmen nicht (`invalid-frame`), kam vor dem `hello`
  * (`hello-missing`) oder das `hello` nannte eine andere Fassung oder einen anderen Build.
  */
-export const CLOSE_REASONS = [
-  'closed',
-  'invalid-frame',
-  'hello-missing',
-  'protocol-mismatch',
-  'build-mismatch'
-] as const
-
-export type CloseReason = (typeof CLOSE_REASONS)[number]
+export type CloseReason = 'closed' | 'invalid-frame' | 'hello-missing' | 'protocol-mismatch' | 'build-mismatch'
 
 /** Grenzen für das, was ein Client schickt: Ein Kanal heißt `bereich.eintrag`. */
 const text = v.pipe(v.string(), v.maxLength(200))
@@ -67,7 +59,6 @@ export const clientFrameSchema = v.variant('type', [helloSchema, reqSchema, msgS
 /** Was der Kern schickt. */
 export const serverFrameSchema = v.variant('type', [welcomeSchema, resSchema, errSchema, evtSchema])
 
-export type ClientFrame = v.InferInput<typeof clientFrameSchema>
 export type ServerFrame = v.InferInput<typeof serverFrameSchema>
 
 /** Wer an einem Strom hört: jeder eingehende Rahmen, roh, dann das Ende. */

@@ -19,14 +19,14 @@ import type { Transport } from './client'
 import { PROTOCOL, serverFrameSchema, type CloseReason, type FrameStream } from './frames'
 
 /** Was der Client im `hello` nennt. */
-export interface FrameHello {
+interface FrameHello {
   /** Muss dem Build des Kerns gleichen, sonst `build-mismatch`. */
   readonly build: string
   readonly token?: string
 }
 
 /** Eine begrüßte Verbindung: der Transport für `createApi` und die Kennung, die der Kern vergeben hat. */
-export interface FrameSession {
+interface FrameSession {
   readonly transport: Transport
   readonly connection: ConnectionId
   /** Schließt die Verbindung; offene Anfragen lehnen mit `unexpected` ab. */
@@ -34,7 +34,7 @@ export interface FrameSession {
 }
 
 /** Die Verbindung steht, oder der Grund, warum sie vor dem `welcome` endete. */
-export type FrameConnectResult = FrameSession | Refused<CloseReason>
+type FrameConnectResult = FrameSession | Refused<CloseReason>
 
 /** Ein Rahmen des Kerns, wie das Schema ihn liest (die Kennung als Marke). */
 type Received = v.InferOutput<typeof serverFrameSchema>

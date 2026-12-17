@@ -6,7 +6,7 @@
  * - Erst ein passendes `hello` (Fassung `PROTOCOL`, `build` gleich dem Kern),
  *   dann `welcome` mit der Kennung, die der Kern vergibt. Vorher läuft nichts.
  * - Ein Rahmen, der nicht passt, schließt die Verbindung mit einem Grund aus
- *   `CLOSE_REASONS`; schließt sie, endet ihr Bereich (`endScopeOf`).
+ *   `CloseReason`; schließt sie, endet ihr Bereich (`endScopeOf`).
  * - Die Reihenfolge hält der Strom: Anfragen und Nachrichten laufen in der
  *   Reihenfolge des Eingangs an, Ereignisse (`Connection.send`) und Antworten
  *   gehen hinaus, sobald sie entstehen. Kein Puffer je Art, sonst bräche die
@@ -21,7 +21,7 @@ import type { ConnectionIpc, OpenedStream } from '../ports/connection-ipc'
 import type { Disposable } from '../ports/disposable'
 
 /** Was der Router dem Strom anbietet: die geprüften Wege zu den Handlern. */
-export interface Dispatch {
+interface Dispatch {
   /** Die Antwort als `Promise` (abgelehnt mit dem markierten Fehler); `undefined` ohne Handler für den Kanal. */
   request(channel: string, sender: Connection, input: unknown): Promise<unknown> | undefined
   /** `false` ohne Handler für den Kanal. */
