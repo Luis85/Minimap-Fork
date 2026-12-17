@@ -50,6 +50,7 @@ nordlicht(({ openProject }) => {
         await expect.poll(() => onDisk('loeschen-1.txt')).toBe(false)
         // Erst nach dem Neulesen setzt der Baum die Auswahl des vorigen Löschvorgangs zurück.
         await expect(fileRow('loeschen-1.txt')).not.toBeAttached()
+        await expect(byRole('tree', 'Nordlicht')).toHaveAttribute('aria-busy', 'false')
       })
 
       await test.step('loeschen-2.txt öffnen', async () => {

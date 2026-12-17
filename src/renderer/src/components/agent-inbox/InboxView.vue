@@ -19,7 +19,6 @@ import InboxProfileDialogs from './InboxProfileDialogs.vue'
 import InboxThreadDetails from './InboxThreadDetails.vue'
 import InboxThreadList from './InboxThreadList.vue'
 import InboxOverview from './InboxOverview.vue'
-import ReviewThreads from './ReviewThreads.vue'
 import InboxToolbar from './InboxToolbar.vue'
 import './inbox-view.css'
 
@@ -120,6 +119,7 @@ const startup = computed(() => {
   if (!ready.value) return slow.value ? t.value.inbox.view.loading : ''
   return undefined
 })
+const showOverview = computed(() => ready.value && state.value.tab === 'messages')
 const actionLabel = computed(() => (ready.value ? action.value : undefined))
 const createLabel = computed(() => (store.recipients.length ? t.value.inbox.newChat : t.value.inbox.newAgent))
 const hideList = computed(() => state.value.conversation && !!selection.value)
@@ -160,10 +160,7 @@ onBeforeUnmount(() => clearTimeout(delay))
   >
     <InboxToolbar :ready="ready" :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
     <InboxRoleNotice :in-settings="state.tab === 'settings'" @review="showRights" />
-    <template v-if="ready && state.tab === 'messages'">
-      <ReviewThreads />
-      <InboxOverview :lists="lists" @choose="changeFilter" />
-    </template>
+    <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="startup !== undefined" class="empty" role="status">{{ startup }}</div>
     <InboxSettings v-else-if="state.tab === 'settings'" />

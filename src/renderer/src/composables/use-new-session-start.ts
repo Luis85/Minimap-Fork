@@ -91,14 +91,20 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
   const provisionTarget = computed(() => (toValue(inputs.chatBlocked) && usable() ? selected() : undefined))
   const chat = computed(() => (native() && !toValue(inputs.chatBlocked) && usable() ? selected() : undefined))
   const confirmLabel = computed(() => confirmLabelOf(requirement, native(), t.value.providerSettings))
+  const startLabel = computed(() => {
+    const labels = t.value.sessionDialogs.newSession
+    return inputs.agent()?.accepted ? labels.native.openSession : labels.start
+  })
   const targetStatus = computed(() =>
-    targetStatusOf(
-      { studioBlocked: studioBlocked.value, startHint: toValue(inputs.startHint), status: toValue(inputs.status) },
-      {
-        unsupported: t.value.studio.reasons['unsupported-session'],
-        alternative: t.value.sessionDialogs.newSession.native.alternative
-      }
-    )
+    assignmentFailed.value
+      ? t.value.workflow.board.assignmentFailed
+      : targetStatusOf(
+          { studioBlocked: studioBlocked.value, startHint: toValue(inputs.startHint), status: toValue(inputs.status) },
+          {
+            unsupported: t.value.studio.reasons['unsupported-session'],
+            alternative: t.value.sessionDialogs.newSession.native.alternative
+          }
+        )
   )
 
   const terminalBlocked = () =>
@@ -152,7 +158,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     startBlocked,
     directPending,
     securing,
-    assignmentFailed,
+    startLabel,
     directFailed,
     submit,
     keydown

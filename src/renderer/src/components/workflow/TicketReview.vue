@@ -18,6 +18,7 @@ import { correctionCriterion } from '../../workflow/guide-points'
 import { reviewFiles } from '../../git-bar/review-files'
 import RepeatComparison from './RepeatComparison.vue'
 import { useIndependentReviewStore } from '../../stores/independent-review'
+import ReviewMeta from './ReviewMeta.vue'
 import ReviewTabs from './ReviewTabs.vue'
 import ReviewContextPanel from './ReviewContextPanel.vue'
 import ReviewFindings from './ReviewFindings.vue'
@@ -45,6 +46,7 @@ function detail() {
   tab.value = 'overview'
   void nextTick(() => heading.value?.focus())
 }
+const showActions = computed(() => tab.value !== 'runbook' || !props.editingStep)
 const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
@@ -97,28 +99,30 @@ function changedFile(path: string) {
   if (changes.details) initial.value = reviewFiles(changes.details).find((file) => file.path === path)
   showChanges()
 }
+async function openRunbookStep(key: string) {
+  if (!(await props.selectStep?.(key))) return false
+  if (!root.value || tab.value !== 'overview') return true
+  tab.value = 'runbook'
+  await nextTick()
+  root.value?.querySelector<HTMLButtonElement>('[aria-current=step]')?.focus()
+  return true
+}
+async function openCorrection(key: string) {
+  const index = correctionCriterion(key, props.ticket.criteria)
+  if (index === undefined) return false
+  if (model.value.verified.some((row) => row.index === index)) coverage.value?.proofs()
+  await nextTick()
+  focusCriterion(index)
+  return true
+}
 async function inspectCorrection(note: ReviewNote) {
   const { anchor } = note
   if (anchor.kind === 'lines') {
     chat.origin = { path: props.ticket.path, note, line: true }
     return
   }
-  if (anchor.kind === 'criterion' || anchor.kind === 'test') {
-    const index = correctionCriterion(anchor.key, props.ticket.criteria)
-    if (index !== undefined) {
-      if (model.value.verified.some((row) => row.index === index)) coverage.value?.proofs()
-      await nextTick()
-      focusCriterion(index)
-      return
-    }
-  }
-  if (anchor.kind === 'runbook' && (await props.selectStep?.(anchor.key))) {
-    if (!root.value || tab.value !== 'overview') return
-    tab.value = 'runbook'
-    await nextTick()
-    root.value?.querySelector<HTMLButtonElement>('[aria-current=step]')?.focus()
-    return
-  }
+  if ((anchor.kind === 'criterion' || anchor.kind === 'test') && (await openCorrection(anchor.key))) return
+  if (anchor.kind === 'runbook' && (await openRunbookStep(anchor.key))) return
   if (anchor.kind === 'ticket' && changes.details) {
     showChanges()
     return
@@ -146,16 +150,7 @@ function focusCriterion(index: number | undefined) {
     <header>
       <div class="crumbs">{{ featureTitle }} / {{ words.title }}</div>
       <h1 class="page-title" tabindex="-1" ref="heading"><span>#{{ ticket.number }}</span> {{ ticket.title }}</h1>
-      <div class="review-meta">
-        <span>{{ words.count(counts.verified, counts.reported, counts.attention) }}</span>
-        <progress
-          v-if="ticket.criteria.length"
-          :aria-label="t.workflow.board.reviewDecision.verified"
-          :value="counts.verified"
-          :max="ticket.criteria.length"
-        />
-        <span v-if="head">{{ head.slice(0, 8) }}</span>
-      </div>
+      <ReviewMeta :counts="counts" :total="ticket.criteria.length" :head="head" />
     </header>
     <ReviewTabs
       ref="tabs"
@@ -243,7 +238,7 @@ function focusCriterion(index: number | undefined) {
       <div v-else class="body">
         <div class="review-content"><slot :name="tab" v-bind="context" /></div>
       </div>
-      <slot v-if="!(tab === 'runbook' && editingStep)" name="actions" v-bind="context" />
+      <slot v-if="showActions" name="actions" v-bind="context" />
     </template>
   </section>
 </template>

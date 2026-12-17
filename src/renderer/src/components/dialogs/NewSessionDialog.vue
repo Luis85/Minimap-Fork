@@ -105,7 +105,7 @@ const {
   chat,
   targetStatus,
   securing,
-  assignmentFailed,
+  startLabel,
   startBlocked,
   directPending,
   directFailed,
@@ -206,7 +206,7 @@ const showReset = computed(() => !native.value && !direct.value && changed.value
         :selected="selected"
         :disabled="busy"
         :key-of="key"
-        :status="assignmentFailed ? t.workflow.board.assignmentFailed : targetStatus"
+        :status="targetStatus"
         @settings="openProviderSettings"
       />
       <KeepAlive>
@@ -295,9 +295,7 @@ const showReset = computed(() => !native.value && !direct.value && changed.value
       :preparing="preparing"
       :start-blocked="startBlocked"
       :start-hint="startHint"
-      :start-label="
-        agent?.accepted ? t.sessionDialogs.newSession.native.openSession : t.sessionDialogs.newSession.start
-      "
+      :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
       @reset="reset"
       @cancel="$emit('cancel')"

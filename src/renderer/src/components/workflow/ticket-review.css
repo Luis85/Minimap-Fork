@@ -10,20 +10,6 @@
 .review-meta {
   color: var(--muted);
 }
-.review-meta {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: var(--text-s);
-  font-variant-numeric: tabular-nums;
-}
-progress {
-  height: 6px;
-  width: 98px;
-  align-self: center;
-  accent-color: var(--green);
-}
 .review-content {
   max-width: 1080px;
   padding-block: 16px;
