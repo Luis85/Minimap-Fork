@@ -48,6 +48,7 @@ const ioSuites = [
   'agent-inbox/thread-writer',
   'app/session-migration',
   'explorer/watch',
+  'app/interactions-parts.two-sessions',
   'ipc/routes/studio',
   'setup/setup'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
