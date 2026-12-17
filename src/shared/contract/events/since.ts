@@ -7,15 +7,17 @@
  * `more` sagt, dass ab dem letzten weitergelesen werden kann. Ist der Cursor
  * abgelaufen oder unbekannt, lautet sie `{ reason: 'expired' }`: Der Client
  * liest dann den Stand neu, wie nach einem Wiederverbinden (ADR 0024).
+ * Eigene Ereignisse der Erweiterungen (erweiterungen/16) stehen darin, solange
+ * ihre Erweiterung sie erklärt.
  */
 import * as v from 'valibot'
-import { coreEventSchema } from './index'
+import { anyEventSchema } from './extension'
 
 /** So viele Ereignisse gibt `events.since` höchstens auf einmal. */
 export const JOURNAL_PAGE = 500
 
 /** Die Antwort von `events.since`. */
 export const sinceOutput = v.union([
-  v.object({ events: v.pipe(v.array(coreEventSchema), v.maxLength(JOURNAL_PAGE)), more: v.boolean() }),
+  v.object({ events: v.pipe(v.array(anyEventSchema), v.maxLength(JOURNAL_PAGE)), more: v.boolean() }),
   v.object({ reason: v.literal('expired') })
 ])

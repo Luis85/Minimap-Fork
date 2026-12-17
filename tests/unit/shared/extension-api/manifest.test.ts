@@ -1,11 +1,14 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
+import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
 import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
 import gueltigNurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
 import gueltigVollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
 import ungueltigAuswahlOhneVorgabe from '@fixtures/erweiterungen/manifeste/ungueltig/auswahl-ohne-vorgabe.json'
 import ungueltigBefehlName from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-name.json'
+import ungueltigEreignisFreierText from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-freier-text.json'
+import ungueltigEreignisName from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-name.json'
+import ungueltigEreignisTitelFehlt from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-titel-fehlt.json'
 import ungueltigEinstellungArt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-art.json'
 import ungueltigEinstiegAbsolut from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-absolut.json'
 import ungueltigEinstiegNachDraussen from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-nach-draussen.json'
@@ -28,6 +31,9 @@ const invalid: Record<string, unknown> = {
   'auswahl-ohne-vorgabe.json': ungueltigAuswahlOhneVorgabe,
   'befehl-name.json': ungueltigBefehlName,
   'einstellung-art.json': ungueltigEinstellungArt,
+  'ereignis-freier-text.json': ungueltigEreignisFreierText,
+  'ereignis-name.json': ungueltigEreignisName,
+  'ereignis-titel-fehlt.json': ungueltigEreignisTitelFehlt,
   'einstieg-absolut.json': ungueltigEinstiegAbsolut,
   'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
   'einstieg-typescript.json': ungueltigEinstiegTypescript,
@@ -57,6 +63,9 @@ const failing: Record<string, string> = {
   'auswahl-ohne-vorgabe.json': 'settings.ansicht.default',
   'einstellung-art.json': 'settings.farbe',
   'nutzt-sich-selbst.json': 'uses',
+  'ereignis-titel-fehlt.json': 'events.gezaehlt.title',
+  'ereignis-freier-text.json': 'events.gezaehlt.payload.notiz',
+  'ereignis-name.json': 'events',
   'kein-objekt.json': ''
 }
 
@@ -117,5 +126,35 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
     expect(v.parse(settingSchemaOf(ansicht), 'raster')).toBe('raster')
     expect(v.parse(settingSchemaOf(ansicht), 'karte')).toBe('liste')
     expect(v.parse(settingSchemaOf(praefix), 'x'.repeat(21))).toBe('')
+  })
+})
+
+describe('Eigene Ereignisse ext.<id>.* im Manifest (erweiterungen/16, Q32)', () => {
+  it('liest je Ereignis Titel und Nutzlast; ohne Nutzlast ist sie leer, ohne events gibt es keine', () => {
+    const read = readManifest(json('gueltig', 'vollstaendig.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    expect(read.manifest.events['gezaehlt']).toEqual({
+      title: 'counted',
+      payload: { environment: { type: 'id' }, art: { type: 'choice', options: ['offen', 'alle'] } }
+    })
+    expect(read.manifest.events['geleert']).toEqual({ title: 'cleared', payload: {} })
+    const ohne = readManifest(json('gueltig', 'nur-daten.json'))
+    if ('reason' in ohne) throw new Error(ohne.issues.join(', '))
+    expect(ohne.manifest.events).toEqual({})
+  })
+
+  it('macht aus der Nutzlast ein Schema: nur Kennungen und Wörter der Auswahl, alle Felder, nichts dazu (Q31)', () => {
+    const read = readManifest(json('gueltig', 'vollstaendig.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    const spec = read.manifest.events['gezaehlt']
+    if (!spec) throw new Error('Ereignis fehlt')
+    const schema = ownEventPayloadOf(spec)
+    expect(v.is(schema, { environment: '/repo', art: 'offen' })).toBe(true)
+    expect(v.is(schema, { environment: '/repo', art: 'manche' })).toBe(false)
+    expect(v.is(schema, { environment: '/repo' })).toBe(false)
+    expect(v.is(schema, { environment: '/repo', art: 'alle', text: 'Inhalt' })).toBe(false)
+    expect(v.is(schema, { environment: 'zwei\nzeilen', art: 'alle' })).toBe(false)
+    expect(v.is(schema, { environment: 'x'.repeat(4097), art: 'alle' })).toBe(false)
+    expect(v.is(schema, { environment: 7, art: 'alle' })).toBe(false)
   })
 })

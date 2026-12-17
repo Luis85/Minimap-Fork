@@ -12,6 +12,10 @@
   },
   "provides": ["zaehlung"],
   "uses": ["andere"],
+  "events": {
+    "gezaehlt": { "title": "counted", "payload": { "environment": { "type": "id" }, "art": { "type": "choice", "options": ["offen", "alle"] } } },
+    "geleert": { "title": "cleared" }
+  },
   "settings": {
     "grenze": { "type": "number", "default": 5, "min": 0, "max": 50, "title": "limit" },
     "nurOffen": { "type": "boolean", "default": true, "title": "openOnly", "scope": "folder" },
@@ -19,7 +23,7 @@
     "praefix": { "type": "string", "default": "", "maxLength": 20, "title": "prefix" }
   },
   "messages": {
-    "en": { "count": "Count tickets", "overview": "Ticket count", "limit": "Limit", "openOnly": "Open only", "view": "View", "prefix": "Prefix" },
-    "de": { "count": "Tickets zählen", "overview": "Ticket-Zähler", "limit": "Grenze", "openOnly": "Nur offene", "view": "Ansicht", "prefix": "Präfix" }
+    "en": { "count": "Count tickets", "overview": "Ticket count", "limit": "Limit", "openOnly": "Open only", "view": "View", "prefix": "Prefix", "counted": "Tickets counted", "cleared": "Count cleared" },
+    "de": { "count": "Tickets zählen", "overview": "Ticket-Zähler", "limit": "Grenze", "openOnly": "Nur offene", "view": "Ansicht", "prefix": "Präfix", "counted": "Tickets gezählt", "cleared": "Zählung geleert" }
   }
 }

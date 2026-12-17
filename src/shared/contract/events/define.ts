@@ -38,7 +38,7 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
 export const CORE_EVENT_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/
 
 /** Der Zeitpunkt: ganze Millisekunden seit 1970. */
-const at = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+export const eventTime = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
 /**
  * Ein Ereignis des Kerns. Der Kanal ist sein Name; alle Arten von Verbindungen
@@ -51,7 +51,7 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
 ): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>> {
   const payload = v.object(entries)
   const value = v.pipe(
-    v.object({ name: v.literal(name), id: eventIdSchema, at, payload }),
+    v.object({ name: v.literal(name), id: eventIdSchema, at: eventTime, payload }),
     v.description(summary)
   ) as v.GenericSchema<unknown, CoreEvent<Name, v.InferOutput<typeof payload>>>
   return { kind: 'event', channel: name, value, key: undefined, clients: CLIENT_KINDS, name, summary, payload }

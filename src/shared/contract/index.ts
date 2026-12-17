@@ -14,6 +14,7 @@ import { coreEvents } from './events'
 import { events, type EventsApi } from './events/subscribe'
 import { explorer } from './explorer'
 import { extensionApi } from './extension-api'
+import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
 import { git } from './git'
 import { gitActions } from './git-actions'
@@ -44,6 +45,7 @@ const coreContract = {
   events,
   extensions,
   extensionApi,
+  extensionEvents,
   extensionHost,
   userExtensions,
   app,
