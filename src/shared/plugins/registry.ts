@@ -58,7 +58,7 @@ export type OverviewPlacesOf<L extends readonly Plugin[]> = Merge<
  * Scheitert beim Übersetzen, wenn eine Erweiterung einen Namen des Kerns trägt: Ohne diese Prüfung überschriebe
  * der Spread den Eintrag des Kerns still. Die Meldung nennt den Namen (`plugin-collision:<name>`).
  */
-export type Disjoint<Core, Added> = {
+type Disjoint<Core, Added> = {
   readonly [K in keyof Added & keyof Core]: `plugin-collision:${K & string}`
 }
 

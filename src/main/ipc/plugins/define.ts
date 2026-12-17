@@ -13,7 +13,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
 
-export interface MainPlugin<P extends Plugin, Parts> {
+interface MainPlugin<P extends Plugin, Parts> {
   readonly plugin: P
   routes(router: AppRouter, parts: Parts): { readonly [A in keyof P['contract']]: Disposable }
 }
@@ -31,7 +31,7 @@ export type MainPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
 
 /** Was alle Haupt-Teile der Liste zusammen brauchen; aus einer leeren Liste nichts. */
-export type PartsOf<L extends readonly MainPlugin<Plugin, never>[]> = [L[number]] extends [never]
+type PartsOf<L extends readonly MainPlugin<Plugin, never>[]> = [L[number]] extends [never]
   ? unknown
   : Intersect<{ [I in keyof L]: L[I] extends MainPlugin<Plugin, infer Parts> ? Parts : never }[number]>
 

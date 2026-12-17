@@ -13,7 +13,7 @@ interface PluginCommandsPart {
   readonly commands: Readonly<Record<string, () => () => void>>
 }
 
-export interface PluginScopes {
+interface PluginScopes {
   /** Die Handler aller Befehle des Fensters, mit dem Namen im Register (`nameIn`). */
   readonly commands: Readonly<Record<string, () => void>>
   /** Je Erweiterung (`id`) ihr Bereich. */
