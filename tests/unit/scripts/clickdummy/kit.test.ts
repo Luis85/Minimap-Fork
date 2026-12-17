@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { App } from 'vue'
 import { messagesFor } from '@src/shared/i18n'
 import type { ClickdummyOptions } from '@clickdummy/kit'
-import { beispielDaten, beispielOrte } from '@clickdummy/beispiel/daten'
+import { beispielDaten, beispielOrte, langerName } from '@clickdummy/beispiel/daten'
 
 /**
  * Das Kit frisch geladen, mit frischer Oberfläche: `app/api.ts` hält `window.minimap` vom ersten Laden fest, wie im
@@ -18,6 +18,8 @@ const mounted: App[] = []
 beforeEach(() => {
   vi.resetModules()
   document.body.innerHTML = '<div id="app"></div>'
+  history.replaceState(null, '', '/')
+  localStorage.clear()
 })
 afterEach(() => {
   mounted.splice(0).forEach((app) => app.unmount())
@@ -69,5 +71,76 @@ describe('mountClickdummy', () => {
 
     await vi.waitFor(() => expect(text()).toContain(messagesFor('en').start.recent))
     expect(window.minimap.language).toBe('en')
+  })
+})
+
+/** Öffnet das Beispiel unter dieser Adresse, wie `npm run clickdummy -- beispiel` im Browser. */
+async function openBeispiel(hash: string): Promise<void> {
+  history.replaceState(null, '', `/${hash}`)
+  await import('@clickdummy/beispiel/main')
+}
+const panel = (): HTMLElement | null => document.querySelector('#clickdummy-prototype')
+const panelText = (): string => panel()?.textContent ?? ''
+
+describe('Panel „Prototyp“', () => {
+  it('liegt außerhalb der App-Fläche und öffnet sich über den ruhigen Knopf „Prototyp“', async () => {
+    await openBeispiel('')
+    const toggle = await vi.waitFor(() => {
+      const button = document.querySelector<HTMLButtonElement>('#clickdummy-panel .clickdummy-toggle')
+      expect(button?.textContent?.trim()).toBe('Prototyp')
+      return button
+    })
+    expect(document.querySelector('#app')?.contains(toggle)).toBe(false)
+
+    toggle?.click()
+
+    await vi.waitFor(() => expect(panel()).not.toBeNull())
+    expect(location.hash).toBe('#start&panel')
+  })
+
+  it('zeigt mit `&panel` im Hash den Zustand und das offene Panel mit Zuständen, Randfällen und Lastdaten', async () => {
+    await openBeispiel('#hinweis&panel')
+
+    await vi.waitFor(() => expect(text()).toContain('Entwurf: Neu in dieser Version'))
+    expect(panelText()).toContain('Mit Hinweis (Entwurf)')
+    expect(panelText()).toContain('Sehr lange Namen')
+    expect(panelText()).toContain('Lastdaten (#last)')
+  })
+
+  it('wechselt den Zustand aus dem Clickdummy heraus und schreibt den Hash', async () => {
+    await openBeispiel('#hinweis')
+    const hide = await vi.waitFor(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('#app button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Ausblenden'
+      )
+      expect(button).toBeDefined()
+      return button
+    })
+
+    hide?.click()
+
+    await vi.waitFor(() => expect(text()).not.toContain('Entwurf: Neu in dieser Version'))
+    expect(location.hash).toBe('#start')
+  })
+
+  it('protokolliert einen Schreibzugriff mit Kanal und Nutzlast', async () => {
+    await openBeispiel('#start&panel')
+    await vi.waitFor(() => expect(panel()).not.toBeNull())
+
+    await window.minimap.environments.forget('/beispiel/hafenkante')
+
+    await vi.waitFor(() => expect(panelText()).toContain('environments.forget'))
+    expect(panelText()).toContain('/beispiel/hafenkante')
+    expect(panelText()).not.toContain('Noch nichts.')
+  })
+
+  it('nimmt mit `#last` die Lastdaten, mit einem Randfall dessen Daten', async () => {
+    await openBeispiel('#last')
+    await vi.waitFor(() => expect(text()).toContain('Ort 60'))
+
+    vi.resetModules()
+    document.body.innerHTML = '<div id="app"></div>'
+    await openBeispiel('#lange-namen')
+    await vi.waitFor(() => expect(text()).toContain(langerName))
   })
 })
