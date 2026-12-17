@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Zeichenfläche bis an den App-Rahmen
 
 **What to build:** CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen.
@@ -27,3 +31,5 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 2, 6, 7, 18, 32, 4
 [Bestand](../specs/bestand.md) · [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#editor&jobs)
 
 15.12.2026 · Übergabe an den Autopilot. Randlose Fläche und kontextbezogener Inspektor.
+
+17.12.2026 · Gebaut in Welle 3 des Umsetzungslaufs (`feature/whiteboards`), Commits ed47da297,4a8111b63,a941be551,9410e8d02,3d7d9bc2e. Prüfung am Ende.

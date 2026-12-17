@@ -57,3 +57,4 @@ Gegenüber der reinen Blockerfolge verschoben, um Merge-Konflikte zu vermeiden: 
 |---|---|
 | 1 | B02, B06 gemergt; Bereichstyp aus B06 vereinheitlicht. MainPages-Ladetest schlägt schon ohne den Lauf fehl. |
 | 2 | C01 gemergt: gemeinsamer Dokumentspeicher `stores/canvas-documents.ts`, `WhiteboardEditor.vue`, Store `whiteboard-library`. |
+| 3 | C07, B03 gemergt (Konflikt in `WhiteboardsPanel` von C07 gelöst). Kein Zurück-Knopf mehr: `stores/whiteboard-editor.ts` fragt das offene Board. Menügruppe `shared/whiteboard-menu-commands.ts`. |

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Boards finden und öffnen
 
 **What to build:** Vorhandene Canvas-Dateien als Vorschau anbieten.
@@ -21,3 +25,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 2, 7, 11.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Vorschau, Filter und Dateifehler je Kachel.
+
+17.12.2026 · Gebaut in Welle 3 des Umsetzungslaufs (`feature/whiteboards`), Commits 2a8ea7450,4adf83ed8,1c2c6f188,a5421118f. Prüfung am Ende.
