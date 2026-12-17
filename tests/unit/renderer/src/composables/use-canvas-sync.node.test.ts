@@ -36,7 +36,10 @@ function setup() {
   const unregister = vi.spyOn(guards, 'unregisterLeaveGuard')
   const scope = effectScope()
   const sync = scope.run(() =>
-    useCanvasSync({ pane, path: 'plan.canvas', canvas: canvas as never, files, sendWatched, leave })
+    useCanvasSync(
+      { pane, path: 'plan.canvas', canvas: canvas as never, files, sendWatched, leave },
+      { canvas: api.canvas, guards }
+    )
   )!
   return { sync, scope, leave, canvas, files, sendWatched, register, unregister }
 }
