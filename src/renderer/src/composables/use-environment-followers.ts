@@ -31,6 +31,7 @@ import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
 
@@ -38,8 +39,11 @@ import { recentOpensFollower } from './use-recent-opens'
  * Die Stores, die dem Hauptprozess folgen, solange die Umgebung steht, und die Befehle
  * und Meldungen des Hauptprozesses für dieses Fenster (U8). `EnvironmentView` ruft es
  * auf; alles läuft in ihrem Scope und endet mit ihr (architecture/100, app-rahmen/51).
+ * Die Stores der Erweiterungen (Store `plugin-slots`, erweiterungen/05) folgen nach denen des Kerns und vor den
+ * Befehlen.
  */
 export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void>): void {
+  const plugins = usePluginSlotsStore().followers.flatMap((make) => make())
   const notices = useNoticesStore()
   const inbox = useInboxStore()
   const delivery = useInboxDelivery()
@@ -52,7 +56,15 @@ export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void
   }
   // Was der Nutzer öffnet, zählt als zuletzt verwendet (suche/05).
   const recentOpens = recentOpensFollower()
-  useFollowers([...firstFollowers(), ...laterFollowers(), inbox, deliveryFollower, windowCommands, recentOpens])
+  useFollowers([
+    ...firstFollowers(),
+    ...laterFollowers(),
+    inbox,
+    deliveryFollower,
+    ...plugins,
+    windowCommands,
+    recentOpens
+  ])
 }
 
 /** Die Stores in der Folge, in der sie folgen; geteilt nur, damit keine Funktion zu viele Hooks ruft. */

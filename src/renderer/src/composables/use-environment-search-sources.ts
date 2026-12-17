@@ -13,6 +13,7 @@ import { useDrawerStore } from '../stores/drawer'
 import { useGitBranchStore } from '../stores/git-branch'
 import { useInboxStore } from '../stores/inbox'
 import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { useTerminalsStore } from '../stores/terminals'
@@ -30,7 +31,8 @@ import { useSidebarActions } from './use-sidebar-actions'
  * den Index der Inbox, suche/10).
  * Jede liest den Stand erst beim Suchen, damit eine Änderung in einem Store
  * (etwa der Status einer Session) die offene Suche und ihre Markierung nicht
- * neu beginnt. Öffnen tut, was ein Klick tut (Q19).
+ * neu beginnt. Öffnen tut, was ein Klick tut (Q19). Die Quellen der Erweiterungen (erweiterungen/05) stehen
+ * nach den Chats, vor Worktrees und Terminals.
  */
 export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const t = useMessages()
@@ -46,6 +48,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const view = useViewStore()
   const drawer = useDrawerStore()
   const sidebar = useSidebarActions()
+  const pluginSources = usePluginSlotsStore().searchSources.flatMap((make) => make())
 
   const openable = (session: Session): boolean => canOpen(session) || terminals.openIds.includes(session.id)
   const threads = (): InboxThread[] => inbox.rows.map(({ thread }) => thread)
@@ -118,6 +121,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         }
       })
     ),
+    ...pluginSources,
     worktreeSource({
       read: () => ({
         messages: t.value,

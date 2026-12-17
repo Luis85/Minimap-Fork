@@ -3,12 +3,14 @@
  * Die Fußzeile einer Umgebung (EnvironmentView.vue): Pfad des Ordners und, in einem Repo,
  * der Git-Branch; mit nutzbarem Git daneben der Zustand des Checkouts (app-rahmen/48).
  * Branch und Zustand sind zusammen ein Knopf, der die Git-Leiste öffnet und schließt (git/06).
+ * Dahinter die Wörter der Erweiterungen (erweiterungen/05).
  */
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { checkoutParts } from '../../frame/checkout-parts'
+import { pluginStatusItems } from '../../plugins'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchStore } from '../../stores/git-branch'
@@ -68,6 +70,7 @@ onBeforeUnmount(() => {
       </span>
     </button>
     <span v-if="delivery.snapshot.settings.paused" class="inbox-paused">{{ t.inbox.delivery.settings.paused }}</span>
+    <component :is="item" v-for="(item, index) in pluginStatusItems" :key="index" />
   </footer>
 </template>
 

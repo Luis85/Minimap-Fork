@@ -8,7 +8,7 @@ import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
-import { pluginWindowCommands } from '../../plugins'
+import { pluginWindowCommands, providePluginSlots } from '../../plugins'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
@@ -147,6 +147,8 @@ useEnvironmentScope(() => props.environment.path, {
 onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
 useNewSessionStore().onQuickStart(useQuickStartHere())
+// Stores, Suche und Einstellungen bekommen die Beiträge der Erweiterungen (erweiterungen/05).
+providePluginSlots()
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),

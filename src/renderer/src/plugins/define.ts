@@ -5,6 +5,7 @@
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
 import type { Plugin } from '../../../shared/plugins/define'
+import type { SearchSource } from '../search/app-search'
 
 /**
  * Eine Seite: gleich geladen (`component`) oder erst beim Öffnen (`load`). Als `object`, weil ein reines Modul
@@ -18,7 +19,7 @@ type WindowCommands<P extends Plugin> = {
 }[keyof P['menuCommands']] &
   string
 
-interface RendererPlugin<P extends Plugin = Plugin> {
+export interface RendererPlugin<P extends Plugin = Plugin> {
   readonly plugin: P
   /** Je Seite der Erweiterung ihre Komponente; fehlt eine, scheitert die Typprüfung. */
   readonly pages: { readonly [K in keyof P['pages']]: PageLoader }
@@ -29,6 +30,26 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
    */
   readonly commands: { readonly [K in WindowCommands<P>]: () => () => void }
+  /**
+   * Behälter für Beiträge an Stellen des Rahmens (erweiterungen/05): genau die, an denen heute die Inbox hängt,
+   * jeweils an ihrem Platz. Komponenten als `object` wie bei den Seiten.
+   *
+   * `followers`: Stores, die dem Hauptprozess folgen, solange die Umgebung steht (im Setup der Umgebung
+   * gerufen); nach den Stores des Kerns, vor den Befehlen des Fensters (`useEnvironmentFollowers`).
+   */
+  readonly followers?: () => readonly { follow(): void }[]
+  /**
+   * Quellen der Suche im offenen Ordner, im Setup der Suche gerufen (darf Composables nutzen); nach Sessions,
+   * Tickets und Chats, vor Worktrees und Terminals (`useEnvironmentSearchSources`).
+   */
+  readonly searchSources?: () => readonly SearchSource[]
+  /** Wörter in der Fußzeile der Umgebung, hinter Ordner und Git (`EnvironmentStatusBar.vue`). */
+  readonly statusItems?: readonly object[]
+  /**
+   * Verweise in der Gruppe „Dieser Ordner“ der Einstellungen, je ein Listeneintrag; vor Autopilot und Workflow
+   * (`SettingsFolder.vue`).
+   */
+  readonly folderSettings?: readonly object[]
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -36,6 +57,22 @@ export function defineRendererPlugin<P extends Plugin>(
   part: Omit<RendererPlugin<P>, 'plugin'>
 ): RendererPlugin<P> {
   return { plugin, ...part }
+}
+
+/** Was die Behälter des Rahmens aus einem Renderer-Teil lesen. */
+type SlotPart = Pick<RendererPlugin, 'followers' | 'searchSources' | 'statusItems' | 'folderSettings'>
+
+/**
+ * Die Beiträge einer Liste zu den Behältern des Rahmens (erweiterungen/05), in ihrer Folge; ohne Erweiterung
+ * leer. Die Stellen des Rahmens lesen nur dieses Ergebnis, nie eine bestimmte Erweiterung.
+ */
+export function slotsOf(list: readonly SlotPart[]) {
+  return {
+    followers: list.flatMap(({ followers }) => (followers ? [followers] : [])),
+    searchSources: list.flatMap(({ searchSources }) => (searchSources ? [searchSources] : [])),
+    statusItems: list.flatMap(({ statusItems }) => statusItems ?? []),
+    folderSettings: list.flatMap(({ folderSettings }) => folderSettings ?? [])
+  }
 }
 
 /** Je Erweiterung der Liste ihr Renderer-Teil, in derselben Folge. */

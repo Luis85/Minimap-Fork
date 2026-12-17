@@ -4,7 +4,8 @@
  */
 import type { CorePlugins } from '../../../shared/plugins'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
-import type { PageLoader, RendererPartsOf } from './define'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
+import { slotsOf, type PageLoader, type RendererPartsOf } from './define'
 import { systemMonitorRenderer } from './system-monitor'
 
 export const rendererPlugins = [systemMonitorRenderer] as const satisfies RendererPartsOf<CorePlugins>
@@ -20,3 +21,20 @@ export const pluginPages: readonly (readonly [string, PageLoader])[] = rendererP
  */
 export const pluginWindowCommands = (): Readonly<Record<string, () => void>> =>
   usePluginScopes(rendererPlugins).commands
+
+/** Die Beiträge zu den Behältern des Rahmens (erweiterungen/05), in der Folge der Liste. */
+const slots = slotsOf(rendererPlugins)
+
+/** Die Wörter der Erweiterungen in der Fußzeile. */
+export const pluginStatusItems: readonly object[] = slots.statusItems
+
+/**
+ * Gibt Stores, Suche und Einstellungen ihre Beiträge (Store `plugin-slots`): Sie stehen nicht im Rahmen, und nur
+ * der Rahmen kennt die Renderer-Teile. Im Setup der Umgebung zu rufen, vor `useEnvironmentFollowers`.
+ */
+export function providePluginSlots(): void {
+  const store = usePluginSlotsStore()
+  store.followers = slots.followers
+  store.searchSources = slots.searchSources
+  store.folderSettings = slots.folderSettings
+}
