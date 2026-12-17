@@ -27,8 +27,8 @@ const entries: ExtensionEntry[] = [
   { id: 'kaputt', name: { en: 'Broken' }, origin: 'core', state: { kind: 'failed', reason: 'crashed' }, parts: 'main' }
 ]
 
-function list(props: Partial<InstanceType<typeof SettingsExtensions>['$props']> = {}) {
-  return mountWithApp(SettingsExtensions, { props: { entries, origins: ['core'], ...props } }).wrapper
+function list(props: Partial<InstanceType<typeof SettingsExtensions>['$props']> = { origins: ['core'] }) {
+  return mountWithApp(SettingsExtensions, { props: { entries, ...props } }).wrapper
 }
 
 describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
@@ -63,7 +63,7 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
   })
 
   it('ohne `origins` je Ort ein Abschnitt, leere mit „Keine Erweiterungen“; „Entwicklung“ nur mit `withDeveloper`', () => {
-    const all = list({ origins: undefined })
+    const all = list({})
     expect(all.findAll('h3').map((heading) => heading.text())).toEqual([
       'Eingebaut',
       'Für alle Ordner',
@@ -75,7 +75,7 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     ])
     expect(all.find('[data-origin="developer"]').exists()).toBe(false)
     all.unmount()
-    const developer = list({ withDeveloper: true })
+    const developer = list({ origins: ['core'], withDeveloper: true })
     expect(developer.find('[data-origin="developer"]').exists()).toBe(true)
     developer.unmount()
   })
