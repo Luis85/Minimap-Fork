@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { usePickerKeys } from '@src/renderer/src/composables/use-picker-keys'
+import { pickerKeys } from '@src/renderer/src/sessions/picker-keys'
 import type { PickerChoice } from '@src/renderer/src/sessions/session-picker'
 
 function element(connected = true) {
@@ -12,7 +12,7 @@ function key(name: string, prevented = false) {
 
 function setup(options: { open?: boolean; stillOpen?: boolean; only?: PickerChoice; opener?: HTMLElement } = {}) {
   const popup = element()
-  const services = { close: vi.fn() }
+  const services = { close: vi.fn(), rendered: () => Promise.resolve() }
   const inputs = {
     popup: () => popup,
     opener: () => options.opener,
@@ -22,10 +22,10 @@ function setup(options: { open?: boolean; stillOpen?: boolean; only?: PickerChoi
     pick: vi.fn(() => Promise.resolve()),
     chooseByArrow: vi.fn()
   }
-  return { keys: usePickerKeys(inputs, services), popup, inputs, services }
+  return { keys: pickerKeys(inputs, services), popup, inputs, services }
 }
 
-describe('usePickerKeys: Tasten und Fokus des Popups Daneben (technik/249)', () => {
+describe('pickerKeys: Tasten und Fokus des Popups Daneben (technik/249)', () => {
   it('fokussiert beim Öffnen das Popup und gibt den Fokus beim Schließen dem Auslöser zurück', async () => {
     const opener = element()
     const { keys, popup, services } = setup({ opener })

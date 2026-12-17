@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useOverlay } from '../../composables/use-overlay'
 import { useWindowKey } from '../../composables/use-window-key'
-import { usePickerKeys } from '../../composables/use-picker-keys'
+import { pickerKeys } from '../../sessions/picker-keys'
 import { usePickerChoice } from '../../composables/use-picker-choice'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -117,7 +117,7 @@ const heading = computed(() => {
 /** Die Seiten-Knöpfe: kurzes Wort mit Pfeiltaste, der lange Name als zugänglicher Name. */
 const sideChoices = computed(() => sideChoicesFor(words.value))
 const notice = computed(() => (nothingToChoose.value && !noItems.value ? words.value.noneAvailable : ''))
-const { dismiss, onKeydown, opened } = usePickerKeys(
+const { dismiss, onKeydown, opened } = pickerKeys(
   {
     popup: () => popup.value,
     opener: () => props.opener,
@@ -127,7 +127,7 @@ const { dismiss, onKeydown, opened } = usePickerKeys(
     pick,
     chooseByArrow
   },
-  { close: () => drag.closePicker() }
+  { close: () => drag.closePicker(), rendered: () => nextTick() }
 )
 // Die Tasten gehören dem Popup, solange es oben liegt (technik/137).
 useWindowKey(onKeydown, { owner: useOverlay('picker') })

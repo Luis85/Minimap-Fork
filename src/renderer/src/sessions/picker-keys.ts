@@ -1,6 +1,5 @@
-import { nextTick } from 'vue'
 import { trapTab } from '../menus/focus-trap'
-import type { PickerChoice } from '../sessions/session-picker'
+import type { PickerChoice } from './session-picker'
 
 interface PickerKeyInputs {
   popup: () => HTMLElement | null | undefined
@@ -16,17 +15,23 @@ interface PickerKeyInputs {
   chooseByArrow: (event: KeyboardEvent) => void
 }
 
+interface PickerKeyServices {
+  close: () => void
+  /** Wartet, bis die Oberfläche nach dem Schließen gezeichnet ist (`nextTick`). */
+  rendered: () => Promise<void>
+}
+
 /**
  * Tasten und Fokus des Popups „Daneben“ (aus SessionPicker.vue gezogen, technik/249): Tab bleibt
  * im Popup, Esc schließt es, die Pfeiltasten wählen die Seite. Beim Öffnen bekommt das Popup den
  * Fokus, beim Schließen bekommt ihn der Auslöser zurück, wenn er noch im Dokument steht.
  */
-export function usePickerKeys(inputs: PickerKeyInputs, services: { close: () => void }) {
+export function pickerKeys(inputs: PickerKeyInputs, services: PickerKeyServices) {
   let restoreTarget: HTMLElement | undefined
 
   async function dismiss(): Promise<void> {
     services.close()
-    await nextTick()
+    await services.rendered()
     if (!inputs.stillOpen() && restoreTarget?.isConnected) restoreTarget.focus({ preventScroll: true })
   }
 
