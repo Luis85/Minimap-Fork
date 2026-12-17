@@ -35,7 +35,7 @@ async function move(id: string, direction: number) {
       >
         <span>{{ index + 1 }}</span><span :class="step.status">{{ words.states[step.status] }}</span>
         <span class="name">{{ step.name }}<code v-if="step.command" class="truncate">{{ step.command }}</code></span>
-        <small>{{ step.reference || words.types[step.type] }}</small>
+        <small>{{ [words.types[step.type], step.reference].filter(Boolean).join(' · ') }}</small>
       </button>
       <RunbookStepDetails
         v-if="model.selected === step"

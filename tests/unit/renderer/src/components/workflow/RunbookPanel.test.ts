@@ -49,6 +49,8 @@ it('behält die Tastaturauswahl nach einem Reiterwechsel, kopiert und zählt nur
   const { w, api } = await show()
   expect(w.get('.run-progress').text()).toContain('0 von 2')
   expect(w.get('.run-step').attributes('aria-label')).toContain('Schritt 1')
+  // Die Art bleibt auch mit Referenz sichtbar, nicht nur im zugänglichen Namen.
+  expect(w.get('.run-step small').text()).toBe('Befehl · CI')
   await w.get('.run-step').trigger('keydown', { key: 'ArrowDown' })
   await flushPromises()
   expect(document.activeElement).toBe(w.findAll('.run-step')[1]!.element)
