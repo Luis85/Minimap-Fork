@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
-import type { Provenance } from '../../../shared/work-contexts/entries'
+import { changeBase, highestBase, type Provenance } from '../../../shared/work-contexts/entries'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf } from './work-context-rows'
@@ -104,7 +104,7 @@ function statesOf(db: DatabaseSync, request: Op<'update'>, revision?: number) {
   const states = new Map<string, EntryState>()
   for (const change of request.changes) {
     const entryId = change.kind === 'add' ? change.entry.id : change.id
-    const state = entryAt(db, request.id, entryId, revision ?? change.base ?? request.base)
+    const state = entryAt(db, request.id, entryId, revision ?? changeBase(change) ?? request.base)
     if (state) states.set(entryId, state)
   }
   return states
@@ -158,8 +158,7 @@ export function update(db: DatabaseSync, request: Op<'update'>) {
     const { projectId, id } = request
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
     if (!now) return refuse('not-found')
-    const bases = [request.base, request.titleBase ?? 1, ...request.changes.map((change) => change.base ?? 1)]
-    if (Math.max(...bases) > now.revision) return refuse('invalid')
+    if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
     const merged = merge(db, request, now)
     if ('reason' in merged) return merged
     record(db, request, id, commitMerge(db, request, now.revision, merged))
@@ -176,8 +175,7 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
       db.prepare('SELECT revision FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id)
     )
     if (!now) return refuse('not-found')
-    if (Math.max(draft.base, draft.titleBase ?? 1, ...draft.changes.map((change) => change.base ?? 1)) > now.revision)
-      return refuse('invalid')
+    if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
     const owner = db.prepare('SELECT contextId FROM drafts WHERE draftId=?').get(draft.id)
     if (owner && owner['contextId'] !== id) return refuse('invalid')
     nextGeneration(db)

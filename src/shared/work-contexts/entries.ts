@@ -41,6 +41,12 @@ export const entryChangeSchema = v.variant('kind', [
 ])
 export type EntryChange = v.InferOutput<typeof entryChangeSchema>
 
+/** Die eigene Basis einer Änderung; ein neuer Eintrag hat keine. */
+export const changeBase = (change: EntryChange) => (change.kind === 'add' ? undefined : change.base)
+/** Die höchste Revision, auf die sich ein Vorgang oder Entwurf beruft. */
+export const highestBase = (base: number, titleBase: number | undefined, changes: readonly EntryChange[]) =>
+  Math.max(base, titleBase ?? 1, ...changes.map((change) => changeBase(change) ?? 1))
+
 /** Urheber und Quellsession einer Revision. Ohne `author` schrieb der Nutzer selbst. */
 const provenanceFields = {
   origin: v.picklist(REVISION_ORIGINS),

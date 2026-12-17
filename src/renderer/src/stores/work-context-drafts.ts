@@ -146,8 +146,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const stored = contexts.settle(await api.workContexts.drafts({ id }))
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
-    const { saved: _saved, title, ...rest } = latest
-    const draft: LocalDraft = title === undefined ? rest : { ...rest, title }
+    const { saved: _saved, title, titleBase, ...rest } = latest
+    const draft: LocalDraft = {
+      ...rest,
+      ...(title !== undefined && { title }),
+      ...(titleBase !== undefined && { titleBase })
+    }
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
   }

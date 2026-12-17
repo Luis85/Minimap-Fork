@@ -5,7 +5,7 @@
  * trägt die Revision, deren Fassung des Eintrags der Nutzer vor sich hatte (`base`): So bleibt
  * ein Entwurf über fremde Änderungen hinweg je Eintrag richtig verankert.
  */
-import type { EntryChange } from '../../../shared/work-contexts/entries'
+import { changeBase, type EntryChange } from '../../../shared/work-contexts/entries'
 
 export interface LocalDraft {
   id: string
@@ -18,7 +18,6 @@ export interface LocalDraft {
 }
 
 const idOf = (change: EntryChange) => (change.kind === 'add' ? change.entry.id : change.id)
-const baseOf = (change: EntryChange) => (change.kind === 'add' ? undefined : change.base)
 
 /** Fasst zwei Änderungen am selben Eintrag zu einer zusammen; `undefined`: nichts bleibt. */
 function combine(before: EntryChange, next: EntryChange): EntryChange | undefined {
@@ -27,7 +26,7 @@ function combine(before: EntryChange, next: EntryChange): EntryChange | undefine
     return next.kind === 'edit' ? { kind: 'add', entry: { ...before.entry, text: next.text } } : next
   }
   // Die erste Änderung bestimmt, welche Fassung der Nutzer vor sich hatte.
-  const base = baseOf(before)
+  const base = changeBase(before)
   return next.kind === 'add' || base === undefined ? next : { ...next, base }
 }
 
@@ -55,7 +54,12 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * Ein seit dem Senden weiter geänderter Eintrag beruht jetzt auf der neuen Revision, außer das
  * Senden endete für ihn im Konflikt: Dann bleibt die alte Basis, und es bleibt beim Konflikt.
  */
-function after(change: EntryChange, prior: EntryChange | undefined, revision: number, conflicted: boolean) {
+function after(
+  change: EntryChange,
+  prior: EntryChange | undefined,
+  revision: number,
+  conflicted: boolean
+): EntryChange[] {
   if (!prior) return [change]
   if (same(prior, change)) return []
   if (conflicted) return [change]
