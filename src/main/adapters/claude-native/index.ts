@@ -17,7 +17,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
-import { inspectClaude } from './protocol'
+import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
 import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { decisions } from './decisions'
@@ -46,6 +46,12 @@ function needsApproval(input: NativeStart) {
   return (
     input.config.profile !== 'read-only' || input.config.shell || input.references.some((item) => item.kind === 'skill')
   )
+}
+/** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
+function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']) {
+  if (profile === 'workspace') return runtime.modes.workspace
+  if (profile === 'bypass') return runtime.modes.bypass
+  return true
 }
 function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
@@ -85,7 +91,7 @@ async function run(
   const send = (text: string) =>
     session.emit({ kind: 'text-delta', text, runId, sessionId, sequence: ++session.state.sequence })
   const output = readOutput(sessionId, send, () => stop.abort(), {
-    profile: config.profile === 'approval' ? 'approval' : 'read-only',
+    profile: config.profile,
     shell: config.shell === true,
     initialized() {
       bound = true
@@ -129,7 +135,7 @@ async function run(
       stdin,
       signal: stop.signal,
       onInput: answers.onInput,
-      ...(owners && config.profile === 'approval' && { beforeInput })
+      ...(owners && config.profile !== 'read-only' && { beforeInput })
     },
     output.read
   )
@@ -221,9 +227,10 @@ export function nativeClaudeProvider(
     return started
   }
   async function authorize(session: Session, input: NativeStart): Promise<Result> {
-    const runtime = await inspectRuntime()
+    const runtime = await probeClaude(print, available, signal)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
+    if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
     return verify({ ...session.state, cwd: input.config.cwd })
   }
   async function start(input: NativeStart): Promise<Result> {
@@ -285,9 +292,9 @@ export function nativeClaudeProvider(
     cancelSignIn: connection,
     signOut: connection,
     async capabilities() {
-      const runtime = await inspectRuntime()
+      const runtime = await probeClaude(print, available, signal)
       if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
-      return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval') }
+      return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval', runtime.modes) }
     },
     async skills(sessionId) {
       const session = sessions.get(sessionId)

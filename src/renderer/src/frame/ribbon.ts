@@ -32,7 +32,8 @@ const PAGE_AREAS: Partial<Record<PageKind, RibbonArea>> = {
 }
 
 /**
- * Der Bereich, dessen Übersicht der Hauptbereich zeigt: das Raster gehört zu Sessions,
+ * Der Bereich, dessen Übersicht der Hauptbereich zeigt: das Raster gehört zum Workspace,
+ * dessen Seitenleiste den Session-Baum trägt,
  * Feature Backlog und Board zum Feature Backlog, Inbox, Workflows (auch ein Lauf) und
  * Studio zu sich. Eine Session oder Datei in Feldern, ein Worktree, Archiv, Beendete und
  * Einstellungen gehören zu keinem: Dann bleibt der gewählte Bereich, wie er ist. Den
@@ -43,7 +44,7 @@ export function areaOfPage(shown: ShownPage): RibbonArea | undefined {
   const own = shown.page && PAGE_AREAS[shown.page]
   if (own) return own
   if (shown.fullscreen || isSimplePage(shown.page) || shown.kind === 'worktree') return undefined
-  return shown.workflowView ? 'features' : 'sessions'
+  return shown.workflowView ? 'features' : 'workspace'
 }
 
 /**

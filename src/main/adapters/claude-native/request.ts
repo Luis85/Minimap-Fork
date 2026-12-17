@@ -2,15 +2,28 @@ import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/n
 import { efforts } from '../../../shared/new-session'
 import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
 import { isolated } from './access'
+import type { ClaudeModes } from './protocol'
 
 const models = ['default', 'sonnet', 'opus', 'haiku']
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
-export function capabilities(projectSkills: boolean, version: string, approval: boolean): NativeCapabilities {
+const none: ClaudeModes = { workspace: false, bypass: false }
+
+export function capabilities(
+  projectSkills: boolean,
+  version: string,
+  approval: boolean,
+  modes: ClaudeModes = none
+): NativeCapabilities {
+  const workspace = approval && modes.workspace
+  const bypass = approval && modes.bypass
+  const profiles: NativeCapabilities['profiles'] = approval ? ['read-only', 'approval'] : ['read-only']
+  if (workspace) profiles.push('workspace')
+  if (bypass) profiles.push('bypass')
   return {
     version,
     models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null, images: true })),
-    profiles: approval ? ['read-only', 'approval'] : ['read-only'],
+    profiles,
     features: {
       stream: 'confirmed',
       history: 'confirmed',
@@ -19,7 +32,8 @@ export function capabilities(projectSkills: boolean, version: string, approval: 
       references: 'confirmed',
       attachments: 'confirmed',
       skills: approval && projectSkills ? 'confirmed' : 'unsupported',
-      'workspace-write': 'unsupported',
+      'workspace-write': workspace ? 'confirmed' : 'unsupported',
+      bypass: bypass ? 'confirmed' : 'unsupported',
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
       'command-approval': approval ? 'confirmed' : 'unconfirmed'
@@ -27,13 +41,30 @@ export function capabilities(projectSkills: boolean, version: string, approval: 
   }
 }
 
+/** Der Modus, den die CLI im init melden muss. */
+function permissionMode(profile: NativeStart['config']['profile']) {
+  if (profile === 'workspace') return 'acceptEdits'
+  if (profile === 'bypass') return 'bypassPermissions'
+  return 'default'
+}
+
+/** Werkzeuge mit Einzelfreigabe (`ask`) und ohne (`allow`); der Rest bleibt gesperrt. */
+function writeTools({ profile, shell }: NativeStart['config']): { ask: string[]; allow: string[] } {
+  if (profile === 'bypass') return { ask: [], allow: ['Edit', 'Write', 'Bash'] }
+  if (profile === 'workspace') return { ask: [], allow: ['Edit', 'Write'] }
+  if (profile === 'approval') return { ask: shell ? ['Edit', 'Write', 'Bash'] : ['Edit', 'Write'], allow: [] }
+  return { ask: [], allow: [] }
+}
+
 export function printArgs({ sessionId, config }: NativeStart, resume: boolean, sealed = false) {
-  const ask = config.profile === 'approval' ? ['Edit', 'Write'] : []
-  if (config.profile === 'approval' && config.shell) ask.push('Bash')
-  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name))
+  const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
+  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
+  const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
     ...isolated,
-    '--restricted',
+    // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen halten --safe-mode und
+    // --setting-sources fern, die Werkzeuge --tools und die Prüfung beim init.
+    ...(mode === 'bypassPermissions' ? [] : ['--restricted']),
     '-p',
     '--verbose',
     '--input-format',
@@ -42,14 +73,15 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, s
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    sealed ? '' : [readTools, ...ask].join(','),
+    sealed ? '' : [readTools, ...ask, ...allow].join(','),
     ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
     '--permission-prompt-tool',
     'stdio',
     '--permission-mode',
-    'default',
+    mode,
+    ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
     '--strict-mcp-config',
     '--mcp-config',
     JSON.stringify({ mcpServers: {} }),
@@ -63,6 +95,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, s
         blockReadsOutsideWorkingDirectories: true,
         blockWritesOutsideWorkingDirectories: true,
         ask,
+        ...(allow.length ? { allow } : {}),
         deny
       }
     }),
@@ -93,8 +126,10 @@ function matchesImage(mime: string, bytes: Buffer) {
   )
 }
 
+const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'bypass']
+
 function validOptions({ model, effort, profile, shell }: NativeStart['config']) {
-  if (profile !== 'read-only' && profile !== 'approval') return false
+  if (!profiles.includes(profile)) return false
   if (shell && profile !== 'approval') return false
   return models.includes(model) && (effort === null || efforts.some((option) => option === effort))
 }

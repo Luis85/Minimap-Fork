@@ -17,23 +17,23 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
   })
 
   it('setzt einen Bereich an eine Lücke, auch an den Anfang und ans Ende', () => {
-    const order: RibbonArea[] = ['workspace', 'sessions', 'features', 'inbox']
-    expect(placeArea(order, order, 'inbox', 0)).toEqual(['inbox', 'workspace', 'sessions', 'features'])
-    expect(placeArea(order, order, 'workspace', 4)).toEqual(['sessions', 'features', 'inbox', 'workspace'])
-    expect(placeArea(order, order, 'workspace', 2)).toEqual(['sessions', 'workspace', 'features', 'inbox'])
+    const order: RibbonArea[] = ['workspace', 'workflows', 'features', 'inbox']
+    expect(placeArea(order, order, 'inbox', 0)).toEqual(['inbox', 'workspace', 'workflows', 'features'])
+    expect(placeArea(order, order, 'workspace', 4)).toEqual(['workflows', 'features', 'inbox', 'workspace'])
+    expect(placeArea(order, order, 'workspace', 2)).toEqual(['workflows', 'workspace', 'features', 'inbox'])
   })
 
   it('an der eigenen Stelle, außerhalb und für einen ausgeblendeten ändert sich nichts', () => {
-    const order: RibbonArea[] = ['workspace', 'sessions', 'features']
-    for (const slot of [1, 2, -1, 4]) expect(placeArea(order, order, 'sessions', slot)).toBeUndefined()
-    expect(placeArea(order, ['workspace', 'features'], 'sessions', 0)).toBeUndefined()
+    const order: RibbonArea[] = ['workspace', 'workflows', 'features']
+    for (const slot of [1, 2, -1, 4]) expect(placeArea(order, order, 'workflows', slot)).toBeUndefined()
+    expect(placeArea(order, ['workspace', 'features'], 'workflows', 0)).toBeUndefined()
   })
 
   it('überspringt ausgeblendete', () => {
-    const order: RibbonArea[] = ['workspace', 'sessions', 'features', 'inbox']
+    const order: RibbonArea[] = ['workspace', 'workflows', 'features', 'inbox']
     const visible: RibbonArea[] = ['workspace', 'features', 'inbox']
-    expect(placeArea(order, visible, 'features', 0)).toEqual(['features', 'workspace', 'sessions', 'inbox'])
-    expect(placeArea(order, visible, 'workspace', 2)).toEqual(['sessions', 'features', 'workspace', 'inbox'])
+    expect(placeArea(order, visible, 'features', 0)).toEqual(['features', 'workspace', 'workflows', 'inbox'])
+    expect(placeArea(order, visible, 'workspace', 2)).toEqual(['workflows', 'features', 'workspace', 'inbox'])
   })
 
   it('die Lücke unter dem Zeiger richtet sich nach der Mitte der Knöpfe', () => {

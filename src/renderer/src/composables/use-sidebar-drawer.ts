@@ -8,7 +8,7 @@ import { useWindowKey } from './use-window-key'
 
 /** Was die Schublade an der Seitenleiste (`SidePanel.vue`) aufruft. */
 interface SidebarPanel {
-  focusCurrent(): Promise<void>
+  focusCurrent(section?: 'sessions'): Promise<void>
 }
 
 /**
@@ -71,9 +71,9 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     await revealSidebar('ribbon')
   }
 
-  /** Der Fokus in den Baum des gewählten Bereichs, etwa nach Strg+Umschalt+E und S. */
-  async function focusPanel(): Promise<void> {
-    await panel()?.focusCurrent()
+  /** Der Fokus in den Baum des gewählten Bereichs, etwa nach Strg+Umschalt+E; mit `sessions` (Strg+Umschalt+S) in den Session-Baum. */
+  async function focusPanel(section?: 'sessions'): Promise<void> {
+    await panel()?.focusCurrent(section)
   }
 
   /**

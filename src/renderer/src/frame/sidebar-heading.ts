@@ -7,6 +7,9 @@
  */
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 
+/** Wem eine Kopfzeile gehört: einem Ribbon-Bereich oder dem Abschnitt Sessions im Workspace. */
+export type HeadingArea = RibbonArea | 'sessions'
+
 /** Was der Hauptbereich zeigt, so weit es für die Kopfzeile zählt (Store `view.ts`). */
 export interface HeadingView {
   /** Die Art der Ansicht (`view.kind`). */
@@ -30,12 +33,13 @@ interface HeadingLink {
 const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definition || view.create)
 
 /**
- * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist. Workspace (die
+ * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
+ * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
  * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Die
  * Inbox zeigt Liste und Nachricht auf einer Seite, Studio bekommt den Pfeil erst mit einer
  * Übersicht ohne gewählten Prototyp (Spec, Offen).
  */
-const RULES: Partial<Record<RibbonArea, (view: HeadingView) => HeadingLink>> = {
+const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = {
   sessions: (view) => ({ current: view.kind === 'grid', back: view.sessionOpen }),
   features: (view) => ({
     current: view.kind === 'features' && !view.epic,
@@ -50,7 +54,7 @@ const RULES: Partial<Record<RibbonArea, (view: HeadingView) => HeadingLink>> = {
 }
 
 /** Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. */
-export function headingLink(area: RibbonArea, view: HeadingView): HeadingLink | undefined {
+export function headingLink(area: HeadingArea, view: HeadingView): HeadingLink | undefined {
   return RULES[area]?.(view)
 }
 

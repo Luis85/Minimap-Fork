@@ -43,8 +43,16 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
       }
     ]
     if (commands.value) rows.push({ key: 'shell', label: words.askFirst, detail: words.askCommands })
+    // Claudes Arbeitsordnerprofil ändert nur Dateien; das von Codex führt auch Befehle in der Sandbox aus.
+    const claude = props.snapshot.providerId === 'claude'
     if (profiles.value.includes('workspace'))
-      rows.push({ key: 'workspace', label: words.profiles.workspace, detail: words.workspaceHint })
+      rows.push({
+        key: 'workspace',
+        label: words.profiles.workspace,
+        detail: claude ? words.autoEditHint : words.workspaceHint
+      })
+    if (profiles.value.includes('bypass'))
+      rows.push({ key: 'bypass', label: words.profiles.bypass, detail: words.bypassHint })
     return rows
   })
   const profileLabel = computed(
@@ -86,6 +94,11 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     if (commands.value) return t.value.shellWarning
     return approval.value ? t.value.fileApprovalHint : t.value.unavailable
   }
+  function selectable(key: string): key is Options['profile'] {
+    if (key === 'read-only') return true
+    if (key === 'approval') return approval.value
+    return (key === 'workspace' || key === 'bypass') && profiles.value.includes(key)
+  }
   function changeAccess(key: string) {
     if (props.snapshot.phase !== 'free') return
     const { model, effort } = options.value
@@ -97,12 +110,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     }
     props.draft.planning = false
     if (key === 'shell' && commands.value) options.value = { model, effort, profile: 'approval', shell: true }
-    else if (
-      key === 'read-only' ||
-      (key === 'approval' && approval.value) ||
-      (key === 'workspace' && profiles.value.includes('workspace'))
-    )
-      options.value = { model, effort, profile: key }
+    else if (selectable(key)) options.value = { model, effort, profile: key }
   }
   function choose(kind: OptionKind, key: string) {
     if (props.busy) return

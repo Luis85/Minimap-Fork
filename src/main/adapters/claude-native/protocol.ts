@@ -24,7 +24,23 @@ const required = [
   '--resume',
   '--session-id'
 ]
-const qualified = '2.1.346'
+/** Die erste Version, mit der Freigaben geprüft wurden; neuere 2.x mit denselben Optionen gelten mit (kompatibilitaet.md). */
+const minimumPatch = 346
+
+/** Profile ohne Einzelfreigabe, die die installierte CLI laut `--help` anbietet. */
+export type ClaudeModes = { workspace: boolean; bypass: boolean }
+export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
+const noModes: ClaudeModes = { workspace: false, bypass: false }
+
+/** Liest die Auswahl hinter `--permission-mode` (`choices: "a", "b"`). Ohne Liste gilt kein Modus als belegt. */
+export function unattendedModes(help: string): ClaudeModes {
+  const choices = /--permission-mode\b[^(]*\(choices:([^)]*)\)/.exec(help)?.[1] ?? ''
+  const modes = new Set(Array.from(choices.matchAll(/"([A-Za-z]+)"/g), (match) => match[1]))
+  return {
+    workspace: modes.has('acceptEdits'),
+    bypass: modes.has('bypassPermissions') && /--allow-dangerously-skip-permissions\b/.test(help)
+  }
+}
 
 function qualifiedFlags(help: string) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
@@ -41,32 +57,44 @@ async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--h
   return { value: data }
 }
 
-// Der lokale Test liest die Optionen; die tatsächliche Werkzeugliste wird zusätzlich bei jedem init geprüft.
+// Unbeaufsichtigte Sitzungen und die werkzeuglose Prüfung haben getrennte Freigaben.
+function supportsSealedReview(version: string, help: string) {
+  return version === '2.1.346' && help.match(/--[A-Za-z][A-Za-z-]*/g)?.includes('--no-session-persistence')
+}
+
 export async function inspectClaude(
   print: Print | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
   sealed = false
 ): Promise<RuntimeReport> {
-  if (!print) return blockedRuntime('not-installed')
+  const { version, protocol, reason } = await probeClaude(print, available, signal, sealed)
+  return { version, protocol, reason }
+}
+
+// Der lokale Test liest die Optionen; die tatsächliche Werkzeugliste und der Modus werden bei jedem init geprüft.
+export async function probeClaude(
+  print: Print | undefined,
+  available: () => Promise<boolean>,
+  signal: AbortSignal,
+  sealed = false
+): Promise<ClaudeRuntime> {
+  const blocked = (...args: Parameters<typeof blockedRuntime>) => ({ ...blockedRuntime(...args), modes: noModes })
+  if (!print) return blocked('not-installed')
   try {
-    if (signal.aborted || !(await available())) return blockedRuntime('permission-required')
+    if (signal.aborted || !(await available())) return blocked('permission-required')
     const result = await probe(print, signal, '--version')
-    if ('reason' in result) return blockedRuntime(result.reason)
+    if ('reason' in result) return blocked(result.reason)
     const version = /^(\d{1,5}\.\d{1,5}\.\d{1,5}) \(Claude Code\)$/.exec(result.value.trim())?.[1]
-    if (!version) return blockedRuntime('incompatible')
+    if (!version) return blocked('incompatible')
     const [major, minor, patch] = version.split('.').map(Number)
-    if (major !== 2 || !minor || (minor === 1 && Number(patch) < 346)) return blockedRuntime('incompatible', version)
+    if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
     const help = await probe(print, signal, '--help')
-    if ('reason' in help) return blockedRuntime(help.reason, version)
-    if (
-      sealed &&
-      (version !== qualified || !help.value.match(/--[A-Za-z][A-Za-z-]*/g)?.includes('--no-session-persistence'))
-    )
-      return blockedRuntime('incompatible', version)
-    if (!qualifiedFlags(help.value)) return blockedRuntime('incompatible', version)
-    return { version, protocol: version === qualified ? 'approval' : 'read-only', reason: null }
+    if ('reason' in help) return blocked(help.reason, version)
+    if (sealed && !supportsSealedReview(version, help.value)) return blocked('incompatible', version)
+    if (!qualifiedFlags(help.value)) return blocked('incompatible', version)
+    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
   } catch {
-    return blockedRuntime('unavailable')
+    return blocked('unavailable')
   }
 }

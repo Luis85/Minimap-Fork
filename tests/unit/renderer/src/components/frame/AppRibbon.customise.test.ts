@@ -72,7 +72,7 @@ describe('AppRibbon anpassen: Kontextmenü (app-rahmen/77)', () => {
     await openMenu(wrapper, '#ribbon-workspace')
     expect(menuEntries().map((entry) => entry.getAttribute('aria-disabled'))).toEqual([null, 'true', null])
     await choose('Nach unten')
-    expect(areas(wrapper).slice(0, 3)).toEqual(['sessions', 'workspace', 'features'])
+    expect(areas(wrapper).slice(0, 3)).toEqual(['features', 'workspace', 'inbox'])
     expect(document.activeElement?.id).toBe('ribbon-workspace')
     await openMenu(wrapper, '#ribbon-workspace')
     await choose('Nach oben')
@@ -97,14 +97,15 @@ describe('AppRibbon anpassen: Kontextmenü (app-rahmen/77)', () => {
 
 describe('AppRibbon anpassen: gewählter Bereich ausgeblendet', () => {
   it('der erste Knopf trägt den Tabstopp und nimmt den Fokus der Schublade an', async () => {
-    const { wrapper } = await ribbon({ ribbonHidden: ['sessions'] })
+    // Gemerkt ist das frühere „sessions“: Es gilt als Workspace, und der ist ausgeblendet.
+    const { wrapper } = await ribbon({ ribbonHidden: ['workspace'] })
     const stops = wrapper.findAll('button').filter((button) => button.attributes('tabindex') === '0')
-    expect(stops.map((button) => button.attributes('id'))).toEqual(['ribbon-workspace'])
+    expect(stops.map((button) => button.attributes('id'))).toEqual(['ribbon-features'])
     const drawer = useDrawerStore()
     drawer.narrow = true
     drawer.show('ribbon')
     drawer.focusOpener()
-    expect(document.activeElement?.id).toBe('ribbon-workspace')
+    expect(document.activeElement?.id).toBe('ribbon-features')
   })
 
   it('sind alle ausgeblendet, bleibt Einstellungen erreichbar', async () => {
@@ -136,7 +137,7 @@ describe('AppRibbon anpassen: Ziehen', () => {
     const fire = dragging(wrapper)
     await fire('#ribbon-studio', 'dragstart')
     await fire('nav', 'dragover', 40)
-    expect(wrapper.get('.drop-before button').attributes('id')).toBe('ribbon-sessions')
+    expect(wrapper.get('.drop-before button').attributes('id')).toBe('ribbon-features')
     await fire('nav', 'drop', 40)
     expect(areas(wrapper)).toEqual(['workspace', 'studio', ...without('workspace', 'studio')])
     expect(api.settings.set).toHaveBeenCalledTimes(1)

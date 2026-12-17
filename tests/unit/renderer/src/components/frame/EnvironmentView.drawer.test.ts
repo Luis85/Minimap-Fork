@@ -373,7 +373,8 @@ it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65)', a
   expect(main.maximized).toBeUndefined()
   expect(wrapper.get('.item-detail .field').element).toBe(pane)
   const row = wrapper.get('#ribbon-workspace')
-  expect(row.attributes('aria-label')).toBe('Workspace')
+  // Der Workspace trägt seit dem Zusammenlegen die Sessions, die dich brauchen, im Namen.
+  expect(row.attributes('aria-label')).toMatch(/^Workspace(, |$)/)
   // Ohne gemerkten Bereich ist Workspace schon gewählt: Ein anderer Bereich zuerst, sonst klappte der Klick die Leiste ein.
   await wrapper.get('#ribbon-explorer').trigger('click')
   await flushPromises()

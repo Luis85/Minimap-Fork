@@ -11,31 +11,48 @@
  * Über der Gliederung der Seite Einstellungen (`area="settings"`, app-rahmen/75) steht nur
  * der Name als Text, ohne Aktionen.
  */
-import { computed } from 'vue'
-import type { RibbonArea } from '../../../../shared/ribbon-areas'
+import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
-import { headingActionAttrs, headingLink, headingLinkAttrs } from '../../frame/sidebar-heading'
+import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
+import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
 import AppIcon from '../ui/AppIcon.vue'
 import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
 
-/** Ein Ribbon-Bereich oder die Gliederung der Seite Einstellungen (`settings`, app-rahmen/75): Name als Text, keine Aktionen. */
+/**
+ * Ein Ribbon-Bereich, der Abschnitt Sessions im Workspace (`sessions`) oder die Gliederung
+ * der Seite Einstellungen (`settings`, app-rahmen/75): Name als Text, keine Aktionen.
+ */
 const props = defineProps<{
-  area: RibbonArea | 'settings'
+  area: HeadingArea | 'settings'
   /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
 }>()
-const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement] }>()
+const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement]; 'add-workspace': [] }>()
 
 const t = useMessages()
 const mainView = useViewStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const switcher = useWorkspaceSwitcherStore()
+const library = useWorkspaceLibraryStore()
+
+/**
+ * Im Workspace steht neben dem Namen der aktive Workspace als leiser Text mit Chevron (früher in
+ * der Statusleiste). Er öffnet den Umschalter mit allen Workspaces und trägt dessen Anker
+ * (`data-workspace-side`, `use-workspace-switcher.ts`); ohne Anordnung „Aktuelle Anordnung“.
+ */
+const trigger = useTemplateRef<HTMLElement>('trigger')
+/** Aufgeklappt nur, solange der Umschalter an genau diesem Auslöser hängt, nicht am Plus oder an einem Feld. */
+const triggerExpanded = computed(() => switcher.open && !!trigger.value && switcher.anchor?.origin === trigger.value)
+const activeWorkspace = computed(() => {
+  if (props.area !== 'workspace') return undefined
+  return library.activeName ?? t.value.workspace.current
+})
 
 /** Eine Aktion rechts in der Kopfzeile, als `icon-button square`. */
 interface HeadingAction {
@@ -48,6 +65,8 @@ interface HeadingAction {
   popup?: 'menu' | 'dialog'
   /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
   switcher?: true
+  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
+  disabled?: boolean
 }
 
 /** „Filtern“ in Sessions: Knopf mit eigenem Menü (`SessionFilterMenu.vue`, app-rahmen/72). */
@@ -68,10 +87,18 @@ const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAct
   ...more
 })
 
-/** Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle zuklappen. */
-const AREA_ACTIONS: Record<RibbonArea | 'settings', () => HeadingSlot[]> = {
+/**
+ * Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle
+ * zuklappen. Das Plus im Workspace öffnet den Umschalter mit Vorlagen und „Als Ansicht speichern …“.
+ */
+const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
+  // Speichert die aktuelle Anordnung unter neuem Namen als Workspace; die Liste trägt den Dialog.
   workspace: () => [
-    plus(t.value.workspace.switch, (opener) => switcher.show(opener, 'start'), { popup: 'dialog', switcher: true })
+    plus(t.value.workspace.add, () => emit('add-workspace'), {
+      title: t.value.workspace.addTitle,
+      popup: 'dialog',
+      disabled: !mainView.arrangement || !library.ready || library.pending
+    })
   ],
   sessions: () => [
     plus(t.value.sidebar.nav.newSessionWithOptions, () => void actions.newSessionDialog(), {
@@ -137,6 +164,22 @@ async function openOverview(): Promise<void> {
       </button>
       <span v-else :id="`sidebar-heading-name-${area}`" class="heading-name">{{ name }}</span>
     </h2>
+    <button
+      v-if="activeWorkspace"
+      type="button"
+      ref="trigger"
+      class="workspace-trigger"
+      data-workspace-side
+      aria-haspopup="dialog"
+      :aria-expanded="triggerExpanded"
+      :aria-controls="workspaceSwitcherId"
+      :aria-label="t.workspace.switchFrom(activeWorkspace)"
+      :title="t.workspace.switch"
+      @click="switcher.show($event.currentTarget as HTMLElement, 'start')"
+    >
+      <span class="workspace-current">{{ activeWorkspace }}</span>
+      <AppIcon name="down" />
+    </button>
     <template v-for="action in buttons" :key="action.key">
       <SessionFilterMenu v-if="action.key === 'filter'" />
       <button
@@ -146,6 +189,7 @@ async function openOverview(): Promise<void> {
         :data-action="action.key"
         :aria-label="action.label"
         :title="action.title ?? action.label"
+        :disabled="action.disabled"
         v-bind="popupAttrs(action)"
         @click="action.run($event.currentTarget as HTMLElement)"
       >
@@ -226,6 +270,58 @@ h2 {
 .heading-link[aria-current]:hover {
   color: inherit;
   background: none;
+}
+
+/*
+ * Der aktive Workspace neben dem Namen: Text mit Chevron, kein Knopf im Aussehen. Er rückt
+ * nach dem Namen ein und kürzt sich zuerst; nur Text und Chevron werden beim Überfahren hell.
+ */
+.workspace-trigger {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+  margin-left: 8px;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Der Name „Workspace“ bleibt ganz, der aktive Workspace steht dicht daneben und kürzt sich zuerst. */
+.sidebar-heading:has(.workspace-trigger) h2 {
+  flex: none;
+}
+
+.workspace-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-trigger :deep(.ui-icon) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.workspace-trigger:hover :deep(.ui-icon),
+.workspace-trigger[aria-expanded='true'] :deep(.ui-icon) {
+  color: var(--text);
+}
+
+.workspace-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
 }
 
 /* Die Aktionen rechts: leise Symbolknöpfe wie „Alle zuklappen“ bisher. */

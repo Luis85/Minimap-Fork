@@ -23,15 +23,13 @@ interface AreaStep {
 /**
  * Was „Gehe zu“ je Ribbon-Bereich zeigt (app-rahmen/65): Jeder wird im Ribbon gewählt. Nur
  * wer den Fokus in die Seitenleiste bringt, klappt sie aus (`reveal` folgt `focus` in
- * `use-ribbon-areas.ts`): Dateien, Sessions und Worktrees bringen den Fokus in ihren Baum
- * wie früher die Reiter (Strg+Umschalt+E/S); Sessions behält dabei die Seite im Hauptbereich
- * (Entscheidung 16: Kürzel bleiben, wie sie sind); Studio zeigt Seite und Liste. Feature
- * Backlog (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen
- * die Seitenleiste, wie sie ist.
+ * `use-ribbon-areas.ts`): Dateien und Worktrees bringen den Fokus in ihren Baum wie früher
+ * die Reiter (Strg+Umschalt+E); Studio zeigt Seite und Liste. Feature Backlog
+ * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen die
+ * Seitenleiste, wie sie ist. „Gehe zu › Sessions“ (Strg+Umschalt+S) steht unten bei `SESSIONS_STEP`.
  */
 const AREA_STEPS: Record<RibbonArea, AreaStep> = {
   workspace: { overview: true, focus: false },
-  sessions: { overview: false, focus: true },
   features: { overview: true, focus: false },
   inbox: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
@@ -40,13 +38,20 @@ const AREA_STEPS: Record<RibbonArea, AreaStep> = {
   studio: { overview: true, focus: true }
 }
 
+/**
+ * „Gehe zu › Sessions“ (Strg+Umschalt+S): Der frühere Bereich Sessions steht jetzt im
+ * Workspace. Wie früher behält es die Seite im Hauptbereich und bringt den Fokus in den
+ * Session-Baum (Entscheidung 16: Kürzel bleiben, wie sie sind).
+ */
+const SESSIONS_STEP = { area: 'workspace', overview: false, focus: true, section: 'sessions' } as const
+
 /** Was die Ansicht jetzt tun soll. */
 type GoPlan =
   /** Ein Dialog oder die Suche liegt darüber und behält die Tastatur. */
   | { do: 'nothing' }
   | { do: 'backToGrid' }
   /** Ein Ribbon-Bereich wählen (app-rahmen/64, 65) und zeigen, was er unter „Gehe zu“ mitbringt. */
-  | ({ do: 'area'; area: RibbonArea } & AreaStep)
+  | ({ do: 'area'; area: RibbonArea; section?: 'sessions' } & AreaStep)
   /** Die Seite „Einstellungen“ (app-rahmen/75, Entscheidung 27). */
   | { do: 'settings' }
   /** Öffnet die Session, im Vollbild über die gemeinsame Leiste, sonst über das Raster. */
@@ -122,6 +127,8 @@ export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
   if (isRibbonArea(command)) return { do: 'area', area: command, ...AREA_STEPS[command] }
   switch (command) {
+    case 'sessions':
+      return { do: 'area', ...SESSIONS_STEP }
     case 'backToGrid':
       return { do: 'backToGrid' }
     case 'settings':

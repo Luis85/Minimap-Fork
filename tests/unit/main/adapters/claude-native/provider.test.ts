@@ -1,4 +1,4 @@
-import { probe } from './test-protocol'
+import { help, probe } from './test-protocol'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
@@ -41,15 +41,9 @@ function setup(
   owners?: CheckoutOwners
 ) {
   let account: unknown = auth
-  const cli = { version: '2.1.346', sealed: false }
+  const cli = { version: '2.1.346', help, sealed: false }
   const print = vi.fn<Print>(async (args, options, stdout) => {
-    if (
-      probe(
-        args,
-        (part) => stdout(part + (cli.sealed && args.includes('--help') ? ' --no-session-persistence' : '')),
-        cli.version
-      )
-    )
+    if (probe(args, stdout, cli.version, cli.help + (cli.sealed ? ' --no-session-persistence' : '')))
       return { exitCode: 0, stderr: '' }
     if (!args.includes('auth')) return turn(args, options, stdout)
     stdout(JSON.stringify(account))
@@ -194,18 +188,34 @@ it('meldet eine fehlende Schreibbelegung als belegt und hält die Session für e
   provider.dispose()
 })
 
-it('prüft vor jedem Auftrag erneut und übernimmt bei Updates keine Schreibrechte', async () => {
+it('prüft vor jedem Auftrag erneut und behält Freigaben bei neueren 2.x-Versionen mit denselben Optionen', async () => {
   const { provider, cli, connect, print } = setup()
   expect(await provider.inspectRuntime?.()).toEqual({ protocol: 'approval', version: '2.1.346', reason: null })
   await connect()
   cli.version = '2.1.347'
-  expect(await provider.capabilities()).toMatchObject({ value: { version: cli.version, profiles: ['read-only'] } })
-  expect(await provider.start({ ...request, config: { ...request.config, profile: 'approval' } })).toEqual({
-    reason: 'unsupported'
+  expect(await provider.capabilities()).toMatchObject({
+    value: { version: cli.version, profiles: ['read-only', 'approval'] }
   })
+  cli.version = '2.1.345'
+  expect(await provider.start(request)).toEqual({ reason: 'incompatible' })
   cli.version = '3.0.0'
   expect(await provider.start(request)).toEqual({ reason: 'incompatible' })
   expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
+})
+it('bietet Arbeitsordner und Ohne Rückfragen nur bei erkannten Modi an und startet sie sonst nicht', async () => {
+  const { provider, cli, connect, print } = setup()
+  await connect()
+  expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
+  for (const profile of ['workspace', 'bypass'] as const)
+    expect(await provider.start({ ...request, config: { ...request.config, profile } })).toEqual({
+      reason: 'unsupported'
+    })
+  expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
+  cli.help = `${help} --allow-dangerously-skip-permissions --permission-mode (choices: "acceptEdits", "bypassPermissions")`
+  expect(await provider.capabilities()).toMatchObject({
+    value: { profiles: ['read-only', 'approval', 'workspace', 'bypass'], features: { bypass: 'confirmed' } }
+  })
+  provider.dispose()
 })
 it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschließlich Cache', async () => {
   const usage = { input_tokens: 12, output_tokens: 8, cache_read_input_tokens: 100, cache_creation_input_tokens: 7 }

@@ -39,7 +39,6 @@ export function useRibbonCounts(): {
 
   const sources = computed(() => ({
     sessions: sessions.sessions,
-    raster: sessions.inRaster?.length,
     inboxNeeds: attention.items.length,
     inboxUnread: inbox.rows.filter((row) => matchesFilter(row, 'unread')).length,
     featureNeeds: waiting.value,

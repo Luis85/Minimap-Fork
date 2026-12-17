@@ -134,7 +134,8 @@ it('lehnt doppelte oder verwaiste Daten, nicht unterstützte Profile, Skills und
     { references, contents: [part, part] },
     { contents: [part] },
     { references: [{ kind: 'skill', id: 'review' }] },
-    { config: { ...config, profile: 'workspace' } },
+    { config: { ...config, profile: 'workspace', shell: true } },
+    { config: { ...config, profile: 'bypass', shell: true } },
     { config: { ...config, model: 'unbekannt' } },
     { config: { ...config, effort: 'unbekannt' } },
     { references, contents: [{ index: 0, text: 'ä'.repeat(maxContextBytes / 2 + 1) }] }
