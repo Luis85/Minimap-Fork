@@ -8,6 +8,8 @@ import { canvas } from './canvas'
 import { workflowAssistant } from './workflow-assistant'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
+import { corePlugins } from '../plugins'
+import { contractOf, withPlugins } from '../plugins/registry'
 import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
@@ -39,7 +41,7 @@ import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflows } from './workflows'
 
-export const contract = {
+const coreContract = {
   browser,
   extensions,
   app,
@@ -77,6 +79,9 @@ export const contract = {
   recent,
   monitor
 }
+
+/** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
+export const contract = withPlugins(coreContract, contractOf(corePlugins))
 
 /** Jeder Eintrag des Vertrags, flach. */
 export const contractEntries = entriesOf(contract)

@@ -49,6 +49,8 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { systemMonitor } from './system-monitor'
+import { corePlugins } from '../../plugins'
+import { messagesOf, withPlugins } from '../../plugins/registry'
 
 const inboxMessages = {
   inbox,
@@ -62,7 +64,7 @@ const inboxMessages = {
   inboxJobs
 }
 
-export const de = {
+const coreDe = {
   nativeChanges,
   nativeTeam,
   nativeGit,
@@ -116,5 +118,8 @@ export const de = {
   autopilot,
   systemMonitor
 }
+
+/** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
+export const de = withPlugins(coreDe, messagesOf(corePlugins, 'de'))
 
 export type Messages = typeof de

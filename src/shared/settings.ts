@@ -21,6 +21,8 @@ import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WI
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { corePlugins } from './plugins'
+import { settingsOf, withPlugins } from './plugins/registry'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
 const folder = v.pipe(v.string(), v.minLength(1), v.maxLength(1000))
@@ -109,7 +111,7 @@ export function readerDefaults(): ReaderSettings {
 }
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
-export const SETTINGS = {
+const CORE_SETTINGS = {
   /** Je Umgebung nur die ausdrücklich gewählten Hostnamen. Keine URLs, Pfade oder Einmalfreigaben. */
   markdownImageAccess: v.optional(
     perFolder(
@@ -209,6 +211,12 @@ export const SETTINGS = {
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
   closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray')
 }
+
+/**
+ * Der Kern und die Einstellungen der Kern-Erweiterungen (erweiterungen/03). Kern-Erweiterungen behalten ihre
+ * Schlüssel, Nutzer-Erweiterungen speichern unter `<id>.<schlüssel>`; ein Schlüssel beider scheitert beim Übersetzen.
+ */
+export const SETTINGS = withPlugins(CORE_SETTINGS, settingsOf(corePlugins))
 
 export type SettingKey = keyof typeof SETTINGS
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[]

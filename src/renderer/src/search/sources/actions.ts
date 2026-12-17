@@ -15,8 +15,11 @@ import {
 import { keyLabel } from '../../../../shared/command-keys'
 import { menuEntries, uiCommands, type UiCommandId } from '../../../../shared/commands'
 import type { Messages } from '../../../../shared/i18n'
+import { corePlugins } from '../../../../shared/plugins'
+import { iconsOf } from '../../../../shared/plugins/registry'
 import { queryPieces } from '../../explorer/fuzzy'
-import type { SearchHit, SearchIcon, SearchSource } from '../app-search'
+import type { SearchIcon } from '../../../../shared/search-icon'
+import type { SearchHit, SearchSource } from '../app-search'
 import { rankByMatch } from '../match'
 
 /** Der Stand, nach dem Befehle frei sind; erst beim Suchen gelesen. */
@@ -56,6 +59,8 @@ const QUICK: readonly string[] = ['new-session', 'new-terminal', 'open-folder', 
 const START_QUICK: readonly string[] = ['open-folder']
 
 const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
+  // Die Symbole der Befehle der Kern-Erweiterungen (erweiterungen/03).
+  ...iconsOf(corePlugins),
   'new-session': 'plus',
   'new-session-dialog': 'plus',
   'new-terminal': 'terminalPlus',

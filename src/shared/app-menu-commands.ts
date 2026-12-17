@@ -19,6 +19,8 @@ import { paneMenuCommands, type Command, type Group } from './commands'
 import { acceleratorOf, type KeySpec } from './command-keys'
 import type { HostInfo } from './host'
 import type { Messages } from './i18n'
+import { corePlugins, type CorePlugins } from './plugins'
+import { inMenuOrder, menuCommandsOf } from './plugins/registry'
 
 type PlatformId = HostInfo['id']
 
@@ -76,7 +78,7 @@ const goArea = (
   window: true
 })
 
-export const appMenuCommands = {
+const coreAppMenuCommands = {
   'new-session': {
     title: (m) => m.menu.file.newSession,
     keys: 'Mod+N',
@@ -235,6 +237,15 @@ export const appMenuCommands = {
   // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (security/07).
   'diagnostics-devtools': { title: (m) => m.menu.diagnostics.devTools, menu: 'diagnostics', section: 'diagnostics' }
 } as const satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
+
+/**
+ * Das Register des App-Menüs: der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/03), in der Folge
+ * des Menüs (`before`). Eine ID beider scheitert beim Übersetzen.
+ */
+export const appMenuCommands = inMenuOrder(
+  coreAppMenuCommands,
+  menuCommandsOf<CorePlugins, Messages>(corePlugins)
+) satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 
 export type AppMenuCommandId = keyof typeof appMenuCommands
 

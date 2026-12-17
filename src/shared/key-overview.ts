@@ -12,6 +12,8 @@ import { sessionMenuCommands, uiCommands } from './commands'
 import { gitCommitMenuCommands } from './git-commit-commands'
 import type { HostInfo } from './host'
 import type { Messages } from './i18n'
+import { corePlugins } from './plugins'
+import { inMenuOrder, overviewPlacesOf, type OverviewPlacesOf } from './plugins/registry'
 import {
   keyCatalog,
   overviewAreas,
@@ -81,12 +83,8 @@ const where =
   (m: Messages): string =>
     m.keyOverview.where[key]
 
-/**
- * Jeder Befehl des Registers mit Taste, in der Folge der Übersicht. Die Typprüfung
- * verlangt jeden Befehl mit Taste aus diesen Gruppen; eine neue Gruppe findet der
- * Test (`tests/unit/shared/key-overview.test.ts`, „Vollständigkeit des Registers“).
- */
-export const commandPlaces: CommandPlaces = {
+/** Jeder Befehl des Kerns mit Taste, in der Folge der Übersicht; die Befehle der Kern-Erweiterungen kommen dazu. */
+const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>> = {
   'new-session': { area: 'general' },
   'new-session-dialog': { area: 'general' },
   'new-terminal': { area: 'general' },
@@ -145,6 +143,13 @@ export const commandPlaces: CommandPlaces = {
   // Enter im Menü einer Session ist die Taste des Baums: Zeile tree-open im Katalog.
   'session-open': { omit: 'in-catalog' }
 }
+
+/**
+ * Jeder Befehl des Registers mit Taste, in der Folge der Übersicht: ein Befehl einer Kern-Erweiterung an seinem
+ * Platz `overview.before` (erweiterungen/03). Die Typprüfung verlangt jeden Befehl mit Taste aus diesen Gruppen;
+ * eine neue Gruppe findet der Test (`tests/unit/shared/key-overview.test.ts`, „Vollständigkeit des Registers“).
+ */
+export const commandPlaces: CommandPlaces = inMenuOrder(corePlaces, overviewPlacesOf(corePlugins))
 
 /**
  * Gilt ein Befehl des App-Menüs auf diesem System und in dieser Fensterart?
