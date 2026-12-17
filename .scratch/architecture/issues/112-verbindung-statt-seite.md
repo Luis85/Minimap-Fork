@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 112: Verbindung statt Seite
 
 **Früher:** `architecture/112`
@@ -25,3 +28,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 Risiko: breiter, mechanischer Diff in `src/main/ipc/routes/` (633 Stellen mit `sender`, 49 Dateien), Konflikte mit parallelen Branches, besonders mit erweiterungen/04–05 (Routen je Erweiterung). In kleinen Commits je Bereich bauen und zeitlich mit dem Spike erweiterungen/02 abstimmen. `eslint-suppressions.json` zählt je Datei: keine Datei mit Ausnahme verschieben.
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): gebaut in Welle 1 (Lauf PR #49), Prüfung am Ende. Commits ababb9b5b, ca0a569cf, ddbffd2db, c583b43b5, 66e95cc78, 6277e8dba, 64cb68d69, c8167cf0c (Merge d21e32cdc). check:fast: Vitest 11098 grün; typecheck, oxlint, ESLint auf den geänderten Dateien, quality:change ohne Befund. Abweichungen: Besitzer von Terminals und Shells bleibt `pageId` (nur Fenster, ADR 0024 F5); etwa ein Dutzend Tests schreiben die Erwartung anders (`x.pageId` statt `x.id`, `asContents(window.webContents)`), bei gleichem geprüftem Verhalten. E2E und npm run check stehen aus.
