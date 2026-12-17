@@ -10,7 +10,7 @@ import { ticket } from './workflow-fixture'
 import type { ExtraChoice } from '@src/shared/workflow/extra-changes'
 let close: () => void
 afterEach(() => close?.())
-async function setup() {
+async function setup(unreadable = false) {
   const api = createFakeApi()
   const item = ticket('02', { comments: '- Zusatzänderung: package.json · Parser benötigt\n- Vorschlag: Aufräumen' })
   const original = {
@@ -52,7 +52,7 @@ async function setup() {
   api.answer(git.fileReview, () => null)
   api.answer(git.saveFileReview, () => true)
   let stored: ExtraChoice[] = []
-  api.answer(workflow.extraChoices, () => stored)
+  api.answer(workflow.extraChoices, () => (unreadable ? { reason: 'unavailable' as const } : stored))
   api.answer(workflow.chooseExtra, ({ choice }) => {
     stored = [choice]
     return true
@@ -103,4 +103,8 @@ it('trennt die Zustimmung von der Dateiannahme und öffnet eine geänderte Fassu
   expect(w.findAll('.allow-extra')).toHaveLength(1)
   await update('b')
   expect(w.findAll('.allow-extra')).toHaveLength(2)
+})
+it('meldet nicht lesbare Entscheidungen statt sie als offen zu zeigen', async () => {
+  const { w } = await setup(true)
+  expect(w.get('.extra-changes [role=alert]').text()).toBe('Entscheidung nicht verfügbar')
 })

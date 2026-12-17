@@ -201,7 +201,11 @@ const reviewRequest = schemaOf<ReviewDiffRequest>()(
   v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
 )
 export const git = {
-  fileReview: request('git.file-review', { in: reviewScope, out: v.nullable(fileReview), reads: true }),
+  fileReview: request('git.file-review', {
+    in: reviewScope,
+    out: v.union([v.nullable(fileReview), v.object({ reason: v.literal('unavailable') })]),
+    reads: true
+  }),
   saveFileReview: request('git.save-file-review', {
     in: v.object({ ...reviewScope.entries, state: fileReview }),
     out: v.boolean()

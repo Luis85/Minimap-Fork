@@ -39,10 +39,11 @@ function linkedPaths(original: Scope | null, notes: readonly ReviewNote[]) {
       if (source.text) references(paths, source.text)
     }
   }
+  // Eine Prüfnotiz ordnet nur die Datei zu, an deren Zeilen sie hängt. Ein Pfad im Notiztext ist keine
+  // Beauftragung: „package.json bitte nicht ändern“ darf die Änderung nicht still zuordnen.
   for (const note of notes) {
     if (note.status === 'open' || note.kind === 'draft') continue
     if (note.anchor.kind === 'lines') paths.add(note.anchor.path)
-    references(paths, note.text)
   }
   return paths
 }

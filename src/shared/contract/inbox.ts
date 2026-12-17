@@ -53,6 +53,10 @@ const draftSlot = v.union([
 ])
 export const inbox = {
   askReview: request('inbox.ask-review', { in: reviewQuestion, out: chatWriteResultSchema }),
+  discardReview: request('inbox.discard-review', {
+    in: v.strictObject({ path: reviewQuestion.entries.path, requestId: inboxIdSchema }),
+    out: ignoreChatResultSchema
+  }),
   reviewThread: request('inbox.review-thread', { in: reviewThreadQuery, out: reviewThreadReply, reads: true }),
   reviewThreads: request('inbox.review-threads', { in: none, out: reviewThreadsReply, reads: true }),
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),

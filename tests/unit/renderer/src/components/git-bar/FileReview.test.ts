@@ -11,7 +11,7 @@ import type { FileReview } from '@src/shared/git/file-review'
 
 let close: () => void
 afterEach(() => close?.())
-function setup() {
+function setup(unreadable = false) {
   const saved = new Map<string, FileReview>()
   const api = createFakeApi()
   let version = 'a'
@@ -38,7 +38,9 @@ function setup() {
     stamp: version.repeat(64)
   }))
   api.answer(git.worktreeText, () => ({ text: version }))
-  api.answer(git.fileReview, ({ ticket }) => saved.get(ticket) ?? null)
+  api.answer(git.fileReview, ({ ticket }) =>
+    unreadable ? { reason: 'unavailable' as const } : (saved.get(ticket) ?? null)
+  )
   api.answer(git.saveFileReview, ({ ticket, state }) => {
     saved.set(ticket, state)
     return true
@@ -65,6 +67,7 @@ function setup() {
   }
   return {
     show,
+    api,
     change: () => {
       version = 'b'
     }
@@ -153,4 +156,13 @@ it('behält nach Akzeptanz im offenen Filter die Reihenfolge und setzt den verde
   expect(again.get('.title').text()).toBe('three')
   expect(again.get<HTMLSelectElement>('.status-filter').element.value).toBe('all')
   expect(again.text()).toContain('2 von 3 akzeptiert')
+})
+it('zeigt nicht lesbare Abnahmen und speichert dann nichts', async () => {
+  const { show, api } = setup(true)
+  const w = await show()
+  expect(w.get('[role=alert]').text()).toBe('Abnahmen nicht lesbar')
+  expect(w.get<HTMLButtonElement>('.accept').element.disabled).toBe(true)
+  await w.get('.next').trigger('click')
+  await flushPromises()
+  expect(api.git.saveFileReview).not.toHaveBeenCalled()
 })

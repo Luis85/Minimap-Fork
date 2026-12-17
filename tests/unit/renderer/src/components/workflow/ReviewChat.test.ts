@@ -163,3 +163,21 @@ it('meldet eine fehlgeschlagene Chatliste und zeigt nach erneutem Laden die Prü
   expect(wrapper.find('[role="status"]').exists()).toBe(false)
   expect(wrapper.text()).toContain(path)
 })
+it('verwirft eine offen gebliebene Frage und behält ihren Text zum Ändern', async () => {
+  const api = createFakeApi()
+  const pending = { path, recipient: 'agent:tester', body: 'Hängt', requestId: uid(7) }
+  api.inbox.reviewThread.mockResolvedValueOnce({ thread: { ...thread, pending } }).mockResolvedValue({ thread })
+  api.inbox.discardReview.mockResolvedValue({ ok: true })
+  const { wrapper } = mountWithApp(ReviewChat, { api, attach: true })
+  close = () => wrapper.unmount()
+  useInboxStore().snapshot = snapshot([])
+  useReviewChatStore().open(path)
+  await flushPromises()
+  const discard = wrapper.findAll('button').find((item) => item.text() === 'Frage verwerfen')!
+  await discard.trigger('click')
+  await flushPromises()
+  expect(api.inbox.discardReview).toHaveBeenCalledWith({ path, requestId: uid(7) })
+  expect(wrapper.findAll('button').some((item) => item.text() === 'Frage verwerfen')).toBe(false)
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Hängt')
+  expect(wrapper.find('[role=alert]').exists()).toBe(false)
+})

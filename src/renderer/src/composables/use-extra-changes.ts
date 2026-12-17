@@ -64,8 +64,13 @@ export function useExtraChanges(
       if (!snapshot) return
       try {
         const saved = await api.workflow.extraChoices(snapshot)
+        if ('reason' in saved) {
+          // Nicht lesbar ist nicht leer: keine Entscheidung zeigen, die dann überschrieben würde.
+          if (live) failed.value = true
+          return
+        }
         const current = new Set(items.value.map(fileKey))
-        for (const item of saved ?? []) {
+        for (const item of saved) {
           if (!live) return
           if (!current.has(fileKey(item))) continue
           const stamp = await stampOf(snapshot, item)

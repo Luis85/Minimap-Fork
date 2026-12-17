@@ -18,7 +18,8 @@ onMounted(history.refresh)
   <details class="review-history" @toggle="($event.target as HTMLDetailsElement).open && history.refresh()">
     <summary>{{ words.title }}</summary>
     <p v-if="history.state === null" role="alert">
-      {{ words.failed }} <button class="button quiet" type="button" @click="history.refresh()">{{ words.retry }}</button
+      {{ history.problem === 'not-deleted' ? words.notDeleted : words.failed }}
+      <button class="button quiet" type="button" @click="history.refresh()">{{ words.retry }}</button
       ><button type="button" class="button quiet" @click="history.set(false)">{{ words.stop }}</button>
     </p>
     <template v-else-if="history.state">

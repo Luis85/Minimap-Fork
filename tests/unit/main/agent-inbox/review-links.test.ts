@@ -34,3 +34,67 @@ it('wiederholt nach Antwortverlust nur denselben Auftrag mit demselben Schlüsse
   expect(post).toHaveBeenCalledTimes(2)
   expect(post.mock.calls[0]).toEqual(post.mock.calls[1])
 })
+it('hält eine Frage nach einem Dateigrund offen, bis sie gesendet oder verworfen ist', async () => {
+  const { appData } = memoryAppData()
+  const links = reviewLinks(appData, uid(1))
+  const post = vi
+    .fn()
+    .mockResolvedValueOnce({ reason: 'locked' })
+    .mockResolvedValue({ ok: true, id: uid(8) })
+  const other = { ...question, body: 'Andere Frage', requestId: uid(6) }
+  expect(await links.send(question, uid(2), post)).toEqual({ reason: 'locked' })
+  expect(await links.send(other, uid(2), post)).toEqual({ reason: 'changed' })
+  expect(await links.discard(path, question.requestId)).toEqual({ ok: true })
+  expect(await links.send(other, uid(2), post)).toEqual({ ok: true, id: uid(8) })
+})
+it('verwirft nur die genannte offene Frage, danach geht eine andere', async () => {
+  const { appData } = memoryAppData()
+  const links = reviewLinks(appData, uid(1))
+  const post = vi
+    .fn()
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue({ ok: true, id: uid(8) })
+  await links.send(question, uid(2), post)
+  expect(links.read(path)?.pending?.requestId).toBe(question.requestId)
+  expect(await links.discard(path, uid(7))).toEqual({ reason: 'changed' })
+  expect(await links.discard(path, question.requestId)).toEqual({ ok: true })
+  expect(links.read(path)).toEqual({ threadId: uid(2) })
+  expect(await links.discard(path, question.requestId)).toEqual({ reason: 'unavailable' })
+  const other = { ...question, body: 'Andere Frage', requestId: uid(6) }
+  expect(await links.send(other, uid(2), post)).toEqual({ ok: true, id: uid(8) })
+})
+it('sendet gleichzeitige Fragen nacheinander, die zweite sieht die erste', async () => {
+  const { appData } = memoryAppData()
+  let release!: () => void
+  const post = vi.fn(
+    () => new Promise<{ ok: true; id: string }>((done) => (release = () => done({ ok: true, id: uid(8) })))
+  )
+  const first = reviewLinks(appData, uid(1)).send(question, uid(2), post)
+  const second = reviewLinks(appData, uid(1)).send(
+    { ...question, body: 'Andere Frage', requestId: uid(6) },
+    uid(2),
+    post
+  )
+  await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+  release()
+  expect(await first).toEqual({ ok: true, id: uid(8) })
+  await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+  release()
+  expect(await second).toEqual({ ok: true, id: uid(8) })
+  expect(post).toHaveBeenLastCalledWith(expect.objectContaining({ threadId: uid(8), idempotencyKey: uid(6) }))
+})
+it('lässt einen kaputten Eintrag aus, ohne ihn beim Senden zu ersetzen', async () => {
+  const other = '.scratch/a/issues/02-test.md'
+  const { appData, files } = memoryAppData({
+    'review-chat-links.json': {
+      [JSON.stringify([uid(1), path])]: { threadId: 'kaputt!' },
+      [JSON.stringify([uid(1), other])]: { threadId: uid(3), chatId: uid(4) }
+    }
+  })
+  const links = reviewLinks(appData, uid(1))
+  expect([...links.all()!.keys()]).toEqual([other])
+  const post = vi.fn()
+  expect(await links.send(question, uid(2), post)).toEqual({ reason: 'unavailable' })
+  expect(post).not.toHaveBeenCalled()
+  expect(files.get('review-chat-links.json')).toHaveProperty([JSON.stringify([uid(1), path])], { threadId: 'kaputt!' })
+})

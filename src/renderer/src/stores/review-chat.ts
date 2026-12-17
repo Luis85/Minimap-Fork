@@ -100,6 +100,26 @@ export const useReviewChatStore = defineStore('review-chat', () => {
       busy.value.delete(path)
     }
   }
+  /** Eine Frage, deren Zustellung offen blieb, gibt den Prüfchat wieder frei. */
+  async function discard(path: string) {
+    const pending = rows.get(path)?.pending
+    const requestId = pending?.requestId
+    if (!pending || !requestId || busy.value.has(path)) return false
+    busy.value.add(path)
+    try {
+      const reply = await api.inbox.discardReview({ path, requestId })
+      await refresh(path)
+      if (!reply || 'reason' in reply) return false
+      sending.delete(path)
+      // Der Text bleibt zum Ändern oder erneuten Senden stehen.
+      if (!drafts.has(path)) drafts.set(path, { body: pending.body, recipient: pending.recipient })
+      return true
+    } catch {
+      return false
+    } finally {
+      busy.value.delete(path)
+    }
+  }
   return {
     paused,
     rows,
@@ -116,6 +136,7 @@ export const useReviewChatStore = defineStore('review-chat', () => {
     open,
     close,
     refresh,
-    send
+    send,
+    discard
   }
 })

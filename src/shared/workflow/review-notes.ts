@@ -62,7 +62,8 @@ export const reviewNotesReply = v.union([
 ])
 
 export const reviewNoteChange = v.variant('kind', [
-  v.object({ kind: v.literal('create'), note: v.object(fields) }),
+  // `id` vergibt der Aufrufer einmal je Notiz: Ein wiederholtes Anlegen nach verlorener Antwort legt nichts doppelt an.
+  v.object({ kind: v.literal('create'), id: v.optional(target.id), note: v.object(fields) }),
   v.object({ kind: v.literal('edit'), ...target, text }),
   v.object({ kind: v.literal('publish'), ...target, as: v.picklist(['note', 'objection']) }),
   v.object({ kind: v.picklist(['remove', 'withdraw']), ...target }),

@@ -117,16 +117,23 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     state.value.objections.delete(id)
     if (advanceAfter && current.value?.id === point.id) advance()
   }
+  /** Je Prüfpunkt und Text eine feste ID, damit ein erneuter Versuch die Beanstandung nicht doppelt anlegt. */
+  const objectionIds = new Map<string, string>()
   async function object(text: string, advanceAfter = true) {
     const point = current.value
     if (!point || busy.value || paused.value || !text.trim() || objection(point)) return false
     busy.value = true
+    const attempt = JSON.stringify([key(point), text.trim()])
+    const id = objectionIds.get(attempt) ?? crypto.randomUUID()
+    objectionIds.set(attempt, id)
     const saved = await notes.change({
       kind: 'create',
+      id,
       note: { kind: 'objection', anchor: point.anchor, revision: point.revision, text: text.trim() }
     })
     busy.value = false
     failed.value = !saved
+    if (saved) objectionIds.delete(attempt)
     if (saved) rememberObjection(point, advanceAfter)
     return saved
   }

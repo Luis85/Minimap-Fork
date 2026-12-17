@@ -46,3 +46,8 @@ it.each(['de', 'en'] as const)('fragt beim Umsetzen auf %s nach der Begründung'
   for (const id of ['umsetzen', 'automatisch-umsetzen', 'bug-automatisch-beheben'])
     expect(templates.find((item) => item.id === id)?.prompt).toContain('- Zusatzänderung: ')
 })
+it('ordnet über einen bloß im Notiztext genannten Pfad nichts zu', () => {
+  const mention = { ...note, anchor: { kind: 'ticket' as const }, text: '`package.json` bitte nicht ändern' }
+  const report = extraChanges(files, original, [mention], '')
+  expect(report.items.map((i) => i.path)).toContain('package.json')
+})

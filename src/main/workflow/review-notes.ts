@@ -32,7 +32,8 @@ function journals(data: AppData, root: AbsolutePath) {
       const path = parsed.output[1]
       if (relativePath(path) !== path || !ticketLocation(path)) continue
       const state = decode(value)
-      if ('reason' in state) return unavailable
+      // Ein kaputter Eintrag fehlt nur in der Übersicht; Schreiben lässt ihn unverändert (`access`).
+      if ('reason' in state) continue
       if (state.journal.length) entries.push({ path, journal: state.journal })
     }
     return { entries }
@@ -104,7 +105,9 @@ function rememberConfirmation(state: ReviewNotes, change: ReviewNoteChange, note
  * eine eigene Kopie, die erst nach der letzten erfolgreichen Änderung geschrieben wird. */
 export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): Reply {
   if (change.kind === 'create') {
-    const note: ReviewNote = { ...change.note, id: randomUUID(), version: 1, status: 'open' }
+    const id = change.id ?? randomUUID()
+    if (state.notes.some((item) => item.id === id) || state.journal.some((item) => item.note.id === id)) return state
+    const note: ReviewNote = { ...change.note, id, version: 1, status: 'open' }
     state.notes.push(note)
     record(state, note)
     return state

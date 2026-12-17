@@ -162,7 +162,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
     ...quickRoutes(parts, notes, serial, notesRoot, boardWriteOf),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
-    extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
+    extraChoices: (scope, sender) => extras.read(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
       const saved = extras.choose(root, input, input.choice)

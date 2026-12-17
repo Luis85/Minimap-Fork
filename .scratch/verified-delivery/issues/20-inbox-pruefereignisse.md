@@ -26,3 +26,5 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q30, Q31, Q32, Q76. [Übergabe und Pr�
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · a10295f25 · gebaut in Welle 6, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Kaputter Notizeintrag sperrt nicht mehr die ganze Umgebung (4da97dde7)
+- 2026-12-17 Review-Befund behoben: Neue Notiz mit fester ID wird nur einmal angelegt (4da97dde7, 762e9fe7a)

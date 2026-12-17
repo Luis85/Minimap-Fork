@@ -9,6 +9,12 @@ export const observation = v.strictObject({
 export type Observation = v.InferOutput<typeof observation>
 export const reviewHistory = v.object({ enabled: v.boolean(), events: v.array(observation) })
 export type ReviewHistory = v.InferOutput<typeof reviewHistory>
+/** `not-deleted`: Die Erfassung ist aus, die gespeicherten Ereignisse ließen sich aber noch nicht löschen. */
+export const reviewHistoryReply = v.union([
+  reviewHistory,
+  v.object({ reason: v.picklist(['unavailable', 'not-deleted']) })
+])
+export type ReviewHistoryReply = v.InferOutput<typeof reviewHistoryReply>
 
 /** Ein erneutes Öffnen ist ein eigenes Ereignis. Es ändert kein Prüfergebnis. */
 export function lastFourWeeks(events: readonly Observation[], now: number) {

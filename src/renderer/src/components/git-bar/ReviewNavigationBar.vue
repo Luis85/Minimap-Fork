@@ -60,13 +60,14 @@ const accepted = computed(() => props.review?.status(props.current) === 'accepte
     type="button"
     class="accept"
     :aria-pressed="accepted"
-    :disabled="!stamp"
+    :disabled="!stamp || review.unavailable"
     @click="review.toggle(current)"
   >
     <span v-if="accepted" aria-hidden="true">↶ </span>{{ accepted ? words.undo : words.accept }}
   </button>
   <button v-if="next" type="button" class="next-open" @click="emit('choose', next)">{{ words.nextOpen }}</button>
-  <span v-if="review?.failed" role="alert">{{ words.failed }}</span>
+  <span v-if="review?.unavailable" role="alert">{{ words.unavailable }}</span>
+  <span v-else-if="review?.failed" role="alert">{{ words.failed }}</span>
 </template>
 <style scoped>
 .modes {

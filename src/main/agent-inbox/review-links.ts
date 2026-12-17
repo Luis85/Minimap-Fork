@@ -2,7 +2,12 @@ import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
 import { inboxIdSchema } from '../../shared/agent-inbox/model'
 import { reviewQuestion, type ReviewQuestion } from '../../shared/agent-inbox/review-thread'
-import type { NewChatInput, SendChatMessage, ChatWriteResult } from '../../shared/agent-inbox/chat-writes'
+import type {
+  NewChatInput,
+  SendChatMessage,
+  ChatWriteResult,
+  IgnoreChatResult
+} from '../../shared/agent-inbox/chat-writes'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
@@ -43,21 +48,41 @@ function command(record: Link, question: ReviewQuestion): NewChatInput | SendCha
     : { ...base, idempotencyKey: record.threadId, title: path.slice(-1000), mode: 'addressed' }
 }
 
+/** Je Umgebung und Ticket läuft höchstens ein Senden oder Verwerfen: Lesen, Sichern und Senden gehören zusammen. */
+const queues = new Map<string, Promise<unknown>>()
+function serially<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const result = (queues.get(key) ?? Promise.resolve()).then(run, run)
+  const tail = result.then(
+    () => undefined,
+    () => undefined
+  )
+  queues.set(key, tail)
+  void tail.then(() => {
+    if (queues.get(key) === tail) queues.delete(key)
+  })
+  return result
+}
+
 /** Der Verweis identifiziert das lokale Journal, chatId die reguläre Inbox-Unterhaltung. */
 export function reviewLinks(data: AppData, environment: string) {
   const key = (path: string) => JSON.stringify([environment, path])
-  function all() {
+  /** Ein kaputter Eintrag sperrt nur sein Ticket; `broken` verhindert, dass ein Senden ihn ersetzt. */
+  function entries() {
     const stored = data.readChecked(file)
     if (!stored.ok) return
     const links = new Map<string, Link>()
+    const broken = new Set<string>()
     for (const [name, value] of Object.entries(stored.value ?? {})) {
       const parts = v.safeParse(v.pipe(v.string(), v.parseJson(), v.tuple([v.string(), v.string()])), name)
       if (!parts.success || parts.output[0] !== environment) continue
       const parsed = v.safeParse(link, value)
-      if (!parsed.success) return
-      links.set(parts.output[1], parsed.output)
+      if (parsed.success) links.set(parts.output[1], parsed.output)
+      else broken.add(parts.output[1])
     }
-    return links
+    return { links, broken }
+  }
+  function all() {
+    return entries()?.links
   }
   function read(path: string) {
     return all()?.get(path)
@@ -69,6 +94,7 @@ export function reviewLinks(data: AppData, environment: string) {
     if (read(path)?.pending?.requestId !== requestId) return unavailable
     const result = await post(command(current, pending))
     if ('reason' in result) {
+      // Nur eine endgültige Absage gibt frei. Sonst bleibt die Frage zum erneuten Senden oder Verwerfen (`discard`) stehen.
       if (['invalid-recipients', 'invalid-fields', 'unsafe-reference', 'archived'].includes(result.reason))
         data.setKey(file, key(path), { ...current, pending: undefined })
       return result
@@ -78,20 +104,39 @@ export function reviewLinks(data: AppData, environment: string) {
     data.setKey(file, key(path), { threadId: current.threadId, chatId, last: requestId })
     return read(path)?.chatId === chatId ? { ok: true, id: chatId } : unavailable
   }
-  async function send(question: ReviewQuestion, threadId: string | undefined, post: Post): Promise<ChatWriteResult> {
-    try {
-      const { path, requestId } = question
-      const links = all()
-      if (!links || relativePath(path) !== path || !ticketLocation(path)) return unavailable
-      const current: Link = links.get(path) ?? { threadId: threadId ?? randomUUID() }
-      if (!matchesReference(current, environment, question)) return unavailable
-      if (current.chatId && current.last === requestId) return { ok: true, id: current.chatId }
-      const pending = current.pending ?? question
-      if (!sameQuestion(pending, question)) return { reason: 'changed' }
-      return await submit(current, pending, post)
-    } catch {
-      return unavailable
-    }
+  async function trySend(question: ReviewQuestion, threadId: string | undefined, post: Post) {
+    const { path, requestId } = question
+    const stored = entries()
+    if (!stored || stored.broken.has(path) || relativePath(path) !== path || !ticketLocation(path)) return unavailable
+    const current: Link = stored.links.get(path) ?? { threadId: threadId ?? randomUUID() }
+    if (!matchesReference(current, environment, question)) return unavailable
+    if (current.chatId && current.last === requestId) return { ok: true as const, id: current.chatId }
+    const pending = current.pending ?? question
+    if (!sameQuestion(pending, question)) return { reason: 'changed' as const }
+    return await submit(current, pending, post)
   }
-  return { read, send, all }
+  function send(question: ReviewQuestion, threadId: string | undefined, post: Post): Promise<ChatWriteResult> {
+    return serially(key(question.path), async () => {
+      try {
+        return await trySend(question, threadId, post)
+      } catch {
+        return unavailable
+      }
+    })
+  }
+  /** Verwirft eine Frage, deren Zustellung offen blieb. Nur die genannte, damit keine neuere verloren geht. */
+  function discard(path: string, requestId: string): Promise<IgnoreChatResult> {
+    return serially(key(path), async () => {
+      try {
+        const current = read(path)
+        if (!current?.pending) return unavailable
+        if (current.pending.requestId !== requestId) return { reason: 'changed' }
+        data.setKey(file, key(path), { ...current, pending: undefined })
+        return read(path)?.pending ? unavailable : { ok: true }
+      } catch {
+        return unavailable
+      }
+    })
+  }
+  return { read, send, discard, all }
 }

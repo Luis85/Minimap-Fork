@@ -20,7 +20,9 @@ async function show() {
   const reply = () => ({ notes: [...notes], journal: [] })
   api.answer(workflow.reviewNotes, reply)
   function apply(change: ReviewNoteChange) {
-    if (change.kind === 'create') notes.push({ ...change.note, id: crypto.randomUUID(), version: 1, status: 'open' })
+    const id = change.kind === 'create' ? (change.id ?? crypto.randomUUID()) : ''
+    if (change.kind === 'create' && !notes.some((n) => n.id === id))
+      notes.push({ ...change.note, id, version: 1, status: 'open' })
     if (change.kind === 'remove') notes = notes.filter((n) => n.id !== change.id)
     if (change.kind === 'edit')
       notes = notes.map((n) => (n.id === change.id ? { ...n, text: change.text, version: n.version + 1 } : n))
@@ -28,7 +30,12 @@ async function show() {
       notes = notes.map((n) => (n.id === change.id ? { ...n, kind: change.as, version: n.version + 1 } : n))
     return reply()
   }
-  api.answer(workflow.changeReviewNotes, ({ change }) => apply(change))
+  let lose = 0
+  api.answer(workflow.changeReviewNotes, ({ change }) => {
+    const result = apply(change)
+    if (lose-- > 0) throw new Error('Antwort verloren')
+    return result
+  })
   api.answer(git.worktreeDetails, () => ({
     ok: true,
     locked: false,
@@ -53,7 +60,7 @@ async function show() {
   const { wrapper } = mountWithApp(host, { api, attach: true })
   close = () => wrapper.unmount()
   await flushPromises()
-  return { w: wrapper, api, model: wrapper.vm.model }
+  return { w: wrapper, api, model: wrapper.vm.model, loseNext: () => (lose = 1) }
 }
 it('erstellt, bearbeitet und löscht Ticketnotizen ohne Worktree oder Zustellung', async () => {
   const { w, api, model } = await show()
@@ -138,4 +145,16 @@ it('gruppiert Ticketnotizen zuerst und behält bei geänderten Zeilen Bezug und 
   expect(w.get('h3').text()).toBe(anchor.path)
   expect(w.text()).toContain('veraltet')
   expect(model.notes[0]?.status).toBe('open')
+})
+it('legt nach verlorener Antwort beim erneuten Speichern keine zweite Notiz an', async () => {
+  const { w, model, loseNext } = await show()
+  await w.get('.add-note').trigger('click')
+  loseNext()
+  await w.get('textarea').setValue('eins')
+  await w.get('.save-note').trigger('click')
+  await flushPromises()
+  await w.get('textarea').setValue('eins')
+  await w.get('.save-note').trigger('click')
+  await flushPromises()
+  expect(model.notes.map((n) => n.text)).toEqual(['eins'])
 })

@@ -29,3 +29,5 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q33, Q47, Q49. [Übergabe und Prüfweg
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · dbc759160, 3eca9ccac · gebaut in Welle 8, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Nicht lesbare Zusatzentscheidungen von keinen unterschieden (eedb1e748)
+- 2026-12-17 Review-Befund behoben: Prüfnotiz ordnet nur über ihren Zeilenanker zu, nicht über einen Pfad im Text (36ea2b025)

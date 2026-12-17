@@ -10,7 +10,7 @@ import { repetitions } from '../../../shared/workflow/repeat-check'
 import type { ReturnSnapshot, ReviewSelection } from '../../../shared/workflow/return-history'
 import type { Session } from '../../../shared/session'
 import type { InboxReadModel } from '../../agent-inbox'
-import { fileReviews, type Worktrees } from '../../git'
+import { acceptedFiles, fileReviews, type Worktrees } from '../../git'
 import { createWorkflowRuns } from '../../workflows'
 import type { AppData } from '../../ports/app-data'
 import type { Page } from '../../ports/page'
@@ -72,7 +72,8 @@ export async function captureCode(
   const current = await trees.details(root, worktree)
   if (!current.ok || (choice && current.head !== choice.head)) return null
   const { head = null, files, uncommitted } = current
-  const accepted = fileReviews(data).read(root, { ticket: item.path, worktree })?.accepted ?? []
+  const accepted = acceptedFiles(fileReviews(data).read(root, { ticket: item.path, worktree }))
+  if (!accepted) return null
   const open = await openChanges(root, worktree, trees, uncommitted ?? [])
   const after = await trees.details(root, worktree)
   const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)

@@ -34,3 +34,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q30, Q31, Q32, Q45, Q51, Q57, Q76. [Ü
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 64609dd8e, 991d30b50, f16fc09d2 · gebaut in Welle 9, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).
+- 2026-12-17 Review-Befund behoben: Offene Frage verwerfbar, Senden je Ticket nacheinander, kaputter Verweis sperrt nur sein Ticket (bbdc37f47)

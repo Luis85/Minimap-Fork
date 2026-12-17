@@ -41,6 +41,8 @@ export function useFileAcceptance(
   const position = shallowRef<ReviewPosition | null>(null)
   const scope = computed(() => ({ ticket: ticket()?.path ?? '', worktree: path() ?? '' }))
   const failed = ref(false)
+  /** Gespeicherte Abnahmen nicht lesbar: Dann schreibt nichts darüber, bis ein neuer Stand sie liest. */
+  const unavailable = ref(false)
   function status(file: ReviewFile): FileStatus {
     const key = fileKey(file)
     const saved = accepted.get(key)
@@ -67,10 +69,16 @@ export function useFileAcceptance(
       versions.clear()
       accepted.clear()
       failed.value = false
+      unavailable.value = false
       if (!list.length || !id || !worktree) return
       try {
         const saved = await api.git.fileReview({ ticket: id, worktree })
-        if (!live || !saved) return
+        if (!live) return
+        if (saved && 'reason' in saved) {
+          unavailable.value = true
+          return
+        }
+        if (!saved) return
         const stamps = await verify(worktree, list, saved, () => live)
         if (!live) return
         for (const [key, stamp] of stamps) versions.set(key, stamp)
@@ -79,7 +87,7 @@ export function useFileAcceptance(
           position.value = saved.position
       } catch (error) {
         reportError('Dateiprüfung lesen', error)
-        if (live) failed.value = true
+        if (live) unavailable.value = true
       } finally {
         if (live) ready.value = true
       }
@@ -88,7 +96,7 @@ export function useFileAcceptance(
   )
 
   function save() {
-    if (!ready.value) return
+    if (!ready.value || unavailable.value) return
     const state = { accepted: [...accepted.values()].map((entry) => ({ ...entry })), position: position.value }
     void writes.saveFileReview({ ...scope.value, state }).then(
       (ok) => {
@@ -103,7 +111,7 @@ export function useFileAcceptance(
   function toggle(file: ReviewFile) {
     const key = fileKey(file)
     const stamp = versions.get(key)
-    if (!stamp || !ready.value) return
+    if (!stamp || !ready.value || unavailable.value) return
     if (status(file) === 'accepted') accepted.delete(key)
     else accepted.set(key, { path: file.path, source: file.source, stamp })
     save()
@@ -126,6 +134,6 @@ export function useFileAcceptance(
   })
   const group = (file: ReviewFile) => groups.value.get(fileKey(file)) ?? 0
   const heading = (file: ReviewFile) => ticket()?.criteria[group(file)]?.label
-  return reactive({ ready, failed, position, status, progress, toggle, remember, group, heading })
+  return reactive({ ready, failed, unavailable, position, status, progress, toggle, remember, group, heading })
 }
 export type FileAcceptance = ReturnType<typeof useFileAcceptance>
