@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 08: Inbox, Canvas und Worktrees als Kern-Erweiterungen
 
 **What to build:** Macht die Agent Inbox, Canvas und die Worktree-Verwaltung zu abschaltbaren Kern-Erweiterungen, einschließlich der Inhaltsarten der Felder, die sie beitragen. Die Inbox zieht hier um, nicht in 04: Der Spike ([02](02-spike-registries-aus-einer-liste.md)) fand sie zu verflochten, solange die Behälter aus [05](05-routen-und-zusammenbau-je-erweiterung.md) fehlen.
@@ -50,3 +53,5 @@ Die Worktrees speisen das Board: der Fall testet `provides`/`uses` (Q22).
 Bau: Teil 3 (Profile in den Kern, Inbox-Namen im Kern allgemein, Rückfrage der Canvas, Probe „Entfernen“ der Inbox wiederholen), Teil 4 (Worktrees).
 
 2026-12-17 (Orchestrator): Teil 3 gebaut in Welle 12, Commits 3314e5428, 6c48f005e, 915090c01, 07fbcb3fe, f21e2cd84, 57b083cd1, 6305ec705, 02b51f5d7, fac89da27, 62423958e. Agentenprofile in `src/shared/agent-profiles/` und `src/main/agent-profiles/`; Inbox-Namen im Kern allgemein (`closing`-Beitrag, `pluginSessions`/`isHiddenSession`, `showPluginAttention`, `backgroundTurns`, `managedMcpCommand`, `readSettledCheckout`, Port `systemNotice`); Rückfrage beim Abschalten der Canvas (nur im schaltenden Fenster); e2e-affected nachgezogen. **Probe „Entfernen“ der Inbox: 0 fremde Dateien unter src/**; außerhalb: `scripts/package/inbox-entry.mjs`, `tests/e2e/build/main.ts`; 28 fremde Tests mit Fake-Ports/Texten der Inbox. check:fast: Vitest 9758 grün; tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. Reste: verwaltete MCP-Konfiguration im claude-provider bleibt inbox-spezifisch (Server `inbox`, `MINIMAP_INBOX_TURN`).
+
+2026-12-17 (Orchestrator): Teil 4 (Worktrees, nur Verwaltung) gebaut in Welle 13, Commits 328bca8fe, 1d9ed1d76, 3bfab155e, 83e669599, ef925554a, 66e4b0921. Neue Behälter `dialogs`, `ticketHints`, `worktreeView`; Vertragsbereich `worktrees` mit unveränderten Kanälen `git.*`; Anlegen, Vorbereiten, Liste und Diff bleiben Kern; `MenuItem.id` auf `CommandId | string` geweitet. Probe „Entfernen“ der Worktrees: 0 fremde Dateien unter src/. check:fast: Vitest grün nach Fix (9917 + 2648 gezielt); tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. **Damit ist 08 gebaut (Teile 1–4), Prüfung am Ende.**
