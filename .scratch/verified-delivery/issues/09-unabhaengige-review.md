@@ -29,3 +29,6 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q33, Q35, Q39, Q74. [Übergab
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 6cc7c03cd · gebaut in Welle 7, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md). Schreibschutz mit einem echten Anbieter separat prüfen.
+- 2026-12-17 Review-Befund behoben: Bericht und Abbruch hängen an der Code-Fassung statt am Ticket-Hash; nur ein fertiger Bericht sperrt dieselbe Fassung, abgebrochene Läufe wiederholen sich beim nächsten Übergang; alte Ansprüche werden beim Schreiben entfernt; Schalter liefert Ergebnis mit Grund und wird im Ausgabestrom höchstens alle 500 ms gelesen (e15d38651)
+- 2026-12-17 Review-Befund behoben: Prüfmaterial einmal kodiert und samt Auftrag im Budget, `issues/assets/` ausgelassen, binäre Dateien als `binary` gelistet; Auftrag je Sprache aus `shared/workflow/independent-review.ts` (742dd8df3, e15d38651)
+- 2026-12-17 Review-Befund behoben: die Review liest Liste und Diffs aus eigenem Stand, ein Neuladen der Ansicht stört sie nicht (ac1914f75)
