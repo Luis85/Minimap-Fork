@@ -75,6 +75,7 @@ export const gitBar: GitBarMessages = {
     other: 'Unassigned',
     empty: 'No matches',
     failed: 'Not saved',
+    unavailable: 'Acceptances unreadable',
     accepted: (n: number, total: number) => n + ' of ' + total + ' accepted',
     hits: (n: number) => n + ' matches',
     noWorktree: 'No worktree',

@@ -81,6 +81,7 @@ export const gitBar = {
     other: 'Ohne Zuordnung',
     empty: 'Keine Treffer',
     failed: 'Nicht gespeichert',
+    unavailable: 'Abnahmen nicht lesbar',
     accepted: (n: number, total: number) => n + ' von ' + total + ' akzeptiert',
     hits: (n: number) => n + ' Treffer',
     noWorktree: 'Kein Worktree',
