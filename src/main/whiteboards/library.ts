@@ -23,6 +23,7 @@ import type {
 } from '../../shared/contract/whiteboards'
 import { fileProblem, type FileReason, type Refused } from '../../shared/file-problem'
 import { asObject } from '../../shared/util/as-object'
+import { newBoardPath } from '../../shared/whiteboards/board-name'
 import { readCanvas, saveCanvas } from '../explorer'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -122,9 +123,8 @@ export function createWhiteboardLibrary({ files, appData, profile }: LibraryPart
   }
 
   async function create(place: WhiteboardPlace, name: string): Promise<WhiteboardCreateResult> {
-    const trimmed = name.trim()
-    const target = place.scope === 'project' ? PROJECT_FOLDER : ROOT_ENTRY
-    const entry = trimmed ? childEntry(target, `${trimmed}.canvas`) : undefined
+    // Derselbe Name wie im Dialog (whiteboard-canvas/02); ein unbrauchbarer legt nichts an.
+    const entry = newBoardPath(place.scope, name)
     if (entry === undefined) return fileProblem('outside', name)
     const root = await boardFolder(place)
     if (typeof root === 'object') return fileProblem(root.reason, entry)
