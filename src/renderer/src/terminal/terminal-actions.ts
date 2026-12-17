@@ -4,7 +4,7 @@ import { pasteStepOf } from './clipboard-paste'
 import type { TerminalAction } from './terminal-keys'
 
 /** Strg+V und der Rechtsklick: was die Art erlaubt und was sie mit dem Inhalt der Zwischenablage tut. */
-export interface ClipboardPaste {
+export interface TerminalPaste {
   /** Ob Einfügen jetzt gilt (Feld, Tastatur, kein Overlay, das Terminal läuft). */
   allowed(): boolean
   /** Der Wunsch nach der Tastatur, solange die Zwischenablage gelesen wird; das Ergebnis sagt, ob er noch gilt. */
@@ -21,7 +21,7 @@ export interface TerminalActions {
   alive(): boolean
   /** Ob der Rechtsklick dem Terminal gehört. */
   menuAllowed(): boolean
-  clipboard: ClipboardPaste
+  clipboard: TerminalPaste
 }
 
 /** Was eine Aktion braucht: die PTY, die Markierung des Terminals und die Zwischenablage. */
@@ -41,7 +41,7 @@ interface ActionServices {
  * der Zwischenablage noch gilt; ein Bild bekommt das Programm als seine Taste.
  */
 export function terminalActionRunner(services: ActionServices) {
-  async function paste(clipboard: ClipboardPaste): Promise<void> {
+  async function paste(clipboard: TerminalPaste): Promise<void> {
     const stillWanted = clipboard.intent()
     const content = await services.readPaste()
     if (!stillWanted()) return

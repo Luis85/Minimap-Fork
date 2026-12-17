@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ClipboardPaste } from '@src/renderer/src/terminal/terminal-actions'
+import type { TerminalPaste } from '@src/renderer/src/terminal/terminal-actions'
 import { pasteAllowed, terminalActionRunner } from '@src/renderer/src/terminal/terminal-actions'
 import type { TerminalAction } from '@src/renderer/src/terminal/terminal-keys'
 
 // Was eigene Tasten und der Rechtsklick tun (terminal/79, infrastructure/27).
 
-function setup(content: unknown = { kind: 'text', text: 'kopiert' }, overrides: Partial<ClipboardPaste> = {}) {
+function setup(content: unknown = { kind: 'text', text: 'kopiert' }, overrides: Partial<TerminalPaste> = {}) {
   const services = {
     write: vi.fn(),
     selection: () => 'markiert',

@@ -5,7 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { openTerminal, tid } from '@tests/fakes/terminal-id'
 import TerminalView from '@src/renderer/src/components/terminal/TerminalView.vue'
 import { useTerminalView, type TerminalViewModel } from '@src/renderer/src/composables/use-terminal-view'
-import type { ClipboardPaste } from '@src/renderer/src/terminal/terminal-actions'
+import type { TerminalPaste } from '@src/renderer/src/terminal/terminal-actions'
 import { useTerminalConnectionsStore } from '@src/renderer/src/stores/terminal-connections'
 import type { TerminalKeys } from '@src/renderer/src/terminal/terminal-keys'
 import { xterm } from './xterm.testutil'
@@ -51,7 +51,7 @@ function keysFor(): TerminalKeys {
   }
 }
 
-function clipboardPaste(overrides: Partial<ClipboardPaste> = {}): ClipboardPaste {
+function clipboardPaste(overrides: Partial<TerminalPaste> = {}): TerminalPaste {
   return { allowed: () => true, intent: () => () => true, insert: vi.fn(), ...overrides }
 }
 
@@ -107,7 +107,7 @@ describe('TerminalView (terminal/79)', () => {
 
   // Die Fälle des Einfügens stehen in `terminal-actions.node.test.ts`; hier nur die Verdrahtung.
   describe('Einfügen über den Rechtsklick', () => {
-    async function rightClick(clipboard: ClipboardPaste, content: unknown) {
+    async function rightClick(clipboard: TerminalPaste, content: unknown) {
       const mounted = mountView()
       mounted.api.clipboard.readPaste.mockResolvedValueOnce(content as never)
       await mounted.view.open()
