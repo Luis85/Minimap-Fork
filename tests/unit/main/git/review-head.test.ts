@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { reviewHead } from '@src/main/ipc/routes/review-head'
+import { reviewHead } from '@src/main/git/review-head'
 import { ticket } from '@tests/unit/builders'
 
 const root = absolutePath('/projekt')

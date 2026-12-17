@@ -18,13 +18,13 @@ import {
 } from '../../workflows'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
-import { workflowConfigOf, type Board } from '../../workflow'
+import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
 import type { Worktrees } from '../../git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
-import { reviewHead, runningInJournal } from './review-head'
-import { backgroundChecks } from './background-checks'
+import { reviewHead } from '../../git'
+import { runningInJournal } from '../../workflows'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
@@ -112,7 +112,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       automatic
     )
   }
-  const checks = backgroundChecks({
+  const checks = createBackgroundChecks({
     original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
     head: async (root, item) => (await reviewHead(parts.worktrees, root, item)) ?? undefined,
     start: (root, page, input) => repeat(root, page, input, true),

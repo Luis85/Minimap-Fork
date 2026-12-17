@@ -3,13 +3,13 @@ import {
   type ReviewQuestion,
   type ReviewThread,
   type ReviewThreadQuery
-} from '../../../shared/agent-inbox/review-thread'
-import type { NewChatInput, SendChatMessage, ChatWriteResult } from '../../../shared/agent-inbox/chat-writes'
-import { reviewLinks, type InboxCoordinator } from '../../agent-inbox'
-import type { AppData } from '../../ports/app-data'
-import type { Page } from '../../ports/page'
-import type { WindowRegistry } from '../../ports/window-registry'
-import { createReviewNotes } from '../../workflow'
+} from '../../shared/agent-inbox/review-thread'
+import type { NewChatInput, SendChatMessage, ChatWriteResult } from '../../shared/agent-inbox/chat-writes'
+import { reviewLinks, type InboxCoordinator } from '../agent-inbox'
+import type { AppData } from '../ports/app-data'
+import type { Page } from '../ports/page'
+import type { WindowRegistry } from '../ports/window-registry'
+import { createReviewNotes } from './review-notes'
 
 type Registry = Pick<WindowRegistry, 'environmentOf'>
 type Coordinator = Pick<InboxCoordinator, 'reviewRoot'>
@@ -38,7 +38,8 @@ function linked(
   const { threadId, chatId, pending } = record
   return { reference: { environment, ticket: path, threadId }, events: source?.events ?? [], chatId, pending }
 }
-export function reviewInboxRoutes(
+/** Der Verlauf der Prüfung je Ticket und seine Verknüpfung mit dem Chat. Die Umgebung kommt nur vom fragenden Fenster. */
+export function createReviewThreads(
   registry: Registry,
   data?: AppData,
   coordinator?: Coordinator,

@@ -5,7 +5,7 @@ import type { RunbookStep } from '../../../shared/workflow/runbook'
 import type { BugRequest } from '../../../shared/workflow/review-bug'
 import type { Page } from '../../ports/page'
 import {
-  updateTicket,
+  adoptReview,
   createPointEvidence,
   runbookFor,
   reportReviewBug,
@@ -13,7 +13,6 @@ import {
   type BoardWrite
 } from '../../workflow'
 import type { WorkflowParts } from './workflow'
-import { independentAdopted } from '../../../shared/workflow/independent-review'
 
 /** Projektdateien der Prüfung. Die Umgebung kommt ausschließlich vom fragenden Fenster. */
 export function reviewAssetRoutes(
@@ -32,27 +31,10 @@ export function reviewAssetRoutes(
     return createPointEvidence(appData, files, parts.board.state, base, (await workflowConfigOf(parts, base)).root)
   }
   return {
-    adoptReview: async ({ path, hash, revision, sessionId }: ReviewAdoption, sender: Page) => {
+    adoptReview: async (input: ReviewAdoption, sender: Page) => {
       const root = environmentPathOf(sender)
       const board = await build(parts, root)
-      const state = await parts.automaticReview?.read(root, path)
-      const report = state?.report
-      if (
-        state?.state !== 'complete' ||
-        report?.sessionId !== sessionId ||
-        report.revision !== revision ||
-        report.unchecked.length ||
-        parts.registry.environmentOf(sender)?.path !== root
-      )
-        return { kind: 'refused', reason: 'gone' } as const
-      const { verdict } = report
-      const result = await updateTicket(
-        board,
-        path,
-        hash,
-        { kind: 'review', action: { kind: 'recommend', verdict }, date: verdict.date, notes: [] },
-        async (ticket) => !independentAdopted(ticket, verdict)
-      )
+      const result = await adoptReview(board, parts, input, () => parts.registry.environmentOf(sender)?.path === root)
       if (result.kind === 'saved') parts.board.watch.refreshWorkflow(sender)
       return result
     },

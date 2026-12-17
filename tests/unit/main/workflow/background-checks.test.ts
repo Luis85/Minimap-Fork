@@ -2,9 +2,9 @@ import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { fakePage } from '@tests/fakes/page'
-import { config } from '../../autopilot/start-ticket-world'
+import { config } from '../autopilot/start-ticket-world'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
-import { backgroundChecks } from '@src/main/ipc/routes/background-checks'
+import { createBackgroundChecks } from '@src/main/workflow/background-checks'
 import { permitted } from '@src/main/workflows/policy/ledger'
 
 const root = absolutePath('/test')
@@ -43,7 +43,7 @@ it('startet nur beim Eintritt, fasst denselben Plan zusammen und lässt die Frei
   const expires = 200
   let now = 100
   const start = vi.fn(async () => (now < expires ? { runId: 'one' } : { reason: 'denied' as const }))
-  const checks = backgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
+  const checks = createBackgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
   const observe = (item = ready) => checks.observe(root, page, [item], config)
   await observe()
   expect(start).not.toHaveBeenCalled()
@@ -60,7 +60,7 @@ it('startet nur beim Eintritt, fasst denselben Plan zusammen und lässt die Frei
 })
 it('startet keinen nach der Vereinbarung ausgetauschten Plan und verwirft verspätete Meldungen', async () => {
   const start = vi.fn(async () => ({ reason: 'denied' as const }))
-  const checks = backgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
+  const checks = createBackgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
   const observe = (item = ready) => checks.observe(root, page, [item], config)
   await observe(build)
   const changed = readCheckPlan('standard · Dialog · workflow:dialog@v2')!
@@ -75,7 +75,7 @@ it('startet keinen nach der Vereinbarung ausgetauschten Plan und verwirft versp�
 it('holt nach dem Commit den beim Eintritt noch offenen Stand einmal nach', async () => {
   const start = vi.fn(async () => ({ runId: 'one' }))
   let clean = false
-  const checks = backgroundChecks({
+  const checks = createBackgroundChecks({
     original: () => original,
     head: async () => (clean ? head : undefined),
     start,
@@ -102,7 +102,7 @@ it('holt nach dem Commit den beim Eintritt noch offenen Stand einmal nach', asyn
 it('verliert die Commitmeldung während der ersten Statusabfrage nicht', async () => {
   const start = vi.fn(async () => ({ runId: 'one' }))
   const read = vi.fn(async (): Promise<string | undefined> => head).mockResolvedValueOnce(undefined)
-  const checks = backgroundChecks({ original: () => original, head: read, start, changed: vi.fn() })
+  const checks = createBackgroundChecks({ original: () => original, head: read, start, changed: vi.fn() })
   await checks.observe(root, page, [build], config)
   await Promise.all([checks.observe(root, page, [ready], config), checks.retry(root, page)])
   expect(start).toHaveBeenCalledOnce()
@@ -111,7 +111,7 @@ it('verliert die Commitmeldung während der ersten Statusabfrage nicht', async (
 it('sperrt während der Übergabe und gibt nach einem Widerruf der Freigabe frei, ohne zu wiederholen', async () => {
   let deny: (value: { reason: 'denied' }) => void = () => undefined
   const start = vi.fn(() => new Promise<{ reason: 'denied' }>((resolve) => (deny = resolve)))
-  const checks = backgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
+  const checks = createBackgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
   await checks.observe(root, page, [build], config)
   const entering = checks.observe(root, page, [ready], config)
   await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())

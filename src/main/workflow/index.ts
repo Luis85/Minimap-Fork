@@ -1,7 +1,12 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (architecture/108). */
 export { quickAcceptance } from './quick-accept'
+export { verifiedQuick } from './quick-check'
+export { adoptReview } from './adopt-review'
+export { createBackgroundChecks } from './background-checks'
+export { createReviewThreads, reviewBinding } from './review-threads'
+export { changedSinceReturn, readReturns, returnSources } from './return-sources'
+export type { ReviewParts } from './review-parts'
 export { decideTicket } from './decide'
-export { currentTicket, returnArchive } from './return-history'
 export { createAssignments } from './assignment'
 export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'

@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { captureCode, changedSinceReturn } from '@src/main/ipc/routes/return-sources'
+import { captureCode, changedSinceReturn } from '@src/main/workflow/return-sources'
 import { gitOutput } from '@tests/fakes/git-cli'
 
 const root = absolutePath('/test')

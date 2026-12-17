@@ -3,8 +3,8 @@ import { absolutePath, sessionIdFrom } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { config } from '../autopilot/start-ticket-world'
-import { createAutomaticReview, VERSION_PROBE_MS } from '@src/main/app/automatic-review'
-import { KEEP_DAYS } from '@src/main/app/independent-store'
+import { createAutomaticReview, VERSION_PROBE_MS } from '@src/main/independent-review/automatic-review'
+import { KEEP_DAYS } from '@src/main/independent-review/independent-store'
 import type { NativeSessions } from '@src/main/sessions'
 
 const root = absolutePath('/demo')

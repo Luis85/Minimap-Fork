@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
-import { reviewMaterial } from '@src/main/app/review-material'
+import { reviewMaterial } from '@src/main/independent-review/review-material'
 import type { ReviewDiff } from '@src/shared/git/review-diff'
 import { independentMaterialBudget } from '@src/shared/workflow/independent-review'
 

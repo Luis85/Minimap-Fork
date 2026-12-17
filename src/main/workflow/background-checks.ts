@@ -1,16 +1,11 @@
-import type { AbsolutePath } from '../../../shared/brands'
-import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
-import type { Assignment } from '../../../shared/workflow/assignment'
-import { columnOf, isReviewColumn, isOpenWork } from '../../../shared/workflow/board'
-import { planLine } from '../../../shared/workflow/check-plan'
-import {
-  planIndexes,
-  repeatInput,
-  type BackgroundStatus,
-  type RepeatInput
-} from '../../../shared/workflow/repeat-check'
-import type { Page } from '../../ports/page'
-import type { RunReason } from '../../../shared/contract/workflow-runs'
+import type { AbsolutePath } from '../../shared/brands'
+import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
+import type { Assignment } from '../../shared/workflow/assignment'
+import { columnOf, isReviewColumn, isOpenWork } from '../../shared/workflow/board'
+import { planLine } from '../../shared/workflow/check-plan'
+import { planIndexes, repeatInput, type BackgroundStatus, type RepeatInput } from '../../shared/workflow/repeat-check'
+import type { Page } from '../ports/page'
+import type { RunReason } from '../../shared/contract/workflow-runs'
 
 interface Parts {
   original(root: AbsolutePath, path: string): Pick<Assignment, 'criteria' | 'plans'> | null | undefined
@@ -31,7 +26,7 @@ function markFailure(group: BackgroundStatus[], reason: string) {
 
 /** Die Vormerkung endet mit der Übergabe ans Laufjournal. Ohne passenden
  * ursprünglichen Auftrag bleibt eine Prüfung manuell erreichbar. */
-export function backgroundChecks(parts: Parts) {
+export function createBackgroundChecks(parts: Parts) {
   const waiting = new WeakMap<BackgroundStatus, { item: Ticket; group: BackgroundStatus[] }>()
   const updates = new Map<AbsolutePath, number>()
   const previous = new Map<AbsolutePath, Set<string>>()

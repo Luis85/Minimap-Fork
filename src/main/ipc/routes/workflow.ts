@@ -49,7 +49,12 @@ import {
   publishTemplates,
   workflowConfigOf,
   workflowState,
-  copyOfTicket
+  copyOfTicket,
+  changedSinceReturn,
+  readReturns,
+  returnSources,
+  reviewBinding,
+  type ReviewParts
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
 import { adoptsConfigPrompts, builtinTemplates } from '../../../shared/workflow/builtin-templates'
@@ -61,22 +66,16 @@ import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
-import { reviewBinding } from './review-inbox'
-import { changedSinceReturn, readReturns, returnSources, type ReturnSources } from './return-sources'
-import type { InboxCoordinator } from '../../agent-inbox'
 import type { Page } from '../../ports/page'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
-export interface WorkflowParts {
-  returnSources?: ReturnSources
-  reviewBusy?: (root: AbsolutePath, path: string) => boolean | Promise<boolean>
+export interface WorkflowParts extends ReviewParts {
   automaticReview?:
     | {
         set(root: AbsolutePath, on: boolean): IndependentSwitch
         read(root: AbsolutePath, path: string): Promise<IndependentState>
       }
     | undefined
-  inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   files: EnvironmentFiles
   images: ImageResources
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */

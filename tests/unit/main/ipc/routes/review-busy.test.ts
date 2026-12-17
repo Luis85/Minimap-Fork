@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
-import { runningInJournal } from '@src/main/ipc/routes/review-head'
+import { runningInJournal } from '@src/main/workflows'
 import { createWorkflowRuns } from '@src/main/workflows'
 import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'

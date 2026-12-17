@@ -1,30 +1,21 @@
 import { createHash } from 'node:crypto'
-import { currentTicket, returnArchive } from '../../workflow'
-import type { AbsolutePath, EntryPath } from '../../../shared/brands'
-import { ticketWorktrees, patchVersion } from '../../../shared/git/ticket-changes'
-import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
-import { isFullHash } from '../../../shared/git/history'
-import { isReviewArtifact, withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
-import type { GitCli } from '../../ports/git-cli'
-import type { Ticket } from '../../../shared/workflow/model'
-import { repetitions } from '../../../shared/workflow/repeat-check'
-import type { ReturnSnapshot, ReviewSelection } from '../../../shared/workflow/return-history'
-import type { Session } from '../../../shared/session'
-import type { InboxReadModel } from '../../agent-inbox'
-import { acceptedFiles, fileReviews, type Worktrees } from '../../git'
-import { createWorkflowRuns } from '../../workflows'
-import type { AppData } from '../../ports/app-data'
-import type { Page } from '../../ports/page'
-import type { WorkflowParts } from './workflow'
-import { reviewInboxRoutes } from './review-inbox'
-
-type Trees = Pick<Worktrees, 'details' | 'viewsOf' | 'reviewDiff' | 'reviewText'>
-export interface ReturnSources {
-  git?: Pick<GitCli, 'changedFiles' | 'isMerged'>
-  trees: Trees
-  sessions: (root: AbsolutePath) => Promise<Session[]>
-  inbox: Pick<InboxReadModel, 'current'>
-}
+import { currentTicket, returnArchive } from './return-history'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import { ticketWorktrees, patchVersion } from '../../shared/git/ticket-changes'
+import { changedFilesOf, type UncommittedFile } from '../../shared/git/worktree-details'
+import { isFullHash } from '../../shared/git/history'
+import { isReviewArtifact, withoutReviewArtifacts } from '../../shared/git/review-artifacts'
+import type { GitCli } from '../ports/git-cli'
+import type { Ticket } from '../../shared/workflow/model'
+import { repetitions } from '../../shared/workflow/repeat-check'
+import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/return-history'
+import type { Session } from '../../shared/session'
+import { acceptedFiles, fileReviews } from '../git'
+import { createWorkflowRuns } from '../workflows'
+import type { AppData } from '../ports/app-data'
+import type { Page } from '../ports/page'
+import type { ReturnSources, ReviewParts, ReviewTrees as Trees } from './review-parts'
+import { createReviewThreads } from './review-threads'
 
 async function openFile(root: AbsolutePath, path: string, file: UncommittedFile, trees: Trees) {
   const request = { path, file: file.path, source: 'open' as const }
@@ -94,12 +85,12 @@ export async function captureCode(
 }
 
 async function captureChat(
-  parts: WorkflowParts,
+  parts: ReviewParts,
   sender: Page,
   root: AbsolutePath,
   path: string
 ): Promise<ReturnSnapshot['chat']> {
-  const api = reviewInboxRoutes(parts.registry, parts.appData, parts.inboxCoordinator)
+  const api = createReviewThreads(parts.registry, parts.appData, parts.inboxCoordinator)
   const found = await api.reviewThread({ path }, sender)
   if ('reason' in found) return null
   const { thread } = found
@@ -110,7 +101,7 @@ async function captureChat(
 }
 
 export function returnSources(
-  parts: WorkflowParts,
+  parts: ReviewParts,
   sender: Page,
   root: AbsolutePath | undefined,
   environment: AbsolutePath
@@ -148,7 +139,7 @@ export function returnSources(
   }
 }
 
-export function readReturns(parts: WorkflowParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
+export function readReturns(parts: ReviewParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
   const { appData, files } = parts
   return returnArchive(appData, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }

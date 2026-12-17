@@ -10,7 +10,7 @@ import { workflow } from '@src/shared/contract/workflow'
 const root = absolutePath('/demo')
 type Captured = { material: (...args: never[]) => Promise<unknown>; notify: (...args: never[]) => void }
 const parts = vi.hoisted(() => ({ captured: undefined as undefined | Captured }))
-vi.mock('@src/main/app/automatic-review', () => ({
+vi.mock('@src/main/independent-review/automatic-review', () => ({
   createAutomaticReview: (input: Captured) => {
     parts.captured = input
     return { read: vi.fn(), set: vi.fn(), observe: vi.fn(), recheck: vi.fn(), dispose: vi.fn() }
