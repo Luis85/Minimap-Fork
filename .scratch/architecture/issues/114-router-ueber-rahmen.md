@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 114: Router über Rahmen, mit Konformitätssuite der Serverseite
 
 **Früher:** `architecture/114`
@@ -25,3 +28,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 Risiko: die Reihenfolge. Der Kern muss Ereignisse und Antworten in den Strom schreiben, in der Reihenfolge, in der sie entstehen; ein Puffer je Art bräche die Zusage aus `client.ts`. Die Suite prüft das ausdrücklich.
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): gebaut in Welle 7 (Lauf PR #49), Prüfung am Ende. Commits d2d6a852e, c2f7b7ebd, 8ba9fdd00, 6e6d47583, c25e8b9bd. check:fast: Vitest 9568 grün; tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. Entscheidungen: zweite Naht als `router.serve(ipc, …)` (compose.ts und ipcMain-Weg unverändert); über Rahmen kein `isAppFrame`, Berechtigung ist der Strom; Grund des Schließens an der Naht (`FrameStream.close(reason)`), kein `bye`-Rahmen; `build` gibt der Aufrufer vor (noch keine Build-Kennung im Kern); `token` gelesen, nicht geprüft (118). Abweichung: transport-conformance.ts mit asynchroner Fabrik und `vi.waitFor` beim Abmelden, Erwartungen gleich.

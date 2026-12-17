@@ -21,3 +21,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 2026-12-17 (Orchestrator): Clickdummy 06 abgenommen: abgesicherter Start zeigt ein leises Wort „ohne Erweiterungen“ in der Statusleiste; Absturzmeldung ohne Aktionsknopf.
+
+2026-12-17 (Orchestrator): Hinweise aus architecture/114: Der Host ruft `connectFrames(stream, { build })` mit demselben Build wie der Kern, dann `createApi(result.transport)`; bei `{ reason }` (z. B. `build-mismatch`) melden und enden, Neustart ist eine neue Verbindung. Ereignisse haben noch kein `clients`; `broadcaster` geht nur an Fenster. Handler-Fehler einer Nachricht vom Host stehen nur im Protokoll.
