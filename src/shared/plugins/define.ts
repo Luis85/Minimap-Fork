@@ -57,7 +57,8 @@ interface PluginSpec<
   M extends CatalogPart,
   S extends Readonly<Record<string, v.GenericSchema>>,
   Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
-  P extends Readonly<Record<string, PluginPage>>
+  P extends Readonly<Record<string, PluginPage>>,
+  U extends readonly string[] = readonly string[]
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -72,6 +73,13 @@ interface PluginSpec<
   /** Befehle des App-Menüs; bei Nutzer-Erweiterungen mit der ID `<id>.<befehl>`. */
   readonly menuCommands: Cmd
   readonly pages: P
+  /**
+   * Die Erweiterungen, deren Dienste diese nutzt (Q22), mit ihrer `id`. Der Host startet sie vorher; fehlt eine,
+   * steht diese als „braucht X“, ein Kreis scheitert (`./order.ts`). Was eine Erweiterung bietet, gibt ihr
+   * Haupt-Teil mit `provides` (`src/main/ipc/plugins/define.ts`); ein eigenes `provides` in den Daten braucht es
+   * nicht, die `id` nennt den Dienst.
+   */
+  readonly uses?: U
 }
 
 /** Eine erklärte Erweiterung. */
@@ -83,7 +91,8 @@ export type Plugin = PluginSpec<
   Readonly<Record<string, v.GenericSchema>>,
   // Der Titel liest den eigenen Katalog; als Methode ist sein Parameter bivariant, jeder Katalog passt.
   Readonly<Record<string, PluginMenuCommand<CatalogPart>>>,
-  Readonly<Record<string, PluginPage>>
+  Readonly<Record<string, PluginPage>>,
+  readonly string[]
 >
 
 export function definePlugin<
@@ -93,8 +102,9 @@ export function definePlugin<
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
   const P extends Readonly<Record<string, PluginPage>>,
-  const O extends PluginOrigin = 'core'
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P>): PluginSpec<Id, O, C, M, S, Cmd, P> {
+  const O extends PluginOrigin = 'core',
+  const U extends readonly string[] = readonly []
+>(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U>): PluginSpec<Id, O, C, M, S, Cmd, P, U> {
   return spec
 }
 
