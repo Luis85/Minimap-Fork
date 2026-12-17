@@ -1,0 +1,320 @@
+/**
+ * Eine Interaktion als Wert und ihre Übergänge ohne Nutzerantwort: anlegen,
+ * neue Inhaltsfassung, schließen und ablaufen (vertrag.md, architektur.md).
+ * Reine Funktionen: Zeit kommt als `now` (ms seit der Epoche), IDs kommen von
+ * außen; nichts liest eine Uhr, nichts würfelt, nichts wirft.
+ *
+ * Zustände: `pending` (offen, eine Antwort wird erwartet), `published`
+ * (informativ offen), `answered`, `declined`, `expired`, `closed`. Die letzten
+ * drei sind endgültig. Jede Änderung erhöht `revision`; eine neue
+ * Inhaltsfassung erhöht `version` und verlangt eine erneute Bestätigung.
+ */
+import * as v from 'valibot'
+import type { SessionId } from '../brands'
+import { jsonLength } from './canonical-json'
+import { readAnswerSchema, type AnswerSchema } from './answer-schema'
+import { CONTRACT_VERSION, type Envelope, type EventOf, type InteractionEvent } from './events'
+import {
+  counterSchema,
+  interactionIdSchema,
+  localIdSchema,
+  requestKeySchema,
+  type EventId,
+  type InteractionId,
+  type RequestKey
+} from './ids'
+import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
+import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
+
+export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
+export type InteractionState = (typeof INTERACTION_STATES)[number]
+
+const FINAL_STATES: readonly InteractionState[] = ['declined', 'expired', 'closed']
+
+/** Transportfrist von wait: höchstens 30 s, Vorgabe 0. Gehört nicht zur fachlichen Identität. */
+export const MAX_WAIT_MS = 30_000
+export const waitMsSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_WAIT_MS))
+
+/** Größter JSON-Text eines Inhalts. */
+export const MAX_CONTENT_LENGTH = 256_000
+
+/** Wer eine Interaktion angelegt hat; nur diese Verbindung darf sie lesen und ändern. */
+export interface Owner {
+  environmentId: string
+  principal: string
+  sessionId: SessionId
+}
+
+/** Der Inhalt einer Fassung; `choice` ist die frühere v1-Auswahlfrage und wird genau geprüft. */
+export type Content = { type: string } & Record<string, unknown>
+
+export interface Interaction {
+  id: InteractionId
+  owner: Owner
+  purpose: Purpose
+  mode: WaitMode
+  level: Level
+  title?: string
+  version: number
+  revision: number
+  state: InteractionState
+  content: Content
+  schema?: AnswerSchema
+  /** Optionales Ablaufdatum in ms; ohne es bleibt die Frage unbegrenzt offen (Q37). */
+  expiresAt?: number
+  /** Freigegebene Ereignisse; `events[n]` hat die Sequenz `n + 1`. Nur anhängen, nie ändern. */
+  events: readonly InteractionEvent[]
+  /** Bis zu dieser Sequenz hat der Empfänger lückenlos bestätigt; 0: nichts. */
+  acknowledged: number
+}
+
+const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
+
+const choiceContentSchema = v.pipe(
+  v.strictObject({
+    type: v.literal('choice'),
+    question: v.optional(text(2_000)),
+    options: v.pipe(
+      v.array(v.strictObject({ id: localIdSchema, label: text(200), description: v.optional(text(2_000)) })),
+      v.minLength(2),
+      v.maxLength(50)
+    ),
+    recommendedId: v.optional(localIdSchema)
+  }),
+  v.check(({ options }) => new Set(options.map((option) => option.id)).size === options.length),
+  v.check(({ options, recommendedId }) => !recommendedId || options.some((option) => option.id === recommendedId))
+)
+
+const contentSchema = v.looseObject({ type: localIdSchema })
+
+/** Der Inhalt einer Fassung, eingepackt: Ein Inhalt darf selbst ein Feld `reason` haben. */
+function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
+  if (jsonLength(raw) > MAX_CONTENT_LENGTH) return refuse('limit_exceeded', '/content')
+  const frame = v.safeParse(contentSchema, raw)
+  if (!frame.success) return invalidInput(frame.issues, '/content')
+  if (frame.output.type !== 'choice') return { content: frame.output }
+  const choice = v.safeParse(choiceContentSchema, raw)
+  return choice.success ? { content: choice.output } : invalidInput(choice.issues, '/content')
+}
+
+const createFrameSchema = v.strictObject({
+  requestKey: requestKeySchema,
+  content: v.unknown(),
+  title: v.optional(text(200)),
+  purpose: v.optional(v.unknown()),
+  mode: v.optional(v.unknown()),
+  level: v.optional(v.unknown()),
+  schema: v.optional(v.unknown()),
+  expiresAt: v.optional(v.pipe(v.string(), v.isoTimestamp())),
+  waitMs: v.optional(waitMsSchema)
+})
+
+/** Eine geprüfte Eingabe für create_interaction mit allen Vorgaben. */
+export interface CreateRequest {
+  requestKey: RequestKey
+  purpose: Purpose
+  mode: WaitMode
+  level: Level
+  title?: string
+  content: Content
+  schema?: AnswerSchema
+  expiresAt?: number
+  waitMs: number
+}
+
+type CreateRead = CreateRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'>
+
+/** Das optionale Nutzschema; fehlt es, gilt keines. */
+const optionalSchema = (raw: unknown) => (raw === undefined ? undefined : readAnswerSchema(raw))
+
+/**
+ * Liest die Argumente von create_interaction. Ein Ablaufdatum muss nach `now`
+ * liegen. Eine abgewiesene Eingabe reserviert nichts: Sie legt nichts an.
+ */
+export function readCreateRequest(raw: unknown, now: number): CreateRead {
+  const frame = v.safeParse(createFrameSchema, raw)
+  if (!frame.success) return invalidInput(frame.issues)
+  const input = frame.output
+  const read = readContent(input.content)
+  if (!('content' in read)) return read
+  const { content } = read
+  const framing = resolveFraming(input, content.type)
+  if ('reason' in framing) return framing
+  const schema = optionalSchema(input.schema)
+  if (schema && 'reason' in schema) return schema
+  const expiresAt = input.expiresAt === undefined ? undefined : Date.parse(input.expiresAt)
+  if (expiresAt !== undefined && !(expiresAt > now)) return refuse('invalid_input', '/expiresAt')
+  return {
+    requestKey: input.requestKey,
+    ...framing,
+    ...(input.title !== undefined && { title: input.title }),
+    content,
+    ...(schema && { schema }),
+    ...(expiresAt !== undefined && { expiresAt }),
+    waitMs: input.waitMs ?? 0
+  }
+}
+
+/** Der offene Zustand nach Modus: informativ veröffentlicht oder auf Antwort wartend. */
+const openState = (mode: WaitMode): InteractionState => (mode === 'informational' ? 'published' : 'pending')
+
+/** Die neue Interaktion zu einer geprüften Eingabe, Fassung und Revision 1, ohne Ereignisse. */
+export function openInteraction(id: InteractionId, owner: Owner, request: CreateRequest): Interaction {
+  const { requestKey: _key, waitMs: _wait, ...rest } = request
+  return { id, owner, ...rest, version: 1, revision: 1, state: openState(request.mode), events: [], acknowledged: 0 }
+}
+
+export const isFinal = (state: InteractionState): boolean => FINAL_STATES.includes(state)
+
+/** Ist das Ablaufdatum erreicht? Ab genau `expiresAt` gilt die Frage als abgelaufen. */
+export const isDue = (interaction: Interaction, now: number): boolean =>
+  interaction.expiresAt !== undefined && now >= interaction.expiresAt
+
+/** Der Grund für eine endgültige oder fällige Interaktion; `undefined`, wenn sie offen ist. */
+export function finalReason(interaction: Interaction, now: number): Refusal<'expired' | 'closed'> | undefined {
+  if (interaction.state === 'expired' || (!isFinal(interaction.state) && isDue(interaction, now)))
+    return refuse('expired')
+  return isFinal(interaction.state) ? refuse('closed') : undefined
+}
+
+/** Hängt ein Ereignis an: nächste Sequenz, Revision plus eins, optional neuer Zustand. */
+export function withEvent(
+  interaction: Interaction,
+  event: InteractionEvent,
+  state: InteractionState = interaction.state
+): Interaction {
+  return { ...interaction, events: [...interaction.events, event], revision: interaction.revision + 1, state }
+}
+
+/** Die Felder, die jedes neue Ereignis dieser Interaktion trägt. */
+export const nextEnvelope = (interaction: Interaction, eventId: EventId): Envelope => ({
+  contract: CONTRACT_VERSION,
+  interactionId: interaction.id,
+  version: interaction.version,
+  sequence: interaction.events.length + 1,
+  eventId
+})
+
+export interface Transition<K extends InteractionEvent['kind'] = InteractionEvent['kind']> {
+  interaction: Interaction
+  event: EventOf<K>
+}
+
+/**
+ * Lässt eine offene, unbeantwortete Interaktion ablaufen, sobald `now` das
+ * Ablaufdatum erreicht: genau ein Ereignis `expired`. Sonst `undefined`.
+ * Eine abgelaufene Wartefrist (waitMs) ist kein Ablauf und keine Antwort.
+ */
+export function expireIfDue(
+  interaction: Interaction,
+  now: number,
+  eventId: EventId
+): Transition<'expired'> | undefined {
+  const open = interaction.state === 'pending' || interaction.state === 'published'
+  if (!open || !isDue(interaction, now)) return undefined
+  const event: EventOf<'expired'> = { ...nextEnvelope(interaction, eventId), kind: 'expired', payload: {} }
+  return { interaction: withEvent(interaction, event, 'expired'), event }
+}
+
+const closeInputSchema = v.strictObject({
+  requestKey: requestKeySchema,
+  interactionId: interactionIdSchema,
+  revision: counterSchema,
+  reason: closeReasonSchema
+})
+
+export type CloseRequest = v.InferOutput<typeof closeInputSchema>
+
+/** Liest die Argumente von close_interaction, eingepackt: Die Eingabe hat selbst ein Feld `reason`. */
+export function readCloseRequest(raw: unknown): { close: CloseRequest } | Refusal<'invalid_input'> {
+  const read = v.safeParse(closeInputSchema, raw)
+  return read.success ? { close: read.output } : invalidInput(read.issues)
+}
+
+/**
+ * close_interaction: schließt ohne implizite Zustimmung. Eine veraltete
+ * Revision ist `conflict`, eine schon endgültige Interaktion `closed` oder `expired`.
+ */
+export function closeInteraction(
+  interaction: Interaction,
+  close: Pick<CloseRequest, 'revision' | 'reason'>,
+  eventId: EventId
+): Transition<'closed'> | Refusal<'conflict' | 'closed' | 'expired'> {
+  if (interaction.state === 'expired') return refuse('expired')
+  if (isFinal(interaction.state)) return refuse('closed')
+  if (close.revision !== interaction.revision) return refuse('conflict', '/revision')
+  const event: EventOf<'closed'> = {
+    ...nextEnvelope(interaction, eventId),
+    kind: 'closed',
+    payload: { reason: close.reason }
+  }
+  return { interaction: withEvent(interaction, event, 'closed'), event }
+}
+
+const reviseInputSchema = v.strictObject({
+  requestKey: requestKeySchema,
+  interactionId: interactionIdSchema,
+  baseVersion: counterSchema,
+  content: v.unknown(),
+  title: v.optional(text(200)),
+  schema: v.optional(v.unknown())
+})
+
+/** Eine neue Inhaltsfassung, geprüft wie bei der Anlage (update_interaction mit vollständigem Inhalt). */
+export interface RevisionRequest {
+  requestKey: RequestKey
+  interactionId: InteractionId
+  baseVersion: number
+  title?: string
+  content: Content
+  schema?: AnswerSchema
+}
+
+/** Liest die Argumente von update_interaction. */
+export function readRevisionRequest(
+  raw: unknown
+): RevisionRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'> {
+  const frame = v.safeParse(reviseInputSchema, raw)
+  if (!frame.success) return invalidInput(frame.issues)
+  const { requestKey, interactionId, baseVersion, title } = frame.output
+  const read = readContent(frame.output.content)
+  if (!('content' in read)) return read
+  const { content } = read
+  const schema = optionalSchema(frame.output.schema)
+  if (schema && 'reason' in schema) return schema
+  return {
+    requestKey,
+    interactionId,
+    baseVersion,
+    ...(title !== undefined && { title }),
+    content,
+    ...(schema && { schema })
+  }
+}
+
+/**
+ * update_interaction: eine neue, unveränderliche Fassung auf Basis der
+ * gezeigten. Eine veraltete `baseVersion` ist `conflict`. Eine schon gegebene
+ * Antwort gehört zur alten Fassung: Die Interaktion ist wieder offen und
+ * verlangt eine erneute Bestätigung. Ereignisse bleiben, wie sie sind.
+ */
+export function reviseInteraction(
+  interaction: Interaction,
+  revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'content' | 'schema'>,
+  now: number
+): Interaction | Refusal<'conflict' | 'closed' | 'expired'> {
+  const final = finalReason(interaction, now)
+  if (final) return final
+  if (revision.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
+  const { title: _title, schema: _schema, ...kept } = interaction
+  const title = revision.title ?? interaction.title
+  return {
+    ...kept,
+    ...(title !== undefined && { title }),
+    content: revision.content,
+    ...(revision.schema && { schema: revision.schema }),
+    version: interaction.version + 1,
+    revision: interaction.revision + 1,
+    state: openState(interaction.mode)
+  }
+}
