@@ -220,7 +220,10 @@ describe('MessagePort-Adapter für den Erweiterungs-Host', () => {
             worker.postMessage({ message, port: raw }, [raw])
           },
           once: (event, listener) => worker.once(event, listener),
-          kill: () => void worker.terminate() === undefined
+          kill: () => {
+            void worker.terminate()
+            return true
+          }
         }
       }
     }
