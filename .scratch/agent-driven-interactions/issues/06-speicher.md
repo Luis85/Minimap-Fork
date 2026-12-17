@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Stand und Zustellauftrag lokal sichern
 
 **What to build:** Speichere Antwort, Checkpoint und Zustellauftrag atomar im lokalen App-Speicher. Prüfe die Wiederherstellung mit synthetischen Zuständen und einem unterbrochenen Schreibvorgang.
@@ -22,3 +26,4 @@ Testgrenze: Speichere versionierte, validierte Checkpoint-Daten. 26 berechnet sp
 ## Comments
 
 - 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
+- 2026-12-17: Gebaut in Welle 2, Prüfung am Ende. Commits 52f562566, 9dadb662c, 52153ff91. Abweichungen: Revisionen werden nach Position gehalten (höchstens 3), nicht nach (interactionId, version); ist die neueste unlesbar, geht ihr Ereignis mit verloren und der Auftrag wird isoliert, nicht neu eingereiht. Ansichtsschema strikt, spätere Tickets (09, 26) ergänzen optionale Felder. Noch nicht verdrahtet (folgt mit 04).

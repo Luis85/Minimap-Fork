@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Lokalen MCP-Server an Claude anbinden
 
 **What to build:** Registriere den stdio-Server in der isolierten Testumgebung mit einem Fake für den Controller. Prüfe Start und Initialisierung im nativen Claude-Adapter gemeinsam. Fremde Server bleiben gesperrt.
@@ -23,3 +27,4 @@ Testgrenze: Prüfe den Start gegen src/main/adapters/claude-native/request.ts un
 ## Comments
 
 - 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
+- 2026-12-17: Gebaut in Welle 2, Prüfung am Ende. Commits 2c28962ef, 7db559368, e80f46437, 4362864d3. Noch nicht im Kompositionswurzel verdrahtet (folgt mit 04). Umgebung = Arbeitsordner des Laufs, Principal `claude`. In gepackten Builds bleibt die Fähigkeit aus (kein Serverbefehl ohne `runAsNode`). Ungeprüft gegen echtes CLI (für 05): Servername mit Bindestrich, `mcp_servers`-Form im Init, Wirkung von `--restricted`/`--safe-mode`/`--tools` auf MCP-Werkzeuge, ob `can_use_tool` trotz `--allowedTools` kommt.
