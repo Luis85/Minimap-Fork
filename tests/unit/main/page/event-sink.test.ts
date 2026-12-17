@@ -3,10 +3,11 @@
  * Abos der Verbindungen. Ein Abo endet mit dem Bereich seiner Verbindung.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { createEventSink, liveEvents } from '@src/main/page/event-sink'
+import { createEventSink, createEvents, liveEvents } from '@src/main/page/event-sink'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
+import { memoryJournal } from '@tests/fakes/event-journal'
 import { sid } from '@tests/fakes/session-id'
 import { eventSinkConformance } from '../../../event-sink/conformance'
 
@@ -77,5 +78,20 @@ describe('Abos der Verbindungen', () => {
 
     expect(window.send).not.toHaveBeenCalled()
     expect(subscriptions.count()).toBe(0)
+  })
+})
+
+describe('createEvents', () => {
+  it('schreibt jedes Ereignis ins Journal (erweiterungen/15), auch ohne Abo', () => {
+    const journal = memoryJournal()
+    const { events } = createEvents(createConnectionScopes(vi.fn()).scopeOf, vi.fn(), journal)
+
+    events.publish('session.ended', { sessionId: sid('s1') })
+    events.publish('environment.opened', { environment: '/repo' as never })
+
+    expect(journal.events.map((event) => [event.name, event.id.split(':')[1]])).toEqual([
+      ['session.ended', '1'],
+      ['environment.opened', '2']
+    ])
   })
 })

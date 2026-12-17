@@ -193,11 +193,11 @@ export function createApi(transport: Transport): ClientApi {
   const built: Record<string, unknown> = {}
   for (const [name, area] of Object.entries(contract)) built[name] = apiOf(area, connection, listen)
   const areas = built as ContractApi
-  const subscribe = built['events'] as ApiOf<typeof contract.events>
+  const eventsArea = built['events'] as ApiOf<typeof contract.events>
   return {
     ...areas,
     // Die Ereignisse des Katalogs nach Namen, nicht als `on…` je Eintrag (erweiterungen/14).
-    events: eventsApi(listen, subscribe.subscribe),
+    events: eventsApi(listen, eventsArea),
     app: {
       ...areas.app,
       // Wer das Fenster schließen will, wartet auf die Antwort. Ist die Oberfläche

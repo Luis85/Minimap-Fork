@@ -20,6 +20,7 @@ import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
 import type { AppData } from '../ports/app-data'
+import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -32,6 +33,7 @@ import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
+import type { AbsolutePath } from '../../shared/brands'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -57,6 +59,8 @@ export interface AppParts extends StudioAppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
+  /** Das Journal der Ereignisse im Ordner `userData/events` (erweiterungen/15). */
+  eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

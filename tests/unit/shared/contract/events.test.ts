@@ -1,5 +1,7 @@
 /** Der Ereigniskatalog im Vertrag und `events.on` im Client (erweiterungen/14). */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
+import { eventIdOf } from '@src/shared/brands'
 import { createApi } from '@src/shared/contract/client'
 import { contract, contractEntries } from '@src/shared/contract'
 import { CLIENT_KINDS } from '@src/shared/contract/define'
@@ -23,6 +25,32 @@ describe('Katalog im Vertrag', () => {
   it('events.subscribe nimmt nur Namen des Katalogs und jede Art von Verbindung', () => {
     expect(contract.events.subscribe.clients).toEqual(CLIENT_KINDS)
     expect(contract.events.subscribe.reads).toBe(true)
+  })
+
+  it('events.since (erweiterungen/15) liest für jede Art von Verbindung, mit einem Cursor als Eingabe', () => {
+    expect(contract.events.since.clients).toEqual(CLIENT_KINDS)
+    expect(contract.events.since.reads).toBe(true)
+    expect(v.is(contract.events.since.input, { cursor: 'l5f0a1:3' })).toBe(true)
+    expect(v.is(contract.events.since.input, { cursor: 'kein cursor' })).toBe(false)
+  })
+})
+
+describe('events.since', () => {
+  it('fragt den Kern mit dem Cursor und gibt seine Antwort zurück, auch expired', async () => {
+    const fake = createFakeTransport()
+    const since = vi.fn((input: { cursor: string }) =>
+      input.cursor === 'b:1'
+        ? { events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1' } }], more: false }
+        : { reason: 'expired' as const }
+    )
+    fake.answer(contract.events.since, since as never)
+    const api = createApi(fake.transport)
+
+    expect(await api.events.since(eventIdOf('b', 1))).toEqual({
+      events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1' } }],
+      more: false
+    })
+    expect(await api.events.since(eventIdOf('b', 7))).toEqual({ reason: 'expired' })
   })
 })
 

@@ -18,7 +18,9 @@ import { createEventSink, liveEvents } from '@src/main/page/event-sink'
 import type { RouterIpc } from '@src/main/ports/app-shell'
 import type { Connection } from '@src/main/ports/connection'
 import type { ConnectionIpc } from '@src/main/ports/connection-ipc'
+import { memoryJournal } from '@tests/fakes/event-journal'
 import { sid } from '@tests/fakes/session-id'
+import { eventIdOf } from '@src/shared/brands'
 
 const ports: MessagePort[] = []
 afterEach(() => {
@@ -45,9 +47,10 @@ async function connected() {
   }
   const scopes = createConnectionScopes(vi.fn())
   const live = liveEvents(scopes.scopeOf)
-  const sink = createEventSink({ boot: 'b1', now: () => 42, outlets: [live] })
+  const journal = memoryJournal()
+  const sink = createEventSink({ boot: 'b1', now: () => 42, outlets: [live, journal] })
   const router = createRouter(noWindows, () => false, vi.fn())
-  routeEvents(router, live)
+  routeEvents(router, live, journal)
   router.serve(ipc, { build: BUILD, boot: { host: { id: 'linux' }, language: 'de' }, scopes })
   const client = await connectFrames(streamOf(port2), { build: BUILD })
   if ('reason' in client) throw new Error(client.reason)
@@ -103,5 +106,23 @@ describe('events.on über den echten Router', () => {
 
     await vi.waitFor(() => expect(live.count()).toBe(0))
     expect(() => sink.publish('session.ended', { sessionId: sid('s1') })).not.toThrow()
+  })
+
+  it('liest über events.since aus dem Journal nach, was nach dem Cursor kam; ein unbekannter liefert expired', async () => {
+    const { api, sink } = await connected()
+    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('environment.opened', { environment: '/repo' as never })
+    sink.publish('session.ended', { sessionId: sid('s2') })
+
+    const read = await api.events.since(eventIdOf('b1', 1))
+
+    expect(read).toEqual({
+      events: [
+        { name: 'environment.opened', id: 'b1:2', at: 42, payload: { environment: '/repo' } },
+        { name: 'session.ended', id: 'b1:3', at: 42, payload: { sessionId: 's2' } }
+      ],
+      more: false
+    })
+    expect(await api.events.since(eventIdOf('a0', 1))).toEqual({ reason: 'expired' })
   })
 })

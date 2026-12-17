@@ -104,15 +104,18 @@ export function liveEvents(scopeOf: ScopeOf): LiveEvents {
 
 /**
  * Sink und Abos eines Starts, wie der Zusammenbau sie baut: Startkennung aus der
- * Zeit des Starts, die Uhr des Systems, erster Ausgang die Abos der Verbindungen.
+ * Zeit des Starts, die Uhr des Systems, erster Ausgang das Journal
+ * (erweiterungen/15), dann die Abos der Verbindungen. So steht ein Ereignis im
+ * Journal, bevor eine Verbindung es sieht: Wer danach mit seiner `id` nachliest, findet es.
  */
 export function createEvents(
   scopeOf: ScopeOf,
-  log: (operation: string, error: unknown) => void
+  log: (operation: string, error: unknown) => void,
+  journal: EventOutlet
 ): { events: EventSink; liveEvents: LiveEvents } {
   const live = liveEvents(scopeOf)
   return {
-    events: createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [live], log }),
+    events: createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [journal, live], log }),
     liveEvents: live
   }
 }

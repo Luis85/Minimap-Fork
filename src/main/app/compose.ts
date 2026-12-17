@@ -133,7 +133,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const scopes = createConnectionScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
-  const { events, liveEvents } = createEvents(scopeOf, log.error)
+  // Das Journal (erweiterungen/15) ist der zweite Ausgang; es schreibt unter `userData/events`.
+  const eventJournal = parts.eventJournal(appFiles.file('events'), log.error)
+  own(eventJournal)
+  const { events, liveEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
@@ -347,6 +350,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       scopes,
       explorers: createExplorerWatch({ files, watcher, scopeOf, log, events }),
       liveEvents,
+      eventJournal,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),
