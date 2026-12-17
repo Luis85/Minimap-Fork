@@ -15,6 +15,10 @@ import type { AppRouter } from '../sender'
 
 interface MainPlugin<P extends Plugin, Parts> {
   readonly plugin: P
+  /**
+   * @unstable `parts` reicht Ports und Dienste des Kerns durch, bis API v1 (erweiterungen/09) ein Kontextobjekt
+   * bringt; nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
+   */
   routes(router: AppRouter, parts: Parts): { readonly [A in keyof P['contract']]: Disposable }
 }
 

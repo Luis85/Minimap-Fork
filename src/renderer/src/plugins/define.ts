@@ -25,6 +25,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /**
    * Je Befehl des Fensters eine Fabrik für den Handler, im Setup der Umgebung im Effekt-Bereich der Erweiterung
    * gerufen (darf Composables nutzen, `usePluginScopes`); fehlt einer, scheitert die Typprüfung.
+   * @unstable Composables des Kerns (etwa `useSidebarActions().openPage`) bis API v1 (erweiterungen/09); nur für
+   * Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
    */
   readonly commands: { readonly [K in WindowCommands<P>]: () => () => void }
 }
