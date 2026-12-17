@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 18: Behälter für Ribbon, Seitenleiste und Dienste für den Kern
 
 **What to build:** Die letzten Behälter, die die Inbox braucht, bevor Ticket 08 sie herausnehmbar macht: Ribbon-Bereiche mit Zählern, Listen der Seitenleiste und ein Beitrag, über den der Kern einen Dienst einer Erweiterung optional nutzt (Workflow-Zustellung über `inboxWriter`). Abgespalten aus Ticket 05 (Kriterien 3–5 dort teilweise).
@@ -27,3 +30,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md) §3, Komment
 ## Comments
 
 2026-12-17 (Orchestrator): Neu angelegt im Lauf PR #49 aus dem Bericht zu Ticket 05; betroffene Dateien laut Schreiber: `frame/ribbon.ts` (`RIBBON_AREAS`, `STORED_RIBBON_AREAS`, `WITH_OVERVIEW`, `PAGE_AREAS`), `frame/go-commands.ts`, `ribbon-entries.ts`, `ribbon-counts.ts`, `use-ribbon-counts`, `SidePanel.vue`, `SidebarHeading`, `OverviewArea` in `use-sidebar-actions`, `src/main/app/workflow-actors.ts`.
+
+2026-12-17 (Orchestrator): gebaut in Welle 6 (Lauf PR #49), Prüfung am Ende. Commits 22e94723d, 8a4c94e87, 1c0cd61d5, 39d1ac267, 35a4a6ffe, c06e48191, 817462a78. check:fast: Vitest 9532 grün; tsc, vue-tsc, oxlint einzeln grün; Lint-Tests gezielt 84; quality:change und fallow-Grenzen ohne Befund; Probe „Entfernen“ typgeprüft (fand einen echten Fehler in `go()`, behoben). Abweichungen: Daten zusätzlich `title(m)` und `focus?`; `overview: true` verlangt `page`; `sidebarLists` optional; Kopfzeilen von Erweiterungs-Bereichen noch ohne Aktionen. Zustellung: `agentDelivery` in `MainContributions`, ohne Beitrag `reject`.
