@@ -40,7 +40,7 @@ interface Tick {
   checked: boolean
   disabled: boolean
 }
-export interface RightControls {
+interface RightControls {
   role: SectionRight['role']
   confirm: Tick
   base: Tick
@@ -72,7 +72,7 @@ export function rightControls(right: SectionRight, layout: Pick<SectionLayout, '
 /** Eine neue Rolle ändert nur die Rolle; Bestätigung und Export bleiben, wie sie gespeichert sind. */
 export const withRole = (right: SectionRight, role: SectionRight['role']): SectionRight => ({ ...right, role })
 
-export interface GrantGroup {
+interface GrantGroup {
   agent: string
   account: string
   grants: Grant[]

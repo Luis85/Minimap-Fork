@@ -21,7 +21,7 @@ export const sectionNameSchema = v.pipe(
 )
 
 /** `custom`: ein eigener Abschnitt; er beginnt privat und ohne Automatik (D34). */
-export const SECTION_LAYOUT_KINDS = [...SECTION_KINDS, 'custom'] as const
+const SECTION_LAYOUT_KINDS = [...SECTION_KINDS, 'custom'] as const
 
 export const sectionLayoutSchema = v.object({
   section: sectionKeySchema,

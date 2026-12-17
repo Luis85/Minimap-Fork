@@ -12,13 +12,13 @@ import type { EntryChange, WorkContextEntry } from './entries'
 import type { SectionKind } from './templates'
 
 export const PRIORITIES = [0, 1, 2, 3] as const
-export type Priority = (typeof PRIORITIES)[number]
+type Priority = (typeof PRIORITIES)[number]
 
 const OPEN: SectionKind = 'open-tasks'
 const DONE: SectionKind = 'done-tasks'
 const PREFIX = /^P([0-3]) /
 
-export interface Task {
+interface Task {
   text: string
   priority?: Priority | undefined
 }
@@ -53,8 +53,6 @@ export function toggleTask(entry: WorkContextEntry, id: string = crypto.randomUU
   ]
 }
 
-export const isTaskSection = (section: string): boolean => section === OPEN || section === DONE
-
 /**
  * Der Kurzfortschritt aus bestätigten Einträgen: erledigte und offene Aufgaben, Blocker und
  * Testergebnisse. Nie aus einem Entwurf; leere Einträge zählen nicht. Ausgeblendete Abschnitte
@@ -65,4 +63,3 @@ export function shortProgress(entries: readonly WorkContextEntry[]) {
     entries.filter((entry) => entry.section === section && entry.text.trim()).length
   return { done: count(DONE), open: count(OPEN), blockers: count('blockers'), tests: count('tests') }
 }
-export type ShortProgress = ReturnType<typeof shortProgress>
