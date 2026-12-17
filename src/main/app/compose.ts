@@ -176,6 +176,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
+  void providers.quota.start()
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: Page, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
