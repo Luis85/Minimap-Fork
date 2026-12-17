@@ -194,19 +194,9 @@ interface FileViewInput {
  * Den gezeigten Text selbst liefert `shownText`, damit nicht jeder Tastendruck alles neu ableitet.
  */
 export function fileViewOf(input: FileViewInput) {
-  const { name, preview, showSource, canvasMode } = input
-  const isMarkdown = isMarkdownName(name)
-  const isCanvas = name.toLowerCase().endsWith('.canvas')
-  const isHtml = isHtmlFile(name)
-  // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
-  const editable = !isCanvas && input.editing
-  const paged = preview?.kind === 'text' && preview.markdownMode
-  const hasText = !paged && (editable || preview?.kind === 'text')
-  const asMarkdown = isMarkdown && (input.mode !== 'source' || !!paged)
-  /** Bei HTML: Rahmen, „zu groß“ oder Quelltext; sonst `undefined`. */
-  const htmlMode = isHtml ? htmlModeOf(preview, showSource) : undefined
-  /** Der Text ist zu sehen (als Code oder Markdown), nicht der Rahmen oder „zu groß“. */
-  const showsText = htmlMode === undefined || htmlMode.show === 'source'
+  const { showSource, canvasMode } = input
+  const kind = fileKindOf(input)
+  const { isMarkdown, isCanvas, isHtml, editable, paged, hasText, asMarkdown } = kind
   const banner = canvasBannerKey(isCanvas, showSource, canvasMode)
   const files = m().files
   return {
@@ -217,9 +207,7 @@ export function fileViewOf(input: FileViewInput) {
     paged,
     asMarkdown,
     markdownSource: isMarkdown && input.mode !== 'read' && !paged,
-    /** Die Adresse des Rahmens, solange er zu sehen ist. */
-    frameUrl: htmlMode?.show === 'frame' ? htmlMode.url : undefined,
-    htmlTooLarge: htmlMode?.show === 'too-large',
+    ...htmlViewOf(kind, input.preview, showSource),
     showCanvas: showsCanvas(isCanvas, showSource, canvasMode),
     canvasBanner: banner ? files.canvas[banner] : undefined,
     modeSwitch: showsModeSwitch({
@@ -229,10 +217,40 @@ export function fileViewOf(input: FileViewInput) {
       canvasUsable: isCanvasUsable(canvasMode)
     }),
     noticeText: input.notice ? files.editing.notice[input.notice] : '',
-    readerPresentation: asMarkdown ? { style: readerStyle(input.reader), 'data-reader-theme': input.reader.theme } : {},
+    readerPresentation: asMarkdown ? { style: readerStyle(input.reader), 'data-reader-theme': input.reader.theme } : {}
+  }
+}
+
+/** Die Art der Datei und wie ihr Text gelesen wird (Teil von `fileViewOf`). */
+function fileKindOf({ name, preview, editing, mode }: FileViewInput) {
+  const isMarkdown = isMarkdownName(name)
+  const isCanvas = name.toLowerCase().endsWith('.canvas')
+  // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
+  const editable = !isCanvas && editing
+  const paged = preview?.kind === 'text' && preview.markdownMode
+  return {
+    isMarkdown,
+    isCanvas,
+    isHtml: isHtmlFile(name),
+    editable,
+    paged,
+    hasText: !paged && (editable || preview?.kind === 'text'),
+    asMarkdown: isMarkdown && (mode !== 'source' || !!paged)
+  }
+}
+
+/** Bei HTML Rahmen, „zu groß“ oder Quelltext; ob Text zu sehen ist und ob er gekürzt ist (Teil von `fileViewOf`). */
+function htmlViewOf(kind: ReturnType<typeof fileKindOf>, preview: FilePreview | undefined, showSource: boolean) {
+  const htmlMode = kind.isHtml ? htmlModeOf(preview, showSource) : undefined
+  /** Der Text ist zu sehen (als Code oder Markdown), nicht der Rahmen oder „zu groß“. */
+  const showsText = htmlMode === undefined || htmlMode.show === 'source'
+  return {
+    /** Die Adresse des Rahmens, solange er zu sehen ist. */
+    frameUrl: htmlMode?.show === 'frame' ? htmlMode.url : undefined,
+    htmlTooLarge: htmlMode?.show === 'too-large',
     // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
-    rendersText: showsText && (!isMarkdown || asMarkdown),
+    rendersText: showsText && (!kind.isMarkdown || kind.asMarkdown),
     // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
-    truncated: showsText && !paged && isTruncated(preview)
+    truncated: showsText && !kind.paged && isTruncated(preview)
   }
 }
