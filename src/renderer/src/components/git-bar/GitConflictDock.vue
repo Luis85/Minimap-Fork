@@ -82,10 +82,10 @@ const stageFailureText = computed(() => {
         {{ t.gitConflicts.dock.continue }}
       </button>
     </div>
-    <p v-if="failureText" class="conflict-failure" role="status" :title="conflicts.failure?.gitMessage">
+    <p v-if="failureText" class="conflict-failure git-failure" role="status" :title="conflicts.failure?.gitMessage">
       {{ failureText }}
     </p>
-    <p v-if="stageFailureText" class="conflict-failure" role="alert" :title="commit.failure?.gitMessage">
+    <p v-if="stageFailureText" class="conflict-failure git-failure" role="alert" :title="commit.failure?.gitMessage">
       {{ stageFailureText }}
     </p>
   </div>
@@ -122,11 +122,5 @@ const stageFailureText = computed(() => {
 
 .conflict-actions .button.primary {
   flex: 1;
-}
-
-.conflict-failure {
-  margin: 0;
-  color: var(--red);
-  font-size: var(--text-s);
 }
 </style>

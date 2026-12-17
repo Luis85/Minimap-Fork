@@ -47,7 +47,7 @@ function add() {
     <button
       v-if="canRedirect"
       type="button"
-      class="button quiet steer"
+      class="button quiet steer small"
       :disabled="!ready"
       :title="t.steerStatus"
       @click="steer"
@@ -58,7 +58,7 @@ function add() {
     <button
       v-else-if="canQueue"
       type="button"
-      class="button quiet enqueue"
+      class="button quiet enqueue small"
       :disabled="!canAdd"
       :title="t.hint"
       @click="add"
@@ -72,10 +72,5 @@ function add() {
 <style scoped>
 .steer.button {
   color: var(--accent);
-}
-.button {
-  min-height: 26px;
-  padding: 2px 6px;
-  font-size: inherit;
 }
 </style>

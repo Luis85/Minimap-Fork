@@ -36,7 +36,7 @@ defineExpose({ copy })
     <p class="line">
       <strong class="place">{{ place }}</strong>
       <span class="read-only">{{ t.files.reading.readOnly }}</span>
-      <button v-if="takeOver" type="button" class="button copy" @click="copy">
+      <button v-if="takeOver" type="button" class="button copy small" @click="copy">
         <code>/bg</code> {{ t.files.reading.copy }}
       </button>
       <span v-if="copied" class="copy-status" role="status">{{ t.files.reading.copied }}</span>
@@ -80,9 +80,6 @@ defineExpose({ copy })
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 26px;
-  padding: 2px 8px;
-  font-size: var(--text-s);
 }
 
 .copy code {
