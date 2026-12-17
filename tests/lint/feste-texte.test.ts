@@ -189,6 +189,11 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/prompt.ts',
     text: 'noch keine Features',
     why: 'Text für claude: Epic ohne Features in der ersten Nachricht (workflow-board/57)'
+  },
+  {
+    file: 'src/shared/workflow/independent-review.ts',
+    text: 'Prüfe unabhängig.',
+    why: 'Text für claude: Auftrag der unabhängigen Review je Sprache, wie reviewTasks (verified-delivery/09)'
   }
 ]
 
