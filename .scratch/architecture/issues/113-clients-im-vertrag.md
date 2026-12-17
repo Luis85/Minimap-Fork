@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 113: Arten von Clients im Vertrag, geprüft im Router
 
 **Früher:** `architecture/113`
@@ -24,3 +27,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 Risiko: gering. Offene Frage: ob `clients` je Eintrag oder je Bereich reicht; je Eintrag ist feiner und für API v1 (nur lesen plus `update` mit `expect`) nötig.
 
 2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
+
+2026-12-17 (Orchestrator): gebaut in Welle 2 (Lauf PR #49), Prüfung am Ende. Commits 15aa1874b, a28f710dd, e6610de17, 9b8ef8c7d, cddad266c. Neue FailureKind `refused`; `AppRouter` nimmt jede Verbindung, der Eintrag bestimmt den Typ. check:fast: typecheck grün, oxlint einzeln grün (im Verbund SIGKILL), Vitest 10426 grün, 2 Zeitüberschreitungen in kit.test.ts unter Last (einzeln 11/11). quality:change ohne Befund. Fünf Testdateien ergänzen `kind: 'window'` an gecasteten Ersatz-Absendern. Hinweis für erweiterungen/09: die Probe „noch kein Eintrag ist freigeschaltet“ in contract-clients.test.ts fällt mit der ersten Freigabe.
