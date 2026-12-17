@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Erste Seite im vertrauenswürdigen App-Rahmen beantworten
 
 **What to build:** Verbinde einen lokalen Custom-Gast, den v1-Controller und die Outbox für eine einzelne Auswahl im App-Rahmen. Verwende den Test-Provider aus 02.
@@ -22,3 +25,4 @@ Testgrenze: Verwende den stabilen Port aus 02, den Gast aus 03 und das lokale Re
 ## Comments
 
 - 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
+- 2026-12-17: Gebaut in Welle 4 (cae5fc828, a553c2703, a3e8462cc, 25480ae40, ce5ed4192, 5e58d2b01; Merge 1ffca187a), Prüfung am Ende. Rahmen als Hauptbereichsseite „Entscheidungen“, erreichbar über einen stillen Knopf in der Übersicht, solange Fragen offen sind. Abweichungen: requestKey-Buch nur im Speicher (nach Neustart neue Interaktion); nach Neustart erscheinen Fragen aus Unterordnern erst beim nächsten Aufruf der Session; Request-Vorschläge, Inline-HTML (12) und Ablauf noch nicht behandelt; kein E2E, weil die Fake-Stufe Interaktionen ohne Einstellungsoberfläche (10) nicht einschalten kann.
