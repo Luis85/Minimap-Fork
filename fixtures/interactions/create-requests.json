@@ -55,7 +55,6 @@
     { "name": "required nennt ein unbekanntes Feld", "args": {"requestKey":"k1","content":{"type":"scope","subject":"x"},"schema":{"type":"object","properties":{"a":{"type":"string"}},"required":["b"]}}, "reason": "invalid_input", "path": "/schema/required" },
     { "name": "Knoten ohne Typ, enum und const", "args": {"requestKey":"k1","content":{"type":"scope","subject":"x"},"schema":{"type":"object","properties":{"a":{"title":"A"}}}}, "reason": "invalid_input", "path": "/schema/properties/a" },
     { "name": "Ablaufdatum ohne Zeitzone", "args": {"requestKey":"k1","content":{"type":"scope","subject":"x"},"expiresAt":"2026-12-17T10:00"}, "reason": "invalid_input", "path": "/expiresAt" },
-    { "name": "Ablaufdatum in der Vergangenheit", "args": {"requestKey":"k1","content":{"type":"scope","subject":"x"},"expiresAt":"2020-01-01T00:00:00Z"}, "reason": "invalid_input", "path": "/expiresAt" },
     { "name": "unbekanntes Feld", "args": {"requestKey":"k1","content":{"type":"scope","subject":"x"},"target":"other-session"}, "reason": "invalid_input", "path": "/target" }
   ]
 }

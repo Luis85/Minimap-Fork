@@ -16,6 +16,7 @@ import {
   readCreateRequest,
   readRevisionRequest,
   reviseInteraction,
+  staleExpiry,
   type Interaction,
   type Owner
 } from './interaction'
@@ -102,9 +103,11 @@ export function createInBook(
   raw: unknown,
   { now, newId }: CreateContext
 ): (Written & { waitMs: number }) | Refusal {
-  const request = readCreateRequest(raw, now)
+  const request = readCreateRequest(raw)
   if ('reason' in request) return request
   const result = once(book, { ...caller, tool: 'create_interaction' }, { ...request }, () => {
+    const stale = staleExpiry(request, now)
+    if (stale) return stale
     const id = newId()
     return book.interactions[id] ? refuse('conflict', '/interactionId') : openInteraction(id, caller, request)
   })

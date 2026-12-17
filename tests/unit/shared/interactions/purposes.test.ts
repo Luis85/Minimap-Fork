@@ -31,7 +31,7 @@ const choice = {
 describe('Zweck, Wartemodus und Stufe', () => {
   it.each(matrix)('nimmt %s mit %s und %s an', (purpose, mode, level) => {
     const args = { requestKey: 'k1', purpose, mode, level, content: { type: 'scope', subject: 'x' } }
-    expect(readCreateRequest(args, T0)).toMatchObject({ purpose, mode, level })
+    expect(readCreateRequest(args)).toMatchObject({ purpose, mode, level })
   })
 
   it.each(matrix)('%s mit %s und %s nimmt seine Antwort unabhängig vom Modus an', (purpose, mode, level) => {
@@ -94,7 +94,7 @@ describe('frühere Auswahlfragen', () => {
 describe('unbekannte Zwecke', () => {
   it.each(['poll', 'Decision', 'survey', ''])('lehnt %j mit unsupported ab', (purpose) => {
     const args = { requestKey: 'k1', purpose, content: choice }
-    expect(readCreateRequest(args, T0)).toEqual({ reason: 'unsupported', path: '/purpose' })
+    expect(readCreateRequest(args)).toEqual({ reason: 'unsupported', path: '/purpose' })
   })
 
   it('unterscheidet einen falschen Wert (invalid_input) von einem unbekannten (unsupported)', () => {

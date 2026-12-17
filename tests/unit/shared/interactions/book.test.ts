@@ -39,6 +39,20 @@ describe('requestKey', () => {
     )
   })
 
+  it('liefert die Wiederholung auch nach dem Ablaufdatum mit derselben ID statt einer Abweisung', () => {
+    const expiring = { ...choiceArgs, expiresAt: '2026-12-17T11:00:00Z' }
+    const first = ok(create(EMPTY_BOOK, expiring))
+    const later = createInBook(first.book, owner, expiring, { now: T0 + 2 * 3_600_000, newId: idSource('i2').next })
+    expect(ok(later)).toMatchObject({ repeated: true, interaction: { id: 'i1' } })
+  })
+
+  it('weist ein Ablaufdatum in der Vergangenheit bei einer neuen Anlage ab, ohne eine ID zu verbrauchen', () => {
+    const ids = idSource('i1')
+    const late = { ...choiceArgs, expiresAt: '2026-12-17T10:00:00Z' }
+    expect(create(EMPTY_BOOK, late, ids)).toEqual({ reason: 'invalid_input', path: '/expiresAt' })
+    expect(ids.calls).toBe(0)
+  })
+
   it('weist denselben Schlüssel mit anderen Nutzdaten als conflict ab', () => {
     const first = ok(create(EMPTY_BOOK, choiceArgs))
     const changed = { ...choiceArgs, title: 'Anders' }

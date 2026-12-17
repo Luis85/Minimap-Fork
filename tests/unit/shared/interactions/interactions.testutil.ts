@@ -34,8 +34,8 @@ export const choiceArgs = {
 }
 
 /** Eine geöffnete Interaktion zu `args`; ungültige Testdaten werfen. */
-export function opened(args: Record<string, unknown> = choiceArgs, id = 'i7', now = T0): Interaction {
-  const request = readCreateRequest(args, now)
+export function opened(args: Record<string, unknown> = choiceArgs, id = 'i7'): Interaction {
+  const request = readCreateRequest(args)
   if ('reason' in request) throw new Error(`Ungültige Testdaten: ${request.reason} ${request.path ?? ''}`)
   return openInteraction(iid(id), owner, request)
 }

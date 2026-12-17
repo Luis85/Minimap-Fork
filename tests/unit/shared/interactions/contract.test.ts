@@ -96,22 +96,21 @@ describe('v1-Umschlag (fixtures/interactions/envelopes.json)', () => {
 
 describe('Eingabe von create_interaction (fixtures/interactions/create-requests.json)', () => {
   it.each(creates.valid.map((row) => [row.name, row] as const))('nimmt an: %s', (_name, row) => {
-    const read = readCreateRequest(row.args, T0)
+    const read = readCreateRequest(row.args)
     expect(read).toMatchObject({ ...row.expect, requestKey: row.args.requestKey, content: row.args.content })
   })
 
   it.each(creates.invalid.map((row) => [row.name, row] as const))('weist ab: %s', (_name, row) => {
-    expect(readCreateRequest(row.args, T0)).toEqual({ reason: row.reason, path: row.path })
+    expect(readCreateRequest(row.args)).toEqual({ reason: row.reason, path: row.path })
   })
 
   it('übernimmt ein Ablaufdatum als Zeitpunkt in ms, unabhängig von der Zeitzone', () => {
     const args = { requestKey: 'k1', content: { type: 'scope', subject: 'x' }, expiresAt: '2026-12-17T12:00:00+02:00' }
-    expect(readCreateRequest(args, T0 - 1)).toMatchObject({ expiresAt: T0, waitMs: 0 })
-    expect(readCreateRequest(args, T0)).toEqual({ reason: 'invalid_input', path: '/expiresAt' })
+    expect(readCreateRequest(args)).toMatchObject({ expiresAt: T0, waitMs: 0 })
   })
 
   it('weist einen zu großen Inhalt mit limit_exceeded ab', () => {
     const args = { requestKey: 'k1', content: { type: 'scope', subject: 'x'.repeat(260_000) } }
-    expect(readCreateRequest(args, T0)).toEqual({ reason: 'limit_exceeded', path: '/content' })
+    expect(readCreateRequest(args)).toEqual({ reason: 'limit_exceeded', path: '/content' })
   })
 })

@@ -210,6 +210,29 @@ describe('Antworten und Nutzschema', () => {
 describe('begrenztes Nutzschema', () => {
   const read = (schema: unknown) => readAnswerSchema(schema)
 
+  it('prüft nur eigene Felder: geerbte Namen wie constructor oder toString zählen nicht', () => {
+    const schema = ok(read(choiceArgs.schema))
+    expect(checkAnswer(schema, { optionId: 'pilot', constructor: 'x' })).toEqual({
+      reason: 'invalid_input',
+      path: '/constructor'
+    })
+    expect(checkAnswer(schema, { optionId: 'pilot', toString: 'x' })).toEqual({
+      reason: 'invalid_input',
+      path: '/toString'
+    })
+    const open = ok(read({ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }))
+    expect(checkAnswer(open, JSON.parse('{"__proto__": {"a": "x"}}'))).toEqual({ reason: 'invalid_input', path: '/a' })
+  })
+
+  it('weist geerbte Namen in required und Feldnamen wie __proto__ ab', () => {
+    const inherited = { type: 'object', properties: { a: { type: 'string' } }, required: ['toString'] }
+    expect(read(inherited)).toEqual({ reason: 'invalid_input', path: '/schema/required' })
+    for (const name of ['__proto__', 'constructor', 'prototype']) {
+      const schema = JSON.parse(`{"type":"object","properties":{"${name}":{"type":"string"}}}`)
+      expect(read(schema)).toMatchObject({ reason: 'invalid_input' })
+    }
+  })
+
   it('prüft Objekte, Listen, Texte, Zahlen und Wahrheitswerte', () => {
     const schema = ok(
       read({

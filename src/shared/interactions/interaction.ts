@@ -128,10 +128,12 @@ type CreateRead = CreateRequest | Refusal<'invalid_input' | 'unsupported' | 'lim
 const optionalSchema = (raw: unknown) => (raw === undefined ? undefined : readAnswerSchema(raw))
 
 /**
- * Liest die Argumente von create_interaction. Ein Ablaufdatum muss nach `now`
- * liegen. Eine abgewiesene Eingabe reserviert nichts: Sie legt nichts an.
+ * Liest die Argumente von create_interaction, ohne Uhr: Eine Wiederholung
+ * desselben Auftrags bleibt auch nach dem Ablaufdatum dieselbe Eingabe. Ob das
+ * Ablaufdatum für eine neue Anlage noch in der Zukunft liegt, prüft
+ * `staleExpiry`. Eine abgewiesene Eingabe reserviert nichts.
  */
-export function readCreateRequest(raw: unknown, now: number): CreateRead {
+export function readCreateRequest(raw: unknown): CreateRead {
   const frame = v.safeParse(createFrameSchema, raw)
   if (!frame.success) return invalidInput(frame.issues)
   const input = frame.output
@@ -143,7 +145,6 @@ export function readCreateRequest(raw: unknown, now: number): CreateRead {
   const schema = optionalSchema(input.schema)
   if (schema && 'reason' in schema) return schema
   const expiresAt = input.expiresAt === undefined ? undefined : Date.parse(input.expiresAt)
-  if (expiresAt !== undefined && !(expiresAt > now)) return refuse('invalid_input', '/expiresAt')
   return {
     requestKey: input.requestKey,
     ...framing,
@@ -154,6 +155,10 @@ export function readCreateRequest(raw: unknown, now: number): CreateRead {
     waitMs: input.waitMs ?? 0
   }
 }
+
+/** Eine neue Anlage braucht ein Ablaufdatum nach `now`; sonst `invalid_input` an `/expiresAt`. */
+export const staleExpiry = (request: CreateRequest, now: number): Refusal<'invalid_input'> | undefined =>
+  request.expiresAt !== undefined && request.expiresAt <= now ? refuse('invalid_input', '/expiresAt') : undefined
 
 /** Der offene Zustand nach Modus: informativ veröffentlicht oder auf Antwort wartend. */
 const openState = (mode: WaitMode): InteractionState => (mode === 'informational' ? 'published' : 'pending')

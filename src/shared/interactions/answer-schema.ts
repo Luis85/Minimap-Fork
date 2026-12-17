@@ -54,7 +54,13 @@ const scalar = v.union([v.string(), v.number(), v.boolean(), v.null()])
 const text = v.pipe(v.string(), v.maxLength(ANSWER_SCHEMA_LIMITS.text))
 const size = v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(ANSWER_SCHEMA_LIMITS.size)))
 const bound = v.optional(v.pipe(v.number(), v.finite()))
-const propertyName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
+/** Ein Feldname; Namen, die den Prototyp eines Objekts erreichen, sind keine. */
+const propertyName = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(64),
+  v.check((name) => !['__proto__', 'constructor', 'prototype'].includes(name))
+)
 const common = {
   title: v.optional(text),
   description: v.optional(text),
@@ -135,20 +141,35 @@ function readNode(raw: unknown, path: string, depth: number, walk: Walk): Read {
   return readChildren(raw, path, depth, walk)
 }
 
+/** Die Felder eines Objektknotens als eigene Schlüssel, eingepackt: Ein Feld darf `reason` heißen. */
+function readProperties(
+  raw: Record<string, unknown>,
+  path: string,
+  depth: number,
+  walk: Walk
+): { fields: Record<string, AnswerSchema> } | Exclude<Read, AnswerSchema> {
+  const fields: [string, AnswerSchema][] = []
+  for (const [name, child] of Object.entries(raw)) {
+    // Valibot überspringt `__proto__` in einem Record; hier wird er abgewiesen, nicht übergangen.
+    if (!v.is(propertyName, name)) return refuse('invalid_input', `${path}/properties/${name}`)
+    const read = readNode(child, `${path}/properties/${name}`, depth + 1, walk)
+    if ('reason' in read) return read
+    fields.push([name, read])
+  }
+  return { fields: Object.fromEntries(fields) }
+}
+
 /** Liest `properties` und `items` und prüft, dass `required` nur bekannte Felder nennt. */
 function readChildren(raw: Record<string, unknown>, path: string, depth: number, walk: Walk): Read {
   const node: Record<string, unknown> = { ...raw }
   if (isRecord(raw['properties'])) {
-    const properties: Record<string, AnswerSchema> = {}
-    for (const [name, child] of Object.entries(raw['properties'])) {
-      const read = readNode(child, `${path}/properties/${name}`, depth + 1, walk)
-      if ('reason' in read) return read
-      properties[name] = read
-    }
-    node['properties'] = properties
+    const properties = readProperties(raw['properties'], path, depth, walk)
+    if (!('fields' in properties)) return properties
+    node['properties'] = properties.fields
   }
   const required = Array.isArray(raw['required']) ? raw['required'] : []
-  if (required.some((name) => !isRecord(raw['properties']) || !(String(name) in raw['properties'])))
+  const declared = isRecord(raw['properties']) ? raw['properties'] : {}
+  if (required.some((name) => !Object.hasOwn(declared, String(name))))
     return refuse('invalid_input', path + '/required')
   if (raw['items'] !== undefined) {
     const items = readNode(raw['items'], path + '/items', depth + 1, walk)
@@ -175,10 +196,10 @@ const wrong = (path: string): Refusal<'invalid_input'> => refuse('invalid_input'
 function checkObject(schema: Extract<AnswerSchema, { type: 'object' }>, value: unknown, path: string): Problem {
   if (!isRecord(value)) return wrong(path)
   const properties = schema.properties ?? {}
-  const missing = (schema.required ?? []).find((name) => !(name in value))
+  const missing = (schema.required ?? []).find((name) => !Object.hasOwn(value, name))
   if (missing !== undefined) return wrong(`${path}/${missing}`)
   for (const [name, item] of Object.entries(value)) {
-    const child = properties[name]
+    const child = Object.hasOwn(properties, name) ? properties[name] : undefined
     if (child === undefined) {
       if (schema.additionalProperties === false) return wrong(`${path}/${name}`)
       continue
