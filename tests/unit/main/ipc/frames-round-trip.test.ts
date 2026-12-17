@@ -10,10 +10,10 @@ import { MessageChannel, type MessagePort } from 'node:worker_threads'
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApi } from '@src/shared/contract/client'
+import { streamOf } from '@tests/connection-ipc/port-frames'
 import { contract } from '@src/shared/contract'
 import type { Entry } from '@src/shared/contract/define'
 import { connectFrames } from '@src/shared/contract/frame-transport'
-import type { FrameStream } from '@src/shared/contract/frames'
 import { remoteFailure } from '@src/shared/failure'
 import { settingsSchema, type SettingChange } from '@src/shared/settings'
 import { createRouter, type Router } from '@src/main/ipc/router'
@@ -21,24 +21,6 @@ import type { RouterIpc } from '@src/main/ports/app-shell'
 import type { Connection } from '@src/main/ports/connection'
 import type { ConnectionIpc } from '@src/main/ports/connection-ipc'
 import { publish } from '@src/main/page/publish'
-
-/** Eine Seite eines Ports als Strom von Rahmen; schließt der Port, endet der Strom. */
-function streamOf(port: MessagePort): FrameStream<unknown> {
-  let closed = false
-  return {
-    post: (frame) => {
-      if (!closed) port.postMessage(frame)
-    },
-    receive: (receiver) => {
-      port.on('message', (value: unknown) => receiver.frame(value))
-      port.once('close', () => receiver.closed('closed'))
-    },
-    close: () => {
-      closed = true
-      port.close()
-    }
-  }
-}
 
 const ports: MessagePort[] = []
 afterEach(() => {

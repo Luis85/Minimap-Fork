@@ -75,9 +75,13 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeEvents } from './events'
+import type { LiveEvents } from '../../page/event-sink'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
+  liveEvents: Pick<LiveEvents, 'subscribe'>
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -250,6 +254,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
+      routeEvents(router, parts.liveEvents),
       jobs,
       routeNative(
         router,
