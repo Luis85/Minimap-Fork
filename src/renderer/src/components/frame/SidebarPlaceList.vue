@@ -139,6 +139,7 @@ defineExpose({ focusList })
           <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
         </li>
       </ul>
+      <p v-if="group.empty" class="side-group-empty">{{ group.empty }}</p>
     </template>
   </div>
 </template>
@@ -148,6 +149,14 @@ defineExpose({ focusList })
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+
+/* Ein leerer Abschnitt (whiteboards/05): das Wort eingerückt wie die Titel der Zeilen. */
+.side-group-empty {
+  margin: 0;
+  padding: 4px 16px 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 
 /* Wie die anderen leeren Listen der Seitenleiste: ein Wort auf der Linie bei 16 px. */

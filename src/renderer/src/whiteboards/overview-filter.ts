@@ -41,7 +41,8 @@ export interface OverviewFilter {
  */
 export type OverviewResult<B> = { kind: 'boards'; boards: B[] } | { kind: 'empty' } | { kind: 'noMatch' }
 
-const inView = (board: FilterableBoard, view: OverviewView): boolean =>
+/** Ob das Board in der Ansicht steht; archivierte prüft `overviewResult`. */
+export const inView = (board: FilterableBoard, view: OverviewView): boolean =>
   view === 'all' || (view === 'ungrouped' ? board.group === undefined : board.group === view)
 
 /** Trifft der Name die Suche? Groß- und Kleinschreibung zählt nicht, Leerraum am Rand auch nicht. */

@@ -54,5 +54,18 @@ export const whiteboards: WhiteboardsMessages = {
       gone: 'Group no longer exists',
       loop: 'A group cannot move into its own subgroup'
     }
+  },
+  /** Pinning and reordering per view (whiteboards/05). */
+  priority: {
+    pin: 'Pin',
+    unpin: 'Unpin',
+    pinBoard: (name: string) => `Pin ${name}`,
+    unpinBoard: (name: string) => `Unpin ${name}`,
+    pinned: 'Pinned',
+    others: 'Other whiteboards',
+    noPins: 'None pinned',
+    section: (name: string, count: number) => `${name} · ${count}`,
+    forward: 'Move forward',
+    backward: 'Move back'
   }
 }

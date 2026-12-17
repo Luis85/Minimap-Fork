@@ -52,6 +52,19 @@ export const whiteboards = {
       gone: 'Gruppe nicht mehr vorhanden',
       loop: 'Eine Gruppe kann nicht in ihre eigene Untergruppe'
     }
+  },
+  /** Anheften und Umordnen je Ansicht (whiteboards/05). */
+  priority: {
+    pin: 'Anheften',
+    unpin: 'Loslösen',
+    pinBoard: (name: string) => `${name} anheften`,
+    unpinBoard: (name: string) => `${name} loslösen`,
+    pinned: 'Angeheftet',
+    others: 'Weitere Whiteboards',
+    noPins: 'Keine angeheftet',
+    section: (name: string, count: number) => `${name} · ${count}`,
+    forward: 'Nach vorne',
+    backward: 'Nach hinten'
   }
 }
 
