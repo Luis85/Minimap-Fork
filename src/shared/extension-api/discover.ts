@@ -52,6 +52,8 @@ export interface UserExtension {
   readonly hash?: string
   /** Aus dem Ordner und vertraut: die Umgebung in der Adresse ihrer Dateien (`extensionUrl`, erweiterungen/11). */
   readonly scope?: string
+  /** Ihr Ordner liegt im Entwicklungsordner, und der Entwicklermodus ist an (erweiterungen/13, Q36). */
+  readonly development?: true
 }
 
 interface Rules {

@@ -17,7 +17,14 @@
  * den Code der bereiten aus den Nutzerdaten und den vertrauten aus den Ordnern, dort nur Bytes mit dem Hash der Lesung.
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
+ *
+ * Entwicklermodus (erweiterungen/13, Q36, `./extension-development.ts`): Eine Erweiterung, deren Ordner im
+ * Entwicklungsordner liegt, trägt die Marke `development`. Aus einem Ordner der Umgebung ist sie dann ohne
+ * Vertrauensfrage bereit, denn nach jedem Bau ändert sich ihr Hash. Sonst bleibt alles gleich: Gelesen wird wie
+ * sonst, und das Protokoll liefert nur Bytes mit dem Hash der letzten Lesung. Ohne Modus, ohne Ordner oder außerhalb
+ * fragt die Vertrauensfrage wie immer.
  */
+import { join } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { resolveExtensions, type ExtensionPlace, type UserExtension } from '../../../shared/extension-api/discover'
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
@@ -27,6 +34,7 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AppData } from '../../ports/app-data'
 import type { SchemeResponse } from '../../ports/app-shell'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { ExtensionDevelopment } from './extension-development'
 import { createExtensionTrust, digestOf, FILE_BYTES, type ExtensionContent, type SaveResult } from './extension-trust'
 
 /** So groß darf ein Manifest sein. */
@@ -56,6 +64,8 @@ interface Options {
   data: Pick<AppData, 'read' | 'setKey'>
   /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
   safeMode?: boolean
+  /** Entwicklermodus und Entwicklungsordner (erweiterungen/13); ohne immer aus. */
+  development?: ExtensionDevelopment
 }
 
 /** Ein Haupt-Teil für den Erweiterungs-Host: die Instanz (`<id>` oder `<id>.<scope>`), ihr Manifest und der Code. */
@@ -86,10 +96,21 @@ export interface UserExtensions {
   manifestOf(id: string, environment?: AbsolutePath): ExtensionManifest | undefined
   /** Die Manifeste aller bereiten der letzten Lesungen, aus den Nutzerdaten und den vertrauten Ordnern. */
   readyManifests(): ExtensionManifest[]
+  /** Entwicklermodus und Entwicklungsordner (erweiterungen/13): für die Routen des Fensters und die Werkzeuge. */
+  readonly development: ExtensionDevelopment
+}
+
+/** Ohne Entwicklermodus: aus, und nichts lässt sich wählen. */
+const NO_DEVELOPMENT: ExtensionDevelopment = {
+  state: () => ({ on: false }),
+  folder: () => undefined,
+  covers: () => false,
+  setOn: () => ({ reason: 'failed' }),
+  choose: () => ({ reason: 'failed' })
 }
 
 export function createUserExtensions(options: Options): UserExtensions {
-  const { files, userFolder, appVersion, reserved, data, safeMode = false } = options
+  const { files, userFolder, appVersion, reserved, data, safeMode = false, development = NO_DEVELOPMENT } = options
   const trust = createExtensionTrust({ files, data })
   /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
   let ready = new Map<string, UserExtension>()
@@ -118,9 +139,12 @@ export function createUserExtensions(options: Options): UserExtensions {
         const folder = childEntry(IN_FOLDER, one.id)
         const content = folder && (await trust.contentOf(environment, folder))
         if (!content) return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
-        const state = trustState(one.id, content.hash, trusted)
+        // Im Entwicklungsordner ohne Frage (Q36); gelesen und ausgeliefert wird wie sonst.
+        const exempt = development.covers(join(environment, '.minimap', 'extensions', one.id))
+        const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
         if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest })
-        return { ...one, state, hash: content.hash, ...(state.kind === 'ready' && { scope }) }
+        const marks = { ...(state.kind === 'ready' && { scope }), ...(exempt && { development: true as const }) }
+        return { ...one, state, hash: content.hash, ...marks }
       })
     )
     const present = listed.filter(({ place }) => place === 'folder').map(({ id }) => id)
@@ -175,7 +199,11 @@ export function createUserExtensions(options: Options): UserExtensions {
   return {
     async list(environment) {
       if (safeMode) return withoutCode(await scanBoth(environment))
-      const resolved = await scanBoth(environment)
+      const resolved = (await scanBoth(environment)).map((one) =>
+        one.place === 'user' && development.covers(join(userFolder, one.id))
+          ? { ...one, development: true as const }
+          : one
+      )
       ready = new Map(
         resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
       )
@@ -216,6 +244,7 @@ export function createUserExtensions(options: Options): UserExtensions {
       const scope = environment && scopes.get(environment)
       return ready.get(id)?.manifest ?? (scope ? folders.get(scope)?.ready.get(id)?.manifest : undefined)
     },
+    development,
     readyManifests: () =>
       [...ready.values(), ...[...folders.values()].flatMap((folder) => [...folder.ready.values()])].flatMap(
         ({ manifest }) => (manifest ? [manifest] : [])

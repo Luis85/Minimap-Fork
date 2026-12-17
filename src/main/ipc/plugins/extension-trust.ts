@@ -3,7 +3,8 @@
  * Erweiterung unter `.minimap/extensions/<id>/` und das gespeicherte Vertrauen in `userData/extension-trust.json`.
  *
  * Der Inhalt ist jede Datei im Ordner der Erweiterung, auch in Unterordnern (Manifest, Bündel, Teile davon); Verweise
- * zählen nicht und werden nicht geliefert. Je Datei steht ihr SHA-256; der Hash der Erweiterung ist der SHA-256 über
+ * zählen nicht und werden nicht geliefert, ebenso wenig Ordner `node_modules` (erweiterungen/13): Dort liegen die
+ * Abhängigkeiten zum Bauen; ausgeliefert und gestartet werden nur Dateien mit Hash, also nichts daraus. Je Datei steht ihr SHA-256; der Hash der Erweiterung ist der SHA-256 über
  * Pfade und Hashes (`contentText`). Eine Datei, deren Stempel gleich blieb, wird nicht noch einmal gelesen. Mehr als
  * `MAX_FILES` Dateien oder eine, die sich nicht lesen lässt: kein Hash, die Erweiterung lädt nicht.
  *
@@ -17,6 +18,8 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 
 /** So viele Dateien darf eine Erweiterung im Ordner haben. */
 const MAX_FILES = 2000
+/** Der Ordner der Abhängigkeiten zum Bauen: zählt nicht zum Inhalt (erweiterungen/13). */
+const DEPENDENCIES = 'node_modules'
 /** So groß darf eine Datei sein (wie beim Ausliefern). */
 export const FILE_BYTES = 20_000_000
 
@@ -76,7 +79,7 @@ export function createExtensionTrust({ files, data }: Options): ExtensionTrust {
       if (!entry || out.length > MAX_FILES) return false
       const path = prefix ? `${prefix}/${name}` : name
       if (kind === 'file') out.push({ path, entry, stamp })
-      else if (kind === 'folder' && !(await walk(root, entry, path, out))) return false
+      else if (kind === 'folder' && name !== DEPENDENCIES && !(await walk(root, entry, path, out))) return false
     }
     return out.length <= MAX_FILES
   }

@@ -34,7 +34,9 @@ const userExtension = v.object({
   state: loadState,
   manifest: v.optional(v.unknown()),
   hash: v.optional(hash),
-  scope: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9]+$/)))
+  scope: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9]+$/))),
+  /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13): lädt ohne Vertrauensfrage, mit „Neu laden“. */
+  development: v.optional(v.literal(true))
 })
 
 /** Gespeichert, oder warum nicht: kein Ordner im Fenster, Schreiben gescheitert. */
@@ -66,6 +68,11 @@ export const userExtensions = {
   }),
   /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern; über den Ablauf zum Beenden (Rückfrage). */
   restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing }),
+  /**
+   * Eine Erweiterung im Entwicklungsordner wurde neu geladen, über das Werkzeug `reload_extension` (erweiterungen/13):
+   * Jedes Fenster liest die Liste neu und lädt ihr Renderer-Bündel beim nächsten Gebrauch frisch.
+   */
+  reloaded: event('user-extensions.reloaded', v.object({ id: v.pipe(v.string(), v.maxLength(200)) })),
   /** Der Kern hat eine Erweiterung mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise. */
   disabled: event(
     'user-extensions.disabled',

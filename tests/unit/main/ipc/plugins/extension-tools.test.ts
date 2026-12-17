@@ -33,6 +33,7 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
   const listed: UserExtension[] = options.listed ?? [{ id: 'zaehler', place: 'folder', state: { kind: 'ready' } }]
   const list = vi.fn(async (_environment?: AbsolutePath) => listed)
   const refresh = vi.fn(async () => {})
+  const reloaded = vi.fn()
   let tokens = 0
   const tools = createExtensionTools({
     host,
@@ -41,11 +42,12 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
     extensions: { list, readyManifests: () => [manifest] },
     supervisor: { failures: () => new Map([['kaputt', 'crashed' as const]]), refresh },
     developmentFolder: () => options.development,
+    reloaded,
     platform: 'posix',
     token: () => `token-${++tokens}`
   })
   const ask = async (message: object) => host.connect().send(message)
-  return { host, appData, tools, list, refresh, ask }
+  return { host, appData, tools, list, refresh, reloaded, ask }
 }
 
 const grantOf = (host: ReturnType<typeof fakeStudioToolHost>, key: string) =>
@@ -158,12 +160,20 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
     expect(await absent.ask({ token: 'token-1', op: 'status' })).toEqual({ reason: 'not-found' })
   })
 
-  it('Neuladen liest die Liste neu und gleicht den Erweiterungs-Host ab', async () => {
-    const { tools, ask, list, refresh } = setup({ development: environment })
+  it('Neuladen liest die Liste neu, gleicht den Erweiterungs-Host ab und sagt es den Fenstern (erweiterungen/13)', async () => {
+    const { tools, ask, list, refresh, reloaded } = setup({ development: environment })
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await ask({ token: 'token-1', op: 'reload' })).toMatchObject({ ok: true, result: { id: 'zaehler' } })
     expect(list).toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledOnce()
+    expect(reloaded).toHaveBeenCalledWith('zaehler')
+  })
+
+  it('außerhalb des Entwicklungsordners erfährt kein Fenster etwas', async () => {
+    const { tools, ask, reloaded } = setup()
+    await tools.start(environment, { id: 'zaehler', place: 'folder' })
+    expect(await ask({ token: 'token-1', op: 'reload' })).toEqual({ reason: 'not-development-folder' })
+    expect(reloaded).not.toHaveBeenCalled()
   })
 
   it('die Ereignisse laufender Erweiterungen kommen als Daten, ohne Entwicklungsordner', async () => {

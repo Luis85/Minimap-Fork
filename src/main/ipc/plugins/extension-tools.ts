@@ -9,7 +9,7 @@
  *   Token. Ein altes Token gilt nicht mehr.
  * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`. `status` und `reload` wirken nur, wenn der Ordner der
  *   Erweiterung im Entwicklungsordner liegt, den der Nutzer wählte (Q36, erweiterungen/13); `reload` liest die Liste
- *   neu und gleicht den Erweiterungs-Host ab (`refresh`). `events` liefert die eigenen Ereignisse der laufenden
+ *   neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`, erweiterungen/13). `events` liefert die eigenen Ereignisse der laufenden
  *   Erweiterungen (`readyManifests`, erweiterungen/16).
  *
  * Vertrauen setzt das Gateway nie: Nach einem Bau ändert sich der Hash, und das Fenster fragt neu (Q7, Q36). Es
@@ -51,6 +51,8 @@ interface Options {
   supervisor: { failures(): ReadonlyMap<string, FailureReason>; refresh(): Promise<void> }
   /** Der Entwicklungsordner, den der Nutzer im Entwicklermodus wählte (erweiterungen/13); ohne keiner. */
   developmentFolder(): AbsolutePath | undefined
+  /** Nach `reload`: Die Fenster lesen die Liste neu und laden das Renderer-Bündel frisch (erweiterungen/13). */
+  reloaded?(id: string): void
   platform: PathPlatform
   /** Nur im Test ersetzt: 32 Zufallsbytes. */
   token?: () => string
@@ -116,6 +118,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
     if (read.output.op === 'reload') {
       const status = await statusOf(grant)
       await options.supervisor.refresh()
+      options.reloaded?.(grant.target.id)
       return status
     }
     return statusOf(grant)
