@@ -13,6 +13,15 @@ import { m } from '../composables/use-i18n'
 
 type CountedSession = Pick<Session, 'id' | 'archived' | 'status'>
 
+/**
+ * Der Zähler eines Ribbon-Bereichs einer Erweiterung (`ribbonCount` im Renderer-Teil, erweiterungen/18): was dich
+ * braucht (Amber, Zahl auf dem Symbol und in der Summe der Titelzeile), sonst ein Wort aus ihrem Katalog.
+ */
+export interface PluginAreaCount {
+  needs?: number
+  word?: string
+}
+
 /** Was die Zähler lesen, ungefiltert; `undefined`, solange die Sessions nicht geladen sind. */
 export interface CountSources {
   sessions: readonly CountedSession[] | undefined
@@ -30,6 +39,8 @@ export interface CountSources {
   prototypes: number
   /** Offene Rückmeldungen über alle Prototypen. */
   openNotes: number
+  /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18). */
+  plugins?: Readonly<Record<string, PluginAreaCount>>
 }
 
 /** Der Zähler eines Bereichs: Text unter dem Namen, Statusfarbe nur mit Wort. */
@@ -51,9 +62,16 @@ function sessionsWith(sessions: readonly CountedSession[] | undefined, status: S
 export const sessionsNeedingYou = (sessions: readonly CountedSession[] | undefined): number =>
   sessionsWith(sessions, 'needs-you')
 
-/** Die Summe in der Titelzeile: Sessions und Inbox, die dich brauchen. */
-export const attentionTotal = (sources: Pick<CountSources, 'sessions' | 'inboxNeeds'>): number =>
-  sessionsNeedingYou(sources.sessions) + sources.inboxNeeds
+/** Was die Bereiche der Erweiterungen brauchen, je Bereich. */
+const pluginNeeds = (sources: Pick<CountSources, 'plugins'>): [string, number][] =>
+  Object.entries(sources.plugins ?? {}).flatMap(([area, { needs }]) => (needs ? [[area, needs]] : []))
+
+/** Die Summe in der Titelzeile: Sessions, Inbox und Bereiche der Erweiterungen, die dich brauchen. */
+export const attentionTotal = (sources: Pick<CountSources, 'sessions' | 'inboxNeeds' | 'plugins'>): number =>
+  pluginNeeds(sources).reduce(
+    (sum, [, needs]) => sum + needs,
+    sessionsNeedingYou(sources.sessions) + sources.inboxNeeds
+  )
 
 const needsYou = (n: number): AreaCount => ({ text: m().workflow.needsYou.count(n), tone: 'needs-you', spoken: true })
 const running = (n: number): AreaCount => ({ text: m().workflow.needsYou.running(n), tone: 'running', spoken: true })
@@ -76,9 +94,16 @@ function inboxCount({ inboxNeeds, inboxUnread }: CountSources): AreaCount | unde
   return inboxUnread ? word(m().inbox.unread(inboxUnread)) : undefined
 }
 
+/** Der Zähler eines Bereichs einer Erweiterung: was dich braucht vor ihrem Wort. */
+function pluginCount({ needs, word: text }: PluginAreaCount): AreaCount | undefined {
+  if (needs) return needsYou(needs)
+  return text ? word(text) : undefined
+}
+
 /** Der Zähler je Bereich; ohne Eintrag steht nichts unter dem Namen. Dateien haben keinen. */
 export function areaCounts(sources: CountSources): AreaCounts {
   return {
+    ...Object.fromEntries(Object.entries(sources.plugins ?? {}).map(([area, count]) => [area, pluginCount(count)])),
     workspace: workspaceCount(sources),
     features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
     inbox: inboxCount(sources),
@@ -89,14 +114,15 @@ export function areaCounts(sources: CountSources): AreaCounts {
 }
 
 /**
- * Die Zahl auf dem Symbol: nur Sessions (auf Workspace) und Inbox, nur was dich braucht, 0 zeigt nichts.
- * Zusammen genau die Summe der Titelzeile (`attentionTotal`).
+ * Die Zahl auf dem Symbol: nur Sessions (auf Workspace), Inbox und Bereiche der Erweiterungen, nur was dich
+ * braucht, 0 zeigt nichts. Zusammen genau die Summe der Titelzeile (`attentionTotal`).
  */
 export function ribbonBadges(
-  sources: Pick<CountSources, 'sessions' | 'inboxNeeds'>
+  sources: Pick<CountSources, 'sessions' | 'inboxNeeds' | 'plugins'>
 ): Partial<Record<RibbonArea, number>> {
   const sessions = sessionsNeedingYou(sources.sessions)
   return {
+    ...Object.fromEntries(pluginNeeds(sources)),
     ...(sessions ? { workspace: sessions } : {}),
     ...(sources.inboxNeeds ? { inbox: sources.inboxNeeds } : {})
   }

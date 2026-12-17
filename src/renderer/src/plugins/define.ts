@@ -4,7 +4,8 @@
  * (`components/frame/MainPages.vue`, `EnvironmentView.vue`) setzt die Teile ein; nur er importiert diesen Ordner
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
-import type { Plugin } from '../../../shared/plugins/define'
+import { nameIn, type Plugin } from '../../../shared/plugins/define'
+import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
 /**
@@ -18,6 +19,9 @@ type WindowCommands<P extends Plugin> = {
   [K in keyof P['menuCommands']]: P['menuCommands'][K] extends { window: true } ? K : never
 }[keyof P['menuCommands']] &
   string
+
+/** Die Ribbon-Bereiche der Erweiterung, mit dem Namen aus ihren Daten. */
+type AreasOf<P extends Plugin> = keyof NonNullable<P['ribbonAreas']> & string
 
 interface RendererPlugin<P extends Plugin = Plugin> {
   readonly plugin: P
@@ -50,6 +54,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * (`SettingsFolder.vue`).
    */
   readonly folderSettings?: readonly object[]
+  /**
+   * Je Ribbon-Bereich der Erweiterung seine Liste in der Seitenleiste (erweiterungen/18), unter der Kopfzeile mit
+   * dem Namen aus den Daten (`SidePanel.vue`). Die Komponente bietet `focusList()` für „Gehe zu“ und die Schublade.
+   */
+  readonly sidebarLists?: { readonly [K in AreasOf<P>]?: object }
+  /**
+   * Je Ribbon-Bereich sein Zähler (erweiterungen/18): liest Stores, keine Composables; das Ribbon und die Summe der
+   * Titelzeile rufen ihn in ihrer Rechnung, er bleibt so reaktiv.
+   */
+  readonly ribbonCount?: { readonly [K in AreasOf<P>]?: () => PluginAreaCount }
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -60,7 +74,16 @@ export function defineRendererPlugin<P extends Plugin>(
 }
 
 /** Was die Behälter des Rahmens aus einem Renderer-Teil lesen. */
-type SlotPart = Pick<RendererPlugin, 'followers' | 'searchSources' | 'statusItems' | 'folderSettings'>
+type SlotPart = Pick<
+  RendererPlugin,
+  'plugin' | 'followers' | 'searchSources' | 'statusItems' | 'folderSettings' | 'sidebarLists' | 'ribbonCount'
+>
+
+/** Je Bereich der Beitrag eines Teils, mit dem Namen des Bereichs im Register (`nameIn`). */
+const perArea = <V>(list: readonly SlotPart[], part: (one: SlotPart) => Readonly<Record<string, V | undefined>>) =>
+  list.flatMap((one) =>
+    Object.entries(part(one)).flatMap(([area, value]) => (value ? [[nameIn(one.plugin, area), value] as const] : []))
+  )
 
 /**
  * Die Beiträge einer Liste zu den Behältern des Rahmens (erweiterungen/05), in ihrer Folge; ohne Erweiterung
@@ -71,7 +94,9 @@ export function slotsOf(list: readonly SlotPart[]) {
     followers: list.flatMap(({ followers }) => (followers ? [followers] : [])),
     searchSources: list.flatMap(({ searchSources }) => (searchSources ? [searchSources] : [])),
     statusItems: list.flatMap(({ statusItems }) => statusItems ?? []),
-    folderSettings: list.flatMap(({ folderSettings }) => folderSettings ?? [])
+    folderSettings: list.flatMap(({ folderSettings }) => folderSettings ?? []),
+    sidebarLists: perArea<object>(list, ({ sidebarLists }) => sidebarLists ?? {}),
+    ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(list, ({ ribbonCount }) => ribbonCount ?? {}))
   }
 }
 

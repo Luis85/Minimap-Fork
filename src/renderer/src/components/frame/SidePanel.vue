@@ -13,12 +13,14 @@
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet im Session-Baum
- * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63).
+ * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
+ * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import type { RibbonArea } from '../../../../shared/ribbon-areas'
+import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { pluginSidebarLists } from '../../plugins'
 import { isTypingTarget } from '../../util/typing-target'
 import { slashOpensSearch } from '../../search/app-search-keys'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -96,8 +98,12 @@ const sessionsVisible = computed(
 watch(sessionsVisible, (visible) => {
   if (!visible) filters.menuOpen = false
 })
-/** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
-const focusers: Record<RibbonArea, () => void> = {
+/** Die Listen der Bereiche der Erweiterungen, je Bereich; sie bieten `focusList()` (erweiterungen/18). */
+const pluginLists = new Map<string, { focusList?: () => void }>()
+const keepList = (area: string) => (list: unknown) =>
+  list ? pluginLists.set(area, list as { focusList?: () => void }) : pluginLists.delete(area)
+/** Je Bereich des Kerns, wie der Fokus in seinen Baum oder seine Liste kommt. */
+const focusers: Record<CoreRibbonArea, () => void> = {
   worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
@@ -130,7 +136,8 @@ async function focusCurrent(section?: 'sessions'): Promise<void> {
   await nextTick()
   if (shown.value === 'settings') settingsOutline.value?.focusList()
   else if (section === 'sessions' && area.value === 'workspace') sessionTree.value?.focusTree()
-  else focusers[area.value]()
+  else if (isCoreRibbonArea(area.value)) focusers[area.value]()
+  else pluginLists.get(area.value)?.focusList?.()
 }
 
 defineExpose({ reveal, focusCurrent })
@@ -229,6 +236,18 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="workflows" />
       <SidebarWorkflowList ref="workflowList" :shown="shown === 'workflows'" />
+    </div>
+    <div
+      v-for="[id, list] in pluginSidebarLists"
+      v-show="shown === id"
+      :id="`sidebar-panel-${id}`"
+      :key="id"
+      class="area-panel"
+      role="region"
+      :aria-labelledby="`sidebar-heading-name-${id}`"
+    >
+      <SidebarHeading :area="id" />
+      <component :is="list" :ref="keepList(id)" />
     </div>
     <div
       v-show="shown === 'settings'"

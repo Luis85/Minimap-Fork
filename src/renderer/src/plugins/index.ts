@@ -3,6 +3,7 @@
  * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat.
  */
 import type { CorePlugins } from '../../../shared/plugins'
+import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { slotsOf, type PageLoader, type RendererPartsOf } from './define'
@@ -28,8 +29,11 @@ const slots = slotsOf(rendererPlugins)
 /** Die Wörter der Erweiterungen in der Fußzeile. */
 export const pluginStatusItems: readonly object[] = slots.statusItems
 
+/** Je Ribbon-Bereich der Erweiterungen seine Liste in der Seitenleiste (erweiterungen/18, `SidePanel.vue`). */
+export const pluginSidebarLists = slots.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]
+
 /**
- * Gibt Stores, Suche und Einstellungen ihre Beiträge (Store `plugin-slots`): Sie stehen nicht im Rahmen, und nur
+ * Gibt Stores, Suche, Einstellungen und Zählern des Ribbons ihre Beiträge (Store `plugin-slots`): Sie stehen nicht im Rahmen, und nur
  * der Rahmen kennt die Renderer-Teile. Im Setup der Umgebung zu rufen, vor `useEnvironmentFollowers`.
  */
 export function providePluginSlots(): void {
@@ -37,4 +41,5 @@ export function providePluginSlots(): void {
   store.followers = slots.followers
   store.searchSources = slots.searchSources
   store.folderSettings = slots.folderSettings
+  store.ribbonCounts = slots.ribbonCounts
 }

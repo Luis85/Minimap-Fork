@@ -5,7 +5,13 @@
  * `shared/app-menu-commands.ts`, user-interface/05).
  */
 import { appMenuCommands, type GoCommand, type GoCommandId } from '../../../shared/app-menu-commands'
-import { isRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
+import {
+  isCoreRibbonArea,
+  isRibbonArea,
+  pluginRibbonArea,
+  type CoreRibbonArea,
+  type RibbonArea
+} from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
 
@@ -28,7 +34,7 @@ interface AreaStep {
  * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen die
  * Seitenleiste, wie sie ist. „Gehe zu › Sessions“ (Strg+Umschalt+S) steht unten bei `SESSIONS_STEP`.
  */
-const AREA_STEPS: Record<RibbonArea, AreaStep> = {
+const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   workspace: { overview: true, focus: false },
   features: { overview: true, focus: false },
   inbox: { overview: true, focus: false },
@@ -36,6 +42,13 @@ const AREA_STEPS: Record<RibbonArea, AreaStep> = {
   explorer: { overview: false, focus: true },
   worktrees: { overview: false, focus: true },
   studio: { overview: true, focus: true }
+}
+
+/** Der Schritt eines Bereichs: im Kern aus `AREA_STEPS`, bei einer Erweiterung aus ihren Daten (erweiterungen/18). */
+function areaStep(area: RibbonArea): AreaStep {
+  if (isCoreRibbonArea(area)) return AREA_STEPS[area]
+  const plugin = pluginRibbonArea(area)
+  return { overview: plugin?.overview === true, focus: plugin?.focus === true }
 }
 
 /**
@@ -125,7 +138,7 @@ function planPane(command: PaneCommand, state: GoState): GoPlan {
 
 export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
-  if (isRibbonArea(command)) return { do: 'area', area: command, ...AREA_STEPS[command] }
+  if (isRibbonArea(command)) return { do: 'area', area: command, ...areaStep(command) }
   switch (command) {
     case 'sessions':
       return { do: 'area', ...SESSIONS_STEP }

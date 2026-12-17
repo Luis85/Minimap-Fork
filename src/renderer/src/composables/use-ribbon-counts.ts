@@ -4,6 +4,7 @@ import { areaCounts, ribbonBadges, type AreaCounts } from '../frame/ribbon-count
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { useInboxStore } from '../stores/inbox'
 import { useInboxAttentionStore } from '../stores/inbox-attention'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
 import { useStudioStore } from '../stores/studio'
 import { useViewStore } from '../stores/view'
@@ -15,7 +16,7 @@ import { visibleFeatures } from '../workflow/feature-list'
 
 /**
  * Die Zähler des Ribbons aus den Stores (app-rahmen/69): Wort je Bereich und die Zahl
- * auf dem Symbol bei Sessions und Inbox. Die Regel steht rein in `frame/ribbon-counts.ts`;
+ * auf dem Symbol bei Sessions, Inbox und den Bereichen der Erweiterungen (`ribbonCount`, Store `plugin-slots`). Die Regel steht rein in `frame/ribbon-counts.ts`;
  * hier kommen die Quellen dazu, ungefiltert (Entscheidung 10).
  */
 export function useRibbonCounts(): {
@@ -31,6 +32,7 @@ export function useRibbonCounts(): {
   const view = useViewStore()
   const worktrees = useWorktreesStore()
   const studio = useStudioStore()
+  const slots = usePluginSlotsStore()
 
   const sources = computed(() => ({
     sessions: sessions.sessions,
@@ -41,7 +43,8 @@ export function useRibbonCounts(): {
     panes: view.arrangementPanes.length,
     worktrees: worktrees.worktrees.length,
     prototypes: studio.prototypes.length,
-    openNotes: studio.prototypes.reduce((sum, entry) => sum + entry.openNotes, 0)
+    openNotes: studio.prototypes.reduce((sum, entry) => sum + entry.openNotes, 0),
+    plugins: slots.counts
   }))
   return { counts: computed(() => areaCounts(sources.value)), badges: computed(() => ribbonBadges(sources.value)) }
 }

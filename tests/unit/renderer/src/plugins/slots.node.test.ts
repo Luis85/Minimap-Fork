@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
+import { ribbonProbe } from '@tests/support/ribbon-probe'
 import { pluginStatusItems } from '@src/renderer/src/plugins'
 import { defineRendererPlugin, slotsOf } from '@src/renderer/src/plugins/define'
 import type { SearchSource } from '@src/renderer/src/search/app-search'
@@ -48,6 +49,34 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     expect(slots.searchSources).toEqual([])
     expect(slots.statusItems).toEqual([])
     expect(slots.folderSettings).toEqual([])
+    expect(slots.sidebarLists).toEqual([])
+    expect(slots.ribbonCounts).toEqual({})
+  })
+
+  it('Liste der Seitenleiste und Zähler je Ribbon-Bereich, mit dem Namen des Bereichs (erweiterungen/18)', () => {
+    const list = { name: 'ProbeList' }
+    const count = () => ({ needs: 1 })
+    const part = defineRendererPlugin(ribbonProbe, {
+      pages: { 'probe-page': { component: {} } },
+      commands: {},
+      sidebarLists: { probe: list },
+      ribbonCount: { probe: count }
+    })
+    const slots = slotsOf([part])
+    expect(slots.sidebarLists).toEqual([['probe', list]])
+    expect(slots.ribbonCounts).toEqual({ probe: count })
+    const user = defineRendererPlugin(definePlugin({ ...ribbonProbe, id: 'fremd', origin: 'user' }), {
+      pages: { 'probe-page': { component: {} } },
+      commands: {},
+      sidebarLists: { probe: list }
+    })
+    expect(slotsOf([user]).sidebarLists).toEqual([['fremd.probe', list]])
+    defineRendererPlugin(ribbonProbe, {
+      pages: { 'probe-page': { component: {} } },
+      commands: {},
+      // @ts-expect-error Eine Liste gehört zu einem Ribbon-Bereich der Erweiterung.
+      sidebarLists: { inbox: list }
+    })
   })
 
   it('ein Teil ohne Beiträge trägt nichts bei; die Kern-Erweiterungen von heute keine', () => {

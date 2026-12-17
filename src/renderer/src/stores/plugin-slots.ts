@@ -1,11 +1,12 @@
 /**
  * Beiträge der Erweiterungen für Stellen außerhalb des Rahmens (erweiterungen/05): Stores, die dem Hauptprozess
- * folgen, Quellen der Suche im Ordner und Verweise unter „Dieser Ordner“ in den Einstellungen. Nur der Rahmen kennt die Renderer-Teile (Zone
+ * folgen, Quellen der Suche im Ordner, Verweise unter „Dieser Ordner“ in den Einstellungen und Zähler des Ribbons. Nur der Rahmen kennt die Renderer-Teile (Zone
  * `renderer-plugins`); er füllt diesen Store im Setup der Umgebung (`providePluginSlots`), die Composables und
  * Komponenten dort lesen ihn. Ohne Erweiterung bleibt er leer.
  */
 import { defineStore } from 'pinia'
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
+import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
@@ -15,5 +16,10 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const searchSources = shallowRef<readonly (() => readonly SearchSource[])[]>([])
   /** Komponenten, je ein Listeneintrag. */
   const folderSettings = shallowRef<readonly object[]>([])
-  return { followers, searchSources, folderSettings }
+  /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18); Ribbon und Titelzeile lesen `counts`. */
+  const ribbonCounts = shallowRef<Readonly<Record<string, () => PluginAreaCount>>>({})
+  const counts = computed(() =>
+    Object.fromEntries(Object.entries(ribbonCounts.value).map(([area, count]) => [area, count()]))
+  )
+  return { followers, searchSources, folderSettings, ribbonCounts, counts }
 })

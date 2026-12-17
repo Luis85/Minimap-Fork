@@ -9,6 +9,7 @@ import type { DeferCommand } from '../../../shared/agent-inbox/inbox-search'
 import { useInboxDeferrals } from './inbox-deferrals'
 import { useInboxStore } from './inbox'
 import { useInboxDelivery } from './inbox-delivery'
+import { usePluginSlotsStore } from './plugin-slots'
 import { useSessionsStore } from './sessions'
 import { useViewStore } from './view'
 
@@ -17,6 +18,7 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
   const sessions = useSessionsStore()
   const view = useViewStore()
   const delivery = useInboxDelivery()
+  const slots = usePluginSlotsStore()
   const continueReview = shallowRef(false)
   const target = shallowRef<InboxAttentionItem>()
   const reminders = useInboxDeferrals()
@@ -29,8 +31,11 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
       return false
     }
   }
-  // Die Summe der Zahlen im Ribbon: eine Zählregel für beide (app-rahmen/69, `frame/ribbon-counts.ts`).
-  const total = computed(() => attentionTotal({ sessions: sessions.sessions, inboxNeeds: items.value.length }))
+  // Die Summe der Zahlen im Ribbon: eine Zählregel für beide (app-rahmen/69, `frame/ribbon-counts.ts`), mit den
+  // Bereichen der Erweiterungen (erweiterungen/18).
+  const total = computed(() =>
+    attentionTotal({ sessions: sessions.sessions, inboxNeeds: items.value.length, plugins: slots.counts })
+  )
 
   async function visit(item: InboxAttentionItem): Promise<void> {
     if (await view.navigate({ type: 'page', kind: 'inbox' })) target.value = item

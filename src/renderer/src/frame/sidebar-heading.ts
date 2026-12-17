@@ -5,7 +5,7 @@
  * Ist der Name ein Weg zur Übersicht, steht sie gerade im Hauptbereich, und ist ein
  * Eintrag des Bereichs offen, dem der Pfeil zurück gilt?
  */
-import type { RibbonArea } from '../../../shared/ribbon-areas'
+import { pluginRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
 
 /** Wem eine Kopfzeile gehört: einem Ribbon-Bereich oder dem Abschnitt Sessions im Workspace. */
 export type HeadingArea = RibbonArea | 'sessions'
@@ -53,9 +53,13 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
   studio: (view) => ({ current: view.kind === 'studio', back: false })
 }
 
-/** Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. */
+/**
+ * Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. Ein Bereich einer Erweiterung mit Übersicht
+ * wie Inbox und Studio: aktuell, solange ihre Seite steht (erweiterungen/18).
+ */
 export function headingLink(area: HeadingArea, view: HeadingView): HeadingLink | undefined {
-  return RULES[area]?.(view)
+  const page = pluginRibbonArea(area)?.page
+  return page ? { current: view.kind === page, back: false } : RULES[area]?.(view)
 }
 
 /** Was der Name als Knopf bindet: der Pfeil zurück nennt „Zurück zu …“, die stehende Übersicht `aria-current`. */

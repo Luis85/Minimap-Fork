@@ -14,6 +14,8 @@
 import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
+import { areaName } from '../../frame/ribbon'
+import type { PluginRibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useDrawerStore } from '../../stores/drawer'
@@ -91,7 +93,7 @@ const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAct
  * Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle
  * zuklappen. Das Plus im Workspace öffnet den Umschalter mit Vorlagen und „Als Ansicht speichern …“.
  */
-const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
+const AREA_ACTIONS: Record<Exclude<HeadingArea, PluginRibbonArea> | 'settings', () => HeadingSlot[]> = {
   // Speichert die aktuelle Anordnung unter neuem Namen als Workspace; die Liste trägt den Dialog.
   workspace: () => [
     plus(t.value.workspace.add, () => emit('add-workspace'), {
@@ -116,10 +118,11 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })],
   settings: () => []
 }
-const buttons = computed(() => AREA_ACTIONS[props.area]())
+// Ein Bereich einer Erweiterung hat (noch) keine Aktionen (erweiterungen/18).
+const buttons = computed(() => (AREA_ACTIONS as Partial<Record<string, () => HeadingSlot[]>>)[props.area]?.() ?? [])
 
 const name = computed(() =>
-  props.area === 'settings' ? t.value.sidebar.ribbon.settings : t.value.sidebar.ribbon.areas[props.area]
+  props.area === 'settings' ? t.value.sidebar.ribbon.settings : areaName(t.value.sidebar.ribbon.areas, props.area)
 )
 const link = computed(() => {
   const view = mainView.view

@@ -1,4 +1,4 @@
-import type { RibbonArea } from '../../../shared/ribbon-areas'
+import { pluginRibbonArea, type CoreRibbonArea, type PluginRibbonArea } from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { SimplePage } from '../frame/pages'
 import { isFullscreen } from '../frame/workspace-view'
@@ -47,8 +47,10 @@ export function useOpenSession(): (session: Session) => void {
   }
 }
 
-/** Ein Bereich mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
-export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'> | 'sessions'
+/** Ein Bereich des Kerns mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
+type CoreOverviewArea = Exclude<CoreRibbonArea, 'explorer' | 'worktrees'> | 'sessions'
+/** Dazu die Bereiche der Erweiterungen; ihre Übersicht ist ihre Seite (`page` in den Daten, erweiterungen/18). */
+export type OverviewArea = CoreOverviewArea | PluginRibbonArea
 
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }
@@ -247,7 +249,7 @@ export function useSidebarActions() {
    * Kopfzeile. `false`: Die Navigation wurde verweigert (etwa eine Canvas mit Änderungen), der
    * Hauptbereich blieb. Der Workspace ohne gemerkte Anordnung zeigt trotzdem seine Liste.
    */
-  const overviews: Record<OverviewArea, () => Promise<boolean> | boolean> = {
+  const overviews: Record<CoreOverviewArea, () => Promise<boolean> | boolean> = {
     workspace: async () => {
       await actions.workspace()
       return true
@@ -263,5 +265,18 @@ export function useSidebarActions() {
     studio: () => actions.studio()
   }
 
-  return { ...actions, overview: (area: OverviewArea) => overviews[area]() }
+  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite, wie Inbox und Studio. */
+  async function pluginOverview(area: string): Promise<boolean> {
+    const page = pluginRibbonArea(area)?.page
+    if (!page) return true
+    drawer.close()
+    drag.closePicker()
+    return mainView.navigate([{ type: 'park' }, { type: 'page', kind: page as SimplePage }])
+  }
+
+  return {
+    ...actions,
+    overview: (area: OverviewArea) =>
+      Object.hasOwn(overviews, area) ? overviews[area as CoreOverviewArea]() : pluginOverview(area)
+  }
 }
