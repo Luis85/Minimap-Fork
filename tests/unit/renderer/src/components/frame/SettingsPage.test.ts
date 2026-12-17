@@ -76,7 +76,9 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
         'theme',
         'width',
         // Die Bereiche in der Leiste (app-rahmen/77).
-        ...RIBBON_AREAS.map((area) => `ribbon-${area}`)
+        ...RIBBON_AREAS.map((area) => `ribbon-${area}`),
+        // Die Kontexthinweise im nativen Chat (M15, D41).
+        ...[0, 1, 2].map((index) => `context-threshold-${index}`)
       ].sort()
     )
     const text = wrapper.text()

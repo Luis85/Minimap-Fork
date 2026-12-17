@@ -20,6 +20,7 @@ import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-are
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
+import { contextThresholdSchema, defaultContextThresholds } from './sessions/native-context-usage'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
@@ -199,7 +200,9 @@ export const SETTINGS = {
   /** Ordner, denen der Dialog „Projekt einrichten“ schon von selbst angeboten wurde. */
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
-  setupAutoOffer: v.optional(v.boolean(), true)
+  setupAutoOffer: v.optional(v.boolean(), true),
+  /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
+  contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds)
 }
 
 export type SettingKey = keyof typeof SETTINGS

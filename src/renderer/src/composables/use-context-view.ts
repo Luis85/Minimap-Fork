@@ -3,10 +3,16 @@ import { contextView, selectedModel } from '../../../shared/sessions/native-cont
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { Draft } from '../stores/native-chat'
 import { currentLocale } from './use-i18n'
+import { useSettingsStore } from '../stores/settings'
 
 export function useContextView(snapshot: Ref<NativeSnapshot>, draft: Ref<Pick<Draft, 'options'> | undefined>) {
+  const settings = useSettingsStore()
   const view = computed(() =>
-    contextView(snapshot.value.contextUsage, selectedModel(snapshot.value, draft.value?.options?.model))
+    contextView(
+      snapshot.value.contextUsage,
+      selectedModel(snapshot.value, draft.value?.options?.model),
+      settings.values.contextThresholds
+    )
   )
   const percent = computed(() => {
     const fraction = view.value.fraction

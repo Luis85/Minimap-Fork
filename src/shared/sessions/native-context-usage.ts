@@ -52,8 +52,27 @@ export function selectedModel(snapshot: Run, draftModel: string | undefined) {
   return draftModel ?? snapshot.lastRun?.config.model
 }
 
+/** Hinweisschwellen in Prozent: ganzzahlig 1–99, streng aufsteigend (D41). */
+export const contextThresholdSchema = v.pipe(
+  v.tuple([v.number(), v.number(), v.number()]),
+  v.check((values) =>
+    values.every(
+      (value, index) => Number.isInteger(value) && value >= 1 && value <= 99 && value > (values[index - 1] ?? 0)
+    )
+  )
+)
+type ContextThresholds = v.InferOutput<typeof contextThresholdSchema>
+export const defaultContextThresholds = (): ContextThresholds => [70, 85, 95]
+/** Die Reihe mit einer geänderten Schwelle, oder nichts, wenn sie dann nicht mehr gilt. */
+export function withThreshold(current: readonly number[], index: number, value: number) {
+  const read = v.safeParse(
+    contextThresholdSchema,
+    current.map((item, position) => (position === index ? value : item))
+  )
+  return read.success ? read.output : undefined
+}
+
 type ContextState = 'reported' | 'estimated' | 'last-known' | 'unknown'
-const contextThresholds = [70, 85, 95] as const
 interface ContextView {
   state: ContextState
   used?: number
@@ -78,7 +97,7 @@ function partsOf(usage: ContextUsage | undefined) {
 export function contextView(
   usage: ContextUsage | undefined,
   model: string | undefined,
-  thresholds: readonly number[] = contextThresholds
+  thresholds: readonly number[] = defaultContextThresholds()
 ): ContextView {
   const unknown: ContextView = { state: 'unknown', level: 0, parts: partsOf(undefined) }
   if (!usage || (usage.model && model && usage.model !== model)) return unknown

@@ -5,8 +5,10 @@ import {
   contextUsage,
   contextView,
   lastKnown,
-  selectedModel
+  selectedModel,
+  withThreshold
 } from '@src/shared/sessions/native-context-usage'
+import { readSettings } from '@src/shared/settings'
 
 const reported = v.parse(contextUsage, { used: 70000, limit: 100000, origin: 'reported', model: 'm', current: true })
 const unknownParts = { instructions: undefined, skills: undefined, files: undefined, conversation: undefined }
@@ -77,5 +79,18 @@ describe('Kontextanzeige mit Herkunft', () => {
     expect(selectedModel({ phase: 'free', lastRun }, 'draft')).toBe('draft')
     expect(selectedModel({ phase: 'free', lastRun }, undefined)).toBe('m')
     expect(selectedModel({ phase: 'ended', lastRun: null }, undefined)).toBeUndefined()
+  })
+
+  it('liest gespeicherte Schwellen mit Vorgabe 70/85/95 und fällt bei ungültigen Werten darauf zurück', () => {
+    expect(readSettings({}).values.contextThresholds).toEqual([70, 85, 95])
+    expect(readSettings({ contextThresholds: [50, 60, 90] }).values.contextThresholds).toEqual([50, 60, 90])
+    for (const stored of [[85, 70, 95], [70, 85, 100], [0, 85, 95], [70, 70, 95], [70, 85], 'x', [70.5, 85, 95]]) {
+      const read = readSettings({ contextThresholds: stored })
+      expect(read.values.contextThresholds).toEqual([70, 85, 95])
+      expect(read.invalid).toEqual(['contextThresholds'])
+    }
+    expect(withThreshold([70, 85, 95], 1, 80)).toEqual([70, 80, 95])
+    expect(withThreshold([70, 85, 95], 1, 96)).toBeUndefined()
+    expect(withThreshold([70, 85, 95], 2, Number.NaN)).toBeUndefined()
   })
 })

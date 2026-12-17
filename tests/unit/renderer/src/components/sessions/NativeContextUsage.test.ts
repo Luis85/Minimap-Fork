@@ -7,6 +7,7 @@ import NativeContextDetails from '@src/renderer/src/components/sessions/NativeCo
 import NativeContextUsage from '@src/renderer/src/components/sessions/NativeContextUsage.vue'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import type { SessionId } from '@src/shared/brands'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 
@@ -78,6 +79,22 @@ describe('Kontextmessung im Popover', () => {
     expect(list).toContain('AnweisungenUnbekannt')
     view.unmount()
   })
+})
+
+it('folgt den gespeicherten Schwellen für die Hinweise', async () => {
+  const reported = { used: 72000, limit: 100000, origin: 'reported', model: 'gross', current: true }
+  const draft = { ...newDraft(), options: { model: 'gross', effort: null, profile: 'read-only' as const } }
+  const { wrapper, api } = mountWithApp(NativeContextUsage, { props: { snapshot: snapshot('codex', reported), draft } })
+  useSettingsStore().follow()
+  await flushPromises()
+  expect(wrapper.get('[role=status]').text()).toBe('Kontext füllt sich')
+  api.emit('settings.changed', { key: 'contextThresholds', value: [50, 60, 72] })
+  await flushPromises()
+  expect(wrapper.get('[role=status]').text()).toBe('Nur wenig Kontext verfügbar')
+  api.emit('settings.changed', { key: 'contextThresholds', value: [80, 90, 95] })
+  await flushPromises()
+  expect(wrapper.find('[role=status]').exists()).toBe(false)
+  wrapper.unmount()
 })
 
 describe('Entwurfsbezüge im Kontext', () => {
