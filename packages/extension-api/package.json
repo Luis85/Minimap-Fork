@@ -12,7 +12,7 @@
       "default": "./index.js"
     }
   },
-  "dependencies": {
+  "peerDependencies": {
     "valibot": "1.6.0"
   },
   "files": [

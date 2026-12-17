@@ -20,6 +20,9 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 const MAX_FILES = 2000
 /** Der Ordner der Abhängigkeiten zum Bauen: zählt nicht zum Inhalt (erweiterungen/13). */
 const DEPENDENCIES = 'node_modules'
+/** Ob der Inhalt in diesen Eintrag hinabsteigt: in Ordner, außer dem der Abhängigkeiten. */
+const descends = (kind: string, name: string): boolean => kind === 'folder' && name !== DEPENDENCIES
+
 /** So groß darf eine Datei sein (wie beim Ausliefern). */
 export const FILE_BYTES = 20_000_000
 
@@ -79,7 +82,7 @@ export function createExtensionTrust({ files, data }: Options): ExtensionTrust {
       if (!entry || out.length > MAX_FILES) return false
       const path = prefix ? `${prefix}/${name}` : name
       if (kind === 'file') out.push({ path, entry, stamp })
-      else if (kind === 'folder' && name !== DEPENDENCIES && !(await walk(root, entry, path, out))) return false
+      else if (descends(kind, name) && !(await walk(root, entry, path, out))) return false
     }
     return out.length <= MAX_FILES
   }

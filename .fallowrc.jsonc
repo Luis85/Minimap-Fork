@@ -368,6 +368,9 @@
     // das fallow in HTML-Dateien außerhalb der Einstiege nicht verfolgt. Testdaten, kein App-Code.
     "fixtures/**/*.css",
     // Proben der typbasierten Regeln (tests/lint/typbasiert.test.ts): oxlint liest sie als Dateien, kein Import.
-    "tests/lint/typbasiert-proben/**"
+    "tests/lint/typbasiert-proben/**",
+    // Deklarationen des Typenpakets, erzeugt aus src/shared/ (erweiterungen/13, tests/lint/typenpaket.test.ts):
+    // eine Kopie für das Gerüst einer Erweiterung, kein App-Code; Duplikate von src/shared/ mit Absicht.
+    "packages/extension-api/types/**"
   ]
 }

@@ -26,6 +26,35 @@ const CATALOG_STUB = [
   ''
 ].join('\n')
 
+/**
+ * Was der Compiler nicht als Deklaration ausgibt (Module mit Fehlern beim Erzeugen, etwa zu große abgeleitete Typen):
+ * je Ziel die Namen, die Deklarationen daraus importieren. Sie gehören nicht zur API v1 und stehen als `unknown` da.
+ */
+function stubsFor(reached, has) {
+  const stubs = new Map()
+  for (const [file, text] of reached)
+    for (const match of text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'(\.[^']+)'/g)) {
+      const target = resolve(dirname(file), match[2])
+      if (has(target)) continue
+      const names = match[1].split(',').map((name) =>
+        name
+          .replace(/\btype\b/, '')
+          .split(/\bas\b/)[0]
+          .trim()
+      )
+      stubs.set(target, new Set([...(stubs.get(target) ?? []), ...names.filter(Boolean)]))
+    }
+  return new Map(
+    [...stubs].map(([target, names]) => [
+      target,
+      `/** Nicht Teil der API v1 (scripts/lib/extension-api-types.mjs). */\n${[...names]
+        .sort()
+        .map((name) => `export type ${name} = unknown;`)
+        .join('\n')}\n`
+    ])
+  )
+}
+
 /** Die Ziele relativer Importe einer Deklaration, als Pfade ohne Endung. */
 function importsOf(text, file) {
   return [...text.matchAll(/(?:from|import\()\s*['"](\.[^'"]+)['"]/g)].map((match) =>
@@ -35,7 +64,7 @@ function importsOf(text, file) {
 
 /**
  * Die Deklarationen, die die API erreicht: Pfad unter `types/` (`shared/…`) → Text. Folgt nur relativen Importen;
- * fremde Pakete (nur `valibot`) bleiben Importe und stehen als Abhängigkeit im Paket.
+ * fremde Pakete (nur `valibot`) bleiben Importe und stehen als Peer-Abhängigkeit im Paket.
  */
 export function extensionApiTypes(root) {
   const shared = join(root, 'src', 'shared')
@@ -69,8 +98,9 @@ export function extensionApiTypes(root) {
     reached.set(key, text)
     queue.push(...importsOf(text, key))
   }
+  const stubs = stubsFor(reached, (target) => reached.has(target) || reached.has(join(target, 'index')))
   const types = new Map()
-  for (const [file, text] of [...reached].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [file, text] of [...reached, ...stubs].sort(([a], [b]) => a.localeCompare(b))) {
     const path = relative(join(out, 'src'), `${file}.d.ts`).split(sep).join('/')
     types.set(path, HEADER + (path === CATALOG ? CATALOG_STUB : text))
   }

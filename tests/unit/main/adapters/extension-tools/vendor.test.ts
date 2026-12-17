@@ -42,7 +42,10 @@ describe('Typenpaket im Gerüst (erweiterungen/13)', () => {
     const own = json(join(folder, 'package.json')) as { devDependencies: Record<string, string> }
     expect(own.devDependencies['@minimap/extension-api']).toBe('file:./vendor/extension-api')
     const vendored = json(join(folder, 'vendor', 'extension-api', 'package.json'))
-    expect(vendored).toMatchObject({ name: '@minimap/extension-api', dependencies: { valibot: expect.any(String) } })
+    expect(vendored).toMatchObject({
+      name: '@minimap/extension-api',
+      peerDependencies: { valibot: expect.any(String) }
+    })
     expect(vendored).not.toHaveProperty('files')
     const runtime = (await import(pathToFileURL(join(folder, 'vendor', 'extension-api', 'index.js')).href)) as {
       defineExtension: <T>(extension: T) => T

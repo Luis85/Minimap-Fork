@@ -3,7 +3,7 @@
  * `scaffold_extension` es unter `vendor/extension-api/` in den Ordner der Erweiterung, und die `package.json` der
  * Vorlage nennt es mit `file:./vendor/extension-api`. Die Kopie braucht kein Repository: `index.d.ts` zeigt statt auf
  * `src/shared/` auf die erzeugten Deklarationen unter `types/` (`scripts/lib/extension-api-types.mjs`); fremd ist nur
- * `valibot`, als Abhängigkeit im Paket. Gebaut wird ohne die Kopie: Das Bündel importiert das Paket, Minimap stellt es
+ * `valibot`, als Peer-Abhängigkeit im Paket (npm installiert sie mit). Gebaut wird ohne die Kopie: Das Bündel importiert das Paket, Minimap stellt es
  * bereit (Q14).
  */
 import { readdir, readFile } from 'node:fs/promises'
@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 
 /** Wohin die Kopie im Ordner der Erweiterung kommt. */
-export const VENDOR = 'vendor/extension-api'
+const VENDOR = 'vendor/extension-api'
 
 const ownPackage = v.looseObject({ name: v.string(), version: v.string() })
 

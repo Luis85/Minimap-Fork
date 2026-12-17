@@ -23,13 +23,13 @@ import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { SaveResult } from './extension-trust'
 
 /** Der Stand: Modus an oder aus, der gewählte Ordner auch, wenn der Modus aus ist. */
-export interface DevelopmentState {
+interface DevelopmentState {
   readonly on: boolean
   readonly folder?: AbsolutePath
 }
 
 /** Der gewählte Ordner, oder warum nicht: zu weit oder nicht gespeichert. */
-export type ChooseFolderResult = { folder: AbsolutePath } | Refused<'too-broad' | 'failed'>
+type ChooseFolderResult = { folder: AbsolutePath } | Refused<'too-broad' | 'failed'>
 
 export interface ExtensionDevelopment {
   state(): DevelopmentState

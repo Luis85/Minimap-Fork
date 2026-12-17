@@ -48,7 +48,19 @@ describe('Typenpaket ohne Repository', () => {
       expect(types.has(`${target}.d.ts`) || types.has(`${target}/index.d.ts`), target).toBe(true)
   })
 
-  it('fremd ist nur valibot: Es steht als Abhängigkeit im Paket', () => {
+  it('jeder relative Import einer Deklaration hat sein Ziel im Paket', () => {
+    const missing = [...types].flatMap(([path, text]) =>
+      [...text.matchAll(/(?:from|import\()\s*['"](\.[^'"]+)['"]/g)].flatMap((match) => {
+        const target = join(dirname(path), match[1] ?? '')
+          .split(sep)
+          .join('/')
+        return types.has(`${target}.d.ts`) || types.has(`${target}/index.d.ts`) ? [] : [`${path} → ${match[1]}`]
+      })
+    )
+    expect(missing).toEqual([])
+  })
+
+  it('fremd ist nur valibot: npm installiert es als Peer-Abhängigkeit des Pakets mit', () => {
     const external = new Set(
       [...types.values()].flatMap((text) =>
         [...text.matchAll(/(?:from|import\()\s*['"]([^'".][^'"]*)['"]/g)].map((match) => match[1])
@@ -56,8 +68,8 @@ describe('Typenpaket ohne Repository', () => {
     )
     expect([...external]).toEqual(['valibot'])
     const own = JSON.parse(readFileSync(join(root, 'packages', 'extension-api', 'package.json'), 'utf8')) as {
-      dependencies?: Record<string, string>
+      peerDependencies?: Record<string, string>
     }
-    expect(Object.keys(own.dependencies ?? {})).toEqual(['valibot'])
+    expect(Object.keys(own.peerDependencies ?? {})).toEqual(['valibot'])
   })
 })
