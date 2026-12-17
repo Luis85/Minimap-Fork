@@ -2,6 +2,9 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { Worktrees } from '../../git'
+import type { AppData } from '../../ports/app-data'
+import { createWorkflowRuns } from '../../workflows'
+import { runningReview } from '../../../shared/workflow/repeat-check'
 
 type Trees = Pick<Worktrees, 'details' | 'ticketWorktree'>
 
@@ -17,4 +20,13 @@ export async function reviewHead(worktrees: Trees | undefined, environment: Abso
   const details = await worktrees.details(environment, path)
   if (!details.ok || withoutReviewArtifacts(details, item.path).uncommitted?.length !== 0) return
   return details.head
+}
+
+/**
+ * Läuft laut Laufjournal eine Prüfung dieses Tickets? Das Journal überdauert
+ * den Neustart; ein unlesbares Journal sperrt wie ein laufender Lauf.
+ */
+export function runningInJournal(data: AppData, environment: AbsolutePath, ticket: string) {
+  const journal = createWorkflowRuns(data, environment).list()
+  return 'reason' in journal || journal.runs.some((run) => runningReview(run, ticket))
 }

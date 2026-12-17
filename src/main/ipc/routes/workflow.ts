@@ -69,7 +69,7 @@ import type { Page } from '../../ports/page'
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
   returnSources?: ReturnSources
-  reviewBusy?: (root: AbsolutePath, path: string) => boolean
+  reviewBusy?: (root: AbsolutePath, path: string) => boolean | Promise<boolean>
   automaticReview?:
     | {
         set(root: AbsolutePath, on: boolean): boolean
@@ -186,7 +186,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
       const root = await notesRoot(sender)
-      if (input.action.kind === 'accept' && parts.reviewBusy?.(board.environmentPath, input.path))
+      if (input.action.kind === 'accept' && (await parts.reviewBusy?.(board.environmentPath, input.path)))
         return { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
       const result = await serial(JSON.stringify([root, input.path]), () =>
         decideTicket(board, root, notes, input, returnSources(parts, sender, root, board.environmentPath))

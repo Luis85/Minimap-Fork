@@ -170,7 +170,7 @@ async function outcomesClear(state: Verification) {
     independentClear(independent, state.input.head) &&
     (await chatClear(state)) &&
     !!runsClear(state, independent) &&
-    !state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path)
+    !(await state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path))
   )
 }
 function currentWindow({ sender, parts, board }: Verification) {
@@ -179,7 +179,7 @@ function currentWindow({ sender, parts, board }: Verification) {
 async function stillCurrent(state: Verification) {
   const { parts, board, ticket, input } = state
   const after = await parts.returnSources?.trees.details(board.environmentPath, input.worktree)
-  if (parts.reviewBusy?.(board.environmentPath, ticket.path) || !after?.ok) return false
+  if ((await parts.reviewBusy?.(board.environmentPath, ticket.path)) || !after?.ok) return false
   const clean = withoutReviewArtifacts(after, ticket.path).uncommitted?.length === 0
   return after.head === input.head && clean && currentWindow(state)
 }

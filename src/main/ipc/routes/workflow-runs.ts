@@ -20,10 +20,10 @@ import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 import { workflowConfigOf, type Board } from '../../workflow'
 import type { Worktrees } from '../../git'
-import { planIndexes, matchesRepeat, runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
-import { reviewHead } from './review-head'
+import { reviewHead, runningInJournal } from './review-head'
 import { backgroundChecks } from './background-checks'
 
 export interface RunActors {
@@ -160,10 +160,15 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     saveSecret: (input, sender) => monitor(sender).saveSecret(input.name, input.value)
   })
   return {
-    reviewBusy(root: AbsolutePath, ticket: string) {
+    /** Sperrt die Abnahme auch ohne Monitor der Oberfläche, etwa nach einem
+     * Neustart: Ein Fenster der Umgebung bekommt seinen Monitor, der unterbrochene
+     * Läufe wiederherstellt; entscheidend ist danach allein das Laufjournal. */
+    async reviewBusy(root: AbsolutePath, ticket: string) {
       if (checks.busy(root, ticket)) return true
-      const list = monitors.get(root)?.list()
-      return !!list && 'items' in list && list.items.some(({ run }) => runningReview(run, ticket))
+      const owner = parts.registry.environmentPages().find(({ environment }) => environment.path === root)?.page
+      const local = monitors.get(root) ?? (owner && live(root, owner) ? monitor(owner) : undefined)
+      await local?.ready
+      return checks.busy(root, ticket) || runningInJournal(parts.appData, root, ticket)
     },
     dispose() {
       closed = true
