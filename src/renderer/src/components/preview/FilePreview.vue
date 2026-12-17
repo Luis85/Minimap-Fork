@@ -10,7 +10,7 @@ import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useFileViews } from '../../composables/use-file-views'
 import { usePreviewFeed } from '../../composables/use-preview-feed'
 import { usePreviewPlace } from '../../composables/use-preview-place'
-import { useViewLeave } from '../../composables/use-view-leave'
+import { leaveKind, leaveOnEscape } from '../../preview/escape'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -119,17 +119,15 @@ const { readerBody, switchTo, fromReader, menu } = usePreviewPlace(
   }
 )
 
-const { leave, keydown } = useViewLeave(
-  { active: () => props.active, split: () => props.split },
-  {
-    back: () => emit('back'),
-    close: () => emit('close'),
-    exitFocus: () => useDocumentFocusStore().exit(),
-    restore: () => mainView.restore()
-  }
-)
+/** Zurück zur Übersicht oder, in der geteilten Ansicht, dieses Feld schließen. */
+const leave = (how: 'back' | 'close' = leaveKind(props.split)) => (how === 'close' ? emit('close') : emit('back'))
+const onEscape = {
+  back: () => emit('back'),
+  exitFocus: () => useDocumentFocusStore().exit(),
+  restore: () => mainView.restore()
+}
 const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
-useWindowKey(keydown)
+useWindowKey((event) => leaveOnEscape(event, props.active, onEscape))
 onMounted(feed.start)
 onBeforeUnmount(feed.stop)
 </script>
