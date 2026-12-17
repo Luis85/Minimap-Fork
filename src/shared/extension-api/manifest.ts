@@ -6,7 +6,7 @@
  *
  * Gelesen wird es mit Valibot (`readManifest`); ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen,
  * die nicht passen, als Pfade (`settings.grenze.default`), nie einen Satz. Was der Lader daraus macht (Orte, Vorrang,
- * reservierte IDs, zu alte `minAppVersion`), steht in erweiterungen/10.
+ * reservierte IDs, zu alte `minAppVersion`), entscheidet `./discover.ts` (erweiterungen/10).
  *
  * Ohne Node und Vue: Der Lader, die MCP-Werkzeuge (`validate_manifest`, erweiterungen/17) und der Client lesen dasselbe.
  */

@@ -3,27 +3,38 @@
  * Autoren verspricht; die Vorlage baut eine Beispiel-Erweiterung zu ESM-Bündeln, die der Host beim ersten Gebrauch
  * mit dem Kontextobjekt ausführt.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
-import { afterAll, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { afterAll, describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
 import type * as Package from '@minimap/extension-api'
 import type { ExtensionApi } from '@src/shared/extension-api/api'
 import { lazyExtension } from '@src/shared/extension-api/lazy'
 import { readManifest } from '@src/shared/extension-api/manifest'
+import { extensionUrl } from '@src/shared/extension-api/hosting'
+import { absolutePath } from '@src/shared/brands'
+import { corePlugins } from '@src/shared/plugins'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 
 const template = join('packages', 'extension-api', 'template')
 const out = mkdtempSync(join(tmpdir(), 'minimap-extension-'))
 afterAll(() => rmSync(out, { recursive: true, force: true }))
 
-/** Das Bündel mit der Laufzeit des Pakets statt des Imports, wie der Host sie bereitstellt (Q14). */
+/** Das Bündel mit der Laufzeit des Pakets und `vue` statt der Importe, wie der Host sie bereitstellt (Q14). */
 function hosted(bundle: string): string {
   const runtime = readFileSync(join('packages', 'extension-api', 'index.js'), 'utf8')
   const url = `data:text/javascript;base64,${Buffer.from(runtime).toString('base64')}`
+  const vue = pathToFileURL(resolve('node_modules', 'vue', 'dist', 'vue.runtime.esm-bundler.js')).href
   const file = join(out, `hosted-${bundle}`)
-  writeFileSync(file, readFileSync(join(out, bundle), 'utf8').replaceAll('"@minimap/extension-api"', `"${url}"`))
+  writeFileSync(
+    file,
+    readFileSync(join(out, bundle), 'utf8')
+      .replaceAll('"@minimap/extension-api"', `"${url}"`)
+      .replaceAll('"vue"', `"${vue}"`)
+  )
   return pathToFileURL(file).href
 }
 
@@ -87,5 +98,41 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
     expect(on).toHaveBeenCalledWith('ticket.moved', expect.any(Function))
     extension.dispose()
     expect(unsubscribe).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Die Vorlage als Nutzer-Erweiterung (erweiterungen/10)', () => {
+  it('erscheint aus den Nutzerdaten mit Seite, Befehl und Einstellung, ohne dass ihr Code läuft', async () => {
+    const userData = mkdtempSync(join(tmpdir(), 'minimap-nutzerdaten-'))
+    onTestFinished(() => rmSync(userData, { recursive: true, force: true }))
+    const folder = join(userData, 'ticket-zaehler')
+    mkdirSync(folder)
+    cpSync(join(template, 'extension.json'), join(folder, 'extension.json'))
+    cpSync(out, join(folder, 'dist'), { recursive: true })
+    const loader = createUserExtensions({
+      files: environmentFiles,
+      userFolder: absolutePath(userData),
+      appVersion: '0.1.0',
+      reserved: corePlugins.map(({ id }) => id)
+    })
+    const [found] = await loader.list()
+    expect(found?.state).toEqual({ kind: 'ready' })
+    expect(Object.keys(found?.manifest?.contributes.pages ?? {})).toEqual(['uebersicht'])
+    expect(Object.keys(found?.manifest?.contributes.commands ?? {})).toEqual(['zaehlen'])
+    expect(Object.keys(found?.manifest?.settings ?? {})).toEqual(['nurOffen'])
+    const served = await loader.respond(extensionUrl('ticket-zaehler', 'dist/renderer.js'))
+    const code = new TextDecoder().decode(served.body)
+    expect(code).toContain('from "minimap-extension://host/vue.js"')
+    expect(code).toContain('from "minimap-extension://host/extension-api.js"')
+    expect(code).not.toMatch(/from "(vue|@minimap\/extension-api)"/)
+  })
+
+  it('die Seite lädt erst beim Öffnen und ist eine Komponente, die das Kontextobjekt als Prop nimmt', async () => {
+    const load = vi.fn(() => import(/* @vite-ignore */ hosted('renderer.js')))
+    const extension = lazyExtension(load, { logger: { error: vi.fn() } } as unknown as ExtensionApi)
+    expect(load).not.toHaveBeenCalled()
+    const page = await extension.page('uebersicht')
+    expect(page).toMatchObject({ component: { props: { context: { required: true } } } })
+    expect(load).toHaveBeenCalledOnce()
   })
 })

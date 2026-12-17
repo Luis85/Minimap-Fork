@@ -6,13 +6,35 @@
   "renderer": "dist/renderer.js",
   "main": "dist/main.js",
   "contributes": {
-    "commands": { "zaehlen": { "title": "count" } }
+    "commands": {
+      "zaehlen": {
+        "title": "count"
+      }
+    },
+    "pages": {
+      "uebersicht": {
+        "title": "overview"
+      }
+    }
   },
   "settings": {
-    "nurOffen": { "type": "boolean", "default": true, "title": "openOnly", "scope": "folder" }
+    "nurOffen": {
+      "type": "boolean",
+      "default": true,
+      "title": "openOnly",
+      "scope": "folder"
+    }
   },
   "messages": {
-    "en": { "count": "Count tickets", "openOnly": "Open tickets only" },
-    "de": { "count": "Tickets zählen", "openOnly": "Nur offene Tickets" }
+    "en": {
+      "count": "Count tickets",
+      "overview": "Ticket counter",
+      "openOnly": "Open tickets only"
+    },
+    "de": {
+      "count": "Tickets zählen",
+      "overview": "Ticket-Zähler",
+      "openOnly": "Nur offene Tickets"
+    }
   }
 }

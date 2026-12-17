@@ -72,7 +72,9 @@ export default defineExtension({
 })
 ```
 
-Der Host lädt das Bündel erst beim ersten Gebrauch (`lazyExtension` in `src/shared/extension-api/lazy.ts`): Dann läuft einmal `activate(context)`, danach der Handler mit demselben Kontextobjekt `{ api, own }`. Das Kontextobjekt ersetzt Composables im Setup. Ein Bündel, das nicht lädt, ist `load-failed`; ein Handler, der wirft, ist `failed`. Abschalten gibt in umgekehrter Folge frei, was `own` bekam, dann läuft `deactivate`.
+Der Host lädt das Bündel erst beim ersten Gebrauch (`lazyExtension` in `src/shared/extension-api/lazy.ts`): ein Befehl läuft oder eine Seite öffnet. Dann läuft einmal `activate(context)`, danach der Handler mit demselben Kontextobjekt `{ api, own }`.
+
+Eine Seite aus `contributes.pages` ist eine Vue-Komponente unter `pages` im Bündel (`pages: { uebersicht: Komponente }`). Der Host zeigt sie im Hauptbereich unter seiner Überschrift (der Titel aus dem Manifest, sie bekommt den Fokus) mit dem Weg zurück zum Raster, und gibt ihr das Kontextobjekt als Prop `context`. `vue` importiert das Bündel; der Host stellt seine eigene Instanz bereit (Q14). Das Kontextobjekt ersetzt Composables im Setup. Ein Bündel, das nicht lädt, ist `load-failed`; ein Handler, der wirft, ist `failed`. Abschalten gibt in umgekehrter Folge frei, was `own` bekam, dann läuft `deactivate`.
 
 ## Manifest `extension.json`
 
@@ -90,6 +92,21 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `provides`, `uses` | nein | Dienste und genutzte Erweiterungen (Q22); sich selbst nutzen ist ungültig |
 | `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
 | `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
+
+## Orte, Vorrang und Laden (erweiterungen/10, Q16)
+
+| Ort | Abschnitt in der Liste | Startet |
+|---|---|---|
+| `userData/extensions/<id>/` | „Für alle Ordner“ | ja, wenn das Manifest passt |
+| `.minimap/extensions/<id>/` im Ordner | „Aus diesem Ordner“ | erst nach der Vertrauensfrage je Ordner (erweiterungen/11); bis dahin „nicht vertraut“ |
+
+- Der Name des Ordners ist die `id` des Manifests. Gibt es eine `id` an beiden Orten, gilt die Kopie der Nutzerdaten; die des Ordners erscheint nicht.
+- Reserviert sind die IDs der Kern-Erweiterungen und `host`.
+- Eine Erweiterung, die nicht startet, steht in der Liste als „fehlgeschlagen“ mit Grund, der Rest der App läuft: `invalid-manifest` (fehlt, kein JSON, passt nicht zum Schema oder zum Namen des Ordners), `reserved-id`, `incompatible-version` (`minAppVersion` ist neuer als die App), `load-failed` (das Bündel lädt nicht).
+- Die Liste liest beide Orte neu, wenn die Einstellungen sie zeigen und wenn die Suche öffnet (`user-extensions.list`). Abschalten geht wie bei Kern-Erweiterungen über `disabledPlugins`; was die Erweiterung anmeldete, endet.
+- Renderer-Bündel laden als ES-Module über `minimap-extension://<id>/<datei>` (`src/shared/extension-api/hosting.ts`, ausgeliefert von `src/main/ipc/plugins/user-extensions.ts`). Die CSP des Fensters erlaubt Skripte nur von der App und aus diesem Schema (`script-src 'self' minimap-extension:`); der Renderer bleibt abgeschottet (`sandbox`, kein Node). Importe von `vue`, `pinia` und `@minimap/extension-api` biegt der Host auf eigene Module um (`minimap-extension://host/…`), die die Instanzen des Fensters weitergeben: Eine Erweiterung folgt der Vue-Version der App.
+- Befehle und Seiten stehen in der Suche unter „Aktionen“ (`<id>.<befehl>`, `<id>.<seite>`), Titel aus dem Katalog der Erweiterung. Einstellungen stehen als Felder in der Liste der Erweiterungen und werden über `settings.set` nach dem Manifest gespeichert.
+- Den Haupt-Teil (`main`) startet der Erweiterungs-Host-Prozess (erweiterungen/12); bis dahin läuft nur der Renderer-Teil.
 
 ## Ablagen (Q18)
 
@@ -109,4 +126,4 @@ Die Kennung `extension` in den Anfragen nennt die Erweiterung selbst. Sie ordnet
 
 `packages/extension-api/` enthält `index.d.ts` (gibt die Typen des Hosts aus `src/shared/extension-api/api.ts` weiter, eine Quelle; vor einer Veröffentlichung auf npm müssen sie zu einer Datei gebündelt werden), `index.js` (`defineExtension`) und `template/`: `extension.json`, `src/renderer.ts`, `src/main.ts`, `vite.config.ts` und `package.json` mit `npm run build`. Die Vorlage baut mit Vite `dist/renderer.js` und `dist/main.js` als ESM; `vue`, `pinia` und `@minimap/extension-api` bleiben Importe, der Host stellt sie bereit (Q14). Der Test `tests/unit/packages/extension-api.test.ts` baut die Vorlage, führt die Bündel mit `lazyExtension` aus und prüft, dass der Host die Typen des Pakets erfüllt.
 
-Eine Erweiterung bauen: Vorlage in einen eigenen Ordner kopieren, `id`, `name` und Texte in `extension.json` setzen, `npm install`, `npm run build`. Den Ordner nach `userData/extensions/<id>/` (für alle Ordner) oder `.minimap/extensions/<id>/` (je Ordner, hinter der Vertrauensfrage) legen; das Laden kommt mit erweiterungen/10.
+Eine Erweiterung bauen: Vorlage in einen eigenen Ordner kopieren, `id`, `name` und Texte in `extension.json` setzen, `npm install`, `npm run build`. Den Ordner nach `userData/extensions/<id>/` (für alle Ordner) oder `.minimap/extensions/<id>/` (je Ordner, hinter der Vertrauensfrage) legen; die Liste der Erweiterungen zeigt ihn beim nächsten Öffnen der Einstellungen. Die Vorlage bringt einen Befehl, eine Seite und eine Einstellung mit; `vue` steht mit der Version des Hosts in ihren Entwicklungsabhängigkeiten. Der Test baut sie und lädt sie als Nutzer-Erweiterung aus den Nutzerdaten.

@@ -4,8 +4,8 @@
  * (Q16), eingebaut mit Schaltern für die optionalen und einer Zeile für die festen Kernteile (Q11), für alle Ordner und
  * aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
  * dem Weg zurück (Q23); der Entwicklermodus (Q25, Q36) unten, nur mit `withDeveloper`. Sind welche fehlgeschlagen,
- * sagt es eine ruhige Summenzeile über der Liste (Abnahme 06). `origins` nennt die Orte, die es schon gibt (bis 10
- * nur eingebaut). Die Gruppe hält keinen Stand außer, welche Einstellungen aufgeklappt sind; alles andere meldet sie
+ * sagt es eine ruhige Summenzeile über der Liste (Abnahme 06). `origins` nennt die Orte mit eigenem Abschnitt (seit
+ * dem Lader, erweiterungen/10, alle drei). Die Gruppe hält keinen Stand außer, welche Einstellungen aufgeklappt sind; alles andere meldet sie
  * nach oben.
  */
 import { computed, ref, useId } from 'vue'
