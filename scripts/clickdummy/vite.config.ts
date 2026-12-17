@@ -2,32 +2,44 @@
  * Die Vite-Konfiguration der Clickdummy-Werkbank (technik/249): `npm run clickdummy -- <bereich>/<thema>` startet
  * damit einen Dev-Server mit Neuladen für `.scratch/<bereich>/prototype/<thema>/main.ts`. Den Einstieg wählt
  * scripts/clickdummy/serve.mjs und gibt ihn in MINIMAP_CLICKDUMMY_ENTRY weiter. Wie `npm run dev:web`
- * (vite.config.web.ts): falscher Transport, kein Hauptprozess, dieselbe CSP wie die App.
+ * (vite.config.web.ts): falscher Transport, kein Hauptprozess, dieselbe CSP wie die App. `npm run clickdummy:build`
+ * (build.mjs, technik/251) baut damit eine einzige Datei `dist/clickdummy.html` (single-file.ts), ohne CSP.
  */
+import { relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { contentSecurityPolicy } from '../lib/app-csp.mjs'
+import { singleFile } from './single-file'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const repo = fileURLToPath(new URL('../..', import.meta.url))
 const at = (folder: string): string => fileURLToPath(new URL(`../../${folder}`, import.meta.url))
 
-/** Hängt den Einstieg des Clickdummys an index.html an. */
-function clickdummyEntry(entry: string): Plugin {
-  const src = `/@fs/${entry.replaceAll('\\', '/').replace(/^\//, '')}`
+/**
+ * Hängt den Einstieg des Clickdummys an index.html an, vor Vites eigener Auswertung: Nur so bündelt der Build ihn.
+ * Der Dev-Server lädt ihn über `/@fs/`, der Build relativ zu diesem Ordner.
+ */
+function clickdummyEntry(entry: string, command: 'serve' | 'build'): Plugin {
+  const src =
+    command === 'serve'
+      ? `/@fs/${entry.replaceAll('\\', '/').replace(/^\//, '')}`
+      : relative(here, entry).replaceAll('\\', '/')
   return {
     name: 'minimap-clickdummy-entry',
-    transformIndexHtml: () => [{ tag: 'script', attrs: { type: 'module', src }, injectTo: 'body' }]
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => [{ tag: 'script', attrs: { type: 'module', src }, injectTo: 'body' }]
+    }
   }
 }
 
 const entry = process.env['MINIMAP_CLICKDUMMY_ENTRY']
 if (!entry) throw new Error('Kein Clickdummy gewählt: npm run clickdummy -- <bereich>/<thema>')
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: here,
-  plugins: [vue(), clickdummyEntry(entry)],
+  plugins: [vue(), clickdummyEntry(entry, command), singleFile()],
   // Dieselben Aliase wie die Tests (tsconfig.base.json); `@clickdummy` ist das Kit.
   resolve: {
     alias: { '@src': at('src'), '@tests': at('tests'), '@fixtures': at('fixtures'), '@clickdummy': here }
@@ -42,4 +54,4 @@ export default defineConfig({
     // Clickdummy, Kit und Beispieldaten liegen außerhalb dieses Ordners.
     fs: { allow: [repo] }
   }
-})
+}))

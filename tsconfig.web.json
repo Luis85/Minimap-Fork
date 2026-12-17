@@ -19,6 +19,7 @@
     "tests/unit/main/**",
     "tests/unit/preload/**",
     "tests/unit/scripts/*.ts",
-    "scripts/clickdummy/vite.config.ts"
+    "scripts/clickdummy/vite.config.ts",
+    "scripts/clickdummy/single-file.ts"
   ]
 }
