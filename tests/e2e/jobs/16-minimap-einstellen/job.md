@@ -59,7 +59,7 @@ Datei: `leiste-anpassen.e2e.mjs`
 - **Ergebnis:** Das Ribbon zeigt die gewählten Bereiche in der eigenen Reihenfolge, auch nach einem Neustart.
 - **Grenzen:** Ziehen im echten Fenster, `settings.json` über einen Neustart.
 
-Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
+Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.node.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
 
 ### Journey: Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart
 
