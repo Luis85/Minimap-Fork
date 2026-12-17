@@ -31,7 +31,7 @@ type Routed = RequestEntry<v.GenericSchema, unknown> | MessageEntry<v.GenericSch
  * Eintrag ohne `clients` gibt eine `WindowConnection`, auch an einem Router für
  * jede Verbindung; einer, der auch den Erweiterungs-Host nennt, nur eine `Connection`.
  */
-export type SenderFor<Sender extends Connection, E> = Sender & ConnectionOf<ClientsOf<E>>
+type SenderFor<Sender extends Connection, E> = Sender & ConnectionOf<ClientsOf<E>>
 
 /**
  * Die Handler eines Bereichs: je Anfrage und je Nachricht des Vertrags genau
