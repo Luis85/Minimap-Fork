@@ -10,7 +10,7 @@ import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
 import { decideBinding, type CheckoutFacts } from '../../../shared/work-contexts/binding'
 import type { WorkContextReason } from '../../../shared/work-contexts/model'
-import { failureOf, openStore } from './work-context-schema'
+import { failureOf, openStore, SCHEMA_STEPS, transaction, type SchemaSteps } from './work-context-schema'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
 const refuse = (reason: WorkContextReason) => ({ reason })
@@ -26,17 +26,6 @@ function rowOf<T>(schema: v.GenericSchema<unknown, T>, row: unknown): T | undefi
   const read = v.safeParse(schema, row)
   if (!read.success) throw new CorruptRow()
   return read.output
-}
-
-function transaction<T>(db: DatabaseSync, work: () => T) {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = work()
-    db.exec('COMMIT')
-    return result
-  } finally {
-    if (db.isTransaction) db.exec('ROLLBACK')
-  }
 }
 
 /** Die nächste Bestandsgeneration; jede schreibende Transaktion nimmt genau eine. */
@@ -147,7 +136,7 @@ function execute(db: DatabaseSync, request: Exclude<WorkContextRequest, { op: 'c
 }
 
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */
-export function workContextDatabase(path: string) {
+export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
   let connection: DatabaseSync | undefined
   return (request: WorkContextRequest): unknown => {
     if (request.op === 'close') {
@@ -157,7 +146,7 @@ export function workContextDatabase(path: string) {
     }
     try {
       if (!connection) {
-        const opened = openStore(path)
+        const opened = openStore(path, steps)
         if ('reason' in opened) return opened
         connection = opened.db
       }

@@ -38,7 +38,7 @@ export const UNCLEAR_CAUSES = ['moved', 'path-reused', 'unreadable'] as const
 export type UnclearCause = (typeof UNCLEAR_CAUSES)[number]
 
 /** Woher eine Revision stammt. Ticket 50 und 51 ergänzen Agenten, Übernahmen und Wiederherstellung. */
-export const REVISION_ORIGINS = ['user'] as const
+const REVISION_ORIGINS = ['user'] as const
 
 const id = v.pipe(v.string(), v.uuid())
 const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -52,7 +52,7 @@ const text = (max: number) =>
 export const workContextTitle = v.pipe(text(WORK_CONTEXT_LIMITS.title), v.trim(), v.nonEmpty())
 export const workContextContent = text(WORK_CONTEXT_LIMITS.content)
 
-export const workContextFields = {
+const workContextFields = {
   id,
   projectId: id,
   title: text(WORK_CONTEXT_LIMITS.title),
@@ -87,7 +87,7 @@ export const revisionSchema = revisionNumber
  * (das Fenster zeigt keinen Ordner) und `unavailable` (den Ordner gibt es nicht mehr).
  */
 export const WORK_CONTEXT_ACCESS_REASONS = [...WORK_CONTEXT_REASONS, 'no-environment', 'unavailable'] as const
-export type WorkContextAccessReason = (typeof WORK_CONTEXT_ACCESS_REASONS)[number]
+type WorkContextAccessReason = (typeof WORK_CONTEXT_ACCESS_REASONS)[number]
 
 /** Ein Ergebnis für ein Fenster; `relink`, wenn die Arbeitskopie erst manuell zuzuordnen ist. */
 export type WorkContextAccess<T> =

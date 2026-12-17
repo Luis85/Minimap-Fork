@@ -33,14 +33,14 @@ export interface KnownCheckout {
   anchorPath: string
 }
 
-export interface KnownProject {
+interface KnownProject {
   projectId: string
   anchor: string
   anchorPath: string
 }
 
 /** Die bekannten Bindungen, die zu den Fakten passen könnten. */
-export interface KnownBindings {
+interface KnownBindings {
   byPath?: KnownCheckout | undefined
   byFolder?: KnownCheckout | undefined
   byAnchor?: KnownProject | undefined
@@ -51,7 +51,7 @@ export interface KnownBindings {
  * unverschobenen Repositorys tritt dem Projekt bei; `new`: neues Projekt mit erster
  * Arbeitskopie; `unclear`: manuelle Wiederverknüpfung nötig, nichts wird geschrieben.
  */
-export type BindingDecision =
+type BindingDecision =
   | { kind: 'known'; projectId: string; checkoutId: string }
   | { kind: 'join'; projectId: string }
   | { kind: 'new' }

@@ -35,7 +35,7 @@ import {
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason>
 
 /** Projekt und Arbeitskopie, oder warum eine manuelle Wiederverknüpfung nötig ist. */
-export type ProjectBinding =
+type ProjectBinding =
   | { kind: 'bound'; projectId: string; checkoutId: string }
   | { kind: 'unclear'; cause: UnclearCause }
 

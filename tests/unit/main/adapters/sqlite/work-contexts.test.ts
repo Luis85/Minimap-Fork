@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
 import { createSqliteWorkContexts } from '@src/main/adapters/sqlite/work-contexts'
+import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 
 vi.mock('@src/main/adapters/sqlite/work-context-worker?modulePath', () => ({ default: '' }))
@@ -16,8 +17,8 @@ const linked: CheckoutFacts = { ...main, path: '/a/wt', folder: 'f-wt' }
 const clone: CheckoutFacts = { kind: 'git', path: '/b/main', folder: 'f-b', anchor: 'g-b', anchorPath: '/b/main/.git' }
 const draft = { title: 'Release vorbereiten', content: '# Ziel\n' }
 
-function storeAt(path: string, clock = { now: 1000 }): WorkContextStore {
-  const execute = workContextDatabase(path)
+function storeAt(path: string, steps: SchemaSteps = SCHEMA_STEPS, clock = { now: 1000 }): WorkContextStore {
+  const execute = workContextDatabase(path, steps)
   return workContextClient(
     async (request) => execute(structuredClone(request)),
     () => clock.now++
@@ -195,6 +196,60 @@ describe('Bestand der Arbeitsstände als Datei', () => {
     damaged.exec('DROP INDEX contexts_by_project')
     damaged.close()
     expect(await storeAt(path).read(projectId, first.id)).toEqual({ reason: 'corrupt' })
+  })
+  it('lässt eine neuere Fassung, die nur im WAL steht, unverändert', async () => {
+    await seeded()
+    const holder = new DatabaseSync(path)
+    holder.exec('PRAGMA wal_autocheckpoint=0')
+    holder.exec('PRAGMA user_version=2')
+    const copy = join(directory, 'kopie')
+    await mkdir(copy)
+    await copyFile(path, join(copy, 'db.sqlite'))
+    await copyFile(path + '-wal', join(copy, 'db.sqlite-wal'))
+    holder.close()
+    // Im Kopf der Datei steht noch Fassung 1; die neuere steht nur im WAL.
+    expect((await readFile(join(copy, 'db.sqlite'))).readUInt32BE(60)).toBe(1)
+    const hashes = async () =>
+      Promise.all(
+        ['db.sqlite', 'db.sqlite-wal'].map(async (name) =>
+          createHash('sha256')
+            .update(await readFile(join(copy, name)))
+            .digest('hex')
+        )
+      )
+    const before = await hashes()
+    const store = storeAt(join(copy, 'db.sqlite'))
+    expect(await store.bind(clone)).toEqual({ reason: 'unsupported-version' })
+    await store.close()
+    expect(await hashes()).toEqual(before)
+  })
+  it('hebt Fassung 1 schrittweise an und legt neue Dateien in derselben Gestalt an', async () => {
+    const { projectId, first } = await seeded()
+    const v2: SchemaSteps = [...SCHEMA_STEPS, ["ALTER TABLE contexts ADD COLUMN state TEXT NOT NULL DEFAULT 'active'"]]
+    const upgraded = storeAt(path, v2)
+    expect(await upgraded.read(projectId, first.id)).toMatchObject({ value: { revision: 2, content: 'später' } })
+    await upgraded.close()
+    const again = storeAt(path, v2)
+    expect(await again.revision(projectId, first.id, 1)).toMatchObject({ value: { content: draft.content } })
+    await again.close()
+    const fresh = storeAt(join(directory, 'neu.sqlite'), v2)
+    expect(await fresh.bind(main)).toMatchObject({ value: { kind: 'bound' } })
+    await fresh.close()
+    const older = storeAt(path)
+    expect(await older.list(projectId)).toEqual({ reason: 'unsupported-version' })
+    await older.close()
+  })
+  it('lässt bei einem scheiternden Schritt Fassung und Daten unverändert', async () => {
+    const { projectId, first } = await seeded()
+    const broken = storeAt(path, [...SCHEMA_STEPS, ['ALTER TABLE fehlt ADD COLUMN x TEXT']])
+    expect(await broken.list(projectId)).toEqual({ reason: 'corrupt' })
+    await broken.close()
+    const check = new DatabaseSync(path)
+    expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 })
+    check.close()
+    const store = storeAt(path)
+    expect(await store.read(projectId, first.id)).toMatchObject({ value: { revision: 2, content: 'später' } })
+    await store.close()
   })
   it('meldet eine belegte Schreibsperre als busy', async () => {
     const { projectId } = await seeded()

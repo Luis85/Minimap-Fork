@@ -72,6 +72,11 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     expect(await contexts.list(at('umgezogen'))).toEqual({ reason: 'relink', cause: 'moved' })
     await git(root, 'clone', '--quiet', '--no-local', at('umgezogen'), at('main'))
     expect(await contexts.list(at('main'))).toEqual({ reason: 'relink', cause: 'path-reused' })
+    // Offen: Ein gebundener Ordner ohne Repository, der später `git init` erhält, gilt ebenso als unklar.
+    await mkdir(at('ordner'))
+    expect(await contexts.list(at('ordner'))).toEqual({ value: [] })
+    await git(at('ordner'), 'init', '--quiet')
+    expect(await contexts.list(at('ordner'))).toEqual({ reason: 'relink', cause: 'path-reused' })
   })
   it('meldet einen fehlenden Ordner und einen unlesbaren Git-Verweis', async () => {
     const contexts = createWorkContexts(store, nodeGitFiles)
