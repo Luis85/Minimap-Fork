@@ -25,7 +25,7 @@ import { MAX_PATH } from '../../shared/contract/values'
 import { isRecord } from '../../shared/util/as-object'
 
 /** Die Fassung des Indexformats, die diese App schreibt. Eine neuere Datei ändert sie nicht. */
-export const INDEX_VERSION = 1
+const INDEX_VERSION = 1
 
 /** Der Ordner neuer Projektboards und ihres Index, relativ zur Umgebung. */
 export const PROJECT_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'whiteboards')
@@ -48,10 +48,10 @@ const groupSchema = v.object({ name: nameSchema, parent: v.optional(idSchema) })
 const templateSchema = v.object({ name: nameSchema, path: pathSchema })
 
 /** Die Metadaten eines Boards im Index. */
-export type IndexedBoard = v.InferOutput<typeof boardSchema>
+type IndexedBoard = v.InferOutput<typeof boardSchema>
 
 /** Was die App aus einem Index liest. */
-export interface WhiteboardIndex {
+interface WhiteboardIndex {
   boards: Map<string, IndexedBoard>
   groups: WhiteboardGroup[]
   templates: WhiteboardTemplate[]

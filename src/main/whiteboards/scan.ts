@@ -25,33 +25,36 @@ export function boardName(entry: string): string {
 
 const skipped = (name: string): boolean => name === 'node_modules' || (name.startsWith('.') && name !== '.minimap')
 
-export interface FoundBoards {
+interface FoundBoards {
   paths: EntryPath[]
   truncated: boolean
 }
 
+/** Nimmt aus einem Ordner die Boards und die Unterordner für die weitere Suche. */
+async function collect(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  folder: EntryPath,
+  found: { paths: EntryPath[]; folders: EntryPath[] }
+): Promise<void> {
+  const entries = await files.list(root, folder)
+  if (!Array.isArray(entries)) return
+  for (const { name, kind } of entries) {
+    const entry = childEntry(folder, name)
+    if (entry === undefined) continue
+    if (kind === 'folder' && !skipped(name)) found.folders.push(entry)
+    else if (kind === 'file' && isCanvasEntry(name)) found.paths.push(entry)
+  }
+}
+
 /** Die Canvas-Dateien unter `root`, sortiert; eine fehlende Wurzel hat keine. */
 export async function findBoards(files: EnvironmentFiles, root: AbsolutePath): Promise<FoundBoards> {
-  const paths: EntryPath[] = []
-  const folders: EntryPath[] = [ROOT_ENTRY]
+  const found: { paths: EntryPath[]; folders: EntryPath[] } = { paths: [], folders: [ROOT_ENTRY] }
   let visited = 0
-  let truncated = false
-  while (folders.length > 0) {
-    if (visited >= MAX_FOLDERS || paths.length >= MAX_BOARDS) {
-      truncated = true
-      break
-    }
-    const folder = folders.shift() ?? ROOT_ENTRY
+  while (found.folders.length > 0 && visited < MAX_FOLDERS && found.paths.length < MAX_BOARDS) {
     visited++
-    const entries = await files.list(root, folder)
-    if (!Array.isArray(entries)) continue
-    for (const { name, kind } of entries) {
-      const entry = childEntry(folder, name)
-      if (entry === undefined) continue
-      if (kind === 'folder' && !skipped(name)) folders.push(entry)
-      else if (kind === 'file' && isCanvasEntry(name)) paths.push(entry)
-    }
+    await collect(files, root, found.folders.shift() ?? ROOT_ENTRY, found)
   }
-  if (paths.length > MAX_BOARDS) truncated = true
-  return { paths: paths.slice(0, MAX_BOARDS).sort(), truncated }
+  const truncated = found.folders.length > 0 || found.paths.length > MAX_BOARDS
+  return { paths: found.paths.slice(0, MAX_BOARDS).sort(), truncated }
 }

@@ -8,19 +8,18 @@
  */
 import * as v from 'valibot'
 import type { FileProblem } from '../file-problem'
-import { CANVAS_EDIT_BYTES } from '../canvas/model'
-import { canvasSaveResult, canvasState } from './canvas'
+import { canvas, canvasSaveResult, canvasState } from './canvas'
 import { request, schemaOf } from './define'
 import { fileProblemFields, filledEntry, MAX_PATH } from './values'
 
 /** Die Speicherbereiche, in der Reihenfolge des Umschalters; der Einstieg startet im Projekt. */
-export const WHITEBOARD_SCOPES = ['project', 'personal'] as const
+const WHITEBOARD_SCOPES = ['project', 'personal'] as const
 
 /** Ein Speicherbereich der Whiteboards: `project` (Umgebung, über Git geteilt) oder `personal` (Profil). */
 export type WhiteboardScope = (typeof WHITEBOARD_SCOPES)[number]
 
 /** So lang darf ein Name eines Boards, einer Gruppe oder einer Vorlage sein. */
-export const MAX_WHITEBOARD_NAME = 200
+const MAX_WHITEBOARD_NAME = 200
 
 const whiteboardScope = v.picklist(WHITEBOARD_SCOPES)
 const id = v.pipe(v.string(), v.maxLength(MAX_PATH))
@@ -31,7 +30,7 @@ const name = v.pipe(v.string(), v.maxLength(MAX_WHITEBOARD_NAME))
  * ersten Fund (ein Board ohne Metadaten steht nicht im Index). `path` relativ
  * zur Wurzel des Bereichs, `name` der Dateiname ohne `.canvas`.
  */
-export interface WhiteboardSummary {
+interface WhiteboardSummary {
   id: string
   path: string
   name: string
@@ -112,13 +111,7 @@ export const whiteboards = {
    * es ab; scheitert das Schreiben, bleibt das Ziel, wie es ist.
    */
   save: request('whiteboards.save', {
-    in: v.object({
-      scope: whiteboardScope,
-      path: filledEntry,
-      baseHash: v.pipe(v.string(), v.maxLength(128)),
-      text: v.pipe(v.string(), v.maxLength(CANVAS_EDIT_BYTES)),
-      create: v.optional(v.boolean())
-    }),
+    in: v.object({ ...canvas.save.input.entries, scope: whiteboardScope, path: filledEntry }),
     out: canvasSaveResult
   }),
   /** Legt ein leeres Board an: im Projekt unter `.minimap/whiteboards/`, persönlich im Profil. */
