@@ -48,7 +48,7 @@ function select(kind: OptionKind, key: string) {
   <div class="native-options">
     <button
       type="button"
-      class="button quiet access"
+      class="button quiet access small"
       :disabled="busy"
       :aria-label="t.access + ' · ' + profileLabel"
       :title="t.access + ' · ' + profileLabel"
@@ -58,7 +58,7 @@ function select(kind: OptionKind, key: string) {
     </button>
     <button
       type="button"
-      class="button quiet selection"
+      class="button quiet selection small"
       :disabled="busy"
       :aria-label="t.model + ' · ' + modelName"
       :title="[snapshot.providerId, t.selection, modelName].join(' · ')"
@@ -97,9 +97,7 @@ function select(kind: OptionKind, key: string) {
   min-width: 0;
   gap: 4px;
   padding: 0 4px;
-  font-size: var(--text-s);
   color: var(--composer-label);
-  min-height: 26px;
 }
 .native-options > .selection {
   margin-left: auto;

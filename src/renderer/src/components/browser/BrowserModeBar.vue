@@ -32,7 +32,7 @@ const context = computed(() => {
 
 <template>
   <div class="modebar">
-    <div class="modes" role="group" :aria-label="t.browser.modes">
+    <div class="modes segmented" role="group" :aria-label="t.browser.modes">
       <button
         v-for="mode in modes"
         :key="mode"
@@ -98,33 +98,11 @@ const context = computed(() => {
   border-bottom: 1px solid var(--line);
 }
 
-.modes {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
 .modes button {
   min-height: 26px;
   padding: 0 10px;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-s);
   font-size: var(--text-m);
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.modes button:hover:not(:disabled) {
-  color: var(--text);
-}
-
-.modes button:disabled {
-  cursor: default;
 }
 
 .context {
@@ -162,12 +140,6 @@ const context = computed(() => {
 }
 
 .new-version .word {
-  font-weight: 600;
-}
-
-.modes button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--hover);
   font-weight: 600;
 }
 </style>
