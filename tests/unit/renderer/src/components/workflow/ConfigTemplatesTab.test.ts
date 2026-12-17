@@ -186,14 +186,12 @@ describe('ConfigTemplatesTab: Vorlage anlegen (Reiter „Vorlagen“)', () => {
     wrapper.unmount()
   })
 
+  // Welcher Satz zu welchem Problem gehört: template-drafts.node.test.ts.
   it('verlangt Name und Prompt zum Speichern', async () => {
     const { wrapper } = mountTab()
     await named(wrapper, 'Neue Vorlage')!.trigger('click')
     expect(wrapper.vm.canSave).toBe(false)
     expect(wrapper.vm.blocker).toBe('Der Prompt darf nicht leer sein.')
-    await field(wrapper, 'Name').get('input').setValue('')
-    expect(wrapper.vm.blocker).toBe('Die Vorlage braucht einen Namen.')
-    await field(wrapper, 'Name').get('input').setValue('Mein Check')
     await prompt(wrapper).setValue('Prüfe.')
     expect(wrapper.vm.canSave).toBe(true)
     expect(wrapper.vm.blocker).toBeUndefined()
