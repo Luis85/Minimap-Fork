@@ -3,7 +3,7 @@
  * Der Clickdummy erweiterungen/06: das echte Fenster der App (`App.vue`) mit der echten Seite Einstellungen und ihrer
  * Gruppe „Erweiterungen“ (seit 07 in `SETTINGS_GROUPS`). Der Rahmen hängt die Liste aus `src/`
  * (`SettingsExtensions.vue`) mit den erfundenen Daten per Teleport in die Gruppe und blendet dort die echte Liste aus,
- * die nur die Kern-Erweiterungen kennt; dazu die Vertrauensfrage (`ExtensionTrustDialog.vue`, Entwurf für 11). Die
+ * die nur die Kern-Erweiterungen kennt; dazu die Vertrauensfrage (`ExtensionTrustDialog.vue`, seit 11 in `src/`). Die
  * leise Meldung geht über den echten Weg der Hinweise des Hauptprozesses (`receiveNotice`) in den Stapel unten rechts.
  */
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
@@ -21,7 +21,7 @@ import {
   type SettingField
 } from '@src/renderer/src/extensions/extension-view'
 import { revokeTrust, setEnabled, trustAll } from './daten'
-import ExtensionTrustDialog from './ExtensionTrustDialog.vue'
+import ExtensionTrustDialog from '@src/renderer/src/components/extensions/ExtensionTrustDialog.vue'
 import { asksTrust, entriesFor, onGrid } from './zustaende'
 
 const { state, isOn, load, record } = useClickdummy()

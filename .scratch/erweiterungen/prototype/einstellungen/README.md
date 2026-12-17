@@ -40,7 +40,7 @@ Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispield
 
 - **Echt:** Fenster, Seite Einstellungen mit ihren vier Gruppen, Stile (`settings.css`, `dialogs.css`, Felder), `ModalDialog`, `AppIcon`, der Hinweisstapel (`OperationStack` über `receiveNotice`), die Navigation (`useSidebarActions`).
 - **Seit 07 in `src/`:** `SettingsExtensions.vue`, `ExtensionRow.vue`, `ExtensionSettingsFields.vue` (unter `src/renderer/src/components/extensions/`), `extension-view.ts` (unter `src/renderer/src/extensions/`), die Texte im Katalog `src/shared/i18n/*/extensions.ts` (`t.extensions`, der Name der Gruppe `t.settingsPage.groups.extensions`). Der Clickdummy importiert sie von dort.
-- **Neu (Entwurf für 11):** `ExtensionTrustDialog.vue` (Vertrauensfrage).
+- **Seit 11 in `src/`:** `ExtensionTrustDialog.vue` (Vertrauensfrage), jetzt `src/renderer/src/components/extensions/`.
 - **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `daten.ts` (mit dem, was in der App der Host tut: Schalten, Vertrauen, Rücknahme). Die Erweiterungen sind erfunden; einen Vertrag für sie gibt es noch nicht (03, 07), darum kommen sie nicht über den falschen Transport. Die Kanäle im Protokoll (`extensions.set-enabled`, `extensions.set-setting`, `extensions.trust`, `extensions.revoke-trust`, `extensions.reload`, `app.restart`) sind Vorschläge.
 
 ## Abweichungen zur App

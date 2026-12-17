@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * Die Vertrauensfrage je Ordner (erweiterungen/06, Entwurf für 11, Q7): beim Öffnen eines Ordners mit Erweiterungen
+ * Die Vertrauensfrage je Ordner (erweiterungen/11, Q7; Entwurf aus dem Clickdummy 06): beim Öffnen eines Ordners mit Erweiterungen
  * unter `.minimap/extensions/` und erneut, wenn sich eine geändert hat. Je Erweiterung Name, Kennung mit Version, ob
  * sie neu oder geändert ist, und welche Teile sie mitbringt. Der Fokus steht auf „Nicht starten“: Enter startet nichts.
  * Esc, ✕ und das Verschwinden zählen als Nein; der Ordner öffnet trotzdem, nur ohne Code aus ihm.
  */
 import { computed } from 'vue'
-import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
-import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
-import { localized, type ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import AppIcon from '../ui/AppIcon.vue'
+import ModalDialog from '../ui/ModalDialog.vue'
+import { localized, type ExtensionEntry } from '../../extensions/extension-view'
 
 const props = defineProps<{ folder: string; entries: readonly ExtensionEntry[] }>()
 const emit = defineEmits<{ answer: [trust: boolean] }>()
