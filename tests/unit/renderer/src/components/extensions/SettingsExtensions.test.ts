@@ -79,4 +79,28 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     expect(developer.find('[data-origin="developer"]').exists()).toBe(true)
     developer.unmount()
   })
+
+  it('aus diesem Ordner: „Vertrauen…“ fragt, solange welche warten, sonst „Vertrauen zurücknehmen“; im abgesicherten Start keins', async () => {
+    const folder = (state: ExtensionEntry['state']): ExtensionEntry[] => [
+      { id: 'vorlagen', name: { en: 'Templates' }, origin: 'folder', state, parts: 'files' }
+    ]
+    const waiting = list({ entries: folder({ kind: 'untrusted' }) })
+    const ask = waiting.get('[data-origin="folder"] .section-head button')
+    expect(ask.text()).toBe('Vertrauen…')
+    expect(ask.attributes('aria-haspopup')).toBe('dialog')
+    await ask.trigger('click')
+    expect(waiting.emitted('trust')).toHaveLength(1)
+    waiting.unmount()
+    const trusted = list({ entries: folder({ kind: 'on' }) })
+    const revoke = trusted.get('[data-origin="folder"] .section-head button')
+    expect(revoke.text()).toBe('Vertrauen zurücknehmen')
+    expect(revoke.attributes('aria-haspopup')).toBeUndefined()
+    await revoke.trigger('click')
+    expect(trusted.emitted('revokeTrust')).toHaveLength(1)
+    trusted.unmount()
+    const safe = list({ entries: folder({ kind: 'safe-mode' }), safeMode: true })
+    expect(safe.find('.section-head button').exists()).toBe(false)
+    expect(safe.get('.safe-mode').text()).toContain('Abgesicherter Start')
+    safe.unmount()
+  })
 })

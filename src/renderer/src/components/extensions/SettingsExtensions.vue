@@ -18,6 +18,7 @@ import {
   type ExtensionEntry,
   type ExtensionOrigin
 } from '../../extensions/extension-view'
+import ExtensionDeveloper from './ExtensionDeveloper.vue'
 import ExtensionRow from './ExtensionRow.vue'
 
 const props = defineProps<{
@@ -55,15 +56,23 @@ function setOpen(id: string, open: boolean): void {
   opened.value = next
 }
 
-const sections = computed(() =>
-  (props.origins ?? EXTENSION_ORIGINS).map((origin) => ({ origin, entries: ofOrigin(props.entries, origin) }))
-)
 const failed = computed(() => failedCount(props.entries))
 const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
-const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' | undefined => {
+/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11): Vertrauen erfragen oder zurücknehmen. */
+const folderTrust = (origin: ExtensionOrigin, count: number): 'trust' | 'revokeTrust' | undefined => {
   if (origin !== 'folder' || props.safeMode || !count) return undefined
-  return untrusted.value ? 'ask' : 'revoke'
+  return untrusted.value ? 'trust' : 'revokeTrust'
 }
+const TRUST_BUTTONS = {
+  trust: { class: 'button', popup: 'dialog', press: () => emit('trust') },
+  revokeTrust: { class: 'button quiet', popup: undefined, press: () => emit('revokeTrust') }
+} as const
+const sections = computed(() =>
+  (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
+    const entries = ofOrigin(props.entries, origin)
+    return { origin, entries, trust: folderTrust(origin, entries.length) }
+  })
+)
 </script>
 
 <template>
@@ -74,7 +83,7 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
     </p>
     <p v-if="failed" class="summary" role="status">{{ t.failedCount(failed) }}</p>
     <section
-      v-for="{ origin, entries: list } in sections"
+      v-for="{ origin, entries: list, trust } in sections"
       :key="origin"
       :data-origin="origin"
       :aria-labelledby="`${headingId}-${origin}`"
@@ -82,21 +91,13 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
       <div class="section-head">
         <h3 :id="`${headingId}-${origin}`">{{ t.origins[origin] }}</h3>
         <button
-          v-if="folderTrust(origin, list.length) === 'ask'"
+          v-if="trust"
           type="button"
-          class="button"
-          aria-haspopup="dialog"
-          @click="emit('trust')"
+          :class="TRUST_BUTTONS[trust].class"
+          :aria-haspopup="TRUST_BUTTONS[trust].popup"
+          @click="TRUST_BUTTONS[trust].press()"
         >
-          {{ t.trust }}
-        </button>
-        <button
-          v-else-if="folderTrust(origin, list.length) === 'revoke'"
-          type="button"
-          class="button quiet"
-          @click="emit('revokeTrust')"
-        >
-          {{ t.revokeTrust }}
+          {{ t[trust] }}
         </button>
       </div>
       <ul v-if="list.length" class="extension-list">
@@ -118,24 +119,13 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
         <span>{{ t.fixedParts.join(' · ') }}</span>
       </p>
     </section>
-    <section v-if="withDeveloper" data-origin="developer" :aria-labelledby="`${headingId}-developer`">
-      <h3 :id="`${headingId}-developer`">{{ t.developer.title }}</h3>
-      <div class="settings-fields">
-        <label class="check"
-          ><input
-            type="checkbox"
-            name="extensions-developer"
-            :checked="developer"
-            @change="emit('update:developer', ($event.target as HTMLInputElement).checked)"
-          />{{ t.developer.mode }}</label
-        >
-        <div v-if="developer" class="folder">
-          <span>{{ t.developer.folder }}</span>
-          <code class="path">{{ developerFolder }}</code>
-          <button type="button" class="button" @click="emit('chooseFolder')">{{ t.developer.choose }}</button>
-        </div>
-      </div>
-    </section>
+    <ExtensionDeveloper
+      v-if="withDeveloper"
+      :developer="developer"
+      :developer-folder="developerFolder"
+      @update:developer="(on) => emit('update:developer', on)"
+      @choose-folder="emit('chooseFolder')"
+    />
   </div>
 </template>
 
@@ -204,20 +194,5 @@ const folderTrust = (origin: ExtensionOrigin, count: number): 'ask' | 'revoke' |
 .fixed-label {
   color: var(--text);
   font-weight: 600;
-}
-
-.folder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-
-.folder .path {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted);
-  font: var(--text-s) var(--mono);
-  overflow-wrap: anywhere;
 }
 </style>

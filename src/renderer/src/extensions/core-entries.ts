@@ -35,8 +35,14 @@ interface Shape {
   pipe?: readonly { type: string; requirement?: unknown }[]
 }
 
+interface Inner {
+  type: string
+  options: readonly unknown[]
+  checks: NonNullable<Shape['pipe']>
+}
+
 /** Die innere Art und alle Prüfungen der Hüllen. */
-function shapeOf(schema: v.GenericSchema): { type: string; options: readonly unknown[]; checks: Shape['pipe'] } {
+function shapeOf(schema: v.GenericSchema): Inner {
   let shape = schema as unknown as Shape
   const checks = [...(shape.pipe ?? [])]
   while (shape.wrapped) {
@@ -46,48 +52,66 @@ function shapeOf(schema: v.GenericSchema): { type: string; options: readonly unk
   return { type: shape.type, options: shape.options ?? [], checks }
 }
 
-const limit = (checks: Shape['pipe'], type: string): number | undefined => {
-  const found = checks?.find((check) => check.type === type)?.requirement
+const limit = (checks: Inner['checks'], type: string): number | undefined => {
+  const found = checks.find((check) => check.type === type)?.requirement
   return typeof found === 'number' ? found : undefined
 }
 
+/** Was ein Feld braucht: Schlüssel, Beschriftung, Wert, Schema und die Namen der Werte einer Auswahl. */
+interface FieldInput {
+  key: string
+  label: Localized
+  value: unknown
+  inner: Inner
+  option: (value: string) => Localized
+}
+
+/** Je Art des Schemas ihr Feld; passt der Wert nicht, keins. */
+const FIELDS: Readonly<Record<string, (input: FieldInput) => SettingField | undefined>> = {
+  boolean: ({ key, label, value }) => (typeof value === 'boolean' ? { key, label, kind: 'boolean', value } : undefined),
+  string: ({ key, label, value }) => (typeof value === 'string' ? { key, label, kind: 'text', value } : undefined),
+  number: ({ key, label, value, inner }) => {
+    if (typeof value !== 'number') return undefined
+    const [min, max] = [limit(inner.checks, 'min_value'), limit(inner.checks, 'max_value')]
+    return { key, label, kind: 'number', value, ...(min !== undefined && { min }), ...(max !== undefined && { max }) }
+  },
+  picklist: ({ key, label, value, inner, option }) =>
+    typeof value === 'string'
+      ? {
+          key,
+          label,
+          kind: 'choice',
+          value,
+          options: inner.options
+            .filter((one): one is string => typeof one === 'string')
+            .map((one) => ({ value: one, label: option(one) }))
+        }
+      : undefined
+}
+
+/** Die Beschriftung einer Einstellung aus dem Katalog der Erweiterung (`settingLabels`). */
+const labelIn =
+  (plugin: Plugin, key: string) =>
+  (m: CatalogPart): SettingLabel | undefined =>
+    plugin.settingLabels?.(m)[key]
+
 function fieldOf(plugin: Plugin, key: string, schema: v.GenericSchema, stored: unknown): SettingField | undefined {
-  const label = (m: CatalogPart): SettingLabel | undefined => plugin.settingLabels?.(m)[key]
-  const title = inBoth(plugin, (m) => {
-    const one = label(m)
-    return typeof one === 'string' ? one : one?.title
-  }) ?? { en: key }
-  const value: unknown = stored ?? v.getDefault(schema as v.OptionalSchema<v.GenericSchema, unknown>)
-  const { type, options, checks } = shapeOf(schema)
-  if (type === 'boolean' && typeof value === 'boolean') return { key, label: title, kind: 'boolean', value }
-  if (type === 'string' && typeof value === 'string') return { key, label: title, kind: 'text', value }
-  if (type === 'number' && typeof value === 'number') {
-    const [min, max] = [limit(checks, 'min_value'), limit(checks, 'max_value')]
-    return {
-      key,
-      label: title,
-      kind: 'number',
-      value,
-      ...(min !== undefined && { min }),
-      ...(max !== undefined && { max })
-    }
-  }
-  if (type === 'picklist' && typeof value === 'string') {
-    const choices = options.filter((option): option is string => typeof option === 'string')
-    const optionLabel = (option: string): Localized =>
+  const label = labelIn(plugin, key)
+  const inner = shapeOf(schema)
+  return FIELDS[inner.type]?.({
+    key,
+    label: inBoth(plugin, (m) => {
+      const one = label(m)
+      return typeof one === 'string' ? one : one?.title
+    }) ?? { en: key },
+    value: stored ?? v.getDefault(schema as v.OptionalSchema<v.GenericSchema, unknown>),
+    inner,
+    option: (value) =>
       inBoth(plugin, (m) => {
         const one = label(m)
-        return typeof one === 'object' ? one.options[option] : undefined
-      }) ?? { en: option }
-    return {
-      key,
-      label: title,
-      kind: 'choice',
-      value,
-      options: choices.map((option) => ({ value: option, label: optionLabel(option) }))
-    }
-  }
-  return undefined
+        return typeof one === 'object' ? one.options[value] : undefined
+      }) ?? { en: value }
+  })
 }
 
 function stateOf(state: PluginState | undefined, name: (id: string) => string): ExtensionState {

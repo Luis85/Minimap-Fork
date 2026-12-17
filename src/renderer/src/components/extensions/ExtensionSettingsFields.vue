@@ -46,6 +46,7 @@ const value = (event: Event): string => (event.target as HTMLInputElement | HTML
         <input
           v-else-if="field.kind === 'number'"
           type="number"
+          class="setting-input"
           :name="name(field)"
           :value="field.value"
           :min="field.min"
@@ -54,6 +55,7 @@ const value = (event: Event): string => (event.target as HTMLInputElement | HTML
         <input
           v-else
           type="text"
+          class="setting-input"
           :name="name(field)"
           :value="field.value"
           @change="emit('change', field.key, value($event))"
@@ -68,7 +70,7 @@ const value = (event: Event): string => (event.target as HTMLInputElement | HTML
   padding: 4px 0 12px 24px;
 }
 
-.extension-settings input:is([type='text'], [type='number']) {
+.setting-input {
   width: min(100%, 190px);
   margin: 0;
 }

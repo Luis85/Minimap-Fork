@@ -21,7 +21,7 @@ export type ExtensionState =
   | { kind: 'safe-mode' }
 
 /** Welche Teile eine Erweiterung mitbringt (Q5, Q9): nur Dateien, Oberfläche, Oberfläche mit Node-Teil. */
-export type ExtensionParts = 'files' | 'renderer' | 'main'
+type ExtensionParts = 'files' | 'renderer' | 'main'
 
 /** Ein Text einer Erweiterung in ihren Sprachen; fehlt Deutsch, gilt Englisch (Q19). */
 export interface Localized {

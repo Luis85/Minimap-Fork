@@ -31,7 +31,7 @@ const status = computed(() => stateWord(props.entry.state))
 <template>
   <li class="extension-row" :data-extension="entry.id" :data-state="entry.state.kind">
     <div class="line">
-      <label class="who">
+      <label class="who inline-content">
         <input
           v-if="isSwitchable(entry.state)"
           type="checkbox"
@@ -104,13 +104,7 @@ const status = computed(() => stateWord(props.entry.state))
   grid-column: 1 / -1;
 }
 
-.who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
+/* Name und Schalter nebeneinander: `.inline-content` (utilities.css). */
 /* Wo der Schalter fehlt, bleibt sein Platz: Die Namen stehen auf einer Kante. */
 .who input {
   margin: 0;

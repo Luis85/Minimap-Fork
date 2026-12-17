@@ -18,7 +18,7 @@ export type PluginState =
   /** Der Kreis ab dieser Erweiterung, bis sie wieder erscheint. */
   | { readonly state: 'cycle'; readonly cycle: readonly string[] }
 
-export interface StartOrder {
+interface StartOrder {
   /** Die startbaren Erweiterungen, jede nach denen, die sie nutzt; sonst in der Folge der Liste. */
   readonly start: readonly string[]
   readonly states: ReadonlyMap<string, PluginState>

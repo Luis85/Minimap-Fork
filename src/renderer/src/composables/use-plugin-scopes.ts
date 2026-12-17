@@ -57,17 +57,18 @@ export function usePluginScopes(parts: readonly PluginCommandsPart[], options: S
     scopes.delete(id)
   }
 
+  /** Gleicht eine Erweiterung mit dem Schalter ab; ist sie aus, erfährt es `stopped` (beim ersten Mal immer). */
+  function align(part: PluginCommandsPart, on: boolean, first: boolean): void {
+    const { id } = part.plugin
+    if (on && !scopes.get(id)?.active) return start(part)
+    if (on || (!scopes.has(id) && !first)) return
+    stop(id)
+    options.stopped?.(id)
+  }
+
   let first = true
   function apply(running: ReadonlySet<string> | undefined): void {
-    for (const part of parts) {
-      const { id } = part.plugin
-      const on = running?.has(id) ?? true
-      if (on && !scopes.get(id)?.active) start(part)
-      else if (!on && (scopes.has(id) || first)) {
-        stop(id)
-        options.stopped?.(id)
-      }
-    }
+    for (const part of parts) align(part, running?.has(part.plugin.id) ?? true, first)
     first = false
   }
 
