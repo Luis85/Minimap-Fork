@@ -16,6 +16,7 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
+import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
@@ -38,6 +39,7 @@ const t = useMessages()
 const mainView = useViewStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
+const newWhiteboard = useNewWhiteboard()
 const switcher = useWorkspaceSwitcherStore()
 const library = useWorkspaceLibraryStore()
 
@@ -110,8 +112,8 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
   inbox: () => [],
   workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
-  // Suche und Anlegen kommen mit whiteboards/03 und 08.
-  whiteboards: () => [],
+  // „Neues Whiteboard …“ (whiteboard-canvas/02); die Suche kommt mit whiteboards/08.
+  whiteboards: () => [plus(t.value.whiteboardCreate.openMore, () => void newWhiteboard(), { popup: 'dialog' })],
   explorer: () => [collapse()],
   // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
   worktrees: () => [],

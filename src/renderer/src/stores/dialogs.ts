@@ -12,6 +12,7 @@ import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { SearchTab } from '../search/app-search'
 import type { AutopilotTab } from '../autopilot/autopilot-dialog'
+import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -54,6 +55,8 @@ type OpenDialog =
   | { kind: 'autopilot'; tab?: AutopilotTab | undefined }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
+  /** „Neues Whiteboard“ (whiteboard-canvas/02) im Bereich `scope`, der beim Öffnen gewählt war. */
+  | { kind: 'new-whiteboard'; scope: WhiteboardScope }
 
 /**
  * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die

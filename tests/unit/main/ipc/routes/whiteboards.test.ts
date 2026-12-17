@@ -128,6 +128,31 @@ describe('Speicherbereich Projekt', () => {
     expect(await filesUnder(projectA)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
   })
 
+  it('überschreibt kein gleichnamiges Board (whiteboard-canvas/02)', async () => {
+    const { route } = profile('profil-1')
+    await route.call(whiteboards.create, { scope: 'project', name: 'Plan' }, page)
+    const file = join(projectA, '.minimap', 'whiteboards', 'Plan.canvas')
+    await writeFile(file, board('meins'))
+
+    expect(await route.call(whiteboards.create, { scope: 'project', name: ' Plan ' }, page)).toEqual({
+      reason: 'exists',
+      entry: '.minimap/whiteboards/Plan.canvas'
+    })
+    expect(await readFile(file, 'utf8')).toBe(board('meins'))
+  })
+
+  it.each(['../Plan', 'a/b', 'a\\b', 'con', 'a:b', '   '])(
+    'legt mit dem Namen „%s“ nichts an (whiteboard-canvas/02)',
+    async (name) => {
+      const { route } = profile('profil-1')
+
+      expect(await route.call(whiteboards.create, { scope: 'project', name }, page)).toMatchObject({
+        reason: 'outside'
+      })
+      expect(await filesUnder(projectA)).toEqual(['docs/alt.canvas'])
+    }
+  )
+
   it('scheitert ohne Umgebung des Fensters', async () => {
     const { route } = profile('profil-1')
     environment = undefined
