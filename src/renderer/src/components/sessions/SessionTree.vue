@@ -21,7 +21,7 @@ import { useSessionTreeControls } from '../../composables/use-session-tree-contr
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
 import { useSessionTreeFocus } from '../../composables/use-session-tree-focus'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
-import { useSessionTreeLabels } from '../../composables/use-session-tree-labels'
+import { treeRowLabels } from '../../sessions/session-tree-labels'
 import { useSessionTreeOpen } from '../../composables/use-session-tree-open'
 import { useSessionTreeTip } from '../../composables/use-session-tree-tip'
 import { withMovedKey } from '../../sessions/session-tree-rows'
@@ -83,7 +83,7 @@ const { focusKey, currentKey, activeKey, rowOf, focusRow, focusedRow, reveal, ca
 
 const archiving = useSessionTreeArchive()
 const inField = (session: Session): boolean => mainView.sessionsInPanes.has(session.id)
-const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = useSessionTreeLabels({
+const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = treeRowLabels({
   words: () => t.value,
   inField,
   shellInField: (id) => shells.paneOf(id) !== undefined,
