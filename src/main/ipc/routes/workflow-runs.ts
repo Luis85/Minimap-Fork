@@ -20,9 +20,10 @@ import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 import { workflowConfigOf, type Board } from '../../workflow'
 import type { Worktrees } from '../../git'
-import { planIndexes, matchesRepeat, runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
+import { reviewHead, runningInJournal } from './review-head'
 import { backgroundChecks } from './background-checks'
 
 export interface RunActors {
@@ -41,18 +42,6 @@ interface Options {
   workflowActors?: RunActors | undefined
 }
 
-function cleanHead(details: Awaited<ReturnType<Worktrees['details']>>) {
-  if (!details.ok || details.uncommitted?.length !== 0) return
-  return details.head
-}
-async function reviewHead(parts: Options, environment: AbsolutePath, item: Ticket) {
-  const { worktrees } = parts
-  if (!worktrees) return
-  const path = item.worktree ?? (await worktrees.ticketWorktree(environment, item.path))
-  if (typeof path !== 'string') return
-  return cleanHead(await worktrees.details(environment, path))
-}
-
 function validRequest(item: Ticket, input: RepeatInput) {
   return matchesRepeat(item, input) && planIndexes(item, input.index)[0] === input.index
 }
@@ -64,7 +53,7 @@ async function currentReview(parts: Options, environment: AbsolutePath, input: R
   const item = snapshot.tickets.find((t) => t.path === input.path && isReviewColumn(columnOf(t, config), config))
   if (!item) return false
   if (!validRequest(item, input)) return false
-  return (await reviewHead(parts, environment, item)) === input.head
+  return (await reviewHead(parts.worktrees, environment, item)) === input.head
 }
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
@@ -125,7 +114,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   }
   const checks = backgroundChecks({
     original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
-    head: async (root, item) => (await reviewHead(parts, root, item)) ?? undefined,
+    head: async (root, item) => (await reviewHead(parts.worktrees, root, item)) ?? undefined,
     start: (root, page, input) => repeat(root, page, input, true),
     changed(root) {
       for (const { page, environment } of parts.registry.environmentPages()) {
@@ -171,10 +160,15 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     saveSecret: (input, sender) => monitor(sender).saveSecret(input.name, input.value)
   })
   return {
-    reviewBusy(root: AbsolutePath, ticket: string) {
+    /** Sperrt die Abnahme auch ohne Monitor der Oberfläche, etwa nach einem
+     * Neustart: Ein Fenster der Umgebung bekommt seinen Monitor, der unterbrochene
+     * Läufe wiederherstellt; entscheidend ist danach allein das Laufjournal. */
+    async reviewBusy(root: AbsolutePath, ticket: string) {
       if (checks.busy(root, ticket)) return true
-      const list = monitors.get(root)?.list()
-      return !!list && 'items' in list && list.items.some(({ run }) => runningReview(run, ticket))
+      const owner = parts.registry.environmentPages().find(({ environment }) => environment.path === root)?.page
+      const local = monitors.get(root) ?? (owner && live(root, owner) ? monitor(owner) : undefined)
+      await local?.ready
+      return checks.busy(root, ticket) || runningInJournal(parts.appData, root, ticket)
     },
     dispose() {
       closed = true

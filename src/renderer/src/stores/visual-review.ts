@@ -5,6 +5,7 @@ import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import { isFullHash } from '../../../shared/git/history'
 import type { ReviewSelection } from '../../../shared/workflow/return-history'
 import { withOpenLines } from '../composables/use-ticket-changes'
+import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import { studioTarget } from '../../../shared/workflow/repeat-check'
 import { api } from '../app/api'
 import { compareFrames, decodeFrame, visualAnchor, visualTarget, type VisualFrame } from '../workflow/visual-review'
@@ -97,7 +98,7 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
     const { head } = selection
     if (!design || !head || !isFullHash(head) || assignment.current?.hash !== ticket.hash)
       return { reason: 'source' } as const
-    if (!(await sameVersion(selection))) return { reason: 'stale' } as const
+    if (!(await sameVersion(selection, ticket.path))) return { reason: 'stale' } as const
     return {
       ...design,
       head,
@@ -107,9 +108,11 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
       revision: selection.fingerprint ?? head
     }
   }
-  async function sameVersion({ head, worktree, fingerprint }: ReviewSelection) {
-    const details = await api.git.worktreeDetails({ path: worktree })
-    if (!details.ok || details.head !== head || !details.uncommitted) return false
+  async function sameVersion({ head, worktree, fingerprint }: ReviewSelection, ticket: string) {
+    const read = await api.git.worktreeDetails({ path: worktree })
+    if (!read.ok) return false
+    const details = withoutReviewArtifacts(read, ticket)
+    if (details.head !== head || !details.uncommitted) return false
     if (!details.uncommitted.length) return !fingerprint
     if (!fingerprint) return false
     const measured = await withOpenLines(worktree, details, () => true)

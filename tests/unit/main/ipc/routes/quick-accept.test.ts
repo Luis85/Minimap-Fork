@@ -11,6 +11,7 @@ import type { Page } from '@src/main/ports/page'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { createWorkflowRuns } from '@src/main/workflows'
+import type { UncommittedFile } from '@src/shared/git/worktree-details'
 
 const root = absolutePath('/test')
 const path = entryPath('.scratch/alpha/issues/02-test.md')
@@ -42,7 +43,7 @@ function setup(depth = 'standard') {
     locked: false,
     files: [],
     fileCount: 0,
-    uncommitted: [],
+    uncommitted: [] as UncommittedFile[],
     commits: [],
     ahead: 0,
     behind: 0
@@ -202,3 +203,19 @@ it.each(['accept', 'return'] as const)(
     expect(await adopt()).toMatchObject({ kind: 'changed' })
   }
 )
+
+it('übersieht Minimaps eigene Prüfartefakte im Worktree, aber keinen offenen Code', async () => {
+  const { route, request, finish, sender, details, info } = setup()
+  finish()
+  const open = (file: string, change: 'modified' | 'untracked') =>
+    ({ path: file, from: null, change, staging: 'unstaged' }) as const
+  const artifacts = [
+    open(path, 'modified'),
+    open('.scratch/alpha/issues/assets/', 'untracked'),
+    open('.scratch/alpha/issues/03-review-bug.md', 'untracked')
+  ]
+  details.mockResolvedValue({ ...info, uncommitted: [...artifacts, open('src/a.ts', 'modified')] })
+  expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
+  details.mockResolvedValue({ ...info, uncommitted: artifacts })
+  expect(await route.call(workflow.quickAccept, request, sender)).toMatchObject({ ticket: { status: 'resolved' } })
+})

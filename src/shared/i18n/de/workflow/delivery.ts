@@ -20,6 +20,7 @@ export const delivery = {
   removed: 'Aus „Zu prüfen“ entfernt',
   openAtClose: 'Offene Punkte bei der Abnahme',
   overlap: 'Notizen inzwischen geändert',
+  chatPending: 'Frage im Prüfchat nicht zugestellt',
   handoffFailed: 'Notizstatus konnte nicht aktualisiert werden.',
   failed: 'Entscheidung nicht gespeichert.',
   large: 'Der Rückgabekommentar ist zu groß.',

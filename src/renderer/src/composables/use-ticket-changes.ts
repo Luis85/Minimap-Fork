@@ -2,6 +2,7 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { reviewVersion } from '../preview/review-anchor'
 import { ticketWorktrees, changeSummary, patchVersion } from '../../../shared/git/ticket-changes'
 import type { WorktreeDetails } from '../../../shared/git/worktree-details'
+import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import type { Ticket } from '../../../shared/workflow/model'
 import { api } from '../app/api'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
@@ -88,8 +89,12 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
         summary.value = result
         return
       }
-      details.value = result
-      const total = await withOpenLines(path, result, live)
+      // Urteil, Belege und Review-Bugs im Worktree sind Minimaps eigene Prüfartefakte (Q73):
+      // Sie sind weder offener Code noch Teil des geprüften Stands.
+      const current = ticket()
+      const reviewed = current ? withoutReviewArtifacts(result, current.path) : result
+      details.value = reviewed
+      const total = await withOpenLines(path, reviewed, live)
       if (live() && total) {
         fingerprint.value = total.fingerprint
         partialFingerprint.value = total.partialFingerprint

@@ -37,3 +37,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q16, Q19, Q22, Q24, Q64, Q68, Q69.
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 91f2ce442, adb475120 · gebaut in Welle 8, Prüfung am Ende.
 - 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md). Bei paralleler Session bleibt die Sicherheitsabfrage erhalten.
+- 2026-12-17 Review-Befund behoben: Rückgabe nicht mehr blockiert durch liegengebliebene Vormerkung, Notizübergabe atomar mit Verlauf; offene Chatfrage mit eigenem Grund (ef885b468)

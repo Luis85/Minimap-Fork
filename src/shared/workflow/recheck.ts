@@ -5,6 +5,7 @@ import type { ReviewOverview } from './review-overview'
 import { reviewDecision } from './review-decision'
 import { repeatOptions } from './repeat-check'
 import { ticketPart } from './ticket-body'
+import { withoutReviewArtifacts } from '../git/review-artifacts'
 
 /** Die ID allein reicht nicht: Nach einer weiteren Rückgabe darf eine alte
  * Korrekturmeldung die neue Fassung derselben Notiz nicht vorziehen. */
@@ -51,7 +52,7 @@ export function retainedProofs(previous: ReturnSnapshot, decision: ReviewOvervie
   const { ticket, checks, code } = previous
   const old = reviewDecision(
     ticket.criteria,
-    { head: code.head, uncommitted: code.open },
+    withoutReviewArtifacts({ head: code.head, uncommitted: code.open }, ticket.path),
     repeatOptions(ticket, checks)
   )
   return decision.rows.flatMap(({ criterion, verdict }, index) => {

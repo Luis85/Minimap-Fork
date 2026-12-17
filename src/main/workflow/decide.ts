@@ -11,7 +11,8 @@ import { randomUUID } from 'node:crypto'
 import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/return-history'
 import type { Ticket } from '../../shared/workflow/model'
 import type { AppData } from '../ports/app-data'
-import { returnArchive } from './return-history'
+import { currentTicket, returnArchive, returnMarker } from './return-history'
+import { isReviewArtifact } from '../../shared/git/review-artifacts'
 interface Capture {
   data: AppData
   codeOf: (item: Ticket, selection: ReviewSelection) => Promise<ReturnSnapshot['code']>
@@ -51,6 +52,11 @@ function matches(selection: ReviewSelection | undefined, code: ReturnSnapshot['c
   )
 }
 
+/** Bestätigt wird nur ein Stand mit Commit und ohne offenen Code; Prüfartefakte zählen nicht (Q73). */
+function cleanCode(code: ReturnSnapshot['code'], path: string) {
+  return !!code?.head && code.open.every((file) => isReviewArtifact(file, path))
+}
+
 function localProofs(board: BoardWrite, data: AppData, path: EntryPath, missing: ReturnSnapshot['missing']) {
   const saved = createPointEvidence(data, board.files, board.state, board.environmentPath, board.config.root).read(path)
   if ('entries' in saved) return saved.entries
@@ -68,6 +74,10 @@ export async function decideTicket(
 ) {
   if (!root) return refused
   const { path, hash, action } = input
+  const archive = returnArchive(capture.data, root, path)
+  // Eine liegengebliebene Rückgabe (Abbruch, Fehler beim Abschluss) wird zuerst aufgelöst;
+  // sie sperrt keine neue Entscheidung, und ihre Notizübergabe gilt vor der Auswahl.
+  await archive.settle(currentTicket(board.state, board.files, board.environmentPath, path))
   const saved = notes.read(root, path)
   if ('reason' in saved) return refused
   const selected = selection(input, saved.notes)
@@ -87,26 +97,24 @@ export async function decideTicket(
     return { write, handedOff: write.kind === 'saved', revisionChanged }
   }
   if (action.handoff && !(await confirmedHandoff(board, capture.data, path, action.handoff))) return refused
-  const archive = returnArchive(capture.data, root, path)
   const id = randomUUID()
   let prepared = false
-  const write = await updateTicket(board, path, hash, { ...change, snapshotId: id }, async (ticket, next) => {
+  let chatPending = false
+  const write = await updateTicket(board, path, hash, { ...change, snapshotId: id }, async (ticket, next, previous) => {
     const sources = await capture.sources(ticket, input.review)
     if (!current(sources.code)) return false
     const link = action.handoff?.chat
     const chat = sources.chat
+    // Eine noch nicht zugestellte Frage im Prüfchat hat ihren eigenen Grund (Q53: der Weg führt zum Chat).
+    chatPending = !!link && !!chat?.pending
     if (link && (!chat?.messages || chat.pending || !linkedChatMatches(link, { ...chat, messages: chat.messages })))
       return false
     const original = board.state.assignments?.read(board.environmentPath, path) ?? null
     if (!original) sources.missing.push('assignment')
-    prepared = archive.prepare({
+    const entry = {
       ...sources,
       confirmed: (input.confirmed ?? []).filter(
-        (index) =>
-          ticket.criteria[index]?.checked &&
-          sources.code?.head &&
-          !sources.code.partialFingerprint &&
-          !sources.code.open.length
+        (index) => ticket.criteria[index]?.checked && cleanCode(sources.code, path)
       ),
       evidence: localProofs(board, capture.data, path, sources.missing),
       ...saved,
@@ -116,10 +124,11 @@ export async function decideTicket(
       original,
       action,
       returnedHash: board.files.hash.sha256OfText(next)
-    })
+    }
+    prepared = archive.prepare(entry, returnMarker(previous, next))
     return prepared
   })
-  if (!prepared) return { write, handedOff: false, revisionChanged }
-  const recorded = archive.finish(id, write.kind === 'saved')
-  return { write, handedOff: recorded && write.kind === 'saved' }
+  if (!prepared) return { write, handedOff: false, revisionChanged, ...(chatPending ? { chatPending } : {}) }
+  const { handedOver } = archive.finish(id, write.kind === 'saved')
+  return { write, handedOff: handedOver && write.kind === 'saved' }
 }

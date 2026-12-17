@@ -107,3 +107,19 @@ it('verliert die Commitmeldung während der ersten Statusabfrage nicht', async (
   await Promise.all([checks.observe(root, page, [ready], config), checks.retry(root, page)])
   expect(start).toHaveBeenCalledOnce()
 })
+
+it('sperrt während der Übergabe und gibt nach einem Widerruf der Freigabe frei, ohne zu wiederholen', async () => {
+  let deny: (value: { reason: 'denied' }) => void = () => undefined
+  const start = vi.fn(() => new Promise<{ reason: 'denied' }>((resolve) => (deny = resolve)))
+  const checks = backgroundChecks({ original: () => original, head: async () => head, start, changed: vi.fn() })
+  await checks.observe(root, page, [build], config)
+  const entering = checks.observe(root, page, [ready], config)
+  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  expect(checks.busy(root, ready.path)).toBe(true)
+  deny({ reason: 'denied' })
+  await entering
+  expect(checks.busy(root, ready.path)).toBe(false)
+  expect(checks.status(root)).toMatchObject([{ state: 'denied' }, { state: 'denied' }])
+  await checks.retry(root, page)
+  expect(start).toHaveBeenCalledOnce()
+})

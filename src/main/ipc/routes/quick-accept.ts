@@ -3,6 +3,7 @@ import type { IndependentState } from '../../../shared/workflow/independent-revi
 import type { QuickRequest } from '../../../shared/contract/workflow-review'
 import { isFullHash } from '../../../shared/git/history'
 import { changeSummary, ticketWorktrees } from '../../../shared/git/ticket-changes'
+import { withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import { openQuestions } from '../../../shared/agent-inbox/questions'
 import { sessionLookup, ticketSessionState } from '../../../shared/workflow/board'
 import { compareAssignment, type Assignment } from '../../../shared/workflow/assignment'
@@ -68,14 +69,15 @@ async function historyClear(state: Verification, notes: ReviewNote[]) {
 }
 
 async function scopeClear(state: Verification, original: Assignment, notes: ReviewNote[]) {
-  const { parts, board, input } = state
+  const { parts, board, input, ticket } = state
   const sources = parts.returnSources
   if (!sources) return false
   const { worktree, head } = input
-  const environment = board.environmentPath
-  const details = await sources.trees.details(environment, worktree)
-  if (!details.ok || details.head !== head || details.uncommitted?.length !== 0 || 'reason' in changeSummary(details))
-    return false
+  const read = await sources.trees.details(board.environmentPath, worktree)
+  if (!read.ok) return false
+  // Minimaps eigene Prüfartefakte (Urteil, Belege, Review-Bugs) sperren die Abnahme nicht.
+  const details = withoutReviewArtifacts(read, ticket.path)
+  if (details.head !== head || details.uncommitted?.length !== 0 || 'reason' in changeSummary(details)) return false
   return extrasClear(state, details.files ?? [], original, notes)
 }
 
@@ -168,7 +170,7 @@ async function outcomesClear(state: Verification) {
     independentClear(independent, state.input.head) &&
     (await chatClear(state)) &&
     !!runsClear(state, independent) &&
-    !state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path)
+    !(await state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path))
   )
 }
 function currentWindow({ sender, parts, board }: Verification) {
@@ -177,8 +179,9 @@ function currentWindow({ sender, parts, board }: Verification) {
 async function stillCurrent(state: Verification) {
   const { parts, board, ticket, input } = state
   const after = await parts.returnSources?.trees.details(board.environmentPath, input.worktree)
-  if (parts.reviewBusy?.(board.environmentPath, ticket.path)) return false
-  return !!after?.ok && after.head === input.head && after.uncommitted?.length === 0 && currentWindow(state)
+  if ((await parts.reviewBusy?.(board.environmentPath, ticket.path)) || !after?.ok) return false
+  const clean = withoutReviewArtifacts(after, ticket.path).uncommitted?.length === 0
+  return after.head === input.head && clean && currentWindow(state)
 }
 
 export function quickRoutes(

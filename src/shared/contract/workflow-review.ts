@@ -67,7 +67,12 @@ export const reviewRequests = {
       confirmed: v.optional(confirmations),
       review: v.optional(reviewSelection)
     }),
-    out: v.object({ write: ticketWriteResult, handedOff: v.boolean(), revisionChanged: v.optional(v.boolean()) })
+    out: v.object({
+      write: ticketWriteResult,
+      handedOff: v.boolean(),
+      revisionChanged: v.optional(v.boolean()),
+      chatPending: v.optional(v.boolean())
+    })
   }),
   adoptReview: request('workflow.adopt-review', { in: adoption, out: ticketWriteResult }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),

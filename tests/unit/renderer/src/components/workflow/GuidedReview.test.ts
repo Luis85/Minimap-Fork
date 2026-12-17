@@ -12,7 +12,7 @@ import { ticket, openBoard } from './workflow-fixture'
 
 let close: () => void
 afterEach(() => close?.())
-async function show(n = 1, available = true, opaque = false) {
+async function show(n = 1, available = true, opaque = false, artifacts = false) {
   const api = createFakeApi()
   const item = ticket('02', {
     stage: 'verify',
@@ -49,10 +49,17 @@ async function show(n = 1, available = true, opaque = false) {
     commits: [],
     files: [{ path: 'a.ts', change: 'added', from: null, added: 1, deleted: 0 }],
     fileCount: 1,
-    uncommitted: opaque ? [{ path: 'a.ts', change: 'modified', staging: 'unstaged', from: null }] : []
+    uncommitted: artifacts
+      ? [
+          { path: item.path, change: 'modified', staging: 'unstaged', from: null },
+          { path: '.scratch/alpha/issues/assets/', change: 'untracked', staging: 'unstaged', from: null }
+        ]
+      : opaque
+        ? [{ path: 'a.ts', change: 'modified', staging: 'unstaged', from: null }]
+        : []
   }))
   api.answer(git.reviewDiff, () => ({ stamp: head.padEnd(64, 'a'), hunks: [], binary: false }))
-  if (opaque) api.answer(git.reviewDiff, () => ({ reason: 'binary' }))
+  if (opaque || artifacts) api.answer(git.reviewDiff, () => ({ reason: 'binary' }))
   api.answer(git.worktreeText, () => ({ text: 'x' }))
   api.answer(git.fileReview, () => null)
   api.answer(git.saveFileReview, () => true)
@@ -205,9 +212,32 @@ it('gibt manuelle Urteile außerhalb der Auswahl mit und erhält den Text bei St
   expect((w.get('.rework-task').element as HTMLTextAreaElement).value).toBe('Korrektur')
 })
 
+it('nennt eine noch nicht zugestellte Frage im Prüfchat statt einer Notizänderung', async () => {
+  const { api, w, click } = await show()
+  await click('.fulfil')
+  await click('.return-ticket')
+  await w.get('.rework-task').setValue('Korrektur')
+  api.workflow.decide.mockResolvedValue({
+    write: { kind: 'refused', reason: 'gone' },
+    handedOff: false,
+    chatPending: true
+  })
+  await w.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(w.get('.decision-body').text()).toContain('Frage im Prüfchat noch nicht zugestellt')
+  expect(w.get('.decision-body').text()).not.toContain('Notizen inzwischen geändert')
+})
+
 it('warnt bei offenen Binärdateien und behandelt den Teilvergleich nicht als Inhaltsnachweis', async () => {
   const { w, click } = await show(1, true, true)
   await click('.guide-details')
   await click('.accept-ticket')
   expect(w.get('.decision-body').text()).toContain('Offene Dateiinhalte nur teilweise verglichen')
+})
+
+it('behandelt Urteil und Belegordner im Worktree nicht als offenen Teilvergleich', async () => {
+  const { w, click } = await show(1, true, false, true)
+  await click('.guide-details')
+  await click('.accept-ticket')
+  expect(w.get('.decision-body').text()).not.toContain('nicht alle offenen Dateiinhalte vergleichen')
 })

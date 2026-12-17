@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
-import { copyOfTicket, returnArchive } from '../../workflow'
+import { currentTicket, returnArchive } from '../../workflow'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { ticketWorktrees, patchVersion } from '../../../shared/git/ticket-changes'
 import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
 import { isFullHash } from '../../../shared/git/history'
+import { isReviewArtifact, withoutReviewArtifacts } from '../../../shared/git/review-artifacts'
 import type { GitCli } from '../../ports/git-cli'
 import type { Ticket } from '../../../shared/workflow/model'
 import { repetitions } from '../../../shared/workflow/repeat-check'
@@ -48,7 +49,8 @@ async function openChanges(root: AbsolutePath, worktree: string, trees: Trees, e
 
 function completePatch(file: Awaited<ReturnType<typeof openFile>>) {
   const needsText = file.change === 'untracked' || file.change === 'added'
-  return !!file.patch && (!needsText || file.text !== null)
+  const readable = file.change !== 'conflict' && !file.path.endsWith('/') && !!file.patch?.stamp
+  return readable && (!needsText || file.text !== null)
 }
 
 /** Die Auswahl der Seite allein erlaubt keinen Lesezugriff. Nur der zu diesem
@@ -78,19 +80,16 @@ export async function captureCode(
   const after = await trees.details(root, worktree)
   const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)
   if (!stable) return null
+  // Minimaps eigene Prüfartefakte (Q3, Q73) gehören nicht zum geprüften Stand; der
+  // Fingerabdruck übergeht sie wie die Oberfläche, der Snapshot behält alle offenen Dateien.
+  const code = open.filter((file) => !isReviewArtifact(file, item.path))
   const version = await patchVersion(
     worktree,
-    current,
-    open.map((file) => file.patch?.stamp ?? null),
+    withoutReviewArtifacts(current, item.path),
+    code.map((file) => file.patch?.stamp ?? null),
     (text) => createHash('sha256').update(text).digest('hex')
   )
-  const complete = !!(
-    head &&
-    files &&
-    files.length === current.fileCount &&
-    !version.partialFingerprint &&
-    open.every(completePatch)
-  )
+  const complete = !!(head && files && files.length === current.fileCount && code.every(completePatch))
   return { worktree, head, files, open, accepted, complete, ...version }
 }
 
@@ -151,11 +150,7 @@ export function returnSources(
 
 export function readReturns(parts: WorkflowParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
   const { appData, files } = parts
-  return returnArchive(appData, root, path).history(async () => {
-    const base = await copyOfTicket(parts.board.state, files, environment, path)
-    const current = await files.readText(base ?? environment, path)
-    return 'text' in current ? files.hash.sha256OfText(current.text) : undefined
-  })
+  return returnArchive(appData, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }
 
 async function committedSince(
@@ -177,20 +172,24 @@ async function committedSince(
 export async function changedSinceReturn(
   sources: ReturnSources | undefined,
   root: AbsolutePath,
-  last: Pick<ReturnSnapshot, 'code'>,
+  last: Pick<ReturnSnapshot, 'code' | 'ticket'>,
   head: string
 ) {
-  const code = last.code
+  const { code, ticket } = last
   if (!sources?.git || !code?.complete || !code.head || !isFullHash(code.head) || !isFullHash(head)) return null
   const trees = sources.trees
   const path = code.worktree
   if (!trees.viewsOf(root).some((tree) => tree.path === path)) return null
-  const details = await trees.details(root, path)
-  if (!details.ok || details.head !== head || !details.uncommitted) return null
+  const read = await trees.details(root, path)
+  if (!read.ok || read.head !== head) return null
+  // Die Rückgabe selbst schreibt ins Ticket; Minimaps Prüfartefakte sind keine Codeänderung.
+  const { uncommitted } = withoutReviewArtifacts(read, ticket.path)
+  if (!uncommitted) return null
   const changed = await committedSince(sources.git, root, code.head, head)
   if (!changed) return null
-  const old = new Map(code.open.map((file) => [file.path, file.patch?.stamp]))
-  for (const entry of details.uncommitted) {
+  const before = code.open.filter((file) => !isReviewArtifact(file, ticket.path))
+  const old = new Map(before.map((file) => [file.path, file.patch?.stamp]))
+  for (const entry of uncommitted) {
     const patch = await trees.reviewDiff(root, { path, file: entry.path, source: 'open' })
     if ('reason' in patch || !patch.stamp) return null
     if (old.get(entry.path) !== patch.stamp) changed.add(entry.path)
