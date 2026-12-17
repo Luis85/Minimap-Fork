@@ -91,7 +91,10 @@ export function createTurn(
         const parsed = v.safeParse(reading, params['tokenUsage'])
         if (parsed.success) {
           const { last, modelContextWindow } = parsed.output
-          emit({ kind: 'context-usage', usage: { used: last.totalTokens, limit: modelContextWindow } })
+          emit({
+            kind: 'context-usage',
+            usage: { used: last.totalTokens, limit: modelContextWindow, origin: 'reported' }
+          })
         }
         break
       }

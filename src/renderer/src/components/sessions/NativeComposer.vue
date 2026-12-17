@@ -246,7 +246,8 @@ function removeFromMessage(index: number) {
       />
       <NativeContextMeter
         v-if="snapshot"
-        :usage="snapshot.contextUsage"
+        :snapshot="snapshot"
+        :draft="draft"
         @open="
           dismiss();
           emit('context', $event)

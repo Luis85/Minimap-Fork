@@ -187,7 +187,13 @@ it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschlieÃ
   await provider.start(request)
   await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
   expect(events.filter((item) => item.kind === 'context-usage')).toEqual([
-    { kind: 'context-usage', usage: { used: 127, limit: 2048 }, sessionId, runId: request.runId, sequence: 5 }
+    {
+      kind: 'context-usage',
+      usage: { used: 127, limit: 2048, origin: 'estimated' },
+      sessionId,
+      runId: request.runId,
+      sequence: 5
+    }
   ])
   provider.dispose()
 })

@@ -16,7 +16,7 @@ import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
-import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
+import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 
 type Conversation = NativeEntry['conversation']
@@ -212,9 +212,9 @@ export function createNativeConversation(
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
-    reply.value.contextUsage = before.contextUsage
-    attach(reply.value)
-    refresh(reply.value)
+    const value = reattached(reply.value, before)
+    attach(value)
+    refresh(value)
     changed(entry.environment)
     return persist()
   }
