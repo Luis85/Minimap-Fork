@@ -66,6 +66,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | Bereich | Wofür |
 |---|---|
 | `canvas` | Canvas-Dateien (`.canvas`) ansehen und bearbeiten |
+| `whiteboards` | die Whiteboard-Bibliothek: Übersicht mit Kacheln, Vorschau aus dem gelesenen Board (`whiteboards/board-preview.ts`), Suche und Ansicht (`whiteboards/overview-filter.ts`); Stores `stores/whiteboard-library.ts`, `stores/whiteboard-scope.ts`, `stores/whiteboard-overview.ts`, `stores/whiteboard-previews.ts`; der Editor ist die Canvas (`canvas`) |
 | `explorer` | der Dateibaum: Einträge, Symbole, Tasten, Ziehen, Schutz beim Bearbeiten |
 | `search` | die Suche der App (suche/02–08): Reiter, Präfixe und Gruppen (`search/app-search.ts`), je Kategorie eine Quelle hinter `SearchSource` unter `search/sources/` (Sessions, Tickets, Dateien, Aktionen, Chats, Worktrees, Terminals, Ordner der Startseite), registriert in `src/renderer/src/composables/use-search-sources.ts`; die Textsuche (Reiter „Text“: ripgrep im Hauptprozess über den Port `TextSearch`, dazu die Nachrichten der Inbox-Chats über den Suchindex der Inbox, `api.inbox.search`, suche/10); „Zuletzt verwendet“ (`search/sources/recent.ts`, gemerkt je Ordner in `src/main/environment/recent-items.ts`); dazu die Dateiauswahl nach Namen und Ordnern (mit Worker) |
 | `preview` | Vorschau und Editor einer Datei: Markdown, Diagramme, Hervorhebung, Speichern |
