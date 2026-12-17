@@ -3,7 +3,6 @@ import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
-import { lastKnown } from '../../shared/sessions/native-context-usage'
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -17,7 +16,7 @@ import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
-import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
+import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 
 type Conversation = NativeEntry['conversation']
@@ -213,10 +212,9 @@ export function createNativeConversation(
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
-    // Bis zur nächsten Messung gilt der frühere Wert nur als zuletzt bekannt.
-    reply.value.contextUsage = lastKnown(before.contextUsage)
-    attach(reply.value)
-    refresh(reply.value)
+    const value = reattached(reply.value, before)
+    attach(value)
+    refresh(value)
     changed(entry.environment)
     return persist()
   }

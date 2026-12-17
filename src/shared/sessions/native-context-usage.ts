@@ -3,9 +3,9 @@ import { identifier, sequence as count } from './native-values'
 
 const capacity = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 /** Direkt vom Anbieter gemeldet oder aus seinen Teilwerten berechnet (D40). */
-export const contextOrigin = v.picklist(['reported', 'estimated'])
+const contextOrigin = v.picklist(['reported', 'estimated'])
 export const contextParts = ['instructions', 'skills', 'files', 'conversation'] as const
-export type ContextPart = (typeof contextParts)[number]
+type ContextPart = (typeof contextParts)[number]
 // Anteile nur, wenn der Anbieter sie selbst aufschlüsselt; fehlende bleiben unbekannt.
 const parts = v.strictObject({
   instructions: v.optional(count),
@@ -35,7 +35,7 @@ export const contextUsage = v.strictObject({
   model: v.optional(identifier),
   current: v.optional(v.boolean())
 })
-export type ContextUsage = v.InferOutput<typeof contextUsage>
+type ContextUsage = v.InferOutput<typeof contextUsage>
 
 export function lastKnown(usage: ContextUsage | undefined): ContextUsage | undefined {
   return usage && { ...usage, current: false }
@@ -52,9 +52,9 @@ export function selectedModel(snapshot: Run, draftModel: string | undefined) {
   return draftModel ?? snapshot.lastRun?.config.model
 }
 
-export type ContextState = 'reported' | 'estimated' | 'last-known' | 'unknown'
-export const contextThresholds = [70, 85, 95] as const
-export interface ContextView {
+type ContextState = 'reported' | 'estimated' | 'last-known' | 'unknown'
+const contextThresholds = [70, 85, 95] as const
+interface ContextView {
   state: ContextState
   used?: number
   limit?: number

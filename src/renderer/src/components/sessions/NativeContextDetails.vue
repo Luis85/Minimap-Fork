@@ -7,7 +7,7 @@ import { referenceName, removeReference } from '../../sessions/native-references
 import { statusClass } from '../../sessions/status'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
-import type { Draft } from '../../stores/native-chat'
+import { useNativeChatStore, type Draft } from '../../stores/native-chat'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { providerLabel } from '../../sessions/session-identity'
 import { useSessionsStore } from '../../stores/sessions'
@@ -36,14 +36,17 @@ const references = computed(() =>
   props.draft.references.map((item) => ({ label: referenceName(item, messages.value), skill: item.kind === 'skill' }))
 )
 const count = computed(() => references.value.length + Number(!!props.draft.quote))
+const chat = useNativeChatStore()
 const list = useTemplateRef('list')
 const section = useTemplateRef('section')
 // Skills hängen am Text des Entwurfs und gehen nur mit ihm.
 function remove(index: number | 'quote') {
   if (props.viewOnly) return
-  const position = index === 'quote' ? 0 : index + Number(!!props.draft.quote)
-  if (index === 'quote') props.draft.quote = ''
-  else removeReference(props.draft, index)
+  // Geändert wird der Entwurf im Store, derselbe, den das Eingabefeld zeigt.
+  const draft = chat.draftFor(props.snapshot.sessionId)
+  const position = index === 'quote' ? 0 : index + Number(!!draft.quote)
+  if (index === 'quote') draft.quote = ''
+  else removeReference(draft, index)
   // Der Fokus bleibt in der Liste: beim nächsten entfernbaren Eintrag, sonst beim vorigen.
   void nextTick(() => {
     const items = Array.from(list.value?.children ?? [], (item) => item.querySelector('button'))

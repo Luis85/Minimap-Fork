@@ -1,11 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { parse } from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { reactive } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import NativeContextDetails from '@src/renderer/src/components/sessions/NativeContextDetails.vue'
 import NativeContextUsage from '@src/renderer/src/components/sessions/NativeContextUsage.vue'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
+import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
+import type { SessionId } from '@src/shared/brands'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 
 const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
@@ -80,7 +82,9 @@ describe('Kontextmessung im Popover', () => {
 
 describe('Entwurfsbezüge im Kontext', () => {
   function details(viewOnly = false) {
-    const draft = reactive(newDraft())
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const draft = useNativeChatStore().draftFor(sessionId as SessionId)
     draft.text = 'Bitte /review ansehen'
     draft.quote = 'Zitat aus dem Verlauf'
     draft.references = [
@@ -90,6 +94,7 @@ describe('Entwurfsbezüge im Kontext', () => {
     ] as typeof draft.references
     const mounted = mountWithApp(NativeContextDetails, {
       attach: true,
+      pinia,
       props: { snapshot: snapshot('codex'), draft, viewOnly }
     })
     return { ...mounted, draft }
