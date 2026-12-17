@@ -24,6 +24,14 @@ const finished = computed(
       return result && result.input.head === props.head && !props.repeats.running(row.index)
     }).length
 )
+/** Zustand der Wiederholung als Wort; ein Ergebnis zählt nur für den angezeigten Stand. */
+function state(index: number) {
+  if (props.repeats.running(index)) return words.value.outcome.running
+  const error = props.repeats.errors.get(index)
+  if (error) return words.value.repeat[error]
+  const result = props.repeats.results.get(index)
+  return result?.input.head === props.head ? words.value.outcome[result.outcome] : undefined
+}
 </script>
 <template>
   <section class="repeat-comparison" tabindex="-1">
@@ -37,11 +45,7 @@ const finished = computed(
             · {{ item.commit?.slice(0, 8) ?? t.workflow.board.reviewDecision.unknown }}</code
           >
         </template>
-        <strong v-if="repeats.running(row.index)"> · {{ words.outcome.running }}</strong>
-        <strong v-else-if="repeats.errors.has(row.index)"> · {{ words.repeat[repeats.errors.get(row.index)!] }}</strong>
-        <strong v-else-if="repeats.results.get(row.index)?.input.head === head">
-          · {{ words.outcome[repeats.results.get(row.index)!.outcome] }}</strong
-        >
+        <strong v-if="state(row.index)"> · {{ state(row.index) }}</strong>
       </li>
     </ul>
     <div>

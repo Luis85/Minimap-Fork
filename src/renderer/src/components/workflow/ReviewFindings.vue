@@ -49,7 +49,10 @@ function target(group: Group) {
 }
 const visits = {
   showQuestion: () => chat.open(props.ticket.path, question.value?.id),
-  inspectChanges: () => emit('diff', extras.open[0]!),
+  inspectChanges: () => {
+    const first = extras.open[0]
+    if (first) emit('diff', first)
+  },
   showSession: () => waiting.value && terminals.openSession(waiting.value),
   compare: () => emit('compare'),
   showVerdict: () => emit('verdict'),

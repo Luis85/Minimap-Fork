@@ -200,7 +200,8 @@ export function withConfirmations(options: ReviewOptions, guide: GuidedReview, t
   const checks = new Map(options.checks)
   for (const point of guide.points) {
     if (!point.confirmation || point.index === undefined || guide.mark(point) !== 'confirmed') continue
-    const criterion = ticket.criteria[point.index]!
+    const criterion = ticket.criteria[point.index]
+    if (criterion === undefined) continue
     checks.set(criterion, [
       ...(checks.get(criterion) ?? []),
       { source: 'human', commit: head, text: m().workflow.guide.human, outcome: 'passed' }

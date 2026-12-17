@@ -113,8 +113,8 @@ defineExpose({ focusList: () => (queue.value ?? list.value)?.focusList() })
         class="expand-reviews"
         tabindex="-1"
         :aria-expanded="expanded.has(row.key)"
-        :aria-label="t.workflow.reviewList.expand(row.title, waiting.get(row.key)!.length)"
-        :title="t.workflow.reviewList.expand(row.title, waiting.get(row.key)!.length)"
+        :aria-label="t.workflow.reviewList.expand(row.title, waiting.get(row.key)?.length ?? 0)"
+        :title="t.workflow.reviewList.expand(row.title, waiting.get(row.key)?.length ?? 0)"
         @click.stop="toggle(row.key)"
       >
         <AppIcon :name="expanded.has(row.key) ? 'down' : 'right'" />
