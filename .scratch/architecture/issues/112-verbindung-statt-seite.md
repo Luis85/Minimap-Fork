@@ -8,7 +8,7 @@
 
 **Blocked by:** terminal/77
 
-**Status:** needs-triage — entschieden in ADR 0024; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
+**Status:** ready-for-agent
 
 Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
 
@@ -23,3 +23,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 ## Comments
 
 Risiko: breiter, mechanischer Diff in `src/main/ipc/routes/` (633 Stellen mit `sender`, 49 Dateien), Konflikte mit parallelen Branches, besonders mit erweiterungen/04–05 (Routen je Erweiterung). In kleinen Commits je Bereich bauen und zeitlich mit dem Spike erweiterungen/02 abstimmen. `eslint-suppressions.json` zählt je Datei: keine Datei mit Ausnahme verschieben.
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 10
+**Blocked by:** 10, architecture/115
 
 **Status:** ready-for-agent
 

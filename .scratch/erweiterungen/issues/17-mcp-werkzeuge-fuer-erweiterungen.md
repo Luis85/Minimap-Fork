@@ -6,7 +6,7 @@
 
 **Blocked by:** 09, 10, 11, 14
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 10.
 
@@ -20,3 +20,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 1
 - [ ] Ein Agent baut mit den Werkzeugen eine Beispiel-Erweiterung, die ein Ereignis abonniert. Eine E2E-Journey oder ein Rundlauf-Test mit dem echten Server belegt das.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).

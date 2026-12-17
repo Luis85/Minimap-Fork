@@ -6,7 +6,7 @@
 
 **Blocked by:** 09, 12, 15
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 6 und 9.
 
@@ -18,3 +18,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitte 
 - [ ] Eine Probe-Erweiterung im Erweiterungs-Host empfängt `ticket.moved` und sendet ein eigenes Ereignis, das eine zweite Erweiterung empfängt (Rundlauf-Test über MessagePort).
 
 ## Comments
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).

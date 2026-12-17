@@ -6,7 +6,7 @@
 
 **Blocked by:** 14
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9.
 
@@ -19,3 +19,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9
 - [ ] Unter Windows, macOS und Linux geprüft, mindestens in den Unit-Tests der Plattform-Jobs.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).

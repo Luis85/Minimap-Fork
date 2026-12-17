@@ -6,7 +6,7 @@
 
 **Blocked by:** 05, architecture/113
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9.
 
@@ -20,3 +20,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md). Abschnitt 9
 - [ ] Keine hochfrequenten Ereignisse: Terminal-Ausgabe und Tastendrücke stehen nicht im Katalog.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).

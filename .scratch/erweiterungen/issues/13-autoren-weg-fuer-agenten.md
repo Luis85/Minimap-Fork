@@ -6,7 +6,7 @@
 
 **Blocked by:** 11, 12, 17
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
@@ -19,3 +19,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 ## Comments
 
 Späte Stufe; vor dem Bau neu triagieren.
+
+2026-12-17 (Orchestrator): Triage durch den Nutzer: im Lauf von implement-feature für PR #49 (Bereich erweiterungen mit architecture/112–115).
