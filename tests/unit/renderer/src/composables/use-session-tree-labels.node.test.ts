@@ -10,7 +10,7 @@ const row = (node: unknown): TreeRow<Session> => ({ node, depth: 0, position: 1,
 const shellRow = row({ kind: 'shell', key: 'sh:1', shell: { id: '1' }, children: [] })
 const sessionRow = row({ kind: 'session', key: 's:a', session: session({ id: 'a' }), title: 'A', children: [] })
 
-describe('useSessionTreeLabels: was eine Zeile zeigt (technik/248)', () => {
+describe('useSessionTreeLabels: was eine Zeile zeigt (infrastructure/24)', () => {
   const labels = useSessionTreeLabels({
     words: () => words,
     inField: () => false,

@@ -132,7 +132,7 @@ describe('claude --bg im Terminal des Fensters', () => {
     }
   })
 
-  it('zwei Objekte mit derselben id sind ein Fenster (technik/74)', async () => {
+  it('zwei Objekte mit derselben id sind ein Fenster (architecture/40)', async () => {
     const { owner } = window()
     const same = { id: owner.id, isDestroyed: () => false } as Page
     const ptys = fakePorts()
@@ -275,7 +275,7 @@ describe('Start-Terminal: die App beendet den Prozess selbst', () => {
   })
 })
 
-describe('Start-Terminal: endet der Prozess auf die Bitte nicht (technik/129)', () => {
+describe('Start-Terminal: endet der Prozess auf die Bitte nicht (architecture/70)', () => {
   it('beendet ihn nach 3 s hart und liefert dann sein Ende', async () => {
     vi.useFakeTimers()
     try {

@@ -1,7 +1,7 @@
 /**
  * Verbindet die Umgebung mit dem Verlauf ihrer Ansichten (app-rahmen/30):
  * merkt sich, was der Hauptbereich zeigt (`stores/view.ts`), und setzt bei
- * Zurück und Vor die gemerkte Ansicht wieder (technik/136). Zurück und Vor
+ * Zurück und Vor die gemerkte Ansicht wieder (user-interface/02). Zurück und Vor
  * selbst tragen die Titelzeile, die Kürzel und die Maustasten des Fensters.
  */
 import { computed, onBeforeUnmount, onMounted } from 'vue'

@@ -196,7 +196,7 @@ describe('SessionTree', () => {
     expect(rowHtml(html, 'data-key="f:hosted"')).toContain('<span class="title">In anderer App</span> </li>')
   })
 
-  // Wie Kachel, Kopfzeile und Auswahl daneben (session-without-title.ssr.test.ts), aus technik/209.
+  // Wie Kachel, Kopfzeile und Auswahl daneben (session-without-title.ssr.test.ts), aus testing/45.
   it('nennt eine Session ohne Titel wie überall nach ihrer ersten Nachricht', async () => {
     useSessionsStore().sessions = [
       session('a', {

@@ -2,7 +2,7 @@
 
 > Wenn Agenten etwas geändert haben, will ich sehen, was sich geändert hat und von wem, damit ich es prüfen kann.
 
-`describe` je Use Case: `Änderungen nachvollziehen › <Use Case>`. Bestand und Herkunft der Fälle: technik/220, `## Comments`.
+`describe` je Use Case: `Änderungen nachvollziehen › <Use Case>`. Bestand und Herkunft der Fälle: testing/56, `## Comments`.
 
 ## Ausgangslage
 

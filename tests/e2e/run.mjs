@@ -22,7 +22,7 @@ const skipped = (
 ).split(',')
 // `--shard=<i>/<n>`: nur der i-te von n Teilen, damit die CI die Stufe auf parallele Jobs verteilt und keiner das
 // Joblimit erreicht. Nur mit einer Stufe. Die erste Stufe (`--stage=fake` oder `--screenshots`) teilt nach den Zeiten
-// in tests/e2e/timings.json wie parallel.mjs (technik/228), die übrigen und ein Lauf ohne Messung nach Fällen
+// in tests/e2e/timings.json wie parallel.mjs (infrastructure/21), die übrigen und ein Lauf ohne Messung nach Fällen
 // (Playwright `--shard`).
 const shard = process.argv.find((arg) => arg.startsWith('--shard='))?.slice('--shard='.length)
 const shardParts = shard?.match(/^(\d+)\/(\d+)$/)
@@ -130,7 +130,7 @@ process.env.MINIMAP_LANGUAGE = 'de'
  * Unter Linux läuft jede Stufe auf einer eigenen, virtuellen Anzeige (`xvfb-run`), wenn es
  * installiert ist: Auf dem echten Bildschirm bekommt ein offenes Fenster keine Bilder mehr,
  * sobald der Bildschirm ausgeht oder gesperrt wird, und die Fälle laufen in Zeitüberschreitungen
- * (technik/94). `MINIMAP_E2E_DISPLAY=host` nimmt den echten Bildschirm, etwa zum Zusehen.
+ * (testing/20). `MINIMAP_E2E_DISPLAY=host` nimmt den echten Bildschirm, etwa zum Zusehen.
  */
 async function virtualDisplay() {
   if (process.platform !== 'linux' || process.env.MINIMAP_E2E_DISPLAY === 'host') return undefined
@@ -155,7 +155,7 @@ if (process.platform === 'linux') {
   else if (process.env.MINIMAP_E2E_DISPLAY === 'host')
     console.log('E2E auf dem echten Bildschirm (MINIMAP_E2E_DISPLAY=host).')
   else {
-    // Ohne xvfb-run öffneten die Fenster auf dem Bildschirm des Entwicklers und nähmen ihm den Fokus (technik/162).
+    // Ohne xvfb-run öffneten die Fenster auf dem Bildschirm des Entwicklers und nähmen ihm den Fokus (testing/28).
     console.error(
       'xvfb-run fehlt: Die E2E-Fenster würden auf Ihrem Bildschirm erscheinen und den Fokus nehmen.\n' +
         '  Installieren: sudo apt install xvfb (Debian, Ubuntu), sudo dnf install xorg-x11-server-Xvfb (Fedora).\n' +
@@ -188,7 +188,7 @@ const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
  * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
- * (nach technik/224 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
+ * (nach testing/60 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
  * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
  */
 const minimumFor = (stage) =>
@@ -200,7 +200,7 @@ const minimumFor = (stage) =>
 async function runStage(stage, prepare) {
   if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
   const root = await realpath(await mkdtemp(join(tmpdir(), `minimap-e2e-${stage}-`)))
-  // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (technik/171).
+  // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (testing/29).
   const mismatches = join(root, 'contract-mismatches.log')
   const env = {
     ...process.env,
@@ -281,7 +281,7 @@ async function prepareReal(root, env) {
   env[pathKey] = [bin, env[pathKey]].filter(Boolean).join(delimiter)
   // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
   // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
-  // nachgebauten (technik/46). Windows kennt keine Login-Shell.
+  // nachgebauten (testing/10). Windows kennt keine Login-Shell.
   const home = join(root, 'home')
   if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(home))
   if (process.platform === 'darwin') {

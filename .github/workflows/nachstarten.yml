@@ -1,7 +1,7 @@
 name: Neustart ohne Runner
 
 # Startet einen roten Lauf der Prüfungen oder der E2E einmal neu, wenn jeder rote Job ohne einen einzigen Schritt blieb:
-# Er bekam keinen Runner (unter macOS 21 bis 26 % der Jobs, technik/237) und brach an `timeout-minutes` ab. Ein roter
+# Er bekam keinen Runner (unter macOS 21 bis 26 % der Jobs, infrastructure/23) und brach an `timeout-minutes` ab. Ein roter
 # Job mit Schritten ist ein Befund und wird nie neu gestartet; `retries` bleibt 0 (docs/electron-testing.md).
 # Läuft mit Schreibrecht für Actions vom Stand auf main und checkt darum keinen Code aus. Neu gestartet wird nur der
 # erste Versuch, nur ohne Fork und nur, wenn der Branch noch auf dem geprüften Commit steht.

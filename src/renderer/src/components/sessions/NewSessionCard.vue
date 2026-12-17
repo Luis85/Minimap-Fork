@@ -172,7 +172,7 @@ onBeforeUnmount(() => stopChoices?.())
     />
     <!-- Zwei klar beschriftete Knöpfe; „Vorlage wählen …“ öffnet die Vorlagen, „Weiter“ führt in den Dialog. -->
     <div class="new-actions">
-      <button type="button" class="button quiet new-options" :disabled="disabled" @click="openDialog()">
+      <button type="button" class="button quiet new-options small" :disabled="disabled" @click="openDialog()">
         {{ t.environment.view.withOptions }}
       </button>
       <ProviderQuickStart
@@ -185,7 +185,7 @@ onBeforeUnmount(() => stopChoices?.())
         class="new-template"
         entry="session"
         :subject="() => ({ kind: 'session' })"
-        arrow-class="button quiet new-options"
+        arrow-class="button quiet new-options small"
         :label="t.workflow.templates.picker.withTemplate"
         :start-label="t.workflow.templates.picker.continue"
         :picker-title="t.workflow.templates.picker.sessionTitle"
@@ -195,7 +195,7 @@ onBeforeUnmount(() => stopChoices?.())
       <!-- Eine Shell braucht kein Claude: Nichts, was Sessions sperrt, sperrt sie (terminal/42); nur ein fehlender Worktree. -->
       <button
         type="button"
-        class="button quiet new-options new-terminal"
+        class="button quiet new-options new-terminal small"
         :disabled="missing"
         @click="shells.openHere()"
       >
@@ -302,16 +302,6 @@ onBeforeUnmount(() => stopChoices?.())
 
 .compact .new-worktree {
   margin: 0;
-}
-
-.new-options,
-.new-actions :deep(.arrow) {
-  min-height: 26px;
-  font-size: var(--text-s);
-}
-
-.new-options {
-  padding: 3px 10px;
 }
 
 .new-terminal {

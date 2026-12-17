@@ -457,7 +457,7 @@ describe('Ordner verschieden geschrieben (folderKey)', () => {
     expect(w.autopilot.stateOf(absolutePath('/REPO')).known).toBe(true)
   })
 
-  it('unterscheidet unter Linux die Schreibweise (technik/233)', async () => {
+  it('unterscheidet unter Linux die Schreibweise (testing/64)', async () => {
     const w = world(undefined, 'posix')
     w.open()
     w.dialog(true)

@@ -79,7 +79,7 @@ function manage() {
 <template>
   <button
     type="button"
-    class="button quiet quick-arrow"
+    class="button quiet quick-arrow small"
     :aria-label="t.providerSettings.quick"
     :title="t.providerSettings.quick"
     aria-haspopup="dialog"
@@ -124,7 +124,6 @@ function manage() {
 </template>
 <style scoped>
 .quick-arrow {
-  min-height: 26px;
   padding: 3px 6px;
   margin-left: -6px;
   border-left: 1px solid var(--line);

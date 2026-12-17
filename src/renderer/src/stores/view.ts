@@ -60,7 +60,7 @@ export interface ViewChange {
 }
 
 /**
- * Was der Hauptbereich zeigt (technik/136): die eine `View` dieses Fensters.
+ * Was der Hauptbereich zeigt (user-interface/02): die eine `View` dieses Fensters.
  * Alles andere liest sie hier ab. `navigate` und `switchWorkspace` planen eine Änderung:
  * erst rechnet der Reducer (`advance` in `main-view.ts`), dann fragen die
  * Wächter, falls ein Feld mit Ungespeichertem geht, dann steht der neue Stand,

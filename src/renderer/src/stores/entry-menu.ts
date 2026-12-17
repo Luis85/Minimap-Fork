@@ -15,7 +15,7 @@ import type { EntryPaneAction } from '../../../shared/entry-menu-commands'
 
 /**
  * Das Menü einer Datei oder eines Ordners und „In Session einfügen“. Aus dem
- * Terminals-Store gezogen (technik/136).
+ * Terminals-Store gezogen (user-interface/02).
  */
 /** So lang darf der Name der Session im Menü werden. */
 const MAX_MENU_TITLE = 40

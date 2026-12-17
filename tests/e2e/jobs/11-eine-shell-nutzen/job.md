@@ -2,7 +2,7 @@
 
 > Wenn ich selbst einen Befehl ausführen will, will ich eine Shell im Projekt öffnen.
 
-`describe` je Use Case: `Eine Shell nutzen › <Use Case>`. Bestand und Herkunft der Fälle: technik/216, `## Comments`.
+`describe` je Use Case: `Eine Shell nutzen › <Use Case>`. Bestand und Herkunft der Fälle: testing/52, `## Comments`.
 
 ## Ausgangslage
 
@@ -131,7 +131,7 @@ Datei: `laufendes-programm-nicht-verlieren.e2e.mjs`
 
 ## 5. Ausgabe der Shell nutzen
 
-Datei: `ausgabe-der-shell-nutzen.e2e.mjs` (Fälle übernommen von technik/209)
+Datei: `ausgabe-der-shell-nutzen.e2e.mjs` (Fälle übernommen von testing/45)
 
 - **Auslöser:** In der Ausgabe zurückscrollen, eine Zeile auswählen und kopieren; einen Link in der Ausgabe klicken.
 - **Ergebnis:** Weitere Ausgabe zieht nicht ans Ende; die umgebrochene Zeile kommt ganz in die Zwischenablage. Ein Web-Link öffnet im Browser, ein Dateipfad bleibt Text.

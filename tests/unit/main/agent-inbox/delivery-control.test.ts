@@ -1,6 +1,6 @@
 // Die Steuerung einer Zustellung von außen: „Erneut ausführen“ und die Trennung zwischen den
 // Ordnern zweier Fenster. Früher E2E (alter Fall 42-agent-inbox-zustellung, 45-agent-inbox-haertung),
-// nach unten gezogen mit technik/214.
+// nach unten gezogen mit testing/50.
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

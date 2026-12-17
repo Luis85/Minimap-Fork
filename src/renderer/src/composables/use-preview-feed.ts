@@ -58,7 +58,7 @@ function keepCaret(area: () => HTMLTextAreaElement | null | undefined, focused: 
 }
 
 /**
- * Die Datei einer Vorschau und ihr Stand (technik/248): Der Hauptprozess meldet jeden neuen Stand
+ * Die Datei einer Vorschau und ihr Stand (infrastructure/24): Der Hauptprozess meldet jeden neuen Stand
  * (`received`), der Editor (`createEditorSession`) entscheidet, was er übernimmt. Die erste
  * Fassung einer Markdown-Datei bleibt für den Vergleich (`firstVersion`). Lädt der Editor nach,
  * rückt die Schreibmarke so wenig wie möglich. Rückte das Feld an einen anderen Platz, gelten

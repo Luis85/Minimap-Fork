@@ -11,7 +11,7 @@ interface EnvironmentScopeServices {
 }
 
 /**
- * Was nicht über die Umgebung hinaus bleibt (technik/248): Ein geöffnetes Epic wird nicht in eine
+ * Was nicht über die Umgebung hinaus bleibt (infrastructure/24): Ein geöffnetes Epic wird nicht in eine
  * andere Umgebung mitgenommen (workflow-board/49), beim Verlassen schließt auch der
  * Workspace-Umschalter. Bricht man ein Ziehen ab oder lässt irgendwo sonst los, endet es; das
  * Ende meldet der Browser an der Quelle, und verschwindet sie, kommt es nicht an. Darum auch am

@@ -1,4 +1,4 @@
-// Verdrahtung des Dialogs „Neuer Chat“ (technik/248); den Ablauf von „Senden“ prüft
+// Verdrahtung des Dialogs „Neuer Chat“ (infrastructure/24); den Ablauf von „Senden“ prüft
 // `use-inbox-new-chat.node.test.ts`, Entwürfe je Platz `InboxPosting.test.ts`.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MinimapApi } from '@src/shared/contract'
@@ -47,7 +47,7 @@ async function open(options: { chats?: boolean; create?: MinimapApi['inbox']['cr
   return { wrapper, api, confirm, send, cancel }
 }
 
-describe('InboxNewChat: Verdrahtung (technik/248)', () => {
+describe('InboxNewChat: Verdrahtung (infrastructure/24)', () => {
   it('sperrt „Senden“ ohne Nachricht und gibt es mit Text und Empfänger frei', async () => {
     const { wrapper, send } = await open()
     expect(send().element.disabled).toBe(true)

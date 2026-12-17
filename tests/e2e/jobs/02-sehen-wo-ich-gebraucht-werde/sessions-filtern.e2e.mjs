@@ -1,14 +1,14 @@
 // Job 02 „Sehen, wo ich gebraucht werde“, Use Case 6 (job.md). Seitenleiste und Seite Sessions teilen den Filter im
 // echten Fenster, Fokus und Tasten gehen durch Electron; die Anzeige „Ohne Gruppierung“ bleibt über einen Neustart
 // in settings.json. Zahlen, Wörter, Ordnung und die Tasten des Menüs im Einzelnen prüfen SessionFilterMenu.test.ts,
-// SessionOverview.filters.test.ts und session-flat-list.node.test.ts. Übernommen aus 22f, 22h und 22i (technik/222).
+// SessionOverview.filters.test.ts und session-flat-list.node.test.ts. Übernommen aus 22f, 22h und 22i (testing/58).
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, e2eRoot, expect, find, keys, page, test, waitUntil } from '../../support/harness.mjs'
-import { goTo } from '../../support/shared.mjs'
+import { allSessions, goTo } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { useStartState, area, seedTicket, sessionId } from './ausgangslage.mjs'
+import { useStartState, seedTicket, sessionId } from './ausgangslage.mjs'
 
 const sidebar = () => byRole('complementary', 'Seitenleiste')
 const main = () => page().getByRole('main')
@@ -43,9 +43,9 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     useStartState()
 
     test('Der Filter der Seitenleiste zeigt auf der Seite Sessions nur, was dich braucht; Seite und Menü heben ihn auf', async () => {
-      await test.step('Umgebung öffnen, Ribbon „Sessions“: wartende und laufende Kachel, kein Filter', async () => {
+      await test.step('Umgebung öffnen, „Sessions“ im Workspace: wartende und laufende Kachel, kein Filter', async () => {
         await openProject()
-        await area('Sessions').click()
+        await allSessions()
         await expect(tile(sessionTitles.review)).toBeVisible()
         await expect(tile(sessionTitles.active)).toBeVisible()
         await expect(chip()).not.toBeAttached()

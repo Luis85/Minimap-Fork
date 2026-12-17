@@ -51,7 +51,7 @@ interface SessionInputs {
 }
 
 /**
- * Was ins Terminal einer Session geht (technik/248): Getipptes, Eingefügtes, Strg+V, Kopieren,
+ * Was ins Terminal einer Session geht (infrastructure/24): Getipptes, Eingefügtes, Strg+V, Kopieren,
  * „In Session einfügen“ aus dem Baum und Rechtsklick. Bis zum ersten Bild geht alles in den
  * Puffer des Aufbaus, in der Reihenfolge; nur Antworten des Terminals gehen sofort zur Session
  * (T4). Bedienen lässt es sich nur im Vollbild und solange `claude attach` läuft.

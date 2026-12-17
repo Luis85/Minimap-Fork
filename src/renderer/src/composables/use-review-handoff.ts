@@ -49,7 +49,7 @@ function references(snapshot: ReviewPromptSnapshot) {
 }
 
 /**
- * Weitergabe der Review-Fragen an eine Session (technik/248): kopieren, in eine neue oder
+ * Weitergabe der Review-Fragen an eine Session (infrastructure/24): kopieren, in eine neue oder
  * laufende Terminal-Session einfügen oder als Entwurf in einer nativen Session ablegen. Vor
  * jedem Schritt prüft sie, ob die Notizen noch gelten (`outdated`). Ein Prüfpunkt im Verlauf
  * der Datei merkt sich, welche Notizen weitergegeben sind: bei einer neuen Session nach ihrem

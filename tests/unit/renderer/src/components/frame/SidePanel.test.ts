@@ -27,8 +27,10 @@ const FileExplorerStub = defineComponent({
   template: '<div></div>'
 })
 
-async function panel(area: RibbonArea = 'sessions') {
+/** Ohne Angabe Workspace mit dem Session-Baum; `sessions` ist der gemerkte Wert von früher. */
+async function panel(area: RibbonArea | 'sessions' = 'workspace', attach = false) {
   const { wrapper } = mountWithApp(SidePanel, {
+    attach,
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     api: {
       settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': area } }) },
@@ -37,7 +39,7 @@ async function panel(area: RibbonArea = 'sessions') {
     stubs: { FileExplorer: FileExplorerStub, SidebarResizer: true }
   })
   mounted = wrapper
-  // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
+  // Den Einstellungen folgt die App für das ganze Fenster (architecture/100).
   useSettingsStore().follow()
   await flushPromises()
   return wrapper
@@ -47,13 +49,28 @@ const shown = (wrapper: Awaited<ReturnType<typeof panel>>) =>
   wrapper.findAll('.area-panel').filter((one) => (one.element as HTMLElement).style.display !== 'none')
 
 describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () => {
-  it('ohne Umschalter und ohne Zeilen über dem Baum; Sessions zeigt den Baum', async () => {
+  it('ohne Umschalter; Workspace zeigt oben die Workspaces und darunter den Abschnitt Sessions mit dem Baum', async () => {
     const wrapper = await panel()
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.find('nav.views').exists()).toBe(false)
-    expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-sessions'])
-    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-labelledby')).toBe('sidebar-heading-name-sessions')
+    expect(shown(wrapper)).toHaveLength(1)
+    const regions = shown(wrapper)[0]!.findAll('[role="region"]')
+    expect(regions.map((one) => one.attributes('id'))).toEqual(['sidebar-panel-workspace', 'sidebar-panel-sessions'])
+    expect(regions.map((one) => one.attributes('aria-labelledby'))).toEqual([
+      'sidebar-heading-name-workspace',
+      'sidebar-heading-name-sessions'
+    ])
+    expect(wrapper.get('#sidebar-heading-workspace').text()).toBe('Workspace')
     expect(wrapper.get('#sidebar-heading-sessions').text()).toBe('Sessions')
+    expect(wrapper.find('#sidebar-panel-sessions .session-tree, #sidebar-panel-sessions [role="tree"]').exists()).toBe(
+      true
+    )
+  })
+
+  it('ein gemerktes „sessions“ von früher öffnet den Workspace mit dem Session-Baum', async () => {
+    const wrapper = await panel('sessions')
+    expect(useSidebarStore().areaOf('/projekte/demo')).toBe('workspace')
+    expect(shown(wrapper)[0]!.find('#sidebar-panel-sessions').exists()).toBe(true)
   })
 
   it.each([
@@ -76,7 +93,21 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(focusTree).toHaveBeenCalledOnce()
   })
 
-  it.each(['sessions', 'worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
+  it('Workspace: der Fokus geht in die Liste der Workspaces, mit „sessions“ (Strg+Umschalt+S) in den Session-Baum', async () => {
+    const wrapper = await panel('workspace', true)
+    useSessionsStore().sessions = [
+      { id: 'a', title: 'Titel a', status: 'free', location: 'background', lastActivity: 0, archived: false } as Session
+    ]
+    await flushPromises()
+    const vm = wrapper.vm as unknown as { focusCurrent(section?: 'sessions'): Promise<void> }
+    await vm.focusCurrent()
+    expect(wrapper.get('#sidebar-panel-workspace').element.contains(document.activeElement)).toBe(true)
+    await vm.focusCurrent('sessions')
+    await flushPromises()
+    expect(wrapper.get('#sidebar-panel-sessions').element.contains(document.activeElement)).toBe(true)
+  })
+
+  it.each(['worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
     '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
     async (area) => {
       const wrapper = await panel(area)
@@ -100,7 +131,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
   })
 })
 
-describe('SidePanel: `/` im Bereich Sessions (suche/07, Q27)', () => {
+describe('SidePanel: `/` im Abschnitt Sessions des Workspace (suche/07, Q27)', () => {
   const slash = (target: Element) => {
     const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
     target.dispatchEvent(event)
@@ -146,7 +177,7 @@ describe('SidePanel: `/` im Bereich Dateien (app-rahmen/63)', () => {
   })
 })
 
-describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () => {
+describe('SidePanel: „Alle zuklappen“ im Abschnitt Sessions (suche/07)', () => {
   it('steht in der Kopfzeile (app-rahmen/66) und klappt den Baum zu', async () => {
     const wrapper = await panel()
     useSessionsStore().sessions = [
@@ -179,14 +210,14 @@ describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () =>
 
 describe('Filtermenü der Sessions schließt, wenn der Bereich verschwindet (app-rahmen/72)', () => {
   it('beim Wechsel des Bereichs, beim Einklappen und mit der geschlossenen Schublade', async () => {
-    await panel('sessions')
+    await panel('workspace')
     const filters = useSessionFilters()
     const sidebar = useSidebarStore()
     filters.menuOpen = true
     sidebar.setArea('/projekte/demo', 'explorer')
     await flushPromises()
     expect(filters.menuOpen).toBe(false)
-    sidebar.setArea('/projekte/demo', 'sessions')
+    sidebar.setArea('/projekte/demo', 'workspace')
     await flushPromises()
     filters.menuOpen = true
     sidebar.setCollapsed(true)

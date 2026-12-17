@@ -2,7 +2,7 @@
 
 > Wenn Minimap anders arbeiten soll, als es vorgibt, will ich die Einstellungen an einer Stelle finden und ändern, damit die Änderung überall gilt, wo sie wirkt.
 
-`describe` je Use Case: `Minimap einstellen › <Use Case>`. Bestand und Herkunft der Fälle: technik/224, `## Comments`.
+`describe` je Use Case: `Minimap einstellen › <Use Case>`. Bestand und Herkunft der Fälle: testing/60, `## Comments`.
 
 ## Ausgangslage
 

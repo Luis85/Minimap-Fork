@@ -33,7 +33,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.focusPanel).not.toHaveBeenCalled()
   })
 
-  it.each(['sessions', 'features', 'inbox', 'workflows', 'studio'] as const)(
+  it.each(['features', 'inbox', 'workflows', 'studio'] as const)(
     'schmal mit offener Schublade: „%s“ zeigt seine Übersicht, ohne die Schublade zu schließen (app-rahmen/68)',
     async (area) => {
       const { context, areas } = setup()
@@ -60,15 +60,14 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
 
   it('der gewählte Bereich klappt die Seitenleiste ein und aus, schmal die Schublade (Entscheidung 4, app-rahmen/68)', async () => {
     const { context, navigate, areas } = setup()
-    useSidebarStore().setArea(folder, 'sessions')
-    await areas.choose('sessions')
+    useSidebarStore().setArea(folder, 'workspace')
+    await areas.choose('workspace')
     expect(context.toggle).toHaveBeenCalledOnce()
     expect(context.reveal).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['sessions', [{ type: 'park' }, { type: 'grid' }]],
     ['workflows', [{ type: 'park' }, { type: 'workflows' }]],
     ['studio', [{ type: 'park' }, { type: 'page', kind: 'studio' }]]
   ] as const)('die Übersicht von „%s“', async (area, steps) => {
@@ -99,12 +98,24 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
     expect(context.reveal).toHaveBeenCalledOnce()
   })
+
+  it('„Gehe zu › Sessions“ wählt den Workspace, klappt aus und bringt den Fokus in den Session-Baum', async () => {
+    const { context, navigate, areas } = setup()
+    useSidebarStore().setArea(folder, 'explorer')
+    await areas.show('workspace', { overview: false, focus: true, section: 'sessions' })
+    expect(useSidebarStore().areaOf(folder)).toBe('workspace')
+    // Die Seite im Hauptbereich bleibt (Entscheidung 16).
+    expect(navigate).not.toHaveBeenCalled()
+    expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
+    expect(context.focusPanel).toHaveBeenCalledExactlyOnceWith('sessions')
+  })
+
   it('verweigert die Navigation (etwa eine Canvas mit Änderungen), bleibt der alte Bereich gewählt', async () => {
     const { context, navigate, areas } = setup()
-    useSidebarStore().setArea(folder, 'sessions')
+    useSidebarStore().setArea(folder, 'features')
     navigate.mockResolvedValue(false)
     await areas.choose('inbox')
-    expect(useSidebarStore().areaOf(folder)).toBe('sessions')
+    expect(useSidebarStore().areaOf(folder)).toBe('features')
     expect(context.reveal).not.toHaveBeenCalled()
     navigate.mockResolvedValue(true)
     await areas.choose('inbox')
@@ -113,10 +124,10 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
 
   it('verweigert das Verlassen der Seite Einstellungen, bleibt der alte Bereich gewählt', async () => {
     const { navigate, areas } = setup()
-    useSidebarStore().setArea(folder, 'sessions')
+    useSidebarStore().setArea(folder, 'features')
     vi.spyOn(useViewStore(), 'page', 'get').mockReturnValue('settings')
     navigate.mockResolvedValue(false)
     await areas.choose('explorer')
-    expect(useSidebarStore().areaOf(folder)).toBe('sessions')
+    expect(useSidebarStore().areaOf(folder)).toBe('features')
   })
 })

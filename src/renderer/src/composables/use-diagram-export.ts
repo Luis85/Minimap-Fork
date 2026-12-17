@@ -19,7 +19,7 @@ export interface DiagramServices {
 }
 
 /**
- * Werkzeuge eines Diagramms in der Vorschau (technik/248): Quelltext kopieren und als SVG oder
+ * Werkzeuge eines Diagramms in der Vorschau (infrastructure/24): Quelltext kopieren und als SVG oder
  * PNG neben der Datei `path` speichern. „Speichern“ fragt erst Format und Namen (`ask`), dann
  * schreibt `save`; wechselt die Datei während des Zeichnens, bleibt es dabei. Vergrößern teilt
  * sich den Riegel (`run`) mit dem Speichern.

@@ -75,7 +75,7 @@ describe('Datei suchen über Dialogen (dateien/23, mit der Suche der App seit su
     expect(dialogs.open?.kind === 'app-search').toBe(false)
   })
 
-  it('öffnet sich nicht über einem Dialog, den der Store nicht kennt, wohl aber über einem Menü (Stapel, technik/137)', () => {
+  it('öffnet sich nicht über einem Dialog, den der Store nicht kennt, wohl aber über einem Menü (Stapel, user-interface/03)', () => {
     const overlays = useOverlaysStore()
     const menu = overlays.open('menu')
     dialogs.openAppSearch('files')

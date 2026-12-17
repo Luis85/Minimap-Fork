@@ -30,7 +30,7 @@ export interface SessionsDependencies {
   checkout?: ManualCheckout
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
-  /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (technik/170). */
+  /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (architecture/94). */
   quit: Pick<Quit, 'stopFromWindow' | 'stopAnswerReceived'>
   rename: RenameDependencies
   archive: ArchiveDependencies

@@ -122,7 +122,7 @@ describe('ShellTerminal: Dateien und Ordner hineinziehen (terminal/61)', () => {
     target.remove()
   })
 
-  it('in der Kachel: ein Ordner aus dem Baum geht als absoluter Pfad, ohne Tastatur (technik/206)', async () => {
+  it('in der Kachel: ein Ordner aus dem Baum geht als absoluter Pfad, ohne Tastatur (testing/42)', async () => {
     const { wrapper, target, terminal } = await mountWithTarget(false)
     expect(dragOn('dragover', target, fromTree('docs', 'folder')).defaultPrevented).toBe(true)
     dragOn('drop', target, fromTree('docs', 'folder'))

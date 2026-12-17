@@ -24,7 +24,7 @@ interface LabelSources {
 }
 
 /**
- * Was eine Zeile des Session-Baums zeigt und Vorlesern sagt (technik/248): ob sie in einem
+ * Was eine Zeile des Session-Baums zeigt und Vorlesern sagt (infrastructure/24): ob sie in einem
  * Feld steht, ob sie die aktuelle ist, ihr `aria-label` und was gerade an ihr läuft.
  */
 export function useSessionTreeLabels(sources: LabelSources) {

@@ -41,7 +41,7 @@ function setup() {
   return { sync, scope, leave, canvas, files, sendWatched, register, unregister }
 }
 
-describe('useCanvasSync: Canvas, Hauptprozess und Feld (technik/248)', () => {
+describe('useCanvasSync: Canvas, Hauptprozess und Feld (infrastructure/24)', () => {
   it('meldet beim Start Wächter und Slot an, lässt die Datei beobachten und meldet den Ausschnitt', () => {
     const { sync, leave, sendWatched, register } = setup()
     sync.start()

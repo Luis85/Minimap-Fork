@@ -1,5 +1,5 @@
 // Was der Treiber je System anders tun muss, damit eine Journey auf jedem System gleich lautet
-// (technik/233, ADR 0023). Journeys und Eigenschaften fragen das System nicht selbst ab (ESLint-Regel
+// (testing/64, ADR 0023). Journeys und Eigenschaften fragen das System nicht selbst ab (ESLint-Regel
 // `e2e/no-platform-checks`); was nur unter einem System gilt, prüfen Unit-, Komponenten- und PTY-Tests im
 // Job „Plattform“. Die Journeys laufen unter Linux bei jedem Pull Request, nachts unter macOS und Windows.
 import { chmod, open, stat } from 'node:fs/promises'

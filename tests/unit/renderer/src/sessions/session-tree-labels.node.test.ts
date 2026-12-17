@@ -108,7 +108,7 @@ describe('busyWordOf', () => {
   })
 })
 
-describe('rowInField (technik/248)', () => {
+describe('rowInField (infrastructure/24)', () => {
   it('Sessions und Shells nach ihrem Feld, Überschriften nie', () => {
     const shell = { kind: 'shell', key: 'sh:1', shell: { id: '1' }, children: [] } as unknown as TreeNode<Session>
     const inField = { inField: () => true, shellInField: (id: string) => id === '1' }

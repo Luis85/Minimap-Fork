@@ -170,7 +170,7 @@ describe('Kante umhängen', () => {
   })
 })
 
-describe('applyConnect: was eine gemeldete Kante am Dokument ändert (technik/248)', () => {
+describe('applyConnect: was eine gemeldete Kante am Dokument ändert (infrastructure/24)', () => {
   const doc = {
     nodes: [
       { id: 'a', type: 'text', x: 0, y: 0, width: 10, height: 10 },

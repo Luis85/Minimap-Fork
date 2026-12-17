@@ -3,7 +3,7 @@
 import { appendFile, utimes, writeFile } from 'node:fs/promises'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, inPage, innerText, keys, page, test } from '../../support/harness.mjs'
-import { goTo, project, sidebarTab } from '../../support/shared.mjs'
+import { allSessions, goTo, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
@@ -84,10 +84,10 @@ nordlicht(({ openProject }) => {
     })
 
     test('Ein Ticket mit wartender Session sagt im Baum und im Feature Backlog, dass es dich braucht', async () => {
-      await test.step('Umgebung öffnen, Ribbon „Sessions“: die Seite Sessions und der Baum', async () => {
+      await test.step('Umgebung öffnen, „Sessions“ im Workspace: die Seite Sessions und der Baum', async () => {
         await openProject()
-        await area('Sessions').click()
-        await expect(area('Sessions')).toHaveAttribute('aria-current', 'true')
+        await allSessions()
+        await expect(ribbonArea('workspace')).toHaveAttribute('aria-current', 'true')
         await expect(byRole('heading', 'Sessions', page().getByRole('main'))).toBeVisible()
       })
 
@@ -113,8 +113,8 @@ nordlicht(({ openProject }) => {
         await expect(byRole('button', /^Baum/, page().getByRole('main'))).toContainText('1 braucht dich', innerText)
       })
 
-      await test.step('Ribbon „Sessions“: zurück auf der Seite Sessions', async () => {
-        await area('Sessions').click()
+      await test.step('„Sessions“ im Workspace: zurück auf der Seite Sessions', async () => {
+        await allSessions()
         await expect(byRole('heading', 'Sessions', page().getByRole('main'))).toBeVisible()
       })
 
@@ -127,9 +127,9 @@ nordlicht(({ openProject }) => {
     // Der Start steht im Transkript der startenden Session, wie Claude Code ihn bei `claude --bg` schreibt.
     test('Eine mit „claude --bg“ gestartete Session steht eingerückt unter der startenden', async () => {
       const parent = sessionId(1)
-      await test.step('Umgebung öffnen, Ribbon „Sessions“: die wartende Session im Baum', async () => {
+      await test.step('Umgebung öffnen, „Sessions“ im Workspace: die wartende Session im Baum', async () => {
         await openProject()
-        await area('Sessions').click()
+        await allSessions()
         await expect(row(sessionTitles.review)).toBeVisible()
       })
 

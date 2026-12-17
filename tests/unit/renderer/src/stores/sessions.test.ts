@@ -1,4 +1,4 @@
-/** Der Sessions-Store folgt der Liste mit ihrem Zähler (technik/149). */
+/** Der Sessions-Store folgt der Liste mit ihrem Zähler (architecture/82). */
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
@@ -87,7 +87,7 @@ it('verwechselt kollidierende IDs nicht und zeigt nach einem Umgebungswechsel ke
   expect(store.sessions).toBeUndefined()
 })
 
-describe('Zähler der Sessions-Liste (technik/149)', () => {
+describe('Zähler der Sessions-Liste (architecture/82)', () => {
   it('ein Stand mit älterer revision, der nach einem neueren ankommt, ändert nichts', async () => {
     fakeApi().sessions.list.mockResolvedValue({ revision: 1, sessions: [session({ id: 'antwort' })] })
     const store = useSessionsStore()
@@ -102,7 +102,7 @@ describe('Zähler der Sessions-Liste (technik/149)', () => {
   })
 })
 
-// Früher Teil der E2E-Fälle in 02-umgebung-und-sessions (technik/208): Raster und „Daneben öffnen“ (EnvironmentView.vue) nehmen `inRaster`.
+// Früher Teil der E2E-Fälle in 02-umgebung-und-sessions (testing/44): Raster und „Daneben öffnen“ (EnvironmentView.vue) nehmen `inRaster`.
 describe('Raster, Beendet und Archiv', () => {
   it('das Raster hat weder beendete noch archivierte Sessions, die wartende vorn; Beendet nur nicht archivierte', () => {
     const store = useSessionsStore()
