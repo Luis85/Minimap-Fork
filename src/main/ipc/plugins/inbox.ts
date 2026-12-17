@@ -37,7 +37,8 @@ import { defineMainPlugin } from './define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
-  notifyInbox?(count: number): void
+  /** Ein stiller Hinweis des Systems mit fertigen Texten (Adapter `showSystemNotice`). */
+  systemNotice?(notice: { title: string; body: string }): void
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   autopilotQuestions?: AutopilotQuestionRuns
@@ -68,6 +69,14 @@ interface InboxParts {
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
+
+/** Der Hinweis zu neuen Aktionen: bewusst nur ein Zähler, Texte aus dem Katalog der Inbox (erweiterungen/08). */
+export function inboxNotice(show: NonNullable<InboxPorts['systemNotice']>): (count: number) => void {
+  return (count) => {
+    const text = messages().inboxAlerts
+    show({ title: text.title, body: text.count(count) })
+  }
+}
 
 /** Der Abschnitt der Inbox im Tray: Status und Notstopp mit Rückfrage, wie bisher (agent-inbox/48). */
 function traySection(entries: TrayEntries): AppTraySection {
@@ -122,7 +131,7 @@ function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(re
       platform: parts.platform.id,
       wake: (id) => parts.studioTool.wake(id),
       host: ports.inboxHost?.(file),
-      notify: ports.notifyInbox,
+      notify: ports.systemNotice && inboxNotice(ports.systemNotice),
       focused: () => {
         const page = registry.focusedPage()
         return page ? registry.environmentOf(page)?.path : undefined

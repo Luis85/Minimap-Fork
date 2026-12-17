@@ -6,9 +6,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
-import { inboxMain } from '@src/main/ipc/plugins/inbox'
+import { inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
 import type { MainContributions } from '@src/main/ipc/plugins/contributions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { messages } from '@src/shared/i18n/current'
 import { contractOf } from '@src/shared/plugins/registry'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -78,5 +79,12 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     const given = start().added.get('inbox')
     expect(given?.closing?.(1)).toBe('1 Inbox-Turn wird beendet.')
     expect(given?.closing?.(3)).toBe('3 Inbox-Turns werden beendet.')
+  })
+
+  it('Hinweis des Systems: Texte aus ihrem Katalog, angezeigt über den Port `systemNotice` (erweiterungen/08)', () => {
+    const show = vi.fn()
+    inboxNotice(show)(2)
+    const text = messages().inboxAlerts
+    expect(show).toHaveBeenCalledWith({ title: text.title, body: text.count(2) })
   })
 })

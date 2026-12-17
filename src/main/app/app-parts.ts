@@ -77,7 +77,7 @@ export interface AppParts extends StudioAppParts {
    * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
    * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
    * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
-   * `inboxHost`, `notifyInbox` und `autopilotQuestions` (erweiterungen/08).
+   * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
    */
   pluginPorts: PluginPorts
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */

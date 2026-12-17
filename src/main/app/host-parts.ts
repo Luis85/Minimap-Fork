@@ -9,7 +9,7 @@ import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
 import { statusNotifierWatched } from '../adapters/platform/status-notifier'
-import { notifyInbox } from '../adapters/electron/inbox-notice'
+import { showSystemNotice } from '../adapters/electron/system-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
@@ -179,7 +179,7 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
-    notifyInbox
+    systemNotice: showSystemNotice
   }
 }
 
