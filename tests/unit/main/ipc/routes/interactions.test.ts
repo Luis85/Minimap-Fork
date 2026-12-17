@@ -19,7 +19,7 @@ const page = (id: number) => ({ id, isDestroyed: () => false }) as Page
 const here = page(1)
 const elsewhere = page(2)
 
-async function setup() {
+async function setup(cwd = ENV) {
   const controller = createStoredController(
     {
       now: () => 0,
@@ -30,7 +30,7 @@ async function setup() {
   )
   const host = fakeBrowserHost()
   const frame = createInteractionFrame({ controller, host, newInstance: () => 'g1' })
-  const caller = { environmentId: ENV, principal: 'claude', sessionId: sid('s1'), runId: 'r1' }
+  const caller = { environmentId: cwd, principal: 'claude', sessionId: sid('s1'), runId: 'r1' }
   const input = {
     requestKey: 'k1',
     title: 'Navigation',
@@ -54,7 +54,9 @@ async function setup() {
       registry: {
         environmentOf: (sender: Pick<Page, 'id'>) =>
           sender.id === here.id ? { path: absolutePath(ENV), id: 'e' } : { path: absolutePath('/anders'), id: 'f' }
-      } as never
+      } as never,
+      worktrees: { rootsOf: (path) => (path === ENV ? ['/wt/feature-a'] : []) },
+      pathPlatform: 'posix'
     })
   )
   return { route, frame, host }
@@ -88,5 +90,14 @@ describe('Routen des App-Rahmens', () => {
     route.send(interactions.close, { interactionId: 'i1' }, here)
     await Promise.resolve()
     expect(host.tabs()).toEqual([])
+  })
+
+  it('zählt Fragen aus einem Worktree der Umgebung und aus Unterordnern dazu', async () => {
+    for (const cwd of ['/wt/feature-a', '/wt/feature-a/app', '/projekt/pakete/web']) {
+      const { route } = await setup(cwd)
+      expect(await route.call(interactions.items, undefined, here)).toMatchObject([{ interactionId: 'i1' }])
+      expect(await route.call(interactions.open, { interactionId: 'i1' }, here)).toEqual({ tabId: 'g1' })
+      expect(await route.call(interactions.items, undefined, elsewhere)).toEqual([])
+    }
   })
 })

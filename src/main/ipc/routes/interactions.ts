@@ -7,6 +7,7 @@
  */
 import { interactions } from '../../../shared/contract/interactions'
 import { refuse } from '../../../shared/interactions/reasons'
+import { cwdMatches, type PathPlatform } from '../../../shared/path-containment'
 import type { InteractionFrame } from '../../interaction-frame'
 import type { Disposable } from '../../ports/disposable'
 import type { Page } from '../../ports/page'
@@ -18,17 +19,23 @@ interface InteractionRouteParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Die Worktrees einer Umgebung; ohne zählt nur ihr Ordner. */
   worktrees?: { rootsOf(environmentPath: string): readonly string[] }
+  /** Nach welchen Regeln ein Arbeitsordner in einem Ordner liegt (Schreibung, Trenner). */
+  pathPlatform: PathPlatform
 }
 
 export function routeInteractions(
   router: AppRouter,
-  { frame, registry, worktrees }: InteractionRouteParts
+  { frame, registry, worktrees, pathPlatform }: InteractionRouteParts
 ): Disposable {
-  /** Die Fragen der Umgebung des Fensters und ihrer Worktrees. */
+  /**
+   * Die Fragen der Umgebung des Fensters: Arbeitsordner in ihr oder in einem
+   * ihrer Worktrees, auch in einem Unterordner, nach der Regel der Session-Liste.
+   */
   const itemsOf = (sender: Page) => {
     const environment = registry.environmentOf(sender)?.path
     if (!environment) return []
-    return [environment, ...(worktrees?.rootsOf(environment) ?? [])].flatMap((root) => frame.items(root))
+    const roots = [environment, ...(worktrees?.rootsOf(environment) ?? [])]
+    return frame.itemsWithin(roots, (cwd) => roots.some((root) => cwdMatches(root, cwd, pathPlatform)))
   }
   /** Gehört die Frage zur Umgebung des Fensters? */
   const mine = (sender: Page, id: string): boolean => itemsOf(sender).some((item) => item.interactionId === id)

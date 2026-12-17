@@ -415,7 +415,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeStudioCheck(router, () => parts.studioTool.checks, registry),
-      routeInteractions(router, { frame: parts.interactionFrame, registry, worktrees: parts.worktrees })
+      routeInteractions(router, {
+        frame: parts.interactionFrame,
+        registry,
+        worktrees: parts.worktrees,
+        pathPlatform: pathPlatformFor(parts.platform.id)
+      })
     ],
     log
   )

@@ -146,6 +146,17 @@ describe('App-Rahmen einer Custom-Seite', () => {
     expect(wrapper.get('[data-test="status-word"]').text()).toBe('Zugestellt')
   })
 
+  it('zeigt nach einer eigenen Antwort bei offener Frage die Auswahl, die Senden schicken würde', async () => {
+    const { wrapper } = mountFrame({
+      ...base,
+      draft: 'top',
+      sent: { kind: 'custom_answer', text: 'Beides', delivery: 'stored' }
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-test="draft"]').text()).toBe('Kopfleiste')
+    expect(wrapper.find('[data-test="sent-answer"]').exists()).toBe(false)
+  })
+
   it('folgt den Fragen der Umgebung über interactions.changed', async () => {
     const { api } = mountFrame()
     const store = useInteractionsStore()

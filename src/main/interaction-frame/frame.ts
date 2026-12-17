@@ -89,11 +89,25 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /** Die Fragen einer Umgebung im Rahmen, ohne geschlossene und abgelaufene. */
-  function items(environmentId: string): FrameItem[] {
-    return controller
-      .interactionsOf(environmentId)
+  const listed = (interactions: readonly Interaction[]): FrameItem[] =>
+    interactions
       .filter((interaction) => interaction.state !== 'closed' && interaction.state !== 'expired')
       .flatMap((interaction) => frameItemOf(interaction, draftOf(interaction)) ?? [])
+
+  function items(environmentId: string): FrameItem[] {
+    return listed(controller.interactionsOf(environmentId))
+  }
+
+  /**
+   * Die Fragen eines Fensters: die Ordner `roots` lädt der Rahmen aus dem
+   * Speicher, dazu zählt jede geladene Frage, deren Arbeitsordner `within`
+   * annimmt (ein Unterordner, eine andere Schreibung desselben Ordners).
+   */
+  function itemsWithin(roots: readonly string[], within: (environmentId: string) => boolean): FrameItem[] {
+    for (const root of roots) controller.interactionsOf(root)
+    return listed(
+      Object.values(controller.book().interactions).filter((interaction) => within(interaction.owner.environmentId))
+    )
   }
 
   /**
@@ -187,6 +201,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   return {
     items,
+    itemsWithin,
     open,
     propose,
     send,
