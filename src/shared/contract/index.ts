@@ -33,6 +33,7 @@ import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
 import { studioCheck } from './studio-check'
 import { terminal } from './terminal'
+import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflows } from './workflows'
@@ -42,6 +43,7 @@ const coreContract = {
   events,
   extensions,
   extensionApi,
+  userExtensions,
   app,
   environments,
   sessions,

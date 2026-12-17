@@ -57,6 +57,8 @@ describe('compose', () => {
       'hülle.rechte',
       'hülle.schema:minimap-preview',
       'hülle.schema:minimap-image',
+      // Die Bündel der Nutzer-Erweiterungen (erweiterungen/10).
+      'hülle.schema:minimap-extension',
       'sprache',
       'menü',
       'fenster.start',
@@ -76,7 +78,7 @@ describe('compose', () => {
     expect(registered().ipc).toBeGreaterThan(0)
     expect(registered().events).toHaveLength(8)
     expect(registered().permissions).toBe(1)
-    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image'])
+    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image', 'minimap-extension'])
     expect(registered().menus).toBe(1)
     expect(processListeners()).toBe(before + 2)
 

@@ -116,6 +116,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
   fake.answer(contract.environments.recent, () => [])
+  // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
+  fake.answer(contract.userExtensions.list, () => [])
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))

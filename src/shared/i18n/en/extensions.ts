@@ -14,7 +14,13 @@ export const extensions: ExtensionMessages = {
     untrusted: 'not trusted',
     safeMode: 'off'
   },
-  reasons: { crashed: 'crashed', 'load-failed': 'does not load', 'incompatible-version': 'too new for this version' },
+  reasons: {
+    crashed: 'crashed',
+    'load-failed': 'does not load',
+    'incompatible-version': 'too new for this version',
+    'invalid-manifest': 'invalid manifest',
+    'reserved-id': 'ID taken'
+  },
   enable: (name: string) => `Turn on ${name}`,
   settings: 'Settings',
   settingsOf: (name: string) => `Settings of ${name}`,

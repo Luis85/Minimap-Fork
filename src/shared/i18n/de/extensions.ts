@@ -25,7 +25,9 @@ export const extensions = {
   reasons: {
     crashed: 'abgestürzt',
     'load-failed': 'lädt nicht',
-    'incompatible-version': 'zu neu für diese Version'
+    'incompatible-version': 'zu neu für diese Version',
+    'invalid-manifest': 'Manifest ungültig',
+    'reserved-id': 'Kennung vergeben'
   } satisfies Record<FailureReason, string>,
   /** Der Schalter, für Screenreader mit dem Namen. */
   enable: (name: string) => `${name} einschalten`,

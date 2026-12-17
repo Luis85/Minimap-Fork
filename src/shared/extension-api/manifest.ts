@@ -107,7 +107,7 @@ const manifestSchema = v.object({
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 
-type ExtensionManifest = v.InferOutput<typeof manifestSchema>
+export type ExtensionManifest = v.InferOutput<typeof manifestSchema>
 
 /** Das Ergebnis des Lesens: das Manifest, oder die Stellen, die nicht passen. */
 type ManifestRead =

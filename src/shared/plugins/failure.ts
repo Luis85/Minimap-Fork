@@ -1,6 +1,16 @@
 /**
  * Die Gründe, aus denen der Host eine Erweiterung abschaltet (Architektur §4, Q23): eine geschlossene Menge, als
- * Wort in der Liste der Erweiterungen (erweiterungen/06, 07). Gesetzt werden sie mit dem Lader (10) und dem
- * Erweiterungs-Host-Prozess (12).
+ * Wort in der Liste der Erweiterungen (erweiterungen/06, 07). Der Lader (10) setzt `invalid-manifest` (Manifest
+ * fehlt, ist kein JSON oder passt nicht zum Schema, oder seine `id` ist nicht der Name des Ordners), `reserved-id`
+ * (die `id` gehört einer Kern-Erweiterung, Q16) und `incompatible-version` (`minAppVersion` ist neuer als die App);
+ * `load-failed` und `crashed` kommen beim ersten Gebrauch und vom Erweiterungs-Host-Prozess (12).
  */
-export type FailureReason = 'crashed' | 'load-failed' | 'incompatible-version'
+export const FAILURE_REASONS = [
+  'crashed',
+  'load-failed',
+  'incompatible-version',
+  'invalid-manifest',
+  'reserved-id'
+] as const
+
+export type FailureReason = (typeof FAILURE_REASONS)[number]

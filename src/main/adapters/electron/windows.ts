@@ -7,6 +7,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, net, protocol, type BaseWindow } from 'electron'
+import { EXTENSION_SCHEME } from '../../../shared/extension-api/hosting'
 import { LANGUAGE_ARGUMENT } from '../../../shared/i18n'
 import { readEnv } from '../../../shared/env-catalog'
 import type { AppWindow, WindowHost } from '../../ports/app-windows'
@@ -133,12 +134,15 @@ interface WindowHostOptions {
 export function electronWindowHost({ host, packaged, log }: WindowHostOptions): WindowHost {
   /** Beim Entwickeln lädt die App ihre Seite vom Dev-Server. */
   const devServerUrl = packaged ? undefined : process.env['ELECTRON_RENDERER_URL'] || undefined
-  // Vor „bereit“: Erst als sicher und standard gemeldet, gilt `'self'` der CSP für
-  // `app://minimap` und `fetch` geht dorthin. Ausgeliefert wird ab dem ersten Fenster.
-  if (!devServerUrl)
-    protocol.registerSchemesAsPrivileged([
-      { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }
-    ])
+  // Vor „bereit“ und nur einmal: Erst als sicher und standard gemeldet, gilt `'self'` der CSP für
+  // `app://minimap` und `fetch` geht dorthin. Ausgeliefert wird ab dem ersten Fenster. Die Bündel der
+  // Nutzer-Erweiterungen laden als Module aus `minimap-extension:` (erweiterungen/10), mit CORS.
+  protocol.registerSchemesAsPrivileged([
+    ...(devServerUrl
+      ? []
+      : [{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]),
+    { scheme: EXTENSION_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
+  ])
   let serving = Boolean(devServerUrl)
 
   return {

@@ -56,4 +56,23 @@ describe('Code startet beim ersten Gebrauch, mit Kontextobjekt (erweiterungen/09
     expect(order).toEqual(['zweites', 'erstes', 'deactivate'])
     expect(await extension.run('hello')).toEqual({ reason: 'disposed' })
   })
+
+  it('eine Seite lädt das Bündel beim ersten Öffnen und gibt ihre Komponente mit dem Kontext (erweiterungen/10)', async () => {
+    const activate = vi.fn()
+    const page = { render: () => null }
+    const load = vi.fn(async () => ({ default: { activate, pages: { uebersicht: page } } satisfies ExtensionModule }))
+    const extension = lazyExtension(load, api())
+    expect(load).not.toHaveBeenCalled()
+    const shown = await extension.page('uebersicht')
+    expect(shown).toEqual({ component: page, context: activate.mock.calls[0]?.[0] })
+    expect(await extension.page('fehlt')).toEqual({ reason: 'unknown-page' })
+    expect(load).toHaveBeenCalledTimes(1)
+    extension.dispose()
+    expect(await extension.page('uebersicht')).toEqual({ reason: 'disposed' })
+  })
+
+  it('eine Seite eines Bündels, das nicht lädt, ist load-failed', async () => {
+    const broken = lazyExtension(async () => Promise.reject(new SyntaxError('kaputt')), api())
+    expect(await broken.page('uebersicht')).toEqual({ reason: 'load-failed' })
+  })
 })

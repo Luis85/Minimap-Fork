@@ -205,6 +205,12 @@ export interface ExtensionModule {
   activate?(context: ExtensionContext): void | Promise<void>
   /** Je Befehl aus `contributes.commands` des Manifests sein Handler. */
   readonly commands?: Readonly<Record<string, (context: ExtensionContext) => void | Promise<void>>>
+  /**
+   * Je Seite aus `contributes.pages` ihre Vue-Komponente (erweiterungen/10). Der Host zeigt sie im Hauptbereich und
+   * gibt ihr das Kontextobjekt als Prop `context`; `vue` kommt vom Host (Q14). Ein Objekt, weil dieses Modul Vue nicht
+   * kennt.
+   */
+  readonly pages?: Readonly<Record<string, object>>
   /** Läuft beim Abschalten, nach allem, was `own` bekam. */
   deactivate?(): void
 }

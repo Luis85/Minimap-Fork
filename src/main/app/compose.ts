@@ -17,11 +17,9 @@ import {
   createExplorerWatch,
   createFileSearch,
   createTextSearch,
-  createPreviewTickets,
   createPreviewWatch,
   writeMarkdownDraft,
-  guardPreviewFrames,
-  handlePreviewScheme
+  guardPreviewFrames
 } from '../explorer'
 import { createBranchWatch, createCheckoutWatch } from '../git'
 import { worktreeParts } from './worktree-parts'
@@ -57,7 +55,8 @@ import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
-import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
+import { createImageResources } from '../page/image-resources'
+import { handleSchemes, schemeParts } from './scheme-parts'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
@@ -180,7 +179,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
-  const previewTickets = createPreviewTickets()
+  // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles)
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
@@ -351,6 +351,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       explorers: createExplorerWatch({ files, watcher, scopeOf, log, events }),
       liveEvents,
       eventJournal,
+      userExtensions,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),
@@ -446,9 +447,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Die Seite bekommt kein Recht, sie zeigt nur eigene Seiten. Auch Zwischenablage
       // und Links laufen über den Vertrag, nicht über `navigator.clipboard`.
       own(shell.restrictPermissions(() => false))
-      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen und Bilder.
-      own(handlePreviewScheme(shell, files, previewTickets))
-      own(shell.handleScheme(IMAGE_SCHEME, images.respond))
+      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen, Bilder und Bündel der Nutzer-Erweiterungen.
+      handleSchemes(own, shell, { files, previewTickets, images, userExtensions })
       language.useChosenLanguage()
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()

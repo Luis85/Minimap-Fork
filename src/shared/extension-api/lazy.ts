@@ -15,9 +15,16 @@ import type { ExtensionApi, ExtensionContext, ExtensionModule } from './api'
 
 type RunResult = { readonly ran: true } | Refused<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
 
+/** Eine Seite: ihre Komponente und das Kontextobjekt, das sie als Prop `context` bekommt (erweiterungen/10). */
+type PageResult =
+  | { readonly component: object; readonly context: ExtensionContext }
+  | Refused<'load-failed' | 'unknown-page' | 'disposed'>
+
 interface LazyExtension {
   /** Lädt beim ersten Mal und führt den Befehl `name` aus `contributes.commands` aus. */
   run(name: string): Promise<RunResult>
+  /** Lädt beim ersten Mal und gibt die Seite `name` aus `contributes.pages`. */
+  page(name: string): Promise<PageResult>
   /** Ob das Bündel schon geladen ist (für Tests und den Entwicklermodus). */
   readonly loaded: boolean
   /** Abschalten: erst, was `own` bekam (das Jüngste zuerst), dann `deactivate`. */
@@ -27,6 +34,7 @@ interface LazyExtension {
 const moduleSchema = v.looseObject({
   activate: v.optional(v.function()),
   commands: v.optional(v.record(v.string(), v.function())),
+  pages: v.optional(v.record(v.string(), v.union([v.looseObject({}), v.function()]))),
   deactivate: v.optional(v.function())
 })
 
@@ -56,16 +64,27 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     }
   }
 
+  /** Das geladene Modul, beim ersten Aufruf geladen; ein Grund, wenn sie abgeschaltet ist oder nicht lädt. */
+  async function ready(): Promise<ExtensionModule | Refused<'load-failed' | 'disposed'>> {
+    if (disposed) return { reason: 'disposed' }
+    started ??= start()
+    return (await started) ?? { reason: 'load-failed' }
+  }
+
   return {
     get loaded() {
       return module !== undefined
     },
+    async page(name) {
+      const found = await ready()
+      if ('reason' in found) return found
+      const component = found.pages?.[name]
+      return component ? { component, context } : { reason: 'unknown-page' }
+    },
     async run(name) {
-      if (disposed) return { reason: 'disposed' }
-      started ??= start()
-      const ready = await started
-      if (!ready) return { reason: 'load-failed' }
-      const handler = ready.commands?.[name]
+      const found = await ready()
+      if ('reason' in found) return found
+      const handler = found.commands?.[name]
       if (typeof handler !== 'function') return { reason: 'unknown-command' }
       try {
         await handler(context)

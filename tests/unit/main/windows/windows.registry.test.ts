@@ -127,8 +127,14 @@ describe('Startseite und nach vorn holen', () => {
   it('im Paket lädt die Seite über app://; das Schema ist vor „bereit“ als sicher gemeldet (security/06)', () => {
     windows.showStartWindow()
     expect(created()[0]!['loadURL' as never]).toHaveBeenCalledWith('app://minimap/index.html')
+    // Mit dem Schema der Bündel von Nutzer-Erweiterungen, in einem Aufruf: Electron nimmt nur einen (erweiterungen/10).
+    expect(electron.protocol.registerSchemesAsPrivileged).toHaveBeenCalledOnce()
     expect(electron.protocol.registerSchemesAsPrivileged).toHaveBeenCalledWith([
-      { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }
+      { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+      {
+        scheme: 'minimap-extension',
+        privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+      }
     ])
     expect(electron.protocol.handle).toHaveBeenCalledWith('app', expect.any(Function))
   })
