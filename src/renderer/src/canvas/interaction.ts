@@ -197,7 +197,12 @@ export function conflictLabel(doc: CanvasDoc, conflict: MergeConflict): string {
   if (conflict.kind === 'edge') return doc.edges.find((e) => e.id === conflict.id)?.label || conflict.id
   const node = doc.nodes.find((n) => n.id === conflict.id)
   if (!node) return conflict.id
-  return CONTENT_LABEL[node.type]?.(node) ?? (node.label || conflict.id)
+  return nodeName(node) ?? conflict.id
+}
+
+/** Wie Hinweise, Listen und Inspektor einen Knoten nennen: sein Inhalt, sonst sein Name; ohne beides keiner. */
+export function nodeName(node: CanvasNode): string | undefined {
+  return CONTENT_LABEL[node.type]?.(node) ?? (node.label || undefined)
 }
 
 /** So viele Zeichen der ersten Zeile nennt der Hinweis bei einem Textknoten. */
