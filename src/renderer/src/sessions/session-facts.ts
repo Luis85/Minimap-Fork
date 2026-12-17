@@ -15,6 +15,17 @@ export function canOpen(session: Pick<Session, 'location'>): boolean {
   return session.location !== undefined
 }
 
+/**
+ * Die Session zur ID aus der Liste, die eine Komponente bekommt. Nur die genaue ID zählt (anders
+ * als `sessionByAnyId`); fehlt sie in der Liste, `undefined`.
+ */
+export function sessionOf<T extends Pick<Session, 'id'>>(
+  sessions: readonly T[],
+  id: string | undefined
+): T | undefined {
+  return sessions.find((session) => session.id === id)
+}
+
 /** Eine neue Session „startet“, bis ihr Terminal das erste Bild zeigt (L2, L5, T7). */
 export function isStarting(build: Build | undefined): boolean {
   return !!build?.fresh && !isComplete(build)
