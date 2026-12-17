@@ -110,7 +110,8 @@ async function sendOwn(): Promise<void> {
     <footer class="frame-foot">
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label">{{ t.interactions.recipient }}</span>
-        <span v-if="item.sent" class="preview-value" data-test="sent-answer">
+        <span v-if="open && item.draft" class="preview-value" data-test="draft">{{ draftLabel }}</span>
+        <span v-else-if="item.sent" class="preview-value" data-test="sent-answer">
           {{ sentLabel }} · {{ t.interactions.delivery[item.sent.delivery] }}
         </span>
         <span v-else class="preview-value" data-test="draft">{{ draftLabel ?? t.interactions.noSelection }}</span>

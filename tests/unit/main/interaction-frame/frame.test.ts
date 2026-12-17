@@ -104,7 +104,7 @@ describe('Lokale Auswahl', () => {
     expect(frame.items(ENV)[0]?.draft).toBeUndefined()
     // Die Ansicht der alten Fassung bestätigt nichts mehr.
     expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
-      reason: 'unauthorized'
+      reason: 'conflict'
     })
     const current = await openIn(frame, 1, id)
     expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
@@ -116,6 +116,20 @@ describe('Lokale Auswahl', () => {
 })
 
 describe('Aktionen', () => {
+  it('lässt Ablehnen und eigene Antwort zu, auch wenn der Gast nicht lädt', async () => {
+    const { frame, host, id } = await setup()
+    host.reject(() => true, 'capability-unavailable')
+    expect(await frame.open(win(1), id)).toEqual({ reason: 'capability-unavailable' })
+    expect(host.tabs()).toEqual([])
+    expect(frame.send(win(2), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
+      reason: 'unauthorized'
+    })
+    expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toMatchObject({
+      state: 'declined',
+      sent: { kind: 'declined', delivery: 'stored' }
+    })
+  })
+
   it('ergibt für Senden, Ablehnen und eigene Antwort unterscheidbare Ereignisse', async () => {
     const answers = []
     for (const action of ['send', 'decline', 'own'] as const) {

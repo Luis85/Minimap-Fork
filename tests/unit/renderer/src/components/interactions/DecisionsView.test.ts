@@ -1,0 +1,93 @@
+// Ticket 04: Die Seite „Entscheidungen“ zeigt die Custom-Fragen der Umgebung, offene zuerst, und den App-Rahmen der gewählten.
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import DecisionsView from '@src/renderer/src/components/interactions/DecisionsView.vue'
+import { interactions } from '@src/shared/contract/interactions'
+import type { FrameItem } from '@src/shared/interactions/frame'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { mountWithApp } from '@tests/unit/mount'
+import { sid } from '../../../../../fakes/session-id'
+
+const question = {
+  id: 'layout',
+  options: [
+    { id: 'side', label: 'Seitenleiste' },
+    { id: 'top', label: 'Kopfleiste' }
+  ]
+}
+const done: FrameItem = {
+  interactionId: 'i1',
+  version: 1,
+  title: 'Erledigt',
+  sessionId: sid('s1'),
+  state: 'answered',
+  question,
+  sent: { kind: 'answer', optionId: 'side', delivery: 'delivered' }
+}
+const open: FrameItem = {
+  interactionId: 'i2',
+  version: 1,
+  title: 'Offen',
+  sessionId: sid('s1'),
+  state: 'pending',
+  question
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    }
+  )
+  vi.stubGlobal('matchMedia', () => ({ addEventListener: () => {}, removeEventListener: () => {} }))
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+function mountView(items: FrameItem[]) {
+  const api = createFakeApi()
+  api.answer(interactions.items, () => items)
+  api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
+  return mountWithApp(DecisionsView, { api })
+}
+
+describe('Seite „Entscheidungen“', () => {
+  it('nennt eine leere Umgebung', async () => {
+    const { wrapper } = mountView([])
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Entscheidungen')
+    expect(wrapper.text()).toContain('Keine Entscheidungen')
+  })
+
+  it('zeigt offene Fragen zuerst, den Rahmen der gewählten und wechselt per Liste', async () => {
+    const { wrapper, api } = mountView([done, open])
+    await flushPromises()
+    const entries = wrapper.findAll('nav button')
+    expect(entries.map((entry) => [entry.get('.question-title').text(), entry.get('.question-state').text()])).toEqual([
+      ['Offen', 'Offen'],
+      ['Erledigt', 'Zugestellt']
+    ])
+    expect(entries[0]!.attributes('aria-current')).toBe('true')
+    expect(wrapper.get('h2').text()).toBe('Offen')
+    await entries[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h2').text()).toBe('Erledigt')
+    expect(api.interactions.close).toHaveBeenCalledWith({ interactionId: 'i2' })
+    expect(api.interactions.open).toHaveBeenLastCalledWith({ interactionId: 'i1' })
+  })
+
+  it('meldet bei verdeckter Seite die Fläche des Gastes als verborgen', async () => {
+    const api = createFakeApi()
+    api.answer(interactions.items, () => [open])
+    api.answer(interactions.open, () => ({ tabId: 'g1' }))
+    const { wrapper } = mountWithApp(DecisionsView, { api, props: { hidden: false } })
+    await flushPromises()
+    await wrapper.setProps({ hidden: true })
+    await flushPromises()
+    expect(api.interactions.reportBounds).toHaveBeenLastCalledWith(
+      expect.objectContaining({ interactionId: 'i2', shown: false })
+    )
+  })
+})

@@ -1,6 +1,7 @@
 /**
  * Anfragen des App-Rahmens der Interaktionsseiten (agent-driven-interactions/04).
- * Es zählt nur die Umgebung des Fensters: Eine Frage einer anderen Umgebung ist
+ * Es zählt nur die Umgebung des Fensters mit ihren Worktrees (eine Frage gehört
+ * zum Arbeitsordner ihres Laufs): Eine Frage einer anderen Umgebung ist
  * für dieses Fenster `unauthorized`, ohne zu verraten, ob es sie gibt. Die
  * Meldung `interactions.changed` meldet der Zusammenbau an (`app/interactions-parts.ts`).
  */
@@ -15,21 +16,25 @@ import type { AppRouter } from '../sender'
 interface InteractionRouteParts {
   frame: InteractionFrame
   registry: Pick<WindowRegistry, 'environmentOf'>
+  /** Die Worktrees einer Umgebung; ohne zählt nur ihr Ordner. */
+  worktrees?: { rootsOf(environmentPath: string): readonly string[] }
 }
 
-export function routeInteractions(router: AppRouter, { frame, registry }: InteractionRouteParts): Disposable {
-  const environmentOf = (sender: Page): string | undefined => registry.environmentOf(sender)?.path
-  /** Gehört die Frage zur Umgebung des Fensters? */
-  const mine = (sender: Page, id: string): boolean => {
-    const environment = environmentOf(sender)
-    return environment !== undefined && frame.items(environment).some((item) => item.interactionId === id)
+export function routeInteractions(
+  router: AppRouter,
+  { frame, registry, worktrees }: InteractionRouteParts
+): Disposable {
+  /** Die Fragen der Umgebung des Fensters und ihrer Worktrees. */
+  const itemsOf = (sender: Page) => {
+    const environment = registry.environmentOf(sender)?.path
+    if (!environment) return []
+    return [environment, ...(worktrees?.rootsOf(environment) ?? [])].flatMap((root) => frame.items(root))
   }
+  /** Gehört die Frage zur Umgebung des Fensters? */
+  const mine = (sender: Page, id: string): boolean => itemsOf(sender).some((item) => item.interactionId === id)
 
   return router.area(interactions, {
-    items: (_input, sender) => {
-      const environment = environmentOf(sender)
-      return environment ? frame.items(environment) : []
-    },
+    items: (_input, sender) => itemsOf(sender),
     open: ({ interactionId }, sender) =>
       mine(sender, interactionId) ? frame.open(sender, interactionId) : refuse('unauthorized'),
     reportBounds: (input, sender) => {

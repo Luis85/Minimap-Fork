@@ -3,7 +3,6 @@ import { computed, ref, shallowRef } from 'vue'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import { api } from '../app/api'
-import { useEnvironmentStore } from './environment'
 
 /** Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag oder `failed`, wenn die Anfrage selbst scheiterte. */
 export type SendProblem = string
@@ -11,7 +10,8 @@ export type SendProblem = string
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
  * (agent-driven-interactions/04): ihr Stand aus dem Hauptprozess, neu gelesen
- * bei jedem `interactions.changed` dieser Umgebung. Eine Aktion bekommt ihre
+ * bei jedem `interactions.changed` (auch einer Frage aus einem Worktree; welche
+ * Fragen zum Fenster gehören, entscheidet der Hauptprozess). Eine Aktion bekommt ihre
  * `eventId` einmal; scheitert die Anfrage, nimmt der nächste Versuch derselben
  * Aktion dieselbe ID, damit ein zweiter Klick nie ein zweites Ereignis ergibt.
  */
@@ -21,7 +21,6 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const sending = ref<string>()
   /** Der Grund des letzten gescheiterten Versands je Frage. */
   const problems = ref<Record<string, SendProblem>>({})
-  const environment = useEnvironmentStore()
   /** Die ID je Frage, Fassung und Aktion, bis die Aktion angekommen ist. */
   const pendingIds = new Map<string, string>()
   let users = 0
@@ -30,16 +29,19 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Wie viele Fragen auf den Nutzer warten oder noch nicht zugestellt sind. */
   const open = computed(() => items.value.filter(shownInFrame).length)
 
+  /** Liest neu; scheitert das, bleibt der letzte Stand stehen. */
   async function refresh(): Promise<void> {
-    items.value = await api.interactions.items()
+    try {
+      items.value = await api.interactions.items()
+    } catch {
+      // Der nächste `interactions.changed` liest wieder.
+    }
   }
 
   /** Beginnt zu folgen; gibt zurück, was wieder loslässt. */
   function follow(): () => void {
     if (users++ === 0) {
-      stop = api.interactions.onChanged(({ environmentPath }) => {
-        if (environmentPath === environment.environment?.path) void refresh()
-      })
+      stop = api.interactions.onChanged(() => void refresh())
       void refresh()
     }
     let released = false

@@ -1,0 +1,79 @@
+// Ticket 04: Der Store der Custom-Fragen folgt interactions.changed, gibt jeder Aktion genau eine eventId
+// und lässt einen gescheiterten Abruf ohne Folgen.
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
+import { interactions } from '@src/shared/contract/interactions'
+import type { FrameItem } from '@src/shared/interactions/frame'
+import { fakeApi } from '../../../api-module'
+import type { FakeApi } from '../../../fake-api'
+import { sid } from '../../../../fakes/session-id'
+
+const item: FrameItem = {
+  interactionId: 'i1',
+  version: 1,
+  sessionId: sid('s1'),
+  state: 'pending',
+  draft: 'top',
+  question: {
+    id: 'layout',
+    options: [
+      { id: 'side', label: 'Seitenleiste' },
+      { id: 'top', label: 'Kopfleiste' }
+    ]
+  }
+}
+
+let api: FakeApi
+beforeEach(() => {
+  api = fakeApi()
+  setActivePinia(createPinia())
+})
+
+const flush = () => new Promise((done) => setTimeout(done, 0))
+
+describe('Store der Custom-Fragen', () => {
+  it('liest beim ersten Folgen und bei jedem interactions.changed neu, bis der letzte loslässt', async () => {
+    let answers = [item]
+    api.answer(interactions.items, () => answers)
+    const store = useInteractionsStore()
+    const stopFirst = store.follow()
+    const stopSecond = store.follow()
+    await flush()
+    expect(store.items).toEqual([item])
+    expect(store.open).toBe(1)
+    answers = []
+    api.emit('interactions.changed', { environmentPath: '/projekt/.worktrees/a' })
+    await flush()
+    expect(store.items).toEqual([])
+    stopFirst()
+    stopSecond()
+    api.emit('interactions.changed', { environmentPath: '/projekt' })
+    await flush()
+    expect(api.interactions.items).toHaveBeenCalledTimes(2)
+  })
+
+  it('behält den letzten Stand, wenn der Abruf scheitert', async () => {
+    api.answer(interactions.items, () => Promise.reject(new Error('weg')))
+    const store = useInteractionsStore()
+    store.items = [item]
+    store.follow()
+    await flush()
+    expect(store.items).toEqual([item])
+  })
+
+  it('nimmt für den nächsten Versuch derselben Aktion dieselbe eventId, nach Erfolg eine neue', async () => {
+    let fail = true
+    api.answer(interactions.send, () => (fail ? { reason: 'unavailable' } : { ...item, state: 'answered' }))
+    const store = useInteractionsStore()
+    expect(await store.act(item, 'send')).toBe(false)
+    expect(store.problems).toEqual({ i1: 'unavailable' })
+    fail = false
+    expect(await store.act(item, 'send')).toBe(true)
+    expect(store.problems).toEqual({})
+    await store.act(item, 'decline')
+    const ids = api.interactions.send.mock.calls.map(([input]) => input.eventId)
+    expect(ids[0]).toBe(ids[1])
+    expect(ids[2]).not.toBe(ids[1])
+  })
+})

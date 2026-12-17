@@ -9,8 +9,9 @@
  * genau einem Fenster. Öffnet ein zweites Fenster dieselbe Frage oder kommt
  * eine neue Fassung, endet der bisherige Gast; seine Instanz gilt nicht mehr.
  * Ein Vorschlag zählt nur von der Instanz des aktiven Gastes und nur für die
- * Fassung, die er zeigt. Gesendet wird nur aus dem Fenster, dem der Gast gehört,
- * und nur für die Fassung, die es zeigt.
+ * Fassung, die er zeigt. Gesendet wird nur aus dem Fenster, das die Frage
+ * zuletzt geöffnet hat, und nur für die Fassung, die es zeigt; das gilt auch,
+ * wenn der Gast nicht laden konnte.
  */
 import { join } from 'node:path'
 import { entryPath } from '../../shared/brands'
@@ -59,6 +60,11 @@ export type FrameRefusal = Refusal | Refused<BrowserReason>
 export function createInteractionFrame(parts: FrameParts) {
   const { controller, host } = parts
   const guests = new Map<InteractionId, Guest>()
+  /**
+   * Welches Fenster eine Frage zeigt und in welcher Fassung; gilt auch, wenn ihr
+   * Gast nicht öffnen konnte: Ablehnen und eigene Antwort bleiben dann möglich.
+   */
+  const shown = new Map<InteractionId, { owner: BrowserOwner; version: number }>()
   const instances = new Map<string, InteractionId>()
   const drafts = new Map<InteractionId, Draft>()
   const listeners = new Set<(environmentId: string) => void>()
@@ -99,6 +105,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
     if (!interaction || !page) return refuse('unauthorized')
+    shown.set(id, { owner, version: interaction.version })
+    parts.opened?.(owner)
     if (!host) return refuse('unavailable')
     const current = guests.get(id)
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
@@ -107,7 +115,6 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest: Guest = { instance, version: interaction.version, owner }
     guests.set(id, guest)
     instances.set(instance, id)
-    parts.opened?.(owner)
     const root = join(interaction.owner.environmentId, ...page.package.split('/'))
     const address = { kind: 'file' as const, root, entry: entryPath(page.entry), isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
@@ -130,12 +137,12 @@ export function createInteractionFrame(parts: FrameParts) {
     changed(interaction.owner.environmentId)
   }
 
-  /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster des aktiven Gastes, für dessen Fassung. */
+  /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
     const interaction = interactionOf(id)
-    const guest = guests.get(id)
-    if (!interaction || guest?.owner.id !== owner.id) return refuse('unauthorized')
-    if (guest.version !== action.version) return refuse('conflict')
+    const view = shown.get(id)
+    if (!interaction || view?.owner.id !== owner.id) return refuse('unauthorized')
+    if (view.version !== action.version || interaction.version !== action.version) return refuse('conflict')
     const raw = submissionOf(interaction, action, draftOf(interaction))
     if (!('submission' in raw)) return raw
     const sent = controller.submit(id, raw.submission)
@@ -152,11 +159,13 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Das Fenster schließt den Rahmen: sein Gast endet, die Auswahl bleibt. */
   function close(owner: BrowserOwner, id: InteractionId): Promise<void> {
+    if (shown.get(id)?.owner.id === owner.id) shown.delete(id)
     return guests.get(id)?.owner.id === owner.id ? retire(id) : Promise.resolve()
   }
 
   /** Ein Fenster endet: alle seine Gäste enden. */
   async function closeScope(owner: BrowserOwner): Promise<void> {
+    for (const [id, view] of [...shown]) if (view.owner.id === owner.id) shown.delete(id)
     const own = [...guests].filter(([, guest]) => guest.owner.id === owner.id).map(([id]) => id)
     await Promise.all(own.map(retire))
   }
