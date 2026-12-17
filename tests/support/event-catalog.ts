@@ -8,7 +8,7 @@
  */
 import type { JsonSchema } from '@valibot/to-json-schema'
 import { coreEvents } from '../../src/shared/contract/events'
-import { contractManifest } from './contract-manifest'
+import { contractManifest } from '@src/shared/contract/manifest'
 
 export const CATALOG_START = '<!-- Katalog: erzeugt aus dem Manifest, nicht von Hand ändern -->'
 export const CATALOG_END = '<!-- Ende des Katalogs -->'

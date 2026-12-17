@@ -34,3 +34,5 @@ Die fünf Stellen mit `v.strictObject` (`app.ts`: Fehlerbericht, Stelle des Men�
 **Offen.** `v.instance(Uint8Array)` in der Eingabe von `workflow.createTicket` bleibt bis architecture/48. Bytes in Ergebnissen erkennt `bytes` (`values.ts`) am Typ-Kennzeichen statt mit `instanceof`, weil eine Kopie über `contextBridge` oder `structuredClone` aus einem anderen Realm kommen kann.
 
 Entschieden am 9. Dezember 2026.
+
+**Nachtrag (erweiterungen/17, 17. Dezember 2026).** Das Manifest liegt jetzt unter `src/shared/contract/manifest.ts`: Die MCP-Werkzeuge `describe_api` und `list_events` liefern daraus die API v1 und den Ereigniskatalog als Daten. `@valibot/to-json-schema` steht dafür unter `dependencies`.

@@ -1,8 +1,10 @@
 /**
  * Der Vertrag als Manifest in JSON Schema (architecture/66): je Kanal seine Art,
- * die Eingabe und das Ergebnis oder der Wert. Nur die Prüfung, dass es geht,
- * etwa für ein Backend in Rust; kein Codegen. `tests/unit/main/ipc/contract-manifest.test.ts`
- * baut es und schreibt es mit `MINIMAP_MANIFEST=<datei>` in eine Datei.
+ * die Eingabe und das Ergebnis oder der Wert. Die Laufzeitbeschreibung des
+ * Vertrags: Daraus entstehen der Ereigniskatalog der Doku und die Antworten der
+ * MCP-Werkzeuge `describe_api` und `list_events` (erweiterungen/17); kein Codegen.
+ * `tests/unit/main/ipc/contract-manifest.test.ts` baut es und schreibt es mit
+ * `MINIMAP_MANIFEST=<datei>` in eine Datei.
  *
  * Was JSON Schema nicht kennt, steht als Beschreibung darin: kein Wert
  * (`undefined`, `void`) als `null`, Bytes als `Uint8Array`, eine eigene
@@ -10,10 +12,10 @@
  */
 import { toJsonSchema, type ConversionConfig, type JsonSchema } from '@valibot/to-json-schema'
 import type * as v from 'valibot'
-import { contractEntries } from '../../src/shared/contract'
-import type { Entry } from '../../src/shared/contract/define'
+import type { Entry } from './define'
+import { contractEntries } from './index'
 
-interface ManifestEntry {
+export interface ManifestEntry {
   kind: Entry['kind']
   /** Was die Oberfläche schickt; fehlt bei einem Ereignis. */
   input?: JsonSchema
@@ -42,7 +44,8 @@ const config: ConversionConfig = {
   }
 }
 
-const convert = (schema: v.GenericSchema): JsonSchema => toJsonSchema(schema, config)
+/** Ein Schema als JSON Schema, nach denselben Regeln wie das Manifest. Wirft, wenn es sich nicht beschreiben lässt. */
+export const toJson = (schema: v.GenericSchema): JsonSchema => toJsonSchema(schema, config)
 
 /** Das Manifest nach Kanal. Wirft, wenn sich ein Schema nicht beschreiben lässt. */
 export function contractManifest(): Record<string, ManifestEntry> {
@@ -51,10 +54,10 @@ export function contractManifest(): Record<string, ManifestEntry> {
     try {
       manifest[entry.channel] =
         entry.kind === 'request'
-          ? { kind: entry.kind, input: convert(entry.input), output: convert(entry.output) }
+          ? { kind: entry.kind, input: toJson(entry.input), output: toJson(entry.output) }
           : entry.kind === 'message'
-            ? { kind: entry.kind, input: convert(entry.input) }
-            : { kind: entry.kind, output: convert(entry.value) }
+            ? { kind: entry.kind, input: toJson(entry.input) }
+            : { kind: entry.kind, output: toJson(entry.value) }
     } catch (error) {
       throw new Error(`Manifest für ${entry.channel}: ${error instanceof Error ? error.message : String(error)}`, {
         cause: error

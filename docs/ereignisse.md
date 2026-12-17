@@ -14,7 +14,7 @@ Ein neues Ereignis: [Rezept](howto/anfrage-oder-ereignis.md#ereignis-des-katalog
 
 ## Katalog
 
-Die Tabelle entsteht aus dem Manifest des Vertrags (`tests/support/event-catalog.ts`); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/shared/contract/event-catalog-doc.test.ts`.
+Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/shared/contract/event-catalog-doc.test.ts`.
 
 <!-- Katalog: erzeugt aus dem Manifest, nicht von Hand ändern -->
 
