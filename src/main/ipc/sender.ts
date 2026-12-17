@@ -1,5 +1,5 @@
 /** Wer eine Anfrage schicken darf: nur der Hauptrahmen eines Fensters der App. */
-import type { WindowConnection } from '../ports/connection'
+import type { Connection, WindowConnection } from '../ports/connection'
 import type { Router } from './router'
 
 /**
@@ -14,12 +14,13 @@ export interface AppIpcEvent {
 }
 
 /**
- * Der Router der App: Absender sind Seiten der App, als Verbindungen ihrer
- * Fenster (architecture/112). Die Routen kennen nur den Port `Connection`;
- * eine Route, die ein Fenster braucht, nimmt `WindowConnection`. Was Electron
- * sonst am Ereignis hat, bleibt hier.
+ * Der Router der App, für jede Art von Verbindung (architecture/112, 113).
+ * Welche Verbindung ein Handler bekommt, sagt der Eintrag mit `clients`: ohne
+ * Angabe eine `WindowConnection`, sonst die Arten, die er nennt (`SenderFor`
+ * in `./router`). Heute kommen alle Absender aus Fenstern (`fromAppWindow`);
+ * was Electron sonst am Ereignis hat, bleibt hier.
  */
-export type AppRouter = Router<{ sender: WindowConnection }>
+export type AppRouter = Router<{ sender: Connection }>
 
 /**
  * `isAppPage`: Zeigt ein Rahmen die Seite der App? `hasAppWindow`: Gehört der
