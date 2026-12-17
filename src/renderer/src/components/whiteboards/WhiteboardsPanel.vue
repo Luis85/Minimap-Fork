@@ -109,7 +109,8 @@ async function open(key: string): Promise<void> {
     if (!(await editor.leave())) return
     library.close()
     templates.show()
-    return actions.whiteboards()
+    await actions.whiteboards()
+    return
   }
   const next = viewOfKey(key)
   if (next !== undefined) await show(next)
