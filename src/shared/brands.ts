@@ -62,6 +62,20 @@ export type TerminalId = v.InferOutput<typeof terminalIdSchema>
 export const connectionIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64), v.brand('ConnectionId'))
 export type ConnectionId = v.InferOutput<typeof connectionIdSchema>
 
+/**
+ * Die Kennung eines Ereignisses des Kerns (erweiterungen/14, ADR 0027):
+ * `<startkennung>:<nummer>`, fortlaufend je Start der App. Nur der Sink
+ * (`main/page/event-sink.ts`) vergibt sie; dieselbe Form dient dem Journal
+ * (erweiterungen/15) als Cursor.
+ */
+export const eventIdSchema = v.pipe(v.string(), v.maxLength(64), v.regex(/^[a-z0-9]+:[1-9]\d*$/), v.brand('EventId'))
+export type EventId = v.InferOutput<typeof eventIdSchema>
+
+/** Die `number`-te Kennung des Starts `boot`; wirft bei einer Startkennung außerhalb der Form. */
+export function eventIdOf(boot: string, number: number): EventId {
+  return v.parse(eventIdSchema, `${boot}:${number}`)
+}
+
 /** Die Umgebung selbst als Eintrag; der Anfang jedes festen Pfads der App (`childEntry(ROOT_ENTRY, '.minimap')`). */
 export const ROOT_ENTRY = '' as EntryPath
 

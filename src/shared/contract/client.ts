@@ -14,6 +14,7 @@ import { byKey } from './by-key'
 import { nameOf, type ApiOf, type Entry } from './define'
 import { contract, contractEntries, type ContractApi, type MinimapApi } from './index'
 import { leaveListener } from './leave'
+import { eventsApi } from './events/subscribe'
 
 /**
  * Was die Oberfläche vom Weg zum Hauptprozess braucht. Jeder Transport hält
@@ -192,8 +193,11 @@ export function createApi(transport: Transport): ClientApi {
   const built: Record<string, unknown> = {}
   for (const [name, area] of Object.entries(contract)) built[name] = apiOf(area, connection, listen)
   const areas = built as ContractApi
+  const subscribe = built['events'] as ApiOf<typeof contract.events>
   return {
     ...areas,
+    // Die Ereignisse des Katalogs nach Namen, nicht als `on…` je Eintrag (erweiterungen/14).
+    events: eventsApi(listen, subscribe.subscribe),
     app: {
       ...areas.app,
       // Wer das Fenster schließen will, wartet auf die Antwort. Ist die Oberfläche

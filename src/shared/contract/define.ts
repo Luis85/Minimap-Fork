@@ -92,6 +92,12 @@ export interface EventEntry<T> {
   readonly value: v.GenericSchema<unknown, T>
   /** Das Feld, nach dem der Client zuordnet; siehe `KeyedEventEntry`. */
   readonly key: string | undefined
+  /**
+   * Die Arten von Verbindungen, die das Ereignis bekommen dürfen; siehe
+   * `Clients`. Ohne Angabe nur Fenster. Die Ereignisse des Katalogs
+   * (`./events`, erweiterungen/14) nennen alle Arten.
+   */
+  readonly clients: readonly ClientKind[]
 }
 
 /**
@@ -125,14 +131,22 @@ export function message<In extends v.GenericSchema, Kind extends ClientKind = 'w
 /** Die Felder eines Werts, die Text sind: Nur nach ihnen kann der Client zuordnen. */
 type TextKeys<T> = { [K in keyof T]-?: T[K] extends string ? K : never }[keyof T] & string
 
-export function event<S extends v.GenericSchema>(channel: string, value: S): EventEntry<v.InferOutput<S>>
+export function event<S extends v.GenericSchema>(
+  channel: string,
+  value: S,
+  options?: Clients<ClientKind>
+): EventEntry<v.InferOutput<S>>
 export function event<S extends v.GenericSchema, Key extends TextKeys<v.InferOutput<S>>>(
   channel: string,
   value: S,
   options: { key: Key }
 ): KeyedEventEntry<v.InferOutput<S>, Key>
-export function event(channel: string, value: v.GenericSchema, options?: { key: string }): EventEntry<unknown> {
-  return { kind: 'event', channel, value, key: options?.key }
+export function event(
+  channel: string,
+  value: v.GenericSchema,
+  options?: { key?: string } & Clients<ClientKind>
+): EventEntry<unknown> {
+  return { kind: 'event', channel, value, key: options?.key, clients: clientsOf(options ?? {}) }
 }
 
 export type OutputOf<E> = E extends RequestEntry<v.GenericSchema, infer Out> ? Out : never

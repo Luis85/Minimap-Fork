@@ -71,7 +71,9 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
     for (const entry of sessionTerminals) expect(entry.clients, entry.channel).toEqual(['window'])
   })
 
-  it('noch kein Eintrag ist freigeschaltet; die Freigaben für API v1 kommen mit erweiterungen/09', () => {
-    expect(routed.filter((entry) => entry.clients.join() !== 'window').map((entry) => entry.channel)).toEqual([])
+  it('freigeschaltet ist nur das Abo der Ereignisse (erweiterungen/14); die Freigaben für API v1 kommen mit erweiterungen/09', () => {
+    expect(routed.filter((entry) => entry.clients.join() !== 'window').map((entry) => entry.channel)).toEqual([
+      'events.subscribe'
+    ])
   })
 })

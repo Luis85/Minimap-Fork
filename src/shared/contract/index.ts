@@ -10,6 +10,8 @@ import { entriesOf, type ApiOf } from './define'
 import { corePlugins } from '../plugins'
 import { contractOf, withPlugins } from '../plugins/registry'
 import { environments } from './environments'
+import { coreEvents } from './events'
+import { events, type EventsApi } from './events/subscribe'
 import { explorer } from './explorer'
 import { git } from './git'
 import { gitActions } from './git-actions'
@@ -36,6 +38,7 @@ import { workflows } from './workflows'
 
 const coreContract = {
   browser,
+  events,
   extensions,
   app,
   environments,
@@ -69,11 +72,16 @@ const coreContract = {
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
 export const contract = withPlugins(coreContract, contractOf(corePlugins))
 
-/** Jeder Eintrag des Vertrags, flach. */
-export const contractEntries = entriesOf(contract)
+/** Jeder Eintrag des Vertrags, flach, mit den Ereignissen des Katalogs (`./events`, erweiterungen/14). */
+export const contractEntries = [...entriesOf(contract), ...coreEvents]
 
-/** Je Bereich des Vertrags seine API. */
-export type ContractApi = { readonly [K in keyof typeof contract]: ApiOf<(typeof contract)[K]> }
+/**
+ * Je Bereich des Vertrags seine API. `events` ist keine Liste von `on…`: Die
+ * Ereignisse des Katalogs abonniert ein Client mit `events.on(name, handler)`.
+ */
+export type ContractApi = { readonly [K in Exclude<keyof typeof contract, 'events'>]: ApiOf<(typeof contract)[K]> } & {
+  readonly events: EventsApi
+}
 
 /**
  * Was das Preload-Skript der Oberfläche unter `window.minimap` anbietet: je

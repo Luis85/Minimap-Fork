@@ -15,6 +15,7 @@
 import { vi, type Mock } from 'vitest'
 import { contract, type MinimapApi } from '../../src/shared/contract'
 import { createApi } from '../../src/shared/contract/client'
+import type { CoreEventName, PayloadOf } from '../../src/shared/contract/events'
 import { createFakeTransport, type FakeTransport } from '../support/fake-transport'
 import { pluginDefaults } from '../web/plugin-samples'
 import { nameOf, type Entry, type EventEntry } from '../../src/shared/contract/define'
@@ -24,7 +25,8 @@ import { settingDefaults } from '../../src/shared/settings'
 import { targets } from '../../src/shared/provider-settings'
 import { models, efforts } from '../../src/shared/new-session'
 
-type Section = keyof typeof contract
+/** Die Bereiche mit Einträgen je Name; `events` ist `events.on` (erweiterungen/14). */
+type Section = Exclude<keyof typeof contract, 'events'>
 type Contract = typeof contract
 
 /** Die Ereignisse eines Bereichs, ohne `on`: `'sessions.changed'`; `Keyed` wählt die mit oder ohne Schlüssel. */
@@ -54,6 +56,8 @@ type Mocked<T> = {
 export type FakeApi = Mocked<Omit<MinimapApi, 'host' | 'language'>> & {
   host: HostInfo
   language: Language
+  /** Meldet ein Ereignis des Katalogs an `events.on`, mit Hülle (`id` fortlaufend, `at` 0). */
+  emitEvent<N extends CoreEventName>(name: N, payload: PayloadOf<N>): void
   /** Meldet ein Ereignis des Hauptprozesses an alle Anmeldungen. */
   emit<N extends EventName<false>>(name: N, value: EventValue<N>): void
   /** Meldet ein Ereignis mit Schlüssel (`terminal.onData` und Verwandte); das Feld des Schlüssels setzt es selbst. */
@@ -130,7 +134,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     onListenerError: vi.fn(real.onListenerError),
     pathOfFile: vi.fn(() => '')
   }
+  api['events'] = { on: vi.fn(real.events.on) }
   for (const [section, entries] of Object.entries(contract)) {
+    if (section === 'events') continue
     const part = real[section as Section] as Record<string, (...args: never[]) => unknown>
     api[section] = mockSection(section, entries, part, counts, keyed)
   }
@@ -141,6 +147,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     const entry = entryOf(name)
     fake.emitChannel(entry.channel, { ...value, [entry.key ?? '']: key })
   }
+  let eventCount = 0
+  api['emitEvent'] = (name: CoreEventName, payload: unknown) =>
+    fake.emitChannel(name, { name, id: `test:${++eventCount}`, at: 0, payload })
   api['listeners'] = (name: string) => (counts.get(name) ?? 0) + (keyed.get(name)?.size ?? 0)
   api['answer'] = fake.answer
 
