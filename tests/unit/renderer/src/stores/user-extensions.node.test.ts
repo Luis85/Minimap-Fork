@@ -4,8 +4,11 @@
  * Vertrauensfrage (11) nichts. Ein Bündel, das nicht lädt, steht danach als fehlgeschlagen mit Grund.
  */
 import { createPinia, setActivePinia } from 'pinia'
+import * as v from 'valibot'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import type { ExtensionContext } from '@src/shared/extension-api/api'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { fakeApi } from '../../../api-module'
@@ -114,5 +117,55 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(await store.run('zaehler', 'zaehlen')).toEqual({ reason: 'load-failed' })
     expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'load-failed' })
     expect(store.actions('de')).toEqual([])
+  })
+})
+
+describe('Erweiterungs-Host und abgesicherter Start im Fenster (erweiterungen/12)', () => {
+  const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
+
+  it('der Renderer-Teil ruft seinen Haupt-Teil über ext.<id>.*; beide Enden prüfen mit denselben Schemas', async () => {
+    const answers: unknown[] = []
+    loadBundle.mockResolvedValue({
+      default: {
+        commands: {
+          zaehlen: async ({ api: own }: ExtensionContext) => answers.push(await own.ext.call(count, { von: 2 }))
+        }
+      }
+    })
+    const api = fakeApi()
+    api.answer(contract.userExtensions.call, ({ channel }) =>
+      channel === 'ext.zaehler.zaehlen' ? { output: 3 } : { reason: 'unknown-entry' }
+    )
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.run('zaehler', 'zaehlen')).toEqual({ ran: true })
+    expect(answers).toEqual([{ output: 3 }])
+  })
+
+  it('schaltet der Kern eine ab, steht sie mit Grund in der Liste, ihre Beiträge gehen, ein leiser Hinweis sagt es', async () => {
+    const store = useUserExtensionsStore()
+    await store.load()
+    const release = store.listen()
+    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', reason: 'crashed' })
+    release()
+    expect(fakeApi().listeners('userExtensions.disabled')).toBe(0)
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'crashed' })
+    expect(store.actions('de')).toEqual([])
+    expect(useNoticesStore().items.map(({ text }) => text)).toEqual(['„zaehler“ ist abgestürzt und wurde abgeschaltet'])
+  })
+
+  it('im abgesicherten Start: Zustand safe-mode, nichts läuft, der Hinweis kommt einmal', async () => {
+    const api = fakeApi()
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'zaehler', place: 'user', state: { kind: 'safe-mode' }, manifest: manifest('zaehler') }
+    ])
+    api.answer(contract.userExtensions.mode, () => ({ safeMode: true, announce: true }))
+    const store = useUserExtensionsStore()
+    await store.loadMode()
+    await store.load()
+    expect(store.safeMode).toBe(true)
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'safe-mode' })
+    expect(await store.run('zaehler', 'zaehlen')).toEqual({ reason: 'not-running' })
+    expect(useNoticesStore().items.map(({ text }) => text)).toEqual(['Gestartet ohne Erweiterungen von Nutzern'])
   })
 })

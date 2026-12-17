@@ -142,4 +142,16 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(button().text()).toBe('Vertrauen…')
     wrapper.unmount()
   })
+
+  it('im abgesicherten Start: Zeile mit „Normal neu starten“, die App startet mit Erweiterungen neu (12, Q23)', async () => {
+    const api = createFakeApi()
+    api.answer(contract.userExtensions.mode, () => ({ safeMode: true, announce: false }))
+    api.answer(contract.userExtensions.restart, () => undefined)
+    const { wrapper } = mountWithApp(SettingsExtensionsGroup, { api })
+    await flushPromises()
+    expect(wrapper.get('.safe-mode').text()).toBe('Abgesicherter StartNormal neu starten')
+    await wrapper.get('.safe-mode button').trigger('click')
+    expect(api.userExtensions.restart).toHaveBeenCalledWith({ safeMode: false })
+    wrapper.unmount()
+  })
 })

@@ -83,7 +83,7 @@ export function textOf(manifest: ExtensionManifest, key: string): Localized | un
 }
 
 /** Der Name: `name` des Katalogs, sonst der des Manifests. */
-const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
+export const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
 
 /** Der gespeicherte Wert, wenn er zur Art passt; sonst der Vorgabewert (Q18). */
 function valueOf(spec: SettingSpec, stored: unknown): SettingSpec['default'] {
@@ -141,6 +141,8 @@ function stateOf(
   const { state } = extension
   if (state.kind === 'failed') return state
   if (state.kind === 'untrusted') return { kind: 'untrusted' }
+  // Abgesicherter Start (erweiterungen/12, Q23): weder an noch aus, nicht schaltbar.
+  if (state.kind === 'safe-mode') return { kind: 'safe-mode' }
   return switchedState(order.states.get(extension.id), name)
 }
 

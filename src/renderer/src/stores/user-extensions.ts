@@ -8,6 +8,11 @@
  * die bereit, denen vertraut wird (erweiterungen/11, Store `extension-trust`); ihr Bündel lädt mit der Umgebung in der
  * Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
  * fehlgeschlagen mit Grund `load-failed`; der Rest der App läuft weiter. Geht eine aus, endet, was sie anmeldete.
+ *
+ * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Der Renderer-Teil ruft seinen Haupt-Teil über `ext.<id>.*`
+ * (`user-extensions.call`). Schaltet der Kern eine ab (Absturz, lädt nicht), steht sie mit Grund da, nach einem
+ * Absturz mit leisem Hinweis ohne Aktion (`listen`). Im abgesicherten Start (`safeMode`, Q23) läuft keine; der
+ * Hinweis darauf kommt einmal je Lauf (`loadMode`).
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -20,12 +25,21 @@ import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
 import { api } from '../app/api'
+import { currentLanguage, m } from '../composables/use-i18n'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
-import { readUserExtensions, textOf, userEntries, userRunning, type LoadedExtension } from '../extensions/user-entries'
+import {
+  nameOf,
+  readUserExtensions,
+  textOf,
+  userEntries,
+  userRunning,
+  type LoadedExtension
+} from '../extensions/user-entries'
 import { useEnvironmentStore } from './environment'
+import { useNoticesStore } from './notices'
 import { useSettingsStore } from './settings'
 
 type Language = 'de' | 'en'
@@ -62,6 +76,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const list = shallowRef<readonly LoadedExtension[]>([])
   const values = shallowRef<Readonly<Record<string, Readonly<Record<string, SettingValue>>>>>({})
   const started = new Map<string, { extension: Started; dispose(): void }>()
+  /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
+  const safeMode = shallowRef(false)
   let latest = 0
 
   const switches = () => ({ disabled: settings.values.disabledPlugins, core: [...core.running.value] })
@@ -69,7 +85,11 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const environment = () => environments.environment?.path
 
   const apiOf = ({ id, manifest }: LoadedExtension) =>
-    createExtensionApi(api, { id, ...(manifest && { settings: manifest.settings }) })
+    createExtensionApi(api, {
+      id,
+      ...(manifest && { settings: manifest.settings }),
+      call: (channel, input) => api.userExtensions.call({ channel, input })
+    })
 
   /** Die gespeicherten Einstellungen der bereiten; eine, die nicht lesbar ist, zeigt ihre Vorgaben. */
   async function readValues(read: readonly LoadedExtension[]) {
@@ -94,12 +114,35 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     }
   }
 
-  /** Nach einem Bündel, das nicht lädt: fehlgeschlagen mit Grund; Beiträge und Code gehen. */
-  function markFailed(id: string): void {
-    list.value = list.value.map((one) =>
-      one.id === id ? { ...one, state: { kind: 'failed', reason: 'load-failed' } } : one
-    )
+  /** Nach einem Bündel, das nicht lädt, oder vom Kern abgeschaltet: fehlgeschlagen mit Grund; Beiträge und Code gehen. */
+  function markFailed(id: string, reason: FailureReason = 'load-failed'): void {
+    list.value = list.value.map((one) => (one.id === id ? { ...one, state: { kind: 'failed', reason } } : one))
   }
+
+  /** Hört, wenn der Kern eine abschaltet (erweiterungen/12); nach einem Absturz ein leiser Hinweis, ohne Aktion. */
+  function listen(): () => void {
+    return api.userExtensions.onDisabled(({ id, reason }) => {
+      const manifest = list.value.find((one) => one.id === id)?.manifest
+      markFailed(id, reason)
+      const name = manifest ? localized(nameOf(manifest), currentLanguage()).text : id
+      if (reason === 'crashed') useNoticesStore().showNotice(m().extensions.crashNotice(name))
+    })
+  }
+
+  /** Fragt den abgesicherten Start ab; das erste Fenster des Laufs sagt ihn einmal an. */
+  async function loadMode(): Promise<void> {
+    try {
+      const mode = await api.userExtensions.mode()
+      safeMode.value = mode.safeMode
+      if (mode.announce) useNoticesStore().showNotice(m().extensions.safeMode.notice)
+    } catch (error) {
+      reportError('Abgesicherten Start abfragen', error)
+    }
+  }
+
+  /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern (über die Rückfrage zum Beenden). */
+  const restart = (withoutExtensions: boolean): Promise<void> =>
+    api.userExtensions.restart({ safeMode: withoutExtensions })
 
   /** Die Erweiterung mit ihrem Bündel, beim ersten Gebrauch angelegt; ohne Renderer-Teil oder nicht laufend keine. */
   function startedOf(id: string): Started | undefined {
@@ -192,5 +235,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     if ('saved' in saved) values.value = { ...values.value, [id]: { ...values.value[id], [key]: value } }
   }
 
-  return { list, running, load, run, page, pageTitle, failureOf, actions, entries, setSetting }
+  return {
+    ...{ list, running, safeMode, load, loadMode, listen, restart },
+    ...{ run, page, pageTitle, failureOf, actions, entries, setSetting }
+  }
 })

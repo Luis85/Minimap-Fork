@@ -118,6 +118,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.environments.recent, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])
+  // Kein abgesicherter Start (erweiterungen/12).
+  fake.answer(contract.userExtensions.mode, () => ({ safeMode: false, announce: false }))
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))

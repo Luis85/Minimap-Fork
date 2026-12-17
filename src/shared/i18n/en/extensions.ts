@@ -31,7 +31,8 @@ export const extensions: ExtensionMessages = {
     title: 'Safe mode',
     restart: 'Restart normally',
     menu: 'Restart without extensions',
-    notice: 'Started without user extensions'
+    notice: 'Started without user extensions',
+    word: 'without extensions'
   },
   crashNotice: (name: string) => `“${name}” crashed and was turned off`,
   panesClosed: (name: string) => `${name} is off: panes closed`,

@@ -2,21 +2,24 @@
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen, am Ende (erweiterungen/07, Abnahme 06): verbindet die Liste
  * (`SettingsExtensions.vue`) mit dem Schalter und den Einstellungen der Erweiterungen (`use-extension-list.ts`), dazu
- * Vertrauen erfragen und zurücknehmen für den Ordner (erweiterungen/11).
+ * Vertrauen erfragen und zurücknehmen für den Ordner (erweiterungen/11), im abgesicherten Start die Zeile mit
+ * „Normal neu starten“ (erweiterungen/12).
  */
 import { useExtensionList } from '../../composables/use-extension-list'
 import SettingsExtensions from '../extensions/SettingsExtensions.vue'
 
-const { entries, origins, toggle, setting, trust, revokeTrust } = useExtensionList()
+const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart } = useExtensionList()
 </script>
 
 <template>
   <SettingsExtensions
     :entries="entries"
     :origins="origins"
+    :safe-mode="safeMode"
     @toggle="toggle"
     @setting="setting"
     @trust="trust"
     @revoke-trust="revokeTrust"
+    @restart="restart"
   />
 </template>

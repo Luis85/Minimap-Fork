@@ -42,7 +42,9 @@ export const extensions = {
     restart: 'Normal neu starten',
     /** Der Eintrag im Menü Hilfe (Q23); im Browser ohne natives Menü nur hier. */
     menu: 'Ohne Erweiterungen neu starten',
-    notice: 'Gestartet ohne Erweiterungen von Nutzern'
+    notice: 'Gestartet ohne Erweiterungen von Nutzern',
+    /** Das leise Wort in der Statusleiste, solange der abgesicherte Start gilt (Abnahme 06, erweiterungen/12). */
+    word: 'ohne Erweiterungen'
   },
   /** Die leise Meldung im Fenster nach dem Abschalten (Q23). */
   crashNotice: (name: string) => `„${name}“ ist abgestürzt und wurde abgeschaltet`,

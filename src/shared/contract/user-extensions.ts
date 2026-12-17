@@ -58,8 +58,12 @@ export const userExtensions = {
     }),
     out: callAnswer
   }),
-  /** Ob die App im abgesicherten Start läuft (Q23): ohne Erweiterungen von Nutzern. */
-  mode: request('user-extensions.mode', { in: none, out: v.object({ safeMode: v.boolean() }), reads: true }),
+  /** Ob die App im abgesicherten Start läuft (Q23): ohne Erweiterungen von Nutzern; ob das Fenster es einmal sagt. */
+  mode: request('user-extensions.mode', {
+    in: none,
+    // `announce` nur bei der ersten Frage des Laufs: Der Hinweis auf den abgesicherten Start kommt einmal.
+    out: v.object({ safeMode: v.boolean(), announce: v.boolean() })
+  }),
   /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern; über den Ablauf zum Beenden (Rückfrage). */
   restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing }),
   /** Der Kern hat eine Erweiterung mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise. */

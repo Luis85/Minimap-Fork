@@ -4,7 +4,8 @@
  * und das Speichern einer Einstellung: nur ein Wert nach dem Schema (`settingChange`), app-weit in den Nutzerdaten
  * wie jede Einstellung. Dazu die Nutzer-Erweiterungen aus Nutzerdaten und Ordner (erweiterungen/10, Store
  * `user-extensions`): gelesen, sobald die Liste erscheint; ihre Einstellungen speichert die API v1 nach dem Manifest.
- * Vertrauen erfragen und zurücknehmen geht an den Store `extension-trust` (erweiterungen/11).
+ * Vertrauen erfragen und zurücknehmen geht an den Store `extension-trust` (erweiterungen/11), der abgesicherte Start
+ * und „Normal neu starten“ an den Store `user-extensions` (erweiterungen/12).
  */
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
@@ -37,6 +38,10 @@ interface ExtensionList {
   trust(): void
   /** „Vertrauen zurücknehmen“: Die Erweiterungen des Ordners hören auf. */
   revokeTrust(): Promise<void>
+  /** Abgesicherter Start (erweiterungen/12, Q23): Von Nutzern läuft nichts. */
+  safeMode: ComputedRef<boolean>
+  /** „Normal neu starten“: mit Erweiterungen, über die Rückfrage zum Beenden. */
+  restart(): void
 }
 
 export function useExtensionList(): ExtensionList {
@@ -47,6 +52,7 @@ export function useExtensionList(): ExtensionList {
   const users = useUserExtensionsStore()
   const trusts = useExtensionTrustStore()
   void users.load()
+  void users.loadMode()
   /** Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `plugins/index.ts`). */
   const panesOf = (id: string) =>
     view.panes
@@ -71,6 +77,8 @@ export function useExtensionList(): ExtensionList {
       if (change) settings.set(change.key as SettingKey, change.value as SettingValue<SettingKey>)
     },
     trust: () => trusts.ask(),
-    revokeTrust: () => trusts.revoke()
+    revokeTrust: () => trusts.revoke(),
+    safeMode: computed(() => users.safeMode),
+    restart: () => void users.restart(false)
   }
 }

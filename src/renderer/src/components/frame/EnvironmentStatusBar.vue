@@ -3,7 +3,8 @@
  * Die Fußzeile einer Umgebung (EnvironmentView.vue): Pfad des Ordners und, in einem Repo,
  * der Git-Branch; mit nutzbarem Git daneben der Zustand des Checkouts (app-rahmen/48).
  * Branch und Zustand sind zusammen ein Knopf, der die Git-Leiste öffnet und schließt (git/06).
- * Dahinter die Wörter der Erweiterungen (erweiterungen/05).
+ * Dahinter die Wörter der Erweiterungen (erweiterungen/05) und im abgesicherten Start das leise Wort
+ * „ohne Erweiterungen“ (erweiterungen/12, Abnahme 06); hier hört das Fenster auch, wenn der Kern eine abschaltet.
  */
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
@@ -14,6 +15,7 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useUserExtensionsStore } from '../../stores/user-extensions'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineProps<{ path: string }>()
@@ -25,20 +27,25 @@ const store = useGitBranchStore()
 const { branch: gitBranch } = storeToRefs(store)
 const checkoutStore = useGitCheckoutStore()
 const gitBar = useGitBarStore()
+const users = useUserExtensionsStore()
 const { checkout } = storeToRefs(checkoutStore)
 const parts = computed(() =>
   gitBranch.value && checkout.value ? checkoutParts(checkout.value, t.value.environment.view.checkout) : []
 )
 let release: (() => void) | undefined
 let releaseCheckout: (() => void) | undefined
+let releaseDisabled: (() => void) | undefined
 
 onMounted(() => {
   release = store.watch()
   releaseCheckout = checkoutStore.watch()
+  releaseDisabled = users.listen()
+  void users.loadMode()
 })
 onBeforeUnmount(() => {
   release?.()
   releaseCheckout?.()
+  releaseDisabled?.()
 })
 </script>
 
@@ -69,6 +76,7 @@ onBeforeUnmount(() => {
       </span>
     </button>
     <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
+    <span v-if="users.safeMode" class="safe-mode" data-safe-mode>{{ t.extensions.safeMode.word }}</span>
   </footer>
 </template>
 
@@ -94,6 +102,12 @@ onBeforeUnmount(() => {
 
 .statusbar > .git-toggle {
   margin-inline-start: auto;
+}
+
+/* Abgesicherter Start (erweiterungen/12): ein leises Wort, nie gekürzt, ohne eigene Farbe. */
+.statusbar > .safe-mode {
+  flex: none;
+  margin-inline-start: 10px;
 }
 
 /* Branch und Zustand als ein Knopf (git/06): ruhig wie Text, beim Überfahren und offen hinterlegt. */

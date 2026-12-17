@@ -31,6 +31,8 @@ export function routeUserExtensions(
   host: HostRoutes
 ): Disposable {
   const folderOf = (sender: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(sender)?.path
+  /** Den abgesicherten Start sagt nur das erste Fenster, das fragt, einmal je Lauf (Abnahme 06). */
+  let announced = false
   /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund. */
   const withFailures = (listed: UserExtension[]): UserExtension[] =>
     listed.map((one) => {
@@ -56,7 +58,11 @@ export function routeUserExtensions(
       const target = channelOf(channel)
       return host.call(target && extensions.keyOf(target.id, folderOf(sender)), target?.name ?? '', input)
     },
-    mode: () => ({ safeMode: host.safeMode }),
+    mode: () => {
+      const announce = host.safeMode && !announced
+      announced ||= announce
+      return { safeMode: host.safeMode, announce }
+    },
     restart: ({ safeMode }) => host.restart(safeMode)
   })
 }

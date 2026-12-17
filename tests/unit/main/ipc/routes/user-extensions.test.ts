@@ -104,7 +104,9 @@ it('abgesicherter Start: das Fenster fragt ihn ab und startet neu, mit oder ohne
       host
     )
   )
-  expect(await harness.call(userExtensions.mode, undefined, inFolder)).toEqual({ safeMode: true })
+  expect(await harness.call(userExtensions.mode, undefined, inFolder)).toEqual({ safeMode: true, announce: true })
+  // Der Hinweis kommt einmal je Lauf, auch mit mehreren Fenstern.
+  expect(await harness.call(userExtensions.mode, undefined, onStartPage)).toEqual({ safeMode: true, announce: false })
   await harness.call(userExtensions.restart, { safeMode: false }, inFolder)
   expect(host.restart).toHaveBeenCalledWith(false)
 })
