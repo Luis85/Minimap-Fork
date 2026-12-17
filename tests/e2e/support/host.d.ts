@@ -219,6 +219,8 @@ export interface Host {
     open(instance: string, root: string): Promise<{ reason?: string; [key: string]: unknown }>
     /** Führt `script` mit Nutzergeste im Gast der Instanz aus; `undefined` ohne Gast. */
     run(instance: string, script: string): Promise<unknown>
+    /** Führt `script` im ersten Unterrahmen des Gastes aus (über den Hauptprozess, nicht über die Seite); `'kein Unterrahmen'` ohne ihn. */
+    runInSubframe(instance: string, script: string): Promise<unknown>
     /** Die Adresse des Gastes der Instanz; `undefined` ohne Gast. */
     url(instance: string): Promise<string | undefined>
     /** Die Sessions zweier Instanzen: Gäste darin, gleich, Standard-Session, dauerhaft, Cookies nach einem Cookie in der ersten. */

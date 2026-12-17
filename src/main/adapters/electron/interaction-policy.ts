@@ -91,10 +91,13 @@ interface InteractionPolicyParts {
 export function createInteractionPolicy({ files, proxy, proposals }: InteractionPolicyParts): GuestPolicy {
   /** Gäste, deren Haken aus `prepareGuest` alle stehen. Nur ihre Anfragen gehen durch. */
   const guarded = new Set<number>()
-  /** Die Instanz je Gast, gesetzt in `prepareGuest`. */
-  const instances = new WeakMap<WebContents, string>()
-  /** Die nachgelesene Session je Instanz. */
-  const sessions = new Map<string, Session>()
+  /** Instanz und Paketwurzel je Gast, gesetzt in `prepareGuest`. */
+  const instances = new WeakMap<WebContents, { instance: string; root: string }>()
+  /**
+   * Die nachgelesene Session je Instanz mit der Wurzel, die ihr Schema liefert. Das
+   * Schema bleibt an der Session: Eine Instanz gehört zu genau einer Paketwurzel.
+   */
+  const sessions = new Map<string, { session: Session; root: string }>()
 
   async function prepare(session: Session, root: string): Promise<boolean> {
     denyEverything(session)
@@ -144,13 +147,13 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
       } catch {
         return unavailable
       }
-      sessions.set(instance, session)
+      sessions.set(instance, { session, root: address.root })
       return undefined
     },
     prepareGuest(contents, address, blocked) {
       const instance = interactionInstanceOf(address)
       if (!instance || address.kind !== 'file') return
-      instances.set(contents, instance)
+      instances.set(contents, { instance, root: address.root })
       try {
         guard(contents, packageUrlOf(address.entry), blocked)
       } catch {
@@ -158,17 +161,19 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
       }
     },
     async checkGuest(contents) {
-      const instance = instances.get(contents)
-      if (!instance || !guarded.has(contents.id)) return unavailable
-      if (contents.session !== sessions.get(instance)) return unavailable
+      const guest = instances.get(contents)
+      const prepared = guest && sessions.get(guest.instance)
+      if (!guest || !prepared || !guarded.has(contents.id)) return unavailable
+      // Eine andere Wurzel unter derselben Instanz bekäme die Dateien der ersten: nicht laden.
+      if (contents.session !== prepared.session || guest.root !== prepared.root) return unavailable
       return contents.getWebRTCIPHandlingPolicy() === WEBRTC_POLICY ? undefined : unavailable
     },
     async debuggerAttached(contents) {
       refuseDialogs(contents)
       // Der Gast hängt den Debugger schon beim Anlegen an, vor `prepareGuest`: Die Instanz kommt später.
       const deliver = (proposal: GuestProposal) => {
-        const instance = instances.get(contents)
-        if (instance && guarded.has(contents.id)) proposals(instance, proposal)
+        const guest = instances.get(contents)
+        if (guest && guarded.has(contents.id)) proposals(guest.instance, proposal)
       }
       if (!(await installBridge(contents, deliver)) && !contents.isDestroyed()) contents.close()
     }

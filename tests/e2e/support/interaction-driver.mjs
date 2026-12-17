@@ -39,6 +39,19 @@ export function interactionDriver(main) {
         [instance, script]
       ),
 
+    runInSubframe: (instance, script) =>
+      main(
+        (electron, [instance, script]) => {
+          const partition = electron.session.fromPartition(`interaction:${instance}`)
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && found.session === partition)
+          const frame = contents?.mainFrame.frames[0]
+          return frame ? frame.executeJavaScript(script, true) : 'kein Unterrahmen'
+        },
+        [instance, script]
+      ),
+
     url: (instance) =>
       main((electron, instance) => {
         const partition = electron.session.fromPartition(`interaction:${instance}`)

@@ -269,6 +269,16 @@ describe('Anfragen und Navigation des Gastes', () => {
     })
   })
 
+  it('verweigert eine andere Paketwurzel unter einer schon vorbereiteten Instanz', async () => {
+    const { policy, session } = setup()
+    await policy.prepareSession(session as never, page)
+    const moved = { ...page, root: 'C:/pakete/p2' }
+    // Der Host bereitet eine Partition nur einmal vor; das Schema liefert weiter aus der ersten Wurzel.
+    const contents = fakeContents(session)
+    policy.prepareGuest(contents as never, moved, vi.fn())
+    expect(await policy.checkGuest?.(contents as never)).toEqual({ reason: 'capability-unavailable' })
+  })
+
   it('setzt am Debugger Dateiauswahl, Dialoge und Bindung', async () => {
     const { contents } = await opened()
     const methods = contents.debugger.sendCommand.mock.calls.map(([method]) => method)

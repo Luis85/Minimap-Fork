@@ -136,7 +136,16 @@ test.describe('Eigenschaft › Interaktionsgast abgeschottet', () => {
   test('Ein Prüf-Gast meldet eine Auswahl, aber keine Antwort', async () => {
     const before = (await host.interactions.proposals()).length
     const outcome = await probe('gast-b', 'report')
-    expect(outcome).toMatchObject({ results: ['undefined', 'undefined', 'undefined'] })
+    // Die Seite selbst erreicht ihren Unterrahmen nicht (Sandbox ohne eigene Herkunft).
+    expect(outcome).toMatchObject({ results: ['undefined', 'undefined', 'undefined'], child: /^err:SecurityError/ })
+    // Ruft der Unterrahmen die Bindung doch, zählt es nicht: Nur der Hauptrahmen meldet.
+    const forged = JSON.stringify({ v: 1, kind: 'selection', selection: { questionId: 'farbe', optionIds: ['gruen'] } })
+    expect(
+      await host.interactions.runInSubframe(
+        'gast-b',
+        `typeof __minimapInteractionBridge === 'function' ? (__minimapInteractionBridge(${JSON.stringify(forged)}), 'gesendet') : 'ohne Bindung'`
+      )
+    ).toBe('gesendet')
     await waitUntil(async () => (await host.interactions.proposals()).length >= before + 2, {
       timeoutMsg: 'Auswahl und Vorschlag kamen nicht an.'
     })
