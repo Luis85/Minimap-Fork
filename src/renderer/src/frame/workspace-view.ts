@@ -16,6 +16,33 @@ export function isFullscreen(state: { layout: unknown; newSessionShown: boolean 
 }
 
 /**
+ * Was den Hauptbereich füllt (technik/249, aus `use-main-area.ts`): Raster oder Archiv, eine
+ * Anordnung, eine Seite oder ein Vollbild. Der Dialog „Neue Session“ (`dialogKind`) liegt über dem
+ * Raster. Hervorgehoben ist die Session des aktiven Feldes: das Terminal, sonst die gelesene.
+ */
+export function mainArea<Id>(
+  view: {
+    layout: unknown
+    newSessionShown: boolean
+    page: unknown
+    arrangement: unknown
+    detail: unknown
+    activeTerminal: Id | undefined
+    activeReading: Id | undefined
+  },
+  dialogKind: string | undefined
+) {
+  const fullscreen = isFullscreen(view)
+  return {
+    newSessionOpen: dialogKind === 'new-session',
+    fullscreen,
+    overviewHidden: fullscreen || !!view.page,
+    showLayout: !!(view.arrangement || view.detail),
+    activeContextSessionId: view.activeTerminal ?? view.activeReading
+  }
+}
+
+/**
  * „Gehe zu → Features“ zeigt die Features erst, wenn nach dem Zurück nichts
  * mehr den Hauptbereich füllt. Fragt eine Datei mit Änderungen noch, bleibt
  * es beim Vollbild und die Features bleiben aus.

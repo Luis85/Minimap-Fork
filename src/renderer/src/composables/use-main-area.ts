@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue'
 import { isSimplePage } from '../frame/pages'
-import { isFullscreen } from '../frame/workspace-view'
+import { mainArea } from '../frame/workspace-view'
 import type { useDialogsStore } from '../stores/dialogs'
 import type { useViewStore } from '../stores/view'
 
@@ -10,24 +10,26 @@ type View = Pick<
 >
 
 /**
- * Was den Hauptbereich der Umgebung füllt (technik/249): Raster oder Archiv, eine Anordnung, eine
- * Seite oder ein Vollbild. Der Dialog „Neue Session“ liegt über dem Raster; eine Liste statt des
- * Rasters weicht dafür. Die Ansicht reicht die Stores herein.
+ * Was den Hauptbereich der Umgebung füllt (technik/249): entschieden von `mainArea` in
+ * `frame/workspace-view.ts`. Hier bleibt der Beobachter: Der Dialog „Neue Session“ liegt über
+ * dem Raster, eine Liste statt des Rasters weicht dafür. Die Ansicht reicht die Stores herein.
  */
 export function useMainArea(view: View, dialogs: Pick<ReturnType<typeof useDialogsStore>, 'open'>) {
+  const area = computed(() => mainArea(view, dialogs.open?.kind))
   /** Der Dialog „Neue Session“ liegt über dem Raster. */
-  const newSessionOpen = computed(() => dialogs.open?.kind === 'new-session')
-  /** Etwas anderes füllt den Hauptbereich statt Raster oder Archiv. */
-  const fullscreen = computed(() => isFullscreen(view))
-  const overviewHidden = computed(() => fullscreen.value || !!view.page)
-  const showLayout = computed(() => !!(view.arrangement || view.detail))
-  /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
-  const activeContextSessionId = computed(() => view.activeTerminal ?? view.activeReading)
+  const newSessionOpen = computed(() => area.value.newSessionOpen)
 
-  // Der Dialog liegt über dem Raster; eine Liste statt des Rasters geht dafür.
   watch(newSessionOpen, (open) => {
     if (open && isSimplePage(view.page)) void view.navigate({ type: 'grid' })
   })
 
-  return { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSessionId }
+  return {
+    newSessionOpen,
+    /** Etwas anderes füllt den Hauptbereich statt Raster oder Archiv. */
+    fullscreen: computed(() => area.value.fullscreen),
+    overviewHidden: computed(() => area.value.overviewHidden),
+    showLayout: computed(() => area.value.showLayout),
+    /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
+    activeContextSessionId: computed(() => area.value.activeContextSessionId)
+  }
 }

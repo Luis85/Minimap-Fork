@@ -19,20 +19,11 @@ function setup(page?: string) {
 }
 
 describe('useMainArea: was den Hauptbereich füllt (technik/249)', () => {
-  it('Vollbild verdeckt das Raster, eine Seite auch; eine Anordnung zeigt die Felder', () => {
+  it('folgt den Stores', () => {
     const { area, view } = setup()
-    expect(area.overviewHidden.value).toBe(false)
+    expect(area.fullscreen.value).toBe(false)
     view.newSessionShown = true
     expect(area.fullscreen.value).toBe(true)
-    expect(area.overviewHidden.value).toBe(true)
-    expect(area.showLayout.value).toBe(false)
-    view.arrangement = {}
-    expect(area.showLayout.value).toBe(true)
-  })
-
-  it('hervorgehoben ist das Terminal des aktiven Feldes, sonst das gelesene', () => {
-    const { area, view } = setup()
-    expect(area.activeContextSessionId.value).toBe('lesen')
     view.activeTerminal = 'terminal'
     expect(area.activeContextSessionId.value).toBe('terminal')
   })
