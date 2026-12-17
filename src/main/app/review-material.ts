@@ -8,10 +8,10 @@ import type { Worktrees } from '../git'
 import type { AbsolutePath } from '../../shared/brands'
 import type { CommittedFile, UncommittedFile } from '../../shared/git/worktree-details'
 
-/** Die Selbsteinschätzung steckt auch im Patch der Ticketdatei, Belege liegen unter `issues/assets/`.
+/** Die Selbsteinschätzung steckt auch im Patch der Ticketdatei, Belege unter `issues/assets/`, Runbooks unter `issues/runbooks/`.
  * Keine Tickettexte, Anhänge, Sitzungsverläufe oder Commit-Kommentare an die Review. */
 function excluded(path: string) {
-  return /(?:^|\/)issues\/(?:[^/]+\.md$|assets\/)/i.test(path) || path.startsWith('.minimap/')
+  return /(?:^|\/)issues\/(?:[^/]+\.md$|assets\/|runbooks\/)/i.test(path) || path.startsWith('.minimap/')
 }
 
 type Read = Awaited<ReturnType<Worktrees['reviewRead']>>
