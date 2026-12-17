@@ -25,12 +25,12 @@ import {
 
 useExplorerDom()
 
-/** Der Zähler der Stände; jeder Stand im Test ist neuer als der davor (technik/149). */
+/** Der Zähler der Stände; jeder Stand im Test ist neuer als der davor (architecture/82). */
 let listingRevision = 0
 const { mountTree, open } = explorerTree(() => ++listingRevision)
 
 describe('FileExplorer: Baum', () => {
-  it('meldet „bedienbar“ erst, wenn der Baum gelesen ist (technik/151)', async () => {
+  it('meldet „bedienbar“ erst, wenn der Baum gelesen ist (performance/03)', async () => {
     const mounted = mountExplorer({ props: { environmentName: 'Beispielprojekt' } })
     const usable = vi.spyOn(useStartReportStore(mounted.pinia), 'markUsable')
     await flushPromises()

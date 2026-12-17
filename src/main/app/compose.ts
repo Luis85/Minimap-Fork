@@ -1,15 +1,15 @@
 /**
  * Zusammenbau der App: Aus den Bausteinen von außen (Plattform, Dateien, Wächter,
  * CLI, PTY, App-Daten, Fenster, Menüs, Aufzeichnung) und der Hülle (`ports/app-shell.ts`) entsteht
- * der Hauptprozess. `compose` importiert keinen Adapter (technik/168): Die echten
+ * der Hauptprozess. `compose` importiert keinen Adapter (architecture/92): Die echten
  * Bausteine baut `app/host-parts.ts`; `main/index.ts` nimmt sie, der E2E-Einstieg
  * ersetzt einzelne davon, der Unit-Test alle. Kein anderes Modul holt sich ein
  * fertiges Plattform-Objekt.
  *
- * Was der Zusammenbau anmeldet, gibt er beim Abbau wieder frei (technik/123):
+ * Was der Zusammenbau anmeldet, gibt er beim Abbau wieder frei (architecture/64):
  * Routen, Ereignisse der Hülle, Rechte und die eigenen Zuhörer, dazu die
- * Zuhörer des Menüs, die Zeitgeber der Sessions und den PTY-Helfer (technik/148).
- * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
+ * Zuhörer des Menüs, die Zeitgeber der Sessions und den PTY-Helfer (architecture/81).
+ * Alles steht in einer Liste (`lifecycle.ts`, architecture/89); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
 import { createAppFiles, type SystemHost } from '../host'
@@ -95,10 +95,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // So früh wie möglich: Auch Fehler beim Start landen in der Datei.
   // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
   const appFiles = createAppFiles(shell.info())
-  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147).
+  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80).
   const log = folderLog(appFiles.logFolder())
   failure.log = log
-  // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (technik/163).
+  // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
   const lifecycle = createLifecycle(log)
   failure.lifecycle = lifecycle
   const { own } = lifecycle
@@ -127,8 +127,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // unter Windows den Helfer).
   const pty = parts.pty(log, appFiles)
   own({ dispose: () => pty.shutdown() })
-  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (technik/156);
-  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
+  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (architecture/84);
+  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
@@ -158,7 +158,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
-  // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (technik/170).
+  // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
     writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
   })
@@ -166,7 +166,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die aktiven Worktrees entstehen weiter unten. Das Board fragt sie erst beim Lesen ab.
   const board = createReviewBoard(parts, { appData, scopeOf, log }, (path) => worktrees.viewsOf(path))
 
-  // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (technik/124).
+  // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   const previewTickets = createPreviewTickets()
@@ -205,7 +205,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     mayCloseShells
   })
   const diagnostics = parts.diagnostics(appFiles, log)
-  // Vor `ready`; die Berichte bleiben auf dem Rechner (technik/183).
+  // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   diagnostics.startCrashReports()
 
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
@@ -369,7 +369,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
   own(scopes.track(shell))
-  // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
+  // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
   own(guardEveryPage(shell, browser.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
@@ -383,7 +383,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     waitMs: quitWaitMs(platform.id)
   })
   ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }])
-  // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (technik/120).
+  // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },
     {
@@ -434,7 +434,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()
       handleRequests()
-      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (technik/165).
+      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
       own(followWorkflow({ files, board, appData, appFiles, log }))
       appMenu = own(
         parts.menu({

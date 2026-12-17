@@ -22,8 +22,8 @@ import { receiveNotice } from './frame/window-notices'
 import { followCommands } from './menus/window-commands'
 import { questionMarkOpens } from './util/typing-target'
 
-// Die Umgebung lädt nach (technik/180): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
-// ein eigener Teil kostete beim Start rund 70 ms (technik/180, Nachmessung, Paket 6.18).
+// Die Umgebung lädt nach (performance/04): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
+// ein eigener Teil kostete beim Start rund 70 ms (performance/04, Nachmessung, Paket 6.18).
 const GitRequirement = defineAsyncComponent(() => import('./components/setup/GitRequirement.vue'))
 const EnvironmentView = defineAsyncComponent({
   loader: () => import('./components/frame/EnvironmentView.vue'),
@@ -47,7 +47,7 @@ const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
 const dialogs = useDialogsStore()
-// Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (technik/179).
+// Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
   startup,
@@ -73,7 +73,7 @@ useKeys({ 'app-search': () => void dialogs.openAppSearch() }, { capture: true })
 useKeys({ 'key-overview-question-mark': ({ target }) => questionMarkOpens(target) && dialogs.openKeyOverview() })
 const searchTab = computed(() => (dialogs.open?.kind === 'app-search' ? dialogs.open.tab : undefined))
 
-// Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (technik/151).
+// Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (performance/03).
 const startReport = useStartReportStore()
 onMounted(async () => {
   measureStartup('minimap.start.first-paint', () => startReport.markFirstPaint())

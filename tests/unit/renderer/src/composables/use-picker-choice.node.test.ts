@@ -34,7 +34,7 @@ function setup(into = false) {
 
 const arrow = (key: string) => ({ key, preventDefault: vi.fn() }) as unknown as KeyboardEvent
 
-describe('usePickerChoice: wählen und platzieren im Popup (technik/248)', () => {
+describe('usePickerChoice: wählen und platzieren im Popup (infrastructure/24)', () => {
   it('eine freie Session gewählt: Fokus auf die Seiten, Pfeiltaste legt sie an die Seite', async () => {
     const { picker, actions, focusPlacement } = setup()
     expect(picker.cannotChoose.value).toBe(true)

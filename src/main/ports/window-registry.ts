@@ -1,9 +1,9 @@
 /**
- * Port „Fenster-Register“ (technik/118): welche Seiten offen sind, was sie
+ * Port „Fenster-Register“ (architecture/61): welche Seiten offen sind, was sie
  * zeigen, und die wenigen Dinge, die der Hauptprozess an ihrem Fenster tut.
  * Heraus kommen nur `Page` und JSON, nie ein Fenster-Objekt; Fenster gelten
  * nach der `id` ihrer Seite. Fenster anlegen und Menüs zeigen gehört nicht
- * dazu: Das sind die Ports `app-windows.ts` und `menu-host.ts` (technik/169).
+ * dazu: Das sind die Ports `app-windows.ts` und `menu-host.ts` (architecture/93).
  * Umgesetzt in `windows/windows.ts` über den Port `WindowHost`.
  */
 import type { AbsolutePath } from '../../shared/brands'

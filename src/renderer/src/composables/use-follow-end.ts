@@ -2,7 +2,7 @@ import { ref, watch, type Ref, type WatchSource } from 'vue'
 import { isAtEnd } from '../sessions/reading'
 
 /**
- * Der Verlauf einer nativen Session folgt seinem Ende (technik/248): Wer unten liest, bleibt
+ * Der Verlauf einer nativen Session folgt seinem Ende (infrastructure/24): Wer unten liest, bleibt
  * unten, wenn Antworten kommen (`changes`) oder Verlauf und Eingabe ihre Größe ändern. Wer
  * hochrollt, behält seine Stelle, bis `latest` ihn zurückholt. Solange `paused` gilt (die
  * Suche), springt nichts.

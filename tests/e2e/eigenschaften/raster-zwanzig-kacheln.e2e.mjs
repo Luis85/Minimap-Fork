@@ -1,6 +1,6 @@
 // Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, und
 // das Raster bleibt in 1920 × 1080 und 1244 × 800 lesbar, ohne dass der
-// Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, technik/218).
+// Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, testing/54).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, findAll, inPage, pause, screenshot, test, waitUntil } from '../support/harness.mjs'
@@ -176,7 +176,7 @@ nordlicht(({ openProject }) => {
     })
 
     // Welchen Zeichner ein System nimmt (ADR 0003), prüft terminal-look.test.ts; hier gilt nur, dass alle
-    // zwanzig PTYs dieselbe Größe melden und kein WebGL-Kontext verloren geht (technik/233).
+    // zwanzig PTYs dieselbe Größe melden und kein WebGL-Kontext verloren geht (testing/64).
     test('Zwanzig PTYs behalten nach einer Größenänderung dieselbe Spaltenzahl', async () => {
       const projectWindow = { containing: 'Nordlicht' }
       const count = 20

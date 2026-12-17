@@ -130,7 +130,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, .minimap lässt sich nicht bewegen', async () => {
         await make('.minimap/test.json', '{}\n')
         track('.minimap')
-        // Der Papierkorb meldet nur die Meldung des Systems; den Grund liefert die Probe des Datei-Ports (technik/164).
+        // Der Papierkorb meldet nur die Meldung des Systems; den Grund liefert die Probe des Datei-Ports (reliability/09).
         const trash = await mockShell('trash')
         await trash.rejectWith('EACCES: permission denied')
         releaseAfter(await pin())

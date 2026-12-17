@@ -11,7 +11,7 @@ beforeEach(() => {
   api = fakeApi()
 })
 
-describe('Umgebung dieses Fensters (technik/138)', () => {
+describe('Umgebung dieses Fensters (architecture/77)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })

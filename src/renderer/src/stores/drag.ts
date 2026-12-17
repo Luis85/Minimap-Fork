@@ -26,7 +26,7 @@ interface PickerFor {
 /**
  * Ziehen an die Randzonen der Felder und den äußeren Rand des Hauptbereichs,
  * und das Popup mit dem Raster, aus dem man Sessions zieht oder wählt. Aus dem
- * Terminals-Store gezogen (technik/136).
+ * Terminals-Store gezogen (user-interface/02).
  */
 export const useDragStore = defineStore('drag', () => {
   const view = useViewStore()

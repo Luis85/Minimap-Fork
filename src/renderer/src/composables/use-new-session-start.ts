@@ -52,7 +52,7 @@ interface StartInputs {
 }
 
 /**
- * Ob und wie der Dialog „Neue Session“ startet (technik/248). Passt das Ziel nicht zur Vorlage
+ * Ob und wie der Dialog „Neue Session“ startet (infrastructure/24). Passt das Ziel nicht zur Vorlage
  * oder kann das Studio nicht damit starten, gibt es weder Chat noch Start. Verlangt die Vorlage
  * einen Agenten, muss der Haken ihn bestätigen; ein Wechsel von Art, Anbieter, Modus oder Profil
  * nimmt die Bestätigung zurück. Den Start selbst übernimmt `useNewSessionSubmit`.

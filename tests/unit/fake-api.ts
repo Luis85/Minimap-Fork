@@ -6,7 +6,7 @@
  * (`event(…, { key })`) `emitFor('terminal.data', sessionId, wert)`. Antworten gibt ein Test mit
  * `answer(eintrag, fn)`: Sie laufen durch den Fake-Transport und werden gegen
  * das Schema des Eintrags geprüft; ein Ergebnis, das nicht passt, lehnt die
- * Anfrage ab (technik/171). `mockResolvedValue` an einer Funktion umgeht das.
+ * Anfrage ab (testing/29). `mockResolvedValue` an einer Funktion umgeht das.
  *
  * Im Projekt `dom` ersetzt `tests/unit/api-module.ts` das Modul `app/api`; je
  * Test gilt eine frische Fake-API (`tests/unit/setup-dom.ts`), die der Test mit

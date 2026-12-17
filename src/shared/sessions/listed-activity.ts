@@ -8,7 +8,7 @@ import type { AbsolutePath, SessionId } from '../brands'
 import type { AttachId, ListedAgent } from '../claude/claude-cli'
 import type { HostApp, SessionLocation, SessionStatus } from '../session'
 
-/** Der Arbeitsordner, wie die CLI ihn nennt: ein voller Pfad, markiert beim Lesen (technik/187). */
+/** Der Arbeitsordner, wie die CLI ihn nennt: ein voller Pfad, markiert beim Lesen (architecture/103). */
 const cwdSchema = v.pipe(v.string(), v.brand('AbsolutePath'))
 
 /** So lange muss `idle` am Stück gemeldet werden, bis *frei* gilt. */

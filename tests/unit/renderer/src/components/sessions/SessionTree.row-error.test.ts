@@ -5,7 +5,7 @@ import type { Session } from '@src/shared/session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import SessionTree from '@src/renderer/src/components/sessions/SessionTree.vue'
 
-// Eine Session ohne bekannten Ort im Session-Baum (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (technik/208).
+// Eine Session ohne bekannten Ort im Session-Baum (sessions/42); früher der E2E-Fall in 22b-session-baum-menue (testing/44).
 
 const session = (location: Session['location']): Session =>
   ({

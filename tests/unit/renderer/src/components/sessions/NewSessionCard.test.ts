@@ -222,7 +222,7 @@ describe('NewSessionCard: Vorlage und Optionen (session-templates/07)', () => {
   })
 })
 
-describe('NewSessionCard: „Neue Session“ mit Alt (technik/210)', () => {
+describe('NewSessionCard: „Neue Session“ mit Alt (testing/46)', () => {
   it('öffnet mit gedrückter Alt-Taste den Dialog „Neue Session“, statt gleich zu starten', async () => {
     const { wrapper, api } = mountCard({ state: 'ok' })
     useStartupStore().follow()

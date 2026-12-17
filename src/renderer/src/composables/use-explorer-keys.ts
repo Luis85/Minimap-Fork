@@ -54,7 +54,7 @@ export interface ExplorerKeyServices {
 const modified = (event: KeyboardEvent): boolean => event.altKey || event.ctrlKey || event.metaKey || event.isComposing
 
 /**
- * Die Tastatur im Datei-Baum (technik/248): Pfeile, Seiten, Anfang und Ende bewegen den Cursor
+ * Die Tastatur im Datei-Baum (infrastructure/24): Pfeile, Seiten, Anfang und Ende bewegen den Cursor
  * (mit Umschalt wählen sie dazu), Enter öffnet, die Menü-Taste zeigt das Menü, Esc leert die
  * Auswahl, Tippen springt zum ersten passenden Eintrag, Entf löscht die Auswahl oder ohne sie den
  * Eintrag unter dem Cursor. Nach dem Löschen ist die Auswahl leer und der Cursor auf dem nächsten

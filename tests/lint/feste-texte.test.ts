@@ -58,17 +58,17 @@ const allowed: { file: string; text: string; why: string }[] = [
   {
     file: '**/define.ts',
     text: 'passt nicht zum Vertrag',
-    why: 'Diagnose im Entwicklungs-Build und im Fake-Transport, nie in der Oberfläche (technik/125)'
+    why: 'Diagnose im Entwicklungs-Build und im Fake-Transport, nie in der Oberfläche (architecture/66)'
   },
   {
     file: '**/define.ts',
     text: 'Schema und Typ unterscheiden sich in',
-    why: 'Typfehler des Übersetzers für Entwickler, kein Laufzeittext (technik/172)'
+    why: 'Typfehler des Übersetzers für Entwickler, kein Laufzeittext (architecture/95)'
   },
   {
     file: '**/router.ts',
     text: 'Kein Handler für',
-    why: 'Programmierfehler beim Start, der Übersetzer schließt ihn aus (technik/172)'
+    why: 'Programmierfehler beim Start, der Übersetzer schließt ihn aus (architecture/95)'
   },
   {
     file: '**/no-follow.ts',

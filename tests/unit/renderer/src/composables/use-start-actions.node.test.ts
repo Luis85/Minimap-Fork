@@ -28,7 +28,7 @@ function setup(options: { focus?: boolean } = {}) {
   return { actions: useStartActions(services), services, timers }
 }
 
-describe('useStartActions: Öffnen auf der Startseite (technik/248)', () => {
+describe('useStartActions: Öffnen auf der Startseite (infrastructure/24)', () => {
   it('sperrt, solange ein Ordner aus der Liste aufgeht, und öffnet keinen zweiten', async () => {
     const { actions, services } = setup()
     const opened = deferred<unknown>()
@@ -69,7 +69,7 @@ describe('useStartActions: Öffnen auf der Startseite (technik/248)', () => {
   })
 })
 
-describe('useStartActions: Entfernen und Rückgängig (U19, technik/248)', () => {
+describe('useStartActions: Entfernen und Rückgängig (U19, infrastructure/24)', () => {
   it('entfernt aus der Liste und bietet Rückgängig, bis der Timer abläuft', async () => {
     const { actions, services, timers } = setup()
     await actions.forget(environment, 2)

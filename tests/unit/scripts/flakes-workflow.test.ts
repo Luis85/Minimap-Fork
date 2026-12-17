@@ -1,4 +1,4 @@
-// Der nächtliche Flake-Lauf (.github/workflows/flakes.yml, technik/230): Zeitplan, Eingabe, ein System nach dem
+// Der nächtliche Flake-Lauf (.github/workflows/flakes.yml, testing/62): Zeitplan, Eingabe, ein System nach dem
 // anderen, und die Auswertung läuft auch nach roten Durchgängen.
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'

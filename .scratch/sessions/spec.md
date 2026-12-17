@@ -21,7 +21,7 @@ Dazu:
 Tickets aus Features, deren Spezifikation in einem anderen Bereich liegt:
 
 - `windows-terminal` ([Spezifikation](../terminal/specs/windows-terminal.md)): 28
-- `feinschliff` ([Spezifikation](../technik/specs/feinschliff.md)): 29, 30, 31, 32, 33, 34, 35
+- `feinschliff` ([Spezifikation](../quality/specs/feinschliff.md)): 29, 30, 31, 32, 33, 34, 35
 
 ## Hinweise aus der Produktrecherche (nicht entschieden)
 

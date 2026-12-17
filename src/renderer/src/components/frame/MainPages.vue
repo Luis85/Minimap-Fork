@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Die Seiten des Hauptbereichs aus dem Register (`frame/pages.ts`, technik/178):
+ * Die Seiten des Hauptbereichs aus dem Register (`frame/pages.ts`, user-interface/10):
  * je Seite ihre Komponente. Unter einem Vollbild bleibt das Board nur
  * unsichtbar (`hidden`), damit es seinen Stand behält.
  */

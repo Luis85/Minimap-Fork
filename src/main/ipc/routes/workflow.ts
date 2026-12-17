@@ -79,7 +79,7 @@ export interface WorkflowParts {
   inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   files: EnvironmentFiles
   images: ImageResources
-  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
+  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
   appData: AppData
   appFiles: Pick<AppFiles, 'file'>
@@ -121,7 +121,7 @@ async function keepsConfigPrompts(parts: WorkflowParts, environmentPath: Absolut
   return adoptsConfigPrompts(mergeTemplates(lists.repo, lists.local))
 }
 
-/** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (technik/176). */
+/** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (architecture/98). */
 const boardWriteOf = async (parts: WorkflowParts, environmentPath: AbsolutePath): Promise<BoardWrite> => ({
   state: parts.board.state,
   files: parts.files,

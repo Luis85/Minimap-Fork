@@ -1,4 +1,4 @@
-/** Einstieg von src/main/studio: nur, was andere Ordner brauchen (codebase-quality/77). */
+/** Einstieg von src/main/studio: nur, was andere Ordner brauchen (architecture/108). */
 export { createStudioAssignments } from './assignments'
 export { prototypeEntry, readStudio } from './read'
 export { createStudioWatch } from './watch'

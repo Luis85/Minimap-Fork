@@ -75,7 +75,7 @@ vi.mock('@src/main/workflow/templates', () => ({
   seedBuiltinTemplates: mocks.seedBuiltinTemplates,
   planBuiltinTemplates: vi.fn()
 }))
-/** Die Wächter des Boards, ersetzt: Die Zuhörer merkt sich der Test (technik/165, 170). */
+/** Die Wächter des Boards, ersetzt: Die Zuhörer merkt sich der Test (reliability/10, architecture/94). */
 const board = {
   state: {},
   watch: {
@@ -138,7 +138,7 @@ beforeEach(() => {
     log: mocks.log
   } as unknown as WorkflowParts
   route = routeHarness<Page>((router) => routeWorkflow(router, parts))
-  // Die Zuhörer entstehen im Zusammenbau, nicht in den Routen (technik/165).
+  // Die Zuhörer entstehen im Zusammenbau, nicht in den Routen (reliability/10).
   following = followWorkflow(parts)
 })
 
@@ -463,7 +463,7 @@ describe('Wächter der Vorlagen (Änderung von außen)', () => {
   })
 })
 
-describe('Zuhörer des Boards (technik/165)', () => {
+describe('Zuhörer des Boards (reliability/10)', () => {
   it('entstehen nicht in den Routen: routeWorkflow allein meldet nichts an', () => {
     state.templatesListener = undefined
     state.configListener = undefined

@@ -22,7 +22,7 @@ interface ViewportInputs {
 }
 
 /**
- * Ausschnitt und Cursor des Datei-Baums (technik/248). Nur die sichtbaren Zeilen entstehen im
+ * Ausschnitt und Cursor des Datei-Baums (infrastructure/24). Nur die sichtbaren Zeilen entstehen im
  * Dokument: Ein Ordner wie `node_modules` hat leicht Tausende. Der Baum behält den Fokus beim
  * Scrollen, auch wenn dabei einzelne Zeilen ersetzt werden. Eine Datei, die ins Bild soll, rollt
  * erst hinein, wenn alle Ordner gelesen sind: Später eintreffende Listen darüber schöben die Zeile

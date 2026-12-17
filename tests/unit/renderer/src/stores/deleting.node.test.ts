@@ -39,7 +39,7 @@ async function question() {
   return editing.asking!
 }
 
-describe('„Löschen …“ aus dem Menü des Hauptprozesses (technik/179)', () => {
+describe('„Löschen …“ aus dem Menü des Hauptprozesses (architecture/100)', () => {
   it('hört zu, solange der Scope des Besitzers folgt', () => {
     const owner = effectScope()
     owner.run(() => deleting.follow())
@@ -113,7 +113,7 @@ describe('Löschen mit offener Canvas (dateien/24)', () => {
 describe('Löschen von Ordnern ohne Papierkorb und der Ordner .minimap (dateien/24)', () => {
   /** Das Ergebnis des Hauptprozesses je Pfad, solange es nicht „deleted“ ist. */
   function outcomes(result: (path: string, permanent: boolean) => string, reason = 'denied'): void {
-    // Über den Vertrag: Ein Ergebnis, das nicht zum Schema passt, lehnt die Anfrage ab (technik/171).
+    // Über den Vertrag: Ein Ergebnis, das nicht zum Schema passt, lehnt die Anfrage ab (testing/29).
     api.answer(contract.explorer.delete, ({ paths, permanent }) =>
       paths.map((path) => ({ path, result: result(path, permanent), reason }) as DeleteOutcome)
     )
@@ -199,7 +199,7 @@ describe('Ergebnis des Löschens (dateien/24)', () => {
       paths.map((path) => {
         const result = (final ? permanent : trash)[path] ?? 'deleted'
         if (result !== 'failed') return { path, result } as DeleteOutcome
-        // Der Grund des Ports als Daten (technik/164); bei c.md blieb die Probe liegen.
+        // Der Grund des Ports als Daten (reliability/09); bei c.md blieb die Probe liegen.
         return path === 'c.md'
           ? { path, result, reason: 'locked', leftAs: '.c.md.probe' }
           : { path, result, reason: 'locked' }

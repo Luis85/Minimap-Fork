@@ -21,7 +21,7 @@ beforeEach(() => {
   api = fakeApi()
 })
 
-describe('Beobachten der Ordner im Explorer-Store (technik/143)', () => {
+describe('Beobachten der Ordner im Explorer-Store (architecture/78)', () => {
   let listener: Listener
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -41,7 +41,7 @@ describe('Beobachten der Ordner im Explorer-Store (technik/143)', () => {
     expect(api.explorer.showFolders).toHaveBeenLastCalledWith([''])
   })
 
-  it('endet mit dem Scope, der follow() rief, und folgt danach einem neuen (technik/179)', async () => {
+  it('endet mit dem Scope, der follow() rief, und folgt danach einem neuen (architecture/100)', async () => {
     const store = useExplorerStore()
     const owner = effectScope()
     owner.run(() => store.follow())
@@ -68,7 +68,7 @@ describe('Beobachten der Ordner im Explorer-Store (technik/143)', () => {
     expect(api.explorer.showFolders).toHaveBeenCalledTimes(1)
   })
 
-  it('ein Stand eines Ordners mit älterer revision, der nach einem neueren ankommt, ändert nichts (technik/149)', async () => {
+  it('ein Stand eines Ordners mit älterer revision, der nach einem neueren ankommt, ändert nichts (architecture/82)', async () => {
     const store = useExplorerStore()
     store.follow()
     await nextTick()

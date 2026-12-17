@@ -6,7 +6,7 @@ import { sessionRank, unknownRank, type Session, type SessionStatus } from '../.
 import type { Build } from './start-steps'
 import type { SessionId } from '../../../shared/brands'
 
-/** Die Session einer Kachel. Die startende hat noch keine ID: `''` (technik/186). */
+/** Die Session einer Kachel. Die startende hat noch keine ID: `''` (architecture/102). */
 export type TileSession = Omit<Session, 'id'> & { id: SessionId | '' }
 
 /** Die Kachel gehört zu einer Session mit ID, nicht zur startenden. */

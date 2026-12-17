@@ -113,7 +113,7 @@ export function createRouter<Event extends IpcEventLike>(
         } catch (error) {
           // Ein Fehler mit Art behält sie über IPC (U3), jeder andere kommt als
           // `unexpected` an: Die Oberfläche liest jede Ablehnung mit `remoteFailure`.
-          // Einen ohne Art protokolliert der Router (technik/164); die Oberfläche
+          // Einen ohne Art protokolliert der Router (reliability/09); die Oberfläche
           // zeigt dafür einen allgemeinen Satz und den rohen Text nur unter „Details“.
           if (failureOf(error).kind === 'unexpected') log(`Anfrage ${channel}`, error)
           throw ipcError(error)

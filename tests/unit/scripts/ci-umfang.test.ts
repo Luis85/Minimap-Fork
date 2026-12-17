@@ -1,4 +1,4 @@
-// Umfang eines Pull Requests für die CI (technik/237): Ändert er nur Doku, laufen nur die Schnellprüfung und das Tor;
+// Umfang eines Pull Requests für die CI (infrastructure/23): Ändert er nur Doku, laufen nur die Schnellprüfung und das Tor;
 // ändert er Abhängigkeiten, läuft zusätzlich Node 26.
 import { describe, expect, it } from 'vitest'
 import { ciScope, scopeOutput } from '../../../scripts/lib/ci-umfang.mjs'

@@ -34,7 +34,7 @@ interface FrameGuardParts {
 
 /**
  * Bewacht die Rahmen jeder Seite, sobald sie entsteht, wie `guardEveryPage` die
- * Seite selbst (`page/page-guards.ts`, technik/182).
+ * Seite selbst (`page/page-guards.ts`, security/07).
  */
 export function guardPreviewFrames(app: FramedApp, parts: FrameGuardParts): Disposable {
   return app.on('web-contents-created', (_event, page) => guardFramesOf(page, app, parts))

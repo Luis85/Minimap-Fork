@@ -3,7 +3,7 @@
  * sie kennt, wie ihre Ereignisse und Zeitgeber zum Lebenszyklus kommen und wie
  * seine Wirkungen sie erreichen (Schreiben, Größe, Beenden, Ausgabe, Ende).
  * Ausgeführt werden die Wirkungen nur von `dispatch` in `terminals.ts`
- * (technik/129, terminal/29); hier steht, was eine einzelne Wirkung tut.
+ * (architecture/70, terminal/29); hier steht, was eine einzelne Wirkung tut.
  */
 import { outputFlow, type OutputFlow } from '../../shared/terminal/output-flow'
 import { startFilter, steadyCursor, type OutputBatcher, type OutputFilter } from '../../shared/terminal/terminal-output'

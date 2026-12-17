@@ -36,7 +36,7 @@ function memoryAppData(): AppData & { stored: Map<AppFile, unknown> } {
 const id = 'pr-01m9k00000000000aa'
 const clickdummy = '.scratch/kunden/prototype/liste/clickdummy.html'
 // Die Route liest den Ordner mit echten Dateizugriffen neu. Unter Last in der Windows-CI brauchte das mehr als die
-// Vorgabe von `vi.waitFor` (1 s, technik/229); die Frist bleibt unter der des Tests.
+// Vorgabe von `vi.waitFor` (1 s, testing/61); die Frist bleibt unter der des Tests.
 const settled = { timeout: 4_000, interval: 20 }
 
 describe('Route des Studios', () => {

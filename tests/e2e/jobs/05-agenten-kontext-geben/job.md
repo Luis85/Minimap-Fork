@@ -2,7 +2,7 @@
 
 > Wenn ein Agent eine Datei kennen soll, will ich sie ihm übergeben, ohne den Pfad zu tippen.
 
-`describe` je Use Case: `Agenten Kontext geben › <Use Case>`. Bestand und Herkunft der Fälle: technik/206, `## Comments`.
+`describe` je Use Case: `Agenten Kontext geben › <Use Case>`. Bestand und Herkunft der Fälle: testing/42, `## Comments`.
 
 ## Ausgangslage
 
@@ -48,7 +48,7 @@ Datei: `datei-ueber-das-menue-einfuegen.e2e.mjs`
 
 ## 3. Dateien und Bild aus der Zwischenablage einfügen (Plattform-Job: Unit-/Komponententests)
 
-Keine Journey mehr (technik/233). Dass unter Windows Strg+V kopierte Dateien als volle Pfade und ein Bild als Alt+V an die Session gibt, prüfen Unit- und Komponententests im Job „Plattform“ unter Windows. Die Nummer bleibt, damit die übrigen Use Cases ihre Nummer behalten.
+Keine Journey mehr (testing/64). Dass unter Windows Strg+V kopierte Dateien als volle Pfade und ein Bild als Alt+V an die Session gibt, prüfen Unit- und Komponententests im Job „Plattform“ unter Windows. Die Nummer bleibt, damit die übrigen Use Cases ihre Nummer behalten.
 
 ## 4. Neue Session mit Datei starten
 

@@ -26,7 +26,7 @@ import ShellPane from '../terminal/ShellPane.vue'
 import ReadingView from '../sessions/ReadingView.vue'
 
 const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
-/** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, technik/142). */
+/** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, performance/02). */
 const RunMonitor = defineAsyncComponent(() => import('../workflows/monitor/RunMonitor.vue'))
 const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
 /**
  * Ein Klick oder der Fokus im Feld macht es aktiv; nicht sein ✕ (`data-closes-pane`):
  * Wer ein Feld schließt, wählt es nicht, und der Verlauf merkt sich das Feld, das
- * vorher aktiv war (app-rahmen/44, technik/178).
+ * vorher aktiv war (app-rahmen/44, user-interface/10).
  */
 function activate(event: Event): void {
   if (event.target instanceof Element && event.target.closest('[data-closes-pane]')) return

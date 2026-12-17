@@ -2,15 +2,15 @@
 //   blockierend: `fallow dead-code` (ungenutzte Dateien, Exporte, Typen, Abhängigkeiten, doppelte Exporte)
 //   `fallow architecture --cycles` (Import-Zyklen) und `fallow architecture --boundaries` (Grenzen
 //   zwischen den Zonen, siehe `boundaries` in .fallowrc.jsonc), dazu dasselbe mit .fallowrc.main.jsonc (Ordner
-//   des Hauptprozesses: nur über die Einstiegsdatei, ohne Kreis; codebase-quality/77); ein Befund beendet das
+//   des Hauptprozesses: nur über die Einstiegsdatei, ohne Kreis; architecture/108); ein Befund beendet das
 //   Skript mit Exit 1.
 //   `fallow dupes` (Duplikate), blockierend, seit es keine mehr gibt.
 //   `fallow health` (Komplexität und CRAP): jede Funktion über einer Schwelle beendet das Skript mit Exit 1
 //   (MAX_HEALTH_FINDINGS ist 0). Geprüft wird nur mit gemessener Coverage (siehe unten); ohne sie meldet das Skript
-//   es und prüft nicht (codebase-quality/62); mit CI=true ist das ein Fehler (codebase-quality/91).
+//   es und prüft nicht (quality/25); mit CI=true ist das ein Fehler (quality/39).
 //   Die Zeilengrenze je Datei prüft ESLint (`max-lines` als Fehler in eslint.config.js).
 // `npm run quality:static` (Argument `--static`): nur die Blöcke ohne Coverage (dead-code, Zyklen, Grenzen beider
-//   Konfigurationen, Duplikate), blockierend. Die Schnellprüfung der CI ruft sie vor allen anderen Jobs auf (technik/225).
+//   Konfigurationen, Duplikate), blockierend. Die Schnellprüfung der CI ruft sie vor allen anderen Jobs auf (infrastructure/18).
 // `npm run quality:health` (Argument `--health`): nur `fallow health` mit der Coverage aus `npm test`, blockierend wie
 //   oben. Die CI ruft sie nach `npm test` auf.
 // `npm run quality:change` (Argument `--change`): `fallow audit --base <Merge-Basis zu main>`, blockierend;
@@ -23,7 +23,7 @@
 // Konfiguration). Eine Shell-Verknüpfung wie `|| true` gäbe es unter cmd.exe nicht, und sie
 // würde auch Fehler verschlucken. Darum dieses kleine Skript.
 //
-// Coverage (codebase-quality/13): `npm test` schreibt coverage/coverage-final.json (Istanbul). Liegt die
+// Coverage (quality/19): `npm test` schreibt coverage/coverage-final.json (Istanbul). Liegt die
 // Datei da, bekommt fallow sie für gemessene statt geschätzte CRAP-Werte; sie stammt vom letzten
 // `npm test` und kann darum veraltet sein. Über FALLOW_COVERAGE statt --coverage: `fallow dead-code`
 // und `fallow dupes` lehnen --coverage ab („unexpected argument“, Exit 2), die Variable lesen nur
@@ -37,7 +37,7 @@ import { judgeHealth } from '../lib/health-ceiling.mjs'
 /**
  * Erlaubte Funktionen über einer Schwelle von `fallow health` (zyklomatisch, kognitiv, CRAP; Schwellen in
  * .fallowrc.jsonc), gemessen mit der Coverage aus `npm test`. Am 12. Dezember 2026 auf 0 abgebaut (zuvor ein Deckel,
- * der nur fallen durfte; codebase-quality/62): Jeder Befund ist ein Fehler (Entscheidung vom 10. Dezember 2026).
+ * der nur fallen durfte; quality/25): Jeder Befund ist ein Fehler (Entscheidung vom 10. Dezember 2026).
  * Wer eine Funktion über die Schwelle bringt, teilt sie oder testet sie.
  */
 const MAX_HEALTH_FINDINGS = 0
@@ -89,7 +89,7 @@ function reporting(fallowArgs) {
   if (status === 1) {
     // fallow schreibt am Ende „Failed: …“; der Schritt gilt trotzdem als bestanden.
     // Auf stderr, damit umgeleitete Ausgabe (etwa --format markdown > datei) sauber bleibt.
-    console.error('\nfallow läuft hier nur berichtend (codebase-quality/06): Befunde lassen den Lauf nicht scheitern.')
+    console.error('\nfallow läuft hier nur berichtend (quality/13): Befunde lassen den Lauf nicht scheitern.')
     return 0
   }
   return status

@@ -1,4 +1,4 @@
-// Was eine Taste außer den Bewegungen im Datei-Baum tut (technik/248): vorher ein `switch` in FileExplorer.vue.
+// Was eine Taste außer den Bewegungen im Datei-Baum tut (infrastructure/24): vorher ein `switch` in FileExplorer.vue.
 import { describe, expect, it } from 'vitest'
 import { treeKey } from '@src/renderer/src/explorer/explorer-keys'
 

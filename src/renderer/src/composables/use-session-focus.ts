@@ -31,7 +31,7 @@ export interface FocusServices {
 }
 
 /**
- * Wann das Terminal einer Session die Tastatur hat (technik/248): nur im Vollbild, in der
+ * Wann das Terminal einer Session die Tastatur hat (infrastructure/24): nur im Vollbild, in der
  * geteilten Ansicht nur in der aktiven Hälfte, und nicht, solange ein Dialog, die Auswahl beim
  * Ziehen oder ein Overlay sie hält. Jeder Wechsel einer Quelle fragt neu (`useTerminalFocus`).
  */

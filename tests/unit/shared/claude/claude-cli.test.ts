@@ -46,7 +46,7 @@ const calls = {
     backgroundFailure('claude --bg', { stdout: '', stderr, exitCode: 1 }, german).kind
 }
 
-// Die Erwartung steht neben den Aufzeichnungen als JSON, damit auch ein anderes Backend sie liest (technik/105).
+// Die Erwartung steht neben den Aufzeichnungen als JSON, damit auch ein anderes Backend sie liest (testing/22).
 const expectations = import.meta.glob<RecordingCase[]>('../../../fixtures/claude-cli/expected/*.json', {
   import: 'default',
   eager: true

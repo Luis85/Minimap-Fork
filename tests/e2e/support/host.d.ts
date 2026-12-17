@@ -1,4 +1,4 @@
-// Beschreibung von `host` aus `driver.mjs` (technik/106): Das ist die Schnittstelle,
+// Beschreibung von `host` aus `driver.mjs` (testing/23): Das ist die Schnittstelle,
 // die ein Treiber für ein anderes Backend erfüllen muss. `driver.mjs` ist mit
 // `@type` daran gebunden; `npm run typecheck` prüft Treiber und Fälle dagegen.
 import type { Page } from '@playwright/test'

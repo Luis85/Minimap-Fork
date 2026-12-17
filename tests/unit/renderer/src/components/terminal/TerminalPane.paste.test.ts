@@ -13,7 +13,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// Strg+V ohne Text, Bild oder Dateien in der Zwischenablage (T14), aus der E2E 12-f (technik/206).
+// Strg+V ohne Text, Bild oder Dateien in der Zwischenablage (T14), aus der E2E 12-f (testing/42).
 it('zeigt bei Strg+V ohne Einfügbares „Nichts zum Einfügen“, schickt nichts und blendet es nach 3 s aus', async () => {
   const { wrapper, api } = mountWithApp(TerminalPane, {
     props: { sessionId: sid('a'), fullscreen: true },
@@ -45,7 +45,7 @@ it('zeigt bei Strg+V ohne Einfügbares „Nichts zum Einfügen“, schickt nicht
 
 // Aus den E2E „Strg+V, Umschalt+Enter und Rechtsklick wirken wie in Windows Terminal“ (Job 03) und
 // „Kopiertes Bild und kopierte Dateien kommen mit Strg+V bei der Session an“ (Job 05), die nur unter
-// Windows liefen (technik/233). Die Kennung `win32` steht im Test, nicht im System, auf dem er läuft.
+// Windows liefen (testing/64). Die Kennung `win32` steht im Test, nicht im System, auf dem er läuft.
 describe('Einfügen und Rechtsklick unter Windows', () => {
   const sessionId = sid('a')
 

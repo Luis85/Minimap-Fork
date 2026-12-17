@@ -21,7 +21,7 @@ function createFakeWebContents(): ReturnType<typeof createContents> {
 
 /** Der Dialog des Systems, je Fall neu: Er fragt, wenn die Seite nicht antwortet. */
 let host = fakeSystemHost()
-/** Je Fall neu: Die offenen Fragen gehören zum Objekt des Zusammenbaus (technik/170). */
+/** Je Fall neu: Die offenen Fragen gehören zum Objekt des Zusammenbaus (architecture/94). */
 let { askToLeave, answerLeave } = createLeave()
 beforeEach(() => {
   host = fakeSystemHost()

@@ -1,5 +1,5 @@
 // Journeys und Eigenschaften fragen das System nicht ab: Was der Treiber je System anders tun muss, steht in
-// tests/e2e/support/, Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests (technik/233, ADR 0023).
+// tests/e2e/support/, Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests (testing/64, ADR 0023).
 import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
 
@@ -14,7 +14,7 @@ async function platformFindings(file: string, body: string): Promise<string[]> {
   return found.filter((line) => line.startsWith('e2e/no-platform-checks:'))
 }
 
-describe('Keine Weichen nach dem System in Journeys und Eigenschaften (technik/233)', { timeout: 30_000 }, () => {
+describe('Keine Weichen nach dem System in Journeys und Eigenschaften (testing/64)', { timeout: 30_000 }, () => {
   it.each([
     [
       'isMac aus den Hilfen',

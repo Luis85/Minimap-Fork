@@ -64,7 +64,7 @@ function setup(options: { images?: boolean } = {}) {
   return { desk, services, tabs, draft }
 }
 
-describe('useNativePreviewSession: Vorschau einer nativen Session (technik/248)', () => {
+describe('useNativePreviewSession: Vorschau einer nativen Session (infrastructure/24)', () => {
   it('verwirft eine ältere Antwort, die nach einer neueren eintrifft', async () => {
     const { desk, services } = setup()
     const late = deferred<PreviewState | undefined>()

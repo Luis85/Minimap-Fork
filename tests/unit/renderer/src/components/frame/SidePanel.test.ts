@@ -39,7 +39,7 @@ async function panel(area: RibbonArea | 'sessions' = 'workspace', attach = false
     stubs: { FileExplorer: FileExplorerStub, SidebarResizer: true }
   })
   mounted = wrapper
-  // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
+  // Den Einstellungen folgt die App für das ganze Fenster (architecture/100).
   useSettingsStore().follow()
   await flushPromises()
   return wrapper

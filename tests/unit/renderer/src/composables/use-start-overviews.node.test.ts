@@ -14,7 +14,7 @@ function deferred<T>() {
 
 const numbers = (count: number) => ({ '/a': { count } }) as unknown as SessionOverviews
 
-describe('useStartOverviews: die Zahlen der Startseite (technik/248)', () => {
+describe('useStartOverviews: die Zahlen der Startseite (infrastructure/24)', () => {
   it('übernimmt geladene Zahlen und meldet ein Scheitern, die alten Zahlen bleiben', async () => {
     const fetch = vi.fn(async () => numbers(1))
     const overviews = useStartOverviews(fetch)

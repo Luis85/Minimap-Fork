@@ -1,5 +1,5 @@
 /**
- * Was der Hauptbereich zeigt (technik/136): eine `View` als einzige Quelle.
+ * Was der Hauptbereich zeigt (user-interface/02): eine `View` als einzige Quelle.
  * Reine Logik ohne Vue: `next` liefert zu einer Ansicht und einem Ereignis die
  * nächste. Der Store `stores/view.ts` hält sie; der Verlauf (`view-history.ts`)
  * merkt sich Ansichten und setzt sie bei Zurück und Vor wieder.

@@ -327,7 +327,7 @@ describe('Kante umhängen', () => {
   })
 })
 
-describe('nodeText: der Text eines Textknotens zum Bearbeiten (technik/248)', () => {
+describe('nodeText: der Text eines Textknotens zum Bearbeiten (infrastructure/24)', () => {
   it('liefert den Text, leer statt fehlend, und nichts für andere Knoten', () => {
     const doc = {
       nodes: [

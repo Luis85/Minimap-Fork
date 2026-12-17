@@ -23,7 +23,7 @@ function groups(patch: Partial<PickerSources> = {}) {
   })
 }
 
-describe('pickerGroups: Gruppen der Workspace-Auswahl (app-rahmen/60, technik/248)', () => {
+describe('pickerGroups: Gruppen der Workspace-Auswahl (app-rahmen/60, infrastructure/24)', () => {
   it('ordnet Arbeitsanordnung, Entwurf, Ansichten und Vorlagen und lässt leere Gruppen weg', () => {
     expect(groups().map(({ key, title }) => [key, title])).toEqual([
       ['currentGroup', de.workspace.currentGroup],
