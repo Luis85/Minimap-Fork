@@ -160,6 +160,10 @@ describe('Dialog: Ergebnis (6793, 6841, 6879)', () => {
       'Die Einrichtung ist bei docs/agents/issue-tracker.md gescheitert: ENOTDIR'
     )
     expect(de.setup.dialog.failed('', 'error')).toBe('Die Einrichtung ist gescheitert: unbekannter Fehler')
+    // So steht eine gescheiterte Anfrage (requestFailed) im Dialog.
+    expect(de.setup.dialog.failed('', 'error', 'Verbindung weg')).toBe(
+      'Die Einrichtung ist gescheitert: Verbindung weg'
+    )
     expect(de.setup.dialog.failed('AGENTS.md', 'exists')).toContain('Die Datei ist inzwischen entstanden.')
     expect(de.setup.dialog.createdBefore).toBe('Bis dahin angelegt:')
     expect(de.setup.dialog.nothingCreated).toBe('Es wurde nichts angelegt.')
