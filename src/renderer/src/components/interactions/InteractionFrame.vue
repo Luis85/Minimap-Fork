@@ -1,0 +1,255 @@
+<script setup lang="ts">
+/**
+ * Der vertrauenswürdige App-Rahmen einer Custom-Seite (agent-driven-interactions/04,
+ * bedienung.md, Q53): Kopf mit Titel, Herkunft, Statuswort und Fassung, in der
+ * Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
+ * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen
+ * schickt ihn. Über der Fläche des Gastes liegt nichts aus der App: Die native
+ * Ansicht des Gastes stünde darüber.
+ */
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import type { FrameItem } from '../../../../shared/interactions/frame'
+import { shownInFrame } from '../../../../shared/interactions/frame'
+import { api } from '../../app/api'
+import { useMessages } from '../../composables/use-i18n'
+import { useGuestBounds } from '../../composables/use-guest-bounds'
+import { titleOf } from '../../sessions/status'
+import { useEnvironmentStore } from '../../stores/environment'
+import { useInteractionsStore } from '../../stores/interactions'
+import { useSessionsStore } from '../../stores/sessions'
+
+const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
+
+const t = useMessages()
+const store = useInteractionsStore()
+const sessions = useSessionsStore()
+const environment = useEnvironmentStore()
+const surface = useTemplateRef<HTMLElement>('surface')
+const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
+
+/** Die Instanz des Gastes, solange er offen ist; `false`, wenn er nicht öffnen konnte. */
+const tabId = ref<string | false>()
+const writing = ref(false)
+const ownText = ref('')
+let generation = 0
+
+const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
+const sessionName = computed(() => (session.value ? titleOf(session.value) : t.value.interactions.unknownSession))
+const environmentName = computed(() => environment.environment?.name ?? '')
+const busy = computed(() => store.sending === props.item.interactionId)
+const open = computed(() => props.item.state === 'pending')
+const draftLabel = computed(() => props.item.question.options.find((option) => option.id === props.item.draft)?.label)
+const sentLabel = computed(() => {
+  const sent = props.item.sent
+  if (!sent) return undefined
+  if (sent.kind === 'declined') return t.value.interactions.declined
+  if (sent.kind === 'custom_answer') return sent.text
+  return props.item.question.options.find((option) => option.id === sent.optionId)?.label
+})
+/** Das Statuswort im Kopf: die Zustellung einer gesendeten Antwort, sonst der Zustand der Frage. */
+const statusWord = computed(() =>
+  props.item.sent
+    ? t.value.interactions.delivery[props.item.sent.delivery]
+    : t.value.interactions.state[props.item.state]
+)
+const problem = computed(() => store.problems[props.item.interactionId])
+
+async function openGuest(): Promise<void> {
+  tabId.value = undefined
+  const opened = await api.interactions.open({ interactionId: props.item.interactionId })
+  tabId.value = 'reason' in opened ? false : opened.tabId
+}
+
+useGuestBounds(
+  surface,
+  () => (tabId.value ? tabId.value : undefined),
+  () => !props.hidden,
+  () => ++generation,
+  () => undefined,
+  ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
+)
+
+watch(() => [props.item.interactionId, props.item.version], openGuest, { immediate: true })
+onScopeDispose(() => api.interactions.close({ interactionId: props.item.interactionId }))
+
+async function startOwn(): Promise<void> {
+  writing.value = true
+  await nextTick()
+  ownField.value?.focus()
+}
+
+function cancelOwn(): void {
+  writing.value = false
+  ownText.value = ''
+}
+
+async function sendOwn(): Promise<void> {
+  if (!ownText.value.trim()) return
+  if (await store.act(props.item, 'own', ownText.value)) cancelOwn()
+}
+</script>
+
+<template>
+  <section class="frame" :aria-labelledby="`frame-${item.interactionId}`">
+    <header class="frame-head">
+      <h2 :id="`frame-${item.interactionId}`" class="frame-title">{{ item.title ?? item.question.text ?? '' }}</h2>
+      <p class="frame-meta">
+        <span class="visually-hidden">{{ t.interactions.origin }}:</span>
+        <span>{{ t.interactions.session(sessionName) }}</span>
+        <span v-if="environmentName">{{ t.interactions.environment(environmentName) }}</span>
+        <span>{{ t.interactions.version(item.version) }}</span>
+        <span class="status-word" role="status" data-test="status-word">{{ statusWord }}</span>
+      </p>
+      <p v-if="item.question.text && item.title" class="frame-question">{{ item.question.text }}</p>
+    </header>
+
+    <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
+      <p v-if="tabId === false" class="notice">{{ t.interactions.pageUnavailable }}</p>
+    </div>
+
+    <footer class="frame-foot">
+      <div class="preview" :aria-label="t.interactions.preview" role="group">
+        <span class="preview-label">{{ t.interactions.recipient }}</span>
+        <span v-if="open && item.draft" class="preview-value" data-test="draft">{{ draftLabel }}</span>
+        <span v-else-if="item.sent" class="preview-value" data-test="sent-answer">
+          {{ sentLabel }} · {{ t.interactions.delivery[item.sent.delivery] }}
+        </span>
+        <span v-else class="preview-value" data-test="draft">{{ draftLabel ?? t.interactions.noSelection }}</span>
+        <span v-if="problem" class="problem" role="alert">{{ t.interactions.notSent }}</span>
+      </div>
+
+      <form v-if="writing" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
+        <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.ownText }}</label>
+        <textarea
+          :id="`own-${item.interactionId}`"
+          ref="ownField"
+          v-model="ownText"
+          class="own-field"
+          rows="2"
+          maxlength="2000"
+        />
+        <div class="actions">
+          <button type="button" class="button quiet" @click="cancelOwn">{{ t.interactions.cancel }}</button>
+          <button type="submit" class="button primary" :disabled="busy || !ownText.trim()">
+            {{ t.interactions.sendOwn }}
+          </button>
+        </div>
+      </form>
+      <div v-else-if="open" class="actions">
+        <button type="button" class="button quiet" :disabled="busy" @click="store.act(item, 'decline')">
+          {{ t.interactions.decline }}
+        </button>
+        <button type="button" class="button" :disabled="busy" @click="startOwn">{{ t.interactions.own }}</button>
+        <button
+          type="button"
+          class="button primary"
+          :disabled="busy || !item.draft"
+          data-test="send"
+          @click="store.act(item, 'send')"
+        >
+          {{ t.interactions.send }}
+        </button>
+      </div>
+      <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
+    </footer>
+  </section>
+</template>
+
+<style scoped>
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+}
+
+.frame-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.frame-title {
+  margin: 0;
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+
+.frame-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.status-word {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.frame-question {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Die Fläche des Gastes: Die native Ansicht liegt genau darüber. */
+.frame-surface {
+  flex: 1;
+  min-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.frame-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.preview-label {
+  color: var(--muted);
+}
+
+.preview-value {
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--red);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.own-field {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.notice {
+  margin: 0;
+  color: var(--muted);
+}
+</style>

@@ -18,6 +18,7 @@ import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
 import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
+import { interactions } from './interactions'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -66,6 +67,7 @@ export const contract = {
   inboxArtifacts,
   inboxExchange,
   inboxJobs,
+  interactions,
   setup,
   settings,
   studio,

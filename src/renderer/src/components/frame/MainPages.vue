@@ -45,6 +45,13 @@ const InboxView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+// Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04) erst beim Öffnen.
+const DecisionsView = defineAsyncComponent({
+  loader: () => import('../interactions/DecisionsView.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
@@ -65,17 +72,18 @@ const components: Record<PageKind, Component> = {
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
+  decisions: DecisionsView,
   features: WorkflowView,
   board: WorkflowView
 }
 
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
-/** Board und Workflows brauchen die Umgebung, das Studio, ob es verdeckt ist (die native View); die anderen Seiten nichts. */
+/** Board und Workflows brauchen die Umgebung, Studio und Entscheidungen, ob sie verdeckt sind (die native View); die anderen Seiten nichts. */
 const pageProps = computed(() => {
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
-  return page.value === 'studio' ? { hidden: props.hidden } : {}
+  return page.value === 'studio' || page.value === 'decisions' ? { hidden: props.hidden } : {}
 })
 
 /**

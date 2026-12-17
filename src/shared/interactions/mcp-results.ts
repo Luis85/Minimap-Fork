@@ -61,15 +61,28 @@ export interface ListPage {
 /** So viele Interaktionen hat eine Seite von list_interactions höchstens. */
 export const LIST_PAGE_SIZE = 50
 
-/** get_capabilities: was dieser Server kann; dieselben Werte für jeden Controller. */
-export function interactionCapabilities() {
+/** Welche Zwecke, Modi und Stufen ein Controller wirklich umsetzt. */
+export interface CapabilityScope {
+  purposes: readonly Purpose[]
+  modes: readonly WaitMode[]
+  levels: readonly Level[]
+}
+
+const FULL_SCOPE: CapabilityScope = { purposes: PURPOSES, modes: WAIT_MODES, levels: LEVELS }
+
+/**
+ * get_capabilities: was dieser Server kann, in derselben Form für jeden
+ * Controller. Ein Controller nennt mit `scope` nur, was er umsetzt
+ * (agent-driven-interactions/04); ohne `scope` alles aus dem Vertrag.
+ */
+export function interactionCapabilities(scope: CapabilityScope = FULL_SCOPE) {
   return {
     contract: CONTRACT_VERSION,
     server: INTERACTIONS_SERVER,
     tools: [...INTERACTION_TOOLS],
-    purposes: [...PURPOSES],
-    modes: [...WAIT_MODES],
-    levels: [...LEVELS],
+    purposes: [...scope.purposes],
+    modes: [...scope.modes],
+    levels: [...scope.levels],
     closeReasons: [...CLOSE_REASONS],
     limits: { maxWaitMs: MAX_WAIT_MS, listPageSize: LIST_PAGE_SIZE }
   }

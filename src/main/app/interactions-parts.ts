@@ -1,0 +1,114 @@
+/**
+ * Die Interaktionsseiten im Zusammenbau (agent-driven-interactions/04): der
+ * Controller v1 über dem Speicher aus 06, das Gateway und die Vorbereitung je
+ * Lauf aus 02 für den nativen Claude-Adapter, und der App-Rahmen mit dem
+ * eigenen Browser-Host aus 03. Die Aktivierung je Umgebung bleibt aus, bis der
+ * Nutzer sie einschaltet (Q75; die Einstellung folgt mit Ticket 10).
+ */
+import { randomBytes, randomUUID } from 'node:crypto'
+import type { EventEntry, ValueOf } from '../../shared/contract/define'
+import { interactions } from '../../shared/contract/interactions'
+import type { GuestProposal } from '../../shared/interactions/guest-bridge'
+import * as v from 'valibot'
+import { eventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
+import { pathPlatformFor } from '../../shared/path-containment'
+import { createInteractionStore } from '../adapters/app-data/interaction-store'
+import type { AppFiles } from '../host'
+import { createInteractionFrame, type InteractionFrame } from '../interaction-frame'
+import {
+  createInteractionGateway,
+  createInteractionLaunch,
+  createInteractionSettings,
+  createStoredController,
+  type StoredController
+} from '../interaction-mcp'
+import type { ScopeOf } from '../page/window-scope'
+import type { AppData } from '../ports/app-data'
+import type { BrowserHost } from '../ports/browser-host'
+import type { HostPlatform } from '../ports/host-platform'
+import type { Logger } from '../ports/logger'
+import type { Page } from '../ports/page'
+import type { StudioToolHost } from '../ports/studio-tool'
+import type { createLifecycle } from './lifecycle'
+
+/** Was die Hülle für die Interaktionsseiten beisteuert. */
+export interface InteractionAppParts {
+  /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
+  interactionsTool?(appFiles: AppFiles): StudioToolHost
+  /** Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt. */
+  interactionGuests?(
+    log: Pick<Logger, 'error'>,
+    proposals: (instance: string, proposal: GuestProposal) => void
+  ): BrowserHost
+}
+
+type Own = ReturnType<typeof createLifecycle>['own']
+
+/** Eine Kennung nach `ID_PATTERN` aus einer zufälligen UUID, mit Vorsilbe. */
+const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-', '')}`
+
+/** Controller, Gateway und Vorbereitung je Lauf; vor den Anbietern gebaut, weil der native Claude-Adapter sie braucht. */
+export function composeInteractions(
+  parts: InteractionAppParts & { platform: Pick<HostPlatform, 'id'> },
+  { appData, appFiles, log, own }: { appData: AppData; appFiles: AppFiles; log: Logger; own: Own }
+) {
+  const controller = createStoredController(
+    {
+      now: Date.now,
+      newId: () => v.parse(interactionIdSchema, fresh('i')),
+      newEventId: () => v.parse(eventIdSchema, fresh('e'))
+    },
+    createInteractionStore(appData, Date.now)
+  )
+  const platform = pathPlatformFor(parts.platform.id)
+  const settings = createInteractionSettings(appData, log, platform)
+  const host = parts.interactionsTool?.(appFiles)
+  const gateway = createInteractionGateway({
+    now: Date.now,
+    token: () => randomBytes(32).toString('base64url'),
+    platform,
+    controller
+  })
+  const launch = host && own(createInteractionLaunch({ enabled: settings.enabled, host, gateway, principal: 'claude' }))
+  return { controller, launch }
+}
+
+interface FrameSources {
+  parts: InteractionAppParts
+  controller: StoredController
+  log: Logger
+  scopeOf: ScopeOf
+  own: Own
+  broadcast: <E extends EventEntry<unknown>>(entry: E, value: ValueOf<E>) => void
+}
+
+/**
+ * Der App-Rahmen mit seinem Browser-Host. Ein Fenster, das endet, nimmt seine
+ * Gäste mit; jede Änderung einer Frage geht als `interactions.changed` an alle Fenster.
+ */
+export function composeInteractionFrame({
+  parts,
+  controller,
+  log,
+  scopeOf,
+  own,
+  broadcast
+}: FrameSources): InteractionFrame {
+  // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
+  const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
+  const tracked = new WeakSet<object>()
+  const track = (owner: Pick<Page, 'id' | 'isDestroyed'>) => {
+    const scope = scopeOf(owner)
+    if (tracked.has(scope)) return
+    tracked.add(scope)
+    scope.own({
+      dispose: () =>
+        void frame.closeScope(owner).catch((error: unknown) => log.error('Interaktionsgäste schließen', error))
+    })
+  }
+  const frame = own(
+    createInteractionFrame({ controller, ...(host && { host }), newInstance: () => fresh('g'), opened: track })
+  )
+  own(frame.onChange((environmentPath) => broadcast(interactions.changed, { environmentPath })))
+  return frame
+}

@@ -27,6 +27,8 @@ import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
+import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
+import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
@@ -75,6 +77,19 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
+    // Die Interaktionsseiten (agent-driven-interactions/02–04): eigener Gast-Host, eigene Pipe.
+    interactionGuests: (log, proposals) =>
+      electronBrowserHost({
+        log,
+        policy: createInteractionPolicy({ files: environmentFiles, proxy: createDenyProxy(), proposals })
+      }),
+    interactionsTool: (appFiles) =>
+      interactionsToolHost({
+        folder: appFiles.file('interactions-tool'),
+        packaged: appFiles.info().packaged,
+        system: platform.id,
+        execPath: process.execPath
+      }),
     watcher: fileWatcher,
     textSearch: ripgrepTextSearch,
     inboxJournal,
@@ -97,7 +112,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners),
-      claude: (owners) => nativeClaudeProvider(platform, undefined, environmentFiles, owners)
+      claude: (owners, interactions) =>
+        nativeClaudeProvider(platform, undefined, environmentFiles, owners, interactions)
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
