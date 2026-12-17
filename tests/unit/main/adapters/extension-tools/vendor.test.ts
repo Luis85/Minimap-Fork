@@ -17,7 +17,7 @@ let root: string
 let folder: string
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'minimap-vendor-')))
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-vendor-')))
   folder = join(root, 'projekt', '.minimap', 'extensions', 'kosten')
   mkdirSync(folder, { recursive: true })
 })

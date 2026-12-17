@@ -3,7 +3,7 @@
  * Autoren verspricht; die Vorlage baut eine Beispiel-Erweiterung zu ESM-Bündeln, die der Host beim ersten Gebrauch
  * mit dem Kontextobjekt ausführt.
  */
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -114,7 +114,9 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
 
 describe('Die Vorlage als Nutzer-Erweiterung (erweiterungen/10)', () => {
   it('erscheint aus den Nutzerdaten mit Seite, Befehl und Einstellung, ohne dass ihr Code läuft', async () => {
-    const userData = mkdtempSync(join(tmpdir(), 'minimap-nutzerdaten-'))
+    // Aufgelöst wie die Umgebung beim Öffnen: Unter macOS liegt der Temp-Ordner hinter `/var`, unter Windows steht er
+    // mit kurzem Namen (`RUNNER~1`) da; `environmentFiles` prüft gegen den Ordner, wie er dasteht.
+    const userData = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-nutzerdaten-')))
     onTestFinished(() => rmSync(userData, { recursive: true, force: true }))
     const folder = join(userData, 'ticket-zaehler')
     mkdirSync(folder)

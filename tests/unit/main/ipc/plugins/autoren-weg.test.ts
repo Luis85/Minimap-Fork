@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { build, scaffold } from '@src/main/adapters/extension-tools/offline'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
@@ -23,7 +24,7 @@ let environment: AbsolutePath
 let folder: string
 
 beforeAll(async () => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'minimap-autoren-')))
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-autoren-')))
   environment = absolutePath(join(root, 'kosten'))
   folder = join(environment, '.minimap', 'extensions', 'kosten')
   mkdirSync(join(root, 'nutzerdaten'), { recursive: true })
@@ -37,7 +38,11 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 function loader(on: boolean) {
   const { appData } = memoryAppData()
-  const development = createExtensionDevelopment({ data: appData, home: join(root, 'home'), platform: 'posix' })
+  const development = createExtensionDevelopment({
+    data: appData,
+    home: join(root, 'home'),
+    platform: pathPlatformFor(process.platform)
+  })
   development.choose(environment)
   development.setOn(on)
   return createUserExtensions({
