@@ -4,6 +4,7 @@
  * und das Speichern einer Einstellung: nur ein Wert nach dem Schema (`settingChange`), app-weit in den Nutzerdaten
  * wie jede Einstellung. Dazu die Nutzer-Erweiterungen aus Nutzerdaten und Ordner (erweiterungen/10, Store
  * `user-extensions`): gelesen, sobald die Liste erscheint; ihre Einstellungen speichert die API v1 nach dem Manifest.
+ * Vertrauen erfragen und zurücknehmen geht an den Store `extension-trust` (erweiterungen/11).
  */
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
@@ -14,6 +15,7 @@ import { coreEntries } from '../extensions/core-entries'
 import { EXTENSION_ORIGINS, type ExtensionEntry, type ExtensionOrigin } from '../extensions/extension-view'
 import { finishPanes } from '../frame/view-transitions'
 import { useNavigationGuards } from '../stores/leave-guards'
+import { useExtensionTrustStore } from '../stores/extension-trust'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
 import { useViewStore } from '../stores/view'
@@ -31,6 +33,10 @@ interface ExtensionList {
   toggle(id: string, on: boolean): Promise<void>
   /** Ein Wert, der nicht zum Schema passt, wird nicht gespeichert; das Feld zeigt danach wieder, was gilt. */
   setting(id: string, key: string, value: boolean | string | number): void
+  /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner (erweiterungen/11). */
+  trust(): void
+  /** „Vertrauen zurücknehmen“: Die Erweiterungen des Ordners hören auf. */
+  revokeTrust(): Promise<void>
 }
 
 export function useExtensionList(): ExtensionList {
@@ -39,6 +45,7 @@ export function useExtensionList(): ExtensionList {
   const view = useViewStore()
   const guards = useNavigationGuards()
   const users = useUserExtensionsStore()
+  const trusts = useExtensionTrustStore()
   void users.load()
   /** Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `plugins/index.ts`). */
   const panesOf = (id: string) =>
@@ -62,6 +69,8 @@ export function useExtensionList(): ExtensionList {
       const plugin = corePlugins.find((one) => one.id === id)
       const change = plugin && settingChange(nameIn(plugin, key), value)
       if (change) settings.set(change.key as SettingKey, change.value as SettingValue<SettingKey>)
-    }
+    },
+    trust: () => trusts.ask(),
+    revokeTrust: () => trusts.revoke()
   }
 }

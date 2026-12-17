@@ -111,6 +111,29 @@ describe('userEntries (erweiterungen/10)', () => {
     ])
   })
 
+  it('nach einer Änderung im Ordner: nicht vertraut, mit „neu“ oder „geändert“ für die Frage (erweiterungen/11)', () => {
+    const hash = 'a'.repeat(64)
+    const changed = readUserExtensions([
+      {
+        id: 'team',
+        place: 'folder',
+        state: { kind: 'untrusted', change: 'changed' },
+        manifest: { ...zaehler, id: 'team' },
+        hash
+      },
+      { id: 'neu', place: 'folder', state: { kind: 'ready' }, manifest: { ...zaehler, id: 'neu' }, hash, scope: 'f1' }
+    ])
+    expect(changed.map(({ hash: one, scope }) => ({ one, scope }))).toEqual([
+      { one: hash, scope: undefined },
+      { one: hash, scope: 'f1' }
+    ])
+    const entries = userEntries(changed, { disabled: [], core: [], values: {}, language: 'de' })
+    expect(entries.map(({ state, change }) => ({ state, change }))).toEqual([
+      { state: { kind: 'untrusted' }, change: 'changed' },
+      { state: { kind: 'on' }, change: undefined }
+    ])
+  })
+
   it('ein Manifest, das die Oberfläche nicht lesen kann, zählt als ungültig', () => {
     const [broken] = readUserExtensions([{ id: 'x', place: 'user', state: { kind: 'ready' }, manifest: { id: 'x' } }])
     expect(broken).toEqual({ id: 'x', place: 'user', state: { kind: 'failed', reason: 'invalid-manifest' } })

@@ -4,8 +4,10 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import SettingsExtensionsGroup from '@src/renderer/src/components/settings/SettingsExtensionsGroup.vue'
+import { useExtensionTrustStore } from '@src/renderer/src/stores/extension-trust'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { settingDefaults, type SettingValues } from '@src/shared/settings'
 
@@ -113,6 +115,31 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(inSection('user')).toEqual(['fehlgeschlagen · Kennung vergeben', 'an'])
     expect(inSection('folder')).toEqual(['nicht vertraut'])
     expect(wrapper.get('.summary').text()).toBe('1 fehlgeschlagen')
+    wrapper.unmount()
+  })
+
+  it('„Vertrauen…“ stellt die Frage, „Vertrauen zurücknehmen“ nimmt es für den Ordner zurück (11)', async () => {
+    const manifest = (id: string) => ({ id, name: id, version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } })
+    const api = createFakeApi()
+    let state: { kind: 'ready' | 'untrusted' } = { kind: 'untrusted' }
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'team', place: 'folder', state, manifest: manifest('team'), hash: 'a'.repeat(64) }
+    ])
+    api.answer(contract.userExtensions.revokeTrust, () => ({ saved: true }))
+    const { wrapper } = mountWithApp(SettingsExtensionsGroup, { api })
+    await flushPromises()
+    const button = () => wrapper.get('[data-origin="folder"] .section-head button')
+    expect(button().text()).toBe('Vertrauen…')
+    await button().trigger('click')
+    expect(useExtensionTrustStore().asking).toBe(true)
+    state = { kind: 'ready' }
+    await useUserExtensionsStore().load()
+    expect(button().text()).toBe('Vertrauen zurücknehmen')
+    state = { kind: 'untrusted' }
+    await button().trigger('click')
+    await flushPromises()
+    expect(api.userExtensions.revokeTrust).toHaveBeenCalledOnce()
+    expect(button().text()).toBe('Vertrauen…')
     wrapper.unmount()
   })
 })

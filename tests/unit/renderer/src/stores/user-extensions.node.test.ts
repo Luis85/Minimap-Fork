@@ -96,6 +96,17 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(loadBundle).not.toHaveBeenCalled()
   })
 
+  it('aus einem vertrauten Ordner lädt das Bündel mit der Umgebung in der Adresse (erweiterungen/11)', async () => {
+    fakeApi().answer(contract.userExtensions.list, () => [
+      { id: 'team', place: 'folder', state: { kind: 'ready' }, manifest: manifest('team'), scope: 'f1' }
+    ])
+    loadBundle.mockResolvedValue({ default: { commands: { zaehlen } } })
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.run('team', 'zaehlen')).toEqual({ ran: true })
+    expect(loadBundle).toHaveBeenCalledWith('minimap-extension://team.f1/dist/renderer.js')
+  })
+
   it('ein Bündel, das nicht lädt: fehlgeschlagen mit Grund, die Beiträge verschwinden, die App läuft weiter', async () => {
     loadBundle.mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'))
     const store = useUserExtensionsStore()

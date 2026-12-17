@@ -22,6 +22,10 @@ export interface LoadedExtension {
   readonly place: ExtensionPlace
   readonly state: LoadState
   readonly manifest?: ExtensionManifest
+  /** Aus dem Ordner: der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11). */
+  readonly hash?: string
+  /** Aus einem vertrauten Ordner: die Umgebung in der Adresse des Bündels (`extensionUrl`). */
+  readonly scope?: string
 }
 
 /** Was der Vertrag liefert: das Manifest als Daten. */
@@ -30,6 +34,8 @@ interface Listed {
   readonly place: ExtensionPlace
   readonly state: LoadState
   readonly manifest?: unknown
+  readonly hash?: string | undefined
+  readonly scope?: string | undefined
 }
 
 type Language = 'de' | 'en'
@@ -37,12 +43,13 @@ type SettingValue = boolean | string | number
 
 /** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
 export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[] {
-  return listed.map(({ id, place, state, manifest }) => {
-    if (manifest === undefined) return { id, place, state }
+  return listed.map(({ id, place, state, manifest, hash, scope }) => {
+    const trust = { ...(hash !== undefined && { hash }), ...(scope !== undefined && { scope }) }
+    if (manifest === undefined) return { id, place, state, ...trust }
     const read = readManifest(manifest)
     return 'reason' in read
       ? { id, place, state: { kind: 'failed', reason: 'invalid-manifest' } }
-      : { id, place, state, manifest: read.manifest }
+      : { id, place, state, manifest: read.manifest, ...trust }
   })
 }
 
@@ -165,6 +172,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       origin: place,
       state,
       parts: partsOf(manifest),
+      ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
       ...(settings.length > 0 && { settings })
     }
   })

@@ -36,7 +36,7 @@ export type LoadState =
    * Aus einem Ordner, dem (noch) nicht vertraut wird (Q7, erweiterungen/11). `change`, wenn dem Ordner schon vertraut
    * wurde: `new` kam seitdem hinzu, `changed` hat einen anderen Inhalt. Beim ersten Mal ohne.
    */
-  | { readonly kind: 'untrusted'; readonly change?: TrustChange }
+  | { readonly kind: 'untrusted'; readonly change?: TrustChange | undefined }
   | { readonly kind: 'failed'; readonly reason: FailureReason }
 
 export interface UserExtension {

@@ -4,8 +4,9 @@
  * aus dem Manifest da; das Renderer-Bündel lädt erst beim ersten Befehl oder beim Öffnen einer Seite (`lazyExtension`),
  * mit der API v1 als Kontextobjekt (`createExtensionApi`).
  *
- * Es laufen nur bereite aus den Nutzerdaten, die nicht abgeschaltet sind und deren `uses` laufen (`userRunning`). Aus
- * dem Ordner startet bis zur Vertrauensfrage (erweiterungen/11) nichts. Ein Bündel, das nicht lädt, steht danach als
+ * Es laufen nur bereite, die nicht abgeschaltet sind und deren `uses` laufen (`userRunning`). Aus dem Ordner sind nur
+ * die bereit, denen vertraut wird (erweiterungen/11, Store `extension-trust`); ihr Bündel lädt mit der Umgebung in der
+ * Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
  * fehlgeschlagen mit Grund `load-failed`; der Rest der App läuft weiter. Geht eine aus, endet, was sie anmeldete.
  */
 import * as pinia from 'pinia'
@@ -108,7 +109,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     let one = started.get(id)
     if (!one) {
       const made = apiOf(found)
-      const load = () => (provideSharedModules(), loadBundle(extensionUrl(id, renderer)))
+      const load = () => (provideSharedModules(), loadBundle(extensionUrl(id, renderer, found.scope)))
       const extension = lazyExtension(load, made.api)
       one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
       started.set(id, one)
