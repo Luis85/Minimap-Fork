@@ -45,13 +45,14 @@ interface Entry<D> {
   holders: number
 }
 
-export function createDocumentRegistry<D extends { dispose(): void }>(create: (key: string) => D) {
+export function createDocumentRegistry<D extends { dispose(): void }>() {
   const entries = new Map<string, Entry<D>>()
 
-  function acquire(key: string): Held<D> {
+  /** Das Dokument zu `key`; gibt es keines, baut `create` es. */
+  function acquire(key: string, create: () => D): Held<D> {
     let entry = entries.get(key)
     if (!entry) {
-      entry = { document: create(key), holders: 0 }
+      entry = { document: create(), holders: 0 }
       entries.set(key, entry)
     }
     entry.holders++

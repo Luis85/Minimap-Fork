@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /**
- * Die Canvas-Datei einer Hälfte. Der Zustand liegt in `composables/use-canvas-document.ts`; hier kommen Wächter,
+ * Die Canvas-Datei einer Hälfte oder ein Board der Whiteboard-Bibliothek. Der Zustand liegt in
+ * `composables/use-canvas-document.ts`, je Datei einer für beide Einstiege (`stores/canvas-documents.ts`,
+ * whiteboard-canvas/01); hier kommen Wächter,
  * Dateiknoten und Markdown dazu (`use-canvas-content.ts`), Vue Flow zeichnet, und das Bearbeiten (Ziehen, Größe,
  * Kanten, Textfeld, Leisten, Tasten) ruft nur die Schritte aus `shared/canvas/edit.ts` auf, über
  * `use-canvas-editing.ts`, `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim
@@ -17,7 +19,9 @@ import { useCanvasEditing } from '../../composables/use-canvas-editing'
 import { useCanvasSurface } from '../../composables/use-canvas-surface'
 import { useCanvasKeys } from '../../composables/use-canvas-keys'
 import { useCanvasNotice } from '../../composables/use-canvas-notice'
-import { createCanvasDocument } from '../../composables/use-canvas-document'
+import { useWhiteboardSync } from '../../composables/use-whiteboard-sync'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import { useCanvasDocumentsStore } from '../../stores/canvas-documents'
 import { applyConnect } from '../../canvas/connect'
 import { openBanner as bannerOfOpen, type CanvasMode } from '../../canvas/notice'
 import { collapsedGroups, toFlow } from '../../canvas/flow'
@@ -27,7 +31,6 @@ import { useCanvasSync } from '../../composables/use-canvas-sync'
 import { markerColors as colorsOfEdges } from '../../canvas/sources'
 import { createTextEdit } from '../../composables/use-text-edit'
 import { useMessages } from '../../composables/use-i18n'
-import { useEditingStore } from '../../stores/editing'
 import FileSearch from '../search/FileSearch.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import CanvasEdge from './CanvasEdge.vue'
@@ -39,15 +42,16 @@ import CanvasToolbar from './CanvasToolbar.vue'
 
 const props = defineProps<{
   path: string
-  /** Das Feld, in dem die Canvas steht: seine ID, auch der Slot der Canvas. */
-  pane: PaneId
+  /** Das Feld, in dem die Canvas steht: seine ID, auch der Slot der Canvas. Ohne: ein Board der Bibliothek. */
+  pane?: PaneId
+  /** Der Bereich des Boards aus der Bibliothek; ohne liegt die Datei im Projekt. */
+  scope?: WhiteboardScope
   /** Nur das aktive Feld reagiert auf die Tastatur. */
   active: boolean
 }>()
 const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
 const t = useMessages()
-const editing = useEditingStore()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
 const theme: CanvasTheme = 'dark'
 
@@ -55,10 +59,9 @@ const setTimer = (fn: () => void, ms: number) => {
   const id = setTimeout(fn, ms)
   return () => clearTimeout(id)
 }
-const canvas = createCanvasDocument({
-  save: (text, baseHash, create) => editing.saveCanvas({ path: props.path, baseHash, text, create }),
-  setTimer
-})
+// Dieselbe Datei hat über Explorer und Bibliothek dasselbe Dokument; nur die Datei bestimmt, wohin es schreibt.
+const shared = useCanvasDocumentsStore().acquire({ scope: props.scope ?? 'project', path: props.path })
+const canvas = shared.document
 watch(canvas.mode, (mode) => emit('mode', mode), { immediate: true })
 
 const usable = computed(() => canvas.mode.value === 'edit' || canvas.mode.value === 'readOnly')
@@ -156,11 +159,14 @@ useCanvasKeys({
 // --- Hinweise und Schließen ---
 const { notice, noticeButtons } = useCanvasNotice(canvas, () => emit('close'))
 
-const leave = useCanvasLeave({ path: props.path, usable: () => usable.value, canvas, edit })
+const leave = useCanvasLeave({ path: props.path, usable: () => usable.value, canvas, edit, release: shared.release })
 defineExpose({ confirmLeave: leave.confirmLeave })
 
-// --- Wächter, Stand vom Hauptprozess und Slot des Feldes ---
-const sync = useCanvasSync({ pane: props.pane, path: props.path, canvas, files, sendWatched, leave })
+// --- Wächter, Stand vom Hauptprozess und Slot des Feldes, in der Bibliothek der Wächter des Boards ---
+const sync =
+  props.pane === undefined
+    ? useWhiteboardSync({ scope: props.scope ?? 'project', path: props.path, canvas, leave })
+    : useCanvasSync({ pane: props.pane, path: props.path, canvas, files, sendWatched, leave })
 onMounted(sync.start)
 onBeforeUnmount(sync.stop)
 </script>

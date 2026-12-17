@@ -1,0 +1,50 @@
+import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
+import { api } from '../app/api'
+import { slotOwners } from '../frame/pane-slots'
+import { useLeaveGuardsStore } from '../stores/leave-guards'
+import type { createCanvasDocument } from './use-canvas-document'
+import type { useCanvasLeave } from './use-canvas-leave'
+import { useDomEvent } from './use-dom-event'
+
+/** Wer das Board des Fensters zuletzt zeigte: Nur der beendet beim Gehen den Wächter, nie den einer neuen Ansicht. */
+const editor = slotOwners()
+const EDITOR = 'whiteboard'
+
+interface WhiteboardSync {
+  scope: WhiteboardScope
+  path: string
+  canvas: Pick<ReturnType<typeof createCanvasDocument>, 'receive'>
+  leave: ReturnType<typeof useCanvasLeave>
+}
+
+/**
+ * Die Verbindung eines Boards aus der Whiteboard-Bibliothek zum Hauptprozess (whiteboard-canvas/01),
+ * wie `use-canvas-sync.ts` für ein Feld: `start` lässt das Board unter der Wurzel seines Bereichs
+ * beobachten und fragt vor dem Verlassen der Seite. `stop` meldet alles ab und schließt die Canvas.
+ * Die Seite hat kein Feld, darum gibt es weder Slot noch Dateiknoten.
+ */
+export function useWhiteboardSync({ scope, path, canvas, leave }: WhiteboardSync) {
+  const guards = useLeaveGuardsStore()
+  const unsubscribe: (() => void)[] = []
+  useDomEvent('window', 'beforeunload', leave.onUnload)
+
+  function start(): void {
+    unsubscribe.push(
+      guards.guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined)),
+      api.whiteboards.onUpdate((update) => {
+        if (update.scope !== scope || update.path !== path) return
+        canvas.receive(update.state)
+      })
+    )
+    editor.claim(EDITOR, leave)
+    api.whiteboards.show({ scope, path })
+  }
+
+  function stop(): void {
+    for (const off of unsubscribe.splice(0)) off()
+    if (editor.release(EDITOR, leave)) api.whiteboards.show({ scope })
+    leave.close()
+  }
+
+  return { start, stop }
+}

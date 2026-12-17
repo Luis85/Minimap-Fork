@@ -1,3 +1,4 @@
+import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
 import type { LeaveDecision } from '../explorer/edit-guard'
 import { useEditingStore } from '../stores/editing'
@@ -10,10 +11,12 @@ interface CanvasLeave {
   usable: () => boolean
   canvas: ReturnType<typeof createCanvasDocument>
   edit: TextEdit
+  /** Gibt das gemeinsame Dokument frei (`stores/canvas-documents.ts`); abgebaut wird es erst mit der letzten Ansicht. */
+  release: (how: Release) => void
 }
 
 /** Sichert Entwürfe beim Schließen und trennt beim Workspace-Wechsel Rückfrage und Wirkung. */
-export function useCanvasLeave({ path, usable, canvas, edit }: CanvasLeave) {
+export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLeave) {
   const editing = useEditingStore()
   let discard = false
 
@@ -70,9 +73,14 @@ export function useCanvasLeave({ path, usable, canvas, edit }: CanvasLeave) {
     void canvas.flush()
   }
 
+  /** Verworfen oder geschrieben gibt die Ansicht das Dokument frei; was nicht in die Datei kam, bleibt stehen. */
   function close(): void {
-    if (discard) canvas.dispose()
-    else void writeAll().finally(() => canvas.dispose())
+    if (discard) release({ unsaved: true, discard: true })
+    else
+      void writeAll().then(
+        (written) => release({ unsaved: !written }),
+        () => release({ unsaved: true })
+      )
   }
 
   return { hasUnsaved, confirmLeave, prepareLeave, onUnload, close }

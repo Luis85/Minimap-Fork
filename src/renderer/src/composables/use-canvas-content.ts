@@ -16,7 +16,8 @@ import { currentLanguage } from './use-i18n'
 const WATCH_THROTTLE_MS = 200
 
 interface CanvasContentDeps {
-  pane: PaneId
+  /** Ohne Feld (Whiteboard-Bibliothek) beobachtet niemand die Dateiknoten. */
+  pane: PaneId | undefined
   path: string
   doc: ShallowRef<CanvasDoc | undefined>
   /** Die Knoten, wie Vue Flow sie bekommt, auch die außerhalb des Ausschnitts. */
@@ -43,7 +44,7 @@ export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContent
     // Der Hauptprozess widerruft die Bilder der weggefallenen Knoten.
     const visible = new Set(watched)
     files.value = Object.fromEntries(Object.entries(files.value).filter(([file]) => visible.has(file)))
-    api.canvas.watchFiles({ slot: pane, canvasPath: path, files: watched })
+    if (pane !== undefined) api.canvas.watchFiles({ slot: pane, canvasPath: path, files: watched })
   })
   function sendWatched(force = false): void {
     watchReporter.report(watchedPaths(), force)

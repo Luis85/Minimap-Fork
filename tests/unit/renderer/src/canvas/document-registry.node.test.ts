@@ -3,12 +3,14 @@ import { createDocumentRegistry, documentKey } from '@src/renderer/src/canvas/do
 
 function setup() {
   const made: { key: string; dispose: ReturnType<typeof vi.fn> }[] = []
-  const registry = createDocumentRegistry((key) => {
-    const document = { key, dispose: vi.fn() }
-    made.push(document)
-    return document
-  })
-  return { registry, made }
+  const registry = createDocumentRegistry<{ key: string; dispose: ReturnType<typeof vi.fn> }>()
+  const acquire = (key: string) =>
+    registry.acquire(key, () => {
+      const document = { key, dispose: vi.fn() }
+      made.push(document)
+      return document
+    })
+  return { registry: { acquire }, made }
 }
 
 describe('documentKey: dieselbe Datei, derselbe Schlüssel (whiteboard-canvas/01)', () => {
