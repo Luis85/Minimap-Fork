@@ -18,10 +18,11 @@
 
 ## Offene Entscheidungen vor der App-Umsetzung
 
-- Wie sollen Nutzer Entscheidungen, Bedingungen und Rücksprünge in eigenen Flows erstellen und versionieren?
 - Welche Schritte und Ausgänge gehören zu einer freigegebenen Version, wenn ein anderer Testweg gewählt wurde?
 - Wie übernimmt die App gemeinsame stabile IDs für Feature, Board, Platzierung, Schritt und Revision? Wie werden veraltete oder entfernte Quellen behandelt?
 
 ## Comments
 
 17.12.2026 · Abstimmung mit der Session „Whiteboards-Epic konsolidieren“, Stand 3ad0d41b0, [PR 79](https://github.com/MichaelKayos/Minimap/pull/79). Die Browserprobe erprobt die drei Verzweigungen pro Demo. Frei gezeichnete Graphen und der gemeinsame Speicher der beiden Bereiche sind noch offen.
+
+17.12.2026 · Eigene Ausgänge und Rücksprünge sind im [Editor für Verzweigungen](66-flow-verzweigungen.md) erprobbar. Eine neue Fassung umfasst im Entwurf den gesamten Ablauf. Der Testverlauf bleibt davon getrennt.

@@ -199,7 +199,16 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 
 Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test starten“ führt durch die simulierten Aktionen. „Anderen Weg testen“ kehrt zur Entscheidung zurück. Im Editor bleiben Varianten, Vergleich und Abnahme verfügbar.
 
-**Grenzen.** Die drei verzweigten Ablaufmodelle sind für die Demos vorbereitet. Eigene Flows und neue Fassungen werden als Schrittfolgen dargestellt. Die App öffnet keine echten Dateien oder Freigabelinks und führt keine Buchungen aus. Der Studio-Clickdummy übernimmt die Interaktion aus dem Whiteboards-Entwurf für Notizen und Gruppen. Es gibt keinen gemeinsamen Speicher mit dem separaten Whiteboards-Editor.
+### Eigene Verzweigungen
+
+1. Wähle im [Wareneingang](clickdummy.html?bestand=flows#demo=scan) die Entscheidung „Was passiert vor der Buchung?“ und „Ausgang hinzufügen“. Bei einem einfachen Schritt heißt die Aktion „Verzweigung hinzufügen“. Gib dem bisherigen Weg und dem neuen Ausgang eindeutige Namen.
+2. Probiere „Barcode beschädigt“ mit einem neuen Schritt „Nummer eintippen“. Leite ihn zur Bestätigung weiter. Alternativ kann ein Ausgang direkt zu einem vorhandenen Schritt, zu einem eigenen Ende oder zurück zu einem früheren Schritt führen.
+3. Vergleiche „Original“ und „Vorschau“. „Weg durchspielen“ beginnt an der Entscheidung. Gehe zurück zur Vorschau und übernimm sie als neue Version oder verwirf sie. Ein Klick auf eine Ausgangsbeschriftung öffnet die Bearbeitung einschließlich Entfernen.
+4. Öffne für eine zweite Probe die unveränderte Demo und wähle „Flow prüfen“. Sende im Chat `Vorschlag 1 zurück zu Schritt 1`. Wähle „Im Ablauf zeigen“ und spiele „Barcode unlesbar“ durch. Kannst du den Artikel nach dem Rücksprung noch einmal scannen und die Buchung abschließen?
+
+**Speicherung.** Die Demos gelten nur im Tab. Einen eigenen Flow kannst du im Feature-Chat vorschlagen, bestätigen und über „Ablauf ansehen“ verzweigen. Übernommene Versionen dieser Flows bleiben im Browser am Feature erhalten.
+
+**Grenzen.** Die Prüfung simuliert den Agenten lokal mit Regeln für Fehler, Abbruch, Wiederholung und vorbereitete Fälle je Demo. Eigene Ausgänge testen die Navigation im Diagramm. Die App öffnet keine echten Dateien oder Freigabelinks und führt keine Buchungen aus. Der Studio-Clickdummy übernimmt die Interaktion aus dem Whiteboards-Entwurf für Notizen und Gruppen. Es gibt keinen gemeinsamen Speicher mit dem separaten Whiteboards-Editor.
 
 ## Elementfeedback und gemeinsame Freigabe
 

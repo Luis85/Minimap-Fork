@@ -4038,6 +4038,62 @@ h2 {
  #work .mapLane .mapNode small{font-size:var(--text-s)}
 }
 </style>
+<style>
+#work .mapBar{flex-wrap:wrap}
+#work .mapBar .button{padding-inline:9px}
+#work .mapBar .graphVersions{max-width:96px}
+#work .routeEditing{display:grid;gap:7px;margin:12px 0 18px}
+#work .routeExit{display:grid;gap:4px;padding:9px;border:1px solid var(--line);border-radius:var(--radius-m);cursor:pointer;background:var(--surface);text-align:left;color:var(--text);font:inherit;font-size:var(--text-m);overflow-wrap:anywhere}
+#work .routeExit:hover{border-color:var(--accent)}
+#work .mapNode .addRoute{position:absolute;right:4px;top:3px}
+#work .graphScroll{width:100%;overflow:auto;scrollbar-width:thin;container-type:inline-size}
+#work .graphBody{display:flex;width:max-content;min-width:100%;justify-content:center;padding:4px 0 24px;--nodeWidth:clamp(124px,calc(100cqi / var(--lanes) - 13px),216px)}
+#work .graphBody .routeTree>.mapNode{width:var(--nodeWidth)}
+#work .graphBody .pathName,#work .graphBody .routeRef{max-width:var(--nodeWidth)}
+#work .mapCanvas:has(.graphScroll) .mapHeading{margin-bottom:18px}
+#work .routeFinding>small{display:block}
+#work .routeFinding small+button{margin-top:5px}
+#work .routeFinding p{margin-block:5px}
+#work .routeTree .mapNode[aria-pressed=true] i{background:var(--accent)}
+#work .routeTree .mapNode i{flex:none}
+#work .routeTree .mapNode span{overflow-wrap:anywhere;max-width:100%}
+#work .routeTree,#work .twig{display:flex;position:relative;align-items:center;flex-direction:column}
+#work .twig{padding:18px 5px 0}
+#work .routeTree>.mapNode{width:181px;max-width:100%;padding:11px 12px;gap:4px;z-index:1}
+#work .routeTree>.mapNode span{color:var(--muted);font-size:var(--text-s)}
+#work .routeTree>.mapNode.routeAdded{border-style:dashed;border-color:var(--accent)}
+#work .twigs{position:relative;display:flex;margin-top:18px}
+#work .twigs:before,#work .twig:before,#work .twig:after{content:'';position:absolute;left:50%;width:1px;background:var(--line-strong);pointer-events:none}
+#work .twigs:before{bottom:100%;height:18px}
+#work .twig:before{top:0;height:24px}
+#work .twig:has(>.pathName):before{height:46px}
+#work .twig>.pathName:after{content:'';position:absolute;top:100%;left:50%;height:16px;width:1px;background:var(--line-strong)}
+#work .twig:after{height:1px;left:0;right:0;width:auto;top:0}
+#work .twig:first-child:after{left:50%}
+#work .twig:last-child:after{right:50%}
+#work .twig.followed:before,#work .twig.proposed:before{background:var(--accent);width:2px}
+#work .twig>.pathName{position:relative;z-index:1;color:var(--text);background:var(--inset);border:1px solid var(--line-strong);border-radius:var(--radius-m);font:inherit;font-size:var(--text-s);padding:5px 9px;margin:0 0 15px;max-width:171px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#work .twig.followed>.pathName,#work .twig.proposed>.pathName,#work .twig>.pathName:hover{border-color:var(--accent);color:var(--accent)}
+#work .twig .routeRef{position:relative;background:var(--surface);border:1px dashed var(--line-strong);height:auto;padding:10px;max-width:174px;text-align:left;overflow-wrap:anywhere;white-space:normal}
+#work .mapInspector .routeAssistant{display:flex;flex-direction:column;height:100%;min-height:0;gap:12px}
+#work .routeAssistant .avatar{width:26px;height:26px}
+#work .routeConversation{flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
+#work .routeFinding{border-top:1px solid var(--line);padding:12px 0}
+#work .routeFinding b{display:block;color:var(--text);font-weight:550}
+#work .routeFinding p{margin:4px 0}
+#work .routeFinding button{color:var(--accent);padding-left:0}
+#work .routePreview .mapChoices{margin-top:16px}
+#work [data-route-fields] select{width:100%;min-width:0}
+#work #routeError{color:var(--amber)}
+#work #routeError:empty{display:none}
+#work .mapCanvas:has(.graphScroll){padding-inline:14px;scroll-padding:14px}
+#work .mapInspector .mapChoices .button{overflow-wrap:anywhere}
+@container(max-width:695px){
+ #work .mapInspector .routeAssistant{height:68vh}
+ #work .mapCanvas:has(.graphScroll){max-height:52vh;overflow:auto}
+ #work .mapBar select{max-width:150px}
+}
+</style>
 <!-- StudioNative:start -->
 <style>.attachment[data-v-980d173e],header[data-v-980d173e]{align-items:center;gap:8px;min-width:0;display:flex}.attachment[data-v-980d173e]{font-size:var(--text-s);gap:5px;min-height:24px;padding:1px 0 1px 6px}.attachment svg[data-v-980d173e]{color:inherit;flex:none}.attachment img[data-v-980d173e]{object-fit:cover;border-radius:var(--radius-s);width:24px;height:20px;margin-left:-3px}header[data-v-980d173e]{justify-content:space-between;margin-bottom:12px}.attachment-preview[data-v-980d173e]{width:min(800px,90vw);padding:16px}.attachment-preview img[data-v-980d173e]{max-width:100%;max-height:70vh;margin:auto;display:block}pre[data-v-980d173e]{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-height:60vh;overflow:auto}.references[data-v-bc337936],.attached[data-v-bc337936]{align-items:center;gap:4px;min-width:0;display:flex}.references[data-v-bc337936]{max-height:18vh;margin-bottom:var(--input-gap);flex-wrap:wrap;gap:6px;padding-inline:2px;overflow:auto}.attached[data-v-bc337936]{box-sizing:border-box;background:var(--composer-control);border:1px solid var(--composer-edge);border-radius:var(--radius-m);gap:0;max-width:100%;padding-right:1px}.name[data-v-bc337936]{min-width:0;font-size:var(--text-s);align-items:center;gap:5px;padding:0 1px 0 7px;display:flex}.name svg[data-v-bc337936]{color:var(--composer-label);flex:none}.remove-reference[data-v-bc337936]{width:24px;min-height:24px;color:var(--muted);flex:none;padding:2px 0 0}.attached[data-v-bc337936]>.button.quiet:hover{background:0 0;border-color:#0000}.percentage[data-v-1993b589]{font-variant-numeric:tabular-nums}@container (width<=335px){.percentage[data-v-1993b589]{display:none}}.clip[data-v-d5f02cb4]{pointer-events:none;-webkit-user-select:none;user-select:none;position:absolute;inset:0;overflow:hidden}.clip .skill-text[data-v-d5f02cb4]{color:#0000}.skill-text span[data-v-d5f02cb4]{color:var(--accent)}@media (forced-colors:active){.clip[data-v-d5f02cb4]{display:none}}.steer.button[data-v-471346be]{color:var(--accent)}.button[data-v-471346be]{min-height:26px;font-size:inherit;padding:2px 6px}.button[data-v-67bba8d4]{min-height:26px;font-size:inherit;padding:2px 5px}ol[data-v-6bdb635c]{max-height:22vh;margin:4px 0;padding-left:22px;overflow:auto}p[data-v-6bdb635c],blockquote[data-v-6bdb635c]{white-space:pre-wrap;color:var(--text);margin:2px 0}textarea[data-v-6bdb635c]{box-sizing:border-box;width:100%}.button[data-v-6bdb635c]{min-height:26px;font-size:inherit;padding:2px 6px}.queue[data-v-387ac378]{font-size:var(--text-m);overflow-wrap:anywhere;color:var(--muted)}.problem[data-v-387ac378]{margin:4px 0}section.queue[data-v-387ac378]{border-bottom:1px solid var(--composer-edge);margin-bottom:8px;padding:0 2px 8px}.controls[data-v-387ac378]{flex-wrap:wrap;align-items:center;gap:4px 8px;display:flex}.button[data-v-387ac378]{min-height:26px;font-size:inherit;padding:2px 6px}svg[data-v-db5fc79b]{flex:none}.native-popover[data-v-6995972e]{box-sizing:border-box;color:var(--text);border:1px solid var(--composer-edge);border-radius:var(--radius-m);background:var(--composer-background);overscroll-behavior:contain;font-size:var(--text-m);margin:0;padding:6px;position:fixed;inset:auto;overflow:auto}.native-popover[data-v-6995972e] [role=option],.native-popover[data-v-6995972e] [role=menuitemradio]{margin-bottom:2px}strong[data-v-ef4cd180],p[data-v-ef4cd180],small[data-v-ef4cd180]{color:var(--composer-label);font-size:var(--text-s);font-weight:400;line-height:1.45;display:block}strong[data-v-ef4cd180]{align-items:center;gap:7px;padding:4px 9px 6px;display:flex}[role=group]+[role=group][data-v-ef4cd180]{border-top:1px solid var(--composer-edge);margin-top:5px;padding-top:5px}p[data-v-ef4cd180]{border-top:1px solid var(--composer-edge);margin:5px 0 0;padding:8px 9px 4px}.button.quiet[data-v-ef4cd180]{white-space:normal;overflow-wrap:anywhere;text-align:left;width:100%;min-height:32px;color:var(--text);outline-offset:-2px;justify-content:space-between;padding:6px 8px;line-height:1.4;display:flex}.button[aria-checked=true][data-v-ef4cd180]{background:var(--composer-control)}.button[aria-disabled=false][data-v-ef4cd180]:hover{background:var(--hover)}small[data-v-ef4cd180]{margin-top:2px}.native-options[data-v-7365d52f]{flex:1;align-items:center;gap:3px;min-width:0;display:flex}.native-options>.button[data-v-7365d52f]{min-width:0;font-size:var(--text-s);color:var(--composer-label);gap:4px;min-height:26px;padding:0 4px}.native-options>.selection[data-v-7365d52f]{color:var(--text);white-space:normal;overflow-wrap:anywhere;flex-wrap:wrap;flex:none;gap:0 7px;max-width:calc(100% - 32px);margin-left:auto;padding-inline:10px;line-height:1.35}.level[data-v-7365d52f]{color:var(--muted)}.native-options>.access[data-v-7365d52f]{min-width:28px}@container (width<=455px){.native-options[data-v-7365d52f]{gap:1px}.native-options>.access[data-v-7365d52f]{max-width:48%}}@container (width<=395px){.access span[data-v-7365d52f]{display:none}.native-options>.access[data-v-7365d52f]{flex:none}}.native-options>.button[aria-expanded=true][data-v-7365d52f]{background:var(--composer-control);color:var(--text)}.picker[data-v-2299d150]{height:216px}.filter[data-v-2299d150]{border-radius:var(--radius-m);color:var(--muted);background:var(--composer-control);flex:none;align-items:center;gap:7px;margin:2px 0 5px;padding:0 8px;display:flex}.filter input[data-v-2299d150]{min-width:0;color:var(--text);font:inherit;background:0 0;border:none;outline:none;flex:1;padding:6px 0}.filter[data-v-2299d150]:focus-within{box-shadow:inset 0 0 0 1px var(--composer-edge)}.picker[data-v-2299d150]:popover-open{flex-direction:column;display:flex}.tabs[data-v-2299d150],.external[data-v-2299d150]{flex:none}.tabs[data-v-2299d150]{border-bottom:1px solid var(--composer-edge);gap:6px;margin-bottom:4px;padding-bottom:4px;display:flex}.external[data-v-2299d150]{margin-bottom:4px}.close[data-v-2299d150],.enter[data-v-2299d150]{color:var(--muted);margin-left:auto}.prefix[data-v-2299d150]{color:var(--muted);flex:none}[role=listbox][data-v-2299d150]{min-height:48px;overflow:auto}.button[data-v-2299d150]{min-height:28px;font-size:var(--text-m);padding:3px 7px}[role=option][data-v-2299d150]{justify-content:flex-start;gap:8px;width:100%;display:flex}.picker .button[aria-pressed=true][data-v-2299d150],.picker .button[aria-selected=true][data-v-2299d150]{background:var(--composer-control);color:var(--text)}p[data-v-2299d150]{color:var(--muted);margin:0;padding:6px}.hint[data-v-c33c1c11],.collision[data-v-c33c1c11]{font-size:var(--text-m);color:var(--muted);overflow-wrap:anywhere;padding:4px}.collision[data-v-c33c1c11]{flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;display:flex}.review-draft[data-v-05736cc0]{overflow-wrap:anywhere;flex-wrap:wrap}form[data-v-05736cc0]{--input-gap:12px;padding:var(--input-gap) 11px 8px;border:1px solid var(--composer-edge);border-radius:var(--composer-radius);background:var(--composer-background)}form[data-v-05736cc0]:focus-within:not(.picking){border-color:var(--field-line)}.editor[data-v-05736cc0]{position:relative}.editor textarea[data-v-05736cc0]:focus{box-shadow:none;outline:none}textarea[data-v-05736cc0],.editor[data-v-05736cc0] .skill-text{white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;resize:none;width:100%;font:inherit;font-size:var(--text-m);background:0 0;border:0;padding:2px 3px;line-height:1.4;display:block}textarea[data-v-05736cc0]{color:var(--text);field-sizing:content;min-height:calc(1lh + 4px);max-height:min(12lh,24vh);overflow-y:auto}textarea[data-v-05736cc0]::placeholder,.quote[data-v-05736cc0]{color:var(--composer-label);opacity:1}.actions[data-v-05736cc0],.quote[data-v-05736cc0]{align-items:center;gap:3px;min-width:0;display:flex}.actions[data-v-05736cc0]{margin-top:var(--input-gap)}.actions .button[data-v-05736cc0]{color:var(--composer-label);font-size:var(--text-s);flex:none;gap:4px;min-width:26px;height:26px;min-height:26px;padding:0 5px}.actions .button[aria-expanded=true][data-v-05736cc0]{color:var(--text);background:var(--composer-control)}.actions[data-v-05736cc0] svg{stroke-width:1.75px;flex:none;width:14px;height:14px}.actions .send[data-v-05736cc0]{border-radius:var(--radius-round);width:26px;color:var(--on-primary)}.send svg[data-v-05736cc0],.add svg[data-v-05736cc0]{width:16px;height:16px}.actions .send[data-v-05736cc0]:disabled{color:var(--composer-label);background:var(--composer-control);opacity:.8;border-color:#0000}.interrupt[data-v-05736cc0]:not(:disabled){color:var(--text)}.actions .add[data-v-05736cc0]{margin-right:auto}.quote span[data-v-05736cc0]{flex:1}.quote .button[data-v-05736cc0]{max-width:100%;min-height:28px;font-size:var(--text-m);padding:3px 6px}p[data-v-05736cc0]{color:var(--red);font-size:var(--text-m);margin:4px}@container (width<=500px){.actions[data-v-05736cc0]{gap:1px}form[data-v-05736cc0]{padding-inline:7px}.quote[data-v-05736cc0]{flex-wrap:wrap}}@container (width<=335px){.actions .button[data-v-05736cc0]{min-width:24px;padding-inline:3px}}.link-excerpt[data-v-6e89b89f]{z-index:20;pointer-events:none;overflow-wrap:anywhere;white-space:normal;border:1px solid var(--line-strong);border-radius:var(--radius-m);max-width:min(360px,100vw - 16px);max-height:42vh;color:var(--text);background:var(--surface);font:var(--text-m)/1.5 var(--sans);padding:10px 14px;position:fixed;overflow:hidden}.link-excerpt bdi[data-v-6e89b89f]{color:var(--muted);font-size:var(--text-s);display:block}.link-excerpt pre[data-v-6e89b89f]{font:var(--text-s)/1.5 var(--mono);white-space:pre-wrap;margin:6px 0 0}.link-excerpt img[data-v-6e89b89f]{max-width:100%;max-height:30vh}.document-references[data-v-e69d3f16]{font:var(--text-m)/1.5 var(--sans);border-top:1px solid var(--line);overflow-wrap:anywhere;padding:10px 18px}.document-references summary[data-v-e69d3f16]{cursor:pointer}.document-references section[data-v-e69d3f16]{margin-top:8px}.document-references button[data-v-e69d3f16]{text-align:left;white-space:normal;flex-direction:column;align-items:flex-start;max-width:100%;padding:6px;display:flex}.document-references bdi[data-v-e69d3f16]{color:var(--accent)}.document-references span[data-v-e69d3f16]{font-size:var(--text-s);color:var(--muted)}.remote-controls[data-v-4c193b11]{max-width:100%;font:var(--text-m)/1.5 var(--sans);flex-wrap:wrap;align-items:center;gap:6px;margin:4px;display:inline-flex}.remote-controls .button[data-v-4c193b11]{white-space:normal;min-height:28px;color:var(--text);background:var(--inset);border-color:var(--line-strong);padding:4px 8px}.remote-controls .button[data-v-4c193b11]:hover{background:var(--hover)}.markdown-view[data-profile=file] .markdown-code{background:var(--reader-code-ground,var(--inset));min-width:0;max-width:100%;color:var(--reader-code-ink,var(--text));border-radius:var(--radius-m);overflow:hidden}.markdown-code .code-controls{min-height:36px;font:var(--text-s)/1.4 var(--sans);-webkit-user-select:none;user-select:none;align-items:center;gap:6px;padding:3px 8px;display:flex;position:relative}.markdown-code .code-title{text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;overflow:hidden}.markdown-code .code-buttons{opacity:0;gap:4px;max-width:85%;display:flex;overflow:auto}.markdown-code:hover .code-buttons,.markdown-code:focus-within .code-buttons{opacity:1}@media (hover:none){.markdown-code .code-buttons{opacity:1}}.markdown-code .code-controls .button,.markdown-code .code-expand{font-size:var(--text-s);white-space:nowrap;flex-shrink:0;min-height:26px;padding:3px 7px}.markdown-code .code-controls .button[aria-pressed=true]{color:var(--accent);background:var(--selected)}.markdown-code .code-feedback:not(:empty){background:var(--base);color:var(--text);border-radius:var(--radius-s);z-index:1;padding:4px 8px;position:absolute;top:100%;right:6px}.markdown-code .code-summary:not(:empty){text-align:center;padding:0 6px 6px}.markdown-view .markdown-code pre{margin:0}.markdown-code[data-short] pre code{width:max-content;min-width:100%;max-height:15lh;display:block;overflow:clip}:is(.markdown-code,.code-full)[data-numbers] pre code{counter-reset:code-line}:is(.markdown-code,.code-full)[data-numbers] pre code .line:before{content:counter(code-line);counter-increment:code-line;text-align:right;width:calc(var(--digits,1) * 1ch);color:var(--muted);background:var(--inset);-webkit-user-select:none;user-select:none;padding-inline:6px 12px;display:inline-block;position:sticky;left:0}:is(.markdown-code,.code-full)[data-wrap] pre code{white-space:pre-wrap;overflow-wrap:anywhere;width:auto}.code-dialog{width:min(96vw,1500px);max-width:96vw;height:92vh;max-height:92vh}.code-dialog .dialog-heading h1{text-overflow:ellipsis;white-space:nowrap;flex:1;overflow:hidden}.code-full{flex:1;min-height:0;overflow:auto}.code-full pre{min-height:100%;font:var(--text-m)/1.65 var(--mono);margin:0;padding:16px}.markdown-view[data-profile=file]>.markdown-table{min-width:0;max-width:100%}.table-tools{min-height:36px;font:var(--text-s)/1.4 var(--sans);white-space:nowrap;-webkit-user-select:none;user-select:none;align-items:center;gap:6px;padding:4px 2px;display:flex;overflow:auto}.table-tools .button,.table-tools select{font:inherit;flex:none;min-height:28px;padding:3px 6px}.table-hint{color:var(--muted)}.table-feedback:not(:empty){color:var(--text);background:var(--surface);padding:4px;position:sticky;right:2px}.markdown-table table,.table-dialog table{overscroll-behavior:contain;max-height:58vh}:is(.markdown-table,.table-dialog) th{z-index:1;cursor:pointer;background:var(--surface);white-space:nowrap;position:sticky;top:0}:is(.markdown-table,.table-dialog) th:after{content:"↕";width:1em;padding-left:4px;display:inline-block}:is(.markdown-table,.table-dialog) th[aria-sort=ascending]:after{content:"↑"}:is(.markdown-table,.table-dialog) th[aria-sort=descending]:after{content:"↓"}:is(.markdown-table,.table-dialog) tr:focus-within{background:var(--selected)}:is(.markdown-table,.table-dialog) tr:has([data-selected]){background:var(--selected)}:is(.markdown-table,.table-dialog) :is(td,th):focus-visible,:is(.markdown-table,.table-dialog) td[data-selected]{outline:2px solid var(--accent);outline-offset:-2px}.table-dialog{width:min(95vw,1500px);max-width:95vw;max-height:94vh}.table-dialog table{border-collapse:collapse;max-height:78vh;font:var(--text-m)/1.6 var(--sans);display:block;overflow:auto}.table-dialog :is(td,th){border-bottom:1px solid var(--line);text-align:left;min-width:8ch;padding:6px 12px}.table-dialog tr:hover{background:var(--hover)}div[data-v-163bef69]{padding:6px}.selected[data-v-163bef69]{background:var(--inset)}button[data-v-163bef69]{margin:4px}.wiki-issues[data-v-5fd6d434]{overflow-wrap:anywhere;padding:8px 12px}.context-menu[data-v-35c0e8ea]{-webkit-app-region:no-drag;z-index:60;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-m);min-width:200px;max-width:320px;padding:4px;position:fixed}.context-menu[data-v-35c0e8ea]:focus{outline:none}[role=menuitem][data-v-35c0e8ea]{width:100%;min-height:28px;color:var(--text);border-radius:var(--radius-s);font:inherit;font-size:var(--text-m);text-align:left;cursor:pointer;background:0 0;border:0;justify-content:space-between;align-items:center;gap:16px;padding:4px 10px;display:flex}[role=menuitem][data-v-35c0e8ea]:hover:not([aria-disabled=true]),[role=menuitem][data-v-35c0e8ea]:focus-visible,[role=menuitem][data-v-35c0e8ea]:focus{background:var(--hover);outline:none}[role=menuitem][aria-disabled=true][data-v-35c0e8ea]{color:var(--hidden);cursor:default}[role=menuitem].danger[data-v-35c0e8ea]:not([aria-disabled=true]){color:var(--red)}.separator[data-v-35c0e8ea]{border-top:1px solid var(--line);margin:4px 0}@media (forced-colors:active){[role=menuitem][data-v-35c0e8ea]:focus{outline:2px solid highlight}[role=menuitem][aria-disabled=true][data-v-35c0e8ea]{color:graytext}}.image-viewer.fullscreen[open][data-v-7dfee50e]{border:none;border-radius:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh}.image-viewer[open][data-v-7dfee50e]{flex-direction:column;width:min(94vw,1440px);height:90vh;display:flex}h1[data-v-7dfee50e]{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.count[data-v-7dfee50e]{white-space:nowrap;color:var(--muted);margin-left:auto}figure[data-v-7dfee50e]{flex-direction:column;flex:1;min-height:100px;margin:0;display:flex}.image-stage[data-v-7dfee50e]{background:var(--base);touch-action:none;cursor:grab;outline-offset:-3px;flex:1;min-height:0;display:flex;overflow:auto}.image-stage[data-v-7dfee50e]:active{cursor:grabbing}.image-stage img[data-v-7dfee50e]{-webkit-user-select:none;user-select:none;flex:none;margin:auto}figcaption[data-v-7dfee50e]{text-align:center;overflow-wrap:anywhere;max-height:20%;padding:8px 16px;overflow:auto}.viewer-actions[data-v-7dfee50e],.viewer-actions div[data-v-7dfee50e]{flex-wrap:wrap;align-items:center;gap:5px;display:flex}.viewer-actions[data-v-7dfee50e]{border-top:1px solid var(--line);font-size:var(--text-m);justify-content:center;gap:8px 18px;padding:10px}.viewer-actions .button[data-v-7dfee50e]{min-height:30px;padding:4px 8px}.viewer-actions [aria-pressed=true][data-v-7dfee50e]{background:var(--selected);color:var(--accent)}.previous[data-v-7dfee50e] svg{transform:rotate(180deg)}output[data-v-7dfee50e]{text-align:center;font-variant-numeric:tabular-nums;min-width:6ch}.diagram-export[data-v-76c6a54f]{width:min(440px,100vw - 32px)}label[data-v-76c6a54f],p[data-v-76c6a54f]{overflow-wrap:anywhere;gap:5px;margin:14px 16px;display:grid}input[data-v-76c6a54f]{min-width:0}p[data-v-76c6a54f]{color:var(--muted)}.failure[data-v-76c6a54f]{color:var(--red)}.markdown-view[data-profile=file][data-v-f75adbe1]{box-sizing:border-box;overflow-anchor:none;background:var(--reader-ground,var(--base));--selection:var(--reader-selection);--selection-text:var(--reader-selected-text);width:100%;min-width:0;min-height:100%;color:var(--reader-text,var(--text));font-family:var(--reader-font,var(--reader-sans));font-size:var(--reader-size,var(--text-reader));line-height:var(--reader-leading,1.52);overflow-wrap:anywhere;padding:24px clamp(16px,6cqw,36px) 42vh}.markdown-view[data-profile=file][data-v-f75adbe1] pre.shiki{--selection:var(--reader-code-selection);--selection-text:var(--reader-code-ink);background:var(--reader-code-ground,var(--inset))!important}.markdown-view[data-profile=file][data-v-f75adbe1] a:focus-visible{outline-offset:3px}.markdown-view[data-profile=file][data-v-f75adbe1]>*{max-width:var(--reader-width,100%);margin:0 auto 1em}.markdown-view[data-profile=file][data-v-f75adbe1] :is(h1,h2,h3,h4,h5,h6){letter-spacing:-.02em;text-wrap:balance;border:none;margin-block:1.65em .55em;padding:0;font-weight:650;line-height:1.27}.markdown-view[data-profile=file][data-v-f75adbe1] h1{letter-spacing:-.035em;font-size:2em}.markdown-view[data-profile=file][data-v-f75adbe1] h2{font-size:1.5em}.markdown-view[data-profile=file][data-v-f75adbe1] h3{font-size:1.25em}.markdown-view[data-profile=file][data-v-f75adbe1] h4{font-size:1.125em}.markdown-view[data-profile=file][data-v-f75adbe1] :is(h5,h6){font-size:1em}.markdown-view[data-profile=file][data-v-f75adbe1]>:first-child{margin-top:0}.markdown-view[data-profile=file][data-v-f75adbe1] a{color:var(--reader-link,var(--accent));text-underline-offset:4px;text-decoration-thickness:1px}.markdown-view[data-profile=file][data-v-f75adbe1] :is(ul,ol){padding-inline-start:1.6em}.markdown-view[data-profile=file][data-v-f75adbe1] li{margin-block:5px}.markdown-view[data-profile=file][data-v-f75adbe1] blockquote{box-sizing:border-box;background:var(--reader-wash,var(--inset));border-inline-start:2px solid var(--line-strong);padding:12px 16px}.markdown-view[data-profile=file][data-v-f75adbe1] blockquote>:first-child{margin-block-start:0}.markdown-view[data-profile=file][data-v-f75adbe1] blockquote>:last-child{margin-block-end:0}.markdown-view[data-profile=file][data-v-f75adbe1] :is(pre,code){font:.89em/1.65 var(--reader-mono)}.markdown-view[data-profile=file][data-v-f75adbe1] pre code{font:inherit}.markdown-view[data-profile=file][data-v-f75adbe1] :is(table,pre,.diagram,img){box-sizing:border-box;max-width:100%}.markdown-view[data-profile=file][data-v-f75adbe1] table{font-size:.93em;display:block;overflow-x:auto}.markdown-view[data-profile=file][data-v-f75adbe1] :is(th,td){text-align:start;border:0;border-bottom:1px solid var(--line);min-width:7ch;padding:7px 10px}.markdown-view[data-profile=file][data-v-f75adbe1] :is(th,tr:hover){background:var(--reader-wash,var(--inset))}.markdown-view[data-profile=file][data-v-f75adbe1] .reading-stats{display:var(--reader-metadata,none);color:var(--muted);font-size:var(--text-m);margin-bottom:16px}.markdown-view[data-profile=file][data-v-f75adbe1]>.reading-stats:first-child+*{margin-top:0}.markdown-view[data-profile=file][data-v-f75adbe1] .properties{border:none;margin-bottom:20px;padding-bottom:0}.markdown-view[data-profile=file][data-v-f75adbe1] .property[data-kind=status] .property-value{font-weight:600}.markdown-view[data-profile=file][data-v-f75adbe1] .raw-yaml{color:var(--muted);font-size:var(--text-m);margin-top:6px}.markdown-view[data-profile=file][data-v-f75adbe1] .raw-yaml>summary{cursor:pointer;width:-moz-fit-content;width:fit-content}.markdown-view[data-profile=file][data-v-f75adbe1] .raw-yaml pre{color:var(--text);font-size:var(--text-m);margin:8px 0 0}.markdown-view[data-profile=file][data-v-f75adbe1] .yaml-notice{font-size:var(--text-m);color:var(--amber);margin-bottom:6px}.markdown-view[data-profile=file][data-editable=false][data-v-f75adbe1] .empty-hint{display:none}.markdown-view[data-v-f75adbe1] .diagram-tools{text-align:left;font:var(--text-m)/1.4 var(--sans);flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:16px;display:flex}.markdown-view[data-v-f75adbe1] .diagram-tools :is(select,button){color:var(--text);background-color:var(--surface);border-color:var(--line-strong);max-width:100%;min-height:28px}.markdown-view[data-v-f75adbe1] .diagram-tools button{padding:4px 8px}.markdown-view[data-v-f75adbe1] .diagram-tools button:hover{background:var(--hover)}.markdown-view[data-v-f75adbe1] .diagram pre{text-align:left;white-space:pre-wrap}.markdown-view[data-v-f75adbe1] .diagram[data-tone]>svg{background:var(--pele-bg)}.markdown-view[data-v-f75adbe1] .diagram{text-align:center;background:var(--inset);border-radius:var(--radius-m);margin:16px 0;padding:16px;overflow-x:auto}.markdown-view[data-v-f75adbe1] .pele{--pele-bg:var(--drawing-bg,var(--inset));--pele-fg:var(--drawing-text,var(--text));--pele-muted:var(--drawing-line,var(--muted));--pele-line:var(--drawing-line,var(--hidden));--pele-surface:var(--drawing-surface,var(--surface));--pele-surface-alt:var(--drawing-bg,var(--hover));--pele-border:var(--drawing-line,var(--line-strong));--pele-accent:var(--drawing-accent,var(--accent));--pele-font:var(--sans);--pele-font-mono:var(--mono);--pele-radius:4px}.markdown-view[data-v-f75adbe1] .diagram-error{color:var(--red);font-family:var(--mono);font-size:var(--text-s);white-space:pre-wrap;margin-top:-8px}.markdown-view[data-v-f75adbe1] mark{color:var(--text);background:color-mix(in srgb, var(--amber) 24%, var(--reader-ground,var(--base)));border-radius:var(--radius-s)}.markdown-view[data-v-f75adbe1] dt{font-weight:650}.markdown-view[data-v-f75adbe1] dd{margin:4px 0 12px 1.5em}.markdown-view[data-v-f75adbe1] li.task-list-item{list-style:none}.markdown-view[data-v-f75adbe1] .task-list-item-checkbox{width:1em;height:1em;accent-color:var(--accent);vertical-align:-.08em;margin:0 .55em 0 -1.55em}.markdown-view[data-v-f75adbe1] .footnotes-sep{border:none;border-top:1px solid var(--line);margin-block:24px 12px}.markdown-view[data-v-f75adbe1] .footnotes{font-size:var(--text-m)}.markdown-view[data-v-f75adbe1] :is(.footnote-ref button,.footnote-backref){color:var(--accent);cursor:pointer;font-size:var(--text-m);background:0 0;border:0;padding:0 2px}.markdown-view[data-v-f75adbe1] .footnote-preview{z-index:2;margin-top:1.75em;width:-moz-fit-content;width:fit-content;max-width:min(48ch,100% - 48px);color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-m);font-size:var(--text-m);pointer-events:none;margin-inline:auto;padding:8px 12px;line-height:1.5;display:none;position:absolute;inset-inline:12px}.markdown-view[data-v-f75adbe1] .footnote-preview:before{content:attr(data-preview)}.markdown-view[data-v-f75adbe1] .footnote-ref:is(:hover,:focus-within) .footnote-preview[data-preview]:not([data-preview=""]){display:inline-block}.markdown-view[data-v-f75adbe1] .callout{box-sizing:border-box;background:var(--reader-wash,var(--inset));color:var(--reader-text,var(--text));border-inline-start:3px solid var(--reader-link,var(--accent));border-radius:var(--radius-s);padding:.65em 1em}.markdown-view[data-v-f75adbe1]:is([data-profile=chat],[data-profile=ticket],[data-profile=canvas]) .callout{overflow-wrap:anywhere;margin-block:.6em;padding:.45em .7em}.markdown-view[data-v-f75adbe1] .callout-title svg{color:var(--reader-link,var(--accent));vertical-align:-.12em;margin-inline-end:.5em}.markdown-view[data-v-f75adbe1] .callout>summary{cursor:pointer;min-height:24px}.markdown-view[data-v-f75adbe1] .callout>summary:focus-visible{outline:2px solid var(--reader-link,var(--accent));outline-offset:3px}.markdown-view[data-v-f75adbe1] .callout>:not(.callout-title){margin-block:.5em 0}.markdown-view[data-v-f75adbe1] li.task-progress{-webkit-user-select:none;user-select:none;counter-increment:none;flex-wrap:wrap;align-items:center;gap:8px;min-height:26px;list-style:none;display:flex}.markdown-view[data-v-f75adbe1] .task-list-item-checkbox:enabled{cursor:pointer}.markdown-view[data-v-f75adbe1] .task-list-item-checkbox:focus-visible{outline:2px solid var(--reader-link,var(--accent));outline-offset:3px}.markdown-view[data-v-f75adbe1] .katex-display{max-width:min(100%, var(--reader-width,100%));text-align:center;margin-inline:auto;padding-block:4px;overflow-x:auto}.markdown-view[data-v-f75adbe1] .katex-display>.katex{width:max-content;min-width:100%}.markdown-view[data-v-f75adbe1] .math-source{color:var(--amber);white-space:pre-wrap;overflow-wrap:anywhere}.markdown-view[data-v-f75adbe1] .markdown-details{border-inline-start:2px solid var(--line-strong);padding:8px 12px}.markdown-view[data-v-f75adbe1] .markdown-details>summary{cursor:pointer;min-height:24px;font-weight:600}.markdown-view[data-v-f75adbe1] .markdown-details[open]>summary{margin-bottom:8px}.markdown-view[data-v-f75adbe1] .markdown-details>:last-child{margin-bottom:0}.markdown-view[data-v-f75adbe1] kbd{box-sizing:border-box;max-width:100%;color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-s);font:var(--text-m)/1.35 var(--mono);vertical-align:baseline;border-bottom-width:2px;padding:1px 5px;display:inline-block}.markdown-view[data-v-f75adbe1] a[data-state]{cursor:pointer}.markdown-view[data-v-f75adbe1] a[data-state=unresolved]{text-underline-offset:3px;-webkit-text-decoration:underline dashed;text-decoration:underline dashed}.markdown-view[data-v-f75adbe1]{overflow-wrap:break-word;line-height:1.6}.markdown-view[data-v-f75adbe1] code{font-family:var(--mono);font-size:var(--text-s)}.markdown-view[data-v-f75adbe1] a{color:var(--accent)}.markdown-view[data-v-f75adbe1] a:not([href]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}.markdown-view[data-v-f75adbe1] h1,.markdown-view[data-v-f75adbe1] h2{border-bottom:1px solid var(--line);padding-bottom:4px}.markdown-view[data-v-f75adbe1] pre{border-radius:var(--radius-m);padding:10px 12px;overflow:auto;background:var(--inset)!important}.line-numbers[data-v-f75adbe1] pre{padding-left:0}.line-numbers[data-v-f75adbe1] pre code{counter-reset:line}.line-numbers[data-v-f75adbe1] pre .line:before{width:calc(var(--digits,1) * 1ch);color:var(--hidden);text-align:right;background:var(--inset);border-right:1px solid var(--line);box-shadow:12px 0 0 var(--inset);counter-increment:line;content:counter(line);margin-right:12px;padding:0 8px 0 12px;display:inline-block;position:sticky;left:0}.markdown-view[data-v-f75adbe1] :not(pre)>code{background:var(--hover);border-radius:var(--radius-s);padding:1px 4px}.markdown-view[data-v-f75adbe1] table{border-collapse:collapse;width:100%}.markdown-view[data-v-f75adbe1] th,.markdown-view[data-v-f75adbe1] td{border:1px solid var(--line);overflow-wrap:anywhere;padding:4px 10px}.markdown-view[data-v-f75adbe1] blockquote{color:var(--muted);border-left:3px solid var(--line-strong);margin-left:0;padding-left:12px}.markdown-view[data-v-f75adbe1] .properties{font-size:var(--text-m);border-bottom:1px solid var(--line);margin:0 0 20px;padding-bottom:12px;line-height:1.4}.markdown-view[data-v-f75adbe1] .properties>summary{width:-moz-fit-content;width:fit-content;color:var(--text);cursor:pointer;-webkit-user-select:none;user-select:none;align-items:center;gap:6px;margin-bottom:6px;font-weight:600;list-style:none;display:flex}.markdown-view[data-v-f75adbe1] .properties>summary::-webkit-details-marker{display:none}.markdown-view[data-v-f75adbe1] .properties>summary:before{border-top:4px solid #0000;border-bottom:4px solid #0000;border-left:5px solid var(--hidden);content:"";width:0;height:0;transition:transform .1s}.markdown-view[data-v-f75adbe1] .properties[open]>summary:before{transform:rotate(90deg)}@media (prefers-reduced-motion:reduce){.markdown-view[data-v-f75adbe1] .properties>summary:before{transition:none}}.markdown-view[data-v-f75adbe1] .property-list{grid-template-columns:minmax(90px,max-content) minmax(0,1fr);display:grid}.markdown-view[data-v-f75adbe1] .property{display:contents}.markdown-view[data-v-f75adbe1] .property-key,.markdown-view[data-v-f75adbe1] .property-value{box-sizing:border-box;min-height:28px;padding:4px 6px}.markdown-view[data-v-f75adbe1] .property-key{border-radius:var(--radius-s) 0 0 var(--radius-s);padding-right:12px}.markdown-view[data-v-f75adbe1] .property-value{border-radius:0 var(--radius-s) var(--radius-s) 0}.markdown-view[data-v-f75adbe1] .property:hover>*{background:var(--hover)}.markdown-view[data-v-f75adbe1] .property-key{max-width:22ch;color:var(--muted);align-items:center;gap:8px;display:flex}.markdown-view[data-v-f75adbe1] .property-key span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.markdown-view[data-v-f75adbe1] .property-key svg{fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round;opacity:.8;flex:none;width:14px;height:14px}.markdown-view[data-v-f75adbe1] .property-value{color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap;flex-wrap:wrap;align-items:center;gap:4px;display:flex}.markdown-view[data-v-f75adbe1] .property-pill{background:var(--hover);border:1px solid var(--line);border-radius:var(--radius-l);white-space:normal;padding:1px 8px}.markdown-view[data-v-f75adbe1] .property-pill.tag{color:var(--blue);background:var(--selected);border-color:#0000}.markdown-view[data-v-f75adbe1] .property-pill.tag:before{opacity:.6;content:"#"}.markdown-view[data-v-f75adbe1] .property-empty{color:var(--hidden);font-style:italic}.markdown-view[data-v-f75adbe1] .property-value input[type=checkbox]{accent-color:var(--accent);margin:0}.markdown-view[data-v-f75adbe1] input[type=checkbox]:disabled{opacity:1}.markdown-view[data-v-f75adbe1] .document-image[role=button]{cursor:zoom-in;outline-offset:3px;border-radius:var(--radius-s);max-width:100%;display:inline-block}.markdown-view[data-v-f75adbe1] .document-image img{vertical-align:middle;border-radius:var(--radius-s);max-width:100%;height:auto;display:inline-block}.markdown-view[data-v-f75adbe1] .image-note{color:var(--muted);font-size:var(--text-s);border:1px dashed var(--line-strong);border-radius:var(--radius-s);padding:1px 6px}form[data-v-02841605]{font-size:var(--text-m);flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;display:flex}label[data-v-02841605]{gap:4px;width:100%;display:grid}input[data-v-02841605]{min-width:0}span[data-v-02841605]{color:var(--muted)}p[data-v-02841605]{color:var(--red);flex-basis:100%;margin:0}.submitted-label[data-v-edae7dbe]{text-align:end;font-size:var(--text-s);color:var(--muted);margin-top:6px}ul[data-v-edae7dbe]{color:var(--muted);font-size:var(--text-s);flex-wrap:wrap;justify-content:flex-end;gap:4px 10px;margin:4px 0 0;padding:0;list-style:none;display:flex}li[data-v-edae7dbe],button[data-v-edae7dbe]{align-items:center;min-width:0;max-width:100%;display:flex}button[data-v-edae7dbe]{min-height:26px;color:var(--accent);font-size:inherit;gap:4px;padding:2px 4px}button[data-v-edae7dbe] svg{flex:none;width:14px;height:14px}article[data-v-e2ad3ac8]{overflow-wrap:anywhere;min-width:0;max-width:72ch;line-height:1.65;font-size:var(--text-base)}p[data-v-e2ad3ac8]{white-space:pre-wrap;margin:0}.saved[data-v-e2ad3ac8]{font-size:var(--text-m);overflow-wrap:anywhere;color:var(--accent);white-space:normal;align-items:center;gap:6px;max-width:100%;display:flex}.saved[data-v-e2ad3ac8] svg{flex:none;width:16px;height:16px}form[data-v-e2ad3ac8]{font-size:var(--text-m);flex-wrap:wrap;align-items:center;gap:8px;display:flex}label[data-v-e2ad3ac8],textarea[data-v-e2ad3ac8]{box-sizing:border-box;width:100%;display:block}.user[data-v-e2ad3ac8]{align-self:flex-end;min-width:0;max-width:min(91%,57ch)}.user p[data-v-e2ad3ac8]{border:1px solid var(--line);border-radius:var(--radius-m);background:var(--surface);padding:10px 14px}.user .tools[data-v-e2ad3ac8]{justify-content:flex-end}.tools[data-v-e2ad3ac8]{opacity:0;pointer-events:none;flex-wrap:wrap;align-items:center;gap:2px;min-width:0;margin-bottom:-8px;transition:opacity .14s;display:flex}@media (prefers-reduced-motion:reduce){.tools[data-v-e2ad3ac8]{transition:none}}article:hover .tools[data-v-e2ad3ac8],article:focus-within .tools[data-v-e2ad3ac8]{opacity:1;pointer-events:auto}.tools .button[data-v-e2ad3ac8],.tools .fork[data-v-e2ad3ac8-s]{min-height:26px;font-size:var(--text-s);color:var(--muted);padding:3px 6px}.answer[data-v-e2ad3ac8]{overflow-wrap:anywhere}.answer[data-v-e2ad3ac8]>:first-child{margin-top:0}.answer[data-v-e2ad3ac8]>:last-child{margin-bottom:0}.answer[data-v-e2ad3ac8] table{display:block;overflow-x:auto}.answer[data-v-e2ad3ac8] :is(h1,h2,h3){font-size:1.12em;line-height:1.4}@media (hover:none){.tools[data-v-e2ad3ac8]{opacity:1;pointer-events:auto}}.elapsed[data-v-e0d1113f]{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:var(--text-s);margin-inline-start:8px}.output[data-v-70d6c2a5]{background:var(--inset);border-radius:var(--radius-m);margin:6px 0}pre[data-v-70d6c2a5]{-webkit-user-select:text;user-select:text;max-height:14rem;font-family:var(--mono);color:var(--text);outline-offset:-2px;margin:0;padding:10px 12px;overflow:auto}.button[data-v-70d6c2a5]{font-size:var(--text-s);min-height:26px;margin:0 0 4px 4px;padding:3px 8px}details[data-v-e33ffe44],p[data-v-e33ffe44]{overflow-wrap:anywhere;color:var(--muted);font-size:var(--text-m);margin:0;line-height:1.6}summary[data-v-e33ffe44]{cursor:pointer}.retry-task[data-v-e33ffe44]{font-size:var(--text-m);align-self:flex-start;min-height:28px;padding:3px 8px}.open-path[data-v-e33ffe44]{font-size:var(--text-m);min-height:28px;padding:3px 8px}summary.running[data-v-e33ffe44]{color:var(--accent)}summary.failed[data-v-e33ffe44]{color:var(--red)}summary[data-v-e33ffe44]:hover{color:var(--text)}pre[data-v-e33ffe44]{-webkit-user-select:text;user-select:text;background:var(--inset);border-radius:var(--radius-m);max-height:14rem;font-family:var(--mono);color:var(--text);padding:10px 12px;overflow:auto}.exploration[data-v-a0c37c60]{min-width:0;color:var(--muted);font-size:var(--text-m)}summary[data-v-a0c37c60]{cursor:pointer;line-height:1.6}summary[data-v-a0c37c60]:hover{color:var(--text)}.steps[data-v-a0c37c60]{border-left:1px solid var(--line);grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0 0 4px;padding-left:12px;display:grid}.transcript[data-v-472e139b]{flex-direction:column;gap:10px;display:flex}p[data-v-472e139b]{white-space:pre-wrap;margin:0}.empty[data-v-472e139b]{color:var(--muted);gap:8px;margin-block:clamp(12px,8vh,72px);display:grid}.empty h2[data-v-472e139b]{font-size:var(--text-l);color:var(--text);text-wrap:balance;margin:0}.folder[data-v-472e139b]{font-size:var(--text-m);overflow-wrap:anywhere;align-items:center;gap:6px;display:flex}.folder[data-v-472e139b] svg{flex:none;width:16px;height:16px}.restore[data-v-1c3debd8],.hint[data-v-1c3debd8]{font-size:var(--text-m);align-items:center;gap:4px;margin-bottom:6px;display:flex}.restore[data-v-1c3debd8]{border:1px solid var(--line-strong);border-radius:var(--radius-m);flex-wrap:wrap;padding:8px}p[data-v-1c3debd8]{flex:1;min-width:0;margin:0}.restore p[data-v-1c3debd8]{flex-basis:100%}.hint[data-v-1c3debd8],.truncate[data-v-1c3debd8]{color:var(--muted)}.context-details[data-v-e061ac5a]{color:var(--text);font-size:var(--text-m);overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr);gap:12px;line-height:1.45;display:grid}dl[data-v-e061ac5a]{grid-template-columns:minmax(0,39%) minmax(0,1fr);align-items:baseline;gap:8px 10px;margin:0;display:grid}dt[data-v-e061ac5a],h2[data-v-e061ac5a],.count[data-v-e061ac5a]{color:var(--composer-label);font-size:var(--text-s);font-weight:400}.facts dt[data-v-e061ac5a],h2[data-v-e061ac5a],.excerpt[data-v-e061ac5a]{align-items:center;gap:7px;display:flex}.context-details svg[data-v-e061ac5a]{stroke-width:1.75px;flex:0 0 12px;width:12px;max-width:12px;height:12px;max-height:12px}dd[data-v-e061ac5a],h2[data-v-e061ac5a]{margin:0}dd[data-v-e061ac5a],li[data-v-e061ac5a]{-webkit-user-select:text;user-select:text}.draft[data-v-e061ac5a]{border-top:1px solid var(--composer-edge);grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-top:12px;display:grid}ul[data-v-e061ac5a]{border-radius:var(--radius-m);background:var(--composer-control);grid-column:1/-1;max-height:9em;margin:0;padding:6px 9px;list-style:none;overflow:auto}li[data-v-e061ac5a]{padding-block:3px}.excerpt[data-v-e061ac5a]{white-space:pre-wrap;align-items:flex-start}.excerpt svg[data-v-e061ac5a]{color:var(--composer-label);margin-top:2px}.helpers[data-v-c983c282]{flex-wrap:wrap;gap:4px;display:flex}.helpers .button[data-v-c983c282]{min-height:26px;font-size:var(--text-s);padding:3px 6px}textarea[data-v-c983c282]{font-family:var(--mono);resize:vertical}small[data-v-c983c282]{color:var(--muted)}[role=alert][data-v-c983c282]{color:var(--red)}.catalog[data-v-45336d25],.catalog[data-v-45336d25] form,.catalog[data-v-45336d25] label{grid-template-columns:minmax(0,1fr);gap:8px;display:grid}select[data-v-45336d25],.catalog[data-v-45336d25] textarea{box-sizing:border-box;width:100%;min-width:0;font:inherit;background:var(--inset);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-m);padding:7px 8px}.extension-dialog[data-v-cd483786]{box-sizing:border-box;white-space:normal;width:min(510px,94vw);max-height:88vh;line-height:1.45;font-size:var(--text-m);color:var(--text);overflow-wrap:anywhere;padding:16px}.extension-dialog[open][data-v-cd483786]{flex-direction:column;gap:8px;display:flex}h1[data-v-cd483786]{font-size:var(--text-base);margin:0}small[data-v-cd483786],p[data-v-cd483786]{color:var(--muted);margin:5px 0}.content[data-v-cd483786]{min-height:0;overflow:auto}.content[data-v-cd483786] pre{-webkit-user-select:text;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--inset);border-radius:var(--radius-m);max-height:27vh;font-family:var(--mono);padding:8px;overflow:auto}.warning[data-v-cd483786]{color:var(--text);margin-block:12px}footer[data-v-cd483786]{justify-content:flex-end;display:flex}[role=alert][data-v-cd483786]{color:var(--red)}.native-inventory[data-v-dcd9011c]{box-sizing:border-box;white-space:normal;width:min(540px,94vw);max-height:88vh;line-height:1.45;font-size:var(--text-m);color:var(--text);overflow-wrap:anywhere;padding:0}.native-inventory[open][data-v-dcd9011c]{flex-direction:column;display:flex}header[data-v-dcd9011c],footer[data-v-dcd9011c],.native-inventory[data-v-dcd9011c] li{justify-content:space-between;align-items:center;gap:8px;min-width:0;display:flex}header[data-v-dcd9011c],footer[data-v-dcd9011c]{flex:none;padding:12px 18px}header[data-v-dcd9011c]{border-bottom:1px solid var(--line)}footer[data-v-dcd9011c]{border-top:1px solid var(--line);flex-wrap:wrap}footer p[data-v-dcd9011c]{flex:1;min-width:180px}h1[data-v-dcd9011c],h2[data-v-dcd9011c]{font-size:var(--text-base);margin:0;font-weight:600}h1[data-v-dcd9011c]{margin-right:auto}.content[data-v-dcd9011c]{min-height:0;padding:14px 18px;overflow:auto}.native-inventory[data-v-dcd9011c] details{border-top:1px solid var(--line);padding-block:8px}.native-inventory[data-v-dcd9011c] summary{cursor:pointer;padding-block:4px;font-weight:600}.native-inventory[data-v-dcd9011c] summary span{color:var(--muted);font-variant-numeric:tabular-nums;margin-inline-start:6px}.native-inventory[data-v-dcd9011c] p{color:var(--muted);margin:5px 0}.native-inventory[data-v-dcd9011c] ul{margin:6px 0;padding:0;list-style:none}.native-inventory[data-v-dcd9011c] li{padding-block:4px}.native-inventory[data-v-dcd9011c] li span,.native-inventory[data-v-dcd9011c] small{color:var(--muted);font-size:var(--text-s);display:block}.native-inventory[data-v-dcd9011c] li span{text-align:end}.native-inventory[data-v-dcd9011c] .button{min-height:28px;font-size:var(--text-s);flex:none;padding:4px 8px}.native-inventory [role=alert][data-v-dcd9011c]{color:var(--red);padding:4px 18px}.context[data-v-0d77af2a]{font-size:var(--text-m);gap:6px;min-height:28px;padding:3px 6px}.inventory[data-v-0d77af2a]{width:100%;font-size:var(--text-m);color:var(--text);justify-content:space-between;margin-top:10px;padding:5px 0}.context[aria-expanded=true][data-v-0d77af2a]{background:var(--composer-control);color:var(--text)}b[data-v-0d77af2a]{font-variant-numeric:tabular-nums;color:var(--text)}.context-popup[popover][data-v-0d77af2a]{white-space:normal;padding:10px 14px 14px}.top[data-v-0d77af2a],.caption[data-v-0d77af2a]{justify-content:space-between;align-items:center;gap:8px;display:flex}.top[data-v-0d77af2a]{font-size:var(--text-base)}.context-popup[data-v-0d77af2a] svg{max-width:14px;max-height:14px}.close[data-v-0d77af2a]{outline-offset:-2px;margin-right:-4px}.usage[data-v-0d77af2a]{border-bottom:1px solid var(--composer-edge);gap:6px;margin:6px 0 12px;padding-bottom:12px;display:grid}small[data-v-0d77af2a],.caption[data-v-0d77af2a]{color:var(--composer-label);font-size:var(--text-s);font-weight:400}meter[data-v-0d77af2a]{border-radius:var(--radius-round);background:var(--composer-edge);appearance:none;border:none;width:100%;height:5px}meter[data-v-0d77af2a]::-webkit-meter-bar{background:var(--composer-edge);border:none;height:5px}meter[data-v-0d77af2a]::-webkit-meter-optimum-value{background:var(--accent);border-radius:var(--radius-round)}.find[data-v-44a85d89]{background:var(--sidebar);border-bottom:1px solid var(--line);font-size:var(--text-m);justify-content:flex-end;align-items:center;gap:4px;padding:6px 12px;display:flex}input[data-v-44a85d89]{flex:1;min-width:0;max-width:32ch}span[data-v-44a85d89]{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 /*$vite$:1*/</style>
@@ -9328,7 +9384,7 @@ const workspace = ((root) => {
     scope(sample.feature)
     openBook(0)
     S.variant=0
-    S.version=0
+    S.version=S.variants[0].length-1
     S.flowMap=true
     studioTarget('flow')
   }
@@ -9821,7 +9877,7 @@ const workspace = ((root) => {
     if(!owner?.featureChat||!S.books.some(b=>b.fromChat))return
     owner.featureChat.flows=S.books.filter(b=>b.fromChat).map(b=>{
       const source=b.source??S.lab.rounds[b.origin]?.submitted?.sequence
-      return {title:b.title,source,variants:b.variants,variant:b.variant,version:b.version}
+      return {title:b.title,source,variants:b.variants,variant:b.variant,version:b.version,routes:b.routes}
     })
   }
   function featureSpace(id){
@@ -9841,7 +9897,7 @@ const workspace = ((root) => {
         versions:(families.get(base)?.versions||0)+1,mode:shortModes(r.k)[r.mode]})
     })
     const flows=S.books.map((b,index)=>({
-      key:'book'+index,title:b.title,book:index,demo:b.demo,source:b.source??l.rounds[b.origin]?.submitted?.sequence,
+      key:'book'+index,title:b.title,book:index,demo:b.demo,graph:storedRoutes(b,b.variant,b.version),source:b.source??l.rounds[b.origin]?.submitted?.sequence,
       steps:b.variants[b.variant][b.version],label:ref(b.variant,b.version),versions:b.variants[b.variant].length
     }))
     history.forEach(({output:o},i)=>{
@@ -9866,7 +9922,7 @@ const workspace = ((root) => {
     const flowList=flows.map(f=>`<article class="spaceFlow">
       <div class="spaceLine"><b>${esc(f.title)}</b><small>${esc(f.label)}</small></div>
       <ol>${f.steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
-      ${f.demo?'<small>'+esc(flowSamples.find(x=>x.id===f.demo).paths.map(p=>p[0]).join(' · '))+'</small>':''}
+      ${f.graph?'<small>'+esc(reach(f.graph).flatMap(i=>f.graph.nodes[i].exits.length>1?f.graph.nodes[i].exits.map(e=>e.label):[]).join(' · '))+'</small>':f.demo?'<small>'+esc(flowSamples.find(x=>x.id===f.demo).paths.map(p=>p[0]).join(' · '))+'</small>':''}
       <div class="spaceActions">${button('spaceTarget:'+f.key,'Im Chat bearbeiten','chat')}
       ${button(f.book===undefined?'spaceResearch:'+f.round:'spaceBook:'+f.book,f.book===undefined?'Flow prüfen':'Im Editor öffnen','')}
       ${f.book!==undefined?button('spaceMap:'+f.book,'Ablauf ansehen','flow',''):''}</div></article>`).join('')
@@ -9953,7 +10009,12 @@ const workspace = ((root) => {
         let index=selected?.book
         if(index!==undefined){
           const b=S.books[index]
+          if(storedRoutes(b,b.variant,b.version)&&plan.length!==b.variants[b.variant][b.version].length){
+            tell('Ändere die Struktur dieses verzweigten Flows im visuellen Ablauf.')
+            return
+          }
           b.title=title
+          carryRoutes(b,b.variant,b.version,b.variant,b.variants[b.variant].length,plan)
           b.version=b.variants[b.variant].push(plan)-1
           if(S.currentBook===index){S.version=b.version;S.title=title}
         }else{
@@ -12015,7 +12076,7 @@ const workspace = ((root) => {
     const saved=S.lab.talks.find(t=>t.feature===id)?.featureChat?.flows
     if(!Array.isArray(saved))return
     target.books=saved.filter(validSavedFlow).map(b=>({title:b.title,source:b.source,
-      variants:structuredClone(b.variants),variant:b.variant,version:b.version,links:[],pin:null,check:'',fromChat:true}))
+      variants:structuredClone(b.variants),variant:b.variant,version:b.version,routes:b.routes||{},links:[],pin:null,check:'',fromChat:true}))
     if(target.books.length){
       const b=target.books[0]
       Object.assign(target,{currentBook:0,variants:b.variants,variant:b.variant,version:b.version,title:b.title})
@@ -12171,7 +12232,23 @@ const workspace = ((root) => {
     if(!field)return
     const l=S.lab,t=currentTalk(),entries=chatRows(),log=$('#workApp .nativeHistory')
     let session,fieldId,text,person,send,placeholder,maxLength=4000
-    if(S.view==='board'){
+    if(S.view==='flow'){
+      const model=mapModel(),state=model.test
+      session='route:'+model.key
+      person=routeAgent()
+      text=state.message||''
+      fieldId='routeMessage'
+      placeholder='Vorschlag 1 zurück zu Schritt 1 …'
+      routeChat(model,entries)
+      send=message=>{
+        state.messages.push({user:message.text,answer:reviewReply(model,message.text),meta:submittedMeta(message)})
+        state.message=''
+        redraw()
+        $('#routeMessage').focus({preventScroll:true})
+        const last=$('.routeConversation .transcript article:last-child')
+        last?.scrollIntoView({block:'nearest'})
+      }
+    }else if(S.view==='board'){
       const c=boardConversation()
       placeholder='Mit '+actor().name+' arbeiten …'
       session=c.key
@@ -12263,6 +12340,7 @@ const workspace = ((root) => {
     }
     attachChat({field,log,session,text,rows:entries.rows,person,send,placeholder,fieldId,maxLength,
       change:value=>{
+        if(fieldId==='routeMessage')mapModel().test.message=value
         if(fieldId==='featureMessage'){featureSpace(t.feature).chat.draft=value;saveTalks()}
         if(fieldId==='input')boardConversation().draft=S.input=value
         if(fieldId==='thought')l.rounds[l.current].pending=l.draft=value
@@ -12768,16 +12846,425 @@ const workspace = ((root) => {
     )
   }
   // Der Test und die Karte benutzen dieselben Knoten und denselben Pfad.
+  // Schritte erhalten innerhalb des Flows feste Nummern. Neue Knoten kommen ans Ende.
+  const routeKey=(variant,version)=>variant+'-'+version
+  function validRoutes(graph){
+    const nodes=graph?.nodes
+    return Array.isArray(nodes)&&nodes.length>0&&nodes.length<=120&&nodes.every(n=>
+      typeof n?.name==='string'&&typeof n.question==='string'&&Array.isArray(n.exits)&&
+      n.exits.every(e=>typeof e?.label==='string'&&Number.isInteger(e.to)&&!!nodes[e.to]))
+  }
+  function storedRoutes(book,v,r){
+    const graph=book?.routes?.[routeKey(v,r)]
+    return validRoutes(graph)?graph:null
+  }
+  function makeRoutes(names,demo){
+    const nodes=names.map((name,i)=>({name,question:'',exits:i+1<names.length?[{label:'Weiter',to:i+1}]:[]}))
+    if(demo){
+      nodes[2].question=demo.decision
+      nodes[2].exits=demo.paths.map(([label],i)=>({label,to:i+3}))
+      for(const node of nodes.slice(3))node.exits=[]
+    }
+    return {nodes,demo:demo?.id}
+  }
+  function reach(graph,start=0){
+    const found=new Set([start])
+    for(const id of found)for(const edge of graph.nodes[id].exits)found.add(edge.to)
+    return [...found]
+  }
+  function carryRoutes(book,v,r,destV,destR,plan){
+    const base=storedRoutes(book,v,r)
+    if(!base)return
+    const graph=structuredClone(base)
+    const indices=graph.main||book.variants[v][r].map((_,i)=>i)
+    plan.forEach((text,i)=>{
+      if(indices[i]!==undefined){
+        const n=graph.nodes[indices[i]]
+        if(n.question===n.name)n.question=text
+        n.name=text
+      }else{
+        const last=graph.nodes[indices.at(-1)]
+        last.exits.push({label:'Weiter',to:graph.nodes.length})
+        indices.push(graph.nodes.length)
+        graph.nodes.push({name:text,question:'',exits:[]})
+      }
+    })
+    graph.main=indices
+    book.routes[routeKey(destV,destR)]=graph
+  }
+  function routeTypes(graph,from){
+    const reachable=reach(graph)
+    return {previous:reachable.filter(i=>i!==from&&reach(graph,i).includes(from)),
+      targets:reachable.filter(i=>i!==from)}
+  }
+  function routeIssue(graph){
+    const nodes=reach(graph)
+    const canEnd=new Set(nodes.filter(i=>graph.nodes[i].exits.length===0))
+    let count
+    do{
+      count=canEnd.size
+      for(const i of nodes)if(graph.nodes[i].exits.some(e=>canEnd.has(e.to)))canEnd.add(i)
+    }while(canEnd.size!==count)
+    return nodes.find(i=>!canEnd.has(i))
+  }
+  function routeProposal(model,values){
+    const graph=structuredClone(model.base)
+    const p={...values},node=graph.nodes[p.from]
+    if(p.remove){
+      const removed=node.exits.splice(p.edge,1)[0]
+      if(node.exits.length===1)node.question=''
+      if(routeIssue(graph)!==undefined)return {error:'Dieser Ausgang ist der einzige Weg zu einem Ende.'}
+      return {graph,values:p,from:p.from,edge:-1,to:removed.to}
+    }
+    if(!node||!p.label.trim()||!p.question.trim())return {error:'Benenne die Entscheidung und ihren Ausgang.'}
+    const existing=p.edge>=0
+    const alternatives=node.exits.filter((e,i)=>i!==p.edge)
+    if(node.exits.length<2&&!existing){
+      if(!p.normal.trim())return {error:'Benenne auch den bisherigen Weg.'}
+      if(!node.exits.length){
+        node.exits.push({label:p.normal,to:graph.nodes.length})
+        graph.nodes.push({name:'Abgeschlossen',question:'',exits:[]})
+      }
+      node.exits[0].label=p.normal
+    }
+    const label=p.label.trim()
+    if(node.exits.some((e,i)=>i!==p.edge&&e.label.trim().toLowerCase()===label.toLowerCase()))
+      return {error:'Dieser Ausgang existiert bereits. Wähle eine eindeutige Bezeichnung.'}
+    let to=p.to
+    if(p.kind==='end'||p.kind==='step'){
+      if(!p.name.trim())return {error:'Gib dem Ziel einen Namen.'}
+      to=graph.nodes.length
+      const exits=[]
+      if(p.kind==='step'){
+        const follow=p.next
+        if(follow===-1){
+          if(!p.finish.trim())return {error:'Beschreibe das Ergebnis des Schritts.'}
+          exits.push({label:'Weiter',to:to+1})
+        }else if(!graph.nodes[follow])return {error:'Wähle die Fortsetzung.'}
+        else exits.push({label:'Weiter',to:follow})
+      }
+      graph.nodes.push({name:p.name,question:'',exits})
+      if(exits[0]?.to===to+1)graph.nodes.push({name:p.finish,question:'',exits:[]})
+    }
+    if(!graph.nodes[to]||to===p.from)return {error:'Wähle einen anderen Zielschritt.'}
+    if(alternatives.some(edge=>edge.to===to)&&!existing)return {error:'Dieser Weg führt schon zum gewählten Ziel.'}
+    if(graph.nodes.length>120)return {error:'Die lokale Probe unterstützt bis zu 120 Schritte.'}
+    node.question=p.question
+    const pos=existing?p.edge:node.exits.length
+    node.exits[pos]={label,to}
+    const issue=routeIssue(graph)
+    if(issue!==undefined)return {error:'Von „'+graph.nodes[issue].name+'“ ist kein Ende erreichbar. Ergänze einen Ausweg.'}
+    if(JSON.stringify(graph)===JSON.stringify(model.base))return {error:'Ändere die Bezeichnung oder das Ziel.'}
+    return {graph,values:p,from:p.from,edge:pos,to}
+  }
+  function routeDefaults(model,from,edge=-1){
+    const node=model.base.nodes[from],link=node.exits[edge]
+    return {from,edge,question:node.question||'Wie geht es weiter?',normal:node.exits[0]?.label||'Abschließen',
+      kind:link?'existing':'end',label:link?.label||'',to:link?.to??-1,name:'',next:node.exits[0]?.to??-1,finish:'Abgeschlossen'}
+  }
+  function routeForm(model,initial){
+    const p=initial||routeDefaults(model,model.test.selected)
+    const node=model.base.nodes[p.from]
+    const {previous,targets}=routeTypes(model.base,p.from)
+    const select=(key,ids,first)=>`<select name="${key}">${first?'<option value="-1">'+first+'</option>':''}${ids.map(i=>'<option value="'+i+'" '+(i===p[key]?'selected':'')+'>'+(i+1)+' · '+esc(model.base.nodes[i].name)+'</option>').join('')}</select>`
+    const input=(key,label,placeholder='')=>`<label>${label}<input name="${key}" value="${esc(p[key])}" placeholder="${placeholder}" maxlength="160" required></label>`
+    const modes=[['end','Neues Ende'],['step','Neuer Schritt'],['existing','Vorhandener Schritt'],['back','Zurück zu einem früheren Schritt']]
+    modal(p.edge<0?'Verzweigung hinzufügen':'Ausgang bearbeiten',`
+      <small>Schritt ${p.from+1} · ${esc(node.name)}</small>
+      ${input('question','Entscheidung')}
+      ${node.exits.length<2&&p.edge<0?input('normal','Bisheriger Weg'):''}
+      ${input('label','Ausgang','z. B. Barcode unlesbar')}
+      <label>Ziel<select name="kind">${modes.map(([k,label])=>`<option value="${k}" ${k===p.kind?'selected':''} ${k==='back'&&!previous.length||k==='existing'&&!targets.length?'disabled':''}>${label}</option>`).join('')}</select></label>
+      <div data-route-fields="existing back"><label>Zielschritt${select('to',p.kind==='back'?previous:targets,'Bitte wählen')}</label></div>
+      <div data-route-fields="end step">${input('name','Zieltext','z. B. Artikel manuell prüfen')}</div>
+      <div data-route-fields="step"><label>Danach${select('next',reach(model.base),'Neues Ende')}</label></div>
+      <div data-route-fields="finish">${input('finish','Ergebnis')}</div>
+      ${p.edge>=0?button('mapRemove','Ausgang entfernen','','quiet'):''}
+      <small role="alert" id="routeError"></small>`,'Im Ablauf prüfen',()=>{
+        setRoutePreview(model,read())
+      })
+    const form=$('#dialog form'),fields=form.elements
+    function read(){
+      const value={...p,...Object.fromEntries(new FormData(form))}
+      return {...value,to:Number(value.to),next:Number(value.next)}
+    }
+    function check(){
+      const kind=fields.kind.value
+      for(const group of form.querySelectorAll('[data-route-fields]')){
+        const keys=group.dataset.routeFields.split(' ')
+        group.hidden=keys.includes('finish')?kind!=='step'||fields.next.value!=='-1':!keys.includes(kind)
+        group.querySelectorAll('input,select').forEach(el=>el.disabled=group.hidden)
+      }
+      const result=routeProposal(model,read())
+      $('#routeError').textContent=fields.label.value?result.error||'':''
+      form.querySelector('button.primary').disabled=!!result.error
+    }
+    const remove=form.querySelector('[data-act=mapRemove]')
+    if(remove)remove.onclick=event=>{
+      event.stopPropagation()
+      const removal={...p,remove:true}
+      const {error}=routeProposal(model,removal)
+      if(error){$('#routeError').textContent=error;return}
+      $('#dialog').close()
+      setRoutePreview(model,removal)
+    }
+    fields.kind.onchange=()=>{
+      if(['existing','back'].includes(fields.kind.value)){
+        fields.to.outerHTML=select('to',fields.kind.value==='back'?previous:targets,'Bitte wählen')
+      }
+      check()
+    }
+    form.oninput=check
+    check()
+    fields.label.focus()
+    fields.label.select()
+  }
+  function setRoutePreview(model,values){
+    const proposal=routeProposal(model,values)
+    if(proposal.error)return tell(proposal.error)
+    Object.assign(model.test,{proposal,selected:proposal.from,testing:false,original:false})
+    redraw()
+    focusRoute()
+  }
+  function saveRoutes(model){
+    const {book,test}=model
+    if(!test.proposal||test.original)return
+    const {graph,from}=test.proposal
+    const versions=S.variants[S.variant]
+    S.version=versions.push(steps().slice())-1
+    book.routes??={}
+    book.routes[routeKey(S.variant,S.version)]=graph
+    if(S.lab.talks.some(t=>t.feature===scopeId)){
+      featureSpace(scopeId)
+      book.fromChat=true
+    }
+    test.proposal=null
+    test.testing=false
+    test.selected=from
+    test.trail=[]
+    test.agent=false
+    keepBook()
+    mapModel().test.selected=from
+    redraw()
+    focusRoute()
+    tell(ref(S.variant,S.version)+' gespeichert')
+  }
+  function graphTree(model){
+    const {graph,test}=model,seen=new Set()
+    function branch(i,ancestors){
+      const node=graph.nodes[i]
+      if(seen.has(i))return button('mapNode:'+i,(ancestors.has(i)?'↩ Zurück zu ':'→ Weiter zu ')+(i+1)+' · '+node.name,'','routeRef')
+      seen.add(i)
+      const next=new Set([...ancestors,i])
+      const active=test.testing?test.at===i:test.selected===i
+      const visited=test.testing&&test.trail.some(x=>x.from===i)
+      const type=node.exits.length>1?'Entscheidung':node.exits.length?i?'Schritt':'Start':'Ende'
+      const fresh=test.proposal&&!test.proposal.values.remove&&!test.original&&test.proposal.to===i
+      const card=`<button type="button" class="mapNode ${visited?'visited':''} ${fresh?'routeAdded':''}" data-act="mapNode:${i}" aria-pressed="${active}">
+        <small><i></i>${i+1} · ${type}${fresh?' · Vorschau':''}${visited?' · geprüft':''}</small>
+        <b>${esc(node.name)}</b>${node.question&&node.name!==node.question?'<span>'+esc(node.question)+'</span>':''}
+      </button>`
+      const children=node.exits.map((edge,index)=>{
+        const proposed=!test.original&&test.proposal?.from===i&&test.proposal.edge===index
+        const used=test.testing&&test.trail.some(item=>item.from===i&&item.edge===index)
+        const label=node.exits.length>1?`<button class="pathName" data-act="mapEdge:${i}-${index}" title="${esc(edge.label)}">${esc(edge.label)}</button>`:''
+        return `<div class="twig ${proposed?'proposed':''} ${used?'followed':''}">${label}${branch(edge.to,next)}</div>`
+      }).join('')
+      return `<div class="routeTree">${card}${children?'<div class="twigs">'+children+'</div>':''}</div>`
+    }
+    const lanes=Math.max(2,...reach(graph).map(i=>graph.nodes[i].exits.length))
+    return '<div class="graphScroll"><div class="graphBody" style="--lanes:'+lanes+'">'+branch(0,new Set())+'</div></div>'
+  }
+  function focusRoute(){
+    const node=($('.routePreview')&&$('.twig.proposed>.pathName'))||$('.mapNode[aria-pressed=true]')
+    node?.scrollIntoView({block:'nearest',inline:'center'})
+    if($('.mapCanvas')?.clientWidth>0&&$('.flowMap').clientWidth<=695) $('.mapInspector')?.scrollIntoView({block:'start'})
+  }
+  function routeReview(model){
+    const {base,demo}=model
+    const findings=[]
+    const ids=reach(base)
+    const has=(i,label)=>base.nodes[i].exits.some(e=>e.label.toLowerCase()===label.toLowerCase())
+    function suggest(from,label,name,reason,back=-1){
+      if(!ids.includes(from)||has(from,label))return
+      if(back!==-1&&base.nodes[from].exits.some(e=>e.to===back))return
+      const values={...routeDefaults(model,from),label,name,kind:back<0?'end':'back',to:back}
+      if(!routeProposal(model,values).error)findings.push({from,reason,values})
+    }
+    if(demo?.id==='scan'){
+      suggest(2,'Barcode unlesbar','Artikel manuell erfassen','Ein beschädigtes Etikett kann nicht erneut gescannt werden.')
+      suggest(5,'Erneut prüfen','','Nach der Zeitüberschreitung fehlt ein Rückweg zur ausstehenden Bestätigung.',1)
+    }else if(demo?.id==='file'){
+      suggest(2,'Speichern fehlgeschlagen','','Bei einem Schreibfehler soll der Entwurf zum Bearbeiten erhalten bleiben.',0)
+      suggest(2,'Datei extern geändert','Änderungen vergleichen','Konflikte brauchen vor dem Speichern einen eigenen Ausgang.')
+    }else if(demo?.id==='cart'){
+      suggest(2,'Link widerrufen','Freigabe verweigert','Der Absender kann den Zugriff vor dem Ablauf zurückziehen.')
+      suggest(5,'Neuen Link erstellen','','Nach dem Ablauf fehlt ein Weg zurück zur Freigabe.',1)
+    }
+    for(const i of ids){
+      const n=base.nodes[i]
+      if(n.exits.length===1&&/prüf|speicher|bestätig|scan|send|anmeld|zahl|erstell/i.test(n.name))
+        suggest(i,'Fehlgeschlagen','Fehler anzeigen','Für „'+n.name+'“ ist bisher nur der Erfolgsweg modelliert.')
+      if(i&&!n.exits.length&&/fehl|ungültig|abgelaufen|abgewiesen/i.test(n.name)){
+        const before=ids.find(x=>base.nodes[x].exits.some(e=>e.to===i))
+        if(before!==undefined)suggest(i,'Erneut versuchen','','Dieser Fehler endet ohne Möglichkeit zur Korrektur.',before)
+      }
+    }
+    if(!ids.some(i=>base.nodes[i].exits.some(e=>/abbrech|abbruch|stornier|beenden/i.test(e.label))))
+      suggest(ids.find(i=>base.nodes[i].exits.length>1)??0,'Abbrechen','Vorgang beendet','Es gibt noch keinen ausdrücklich benannten Weg zum Abbrechen.')
+    return findings
+  }
+  function routeAssistant(model){
+    const {test}=model
+    const rec=test.review
+    return `<section class="routeAssistant"><div class="row">${face(routeAgent())}<b>${esc(S.actors[routeAgent()].name)}</b>
+      <span class="spacer"></span>${button('mapDetails','Details')}</div>
+      <div class="routeConversation"><div class="nativeHistory"></div>
+        ${rec.map((f,i)=>`<div class="routeFinding"><small>Schritt ${f.from+1} · ${esc(model.base.nodes[f.from].name)}</small>
+        <b>${i+1}. ${esc(f.values.label)}</b><p>${esc(f.reason)}</p>
+        <small>→ ${esc(f.values.kind==='end'?f.values.name:model.base.nodes[f.values.to]?.name)}</small>
+        ${button('mapPropose:'+i,'Im Ablauf zeigen','','quiet')}</div>`).join('')}</div>
+      <div class="nativeMount"></div></section>`
+  }
+  function routeAgent(){
+    const who=S.lab.talks.find(t=>t.feature===scopeId)?.actor
+    return S.actors[who]?who:S.active
+  }
+  function reviewReply(m,text){
+    const t=m.test
+    const number=text.match(/(?:#|vorschlag\s+)(\d+)/i)
+    const index=number?Number(number[1])-1:0
+    const suggestion=t.review[index]
+    if(!suggestion)return 'Wähle einen Schritt im Ablauf und ergänze dort einen Ausgang.'
+    if(/warum|weshalb/i.test(text))return suggestion.reason
+    const v={...suggestion.values}
+    const back=text.match(/(?:zu|zurück zu)\s+(?:schritt\s*)?(\d+)/i)
+    const name=text.match(/(?:ende|ergebnis)\s*:\s*(.+)/i)
+    const label=text.match(/[„“"]([^“”"]+)[“”"]/)
+    if(back){
+      v.to=Number(back[1])-1
+      v.kind=routeTypes(m.base,v.from).previous.includes(v.to)?'back':'existing'
+      if(!reach(m.base).includes(v.to))return 'Das Ziel fehlt im aktuellen Ablauf. Wähle eine sichtbare Schrittnummer.'
+    }
+    if(name){v.kind='end';v.name=name[1].trim()}
+    if(label)v.label=label[1].trim()
+    if(!back&&!name&&!label&&!/zeig|prüf|vorschlag/i.test(text))return 'Zum Beispiel „Vorschlag 1 zurück zu Schritt 1“ oder „Vorschlag 1 Ende: Abgebrochen“.'
+    const result=routeProposal(m,v)
+    if(result.error)return result.error
+    t.review[index]={...suggestion,values:v}
+    return 'Vorschlag '+(index+1)+' · '+v.label+' → '+result.graph.nodes[result.to].name+'. Öffne die Vorschau, um diesen Weg zu prüfen.'
+  }
+  function routeControls(m){
+    const {test,graph}=m
+    const from=test.selected,n=graph.nodes[from]
+    const exits=n.exits.map((e,i)=>`<button class="routeExit" data-act="mapEdge:${from}-${i}"><span>${esc(e.label)}</span><small>→ ${e.to+1} · ${esc(graph.nodes[e.to].name)}</small></button>`).join('')
+    return `<div class="routeEditing">
+      ${button('mapAdd',n.exits.length>1?'Ausgang hinzufügen':'Verzweigung hinzufügen','plus','primary')}
+      ${n.exits.length>1?'<h3>Ausgänge bearbeiten</h3>'+exits:''}
+      </div>`
+  }
+  function routePreview(m){
+    const {test}=m,p=test.proposal
+    const e=p.values.remove?m.base.nodes[p.from].exits[p.values.edge]:p.graph.nodes[p.from].exits[p.edge]
+    return `<div class="routePreview"><small>Vorschau · noch nicht übernommen</small><h2>${p.values.remove?'Entfernen · ':''}${esc(e.label)}</h2>
+      <p>${esc(p.graph.nodes[p.from].name)} → ${esc(p.graph.nodes[p.to].name)}</p>
+      <div class="row wrap">${button('mapOriginal','Original','',test.original?'on':'quiet')}${button('mapPreview','Vorschau','',test.original?'quiet':'on')}</div>
+      <div class="mapChoices">${button('mapSave','Als v'+(S.variants[S.variant].length+1)+' übernehmen','','primary',test.original)}
+      ${button('mapTry','Weg durchspielen','','')}${button('mapAdjust','Anpassen')}${button('mapDiscard','Verwerfen')}</div></div>`
+  }
+  function routeTest(m){
+    const {test,graph,demo}=m
+    const n=graph.nodes[test.at]
+    const history=test.trail.map(({from,edge})=>'<li>'+esc(graph.nodes[from].name)+' · '+esc(graph.nodes[from].exits[edge].label)+'</li>').join('')
+    const canResolve=demo&&test.at>=3&&test.at<=5
+    return `<div class="mapTestHead"><small>${test.proposal?'Vorschautest':'Interaktiver Test'} · Schritt ${test.trail.length+1}</small>${button('mapReset','Neu starten','undo')}</div>
+      <h2>${esc(n.name)}</h2>${n.question&&n.name!==n.question?'<p>'+esc(n.question)+'</p>':''}
+      ${demo&&(test.at<3||canResolve)?sampleState(demo,test):''}
+      <div class="mapChoices">${n.exits.map((e,i)=>button('mapTake:'+i,e.label,'',i?'':'primary')).join('')||
+        '<b>Ende erreicht</b>'+button('mapAgain','Von vorne','','')}
+        ${test.trail.length?button('mapBack','Einen Schritt zurück'):''}
+        ${test.proposal?button('mapTest','Zur Vorschau'):''}</div>
+        ${history?'<h3>Testverlauf</h3><ol>'+history+'</ol>':''}`
+  }
+  function routeAction(op,arg,m){
+    const {book,test,graph,base}=m
+    if(op==='mapReview'){
+      test.review??=routeReview(m)
+      test.agent=true
+      test.testing=false
+    }else if(op==='mapDetails')test.agent=false
+    else if(op==='mapPropose')return setRoutePreview(m,test.review[+arg].values)
+    else if(op==='mapAdd')return routeForm(m)
+    else if(op==='mapEdge'){
+      const [from,index]=arg.split('-').map(Number)
+      if(!test.proposal&&!test.testing)return routeForm(m,routeDefaults(m,from,index))
+      return
+    }else if(op==='mapAdjust')return routeForm(m,{...test.proposal.values,remove:false})
+    else if(op==='mapOriginal'||op==='mapPreview'){
+      test.original=op==='mapOriginal'
+      test.selected=test.proposal.from
+    }else if(op==='mapSave')return saveRoutes(m)
+    else if(op==='mapDiscard'){
+      test.selected=test.proposal.from
+      test.proposal=null
+      test.original=false
+      test.testing=false
+    }else if(op==='mapNode'){
+      test.agent=false
+      test.selected=+arg
+      test.testing=false
+    }else if(op==='mapTest'&&test.testing){
+      test.testing=false
+      test.selected=test.at
+    }else if(['mapTest','mapTry','mapAgain','mapReset','mapJump'].includes(op)){
+      test.original=false
+      test.agent=false
+      Object.assign(test,{at:op==='mapTry'?test.proposal.from:op==='mapJump'?2:0,branch:-1,trail:[],testing:true,fixed:false})
+      if(op==='mapReset')Object.assign(test,{note:'Rückmeldung für das nächste Review',quantity:2,copy:2})
+    }else if(op==='mapTake'||op==='mapBack'){
+      if(op==='mapTake'){
+        const edge=graph.nodes[test.at].exits[+arg]
+        if(!edge)return
+        test.trail.push({from:test.at,edge:+arg})
+        test.at=edge.to
+      }else if(test.trail.length)test.at=test.trail.pop().from
+      test.branch=m.demo&&test.at>=3&&test.at<=5?test.at-3:-1
+      test.fixed=false
+      test.copy=test.quantity
+    }else if(op==='mapResolve')test.fixed=true
+    else if(op==='mapQty'){
+      const key=test.branch===1?'copy':'quantity'
+      test[key]=Math.max(1,Math.min(9,test[key]+Number(arg)))
+    }
+    redraw()
+    focusRoute()
+    if(test.agent&&!test.proposal)$('#routeMessage')?.focus({preventScroll:true})
+    else if(test.testing)$('.mapChoices button')?.focus({preventScroll:true})
+    else if(test.proposal)$('[data-act=mapTry]')?.focus({preventScroll:true})
+    else $('.mapNode[aria-pressed=true]')?.focus({preventScroll:true})
+  }
+  function routeChat(m,entries){
+    const {test}=m
+    entries.actor('Ich habe '+reach(m.base).length+' Schritte geprüft. '+(test.review.length?
+      (test.review.length===1?'Ich sehe eine mögliche Lücke. ':'Ich sehe '+test.review.length+' mögliche Lücken. ')+'Wähle einen Vorschlag oder beschreibe eine Änderung.':
+      'Die simulierte Prüfung hat keine weiteren Hinweise.'))
+    for(const entry of test.messages){entries.user(entry.user,entry.meta);entries.actor(entry.answer)}
+  }
   const testsByFlow=new Map()
   function mapModel(){
     const book=S.books[S.currentBook]
-    const demo=flowDemo&&S.variant===0&&S.version===0?flowSamples.find(x=>x.id===book?.demo):null
+    const saved=storedRoutes(book,S.variant,S.version)
+    const demo=flowDemo?flowSamples.find(x=>x.id===(saved?.demo||(S.variant===0&&S.version===0?book?.demo:null))):null
     const key=[scopeId,S.currentBook,S.variant,S.version].join(':')
     if(!testsByFlow.has(key))testsByFlow.set(key,{at:0,branch:-1,selected:0,testing:false,note:'Rückmeldung für das nächste Review',quantity:2,copy:2})
     const test=testsByFlow.get(key)
     const nodes=demo?[demo.start,demo.action,demo.decision,...demo.paths.map(p=>p[2])]:steps()
     const labels=nodes.map((_,i)=>!i?'Start':demo?i===1?'System':i===2?'Entscheidung':i===5&&demo.id!=='file'?'Fehlerpfad':'Ergebnis':i===nodes.length-1?'Ergebnis':'Schritt')
-    return {book,demo,test,nodes,labels,key}
+    test.messages??=[]
+    test.trail??=[]
+    const base=saved||makeRoutes(nodes,demo)
+    const graph=test.proposal&&!test.original?test.proposal.graph:base
+    return {book,demo,test,nodes,labels,key,base,graph,custom:!!(saved||test.proposal)}
   }
   function mapNode(model,i){
     const {test,nodes,labels,demo}=model
@@ -12792,15 +13279,26 @@ const workspace = ((root) => {
     const lane=nodes.slice(0,demo?3:nodes.length).map((_,i)=>mapNode(model,i)).join('')
     const branches=demo?`<div class="mapFork">${demo.paths.map((path,i)=>`<div class="mapLane ${test.testing&&test.branch===i?'took':''}">
       <span class="edgeName">${esc(path[0])}</span>${mapNode(model,i+3)}</div>`).join('')}</div>`:''
+    const editing=!test.testing&&!test.proposal&&!test.agent
+    const node=model.graph.nodes[test.selected]
+    const versionPicker=S.variants[S.variant].length>1?`<select class="graphVersions" id="version" aria-label="Flow-Version">${options(S.variants[S.variant].map((_,i)=>'v'+(i+1)),S.version)}</select>`:''
+    const panel=test.testing?(model.custom?routeTest(model):testPanel(model)):
+      test.proposal?routePreview(model):test.agent?routeAssistant(model):
+      model.custom?`<small>Schritt ${test.selected+1} · ${node.exits.length>1?'Entscheidung':node.exits.length?'Aktion':'Ende'}</small><h2>${esc(node.name)}</h2>
+      ${node.question&&node.question!==node.name?'<p>'+esc(node.question)+'</p>':''}
+      ${book.boardLinks?.[S.variant]?.sources[test.selected]?button('sourceBoard:'+book.boardLinks[S.variant].sources[test.selected].id,'Auf dem Board zeigen'):''}`:nodePanel(model)
     return `<nav class="mapBar">
       ${S.lab.talks.some(t=>t.feature===scopeId)?button('featureHome','Zum Feature'):''}
       ${flowDemo?`<select id="demoPicker" aria-label="Demo wechseln">${flowSamples.map(f=>'<option value="'+f.id+'" '+(f.feature===scopeId?'selected':'')+'>'+esc(f.title)+'</option>').join('')}</select>`:demoLink()}
-      <div class="spacer"></div>${button('mapEditor','Bearbeiten','pen')}${button('mapTest',test.testing?'Test beenden':'Test starten','play',test.testing?'on':'primary')}
+      ${versionPicker}<div class="spacer"></div>
+      ${!test.proposal?button('mapEditor','Versionen','pen'):''}
+      ${!test.proposal&&!test.testing?button('mapReview','Flow prüfen','chat',test.agent?'on':''):''}
+      ${button('mapTest',test.testing?'Test beenden':'Test starten','',test.testing?'on':'primary')}
       </nav>
       <main class="flowMap">
         <section class="mapCanvas" aria-label="Visueller Ablauf"><div class="mapHeading"><small>${demo?'Demo · ':''}${ref(S.variant,S.version)}</small><h1>${esc(book?.title||S.title||'User Flow')}</h1></div>
-        <div class="mapDiagram"><div class="mapLaneMain">${lane}</div>${branches}</div></section>
-        <aside class="mapInspector" aria-label="${test.testing?'Interaktiver Test':'Schrittdetails'}">${test.testing?testPanel(model):nodePanel(model)}</aside>
+        ${model.custom?graphTree(model):'<div class="mapDiagram"><div class="mapLaneMain">'+lane+'</div>'+branches+'</div>'}</section>
+        <aside class="mapInspector" aria-label="${test.testing?'Interaktiver Test':test.agent?'Flow-Prüfung':'Schrittdetails'}">${panel}${editing?routeControls(model):''}</aside>
       </main>`
   }
   function demoLink(){
@@ -12816,7 +13314,7 @@ const workspace = ((root) => {
       ${link?'<h3>Ziel</h3><p>'+esc(link.goal)+'</p>':''}
       ${source?'<h3>Quelle · Notiz '+source.id+'</h3><p>'+esc(source.text)+'</p>'+button('sourceBoard:'+source.id,'Auf dem Board zeigen','','quiet',!S.notes.some(n=>n.id===source.id)):''}
       ${demo&&i>=3?'<h3>Auslöser</h3><p>'+esc(demo.paths[i-3][0])+'</p>':''}
-      ${button('mapTest','Durchspielen','','primary')}
+
       ${demo&&i>=3?button('mapJump','Entscheidung testen'):''}`
   }
   function sampleState(demo,test){
@@ -12853,7 +13351,10 @@ const workspace = ((root) => {
   function mapAction(op,arg){
     if(op==='mapOpen'){S.flowMap=true;redraw();return}
     if(op==='mapEditor'){S.flowMap=false;redraw();return}
-    const {test,demo,nodes}=mapModel()
+    const model=mapModel()
+    if(model.custom||['mapReview','mapDetails','mapPropose','mapAdd','mapEdge'].includes(op))return routeAction(op,arg,model)
+    const {test,demo,nodes}=model
+    test.agent=false
     const i=Number(arg)
     if(op==='mapNode'){test.selected=i;test.testing=false}
     if(op==='mapTest'){
@@ -13364,6 +13865,7 @@ const workspace = ((root) => {
         preview()
         return
       case 'branch':
+        carryRoutes(S.books[S.currentBook],S.variant,S.version,S.variants.length,0,steps())
         S.variants.push([steps().slice()])
         S.variant = S.variants.length - 1
         S.version = 0
@@ -13378,6 +13880,7 @@ const workspace = ((root) => {
         modal('Neue Version', field('Schritt', steps()[n] || ''), 'Als neue Version speichern', (d) => {
           let next = steps().slice()
           next[op === 'append' ? next.length : n] = d.value
+          carryRoutes(S.books[S.currentBook],S.variant,S.version,S.variant,S.variants[S.variant].length,next)
           S.variants[S.variant].push(next)
           S.version = S.variants[S.variant].length - 1
           log('Flow · ' + ref(S.variant, S.version))

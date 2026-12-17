@@ -34,6 +34,8 @@ Im [Whiteboard-Beispiel](../.scratch/design-studio/prototype/produktstudio-gesam
 
 Die [Flow-Demos](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#features) enthalten drei vorbereitete Entscheidungen. Öffne im Feature „Ablauf ansehen“ und starte den Test. Im [Wareneingang](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=scan) verändert ein Doppelscan den Bestand erst nach der Bestätigung. Beim [Dateiwechsel](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=file) entscheidest du über ungespeicherten Text. Beim [Teilen eines Warenkorbs](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=flows#demo=cart) kannst du Leserechte, eine eigene Kopie und einen abgelaufenen Link prüfen.
 
+Für [eigene Verzweigungen](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md#eigene-verzweigungen) wähle einen Schritt im Diagramm. „Flow prüfen“ simuliert die Suche nach fehlenden Wegen im gesamten Ablauf. Verfeinere einen Vorschlag im Chat und teste ihn direkt an der Entscheidung. Erst die Übernahme legt eine neue Version an.
+
 ## Bisheriger App-Flow 01 · Von der Idee zur zweiten spielbaren Version
 
 **Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)
