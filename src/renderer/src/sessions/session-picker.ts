@@ -53,7 +53,7 @@ export type PickerChoice =
   | { kind: 'new'; what: NewKind }
 
 /** Was gewählt ist, nachgeschlagen (`pickerSelection`); `blocked`: noch nichts gewählt, oder es geht nicht (mehr). */
-export type PickerSelection<S extends { id: string }> = {
+type PickerSelection<S extends { id: string }> = {
   target: { kind: 'new'; what: NewKind } | { kind: 'shell'; id: string } | { kind: 'session'; session: S } | undefined
   blocked: boolean
 }
@@ -82,7 +82,7 @@ export function pickerSelection<S extends { id: string }>(
 }
 
 /** Wohin die Wahl kommt: an eine Seite oder in ein leeres Feld (`into`, nicht für Neues). */
-export type Placement<Id extends string = string> =
+type Placement<Id extends string = string> =
   | { kind: 'new'; edge: Edge; what: NewKind }
   | { kind: 'shell'; at: Edge | 'into'; id: string }
   | { kind: 'session'; at: Edge | 'into'; id: Id }

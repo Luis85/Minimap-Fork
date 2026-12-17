@@ -16,7 +16,7 @@ export type ChatMenuAction =
   | 'togglePaused'
   | 'archive'
 
-export interface ChatMenuEntry {
+interface ChatMenuEntry {
   action: ChatMenuAction
   label: string
   disabled?: boolean
