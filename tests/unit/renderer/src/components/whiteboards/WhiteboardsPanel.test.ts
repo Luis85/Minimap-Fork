@@ -1,8 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
+import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -54,6 +56,26 @@ describe('Seitenleiste Whiteboards', () => {
     await flushPromises()
     expect(useViewStore().page).toBe('whiteboards')
     expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBe('true')
+  })
+
+  it('aus einem offenen Board führt „Alle Whiteboards“ erst nach der Rückfrage zur Übersicht', async () => {
+    const wrapper = mount(WhiteboardsPanel)
+    const library = useWhiteboardLibraryStore()
+    library.open({ scope: 'project', path: 'plan.canvas', name: 'Plan' })
+    const answer = vi.fn(() => Promise.resolve(false))
+    const unregister = useWhiteboardEditorStore().register(answer)
+
+    await wrapper.get('li[data-key="all"]').trigger('click')
+    await flushPromises()
+    expect(answer).toHaveBeenCalledTimes(1)
+    expect(library.opened?.path).toBe('plan.canvas')
+
+    answer.mockResolvedValue(true)
+    await wrapper.get('li[data-key="all"]').trigger('click')
+    await flushPromises()
+    expect(library.opened).toBeUndefined()
+    expect(useViewStore().page).toBe('whiteboards')
+    unregister()
   })
 
   it('der Fokus geht auf „Alle Whiteboards“', async () => {

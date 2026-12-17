@@ -48,6 +48,8 @@ export async function xyflowModule(flow: FlowState) {
         'reconnect',
         'reconnectEnd',
         'nodeDoubleClick',
+        'nodeContextMenu',
+        'edgeContextMenu',
         'nodeDragStart',
         'nodeDrag',
         'nodeDragStop',
@@ -63,6 +65,7 @@ export async function xyflowModule(flow: FlowState) {
     setupVueFlow: () => ({
       fitView: flow.fitView,
       setCenter: vi.fn(),
+      setViewport: vi.fn(),
       screenToFlowPosition: (point: { x: number; y: number }) => point,
       updateNode: vi.fn(),
       updateNodeDimensions: noop,

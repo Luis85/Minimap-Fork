@@ -39,10 +39,11 @@ function openBoth(scope: WhiteboardScope = 'project', save = saved('h2')) {
 const nodesOf = (wrapper: ReturnType<typeof mountWithApp>['wrapper']) =>
   wrapper.getComponent({ name: 'VueFlow' }).props('nodes') as { id: string }[]
 
+/** „Text“ in der Leiste der Vorschau oder, im Board, in den Zeichenwerkzeugen (whiteboard-canvas/07). */
 async function addText(wrapper: ReturnType<typeof mountWithApp>['wrapper']): Promise<void> {
   await wrapper
-    .findAll('[aria-label="Canvas bearbeiten"] button')
-    .find((b) => b.text() === 'Text')!
+    .findAll('[aria-label="Canvas bearbeiten"] button, [aria-label="Zeichenwerkzeuge"] button')
+    .find((b) => b.text() === 'Text' || b.attributes('aria-label') === 'Text')!
     .trigger('click')
   await flushPromises()
 }

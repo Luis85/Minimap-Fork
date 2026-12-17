@@ -8,12 +8,11 @@
  * `use-canvas-editing.ts`, `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim
  * ersten Stand an.
  */
-import { computed, markRaw, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
-import { moveNodes, resizeNode, setNodeFields } from '../../../../shared/canvas/edit'
+import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { moveNodes } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
-import { useExternalOpen } from '../../composables/use-external-open'
 import type { CanvasTheme } from '../../canvas/colors'
-import { canvasContextKey, type CanvasContext } from '../../composables/use-canvas-context'
+import { useCanvasBoard } from '../../composables/use-canvas-board'
 import { useCanvasContent } from '../../composables/use-canvas-content'
 import { useCanvasEditing } from '../../composables/use-canvas-editing'
 import { useCanvasSurface } from '../../composables/use-canvas-surface'
@@ -23,19 +22,23 @@ import { useWhiteboardSync } from '../../composables/use-whiteboard-sync'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
 import { useCanvasDocumentsStore } from '../../stores/canvas-documents'
 import { applyConnect } from '../../canvas/connect'
-import { openBanner as bannerOfOpen, type CanvasMode } from '../../canvas/notice'
+import type { CanvasMode } from '../../canvas/notice'
 import { collapsedGroups, toFlow } from '../../canvas/flow'
-import { dragSet, nodeText } from '../../canvas/interaction'
+import { dragSet } from '../../canvas/interaction'
 import { useCanvasLeave } from '../../composables/use-canvas-leave'
 import { useCanvasSync } from '../../composables/use-canvas-sync'
+import { useCanvasViewContext } from '../../composables/use-canvas-view-context'
 import { markerColors as colorsOfEdges } from '../../canvas/sources'
-import { createTextEdit } from '../../composables/use-text-edit'
 import { useMessages } from '../../composables/use-i18n'
 import FileSearch from '../search/FileSearch.vue'
+import ContextMenu from '../ui/ContextMenu.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import CanvasBoardHead from './CanvasBoardHead.vue'
 import CanvasEdge from './CanvasEdge.vue'
+import CanvasInspector from './CanvasInspector.vue'
 import CanvasMarkers from './CanvasMarkers.vue'
 import CanvasNode from './CanvasNode.vue'
+import CanvasQuickBar from './CanvasQuickBar.vue'
 import CanvasStyleBar from './CanvasStyleBar.vue'
 import CanvasSurface from './CanvasSurface.vue'
 import CanvasToolbar from './CanvasToolbar.vue'
@@ -48,17 +51,18 @@ const props = defineProps<{
   scope?: WhiteboardScope
   /** Nur das aktive Feld reagiert auf die Tastatur. */
   active: boolean
+  /** Der Name eines Boards der Bibliothek für seinen Kopf über der Fläche. */
+  name?: string | undefined
+  /** Die Kennung der Überschrift im Kopf, für `aria-labelledby` der Seite. */
+  headingId?: string | undefined
 }>()
 const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
 const t = useMessages()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
 const theme: CanvasTheme = 'dark'
-
-const setTimer = (fn: () => void, ms: number) => {
-  const id = setTimeout(fn, ms)
-  return () => clearTimeout(id)
-}
+/** Ein Board der Bibliothek: randlose Fläche, Werkzeuge links, Schnellaktionen und Inspektor (whiteboard-canvas/07). */
+const board = props.pane === undefined
 // Dieselbe Datei hat über Explorer und Bibliothek dasselbe Dokument; nur die Datei bestimmt, wohin es schreibt.
 const shared = useCanvasDocumentsStore().acquire({ scope: props.scope ?? 'project', path: props.path })
 const canvas = shared.document
@@ -98,36 +102,8 @@ const { files, lookup, sendWatched } = useCanvasContent({
 })
 
 // --- Bearbeiten ---
-const edit = createTextEdit({
-  textOf: (id) => nodeText(canvas.doc.value, id),
-  commit: (id, text, undoGroup) => canvas.apply((d) => setNodeFields(d, [id], { text }), { undoGroup }),
-  hold: (id) => canvas.hold(id),
-  canEdit: () => canvas.canEdit.value,
-  setTimer
-})
-
-// Ruhte die Datei, kommt vorgemerkter Text jetzt ins Dokument.
-watch(canvas.canEdit, (can) => can && edit.resume())
-
-const externalOpen = useExternalOpen()
-/** Hinweis über der Fläche, solange eine Datei im Standardprogramm aufgeht oder wenn es nicht ging. */
-const openBanner = computed(() =>
-  bannerOfOpen(externalOpen.opening.value, externalOpen.failure.value, t.value.files.preview)
-)
-
-provide(canvasContextKey, {
-  theme,
-  uid,
-  ...lookup,
-  openFile: (path) => void externalOpen.open(path),
-  editable: () => editable.value,
-  edit,
-  resizeStart: controller.beginInteraction,
-  resizeEnd: (id, box) => {
-    canvas.apply((d) => resizeNode(d, id, box))
-    controller.endInteraction()
-  }
-} satisfies CanvasContext)
+const { beginInteraction, endInteraction } = controller
+const { edit, openBanner } = useCanvasViewContext({ canvas, theme, uid, lookup, beginInteraction, endInteraction })
 
 /** Auswahl, Leisten und neue Knoten; `reactive`, damit die Vorlage Werte statt Refs sieht. */
 const bars = reactive(
@@ -139,6 +115,19 @@ const bars = reactive(
     surface: () => surface.value,
     files,
     edit
+  })
+)
+/** Schnellaktionen, Kontextmenü und Inspektor eines Boards. */
+const view = reactive(
+  useCanvasBoard({
+    doc: canvas.doc,
+    apply: (change) => canvas.apply(change),
+    editable: () => editable.value,
+    flow: controller.flow,
+    surface: () => surface.value,
+    selection: computed(() => bars.selection),
+    clearSelection,
+    remove: bars.remove
   })
 )
 
@@ -184,33 +173,99 @@ onBeforeUnmount(sync.stop)
       <p v-if="openBanner" class="canvas-banner notice-banner" :role="openBanner.role" :aria-busy="openBanner.busy">
         {{ openBanner.text }}
       </p>
-      <CanvasSurface
-        :controller="controller"
-        :node-types="nodeTypes"
-        :edge-types="edgeTypes"
-        @dblclick="bars.onDoubleClick"
-        @node-double-click="bars.onNodeDoubleClick"
-      >
-        <template #markers><CanvasMarkers :uid="uid" :colors="markerColors" /></template>
-        <CanvasToolbar
-          :disabled="!editable"
-          @text="bars.addText()"
-          @file="bars.searching = true"
-          @link="bars.addLink"
-          @group="bars.addGroup"
-        />
-        <CanvasStyleBar
-          v-if="editable && bars.hasSelection"
-          :nodes="bars.selectedNodes"
-          :edges="bars.selectedEdges"
+      <div class="canvas-stage" :class="{ board }">
+        <CanvasSurface
+          :controller="controller"
+          :node-types="nodeTypes"
+          :edge-types="edgeTypes"
+          @dblclick="bars.onDoubleClick"
+          @node-double-click="bars.onNodeDoubleClick"
+          @node-context-menu="board && view.onNodeMenu($event)"
+          @edge-context-menu="board && view.onEdgeMenu($event)"
+        >
+          <template #markers><CanvasMarkers :uid="uid" :colors="markerColors" /></template>
+          <CanvasBoardHead
+            v-if="board"
+            :name="name ?? ''"
+            :heading-id="headingId"
+            :disabled="!editable"
+            @content="bars.searching = true"
+            @more="(x, y) => view.openMenu(x, y, false)"
+          />
+          <template v-else>
+            <CanvasToolbar
+              :disabled="!editable"
+              @text="bars.addText()"
+              @file="bars.searching = true"
+              @link="bars.addLink"
+              @group="bars.addGroup"
+            />
+            <CanvasStyleBar
+              v-if="editable && bars.hasSelection"
+              :nodes="bars.selectedNodes"
+              :edges="bars.selectedEdges"
+              @node-fields="bars.onNodeFields"
+              @node-style="bars.onNodeStyle"
+              @edge-fields="bars.onEdgeFields"
+              @edge-style="bars.onEdgeStyle"
+              @flip="bars.onFlip"
+              @remove="bars.remove"
+            />
+          </template>
+          <template v-if="board" #overlay>
+            <CanvasToolbar
+              vertical
+              class="palette"
+              :disabled="!editable"
+              @text="bars.addText()"
+              @file="bars.searching = true"
+              @link="bars.addLink"
+              @group="bars.addGroup"
+              @undo="canvas.undo()"
+              @redo="canvas.redo()"
+            />
+            <CanvasQuickBar
+              v-if="editable && bars.hasSelection"
+              :target="view.target"
+              :area="view.area"
+              :nodes="bars.selectedNodes"
+              :edges="bars.selectedEdges"
+              @node-fields="bars.onNodeFields"
+              @node-style="bars.onNodeStyle"
+              @edge-fields="bars.onEdgeFields"
+              @edge-style="bars.onEdgeStyle"
+              @flip="bars.onFlip"
+              @remove="bars.remove"
+              @more="(x, y) => view.openMenu(x, y, true)"
+            />
+          </template>
+        </CanvasSurface>
+        <CanvasInspector
+          v-if="board && view.inspectorOpen && view.subject"
+          :subject="view.subject"
+          :board-name="name ?? ''"
+          :editable="editable"
+          @close="view.closeInspector"
+          @geometry="view.setGeometry"
           @node-fields="bars.onNodeFields"
           @node-style="bars.onNodeStyle"
           @edge-fields="bars.onEdgeFields"
           @edge-style="bars.onEdgeStyle"
           @flip="bars.onFlip"
           @remove="bars.remove"
+          @edit-text="edit.begin"
+          @jump="view.jump"
+          @fit="view.fitSelection"
         />
-      </CanvasSurface>
+      </div>
+      <ContextMenu
+        v-if="view.menu"
+        :items="view.menuItems"
+        :x="view.menu.x"
+        :y="view.menu.y"
+        :label="t.whiteboardEditor.menu.label"
+        @close="view.closeMenu"
+      />
       <FileSearch v-if="bars.searching" @close="bars.searching = false" @open="bars.addFile" />
     </template>
   </div>
@@ -226,6 +281,36 @@ onBeforeUnmount(sync.stop)
   min-height: 0;
   overflow: hidden;
   background: var(--base);
+}
+
+/* Fläche und Inspektor nebeneinander; das Board reicht ohne Abstand an alle Kanten (whiteboard-canvas/07). */
+.canvas-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+/* Die Werkzeuge eines Boards schweben links unter dem Kopf. */
+.canvas-stage :deep(.palette) {
+  position: absolute;
+  top: 56px;
+  left: 10px;
+  z-index: 10;
+  max-height: calc(100% - 68px);
+}
+
+/* Schmal überdeckt der Inspektor die Fläche, statt sie zu teilen. */
+@container (max-width: 620px) {
+  .canvas-stage.board :deep(.inspector) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+  }
 }
 
 /* Der Hinweis selbst wie in der Vorschau: `.notice-banner` in styles/components.css. */

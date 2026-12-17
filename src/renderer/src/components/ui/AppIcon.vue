@@ -75,7 +75,12 @@ const paths = {
   filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z',
   // Branch-Menü in der Git-Leiste (git-integration/11, I17, I19).
   down: 'm5 8 5 5 5-5',
-  trash: 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6'
+  trash: 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6',
+  // Werkzeugleiste im Editor eines Whiteboards (whiteboard-canvas/07): Auswahl, Text, Gruppe, Wiederholen.
+  pointer: 'M5 3.5 15 9.5l-4.5 1-2 4.5-3.5-11.5Z',
+  text: 'M4.5 5V3.5h11V5M10 3.5v13m-2.5 0h5',
+  group: 'M3.5 6V3.5H6m8 0h2.5V6m0 8v2.5H14m-8 0H3.5V14M7 7.5h6v5H7z',
+  redo: 'M12.5 4.5 16 8l-3.5 3.5M15.5 8h-7a4 4 0 0 0 0 8H11'
 }
 
 defineProps<{ name: keyof typeof paths }>()

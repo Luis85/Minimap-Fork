@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Background, VueFlow, type Node } from '@xyflow/vue'
+import { Background, VueFlow, type EdgeMouseEvent, type Node, type NodeMouseEvent } from '@xyflow/vue'
 import '@xyflow/vue/dist/base.css'
 import { computed, ref, type Component } from 'vue'
 import type { useCanvasSurface } from '../../composables/use-canvas-surface'
@@ -10,7 +10,11 @@ const props = defineProps<{
   nodeTypes: Record<string, Component>
   edgeTypes: Record<string, Component>
 }>()
-const emit = defineEmits<{ nodeDoubleClick: [event: { node: Node }] }>()
+const emit = defineEmits<{
+  nodeDoubleClick: [event: { node: Node }]
+  nodeContextMenu: [event: NodeMouseEvent]
+  edgeContextMenu: [event: EdgeMouseEvent]
+}>()
 const { uid, flow, surface, nodes, edges, connections, dragStart, dragMove, dragStop } = props.controller
 const { onConnectStart, onConnect, onConnectEnd, onReconnectStart, onReconnect, onReconnectEnd } = connections
 const editable = computed(props.controller.editable)
@@ -53,6 +57,8 @@ function onNodesInitialized(): void {
       @reconnect="onReconnect"
       @reconnect-end="onReconnectEnd"
       @node-double-click="emit('nodeDoubleClick', $event)"
+      @node-context-menu="emit('nodeContextMenu', $event)"
+      @edge-context-menu="emit('edgeContextMenu', $event)"
       @node-drag-start="dragStart"
       @node-drag="dragMove"
       @node-drag-stop="dragStop"
@@ -64,6 +70,8 @@ function onNodesInitialized(): void {
     </VueFlow>
 
     <div v-if="$slots['default']" ref="bars" class="canvas-bars"><slot /></div>
+    <!-- Frei über der Fläche gesetzt, etwa Werkzeuge und Schnellaktionen eines Whiteboards (whiteboard-canvas/07). -->
+    <slot name="overlay" />
   </div>
 </template>
 <style scoped>
