@@ -1,6 +1,7 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
+import { interactionsStartArguments } from '../../../shared/interactions/mcp'
 import { isolated } from './access'
 import type { ClaudeModes } from './protocol'
 
@@ -56,7 +57,17 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
   return { ask: [], allow: [] }
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
+/**
+ * Ohne `interactions` bleibt jede MCP-Konfiguration zu (leere Liste). Mit ihr bekommt der Lauf genau
+ * den Server `minimap-interactions` aus der Datei und genau seine acht Werkzeuge (`--allowedTools`);
+ * `--strict-mcp-config` hält die Server des Nutzers fern.
+ */
+function mcpArgs(interactions: { configPath: string } | undefined) {
+  if (interactions) return ['--strict-mcp-config', ...interactionsStartArguments(interactions.configPath)]
+  return ['--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: {} })]
+}
+
+export function printArgs({ sessionId, config }: NativeStart, resume: boolean, interactions?: { configPath: string }) {
   const { ask, allow } = writeTools(config)
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
   const mode = permissionMode(config.profile)
@@ -81,9 +92,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    '--strict-mcp-config',
-    '--mcp-config',
-    JSON.stringify({ mcpServers: {} }),
+    ...mcpArgs(interactions),
     '--no-chrome',
     '--settings',
     JSON.stringify({
