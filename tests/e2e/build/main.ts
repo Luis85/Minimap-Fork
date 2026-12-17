@@ -13,9 +13,11 @@ import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
+import { exposeInteractionGuests } from './interaction-guests'
 
 const parts = hostParts(platform)
 const files = { ...parts.files }
+exposeInteractionGuests(parts.files)
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
 // enthaltenen Servers ist ersetzt. Alle anderen Prüfungen bleiben aktiv.
 if (!platform.printClaude) throw new Error('Ersatz für Claude fehlt')

@@ -107,7 +107,7 @@ Die Stufe `fake` ersetzt Plattform und Claude Code (`tests/fakes/`, `tests/e2e/f
 - **Hilfen:** unter `tests/e2e/support/` (Gerüst, Treiber, Rahmen Nordlicht, Wege durch die App, Terminal lesen und schreiben); was nur ein Job braucht, in seiner `ausgangslage.mjs`.
 - **Rahmen:** `nordlicht()` bleibt um jede Datei; die Titel darunter sind `<Job> › <Use Case>`.
 - **Zeit:** 120 s je Journey, 45 s je Eigenschaft (`minimapTest` in `tests/e2e/support/harness.mjs`).
-- **Mindestzahl:** `minimumPassed.fake` in `tests/e2e/run.mjs` ist die Zahl der Journeys und Eigenschaften (`npx playwright test --config tests/e2e/playwright.config.mjs --list` mit `MINIMAP_E2E_ROOT=<leerer Ordner>` und `MINIMAP_E2E_STAGE=fake`; `run.mjs --list` listet nur mit `--affected`), abgerundet auf 90 %, als Puffer für ungleiche Shards (app-rahmen/77: 146 Fälle, Mindestzahl 131). Übersprungen wird unter keinem System ein Fall. Wer Journeys hinzufügt oder streicht, zieht sie nach.
+- **Mindestzahl:** `minimumPassed.fake` in `tests/e2e/run.mjs` ist die Zahl der Journeys und Eigenschaften (`npx playwright test --config tests/e2e/playwright.config.mjs --list` mit `MINIMAP_E2E_ROOT=<leerer Ordner>` und `MINIMAP_E2E_STAGE=fake`; `run.mjs --list` listet nur mit `--affected`), abgerundet auf 90 %, als Puffer für ungleiche Shards (agent-driven-interactions/03: 152 Fälle, Mindestzahl 136). Übersprungen wird unter keinem System ein Fall. Wer Journeys hinzufügt oder streicht, zieht sie nach.
 - **CI:** drei Teile je System (`--shard=<i>/3`); jeder Teil verlangt seinen Anteil der Mindestzahl.
 - **Was geprüft wird:** steht je Job in seiner `job.md` und je Eigenschaft im Kopf ihrer Datei, nicht mehr als Fließtext in `electron-testing.md`.
 
