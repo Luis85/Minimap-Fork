@@ -35,6 +35,8 @@ export const extensions = {
   settingsOf: (name: string) => `Einstellungen von ${name}`,
   trust: 'Vertrauen…',
   revokeTrust: 'Vertrauen zurücknehmen',
+  /** Leiser Hinweis, wenn sich das Vertrauen nicht speichern ließ (erweiterungen/11). */
+  trustFailed: 'Vertrauen ließ sich nicht speichern',
   safeMode: {
     title: 'Abgesicherter Start',
     restart: 'Normal neu starten',
@@ -59,6 +61,8 @@ export const extensions = {
     retitle: 'Geänderte Erweiterungen vertrauen?',
     change: { new: 'neu', changed: 'geändert' },
     parts: { files: 'nur Dateien', renderer: 'Oberfläche', main: 'Oberfläche und Node' },
+    /** Nur, wenn eine Erweiterung einen Node-Teil hat (Abnahme 06, erweiterungen/11). */
+    risk: 'Erweiterungen mit Node laufen mit deinen Rechten.',
     reject: 'Nicht starten',
     accept: 'Vertrauen und starten'
   }

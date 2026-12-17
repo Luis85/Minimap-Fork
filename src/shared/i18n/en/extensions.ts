@@ -26,6 +26,7 @@ export const extensions: ExtensionMessages = {
   settingsOf: (name: string) => `Settings of ${name}`,
   trust: 'Trust…',
   revokeTrust: 'Revoke trust',
+  trustFailed: 'Could not save trust',
   safeMode: {
     title: 'Safe mode',
     restart: 'Restart normally',
@@ -47,6 +48,7 @@ export const extensions: ExtensionMessages = {
     retitle: 'Trust changed extensions?',
     change: { new: 'new', changed: 'changed' },
     parts: { files: 'files only', renderer: 'Interface', main: 'Interface and Node' },
+    risk: 'Extensions with Node run with your permissions.',
     reject: 'Do not start',
     accept: 'Trust and start'
   }
