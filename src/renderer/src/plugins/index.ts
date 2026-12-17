@@ -36,19 +36,23 @@ const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
  * Die Handler der Befehle aller Kern-Erweiterungen, je Erweiterung in ihrem Effekt-Bereich (`usePluginScopes`);
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
  * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite oder Ansicht eines
- * Worktrees zum Raster, und
- * Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort (erweiterungen/08).
+ * Worktrees zum Raster, und Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort
+ * (erweiterungen/08).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const { running } = usePluginStates()
   const view = useViewStore()
   const notices = useNoticesStore()
+  /** Zeigt der Hauptbereich eine Seite des Teils oder, mit seinen Teilen dafür, die Ansicht eines Worktrees. */
+  const showsOwnView = (part: (typeof rendererPlugins)[number] | undefined): boolean => {
+    if (!part) return false
+    if (view.page !== undefined && Object.hasOwn(part.pages, view.page)) return true
+    // Ihre Ansicht eines Worktrees schließt ebenso (die Worktrees, erweiterungen/08).
+    return 'worktreeView' in part && view.overviewWorktree !== undefined
+  }
   const closePages = (id: string): void => {
     const part = rendererPlugins.find(({ plugin }) => plugin.id === id)
-    const pages = part?.pages ?? {}
-    if (view.page !== undefined && Object.hasOwn(pages, view.page)) void view.navigate({ type: 'grid' })
-    // Ihre Ansicht eines Worktrees schließt ebenso (die Worktrees, erweiterungen/08).
-    else if (part?.worktreeView && view.overviewWorktree !== undefined) void view.navigate({ type: 'grid' })
+    if (showsOwnView(part)) void view.navigate({ type: 'grid' })
     const shows = (path: string): boolean => paneKindOf(corePlugins, path)?.plugin === id
     if (!part || ![...view.filesInPanes].some(shows)) return
     view.closeDeletedFiles(shows)

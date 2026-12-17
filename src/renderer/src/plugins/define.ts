@@ -128,19 +128,24 @@ type SlotPart = Pick<
 const perName = <V>(one: SlotPart, part: Readonly<Record<string, V | undefined>>) =>
   Object.entries(part).flatMap(([area, value]) => (value ? [[nameIn(one.plugin, area), value] as const] : []))
 
+/** Ein freier Beitrag als Liste: leer, wenn der Teil ihn nicht bringt. */
+const listOf = <T>(value: T | undefined): readonly T[] => (value ? [value] : [])
+const orEmpty = <T>(list: readonly T[] | undefined): readonly T[] => list ?? []
+const byName = <V>(part: Readonly<Record<string, V | undefined>> | undefined) => part ?? {}
+
 /** Die Beiträge eines Teils zu den Behältern des Rahmens. */
 const slotsOfOne = (one: SlotPart): PluginSlots => ({
-  followers: one.followers ? [one.followers] : [],
-  searchSources: one.searchSources ? [one.searchSources] : [],
-  statusItems: one.statusItems ?? [],
-  folderSettings: one.folderSettings ?? [],
-  sidebarLists: perName<object>(one, one.sidebarLists ?? {}),
-  ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, one.ribbonCount ?? {})),
-  sessionOverviewItems: one.sessionOverviewItems ?? [],
+  followers: listOf(one.followers),
+  searchSources: listOf(one.searchSources),
+  statusItems: orEmpty(one.statusItems),
+  folderSettings: orEmpty(one.folderSettings),
+  sidebarLists: perName<object>(one, byName(one.sidebarLists)),
+  ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),
+  sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   agentProfiles: one.agentProfiles,
-  paneKinds: perName<PaneKindView>(one, one.paneKinds ?? {}),
-  dialogs: one.dialogs ?? [],
-  ticketHints: one.ticketHints ?? [],
+  paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
+  dialogs: orEmpty(one.dialogs),
+  ticketHints: orEmpty(one.ticketHints),
   worktreeView: one.worktreeView
 })
 
