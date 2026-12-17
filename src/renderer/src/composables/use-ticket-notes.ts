@@ -13,6 +13,8 @@ type Editor = {
   revision: string
   text: string
   existing?: ReviewNote | undefined
+  /** Die ID der neuen Notiz, einmal vergeben: Ein erneuter Versuch legt sie nicht doppelt an. */
+  id?: string | undefined
 }
 const empty = (): ReviewNotes => ({ notes: [], journal: [] })
 
@@ -58,12 +60,21 @@ function noteSession(path: string) {
       return true
     }
     if (existing?.text === text) return true
-    const result = existing
-      ? await run({ kind: 'edit', id: existing.id, version: existing.version, text })
-      : await run({ kind: 'create', note: { kind: 'draft', text, revision: item.revision, anchor: item.anchor } })
-    if (result)
-      item.existing = existing ? state.value.notes.find((n) => n.id === existing.id) : state.value.notes.at(-1)
-    return result
+    if (existing) {
+      const result = await run({ kind: 'edit', id: existing.id, version: existing.version, text })
+      if (result) item.existing = state.value.notes.find((n) => n.id === existing.id)
+      return result
+    }
+    const id = (item.id ??= crypto.randomUUID())
+    const result = await run({
+      kind: 'create',
+      id,
+      note: { kind: 'draft', text, revision: item.revision, anchor: item.anchor }
+    })
+    if (!result) return false
+    item.existing = state.value.notes.find((n) => n.id === id)
+    // Lag die Notiz schon vor (verlorene Antwort), folgt der neuere Text als Änderung.
+    return item.existing && item.existing.text !== text ? sync(item, text) : true
   }
   function flush() {
     clearTimeout(timer)
