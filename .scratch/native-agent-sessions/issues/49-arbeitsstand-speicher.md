@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 49: M15 · Arbeitsstände projektbezogen speichern
 
 **What to build:** Den privaten Bestand unabhängig von Quellchat und Git-Historie anlegen und wieder öffnen.
@@ -24,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 Welle 0 · [Speicherprobe](../research/m15/47-speicher.md) und [Projektprobe](../research/m15/48-projekt.md) verlangen einen eigenen Bestand mit stabilen IDs, separater Zuordnung der Arbeitskopien und isolierter Rücksicherung. Eine frühere Datei darf keine aktuellen Löschungen aufheben.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 1 (1c9dec738, c4b7f8b68, c2ecf0afb), Prüfung am Ende. Offen: manuelle Wiederverknüpfung bei unklarer Bindung (`relink`) baut 57. Der Worker-Thread und mehrere Fenster sind nur über E2E oder ein Paket belegbar.
