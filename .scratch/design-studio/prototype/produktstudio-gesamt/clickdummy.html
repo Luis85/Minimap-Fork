@@ -3964,6 +3964,8 @@ h2 {
 </style>
 <style>
 /* Ablauf und Test teilen denselben Stand. */
+#work .journeyTools .button{padding-inline:7px;gap:5px}
+#work .lab.iterating .journeyTools #roundPicker{height:32px;padding-block:4px}
 #work .journeyScreen{display:grid;gap:14px;min-width:0}
 #work .journeyScreen h2{margin:0;font-size:var(--text-xl,20px);line-height:1.26;outline:0}
 #work .journeyScreen p{margin:0;white-space:pre-wrap;line-height:1.55}
@@ -3973,6 +3975,9 @@ h2 {
 #work .journeyItem small,#work .journeyPaths small{display:block;color:var(--muted)}
 #work .journeyChoices{display:grid;gap:8px}
 #work .journeyChoices .button{height:auto;min-height:36px;padding:8px 12px}
+#work .journeyTransfer{margin-bottom:14px;border-bottom:1px solid var(--line);font-size:var(--text-s)}
+#work .journeyTransfer summary,#work .journeyTransfer button{color:var(--accent)}
+#work .journeyTransfer[open] summary{margin-bottom:8px}
 #work .journeyPaths{overflow-wrap:anywhere;line-height:1.5}
 #work .journeyPaths h2{font-size:16px;margin:0 0 12px}
 #work .journeyPaths h3{margin:22px 0 8px}
@@ -3982,6 +3987,10 @@ h2 {
 #work .journeyPaths li:before{content:'';position:absolute;left:-4px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--muted)}
 #work .journeyPaths li:last-child:before{background:var(--accent)}
 #work .journeyPaths button{display:grid;text-align:left;background:transparent;color:var(--text);border:0;font:inherit;gap:4px;padding:0;cursor:pointer}
+#work .journeyPaths button{max-width:100%;overflow-wrap:anywhere;white-space:normal;padding:4px 0}
+#work .journeyPaths :is(button,summary):focus-visible,#work .journeyScreen button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#work .journeyPaths summary{font-weight:600}
+#work .journeyPaths details .unplayed{color:var(--text);font-weight:600}
 #work .journeyPaths button span{color:var(--accent)}
 #work .journeyPaths button:hover span{text-decoration:underline}
 #work .journeyPaths details{padding:10px 0;border-top:1px solid var(--line)}
@@ -11260,7 +11269,7 @@ const workspace = ((root) => {
     const rowId=row?.querySelector('[data-act]')?.dataset.act.split(':')[1]
     const tag=el.tagName
     let key=el.id||act||tag
-    if(r.routeSource)key+='-step-'+u.at
+    if(r.routeSource)key+=(u.fixed?'-resolved':'')+'-step-'+u.at
     else if(r.k===4)key+='-'+(u.walk||0)+(u.confirmNext?'-confirm':'')
     if(r.k===0&&tag==='H2')key+='-'+u.state
     if(r.k===1&&row)key+='-'+rowId+(tag==='BUTTON'&&u.owners[code]===u.person?'-mine':'')
@@ -11277,6 +11286,7 @@ const workspace = ((root) => {
     const fb=reviewOf(l.rounds[l.current])
     const parts=box.content.querySelectorAll('h2,p,button,input,textarea,select,.testrow b,.testrow small,.testrow span.spacer')
     for(const el of parts){
+      if(r.routeSource&&el.matches('[data-act^="pathReturn:"]'))continue
       const part=feedbackPart(el,r,u)
       const patch=r.patches?.[part.key]
       if(patch){
@@ -11519,11 +11529,12 @@ const workspace = ((root) => {
     return show('compareBefore','Original',!l.showChanges)+show('compareAfter','Vorschau',l.showChanges)+
       '<button type="button" class="button quiet jumpPatch" data-act="showPatch">Zum Vorschlag</button>'
   }
-  function showPrototype(l,r){
+  function showPrototype(l,r,versionTools=''){
     const fb=reviewOf(r)
-    return `<div class="row wrap prototypeTools">
+    return `<div class="row wrap prototypeTools${versionTools?' journeyTools':''}">
+      ${versionTools}
       ${button('markParts',l.marking?'Kommentieren beenden':'Kommentieren','chat',l.marking?'on':'quiet').replace('<button','<button aria-pressed="'+!!l.marking+'"')}
-      <div class="spacer"></div>
+      ${versionTools?'':'<div class="spacer"></div>'}
       ${fb.proposed?comparisonSwitch(l):''}
       </div>
       ${l.marking?'<small role="status">Element anklicken oder mit Enter auswählen · Esc zum Beenden</small>':''}
@@ -11545,7 +11556,7 @@ const workspace = ((root) => {
     const comment=changes.map(([description])=>description).join('\n')
     const child={...r,approval,patches,mode:l.choice,caption:l.custom.trim(),comment,parent,persona:l.context||r.persona,
       target:fb.notes.length?fb.notes.length+' Elementkommentar'+(fb.notes.length===1?'':'e'):'Gesamter Ablauf'}
-    for(const field of ['feedback','draftChoice','draftCaption','draftPersona','pending'])delete child[field]
+    for(const field of ['transfer','feedback','draftChoice','draftCaption','draftPersona','pending'])delete child[field]
     l.rounds.push(child)
     fb.approved=l.rounds.length
     fb.proposed=false
@@ -11602,23 +11613,81 @@ const workspace = ((root) => {
     return true
   }
   function routePrototypeIndex(){
-    return S.lab.rounds.findLastIndex(r=>{
-      const s=r.routeSource
+    const {rounds,current}=S.lab
+    const matches=r=>{
+      const s=r?.routeSource
       return s&&s.scope===scopeId&&s.book===S.currentBook&&s.variant===S.variant&&s.version===S.version
-    })
+    }
+    return matches(rounds[current])?current:rounds.findLastIndex(matches)
+  }
+  function routePrototypeLabel(){
+    const index=routePrototypeIndex()
+    if(index<0)return 'Prototyp erstellen'
+    return index===S.lab.current?'Zurück zu Prototyp #'+(index+1):'Prototyp öffnen · #'+(index+1)
+  }
+  function journeyLabel(graph,i,edge){
+    const demo=flowSamples.find(f=>f.id===graph.demo)
+    if(edge.label==='Weiter'&&graph.nodes[i].exits.length===1){
+      if(demo&&i===0)return demo.begin
+      if(demo&&i===1)return {scan:'Antwort simulieren',file:'Änderungen prüfen',cart:'Link öffnen'}[graph.demo]
+      return graph.nodes[edge.to].name
+    }
+    return i===2&&demo?demo.paths.find(path=>path[0]===edge.label)?.[1]||edge.label:edge.label
+  }
+  function carryJourneyPatches(parent,source){
+    const patches={},review=[]
+    if(!parent)return {patches,review}
+    const before=parent.routeSource.graph,after=source.graph
+    const included=new Set(reach(after))
+    for(const [key,patch] of Object.entries(parent.patches||{})){
+      const match=key.match(/^part-(.+)-step-(\d+)$/)
+      const i=Number(match?.[2]),old=before.nodes[i],next=after.nodes[i]
+      let target=key,reason=''
+      if(!old||!included.has(i))reason='Schritt nicht mehr erreichbar'
+      else if(before.demo!==after.demo||old.name!==next.name)reason='Schritt geändert'
+      else if(match[1].startsWith('pathChoose:')){
+        const edge=old.exits[Number(match[1].split(':')[1])]
+        const mapped=next.exits.findIndex(e=>edge&&e.label===edge.label&&e.to===edge.to&&
+          journeyLabel(after,i,e)===journeyLabel(before,i,edge)&&after.nodes[e.to].name===before.nodes[edge.to].name)
+        if(mapped<0)reason='Ausgang oder Ziel geändert'
+        else target='part-pathChoose:'+mapped+'-step-'+i
+      }else if(!['H2','H2-resolved','demoNote','pathQuantity:1','pathQuantity:-1','pathResolve'].includes(match[1])){
+        reason='Inhalt hängt vom Spielstand ab'
+      }
+      if(reason)review.push({title:old?.name||'Schritt',name:patch.name,value:patch.value,reason})
+      else patches[target]=structuredClone(patch)
+    }
+    return {patches,review}
+  }
+  function journeyTransfer(r){
+    if(!r.transfer)return ''
+    const {count,review,from}=r.transfer
+    if(!count&&!review.length)return ''
+    const kept=count?(count===1?'1 Anpassung':count+' Anpassungen')+' aus #'+from+' übernommen':''
+    return `<details class="journeyTransfer" ${review.length?'open':''}><summary>${review.length?review.length+' zur Prüfung · aus #'+from:kept}</summary>
+      ${review.length&&kept?'<small>'+kept+'</small>':''}
+      ${review.map(x=>`<p><b>${esc(x.title)}</b> · ${esc(x.reason)}<br>${esc(x.name)} → ${esc(x.value||'Hervorheben')}</p>`).join('')}
+      ${review.length?'<small>Diese Änderungen wurden ausgelassen. Wähle „Kommentieren“ am gewünschten Element, um sie neu zuzuordnen.</small>':''}
+      ${button('round:'+(from-1),'Version #'+from+' ansehen')}</details>`
   }
   function launchRoute(){
     keepBook()
     const l=S.lab,model=mapModel()
     let index=routePrototypeIndex()
     if(index<0){
-      const parent=l.rounds.findLastIndex(r=>r.routeSource?.scope===scopeId&&r.routeSource.book===S.currentBook)
+      const sameFlow=r=>r.routeSource?.scope===scopeId&&r.routeSource.book===S.currentBook
+      const sameVariant=l.rounds.findLastIndex(r=>sameFlow(r)&&r.routeSource.variant===S.variant)
+      const parent=sameVariant>=0?sameVariant:l.rounds.findLastIndex(sameFlow)
       const source={scope:scopeId,book:S.currentBook,variant:S.variant,version:S.version,graph:structuredClone(model.base)}
       const title=model.book.title||S.title||'User Flow'
       const talk=l.talks.findIndex(t=>t.feature===scopeId)
-      index=l.rounds.push({idea:title,k:4,mode:0,caption:'Weiter',parent:parent<0?null:parent,
+      const {patches,review}=carryJourneyPatches(l.rounds[parent],source)
+      const transfer={count:Object.keys(patches).length,review,from:parent+1}
+      index=l.rounds.push({idea:title,k:4,mode:0,caption:'Weiter',parent:parent<0?null:parent,patches,transfer,
         talk,routeSource:source,target:ref(S.variant,S.version),comment:'',design:model.demo?.goal||title})-1
     }
+    clearTimeout(S.timer)
+    $('#announce').textContent=''
     pickSide('round:'+index)
   }
   function sourceRoute(source){
@@ -11631,6 +11700,7 @@ const workspace = ((root) => {
     test.testing=false
     test.agent=false
     studioTarget('flow')
+    $('[data-act="buildRoute"]')?.focus()
   }
   function newJourney(){
     return {at:0,trail:[],seen:[],visits:{},quantity:2,copy:2,fixed:false,note:'Rückmeldung für das nächste Review'}
@@ -11663,9 +11733,9 @@ const workspace = ((root) => {
       if(u.at===4)u.copy=quantity
     }
     redraw()
-    const focus=op==='pathQuantity'?$('.journeyScreen [data-act="pathQuantity:'+n+'"]:not(:disabled)'):null
+    const focus=op==='pathQuantity'?$('.journeyScreen [data-act="pathQuantity:'+n+'"]:not(:disabled)')||$('.journeyScreen [data-act^="pathQuantity:"]:not(:disabled)'):null
     ;(focus||$('.journeyScreen h2'))?.focus({preventScroll:true})
-    if(op==='pathVisit'||op==='pathReturn')$('.journeyScreen')?.scrollIntoView({block:'nearest'})
+    ;(focus||$('.journeyScreen'))?.scrollIntoView({block:'nearest'})
   }
   function journeyScreen(r,u){
     const g=r.routeSource.graph,i=u.at,node=g.nodes[i]
@@ -11681,7 +11751,7 @@ const workspace = ((root) => {
       content=`<div class="journeyItem"><div>Artikel 724<small>Scanner S4 · ${booked?'Gebucht':i===0?'Scanbereit':i===5?'Antwort fehlt':'Buchung läuft'}</small></div><strong>${booked?13:12} Stück</strong></div>
         ${!booked&&i>=4?resolve(i===4?'Erste Buchung bestätigen':'Status abgleichen'):''}`
     }else if(g.demo==='file'&&i<6){
-      content=i===0?`<label>Notizen.md<textarea id="demoNote" rows="4" maxlength="160">${esc(u.note)}</textarea></label>`:
+      content=i===0||i===4?`<label>Notizen.md<textarea id="demoNote" rows="4" maxlength="160">${esc(u.note)}</textarea></label>`:
         `<div class="journeyFile"><small>Notizen.md · ${i===3?'Gespeichert':i===5?'Ursprüngliche Fassung':'Ungespeichert'}</small><p>${esc(i===5?'Erster Entwurf':u.note)}</p></div>`
     }else if(g.demo==='cart'&&i<6){
       const qty=i===4?u.copy:u.quantity
@@ -11689,19 +11759,19 @@ const workspace = ((root) => {
       if(i===5&&u.fixed){heading='Neuer Link aktiv';summary='Der Warenkorb kann wieder angesehen werden.'}
       content=i===5&&!u.fixed?resolve('Neuen Link anfordern und öffnen'):
         `<div class="journeyItem"><div>Notizbuch<small>${i===4?'Original · '+u.quantity+' Stück':i>=3?'Nur lesen':'Dein Warenkorb'}</small></div><div class="row">
-        ${adjust?button('pathQuantity:-1','−','','',qty<=1):''}<strong>${qty} Stück</strong>${adjust?button('pathQuantity:1','+','','',qty>=9):''}</div></div>`
+        ${adjust?'<button type="button" class="button" data-act="pathQuantity:-1" aria-label="Menge verringern" '+(qty<=1?'disabled':'')+'>−</button>':''}<strong>${qty} Stück</strong>${adjust?'<button type="button" class="button" data-act="pathQuantity:1" aria-label="Menge erhöhen" '+(qty>=9?'disabled':'')+'>+</button>':''}</div></div>`
     }
     const choices=node.exits.map((edge,k)=>{
-      let label=edge.label
-      if(label==='Weiter'&&node.exits.length===1)label=i===0&&demo?demo.begin:i===1&&demo?{scan:'Antwort simulieren',file:'Änderungen prüfen',cart:'Link öffnen'}[g.demo]:g.nodes[edge.to].name
-      if(i===2&&demo)label=demo.paths.find(path=>path[0]===edge.label)?.[1]||label
+      const label=journeyLabel(g,i,edge)
       return button('pathChoose:'+k,label,'',k?'':'primary')
     }).join('')
+    const previous=u.trail.findLastIndex(x=>g.nodes[x.state.at].exits.length>1)
+    const retry=previous>=0?button('pathReturn:'+previous,'Anderen Weg ausprobieren','undo',''):''
     return `<section class="journeyScreen">
       <small>${esc(demo?.title||r.idea)}</small><h2 tabindex="-1">${esc(heading)}</h2>
       ${summary?'<p>'+esc(summary)+'</p>':''}${content}
       ${node.question&&node.question!==node.name?'<b>'+esc(node.question)+'</b>':''}
-      <div class="journeyChoices">${choices||(!pending?'<small>Weg abgeschlossen</small>'+button('restart','Neu spielen','undo',''): '')}</div>
+      <div class="journeyChoices">${choices||(!pending?'<small>Weg abgeschlossen</small>'+retry: '')}</div>
     </section>`
   }
   function journeyPaths(r,u){
@@ -11711,14 +11781,23 @@ const workspace = ((root) => {
     const tried=decisions.reduce((sum,i)=>sum+nodes[i].exits.filter((_,k)=>u.seen.includes(i+'-'+k)).length,0)
     const previous=decisions.filter(i=>i!==u.at&&u.visits[i]&&!u.trail.some(x=>x.state.at===i))
     const history=u.trail.map(({state,edge},index)=>{
-      const node=nodes[state.at]
-      return `<li>${node.exits.length>1?`<button data-act="pathReturn:${index}"><b>${esc(node.question||node.name)}</b><span>${esc(node.exits[edge].label)} · Zurück zur Entscheidung</span></button>`:esc(node.name)}</li>`
+      const node=nodes[state.at],choice=node.exits[edge]
+      const action=r.patches?.['part-pathChoose:'+edge+'-step-'+state.at]?.value||journeyLabel(graph,state.at,choice)
+      const caption=action===choice.label?action:action+' · '+choice.label
+      return `<li>${node.exits.length>1?`<button data-act="pathReturn:${index}"><b>${esc(node.question||node.name)}</b><small>${esc(caption)}</small><span>Zurück zur Entscheidung · Schritt ${state.at+1}</span></button>`:esc(node.name)}</li>`
     }).join('')
-    return `<section class="journeyPaths"><h2>Dein Weg</h2><ol>${history}<li aria-current="step"><small>Jetzt</small>${esc(nodes[u.at].name)}</li></ol>
-      ${previous.length?'<h3>Andere besuchte Entscheidungen</h3>'+previous.map(i=>button('pathVisit:'+i,nodes[i].question||nodes[i].name)).join(''):''}
+    const current=r.patches?.['part-H2'+(u.fixed?'-resolved':'')+'-step-'+u.at]?.value||
+      (u.fixed?(graph.demo==='cart'?'Neuer Link aktiv':'Buchung bestätigt'):nodes[u.at].name)
+    return `<section class="journeyPaths">${journeyTransfer(r)}<h2>Dein Weg</h2><ol>${history}<li aria-current="step"><small>Jetzt</small>${esc(current)}</li></ol>
+      ${previous.length?'<h3>Andere besuchte Entscheidungen</h3>'+previous.map(i=>button('pathVisit:'+i,'Zurück zu '+(nodes[i].question||nodes[i].name))).join(''):''}
       ${total?`<h3>${tried} von ${total} Ausgängen ausprobiert</h3>
-        ${decisions.map(i=>`<details ${u.at===i?'open':''}><summary>${esc(nodes[i].question||nodes[i].name)}</summary>
-        ${nodes[i].exits.map((edge,k)=>`<div><span>${esc(edge.label)}</span><small>${u.seen.includes(i+'-'+k)?'Gespielt':'Offen'}</small></div>`).join('')}</details>`).join('')}`:''}</section>`
+        ${decisions.map(i=>`<details ${decisions.length===1||u.at===i?'open':''}><summary>${esc(nodes[i].question||nodes[i].name)}</summary>
+        ${nodes[i].exits.map((edge,k)=>{
+          const played=u.seen.includes(i+'-'+k)
+          const label=r.patches?.['part-pathChoose:'+k+'-step-'+i]?.value||journeyLabel(graph,i,edge)
+          const detail=label===edge.label?'':'<small>'+esc(edge.label)+'</small>'
+          return `<div><span>${esc(label)}${detail}</span><small class="${played?'':'unplayed'}">${played?'Gespielt':'Offen'}</small></div>`
+        }).join('')}</details>`).join('')}`:''}</section>`
   }
   function sampleApp(r, u) {
     if(r.routeSource)return journeyScreen(r,u)
@@ -11906,10 +11985,11 @@ const workspace = ((root) => {
       )
       .reverse()
       .join('')
+    const versionTools=`<select id="roundPicker" aria-label="Prototyp-Version">${versions.map(({v,i})=>'<option value="'+i+'" '+(i===l.current?'selected':'')+'>#'+(i+1)+' · '+esc(v.routeSource?ref(v.routeSource.variant,v.routeSource.version):shortModes(v.k)[v.mode])+'</option>').join('')}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}`
     return `<nav>${l.talks[r.talk]?.feature?button('featureHome','Zum Feature'):button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${source?button('pathSource','Zum Flow · '+ref(source.variant,source.version),'flow'):button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
  <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(catalogName('round'+roots[l.current],r.submitted?.values.title||r.idea))}</h1>
- <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${versions.map(({v,i})=>'<option value="'+i+'" '+(i===l.current?'selected':'')+'>#'+(i+1)+' · '+esc(v.routeSource?ref(v.routeSource.variant,v.routeSource.version):shortModes(v.k)[v.mode])+'</option>').join('')}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
- ${guidedSteps(testVersion(l),u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
+ ${source?'':`<div class="row wrap">${versionTools}</div>`}
+ ${guidedSteps(testVersion(l),u)}${showPrototype(l,r,source?versionTools:'')}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
  <div class="row">${face(l.talks[r.talk]?.actor??S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${source?'':button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
  ${r.comment&&!r.approval ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
  <aside class="stack"><div class="row wrap">${tabs}</div>${l.tab==='paths'&&source?journeyPaths(r,u):l.tab === 'feedback' ? feedback : l.tab === 'research' ? research : history}</aside></div></main>`
@@ -11974,6 +12054,8 @@ const workspace = ((root) => {
       } else u.entries.splice(+arg, 1)
     } else return false
     redraw()
+    if(r?.routeSource&&op==='restart')$('.journeyScreen h2')?.focus()
+    if(r?.routeSource&&op==='round')$('#roundPicker')?.focus({preventScroll:true})
 
     return true
   }
@@ -12566,8 +12648,12 @@ const workspace = ((root) => {
     if(boardLog)boardLog.scrollTop=boardLog.scrollHeight
     const picker=$('#roundPicker')
     if(picker&&picker.options.length>previousVersions){
-      picker.focus()
-      tell('Prototyp-Version #'+(S.lab.current+1)+' geöffnet')
+      const step=$('.prototypePane .journeyScreen h2')
+      if(step)step.focus({preventScroll:true})
+      else{
+        picker.focus()
+        tell('Prototyp-Version #'+(S.lab.current+1)+' geöffnet')
+      }
     }
     pinLayout.disconnect()
     const markedStage=$('.stage [data-pins]')?.closest('.stage')
@@ -13579,8 +13665,8 @@ const workspace = ((root) => {
       ${flowDemo?`<select id="demoPicker" aria-label="Demo wechseln">${flowSamples.map(f=>'<option value="'+f.id+'" '+(f.feature===scopeId?'selected':'')+'>'+esc(f.title)+'</option>').join('')}</select>`:demoLink()}
       <div class="spacer"></div>
       ${!test.proposal&&!test.testing?button('mapReview','Flow prüfen','chat',test.agent?'on':''):''}
-      ${button('mapTest',test.testing?test.proposal?'Zum Vergleich':'Test beenden':test.proposal?'Ganzen Flow testen':'Test starten','',test.testing?'on':'')}
-      ${!test.testing&&!test.proposal?button('buildRoute',routePrototypeIndex()>=0?'Prototyp öffnen':'Prototyp erstellen','','primary'):''}
+      ${button('mapTest',test.testing?test.proposal?'Zum Vergleich':'Test beenden':test.proposal?'Ganzen Flow testen':'Im Flow testen','',test.testing?'on':'')}
+      ${!test.testing&&!test.proposal?button('buildRoute',routePrototypeLabel(),'','primary'):''}
       </nav>
       <main class="flowMap">
         <section class="mapCanvas ${test.overview?'overview':''}" aria-label="Visueller Ablauf"><div class="mapHeading"><div>${test.proposal?(test.original?'Original · ':'Vorschau · '):demo?'Demo · ':''}${test.proposal?ref(S.variant,S.version):varName(S.variant)+' · '+(versionPicker||'v1')}${!test.proposal?button('mapEditor','Versionen','pen'):''}</div><h1>${esc(book?.title||S.title||'User Flow')}</h1>${mapScale(test)}</div>

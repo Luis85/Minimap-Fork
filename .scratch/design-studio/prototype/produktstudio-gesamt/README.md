@@ -193,11 +193,11 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 
 | Ablauf | Probe | Beobachtung |
 |---|---|---|
-| [Wareneingang](clickdummy.html?bestand=flows#demo=scan) | „Test starten“, scannen, zur Entscheidung gehen und „Erneut scannen“ wählen. | Der Bestand bleibt bei 12. Erst die Bestätigung erhöht ihn einmal auf 13. Probiere auch die ausbleibende Antwort und den Statusabgleich. |
+| [Wareneingang](clickdummy.html?bestand=flows#demo=scan) | „Im Flow testen“, scannen, zur Entscheidung gehen und „Erneut scannen“ wählen. | Der Bestand bleibt bei 12. Erst die Bestätigung erhöht ihn einmal auf 13. Probiere auch die ausbleibende Antwort und den Statusabgleich. |
 | [Dateiwechsel](clickdummy.html?bestand=flows#demo=file) | Notiz ändern, Session wechseln, zwischen Speichern, Hierbleiben und Verwerfen entscheiden. | Bei Abbruch bleibt der Text offen. Speichern erhält ihn. Verwerfen zeigt die ursprüngliche Fassung. |
 | [Warenkorb teilen](clickdummy.html?bestand=flows#demo=cart) | Menge wählen, Link erstellen, in der Kopie die Menge ändern. | Das Original bleibt unverändert. Vergleiche den Leselink und einen abgelaufenen Link. |
 
-Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test starten“ führt durch die simulierten Aktionen. „Anderen Weg testen“ kehrt zur Entscheidung zurück. Im Editor bleiben Varianten, Vergleich und Abnahme verfügbar.
+Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Im Flow testen“ führt durch die simulierten Aktionen. „Anderen Weg testen“ kehrt zur Entscheidung zurück. Im Editor bleiben Varianten, Vergleich und Abnahme verfügbar.
 
 ### Eigene Verzweigungen
 
@@ -214,16 +214,18 @@ Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test s
 
 ### Vom Flow zum spielbaren Prototyp
 
-Öffne einen gespeicherten visuellen Ablauf und wähle „Prototyp erstellen“. Der Prototyp startet mit allen erreichbaren Wegen. „Test starten“ bleibt die Prüfung im Diagramm. In einer offenen Änderungsvorschau kannst du den Weg vorab testen. Übernimm sie, um daraus einen Prototyp zu erzeugen.
+Öffne einen gespeicherten visuellen Ablauf und wähle „Prototyp erstellen“. Der Prototyp startet mit allen erreichbaren Wegen. „Im Flow testen“ bleibt die Prüfung im Diagramm. In einer offenen Änderungsvorschau kannst du den Weg vorab testen. Übernimm sie, um daraus einen Prototyp zu erzeugen.
 
 - [Wareneingang](clickdummy.html?bestand=flows#demo=scan) · Artikel scannen, Antwort simulieren und erneut scannen. Bestätige die erste Buchung. Springe rechts unter „Wege“ zur Entscheidung zurück und lasse die Antwort aus. Prüfe den Bestand nach dem Statusabgleich.
 - [Dateiwechsel](clickdummy.html?bestand=flows#demo=file) · Ändere die Notiz und verwirf sie beim Wechsel. Springe zurück und speichere denselben Text. Die Wegübersicht zählt beide Ausgänge.
 - [Warenkorb](clickdummy.html?bestand=flows#demo=cart) · Ändere die Menge in einer Kopie. Springe zurück und öffne den Leselink. Das Original behält die ursprüngliche Menge.
 - Eigene Flows · Die Schritte werden zu Screens, die benannten Ausgänge zu Aktionen. Zusätzliche Wege kannst du an der Quelle modellieren. Über „Zum Flow“ öffnest du die verknüpfte Variante und Version.
 
-Bei einem Rücksprung werden Eingaben und Stand der gewählten Entscheidung wiederhergestellt. Unter „Andere besuchte Entscheidungen“ erreichst du zuletzt besuchte Entscheidungen aus verlassenen Zweigen. „Neu spielen“ setzt den Lauf zurück. Die Anzahl ausprobierter Ausgänge bleibt für diese Prototyp-Version erhalten.
+„Anderen Weg ausprobieren“ springt am Wegende zur letzten Entscheidung zurück. Bei einem Rücksprung werden Eingaben und Stand der gewählten Entscheidung wiederhergestellt. Unter „Andere besuchte Entscheidungen“ erreichst du zuletzt besuchte Entscheidungen aus verlassenen Zweigen. „Neu spielen“ setzt den Lauf zurück. Die Anzahl ausprobierter Ausgänge bleibt für diese Prototyp-Version erhalten.
 
-„Prototyp öffnen“ setzt den vorhandenen Stand fort. Nach einer Änderung am Flow erzeugt „Prototyp erstellen“ eine weitere Version desselben Prototyps. Der Versionswähler öffnet frühere Fassungen mit ihrem jeweiligen Spielstand. „Feedback“ unterstützt Elementkommentare und den Vergleich von Änderungen. Eine neue Generierung basiert auf dem gewählten Flow. Frühere Anpassungen am Prototyp bleiben in dessen bisheriger Version.
+„Prototyp öffnen“ setzt den vorhandenen Stand fort. Nach einer Änderung am Flow erzeugt „Prototyp erstellen“ eine weitere Version desselben Prototyps. Der Versionswähler öffnet frühere Fassungen mit ihrem jeweiligen Spielstand. „Feedback“ unterstützt Elementkommentare und den Vergleich von Änderungen. Eine neue Generierung basiert auf dem gewählten Flow. „Zum Flow“ führt zur Quelle. Mit „Zurück zu Prototyp“ erreichst du die gerade gespielte Fassung, auch wenn eine neuere existiert.
+
+**Anpassungen prüfen.** Benenne im Dateiwechsel per Elementkommentar den Button „Verwerfen und wechseln“ um und gib den Vorschlag frei. Entferne im Flow den Ausgang „Speichern“ und erstelle eine neue Prototyp-Version. Die neue Beschriftung bleibt am Ausgang „Verwerfen“ erhalten, obwohl er seine Position wechselt. Anpassungen für entfallene Ausgänge erscheinen unter „Wege“ zur Prüfung. Öffne bei Bedarf die frühere Fassung oder kommentiere das gewünschte Element neu.
 
 Die Simulation der drei Beispiele läuft lokal. Eigene Schritte übernehmen Text und Navigation. Prototypen und Spielstände gelten für den geöffneten Tab.
 
