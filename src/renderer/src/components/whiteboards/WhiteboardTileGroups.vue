@@ -1,0 +1,76 @@
+<script setup lang="ts">
+/**
+ * Die Gruppe eines Boards aus der Übersicht (whiteboards/04, Spec Entscheidung 14; Clickdummy
+ * „Name und Gruppe“): Das Kontextmenü einer Kachel öffnet am Mauszeiger, über die Tastatur an
+ * der Kachel, und führt zum Dialog, der das Board einer Gruppe oder „Ohne Gruppe“ zuordnet. Die
+ * Datei des Boards bleibt, wie sie ist. Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
+ */
+import { computed, shallowRef } from 'vue'
+import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
+import { menuEntries } from '../../../../shared/commands'
+import { whiteboardTileCommands } from '../../../../shared/whiteboard-group-commands'
+import { api } from '../../app/api'
+import { useMessages } from '../../composables/use-i18n'
+import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
+import { toMenuItems } from '../../menus/menu-items'
+import ContextMenu from '../ui/ContextMenu.vue'
+import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
+
+type Board = WhiteboardLibrary['boards'][number]
+
+const t = useMessages()
+// Zuordnen wechselt keine Ansicht: Die Kachel bleibt, wo sie ist, oder verlässt die Gruppe.
+const grouping = useWhiteboardGroups(() => {})
+
+interface Menu {
+  board: Board
+  opener: HTMLElement | undefined
+  x: number
+  y: number
+}
+const menu = shallowRef<Menu>()
+
+/** Öffnet das Menü am Mauszeiger; ohne Mausposition (Kontextmenütaste) an der Kachel. */
+function showMenu(board: Board, event: MouseEvent): void {
+  const opener = event.target instanceof HTMLElement ? event.target : undefined
+  const box = opener?.getBoundingClientRect()
+  const byKey = event.clientX === 0 && event.clientY === 0 && box
+  menu.value = { board, opener, x: byKey ? box.left : event.clientX, y: byKey ? box.bottom : event.clientY }
+}
+
+function closeMenu(restoreFocus: boolean): void {
+  const opener = menu.value?.opener
+  menu.value = undefined
+  if (restoreFocus && opener?.isConnected) opener.focus()
+}
+
+const menuItems = computed(() => {
+  const board = menu.value?.board
+  if (!board) return []
+  return toMenuItems(menuEntries(whiteboardTileCommands, t.value, undefined, api.host.id), {
+    'whiteboard-tile-group': () => grouping.askAssign(board)
+  })
+})
+
+defineExpose({ showMenu })
+</script>
+
+<template>
+  <ContextMenu
+    v-if="menu"
+    :items="menuItems"
+    :x="menu.x"
+    :y="menu.y"
+    :label="t.whiteboards.grouping.actions(menu.board.name)"
+    @close="closeMenu"
+  />
+  <WhiteboardGroupDialog
+    v-if="grouping.request.value"
+    :request="grouping.request.value"
+    :choices="grouping.choices.value"
+    :busy="grouping.busy.value"
+    :error="grouping.error.value"
+    @close="grouping.cancel"
+    @save="(name, target) => void grouping.submit(name, target)"
+  />
+</template>

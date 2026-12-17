@@ -20,6 +20,7 @@ import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
+import type { WhiteboardGroupCommandId } from './whiteboard-group-commands'
 import type { WhiteboardMenuCommandId } from './whiteboard-menu-commands'
 
 export type { Command, Group } from './command-types'
@@ -352,6 +353,7 @@ export type CommandId =
   | StudioMenuCommandId
   | StudioAddCommandId
   | WhiteboardMenuCommandId
+  | WhiteboardGroupCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

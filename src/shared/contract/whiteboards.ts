@@ -86,6 +86,18 @@ export interface WhiteboardUpdate {
 /** Nach einer Änderung der Metadaten: erledigt, oder warum nicht. Nie in einem anderen Bereich. */
 export type WhiteboardMetaResult = { ok: true } | FileProblem
 
+/**
+ * Warum eine Änderung am Gruppenbaum nicht ging (whiteboards/04): `empty` kein Name, `taken` der
+ * Name steht unter demselben Elternknoten schon, `gone` Gruppe oder Ziel gibt es nicht mehr,
+ * `loop` das Ziel ist die Gruppe selbst oder einer ihrer Nachfahren.
+ */
+const WHITEBOARD_GROUP_REASONS = ['empty', 'taken', 'gone', 'loop'] as const
+
+export type WhiteboardGroupReason = (typeof WHITEBOARD_GROUP_REASONS)[number]
+
+/** Nach einer Änderung am Gruppenbaum oder einer Zuordnung: die ID der Gruppe bzw. des Boards, oder warum nicht. */
+export type WhiteboardGroupResult = { ok: true; id: string } | FileProblem | { refused: WhiteboardGroupReason }
+
 const summary = schemaOf<WhiteboardSummary>()(
   v.object({ id, path: v.string(), name, archived: v.boolean(), group: v.optional(id) })
 )
@@ -103,6 +115,10 @@ const library = schemaOf<WhiteboardLibrary>()(
 const problem = v.object(fileProblemFields)
 const createResult = schemaOf<WhiteboardCreateResult>()(v.union([v.object({ board: summary }), problem]))
 const metaResult = schemaOf<WhiteboardMetaResult>()(v.union([v.object({ ok: v.literal(true) }), problem]))
+const groupResult = schemaOf<WhiteboardGroupResult>()(
+  v.union([v.object({ ok: v.literal(true), id }), problem, v.object({ refused: v.picklist(WHITEBOARD_GROUP_REASONS) })])
+)
+const groupFields = { scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()), parent: v.optional(id) }
 const update = schemaOf<WhiteboardUpdate>()(v.object({ scope: whiteboardScope, path: v.string(), state: canvasState }))
 
 export const whiteboards = {
@@ -132,6 +148,20 @@ export const whiteboards = {
   setArchived: request('whiteboards.set-archived', {
     in: v.object({ scope: whiteboardScope, id, path: filledEntry, archived: v.boolean() }),
     out: metaResult
+  }),
+  /** Legt eine Gruppe an, unter `parent` oder auf der obersten Ebene (whiteboards/04). Die ID vergibt die App. */
+  createGroup: request('whiteboards.create-group', { in: v.object(groupFields), out: groupResult }),
+  /** Benennt eine Gruppe um und hängt sie unter `parent` (ohne: oberste Ebene); ID, Kinder und Priorisierung bleiben. */
+  updateGroup: request('whiteboards.update-group', { in: v.object({ ...groupFields, id }), out: groupResult }),
+  /** Löst eine Gruppe auf: Kinder rücken zum Elternknoten, ihre Boards zu „Ohne Gruppe“; keine Datei ändert sich. */
+  dissolveGroup: request('whiteboards.dissolve-group', {
+    in: v.object({ scope: whiteboardScope, id }),
+    out: groupResult
+  }),
+  /** Ordnet ein Board einer Gruppe zu, ohne `group` keiner; nur im Index, die Datei bleibt. */
+  setBoardGroup: request('whiteboards.set-board-group', {
+    in: v.object({ scope: whiteboardScope, id, path: filledEntry, group: v.optional(id) }),
+    out: groupResult
   }),
   /**
    * Das Board, das der Editor dieses Fensters zeigt, ohne `path` keines. Sein

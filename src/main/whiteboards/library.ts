@@ -22,20 +22,12 @@ import type {
   WhiteboardScope
 } from '../../shared/contract/whiteboards'
 import { fileProblem, type FileReason, type Refused } from '../../shared/file-problem'
-import { asObject } from '../../shared/util/as-object'
 import { readCanvas, saveCanvas } from '../explorer'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import {
-  indexText,
-  isIndexText,
-  isNewerIndex,
-  parseIndexText,
-  PROJECT_FOLDER,
-  PROJECT_INDEX,
-  readIndex,
-  withBoard
-} from './index-file'
+import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
+import { createIndexStore } from './index-store'
+import { whiteboardGroups } from './library-groups'
 import { boardName, findBoards, isCanvasEntry } from './scan'
 import { viewsOf } from './views'
 
@@ -52,12 +44,15 @@ interface LibraryParts {
   appData: AppData
   /** Das Profil (Nutzerdatenordner) und darin `whiteboards/`, die Wurzel der persönlichen Boards. */
   profile: { folder: AbsolutePath; boards: AbsolutePath }
+  /** Vergibt die ID einer neuen Gruppe; Tests geben feste IDs. */
+  newId?: () => string
 }
 
 /** Was ein neues Board enthält: eine leere JSON Canvas. */
 const EMPTY_BOARD = `${JSON.stringify({ nodes: [], edges: [] }, null, 2)}\n`
 
-export function createWhiteboardLibrary({ files, appData, profile }: LibraryParts) {
+export function createWhiteboardLibrary({ files, appData, profile, newId = () => crypto.randomUUID() }: LibraryParts) {
+  const indexStore = createIndexStore({ files, appData })
   const rootOf = (place: WhiteboardPlace): AbsolutePath =>
     place.scope === 'project' ? place.environment : profile.boards
 
@@ -139,42 +134,14 @@ export function createWhiteboardLibrary({ files, appData, profile }: LibraryPart
     archived: boolean
   ): Promise<WhiteboardMetaResult> {
     if (!isCanvasEntry(board.path)) return fileProblem('outside', board.path)
-    // Der Index bleibt, wie er ist: neuere Fassung oder unlesbar.
-    let kept = false
-    const change = (raw: Record<string, unknown>): Record<string, unknown> | undefined => {
-      kept = isNewerIndex(raw)
-      return kept ? undefined : withBoard(raw, board, { archived })
-    }
-    if (place.scope === 'personal') {
-      // Eine Datei einer neueren App lässt der Adapter stehen, ohne `change` zu rufen.
-      const checked = appData.readChecked(APP_FILES.whiteboardsPersonal)
-      if (!checked.ok) return fileProblem(checked.reason === 'io' ? 'failed' : 'read-only', board.path)
-      try {
-        appData.update(APP_FILES.whiteboardsPersonal, (current) => change(asObject(current)))
-      } catch {
-        return fileProblem('failed', board.path)
-      }
-      return kept ? fileProblem('read-only', board.path) : { ok: true }
-    }
-    const folder = await files.makeFolder(place.environment, PROJECT_FOLDER, { parents: true })
-    if (typeof folder === 'object') return fileProblem(folder.reason, PROJECT_INDEX)
-    const written = await files.update(
-      place.environment,
-      PROJECT_INDEX,
-      (text) => {
-        // Ein unlesbarer Index (etwa mit Konfliktmarken aus Git) bleibt, wie er ist.
-        if (text !== undefined && !isIndexText(text)) {
-          kept = true
-          return undefined
-        }
-        const next = change(parseIndexText(text))
-        return next === undefined ? undefined : indexText(next)
-      },
-      { create: true }
+    const written = await indexStore.change(
+      place,
+      (raw) => ({ index: withBoard(raw, board, { archived }) }),
+      board.path
     )
-    if (kept) return fileProblem('read-only', PROJECT_INDEX)
-    return 'reason' in written ? fileProblem(written.reason, PROJECT_INDEX) : { ok: true }
+    // Archivieren weist nichts ab; ein Grund des Gruppenbaums kommt hier nicht vor.
+    return 'refused' in written ? fileProblem('failed', board.path) : written
   }
 
-  return { library, read, save, create, setArchived }
+  return { library, read, save, create, setArchived, ...whiteboardGroups(indexStore, newId) }
 }

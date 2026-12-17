@@ -103,18 +103,21 @@ export function isNewerIndex(raw: Record<string, unknown>): boolean {
   return typeof version === 'number' && version > INDEX_VERSION
 }
 
-const sorted = (record: Record<string, unknown>): Record<string, unknown> =>
+/** Das Objekt mit sortierten Schlüsseln, damit der Text des Index stabil bleibt. */
+export const sorted = (record: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 
 /**
  * Der Index mit geänderten Metadaten eines Boards. Gefunden wird der Eintrag
  * unter `id`, sonst einer mit demselben Pfad; ohne Eintrag entsteht einer
- * unter `id`. Unbekannte Felder bleiben stehen; `archived: false` fällt weg.
+ * unter `id`. Unbekannte Felder bleiben stehen; `archived: false` fällt weg,
+ * `group: null` nimmt die Zuordnung weg (whiteboards/04). Der Eintrag selbst
+ * bleibt dabei, damit die ID des Boards stabil bleibt.
  */
 export function withBoard(
   raw: Record<string, unknown>,
   board: { id: string; path: string },
-  patch: { archived?: boolean }
+  patch: { archived?: boolean; group?: string | null }
 ): Record<string, unknown> {
   const boards = isRecord(raw['boards']) ? { ...raw['boards'] } : {}
   const byPath = Object.entries(boards).find(([, value]) => isRecord(value) && value['path'] === board.path)?.[0]
@@ -122,6 +125,7 @@ export function withBoard(
   const current = isRecord(boards[key]) ? boards[key] : {}
   const next: Record<string, unknown> = { ...current, path: board.path, ...patch }
   if (next['archived'] === false) delete next['archived']
+  if (next['group'] === null) delete next['group']
   boards[key] = sorted(next)
   return { ...raw, boards: sorted(boards) }
 }

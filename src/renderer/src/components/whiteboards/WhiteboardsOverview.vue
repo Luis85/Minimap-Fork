@@ -7,16 +7,20 @@
  * (whiteboard-canvas/01). Die Übersicht bleibt dabei stehen, nur verborgen: Zurück findet
  * denselben Ausschnitt (Suche und Ansicht im Store), die Kachel des Boards bekommt den Fokus und
  * liest ihre Vorschau neu. Im schmalen Fenster trägt der Kopf den Speicherbereich selbst.
+ * Eine Gruppe als Ansicht trägt ihren vollständigen Pfad als Titel; das Kontextmenü einer
+ * Kachel ordnet das Board einer Gruppe zu (whiteboards/04).
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
+import { groupPathText, groupTree } from '../../../../shared/whiteboards/group-tree'
 import { useMessages } from '../../composables/use-i18n'
 import { useDrawerStore } from '../../stores/drawer'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
 import { useWhiteboardPreviewsStore } from '../../stores/whiteboard-previews'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
-import { overviewResult } from '../../whiteboards/overview-filter'
+import { overviewResult, shownView } from '../../whiteboards/overview-filter'
+import WhiteboardTileGroups from './WhiteboardTileGroups.vue'
 import WhiteboardEditor from './WhiteboardEditor.vue'
 import WhiteboardScopeSwitch from './WhiteboardScopeSwitch.vue'
 import WhiteboardTile from './WhiteboardTile.vue'
@@ -45,16 +49,22 @@ watch(
 
 /** Die Bibliothek des gewählten Bereichs; bis sie geladen ist, keine. */
 const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
-const result = computed(() =>
-  overviewResult(current.value?.boards ?? [], { query: overview.query, view: overview.view })
-)
+/** Die Ansicht, die gilt: eine verschwundene Gruppe zeigt „Alle Whiteboards“. */
+const shown = computed(() => shownView(overview.view, current.value?.groups ?? []))
+const result = computed(() => overviewResult(current.value?.boards ?? [], { query: overview.query, view: shown.value }))
+const tileGroups = useTemplateRef('tileGroups')
 const title = computed(() =>
-  overview.view === 'ungrouped' ? t.value.whiteboards.ungrouped : t.value.whiteboards.title
+  shown.value === 'ungrouped'
+    ? t.value.whiteboards.ungrouped
+    : shown.value === 'all'
+      ? t.value.whiteboards.title
+      : groupPathText(tree.value, shown.value)
 )
 
-const groupNames = computed(() => new Map((current.value?.groups ?? []).map((group) => [group.id, group.name])))
+/** Die Gruppe einer Kachel mit vollständigem Pfad: Gleiche Namen unter verschiedenen Eltern bleiben unterscheidbar. */
+const tree = computed(() => groupTree(current.value?.groups ?? []))
 const groupOf = (board: Board): string =>
-  (board.group !== undefined ? groupNames.value.get(board.group) : undefined) ?? t.value.whiteboards.ungrouped
+  (board.group !== undefined ? groupPathText(tree.value, board.group) : '') || t.value.whiteboards.ungrouped
 
 function open(board: Board): void {
   overview.remember(board.id)
@@ -98,7 +108,12 @@ watch(
       </header>
       <div class="body">
         <div v-if="result.kind === 'boards'" ref="grid" class="board-grid" :aria-label="title" role="list">
-          <div v-for="board in result.boards" :key="board.id" role="listitem">
+          <div
+            v-for="board in result.boards"
+            :key="board.id"
+            role="listitem"
+            @contextmenu.prevent="tileGroups?.showMenu(board, $event)"
+          >
             <WhiteboardTile :scope="scope.scope" :board="board" :group="groupOf(board)" @open="open(board)" />
           </div>
         </div>
@@ -106,6 +121,7 @@ watch(
         <p v-else class="notice empty">{{ t.whiteboards.empty }}</p>
       </div>
     </section>
+    <WhiteboardTileGroups ref="tileGroups" />
   </div>
 </template>
 

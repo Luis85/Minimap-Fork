@@ -22,5 +22,37 @@ export const whiteboards: WhiteboardsMessages = {
     label: 'Storage',
     project: 'Project',
     personal: 'Personal'
+  },
+  /** Group tree and assignments (whiteboards/04). */
+  grouping: {
+    newGroup: 'New group',
+    newSubgroup: 'New subgroup',
+    newSubgroupMenu: 'New subgroup …',
+    edit: 'Edit group',
+    editMenu: 'Edit group …',
+    dissolve: 'Dissolve group',
+    dissolveTitle: (name: string) => `Dissolve group “${name}”?`,
+    dissolveBoards: 'Whiteboards assigned directly move to “Ungrouped”.',
+    dissolveChildren: 'Subgroups move up one level.',
+    dissolveConfirm: 'Dissolve',
+    name: 'Name',
+    parent: 'Parent group',
+    topLevel: 'Top level',
+    group: 'Group',
+    assign: 'Assign group',
+    assignMenu: 'Group …',
+    create: 'Create',
+    save: 'Save',
+    cancel: 'Cancel',
+    actions: (name: string) => `Actions for ${name}`,
+    expand: (name: string) => `Expand ${name}`,
+    collapse: (name: string) => `Collapse ${name}`,
+    count: (count: number) => (count === 1 ? '1 whiteboard' : `${count} whiteboards`),
+    refused: {
+      empty: 'Name missing',
+      taken: 'Name already used on this level',
+      gone: 'Group no longer exists',
+      loop: 'A group cannot move into its own subgroup'
+    }
   }
 }

@@ -31,6 +31,12 @@ export interface SideListRow {
   current?: boolean
   /** Eingerückt unter dem Eintrag davor, etwa ein Lauf unter seinem Workflow (app-rahmen/71). */
   depth?: number
+  /**
+   * Ein Zweig mit Pfeil (whiteboards/04): aufgeklappt oder zu. Nur der Pfeil und ←/→ klappen;
+   * Klick und Enter auf die Zeile öffnen sie weiterhin. `toggleLabel` benennt den Pfeil.
+   */
+  expanded?: boolean
+  toggleLabel?: string
 }
 
 /**
@@ -42,6 +48,8 @@ export interface SideListGroup {
   heading?: string
   tone?: SideListTone
   rows: SideListRow[]
+  /** Ein Knopf neben der Überschrift, etwa „Neue Gruppe“ (whiteboards/04); er meldet `action`. */
+  action?: { label: string }
 }
 
 /** Was die Liste der Felder über Sessions, Shells und Worktrees wissen muss. */

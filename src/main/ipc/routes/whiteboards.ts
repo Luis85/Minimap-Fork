@@ -43,6 +43,12 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
     create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
     setArchived: ({ scope, id, path, archived }, sender) =>
       library.setArchived(placeOf(scope, sender), { id, path }, archived),
+    createGroup: ({ scope, name, parent }, sender) => library.createGroup(placeOf(scope, sender), { name, parent }),
+    updateGroup: ({ scope, id, name, parent }, sender) =>
+      library.updateGroup(placeOf(scope, sender), id, { name, parent }),
+    dissolveGroup: ({ scope, id }, sender) => library.dissolveGroup(placeOf(scope, sender), id),
+    setBoardGroup: ({ scope, id, path, group }, sender) =>
+      library.setBoardGroup(placeOf(scope, sender), { id, path }, group),
     show: ({ scope, path }, sender) => {
       // Ohne Umgebung gibt es kein Projekt; das persönliche Board liegt immer im Profil.
       const root = scope === 'project' ? registry.environmentOf(sender)?.path : appFiles.file(PERSONAL_FOLDER)

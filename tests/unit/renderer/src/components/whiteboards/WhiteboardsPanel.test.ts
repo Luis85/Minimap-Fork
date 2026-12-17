@@ -52,7 +52,8 @@ describe('Seitenleiste Whiteboards', () => {
     const all = wrapper.get('li[data-key="all"]')
     expect(all.text()).toBe('Alle Whiteboards')
     expect(wrapper.get('.side-section').text()).toBe('Gruppen')
-    expect(wrapper.get('li[data-key="ungrouped"]').text()).toBe('Ohne Gruppe')
+    // Rechts die Zahl der Boards ohne Gruppe (whiteboards/04).
+    expect(wrapper.get('li[data-key="ungrouped"] .title').text()).toBe('Ohne Gruppe')
     await all.trigger('click')
     await flushPromises()
     expect(useViewStore().page).toBe('whiteboards')
