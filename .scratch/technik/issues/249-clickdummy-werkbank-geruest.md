@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 249: Clickdummy-Werkbank: Gerüst mit Dev-Server und Kit
 
 **What to build:** `npm run clickdummy -- <bereich>/<thema>` startet einen Vite-Dev-Server, der `.scratch/<bereich>/prototype/<thema>/main.ts` lädt. Der Einstieg setzt mit `mountClickdummy` aus `scripts/clickdummy/` echte Komponenten der App mit dem falschen Transport aus `tests/web/` zusammen.
@@ -18,3 +22,5 @@ Plan: [Clickdummy-Werkbank](../specs/clickdummy-werkbank.md). Entscheidungen 1, 
 - [ ] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Gebaut in Welle 1 (a724d45c8, 1900bbd2e, 642c0b54f, bc692b05a), Prüfung am Ende. check:fast, ESLint und quality:change grün; `npm run check` folgt am Ende. Hinweise des Schreibers: `root` ist ein Lader (`() => import(...)`), `mountClickdummy` einmal je Seite, Grenze über ESLint (fallow liest `.scratch/` nicht), eigenes Vitest-Projekt `clickdummy`; AGENTS.md nennt das Projekt noch nicht (technik/253).
