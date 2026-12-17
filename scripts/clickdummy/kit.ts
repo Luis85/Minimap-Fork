@@ -17,7 +17,7 @@ import '@src/renderer/src/styles.css'
 import '@src/renderer/src/sessions/status.css'
 
 /** Der falsche Transport mit den Beispieldaten; `answer` ersetzt eine Antwort, `emit` löst ein Ereignis aus. */
-export type SampleTransport = ReturnType<typeof createSampleTransport>
+type SampleTransport = ReturnType<typeof createSampleTransport>
 
 /** Die eigenen Daten eines Clickdummys: ergänzt oder ersetzt Antworten der Beispieldaten mit `sample.answer`. */
 export type ClickdummyData = (sample: SampleTransport) => void
