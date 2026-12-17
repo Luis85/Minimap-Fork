@@ -227,6 +227,7 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return view.layout.active === event.pane ? viewOfVia(view.via) : view
     return inLayout(view, (layout) => changeLayout(layout, event, id))
   }
+  if (isPlaceEvent(event)) return placeView(event)
   switch (event.type) {
     case 'show':
       return show(view, event.content, false, id)
@@ -248,13 +249,15 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return workflow(view, withEpic({ kind: 'board' as const, feature: event.feature }, event.epic))
     case 'closeBoard':
       return workflow(view, undefined)
-    default:
-      return placeView(event)
   }
 }
 
-/** Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
-function placeView(event: Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>): View {
+/** Ereignisse für Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
+type PlaceEvent = Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>
+const PLACE_EVENTS: ReadonlySet<ViewEvent['type']> = new Set(['grid', 'page', 'worktree', 'workContext'])
+const isPlaceEvent = (event: ViewEvent): event is PlaceEvent => PLACE_EVENTS.has(event.type)
+
+function placeView(event: PlaceEvent): View {
   if (event.type === 'page') return { kind: event.kind }
   if (event.type === 'worktree') return { kind: 'worktree', path: event.path }
   if (event.type === 'workContext') return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
