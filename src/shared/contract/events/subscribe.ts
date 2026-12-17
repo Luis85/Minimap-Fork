@@ -21,6 +21,11 @@ export const events = {
     reads: true,
     clients: CLIENT_KINDS
   }),
+  /**
+   * Die Quittung (erweiterungen/15): Der Client hat alles bis zum Ereignis `id`
+   * verarbeitet. Wer zu viele offen hat, wird mit `slow-consumer` getrennt.
+   */
+  ack: message('events.ack', { in: v.object({ id: eventIdSchema }), reads: true, clients: CLIENT_KINDS }),
   /** Was nach dem Cursor kam, aus dem Journal (erweiterungen/15, `./since`). */
   since: request('events.since', {
     in: v.object({ cursor: eventIdSchema }),
@@ -47,21 +52,40 @@ export interface EventsApi {
 /** Die Einträge des Bereichs `events`, wie `createApi` sie baut. */
 interface EventsArea {
   subscribe(input: { names: CoreEventName[] }): void
+  ack(input: { id: EventId }): void
   since(input: { cursor: EventId }): Promise<EventsSince>
 }
 
-/** `events.on` über die Verteilung von `createApi` (`listen`) und die Nachricht `subscribe`; `since` als Anfrage. */
+/**
+ * `events.on` über die Verteilung von `createApi` (`listen`) und die Nachricht
+ * `subscribe`; `since` als Anfrage. Jedes Ereignis, das ankommt, wird quittiert
+ * (`ack`), einmal je Runde mit der letzten `id`, nachdem alle Handler es hatten:
+ * Ein Client, dessen Handler den Takt nicht halten, quittiert so spät und wird
+ * vom Kern getrennt, statt Ereignisse zu verlieren.
+ */
 export function eventsApi(listen: Listen, area: EventsArea): EventsApi {
   const asked = new Set<CoreEventName>()
+  let latest: EventId | undefined
+  const acknowledge = (value: unknown): void => {
+    const first = latest === undefined
+    latest = (value as CoreEventOf<CoreEventName>).id
+    if (!first) return
+    queueMicrotask(() => {
+      const id = latest
+      latest = undefined
+      if (id !== undefined) area.ack({ id })
+    })
+  }
   return {
     since: (cursor) => area.since({ cursor }),
     on(name, handler) {
-      const off = listen(name, (value) => handler(value as CoreEventOf<typeof name>))
       if (!asked.has(name)) {
         asked.add(name)
+        // Vor dem ersten Handler angemeldet und nie abgemeldet: Der Kern schickt den Namen, bis die Verbindung endet.
+        listen(name, acknowledge)
         area.subscribe({ names: [name] })
       }
-      return off
+      return listen(name, (value) => handler(value as CoreEventOf<typeof name>))
     }
   }
 }

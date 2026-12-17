@@ -31,6 +31,8 @@ interface FrameSession {
   readonly connection: ConnectionId
   /** Schließt die Verbindung; offene Anfragen lehnen mit `unexpected` ab. */
   close(): void
+  /** Erfüllt, sobald die Verbindung endet, mit dem Grund; nach `slow-consumer` liest der Client über `events.since` nach. */
+  readonly closed: Promise<CloseReason>
 }
 
 /** Die Verbindung steht, oder der Grund, warum sie vor dem `welcome` endete. */
@@ -54,11 +56,14 @@ function session(stream: FrameStream<unknown>, welcome: Welcome) {
   const listeners = new Map<string, Set<(value: unknown) => void>>()
   let next = 0
   let closed = false
+  let ended: (reason: CloseReason) => void = () => {}
+  const endedWith = new Promise<CloseReason>((resolve) => (ended = resolve))
   const closedError = (): Error => ipcError(new Error(messages().failures.router.connectionClosed))
 
-  function end(): void {
+  function end(reason: CloseReason): void {
     if (closed) return
     closed = true
+    ended(reason)
     const open = [...pending.values()]
     pending.clear()
     for (const request of open) request.reject(closedError())
@@ -99,8 +104,9 @@ function session(stream: FrameStream<unknown>, welcome: Welcome) {
     connection: welcome.connection,
     close() {
       stream.close('closed')
-      end()
-    }
+      end('closed')
+    },
+    closed: endedWith
   }
   return { result, receive, end }
 }
@@ -111,7 +117,7 @@ export function connectFrames(stream: FrameStream<unknown>, hello: FrameHello): 
     let live: ReturnType<typeof session> | undefined
     const fail = (reason: CloseReason): void => {
       stream.close(reason)
-      if (live) live.end()
+      if (live) live.end(reason)
       else resolve({ reason })
     }
     stream.receive({
@@ -125,7 +131,7 @@ export function connectFrames(stream: FrameStream<unknown>, hello: FrameHello): 
         resolve(live.result)
       },
       closed(reason) {
-        if (live) live.end()
+        if (live) live.end(reason)
         else resolve({ reason })
       }
     })

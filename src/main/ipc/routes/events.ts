@@ -12,11 +12,12 @@ import type { AppRouter } from '../sender'
 
 export function routeEvents(
   router: AppRouter,
-  live: Pick<LiveEvents, 'subscribe'>,
+  live: Pick<LiveEvents, 'subscribe' | 'ack'>,
   journal: Pick<EventJournal, 'since'>
 ): Disposable {
   return router.area(events, {
     subscribe: ({ names }, sender) => live.subscribe(sender, names),
+    ack: ({ id }, sender) => live.ack(sender, id),
     since: ({ cursor }) => journal.since(cursor)
   })
 }

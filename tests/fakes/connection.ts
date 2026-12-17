@@ -32,7 +32,11 @@ export function fakePage(pageId: number): FakePage {
   }
 }
 
-export type FakeConnection = Connection & { send: Mock<Connection['send']>; close(): void }
+export type FakeConnection = Connection & {
+  send: Mock<Connection['send']>
+  disconnect: Mock<NonNullable<Connection['disconnect']>>
+  close(): void
+}
 
 /** Eine Verbindung ohne Fenster, etwa des Erweiterungs-Hosts, mit der Kennung `id`. */
 export function fakeConnection(id: string, kind: Exclude<ConnectionKind, 'window'>): FakeConnection {
@@ -42,6 +46,8 @@ export function fakeConnection(id: string, kind: Exclude<ConnectionKind, 'window
     kind,
     send: vi.fn<Connection['send']>(),
     isClosed: () => closed,
+    // Wie der Kern über Rahmen: Getrennt ist die Verbindung zu (erweiterungen/15).
+    disconnect: vi.fn<NonNullable<Connection['disconnect']>>(() => void (closed = true)),
     close: () => void (closed = true)
   }
 }

@@ -35,6 +35,37 @@ describe('Katalog im Vertrag', () => {
   })
 })
 
+describe('Quittung (erweiterungen/15)', () => {
+  it('quittiert, was ankommt, einmal je Runde mit der letzten id, nachdem die Handler es hatten', async () => {
+    const fake = createFakeTransport()
+    fake.answer(contract.events.subscribe, vi.fn())
+    const order: string[] = []
+    fake.answer(contract.events.ack, ({ id }) => void order.push(`ack ${id}`))
+    const api = createApi(fake.transport)
+    api.events.on('session.ended', (event) => order.push(`handler ${event.id}`))
+
+    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:1', at: 1, payload: { sessionId: 's1' } })
+    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's2' } })
+    await Promise.resolve()
+
+    expect(order).toEqual(['handler b:1', 'handler b:2', 'ack b:2'])
+  })
+
+  it('quittiert auch, wenn kein Handler mehr angemeldet ist: Der Kern schickt bis zum Ende der Verbindung', async () => {
+    const fake = createFakeTransport()
+    fake.answer(contract.events.subscribe, vi.fn())
+    const ack = vi.fn()
+    fake.answer(contract.events.ack, ack)
+    const api = createApi(fake.transport)
+    api.events.on('session.ended', vi.fn())()
+
+    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:3', at: 1, payload: { sessionId: 's1' } })
+    await Promise.resolve()
+
+    expect(ack).toHaveBeenCalledWith({ id: 'b:3' })
+  })
+})
+
 describe('events.since', () => {
   it('fragt den Kern mit dem Cursor und gibt seine Antwort zurück, auch expired', async () => {
     const fake = createFakeTransport()

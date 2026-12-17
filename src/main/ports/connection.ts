@@ -24,6 +24,11 @@ export interface Connection {
   send(channel: string, value: unknown): void
   /** Geschlossen: Die Verbindung bekommt nichts mehr, ihr Bereich ist zu Ende. */
   isClosed(): boolean
+  /**
+   * Trennt die Verbindung vom Kern aus, mit Grund (erweiterungen/15): nur
+   * Verbindungen über Rahmen. Ein Fenster hat es nicht; es bleibt, bis es schließt.
+   */
+  disconnect?(reason: 'slow-consumer'): void
 }
 
 /**

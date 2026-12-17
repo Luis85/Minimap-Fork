@@ -24,13 +24,16 @@ export const PROTOCOL = 1
  * Warum eine Verbindung endet: `closed`, wenn eine Seite schließt oder der Weg
  * abreißt; sonst passte ein Rahmen nicht (`invalid-frame`), kam vor dem `hello`
  * (`hello-missing`) oder das `hello` nannte eine andere Fassung oder einen anderen Build.
+ * `slow-consumer`: Der Client hat Ereignisse nicht schnell genug quittiert
+ * (erweiterungen/15); er liest über den Cursor nach (`events.since`).
  */
 export const CLOSE_REASONS = [
   'closed',
   'invalid-frame',
   'hello-missing',
   'protocol-mismatch',
-  'build-mismatch'
+  'build-mismatch',
+  'slow-consumer'
 ] as const
 export type CloseReason = (typeof CLOSE_REASONS)[number]
 

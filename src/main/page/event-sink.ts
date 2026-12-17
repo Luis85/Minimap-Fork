@@ -4,7 +4,7 @@
  * einmal (`app/compose.ts`); die Stellen im Kern bekommen nur den Port
  * `EventSink` (`ports/event-sink.ts`).
  */
-import { eventIdOf, type ConnectionId } from '../../shared/brands'
+import { eventIdOf, type ConnectionId, type EventId } from '../../shared/brands'
 import { outgoingProblem } from '../../shared/contract/define'
 import { coreEventEntry, type CoreEvent, type CoreEventEntry, type CoreEventName } from '../../shared/contract/events'
 import type { Connection } from '../ports/connection'
@@ -62,8 +62,24 @@ export function createEventSink({ boot, now, outlets, log }: EventSinkParts): Ev
 export interface LiveEvents extends EventOutlet {
   /** Ab jetzt bekommt `connection` diese Namen, bis ihr Bereich endet. */
   subscribe(connection: Connection, names: readonly CoreEventName[]): void
+  /** `connection` hat alles bis zum Ereignis `id` verarbeitet: Ihre Plätze bis dahin werden frei. */
+  ack(connection: Pick<Connection, 'id'>, id: EventId): void
   /** Wie viele Verbindungen gerade etwas abonniert haben. */
   count(): number
+}
+
+/**
+ * So viele Ereignisse darf eine Verbindung unquittiert haben (erweiterungen/15).
+ * Ereignisse sind selten (Q34); ein Schub entsteht nur, wenn sich viele Ordner
+ * auf einmal ändern. Ein Client, der nachkommt, quittiert in derselben Runde.
+ */
+export const EVENT_QUEUE_LIMIT = 1_000
+
+interface Subscriber {
+  readonly connection: Connection
+  readonly names: Set<CoreEventName>
+  /** Was die Verbindung bekam und noch nicht quittiert hat, in der Reihenfolge. */
+  readonly unacked: EventId[]
 }
 
 /**
@@ -71,16 +87,36 @@ export interface LiveEvents extends EventOutlet {
  * seinen Namen abonniert hat und deren Art es nennt (`clients`), als `evt` mit
  * dem Namen als Kanal, in der Reihenfolge des Sinks. Das Abo gehört dem Bereich
  * der Verbindung (`scopeOf`) und endet mit ihm.
+ *
+ * Gegendruck (erweiterungen/15, ADR 0027): Je Verbindung stehen höchstens
+ * `limit` Ereignisse unquittiert aus (`ack`, Nachricht `events.ack`). Passt das
+ * nächste nicht mehr hinein, trennt der Kern sie mit `slow-consumer` und schickt
+ * es nicht; der Client liest über den Cursor nach. Lieber trennen als auslassen:
+ * Kein Ereignis fällt still weg. Ein Fenster lässt sich nicht trennen
+ * (`disconnect` fehlt); es bekommt weiter alles.
  */
-export function liveEvents(scopeOf: ScopeOf): LiveEvents {
-  const subscribers = new Map<ConnectionId, { connection: Connection; names: Set<CoreEventName> }>()
+export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEvents {
+  const subscribers = new Map<ConnectionId, Subscriber>()
+
+  /** Schickt `event` an `subscriber`, oder trennt die Verbindung, wenn ihre Warteschlange voll ist. */
+  function offer(subscriber: Subscriber, entry: CoreEventEntry, event: CoreEvent): void {
+    const { connection, unacked } = subscriber
+    if (!connection.disconnect) return publish(connection, entry, event)
+    if (unacked.length >= limit) {
+      subscribers.delete(connection.id)
+      return connection.disconnect('slow-consumer')
+    }
+    unacked.push(event.id)
+    publish(connection, entry, event)
+  }
+
   return {
     subscribe(connection, names) {
       const scope = scopeOf(connection)
       if (!scope.alive) return
       let known = subscribers.get(connection.id)
       if (!known) {
-        const created = { connection, names: new Set<CoreEventName>() }
+        const created: Subscriber = { connection, names: new Set<CoreEventName>(), unacked: [] }
         known = created
         subscribers.set(connection.id, created)
         scope.own({
@@ -91,12 +127,19 @@ export function liveEvents(scopeOf: ScopeOf): LiveEvents {
       }
       for (const name of names) known.names.add(name)
     },
+    ack(connection, id) {
+      const unacked = subscribers.get(connection.id)?.unacked
+      const index = unacked?.indexOf(id) ?? -1
+      if (index >= 0) unacked?.splice(0, index + 1)
+    },
     count: () => subscribers.size,
     deliver(event) {
       const name = event.name as CoreEventName
       const entry: CoreEventEntry = coreEventEntry(name)
-      for (const { connection, names } of [...subscribers.values()]) {
-        if (names.has(name) && entry.clients.includes(connection.kind)) publish(connection, entry, event)
+      for (const subscriber of [...subscribers.values()]) {
+        if (subscriber.names.has(name) && entry.clients.includes(subscriber.connection.kind)) {
+          offer(subscriber, entry, event)
+        }
       }
     }
   }

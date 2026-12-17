@@ -102,7 +102,8 @@ function attach(
       send: (channel, value) => {
         if (!closed) stream.post({ type: 'evt', channel, value })
       },
-      isClosed: () => closed
+      isClosed: () => closed,
+      disconnect: shut
     }
     connection = opened
     stream.post({ type: 'welcome', connection: opened.id, boot: options.boot })

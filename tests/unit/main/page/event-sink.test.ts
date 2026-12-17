@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createEventSink, createEvents, liveEvents } from '@src/main/page/event-sink'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { CoreEvent } from '@src/shared/contract/events'
+import { eventIdOf } from '@src/shared/brands'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { sid } from '@tests/fakes/session-id'
@@ -93,5 +94,66 @@ describe('createEvents', () => {
       ['session.ended', '1'],
       ['environment.opened', '2']
     ])
+  })
+})
+
+describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/15)', () => {
+  function limited(limit: number) {
+    const scopes = createConnectionScopes(vi.fn())
+    const subscriptions = liveEvents(scopes.scopeOf, limit)
+    const sink = createEventSink({ boot: 'q', now: () => 1, outlets: [subscriptions] })
+    return { subscriptions, sink }
+  }
+
+  it('ohne Quittung trennt der Kern beim Überlauf mit slow-consumer und schickt nichts mehr', () => {
+    const { subscriptions, sink } = limited(2)
+    const host = fakeConnection('extension-host-1', 'extension-host')
+    subscriptions.subscribe(host, ['session.ended'])
+
+    for (const n of [1, 2, 3, 4]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+
+    expect(host.send.mock.calls.map(([, event]) => (event as CoreEvent).id)).toEqual(['q:1', 'q:2'])
+    expect(host.disconnect).toHaveBeenCalledTimes(1)
+    expect(host.disconnect).toHaveBeenCalledWith('slow-consumer')
+    expect(subscriptions.count()).toBe(0)
+  })
+
+  it('eine Quittung gibt die Plätze bis zu ihrem Ereignis frei', () => {
+    const { subscriptions, sink } = limited(2)
+    const host = fakeConnection('extension-host-1', 'extension-host')
+    subscriptions.subscribe(host, ['session.ended'])
+
+    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s2') })
+    subscriptions.ack(host, eventIdOf('q', 2))
+    sink.publish('session.ended', { sessionId: sid('s3') })
+    sink.publish('session.ended', { sessionId: sid('s4') })
+
+    expect(host.send).toHaveBeenCalledTimes(4)
+    expect(host.disconnect).not.toHaveBeenCalled()
+  })
+
+  it('Ereignisse, die eine Verbindung nicht abonniert hat, belegen keinen Platz', () => {
+    const { subscriptions, sink } = limited(1)
+    const host = fakeConnection('extension-host-1', 'extension-host')
+    subscriptions.subscribe(host, ['session.ended'])
+
+    sink.publish('environment.opened', { environment: '/repo' as never })
+    sink.publish('environment.opened', { environment: '/repo' as never })
+    sink.publish('session.ended', { sessionId: sid('s1') })
+
+    expect(host.send).toHaveBeenCalledTimes(1)
+    expect(host.disconnect).not.toHaveBeenCalled()
+  })
+
+  it('ein Fenster lässt sich nicht trennen: Es bekommt weiter jedes Ereignis', () => {
+    const { subscriptions, sink } = limited(1)
+    const window = fakePage(1)
+    subscriptions.subscribe(window, ['session.ended'])
+
+    for (const n of [1, 2, 3]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+
+    expect(window.send).toHaveBeenCalledTimes(3)
+    expect(subscriptions.count()).toBe(1)
   })
 })

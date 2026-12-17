@@ -82,7 +82,7 @@ import type { EventJournal } from '../../ports/event-journal'
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
-  liveEvents: Pick<LiveEvents, 'subscribe'>
+  liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
   eventJournal: Pick<EventJournal, 'since'>
   extensions?: NativeExtensions | undefined
