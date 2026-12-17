@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 250: Clickdummy-Werkbank: Panel „Prototyp“, Hash-Zustände und Lastdaten
 
 **What to build:** Das Kit bietet die Bausteine, die der Skill `ui-clickdummy` heute von Hand verlangt: Zustände über Hash-Links, ein Panel „Prototyp“ und einen zweiten Datensatz für Last.
@@ -19,3 +23,5 @@ Plan: [Clickdummy-Werkbank](../specs/clickdummy-werkbank.md). Entscheidung 5.
 - [ ] Unit-Tests für Hash, Protokoll und Zurücksetzen; `npm run check` grün.
 
 ## Comments
+
+2026-12-17 (Orchestrator): Gebaut in Welle 2 (9d7d5be6a, 9f101233f, 346159d59), Prüfung am Ende. Vitest-Projekt `clickdummy` 32/32, ESLint und quality:change grün; oxlint in check:fast einmal aus Speichermangel abgebrochen, einzeln grün. API: `mountClickdummy({ root, data, loadData, states, edgeCases, language })`, `useClickdummy()`. Randfälle stehen auch im Hash und laden neu.
