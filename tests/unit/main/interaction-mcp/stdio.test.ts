@@ -67,7 +67,8 @@ it('bedient stdio Zeile für Zeile und endet mit der Eingabe', async () => {
   await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })
   stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`)
   const listed = await ask('tools/list')
-  expect((listed.result?.['tools'] as { name: string }[]).map((tool) => tool.name)).toEqual([...INTERACTION_TOOLS])
+  const tools = listed.result?.['tools'] as { name: string }[] | undefined
+  expect(tools?.map((tool) => tool.name)).toEqual([...INTERACTION_TOOLS])
   const called = await ask('tools/call', { name: 'get_capabilities', arguments: {} })
   expect(called.result).toMatchObject({ isError: false, structuredContent: { contract: 1 } })
   expect(env[INTERACTIONS_TOKEN_VARIABLE]).toBeUndefined()
