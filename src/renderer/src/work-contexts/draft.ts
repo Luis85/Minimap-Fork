@@ -67,7 +67,7 @@ function after(change: EntryChange, prior: EntryChange | undefined, revision: nu
 }
 
 /** Was die bestätigte Änderung ergab: ihre Revision und wo sie im Konflikt endete (`null`: der Titel). */
-export interface Outcome {
+interface Outcome {
   revision: number
   conflicts: ReadonlySet<string | null>
 }
