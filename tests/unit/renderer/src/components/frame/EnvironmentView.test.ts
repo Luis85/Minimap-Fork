@@ -19,7 +19,7 @@ afterEach(() => {
 })
 const view = viewFor((wrapper) => (mounted = wrapper))
 
-describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht steht (technik/179)', () => {
+describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht steht (architecture/100)', () => {
   it('meldet sich an und gibt beim Abbau jeden Zuhörer frei', async () => {
     const { wrapper, api } = await view()
     // Die Terminals der Sessions und das Start-Terminal hören jedes Ende (terminal/77).

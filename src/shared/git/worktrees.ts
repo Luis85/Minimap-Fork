@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../brands'
 import { cwdMatches, sameFolder, type PathPlatform } from '../path-containment'
 import type { WorktreeEntry } from './worktree-output'
 
-/** Ein Ordner, wie `git worktree list` ihn nennt: ein voller Pfad des Systems, markiert über ein Schema (technik/187). */
+/** Ein Ordner, wie `git worktree list` ihn nennt: ein voller Pfad des Systems, markiert über ein Schema (architecture/103). */
 const gitFolderSchema = v.pipe(v.string(), v.brand('AbsolutePath'))
 
 /** Der Ordner eines Worktrees (oder der Umgebung, aus der er stammt) als `AbsolutePath`, für die Ports der Dateien. */

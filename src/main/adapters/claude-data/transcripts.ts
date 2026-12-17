@@ -117,7 +117,7 @@ export async function watchTranscripts(
    * Der Verlauf, nach Pfad des Transkripts, mit dem Stand der Datei beim Lesen.
    * Eine Änderung der Datei verwirft ihn, auch bevor der Wächter sie meldet: Die
    * Liste der Sessions sieht die neue Änderungszeit schon über das SDK, und kommt
-   * die Meldung danach, fragt das Fenster nicht noch einmal (technik/159).
+   * die Meldung danach, fragt das Fenster nicht noch einmal (testing/27).
    * Nur die zuletzt gelesenen bleiben (A10): Ein Verlauf kann viele MB groß sein.
    */
   const histories = new RecentCache<string, { mark: string | undefined; history: Promise<HistoryEntry[]> }>(

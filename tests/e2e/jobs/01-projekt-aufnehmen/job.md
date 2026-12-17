@@ -2,7 +2,7 @@
 
 > Wenn ich an einem Projekt arbeiten will, will ich es in Minimap öffnen und einrichten, damit ich Dateien, Sessions und Backlog an einem Ort habe.
 
-`describe` je Use Case: `Projekt aufnehmen › <Use Case>`. Bestand und Herkunft der Fälle: technik/207, `## Comments`.
+`describe` je Use Case: `Projekt aufnehmen › <Use Case>`. Bestand und Herkunft der Fälle: testing/43, `## Comments`.
 
 ## Ausgangslage
 
@@ -78,7 +78,7 @@ Datei: `claude-code-nachinstallieren.e2e.mjs`
 
 ## 4. Offene Umgebung nach vorn holen
 
-Datei: `offene-umgebung-nach-vorn.e2e.mjs` (übernommen von technik/208 aus `02-umgebung-und-sessions`)
+Datei: `offene-umgebung-nach-vorn.e2e.mjs` (übernommen von testing/44 aus `02-umgebung-und-sessions`)
 
 - **Auslöser:** Auf der Startseite „Ordner öffnen“ und einen Ordner wählen, dessen Umgebung schon in einem Fenster offen ist.
 - **Ergebnis:** Dieses Fenster kommt nach vorn; ein zweites gibt es nicht, die Startseite schließt sich.

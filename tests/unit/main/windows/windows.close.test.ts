@@ -28,7 +28,7 @@ let windows: Windows
 let quitting = false
 const load = loaderFor(electron, () => quitting)
 const created = (): FakeWindow[] => electron.created as FakeWindow[]
-/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (technik/118). */
+/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (architecture/61). */
 const windowOf = (page: { id: number }): FakeWindow => created().find((window) => window.webContents.id === page.id)!
 /** Öffnet die Umgebung und gibt ihr Fenster zurück. */
 const openWindow = (shown: OpenEnvironment): FakeWindow => windowOf(windows.showEnvironmentWindow(shown).page)

@@ -3,7 +3,7 @@
  * sie kennt, wie ihre Ereignisse und Zeitgeber zum Lebenszyklus kommen und wie
  * seine Wirkungen sie erreichen (Schreiben, Größe, Beenden, Ausgabe, Ende).
  * Ausgeführt werden die Wirkungen nur von `dispatch` in `terminals.ts`
- * (technik/129, terminal/29); hier steht, was eine einzelne Wirkung tut.
+ * (architecture/70, terminal/29); hier steht, was eine einzelne Wirkung tut.
  */
 import { outputFlow, type OutputFlow } from '../../shared/terminal/output-flow'
 import { startFilter, steadyCursor, type OutputBatcher, type OutputFilter } from '../../shared/terminal/terminal-output'
@@ -244,7 +244,7 @@ export function pendingExitsOf(lifecycle: Lifecycle, runtimes: ReadonlyMap<numbe
 export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: LifecycleEvent) => void): Runtime {
   const { pty, timings, directWriter, folderUse, kind, log } = parts
   const terminalId = terminalIdOf(id)
-  // Start und Ende als Zeile `info` (technik/245): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
+  // Start und Ende als Zeile `info` (architecture/120): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
   log.info('terminal.start', { terminal: terminalId, kind })
   let settle!: () => void
   const settled = new Promise<void>((resolve) => (settle = resolve))

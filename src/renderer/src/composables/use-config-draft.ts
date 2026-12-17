@@ -31,7 +31,7 @@ export interface ConfigDraftServices {
 }
 
 /**
- * Der Entwurf im Reiter „Workflow“ von „Workflow konfigurieren“ (technik/248). Geändert wird
+ * Der Entwurf im Reiter „Workflow“ von „Workflow konfigurieren“ (infrastructure/24). Geändert wird
  * eine Kopie; erst `save` schreibt. Ändert sich der Stand, während der Dialog offen ist (von außen
  * oder beim Speichern bemerkt), lädt ein unveränderter Entwurf still neu; ein geänderter bleibt,
  * bis du wählst (`conflict`, dann `reload` oder `keepEditing`). Der Basisordner wird beim Tippen

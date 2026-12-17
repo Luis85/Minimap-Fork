@@ -9,7 +9,7 @@ const rejected = (message: string): Error => ipcError(new Error(message))
 describe('lesbarer Fehler (U3)', () => {
   afterEach(() => setLanguage('de'))
 
-  it('zeigt bei einer abgelehnten Anfrage ohne Art einen allgemeinen Satz, den rohen Text unter Details (technik/164)', () => {
+  it('zeigt bei einer abgelehnten Anfrage ohne Art einen allgemeinen Satz, den rohen Text unter Details (reliability/09)', () => {
     expect(readableError(rejected('Die Datei fehlt.'))).toEqual({
       text: 'Das hat nicht geklappt. Genaueres steht im Protokoll.',
       details: 'Die Datei fehlt.',
@@ -32,7 +32,7 @@ describe('lesbarer Fehler (U3)', () => {
     })
   })
 
-  it('zeigt für den rohen Fehler eines Handlers keinen absoluten Pfad, nur unter Details (technik/164)', () => {
+  it('zeigt für den rohen Fehler eines Handlers keinen absoluten Pfad, nur unter Details (reliability/09)', () => {
     // So kommt ein Fehler ohne Art vom Router an (`tests/unit/main/ipc/router.test.ts`).
     const raw = "ENOENT: no such file or directory, open '/home/nutzer/projekt/.scratch/a.md'"
     const shown = readableError(rejected(raw))
@@ -60,7 +60,7 @@ describe('lesbarer Fehler (U3)', () => {
   })
 })
 
-describe('Art eines Fehlers (failureFrom, technik/164)', () => {
+describe('Art eines Fehlers (failureFrom, reliability/09)', () => {
   it('behält die Art einer markierten Ablehnung', () => {
     expect(failureFrom(ipcError(new Failed('busy', 'Gerade nicht.')))).toEqual({
       kind: 'busy',

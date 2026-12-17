@@ -1,7 +1,7 @@
 import type { NativeRow } from './native-timeline'
 
 /**
- * Der Entwurf einer Abzweigung (technik/248): das Gespräch bis zur Frage `commandId`, jede frühere
+ * Der Entwurf einer Abzweigung (infrastructure/24): das Gespräch bis zur Frage `commandId`, jede frühere
  * Nachricht mit ihrem Absender davor, die Frage selbst ohne. Spätere Antworten fehlen; ohne die
  * Frage im Verlauf bleibt der Entwurf leer.
  */

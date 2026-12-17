@@ -1,20 +1,20 @@
 # 12-Factor für Minimap
 
-Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop-App gelten und wo Minimap sie erfüllt. Entschieden im Grilling vom 16. Dezember 2026 (Q29, Q32–Q35); Plan: [12-Factor](../.scratch/technik/specs/twelve-factor.md).
+Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop-App gelten und wo Minimap sie erfüllt. Entschieden im Grilling vom 16. Dezember 2026 (Q29, Q32–Q35); Plan: [12-Factor](../.scratch/architecture/specs/twelve-factor.md).
 
 | Faktor | Stand | Beleg oder Ticket |
 |---|---|---|
 | I Codebasis | erfüllt | ein Repository für alle Systeme |
 | II Abhängigkeiten | erfüllt | `package-lock.json`, `npm ls --depth=0` in `npm run check` |
-| III Konfiguration | erfüllt | Katalog der Umgebungsvariablen `src/shared/env-catalog.ts`, [Liste unten](#umgebungsvariablen), technik/244 |
+| III Konfiguration | erfüllt | Katalog der Umgebungsvariablen `src/shared/env-catalog.ts`, [Liste unten](#umgebungsvariablen), architecture/119 |
 | IV Unterstützende Dienste | erfüllt | Claude CLI, git, ripgrep hinter Ports (`src/main/ports/`, ADR 0015) |
 | V Build, Release, Run | erfüllt | electron-builder, versionierte Pakete, Selbst-Aktualisieren |
 | VI Prozesse ohne Zustand | erfüllt | kein Zustand auf Modulebene (Lint `moduleState`), Zustand in den App-Daten |
 | VII Port-Bindung | gilt nicht | kein Server, kein TCP im ausgelieferten Build ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)) |
 | VIII Nebenläufigkeit | erfüllt | Prozessmodell in ADR 0024 und ADR 0008 |
-| IX Wegwerfbarkeit | umsetzen | Ablauf beim Beenden mit Frist vorhanden; Budget für Start und Beenden, technik/246 |
-| X Dev/Prod-Parität | umsetzen | Ersatzteile bestehen die Suite ihres Adapters, technik/247 |
-| XI Logs als Strom | erfüllt | JSON-Zeilen in Datei und stdout, Stufen, Kennung je Vorgang (`src/main/diagnostics/logger.ts`, [Abschnitt unten](#protokoll)), technik/245 |
+| IX Wegwerfbarkeit | umsetzen | Ablauf beim Beenden mit Frist vorhanden; Budget für Start und Beenden, architecture/121 |
+| X Dev/Prod-Parität | umsetzen | Ersatzteile bestehen die Suite ihres Adapters, architecture/122 |
+| XI Logs als Strom | erfüllt | JSON-Zeilen in Datei und stdout, Stufen, Kennung je Vorgang (`src/main/diagnostics/logger.ts`, [Abschnitt unten](#protokoll)), architecture/120 |
 | XII Admin-Prozesse | später | über [the-minimap-cli](../.scratch/the-minimap-cli/spec.md) |
 
 **Regeln aus dem Grilling.**
@@ -26,7 +26,7 @@ Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop
 
 ## Protokoll
 
-Das Protokoll des Hauptprozesses (`folderLog` in `src/main/diagnostics/logger.ts`, Port `Logger` in `src/main/ports/logger.ts`, technik/245) schreibt jede Zeile als JSON auf stdout und in `main.log` im Ordner `logs` der App. Ab 1 MiB beginnt eine neue Datei, die vorige bleibt als `main.previous.log`. Jede Zeile trägt `at`, `level` und `operation`, dazu die Felder des Vorgangs. Das Protokoll legt `processLog` an. Es beginnt mit `app.start`, danach folgen die Befunde des Katalogs. Läuft gerade eine Anfrage oder Nachricht der Oberfläche, trägt sie auch `requestId`.
+Das Protokoll des Hauptprozesses (`folderLog` in `src/main/diagnostics/logger.ts`, Port `Logger` in `src/main/ports/logger.ts`, architecture/120) schreibt jede Zeile als JSON auf stdout und in `main.log` im Ordner `logs` der App. Ab 1 MiB beginnt eine neue Datei, die vorige bleibt als `main.previous.log`. Jede Zeile trägt `at`, `level` und `operation`, dazu die Felder des Vorgangs. Das Protokoll legt `processLog` an. Es beginnt mit `app.start`, danach folgen die Befunde des Katalogs. Läuft gerade eine Anfrage oder Nachricht der Oberfläche, trägt sie auch `requestId`.
 
 - **Stufen:** `error` (etwas misslang), `warn` (etwas stimmt nicht, die App läuft weiter, etwa `env.unknown`), `info` (Stand) und `debug`. `MINIMAP_LOG_LEVEL` legt fest, bis zu welcher Stufe geschrieben wird. Vorgabe ist `info`, `debug` erscheint also nur mit `MINIMAP_LOG_LEVEL=debug`. Die Stufe gilt für Datei und stdout.
 - **Zeilen `info`:** `app.start` (Version, gepackt, System), `app.quit` (Zahl der Schritte beim Beenden), `window.open` und `window.close` (Nummer der Seite, Art des Fensters), `terminal.start` und `terminal.end` (Kennung, Art, wie es endete, Exit-Code). Inhalte von Nutzern stehen nie darin: kein Ordner, kein Befehl, keine Eingabe, keine Ausgabe eines Terminals, nichts aus Transkripten (Test `tests/unit/main/terminal/terminal-log.test.ts`).
@@ -36,7 +36,7 @@ Das Protokoll des Hauptprozesses (`folderLog` in `src/main/diagnostics/logger.ts
 
 ## Umgebungsvariablen
 
-Der Katalog `src/shared/env-catalog.ts` (technik/244) führt jede Variable `MINIMAP_*`. Variablen gibt es nur für Entwicklung, Tests und Diagnose; Einstellungen von Nutzern stehen in `SETTINGS` (Q32). Gelesen wird einmal am Start am Rand: `src/main/index.ts` und `src/main/app/host-parts.ts` lesen mit `readEnv(process.env)`, `compose` schreibt die Befunde ins Protokoll. Ein ungültiger Wert gilt als die Vorgabe und gibt die Zeile `env.invalid` mit Name, Wert und Vorgabe. Ist die Variable ein Geheimnis, fehlt der Wert. Eine unbekannte Variable `MINIMAP_*` gibt die Warnzeile `env.unknown` (Stufe `warn`), nur mit dem Namen. Ein leerer Wert gilt wie keiner.
+Der Katalog `src/shared/env-catalog.ts` (architecture/119) führt jede Variable `MINIMAP_*`. Variablen gibt es nur für Entwicklung, Tests und Diagnose; Einstellungen von Nutzern stehen in `SETTINGS` (Q32). Gelesen wird einmal am Start am Rand: `src/main/index.ts` und `src/main/app/host-parts.ts` lesen mit `readEnv(process.env)`, `compose` schreibt die Befunde ins Protokoll. Ein ungültiger Wert gilt als die Vorgabe und gibt die Zeile `env.invalid` mit Name, Wert und Vorgabe. Ist die Variable ein Geheimnis, fehlt der Wert. Eine unbekannte Variable `MINIMAP_*` gibt die Warnzeile `env.unknown` (Stufe `warn`), nur mit dem Namen. Ein leerer Wert gilt wie keiner.
 
 ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Test `tests/lint/umgebungsvariablen.test.ts`). `process.env` steht im Hauptprozess nur in den Adaptern, die `PATH`, Ordner des Systems oder die Umgebung von Kindprozessen brauchen, und bei den Lesern des Katalogs. `MINIMAP_*` liest auch ein Adapter nicht selbst aus `process.env`. Die einzige Ausnahme ist das Einzelprogramm `inbox`: Es nimmt seine Übergaben ab und löscht sie, bevor es `git` startet.
 
@@ -47,7 +47,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 | `MINIMAP_LANGUAGE` | Test | keine | `de`, `en` | Legt die Sprache für Tests und Screenshots fest und geht vor der Wahl im Menü. Die E2E-Suite setzt und löscht sie im laufenden Hauptprozess (`tests/e2e/support/driver.mjs`). Darum liest die Sprache sie bei jeder Frage neu (`envValue`). |
 | `MINIMAP_QUALIFICATION` | Test | keine | Text | Name des Prüfprofils für die Paketprobe `--qualify-session-storage`. Das Muster prüft `qualifyStorage`. |
 | `MINIMAP_LOG_LEVEL` | Diagnose | `info` | `error`, `warn`, `info`, `debug` | Wie viel das Protokoll schreibt (Q33, [Protokoll](#protokoll)). `debug` nur zur Diagnose. |
-| `MINIMAP_E2E_HIDE_CONPTY` | Test | `0` | `0`, `1` | Der PTY-Helfer unter Windows tut so, als fehle ConPTY. Das wirkt nur im E2E-Build (technik/204). Der Helfer liest den Katalog in seinem eigenen Prozess. |
+| `MINIMAP_E2E_HIDE_CONPTY` | Test | `0` | `0`, `1` | Der PTY-Helfer unter Windows tut so, als fehle ConPTY. Das wirkt nur im E2E-Build (reliability/15). Der Helfer liest den Katalog in seinem eigenen Prozess. |
 | `MINIMAP_E2E_BACKGROUND` | Test | `0` | `0`, `1` | Fenster öffnen im Hintergrund, ohne unter macOS den Fokus des Nutzers zu nehmen. `tests/e2e/run.mjs` setzt sie unter macOS. Das wirkt nur im E2E-Build. |
 
 **Übergaben an Kindprozesse.** Diese Variablen setzt Minimap selbst. Sie sind keine Konfiguration und haben darum keine Art. Der Katalog kennt sie, damit sie keine Warnung geben, etwa wenn die App im Terminal eines Worktrees startet.

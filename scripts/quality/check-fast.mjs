@@ -1,4 +1,4 @@
-// `npm run check:fast` (technik/190, technik/248): Typprüfung, oxlint und die Tests der Projekte node, dom und ssr, die von
+// `npm run check:fast` (infrastructure/15, infrastructure/24): Typprüfung, oxlint und die Tests der Projekte node, dom und ssr, die von
 // Änderungen betroffen sind, alle nebeneinander (scripts/lib/parallel-steps.mjs). Optional ein Ref
 // (`npm run check:fast -- <ref>`, auch `-- --changed <ref>`, oder die Umgebungsvariable CHECK_FAST_REF); ohne Ref gelten
 // die nicht committeten Änderungen. Ein Skript statt einer Zeile in package.json, weil npm die Argumente ans Ende der

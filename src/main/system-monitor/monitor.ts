@@ -8,7 +8,7 @@
  * im Hintergrund nicht selbst (app-rahmen/79). Nichts landet auf der Platte; den
  * Verlauf von 60 s hält die Seite.
  *
- * Die Schleife ist `poll` (technik/167). Jede Messung ist ein neuer Stand
+ * Die Schleife ist `poll` (architecture/91). Jede Messung ist ein neuer Stand
  * (`same` immer falsch), so bleibt es beim Grundabstand.
  *
  * Die Terminals (systemmonitor/02) kommen aus `terminals.processTrees`: je
@@ -86,7 +86,7 @@ function monitoredOf(
   }
 }
 
-/** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (technik/177). */
+/** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (architecture/99). */
 export function createSystemMonitor({ metrics, system, terminals, registry, scopeOf, log }: SystemMonitorParts) {
   const watchers = new WindowPart<MonitorOfWindow>()
 
@@ -146,7 +146,7 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
     return true
   }
 
-  // Das Messen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (technik/245).
+  // Das Messen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (architecture/120).
   return outsideRequests({ watch, unwatch, show }, ['watch'])
 }
 

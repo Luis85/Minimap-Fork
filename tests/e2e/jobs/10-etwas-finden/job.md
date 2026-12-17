@@ -2,7 +2,7 @@
 
 > Wenn ich weiß, was ich suche, aber nicht wo, will ich es mit einer Suche öffnen.
 
-`describe` je Use Case: `Etwas finden › <Use Case>`. Bestand und Herkunft der Fälle: technik/215, `## Comments`.
+`describe` je Use Case: `Etwas finden › <Use Case>`. Bestand und Herkunft der Fälle: testing/51, `## Comments`.
 
 ## Ausgangslage
 
@@ -71,7 +71,7 @@ Datei: `session-suchen.e2e.mjs`
 
 ### Journey (Abzweig, PTY und Fokus): Hängt das Terminal hinter der offenen Suche fertig an, bleibt die Tastatur in der Suche
 
-Übernommen von technik/218 (Fall 05b-c aus dem alten Fall 05b-raster-anhaengen-und-last). Das nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt.
+Übernommen von testing/54 (Fall 05b-c aus dem alten Fall 05b-raster-anhaengen-und-last). Das nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt.
 
 1. Umgebung Nordlicht öffnen, „Startseite entwerfen“ hängt im Hintergrund an → ihre Kachel.
 2. Kachel öffnen → im Vollbild die Schritte des Aufbaus, noch kein Terminal.

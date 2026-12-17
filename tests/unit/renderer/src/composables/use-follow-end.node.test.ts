@@ -18,7 +18,7 @@ function setup() {
   return { element, searching, follow, grow }
 }
 
-describe('useFollowEnd: Der Verlauf folgt seinem Ende (technik/248)', () => {
+describe('useFollowEnd: Der Verlauf folgt seinem Ende (infrastructure/24)', () => {
   it('wer unten liest, bleibt bei einer neuen Antwort unten', async () => {
     const { element, grow } = setup()
     await grow()

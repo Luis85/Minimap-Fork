@@ -150,7 +150,7 @@ describe('watchFolder', () => {
     expect(logger.error).toHaveBeenCalledWith(`Beobachten von ${root}`, 'kaputt')
   })
 
-  it('gibt den Griff des Wächters zurück; nach close liest und meldet nichts mehr (technik/121)', async () => {
+  it('gibt den Griff des Wächters zurück; nach close liest und meldet nichts mehr (performance/01)', async () => {
     const started = start()
     on({ kind: 'ready' })
     const watch = await started

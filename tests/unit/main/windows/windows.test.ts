@@ -40,7 +40,7 @@ let windows: Windows
 let quitting = false
 const load = loaderFor(electron, () => quitting)
 const created = (): FakeWindow[] => electron.created as FakeWindow[]
-/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (technik/118). */
+/** Das Fake-Fenster zur Seite: Heraus gibt `windows.ts` nur Seiten (architecture/61). */
 const windowOf = (page: { id: number }): FakeWindow => created().find((window) => window.webContents.id === page.id)!
 /** Öffnet die Umgebung und gibt ihr Fenster zurück. */
 const openWindow = (shown: OpenEnvironment): FakeWindow => windowOf(windows.showEnvironmentWindow(shown).page)
@@ -83,7 +83,7 @@ describe('Umgebungs-Fenster', () => {
     )
   })
 
-  // Früher E2E (alter Fall 09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit technik/218.
+  // Früher E2E (alter Fall 09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit testing/54.
   it('öffnet ein neues Fenster in der Sprache, die gerade gewählt ist: die Seite kennt sie vom ersten Bild an', () => {
     windows.showEnvironmentWindow(environment)
     chosenLanguage.mockReturnValue('en')
@@ -124,7 +124,7 @@ describe('Umgebungs-Fenster', () => {
     expect(dispose).toHaveBeenCalledOnce()
   })
 
-  it('schreibt Öffnen und Schließen als Zeile `info`, nur mit der Nummer der Seite, ohne Pfad und Name (technik/245)', () => {
+  it('schreibt Öffnen und Schließen als Zeile `info`, nur mit der Nummer der Seite, ohne Pfad und Name (architecture/120)', () => {
     const window = openWindow(environment)
     window.emit('closed')
     windows.showStartWindow()
@@ -166,7 +166,7 @@ describe('Umgebungs-Fenster', () => {
     expect(title.preventDefault).toHaveBeenCalled()
   })
 
-  it('scheitert das Laden, zeigt das Fenster eine Meldung mit dem Ordner der Protokolle (technik/182)', async () => {
+  it('scheitert das Laden, zeigt das Fenster eine Meldung mit dem Ordner der Protokolle (security/07)', async () => {
     const actual = await vi.importActual<typeof import('@src/main/page/page-health')>('@src/main/page/page-health')
     vi.mocked(watchPageHealth).mockImplementationOnce(actual.watchPageHealth)
     dialog.message.mockResolvedValue(0)
@@ -184,7 +184,7 @@ describe('Umgebungs-Fenster', () => {
     expect(log.error).toHaveBeenCalledWith('Oberfläche laden', expect.any(Error))
   })
 
-  it('fragt bei einer hängenden Seite „Neu laden“ oder „Warten“ (technik/182)', async () => {
+  it('fragt bei einer hängenden Seite „Neu laden“ oder „Warten“ (security/07)', async () => {
     const window = openWindow(environment)
     const ask = vi.mocked(watchPageHealth).mock.calls[0]![1]
     dialog.message.mockResolvedValue(1)
@@ -198,7 +198,7 @@ describe('Umgebungs-Fenster', () => {
     await expect(ask('crashed')).resolves.toBe('reload')
   })
 
-  it('öffnet die Entwicklerwerkzeuge der Seite aus dem Menü „Diagnose“ (technik/182)', () => {
+  it('öffnet die Entwicklerwerkzeuge der Seite aus dem Menü „Diagnose“ (security/07)', () => {
     const window = openWindow(environment)
     windows.openDevTools(window.webContents)
     expect(window.webContents.openDevTools).toHaveBeenCalledOnce()

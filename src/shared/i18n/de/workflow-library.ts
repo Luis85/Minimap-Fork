@@ -44,6 +44,7 @@ export const workflowLibrary = {
   draft: 'Entwurf',
   dirty: 'Ungespeichert',
   saved: 'Gespeichert',
+  layout: 'Ansicht',
   gallery: 'Galerie',
   list: 'Liste',
   search: 'Workflows suchen',

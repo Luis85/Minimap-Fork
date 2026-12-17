@@ -3,7 +3,7 @@ import type { SessionOverviews } from '../../../shared/session'
 import { latest } from '../util/latest'
 
 /**
- * Die Zahlen der Karten auf der Startseite (technik/248): `load` fragt sie ab, `receive` nimmt
+ * Die Zahlen der Karten auf der Startseite (infrastructure/24): `load` fragt sie ab, `receive` nimmt
  * eine Meldung des Hauptprozesses. Es zählt, was zuletzt angefragt oder gemeldet wurde; eine
  * ältere Antwort danach ändert nichts. Scheitert die Anfrage, bleiben die alten Zahlen und
  * `unavailable` sagt es.

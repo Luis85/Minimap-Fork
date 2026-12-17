@@ -23,7 +23,7 @@ function setup(patch: Partial<RibbonState> = {}) {
   return { areas: areas!.entries, end: end!.entries, actions }
 }
 
-describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, technik/248)', () => {
+describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, infrastructure/24)', () => {
   it('nennt jeden Bereich mit Symbol und markiert den gewählten', () => {
     const { areas } = setup()
     expect(areas.map(({ id }) => id)).toEqual(ribbonAreas.map(({ id }) => `ribbon-${id}`))

@@ -141,7 +141,7 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   void dismiss()
 }
-// Die Tasten gehören dem Popup, solange es oben liegt (technik/137).
+// Die Tasten gehören dem Popup, solange es oben liegt (user-interface/03).
 useWindowKey(onKeydown, { owner: useOverlay('picker') })
 onMounted(() => {
   restoreTarget = props.opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : undefined)

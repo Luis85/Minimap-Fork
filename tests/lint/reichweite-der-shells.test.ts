@@ -56,7 +56,7 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'composables/use-environment-followers.ts',
     // Die Suche findet Terminals und öffnet sie wie ein Klick oder daneben (suche/03).
     'composables/use-environment-search-sources.ts',
-    // Aus SessionOverview.vue, SessionTree.vue und ShellTerminal.vue gezogen (technik/248): Raster, Gruppe „Terminals“
+    // Aus SessionOverview.vue, SessionTree.vue und ShellTerminal.vue gezogen (infrastructure/24): Raster, Gruppe „Terminals“
     // im Baum und Ablegen auf einer Shell.
     'composables/use-overview-raster.ts',
     'composables/use-session-nodes.ts',

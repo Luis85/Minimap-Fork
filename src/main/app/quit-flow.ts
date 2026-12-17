@@ -1,12 +1,12 @@
 /**
- * Das Beenden der App als ein Ablauf (technik/120): zuerst die Rückfrage, die
+ * Das Beenden der App als ein Ablauf (reliability/08): zuerst die Rückfrage, die
  * abbrechen kann (`quit.ts`), dann die Schritte der Reihe nach, dann genau ein
  * Beenden. `before-quit` und `will-quit` von Electron geben nur hierher ab, und
  * der Zustand liegt nur hier. Hier steht das einzige `app.quit()` im
  * Hauptprozess; wer die App beenden will, ruft `request`.
  *
  * Welche Schritte es gibt, weiß der Ablauf nicht: Sie entstehen beim Beenden
- * aus der Liste der Ressourcen (`lifecycle.ts`, technik/163).
+ * aus der Liste der Ressourcen (`lifecycle.ts`, architecture/89).
  *
  * Ein Schritt gibt ein Versprechen zurück, wenn das Beenden auf ihn warten
  * muss, sonst nichts. Bleiben alle ohne Versprechen, hält `will-quit` nichts an
@@ -161,7 +161,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   function finish(): boolean {
     clearTimeout(deadline)
     const list = steps()
-    // Eine Zeile zum Beenden (technik/245), bevor die Schritte das Protokoll womöglich schließen.
+    // Eine Zeile zum Beenden (architecture/120), bevor die Schritte das Protokoll womöglich schließen.
     log.info('app.quit', { steps: list.length })
     const waiting = stepRunner(list, options)()
     if (!waiting) {

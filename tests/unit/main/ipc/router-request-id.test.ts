@@ -57,7 +57,7 @@ function wired() {
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 1))
 
-describe('Kennung je Vorgang (technik/245)', () => {
+describe('Kennung je Vorgang (architecture/120)', () => {
   it('gibt jeder Anfrage eine eigene Kennung, und jede Zeile währenddessen trägt sie, auch nach `await`', async () => {
     const { router, log, handlers, lines } = wired()
     router.handle(open, async (name) => {

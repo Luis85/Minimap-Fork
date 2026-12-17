@@ -16,7 +16,7 @@
  *
  * Der MCP-Prozess läuft mit dem Programm der App als Node
  * (`ELECTRON_RUN_AS_NODE`). Das ausgelieferte Paket schaltet das ab (Fuse
- * `runAsNode`, technik/102); dort gibt es darum keinen Befehl, und das Studio
+ * `runAsNode`, security/03); dort gibt es darum keinen Befehl, und das Studio
  * bleibt auf dem Dateiweg.
  */
 import { randomUUID } from 'node:crypto'

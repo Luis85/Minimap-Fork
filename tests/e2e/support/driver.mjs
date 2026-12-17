@@ -1,4 +1,4 @@
-// Treiber der E2E-Suite (technik/83): alles, was ein Fall im Hauptprozess braucht,
+// Treiber der E2E-Suite (testing/15): alles, was ein Fall im Hauptprozess braucht,
 // hinter benannten Aufrufen. Die Fälle rufen `host.*` und nie den Hauptprozess
 // selbst; bei einem anderen Backend wird nur diese Datei neu geschrieben.
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
@@ -19,7 +19,7 @@ function main(fn, arg) {
 /**
  * Ersetzt eine Methode eines Ports des Hauptprozesses (`dialog`, `shell`), die der
  * E2E-Einstieg unter `globalThis.__minimapHost` ablegt (`tests/fakes/system-host.ts`,
- * technik/84). Der Ersatz liefert `undefined`, bis `resolveWith` oder `implement`
+ * architecture/47). Der Ersatz liefert `undefined`, bis `resolveWith` oder `implement`
  * etwas anderes festlegt, und zeichnet jeden Aufruf auf. Seiten und andere Objekte
  * aus Electron erscheinen in den Aufrufen als `{ type, id }`.
  */
@@ -259,7 +259,7 @@ export const host = {
 
   /**
    * Die Zwischenablage des Systems (Text), über den Port `ClipboardHost` des
-   * E2E-Einstiegs (`globalThis.__minimapHost`, technik/84). `clear` schreibt einen
+   * E2E-Einstiegs (`globalThis.__minimapHost`, architecture/47). `clear` schreibt einen
    * leeren Text: Das ersetzt auch ein Bild oder kopierte Dateien.
    */
   clipboard: {

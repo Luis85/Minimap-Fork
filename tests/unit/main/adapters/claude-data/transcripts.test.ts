@@ -141,7 +141,7 @@ describe('Änderungen an den Dateien', () => {
   })
 })
 
-it('liest den Verlauf neu, wenn sich die Datei geändert hat, bevor der Wächter es meldet (technik/159)', async () => {
+it('liest den Verlauf neu, wenn sich die Datei geändert hat, bevor der Wächter es meldet (testing/27)', async () => {
   const root = mkdtempSync(join(tmpdir(), 'minimap-transcripts-'))
   try {
     mkdirSync(join(root, 'projects', 'p'), { recursive: true })

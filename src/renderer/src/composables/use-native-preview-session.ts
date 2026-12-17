@@ -46,7 +46,7 @@ interface PreviewInputs {
 }
 
 /**
- * Die Vorschau einer nativen Session (technik/248): Entwicklungsserver prüfen, starten und
+ * Die Vorschau einer nativen Session (infrastructure/24): Entwicklungsserver prüfen, starten und
  * beenden, die lokale Adresse im Prüftab öffnen, regelmäßig den Stand holen und Belege an den
  * Entwurf hängen. Nur die letzte Antwort auf `request` zählt. Nach dem Abbau, für eine andere
  * Session oder gesperrt (`blocked`) ändert keine Antwort mehr etwas. Gepollt wird nur, solange

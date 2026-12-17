@@ -209,7 +209,9 @@ function onMessageKey(event: KeyboardEvent): void {
       </div>
     </div>
     <p v-if="staged && !state.review" class="limits">{{ t.gitCommit.unavailable }}</p>
-    <p v-if="failure" class="commit-failure" role="status" :title="commit.failure?.gitMessage">{{ failure }}</p>
+    <p v-if="failure" class="commit-failure git-failure" role="status" :title="commit.failure?.gitMessage">
+      {{ failure }}
+    </p>
   </div>
 </template>
 
@@ -357,12 +359,6 @@ function onMessageKey(event: KeyboardEvent): void {
   margin: 4px 8px;
   max-width: 32ch;
   white-space: normal;
-  font-size: var(--text-s);
-}
-
-.commit-failure {
-  margin: 0;
-  color: var(--red);
   font-size: var(--text-s);
 }
 </style>

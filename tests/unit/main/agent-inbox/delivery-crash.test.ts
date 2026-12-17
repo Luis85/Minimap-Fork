@@ -13,7 +13,7 @@ const wait = { timeout: 10_000, interval: 50 }
 const killAfter = 8_000
 // Die Frist des Tests liegt über der Summe der inneren Fristen (Kindprozess, zweimal `waitFor`). Vorher lag sie mit
 // 12 s darunter: Unter Last in der Windows-CI kam dann eine nackte Zeitüberschreitung statt der Meldung, welcher
-// Schritt hing (technik/229).
+// Schritt hing (testing/61).
 const testTimeout = killAfter + 2 * wait.timeout + 5_000
 
 // Jeder Abbruch braucht weiterhin einen eigenen Prozess. Nur das Auflösen

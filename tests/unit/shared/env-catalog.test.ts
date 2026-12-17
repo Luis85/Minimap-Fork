@@ -1,4 +1,4 @@
-// Katalog der Umgebungsvariablen (technik/244, Q32): einmal am Start gelesen, ungültig gilt die Vorgabe mit einer
+// Katalog der Umgebungsvariablen (architecture/119, Q32): einmal am Start gelesen, ungültig gilt die Vorgabe mit einer
 // Zeile im Protokoll, unbekanntes `MINIMAP_*` gibt eine Warnzeile, Geheimnisse stehen nie im Protokoll.
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
@@ -79,7 +79,7 @@ describe('Katalog der Umgebungsvariablen', () => {
       catalog
     )
     const { info, warn, text } = logged(reading.notes)
-    // Die Stufe `warn` kam mit technik/245.
+    // Die Stufe `warn` kam mit architecture/120.
     expect(warn.mock.calls).toEqual([['env.unknown', { names: ['MINIMAP_AUCH_FREMD', 'MINIMAP_TIPPFEHLER'] }]])
     expect(info).not.toHaveBeenCalled()
     for (const value of ['wert-eins', 'geheim-zwei', 'wert-drei']) expect(text).not.toContain(value)

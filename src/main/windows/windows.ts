@@ -148,7 +148,7 @@ export function createWindows(
 
   /**
    * Ohne `state` in Standardgröße mitten auf dem Bildschirm. Öffnen und Schließen
-   * stehen als Zeile `info` im Protokoll, nur mit der Nummer der Seite (technik/245).
+   * stehen als Zeile `info` im Protokoll, nur mit der Nummer der Seite (architecture/120).
    */
   function createWindow(
     kind: 'start' | 'environment',
@@ -175,7 +175,7 @@ export function createWindows(
     window.on('closed', () => {
       if (lastUsed === window) lastUsed = undefined
     })
-    // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, technik/182).
+    // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, security/07).
     watchPageHealth(
       window.page,
       (trouble) => {
@@ -258,7 +258,7 @@ export function createWindows(
     native.zoom(page, step)
   }
 
-  /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (technik/182). */
+  /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (security/07). */
   function openDevTools(page: Pick<Page, 'id'>): void {
     native.openDevTools(page)
   }
@@ -267,7 +267,7 @@ export function createWindows(
     if (startWindow) publish(startWindow.page, contract.recentChanged, environments)
   }
 
-  /** Port `WindowRegistry` über die Fenster (technik/118). Heraus gehen nur Seiten. */
+  /** Port `WindowRegistry` über die Fenster (architecture/61). Heraus gehen nur Seiten. */
   const registry: WindowRegistry = {
     environmentOf(page) {
       for (const { window, environment } of environmentWindows.values()) {

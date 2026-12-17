@@ -123,7 +123,7 @@ class CheckoutOfWindow implements Disposable {
   }
 }
 
-/** Der Zustand des Checkouts je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (technik/177). */
+/** Der Zustand des Checkouts je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 export function createCheckoutWatch() {
   const checkouts = new WindowPart<CheckoutOfWindow>()
 

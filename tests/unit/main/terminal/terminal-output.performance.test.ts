@@ -2,7 +2,7 @@
  * Leistungsvertrag der Ausgabe (terminal/53, Konvention: `*.performance.test.ts`
  * zählt Vorgänge und misst nie Zeit). Gezählt wird, wie oft `webContents.send` die
  * Ausgabe eines Terminals an die Oberfläche schickt: der Weg von node-pty über
- * `unixPty` (mit `outputBatcher`) und die Terminals bis zur Seite (codebase-quality/92).
+ * `unixPty` (mit `outputBatcher`) und die Terminals bis zur Seite (quality/40).
  * Die Zahlen sind der Stand von heute (Takt `OUTPUT_BATCH_MS`, seit terminal/62
  * dazu `EAGER_SENDS` sofortige Sendungen kleiner Ausgabe je Stoß), nicht eine
  * Grenze, die jemand gewählt hat.

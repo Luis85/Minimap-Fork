@@ -1,5 +1,5 @@
 /**
- * Die Kennung des Vorgangs (technik/245) gehört zur Anfrage, nicht zu der lang
+ * Die Kennung des Vorgangs (architecture/120) gehört zur Anfrage, nicht zu der lang
  * lebenden Arbeit, die in ihr beginnt: das Messen des Systemmonitors und eine
  * PTY mit ihren Zeitgebern und ihrem Socket.
  */
@@ -16,7 +16,7 @@ import { fakePtyPort } from '@tests/fakes/pty'
 const laterId = (context: ReturnType<typeof createRequestContext>) =>
   new Promise<string | undefined>((resolve) => setTimeout(() => resolve(context.current()), 0))
 
-describe('Arbeit ohne die Kennung der Anfrage, in der sie beginnt (technik/245)', () => {
+describe('Arbeit ohne die Kennung der Anfrage, in der sie beginnt (architecture/120)', () => {
   it('ein Zeitgeber aus einer Anfrage erbt die Kennung; über outsideRequests gestartet nicht', async () => {
     const context = createRequestContext()
     expect(await context.run('r1', () => laterId(context))).toBe('r1')

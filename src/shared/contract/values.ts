@@ -24,7 +24,7 @@ export const MAX_SHOWN_FOLDERS = 10_000
 /** Spalten oder Zeilen eines Terminals. */
 export const MAX_CELLS = 1_000
 
-/** Die volle ID einer Session, als Marke `SessionId` (`../brands`, technik/186). */
+/** Die volle ID einer Session, als Marke `SessionId` (`../brands`, architecture/102). */
 export const sessionId = sessionIdSchema
 
 // Eine lokale Kennung aus dem Direktstart belegt keine Gesprächsbindung.
@@ -38,7 +38,7 @@ export const backgroundSessionId = v.pipe(
 /** Zählt die Oberfläche selbst hoch, um Antworten zuzuordnen. */
 export const requestId = v.pipe(v.number(), v.safeInteger())
 
-/** Der Zähler eines Stands, der als Ganzes kommt: wächst je Quelle streng (technik/149). */
+/** Der Zähler eines Stands, der als Ganzes kommt: wächst je Quelle streng (architecture/82). */
 export const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
 /** Eine Anzahl von Spalten oder Zeilen. */
@@ -64,7 +64,7 @@ export const failure = schemaOf<Failure>()(failureSchema)
 
 /**
  * Die Felder eines Dateifehlers (`FileProblem` in `../file-problem`): Grund und
- * Eintrag, nie ein Text des Systems (technik/164). Zum Einsetzen in ein `v.object`.
+ * Eintrag, nie ein Text des Systems (reliability/09). Zum Einsetzen in ein `v.object`.
  */
 export const fileProblemFields = { reason: v.picklist(FILE_REASONS), entry: v.string() }
 
@@ -78,7 +78,7 @@ export const path = v.pipe(v.string(), v.maxLength(MAX_PATH))
 export const filledPath = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH))
 
 /**
- * Ein Eintrag der Umgebung, relativ zu ihr (`EntryPath` in `../brands`, technik/185);
+ * Ein Eintrag der Umgebung, relativ zu ihr (`EntryPath` in `../brands`, architecture/101);
  * `''` ist die Umgebung selbst. Ob er wirklich drin liegt, prüft der Datei-Port.
  */
 export const entry = v.pipe(path, v.brand('EntryPath'))

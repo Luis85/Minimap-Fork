@@ -5,7 +5,7 @@
  * je nach Build (`../page/outgoing`): In Vitest wirft eine Abweichung, im
  * Entwicklungs- und E2E-Build kommt sie ins Protokoll.
  *
- * Jede Anfrage und jede Nachricht bekommt eine Kennung (technik/245): Der
+ * Jede Anfrage und jede Nachricht bekommt eine Kennung (architecture/120): Der
  * Router führt Prüfung und Handler in `withRequest` aus, und jede Zeile des
  * Protokolls, die währenddessen entsteht, trägt sie.
  */
@@ -126,7 +126,7 @@ export function createRouter<Event extends IpcEventLike>(
         } catch (error) {
           // Ein Fehler mit Art behält sie über IPC (U3), jeder andere kommt als
           // `unexpected` an: Die Oberfläche liest jede Ablehnung mit `remoteFailure`.
-          // Einen ohne Art protokolliert der Router (technik/164); die Oberfläche
+          // Einen ohne Art protokolliert der Router (reliability/09); die Oberfläche
           // zeigt dafür einen allgemeinen Satz und den rohen Text nur unter „Details“.
           if (failureOf(error).kind === 'unexpected') log(`Anfrage ${channel}`, error)
           throw ipcError(error)
@@ -151,7 +151,7 @@ export function createRouter<Event extends IpcEventLike>(
         }
         // Eine Nachricht hat niemanden, der auf einen Fehler wartet: Wirft der Handler
         // oder lehnt er ab, protokolliert der Router und meldet es dem Fenster.
-        // Das Protokoll wirft nicht (`diagnostics/logger.ts`); auch ein gescheiterter Hinweis steht darin (technik/245).
+        // Das Protokoll wirft nicht (`diagnostics/logger.ts`); auch ein gescheiterter Hinweis steht darin (architecture/120).
         const failed = (error: unknown): void => {
           log(`Nachricht ${channel}`, error)
           try {

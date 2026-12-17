@@ -1,6 +1,6 @@
 # Ein Vertrag über jede Verbindung, der Kern bleibt im Hauptprozess
 
-Entschieden im Grilling vom 15. Dezember 2026 (Q1–Q23, unten). Plan: [Kern und Client](../../.scratch/technik/specs/kern-und-client.md). Research: [Zusammenfassung](../../.scratch/technik/research/kern-und-client/zusammenfassung.md). Maßstab ist der offene PR #49 (Bereich `erweiterungen`, ADR 0021 „Eine Plugin-API für Kern und Nutzer“, noch nicht in `main`). Ergänzt [ADR 0014](0014-ausgaben-und-ereignisse-als-schemas.md) und [ADR 0015](0015-hauptprozess-als-duenne-schicht.md); [ADR 0001](0001-electron-statt-tauri.md) gilt weiter.
+Entschieden im Grilling vom 15. Dezember 2026 (Q1–Q23, unten). Plan: [Kern und Client](../../.scratch/architecture/specs/kern-und-client.md). Research: [Zusammenfassung](../../.scratch/technik/research/kern-und-client/zusammenfassung.md). Maßstab ist der offene PR #49 (Bereich `erweiterungen`, ADR 0021 „Eine Plugin-API für Kern und Nutzer“, noch nicht in `main`). Ergänzt [ADR 0014](0014-ausgaben-und-ereignisse-als-schemas.md) und [ADR 0015](0015-hauptprozess-als-duenne-schicht.md); [ADR 0001](0001-electron-statt-tauri.md) gilt weiter.
 
 **Ausgangslage.** Minimap ist innerhalb der App schon API-first. Aller Verkehr zwischen Oberfläche und Hauptprozess geht über den Vertrag in `src/shared/contract/` (Valibot, ADR 0002 und 0014). Die Oberfläche baut ihr `window.minimap` mit `createApi(transport)` aus einem schmalen `Transport`, dessen Zusagen eine Konformitätssuite prüft (`tests/unit/shared/contract/transport-conformance.ts`). Die Routen kennen nur den Port `Page` (`src/main/ports/page.ts`: `id`, `send`, `isDestroyed`, `isCrashed`, `isLoading`), nicht `WebContents`. Electron steht nur in `src/main/app/` und `src/main/adapters/electron/`.
 
@@ -70,24 +70,24 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 
 - Q1 Kern im Hauptprozess, kein eigener Kern-Prozess, kein Daemon. Der „Kern-Server“ ist der Hauptprozess, die Fenster verbinden sich mit ihm (Q7).
 - Q2 Betrieb ohne Fenster über den Tray im laufenden Prozess; Beenden beendet alles. Regeln dazu: [ADR 0025](0025-schliessen-legt-das-fenster-in-den-tray.md) (Q7–Q13, Q17–Q20).
-- Q3 Die CLI arbeitet zuerst ohne laufende App über dieselben Module; Live-Zugriff ist ein eigenes Grilling (technik/241).
+- Q3 Die CLI arbeitet zuerst ohne laufende App über dieselben Module; Live-Zugriff ist ein eigenes Grilling (architecture/116).
 - Q4 `clients` je Eintrag als Erlaubnisliste, Vorgabe `window`.
 - Q5 `terminal.*` und `shell.*` nie für andere Clients; eine Ausnahme bräuchte einen eigenen ADR.
 - Q6 Der MessagePort ist die Berechtigung des Erweiterungs-Hosts; Grenze gegen Versehen, nicht gegen bösartige Erweiterungen (ADR 0021 aus PR #49).
 - Q14 `ext.<id>.*` aus dem Renderer-Teil geht über den Hauptprozess (Fenster → Kern → Erweiterungs-Host); ein direkter Port erst nach einer Messung. Weicht von PR #49 Q20 ab.
 - Q15 Jeder Aufruf des Erweiterungs-Hosts nennt seinen Ordner; der Kern prüft, dass ein Fenster ihn zeigt (auch verborgen) und die Erweiterung dort vertraut ist. Bei weitergereichten Aufrufen setzt der Kern den Ordner des Fensters.
-- Q16 Spike technik/242 ruht; technik/243 wartet auf technik/241. Kein TCP im ausgelieferten Build.
-- Q22 Reihenfolge: erweiterungen/02 → technik/237 → 238 → erweiterungen/03–05 → technik/239 → 240 → erweiterungen/12; Tray daneben.
-- Q23 Sichtbarkeit eines Tokens für Agenten, Gleichheit von `build` zwischen CLI und Kern und alles zum Socket bleiben offen in technik/241.
+- Q16 Spike architecture/117 ruht; architecture/118 wartet auf architecture/116. Kein TCP im ausgelieferten Build.
+- Q22 Reihenfolge: erweiterungen/02 → architecture/112 → architecture/113 → erweiterungen/03–05 → architecture/114 → architecture/115 → erweiterungen/12; Tray daneben.
+- Q23 Sichtbarkeit eines Tokens für Agenten, Gleichheit von `build` zwischen CLI und Kern und alles zum Socket bleiben offen in architecture/116.
 
 ## Nachtrag vom 16. Dezember 2026: Gateway des Studios, weitere Entscheidungen
 
-**Korrektur.** Der Abschnitt „Auth“ ging davon aus, dass Minimap keinen Weg von außen hat. Das stimmt nicht: Das Design-Studio betreibt eine Pipe mit einem Token je Start und Grant (Umgebung, Arbeitsordner, Session, Einlösefrist), das eine Verbindung einmal einlöst; danach ist die Verbindung die Berechtigung, Abweisungen haben einen Grund aus `STUDIO_REFUSALS` (`src/main/studio/tool-gateway.ts`, design-studio/24). Darüber sprechen MCP-Werkzeuge in Claude-Sessions mit der App. **Entscheidung (Q45):** technik/243 baut auf diesem Muster auf, statt ein zweites zu erfinden; ob es ein gemeinsamer Listener wird, entscheidet technik/241.
+**Korrektur.** Der Abschnitt „Auth“ ging davon aus, dass Minimap keinen Weg von außen hat. Das stimmt nicht: Das Design-Studio betreibt eine Pipe mit einem Token je Start und Grant (Umgebung, Arbeitsordner, Session, Einlösefrist), das eine Verbindung einmal einlöst; danach ist die Verbindung die Berechtigung, Abweisungen haben einen Grund aus `STUDIO_REFUSALS` (`src/main/studio/tool-gateway.ts`, design-studio/24). Darüber sprechen MCP-Werkzeuge in Claude-Sessions mit der App. **Entscheidung (Q45):** architecture/118 baut auf diesem Muster auf, statt ein zweites zu erfinden; ob es ein gemeinsamer Listener wird, entscheidet architecture/116.
 
 **Im selben Grilling entschieden, an anderer Stelle festgehalten:**
 
 - Q24–Q31 Systemmonitor: [`.scratch/systemmonitor/spec.md`](../../.scratch/systemmonitor/spec.md).
 - Q29, Q32–Q35 12-Factor: [docs/twelve-factor.md](../twelve-factor.md).
 - Q37–Q42 Ein Terminal-Modell: [ADR 0026](0026-ein-terminal-modell.md).
-- Q44 Reihenfolge: Tray, terminal/73 und technik/244–245 sofort; dann das Terminal-Modell (terminal/74, 76, 77, 78, 79, daneben 75 unter Windows); der Systemmonitor auf `tree()`; technik/237 erst nach terminal/77 und PR #49; technik/246–247 nach dem Terminal-Modell.
+- Q44 Reihenfolge: Tray, terminal/73 und architecture/119–120 sofort; dann das Terminal-Modell (terminal/74, 76, 77, 78, 79, daneben 75 unter Windows); der Systemmonitor auf `tree()`; architecture/112 erst nach terminal/77 und PR #49; architecture/121–122 nach dem Terminal-Modell.
 

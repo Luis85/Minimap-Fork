@@ -1,5 +1,5 @@
 /**
- * Der Katalog der Umgebungsvariablen `MINIMAP_*` (technik/244, Faktor III in `docs/twelve-factor.md`, Regel Q32).
+ * Der Katalog der Umgebungsvariablen `MINIMAP_*` (architecture/119, Faktor III in `docs/twelve-factor.md`, Regel Q32).
  * Umgebungsvariablen gibt es nur für Entwicklung, Tests und Diagnose, nie als zweiten Weg für Einstellungen von
  * Nutzern; die stehen in `SETTINGS` (`settings.ts`).
  *
@@ -43,14 +43,14 @@ export const ENV_CATALOG = {
   MINIMAP_LANGUAGE: { schema: v.picklist(['de', 'en']), fallback: undefined, kind: 'test', secret: false },
   /** Name des Prüfprofils im Temp-Ordner für die Paketprobe `--qualify-session-storage` (`qualifyStorage`). */
   MINIMAP_QUALIFICATION: { schema: v.string(), fallback: undefined, kind: 'test', secret: false },
-  /** Wie viel das Protokoll schreibt; `debug` nur zur Diagnose (Q33, technik/245, `folderLog`). */
+  /** Wie viel das Protokoll schreibt; `debug` nur zur Diagnose (Q33, architecture/120, `folderLog`). */
   MINIMAP_LOG_LEVEL: {
     schema: v.picklist(['error', 'warn', 'info', 'debug']),
     fallback: 'info',
     kind: 'diagnostics',
     secret: false
   },
-  /** `1`: Der PTY-Helfer unter Windows tut so, als fehle ConPTY; wirkt nur im E2E-Build (technik/204). */
+  /** `1`: Der PTY-Helfer unter Windows tut so, als fehle ConPTY; wirkt nur im E2E-Build (reliability/15). */
   MINIMAP_E2E_HIDE_CONPTY: { schema: flag, fallback: false, kind: 'test', secret: false },
   /** `1`: Fenster öffnen im Hintergrund, ohne unter macOS den Fokus zu nehmen; wirkt nur im E2E-Build (`tests/e2e/run.mjs`). */
   MINIMAP_E2E_BACKGROUND: { schema: flag, fallback: false, kind: 'test', secret: false }

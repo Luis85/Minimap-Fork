@@ -102,7 +102,7 @@ const sessions = {
   ])
 }
 
-/** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (technik/177). */
+/** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (architecture/99). */
 function routeWith(
   router: Parameters<typeof routeGit>[0],
   cli: ReturnType<typeof fakeGitCli>,

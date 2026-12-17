@@ -21,7 +21,7 @@ const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(args.find((arg) => !arg.startsWith('--')) ?? join(root, 'dist', 'win-unpacked'))
 const exe = join(unpacked, 'Minimap.exe')
 if (!existsSync(exe)) fail(`${exe} fehlt. Erst „npm run build:win“.`)
-// Die Fuses des Pakets (technik/102) gelten schon vor dem Start.
+// Die Fuses des Pakets (security/03) gelten schon vor dem Start.
 const wrongFuses = fuseProblems(exe)
 if (wrongFuses.length) fail(wrongFuses.join('; '))
 

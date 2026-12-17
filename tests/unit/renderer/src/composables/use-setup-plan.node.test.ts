@@ -29,7 +29,7 @@ function setup(options: { busy?: boolean } = {}) {
   return { setup: useSetupPlan('de', services), services, timers }
 }
 
-describe('useSetupPlan: der Plan im Dialog „Projekt einrichten“ (technik/248)', () => {
+describe('useSetupPlan: der Plan im Dialog „Projekt einrichten“ (infrastructure/24)', () => {
   it('lädt die Vorbelegung ins Feld und übernimmt die Liste', async () => {
     const { setup: plan, services } = setup()
     expect(plan.checking.value).toBe(true)

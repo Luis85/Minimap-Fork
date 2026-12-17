@@ -130,7 +130,7 @@ describe('Die Rückfrage beim Beenden der App', () => {
     windows.pages.mockReturnValue([{ id: 4 }, { id: 9 }])
     expect(await ask()).toBe(false)
     expect(host.dialog.message).toHaveBeenCalledOnce()
-    // Fortschritt an jedem Fenster, nach der `id` seiner Seite, und danach wieder weg (technik/118).
+    // Fortschritt an jedem Fenster, nach der `id` seiner Seite, und danach wieder weg (architecture/61).
     expect(windows.setProgress.mock.calls).toEqual([
       [4, expect.any(String)],
       [9, expect.any(String)],

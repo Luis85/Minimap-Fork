@@ -151,7 +151,7 @@ export const SETTINGS = {
   ribbonOrder: v.optional(ribbonAreaList, (): RibbonArea[] => []),
   ribbonHidden: v.optional(ribbonAreaList, (): RibbonArea[] => []),
   /**
-   * Der zuletzt gewählte Ribbon-Bereich je Ordner (technik/144, app-rahmen/64). Der
+   * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
    * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */

@@ -19,7 +19,7 @@ watch(
 <template>
   <div class="output">
     <pre ref="output" data-find-text tabindex="0">{{ text }}</pre>
-    <button class="button quiet" type="button" @click="$emit('copy', text)">
+    <button class="button quiet small" type="button" @click="$emit('copy', text)">
       {{ copied ? messages.nativeChat.copied : messages.nativeExecution.copy }}
     </button>
   </div>
@@ -41,9 +41,6 @@ pre {
   outline-offset: -2px;
 }
 .button {
-  font-size: var(--text-s);
-  padding: 3px 8px;
-  min-height: 26px;
   margin: 0 0 4px 4px;
 }
 </style>

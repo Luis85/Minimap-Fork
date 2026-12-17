@@ -1,4 +1,4 @@
-// Umgebungsvariablen nur über den Katalog (technik/244, Q32): `process.env` meldet ESLint (`processEnv` in
+// Umgebungsvariablen nur über den Katalog (architecture/119, Q32): `process.env` meldet ESLint (`processEnv` in
 // eslint.config.js) im Hauptprozess und im Preload-Skript außer in den Adaptern und den Lesern des Katalogs
 // (`envReaders`); `MINIMAP_*` aus `process.env` meldet `minimapEnv` auch in den Adaptern, außer beim Einzelprogramm
 // `inbox` (`envHandoffReaders`). Jeder Fall prüft den Text, als stünde er in der genannten Datei.

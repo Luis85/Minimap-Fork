@@ -1,5 +1,5 @@
 /**
- * Das Menü der App im Befehls-Register (technik/140, app-rahmen/49): Titel,
+ * Das Menü der App im Befehls-Register (user-interface/05, app-rahmen/49): Titel,
  * Kürzel, Untermenü und Abschnitt, ob ein Eintrag wählbar ist und wer ihn
  * ausführt. Ein Befehl mit `window: true` geht als `app.commandRequested` an das
  * Fenster vorn; die übrigen führt der Hauptprozess aus (`menu/menu.ts`). Die
@@ -232,7 +232,7 @@ export const appMenuCommands = {
     menu: 'diagnostics',
     section: 'diagnostics'
   },
-  // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (technik/182).
+  // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (security/07).
   'diagnostics-devtools': { title: (m) => m.menu.diagnostics.devTools, menu: 'diagnostics', section: 'diagnostics' }
 } as const satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 

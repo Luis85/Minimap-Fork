@@ -1,6 +1,6 @@
 /**
  * Port „Logger“: Was misslang oder zum Stand gehört, steht im Protokoll des Hauptprozesses.
- * Jede Zeile ist JSON mit Stufe, in der Datei und auf stdout (technik/245, Q33). Läuft eine
+ * Jede Zeile ist JSON mit Stufe, in der Datei und auf stdout (architecture/120, Q33). Läuft eine
  * Anfrage der Oberfläche, trägt die Zeile ihre Kennung (`requestId`).
  */
 export interface Logger {

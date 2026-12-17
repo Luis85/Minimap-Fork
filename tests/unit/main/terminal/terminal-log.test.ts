@@ -24,7 +24,7 @@ interface Entry {
   [field: string]: unknown
 }
 
-// Zeilen `info` für Terminal-Start und -Ende (technik/245): nur Werte der App, nie, was im Terminal steht
+// Zeilen `info` für Terminal-Start und -Ende (architecture/120): nur Werte der App, nie, was im Terminal steht
 // oder aus dem Transkript einer Session kommt, auch nicht Ordner, Befehl oder Eingabe.
 
 const SECRETS = ['GEHEIM-ORDNER', 'GEHEIM-ARGUMENT', 'GEHEIM-AUSGABE', 'GEHEIM-EINGABE', 'GEHEIM-TRANSKRIPT']
@@ -49,7 +49,7 @@ afterEach(() => {
 const written = (): string => stream.mock.calls.map((call) => String(call[0])).join('\n')
 const entries = (): Entry[] => stream.mock.calls.map((call) => JSON.parse(String(call[0])) as Entry)
 
-describe('Protokoll der Terminals ohne Inhalte von Nutzern (technik/245)', () => {
+describe('Protokoll der Terminals ohne Inhalte von Nutzern (architecture/120)', () => {
   it('eine Shell: Start und Ende stehen als `info`, ohne Ordner, Befehl, Eingabe und Ausgabe', () => {
     const ptys = fakePtyPort()
     current = { ...current, port: ptys.port }

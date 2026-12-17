@@ -1,5 +1,5 @@
 /**
- * Protokoll des Hauptprozesses als Strom (technik/245, Q33): jede Zeile als JSON
+ * Protokoll des Hauptprozesses als Strom (architecture/120, Q33): jede Zeile als JSON
  * mit Zeit, Stufe (`error`, `warn`, `info`, `debug`), Vorgang und, während einer
  * Anfrage der Oberfläche, deren Kennung (`requestId`). Jede Zeile geht auf
  * stdout und in eine Datei im Ordner, den `folderLog` bekommt
@@ -186,7 +186,7 @@ export function folderLog(
 
 /**
  * Das eine Protokoll des Prozesses mit dem Kontext der Vorgänge, den der Router
- * bekommt (technik/245). Die Stufe kommt aus `MINIMAP_LOG_LEVEL` (ohne Katalog:
+ * bekommt (architecture/120). Die Stufe kommt aus `MINIMAP_LOG_LEVEL` (ohne Katalog:
  * `info`). Es beginnt mit der Zeile `app.start`, `start` sind Werte der App wie
  * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`).
  */
@@ -201,7 +201,7 @@ export function processLog(folder: string | undefined, env: EnvReading | undefin
 /**
  * Das Protokoll, wie `folderLog` es anlegt. `app/compose.ts` legt es einmal an
  * und reicht es weiter; die Teile nehmen davon, was sie brauchen, meist `Logger`
- * (technik/147).
+ * (architecture/80).
  */
 export type FolderLog = ReturnType<typeof folderLog>
 
@@ -218,7 +218,7 @@ export function uiErrorReporter(log: Pick<FolderLog, 'info' | 'uiError'>) {
  * Protokolliert, was sonst niemand fängt. Für Ausnahmen der Monitor, damit
  * Electron weiter seinen Fehlerdialog zeigt. Unbehandelte Ablehnungen lassen
  * den Hauptprozess von Electron weiterlaufen; ein Handler ändert daran nichts.
- * Fehler von stdout fängt `guardStdout` (technik/245).
+ * Fehler von stdout fängt `guardStdout` (architecture/120).
  */
 export function logUncaught(target: NodeJS.Process, log: Pick<Logger, 'error'>): { dispose(): void } {
   const exception = (error: Error): void => log.error('Nicht abgefangene Ausnahme', error)

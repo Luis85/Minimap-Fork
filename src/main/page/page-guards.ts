@@ -1,7 +1,7 @@
 /**
  * Was keine Seite darf: weg von ihrer Seite, ein neues Fenster öffnen oder ein
  * `webview` einbetten (A2, A12). Der Schutz steht an einer Stelle, bei
- * `web-contents-created` (technik/182): So gilt er für jede Seite des Prozesses,
+ * `web-contents-created` (security/07): So gilt er für jede Seite des Prozesses,
  * auch für eine, die nicht über `createWindows` entstand. Ohne Import von
  * Electron, damit er sich an einer falschen Hülle prüfen lässt.
  */

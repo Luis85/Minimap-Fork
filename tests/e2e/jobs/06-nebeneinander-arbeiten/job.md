@@ -2,7 +2,7 @@
 
 > Wenn ich zwei Dinge zugleich brauche, will ich sie nebeneinander öffnen und die Anordnung behalten.
 
-`describe` je Use Case: `Nebeneinander arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: technik/211, `## Comments`.
+`describe` je Use Case: `Nebeneinander arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: testing/47, `## Comments`.
 
 ## Ausgangslage
 

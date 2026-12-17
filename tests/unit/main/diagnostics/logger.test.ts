@@ -68,7 +68,7 @@ describe('errorLine', () => {
 })
 
 describe('folderLog: Fehler', () => {
-  it('schreibt ohne Ordner nur auf stdout, als Zeile JSON (technik/245)', () => {
+  it('schreibt ohne Ordner nur auf stdout, als Zeile JSON (architecture/120)', () => {
     const stdout = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     folderLog(undefined).error('App beenden', new Error('kaputt'))
@@ -135,7 +135,7 @@ describe('logUncaught', () => {
     expect(target.listenerCount('uncaughtException')).toBe(0)
   })
 
-  it('meldet beide Zuhörer beim Abbau wieder ab (technik/123)', () => {
+  it('meldet beide Zuhörer beim Abbau wieder ab (architecture/64)', () => {
     const target = fakeProcess()
 
     logUncaught(target as unknown as NodeJS.Process, folderLog(folder)).dispose()

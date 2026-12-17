@@ -1,6 +1,6 @@
 /**
  * Die Konformitätssuite gegen den Unix-Adapter (`unixPty`) mit einer Schleife
- * statt node-pty (technik/115): `spawn` startet ein geskriptetes Programm
+ * statt node-pty (architecture/58): `spawn` startet ein geskriptetes Programm
  * (`tests/pty/scripted.ts`), das sich verhält wie node-pty. Läuft in
  * `npm run check`; gegen echtes node-pty läuft dieselbe Suite in
  * `conformance.unix.pty.test.ts`.

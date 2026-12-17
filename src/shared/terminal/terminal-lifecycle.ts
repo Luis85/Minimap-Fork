@@ -8,7 +8,7 @@
  * Shell (ein Terminal ohne Claude, terminal/42), je mit eigener Nummer. Ein
  * direktes Terminal (Codex, Gemini) ist ein Terminal einer Session, übersteht
  * aber wie die Shell das Neuladen seines Fensters (terminal/73). Der Hauptprozess führt nur die Wirkungen aus, an einer Stelle:
- * `src/main/terminal/terminals.ts` (technik/129, terminal/29).
+ * `src/main/terminal/terminals.ts` (architecture/70, terminal/29).
  *
  * Invariante: Je Session gibt es höchstens einen Prozess, der in sie schreibt,
  * einen angehängten oder einen endenden. Die Fälle stehen in

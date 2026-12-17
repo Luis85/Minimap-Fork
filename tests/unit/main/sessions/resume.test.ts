@@ -383,7 +383,7 @@ describe('Je Session ein Fortsetzen', () => {
     expect(isResuming(sid('doppelt'))).toBe(false)
   })
 
-  it('zwei Objekte mit derselben id sind ein Fenster (technik/74)', async () => {
+  it('zwei Objekte mit derselben id sind ein Fenster (architecture/40)', async () => {
     const owner = window()
     const same = { ...owner }
     const deps = fake({ sessionIdOf: vi.fn(async () => 'gleiche-id') })

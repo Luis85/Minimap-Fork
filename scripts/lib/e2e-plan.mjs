@@ -107,7 +107,7 @@ export function e2eChunks(specs, timings, parts) {
 
 /**
  * Die Dateien des Teils `index` von `total` der ersten Stufe für `run.mjs --shard=<i>/<n>` in der CI: dieselbe Teilung
- * nach gemessener Zeit wie in parallel.mjs (`e2eChunks`), damit die Teile etwa gleich lang laufen (technik/228).
+ * nach gemessener Zeit wie in parallel.mjs (`e2eChunks`), damit die Teile etwa gleich lang laufen (infrastructure/21).
  * Eine Datei ohne Messung zählt mit dem Median der gemessenen. Ohne jede Messung `undefined`: Dann teilt Playwright
  * nach Fällen. Gibt es weniger Teile als `total` (weniger Dateien als Teile), bekommt ein überzähliger ein leeres Array.
  * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
@@ -178,7 +178,7 @@ function lastPart(prefix, previous, before, end) {
 /**
  * Der Kern der ersten Stufe (`--kern`): die Hauptwege in etwa drei Minuten, für die innere
  * Schleife der Agenten. Das erste Fenster und je Job seine wichtigsten Journeys; gewählt nach
- * den Zeiten eines ganzen Laufs (technik/218: etwa 140 s in den Fällen).
+ * den Zeiten eines ganzen Laufs (testing/54: etwa 140 s in den Fällen).
  */
 export const KERN = [
   'eigenschaften/erstes-fenster',

@@ -67,11 +67,10 @@ function reset() {
       <option value="draft">{{ l.drafts }}</option>
       <option value="archived">{{ l.archived }}</option>
     </select>
-    <div class="segments">
+    <div class="segments segmented" role="group" :aria-label="l.layout">
       <button
         v-for="mode of ['gallery', 'list'] as const"
         :key="mode"
-        class="button quiet"
         :aria-label="l[mode]"
         :title="l[mode]"
         :aria-pressed="layout === mode"
@@ -142,19 +141,8 @@ function reset() {
   padding-left: 34px;
   width: min(100%, 360px);
 }
-.segments {
-  border-radius: var(--radius-m);
-  padding: 2px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-}
-.segments .button {
-  min-height: 28px;
+.segments button {
   padding: 4px 8px;
-}
-.segments [aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--selected);
 }
 .gallery {
   display: grid;

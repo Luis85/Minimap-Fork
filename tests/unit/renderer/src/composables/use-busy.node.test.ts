@@ -12,7 +12,7 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
-describe('createBusy: Riegel für wartende Abläufe (technik/248)', () => {
+describe('createBusy: Riegel für wartende Abläufe (infrastructure/24)', () => {
   it('ist während des Ablaufs belegt und liefert danach dessen Wert', async () => {
     const gate = createBusy()
     const answer = deferred<number>()

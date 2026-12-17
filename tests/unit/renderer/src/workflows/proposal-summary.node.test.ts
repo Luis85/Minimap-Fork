@@ -1,4 +1,4 @@
-// Die Zeile unter einem Vorschlag des Assistenten (technik/248): vorher ein `switch` in AssistantProposal.vue.
+// Die Zeile unter einem Vorschlag des Assistenten (infrastructure/24): vorher ein `switch` in AssistantProposal.vue.
 import { describe, expect, it } from 'vitest'
 import { proposalSummary } from '@src/renderer/src/workflows/proposal-summary'
 

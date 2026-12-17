@@ -35,7 +35,7 @@ interface TreeOpenServices {
 }
 
 /**
- * Öffnen aus dem Session-Baum (technik/248): Eine Session geht im Vollbild auf, ein Terminal
+ * Öffnen aus dem Session-Baum (infrastructure/24): Eine Session geht im Vollbild auf, ein Terminal
  * in der Detailansicht, Überschriften klappen auf und zu. Lässt sich eine Session nicht
  * öffnen, zeigt ihre Zeile den Grund (`failedId`), bis sie weg ist oder sich öffnen lässt;
  * `failures` zählt mit, damit Vorleser auch einen wiederholten Fehlschlag melden. Bekommt

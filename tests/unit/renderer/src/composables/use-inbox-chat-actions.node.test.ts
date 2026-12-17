@@ -55,7 +55,7 @@ describe('pendingForChat: offene Zustellungen eines Chats', () => {
   })
 })
 
-describe('useInboxChatActions: Aktionen am Chat (technik/248)', () => {
+describe('useInboxChatActions: Aktionen am Chat (infrastructure/24)', () => {
   it('schließt das Umbenennen nach einer gelungenen Änderung und meldet keinen Fehler', async () => {
     const { actions, services } = setup()
     void actions.menu.value.find(({ label }) => label === m().inbox.chatWrites.rename)?.run()

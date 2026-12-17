@@ -5,7 +5,7 @@
  * (`ContextMenu.vue`). Jedes Feld hat das Raster-Popup, Rechts teilen, Unten
  * teilen. „Feld schließen“ steht bei Teilung und in Shell-Feldern zur Verfügung;
  * „Terminal schließen“ und „Beenden“ stehen am Ende. Die Einträge kommen aus dem Register
- * (`paneMenuCommands`, technik/140). Schließt das Menü mit Esc oder Tab, kommt
+ * (`paneMenuCommands`, user-interface/05). Schließt das Menü mit Esc oder Tab, kommt
  * der Fokus zurück an ⋯.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'

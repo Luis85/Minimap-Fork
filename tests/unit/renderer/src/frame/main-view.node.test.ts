@@ -351,7 +351,7 @@ const transitions: [string, View, ViewEvent, View][] = [
   ['Epic schließen', { kind: 'features', epic: 'welt' }, { type: 'closeBoard' }, grid]
 ]
 
-describe('next: die Übergänge des Hauptbereichs (technik/136)', () => {
+describe('next: die Übergänge des Hauptbereichs (user-interface/02)', () => {
   it.each(transitions)('%s', (_name, before, event, after) => {
     expect(next(before, event, fresh(before))).toEqual(after)
   })

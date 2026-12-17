@@ -31,7 +31,7 @@ import {
 
 /**
  * Der Rahmen für alle Journeys und Eigenschaften mit dem Beispielprojekt: Jede Datei ruft ihn mit ihren Fällen auf;
- * der Titel der Gruppe bleibt derselbe, damit die Titel der Fälle gleich bleiben (codebase-quality/70).
+ * der Titel der Gruppe bleibt derselbe, damit die Titel der Fälle gleich bleiben (architecture/106).
  */
 export function nordlicht(define) {
   test.describe('Minimap mit dem Beispielprojekt Nordlicht', () => {
@@ -40,7 +40,7 @@ export function nordlicht(define) {
      * Das Umgebungsfenster, das der Fall davor offen ließ. Der `afterEach` lädt es neu,
      * statt es zu schließen und eine neue Startseite zu öffnen: Ein neues Fenster
      * startet einen Renderer-Prozess und kostet 1,5 bis 2 s, das Neuladen etwa 0,1 s
-     * (codebase-quality/57 und 59).
+     * (testing/100 und testing/101).
      */
     let keptWindow
 

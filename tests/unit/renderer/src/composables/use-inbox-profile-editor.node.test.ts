@@ -43,7 +43,7 @@ function setup(inputs: Inputs = { initial: 'new' }) {
   return { editor, services }
 }
 
-describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (technik/248)', () => {
+describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (infrastructure/24)', () => {
   it('füllt die Felder aus einer Vorlage und geht vom ersten Schritt zu den Feldern', async () => {
     const { editor, services } = setup()
     expect(editor.prep.value).toBe(true)

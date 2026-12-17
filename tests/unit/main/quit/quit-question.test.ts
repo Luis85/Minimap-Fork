@@ -35,7 +35,7 @@ const host = {
 
 const { createQuitQuestion, questionPage, questionText, closeWindowText } = await import('@src/main/quit/quit-question')
 const { useLanguage } = await import('@src/shared/i18n/current')
-/** Die Rückfrage mit ihrem Zustand, wie der Zusammenbau sie baut (technik/170). */
+/** Die Rückfrage mit ihrem Zustand, wie der Zusammenbau sie baut (architecture/94). */
 const { askQuit, askCloseWindow, quitAnswerReceived } = createQuitQuestion()
 const { QUESTION_TIMEOUT_MS } = await import('@src/main/page/window-question')
 

@@ -2,7 +2,7 @@
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
- * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
+ * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -74,7 +74,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const processList = sharedProcessList(listProcesses)
   return {
     platform,
-    // Der Katalog der Umgebungsvariablen (technik/244): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
+    // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
@@ -175,5 +175,5 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
-/** Die Hülle der App von Electron (technik/123). */
+/** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell

@@ -53,7 +53,7 @@ describe('noticeActions', () => {
   })
 })
 
-describe('openBanner: Hinweis beim Öffnen im Standardprogramm (technik/248)', () => {
+describe('openBanner: Hinweis beim Öffnen im Standardprogramm (infrastructure/24)', () => {
   const open = { opening: 'öffnet', openFailed: (reason: string) => `nicht geöffnet: ${reason}` }
 
   it('meldet das Öffnen als Status und ein Scheitern als Alarm, sonst nichts', () => {

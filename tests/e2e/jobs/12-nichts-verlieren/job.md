@@ -2,7 +2,7 @@
 
 > Wenn ich ein Fenster oder die App schließe, will ich, dass laufende Arbeit und ungespeicherte Änderungen erhalten bleiben.
 
-`describe` je Use Case: `Nichts verlieren › <Use Case>`. Bestand und Herkunft der Fälle: technik/217, `## Comments`.
+`describe` je Use Case: `Nichts verlieren › <Use Case>`. Bestand und Herkunft der Fälle: testing/53, `## Comments`.
 
 ## Ausgangslage
 

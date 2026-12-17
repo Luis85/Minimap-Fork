@@ -264,7 +264,7 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
   })
 
   it.each(['darwin', 'win32', 'linux'] as const)(
-    'öffnet paketiert die Entwicklerwerkzeuge nur über „Diagnose“, ohne Kürzel (%s, technik/182)',
+    'öffnet paketiert die Entwicklerwerkzeuge nur über „Diagnose“, ohne Kürzel (%s, security/07)',
     (host) => {
       const all = items(menuTemplate(host, actions, state('de', { packaged: true }), pageOf))
       const devTools = all.filter((item) => item.role === 'toggleDevTools' || item.id === 'diagnostics-devtools')
@@ -372,7 +372,7 @@ it('hat das App-Menü nur unter macOS', () => {
   expect(roles('win32')).toContain('quit')
 })
 
-describe('Menü aus dem Befehls-Register (technik/140)', () => {
+describe('Menü aus dem Befehls-Register (user-interface/05)', () => {
   /** Alle Einträge mit Untermenüs, ohne Striche. */
   const flat = (items: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] =>
     items

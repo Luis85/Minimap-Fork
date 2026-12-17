@@ -19,7 +19,7 @@ interface PopupMenuOptions {
  * Ein kleines Menü an einem Knopf, etwa „Neues Ticket ▾“ oder das Statuswort in
  * den Ticket-Details: offen oder zu, Schließen mit oder ohne Fokus zurück auf den
  * Knopf, und ein Klick daneben schließt es. Offen liegt es im Stapel der
- * Overlays (technik/137). Tasten wie im Kontextmenü (`menuKey`).
+ * Overlays (user-interface/03). Tasten wie im Kontextmenü (`menuKey`).
  *
  * `root` umfasst Knopf und Menü, `toggle` ist der Knopf.
  */

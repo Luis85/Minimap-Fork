@@ -52,7 +52,7 @@ describe('StartPage', () => {
     wrapper.unmount()
   })
 
-  it('meldet „bedienbar“ erst nach dem Laden der Liste, nicht davor (technik/151)', async () => {
+  it('meldet „bedienbar“ erst nach dem Laden der Liste, nicht davor (performance/03)', async () => {
     let load: (list: RecentEnvironment[]) => void = () => undefined
     const recent = new Promise<RecentEnvironment[]>((resolve) => (load = resolve))
     const { wrapper, pinia } = mountWithApp(StartPage, {

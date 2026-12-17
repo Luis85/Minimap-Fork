@@ -18,7 +18,7 @@ interface LeaveServices {
 }
 
 /**
- * Eine Datei verlassen (technik/248): zurück zur Übersicht oder, in der geteilten Ansicht, dieses
+ * Eine Datei verlassen (infrastructure/24): zurück zur Übersicht oder, in der geteilten Ansicht, dieses
  * Feld schließen. Eine Canvas mit ungeschriebenen Änderungen fragt im Store
  * (`registerLeaveGuard`). Esc schließt nie ein Feld (app-rahmen/41): Es führt zurück zum Raster;
  * ein vergrößertes Feld oder die Fokusansicht stellt es zuerst wieder her (app-rahmen/42). Liegt

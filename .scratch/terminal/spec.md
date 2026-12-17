@@ -23,6 +23,6 @@ Dazu:
 Tickets aus Features, deren Spezifikation in einem anderen Bereich liegt:
 
 - `session-app` ([Spezifikation](../sessions/specs/session-app.md)): 01, 02
-- `architektur` ([Spezifikation](../technik/specs/architektur.md)): 03
-- `feinschliff` ([Spezifikation](../technik/specs/feinschliff.md)): 13, 14, 15, 16, 17
-- `nachlauf` ([Spezifikation](../technik/specs/nachlauf.md)): 18
+- `architektur` ([Spezifikation](../architecture/specs/architektur.md)): 03
+- `feinschliff` ([Spezifikation](../quality/specs/feinschliff.md)): 13, 14, 15, 16, 17
+- `nachlauf` ([Spezifikation](../quality/specs/nachlauf.md)): 18

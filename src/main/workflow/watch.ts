@@ -31,7 +31,7 @@ const HOLD_MS = 1_000
 type ChangeListener = (environmentPath: AbsolutePath, contents: Page) => void
 
 /**
- * Was die Wächter der Fenster teilen; es gehört zum Objekt aus `createBoardWatch`, nicht zum Modul (technik/170).
+ * Was die Wächter der Fenster teilen; es gehört zum Objekt aus `createBoardWatch`, nicht zum Modul (architecture/94).
  * `repoConfigListener`: Wer erfährt, dass sich `.minimap/workflow.json` einer Umgebung geändert hat
  * (workflow-board/41). `templateWatch`: Wer erfährt, dass sich die Vorlagen einer Umgebung geändert haben
  * (session-templates/03), und wo die lokalen liegen; ohne Anmeldung beobachtet die App keine Vorlagen.
@@ -104,7 +104,7 @@ class WorkflowOfWindow implements Disposable {
   /**
    * Lesen, Sammeln und Melden (`follow`). Ein Lesen, das eine neuere Änderung
    * überholt hat, meldet nichts: Sein Stand ist alt. Ändert sich ständig etwas,
-   * geht spätestens nach `HOLD_MS` doch einer. Der Zähler gilt je Fenster (technik/149).
+   * geht spätestens nach `HOLD_MS` doch einer. Der Zähler gilt je Fenster (architecture/82).
    */
   private readonly snapshot = follow<WorkflowSnapshot>({
     read: () => this.read(),

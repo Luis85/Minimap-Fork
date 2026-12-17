@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  // Die Ordner des Hauptprozesses als Funktionen (codebase-quality/77, Review 5.2). Ein zweiter Lauf von
+  // Die Ordner des Hauptprozesses als Funktionen (architecture/108, Review 5.2). Ein zweiter Lauf von
   // `fallow architecture --boundaries` mit dieser Datei (scripts/quality/quality.mjs); alles andere erbt sie
   // von .fallowrc.jsonc, nur `boundaries` steht hier neu.
   //
@@ -94,9 +94,9 @@
       { "from": "studio", "allow": ["page"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen
-      // startet ohne die Kennung der Anfrage (diagnostics: `outsideRequests`, technik/245).
+      // startet ohne die Kennung der Anfrage (diagnostics: `outsideRequests`, architecture/120).
       { "from": "system-monitor", "allow": ["diagnostics", "page", "terminal"] },
-      // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
+      // Board und Einrichtung nichts aus dem Explorer (architecture/37): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
       { "from": "windows", "allow": ["host", "i18n", "page"] },

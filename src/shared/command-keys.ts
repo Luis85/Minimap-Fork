@@ -1,5 +1,5 @@
 /**
- * Tasten der Befehle (technik/140): die Schreibweise als Accelerator von
+ * Tasten der Befehle (user-interface/05): die Schreibweise als Accelerator von
  * Electron, `Mod` ist Cmd unter macOS und Strg sonst, ihr Abgleich mit einem
  * Tastatur-Ereignis und ihre Schreibweise für Menü, Tooltip und
  * `aria-keyshortcuts`. Das Register selbst steht in `commands.ts`.

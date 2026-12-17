@@ -25,7 +25,7 @@ function setup(options: { blocked?: boolean; open?: boolean } = {}) {
 const preset: WorkspacePickerEntry = { key: 'p1', id: 'p1', name: 'Vorlage', manage: 'preset' }
 const entry = { id: 'p1', name: 'Vorlage', kind: 'preset' }
 
-describe('useWorkspaceRowMenu: Menü einer Zeile der Workspace-Auswahl (technik/248)', () => {
+describe('useWorkspaceRowMenu: Menü einer Zeile der Workspace-Auswahl (infrastructure/24)', () => {
   it('öffnet unter der Zeile mit ihrem Eintrag', () => {
     const { menu, opener } = setup()
     menu.showMenu(preset, opener)

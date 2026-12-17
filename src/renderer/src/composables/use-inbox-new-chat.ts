@@ -27,7 +27,7 @@ export interface NewChatServices {
 }
 
 /**
- * „Senden“ im Dialog „Neuer Chat“ (technik/248): sichert den Entwurf, legt den Chat an, leert
+ * „Senden“ im Dialog „Neuer Chat“ (infrastructure/24): sichert den Entwurf, legt den Chat an, leert
  * den Entwurf und meldet die ID. Belegt ist der Dialog nur, solange gesichert und angelegt wird.
  * Nach dem ersten Chat eines Ordners fragt er einmal, ob `.minimap/chats/` ins `.gitignore` soll.
  */
