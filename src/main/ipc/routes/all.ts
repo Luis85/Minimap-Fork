@@ -371,7 +371,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appData,
         appFiles,
         registry,
-        watch: createWhiteboardWatch({ files, scopeOf, log })
+        watch: createWhiteboardWatch({ files, images: parts.images, scopeOf, log })
       }),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {

@@ -3,7 +3,7 @@ import type { CanvasNode } from '@src/shared/canvas/model'
 import { mergeCanvas } from '@src/shared/canvas/merge'
 import { parseCanvas } from '@src/shared/canvas/parse'
 import { serializeCanvas } from '@src/shared/canvas/serialize'
-import { sourceRefOf, TICKET_EXTENSION } from '@src/shared/canvas/source-ref'
+import { hasEditableText, sourceRefOf, ticketExtension } from '@src/shared/canvas/source-ref'
 
 // Über Vite eingelesen, weil shared keine Node-Module importiert.
 const example = Object.values(
@@ -26,7 +26,7 @@ const node = (extra: Partial<CanvasNode>): CanvasNode => ({
 
 describe('sourceRefOf: Bezüge auf Minimap-Quellen (whiteboard-canvas/04)', () => {
   it('liest Ticket am Dateiknoten und Session am Textknoten', () => {
-    expect(sourceRefOf(node({ type: 'file', file: 'a.md', minimap: TICKET_EXTENSION }))).toEqual({ kind: 'ticket' })
+    expect(sourceRefOf(node({ type: 'file', file: 'a.md', minimap: ticketExtension() }))).toEqual({ kind: 'ticket' })
     expect(sourceRefOf(node({ text: 'S', minimap: { ref: { kind: 'session', id: 'abc' } } }))).toEqual({
       kind: 'session',
       id: 'abc'
@@ -39,15 +39,21 @@ describe('sourceRefOf: Bezüge auf Minimap-Quellen (whiteboard-canvas/04)', () =
     expect(sourceRefOf(node({ minimap: { ref: { kind: 'studio', id: 'x' } } }))).toBeUndefined()
     expect(sourceRefOf(node({ minimap: { ref: { kind: 'session' } } }))).toBeUndefined()
     expect(sourceRefOf(node({ minimap: { ref: { kind: 'session', id: '' } } }))).toBeUndefined()
-    expect(sourceRefOf(node({ minimap: TICKET_EXTENSION }))).toBeUndefined()
-    expect(sourceRefOf(node({ type: 'file', minimap: TICKET_EXTENSION }))).toBeUndefined()
+    expect(sourceRefOf(node({ minimap: ticketExtension() }))).toBeUndefined()
+    expect(sourceRefOf(node({ type: 'file', minimap: ticketExtension() }))).toBeUndefined()
     expect(sourceRefOf(node({ type: 'file', file: 'a.md', minimap: { ref: { kind: 'session', id: 'a' } } }))).toBe(
       undefined
     )
   })
 
+  it('der Text einer Sessionkarte ist nicht zu bearbeiten, der eines Textknotens schon', () => {
+    expect(hasEditableText(node({ text: 'a' }))).toBe(true)
+    expect(hasEditableText(node({ text: 'S', minimap: { ref: { kind: 'session', id: 'abc' } } }))).toBe(false)
+    expect(hasEditableText(node({ type: 'file', file: 'a.md' }))).toBe(false)
+  })
+
   it('neue Ticketknoten tragen nur die Art, keinen Titel, Status oder Pfad', () => {
-    expect(TICKET_EXTENSION).toEqual({ ref: { kind: 'ticket' } })
+    expect(ticketExtension()).toEqual({ ref: { kind: 'ticket' } })
   })
 })
 
@@ -76,7 +82,7 @@ describe('lokales Beispiel fixtures/whiteboards/quellen.canvas', () => {
       nodes: base.nodes.map((one) => (one.id === 'session' ? { ...one, text: 'Session von außen' } : one))
     }
     const merged = mergeCanvas(base, mine, theirs).doc
-    expect(merged.nodes.find((one) => one.id === 'ticket')).toMatchObject({ x: 40, minimap: TICKET_EXTENSION })
+    expect(merged.nodes.find((one) => one.id === 'ticket')).toMatchObject({ x: 40, minimap: ticketExtension() })
     expect(merged.nodes.find((one) => one.id === 'session')).toMatchObject({
       text: 'Session von außen',
       minimap: { ref: { kind: 'session', id: '0b8c2f4e-5d1a-4c3b-9e7f-1a2b3c4d5e6f' }, note: 'bleibt' }

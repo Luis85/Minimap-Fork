@@ -19,7 +19,7 @@ let projectA: AbsolutePath
 let projectB: AbsolutePath
 let environment: AbsolutePath | undefined
 const page = fakePage(1)
-const watch = { show: vi.fn() }
+const watch = { show: vi.fn(), watchFiles: vi.fn() }
 
 function profile(name: string, files: EnvironmentFiles = environmentFiles) {
   const folder = join(directory, name)
@@ -148,6 +148,16 @@ describe('Offenes Board im Editor (whiteboard-canvas/01)', () => {
       [join(folder, 'whiteboards'), 'personal', 'Notiz.canvas', page],
       [join(folder, 'whiteboards'), 'personal', undefined, page]
     ])
+  })
+
+  it('beobachtet die Dateiknoten in der Umgebung des Fensters, auch auf persönlichen Boards (whiteboard-canvas/04)', () => {
+    const { route } = profile('profil-1')
+    watch.watchFiles.mockClear()
+    route.send(whiteboards.watchFiles, { scope: 'personal', path: 'Notiz.canvas', files: ['docs/a.md'] }, page)
+    expect(watch.watchFiles.mock.calls).toEqual([[projectA, 'personal', 'Notiz.canvas', ['docs/a.md'], page]])
+    environment = undefined
+    route.send(whiteboards.watchFiles, { scope: 'project', path: 'a.canvas', files: [] }, page)
+    expect(watch.watchFiles).toHaveBeenCalledTimes(1)
   })
 
   it('beobachtet ohne Umgebung kein Projektboard', () => {

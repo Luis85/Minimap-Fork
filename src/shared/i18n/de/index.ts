@@ -45,6 +45,7 @@ import { studio } from './studio'
 import { whiteboards } from './whiteboards'
 import { whiteboardEditor } from './whiteboard-editor'
 import { status } from './status'
+import { canvasSources } from './canvas-sources'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
 import { workspace } from './workspace'
@@ -115,6 +116,7 @@ export const de = {
   whiteboards,
   whiteboardEditor,
   search,
+  canvasSources,
   keyOverview,
   autopilot
 }

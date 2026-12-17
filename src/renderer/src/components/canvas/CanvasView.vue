@@ -11,6 +11,7 @@
 import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { moveNodes } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
+import { api } from '../../app/api'
 import type { CanvasTheme } from '../../canvas/colors'
 import { useCanvasBoard } from '../../composables/use-canvas-board'
 import { useCanvasContent } from '../../composables/use-canvas-content'
@@ -94,8 +95,10 @@ const markerColors = computed(() => colorsOfEdges(canvas.doc.value, theme))
 
 // --- Dateiknoten und Markdown ---
 const { files, lookup, sendWatched } = useCanvasContent({
-  pane: props.pane,
-  path: props.path,
+  watchFiles: (watched) =>
+    props.pane === undefined
+      ? api.whiteboards.watchFiles({ scope: props.scope ?? 'project', path: props.path, files: watched })
+      : api.canvas.watchFiles({ slot: props.pane, canvasPath: props.path, files: watched }),
   doc: canvas.doc,
   nodes: computed(() => graph.value.nodes),
   view: () => [controller.flow.viewport.value, store.dimensions]
@@ -154,7 +157,7 @@ defineExpose({ confirmLeave: leave.confirmLeave })
 // --- Wächter, Stand vom Hauptprozess und Slot des Feldes, in der Bibliothek der Wächter des Boards ---
 const sync =
   props.pane === undefined
-    ? useWhiteboardSync({ scope: props.scope ?? 'project', path: props.path, canvas, leave })
+    ? useWhiteboardSync({ scope: props.scope ?? 'project', path: props.path, canvas, files, sendWatched, leave })
     : useCanvasSync({ pane: props.pane, path: props.path, canvas, files, sendWatched, leave })
 onMounted(sync.start)
 onBeforeUnmount(sync.stop)

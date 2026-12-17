@@ -2,8 +2,6 @@ import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef, type Sh
 import type { Node as FlowNode } from '@xyflow/vue'
 import type { CanvasDoc } from '../../../shared/canvas/model'
 import { MAX_CANVAS_FILES, type CanvasFilePreview } from '../../../shared/contract/canvas'
-import type { PaneId } from '../../../shared/pane'
-import { api } from '../app/api'
 import { viewRect, visiblePaths, type CanvasNodeData } from '../canvas/flow'
 import { imageOf } from '../canvas/images'
 import { markdownSources } from '../canvas/sources'
@@ -16,9 +14,8 @@ import { currentLanguage } from './use-i18n'
 const WATCH_THROTTLE_MS = 200
 
 interface CanvasContentDeps {
-  /** Ohne Feld (Whiteboard-Bibliothek) beobachtet niemand die Dateiknoten. */
-  pane: PaneId | undefined
-  path: string
+  /** Meldet dem Hauptprozess die Dateiknoten im Ausschnitt: für ein Feld `canvas.watchFiles`, für ein Board `whiteboards.watchFiles`. */
+  watchFiles: (files: string[]) => void
   doc: ShallowRef<CanvasDoc | undefined>
   /** Die Knoten, wie Vue Flow sie bekommt, auch die außerhalb des Ausschnitts. */
   nodes: ComputedRef<FlowNode<CanvasNodeData>[]>
@@ -31,7 +28,7 @@ interface CanvasContentDeps {
  * Bilder der Dateiknoten (der Hauptprozess beobachtet nur die im Ausschnitt)
  * und das dargestellte Markdown von Textknoten und Markdown-Dateien.
  */
-export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContentDeps) {
+export function useCanvasContent({ watchFiles, doc, nodes, view }: CanvasContentDeps) {
   // --- Dateiknoten ---
   const files = shallowRef<Record<string, CanvasFilePreview>>({})
   const image = (path: string) => imageOf(files.value, path)
@@ -44,7 +41,7 @@ export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContent
     // Der Hauptprozess widerruft die Bilder der weggefallenen Knoten.
     const visible = new Set(watched)
     files.value = Object.fromEntries(Object.entries(files.value).filter(([file]) => visible.has(file)))
-    if (pane !== undefined) api.canvas.watchFiles({ slot: pane, canvasPath: path, files: watched })
+    watchFiles(watched)
   })
   function sendWatched(force = false): void {
     watchReporter.report(watchedPaths(), force)

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * Ein Knoten der Canvas, je nach Art: Text, Datei, Link oder Gruppe. Text kommt
- * nur als HTML aus dem Arbeits-Thread (`MarkdownView`) oder als reiner Text.
+ * Ein Knoten der Canvas, je nach Art: Text, Datei, Link oder Gruppe, mit Bezug ein Ticket oder eine
+ * Session. Text kommt nur als HTML aus dem Arbeits-Thread (`MarkdownView`) oder als reiner Text.
  */
 import { Handle, NodeResizer, Position } from '@xyflow/vue'
 import { computed } from 'vue'
 import type { Side } from '../../../../shared/canvas/model'
+import { sourceRefOf } from '../../../../shared/canvas/source-ref'
 import { presetColor } from '../../canvas/colors'
 import { useCanvasContext } from '../../composables/use-canvas-context'
 import type { CanvasNodeData } from '../../canvas/flow'
@@ -13,8 +14,10 @@ import { groupBackgroundStyle, nodeColors } from '../../canvas/node-view'
 import { nodeStyle } from '../../canvas/style'
 import CanvasFileBody from './CanvasFileBody.vue'
 import CanvasLinkBody from './CanvasLinkBody.vue'
+import CanvasSessionBody from './CanvasSessionBody.vue'
 import CanvasShape from './CanvasShape.vue'
 import CanvasTextBody from './CanvasTextBody.vue'
+import CanvasTicketBody from './CanvasTicketBody.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ data: CanvasNodeData; selected?: boolean; width?: number; height?: number }>()
@@ -25,6 +28,8 @@ const node = computed(() => props.data.node)
 const look = computed(() => nodeStyle(node.value))
 const tone = computed(() => presetColor(node.value.color, context.theme))
 const isGroup = computed(() => node.value.type === 'group')
+/** Ein Bezug auf ein Ticket oder eine Session zeigt die Quelle statt Datei oder Text (whiteboard-canvas/04). */
+const source = computed(() => sourceRefOf(node.value))
 const dynamic = computed(() => !!node.value.dynamicHeight && !isGroup.value)
 
 const rootStyle = computed(() => nodeColors(tone.value, isGroup.value))
@@ -75,7 +80,9 @@ const backgroundStyle = computed(() => groupBackgroundStyle(background.value, no
     </template>
     <template v-else>
       <CanvasShape :shape="look.shape" :width="node.width" :height="node.height" />
-      <CanvasTextBody v-if="node.type === 'text'" :node="node" :measured="measured" />
+      <CanvasTicketBody v-if="source?.kind === 'ticket'" :node="node" />
+      <CanvasSessionBody v-else-if="source?.kind === 'session'" :id="source.id" />
+      <CanvasTextBody v-else-if="node.type === 'text'" :node="node" :measured="measured" />
       <CanvasFileBody v-else-if="node.type === 'file'" :node="node" />
       <CanvasLinkBody v-else :node="node" />
     </template>

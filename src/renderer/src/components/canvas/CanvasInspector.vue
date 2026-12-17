@@ -9,6 +9,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import type { Patch } from '../../../../shared/canvas/edit'
 import type { Box } from '../../../../shared/canvas/geometry'
 import type { CanvasEdge, CanvasNode } from '../../../../shared/canvas/model'
+import { hasEditableText } from '../../../../shared/canvas/source-ref'
 import { geometryOf, type InspectorSubject } from '../../canvas/inspector'
 import { nodeName } from '../../canvas/interaction'
 import { edgeBarState, nodeBarState } from '../../canvas/style-bar'
@@ -164,7 +165,7 @@ onMounted(() => root.value?.focus({ preventScroll: true }))
       <section v-if="subject.kind !== 'board'">
         <h3>{{ texts.actions }}</h3>
         <button
-          v-if="subject.kind === 'node' && subject.node.type === 'text' && editable"
+          v-if="subject.kind === 'node' && hasEditableText(subject.node) && editable"
           type="button"
           class="action"
           @click="emit('editText', subject.node.id)"

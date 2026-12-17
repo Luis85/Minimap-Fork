@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { entryPath, sessionIdFrom, type SessionId } from '@src/shared/brands'
 import type { FilePreview } from '@src/shared/explorer'
@@ -13,6 +12,15 @@ import {
   ticketState,
   type SessionAvailability
 } from '@src/renderer/src/canvas/source-state'
+
+// Über Vite eingelesen; die Oberfläche kennt keine Node-Module.
+const example = Object.values(
+  import.meta.glob<string>('../../../../../fixtures/whiteboards/quellen.canvas', {
+    query: '?raw',
+    import: 'default',
+    eager: true
+  })
+)[0]
 
 const ticket = (path: string, extra: Partial<Ticket> = {}): Ticket =>
   ({
@@ -88,7 +96,7 @@ describe('sessionState', () => {
 })
 
 describe('lokales Beispiel: Ticket, Session, Markdown und Bild (whiteboard-canvas/04)', () => {
-  const read = parseCanvas(readFileSync('fixtures/whiteboards/quellen.canvas', 'utf8'))
+  const read = parseCanvas(example ?? '')
   if (!read.ok) throw new Error('Beispiel nicht lesbar')
   const nodes = Object.fromEntries(read.file.doc.nodes.map((one) => [one.id, one]))
   const ticketPath = nodes['ticket']?.file ?? ''

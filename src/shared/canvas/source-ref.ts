@@ -30,5 +30,8 @@ export function sourceRefOf(node: CanvasNode): SourceRef | undefined {
   return node.type === 'text' ? { kind: 'session', id: found.id } : undefined
 }
 
-/** Das Feld `minimap` eines neuen Ticketknotens: nur die Art, der Pfad steht schon in `file`. */
-export const TICKET_EXTENSION = { ref: { kind: 'ticket' } } as const
+/** Das Feld `minimap` eines neuen Ticketknotens: nur die Art, der Pfad steht schon in `file`. Je Knoten neu. */
+export const ticketExtension = (): { ref: { kind: 'ticket' } } => ({ ref: { kind: 'ticket' } })
+
+/** Ob der Text eines Knotens bearbeitbar ist: Bei einer Sessionkarte ist er nur der Platzhalter ohne App. */
+export const hasEditableText = (node: CanvasNode): boolean => node.type === 'text' && !sourceRefOf(node)

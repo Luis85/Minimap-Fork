@@ -4,10 +4,15 @@
  * (`watchCanvas`), nur gegen die Wurzel des Bereichs: im Projekt die Umgebung,
  * persönlich der Ordner im Profil. Je Fenster höchstens ein Board; es endet,
  * wenn die Oberfläche keines mehr meldet, spätestens mit dem Fenster.
+ *
+ * Dazu die Dateiknoten im Ausschnitt (whiteboard-canvas/04), wie in `watchCanvasFiles`. Sie liegen
+ * immer in der Umgebung des Fensters, nie im Profil: im Projekt ab dem Vault des Boards, bei einem
+ * persönlichen Board ab der Wurzel der Umgebung.
  */
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import { entryPath, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { whiteboards as contract, type WhiteboardScope } from '../../shared/contract/whiteboards'
-import { watchCanvas } from '../explorer'
+import { canvasFilesOf, watchCanvas, watchCanvasFiles, type CanvasFiles } from '../explorer'
+import type { ImageResources } from '../page/image-resources'
 import { publish } from '../page/publish'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import type { Disposable } from '../ports/disposable'
@@ -18,10 +23,16 @@ import { isCanvasEntry } from './scan'
 
 class ShownBoard implements Disposable {
   close: (() => void) | undefined
+  /** Bereich und Pfad des gezeigten Boards; nur seine Dateiknoten werden beobachtet. */
+  board: { scope: WhiteboardScope; entry: EntryPath } | undefined
+  files: ReturnType<typeof watchCanvasFiles> | undefined
 
   stop(): void {
     this.close?.()
     this.close = undefined
+    this.board = undefined
+    this.files?.close()
+    this.files = undefined
   }
 
   dispose(): void {
@@ -31,11 +42,18 @@ class ShownBoard implements Disposable {
 
 interface WhiteboardWatchParts {
   files: EnvironmentFiles
+  images: ImageResources
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
 
-export function createWhiteboardWatch({ files, scopeOf, log }: WhiteboardWatchParts) {
+/** Woher die Dateiknoten kommen: persönliche Boards haben keinen Vault in der Umgebung. */
+function sourcesOf(files: EnvironmentFiles, scope: WhiteboardScope): CanvasFiles {
+  const access = canvasFilesOf(files)
+  return scope === 'project' ? access : { ...access, vaultRoot: () => Promise.resolve(entryPath()) }
+}
+
+export function createWhiteboardWatch({ files, images, scopeOf, log }: WhiteboardWatchParts) {
   const shown = new WindowPart<ShownBoard>()
 
   /** Ab jetzt zeigt der Editor dieses Fensters das Board `entry` unter `root`; ohne `entry` keines. */
@@ -43,6 +61,7 @@ export function createWhiteboardWatch({ files, scopeOf, log }: WhiteboardWatchPa
     const board = shown.of(scopeOf(contents), () => new ShownBoard())
     board.stop()
     if (entry === undefined || !isCanvasEntry(entry)) return
+    board.board = { scope, entry }
     board.close = watchCanvas(
       files,
       root,
@@ -52,7 +71,31 @@ export function createWhiteboardWatch({ files, scopeOf, log }: WhiteboardWatchPa
     )
   }
 
-  return { show }
+  /**
+   * Ab jetzt hält der Editor dieses Fensters die Dateiknoten `paths` des Boards aktuell, nur wenn er
+   * dieses Board zeigt. `environment` ist die Umgebung des Fensters; ihr Stand kommt sofort, danach je Änderung.
+   */
+  function watchFiles(
+    environment: AbsolutePath,
+    scope: WhiteboardScope,
+    entry: EntryPath,
+    paths: readonly string[],
+    contents: Page
+  ): void {
+    const board = shown.of(scopeOf(contents), () => new ShownBoard())
+    if (board.board?.scope !== scope || board.board.entry !== entry) return
+    board.files ??= watchCanvasFiles(
+      environment,
+      entry,
+      (previews) => publish(contents, contract.files, { scope, path: entry, files: previews }),
+      sourcesOf(files, scope),
+      images.forPage(contents),
+      log
+    )
+    board.files.set(paths)
+  }
+
+  return { show, watchFiles }
 }
 
 export type WhiteboardWatch = ReturnType<typeof createWhiteboardWatch>

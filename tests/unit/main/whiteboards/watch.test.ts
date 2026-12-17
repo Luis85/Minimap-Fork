@@ -1,15 +1,27 @@
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createImageResources } from '@src/main/page/image-resources'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createWhiteboardWatch } from '@src/main/whiteboards/watch'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 
 const scopes = createWindowScopes(vi.fn())
-const { show } = createWhiteboardWatch({ files: environmentFiles, scopeOf: scopes.scopeOf, log: { error: vi.fn() } })
+const images = createImageResources({
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  rootsOf: () => [],
+  registry: { environmentOf: () => ({ path: root, name: 'Projekt' }) }
+})
+const { show, watchFiles } = createWhiteboardWatch({
+  files: environmentFiles,
+  images,
+  scopeOf: scopes.scopeOf,
+  log: { error: vi.fn() }
+})
 
 let root: AbsolutePath
 let pages: WebContents[]
@@ -56,5 +68,76 @@ describe('createWhiteboardWatch: das offene Board eines Fensters (whiteboard-can
     await writeFile(join(root, 'a.canvas'), 'zwei, länger')
     await new Promise((done) => setTimeout(done, 700))
     expect(send).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createWhiteboardWatch: Dateiknoten des offenen Boards (whiteboard-canvas/04)', () => {
+  /** Die gemeldeten Dateiknoten: je Pfad im Knoten das Ziel in der Umgebung und die Art der Vorschau. */
+  function filesOf(send: ReturnType<typeof vi.fn>): Record<string, [string, string]> {
+    const found: Record<string, [string, string]> = {}
+    for (const [channel, value] of send.mock.calls) {
+      if (channel !== 'whiteboards.files') continue
+      for (const [file, { path, preview }] of Object.entries(
+        (value as { files: Record<string, { path: string; preview: { kind: string } }> }).files
+      ))
+        found[file] = [path, preview.kind]
+    }
+    return found
+  }
+
+  it('liest Dateien eines Projektboards ab seinem Vault und meldet fehlende als solche', async () => {
+    await mkdir(join(root, 'vault', '.obsidian'), { recursive: true })
+    await writeFile(join(root, 'vault', 'b.canvas'), '{}')
+    await writeFile(join(root, 'vault', 'notiz.md'), '# Notiz')
+    const { contents, send } = page()
+    show(root, 'project', entryPath('vault/b.canvas'), contents)
+    watchFiles(root, 'project', entryPath('vault/b.canvas'), ['notiz.md', 'fehlt.md'], contents)
+    await vi.waitFor(() =>
+      expect(filesOf(send)).toEqual({
+        'notiz.md': ['vault/notiz.md', 'text'],
+        'fehlt.md': ['vault/fehlt.md', 'unavailable']
+      })
+    )
+    expect(send).toHaveBeenCalledWith(
+      'whiteboards.files',
+      expect.objectContaining({ scope: 'project', path: 'vault/b.canvas' })
+    )
+  })
+
+  it('liest Dateien eines persönlichen Boards ab der Umgebung, nie aus dem Profil', async () => {
+    const profile = join(root, 'profil')
+    await mkdir(profile)
+    await writeFile(join(profile, 'p.canvas'), '{}')
+    await writeFile(join(profile, 'notiz.md'), 'aus dem Profil')
+    await writeFile(join(root, 'notiz.md'), 'aus dem Projekt')
+    const { contents, send } = page()
+    show(absolutePath(profile), 'personal', entryPath('p.canvas'), contents)
+    watchFiles(root, 'personal', entryPath('p.canvas'), ['notiz.md', '../profil/p.canvas'], contents)
+    await vi.waitFor(() => expect(Object.keys(filesOf(send))).toHaveLength(2))
+    expect(filesOf(send)).toEqual({
+      'notiz.md': ['notiz.md', 'text'],
+      '../profil/p.canvas': ['../profil/p.canvas', 'unavailable']
+    })
+    const texts = send.mock.calls.flatMap(([, value]) => Object.values((value as { files?: object }).files ?? {}))
+    expect(JSON.stringify(texts)).toContain('aus dem Projekt')
+    expect(JSON.stringify(texts)).not.toContain('aus dem Profil')
+  })
+
+  it('beobachtet nur die Dateien des gezeigten Boards und endet mit ihm', async () => {
+    await writeFile(join(root, 'a.canvas'), '{}')
+    await writeFile(join(root, 'a.md'), 'A')
+    const { contents, send } = page()
+    watchFiles(root, 'project', entryPath('a.canvas'), ['a.md'], contents)
+    show(root, 'project', entryPath('a.canvas'), contents)
+    watchFiles(root, 'personal', entryPath('a.canvas'), ['a.md'], contents)
+    await new Promise((done) => setTimeout(done, 100))
+    expect(filesOf(send)).toEqual({})
+    watchFiles(root, 'project', entryPath('a.canvas'), ['a.md'], contents)
+    await vi.waitFor(() => expect(filesOf(send)).toEqual({ 'a.md': ['a.md', 'text'] }))
+    show(root, 'project', undefined, contents)
+    send.mockClear()
+    await writeFile(join(root, 'a.md'), 'A neu, länger')
+    await new Promise((done) => setTimeout(done, 700))
+    expect(filesOf(send)).toEqual({})
   })
 })

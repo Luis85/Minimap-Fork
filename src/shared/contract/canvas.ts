@@ -36,7 +36,7 @@ export const canvasSaveResult = schemaOf<CanvasSaveResult>()(
   ])
 )
 
-const canvasFilePreview = schemaOf<CanvasFilePreview>()(v.object({ path: v.string(), preview: filePreview }))
+export const canvasFilePreview = schemaOf<CanvasFilePreview>()(v.object({ path: v.string(), preview: filePreview }))
 
 export const canvas = {
   /**

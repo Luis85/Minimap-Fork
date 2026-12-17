@@ -63,10 +63,12 @@ export function ticketState(
   backlog: Pick<WorkflowSnapshot, 'tickets' | 'unreadable' | 'problem'> | undefined,
   preview: FilePreview | undefined
 ): SourceState<Ticket> {
+  // Ohne Zugriff auf die Datei gibt es kein Ticket, ob der Backlog schon gelesen ist oder nicht.
+  if (fileState(preview).kind === 'denied') return DENIED
   if (!backlog) return LOADING
   const found = backlog.tickets.find((one) => one.path === path)
   if (found) return { kind: 'found', value: found }
-  if (fileState(preview).kind === 'denied' || backlog.unreadable.includes(path)) return DENIED
+  if (backlog.unreadable.includes(path)) return DENIED
   const moved = movedTicket(path, backlog.tickets)
   if (moved) return { kind: 'moved', value: moved }
   // Ohne lesbaren Backlog lässt sich nicht sagen, dass es fehlt; ohne Ordner gibt es keine Tickets.

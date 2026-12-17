@@ -47,6 +47,11 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
       // Ohne Umgebung gibt es kein Projekt; das persönliche Board liegt immer im Profil.
       const root = scope === 'project' ? registry.environmentOf(sender)?.path : appFiles.file(PERSONAL_FOLDER)
       if (root) watch.show(root, scope, path, sender)
+    },
+    watchFiles: ({ scope, path, files: paths }, sender) => {
+      // Dateiknoten liegen in der Umgebung, auch auf einem persönlichen Board.
+      const environment = registry.environmentOf(sender)?.path
+      if (environment) watch.watchFiles(environment, scope, path, paths, sender)
     }
   })
 }

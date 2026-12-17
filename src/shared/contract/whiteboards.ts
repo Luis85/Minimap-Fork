@@ -9,9 +9,9 @@
 import * as v from 'valibot'
 import type { FileProblem } from '../file-problem'
 import type { CanvasState } from '../canvas/model'
-import { canvas, canvasSaveResult, canvasState } from './canvas'
+import { canvas, canvasFilePreview, canvasSaveResult, canvasState, MAX_CANVAS_FILES } from './canvas'
 import { event, message, request, schemaOf } from './define'
-import { fileProblemFields, filledEntry, MAX_PATH } from './values'
+import { fileProblemFields, filledEntry, MAX_PATH, path as nodePath } from './values'
 
 /** Die Speicherbereiche, in der Reihenfolge des Umschalters; der Einstieg startet im Projekt. */
 export const WHITEBOARD_SCOPES = ['project', 'personal'] as const
@@ -141,5 +141,22 @@ export const whiteboards = {
     in: v.object({ scope: whiteboardScope, path: v.optional(filledEntry) }),
     reads: true
   }),
-  update: event('whiteboards.update', update)
+  update: event('whiteboards.update', update),
+  /**
+   * Die Dateiknoten im Ausschnitt des offenen Boards, Pfade wie im Knoten (whiteboard-canvas/04).
+   * Sie gelten ab der Umgebung des Fensters, im Projekt ab dem Vault des Boards. Ersetzt die bisherigen.
+   */
+  watchFiles: message('whiteboards.watch-files', {
+    in: v.object({
+      scope: whiteboardScope,
+      path: filledEntry,
+      files: v.pipe(v.array(nodePath), v.maxLength(MAX_CANVAS_FILES))
+    }),
+    reads: true
+  }),
+  /** Der neue Stand von Dateiknoten des offenen Boards, wie `canvas.files`: zuerst alle, danach je Datei. */
+  files: event(
+    'whiteboards.files',
+    v.object({ scope: whiteboardScope, path: v.string(), files: v.record(v.string(), canvasFilePreview) })
+  )
 }

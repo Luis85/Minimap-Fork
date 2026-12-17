@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { effectScope } from 'vue'
+import { effectScope, shallowRef } from 'vue'
 import { useFakeApi } from '@tests/unit/api-module'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
 import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import type { CanvasFilePreview } from '@src/shared/contract/canvas'
 import type { WhiteboardScope } from '@src/shared/contract/whiteboards'
 
 let api: FakeApi
@@ -25,8 +26,12 @@ function setup(scope: WhiteboardScope = 'personal', unsaved = false) {
     close: vi.fn()
   }
   const canvas = { receive: vi.fn() }
-  const sync = effectScope().run(() => useWhiteboardSync({ scope, path: 'plan.canvas', canvas, leave }))!
-  return { sync, leave, canvas }
+  const files = shallowRef<Record<string, CanvasFilePreview>>({})
+  const sendWatched = vi.fn()
+  const sync = effectScope().run(() =>
+    useWhiteboardSync({ scope, path: 'plan.canvas', canvas, files, sendWatched, leave })
+  )!
+  return { sync, leave, canvas, files, sendWatched }
 }
 
 const state = { kind: 'tooLarge' } as const
@@ -42,6 +47,20 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     api.emit('whiteboards.update', { scope: 'personal', path: 'plan.canvas', state })
     expect(canvas.receive).toHaveBeenCalledWith(state)
     sync.stop()
+  })
+
+  it('meldet die Dateiknoten sofort nach dem Zeigen und übernimmt nur die des eigenen Boards (whiteboard-canvas/04)', () => {
+    const { sync, files, sendWatched } = setup()
+    sync.start()
+    expect(sendWatched).toHaveBeenCalledWith(true)
+    expect(api.whiteboards.show.mock.invocationCallOrder[0]).toBeLessThan(sendWatched.mock.invocationCallOrder[0]!)
+    const a: CanvasFilePreview = { path: 'a.md', preview: { kind: 'unavailable', reason: 'missing' } }
+    api.emit('whiteboards.files', { scope: 'project', path: 'plan.canvas', files: { 'a.md': a } })
+    expect(files.value).toEqual({})
+    api.emit('whiteboards.files', { scope: 'personal', path: 'plan.canvas', files: { 'a.md': a } })
+    expect(files.value).toEqual({ 'a.md': a })
+    sync.stop()
+    expect(api.listeners('whiteboards.files')).toBe(0)
   })
 
   it('fragt vor dem Verlassen der Seite nur mit ungeschriebenen Änderungen', async () => {
