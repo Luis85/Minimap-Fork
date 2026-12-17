@@ -38,6 +38,8 @@ export type LoadState =
    */
   | { readonly kind: 'untrusted'; readonly change?: TrustChange | undefined }
   | { readonly kind: 'failed'; readonly reason: FailureReason }
+  /** Abgesicherter Start (Q23, erweiterungen/12): Von Nutzern läuft nichts. */
+  | { readonly kind: 'safe-mode' }
 
 export interface UserExtension {
   /** Die `id` des Manifests; scheitert es, der Name des Ordners. */

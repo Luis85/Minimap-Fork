@@ -39,13 +39,14 @@ interface LazyExtension {
   dispose(): void
 }
 
+/** Ein Schema nach Standard Schema, so weit der Host es braucht (`./own-contract.ts`). */
+const standard = v.looseObject({ '~standard': v.looseObject({ validate: v.function() }) })
+
 const moduleSchema = v.looseObject({
   activate: v.optional(v.function()),
   commands: v.optional(v.record(v.string(), v.function())),
   pages: v.optional(v.record(v.string(), v.union([v.looseObject({}), v.function()]))),
-  contract: v.optional(
-    v.array(v.looseObject({ name: v.string(), input: v.looseObject({}), output: v.looseObject({}) }))
-  ),
+  contract: v.optional(v.array(v.looseObject({ name: v.string(), input: standard, output: standard }))),
   handlers: v.optional(v.record(v.string(), v.function())),
   deactivate: v.optional(v.function())
 })
@@ -53,7 +54,7 @@ const moduleSchema = v.looseObject({
 /** Ein Bündel ist ein Modul mit `default`, das eine Erweiterung ist; sonst gilt es als nicht geladen. */
 function moduleOf(loaded: unknown): ExtensionModule | undefined {
   const value = isRecord(loaded) && 'default' in loaded ? loaded['default'] : loaded
-  return v.is(moduleSchema, value) ? (value as ExtensionModule) : undefined
+  return v.is(moduleSchema, value) ? (value as unknown as ExtensionModule) : undefined
 }
 
 export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): LazyExtension {

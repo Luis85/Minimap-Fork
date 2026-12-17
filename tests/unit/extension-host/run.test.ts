@@ -1,0 +1,101 @@
+/**
+ * Der Erweiterungs-Host nach dem Verbinden (erweiterungen/12): holt die Haupt-Teile vom Kern, startet sie der Reihe
+ * nach, meldet vor ihrem Code, wem ein Absturz gälte, beantwortet Aufrufe des eigenen Vertrags nach den Schemas der
+ * Erweiterung und Lebenszeichen. Den Kern spielt `fakeCore` über ein `MessageChannel` von Node; den echten Router
+ * hinter dem Adapter prüft die Aufsicht (`tests/unit/main/ipc/plugins/extension-host.test.ts`).
+ */
+import * as v from 'valibot'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { extensionHost } from '@src/shared/contract/extension-host'
+import { connectFrames } from '@src/shared/contract/frame-transport'
+import { portStream } from '@src/shared/contract/message-port'
+import { runHost } from '@src/extension-host/run'
+import { fakeCore } from '@tests/connection-ipc/fake-core'
+import { channelMain } from '@tests/connection-ipc/node-port'
+
+const cleanups: Array<() => void> = []
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup()
+})
+
+const manifest = (id: string) => ({ id, name: id, version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } })
+const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
+
+/** Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt, in der Reihenfolge. */
+async function hosted(modules: Record<string, unknown>, parts = Object.keys(modules)) {
+  const { port1, port2 } = channelMain()
+  cleanups.push(() => (port1.close(), port2.close()))
+  const core = fakeCore(portStream(port1), {
+    [extensionHost.parts.channel]: () =>
+      parts.map((key) => ({ key, manifest: manifest(key.split('.')[0] ?? key), code: key }))
+  })
+  const connected = await connectFrames(portStream(port2), { build: 'build-1' })
+  if ('reason' in connected) throw new Error(connected.reason)
+  const load = vi.fn(async ({ code }: { code: string }) => {
+    if (!(code in modules)) throw new SyntaxError('kaputt')
+    return { default: modules[code] }
+  })
+  const done = runHost(connected, load)
+  const said = (channel: string) => core.messages.filter((one) => one.channel === channel).map(({ input }) => input)
+  const seen = () =>
+    core.messages.flatMap(({ channel, input }) => {
+      const { key, reason } = (input ?? {}) as { key?: string; reason?: string }
+      if (channel === extensionHost.enter.channel) return [`enter ${key}`]
+      if (channel === extensionHost.failed.channel) return [`${reason} ${key}`]
+      return channel === extensionHost.alive.channel ? ['alive'] : []
+    })
+  return { seen, replies: () => said(extensionHost.reply.channel), core, done }
+}
+
+describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
+  it('startet die Haupt-Teile der Reihe nach; vor ihrem Code sagt er, wem ein Absturz gälte', async () => {
+    const order: string[] = []
+    const { seen } = await hosted(
+      {
+        erste: { activate: () => void order.push('erste') },
+        zweite: { activate: () => void order.push('zweite') }
+      },
+      ['erste', 'kaputt', 'zweite']
+    )
+    await vi.waitFor(() => expect(order).toEqual(['erste', 'zweite']))
+    await vi.waitFor(() =>
+      expect(seen()).toEqual(['enter erste', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
+    )
+  })
+
+  it('ein Aufruf des eigenen Vertrags geht an den Handler, geprüft mit den Schemas der Erweiterung', async () => {
+    const handlers = { zaehlen: vi.fn(({ von }: { von: number }) => von + 1) }
+    const { replies, core, seen } = await hosted({ zaehler: { contract: [count], handlers } })
+    await vi.waitFor(() => expect(seen()).toContain('enter zaehler'))
+
+    core.send(extensionHost.called.channel, { call: 1, key: 'zaehler', name: 'zaehlen', input: { von: 2 } })
+    core.send(extensionHost.called.channel, { call: 2, key: 'zaehler', name: 'zaehlen', input: { von: 'x' } })
+    core.send(extensionHost.called.channel, { call: 3, key: 'fremd', name: 'zaehlen', input: {} })
+
+    await vi.waitFor(() =>
+      expect(replies()).toEqual(
+        expect.arrayContaining([
+          { call: 1, answer: { output: 3 } },
+          { call: 2, answer: { reason: 'invalid-input' } },
+          { call: 3, answer: { reason: 'not-running' } }
+        ])
+      )
+    )
+    expect(handlers.zaehlen).toHaveBeenCalledTimes(1)
+  })
+
+  it('auf ping antwortet er mit alive', async () => {
+    const { core, seen } = await hosted({})
+    core.send(extensionHost.ping.channel, null)
+    await vi.waitFor(() => expect(seen()).toContain('alive'))
+  })
+
+  it('endet die Verbindung, gibt er jede Erweiterung frei und nennt den Grund', async () => {
+    const deactivate = vi.fn()
+    const { seen, core, done } = await hosted({ probe: { deactivate } })
+    await vi.waitFor(() => expect(seen()).toContain('enter probe'))
+    core.close()
+    expect(await done).toBe('closed')
+    expect(deactivate).toHaveBeenCalledTimes(1)
+  })
+})

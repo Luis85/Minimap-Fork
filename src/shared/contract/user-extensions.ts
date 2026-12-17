@@ -6,17 +6,24 @@
  *
  * Vertrauen und Zurücknehmen gelten dem Ordner des Fensters; nur ein Fenster darf sie rufen (`clients`), nie eine
  * Erweiterung. Vertraut wird genau den Hashes, die die Frage zeigte: Was sich seitdem änderte, fragt erneut.
+ *
+ * Dazu der Erweiterungs-Host-Prozess (erweiterungen/12): Aufrufe des eigenen Vertrags `ext.<id>.*` vom Renderer-Teil
+ * (`call`, der Kern reicht sie an den Host), der abgesicherte Start (`mode`, `restart`, Zustand `safe-mode`) und die
+ * leise Meldung, wenn der Kern eine Erweiterung mit Grund abschaltet (`disabled`).
  */
 import * as v from 'valibot'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { HASH } from '../extension-api/trust'
-import { none, request } from './define'
+import { callAnswer } from './extension-host'
+import { event, none, nothing, request } from './define'
 
 const loadState = v.variant('kind', [
   v.object({ kind: v.literal('ready') }),
   v.object({ kind: v.literal('untrusted'), change: v.optional(v.picklist(['new', 'changed'])) }),
-  v.object({ kind: v.literal('failed'), reason: v.picklist(FAILURE_REASONS) })
+  v.object({ kind: v.literal('failed'), reason: v.picklist(FAILURE_REASONS) }),
+  // Abgesicherter Start (Q23): Von Nutzern läuft nichts.
+  v.object({ kind: v.literal('safe-mode') })
 ])
 
 const hash = v.pipe(v.string(), v.regex(HASH))
@@ -42,5 +49,22 @@ export const userExtensions = {
     out: saved
   }),
   /** Nimmt das Vertrauen für den Ordner des Fensters zurück; dessen Erweiterungen hören auf. */
-  revokeTrust: request('user-extensions.revoke-trust', { in: none, out: saved })
+  revokeTrust: request('user-extensions.revoke-trust', { in: none, out: saved }),
+  /** Ruft den Haupt-Teil einer Erweiterung über ihren Vertrag `ext.<id>.<name>` (Q20); die Schemas prüfen beide Enden. */
+  call: request('user-extensions.call', {
+    in: v.object({
+      channel: v.pipe(v.string(), v.maxLength(140), v.regex(/^ext\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/)),
+      input: v.unknown()
+    }),
+    out: callAnswer
+  }),
+  /** Ob die App im abgesicherten Start läuft (Q23): ohne Erweiterungen von Nutzern. */
+  mode: request('user-extensions.mode', { in: none, out: v.object({ safeMode: v.boolean() }), reads: true }),
+  /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern; über den Ablauf zum Beenden (Rückfrage). */
+  restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing }),
+  /** Der Kern hat eine Erweiterung mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise. */
+  disabled: event(
+    'user-extensions.disabled',
+    v.object({ id: v.pipe(v.string(), v.maxLength(200)), reason: v.picklist(FAILURE_REASONS) })
+  )
 }
