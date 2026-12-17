@@ -185,6 +185,14 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
     })
   })
 
+  it('fehlt der Ordner eines fremd gesperrten Eintrags: kein „Eintrag entfernen …“, den die Rückfrage nicht entfernt', () => {
+    const missing = view({ kind: 'missing' })
+    expect(labels(entriesOf(missing).entries)).toContain('Eintrag entfernen …')
+    const held = labels(entriesOf({ ...missing, lockedByOther: true }).entries)
+    expect(held).toContain('Pfad kopieren')
+    expect(held).not.toContain('Eintrag entfernen …')
+  })
+
   describe('Schritt und Werkzeuge im Kopf (worktree-management/28)', () => {
     /** Der Kopf: der Schritt, dahinter die Werkzeuge. */
     const head = (
