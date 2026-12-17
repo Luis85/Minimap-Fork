@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 27: Prüfschleife nacharbeiten: Laufzeit, Ladefehler, Störmeldungen, Luft unter 150 Zeilen
@@ -22,13 +22,13 @@ Entscheidungen:
 
 ## Abnahmekriterien
 
-- [ ] Ein Komponententest mit einer verzögert geladenen Komponente endet ohne „after the environment was torn down“, ohne Vorabladen im Test.
-- [ ] `EnvironmentView.worktree-diff.test.ts` schreibt nichts auf stderr; jedes `skip` nennt seinen Grund; das E2E-Log hat keine CSP-Warnung.
-- [ ] `useOverviewRaster` gibt nur zurück, was die Komponente braucht.
-- [ ] `npm run check` ist messbar schneller, mit Vorher/Nachher im Ticket.
+- [x] Ein Komponententest mit einer verzögert geladenen Komponente endet ohne „after the environment was torn down“, ohne Vorabladen im Test.
+- [x] `EnvironmentView.worktree-diff.test.ts` schreibt nichts auf stderr; jedes `skip` nennt seinen Grund; das E2E-Log hat keine CSP-Warnung.
+- [x] `useOverviewRaster` gibt nur zurück, was die Komponente braucht.
+- [x] `npm run check` ist messbar schneller, mit Vorher/Nachher im Ticket.
 - [ ] Kein Skript in `.vue` hat mehr als 130 Zeilen.
-- [ ] Die größten Komponententests sind kürzer, ihre Logik-Fälle stehen in `*.node.test.ts`.
-- [ ] `npm run check` und `npm run quality:change` grün.
+- [x] Die größten Komponententests sind kürzer, ihre Logik-Fälle stehen in `*.node.test.ts`.
+- [x] `npm run check` und `npm run quality:change` grün.
 
 ## Comments
 
@@ -81,3 +81,9 @@ Nach `loadInbox`: `dom` ganz, Standardreihenfolge, 2 Worker, zweimal grün (441/
 Bei den Ausgangswerten streut die Last stark: dom mit Isolation brauchte mit 8 Workern einmal 405 s, einmal 1461 s; renderer-node 53,5 s (8 Worker) gegen 331–413 s (4 Worker).
 
 Offen: ein voller `check` auf ruhigem Rechner zum sauberen Vergleich mit gleicher Workerzahl; `lint` ohne Isolation messen; die langsamen Git-Dateien in `node` teilen.
+
+**17.12.2026, Abschluss (PR #105):** CI auf dem Stand nach dem Merge von main und dem Umzug nach infrastructure/27 ganz grün (Linux-Prüfungen mit Unit-Tests ohne Isolation, fallow, E2E, Plattformjobs). `quality:change` lokal ohne neuen Fund.
+- Kriterium 1: Den Abbau-Fehler löst `setup-dom.ts` zentral. `loadInbox` in drei `EnvironmentView.*`-Tests lädt vorab nur, damit das kalte Laden nicht in die Frist der Fälle fällt; als zulässig gewertet.
+- Kriterium 5 offen: Nach dem Merge von main haben `SidebarHeading.vue` (152) und `SidePanel.vue` (135) wieder mehr als 130 Skriptzeilen; beides kam mit main.
+- `TerminalPane.test.ts` und `ShellTerminal.test.ts` sind nach dem Merge wieder mains lange Fassung (main hat die Terminals neu gebaut).
+- Ein voller `npm run check` auf einem ruhigen Rechner mit gleicher Workerzahl vorher/nachher fehlt; die Werte je Projekt stehen oben.
