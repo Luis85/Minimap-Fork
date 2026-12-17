@@ -22,6 +22,7 @@ import ReviewMeta from './ReviewMeta.vue'
 import ReviewTabs from './ReviewTabs.vue'
 import ReviewContextPanel from './ReviewContextPanel.vue'
 import ReviewFindings from './ReviewFindings.vue'
+import { useDecisionAvailable } from '../../composables/use-decision-available'
 const props = defineProps<{
   ticket: Ticket
   options?: ReviewOptions
@@ -47,6 +48,8 @@ function detail() {
   void nextTick(() => heading.value?.focus())
 }
 const showActions = computed(() => tab.value !== 'runbook' || !props.editingStep)
+// Ohne sichtbare Entscheidung (Ticket außerhalb der Prüfspalte) übernimmt der erste Befund die Hervorhebung (Q53).
+const decisionShown = useDecisionAvailable(() => props.ticket)
 const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
@@ -193,7 +196,7 @@ function focusCriterion(index: number | undefined) {
         <ReviewFindings
           :ticket="ticket"
           :state="state"
-          :actions="!!$slots['actions']"
+          :actions="!!$slots['actions'] && decisionShown"
           @compare="panel?.compare()"
           @verdict="panel?.focus()"
           @correction="recheckPanel?.focus()"
@@ -213,7 +216,7 @@ function focusCriterion(index: number | undefined) {
           ref="coverage"
           :ticket="ticket"
           :state="state"
-          :actions="!!$slots['actions']"
+          :actions="!!$slots['actions'] && decisionShown"
           @diff="openDiff"
           @changes="showChanges"
         >
