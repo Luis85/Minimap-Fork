@@ -12,6 +12,7 @@ import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
 import type { Refused } from '../file-problem'
 import type { ExtensionApi, ExtensionContext, ExtensionModule } from './api'
+import { checked, type CallReason } from './own-contract'
 
 type RunResult = { readonly ran: true } | Refused<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
 
@@ -20,7 +21,14 @@ type PageResult =
   | { readonly component: object; readonly context: ExtensionContext }
   | Refused<'load-failed' | 'unknown-page' | 'disposed'>
 
+/** Ein Aufruf des eigenen Vertrags im Host (erweiterungen/12): die geprüfte Ausgabe oder ein Grund. */
+type HandleResult = { readonly output: unknown } | Refused<CallReason | 'disposed'>
+
 interface LazyExtension {
+  /** Startet sie ohne Befehl, etwa den Haupt-Teil im Erweiterungs-Host (erweiterungen/12). */
+  activate(): Promise<{ readonly ready: true } | Refused<'load-failed' | 'disposed'>>
+  /** Lädt beim ersten Mal und ruft den Eintrag `name` des eigenen Vertrags, geprüft mit dessen Schemas (Q20). */
+  handle(name: string, input: unknown): Promise<HandleResult>
   /** Lädt beim ersten Mal und führt den Befehl `name` aus `contributes.commands` aus. */
   run(name: string): Promise<RunResult>
   /** Lädt beim ersten Mal und gibt die Seite `name` aus `contributes.pages`. */
@@ -35,6 +43,10 @@ const moduleSchema = v.looseObject({
   activate: v.optional(v.function()),
   commands: v.optional(v.record(v.string(), v.function())),
   pages: v.optional(v.record(v.string(), v.union([v.looseObject({}), v.function()]))),
+  contract: v.optional(
+    v.array(v.looseObject({ name: v.string(), input: v.looseObject({}), output: v.looseObject({}) }))
+  ),
+  handlers: v.optional(v.record(v.string(), v.function())),
   deactivate: v.optional(v.function())
 })
 
@@ -71,9 +83,35 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     return (await started) ?? { reason: 'load-failed' }
   }
 
+  /** Der Handler eines Eintrags mit geprüfter Eingabe und Ausgabe; was er wirft, steht nur im Protokoll. */
+  async function call(found: ExtensionModule, name: string, input: unknown): Promise<HandleResult> {
+    const entry = found.contract?.find((one) => one.name === name)
+    const handler = found.handlers?.[name]
+    if (!entry || typeof handler !== 'function') return { reason: 'unknown-entry' }
+    const accepted = await checked(entry.input, input)
+    if (!accepted) return { reason: 'invalid-input' }
+    let output: unknown
+    try {
+      output = await (handler as (input: unknown, context: ExtensionContext) => unknown)(accepted.value, context)
+    } catch (error) {
+      api.logger.error(`Aufruf ${name} gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+      return { reason: 'failed' }
+    }
+    const answered = await checked(entry.output, output)
+    return answered ? { output: answered.value } : { reason: 'invalid-output' }
+  }
+
   return {
     get loaded() {
       return module !== undefined
+    },
+    async activate() {
+      const found = await ready()
+      return 'reason' in found ? found : { ready: true }
+    },
+    async handle(name, input) {
+      const found = await ready()
+      return 'reason' in found ? found : call(found, name, input)
     },
     async page(name) {
       const found = await ready()

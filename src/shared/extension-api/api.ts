@@ -16,6 +16,9 @@
 import type { EventsApi } from '../contract/events/subscribe'
 import type { TicketChange } from '../workflow/model'
 import type { Expectation } from './guards'
+import type { CallReason, ExtensionEntry } from './own-contract'
+
+export type { CallReason, ExtensionEntry, StandardSchema } from './own-contract'
 
 /** Ein Ergebnis, das nicht ging, mit einem Grund aus der Menge `R`. */
 export interface Refusal<R extends string> {
@@ -177,6 +180,15 @@ export interface EnvironmentApi {
   active(): Promise<{ readonly environment: string } | Refusal<'none'>>
 }
 
+/** Der eigene Vertrag `ext.<id>.*` (erweiterungen/12, Q20): der Renderer-Teil ruft den Haupt-Teil im Erweiterungs-Host. */
+export interface OwnContractApi {
+  /**
+   * Ruft den Eintrag `entry` des Haupt-Teils: prüft `input` vor dem Senden und die Antwort mit den Schemas des
+   * Eintrags; der Host prüft mit denselben. Im Haupt-Teil selbst `not-running`.
+   */
+  call<I, O>(entry: ExtensionEntry<I, O>, input: I): Promise<{ readonly output: O } | Refusal<CallReason>>
+}
+
 export interface ExtensionApi {
   /** Die Kennung der Erweiterung, wie im Manifest. */
   readonly id: string
@@ -190,6 +202,8 @@ export interface ExtensionApi {
   readonly environment: EnvironmentApi
   /** Ereignisse des Kerns lesen (`on`, `since`), nie senden (Q29). */
   readonly events: EventsApi
+  /** Der eigene Vertrag mit dem Haupt-Teil (Q20). */
+  readonly ext: OwnContractApi
 }
 
 /** Was jeder Code der Erweiterung beim ersten Gebrauch bekommt (Q17). */
@@ -211,6 +225,12 @@ export interface ExtensionModule {
    * kennt.
    */
   readonly pages?: Readonly<Record<string, object>>
+  /**
+   * Nur im Haupt-Teil: die Einträge des eigenen Vertrags `ext.<id>.*` (Q20) und je Eintrag sein Handler. Der Host
+   * prüft Eingabe und Ausgabe mit den Schemas des Eintrags; der Renderer-Teil ruft ihn mit `api.ext.call`.
+   */
+  readonly contract?: readonly ExtensionEntry[]
+  readonly handlers?: Readonly<Record<string, (input: never, context: ExtensionContext) => unknown>>
   /** Läuft beim Abschalten, nach allem, was `own` bekam. */
   deactivate?(): void
 }

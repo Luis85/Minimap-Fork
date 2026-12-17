@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { extensionApi as contractArea } from '@src/shared/contract/extension-api'
 import { createExtensionApi, type ExtensionApiClient } from '@src/shared/extension-api/client'
@@ -58,7 +59,9 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         'data',
         'logger',
         'environment',
-        'events'
+        'events',
+        // Der eigene Vertrag ext.<id>.* (erweiterungen/12, Q20).
+        'ext'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])
@@ -203,5 +206,30 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.data.saveData({ a: 'x'.repeat(1_000_001) })).toEqual({ reason: 'too-large' })
     api.logger.warn('achtung')
     expect(area.log).toHaveBeenCalledWith({ extension: 'probe', level: 'warn', text: 'achtung' })
+  })
+})
+
+describe('Eigener Vertrag ext.<id>.* vom Renderer-Teil (erweiterungen/12, Q20)', () => {
+  const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
+
+  it('prüft die Eingabe vor dem Senden und die Antwort danach, mit denselben Schemas wie der Haupt-Teil', async () => {
+    const call = vi.fn(async () => ({ output: 3 }))
+    const { api } = createExtensionApi(fakeClient().client, { id: 'zaehler', call })
+    expect(await api.ext.call(count, { von: 2 })).toEqual({ output: 3 })
+    expect(call).toHaveBeenCalledWith('ext.zaehler.zaehlen', { von: 2 })
+    expect(await api.ext.call(count, { von: 'zwei' } as never)).toEqual({ reason: 'invalid-input' })
+    expect(call).toHaveBeenCalledTimes(1)
+    call.mockResolvedValueOnce({ output: 'drei' } as never)
+    expect(await api.ext.call(count, { von: 2 })).toEqual({ reason: 'invalid-output' })
+  })
+
+  it('ein Grund des Hosts kommt durch; ohne Weg zum Haupt-Teil not-running', async () => {
+    const call = vi.fn(async () => ({ reason: 'load-failed' }))
+    expect(await createExtensionApi(fakeClient().client, { id: 'z', call }).api.ext.call(count, { von: 1 })).toEqual({
+      reason: 'load-failed'
+    })
+    expect(await createExtensionApi(fakeClient().client, { id: 'z' }).api.ext.call(count, { von: 1 })).toEqual({
+      reason: 'not-running'
+    })
   })
 })

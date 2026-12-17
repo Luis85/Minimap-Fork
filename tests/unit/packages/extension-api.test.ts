@@ -43,7 +43,17 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
   it('das Paket gibt die Typen des Hosts weiter: dieselbe Fläche, ohne Terminal, Benachrichtigung und Ton', () => {
     expectTypeOf<Package.ExtensionApi>().toEqualTypeOf<ExtensionApi>()
     expectTypeOf<keyof Package.ExtensionApi>().toEqualTypeOf<
-      'id' | 'files' | 'sessions' | 'tickets' | 'commands' | 'settings' | 'data' | 'logger' | 'environment' | 'events'
+      | 'id'
+      | 'files'
+      | 'sessions'
+      | 'tickets'
+      | 'commands'
+      | 'settings'
+      | 'data'
+      | 'logger'
+      | 'environment'
+      | 'events'
+      | 'ext'
     >()
   })
 

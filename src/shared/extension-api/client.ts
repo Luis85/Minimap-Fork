@@ -27,6 +27,7 @@ import type {
 } from './api'
 import { updateRefusal } from './guards'
 import { settingSchemaOf, type SettingSpec } from './manifest'
+import { CALL_REASONS, checked, extChannel } from './own-contract'
 
 /** Was die API von einer Verbindung braucht. */
 export type ExtensionApiClient = Pick<ContractApi, 'extensionApi' | 'events'>
@@ -36,7 +37,15 @@ interface Options {
   readonly id: string
   /** Die Einstellungen aus dem Manifest (`settings`), je Schlüssel. */
   readonly settings?: Readonly<Record<string, SettingSpec>>
+  /**
+   * Der Weg zum Haupt-Teil für `ext.call` (erweiterungen/12): im Fenster `user-extensions.call`, die Antwort roh
+   * (`{ output }` oder `{ reason }`). Ohne ihn, etwa im Haupt-Teil selbst, ist jeder Aufruf `not-running`.
+   */
+  readonly call?: (channel: string, input: unknown) => Promise<unknown>
 }
+
+/** Die Antwort des Kerns auf `user-extensions.call`, gelesen wie alles Fremde. */
+const callAnswer = v.union([v.object({ output: v.unknown() }), v.object({ reason: v.picklist(CALL_REASONS) })])
 
 /** So oft liest `poll` höchstens, und so oft ohne Angabe. */
 const POLL_MIN_MS = 1000
@@ -236,7 +245,19 @@ export function createExtensionApi(
       info: (text) => area.log({ extension, level: 'info', text }),
       debug: (text) => area.log({ extension, level: 'debug', text })
     },
-    events
+    events,
+    ext: {
+      async call(entry, input) {
+        const sent = await checked(entry.input, input)
+        if (!sent) return { reason: 'invalid-input' }
+        if (!options.call) return { reason: 'not-running' }
+        const answer = v.safeParse(callAnswer, await options.call(extChannel(extension, entry.name), sent.value))
+        if (!answer.success) return { reason: 'failed' }
+        if ('reason' in answer.output) return { reason: answer.output.reason }
+        const received = await checked(entry.output, answer.output.output)
+        return received ? { output: received.value } : { reason: 'invalid-output' }
+      }
+    }
   }
 
   return {

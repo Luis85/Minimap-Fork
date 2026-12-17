@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import * as v from 'valibot'
 import type { ExtensionApi, ExtensionModule } from '@src/shared/extension-api/api'
 import { lazyExtension } from '@src/shared/extension-api/lazy'
 
@@ -74,5 +75,40 @@ describe('Code startet beim ersten Gebrauch, mit Kontextobjekt (erweiterungen/09
   it('eine Seite eines Bündels, das nicht lädt, ist load-failed', async () => {
     const broken = lazyExtension(async () => Promise.reject(new SyntaxError('kaputt')), api())
     expect(await broken.page('uebersicht')).toEqual({ reason: 'load-failed' })
+  })
+})
+
+describe('Haupt-Teil im Erweiterungs-Host: Start und eigener Vertrag (erweiterungen/12, Q20)', () => {
+  const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
+
+  it('activate startet die Erweiterung ohne Befehl; ein Bündel, das nicht lädt, ist load-failed', async () => {
+    const activate = vi.fn()
+    const extension = lazyExtension(async () => ({ default: { activate } }), api())
+    expect(await extension.activate()).toEqual({ ready: true })
+    expect(activate).toHaveBeenCalledTimes(1)
+    expect(await lazyExtension(async () => ({ default: 42 }), api()).activate()).toEqual({ reason: 'load-failed' })
+  })
+
+  it('ein Aufruf prüft Eingabe und Ausgabe mit den Schemas des Bündels, beide Seiten mit denselben', async () => {
+    const handlers = { zaehlen: vi.fn(({ von }: { von: number }) => von + 1) }
+    const extension = lazyExtension(async () => ({ default: { contract: [count], handlers } }), api())
+    expect(await extension.handle('zaehlen', { von: 2 })).toEqual({ output: 3 })
+    expect(await extension.handle('zaehlen', { von: 'zwei' })).toEqual({ reason: 'invalid-input' })
+    expect(handlers.zaehlen).toHaveBeenCalledTimes(1)
+    expect(await extension.handle('fehlt', {})).toEqual({ reason: 'unknown-entry' })
+  })
+
+  it('eine Ausgabe, die nicht passt, und ein Handler, der wirft, sind Gründe', async () => {
+    const own = api()
+    const extension = lazyExtension(
+      async () => ({
+        contract: [count, { ...count, name: 'kaputt' }],
+        handlers: { zaehlen: () => 'drei', kaputt: () => Promise.reject(new RangeError('x')) }
+      }),
+      own
+    )
+    expect(await extension.handle('zaehlen', { von: 1 })).toEqual({ reason: 'invalid-output' })
+    expect(await extension.handle('kaputt', { von: 1 })).toEqual({ reason: 'failed' })
+    expect(own.logger.error).toHaveBeenCalledWith('Aufruf kaputt gescheitert: RangeError')
   })
 })
