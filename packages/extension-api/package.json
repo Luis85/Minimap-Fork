@@ -1,0 +1,16 @@
+{
+  "name": "@minimap/extension-api",
+  "version": "0.1.0",
+  "description": "Typen und Helfer der API v1 für Erweiterungen von Minimap (erweiterungen/09)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": ["index.js", "index.d.ts", "template"]
+}

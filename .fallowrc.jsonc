@@ -10,6 +10,12 @@
     // Einstieg des Erweiterungs-Host-Prozesses (architecture/115): ein utilityProcess, den der Kern startet;
     // gebaut und gestartet wird er ab erweiterungen/12.
     "src/extension-host/index.ts",
+    // Typenpaket für Autoren von Erweiterungen und seine Vorlage (erweiterungen/09): Nichts in der App importiert sie;
+    // tests/unit/packages/extension-api.test.ts baut die Vorlage mit ihrer vite.config.ts.
+    "packages/extension-api/index.js",
+    "packages/extension-api/template/vite.config.ts",
+    "packages/extension-api/template/src/renderer.ts",
+    "packages/extension-api/template/src/main.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
     // Skripte laufen direkt mit node, von Hand oder aus package.json.

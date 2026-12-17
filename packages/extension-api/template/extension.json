@@ -1,0 +1,18 @@
+{
+  "id": "ticket-zaehler",
+  "name": "Ticket-Zähler",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "renderer": "dist/renderer.js",
+  "main": "dist/main.js",
+  "contributes": {
+    "commands": { "zaehlen": { "title": "count" } }
+  },
+  "settings": {
+    "nurOffen": { "type": "boolean", "default": true, "title": "openOnly", "scope": "folder" }
+  },
+  "messages": {
+    "en": { "count": "Count tickets", "openOnly": "Open tickets only" },
+    "de": { "count": "Tickets zählen", "openOnly": "Nur offene Tickets" }
+  }
+}
