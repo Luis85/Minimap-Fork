@@ -238,10 +238,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     terminals,
     stop: sessions.stop
   })
+  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt.
+  const pluginParts = { ...parts, worktreeHeld: holds.held }
   return disposeAll(
     [
       // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-      switchMainPlugins(mainPlugins, router, { ...parts, worktreeHeld: holds.held }, log, {
+      switchMainPlugins(mainPlugins, router, pluginParts, log, {
         contributions: parts.contributions,
         settings: parts.settings
       }),
