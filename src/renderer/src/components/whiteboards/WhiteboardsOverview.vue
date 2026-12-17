@@ -11,6 +11,7 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
 import { useMessages } from '../../composables/use-i18n'
+import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
 import { useDrawerStore } from '../../stores/drawer'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
@@ -32,6 +33,7 @@ const library = useWhiteboardLibraryStore()
 const overview = useWhiteboardOverviewStore()
 const previews = useWhiteboardPreviewsStore()
 const grid = useTemplateRef<HTMLElement>('grid')
+const newWhiteboard = useNewWhiteboard()
 
 watch(
   () => scope.scope,
@@ -85,6 +87,11 @@ watch(
         <div class="title-row">
           <h1 id="whiteboards-title" class="page-title">{{ title }}</h1>
           <WhiteboardScopeSwitch v-if="drawer.narrow" />
+          <div class="actions">
+            <button type="button" class="button primary new-board" aria-haspopup="dialog" @click="newWhiteboard()">
+              {{ t.whiteboardCreate.open }}
+            </button>
+          </div>
         </div>
         <input
           :value="overview.query"

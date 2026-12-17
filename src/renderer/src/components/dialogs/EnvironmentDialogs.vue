@@ -37,6 +37,7 @@ import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
+const WhiteboardCreateDialog = defineAsyncComponent(() => import('../whiteboards/WhiteboardCreateDialog.vue'))
 
 const store = useSessionsStore()
 const dialogs = useDialogsStore()
@@ -135,6 +136,11 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     @close="dialogs.close('rename-shell')"
   />
   <AutopilotDialog v-else-if="open?.kind === 'autopilot'" :tab="open.tab" @close="dialogs.close('autopilot')" />
+  <WhiteboardCreateDialog
+    v-else-if="open?.kind === 'new-whiteboard'"
+    :scope="open.scope"
+    @close="dialogs.close('new-whiteboard')"
+  />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"

@@ -1,0 +1,170 @@
+<script setup lang="ts">
+/**
+ * „Neues Whiteboard“ (whiteboard-canvas/02, Spec Entscheidungen 2, 3 und 32; Clickdummy `create`):
+ * Name und Ziel im Bereich, der beim Öffnen gewählt war. Das Ziel steht vor dem Erstellen da,
+ * ein leerer, ungültiger oder im Bereich vergebener Name sperrt „Erstellen“. Abbruch schreibt
+ * nichts, eine Kollision im Hauptprozess überschreibt nichts; der Name bleibt dann stehen.
+ * Vorlage (whiteboard-vorlagen/02) und Import (whiteboard-vorlagen/07) kommen als weitere Felder
+ * unter den Namen.
+ */
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import { fileProblemText, type FileProblem } from '../../../../shared/file-problem'
+import { boardNameProblem, NEW_BOARD_FOLDER, newBoardPath } from '../../../../shared/whiteboards/board-name'
+import { useMessages } from '../../composables/use-i18n'
+import { useWhiteboardCreateStore } from '../../stores/whiteboard-create'
+import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
+import AppIcon from '../ui/AppIcon.vue'
+import ModalDialog from '../ui/ModalDialog.vue'
+
+const props = defineProps<{ scope: WhiteboardScope }>()
+const emit = defineEmits<{ close: [] }>()
+const t = useMessages()
+const library = useWhiteboardLibraryStore()
+const creator = useWhiteboardCreateStore()
+
+const name = ref('')
+const pending = ref(false)
+const failure = ref<FileProblem>()
+
+/** Die Pfade der Boards im Bereich, so weit geladen; den Rest prüft der Hauptprozess. */
+const existing = computed(() =>
+  library.library?.scope === props.scope ? library.library.boards.map((board) => board.path) : []
+)
+const problem = computed(() => boardNameProblem(props.scope, name.value, existing.value))
+const target = computed(() => {
+  const folder = NEW_BOARD_FOLDER[props.scope]
+  return newBoardPath(props.scope, name.value) ?? (folder ? `${folder}/` : '')
+})
+const message = computed(() => {
+  const text = t.value.whiteboardCreate.problem
+  if (failure.value)
+    return failure.value.reason === 'exists' ? text.exists : fileProblemText(failure.value, t.value.failures.file)
+  return problem.value === 'invalid' || problem.value === 'exists' ? text[problem.value] : ''
+})
+
+const field = useTemplateRef('field')
+onMounted(() => field.value?.focus())
+
+function edit(next: string): void {
+  name.value = next
+  failure.value = undefined
+}
+
+async function submit(): Promise<void> {
+  if (pending.value || problem.value) return
+  pending.value = true
+  failure.value = await creator.create({ scope: props.scope, name: name.value })
+  pending.value = false
+  if (!failure.value) emit('close')
+}
+
+/** Während des Anlegens bleibt der Dialog, damit das Ergebnis ankommt. */
+function cancel(): void {
+  if (!pending.value) emit('close')
+}
+</script>
+
+<template>
+  <ModalDialog
+    class="modal-dialog form-dialog whiteboard-create"
+    aria-labelledby="whiteboard-create-title"
+    :busy="pending"
+    @close="cancel"
+  >
+    <header class="dialog-heading">
+      <h1 id="whiteboard-create-title">{{ t.whiteboardCreate.title }}</h1>
+      <button
+        type="button"
+        class="button quiet close"
+        :aria-label="t.whiteboardCreate.close"
+        :disabled="pending"
+        @click="cancel"
+      >
+        <AppIcon name="close" />
+      </button>
+    </header>
+    <form @submit.prevent="submit">
+      <div class="fields">
+        <label class="field">
+          <span class="caption">{{ t.whiteboardCreate.name }}</span>
+          <input
+            ref="field"
+            :value="name"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            :readonly="pending"
+            :aria-invalid="!!message || undefined"
+            :aria-describedby="message ? 'whiteboard-create-problem' : undefined"
+            @input="edit(($event.target as HTMLInputElement).value)"
+          />
+        </label>
+        <div class="target">
+          <span class="caption">{{ t.whiteboardCreate.target }}</span>
+          <span class="target-value">
+            <!-- Ein Leerzeichen zwischen Bereich und Pfad, auch für Screenreader. -->
+            <span class="target-scope">{{ t.whiteboards.scope[scope] }}</span> <code
+              v-if="target"
+              class="target-path"
+              >{{ target }}</code
+            >
+          </span>
+        </div>
+        <p v-if="message" id="whiteboard-create-problem" class="failure" role="alert">{{ message }}</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="button quiet" :disabled="pending" @click="cancel">
+          {{ t.whiteboardCreate.cancel }} <kbd>Esc</kbd>
+        </button>
+        <button type="submit" class="button primary confirm" :disabled="pending || !!problem">
+          {{ pending ? t.whiteboardCreate.creating : t.whiteboardCreate.create }}
+          <kbd v-if="!pending">Enter</kbd>
+        </button>
+      </div>
+    </form>
+  </ModalDialog>
+</template>
+
+<style scoped>
+/* Rahmen, Kopf und Knopfleiste: `modal-dialog` in styles/dialogs.css; das Feld: `form-dialog` in styles/forms.css. */
+.whiteboard-create {
+  width: min(470px, calc(100vw - 24px));
+  overflow: auto;
+}
+
+.fields {
+  display: grid;
+  gap: 11px;
+  padding: 14px 16px;
+}
+
+/* Aussehen des Felds: styles/fields.css. */
+input {
+  width: 100%;
+}
+
+.target {
+  display: grid;
+  gap: 4px;
+}
+
+.target-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.target-path {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  margin: 0;
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+</style>

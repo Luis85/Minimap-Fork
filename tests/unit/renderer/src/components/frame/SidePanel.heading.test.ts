@@ -5,6 +5,7 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
@@ -56,7 +57,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
-    ['whiteboards', 'Whiteboards', []],
+    ['whiteboards', 'Whiteboards', ['Neues Whiteboard …']],
     ['explorer', 'Dateien', ['Alle zuklappen']],
     ['worktrees', 'Worktrees', []],
     ['studio', 'Studio', ['Prototyp hinzufügen']]
@@ -174,6 +175,17 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     await heading(wrapper, 'workflows').get('[data-action="plus"]').trigger('click')
     await flushPromises()
     expect(useViewStore().view).toMatchObject({ kind: 'workflows', create: true })
+  })
+
+  it('Whiteboards: das Plus öffnet „Neues Whiteboard“ über der Übersicht im gewählten Bereich (whiteboard-canvas/02)', async () => {
+    const wrapper = await panel('whiteboards')
+    useWhiteboardScopeStore().choose('personal')
+    const plus = heading(wrapper, 'whiteboards').get('[data-action="plus"]')
+    expect(plus.attributes('aria-haspopup')).toBe('dialog')
+    await plus.trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('whiteboards')
+    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'personal' })
   })
 
   it('Studio: das Plus öffnet das Menü „Prototyp hinzufügen“', async () => {
