@@ -13,8 +13,13 @@ function topDialog(): HTMLDialogElement | undefined {
 
 /** Hält das Panel bedienbar; gibt das Abmelden zurück. */
 export function keepPanelReachable(panel: HTMLElement): () => void {
+  // Ob das Panel gerade in einem Dialog steht. Verschwindet es sonst, hat es jemand anderes entfernt (etwa das
+  // Aushängen des Clickdummys); dann bleibt es weg und die Beobachtung endet.
+  let inDialog = false
   const place = (): void => {
+    if (!panel.isConnected && !inDialog) return observer.disconnect()
     const host = topDialog() ?? document.body
+    inDialog = host !== document.body
     if (panel.parentElement !== host) host.append(panel)
   }
   const observer = new MutationObserver(place)

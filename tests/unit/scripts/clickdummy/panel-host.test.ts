@@ -49,4 +49,10 @@ describe('keepPanelReachable', () => {
     await settle()
     expect(panel.parentElement).toBe(second)
   })
+
+  it('holt ein Panel nicht zurück, das jemand anderes vom Body entfernt hat', async () => {
+    document.body.innerHTML = '<div id="app"></div>'
+    await settle()
+    expect(panel.isConnected).toBe(false)
+  })
 })
