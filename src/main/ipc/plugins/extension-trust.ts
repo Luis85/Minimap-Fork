@@ -27,7 +27,7 @@ export interface ExtensionContent {
 
 export type SaveResult = { saved: true } | { reason: 'failed' }
 
-export interface ExtensionTrust {
+interface ExtensionTrust {
   /** Der Inhalt des Ordners `folder` in `root`; `undefined`, wenn er sich nicht ganz lesen lässt. */
   contentOf(root: AbsolutePath, folder: EntryPath): Promise<ExtensionContent | undefined>
   /** Die vertrauten Hashes der Umgebung; `undefined`, wenn ihr nicht vertraut wird oder nichts lesbar ist. */

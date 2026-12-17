@@ -16,7 +16,7 @@ import type { FailureReason } from '../plugins/failure'
 import { readManifest, type ExtensionManifest } from './manifest'
 
 /** Warum erneut gefragt wird: neu im Ordner oder seit dem Vertrauen geändert (Q7). */
-export type TrustChange = 'new' | 'changed'
+type TrustChange = 'new' | 'changed'
 
 /** Woher eine Nutzer-Erweiterung kommt: Nutzerdaten oder der Ordner der Umgebung. */
 export type ExtensionPlace = 'user' | 'folder'
