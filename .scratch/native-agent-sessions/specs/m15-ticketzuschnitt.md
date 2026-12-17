@@ -1,5 +1,7 @@
 # M15 · Vorschlag für Zuschnitt und Abnahme
 
+> Historischer Vorschlag. Die [endgültige Zuordnung zu den Tickets 46–73](m15-plan.md) ersetzt die Paketfolge und die bisherigen Abhängigkeiten.
+
 > Frühere Planungsfassung. Für die inzwischen beschlossenen Produktregeln gilt das [Entscheidungsregister D01–D41](m15-entscheidungen.md). Die damaligen offenen Produktfragen sind dort geklärt.
 
 Begleitdokument zum [Produkt- und Architekturreview](m15-produkt-und-architekturreview.md) vom 16.12.2026. **Planung, keine angelegten Umsetzungstickets.** Die Buchstaben A–U sind lokale Verweise. Nummern im Tracker erst bei Beauftragung vergeben.

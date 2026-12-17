@@ -1,0 +1,24 @@
+# 77: M15 · Prüfserie, Prüfchat und Nacharbeit im Arbeitsstand fortführen
+
+**What to build:** Die bestehenden Abläufe für geführte Prüfung, Serien, Notizen und Einzelentscheidungen aus dem neuen Einstieg verwenden.
+
+**Type:** task
+
+**Blocked by:** 62, 76
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Ein Einzelaufruf startet oder ersetzt keine Prüfserie. Die explizite Auswahl enthält nur passende offene Tickets. Pause und Fortsetzen erhalten Prüfpunkt, Diff, Leseposition und Notizentwurf im selben Fenster.
+- [ ] Nur im ausdrücklich laufenden Serienablauf führt das Urteil zum nächsten Ticket. Keine gemeinsame Freigabe. Vom Backlog und von zwei Arbeitsständen aus ist dasselbe Ergebnis sichtbar. Keine automatische Änderung an Arbeitsstand, Agentenrechten oder Git.
+- [ ] Bei Kontowechsel, geändertem Patch, unbekannter Basis und Nacharbeit den bisherigen Prüfstand nicht als aktuellen Nachweis ausgeben. Die vorhandenen Abnahmesperren gelten auch für den M15-Einstieg.
+- [ ] Der Prüfchat verwendet die gemeinsame rechte Fläche. Beim Schließen kehren vorheriger Inhalt, Fokus und Entwurf zurück. Zwei Tickets mit derselben Nummer und ein nativer Chat behalten getrennte Nachrichten und Identitäten.
+- [ ] Eine Notiz bleibt lokal und verweist auf Prüfpunkt und Fassung. Erst ausdrückliches Senden kontaktiert einen Agenten. Bei Rückgabe den ausgewählten Chatstand und die Herkunft der Notizen prüfen. Kein ungefragtes Kopieren aus privaten Arbeitsständen.
+
+- [ ] D52 · Eine Serie bei A pausieren und B separat abnehmen oder zurückgeben. B entfällt in der Serie, die Oberfläche kehrt zum Aufrufer zurück. A bleibt samt Punkt und Entwurf pausiert, bis der Nutzer die Serie fortsetzt. Die letzte Einzelentscheidung hinterlässt keine leere fortsetzbare Serie.
+- [ ] D53 · Beim Rückweg aus dem Prüfchat den vorherigen Inhalt nach aktueller Fensterbreite zeigen oder einklappen. Prüfchat und native Session behalten getrennte Entwürfe. Der Schalter öffnet den richtigen Entwurf.
+
+## Comments
+
+Welle 3 · [Abstimmung zu PR #68](../specs/m15-reviews.md) · [Prüfplan](../specs/m15-plan.md). Nachweise mit Rückkehr zum Ursprung, schmalem Fenster, Tastatur, fehlendem Zugriff und ungespeicherten Entwürfen.

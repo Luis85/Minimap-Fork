@@ -15,7 +15,9 @@ Die [UX-Recherche und der Interaktionsentwurf](ui-discovery.md) beschreiben den 
 
 ## M15 · Dauerhaft bearbeitbare Arbeitsstände
 
-**Produktbeschluss vom 16. Dezember 2026.** Für M15 gelten die [Grundlagen D01–D41 und die visuellen Beschlüsse D42–D45](specs/m15-entscheidungen.md). Der [M15-Clickdummy](prototype/m15/README.md) zeigt zehn Wege mit Beispieldaten. Produktumsetzung und technische Abnahme stehen aus.
+[Ticketzuschnitt und Implementierungswellen](specs/m15-plan.md) · Tickets 46–77 · Die Tickets 37–39 bündeln die fachliche Abnahme.
+
+**Stand 17. Dezember 2026.** Für M15 gelten [D01–D54](specs/m15-entscheidungen.md). Der [M15-Clickdummy](prototype/m15/README.md) zeigt zehn Wege mit Beispieldaten. Produktumsetzung und technische Abnahme stehen aus.
 
 Ein Arbeitsstand hält die Arbeit an einem Vorhaben über Sessions, Agenten und Anbieter hinweg fest. Er gehört zum Projekt und bleibt nach dem Schließen des Quellchats und einem Neustart von Minimap bearbeitbar. Wer später mit einem anderen Agenten weiterarbeitet, kann denselben Stand auswählen, ergänzen und erneut verwenden.
 
@@ -31,11 +33,19 @@ Ereignisse und Dateiverweise behalten ihre Herkunftsarbeitskopie, den relativen 
 
 ### Arbeitsstände in der Oberfläche
 
+Arbeitsstände übernimmt die bisherige Worktree-Ansicht. Es gibt keinen eigenen Ribbon-Eintrag „Worktrees“ mehr. Hauptordner und Worktrees bleiben unabhängig von vorhandenen Arbeitsständen erreichbar. Der Entwurf für [Weg 02](prototype/m15/clickdummy.html#2) lässt Nutzer von einer Arbeitskopie zu ihren Vorhaben und aus einem Arbeitsstand zu dessen Arbeitskopien wechseln.
+
+Die Auswahl einer Zeile zeigt zunächst die Vorschau. Die aktuelle Arbeitskopie wird als solche bezeichnet. Nur eine ausdrückliche Aktion wechselt den Arbeitsordner. Die Zuordnung ist unabhängig vom Start einer Session und ändert weder Besitzer noch Rechte. Aufräumen eines Worktrees löscht keinen Arbeitsstand. Umgekehrt bleibt bei Abschluss, Archivierung oder Löschung eines Arbeitsstands der Worktree bestehen. Bestehende Schutzregeln und Direkteinstiege beschreibt [ADR 0032](../../docs/adr/0032-arbeitsstaende-und-worktrees.md).
+
 Der Ribbon-Eintrag „Arbeitsstände“ (englisch „Work Contexts“) öffnet die Projektübersicht. In der bestehenden linken Seitenleiste können Nutzer die Liste durchsuchen und filtern. Jeder Eintrag zeigt seine Verknüpfungen und den Zeitpunkt der letzten Änderung.
 
 Im Hauptbereich bearbeiten Nutzer den gewählten Arbeitsstand, sehen frühere Versionen ein und lösen Konflikte. Im Chat können sie den aktiven Arbeitsstand auswählen oder wechseln und einzelne Inhalte in den Entwurf übernehmen. Die Auswahl allein sendet keine Inhalte an einen Agenten.
 
 Bei Bedarf zeigt die bestehende rechte Seitenleiste eine Kurzansicht des aktiven Arbeitsstands. Sie teilt sich den Platz mit Git, Sessions, Terminals und Studio. Es entsteht keine zusätzliche Seitenleiste.
+
+### Reviews aus dem Arbeitsstand
+
+Der mit der Session „Reviews durchführen“ abgestimmte [Integrationsentwurf](specs/m15-reviews.md) ergänzt einen Reiter „Reviews“ neben „Sessions“. Er führt zur vorhandenen Ticketprüfung und zurück. Die Prüfliste im Feature Backlog bleibt der ordnerweite Einstieg. Ein Abschluss betrifft nur das geprüfte Ticket. Die gemeinsame Gestaltung ist mit D49 angenommen. Eine separate Einzelentscheidung entfernt das Ticket aus einer laufenden oder pausierten Auswahl. Nur innerhalb der ausdrücklich laufenden Serie führt das Urteil automatisch weiter.
 
 ### Struktur und Vorlagen
 
@@ -79,6 +89,14 @@ Nur ein fachlich aktiver Arbeitsstand kommt als Schreibziel für Agenten infrage
 Abgeschlossene Stände werden erst nach ausdrücklicher Wiederaufnahme wieder bearbeitbar. Archivierte Stände müssen zuerst wiederhergestellt werden. Alle vier Zustände bleiben gemäß den Rechten als Wissensquelle nutzbar. Ein Abschlussvorschlag zeigt weitere bekannte offene Verknüpfungen. Ein Merge beendet kein Vorhaben automatisch. Nach „Später“ fragt Minimap erst bei erneutem relevantem Anlass.
 
 ### Zuordnung beim Sessionstart
+
+Der rechte Bereich merkt sich Inhalt und Entwürfe je Projekt. Bei der Rückkehr stellt Minimap die passende Ansicht wieder her. In einem inzwischen schmalen Fenster bleibt sie eingeklappt. Der Schalter zeigt einen Entwurf an und der Fokus bleibt beim Ausgangseintrag. Direkt am Eingabefeld steht der Sessionordner. Weicht er von der aktuellen Arbeitskopie ab, zeigt Minimap beide an.
+
+Der Reiter „Sessions“ unterscheidet „Kontext angehängt“, „Verwendet · V4“, „Hier gestartet · Ohne Kontext“, „Wissensquelle · V2“, „Früherer Arbeitsstand · V4 verwendet“ und „Zugriff widerrufen“. Die Versionsnummern sind Beispiele. Für einen verwendeten Inhalt zählt seine tatsächlich übermittelte Fassung.
+
+Bei nativem Standard öffnet „+ Neue Session“ am Arbeitsstand direkt einen neuen Chat im vorhandenen rechten Seitenbereich. Die Detailseite bleibt geöffnet. Der Eingabefokus und die Einladung „Teile deine Gedanken“ gehören zur Oberfläche. Sie erzeugen weder Chatnachricht noch Modellaufruf. Der erlaubte Grundkontext ist als Anhang mit Name und Version sichtbar, prüfbar und entfernbar. „Mit Kontext senden“ bestätigt die Auswahl und sendet sie mit der ersten Nachricht. Ändern sich Inhalt, Konto oder Freigabe, muss die Auswahl erneut geprüft werden. Der Terminal-Standard und die erweiterten Startoptionen bleiben erreichbar.
+
+Der Detailreiter „Sessions“ listet die zum Arbeitsstand gehörenden Chats und Entwürfe. Der Nutzer kann einen Chat rechts öffnen oder in die Hauptansicht wechseln. Öffnen erzeugt keine neue Session, erteilt keine Rechte und verändert weder Schreibziel noch Arbeitskopie einer laufenden Session. Entwürfe anderer Chats und des bisherigen rechten Bereichs bleiben erhalten.
 
 Im Dialog „Neue Session“ schlägt Minimap einen Arbeitsstand aus dem aktuellen Projekt vor und nennt den Grund. Die erste passende Stufe hat Vorrang.
 

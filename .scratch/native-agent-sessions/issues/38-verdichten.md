@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 37
+**Blocked by:** 37, 71
 
 **Status:** needs-triage
 
@@ -17,3 +17,5 @@
 - [ ] Zeitpunkt, Herkunft und verfügbare Vorher- und Nachherwerte bleiben nach einem Neustart sichtbar. Der lokale Gesprächsverlauf bleibt lesbar.
 
 ## Comments
+
+Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). Fortsetzung aus 70 und native Verdichtung aus 71 getrennt prüfen. Die Abhängigkeit von 37 betrifft diese Endabnahme. 70 und 71 warten nicht auf die Schließung des Dach-Tickets.

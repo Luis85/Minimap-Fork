@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Blocked by:** 65
+
 **Status:** needs-triage
 
 ## Abnahmekriterien
@@ -14,3 +16,5 @@
 - [ ] Bei Modellwechsel, Wiederanbindung und schmalem Feld stimmen Anzeige und Tastaturbedienung. Tests decken beide Anbieter mit und ohne Messwerte ab.
 
 ## Comments
+
+Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). 52 liefert die modellbezogene Anzeige, 65 ergänzt die belegten Quellen. Beide Ergebnisse gemeinsam gegen D40 und D41 prüfen.

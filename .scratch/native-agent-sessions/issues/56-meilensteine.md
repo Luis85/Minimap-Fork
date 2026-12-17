@@ -1,0 +1,21 @@
+# 56: M15 · Versionen vergleichen und wiederherstellen
+
+**What to build:** Historie, benannte Meilensteine und selektive Wiederherstellung bereitstellen.
+
+**Type:** task
+
+**Blocked by:** 55
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Zwei beliebige Fassungen samt Urheber und Zeitpunkt vergleichen. Einen Meilenstein nach weiteren Änderungen und Neustart wiederfinden.
+- [ ] Nur Tests aus V3 über V4 wiederherstellen. V5 behält alle anderen Inhalte von V4. Gesamtwiederherstellung erzeugt ebenfalls eine neue Fassung.
+- [ ] Aktuelle Freigaben gelten bei Vergleich und Wiederherstellung. Gleichzeitig geänderte Einträge durchlaufen die Konfliktprüfung.
+
+## Comments
+
+Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D13, D25](../specs/m15-entscheidungen.md) · Dachkriterien 39.30, 39.31
+
+Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.

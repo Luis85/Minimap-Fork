@@ -1,8 +1,10 @@
-# 39: M15 · Entscheidungen und offene Aufgaben mitnehmen
+# 39: M15 · Dauerhafte Arbeitsstände und Austausch abnehmen
 
 **What to build:** Die Übergabe aus Ticket 27 um dauerhaft bearbeitbare, projektbezogene Arbeitsstände ergänzen, die Nutzer über mehrere Sessions und Agenten hinweg fortführen können.
 
 **Type:** task
+
+**Blocked by:** 68, 69, 72, 77
 
 **Status:** needs-triage
 
@@ -13,13 +15,13 @@
 - [ ] Im Chat lässt sich der aktive Arbeitsstand wechseln. Nur ausgewählte Inhalte gelangen in den Entwurf. Der Wechsel löst keinen Versand aus.
 - [ ] Eine Session kann neben höchstens einem aktiven Arbeitsstand mehrere ausdrücklich ausgewählte Wissensquellen verwenden. Im Chat sind aktiver Arbeitsstand, schreibgeschützte Quellen und jeweiliges Herkunftsprojekt unterscheidbar.
 - [ ] Bei aktivem Arbeitsstand A und den Quellen B und C darf der Agent nur A gemäß dessen Schreibrechten aktualisieren. Auch wenn C aus einem anderen Projekt stammt, kann der Agent nur die für ihn freigegebenen Inhalte nachladen. Die Auswahl gewährt keinen zusätzlichen Dateizugriff im anderen Projekt.
-- [ ] Die Versionswahl lässt sich je Wissensquelle ändern. Beim Verknüpfen ist für aktive Arbeitsstände „Dynamisch“ und für abgeschlossene Arbeitsstände „Fest“ voreingestellt.
+- [ ] Die Versionswahl lässt sich je Wissensquelle ändern. Beim Verknüpfen ist für aktive Arbeitsstände „Dynamisch“ und für pausierte, abgeschlossene sowie archivierte Arbeitsstände „Fest“ voreingestellt. Ein späterer Zustandswechsel erhält die getroffene Wahl.
 - [ ] Bei einer dynamischen Quelle macht Minimap relevante Änderungen kenntlich und bietet neue Versionen automatisch zum Nachladen an. Eine zweite, fest verknüpfte Quelle bleibt bis zur ausdrücklichen Änderung auf der gewählten Version oder dem gewählten Meilenstein.
 - [ ] Verwendet die Session Version 3 und wird Version 4 verfügbar, bleibt Version 3 als verwendet ausgewiesen. Erst wenn die Session Inhalte aus Version 4 übernimmt, dokumentiert sie auch deren Verwendung. Beide Übernahmen sind später nachvollziehbar.
 - [ ] „Neue Session“ zeigt einen begründeten Vorschlag aus dem aktuellen Projekt. Ein direkter Ticketbezug hat Vorrang vor einem Featurebezug, dieser vor Branch oder Worktree. Erst wenn keiner dieser Bezüge passt, zählt die letzte Verwendung im Projekt.
 - [ ] Der Nutzer kann den Vorschlag ansehen, ausdrücklich bestätigen, eine Alternative auswählen, einen Arbeitsstand anlegen oder ohne Arbeitsstand starten. Der Schnellstart öffnet keinen zusätzlichen Pflichtdialog und aktiviert keinen unbestätigten Vorschlag.
 - [ ] Beim Wiederöffnen bleibt der zugeordnete Arbeitsstand erhalten, auch wenn zwischenzeitlich ein anderer verwendet wurde. Beim Agentenwechsel wird der Kontext erst nach erneuter Bestätigung übergeben.
-- [ ] Vor der Aktivierung zeigt Minimap Ziel, Prioritäten, verbindliche Entscheidungen, offene Aufgaben und einen kurzen Fortschrittsstand. Nach Bestätigung erhält der Agent diesen Grundkontext automatisch. Bei Abbruch erhält er nichts aus der Auswahl.
+- [ ] Vor der Aktivierung zeigt Minimap Ziel, Prioritäten, verbindliche Entscheidungen, offene Aufgaben und einen kurzen Fortschrittsstand. Nach Bestätigung erhält der Agent diesen Grundkontext mit dem nächsten ausdrücklich gesendeten Auftrag. Bei Abbruch erhält er nichts aus der Auswahl.
 - [ ] Detaillierte Anforderungen, frühere Entscheidungen, verworfene Ansätze, Testergebnisse und Dateiverweise lassen sich einzeln nachladen. Gesprächsauszüge werden nur nach ausdrücklicher Auswahl des Nutzers übernommen.
 - [ ] In einer Session lassen sich mehrere benannte Arbeitsstände desselben Projekts anlegen und auswählen. Nach dem Wechsel von A zu B und zurück sind Änderungen an A erhalten und B ist unverändert.
 - [ ] Aus einer bestehenden Session lässt sich nachträglich ein Arbeitsstand erstellen. Der Nutzer wählt Gesprächsauszüge aus und kann den Entwurf vor dem Speichern bearbeiten. Der Quellverlauf bleibt unverändert.
@@ -66,6 +68,10 @@
 - [ ] Der Nutzer kann sessionbezogene und dauerhafte Freigaben einsehen und einzeln widerrufen. Auch eine bereits geöffnete Session kann sich beim nächsten Zugriff nicht mehr auf die widerrufene Freigabe stützen.
 
 ## Comments
+
+Ergänzung zur Abnahme · [Reviews aus dem Arbeitsstand](../specs/m15-reviews.md) über 76 und 77 separat prüfen. Dieselbe Ticketentscheidung im Backlog und im Arbeitsstand nachvollziehen.
+
+Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). Die 52 Kriterien bleiben in ursprünglicher Reihenfolge referenzierbar. D42–D45 zusätzlich in 54, 55, 68 und 72 prüfen. Die Integration umfasst Markdown, alle Agentenzugänge sowie die Wirkung von Widerruf und Löschung über diese Zugänge hinweg.
 
 16.12.2026 · [Produktentscheidung M15](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) bestätigt. Pro Projekt sind mehrere benannte Arbeitsstände mit optionalen Verknüpfungen vorgesehen.
 

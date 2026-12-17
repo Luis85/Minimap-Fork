@@ -1,0 +1,24 @@
+# 67: M15 · Markdown mit Vorschau sicher exportieren
+
+**What to build:** Eine ausdrücklich ausgewählte Austauschfassung im richtigen Worktree schreiben.
+
+**Type:** task
+
+**Blocked by:** 64
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Vor der Anbindung Formatversion, Pfad und bedeutungsfreie stabile Kennungen dokumentieren. Überschriften dürfen umbenannt werden. Kennungen sind im Vergleich eingeklappt.
+- [ ] Vorschau und Datei schließen private Inhalte, Zugangsdaten, interne Pfade, Rechte und ungewählte Auszüge aus. Auch die alte Vergleichsseite bleibt nach Entzug geschützt.
+- [ ] Zielwechsel, Linktausch, externe Änderung und Widerruf zwischen Vorschau und Bestätigung brechen den Schreibversuch ab. Ungewissen Ausgang vor Wiederholung abgleichen.
+- [ ] Verknüpfen, Abbrechen und Vorschau erzeugen keine Datei. Nur bestätigten Stand exportieren, nie automatisch stagen, committen oder pushen. Geänderte Fremdfassung bis zum Abgleich schützen.
+
+## Comments
+
+Welle 4 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D05, D15, D17, D26, D27, D29, D44](../specs/m15-entscheidungen.md) · Dachkriterien 39.36, 39.43
+
+Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
+
+Welle 0 · Die [Dateiprüfung](../research/m15/48-projekt.md) trennt Versionsvergleich und Ersetzen. Einen konkurrierenden Wechsel genau dazwischen als Gegenprobe aufnehmen. Keine stillen Überschreibungen.

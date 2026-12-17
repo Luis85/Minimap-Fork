@@ -1,0 +1,21 @@
+# 66: M15 · Native Werkzeuge und Textübergabe angleichen
+
+**What to build:** Freigegebene Operationen über Anbieteradapter hinter derselben Berechtigungsprüfung verfügbar machen.
+
+**Type:** task
+
+**Blocked by:** 64
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Je qualifiziertem Adapter auflisten, lesen, gezielt nachladen, vorschlagen, Fortschritt melden und Historie abrufen. Technische Fähigkeiten separat ausweisen.
+- [ ] Falsches Konto, unbekannte Session, widerrufener Zugriff und Schreiben auf weitere Quellen werden über jeden Adapter abgewiesen. Konflikte wie im Editor behandeln.
+- [ ] Bei fehlender Fähigkeit bleibt der überprüfbare Textweg erhalten. Er verleiht keine Schreibrechte und startet keinen zusätzlichen Auftrag.
+
+## Comments
+
+Welle 3 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D18, D19, D28, D29](../specs/m15-entscheidungen.md) · Dachkriterien 39.46, 39.49
+
+Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.

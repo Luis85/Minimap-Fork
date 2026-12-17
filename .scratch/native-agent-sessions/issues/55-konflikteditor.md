@@ -1,0 +1,21 @@
+# 55: M15 · Konkurrierende Fassungen direkt entscheiden
+
+**What to build:** Im Hauptbereich beide Fassungen mit Basis und Herkunft vergleichen und lösen.
+
+**Type:** task
+
+**Blocked by:** 53
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Eigene und andere Fassung sind gleich gewichtet und direkt wählbar. Im schmalen Fenster stehen sie untereinander. Ablehnen lässt sich zurücknehmen.
+- [ ] Kombinieren öffnet beide Texte als editierbaren Entwurf. Abbruch erhält beide Varianten. Unabhängige Einträge bleiben bearbeitbar.
+- [ ] Eine dritte Änderung während der Entscheidung erzwingt einen erneuten Vergleich. Tastaturfokus bleibt beim nächsten sinnvollen Prüfschritt.
+
+## Comments
+
+Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D04, D06, D23, D43](../specs/m15-entscheidungen.md) · Dachkriterien 39.02, 39.33
+
+Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.

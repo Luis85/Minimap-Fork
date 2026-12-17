@@ -1,5 +1,32 @@
 # M15 · Beschlossene Produkt- und Architekturentscheidungen
 
+## Gemeinsame visuelle Abnahme · D49–D54
+
+17. Dezember 2026 · Die gemeinsame Gestaltung und die korrigierten Integrationswege D50–D54 sind im [Clickdummy](../prototype/m15/README.md) abschließend visuell abgenommen. Die technischen Abnahmekriterien bleiben offen.
+
+| Entscheidung | Verbindliches Verhalten | Tickets |
+| --- | --- | --- |
+| D49 | Reviews ist ein Detailreiter neben Sessions. Der ordnerweite Backlog und die gefilterte Ansicht greifen auf dieselbe Prüfliste und Prüfseite aus PR #68 zu. | 76, 77 |
+| D50 | Jedes Projekt behält seine eigene rechte Ansicht und seine Entwürfe. Beim Wechsel ist der bisherige Empfänger im neuen Projekt nicht sendebereit. | 53, 58, 60 |
+| D51 | Direkt am Eingabefeld steht die tatsächliche Sessionarbeitskopie. Bei Abweichung ist die aktuelle Arbeitskopie zusätzlich sichtbar. Kein automatischer Wechsel und kein zusätzlicher Pflichtdialog. | 58, 75 |
+| D52 | Die Einzelentscheidung entfernt das Ticket aus einer bestehenden Serie. Eine pausierte Serie wartet auf ausdrückliches Fortsetzen. Nur innerhalb des aktiven Serienablaufs geht es automatisch weiter. | 77 |
+| D53 | Beim Rücksprung entscheidet die aktuelle Fensterbreite über die Sichtbarkeit. Im schmalen Fenster bleiben Entwurf und Hinweis erhalten, der Fokus kehrt zur sichtbaren Ticketzeile zurück. | 53, 76, 77 |
+| D54 | Startort, aktuelle Rolle und tatsächlich verwendete Fassung getrennt ausweisen. Ein abgelöster Entwurf ohne Übermittlung erhält keinen Versionsbeleg. Widerruf hat Vorrang vor früherer Freigabe. | 58, 60, 63 |
+
+[Gesamtprüfung 73](../issues/73-m15-gesamtpruefung.md) prüft diese Regeln zusammen.
+
+## D47 und D48 · Nativer Schnellstart und Sessions im Detail
+
+17. Dezember 2026 · Bei nativem Standard öffnet „+ Neue Session“ unmittelbar einen neuen Chat im gemeinsamen rechten Seitenbereich. Der zulässige Grundkontext des ausgewählten Arbeitsstands ist als lokaler Anhang vorbereitet. „Teile deine Gedanken“ lädt zur ersten Nachricht ein. Die Anhänge werden erst beim ausdrücklichen Senden übermittelt. Der Tab „Sessions“ führt direkt zu den zugehörigen Chats. Siehe [Ticket 58](../issues/58-aktivierung.md) und [Clickdummy](../prototype/m15/README.md).
+
+Der vorliegende Entwurf verwendet die erste Aktion „Mit Kontext senden“ als Bestätigung der sichtbaren Auswahl gemäß D22. D50–D54 präzisieren Empfänger, Rückweg und bisherige Verwendung.
+
+## D46 · Arbeitsstände übernimmt die Worktree-Ansicht
+
+17. Dezember 2026 · Ein gemeinsamer Ribbon-Einstieg „Arbeitsstände“ ersetzt die zwei getrennten Bereiche. Worktrees bleiben als eigenständige Arbeitskopien mit ihren bisherigen Funktionen erhalten. Der Wechsel der Navigation allein darf keine bestehende Nutzung unterbrechen.
+
+Im [Weg 02](../prototype/m15/clickdummy.html#2) stehen die aufklappbare Worktree-Gruppe, die wechselseitige optionale Zuordnung und die explizite Auswahl der Arbeitskopie zur Verfügung. Die gemeinsame Gestaltung ist abgenommen. [ADR 0032](../../../docs/adr/0032-arbeitsstaende-und-worktrees.md) hält die Kompatibilitätsanforderungen fest.
+
 ## Ergänzung aus der visuellen Abnahme
 
 Die Wege 02–05, 07 und 09 des [Clickdummys](../prototype/m15/README.md) sind visuell angenommen. Für 01, 06, 08 und 10 sind folgende Regeln beschlossen. Die erneute Prüfung im Prototyp ersetzt weder die Nutzerabnahme dieser Wege noch einen technischen Nachweis im Produkt.

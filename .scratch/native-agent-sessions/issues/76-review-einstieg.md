@@ -1,0 +1,24 @@
+# 76: M15 · Reviews aus dem Arbeitsstand öffnen und zurückkehren
+
+**What to build:** Im Detail die zugehörigen Prüfungen aus dem vorhandenen Prüflistenbestand anzeigen. Die Prüfseite erhält einen optionalen Rücksprung zum Arbeitsstand.
+
+**Type:** task
+
+**Blocked by:** 60
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Vor Anschluss die Verfügbarkeit des Vertrags aus PR #68 im Zielstand nachweisen. Nur eine Prüfliste und ein Urteil je Ticket. Gleiches Ticket in zwei Arbeitsständen zeigt denselben Stand und zählt pro Arbeitsstand genau einmal.
+- [ ] Zwei gleich nummerierte Tickets aus verschiedenen Features, separate Ordner und mehrere Worktrees getrennt auflösen. Unklare Treffer bleiben unzugeordnet. Gelöschte oder fehlende Quellen geben keine privaten Inhalte preis.
+- [ ] Im Reiter „Reviews“ bleiben Arbeitsstände und Worktrees links sichtbar. Offene Prüftickets, entschiedene Tickets, fehlender Prüfstand und leerer Zustand sind klar unterscheidbar. Keine Ticketabnahme ohne Ticket.
+- [ ] Auswahl öffnet die vorhandene Prüfseite mit ihrer Ticketliste. Zurück führt zum richtigen Reiter mit Fokus und Scrollposition. Aus dem Backlog bleibt der Rückweg dorthin erhalten. Bei verschwundenem Ursprung sicher zur Übersicht zurückkehren.
+- [ ] Navigation verändert weder Git-Ordner noch Schreibziel, Freigaben oder Prüfstatus. Geänderte Fassung und unbekannte Basis nach den bestehenden Regeln von #68 anzeigen.
+
+- [ ] D49 · Der Detailreiter Reviews und das Feature Backlog verwenden dieselbe offene Prüfliste. Ein einzelnes Urteil erscheint in beiden Ansichten und ändert keinen Arbeitsstand.
+- [ ] D53 · Aus breitem Fenster mit Chatentwurf in die Prüfung, dann auf 800 und 390 Pixel verkleinern und zurückkehren. Die Prüfliste bleibt frei, die vorherige Zeile hat sichtbaren Fokus. Entwurf per Schalter wieder öffnen. Im breiten Fenster den vorherigen Inhalt wiederherstellen.
+
+## Comments
+
+Welle 3 · [Abstimmung zu PR #68](../specs/m15-reviews.md) · [Prüfplan](../specs/m15-plan.md). Der externe Integrationsstand ist zusätzlich zur Board-Abhängigkeit Voraussetzung. Kein separater Ribbon-Bereich.

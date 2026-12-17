@@ -1,0 +1,21 @@
+# 59: M15 · Aus Sessions übernehmen und Agenten wechseln
+
+**What to build:** Mit der Übergabe aus Ticket 27 aus einer bestehenden Session einen Arbeitsstand erstellen und mit anderem Agenten fortsetzen.
+
+**Type:** task
+
+**Blocked by:** 58
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Auszüge explizit wählen, Entwurf bearbeiten und abbrechen. Quellchat, Arbeitskopie und bereits vorhandene Entwürfe bleiben intakt.
+- [ ] Nach Neustart von Codex zu Claude Code wechseln. Empfänger und Fassung vor Übergabe prüfen. Nur die bestätigte Auswahl erreicht das Ziel genau einmal.
+- [ ] Keine stillschweigende Übertragung von Konto, Rechten oder Gesprächsdetails. Bei fehlendem Werkzeug kontrollierten Textentwurf anbieten.
+
+## Comments
+
+Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände) · [D01, D07, D09, D19, D22, D29](../specs/m15-entscheidungen.md) · Dachkriterien 39.15, 39.38
+
+Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
