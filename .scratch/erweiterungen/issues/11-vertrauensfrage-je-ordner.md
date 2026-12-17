@@ -24,3 +24,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 2026-12-17 (Orchestrator): Hinweis aus 07: `ExtensionTrustDialog.vue` liegt noch im Clickdummy und liest `t.extensions.trustDialog`; die Zeile zum Risiko fehlt im Katalog. `SettingsExtensions` sendet `trust`/`revokeTrust`, `SettingsExtensionsGroup.vue` verbindet sie noch nicht (Vorbild `.scratch/erweiterungen/prototype/einstellungen/daten.ts`).
 
 2026-12-17 (Orchestrator): Hinweis aus 09: Der Hash sollte `.minimap/extensions/` abdecken; `files.update` sperrt den Ordner schon (auch `.minimap/extension-settings/`).
+
+2026-12-17 (Orchestrator): Hinweise aus 10: Die Liste zeigt den Vertrauensknopf, noch nicht verdrahtet. Nach dem Vertrauen müssen Ordner-Erweiterungen in die Ready-Map des Laders (src/main/ipc/plugins/user-extensions.ts) und ins Protokoll `minimap-extension:`; dafür braucht es eine Zuordnung je Umgebung, weil URLs nur die ID tragen. Ordner, die Symlinks sind, werden übersprungen.

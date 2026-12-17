@@ -29,3 +29,5 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 2026-12-17 (Orchestrator): Hinweis aus 07: Prop `safeMode` und Ereignis `restart` an `SettingsExtensions` sind nicht verbunden; das Wort „ohne Erweiterungen“ in der Statusleiste fehlt noch.
 
 2026-12-17 (Orchestrator): Hinweise aus 09: Nach `slow-consumer` neue Übergabe, dann `catchUp(events, cursor, handle)` (src/shared/extension-api/catch-up.ts) mit der letzten id; bei `expired` Stand neu lesen. `load-failed` aus `lazyExtension` ist das Signal, eine Erweiterung mit Grund abzuschalten.
+
+2026-12-17 (Orchestrator): Hinweis aus 10: `mainEntries()` in src/main/ipc/plugins/user-extensions.ts liefert die Einträge für die Übergabe an den Host; der Haupt-Teil wird noch nicht gestartet.
