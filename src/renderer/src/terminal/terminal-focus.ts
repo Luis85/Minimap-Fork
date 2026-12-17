@@ -1,5 +1,5 @@
 /**
- * Wann das Terminal einer Session die Tastatur nimmt (infrastructure/24,
+ * Wann das Terminal einer Session oder Shell die Tastatur nimmt (infrastructure/24,
  * infrastructure/27). Reine Funktionen; wer fragt und
  * wann, bleibt in `useSessionTerminal` und `useShellTerminal`.
  */
@@ -44,8 +44,11 @@ interface FocusState {
   fullscreen: boolean
   /** In der geteilten Ansicht: Diese Hälfte ist die aktive. */
   hasKeys: boolean
-  /** Die ersten Schritte im Vollbild halten den Fokus; gefragt wird erst, wenn es darauf ankommt. */
-  startStepsHold: () => boolean
+  /**
+   * Das Feld hält den Fokus selbst: bei einer Session die ersten Schritte im Vollbild, bei einer
+   * Shell ihre Kopfzeile oder die Suche. Gefragt wird erst, wenn es darauf ankommt.
+   */
+  paneHolds: () => boolean
   /** Ein Dialog behält die Tastatur (`dialogKeepsKeys`). */
   dialogHolds: boolean
   pickerOpen: boolean
@@ -54,12 +57,12 @@ interface FocusState {
 
 /**
  * Tastatur nur im Vollbild und in der geteilten Ansicht nur in der aktiven Hälfte, sonst gibt
- * das Terminal sie ab (`blur`). Halten die ersten Schritte, ein Dialog, die Auswahl beim
+ * das Terminal sie ab (`blur`). Halten das Feld (`paneHolds`), ein Dialog, die Auswahl beim
  * Ziehen oder ein Overlay sie, bleibt alles, wie es ist (`none`).
  */
 export function focusStep(state: FocusState): 'blur' | 'focus' | 'none' {
   if (!state.fullscreen || !state.hasKeys) return 'blur'
-  if (state.startStepsHold()) return 'none'
+  if (state.paneHolds()) return 'none'
   return state.dialogHolds || state.pickerOpen || state.covered ? 'none' : 'focus'
 }
 

@@ -49,7 +49,7 @@ export function useSessionTerminalFocus(place: FocusPlace, mount: FocusTerminal)
       fullscreen: place.fullscreen,
       // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
       hasKeys: hasKeys.value,
-      startStepsHold: () => holdsFocus(place.target?.closest('.fullscreen'), '.start-steps'),
+      paneHolds: () => holdsFocus(place.target?.closest('.fullscreen'), '.start-steps'),
       dialogHolds: holdsKeys.value,
       pickerOpen: drag.pickerOpen,
       covered: overlays.covered
