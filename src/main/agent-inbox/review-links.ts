@@ -48,23 +48,14 @@ function command(record: Link, question: ReviewQuestion): NewChatInput | SendCha
     : { ...base, idempotencyKey: record.threadId, title: path.slice(-1000), mode: 'addressed' }
 }
 
-/** Je Umgebung und Ticket läuft höchstens ein Senden oder Verwerfen: Lesen, Sichern und Senden gehören zusammen. */
-const queues = new Map<string, Promise<unknown>>()
-function serially<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const result = (queues.get(key) ?? Promise.resolve()).then(run, run)
-  const tail = result.then(
-    () => undefined,
-    () => undefined
-  )
-  queues.set(key, tail)
-  void tail.then(() => {
-    if (queues.get(key) === tail) queues.delete(key)
-  })
-  return result
-}
+/**
+ * Je Umgebung und Ticket läuft höchstens ein Senden oder Verwerfen: Lesen, Sichern und Senden gehören zusammen.
+ * Die Warteschlange (`createSerially`) baut der Aufrufer einmal und gibt sie jedem `reviewLinks` mit.
+ */
+type Serially = <T>(key: string, run: () => Promise<T>) => Promise<T>
 
 /** Der Verweis identifiziert das lokale Journal, chatId die reguläre Inbox-Unterhaltung. */
-export function reviewLinks(data: AppData, environment: string) {
+export function reviewLinks(data: AppData, environment: string, serially: Serially) {
   const key = (path: string) => JSON.stringify([environment, path])
   /** Ein kaputter Eintrag sperrt nur sein Ticket; `broken` verhindert, dass ein Senden ihn ersetzt. */
   function entries() {

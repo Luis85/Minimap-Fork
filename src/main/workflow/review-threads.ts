@@ -9,6 +9,7 @@ import { reviewLinks, type InboxCoordinator } from '../agent-inbox'
 import type { AppData } from '../ports/app-data'
 import type { Page } from '../ports/page'
 import type { WindowRegistry } from '../ports/window-registry'
+import { createSerially } from './board'
 import { createReviewNotes } from './review-notes'
 
 type Registry = Pick<WindowRegistry, 'environmentOf'>
@@ -46,25 +47,29 @@ export function createReviewThreads(
   post?: (input: NewChatInput | SendChatMessage, sender: Page) => Promise<ChatWriteResult>
 ) {
   const notes = data && createReviewNotes(data)
+  /** Eine Warteschlange je Zusammenbau: Senden und Verwerfen desselben Tickets laufen nacheinander. */
+  const serially = createSerially()
   return {
     async askReview(question: ReviewQuestion, sender: Page) {
       const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
       if (!binding || !notes || !data || !post) return unavailable
       const state = notes.read(binding.root, question.path)
       if ('reason' in state) return unavailable
-      return reviewLinks(data, binding.id).send(question, state.journal[0]?.note.id, (input) => post(input, sender))
+      return reviewLinks(data, binding.id, serially).send(question, state.journal[0]?.note.id, (input) =>
+        post(input, sender)
+      )
     },
     async discardReview({ path, requestId }: { path: string; requestId: string }, sender: Page) {
       const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
       if (!binding || !data) return unavailable
-      return reviewLinks(data, binding.id).discard(path, requestId)
+      return reviewLinks(data, binding.id, serially).discard(path, requestId)
     },
     async reviewThreads(_input: unknown, sender: Page) {
       const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
       if (!binding || !notes) return unavailable
       const result = notes.journals(binding.root)
       if ('reason' in result) return unavailable
-      const links = data && reviewLinks(data, binding.id).all()
+      const links = data && reviewLinks(data, binding.id, serially).all()
       if (!links) return unavailable
       const journals = new Map(result.entries.map((entry) => [entry.path, entry.journal]))
       const threads = [...new Set([...journals.keys(), ...links.keys()])].flatMap(
@@ -80,7 +85,7 @@ export function createReviewThreads(
       if (reference && (reference.environment !== binding.id || reference.ticket !== path)) return unavailable
       const state = notes.read(binding.root, path)
       if ('reason' in state) return unavailable
-      const links = data && reviewLinks(data, binding.id).all()
+      const links = data && reviewLinks(data, binding.id, serially).all()
       if (!links) return unavailable
       const thread = linked(binding.id, path, projectReviewThread(binding.id, path, state.journal), links.get(path))
       if (reference && reference.threadId !== thread?.reference.threadId) return unavailable

@@ -10,6 +10,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/page'
 import { routeHarness } from '@tests/support/route-harness'
 import { reviewLinks } from '@src/main/agent-inbox'
+import { createSerially } from '@src/main/workflow/board'
 import { snapshot, uid } from '@tests/fakes/inbox-snapshot'
 
 const root = absolutePath('/test')
@@ -105,7 +106,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   const { route, sender, notes, files } = await interrupted()
   const parts = route.parts as WorkflowParts
   const id = uid(2)
-  await reviewLinks(parts.appData, id).send(
+  await reviewLinks(parts.appData, id, createSerially()).send(
     { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) },
     notes[0]!.id,
     async () => ({ reason: 'unavailable' as const })

@@ -11,6 +11,7 @@ import { createWorkflowReader } from '@src/main/workflow/read'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import type { Page } from '@src/main/ports/page'
 import { reviewLinks } from '@src/main/agent-inbox'
+import { createSerially } from '@src/main/workflow/board'
 import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
 
 it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählte Entwürfe', async () => {
@@ -77,7 +78,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   expect(prior.entries).toHaveLength(1)
   const inbox = snapshot([message(1)])
   const id = uid(2)
-  await reviewLinks(appData, id).send(
+  await reviewLinks(appData, id, createSerially()).send(
     { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) },
     notes[0]!.id,
     async () => ({ ok: true, id: message(1).threadId })

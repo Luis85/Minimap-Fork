@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { withConfirmations, type GuidedReview } from '../../../../../src/renderer/src/composables/use-guided-review'
-import type { Criterion, Ticket } from '../../../../../src/shared/workflow/model'
-import type { GuidePoint } from '../../../../../src/renderer/src/workflow/guide-points'
+import { withConfirmations, type GuidedReview } from '@src/renderer/src/composables/use-guided-review'
+import type { Criterion, Ticket } from '@src/shared/workflow/model'
+import type { GuidePoint } from '@src/renderer/src/workflow/guide-points'
 
 const criterion = { label: 'Speichert' } as Criterion
 const ticket = { criteria: [criterion] } as Ticket
