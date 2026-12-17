@@ -55,7 +55,7 @@ function setup() {
   }
   const list = {
     environmentSessions: async () => all,
-    isInboxSession: async () => false,
+    isHiddenSession: async () => false,
     listedAfresh: async () => ({ status: 'free' as const, location: 'background' as const }),
     schedulePush: vi.fn()
   }

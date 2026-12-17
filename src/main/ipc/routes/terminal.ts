@@ -49,7 +49,7 @@ function attach(
       return live?.attachId ?? data.liveJobAttachId(sessionId)
     },
     async check({ attachId, direct, own, launch }) {
-      if (await sessions.isInboxSession?.(sessionId)) return notInBackground()
+      if (await sessions.isHiddenSession?.(sessionId)) return notInBackground()
       // Erst nach dem Warten: Das Fenster kann inzwischen zu sein.
       const environment = environmentOfAsking()
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
@@ -154,7 +154,7 @@ export interface TerminalDependencies {
   pty: Pick<PtyPort, 'reconnect'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
-    Partial<Pick<Sessions, 'isInboxSession'>>
+    Partial<Pick<Sessions, 'isHiddenSession'>>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pages'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   /** Die Terminals und der Zugang zu den Sessions, einmal im Zusammenbau gebaut. */

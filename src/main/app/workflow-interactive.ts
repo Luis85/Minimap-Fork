@@ -19,7 +19,7 @@ interface Parts {
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
   resume: ResumeDependencies
-  list: Pick<Sessions, 'environmentSessions' | 'isInboxSession' | 'listedAfresh' | 'schedulePush'>
+  list: Pick<Sessions, 'environmentSessions' | 'isHiddenSession' | 'listedAfresh' | 'schedulePush'>
   terminals: Pick<Terminals, 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isStopping' | 'terminalForInput'>
   scopeOf: ScopeOf
   registry: Pick<WindowRegistry, 'environmentOf'>

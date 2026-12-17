@@ -31,7 +31,7 @@ function setup(attach = true) {
         lastActivity: 1
       }
     ],
-    isInboxSession: async () => false,
+    isHiddenSession: async () => false,
     listedAfresh: async () => undefined,
     schedulePush: vi.fn()
   }

@@ -64,8 +64,11 @@ interface SessionSources {
   isStopping(sessionId: SessionId): boolean
   /** Die Umgebungen der Startseite (`open-environment.ts`). */
   recentEnvironments(): readonly { path: AbsolutePath }[]
-  /** Schon vor Prozessstart vermerkte Session-IDs, einschließlich früherer Inbox-Turns. */
-  knownInboxSessions?(): Promise<ReadonlySet<SessionId>>
+  /**
+   * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
+   * zeigt sie nicht (erweiterungen/08).
+   */
+  pluginSessions?(): Promise<ReadonlySet<SessionId>>
   /** Dieselbe Claude-ID darf nicht gleichzeitig im Terminal fortgesetzt werden. */
   nativeClaudeIds?(): SessionId[]
   /**
@@ -100,7 +103,7 @@ export function createSessions({
   sessionCleared,
   isStopping,
   recentEnvironments,
-  knownInboxSessions,
+  pluginSessions,
   enabled = () => true,
   nativeClaudeIds,
   worktreeRootsOf,
@@ -116,19 +119,20 @@ export function createSessions({
     removed: removedWorktreesOf(path)
   })
 
-  const withoutInbox = new Set<SessionId>()
-  const inboxSessionIds = async () => {
-    const inbox = (await knownInboxSessions?.()) ?? withoutInbox
+  const noHiddenSessions = new Set<SessionId>()
+  const hiddenSessionIds = async () => {
+    const own = (await pluginSessions?.()) ?? noHiddenSessions
     const native = nativeClaudeIds?.()
-    return native?.length ? new Set([...inbox, ...native]) : inbox
+    return native?.length ? new Set([...own, ...native]) : own
   }
 
   async function visibleFoldersOf(path: AbsolutePath): Promise<EnvironmentFolders> {
-    return { ...foldersOf(path), inboxSessionIds: await inboxSessionIds() }
+    return { ...foldersOf(path), hiddenSessionIds: await hiddenSessionIds() }
   }
 
-  async function isInboxSession(id: SessionId): Promise<boolean> {
-    return (await inboxSessionIds()).has(id)
+  /** Eine Session, die die Liste nicht zeigt: eine eigene einer Erweiterung oder eine native. */
+  async function isHiddenSession(id: SessionId): Promise<boolean> {
+    return (await hiddenSessionIds()).has(id)
   }
 
   // Zugangsentscheidungen bleiben so frisch wie bisher, auch bei einem verpassten Ereignis.
@@ -233,7 +237,7 @@ export function createSessions({
     sessionId: SessionId
   ): Promise<AbsolutePath | undefined> {
     const info = await freshInfo(sessionId)
-    if (!info || (await isInboxSession(sessionId))) return undefined
+    if (!info || (await isHiddenSession(sessionId))) return undefined
     const roots = [...worktreeRootsOf(environmentPath), ...removedWorktreesOf(environmentPath)]
     // Der Arbeitsordner, wie Claude Code ihn ins Transkript schreibt: ein voller Pfad.
     return inEnvironment(environmentPath, info.cwd, roots, pathPlatform) ? info.cwd : undefined
@@ -315,7 +319,7 @@ export function createSessions({
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
-    if (folders.inboxSessionIds?.has(sessionId)) return false
+    if (folders.hiddenSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
@@ -519,7 +523,7 @@ export function createSessions({
     holdStarting,
     forgetLocation,
     sessionHistory,
-    isInboxSession,
+    isHiddenSession,
     environmentSessions,
     environmentList,
     sessionInEnvironment,

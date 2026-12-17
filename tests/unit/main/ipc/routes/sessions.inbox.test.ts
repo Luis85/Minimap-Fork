@@ -25,7 +25,7 @@ const inboxSession = sid('inbox-turn')
 describe('Sessions der Inbox', () => {
   it('setzt ein Fenster nicht fort', async () => {
     const list = {
-      isInboxSession: vi.fn(async (id: string) => id === inboxSession),
+      isHiddenSession: vi.fn(async (id: string) => id === inboxSession),
       sessionInEnvironment: vi.fn().mockResolvedValue(true),
       schedulePush: vi.fn()
     }
@@ -43,7 +43,7 @@ describe('Sessions der Inbox', () => {
 
   it('hängt kein Fenster an, auch wenn sie im Hintergrund gelistet ist', async () => {
     const app = world()
-    Object.assign(app.sessions, { isInboxSession: vi.fn(async (id: string) => id === inboxSession) })
+    Object.assign(app.sessions, { isHiddenSession: vi.fn(async (id: string) => id === inboxSession) })
     app.sessions.listedNow.mockResolvedValue({ attachId: aid('inbox') })
     expect(await app.attach(inboxSession, asking)).toMatchObject({ ok: false })
     expect(app.ptys.spawned).toHaveLength(0)

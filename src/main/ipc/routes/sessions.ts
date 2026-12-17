@@ -44,7 +44,7 @@ export interface SessionsDependencies {
     | 'sessionOverviews'
     | 'sessionInEnvironment'
   > &
-    Partial<Pick<Sessions, 'isInboxSession'>>
+    Partial<Pick<Sessions, 'isHiddenSession'>>
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Das Rechtsklick-Menü einer Kachel (Port `MenuHost`). */
   menus: Pick<MenuHost, 'popup'>
@@ -68,7 +68,7 @@ async function resumeFrom(
 ): Promise<ResumeSessionResult> {
   const scope = scopes.scopeOf(asking)
   const path = registry.environmentOf(asking)?.path
-  if (list.isInboxSession && (await list.isInboxSession(sessionId)))
+  if (list.isHiddenSession && (await list.isHiddenSession(sessionId)))
     return { outcome: 'failed', failure: { kind: 'gone', message: messages().failures.resume.noHistory } }
   const owner = terminals.terminalOwner(sessionId)
   const allowedElsewhere =
@@ -127,7 +127,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),
     stop: ({ sessionId, title, requestId }, sender) =>
       timeOperation('sessions:stop', async () => {
-        if (await list.isInboxSession?.(sessionId)) return { ok: true as const, stopped: false }
+        if (await list.isHiddenSession?.(sessionId)) return { ok: true as const, stopped: false }
         return dependencies.quit.stopFromWindow(dependencies.stop, sessionId, title, sender, (phase) =>
           reportSessionProgress(sender, { kind: 'stop', requestId, sessionId, phase })
         )

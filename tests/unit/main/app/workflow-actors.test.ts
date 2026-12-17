@@ -145,7 +145,7 @@ describe('Ausführer im Hauptprozess', () => {
         system: { dialog: { message: async () => 1 } },
         list: {
           holdBackground: hold,
-          isInboxSession: async () => false,
+          isHiddenSession: async () => false,
           environmentSessions: async () => [
             { id, cwd: folder, location: 'nowhere', status: 'ended', lastActivity: 1, archived: false }
           ]

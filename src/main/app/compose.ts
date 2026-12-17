@@ -237,7 +237,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     sessionCleared: terminals.clearedTerminal,
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
-    knownInboxSessions: contributions.ownSessions,
+    pluginSessions: contributions.ownSessions,
     nativeClaudeIds: () => nativeSessions.claudeIds(),
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
