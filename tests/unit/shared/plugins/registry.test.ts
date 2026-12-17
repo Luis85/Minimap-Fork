@@ -21,6 +21,7 @@ import {
   type PagesOf
 } from '@src/shared/plugins/registry'
 import { SETTINGS } from '@src/shared/settings'
+import { ribbonProbe } from '@tests/support/ribbon-probe'
 
 // Probe-Erweiterungen: Sie zeigen die Prüfungen unabhängig von der Liste der Kern-Erweiterungen (erweiterungen/03).
 const ping = request('probe.ping', { in: v.string(), out: v.string() })
@@ -163,6 +164,11 @@ describe('Befehle abgeschalteter Erweiterungen (erweiterungen/07, Q11)', () => {
     expect([...stoppedCommands([probe, other], [])]).toEqual([])
     expect([...stoppedCommands([probe, other], ['probe'])]).toEqual(['open'])
     expect([...stoppedCommands([userProbe], ['probe'])]).toEqual(['probe.open'])
+  })
+
+  it('dazu „Gehe zu“ jedes ihrer Ribbon-Bereiche (`go-<bereich>`, erweiterungen/08)', () => {
+    expect([...stoppedCommands([ribbonProbe], [])]).toEqual([])
+    expect([...stoppedCommands([ribbonProbe], ['probe'])]).toEqual(['go-probe'])
   })
 })
 

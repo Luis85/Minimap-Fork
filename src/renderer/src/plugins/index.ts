@@ -3,12 +3,11 @@
  * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat.
  */
 import type { CorePlugins } from '../../../shared/plugins'
-import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
-import { slotsOf, type PageLoader, type RendererPartsOf } from './define'
+import { slotsByPlugin, type PageLoader, type RendererPartsOf } from './define'
 import { inboxRenderer } from './inbox'
 import { systemMonitorRenderer } from './system-monitor'
 
@@ -34,25 +33,12 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   return usePluginScopes(rendererPlugins, { running: () => running.value, stopped: closePages }).commands
 }
 
-/** Die Beiträge zu den Behältern des Rahmens (erweiterungen/05), in der Folge der Liste. */
-const slots = slotsOf(rendererPlugins)
-
-/** Die Wörter der Erweiterungen in der Fußzeile. */
-export const pluginStatusItems: readonly object[] = slots.statusItems
-
-/** Je Ribbon-Bereich der Erweiterungen seine Liste in der Seitenleiste (erweiterungen/18, `SidePanel.vue`). */
-export const pluginSidebarLists = slots.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]
-
 /**
- * Gibt Stores, Suche, Einstellungen und Zählern des Ribbons ihre Beiträge (Store `plugin-slots`): Sie stehen nicht im Rahmen, und nur
- * der Rahmen kennt die Renderer-Teile. Im Setup der Umgebung zu rufen, vor `useEnvironmentFollowers`.
+ * Gibt den Behältern des Rahmens (Stores, Suche, Fußzeile, Einstellungen, Liste und Zähler der Seitenleiste,
+ * Hinweise, Agenten) die Beiträge je Erweiterung (Store `plugin-slots`, erweiterungen/05): Nur der Rahmen kennt die
+ * Renderer-Teile. Der Store liest nur die laufenden (erweiterungen/08). Im Setup der Umgebung zu rufen, vor
+ * `useEnvironmentFollowers`.
  */
 export function providePluginSlots(): void {
-  const store = usePluginSlotsStore()
-  store.followers = slots.followers
-  store.searchSources = slots.searchSources
-  store.folderSettings = slots.folderSettings
-  store.ribbonCounts = slots.ribbonCounts
-  store.sessionOverviewItems = slots.sessionOverviewItems
-  store.agentProfilesOf = slots.agentProfiles
+  usePluginSlotsStore().parts = slotsByPlugin(rendererPlugins)
 }

@@ -20,13 +20,13 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { pluginSidebarLists } from '../../plugins'
 import { isTypingTarget } from '../../util/typing-target'
 import { slashOpensSearch } from '../../search/app-search-keys'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useExplorerStore } from '../../stores/explorer'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
@@ -55,6 +55,7 @@ const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
+const slots = usePluginSlotsStore()
 
 /**
  * `/` im Abschnitt Sessions öffnet die Suche mit „Sessions“ (suche/07, Q27), im Bereich
@@ -225,7 +226,7 @@ defineExpose({ reveal, focusCurrent })
       <SidebarWorkflowList ref="workflowList" :shown="shown === 'workflows'" />
     </div>
     <div
-      v-for="[id, list] in pluginSidebarLists"
+      v-for="[id, list] in slots.sidebarLists"
       v-show="shown === id"
       :id="`sidebar-panel-${id}`"
       :key="id"

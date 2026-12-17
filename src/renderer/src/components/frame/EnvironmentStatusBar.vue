@@ -10,15 +10,16 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { checkoutParts } from '../../frame/checkout-parts'
-import { pluginStatusItems } from '../../plugins'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchStore } from '../../stores/git-branch'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineProps<{ path: string }>()
 
 const t = useMessages()
+const slots = usePluginSlotsStore()
 /** Der Git-Branch der Umgebung; den Beobachter teilt sie mit dem Umschalter der Titelzeile. */
 const store = useGitBranchStore()
 const { branch: gitBranch } = storeToRefs(store)
@@ -67,7 +68,7 @@ onBeforeUnmount(() => {
         >
       </span>
     </button>
-    <component :is="item" v-for="(item, index) in pluginStatusItems" :key="index" />
+    <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
   </footer>
 </template>
 

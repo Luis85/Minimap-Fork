@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
 import { ribbonProbe } from '@tests/support/ribbon-probe'
-import { pluginStatusItems } from '@src/renderer/src/plugins'
+import { rendererPlugins } from '@src/renderer/src/plugins'
 import { defineRendererPlugin, slotsOf } from '@src/renderer/src/plugins/define'
 import type { SearchSource } from '@src/renderer/src/search/app-search'
 
@@ -82,6 +82,6 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
   it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute nur die Inbox', () => {
     expect(slotsOf([defineRendererPlugin(probe, { pages: {}, commands: {} })]).statusItems).toEqual([])
     // Das Wort der Inbox, solange ihre Zustellung pausiert (erweiterungen/08).
-    expect(pluginStatusItems).toHaveLength(1)
+    expect(slotsOf(rendererPlugins).statusItems).toHaveLength(1)
   })
 })

@@ -1,41 +1,50 @@
 /**
- * Beiträge der Erweiterungen für Stellen außerhalb des Rahmens (erweiterungen/05): Stores, die dem Hauptprozess
- * folgen, Quellen der Suche im Ordner, Verweise unter „Dieser Ordner“ in den Einstellungen, Zähler des Ribbons,
- * Hinweise über „Alle Sessions“ und die Agenten der Workflows. Nur der Rahmen kennt die Renderer-Teile (Zone
- * `renderer-plugins`); er füllt diesen Store im Setup der Umgebung (`providePluginSlots`), die Composables und
- * Komponenten dort lesen ihn. Ohne Erweiterung bleibt er leer.
+ * Beiträge der Erweiterungen zu den Behältern des Rahmens (erweiterungen/05): Stores, die dem Hauptprozess folgen,
+ * Quellen der Suche im Ordner, Wörter der Fußzeile, Verweise unter „Dieser Ordner“ in den Einstellungen, Listen und
+ * Zähler ihrer Ribbon-Bereiche, Hinweise über „Alle Sessions“ und die Agenten der Workflows. Nur der Rahmen kennt
+ * die Renderer-Teile (Zone `renderer-plugins`); er füllt diesen Store im Setup der Umgebung (`providePluginSlots`),
+ * Rahmen, Composables und Komponenten lesen ihn. Ohne Erweiterung bleibt er leer.
+ *
+ * Gelesen wird nur, was von Erweiterungen kommt, die laufen (Schalter der Liste, erweiterungen/07, 08): Geht eine
+ * aus, sind ihre Beiträge ohne Neustart weg, geht sie an, wieder da.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import type { AgentProfile } from '../../../shared/agent-inbox/model'
-import type { PluginAreaCount } from '../frame/ribbon-counts'
-import type { SearchSource } from '../search/app-search'
+import type { RibbonArea } from '../../../shared/ribbon-areas'
+import { usePluginStates } from '../composables/use-plugin-states'
+import { mergeSlots, type PluginSlots } from '../frame/plugin-slots'
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
-  /** Je Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` ruft sie im Setup der Umgebung. */
-  const followers = shallowRef<readonly (() => readonly { follow(): void }[])[]>([])
-  /** Je Erweiterung die Fabrik ihrer Quellen; die Suche ruft sie in ihrem Setup. */
-  const searchSources = shallowRef<readonly (() => readonly SearchSource[])[]>([])
-  /** Komponenten, je ein Listeneintrag. */
-  const folderSettings = shallowRef<readonly object[]>([])
-  /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18); Ribbon und Titelzeile lesen `counts`. */
-  const ribbonCounts = shallowRef<Readonly<Record<string, () => PluginAreaCount>>>({})
-  const counts = computed(() =>
-    Object.fromEntries(Object.entries(ribbonCounts.value).map(([area, count]) => [area, count()]))
-  )
-  /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
-  const sessionOverviewItems = shallowRef<readonly object[]>([])
-  /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */
-  const agentProfilesOf = shallowRef<(() => readonly AgentProfile[]) | undefined>()
-  const agentProfiles = computed(() => agentProfilesOf.value?.() ?? [])
+  const { running } = usePluginStates()
+  /** Je Erweiterung (`id`) ihre Beiträge, in der Folge der Liste (`slotsByPlugin`). */
+  const parts = shallowRef<readonly { readonly id: string; readonly slots: PluginSlots }[]>([])
+  const active = computed(() => parts.value.filter(({ id }) => running.value.has(id)))
+  const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   return {
-    followers,
-    searchSources,
-    folderSettings,
-    ribbonCounts,
-    counts,
-    sessionOverviewItems,
-    agentProfilesOf,
-    agentProfiles
+    parts,
+    /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
+    followers: computed(() =>
+      active.value.flatMap(({ id, slots: one }) =>
+        one.followers.length ? [[id, () => one.followers.flatMap((make) => make())] as const] : []
+      )
+    ),
+    /** Je Erweiterung die Fabrik ihrer Quellen; die Suche ruft sie in ihrem Setup. */
+    searchSources: computed(() => slots.value.searchSources),
+    /** Komponenten in der Fußzeile. */
+    statusItems: computed(() => slots.value.statusItems),
+    /** Komponenten, je ein Listeneintrag. */
+    folderSettings: computed(() => slots.value.folderSettings),
+    /** Je Ribbon-Bereich einer Erweiterung seine Liste (erweiterungen/18, `SidePanel.vue`). */
+    // Der Name ist ein Bereich der Liste (`nameIn`), wie `RIBBON_AREAS` ihn kennt.
+    sidebarLists: computed(() => slots.value.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]),
+    /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18); Ribbon und Titelzeile lesen ihn. */
+    counts: computed(() =>
+      Object.fromEntries(Object.entries(slots.value.ribbonCounts).map(([area, count]) => [area, count()]))
+    ),
+    /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
+    sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
+    /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */
+    agentProfilesOf: computed(() => slots.value.agentProfiles),
+    agentProfiles: computed(() => slots.value.agentProfiles?.() ?? [])
   }
 })

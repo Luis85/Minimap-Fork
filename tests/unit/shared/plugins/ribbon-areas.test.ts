@@ -21,7 +21,9 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       before: 'workflows',
       overview: true,
       page: 'probe-page',
-      focus: true
+      focus: true,
+      // Die Erweiterung, zu der er gehört: Ist sie aus, zeigt das Ribbon ihn nicht (erweiterungen/08).
+      plugin: 'probe'
     })
     expect(area?.title(ribbonProbe.messages.de)).toBe('Probe')
     expect(ribbonAreasOf([])).toEqual([])

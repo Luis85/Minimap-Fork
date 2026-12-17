@@ -6,6 +6,7 @@
  */
 import type { AgentProfile } from '../../../shared/agent-inbox/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
+import { mergeSlots, type PluginSlots } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -99,27 +100,30 @@ type SlotPart = Pick<
 >
 
 /** Je Bereich der Beitrag eines Teils, mit dem Namen des Bereichs im Register (`nameIn`). */
-const perArea = <V>(list: readonly SlotPart[], part: (one: SlotPart) => Readonly<Record<string, V | undefined>>) =>
-  list.flatMap((one) =>
-    Object.entries(part(one)).flatMap(([area, value]) => (value ? [[nameIn(one.plugin, area), value] as const] : []))
-  )
+const perArea = <V>(one: SlotPart, part: Readonly<Record<string, V | undefined>>) =>
+  Object.entries(part).flatMap(([area, value]) => (value ? [[nameIn(one.plugin, area), value] as const] : []))
+
+/** Die Beiträge eines Teils zu den Behältern des Rahmens. */
+const slotsOfOne = (one: SlotPart): PluginSlots => ({
+  followers: one.followers ? [one.followers] : [],
+  searchSources: one.searchSources ? [one.searchSources] : [],
+  statusItems: one.statusItems ?? [],
+  folderSettings: one.folderSettings ?? [],
+  sidebarLists: perArea<object>(one, one.sidebarLists ?? {}),
+  ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(one, one.ribbonCount ?? {})),
+  sessionOverviewItems: one.sessionOverviewItems ?? [],
+  agentProfiles: one.agentProfiles
+})
 
 /**
  * Die Beiträge einer Liste zu den Behältern des Rahmens (erweiterungen/05), in ihrer Folge; ohne Erweiterung
  * leer. Die Stellen des Rahmens lesen nur dieses Ergebnis, nie eine bestimmte Erweiterung.
  */
-export function slotsOf(list: readonly SlotPart[]) {
-  return {
-    followers: list.flatMap(({ followers }) => (followers ? [followers] : [])),
-    searchSources: list.flatMap(({ searchSources }) => (searchSources ? [searchSources] : [])),
-    statusItems: list.flatMap(({ statusItems }) => statusItems ?? []),
-    folderSettings: list.flatMap(({ folderSettings }) => folderSettings ?? []),
-    sidebarLists: perArea<object>(list, ({ sidebarLists }) => sidebarLists ?? {}),
-    ribbonCounts: Object.fromEntries(perArea<() => PluginAreaCount>(list, ({ ribbonCount }) => ribbonCount ?? {})),
-    sessionOverviewItems: list.flatMap(({ sessionOverviewItems }) => sessionOverviewItems ?? []),
-    agentProfiles: list.find(({ agentProfiles }) => agentProfiles)?.agentProfiles
-  }
-}
+export const slotsOf = (list: readonly SlotPart[]): PluginSlots => mergeSlots(list.map(slotsOfOne))
+
+/** Je Teil seine Erweiterung (`id`) und seine Beiträge: Der Store `plugin-slots` legt die laufenden zusammen. */
+export const slotsByPlugin = (list: readonly SlotPart[]) =>
+  list.map((one) => ({ id: one.plugin.id, slots: slotsOfOne(one) }))
 
 /** Je Erweiterung der Liste ihr Renderer-Teil, in derselben Folge. */
 export type RendererPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]: RendererPlugin<L[I]> }

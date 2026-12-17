@@ -77,6 +77,8 @@ export interface PluginAreaInfo {
   /** Seine Übersichtsseite, eine Seite der Erweiterung. */
   page?: string | undefined
   focus: boolean
+  /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
+  plugin: string
 }
 
 /** Ein Platz in der Übersicht der Kürzel; `where` liest den Katalog. */
@@ -181,15 +183,19 @@ export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends 
 }
 
 /**
- * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07).
- * Menü und Suche bieten sie nicht an, bis die Erweiterung wieder läuft.
+ * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07),
+ * dazu „Gehe zu“ ihrer Ribbon-Bereiche (`go-<bereich>`, erweiterungen/08). Menü und Suche bieten sie nicht an, bis
+ * die Erweiterung wieder läuft.
  */
 export function stoppedCommands(list: readonly Plugin[], disabled: readonly string[]): ReadonlySet<string> {
   const { states } = switchedOrder(list, disabled)
   return new Set(
     list
       .filter(({ id }) => states.get(id)?.state !== 'ready')
-      .flatMap((plugin) => Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)))
+      .flatMap((plugin) => [
+        ...Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)),
+        ...Object.keys(plugin.ribbonAreas ?? {}).map((id) => `go-${nameIn(plugin, id)}`)
+      ])
   )
 }
 
@@ -223,11 +229,14 @@ export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): Overview
 /** Die Ribbon-Bereiche aller Erweiterungen in der Folge der Liste; ein Name zweier scheitert beim Start. */
 export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
   list.forEach(checkPlugin)
-  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string]>>(
-    named(list, (plugin) => Object.entries(plugin.ribbonAreas ?? {})),
+  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string] & { plugin: string }>>(
+    named(list, (plugin) =>
+      Object.entries(plugin.ribbonAreas ?? {}).map(([id, area]) => [id, { ...area, plugin: plugin.id }])
+    ),
     'ribbon-area'
   )
   return Object.entries(areas).map(([id, area]) => ({
+    plugin: area.plugin,
     id,
     title: (m) => area.title(m),
     icon: area.icon,
