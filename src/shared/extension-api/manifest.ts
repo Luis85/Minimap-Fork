@@ -107,10 +107,10 @@ const manifestSchema = v.object({
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 
-export type ExtensionManifest = v.InferOutput<typeof manifestSchema>
+type ExtensionManifest = v.InferOutput<typeof manifestSchema>
 
 /** Das Ergebnis des Lesens: das Manifest, oder die Stellen, die nicht passen. */
-export type ManifestRead =
+type ManifestRead =
   | { readonly manifest: ExtensionManifest }
   | { readonly reason: 'invalid-manifest'; readonly issues: readonly string[] }
 

@@ -10,7 +10,6 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
 import { afterAll, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type * as Package from '@minimap/extension-api'
-import type { CoreEventName, CoreEventOf } from '@src/shared/contract/events'
 import type { ExtensionApi } from '@src/shared/extension-api/api'
 import { lazyExtension } from '@src/shared/extension-api/lazy'
 import { readManifest } from '@src/shared/extension-api/manifest'
@@ -29,19 +28,11 @@ function hosted(bundle: string): string {
 }
 
 describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
-  it('der Host erfüllt die API des Pakets: jeden Bereich und jedes Ereignis des Katalogs', () => {
-    // Zuweisbarkeit wie beim Übersetzen einer Erweiterung: Scheitert sie, scheitert die Typprüfung dieser Datei.
-    // `events.on` ist generisch über den Namen; TypeScript vergleicht es nicht über zwei Kataloge, darum je Name.
-    const fulfils = (api: Omit<ExtensionApi, 'events'>): Omit<Package.ExtensionApi, 'events'> => api
-    type PerEvent = { [N in CoreEventName]: CoreEventOf<N> extends Package.CoreEvent<N> ? true : N }
-    expectTypeOf<PerEvent[CoreEventName]>().toEqualTypeOf<true>()
-    expectTypeOf<Package.CoreEventName>().toEqualTypeOf<CoreEventName>()
-    expect(fulfils).toBeTypeOf('function')
-  })
-
-  it('das Paket nennt dieselben Bereiche wie der Host, ohne Terminal, Benachrichtigung und Ton', () => {
-    expectTypeOf<keyof Package.ExtensionApi>().toEqualTypeOf<keyof ExtensionApi>()
-    expectTypeOf<keyof Package.FilesApi>().toEqualTypeOf<'read' | 'update' | 'follow' | 'poll'>()
+  it('das Paket gibt die Typen des Hosts weiter: dieselbe Fläche, ohne Terminal, Benachrichtigung und Ton', () => {
+    expectTypeOf<Package.ExtensionApi>().toEqualTypeOf<ExtensionApi>()
+    expectTypeOf<keyof Package.ExtensionApi>().toEqualTypeOf<
+      'id' | 'files' | 'sessions' | 'tickets' | 'commands' | 'settings' | 'data' | 'logger' | 'environment' | 'events'
+    >()
   })
 
   it('das Manifest der Vorlage ist gültig', () => {

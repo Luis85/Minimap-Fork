@@ -8,11 +8,12 @@
  * schaltet die Erweiterung dann mit Grund ab, erweiterungen/12); ein Handler, der wirft, ist `failed` und steht im
  * Protokoll der App.
  */
+import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
 import type { Refused } from '../file-problem'
 import type { ExtensionApi, ExtensionContext, ExtensionModule } from './api'
 
-export type RunResult = { readonly ran: true } | Refused<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
+type RunResult = { readonly ran: true } | Refused<'load-failed' | 'unknown-command' | 'failed' | 'disposed'>
 
 interface LazyExtension {
   /** Lädt beim ersten Mal und führt den Befehl `name` aus `contributes.commands` aus. */
@@ -23,15 +24,16 @@ interface LazyExtension {
   dispose(): void
 }
 
+const moduleSchema = v.looseObject({
+  activate: v.optional(v.function()),
+  commands: v.optional(v.record(v.string(), v.function())),
+  deactivate: v.optional(v.function())
+})
+
 /** Ein Bündel ist ein Modul mit `default`, das eine Erweiterung ist; sonst gilt es als nicht geladen. */
 function moduleOf(loaded: unknown): ExtensionModule | undefined {
   const value = isRecord(loaded) && 'default' in loaded ? loaded['default'] : loaded
-  if (!isRecord(value)) return undefined
-  const { activate, commands, deactivate } = value
-  if (activate !== undefined && typeof activate !== 'function') return undefined
-  if (deactivate !== undefined && typeof deactivate !== 'function') return undefined
-  if (commands !== undefined && !isRecord(commands)) return undefined
-  return value as ExtensionModule
+  return v.is(moduleSchema, value) ? (value as ExtensionModule) : undefined
 }
 
 export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): LazyExtension {

@@ -47,7 +47,7 @@ export function blockedWrite(entry: string): boolean {
 export type Expectation = { readonly version: string } | 'absent'
 
 /** Warum `files.update` nicht schreibt, bevor es die Datei anfasst. */
-export type UpdateGuardReason = 'expect-required' | 'blocked'
+type UpdateGuardReason = 'expect-required' | 'blocked'
 
 const isExpectation = (expect: unknown): expect is Expectation =>
   expect === 'absent' ||

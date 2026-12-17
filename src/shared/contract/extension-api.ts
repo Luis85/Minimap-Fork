@@ -37,13 +37,13 @@ const settingKey = v.pipe(v.string(), v.regex(/^[A-Za-z][\w.-]{0,63}$/))
 const settingValue = v.union([v.boolean(), v.number(), v.pipe(v.string(), v.maxLength(1000))])
 
 /** Die Gründe, aus denen das Lesen einer Datei scheitert. */
-export const READ_REASONS = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
+const READ_REASONS = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
 
 /** Die Gründe, aus denen `files.update` scheitert; die ersten beiden sind die Gurte (Q6). */
-export const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASONS] as const
+const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASONS] as const
 
 /** Der Status einer Session als Wort; `unknown`, wenn er sich nicht feststellen lässt. */
-export const SESSION_WORDS = [...sessionStatuses, 'unknown'] as const
+const SESSION_WORDS = [...sessionStatuses, 'unknown'] as const
 
 const reason = <const R extends readonly [string, ...string[]]>(reasons: R) => v.object({ reason: v.picklist(reasons) })
 const notOpen = reason(['not-open'])

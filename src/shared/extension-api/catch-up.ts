@@ -12,7 +12,7 @@ import type { Refused } from '../file-problem'
 /** Mehr Seiten liest ein Aufruf nicht; der Rest kommt beim nächsten (500 je Seite, `JOURNAL_PAGE`). */
 const MAX_PAGES = 100
 
-export type CatchUpResult = { readonly cursor: EventId } | Refused<'expired'>
+type CatchUpResult = { readonly cursor: EventId } | Refused<'expired'>
 
 export async function catchUp(
   events: Pick<EventsApi, 'since'>,

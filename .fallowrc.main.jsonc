@@ -160,6 +160,8 @@
         "src/preload/**",
         // Der Erweiterungs-Host-Prozess (architecture/115): Seine Zone steht in .fallowrc.jsonc.
         "src/extension-host/**",
+        // Typenpaket und Vorlage für Erweiterungen (erweiterungen/09): Ihre Zone steht in .fallowrc.jsonc.
+        "packages/**",
         "src/renderer/**",
         "tests/**",
         "scripts/**",
