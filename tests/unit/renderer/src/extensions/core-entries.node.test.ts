@@ -51,9 +51,16 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'on' },
         parts: 'main'
       },
-      // Die Inbox und die Canvas sind seit erweiterungen/08 Kern-Erweiterungen.
+      // Die Inbox, die Canvas und die Worktrees sind seit erweiterungen/08 Kern-Erweiterungen.
       { id: 'inbox', name: { de: 'Inbox', en: 'Inbox' }, origin: 'core', state: { kind: 'on' }, parts: 'main' },
-      { id: 'canvas', name: { de: 'Canvas', en: 'Canvas' }, origin: 'core', state: { kind: 'on' }, parts: 'main' }
+      { id: 'canvas', name: { de: 'Canvas', en: 'Canvas' }, origin: 'core', state: { kind: 'on' }, parts: 'main' },
+      {
+        id: 'worktrees',
+        name: { de: 'Worktrees', en: 'Worktrees' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      }
     ])
   })
 
