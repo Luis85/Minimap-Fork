@@ -56,6 +56,11 @@ describe('Rechte je Abschnitt (Ticket 54)', () => {
     expect(withRole({ ...right, role: 'suggest' }, 'edit')).toEqual(right)
     expect(withRole(right, 'private')).toEqual({ ...right, role: 'private' })
     expect(withRole(withRole(right, 'private'), 'edit')).toEqual(right)
+    // Bearbeiten ohne Bestätigung → Vorschlagen → Bearbeiten: die Bestätigung bleibt gespeichert und sichtbar.
+    const automatic = { ...right, confirm: false }
+    const back = withRole(withRole(automatic, 'suggest'), 'edit')
+    expect(back).toEqual({ ...automatic, confirm: true })
+    expect(rightControls(back, { base: false }).confirm).toEqual({ checked: true, disabled: false })
   })
 
   it('zeigt Häkchen nach Wirkung: Privat sperrt Grundkontext und Export, nur Bearbeiten lässt die Bestätigung frei', () => {

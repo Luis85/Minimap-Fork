@@ -21,13 +21,17 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
   const layouts = shallowRef<Record<string, SectionLayout[]>>({})
   const access = shallowRef<Record<string, AccessState>>({})
 
+  /** Eine abgelehnte oder fehlende Antwort gilt als nicht gesichert; die Ansicht bleibt dann ungeladen. */
+  const failed = { reason: 'storage' as const }
   async function loadLayout(id: string) {
-    const layout = contexts.settle(await api.workContexts.structure({ id }))
+    const reply = await api.workContexts.structure({ id }).catch(() => failed)
+    const layout = contexts.settle(reply ?? failed)
     if (layout) layouts.value = { ...layouts.value, [id]: layout }
     return layout
   }
   async function loadAccess(id: string) {
-    const state = contexts.settle(await api.workContexts.access({ id }))
+    const reply = await api.workContexts.access({ id }).catch(() => failed)
+    const state = contexts.settle(reply ?? failed)
     if (state) access.value = { ...access.value, [id]: state }
     return state
   }
@@ -42,6 +46,8 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
   }
   /** Ändert ein Feld eines Abschnitts; die anderen bleiben, wie sie sind. */
   function patch(id: string, item: SectionLayout, next: Partial<Omit<SectionChange, 'section'>>) {
+    // Ohne gelesene Struktur gäbe es nur Vorgaben, die gespeicherte Werte überschrieben.
+    if (!layouts.value[id]) return Promise.resolve(false)
     const { section, name, hidden, base } = { ...item, ...next }
     return setSection(id, { section, hidden, base, ...(name !== undefined && { name }) })
   }
@@ -59,12 +65,16 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
     if (state) access.value = { ...access.value, [id]: state }
     return !!state
   }
-  const currentRight = (id: string, section: string) => rightOf(access.value[id]?.sections ?? [], section)
-  /** Nur die Rolle; Bestätigung und Export bleiben, wie sie gespeichert sind. */
+  /** Die gespeicherten Rechte eines Abschnitts; ohne gelesenen Stand keine, dann wird nichts geschickt. */
+  function changeRight(id: string, section: string, next: (right: SectionRight) => SectionRight) {
+    const state = access.value[id]
+    return state ? setRight(id, next(rightOf(state.sections, section))) : Promise.resolve(false)
+  }
+  /** Nur die Rolle; Export bleibt, Bestätigung nimmt sie nie weg (`withRole`). */
   const setRole = (id: string, section: string, role: SectionRight['role']) =>
-    setRight(id, withRole(currentRight(id, section), role))
+    changeRight(id, section, (right) => withRole(right, role))
   const setTick = (id: string, section: string, tick: Tick, value: boolean) =>
-    setRight(id, { ...currentRight(id, section), [tick]: value })
+    changeRight(id, section, (right) => ({ ...right, [tick]: value }))
 
   async function revoke(id: string, grantId: string) {
     const revoked = contexts.settle(await api.workContexts.revoke({ id, grantId }))

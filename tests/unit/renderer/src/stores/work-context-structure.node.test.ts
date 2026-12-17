@@ -51,6 +51,7 @@ describe('Struktur, Rechte und Aufgaben eines Stands (M15, Ticket 54)', () => {
   it('Grundkontext ändert nur die Struktur und behält Name und Sichtbarkeit', async () => {
     api.answer(contract.workContexts.setSection, ({ change }) => ({ value: [{ ...goal, ...change }] }))
     const store = useWorkContextStructureStore()
+    store.layouts = { [id]: [goal] }
     await store.patch(id, goal, { base: false })
     expect(api.workContexts.setSection).toHaveBeenCalledWith({
       id,
@@ -92,5 +93,20 @@ describe('Struktur, Rechte und Aufgaben eines Stands (M15, Ticket 54)', () => {
     await vi.waitFor(() => expect(store.layouts[id]).toEqual([{ ...goal, hidden: true }]))
     api.emit('workContexts.accessChanged', { id })
     await vi.waitFor(() => expect(api.workContexts.access).toHaveBeenCalledTimes(2))
+  })
+
+  it('schickt ohne gelesene Rechte oder Struktur nichts: keine Vorgaben über gespeicherte Werte', async () => {
+    api.answer(contract.workContexts.access, () => ({ reason: 'busy' }))
+    api.workContexts.structure.mockRejectedValue(new Error('weg'))
+    const store = useWorkContextStructureStore()
+    await store.load(id)
+    expect(useWorkContextsStore().problem).not.toBeNull()
+    expect(store.layouts[id]).toBeUndefined()
+    expect(store.access[id]).toBeUndefined()
+    expect(await store.setRole(id, 'goal', 'edit')).toBe(false)
+    expect(await store.setTick(id, 'goal', 'export', true)).toBe(false)
+    expect(await store.patch(id, goal, { hidden: true })).toBe(false)
+    expect(api.workContexts.setSectionRight).not.toHaveBeenCalled()
+    expect(api.workContexts.setSection).not.toHaveBeenCalled()
   })
 })

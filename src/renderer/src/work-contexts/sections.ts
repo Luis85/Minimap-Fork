@@ -69,8 +69,12 @@ export function rightControls(right: SectionRight, layout: Pick<SectionLayout, '
   }
 }
 
-/** Eine neue Rolle ändert nur die Rolle; Bestätigung und Export bleiben, wie sie gespeichert sind. */
-export const withRole = (right: SectionRight, role: SectionRight['role']): SectionRight => ({ ...right, role })
+/**
+ * Eine neue Rolle nimmt kein Häkchen weg. „Vorschlagen“ verlangt stets eine Annahme und speichert die
+ * Bestätigung deshalb mit: Wer danach „Bearbeiten“ wählt, behält sie (D21, Clickdummy Weg 05).
+ */
+export const withRole = (right: SectionRight, role: SectionRight['role']): SectionRight =>
+  role === 'suggest' ? { ...right, role, confirm: true } : { ...right, role }
 
 interface GrantGroup {
   agent: string

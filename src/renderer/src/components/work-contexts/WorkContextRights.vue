@@ -18,13 +18,15 @@ const props = defineProps<{ id: string; keys: string[] }>()
 const t = useMessages()
 const structure = useWorkContextStructureStore()
 const words = computed(() => t.value.workContextStructure)
+/** Erst mit gelesenen Rechten und gelesener Struktur: Vorgaben würden gespeicherte Häkchen überschreiben. */
+const loaded = computed(() => !!structure.access[props.id] && !!structure.layouts[props.id])
 const ROLES: SectionRight['role'][] = ['private', 'read', 'suggest', 'edit']
 
 const rows = computed(() => {
   const rights = structure.access[props.id]?.sections ?? []
   return allSections(structure.layouts[props.id] ?? [], props.keys).map((item) => ({
     item,
-    name: sectionName(item, words.value.kinds),
+    name: sectionName(item, { ...t.value.workContexts.editor.sections, ...words.value.kinds }),
     controls: rightControls(rightOf(rights, item.section), item)
   }))
 })
@@ -39,7 +41,7 @@ function base(item: SectionLayout, event: Event): void {
 </script>
 
 <template>
-  <section class="rights">
+  <section v-if="loaded" class="rights">
     <h2>{{ words.rights.sections }}</h2>
     <div v-for="row in rows" :key="row.item.section" class="right">
       <b>{{ row.name }}</b>
@@ -79,7 +81,7 @@ function base(item: SectionLayout, event: Event): void {
       </label>
     </div>
   </section>
-  <WorkContextGrants :id="id" />
+  <WorkContextGrants v-if="loaded" :id="id" />
 </template>
 
 <style scoped>

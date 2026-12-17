@@ -16,7 +16,10 @@ const t = useMessages()
 const structure = useWorkContextStructureStore()
 const words = computed(() => t.value.workContextStructure)
 const sections = computed(() => allSections(structure.layouts[props.id] ?? [], props.keys))
-const nameOf = (item: SectionLayout) => sectionName(item, words.value.kinds)
+const nameOf = (item: SectionLayout) =>
+  sectionName(item, { ...t.value.workContexts.editor.sections, ...words.value.kinds })
+/** Erst mit gelesener Struktur; sonst gäbe es nur Vorgaben statt der gespeicherten Werte. */
+const loaded = computed(() => !!structure.layouts[props.id])
 const draftName = ref('')
 
 function rename(item: SectionLayout, event: Event): void {
@@ -32,7 +35,7 @@ async function add(): Promise<void> {
 </script>
 
 <template>
-  <ol class="structure">
+  <ol v-if="loaded" class="structure">
     <li v-for="(item, index) in sections" :key="item.section" :class="{ hidden: item.hidden }">
       <input
         type="text"
@@ -66,7 +69,7 @@ async function add(): Promise<void> {
       </button>
     </li>
   </ol>
-  <form class="add-section" @submit.prevent="add">
+  <form v-if="loaded" class="add-section" @submit.prevent="add">
     <input
       v-model="draftName"
       type="text"
