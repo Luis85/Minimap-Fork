@@ -346,7 +346,7 @@ Die eine Stelle, an der aus Adaptern und Funktionen der Hauptprozess entsteht: `
 _Avoid_: Bootstrap, Container, Composition Root (im deutschen Text)
 
 **Verbindung**:
-Ein Client des Hauptprozesses, der über den Vertrag spricht: heute ein Fenster, später der Erweiterungs-Host oder ein lokaler Client (ADR 0024). Jede Route bekommt ihren Absender als Verbindung; ihre Kennung vergibt der Hauptprozess. Was nur ein Fenster kann (Fokus, Kontextmenü, Systemdialog, Zwischenablage, Terminals), verlangt die Verbindung eines Fensters. Im Code `Connection` mit `ConnectionId`, beim Fenster `WindowConnection` (`src/main/ports/connection.ts`).
+Ein Client des Hauptprozesses, der über den Vertrag spricht: heute ein Fenster, später der Erweiterungs-Host oder ein lokaler Client (ADR 0024). Jede Route bekommt ihren Absender als Verbindung; ihre Kennung vergibt der Hauptprozess. Was nur ein Fenster kann (Fokus, Kontextmenü, Systemdialog, Zwischenablage, Terminals), verlangt die Verbindung eines Fensters. Welche Arten einen Eintrag des Vertrags rufen dürfen, nennt er mit `clients` (ohne Angabe nur Fenster); jede andere weist der Router ab. Im Code `Connection` mit `ConnectionId`, beim Fenster `WindowConnection` (`src/main/ports/connection.ts`).
 _Avoid_: Seite (als Absender), Client (allein), Socket
 
 **Bereich einer Verbindung** (beim Fenster: **Fenster-Bereich**):
