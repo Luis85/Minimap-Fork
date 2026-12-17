@@ -29,3 +29,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q51, Q52, Q60, Q64. [Übergabe und
 - 2026-12-17 Review-Befund behoben: eine übernommene Empfehlung macht die unabhängige Review nicht mehr veraltet, die Schnellabnahme bleibt möglich (e15d38651)
 - 2026-12-17 Review-Befund behoben: eine schon übernommene Empfehlung wird nicht doppelt geschrieben, der Knopf verschwindet (746b7061c)
 - 2026-12-17 Review-Befund behoben: Minimaps eigene Prüfartefakte (Ticket-Markdown, issues/assets/, issues/runbooks/) sperren Schnellabnahme, Wiederholung und Rückgabe-Snapshot nicht mehr (1aaea332d, 533f0af11)
+- 2026-12-17 Review-Befund behoben: Fachlogik aus IPC-Routen und app/ in Funktionsordner verschoben (workflow/, independent-review/), Verhalten unverändert (2d7bc3655)

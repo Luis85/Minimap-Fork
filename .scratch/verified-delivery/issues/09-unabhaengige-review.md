@@ -33,3 +33,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q33, Q35, Q39, Q74. [Übergab
 - 2026-12-17 Review-Befund behoben: Prüfmaterial einmal kodiert und samt Auftrag im Budget, `issues/assets/` ausgelassen, binäre Dateien als `binary` gelistet; Auftrag je Sprache aus `shared/workflow/independent-review.ts` (742dd8df3, e15d38651)
 - 2026-12-17 Review-Befund behoben: die Review liest Liste und Diffs aus eigenem Stand, ein Neuladen der Ansicht stört sie nicht (ac1914f75)
 - 2026-12-17 Review-Befund behoben: nicht gezeigte binäre Dateien stehen im Bericht immer unter ungeprüft; eine schon übernommene Empfehlung wird nicht noch einmal ins Ticket geschrieben (746b7061c)
+- 2026-12-17 Review-Befund behoben: Fachlogik aus IPC-Routen und app/ in Funktionsordner verschoben (workflow/, independent-review/), Verhalten unverändert (2d7bc3655)
