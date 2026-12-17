@@ -4,7 +4,7 @@
 
 ## Geltungsbereich
 
-Ein Index zeigt alle Einträge einer Art im aktuellen Projektordner. Die Detailansicht verwaltet einen einzelnen Eintrag. Der Name öffnet die Details. „Öffnen“ wechselt direkt ins fachliche Werkzeug. Die Sidebar ist der Schnellzugriff. Alle drei Sichten teilen dieselben Identitäten, Favoriten und Archivzustände.
+Ein Index zeigt alle Einträge einer Art im aktuellen Projektordner. Die Detailansicht verwaltet einen einzelnen Eintrag. Bei Entwürfen und Prototypen öffnet der Name die Details. „Öffnen“ wechselt ins fachliche Werkzeug. Bei Features führt der Name direkt zur [Arbeitsfläche](../issues/64-feature-arbeitsflaeche.md). „Verwalten“ öffnet die allgemeinen Details. Die Sidebar ist der Schnellzugriff. Alle drei Sichten teilen dieselben Identitäten, Favoriten und Archivzustände.
 
 Im HTML-Prototyp stehen dafür die gemeinsamen Funktionen `catalogIndex`, `catalogRows` und `catalogDetail` sowie die Studio-Zuordnung in `catalogRecords` und `studioGroups`. Die folgenden Vue-Komponenten sind ein Entwurf für die App.
 
@@ -33,7 +33,7 @@ Vorgeschlagener Ort ist `src/renderer/src/components/ui/`. Der fachliche Adapter
 
 | Typ | Anlegen | Lesen und öffnen | Bearbeiten und archivieren |
 |---|---|---|---|
-| Entwurf | Erste Nachricht in der Ideation senden | Actor, Idee und Gespräch | Anzeigename und Notiz. „In Feature umwandeln“ führt das Gespräch am neuen Feature weiter. |
+| Entwurf | Erste Nachricht in der Ideation senden | Actor, Idee und Gespräch | Anzeigename und Notiz. „In Feature umwandeln“ erhält das Interview und öffnet einen getrennten Feature-Chat. |
 | Feature | Entwurf in ein neues, automatisch favorisiertes Feature umwandeln | Stabile Feature-ID, Interview, Research-Status und Prototypen | Anzeigename und Notiz. Die Person startet die Research getrennt. Historische Research-Definitionen bleiben unverändert. |
 | Prototyp | Flow eines Features prüfen und freigeben, bestehende Prototypquelle hinzufügen oder eine Idee beginnen | Neueste Version, Versionsanzahl, Feature, Test und Verlauf | Anzeigename und Notiz der gesamten Familie. Archivierung bewahrt alle Versionen. |
 

@@ -28,10 +28,21 @@ Die Sterne für gespeicherte Entwürfe und Features bleiben im normalen Beispiel
 
 1. Suche im Entwurfsindex nach „Lieferfenster reservieren“. Ein Klick auf den Namen zeigt die Details. „Öffnen“ führt direkt zum Gespräch.
 2. Ändere über „Bearbeiten“ den Anzeigenamen und die Notiz. Das ursprüngliche Interview bleibt als Quelle erhalten.
-3. Wähle „In Feature umwandeln“. Der Entwurf verschwindet aus der Liste und das neue Feature wird automatisch favorisiert. Öffne das Interview unter „Features“. Starte die Research erst, wenn der Entwurf für dich passt.
+3. Wähle „In Feature umwandeln“. Der Entwurf verschwindet aus der Liste und das neue Feature wird automatisch favorisiert. Die Arbeitsfläche öffnet sich direkt. Über „Interview“ kommst du zum bisherigen Gespräch zurück. Starte die Research erst, wenn der Entwurf für dich passt.
 4. Über „Neues Feature“ wählst du einen Entwurf oder beginnst mit einer Idee. „Neuer Prototyp“ bietet vorhandene Flows und den Einstieg für externe Quellen an.
 
 Die Verwaltung speichert Anzeigenamen, Notizen und Archivstatus im lokalen Browser je Beispielprojekt. Der große Bestand und neu erzeugte Prototypen bleiben auf den offenen Tab beschränkt.
+
+## Feature-Arbeitsfläche
+
+Öffne [Warenkorb teilen](clickdummy.html?bestand=gross#feature=F-04) oder klicke im Feature-Index auf einen Namen. In der Sidebar öffnet der Name die Arbeitsfläche und der Pfeil die zugehörigen Werkzeuge.
+
+1. Prüfe links die Research, den Ablauf und den Prototyp mit vier Versionen. Öffne den Prototyp und kehre über „Zum Feature“ zurück.
+2. Wähle rechts „Neuer User Flow“ und schreibe `Warenkorb öffnen → Link erzeugen → Link teilen`. Wähle „Vorschlag prüfen“. Ändere den Namen und die Schritte. Erst die Übernahme legt den Ablauf an.
+3. Wähle „Im Chat bearbeiten“ und schreibe `Schritt 2: Kurzlink erzeugen`. Vergleiche den Vorschlag mit der bisherigen Fassung. Nach der Übernahme zeigt der Editor beide Versionen. Die bereits freigegebene Prototypversion bleibt unverändert.
+4. Über „Interview“ erreichst du das ursprüngliche Gespräch mit seinem eigenen Entwurf. „Definition“ zeigt die Grundlage. Im Feature-Chat startet eine Frage zur Research keinen Auftrag. Erst die Bestätigung über „Research starten“ oder „Neue Runde“ löst die Simulation aus.
+
+Der Feature-Chat verwendet die nativen Komponenten. Die Antworten sind regelbasiert. Die normale Probe speichert den Feature-Chat, seinen Textentwurf und übernommene Chat-Flows lokal. Noch offene Vorschläge, erzeugte Prototypen und der große Beispielbestand bleiben im Tab. Bei schmalem Fenster schaltet „Chat“ zwischen den Ansichten um.
 
 ## Agents und Inbox
 
@@ -158,11 +169,11 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 1. Schreib direkt in den Chat oder wähle eine Beispielsituation. Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Erst die erste gesendete Nachricht startet die Refinement-Session.
 2. Beantworte die nächste Frage. Passe rechts den Entwurf an. Der Chat behält den Wortlaut deiner Antworten. Kehre über „Ideation“ auf die Startseite zurück und öffne das Gespräch unter „Interview fortsetzen“. Auch nach dem Neuladen ist eine noch nicht gesendete Antwort vorhanden.
 3. Öffne den Feature Backlog. Der Entwurf zählt noch nicht als Feature. „Idee ausarbeiten“ führt hier und aus der Kopfzeile in den Chat.
-4. Wähle „In Feature umwandeln“ oder ordne den Entwurf einem bestehenden Feature zu. Öffne am Feature „Feature Research“. Prüfe die Frage und den aufklappbaren Auftrag für `feature-discovery-research`. Abbrechen erhält das Feature ohne einen Research-Auftrag.
-5. Starte die Research und schreibe im Interview weiter. Der Actor arbeitet mit einer Kopie des Entwurfs. Über „Details“ kannst du die Simulation vorzeitig abschließen. Beim Verlassen des Studios ist die Runde auch über „Agents und Inbox“ erreichbar. Nach einem Neuladen kann eine unterbrochene Runde über „Runde fortsetzen“ neu simuliert werden.
-6. Öffne „Flow prüfen“. Frage „Warum dieser Flow?“ oder lass dir eine Alternative zeigen. Probiere „Schritt 2: Artikel scannen“ und „Neuer Schritt: Menge bestätigen“. Weitere Texte landen als Designhinweis in der Übergabe. Bearbeite rechts direkt die Schritte und ihre Reihenfolge. Die Auswahl der Research-Beiträge und eigene Befunde mit Quelle bleiben pro Runde erhalten.
+4. Wähle „In Feature umwandeln“ oder ordne den Entwurf einem bestehenden Feature zu. Wähle am Feature „Research starten“. Prüfe die Frage und den aufklappbaren Auftrag für `feature-discovery-research`. Abbrechen erhält das Feature ohne einen Research-Auftrag.
+5. Starte die Research und schreibe im Feature-Chat oder über „Interview“ im bisherigen Gespräch weiter. Der Actor arbeitet mit einer Kopie des Entwurfs. Über „Details“ kannst du die Simulation vorzeitig abschließen. Beim Verlassen des Studios ist die Runde auch über „Agents und Inbox“ erreichbar. Nach einem Neuladen kann eine unterbrochene Runde über „Runde fortsetzen“ neu simuliert werden.
+6. Wähle in der Arbeitsfläche „Flow prüfen“. Frage „Warum dieser Flow?“ oder lass dir eine Alternative zeigen. Probiere „Schritt 2: Artikel scannen“ und „Neuer Schritt: Menge bestätigen“. Weitere Texte landen als Designhinweis in der Übergabe. Bearbeite rechts direkt die Schritte und ihre Reihenfolge. Die Auswahl der Research-Beiträge und eigene Befunde mit Quelle bleiben pro Runde erhalten.
 7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Bei vorbereiteten Mustern folgt der Testfortschritt deinen Aktionen. „Eigener Leitfaden“ zeigt die vereinbarten Schritte separat. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
-8. Probiere „Zur Research“ und „Interview fortsetzen“. Auch eine ungesendete Antwort bleibt stehen. Weitere Runden sind über die Auswahl „Research-Runde“ erreichbar. „Als User Flow öffnen“ überträgt die freigegebene Fassung in den Flow-Editor.
+8. Probiere „Zur Research“ und „Interview“. Auch eine ungesendete Antwort bleibt stehen. Weitere Runden sind über die Auswahl „Research-Runde“ erreichbar. „Als User Flow öffnen“ überträgt die freigegebene Fassung in den Flow-Editor.
 
 ## Elementfeedback und gemeinsame Freigabe
 

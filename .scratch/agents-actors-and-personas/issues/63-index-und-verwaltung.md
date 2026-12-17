@@ -12,7 +12,7 @@
 
 - [ ] Ohne Suchbegriff zeigt jeder Abschnitt nur seine aktiven Favoriten und „Alle anzeigen“. Der Index bleibt auch ohne Favoriten erreichbar.
 - [ ] „Alle anzeigen“ öffnet auch bei leerem Bestand den typgebundenen Index. Suche, Sortierung, Favoriten- und Archivfilter funktionieren für alle drei Arten.
-- [ ] Der Name öffnet die Details, „Öffnen“ das Werkzeug. Die Detailansicht zeigt die Beziehungen und führt zur Bearbeitung. Der Rückweg erhält den Listenkontext.
+- [ ] Der Name öffnet die Details, „Öffnen“ das Werkzeug. Beim Feature öffnet der Name die Arbeitsfläche und „Verwalten“ die Details. Die Detailansicht zeigt die Beziehungen und führt zur Bearbeitung. Der Rückweg erhält den Listenkontext.
 - [ ] „In Feature umwandeln“ ist im Interview und in den Entwurfsdetails erreichbar. Das neue Feature erhält den Stern automatisch. Der Entwurf verschwindet. Gespräch, Name, Notiz und offene Antwort bleiben erhalten. Erst der ausdrückliche Research-Start legt einen Auftrag an.
 - [ ] Anzeigename und Notiz lassen sich ändern. Archivierung und Wiederherstellung betreffen genau eine Identität, einschließlich aller Versionen eines Prototyps. Verknüpfungen und Sterne bleiben erhalten.
 - [ ] Für die App sind Präsentationskomponenten und fachliche Adapter getrennt spezifiziert. Die spätere Implementierung testet getrennte Adapter, Lade- und Fehlerzustände und den Schutz ungespeicherter Änderungen.

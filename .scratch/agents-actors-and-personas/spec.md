@@ -122,6 +122,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [61 · Vom Interview über die Research zum ersten klickbaren Flow](issues/61-research-zum-flow.md)
 - [62 · Elementfeedback gemeinsam zur nächsten Version entwickeln](issues/62-elementfeedback.md)
 - [63 · Gemeinsame Index- und CRUD-Ansichten](issues/63-index-und-verwaltung.md)
+- [64 · Feature-Arbeitsfläche mit Agentenchat](issues/64-feature-arbeitsflaeche.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -179,5 +180,8 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I25** „Alle anzeigen“ öffnet den Index der jeweiligen Art im Hauptbereich. Entwürfe, Features und Prototypen teilen [Index und CRUD-Ansicht](specs/index-und-verwaltung.md) als wiederverwendbares Muster für die App.
 - **I26** Archivieren und Wiederherstellen betreffen jeweils nur einen Eintrag. Verknüpfungen bleiben erhalten. Die Archivierung eines Prototyps gilt für seine gesamte Versionsfamilie.
 - **I27** Das neue Feature wird automatisch favorisiert. Der Entwurf entfällt als eigener Eintrag. Interview, offene Antwort, Anzeigename und Notiz bleiben am Feature erhalten. Bis zum ersten Research-Start zeigt die Verwaltung „Research offen“.
+- **I28** Der Feature-Name öffnet eine breite Arbeitsfläche mit Research, User Flows und Prototypen. Rechts beginnt ein eigener Chat mit dem Agenten. Die bisherige Definition liefert den Kontext. Der Verlauf des Interviews bleibt getrennt erreichbar.
+- **I29** Im Feature-Chat lassen sich neue Flows und Änderungen an bestehenden Flows vorschlagen. Die Person prüft und bearbeitet den Vorschlag vor der Übernahme. Änderungen an bestehenden Flows erzeugen eine neue Version. Prototypen ändern sich dabei nicht.
+- **I30** Jede aktive Prototypfamilie erscheint genau einmal mit ihrer neuesten Fassung. Der Weg aus Research, Flow-Editor, Interview und Prototyp führt zum zugehörigen Feature zurück. [Arbeitsfläche](issues/64-feature-arbeitsflaeche.md)
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

@@ -28,6 +28,8 @@ Die [Ideation](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdum
 
 „In Feature umwandeln“ entfernt den Entwurf aus dem Index und legt sofort ein favorisiertes Feature mit dem bisherigen Gespräch an. Die Research startet erst nach ausdrücklicher Freigabe am Feature. Auf die Research folgt ein Vorschlag für den ersten User Flow. Die Person passt die Schritte an und gibt die Übergabe an `ui-clickdummy` frei. Im [Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) sind beide Skill-Aufträge kopierbar. Die Rückmeldungen der KI und die Ergebnisse der Skills sind simuliert.
 
+Die [Feature-Arbeitsfläche](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#feature=F-04) zeigt links Research, User Flows und die jeweils neueste Prototypversion. Der Chat rechts verwendet die Definition als Kontext. „Interview“ öffnet den ursprünglichen Verlauf mit seinem eigenen Entwurf. Wähle im Chat einen bestehenden Flow und schreibe zum Beispiel `Schritt 2: Kurzlink erzeugen`. Erst die Übernahme im Prüfdialog speichert die neue Flow-Version. Der Prototyp behält seine freigegebene Fassung.
+
 ## Bisheriger App-Flow 01 · Von der Idee zur zweiten spielbaren Version
 
 **Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)

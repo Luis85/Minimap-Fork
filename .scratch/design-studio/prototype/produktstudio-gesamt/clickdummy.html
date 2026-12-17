@@ -3050,6 +3050,63 @@ h2 {
 }
 #studioSide .agentGroup .deskPerson{padding-block:4px}
 #studioSide :is(.profileEntry,.studioEntry){display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
+/* Feature-Arbeitsfläche mit eigenem, an die Definition gebundenem Gespräch */
+#studioSide .featureToggle{display:grid;place-items:center;flex:none;width:24px;height:28px;border:0;border-radius:var(--radius-s);background:none;color:var(--muted)}
+#studioSide .featureToggle:hover{color:var(--text);background:var(--line)}
+#studioSide .featureToggle .ui-icon{width:14px;height:14px}
+#studioSide .featureToggle+.navRow{padding-left:0}
+#studioSide .featureToggle+.navRow .ui-icon{display:none}
+#work .spaceNav{min-height:54px;gap:6px;flex:none}
+#work .spaceNav>.ui-icon{width:15px;height:15px;color:var(--muted)}
+#work .spaceNav .spaceToggle{display:none}
+#work .featureSpace{display:grid;grid-template-columns:minmax(0,1fr) clamp(324px,34cqi,460px);min-height:0;overflow:hidden}
+#work .spaceWork{overflow:auto;min-width:0;scrollbar-width:thin}
+#work .spaceContent{max-width:970px;margin:auto;padding:clamp(18px,3cqi,36px);display:grid;gap:26px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+#work .spaceContent h1{font-size:clamp(21px,2.4cqi,29px);line-height:1.24;letter-spacing:-.025em;margin:4px 0 10px}
+#work .spaceContent h2{font-size:var(--text-l);font-weight:600;line-height:1.4;margin:0}
+#work .spaceContent p{margin:4px 0 0;line-height:1.55;color:var(--muted);max-width:68ch}
+#work .spaceContent small,#work .spaceChat small{font-size:var(--text-m);color:var(--muted);font-weight:400}
+#work .spaceContent h2 small{margin-left:6px;font-variant-numeric:tabular-nums}
+#work .spaceResearch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:15px 18px;border:1px solid var(--line);border-radius:var(--radius-l);background:var(--sidebar)}
+#work .spaceResearch>div:first-child{flex:1 1 250px}
+#work .spaceResearch h2{margin-top:4px}
+#work .spaceResearch p{font-size:var(--text-m)}
+#work .spaceControls,#work .spaceLine,#work .spaceAgent,#work .spaceActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#work .spaceLine{justify-content:space-between}
+#work .spaceContent section>.spaceLine{border-bottom:1px solid var(--line);padding-bottom:10px}
+#work .spaceFlow{padding:16px 0;border-bottom:1px solid var(--line)}
+#work .spaceFlow:last-child{padding-bottom:0;border-bottom:0}
+#work .spaceFlow ol{display:flex;align-items:center;flex-wrap:wrap;gap:10px 0;list-style:none;padding:0;margin:16px 0;counter-reset:step}
+#work .spaceFlow li{display:flex;align-items:center;max-width:100%;gap:7px;line-height:1.4;font-size:var(--text-m);counter-increment:step}
+#work .spaceFlow li:before{content:counter(step);width:21px;height:21px;display:grid;place-items:center;border:1px solid var(--line-strong);color:var(--accent);border-radius:50%;font-size:var(--text-s);flex:none}
+#work .spaceFlow li:not(:last-child):after{content:'→';padding:0 10px 0 4px;color:var(--muted)}
+#work .spaceActions{justify-content:flex-end}
+#work .spacePrototype{background:none;font:inherit;color:var(--text);text-align:left;width:100%;border:0;display:flex;gap:12px;align-items:center;padding:14px 6px;border-radius:var(--radius-m);cursor:pointer}
+#work .spacePrototype:hover{background:var(--hover)}
+#work .spacePrototype span{flex:1;min-width:0}
+#work .spacePrototype small{display:block;margin-top:4px}
+#work .spacePrototype .ui-icon{width:19px;height:19px;color:var(--muted);flex:none}
+#work .spaceEmpty{padding:12px 0;font-size:var(--text-m)}
+#work .spaceChat{display:flex;flex-direction:column;min-height:0;min-width:0;padding:18px 16px;gap:12px;border-left:1px solid var(--line);background:var(--sidebar)}
+#work .spaceAgent{gap:10px;overflow-wrap:anywhere}
+#work .spaceAgent small{display:block}
+#work .spaceHistory{min-height:0;flex:1;overflow:auto;scrollbar-width:thin}
+#work .spaceContext{display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--muted);font-size:var(--text-m)}
+#work .spaceContext select{min-width:0;flex:1;text-overflow:ellipsis}
+#work .spaceChat .nativeMount{max-height:42vh;overflow:auto}
+#work .spaceChat .nativeSearch{background:var(--sidebar)}
+#work .spaceActions .button,#work .spaceControls .button{white-space:normal;height:auto;min-height:32px}
+#work .spaceDefinition{line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#work #dialog:has(#spaceCheckHint) ol{padding-left:22px;line-height:1.65;overflow-wrap:anywhere}
+@container(max-width:730px){
+ #work .featureSpace{grid-template-columns:minmax(0,1fr)}
+ #work .featureSpace:not(.chatOpen) .spaceChat,#work .featureSpace.chatOpen .spaceWork{display:none}
+ #work .spaceNav .spaceToggle{display:inline-flex}
+ #work .spaceNav{padding:8px;gap:4px}
+ #work .spaceNav .button{padding-inline:7px}
+ #work .spaceNav>.ui-icon,#work .spaceNav>b{display:none}
+ #work .spaceChat{border-left:0}
+}
 #studioSide .studioEntry .navRow{flex:1;min-width:0;width:auto;margin:0;padding-right:2px;background:transparent}
 #studioSide .studioEntry:has([aria-current]){background:var(--selected)}
 #studioSide .studioEntry:has([aria-current]) .navRow{background:transparent}
@@ -5748,8 +5805,9 @@ function currentTool(key){
 function featureNode(id,title,info,matchingTools){
   const active=frameState.scope===id
   const open=studioList.query.trim()?Boolean(matchingTools)!==studioList.searchFolded.has(id):frameState.expanded.has(id)
-  const row=studioEntry(linkRow('toggle:'+id,open?'down':'right',title,false,info?id:'').replace(
-    'data-side=', 'aria-expanded="'+open+'" data-side='),'feature'+id,title)
+  const selected=active&&shell.active==='ideas'&&workspace.data.lab.screen==='feature'
+  const toggle=`<button class="featureToggle" data-side="toggle:${id}" aria-label="Werkzeuge für ${clean(title)}" aria-expanded="${open}">${glyph(open?'down':'right')}</button>`
+  const row=studioEntry(toggle+linkRow('feature:'+id,'file',title,selected,id==='sample'?'':id),'feature'+id,title)
   if(!open)return row
   const linked=workspace.data.lab.talks.map((t,i)=>({t,i})).filter(({t})=>t.feature===id)
   const interview=info&&(!matchingTools||matchingTools.has('interview'))
@@ -5757,7 +5815,7 @@ function featureNode(id,title,info,matchingTools){
       linked.length>1?'Interview · '+catalogName('talk'+i,t.values.title||t.speaker):'Interview',
       shell.active==='ideas'&&workspace.data.lab.screen==='chat'&&i===workspace.data.lab.selectedTalk)).join(''):''
   const research=info&&(!matchingTools||matchingTools.has('research'))
-    ?linkRow((info.count?'feature:':'research:')+id,'file','Feature Research',
+    ?linkRow('research:'+id,'file','Feature Research',
       active&&shell.active==='ideas'&&workspace.data.lab.screen==='result',info.count||'Offen'):''
   const tools=studioTools.filter(([key])=>!matchingTools||matchingTools.has(key))
     .map(([key,icon,label])=>linkRow('tool:'+id+':'+key,icon,label,active&&currentTool(key))).join('')
@@ -5835,9 +5893,9 @@ function catalogRows(keepPosition=false){
     const button=favoriteButton('data-catalog-star',row.key,clean(row.name+(row.starred?' aus Favoriten entfernen':' zu Favoriten hinzufügen')),row.starred)
     return `<div class="indexRow" data-record="${clean(row.key)}">
       ${row.archived?glyph(cfg.icon):button}
-      <button type="button" data-catalog="detail" class="recordName" title="Details anzeigen" data-key="${clean(row.key)}">${clean(row.name)}${row.note?'<small>'+clean(row.note)+'</small>':''}</button>
+      <button type="button" data-catalog="${kind==='features'&&!row.archived?'open':'detail'}" class="recordName"  title="Details anzeigen" data-key="${clean(row.key)}">${clean(row.name)}${row.note?'<small>'+clean(row.note)+'</small>':''}</button>
       <span class="reference">${clean(row.reference)}</span><span class="recordStatus">${clean(row.archived?'Archiviert':row.status)}</span>
-      ${row.archived?catalogButton('restore','Wiederherstellen','quiet',row.key):catalogButton('open','Öffnen '+glyph('right'),'quiet',row.key)}
+      ${row.archived?catalogButton('restore','Wiederherstellen','quiet',row.key):kind==='features'?catalogButton('detail','Verwalten','quiet',row.key):catalogButton('open','Öffnen '+glyph('right'),'quiet',row.key)}
     </div>`
   }).join(''):`<div class="indexEmpty"><p>${empty}</p>${view.query||view.filter!=='active'?catalogButton('clear','Alle aktiven Einträge anzeigen'):''}</div>`
   list.scrollTop=top
@@ -5857,7 +5915,7 @@ function catalogDetail(row,mode,records){
         <div class="recordActions">${catalogButton('archiveNow','Archivieren','primary',row.key)}${catalogButton('detail','Abbrechen','quiet',row.key)}</div>`:
         `<p>${clean(row.summary)}</p>${row.note?'<h2>Notiz</h2><p>'+clean(row.note)+'</p>':''}
         <div class="recordActions">${row.archived?catalogButton('restore','Wiederherstellen','primary',row.key):
-        catalogButton('open',row.kind==='features'&&row.status==='Research offen'?'Interview öffnen':'Öffnen','primary',row.key)+
+        catalogButton('open','Öffnen','primary',row.key)+
         (row.kind==='interviews'?catalogButton('convert','In Feature umwandeln','',row.key):'')+
         catalogButton('edit','Bearbeiten','',row.key)+catalogButton('archive','Archivieren','quiet',row.key)}</div>`}`}
       ${mode==='detail'&&row.kind==='features'&&!row.archived?workspace.data.lab.talks.map((t,i)=>t.feature===row.feature?
@@ -5911,7 +5969,10 @@ function indexAction(action,key){
   if(action==='conversation')return pickSide('interview:'+key)
   if(!record)return
   if(action==='convert'&&record.kind==='interviews'&&!record.archived)return workspace.convertDraft(Number(record.open.split(':')[1]))
-  if(action==='open')return pickSide(record.open)
+  if(action==='open'){
+    if(view.mode==='index')view.scroll=catalogHost.querySelector('.indexList').scrollTop
+    return pickSide(record.open)
+  }
   if(action==='detail'||action==='related'){
     studioList.recent.set(record.key,++studioList.clock)
     updateSide()
@@ -5948,7 +6009,7 @@ function choosePrototypeSource(){
       taskDialog.close()
       const source=form.get('source')
       if(source==='external')return studioMenu()
-      pickSide(source)
+      pickSide(source.replace('feature:','research:'))
     })
 }
 function chooseInterview(){
@@ -6008,15 +6069,15 @@ function studioGroups(data,studio){
       row:()=>linkRow('interview:'+i,'chat',title,active,status)}
   }).filter(item=>!item.feature).reverse()
   const features=workspace.features().reverse()
-  if(studio)features.push({title:'Wareneingang · Beispiel'})
+  if(studio&&!features.some(f=>f.t.feature==='sample'))features.push({title:'Wareneingang · Beispiel'})
   const featureRows=features.map(f=>{
     const id=f.t?.feature||'sample'
     const title=catalogName('feature'+id,f.title)
-    const active=studio&&frameState.scope===id&&((shell.active==='ideas'&&['chat','result'].includes(data.screen)&&data.talks[data.selectedTalk]?.feature===id)||studioTools.some(([key])=>currentTool(key)))
+    const active=studio&&frameState.scope===id&&((shell.active==='ideas'&&['chat','result','feature'].includes(data.screen)&&data.talks[data.selectedTalk]?.feature===id)||studioTools.some(([key])=>currentTool(key)))
     return {key:'feature'+id,active,feature:id,search:[title,id],reference:f.t?id:'Beispiel',
       status:!f.t?'Vorlage':f.count?f.count+(f.count===1?' Research-Runde':' Research-Runden'):'Research offen',
       summary:f.t?.values.idea||'Beispiel für den Wareneingang und die Prüfung von Scan-Ereignissen.',
-      open:f.t?'feature:'+id:'tool:sample:flow',
+      open:'feature:'+id,
       tools:studio?[...studioTools,...(f.t?[['interview','chat','Interview']]:[]),...(f.t?[['research','file','Feature Research']]:[])]:[],
       row:matches=>studio?featureNode(id,title,f.t?f:null,matches):linkRow('feature:'+id,'board',title,false,id)}
   })
@@ -6181,7 +6242,7 @@ function nav(route) {
   if (route === 'ideas') {
     const l = workspace.data.lab
     const feature =
-      ['chat','result'].includes(l.screen)
+      ['chat','result','feature'].includes(l.screen)
         ? l.talks[l.selectedTalk]?.feature
         : l.screen === 'play'
           ? l.talks[l.rounds[l.current]?.talk]?.feature
@@ -6199,7 +6260,8 @@ function nav(route) {
     feature && !management && !Object.hasOwn(catalogKinds,route) && route !== 'ideas' && route !== 'backlog' && route !== 'review'
       ? feature.title + ' · Simulation'
       : 'Lokale Simulation'
-  if (shell.ready && route !== location.hash.slice(1).split('&')[0]) history.replaceState(null, '', '#' + route)
+  const destination=route==='ideas'&&workspace.data.lab.screen==='feature'?'feature='+frameState.scope:route
+  if(shell.ready&&location.hash!=='#'+destination)history.replaceState(null,'','#'+destination)
 }
 function studioTarget(action) {
   if (narrow.matches) frameState.closed = true
@@ -6265,13 +6327,15 @@ function pickSide(cmd) {
     return
   }
   if (op === 'feature'||op==='research') {
+    if(id==='sample')workspace.ensureSample()
     const f = workspace.features().find((x) => x.t.feature === id)
+    if(!f)return studioTarget('features')
     frameState.scope = id
     frameState.expanded.add(id)
     workspace.scope(id)
     l.selectedTalk = f.i
     if(f.count)f.t.result = f.t.outputs.length - 1
-    l.screen = f.count?'result':'chat'
+    l.screen = op==='feature'?'feature':f.count?'result':'feature'
     studioTarget('ideas')
     if(op==='research'&&!f.count)workspace.reviewResearch()
     return
@@ -6499,6 +6563,11 @@ function selectScene() {
   const stage = initialRoute
   if(stage==='queue')return openProfile(Number(initial.get('queue')))
   if(stage==='job')return openOrder(initial.get('job'))
+  if(stage==='feature'){
+    const id=initial.get('feature')
+    shell.ready=true
+    return (id==='sample'||workspace.features().some(f=>f.t.feature===id))&&!archivedRecord('feature'+id)?pickSide('feature:'+id):jump('features')
+  }
   if (stage === 'actors' && initial.has('tab')) {
     jump('actors')
     const tab=Number(initial.get('tab'))
@@ -6666,7 +6735,11 @@ document.addEventListener('click', (e) => {
 })
 window.addEventListener('hashchange', () => {
   const key = location.hash.slice(1).split('&')[0]
-  if ([...workPages, ...studyPages, 'review','jobs',...Object.keys(catalogKinds)].includes(key)) jump(key)
+  if(key.startsWith('feature=')){
+    const id=key.slice(8)
+    if((id==='sample'||workspace.features().some(f=>f.t.feature===id))&&!archivedRecord('feature'+id))pickSide('feature:'+id)
+    else jump('features')
+  }else if ([...workPages, ...studyPages, 'review','jobs',...Object.keys(catalogKinds)].includes(key)) jump(key)
 })
 function mountReview() {
   const frame = $global('#legacy')
@@ -9054,7 +9127,7 @@ const workspace = ((root) => {
       t.outputs.every(validOutput) &&
       (t.feature === null
         ? !t.outputs.length
-        : /^F-\d+$/.test(t.feature) && (!t.outputs.length || (Number.isInteger(t.result) && !!t.outputs[t.result])))
+        : /^(?:F-\d+|sample)$/.test(t.feature) && (!t.outputs.length || (Number.isInteger(t.result) && !!t.outputs[t.result])))
     )
   }
   // Eigenständige Navigationsprobe. Projekteigene Interviews bleiben unangetastet.
@@ -9102,6 +9175,10 @@ const workspace = ((root) => {
         if (t.hiddenNotes || !t.seen?.length) continue
         t.hiddenNotes = [...new Set(t.seen.filter(id => Object.hasOwn(signals,id) &&
           id !== t.signal && !t.turns.some(turn => turn.q.startsWith(signals[id].text))))]
+      }
+      for(const t of data){
+        const c=t.featureChat
+        if(c&&(typeof c.draft!=='string'||!Array.isArray(c.messages)||!c.messages.every(m=>m&&typeof m.answer==='string'&&(m.user===undefined||typeof m.user==='string'))))delete t.featureChat
       }
       S.lab.talks = data
     } catch {
@@ -9529,6 +9606,253 @@ const workspace = ((root) => {
     )
   }
 
+  // Ein Chat pro Feature, getrennt von den zugeordneten Interview-Sessions.
+  const featureSessions=new Map()
+  function validSavedFlow(b){
+    return b&&typeof b.title==='string'&&Array.isArray(b.variants)&&b.variants.every(versions=>
+      Array.isArray(versions)&&versions.length&&versions.every(steps=>strings(steps)&&steps.length))&&
+      Number.isInteger(b.variant)&&Number.isInteger(b.version)&&!!b.variants[b.variant]?.[b.version]&&
+      (b.source===undefined||Number.isSafeInteger(b.source))
+  }
+  function saveFeatureFlows(){
+    const owner=S.lab.talks.find(t=>t.feature===scopeId)
+    if(!owner?.featureChat||!S.books.some(b=>b.fromChat))return
+    owner.featureChat.flows=S.books.filter(b=>b.fromChat).map(b=>{
+      const source=b.source??S.lab.rounds[b.origin]?.submitted?.sequence
+      return {title:b.title,source,variants:b.variants,variant:b.variant,version:b.version}
+    })
+  }
+  function featureSpace(id){
+    const owner=S.lab.talks.find(t=>t.feature===id)
+    const chat=owner.featureChat??={draft:'',messages:[]}
+    if(!featureSessions.has(id))featureSessions.set(id,{target:'new',proposal:null,mobile:false})
+    return {chat,state:featureSessions.get(id),owner}
+  }
+  function featureAssets(id){
+    keepBook()
+    const l=S.lab,history=featureHistory(id),roots=prototypeRoots(l.rounds)
+    const families=new Map()
+    l.rounds.forEach((r,i)=>{
+      const base=roots[i]
+      if(l.talks[r.talk]?.feature!==id||archivedRecord('round'+base))return
+      families.set(base,{base,index:i,title:catalogName('round'+base,r.submitted?.values.title||r.idea),
+        versions:(families.get(base)?.versions||0)+1,mode:shortModes(r.k)[r.mode]})
+    })
+    const flows=S.books.map((b,index)=>({
+      key:'book'+index,title:b.title,book:index,source:b.source??l.rounds[b.origin]?.submitted?.sequence,
+      steps:b.variants[b.variant][b.version],label:ref(b.variant,b.version),versions:b.variants[b.variant].length
+    }))
+    history.forEach(({output:o},i)=>{
+      if(o.pending||flows.some(f=>f.source===o.sequence))return
+      const linked=[...families.values()].some(p=>l.rounds[p.base].submitted?.sequence===o.sequence)
+      flows.push({key:'research'+i,source:o.sequence,title:o.values.flow||o.values.title||scenarios[o.kind].title,
+        steps:o.steps,round:i,label:'Research '+(i+1)+(linked?' · Prototyp vorhanden':' · Vorschlag')})
+    })
+    return {history,flows,prototypes:[...families.values()].reverse()}
+  }
+  function spaceResearch(t,history){
+    const latest=history.at(-1),o=latest?.output
+    const status=!o?'Noch nicht gestartet':o.pending?interviewStatus(latest.t):o.unseen?'Vorschlag bereit':'Abgeschlossen'
+    return `<section class="spaceResearch"><div><small>Feature Research${history.length?' · Runde '+history.length:''}</small>
+      <h2>${esc(status)}</h2><p>${esc(o?.focus||o?.items[0]?.[1]||t.values.questions||scenarios[patternOf(t.values.idea)].question)}</p></div>
+      <div class="spaceControls">${o?button('spaceResearch:'+(history.length-1),o.pending?'Details':'Research öffnen','',''):''}
+      ${o?.pending?'':button('reviewResearch',o?'Neue Runde':'Research starten','','primary')}</div></section>`
+  }
+  function spaceObjects(t){
+    const {flows,history,prototypes}=featureAssets(t.feature)
+    const {state}=featureSpace(t.feature)
+    const flowList=flows.map(f=>`<article class="spaceFlow">
+      <div class="spaceLine"><b>${esc(f.title)}</b><small>${esc(f.label)}</small></div>
+      <ol>${f.steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
+      <div class="spaceActions">${button('spaceTarget:'+f.key,'Im Chat bearbeiten','chat')}
+      ${button(f.book===undefined?'spaceResearch:'+f.round:'spaceBook:'+f.book,f.book===undefined?'Flow prüfen':'Im Editor öffnen','')}</div></article>`).join('')
+    const prototypeList=prototypes.map(p=>`<button type="button" class="spacePrototype" data-act="spacePrototype:${p.index}">
+      ${glyph('studio')}<span><b>${esc(p.title)}</b><small>#${p.index+1} · ${esc(p.mode)} · ${p.versions} ${p.versions===1?'Version':'Versionen'}</small></span>${glyph('right')}</button>`).join('')
+    return `<div class="spaceContent">
+      <div class="spaceLead"><h1>${esc(backlog().find(f=>f.t.feature===t.feature).title)}</h1>
+      <p>${esc(t.values.outcome||t.values.problem||t.values.idea)}</p></div>
+      ${spaceResearch(t,history)}
+      <section><div class="spaceLine"><h2>User Flows <small>${flows.length}</small></h2>${button('spaceTarget:new','Neuer Flow','plus')}</div>
+      ${flowList||'<p class="spaceEmpty">Beschreibe im Chat, welchen Weg du zuerst durchspielen möchtest.</p>'}</section>
+      <section><div class="spaceLine"><h2>Prototypen <small>${prototypes.length}</small></h2></div>
+      ${prototypeList||'<p class="spaceEmpty">Hier erscheinen die freigegebenen Clickdummies mit ihrer neuesten Version.</p>'}</section>
+      ${state.proposal?'<div class="spacePending">'+button('spaceCheck','Offenen Flow-Vorschlag prüfen','','primary')+'</div>':''}
+    </div>`
+  }
+  function featureView(){
+    const t=currentTalk(),{state,owner}=featureSpace(t.feature)
+    const assets=featureAssets(t.feature)
+    if(!assets.flows.some(f=>f.key===state.target))state.target='new'
+    return `<nav class="spaceNav">${button('spaceIndex','Features')}${glyph('right')}<b>${t.feature==='sample'?'Beispiel':esc(t.feature)}</b><div class="spacer"></div>
+      ${button('spaceDefinition','Definition')}${button('spaceInterview','Interview')}${button('spaceManage','Verwalten')}
+      <button type="button" class="button spaceToggle" data-act="spaceSwitch">${state.mobile?'Übersicht':'Chat'}</button></nav>
+      <main class="featureSpace ${state.mobile?'chatOpen':''}">
+      <div class="spaceWork">${spaceObjects(t)}</div>
+      <aside class="spaceChat"><div class="spaceAgent">${face(owner.actor)}<div><b>${esc(owner.speaker)}</b><small>Feature-Chat · Simulation</small></div></div>
+      <div class="spaceHistory" id="featureLog"><div class="nativeHistory"></div>
+        ${state.proposal?button('spaceCheck','Vorschlag prüfen','','primary'):''}
+      </div>
+      <label class="spaceContext">Kontext
+        <select id="spaceTarget" ${state.proposal?'disabled':''}><option value="new">Neuer User Flow</option>
+          ${assets.flows.map(f=>'<option value="'+f.key+'" '+(state.target===f.key?'selected':'')+'>'+esc(f.title+' · '+f.label)+'</option>').join('')}</select>
+      </label>
+      <div class="nativeMount"></div></aside></main>`
+  }
+  function featureReply(t,message){
+    const {state,chat}=featureSpace(t.feature)
+    const request=message.text.trim()
+    const {flows}=featureAssets(t.feature)
+    const selected=flows.find(f=>f.key===state.target)
+    const current=state.proposal
+    const source=current?.steps||selected?.steps
+    const edit=request.match(/^(?:ändere\s+)?schritt\s+(\d+)\s*(?::|in\s+|zu\s+)\s*(.+)$/is)
+    const extra=request.match(/^(?:neuer schritt|ergänze|schritt hinzufügen)\s*:?\s+(.+)/is)
+    const remove=request.match(/^(?:entferne|lösche) schritt (\d+)/i)
+    const explicit=request.replace(/^neuer (?:user )?flow:\s*/i,'').split(/\s*(?:→|->|\n)\s*/).filter(Boolean)
+    let reply
+    if(/^(warum|wieso|weshalb)/i.test(request))reply='Ich orientiere mich am Ziel „'+(t.values.outcome||t.values.idea)+'“. Prüfen wir zuerst, ob der letzte Schritt dieses Ergebnis sichtbar macht.'
+    else if(/research/i.test(request)&&!edit&&!extra)reply='Meine Prüffrage wäre: '+(t.values.questions||scenarios[patternOf(t.values.idea)].question)+' Über „Research starten“ oder „Neue Runde“ kannst du den Auftrag prüfen und freigeben.'
+    else if((edit||remove)&&!source?.[Number((edit||remove)[1])-1])reply='Wähle einen bestehenden Flow und eine vorhandene Schrittnummer oder beschreibe zuerst einen neuen Ablauf.'
+    else if(remove&&source.length<=2)reply='Der Flow braucht mindestens einen Einstieg und ein Ergebnis. Welchen Schritt soll ich stattdessen ändern?'
+    else{
+      const steps=source?[...source]:suggestSteps(patternOf(t.values.idea),t.values)
+      if(explicit.length>=2)steps.splice(0,steps.length,...explicit)
+      else if(edit)steps[Number(edit[1])-1]=edit[2].trim()
+      else if(remove)steps.splice(Number(remove[1])-1,1)
+      else if(extra)steps.push(extra[1].trim())
+      else if(source)steps.splice(steps.length-1,0,request)
+      else steps[1]=request
+      const title=current?.title||selected?.title||request.split(/→|->|\n/)[0].replace(/^neuer (user )?flow:\s*/i,'').trim().slice(0,90)||'Neuer Flow'
+      state.proposal={title,steps,base:current?.base||(selected?JSON.stringify([selected.steps,selected.label]):null)}
+      reply=(selected?'Ich schlage folgende Änderung vor':'Mein Vorschlag für den ersten Ablauf')+':\n\n'+steps.map((s,i)=>(i+1)+'. '+s).join('\n')+'\n\nPrüfe den Vorschlag oder ändere ihn mit „Schritt 2: …“.'
+    }
+    chat.messages.push({user:request,answer:reply,meta:submittedMeta(message)})
+    chat.draft=''
+    redraw()
+    $('#featureMessage')?.focus({preventScroll:true})
+  }
+  function checkFeatureProposal(t){
+    const {state,chat}=featureSpace(t.feature),p=state.proposal
+    if(!p)return
+    const selected=featureAssets(t.feature).flows.find(f=>f.key===state.target)
+    const stale=p.base!==null&&(!selected||JSON.stringify([selected.steps,selected.label])!==p.base)
+    modal('Flow-Vorschlag prüfen',`
+      <label>Name<input name="title" value="${esc(p.title)}" maxlength="120" required></label>
+      ${selected?'<details open><summary>Bisher · '+esc(selected.label)+'</summary><ol>'+selected.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></details>':''}
+      <label>Vorschlag · ein Schritt pro Zeile<textarea name="steps" rows="6" required>${esc(p.steps.join('\n'))}</textarea></label>
+      <small role="status" id="spaceCheckHint"></small>
+      <div>${button('spaceDiscard','Vorschlag verwerfen')}</div>`,
+      selected?'Als neue Version übernehmen':'User Flow übernehmen',values=>{
+        const plan=values.steps.split('\n').map(s=>s.trim()).filter(Boolean)
+        if(stale||plan.length<2)return
+        const title=values.title.trim()
+        let index=selected?.book
+        if(index!==undefined){
+          const b=S.books[index]
+          b.title=title
+          b.version=b.variants[b.variant].push(plan)-1
+          if(S.currentBook===index){S.version=b.version;S.title=title}
+        }else{
+          const versions=selected?[[...selected.steps],plan]:[plan]
+          index=S.books.push({title,source:selected?.source,variants:[versions],variant:0,version:versions.length-1,pin:null,check:'',links:[]})-1
+          openBook(index)
+        }
+        S.books[index].fromChat=true
+        state.target='book'+index
+        state.proposal=null
+        state.mobile=false
+        chat.messages.push({answer:'„'+title+'“ übernommen · '+ref(S.books[index].variant,S.books[index].version)+'.'})
+        redraw()
+      })
+    const form=$('#dialog form')
+    function validate(){
+      const steps=form.elements.steps.value.split('\n').map(s=>s.trim()).filter(Boolean)
+      const identical=selected&&JSON.stringify(steps)===JSON.stringify(selected.steps)&&form.elements.title.value.trim()===selected.title
+      const hint=stale?'Der Flow wurde inzwischen geändert. Verwirf den Vorschlag und prüfe den aktuellen Stand.':steps.length<2?'Bitte mindestens zwei Schritte angeben.':identical?'Der Vorschlag entspricht dem bisherigen Stand.':selected?'Die bisherige Fassung bleibt erhalten.':'Der neue Flow wird diesem Feature zugeordnet.'
+      $('#spaceCheckHint').textContent=hint
+      form.querySelector('button.primary').disabled=!!(stale||identical||steps.length<2||!form.elements.title.value.trim())
+    }
+    form.oninput=validate
+    validate()
+  }
+  function featureAction(op,arg){
+    const l=S.lab,t=currentTalk()
+    if(!op.startsWith('space')||l.screen!=='feature'||!t?.feature)return false
+    const {state,chat}=featureSpace(t.feature)
+    const assets=featureAssets(t.feature)
+    if(op==='spaceIndex'){
+      const view=catalogState('features')
+      view.mode='index'
+      view.key='feature'+t.feature
+      studioTarget('features')
+      $global('[data-record="feature'+t.feature+'"] .recordName')?.focus()
+    }
+    if(op==='spaceManage'){
+      const view=catalogState('features')
+      view.key='feature'+t.feature
+      view.mode='detail'
+      studioTarget('features')
+    }
+    if(op==='spaceDefinition'){
+      const note=catalogMeta.get('feature'+t.feature)?.note
+      modal('Feature-Definition',`<div class="spaceDefinition">${prompts.filter(([key])=>t.values[key]).map(([key,label])=>'<p><b>'+label+'</b><br>'+esc(t.values[key])+'</p>').join('')}${note?'<p><b>Notiz</b><br>'+esc(note)+'</p>':''}</div>`)
+    }
+    if(op==='spaceInterview'){
+      const talks=l.talks.map((t,i)=>({t,i})).filter(row=>row.t.feature===t.feature)
+      if(talks.length===1)pickSide('interview:'+talks[0].i)
+      else modal('Interview öffnen',talks.map(row=>button('spaceConversation:'+row.i,row.t.speaker+' · '+(row.t.values.title||row.t.values.idea))).join(''))
+    }
+    if(op==='spaceConversation'){
+      $('#dialog').close()
+      pickSide('interview:'+arg)
+    }
+    if(op==='spaceTarget'||op==='spaceSwitch'){
+      if(op==='spaceTarget'){
+        if(state.proposal&&state.target!==arg){checkFeatureProposal(t);return true}
+        state.target=arg
+        $('#spaceTarget').value=arg
+      }
+      state.mobile=op==='spaceTarget'||!state.mobile
+      $('.featureSpace').classList.toggle('chatOpen',state.mobile)
+      $('.spaceToggle').textContent=state.mobile?'Übersicht':'Chat'
+      if(state.mobile){
+        const log=$('#featureLog')
+        log.scrollTop=log.scrollHeight
+        $('#featureMessage').focus()
+      }
+    }
+    if(op==='spaceCheck')checkFeatureProposal(t)
+    if(op==='spaceDiscard'){
+      $('#dialog').close()
+      state.proposal=null
+      chat.messages.push({answer:'Vorschlag verworfen. Die bisherigen Flows bleiben unverändert.'})
+      redraw()
+    }
+    if(op==='spaceResearch'){
+      const entry=assets.history[+arg]
+      if(entry){
+        l.selectedTalk=entry.i
+        entry.t.result=entry.index
+        l.screen='result'
+        redraw()
+        focusResearch()
+      }
+    }
+    if(op==='spaceBook'){
+      openBook(+arg)
+      S.view='flow'
+      redraw()
+    }
+    if(op==='spacePrototype')pickSide('round:'+arg)
+    return true
+  }
+  function ensureSample(){
+    const l=S.lab
+    if(l.talks.some(t=>t.feature==='sample'))return
+    const a=S.actors[0],idea=scenarios[3].idea
+    l.talks.push({feature:'sample',values:{title:'Wareneingang · Beispiel',idea, audience:'Mira im Wareneingang',outcome:'Jeden Artikel genau einmal buchen'},
+      q:1,turns:[{q:prompts[0][2],answer:idea}],unsent:'',outputs:[],actor:0,speaker:a.name,role:a.role,initiative:1,perspective:0})
+  }
   function featureHistory(id) {
     return S.lab.talks
       .flatMap((t, i) => (t.feature === id ? t.outputs.map((output, index) => ({ t, i, output, index })) : []))
@@ -9547,7 +9871,7 @@ const workspace = ((root) => {
     const key='talk'+index
     if(!t||t.feature||archivedRecord(key))return
     const existing=destination&&backlog().find(item=>item.t.feature===destination)
-    const next=1+Math.max(0,...backlog().map(item=>Number(item.t.feature.slice(2))))
+    const next=1+Math.max(0,...backlog().map(item=>Number(item.t.feature.slice(2))||0))
     t.feature=existing?.t.feature||'F-'+String(next).padStart(2,'0')
     const target='feature'+t.feature
     const meta=catalogMeta.get(key)
@@ -9565,7 +9889,7 @@ const workspace = ((root) => {
     frameState.expanded.clear()
     frameState.expanded.add(t.feature)
     l.selectedTalk=index
-    l.screen='chat'
+    l.screen='feature'
     saveTalks()
     studioTarget('ideas')
     tell(existing?'Interview zugeordnet':t.feature+' angelegt und favorisiert · Research offen')
@@ -9581,7 +9905,7 @@ const workspace = ((root) => {
       )
     const title = t.values.title || t.values.idea
     const keys = words(title)
-    const candidates = backlog().filter(f=>!archivedRecord('feature'+f.t.feature))
+    const candidates = backlog().filter(f=>f.t.feature!=='sample'&&!archivedRecord('feature'+f.t.feature))
       .map((item) => ({
         ...item,
         score:
@@ -9612,7 +9936,7 @@ const workspace = ((root) => {
   }
   function welcome() {
     const l = S.lab
-    const visibleFeatures=backlog().filter(f=>!archivedRecord('feature'+f.t.feature))
+    const visibleFeatures=backlog().filter(f=>f.t.feature!=='sample'&&!archivedRecord('feature'+f.t.feature))
     const bases=prototypeRoots(l.rounds)
     const features = visibleFeatures
       .reverse()
@@ -9780,7 +10104,7 @@ const workspace = ((root) => {
   function talkNav(t) {
     return (
       '<nav>' +
-      button('home', 'Feature Backlog') +
+      (t.feature?button('featureHome','Zum Feature'):button('home','Feature Backlog')) +
       '<b>Feature-Refinement</b><div class="spacer"></div><small>' +
       esc(t.feature ? 'Feature · ' + t.feature : 'Entwurf · Noch kein Feature') +
       '</small>' +
@@ -9883,7 +10207,7 @@ const workspace = ((root) => {
       <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}
       <small id="researchHint" ${t.feature&&t.unsent.trim()?'':'hidden'}>Vor dem Research-Start die Antwort senden oder leeren.</small>
       ${t.feature?button('reviewResearch',t.outputs.at(-1)?.pending?interviewStatus(t):t.outputs.length?'Neue Research-Runde':'Feature Research starten','','',!!t.outputs.at(-1)?.pending||!t.values.idea?.trim()||!!t.unsent.trim()):
-        button('convertDraft','In Feature umwandeln','','primary')+(backlog().some(f=>!archivedRecord('feature'+f.t.feature))?button('linkDraft','Bestehendem Feature zuordnen'):'')}
+        button('convertDraft','In Feature umwandeln','','primary')+(backlog().some(f=>f.t.feature!=='sample'&&!archivedRecord('feature'+f.t.feature))?button('linkDraft','Bestehendem Feature zuordnen'):'')}
       </div></aside>`
   }
   function talkView() {
@@ -9969,6 +10293,20 @@ const workspace = ((root) => {
         const links=$('.recentTalks')
         if(links)links.outerHTML=interviewLinks()
       }
+      if(S.lab.screen==='feature'&&currentTalk()?.feature===t.feature){
+        const work=$('.spaceWork')
+        if(work){
+          const top=work.scrollTop
+          work.innerHTML=spaceObjects(currentTalk())
+          work.scrollTop=top
+          const select=$('#spaceTarget')
+          const target=select.value
+          const temp=document.createElement('template')
+          temp.innerHTML=featureView()
+          select.innerHTML=temp.content.querySelector('#spaceTarget').innerHTML
+          select.value=target
+        }
+      }
       if(currentTalk()===t){
         if(S.lab.screen==='chat'&&t.outputs.at(-1)===o){
           const status=$('#researchNotice')
@@ -9987,7 +10325,7 @@ const workspace = ((root) => {
           else if(round)$('#researchRound').focus()
         }
       }
-      if(done&&!(currentTalk()===t&&['chat','result'].includes(S.lab.screen)))tell(t.speaker+' hat einen User Flow vorgeschlagen.')
+      if(done&&!(currentTalk()===t&&['chat','result','feature'].includes(S.lab.screen)))tell(t.speaker+' hat einen User Flow vorgeschlagen.')
     }
     if(frameState.area==='studio')updateSide()
     if(!catalogHost.hidden)catalogRows(true)
@@ -10058,8 +10396,8 @@ const workspace = ((root) => {
   }
   function reviewResearch() {
     const t = currentTalk()
-    if(!t.feature||t.outputs.at(-1)?.pending)return
-    if (!t.values.idea?.trim() || t.unsent.trim()) {
+    if(!t.feature||featureHistory(t.feature).some(entry=>entry.output.pending))return
+    if (!t.values.idea?.trim() || (S.lab.screen!=='feature'&&t.unsent.trim())) {
       tell('Bitte erst deine Idee oder offene Antwort senden')
       return
     }
@@ -10184,7 +10522,7 @@ const workspace = ((root) => {
     const t=currentTalk(),o=t.outputs[t.result],v=o.values
     o.mode??=o.kind===3?1:0
     const history=featureHistory(t.feature)
-    const nav=`<nav class="researchNav">${button('resumeTalk','Interview fortsetzen')}<b>${esc(v.title||v.idea)}</b>
+    const nav=`<nav class="researchNav">${button('featureHome','Zum Feature')}${button('resumeTalk','Interview')}<b>${esc(v.title||v.idea)}</b>
       <div class="spacer"></div><small>${esc(t.feature)} · Simulation</small>
       <select id="researchRound" aria-label="Research-Runde">${options(history.map((_,i)=>'Research '+(i+1)),history.findIndex(item=>item.output===o))}</select></nav>`
     if(o.pending)return nav+'<main><div class="sheet">'+researchWaiting(t,o)+'</div></main>'
@@ -10222,10 +10560,15 @@ const workspace = ((root) => {
       case 'exampleTalk':
         beginTalk(+arg)
         break
+      case 'featureHome':{
+        const id=S.view==='flow'?scopeId:l.screen==='play'?l.talks[l.rounds[l.current].talk].feature:t.feature
+        pickSide('feature:'+id)
+        return true
+      }
       case 'openFeature':
         l.selectedTalk = +arg
         if(currentTalk().outputs.length)currentTalk().result=currentTalk().outputs.length-1
-        l.screen=currentTalk().outputs.length?'result':'chat'
+        l.screen='feature'
         break
       case 'continue':
         l.selectedTalk = +arg
@@ -10500,7 +10843,7 @@ const workspace = ((root) => {
         return false
     }
     redraw()
-    if(l.screen==='result'&&['openFeature','studyResult','researchRestart'].includes(op))focusResearch()
+    if(l.screen==='result'&&['studyResult','researchRestart'].includes(op))focusResearch()
     return true
   }
   root.addEventListener('input', (e) => {
@@ -11080,6 +11423,7 @@ const workspace = ((root) => {
       r = l.rounds[l.current]
     if (l.screen === 'start') return chatStart()
     if (l.screen === 'home') return welcome()
+    if (l.screen === 'feature') return featureView()
     if (l.screen === 'chat') return talkView()
     if (l.screen === 'result') return researchView()
     if (!r) return welcome()
@@ -11108,7 +11452,7 @@ const workspace = ((root) => {
       )
       .reverse()
       .join('')
-    return `<nav>${button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
+    return `<nav>${l.talks[r.talk]?.feature?button('featureHome','Zum Feature'):button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
  <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(catalogName('round'+roots[l.current],r.submitted?.values.title||r.idea))}</h1>
  <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${versions.map(({v,i})=>'<option value="'+i+'" '+(i===l.current?'selected':'')+'>#'+(i+1)+' · '+esc(shortModes(v.k)[v.mode])+'</option>').join('')}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
  ${guidedSteps(testVersion(l),u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
@@ -11461,6 +11805,16 @@ const workspace = ((root) => {
   restorePreference()
   const boards = new Map()
   let scopeId = 'sample'
+  function restoreChatFlows(target,id){
+    const saved=S.lab.talks.find(t=>t.feature===id)?.featureChat?.flows
+    if(!Array.isArray(saved))return
+    target.books=saved.filter(validSavedFlow).map(b=>({title:b.title,source:b.source,
+      variants:structuredClone(b.variants),variant:b.variant,version:b.version,links:[],pin:null,check:'',fromChat:true}))
+    if(target.books.length){
+      const b=target.books[0]
+      Object.assign(target,{currentBook:0,variants:b.variants,variant:b.variant,version:b.version,title:b.title})
+    }
+  }
   function scope(id) {
     if (scopeId === id) return
     const keys = [
@@ -11487,6 +11841,7 @@ const workspace = ((root) => {
     ]
     boards.set(scopeId, Object.fromEntries(keys.map((k) => [k, S[k]])))
     const next = boards.get(id) || { ...init(''), books: [], currentBook: -1 }
+    if(!boards.has(id))restoreChatFlows(next,id)
     for (const k of keys) S[k] = next[k]
     scopeId = id
   }
@@ -11550,6 +11905,16 @@ const workspace = ((root) => {
         if(S.proposal)turn[1]=S.proposal.text
         redraw(true)
       }
+    }else if(S.view==='ideas'&&l.screen==='feature'){
+      const {chat,owner}=featureSpace(t.feature)
+      session='feature:'+t.feature
+      fieldId='featureMessage'
+      person=owner.actor
+      text=chat.draft
+      placeholder='Flow beschreiben oder „Schritt 2: …“'
+      entries.actor('Ich arbeite mit der Definition „'+(t.values.title||t.values.idea)+'“. '+(t.values.outcome?'Das Ziel ist „'+t.values.outcome+'“. ':'')+'Welchen Ablauf möchtest du erproben?')
+      for(const row of chat.messages){entries.user(row.user,row.meta);entries.actor(row.answer)}
+      send=message=>featureReply(t,message)
     }else if(l.screen==='start'||l.screen==='chat'){
       const fresh=l.screen==='start'
       session=fresh?'idea:new':'interview:'+l.selectedTalk
@@ -11604,6 +11969,7 @@ const workspace = ((root) => {
     }
     attachChat({field,log,session,text,rows:entries.rows,person,send,placeholder,fieldId,maxLength,
       change:value=>{
+        if(fieldId==='featureMessage'){featureSpace(t.feature).chat.draft=value;saveTalks()}
         if(fieldId==='input')boardConversation().draft=S.input=value
         if(fieldId==='thought')l.rounds[l.current].pending=l.draft=value
         if(fieldId==='flowMessage')t.outputs[t.result].message=value
@@ -11618,11 +11984,13 @@ const workspace = ((root) => {
       const t=currentTalk(),o=t?.outputs[t.result]
       if(o?.unseen)delete o.unseen
     }
+    if(S.view==='flow'&&S.currentBook>=0)keepBook()
+    saveFeatureFlows()
     saveTalks()
     if (S.view === 'ideas') {
       const l = S.lab,
         id =
-          l.screen === 'result'
+          ['result','feature','chat'].includes(l.screen)
             ? l.talks[l.selectedTalk]?.feature
             : l.screen === 'play'
               ? l.talks[l.rounds[l.current]?.talk]?.feature
@@ -11633,6 +12001,8 @@ const workspace = ((root) => {
     const previousVersions=$('#roundPicker')?.options.length||0
     $('#workApp').innerHTML = { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
     mountStudioChat()
+    const featureLog=$('#featureLog')
+    if(featureLog)featureLog.scrollTop=featureLog.scrollHeight
     const boardLog=$('#prompt .nativeHistory')
     if(boardLog)boardLog.scrollTop=boardLog.scrollHeight
     const picker=$('#roundPicker')
@@ -12123,7 +12493,7 @@ const workspace = ((root) => {
     const frozen = pin ? S.variants[pin.v][pin.r] : null
     return (
       '<nav>' +
-      bookHeader() +
+      (S.lab.talks.some(t=>t.feature===scopeId)?button('featureHome','Zum Feature'):'')+bookHeader() +
       '<div class="spacer"></div><select id="variant" aria-label="Variante">' +
       options(
         S.variants.map((_, i) => varName(i)),
@@ -12276,6 +12646,7 @@ const workspace = ((root) => {
       n = Number(arg),
       sel = picked(),
       p = S.proposal
+    if(featureAction(op,arg))return
     if (talkAction(op, arg)) return
     if (op === 'asFlow') {
       asFlow()
@@ -12955,6 +13326,7 @@ const workspace = ((root) => {
     if(action&&!action.closest('dialog'))editorAction(action.dataset.agent)
   })
   root.addEventListener('change',event=>{
+    if(event.target.id==='spaceTarget'){featureSpace(currentTalk().feature).state.target=event.target.value;$('#featureMessage').focus();return}
     if(event.target.id==='agentSwitch'){S.edit=Number(event.target.value);editorRedraw()}
     if(event.target.dataset.scene!==undefined){
       editor.scene[+event.target.dataset.scene]=event.target.checked
@@ -13132,6 +13504,7 @@ const workspace = ((root) => {
   // Ein Versuch und seine Folgeversuche bilden einen Flow mit eigenem Verlauf.
   S.books = []
   S.currentBook = -1
+  if(!S.variants.length)restoreChatFlows(S,'sample')
   function keepBook() {
     if (!S.variants.length) return
     const selection = {
@@ -13266,6 +13639,7 @@ const workspace = ((root) => {
     learnPreference,
     simulateAnswer,
     features: backlog,
+    ensureSample,
     convertDraft,
     reviewResearch,
     scope,
