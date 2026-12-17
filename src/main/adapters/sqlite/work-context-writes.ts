@@ -14,6 +14,7 @@ import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
 import { decisionsOf, markDecisions } from './work-context-resolve'
 import { guardWrite, visibleContent } from './work-context-access'
+import { applyTemplate } from './work-context-structure'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
 
@@ -90,6 +91,7 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
     db.prepare('INSERT INTO contexts VALUES(?,?,1,?)').run(id, projectId, at)
     addRevision(db, { id, revision: 1, title, provenance: request.provenance, operationId: request.operationId, at })
     for (const entry of entries) writeEntry(db, id, 1, { kind: 'add', ...entry })
+    if (request.template) applyTemplate(db, id, request.template, at)
     record(db, request, id, 1)
     return read(db, projectId, id)
   })

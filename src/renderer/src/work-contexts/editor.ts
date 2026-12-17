@@ -19,6 +19,8 @@ interface EditorEntry extends WorkContextEntry {
 export interface EditorSection {
   key: string
   entries: EditorEntry[]
+  /** Der Name aus der Struktur (Ticket 54); ohne ihn der aus dem Katalog. */
+  name?: string | undefined
 }
 
 interface EditorView {

@@ -5,6 +5,9 @@ import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import RightSidebarContent from '@src/renderer/src/components/frame/RightSidebarContent.vue'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 
 vi.mock('@src/renderer/src/components/sessions/NativeChat.vue', () => ({
   __esModule: true,
@@ -42,5 +45,29 @@ describe('RightSidebarContent', () => {
     const wrapper = await show(terminal)
     expect(wrapper.find('.native-chat-stub').exists()).toBe(false)
     expect(wrapper.find('reading-view-stub').exists()).toBe(true)
+  })
+
+  it('zeigt im freien rechten Bereich die Kurzansicht des offenen Arbeitsstands neben den leeren Aktionen (M15, Ticket 54)', async () => {
+    const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
+    const projectId = '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11'
+    const { wrapper } = mountWithApp(RightSidebarContent, { props: { sessions: [] } })
+    useWorkContextsStore().show({
+      id,
+      projectId,
+      title: 'Stand',
+      revision: 1,
+      created: 1,
+      updated: 1,
+      entries: [],
+      conflicts: []
+    })
+    const drawer = useDrawerStore()
+    if (!drawer.rightExpanded) drawer.toggleRight()
+    await flushPromises()
+    expect(wrapper.find('.work-context-brief').exists()).toBe(false)
+    await useViewStore().navigate([{ type: 'park' }, { type: 'workContext', id }])
+    await flushPromises()
+    expect(wrapper.get('.work-context-brief').text()).toContain('Noch keine Aufgaben')
+    expect(wrapper.find('.empty-sidebar').exists()).toBe(true)
   })
 })

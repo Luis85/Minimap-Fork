@@ -33,6 +33,7 @@ import {
   setSectionRight,
   visibleContent
 } from './work-context-access'
+import { addSection, moveSection, setSection, structure } from './work-context-structure'
 
 const text = v.string()
 const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })
@@ -106,7 +107,11 @@ const handlers: Handlers = {
   'set-section-right': setSectionRight,
   grant,
   revoke,
-  check
+  check,
+  structure,
+  'set-section': setSection,
+  'move-section': moveSection,
+  'add-section': addSection
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

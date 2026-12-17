@@ -61,6 +61,12 @@ export function routeWorkContexts(
       for (const { page } of registry.environmentPages()) publish(page, entries.accessChanged, { id })
     return reply
   }
+  /** Nach einer geänderten Struktur lesen offene Ansichten sie neu (Ticket 54). */
+  function structureChanged<T>(id: string, reply: WorkContextAccess<T>) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.structureChanged, { id })
+    return reply
+  }
   /** Die bestätigte Identität einer nativen Session dieses Ordners; sonst keine. */
   function identify(root: AbsolutePath, session: string): AgentRecipient | undefined {
     const id = v.safeParse(sessionIdSchema, session)
@@ -100,6 +106,19 @@ export function routeWorkContexts(
         return rightsChanged(id, await contexts.grant(environment, id, { scope, use, recipient }))
       }),
     revoke: ({ id, grantId }, sender) =>
-      inWindow(sender, async (environment) => rightsChanged(id, await contexts.revoke(environment, id, grantId)))
+      inWindow(sender, async (environment) => rightsChanged(id, await contexts.revoke(environment, id, grantId))),
+    structure: ({ id }, sender) => inWindow(sender, (environment) => contexts.structure(environment, id)),
+    setSection: ({ id, change }, sender) =>
+      inWindow(sender, async (environment) => structureChanged(id, await contexts.setSection(environment, id, change))),
+    moveSection: ({ id, section, position }, sender) =>
+      inWindow(sender, async (environment) =>
+        structureChanged(id, await contexts.moveSection(environment, id, section, position))
+      ),
+    addSection: ({ id, name }, sender) =>
+      inWindow(sender, async (environment) => {
+        const reply = await contexts.addSection(environment, id, name)
+        // Ein eigener Abschnitt bringt eine Rechtezeile mit: Auch die Rechteansicht liest neu.
+        return rightsChanged(id, structureChanged(id, reply))
+      })
   })
 }
