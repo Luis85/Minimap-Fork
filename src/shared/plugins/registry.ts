@@ -8,7 +8,7 @@
  * Liste ist distributiv: `keyof` einer Vereinigung hieße nur die gemeinsamen Schlüssel.
  */
 import type { OverviewAreaId } from '../key-catalog'
-import type { SearchIcon } from '../search-icon'
+import type { RibbonIcon, SearchIcon } from '../search-icon'
 import { checkPlugin, nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
@@ -54,6 +54,29 @@ type UiCommandsOf<L extends readonly Plugin[], AllMessages> = Merge<
     }
   }[number]
 >
+
+/** Die Ribbon-Bereiche einer Erweiterung, oder keine. */
+type AreasOf<P extends Plugin> = NonNullable<P['ribbonAreas']>
+
+/** Die Ribbon-Bereiche der Liste mit ihrem Namen im Register, distributiv (erweiterungen/18). */
+export type RibbonAreasOf<L extends readonly Plugin[]> = L[number] extends infer P
+  ? P extends Plugin
+    ? NameIn<P, keyof AreasOf<P> & string>
+    : never
+  : never
+
+/** Ein Ribbon-Bereich einer Erweiterung, wie Ribbon, Seitenleiste und „Gehe zu“ ihn lesen (erweiterungen/18). */
+export interface PluginAreaInfo {
+  /** Sein Name im Register (`nameIn`): Wert in `sidebarTabs`, Befehl `go-<id>`. */
+  id: string
+  title(m: CatalogPart): string
+  icon: RibbonIcon
+  before?: string | undefined
+  overview: boolean
+  /** Seine Übersichtsseite, eine Seite der Erweiterung. */
+  page?: string | undefined
+  focus: boolean
+}
 
 /** Ein Platz in der Übersicht der Kürzel; `where` liest den Katalog. */
 interface OverviewPlace {
@@ -182,6 +205,24 @@ export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): Overview
     ),
     'command'
   )
+
+/** Die Ribbon-Bereiche aller Erweiterungen in der Folge der Liste; ein Name zweier scheitert beim Start. */
+export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
+  list.forEach(checkPlugin)
+  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string]>>(
+    named(list, (plugin) => Object.entries(plugin.ribbonAreas ?? {})),
+    'ribbon-area'
+  )
+  return Object.entries(areas).map(([id, area]) => ({
+    id,
+    title: (m) => area.title(m),
+    icon: area.icon,
+    before: area.before,
+    overview: area.overview,
+    page: area.page,
+    focus: area.focus === true
+  }))
+}
 
 /** Die Symbole der Befehle in der Suche der App. */
 export const iconsOf = (list: readonly Plugin[]): Readonly<Record<string, SearchIcon>> =>

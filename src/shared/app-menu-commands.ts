@@ -21,6 +21,7 @@ import type { HostInfo } from './host'
 import type { Messages } from './i18n'
 import { corePlugins, type CorePlugins } from './plugins'
 import { inMenuOrder, menuCommandsOf } from './plugins/registry'
+import { pluginRibbonAreas, RIBBON_AREAS, type PluginRibbonArea } from './ribbon-areas'
 
 type PlatformId = HostInfo['id']
 
@@ -49,8 +50,11 @@ export interface AppMenuCommand extends Command<AppMenuState> {
 const inEnvironment = (state: AppMenuState): boolean => state.inEnvironment
 const startsSession = (state: AppMenuState): boolean => state.inEnvironment && state.claudeReady
 
-/** Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`. */
-export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
+/**
+ * Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`, die der Ribbon-Bereiche einer Erweiterung in
+ * ihren Daten (erweiterungen/18).
+ */
+export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'> | PluginRibbonArea
 
 /** Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. Sein Titel liest keinen Zustand. */
 const go = (
@@ -68,10 +72,11 @@ const go = (
  * und Dateien (app-rahmen/64, Entscheidung 16).
  */
 const goArea = (
-  command: GoCommand,
-  section: string
+  command: Exclude<GoCommand, PluginRibbonArea>,
+  section: string,
+  title: (m: Messages) => string = (m) => m.menu.go[command]
 ): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } => ({
-  title: (m) => m.menu.go[command],
+  title,
   enabled: inEnvironment,
   menu: 'go',
   section,
@@ -227,13 +232,34 @@ const coreAppMenuCommands = {
 } as const satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 
 /**
+ * Wo „Gehe zu“ eines Ribbon-Bereichs einer Erweiterung steht: vor dem nächsten Bereich im Ribbon, der unter
+ * „Bereiche“ steht, sonst vor „Einstellungen“ (erweiterungen/18).
+ */
+function goPlace(area: string): string {
+  const next = RIBBON_AREAS.slice(RIBBON_AREAS.indexOf(area as never) + 1).find(
+    (id) => (coreAppMenuCommands as Readonly<Record<string, { section?: string }>>)[`go-${id}`]?.section === 'areas'
+  )
+  return `go-${next ?? 'settings'}`
+}
+
+/** „Gehe zu“ je Ribbon-Bereich der Kern-Erweiterungen: ohne Kürzel, Titel aus ihrem Katalog. */
+const pluginGoCommands = Object.fromEntries(
+  pluginRibbonAreas.map(({ id, title }) => [
+    `go-${id}`,
+    { ...goArea('settings', 'areas', (m) => title(m)), before: goPlace(id) }
+  ])
+) as {
+  readonly [K in PluginRibbonArea as `go-${K}`]: ReturnType<typeof goArea> & { before: string }
+}
+
+/**
  * Das Register des App-Menüs: der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/03), in der Folge
  * des Menüs (`before`). Eine ID beider scheitert beim Übersetzen.
  */
-export const appMenuCommands = inMenuOrder(
-  coreAppMenuCommands,
-  menuCommandsOf<CorePlugins, Messages>(corePlugins)
-) satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
+export const appMenuCommands = inMenuOrder(coreAppMenuCommands, {
+  ...menuCommandsOf<CorePlugins, Messages>(corePlugins),
+  ...pluginGoCommands
+}) satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 
 export type AppMenuCommandId = keyof typeof appMenuCommands
 

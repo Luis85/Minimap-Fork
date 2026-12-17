@@ -10,7 +10,7 @@ import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
 import type { OverviewAreaId } from '../key-catalog'
-import type { SearchIcon } from '../search-icon'
+import type { RibbonIcon, SearchIcon } from '../search-icon'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
 type ContractArea = Readonly<Record<string, Entry>>
@@ -63,6 +63,28 @@ export interface PluginPage {
   hidden?: true
 }
 
+/**
+ * Ein Ribbon-Bereich (erweiterungen/18): ein Knopf im Ribbon mit Liste in der Seitenleiste, Befehl unter „Gehe zu“
+ * (`go-<bereich>`) und gemerkt wie die Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt
+ * der Renderer-Teil (`sidebarLists`, `ribbonCount`). Der Name liest nur den eigenen Katalog.
+ */
+type PluginRibbonArea<M, Page extends string> = {
+  /** Sein Name im Ribbon, in der Kopfzeile der Seitenleiste und unter „Gehe zu“. */
+  title(m: M): string
+  icon: RibbonIcon
+  /** Sein Platz im Ribbon: vor diesem Bereich des Kerns; ohne Angabe am Ende. */
+  before?: string
+  /** „Gehe zu“ bringt den Fokus in seine Liste in der Seitenleiste. */
+  focus?: true
+} & (
+  | {
+      /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */
+      overview: true
+      page: Page
+    }
+  | { overview: false; page?: never }
+)
+
 interface PluginSpec<
   Id extends string,
   O extends PluginOrigin,
@@ -72,7 +94,10 @@ interface PluginSpec<
   Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
   P extends Readonly<Record<string, PluginPage>>,
   U extends readonly string[] = readonly string[],
-  UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>
+  UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>,
+  R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
+    Record<string, PluginRibbonArea<M, keyof P & string>>
+  >
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -96,6 +121,8 @@ interface PluginSpec<
    * nicht, die `id` nennt den Dienst.
    */
   readonly uses?: U
+  /** Ribbon-Bereiche (erweiterungen/18); bei Nutzer-Erweiterungen mit der ID `<id>.<bereich>`. */
+  readonly ribbonAreas?: R
 }
 
 /** Eine erklärte Erweiterung. */
@@ -109,7 +136,8 @@ export type Plugin = PluginSpec<
   Readonly<Record<string, PluginMenuCommand<CatalogPart>>>,
   Readonly<Record<string, PluginPage>>,
   readonly string[],
-  Readonly<Record<string, PluginUiCommand<CatalogPart>>>
+  Readonly<Record<string, PluginUiCommand<CatalogPart>>>,
+  Readonly<Record<string, PluginRibbonArea<CatalogPart, string>>>
 >
 
 export function definePlugin<
@@ -120,15 +148,16 @@ export function definePlugin<
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
   const P extends Readonly<Record<string, PluginPage>>,
   const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
+  const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const O extends PluginOrigin = 'core',
   const U extends readonly string[] = readonly []
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>> {
-  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>>
+>(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
+  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>>
 }
 
 /**
- * Ohne `uiCommands` bleibt `UI` bei seiner Schranke (ein Index über `string`); dann keine Befehle. Eine Vorgabe
- * statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
+ * Ohne `uiCommands` (oder `ribbonAreas`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
+ * keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
  */
 type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
@@ -147,7 +176,11 @@ const CLI_NAME = /^[a-z][a-z0-9-]*$/
  */
 export function checkPlugin(plugin: Plugin): void {
   if (!CLI_NAME.test(plugin.id)) throw new Error(`plugin-id:${plugin.id}`)
-  for (const id of [...Object.keys(plugin.menuCommands), ...Object.keys(plugin.uiCommands ?? {})])
+  for (const id of [
+    ...Object.keys(plugin.menuCommands),
+    ...Object.keys(plugin.uiCommands ?? {}),
+    ...Object.keys(plugin.ribbonAreas ?? {})
+  ])
     if (!CLI_NAME.test(id)) throw new Error(`plugin-command-id:${plugin.id}:${id}`)
   if (plugin.origin !== 'user') return
   for (const area of Object.values(plugin.contract))

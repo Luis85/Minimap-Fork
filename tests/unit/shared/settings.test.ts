@@ -143,6 +143,17 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(invalid).toEqual([])
     })
 
+    it('ein Bereich einer entfernten Erweiterung fällt still auf die Vorgabe zurück (erweiterungen/18)', () => {
+      // `probe` gab es, solange die Probe-Erweiterung in der Liste stand (`plugins/ribbon-probe.test.ts`).
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'probe', '/b': 'inbox' },
+        ribbonOrder: ['probe', 'studio'],
+        ribbonHidden: ['probe']
+      })
+      expect(invalid).toEqual([])
+      expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
+    })
+
     it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
       const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
