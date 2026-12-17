@@ -11,8 +11,8 @@ import { canonicalJson } from './canonical-json'
 import type { InteractionId, RequestKey } from './ids'
 import { refuse, type Refusal } from './reasons'
 
-const WRITE_TOOLS = ['create_interaction', 'update_interaction', 'close_interaction'] as const
-export type WriteTool = (typeof WRITE_TOOLS)[number]
+/** Die Werkzeuge, die schreiben und darum einen requestKey tragen. */
+export type WriteTool = 'create_interaction' | 'update_interaction' | 'close_interaction'
 
 /** Der gebundene Kontext eines Aufrufs; ihn ermittelt der Host aus der Verbindung, nie der Agent. */
 export interface RequestScope {

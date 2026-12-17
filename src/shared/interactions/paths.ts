@@ -34,16 +34,13 @@ export type AnswerDraft = v.InferOutput<typeof draftSchema>
 /** Eine Antwort im Ergebnis eines Grillings (`answers[{stepId, optionId|text, comment?}]`). */
 type GrillingAnswer = { stepId: string; comment?: string } & ({ optionId: string } | { text: string })
 
-const STALE_CAUSES = [
+type StaleCause =
   /** Der Zweig war inaktiv und gilt wieder; der Entwurf blieb erhalten. */
-  'reactivated',
+  | 'reactivated'
   /** Die Voraussetzungen der Frage sind andere als bei der Bestätigung. */
-  'prerequisite_changed',
+  | 'prerequisite_changed'
   /** Die Empfehlung ist eine andere als bei der Bestätigung. */
-  'recommendation_changed'
-] as const
-
-type StaleCause = (typeof STALE_CAUSES)[number]
+  | 'recommendation_changed'
 
 type QuestionStatus =
   | { status: 'open' }

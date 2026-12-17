@@ -54,16 +54,15 @@ export function readQuestionModel(raw: unknown): { model: QuestionModel } | Refu
   return read.success ? { model: read.output } : invalidInput(read.issues)
 }
 
-const PATH_PROBLEMS = [
+type PathProblemReason =
   /** Die Bedingung nennt eine Frage, die das Modell nicht hat. */
-  'missing_question',
+  | 'missing_question'
   /** Die genannte Frage hat die verlangte Option nicht. */
-  'missing_option',
+  | 'missing_option'
   /** Die Bedingungen bilden einen Kreis, auch über die Frage selbst. */
-  'cycle'
-] as const
+  | 'cycle'
 
-type PathProblem = { questionId: string; reason: (typeof PATH_PROBLEMS)[number] }
+type PathProblem = { questionId: string; reason: PathProblemReason }
 
 /** Die aktiven Fragen in Modellreihenfolge und die Fehler im Pfad; eine leere Menge ist gültig. */
 export interface ActiveSet {
