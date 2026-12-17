@@ -122,3 +122,21 @@ Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/
 3. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
 4. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
 5. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“.
+
+## 7. Eine Erweiterung stürzt ab
+
+Datei: `erweiterung-abgestuerzt.e2e.mjs` (erweiterungen/12)
+
+- **Auslöser:** Der Haupt-Teil einer Erweiterung aus den Nutzerdaten bringt den Erweiterungs-Host zum Absturz, auch nach dessen Neustart; danach ein Start mit `--safe-mode`.
+- **Ergebnis:** Das Fenster bleibt bedienbar. Der Host startet einmal neu; nach dem zweiten Absturz ist die Erweiterung als „fehlgeschlagen · abgestürzt“ abgeschaltet, ein leiser Hinweis ohne Aktion sagt es. Im abgesicherten Start steht „ohne Erweiterungen“ in der Statusleiste, der Hinweis darauf kommt einmal, die Gruppe „Erweiterungen“ zeigt die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Erweiterung steht als „aus“.
+- **Grenzen:** Der Host als eigener Prozess, der Absturz und sein Neustart, die Dateien in `userData/extensions/`, der Schalter beim Start und das Menü des Hauptprozesses.
+
+Die Journey legt die Probe (`fixtures/erweiterungen/absturz-probe`) nach dem Öffnen in die Nutzerdaten und löscht danach `extensions/` im Profil. „Normal neu starten“ und „Hilfe › Ohne Erweiterungen neu starten“ klickt sie nicht: `app.relaunch` startet eine App, die Playwright nicht verfolgt. Was darunter liegt: Aufsicht, Neustart, Endlosschleife, Schuld und Aufrufe (`tests/unit/main/ipc/plugins/extension-host.test.ts`), der Host selbst (`tests/unit/extension-host/run.test.ts`), Neustart mit Schalter (`tests/unit/main/app/extension-host-parts.test.ts`, `tests/unit/main/adapters/electron/relaunch.test.ts`), Hinweis, Wort und Zeile (`tests/unit/renderer/src/stores/user-extensions.node.test.ts`, `tests/unit/renderer/src/components/frame/EnvironmentStatusBar.test.ts`, `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`).
+
+### Journey: Nach dem zweiten Absturz ist die Probe mit Grund abgeschaltet, das Fenster bleibt bedienbar, der abgesicherte Start lässt sie aus
+
+1. Nordlicht öffnen, die Probe in die Nutzerdaten legen, „Einstellungen“, „Erweiterungen“ → der Host startet ihren Haupt-Teil, sie stürzt ab, der Host startet einmal neu, sie stürzt wieder ab.
+2. → ein leiser Hinweis „„Absturz-Probe“ ist abgestürzt und wurde abgeschaltet“ ohne Aktion; die Probe steht als „fehlgeschlagen · abgestürzt“.
+3. „Dokumente“ in der Gliederung → das Fenster ist bedienbar, die Überschrift „Dokumente“ hat den Fokus.
+4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
+5. „Einstellungen“, „Erweiterungen“ → die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Probe steht als „aus“.
