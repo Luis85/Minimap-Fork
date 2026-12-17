@@ -388,6 +388,11 @@ Der eine Hilfsprozess (`utilityProcess`), in dem die Haupt-Teile aller Nutzer-Er
 _Avoid_: Plugin-Host, Sandbox (er ist keine)
 _English_: Extension host
 
+**Entwicklermodus** (der Erweiterungen):
+Ein Schalter unter Einstellungen › Erweiterungen › Entwicklung mit einem **Entwicklungsordner**, den der Nutzer im Ordnerdialog wählt (nie Wurzel oder Benutzerordner). Solange er an ist, laden Erweiterungen, deren Ordner darin liegt, ohne Vertrauensfrage, tragen „Neu laden“, und die Werkzeuge „extensions“ dürfen sie neu laden und ihren Zustand lesen. Von dort startet die Session-Vorlage „Neue Erweiterung“. Im Code `ExtensionDevelopment` (`src/main/ipc/plugins/extension-development.ts`), Doku in `docs/erweiterungs-api.md`.
+_Avoid_: Debug-Modus, Entwickleroptionen
+_English_: Developer mode, development folder
+
 **Ereignis**:
 Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
 _Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
