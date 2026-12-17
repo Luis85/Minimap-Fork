@@ -12,7 +12,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Die Schritte der Fassungen: Schritt n hebt Fassung n auf n + 1, Schritt 0 legt Fassung 1 an.
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
- * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte (51), Vorlagen und
+ * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Vorlagen und
  * Aufgaben (54), Lebenszyklus und Verknüpfungen (57) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
@@ -45,6 +45,13 @@ export const SCHEMA_STEPS: SchemaSteps = [
     "INSERT INTO entries SELECT contextId,contextId,'notes',min(revision) FROM revisions WHERE content<>'' GROUP BY contextId",
     'INSERT INTO entry_versions SELECT r.contextId,r.contextId,r.revision,r.content FROM revisions r JOIN entries e ON e.contextId=r.contextId AND e.entryId=r.contextId WHERE r.revision>=e.revision',
     'ALTER TABLE revisions DROP COLUMN content'
+  ],
+  // Ticket 51: Abschnittsrechte und Freigaben je Stand, außerhalb der Revisionen. Ein Widerruf setzt
+  // `revoked` und löscht nichts; eine neue Freigabe bekommt eine neue ID (Forschung 47).
+  [
+    'CREATE TABLE section_rights(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,role TEXT NOT NULL,confirm INTEGER NOT NULL,export INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT',
+    'CREATE TABLE grants(grantId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,scope TEXT NOT NULL,use TEXT NOT NULL,session TEXT,instance TEXT,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,revoked INTEGER) STRICT',
+    'CREATE INDEX grants_by_context ON grants(contextId)'
   ]
 ]
 

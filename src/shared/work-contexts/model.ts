@@ -6,6 +6,7 @@
  * Einträgen (`entries.ts`); Revisionen tragen Urheber, Quellsession und Vorgang.
  */
 import * as v from 'valibot'
+import type { Denied } from './access'
 import { conflictSchema, entrySchema, ENTRY_LIMITS, historyItemSchema } from './entries'
 
 /** Höchstlängen, gleich an der Portgrenze und im Vertrag. */
@@ -92,8 +93,12 @@ export const revisionSchema = revisionNumber
 export const WORK_CONTEXT_ACCESS_REASONS = [...WORK_CONTEXT_REASONS, 'no-environment', 'unavailable'] as const
 type WorkContextAccessReason = (typeof WORK_CONTEXT_ACCESS_REASONS)[number]
 
-/** Ein Ergebnis für ein Fenster; `relink`, wenn die Arbeitskopie erst manuell zuzuordnen ist. */
+/**
+ * Ein Ergebnis für ein Fenster; `relink`, wenn die Arbeitskopie erst manuell zuzuordnen ist;
+ * `denied`, wenn die zentrale Zugriffsprüfung ablehnt (Ticket 51).
+ */
 export type WorkContextAccess<T> =
   | { value: T }
   | { reason: WorkContextAccessReason }
   | { reason: 'relink'; cause: UnclearCause }
+  | Denied

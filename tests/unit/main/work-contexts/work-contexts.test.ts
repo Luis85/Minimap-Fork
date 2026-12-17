@@ -48,7 +48,7 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     await git(root, 'clone', '--quiet', '--no-local', at('main'), at('klon'))
     await mkdir(at('ordner'))
     const before = await Promise.all(['main', 'wt', 'klon', 'ordner'].map((name) => listing(at(name))))
-    const contexts = createWorkContexts(store, nodeGitFiles)
+    const contexts = createWorkContexts(store, nodeGitFiles).as({ kind: 'user' })
     const created = await contexts.create(at('wt'), draft())
     if (!('value' in created)) throw new Error(created.reason)
     expect(await contexts.read(at('main'), created.value.id)).toEqual(created)
@@ -87,7 +87,7 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     expect(linked && 'folder' in linked && main && 'folder' in main && linked.folder !== main.folder).toBe(true)
   })
   it('verbindet einen umgezogenen Ordner und einen neuen Klon am alten Pfad nicht automatisch', async () => {
-    const contexts = createWorkContexts(store, nodeGitFiles)
+    const contexts = createWorkContexts(store, nodeGitFiles).as({ kind: 'user' })
     expect(await contexts.create(at('main'), draft())).toMatchObject({ value: { revision: 1 } })
     await rename(at('main'), at('umgezogen'))
     expect(await contexts.list(at('umgezogen'))).toEqual({ reason: 'relink', cause: 'moved' })
@@ -100,7 +100,7 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     expect(await contexts.list(at('ordner'))).toEqual({ reason: 'relink', cause: 'path-reused' })
   })
   it('meldet einen fehlenden Ordner und einen unlesbaren Git-Verweis', async () => {
-    const contexts = createWorkContexts(store, nodeGitFiles)
+    const contexts = createWorkContexts(store, nodeGitFiles).as({ kind: 'user' })
     expect(await contexts.list(at('fehlt'))).toEqual({ reason: 'unavailable' })
     await mkdir(at('kaputt'))
     await writeFile(at('kaputt', '.git'), 'gitdir: ' + at('gibt-es-nicht'))
@@ -111,7 +111,7 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
   it('gibt Ablehnungen des Bestands unverändert weiter', async () => {
     await store.close()
     const contexts = createWorkContexts(store, nodeGitFiles)
-    expect(await contexts.list(at('main'))).toEqual({ reason: 'storage' })
+    expect(await contexts.as({ kind: 'user' }).list(at('main'))).toEqual({ reason: 'storage' })
     contexts.dispose()
   })
 })

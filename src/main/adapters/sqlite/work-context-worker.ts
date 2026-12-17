@@ -23,6 +23,15 @@ import {
   rowOf
 } from './work-context-rows'
 import { create, discardDraft, saveDraft, update } from './work-context-writes'
+import {
+  accessOf,
+  check,
+  grant,
+  guardContext,
+  revoke,
+  setSectionRight,
+  visibleContent
+} from './work-context-access'
 
 const text = v.string()
 const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })
@@ -59,24 +68,45 @@ function bind(db: DatabaseSync, facts: CheckoutFacts, at: number) {
   })
 }
 
-function list(db: DatabaseSync, projectId: string) {
-  return db.prepare(current + ' ORDER BY c.created,c.rowid').all(projectId)
+const idRow = v.object({ id: text })
+/** Mit `as` nur Stände, die der Empfänger heute auflisten darf. */
+function list(db: DatabaseSync, { projectId, as }: Extract<WorkContextRequest, { op: 'list' }>) {
+  const rows = db.prepare(current + ' ORDER BY c.created,c.rowid').all(projectId)
+  return rows.filter((row) => !guardContext(db, rowOf(idRow, row)?.id ?? '', as, 'list'))
+}
+
+const withEntries = v.object({ entries: v.array(v.unknown()) })
+type Read = Extract<WorkContextRequest, { op: 'read' | 'revision' | 'history' }>
+/** Erst die Prüfung des Stands, dann der Inhalt, gefiltert nach den heutigen Abschnittsrechten. */
+function guarded(db: DatabaseSync, request: Read, purpose: 'read' | 'history', work: () => unknown) {
+  if (!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(request.projectId, request.id))
+    return refuse('not-found')
+  const denied = guardContext(db, request.id, request.as, purpose)
+  if (denied) return denied
+  const result = work()
+  return v.is(withEntries, result) ? visibleContent(db, request.id, request.as, result) : result
 }
 
 type Ops = Exclude<WorkContextRequest, { op: 'close' }>
 type Handlers = { [K in Ops['op']]: (db: DatabaseSync, request: Extract<Ops, { op: K }>) => unknown }
 const handlers: Handlers = {
   bind: (db, request) => bind(db, request.facts, request.at),
-  list: (db, request) => list(db, request.projectId),
+  list,
   create,
-  read: (db, request) => read(db, request.projectId, request.id),
-  revision: (db, request) => revisionOf(db, request.projectId, request.id, request.revision),
-  history: (db, request) => historyOf(db, request.projectId, request.id),
+  read: (db, request) => guarded(db, request, 'read', () => read(db, request.projectId, request.id)),
+  revision: (db, request) =>
+    guarded(db, request, 'read', () => revisionOf(db, request.projectId, request.id, request.revision)),
+  history: (db, request) => guarded(db, request, 'history', () => historyOf(db, request.projectId, request.id)),
   update,
   drafts: (db, request) =>
     'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id),
   'save-draft': saveDraft,
-  'discard-draft': discardDraft
+  'discard-draft': discardDraft,
+  access: accessOf,
+  'set-section-right': setSectionRight,
+  grant,
+  revoke,
+  check
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

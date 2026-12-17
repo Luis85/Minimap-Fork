@@ -3,8 +3,17 @@
  * je Eintrag und Entwürfe im Projekt des Ordners dieses Fensters. Den Ordner bestimmt der
  * Hauptprozess, nie die Oberfläche; ebenso den Urheber: Ein Fenster schreibt als Nutzer.
  * Navigation und Editor folgen mit Ticket 53, die Entscheidung über Konflikte mit Ticket 55.
+ * Abschnittsrechte und Freigaben (Ticket 51) ändert nur der Nutzer; ihre Oberfläche folgt mit 54.
  */
 import * as v from 'valibot'
+import {
+  ACCESS_REASONS,
+  accessStateSchema,
+  grantSchema,
+  sectionRightSchema,
+  type AccessState,
+  type Grant
+} from '../work-contexts/access'
 import {
   draftSchema,
   ENTRY_LIMITS,
@@ -35,7 +44,8 @@ function access<T>(value: v.GenericSchema<unknown, T>) {
     v.union([
       v.object({ value }),
       v.object({ reason: v.picklist(WORK_CONTEXT_ACCESS_REASONS) }),
-      v.object({ reason: v.literal('relink'), cause: v.picklist(UNCLEAR_CAUSES) })
+      v.object({ reason: v.literal('relink'), cause: v.picklist(UNCLEAR_CAUSES) }),
+      v.object({ reason: v.literal('denied'), cause: v.picklist(ACCESS_REASONS) })
     ])
   )
 }
@@ -102,6 +112,37 @@ export const workContexts = {
     in: v.object({ id: idSchema, draftId: idSchema }),
     out: access<true>(v.literal(true))
   }),
+  /** Abschnittsrechte und alle Freigaben eines Stands, auch widerrufene (Ticket 51). */
+  access: request('work-contexts.access', {
+    in: v.object({ id: idSchema }),
+    out: access<AccessState>(accessStateSchema),
+    reads: true
+  }),
+  /** Setzt die Rechte eines Abschnitts; andere Abschnitte und andere Stände bleiben unverändert. */
+  setSectionRight: request('work-contexts.set-section-right', {
+    in: v.object({ id: idSchema, right: sectionRightSchema }),
+    out: access<AccessState>(accessStateSchema)
+  }),
+  /**
+   * Gibt einen Stand einer Session frei. Session, Anbieterinstanz, Agent und Konto bestimmt der
+   * Hauptprozess; ohne nachgewiesene Identität `denied` mit `unclear-identity`.
+   */
+  grant: request('work-contexts.grant', {
+    in: v.object({
+      id: idSchema,
+      session: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+      scope: grantSchema.entries.scope,
+      use: grantSchema.entries.use
+    }),
+    out: access<Grant>(grantSchema)
+  }),
+  /** Widerruft endgültig; auch offene Vorschauen und Sessions verlieren den Zugriff vor der nächsten Aktion. */
+  revoke: request('work-contexts.revoke', {
+    in: v.object({ id: idSchema, grantId: idSchema }),
+    out: access<Grant>(grantSchema)
+  }),
+  /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
+  accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
   changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema }))
 }

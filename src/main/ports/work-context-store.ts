@@ -16,6 +16,7 @@
  */
 import * as v from 'valibot'
 import type { Refused } from '../../shared/file-problem'
+import { deniedSchema, type Denied } from '../../shared/work-contexts/access'
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import {
   draftSchema,
@@ -46,8 +47,10 @@ import {
   type WorkContextRevision,
   type WorkContextSummary
 } from '../../shared/work-contexts/model'
+import { accessMethods, accessScopeSchema, type AccessRequest, type AccessScope, type WorkContextAccessStore } from './work-context-access'
 
-export type StoreReply<T> = { value: T } | Refused<WorkContextReason>
+/** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
+export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
 
 /** Projekt und Arbeitskopie, oder warum eine manuelle Wiederverknüpfung nötig ist. */
 type ProjectBinding =
@@ -80,20 +83,26 @@ export interface WorkContextChange {
 
 export type DraftInput = Omit<WorkContextDraftState, 'saved'>
 
-export interface WorkContextStore {
+/**
+ * Mit `as` prüft der Bestand jeden Zugriff zentral (Ticket 51) in derselben Transaktion: Liste und
+ * Historie nur mit gültiger Freigabe, Inhalte nur aus Abschnitten, die der Empfänger heute lesen
+ * darf, auch für frühere Revisionen; Änderungen nur mit `apply` für jeden berührten Abschnitt.
+ * Ohne `as` liest und schreibt der Eigentümer (Tests und Wartung); der Dienst setzt es immer.
+ */
+export interface WorkContextStore extends WorkContextAccessStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
-  list(projectId: string): Promise<StoreReply<WorkContextSummary[]>>
+  list(projectId: string, as?: AccessScope): Promise<StoreReply<WorkContextSummary[]>>
   /** Legt den Stand mit seiner ersten Revision in einer Transaktion an. */
   create(projectId: string, draft: NewWorkContext): Promise<StoreReply<WorkContext>>
   /** `not-found` auch für einen Stand eines anderen Projekts. */
-  read(projectId: string, id: string): Promise<StoreReply<WorkContext>>
-  /** Der Inhalt zu einer früheren Revision samt Herkunft. */
-  revision(projectId: string, id: string, revision: number): Promise<StoreReply<WorkContextRevision>>
+  read(projectId: string, id: string, as?: AccessScope): Promise<StoreReply<WorkContext>>
+  /** Der Inhalt zu einer früheren Revision samt Herkunft, gefiltert nach den heutigen Rechten. */
+  revision(projectId: string, id: string, revision: number, as?: AccessScope): Promise<StoreReply<WorkContextRevision>>
   /** Alle Revisionen, älteste zuerst. */
-  history(projectId: string, id: string): Promise<StoreReply<HistoryItem[]>>
+  history(projectId: string, id: string, as?: AccessScope): Promise<StoreReply<HistoryItem[]>>
   /** Führt je Eintrag zusammen und hängt eine neue Revision an; frühere bleiben unverändert. */
-  update(projectId: string, id: string, change: WorkContextChange): Promise<StoreReply<WorkContext>>
+  update(projectId: string, id: string, change: WorkContextChange, as?: AccessScope): Promise<StoreReply<WorkContext>>
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
@@ -103,17 +112,20 @@ export interface WorkContextStore {
 }
 
 type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: string } & T
+/** Die Prüfung des Empfängers, falls gesetzt. */
+type Guarded = { as?: AccessScope | undefined }
 export type WorkContextRequest =
   | { op: 'bind'; facts: CheckoutFacts; at: number }
-  | { op: 'list'; projectId: string }
+  | ({ op: 'list'; projectId: string } & Guarded)
   | ({ op: 'create'; projectId: string; at: number } & NewWorkContext)
-  | ContextOp<'read'>
-  | ContextOp<'revision', { revision: number }>
-  | ContextOp<'history'>
-  | ContextOp<'update', WorkContextChange & { at: number }>
+  | ContextOp<'read', Guarded>
+  | ContextOp<'revision', { revision: number } & Guarded>
+  | ContextOp<'history', Guarded>
+  | ContextOp<'update', WorkContextChange & { at: number } & Guarded>
   | ContextOp<'drafts'>
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
   | ContextOp<'discard-draft', { draftId: string }>
+  | AccessRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -168,9 +180,9 @@ const draftInput = v.object({
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 
-/** Eine Ablehnung des Bestands oder die Antwort nach Schema; sonst `corrupt`. */
+/** Eine Ablehnung des Bestands oder der Prüfung, oder die Antwort nach Schema; sonst `corrupt`. */
 function answer<T>(reply: unknown, schema: v.GenericSchema<unknown, T>): StoreReply<T> {
-  const refused = v.safeParse(failure, reply)
+  const refused = v.safeParse(v.union([failure, deniedSchema]), reply)
   if (refused.success) return refused.output
   const read = v.safeParse(schema, reply)
   return read.success ? { value: read.output } : { reason: 'corrupt' }
@@ -205,35 +217,53 @@ export function workContextClient(
     const read = input ? v.safeParse(input[0], input[1]) : { success: true as const, output: undefined as I }
     return read.success ? call(request(read.output), schema) : invalid
   }
+  /** Die Prüfung des Empfängers als Teil der Eingabe; ungültig ist die ganze Anfrage. */
+  const guarded = <S extends v.GenericSchema>(schema: S) => v.object({ value: schema, as: v.optional(accessScopeSchema) })
+  const plain = v.object({ as: v.optional(accessScopeSchema) })
   return {
     bind: async (input) => (v.is(facts, input) ? call({ op: 'bind', facts: input, at: now() }, binding) : invalid),
-    list: async (projectId) =>
-      v.is(idSchema, projectId) ? call({ op: 'list', projectId }, v.array(workContextSummarySchema)) : invalid,
+    list: async (projectId, as) =>
+      v.is(idSchema, projectId) && v.is(v.optional(accessScopeSchema), as)
+        ? call({ op: 'list', projectId, ...defined({ as }) }, v.array(workContextSummarySchema))
+        : invalid,
     async create(projectId, input) {
       const read = v.safeParse(newContext, input)
       if (!read.success || !v.is(idSchema, projectId)) return invalid
       return call({ op: 'create', projectId, at: now(), ...defined(read.output) }, workContextSchema)
     },
-    read: (projectId, id) =>
-      inContext(projectId, id, undefined, () => ({ op: 'read', projectId, id }), workContextSchema),
-    revision: (projectId, id, revision) =>
+    read: (projectId, id, as) =>
       inContext(
         projectId,
         id,
-        [revisionSchema, revision],
-        (number) => ({ op: 'revision', projectId, id, revision: number }),
-        workContextRevisionSchema
-      ),
-    history: (projectId, id) =>
-      inContext(projectId, id, undefined, () => ({ op: 'history', projectId, id }), v.array(historyItemSchema)),
-    update: (projectId, id, input) =>
-      inContext(
-        projectId,
-        id,
-        [change, input],
-        (output) => ({ op: 'update', projectId, id, at: now(), ...defined(output) }),
+        [plain, { as }],
+        (input) => ({ op: 'read', projectId, id, ...defined({ as: input.as }) }),
         workContextSchema
       ),
+    revision: (projectId, id, revision, as) =>
+      inContext(
+        projectId,
+        id,
+        [guarded(revisionSchema), { value: revision, as }],
+        (input) => ({ op: 'revision', projectId, id, revision: input.value, ...defined({ as: input.as }) }),
+        workContextRevisionSchema
+      ),
+    history: (projectId, id, as) =>
+      inContext(
+        projectId,
+        id,
+        [plain, { as }],
+        (input) => ({ op: 'history', projectId, id, ...defined({ as: input.as }) }),
+        v.array(historyItemSchema)
+      ),
+    update: (projectId, id, input, as) =>
+      inContext(
+        projectId,
+        id,
+        [guarded(change), { value: input, as }],
+        (output) => ({ op: 'update', projectId, id, at: now(), ...defined(output.value), ...defined({ as: output.as }) }),
+        workContextSchema
+      ),
+    ...accessMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

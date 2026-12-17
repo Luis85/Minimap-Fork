@@ -368,7 +368,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
-      routeWorkContexts(router, parts.workContexts, registry),
+      routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {
         data,
