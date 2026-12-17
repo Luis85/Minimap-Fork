@@ -114,6 +114,41 @@ describe('useSessionAttach (claude attach für das Terminal einer Session)', () 
     expect(lost.session.endedWith.value).toBeUndefined()
   })
 
+  it('ein sauberes Ende bleibt still; wartet der Helfer auf „Neu verbinden“, steht nur dieser Schritt am Aufbau', async () => {
+    const quiet = setup()
+    await quiet.session.attach()
+    quiet.listeners.exit?.({ exit: { kind: 'exited', code: 0, beforeOutput: false, killed: false }, connection: 7 })
+    expect(quiet.session.attachState.value).toBe('ended')
+    expect(quiet.session.endedWith.value).toBeUndefined()
+    expect(quiet.terminal.written).toEqual([])
+    const blocked = setup()
+    await blocked.session.attach()
+    blocked.listeners.exit?.({ exit: { kind: 'host-lost', restartBlocked: true }, connection: 7 })
+    expect(blocked.store.buildProgress).toHaveBeenCalledWith('s1', 'restart-blocked', 0)
+    expect(blocked.session.connectionLost.value).toBe(false)
+    expect(blocked.terminal.written).toEqual([])
+  })
+
+  it('endet es vor dem ersten Bild, steht der Grund am Schritt des Aufbaus', async () => {
+    const { session, store, listeners } = setup({ shown: false })
+    await session.attach()
+    listeners.exit?.({ exit: { kind: 'exited', code: 2, beforeOutput: false, killed: false }, connection: 7 })
+    expect(store.buildProgress).toHaveBeenCalledWith('s1', { failure: session.endedWith.value }, 0)
+  })
+
+  it('scheitert das Anhängen erst nach dem Abbau, meldet es nichts mehr', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    const { session, store, pty, terminal } = setup()
+    pty.attach.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    const running = session.attach()
+    await vi.waitFor(() => expect(pty.attach).toHaveBeenCalled())
+    session.dispose()
+    answer({ ok: false, failure: { message: 'belegt' } })
+    await running
+    expect(store.fail).not.toHaveBeenCalled()
+    expect(terminal.written).toEqual([])
+  })
+
   it('der Abbau löst die Verbindung in fester Reihenfolge und nimmt danach nichts mehr an', async () => {
     const { session, calls, terminal, listeners } = setup()
     await session.attach()

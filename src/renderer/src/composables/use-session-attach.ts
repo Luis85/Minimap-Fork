@@ -1,11 +1,11 @@
 import type { Terminal } from '@xterm/xterm'
 import { ref } from 'vue'
 import type { MinimapApi } from '../../../shared/contract'
-import { isPlaceholderLine, SETTLE_GIVE_UP_MS, settleDetector } from '../../../shared/screen-settle'
+import { SETTLE_GIVE_UP_MS, settleDetector } from '../../../shared/screen-settle'
 import { exitCodeOfPty, type PtyExit, type TerminalData } from '../../../shared/terminal'
 import { terminalNotice } from '../../../shared/terminal-notice'
 import { errorText } from '../errors/readable-error'
-import { attachFollowUp, exitFollowUp } from '../sessions/attach-outcome'
+import { attachFollowUp, exitFollowUp, failureWithScreen } from '../sessions/attach-outcome'
 import type { useTerminalsStore } from '../stores/terminals'
 import { screenLines, screenOf } from '../terminal/terminal-screen'
 import { resizeThrottle, type ResizeThrottle, type TerminalSizing } from '../terminal/terminal-sizing'
@@ -103,15 +103,11 @@ export function useSessionAttach(inputs: AttachInputs, services: AttachServices)
 
   function failWithScreen(message: string): void {
     if (inputs.shown()) return
-    terminal.write('', () => {
-      const lines = screenLines(terminal).filter((line) => !isPlaceholderLine(line))
-      failBeforeShown([...lines, message].join('\n'))
-    })
+    terminal.write('', () => failBeforeShown(failureWithScreen(screenLines(terminal), message)))
   }
 
   /** Nach dem Ende der Session: Bei Fehler zeigt das Banner den Weg weiter. */
-  function ended(exit: PtyExit): void {
-    const followUp = exitFollowUp(exit)
+  function ended(exit: PtyExit, followUp: 'quiet' | 'connection-lost' | 'failed'): void {
     if (followUp === 'quiet') return
     // Die Meldung kam schon als Ausgabe. Die Session läuft weiter.
     if (followUp === 'connection-lost') {
@@ -149,12 +145,12 @@ export function useSessionAttach(inputs: AttachInputs, services: AttachServices)
         setState('ended')
         screen.dispose()
         store.attachDone(turn)
-        if (exit.exit.kind === 'host-lost' && exit.exit.restartBlocked)
-          return store.buildProgress(sessionId, 'restart-blocked', attempt)
+        const followUp = exitFollowUp(exit.exit)
+        if (followUp === 'restart-blocked') return store.buildProgress(sessionId, 'restart-blocked', attempt)
         // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
         const notice = terminalNotice(exit.exit, m().failures.terminal)
         if (notice) terminal.write(notice)
-        ended(exit.exit)
+        ended(exit.exit, followUp)
       })
     )
   }

@@ -61,3 +61,37 @@ describe('Absturz des ConPTY-Helfers', () => {
     }
   })
 })
+
+describe('Ende eines Terminals und „Neu verbinden“ (technik/249)', () => {
+  const exited = (sessionId: SessionId, code: number): TerminalExit => ({
+    sessionId,
+    exit: { kind: 'exited', code, beforeOutput: false, killed: false },
+    stopping: false
+  })
+
+  it('endet die Session im Vollbild von selbst, sagt ein Hinweis, warum die Ansicht wechselte; sonst nicht', async () => {
+    exit(exited(sid('b'), 0))
+    expect(notices.notice).toBeUndefined()
+    await store.open(sid('a'))
+    exit(exited(sid('a'), 0))
+    expect(store.openIds).toEqual([])
+    expect(notices.notice?.text).toBeTruthy()
+  })
+
+  it('ein Ende mit Fehler hängt nicht von selbst neu an', () => {
+    exit(exited(sid('a'), 2))
+    expect(store.attempts.has(sid('a'))).toBe(false)
+    expect(notices.notice).toBeUndefined()
+  })
+
+  it('„Neu verbinden“ startet den Helfer nur neu, wenn er darauf wartet; der Versuch zählt in jedem Fall', () => {
+    store.buildStarted(sid('a'))
+    store.retryAttach(sid('a'))
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+    expect(store.attempts.get(sid('a'))).toBe(1)
+    store.buildProgress(sid('a'), 'restart-blocked', 1)
+    store.retryAttach(sid('a'))
+    expect(api.terminal.reconnect).toHaveBeenCalledOnce()
+    expect(store.attempts.get(sid('a'))).toBe(2)
+  })
+})
