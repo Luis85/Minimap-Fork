@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { useShellStream, type ShellStreamServices } from '@src/renderer/src/composables/use-shell-stream'
+import { createShellStream, type ShellStreamServices } from '@src/renderer/src/terminal/shell-stream'
 import type { ShellEntry } from '@src/renderer/src/stores/shells'
 import type { PtyExit, ShellOpened } from '@src/shared/terminal'
 
@@ -60,7 +60,7 @@ function setup(entry: Partial<ShellEntry> = {}, opened: () => Promise<ShellOpene
     frame: (run: () => void) => run(),
     report: vi.fn()
   }
-  const stream = useShellStream(
+  const stream = createShellStream(
     { shellId: 's1', connection: 'c1', terminal, current: () => current, resizeIntervalMs: 0 },
     services as unknown as ShellStreamServices
   )
@@ -73,7 +73,7 @@ function setup(entry: Partial<ShellEntry> = {}, opened: () => Promise<ShellOpene
 
 const ok: ShellOpened = { ok: true, shell: 'zsh', folder: '/projekt' }
 
-describe('useShellStream (terminal/42, terminal/48)', () => {
+describe('createShellStream (terminal/42, terminal/48)', () => {
   it('startet die Shell mit der Größe des Terminals und den Ordnern des Eintrags', async () => {
     const { services, stream } = setup({ startIn: 'src', worktree: '/wt' })
     await stream.start()

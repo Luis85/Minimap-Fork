@@ -5,7 +5,7 @@ import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { m } from '../../composables/use-i18n'
 import { useShellDrop } from '../../composables/use-shell-drop'
-import { useShellStream } from '../../composables/use-shell-stream'
+import { createShellStream } from '../../terminal/shell-stream'
 import { useXterm } from '../../composables/use-xterm'
 import { holdsFocus, useTerminalFocus } from '../../composables/use-terminal-intent'
 import { shellKeyboard } from '../../terminal/shell-keyboard'
@@ -93,7 +93,7 @@ const keyboard = shellKeyboard(
   },
   { api, fit: () => fit(), bindKeys: (...args) => bindKeys(...args) }
 )
-const stream = useShellStream(
+const stream = createShellStream(
   { shellId, connection, terminal, current: currentMount, resizeIntervalMs: sizing.resizeIntervalMs },
   {
     shell: api.shell,
