@@ -2030,7 +2030,7 @@ dialog::backdrop {
   padding: 14px;
   overflow-wrap: anywhere;
 }
-.step + .step:before {
+.seq:not(.versionRoutes) > .step + .step:before {
   content: '';
   position: absolute;
   top: -19px;
@@ -4053,7 +4053,6 @@ h2 {
 #work .mapCanvas:has(.graphScroll) .mapHeading{margin-bottom:18px}
 #work .routeFinding>small{display:block}
 #work .routeFinding small+button{margin-top:5px}
-#work .routeFinding p{margin-block:5px}
 #work .routeTree .mapNode[aria-pressed=true] i{background:var(--accent)}
 #work .routeTree .mapNode i{flex:none}
 #work .routeTree .mapNode span{overflow-wrap:anywhere;max-width:100%}
@@ -4077,17 +4076,48 @@ h2 {
 #work .twig .routeRef{position:relative;background:var(--surface);border:1px dashed var(--line-strong);height:auto;padding:10px;max-width:174px;text-align:left;overflow-wrap:anywhere;white-space:normal}
 #work .mapInspector .routeAssistant{display:flex;flex-direction:column;height:100%;min-height:0;gap:12px}
 #work .routeAssistant .avatar{width:26px;height:26px}
-#work .routeConversation{flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
+#work .routeConversation.dialogScroll{padding:0 4px 0 0;overscroll-behavior:contain;scrollbar-width:thin}
+#work .routeConversation .nativeSearch{background:var(--sidebar)}
+#work .routeAssistant .nativeMount{max-height:40%;overflow:auto;scrollbar-width:thin}
+#work .routeAssistant .routeOpen{flex:none;color:var(--accent);border:1px solid var(--line)}
+#work .routeAssistant .button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#work .routeAssistant .routeConversation .answer p{margin:0}
 #work .routeFinding{border-top:1px solid var(--line);padding:12px 0}
 #work .routeFinding b{display:block;color:var(--text);font-weight:550}
 #work .routeFinding p{margin:4px 0}
 #work .routeFinding button{color:var(--accent);padding-left:0}
 #work .routePreview .mapChoices{margin-top:16px}
+#work .routeCompare{display:flex;padding:3px;border-radius:8px;background:var(--base);margin-bottom:20px;gap:3px}
+#work .routeCompare button{flex:1;background:transparent;color:var(--muted);font:inherit;border:0;border-radius:5px;min-height:32px;cursor:pointer}
+#work .routeCompare button[aria-pressed=true]{background:var(--selected);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+#work .routeCompare button:hover{color:var(--text)}
+#work .routeCompare button:focus-visible{outline:2px solid var(--accent)}
+#work .routePreview h2[tabindex]{outline:none}
 #work [data-route-fields] select{width:100%;min-width:0}
 #work #routeError{color:var(--amber)}
 #work #routeError:empty{display:none}
 #work .mapCanvas:has(.graphScroll){padding-inline:14px;scroll-padding:14px}
 #work .mapInspector .mapChoices .button{overflow-wrap:anywhere}
+#work .mapHeading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;width:100%}
+#work .mapHeading>div:first-child{color:var(--muted);font-size:var(--text-s)}
+#work .mapHeading h1{grid-column:1/-1;margin:0}
+#work .mapScale{display:flex;grid-area:1/2;border:1px solid var(--line-strong);border-radius:var(--radius-m);padding:2px;background:var(--surface)}
+#work .mapScale button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--text-s);padding:6px 10px;border-radius:var(--radius-s);cursor:pointer}
+#work .mapScale button:hover{background:var(--hover);color:var(--text)}
+#work .mapScale button[aria-pressed=true]{background:var(--selected);color:var(--accent)}
+#work .mapCanvas:has(.graphScroll){display:flex;flex-direction:column;overflow:hidden}
+#work .graphScroll{flex:1;min-height:0}
+#work .graphBody{padding:6px;--nodeWidth:clamp(149px,calc(100cqi / var(--lanes) - 15px),216px)}
+#work .overview .graphBody{min-width:0;margin-inline:auto;--nodeWidth:136px}
+#work .overview .routeTree>.mapNode{padding:7px 8px;gap:2px}
+#work .routeTree .mapNode small{display:block;max-width:100%}
+#work .routeTree .mapNode i{display:inline-block;margin:0 6px 1px 0}
+#work .routeTree .mapNode[data-role="Entscheidung"] i{border-radius:1px;background:var(--amber);transform:rotate(45deg)}
+#work .routeTree .mapNode[data-role="Fehlerpfad"] i,#work .mapLane .mapNode[data-outcome="error"] i{background:var(--amber)}
+#work .twig.saved>.pathName{color:var(--accent);border-color:var(--accent)}
+@container(max-width:695px){
+ #work .mapCanvas:has(.graphScroll){height:52vh}
+}
 @container(max-width:695px){
  #work .mapInspector .routeAssistant{height:68vh}
  #work .mapCanvas:has(.graphScroll){max-height:52vh;overflow:auto}
@@ -12245,8 +12275,7 @@ const workspace = ((root) => {
         state.message=''
         redraw()
         $('#routeMessage').focus({preventScroll:true})
-        const last=$('.routeConversation .transcript article:last-child')
-        last?.scrollIntoView({block:'nearest'})
+        requestAnimationFrame(revealRouteAnswer)
       }
     }else if(S.view==='board'){
       const c=boardConversation()
@@ -12872,8 +12901,34 @@ const workspace = ((root) => {
     for(const id of found)for(const edge of graph.nodes[id].exits)found.add(edge.to)
     return [...found]
   }
+  function versionGraph(book,v,r){
+    const graph=storedRoutes(book,v,r)
+    if(graph||!flowDemo||v!==0||r!==0)return graph
+    const demo=flowSamples.find(sample=>sample.id===book?.demo)
+    return demo?makeRoutes([demo.start,demo.action,demo.decision,...demo.paths.map(path=>path[2])],demo):null
+  }
+  function versionRows(graph){
+    return reach(graph).map(i=>{
+      const node=graph.nodes[i]
+      const title=node.question&&node.question!==node.name?node.name+' · '+node.question:node.name
+      const paths=node.exits.map(e=>e.label+' → '+(e.to+1)+' · '+graph.nodes[e.to].name)
+      return {i,title,paths}
+    })
+  }
+  function versionSequence(v,r,edit=false){
+    const graph=versionGraph(S.books[S.currentBook],v,r)
+    if(!graph)return sequence(S.variants[v][r],edit)
+    const main=graph.main||S.variants[v][r].map((_,i)=>i)
+    return '<div class="seq versionRoutes">'+versionRows(graph).map(({i,title,paths})=>{
+      const kind=paths.length>1?'Entscheidung':paths.length?i?'Schritt':'Einstieg':'Ergebnis'
+      const index=main.indexOf(i)
+      return '<div class="step"><span class="avatar">'+(i+1)+'</span><div style="flex:1;min-width:0;overflow-wrap:anywhere"><small>'+kind+'</small><h3>'+esc(title)+'</h3>'+
+        paths.map(path=>'<div class="sub">'+esc(path)+'</div>').join('')+'</div>'+
+        (edit&&index>=0?tool('step:'+index,'Schritt bearbeiten','pen'):'')+'</div>'
+    }).join('')+'</div>'
+  }
   function carryRoutes(book,v,r,destV,destR,plan){
-    const base=storedRoutes(book,v,r)
+    const base=versionGraph(book,v,r)
     if(!base)return
     const graph=structuredClone(base)
     const indices=graph.main||book.variants[v][r].map((_,i)=>i)
@@ -12890,6 +12945,7 @@ const workspace = ((root) => {
       }
     })
     graph.main=indices
+    book.routes??={}
     book.routes[routeKey(destV,destR)]=graph
   }
   function routeTypes(graph,from){
@@ -12912,13 +12968,13 @@ const workspace = ((root) => {
     const p={...values},node=graph.nodes[p.from]
     if(p.remove){
       const removed=node.exits.splice(p.edge,1)[0]
-      if(node.exits.length===1)node.question=''
+      if(node.exits.length<=1)node.question=''
       if(routeIssue(graph)!==undefined)return {error:'Dieser Ausgang ist der einzige Weg zu einem Ende.'}
       return {graph,values:p,from:p.from,edge:-1,to:removed.to}
     }
-    if(!node||!p.label.trim()||!p.question.trim())return {error:'Benenne die Entscheidung und ihren Ausgang.'}
+    const single=p.edge>=0&&node?.exits.length===1
+    if(!node||!p.label.trim()||(!single&&!p.question.trim()))return {error:'Benenne die Entscheidung und ihren Ausgang.'}
     const existing=p.edge>=0
-    const alternatives=node.exits.filter((e,i)=>i!==p.edge)
     if(node.exits.length<2&&!existing){
       if(!p.normal.trim())return {error:'Benenne auch den bisherigen Weg.'}
       if(!node.exits.length){
@@ -12947,9 +13003,8 @@ const workspace = ((root) => {
       if(exits[0]?.to===to+1)graph.nodes.push({name:p.finish,question:'',exits:[]})
     }
     if(!graph.nodes[to]||to===p.from)return {error:'Wähle einen anderen Zielschritt.'}
-    if(alternatives.some(edge=>edge.to===to)&&!existing)return {error:'Dieser Weg führt schon zum gewählten Ziel.'}
     if(graph.nodes.length>120)return {error:'Die lokale Probe unterstützt bis zu 120 Schritte.'}
-    node.question=p.question
+    node.question=single?'':p.question
     const pos=existing?p.edge:node.exits.length
     node.exits[pos]={label,to}
     const issue=routeIssue(graph)
@@ -12971,7 +13026,7 @@ const workspace = ((root) => {
     const modes=[['end','Neues Ende'],['step','Neuer Schritt'],['existing','Vorhandener Schritt'],['back','Zurück zu einem früheren Schritt']]
     modal(p.edge<0?'Verzweigung hinzufügen':'Ausgang bearbeiten',`
       <small>Schritt ${p.from+1} · ${esc(node.name)}</small>
-      ${input('question','Entscheidung')}
+      ${p.edge>=0&&node.exits.length===1?'':input('question','Entscheidung')}
       ${node.exits.length<2&&p.edge<0?input('normal','Bisheriger Weg'):''}
       ${input('label','Ausgang','z. B. Barcode unlesbar')}
       <label>Ziel<select name="kind">${modes.map(([k,label])=>`<option value="${k}" ${k===p.kind?'selected':''} ${k==='back'&&!previous.length||k==='existing'&&!targets.length?'disabled':''}>${label}</option>`).join('')}</select></label>
@@ -13025,11 +13080,12 @@ const workspace = ((root) => {
     Object.assign(model.test,{proposal,selected:proposal.from,testing:false,original:false})
     redraw()
     focusRoute()
+    $('.routePreview h2')?.focus({preventScroll:true})
   }
   function saveRoutes(model){
     const {book,test}=model
     if(!test.proposal||test.original)return
-    const {graph,from}=test.proposal
+    const {graph,from,edge}=test.proposal
     const versions=S.variants[S.variant]
     S.version=versions.push(steps().slice())-1
     book.routes??={}
@@ -13044,12 +13100,52 @@ const workspace = ((root) => {
     test.trail=[]
     test.agent=false
     keepBook()
-    mapModel().test.selected=from
+    Object.assign(mapModel().test,{selected:from,lastEdge:edge})
     redraw()
     focusRoute()
+    $('.mapNode[aria-pressed=true]')?.focus({preventScroll:true})
     tell(ref(S.variant,S.version)+' gespeichert')
   }
+  function routeType(model,i){
+    const node=model.graph.nodes[i]
+    if(node.exits.length>1)return 'Entscheidung'
+    if(!node.exits.length)return model.labels[i]==='Fehlerpfad'?'Fehlerpfad':'Ergebnis'
+    return i===0?'Start':model.labels[i]==='System'?'System':'Schritt'
+  }
+  function mapScale(test){
+    return '<div class="mapScale" role="group" aria-label="Diagrammansicht">'+
+      ['Detail','Übersicht'].map((label,i)=>'<button type="button" aria-pressed="'+(!!test.overview===!!i)+'" data-act="mapScale:'+i+'">'+label+'</button>').join('')+'</div>'
+  }
+  let diagramObserver
+  function watchDiagram(){
+    diagramObserver?.disconnect()
+    const frame=$('.graphScroll'),tree=$('.graphBody')
+    if(!frame||!tree)return
+    function position(){
+      if(frame.closest('.overview')){
+        tree.style.zoom=1
+        const scale=Math.min(1,frame.clientWidth/tree.offsetWidth,frame.clientHeight/tree.offsetHeight)
+        if(scale>0)tree.style.zoom=scale
+      }else{
+        const selected=$('.mapNode[aria-pressed=true]')
+        const edge=$('.routePreview')?$('.twig.proposed>.pathName'):$('.twig.saved>.pathName')
+        const target=edge?.nextElementSibling?.firstElementChild||edge||selected
+        if(!target)return
+        const rect=target.getBoundingClientRect(),box=frame.getBoundingClientRect()
+        const origin=selected?.getBoundingClientRect()||rect
+        const left=Math.min(origin.left,rect.left),right=Math.max(origin.right,rect.right)
+        const center=right-left+12<frame.clientWidth?(left+right)/2:(rect.left+rect.right)/2
+        frame.scrollLeft+=center-box.left-frame.clientWidth/2
+        const top=edge?.getBoundingClientRect().top??rect.top
+        if(rect.bottom>box.bottom-8||top<box.top+8)frame.scrollTop+=Math.min(top-box.top-8,rect.bottom-box.bottom+8)
+      }
+    }
+    diagramObserver=new ResizeObserver(position)
+    diagramObserver.observe(frame)
+    position()
+  }
   function graphTree(model){
+    requestAnimationFrame(watchDiagram)
     const {graph,test}=model,seen=new Set()
     function branch(i,ancestors){
       const node=graph.nodes[i]
@@ -13058,17 +13154,18 @@ const workspace = ((root) => {
       const next=new Set([...ancestors,i])
       const active=test.testing?test.at===i:test.selected===i
       const visited=test.testing&&test.trail.some(x=>x.from===i)
-      const type=node.exits.length>1?'Entscheidung':node.exits.length?i?'Schritt':'Start':'Ende'
+      const type=routeType(model,i)
       const fresh=test.proposal&&!test.proposal.values.remove&&!test.original&&test.proposal.to===i
-      const card=`<button type="button" class="mapNode ${visited?'visited':''} ${fresh?'routeAdded':''}" data-act="mapNode:${i}" aria-pressed="${active}">
+      const card=`<button type="button" data-role="${type}" class="mapNode ${visited?'visited':''} ${fresh?'routeAdded':''}" data-act="mapNode:${i}" aria-pressed="${active}">
         <small><i></i>${i+1} · ${type}${fresh?' · Vorschau':''}${visited?' · geprüft':''}</small>
         <b>${esc(node.name)}</b>${node.question&&node.name!==node.question?'<span>'+esc(node.question)+'</span>':''}
       </button>`
       const children=node.exits.map((edge,index)=>{
         const proposed=!test.original&&test.proposal?.from===i&&test.proposal.edge===index
+        const saved=!test.testing&&!test.proposal&&active&&test.lastEdge===index
         const used=test.testing&&test.trail.some(item=>item.from===i&&item.edge===index)
         const label=node.exits.length>1?`<button class="pathName" data-act="mapEdge:${i}-${index}" title="${esc(edge.label)}">${esc(edge.label)}</button>`:''
-        return `<div class="twig ${proposed?'proposed':''} ${used?'followed':''}">${label}${branch(edge.to,next)}</div>`
+        return `<div class="twig ${saved?'saved':''} ${proposed?'proposed':''} ${used?'followed':''}">${label}${branch(edge.to,next)}</div>`
       }).join('')
       return `<div class="routeTree">${card}${children?'<div class="twigs">'+children+'</div>':''}</div>`
     }
@@ -13077,7 +13174,8 @@ const workspace = ((root) => {
   }
   function focusRoute(){
     const node=($('.routePreview')&&$('.twig.proposed>.pathName'))||$('.mapNode[aria-pressed=true]')
-    node?.scrollIntoView({block:'nearest',inline:'center'})
+    if($('.graphScroll'))watchDiagram()
+    else node?.scrollIntoView({block:'nearest',inline:'center'})
     if($('.mapCanvas')?.clientWidth>0&&$('.flowMap').clientWidth<=695) $('.mapInspector')?.scrollIntoView({block:'start'})
   }
   function routeReview(model){
@@ -13114,16 +13212,25 @@ const workspace = ((root) => {
       suggest(ids.find(i=>base.nodes[i].exits.length>1)??0,'Abbrechen','Vorgang beendet','Es gibt noch keinen ausdrücklich benannten Weg zum Abbrechen.')
     return findings
   }
+  function revealRouteAnswer(){
+    const pane=$('.routeAssistant')
+    if(!pane||!pane.contains(document.activeElement))return
+    if($('.flowMap').clientWidth<=695)pane.scrollIntoView({block:'nearest'})
+    const message=pane.querySelector('.transcript article:last-child')
+    message?.scrollIntoView({block:'nearest'})
+  }
+  window.addEventListener('resize',revealRouteAnswer)
   function routeAssistant(model){
     const {test}=model
-    const rec=test.review
+    const rec=test.review,active=test.previewIndex
     return `<section class="routeAssistant"><div class="row">${face(routeAgent())}<b>${esc(S.actors[routeAgent()].name)}</b>
       <span class="spacer"></span>${button('mapDetails','Details')}</div>
-      <div class="routeConversation"><div class="nativeHistory"></div>
+      <div class="routeConversation dialogScroll" role="region" aria-label="Prüfverlauf und Vorschläge" tabindex="0"><div class="nativeHistory"></div>
         ${rec.map((f,i)=>`<div class="routeFinding"><small>Schritt ${f.from+1} · ${esc(model.base.nodes[f.from].name)}</small>
         <b>${i+1}. ${esc(f.values.label)}</b><p>${esc(f.reason)}</p>
         <small>→ ${esc(f.values.kind==='end'?f.values.name:model.base.nodes[f.values.to]?.name)}</small>
-        ${button('mapPropose:'+i,'Im Ablauf zeigen','','quiet')}</div>`).join('')}</div>
+        ${i===active?'':button('mapPropose:'+i,'Vorschlag '+(i+1)+' anzeigen','','quiet')}</div>`).join('')}</div>
+      ${active===undefined?'':button('mapPropose:'+active,'Vorschlag '+(active+1)+' anzeigen','','routeOpen')}
       <div class="nativeMount"></div></section>`
   }
   function routeAgent(){
@@ -13132,6 +13239,7 @@ const workspace = ((root) => {
   }
   function reviewReply(m,text){
     const t=m.test
+    delete t.previewIndex
     const number=text.match(/(?:#|vorschlag\s+)(\d+)/i)
     const index=number?Number(number[1])-1:0
     const suggestion=t.review[index]
@@ -13152,7 +13260,8 @@ const workspace = ((root) => {
     const result=routeProposal(m,v)
     if(result.error)return result.error
     t.review[index]={...suggestion,values:v}
-    return 'Vorschlag '+(index+1)+' · '+v.label+' → '+result.graph.nodes[result.to].name+'. Öffne die Vorschau, um diesen Weg zu prüfen.'
+    t.previewIndex=index
+    return 'Vorschlag '+(index+1)+' · '+v.label+' → '+result.graph.nodes[result.to].name+'.'
   }
   function routeControls(m){
     const {test,graph}=m
@@ -13160,30 +13269,47 @@ const workspace = ((root) => {
     const exits=n.exits.map((e,i)=>`<button class="routeExit" data-act="mapEdge:${from}-${i}"><span>${esc(e.label)}</span><small>→ ${e.to+1} · ${esc(graph.nodes[e.to].name)}</small></button>`).join('')
     return `<div class="routeEditing">
       ${button('mapAdd',n.exits.length>1?'Ausgang hinzufügen':'Verzweigung hinzufügen','plus','primary')}
-      ${n.exits.length>1?'<h3>Ausgänge bearbeiten</h3>'+exits:''}
+      ${n.exits.length?(n.exits.length===1?'<h3>Ausgang bearbeiten</h3>':'<h3>Ausgänge bearbeiten</h3>')+exits:''}
       </div>`
   }
   function routePreview(m){
     const {test}=m,p=test.proposal
     const e=p.values.remove?m.base.nodes[p.from].exits[p.values.edge]:p.graph.nodes[p.from].exits[p.edge]
-    return `<div class="routePreview"><small>Vorschau · noch nicht übernommen</small><h2>${p.values.remove?'Entfernen · ':''}${esc(e.label)}</h2>
-      <p>${esc(p.graph.nodes[p.from].name)} → ${esc(p.graph.nodes[p.to].name)}</p>
-      <div class="row wrap">${button('mapOriginal','Original','',test.original?'on':'quiet')}${button('mapPreview','Vorschau','',test.original?'quiet':'on')}</div>
-      <div class="mapChoices">${button('mapSave','Als v'+(S.variants[S.variant].length+1)+' übernehmen','','primary',test.original)}
-      ${button('mapTry','Weg durchspielen','','')}${button('mapAdjust','Anpassen')}${button('mapDiscard','Verwerfen')}</div></div>`
+    const original=test.original
+    const source=m.base.nodes[p.from]
+    const before=source.exits[p.values.edge]
+    const comparison=original
+      ?before?before.label+' → '+m.base.nodes[before.to].name:'Kein Ausgang „'+e.label+'“ in dieser Fassung.'
+      :p.values.remove?'Dieser Ausgang entfällt.':e.label+' → '+p.graph.nodes[p.to].name
+    return `<div class="routePreview">
+      <div class="routeCompare" role="group" aria-label="Fassung vergleichen">
+        <button data-act="mapOriginal" aria-pressed="${original}">Original · v${S.version+1}</button>
+        <button data-act="mapPreview" aria-pressed="${!original}">Vorschau</button>
+      </div>
+      <small>${original?'Original · unverändert':'Vorschau · noch nicht übernommen'} · Schritt ${p.from+1}</small>
+      <h2 tabindex="-1">${esc((original?source:p.graph.nodes[p.from]).name)}</h2>
+      <p>${esc(comparison)}</p>
+      <div class="mapChoices">
+        ${button('mapTry',original?'Original ab hier testen':p.values.remove?'Ab hier testen':'Geänderten Weg testen','','primary')}
+        ${button('mapSave','Als v'+(S.variants[S.variant].length+1)+' übernehmen','','',original)}
+        <div class="row wrap">${button('mapAdjust','Anpassen')}${button('mapDiscard','Verwerfen')}</div>
+      </div></div>`
   }
   function routeTest(m){
     const {test,graph,demo}=m
     const n=graph.nodes[test.at]
     const history=test.trail.map(({from,edge})=>'<li>'+esc(graph.nodes[from].name)+' · '+esc(graph.nodes[from].exits[edge].label)+'</li>').join('')
     const canResolve=demo&&test.at>=3&&test.at<=5
-    return `<div class="mapTestHead"><small>${test.proposal?'Vorschautest':'Interaktiver Test'} · Schritt ${test.trail.length+1}</small>${button('mapReset','Neu starten','undo')}</div>
+    const pending=!test.fixed&&(demo?.id==='scan'&&test.branch>=1||demo?.id==='cart'&&test.branch===2)
+    const changed=!test.original&&test.proposal?.from===test.at?test.proposal.edge:-1
+    const state=test.proposal?test.original?'Original · v'+(S.version+1):'Vorschautest':'Test · v'+(S.version+1)
+    return `<div class="mapTestHead"><small>${state} · Schritt ${test.at+1}</small>${button('mapReset','Neu starten','undo')}</div>
       <h2>${esc(n.name)}</h2>${n.question&&n.name!==n.question?'<p>'+esc(n.question)+'</p>':''}
       ${demo&&(test.at<3||canResolve)?sampleState(demo,test):''}
-      <div class="mapChoices">${n.exits.map((e,i)=>button('mapTake:'+i,e.label,'',i?'':'primary')).join('')||
-        '<b>Ende erreicht</b>'+button('mapAgain','Von vorne','','')}
+      <div class="mapChoices">${n.exits.map((e,i)=>button('mapTake:'+i,e.label,'',i===(changed>=0?changed:0)?'primary':'')).join('')||
+        (pending?'': '<b>Ende erreicht</b>')+button('mapAgain','Vom Start testen','','')}
         ${test.trail.length?button('mapBack','Einen Schritt zurück'):''}
-        ${test.proposal?button('mapTest','Zur Vorschau'):''}</div>
+        </div>
         ${history?'<h3>Testverlauf</h3><ol>'+history+'</ol>':''}`
   }
   function routeAction(op,arg,m){
@@ -13217,9 +13343,10 @@ const workspace = ((root) => {
       test.testing=false
       test.selected=test.at
     }else if(['mapTest','mapTry','mapAgain','mapReset','mapJump'].includes(op)){
-      test.original=false
       test.agent=false
-      Object.assign(test,{at:op==='mapTry'?test.proposal.from:op==='mapJump'?2:0,branch:-1,trail:[],testing:true,fixed:false})
+      if(op!=='mapReset')test.start=op==='mapTry'?test.proposal.from:op==='mapJump'?2:0
+      const at=test.start??0
+      Object.assign(test,{at,branch:m.demo&&at>=3&&at<=5?at-3:-1,trail:[],testing:true,fixed:false})
       if(op==='mapReset')Object.assign(test,{note:'Rückmeldung für das nächste Review',quantity:2,copy:2})
     }else if(op==='mapTake'||op==='mapBack'){
       if(op==='mapTake'){
@@ -13239,14 +13366,16 @@ const workspace = ((root) => {
     redraw()
     focusRoute()
     if(test.agent&&!test.proposal)$('#routeMessage')?.focus({preventScroll:true})
-    else if(test.testing)$('.mapChoices button')?.focus({preventScroll:true})
+    else if(op==='mapOriginal'||op==='mapPreview')$('[data-act="'+op+'"]')?.focus({preventScroll:true})
+    else if(test.testing)($('.mapInspector .primary:not(:disabled)')||$('.mapChoices button'))?.focus({preventScroll:true})
     else if(test.proposal)$('[data-act=mapTry]')?.focus({preventScroll:true})
     else $('.mapNode[aria-pressed=true]')?.focus({preventScroll:true})
   }
   function routeChat(m,entries){
     const {test}=m
-    entries.actor('Ich habe '+reach(m.base).length+' Schritte geprüft. '+(test.review.length?
-      (test.review.length===1?'Ich sehe eine mögliche Lücke. ':'Ich sehe '+test.review.length+' mögliche Lücken. ')+'Wähle einen Vorschlag oder beschreibe eine Änderung.':
+    const count=reach(m.base).length
+    entries.actor('Ich habe '+count+(count===1?' Schritt':' Schritte')+' geprüft. '+(test.review.length?
+      (test.review.length===1?'Ich sehe eine mögliche Lücke.':'Ich sehe '+test.review.length+' mögliche Lücken.'):
       'Die simulierte Prüfung hat keine weiteren Hinweise.'))
     for(const entry of test.messages){entries.user(entry.user,entry.meta);entries.actor(entry.answer)}
   }
@@ -13271,8 +13400,8 @@ const workspace = ((root) => {
     const active=test.testing?test.at===i:test.selected===i
     const path=demo&&i>=3?demo.paths[i-3][0]:''
     const done=test.testing&&i<test.at&&(!model.demo||i<3)
-    return `<button class="mapNode ${done?'visited':''}" data-act="mapNode:${i}" aria-label="${esc([path,labels[i],nodes[i]].filter(Boolean).join(' · '))}" data-outcome="${labels[i]==='Fehlerpfad'?'error':'normal'}" aria-pressed="${active}" type="button">
-      <small><i></i>${labels[i]}${done?' · geprüft':''}</small><b>${esc(nodes[i])}</b></button>`
+    return `<button class="mapNode ${done?'visited':''}" data-act="mapNode:${i}" aria-label="${esc([path,i+1,labels[i],nodes[i]].filter(Boolean).join(' · '))}" data-outcome="${labels[i]==='Fehlerpfad'?'error':'normal'}" aria-pressed="${active}" type="button">
+      <small><i></i>${i+1} · ${labels[i]}${done?' · geprüft':''}</small><b>${esc(nodes[i])}</b></button>`
   }
   function flowMapView(){
     const model=mapModel(),{book,demo,test,nodes}=model
@@ -13284,7 +13413,7 @@ const workspace = ((root) => {
     const versionPicker=S.variants[S.variant].length>1?`<select class="graphVersions" id="version" aria-label="Flow-Version">${options(S.variants[S.variant].map((_,i)=>'v'+(i+1)),S.version)}</select>`:''
     const panel=test.testing?(model.custom?routeTest(model):testPanel(model)):
       test.proposal?routePreview(model):test.agent?routeAssistant(model):
-      model.custom?`<small>Schritt ${test.selected+1} · ${node.exits.length>1?'Entscheidung':node.exits.length?'Aktion':'Ende'}</small><h2>${esc(node.name)}</h2>
+      model.custom?`<small>Schritt ${test.selected+1} · ${routeType(model,test.selected)}</small><h2>${esc(node.name)}</h2>
       ${node.question&&node.question!==node.name?'<p>'+esc(node.question)+'</p>':''}
       ${book.boardLinks?.[S.variant]?.sources[test.selected]?button('sourceBoard:'+book.boardLinks[S.variant].sources[test.selected].id,'Auf dem Board zeigen'):''}`:nodePanel(model)
     return `<nav class="mapBar">
@@ -13293,11 +13422,11 @@ const workspace = ((root) => {
       ${versionPicker}<div class="spacer"></div>
       ${!test.proposal?button('mapEditor','Versionen','pen'):''}
       ${!test.proposal&&!test.testing?button('mapReview','Flow prüfen','chat',test.agent?'on':''):''}
-      ${button('mapTest',test.testing?'Test beenden':'Test starten','',test.testing?'on':'primary')}
+      ${button('mapTest',test.testing?test.proposal?'Zum Vergleich':'Test beenden':test.proposal?'Ganzen Flow testen':'Test starten','',test.testing?'on':test.proposal?'':'primary')}
       </nav>
       <main class="flowMap">
-        <section class="mapCanvas" aria-label="Visueller Ablauf"><div class="mapHeading"><small>${demo?'Demo · ':''}${ref(S.variant,S.version)}</small><h1>${esc(book?.title||S.title||'User Flow')}</h1></div>
-        ${model.custom?graphTree(model):'<div class="mapDiagram"><div class="mapLaneMain">'+lane+'</div>'+branches+'</div>'}</section>
+        <section class="mapCanvas ${test.overview?'overview':''}" aria-label="Visueller Ablauf"><div class="mapHeading"><div>${test.proposal?(test.original?'Original · ':'Vorschau · '):demo?'Demo · ':''}${ref(S.variant,S.version)}</div><h1>${esc(book?.title||S.title||'User Flow')}</h1>${mapScale(test)}</div>
+        ${model.custom||test.overview?graphTree(model):'<div class="mapDiagram"><div class="mapLaneMain">'+lane+'</div>'+branches+'</div>'}</section>
         <aside class="mapInspector" aria-label="${test.testing?'Interaktiver Test':test.agent?'Flow-Prüfung':'Schrittdetails'}">${panel}${editing?routeControls(model):''}</aside>
       </main>`
   }
@@ -13349,9 +13478,17 @@ const workspace = ((root) => {
       ${i>0?'<h3>Testverlauf</h3><ol>'+nodes.slice(0,demo?Math.min(3,i+1):i+1).map(x=>'<li>'+esc(x)+'</li>').join('')+(b>=0?'<li>'+esc(demo.paths[b][0])+' → '+esc(nodes[i])+'</li>':'')+(test.fixed?'<li>Erneut geprüft</li>':'')+'</ol>':''}`
   }
   function mapAction(op,arg){
+    if(op==='mapScale'){
+      mapModel().test.overview=arg==='1'
+      redraw()
+      watchDiagram()
+      $('[data-act="mapScale:'+arg+'"]')?.focus({preventScroll:true})
+      return
+    }
     if(op==='mapOpen'){S.flowMap=true;redraw();return}
     if(op==='mapEditor'){S.flowMap=false;redraw();return}
     const model=mapModel()
+    if(op==='mapNode')delete model.test.lastEdge
     if(model.custom||['mapReview','mapDetails','mapPropose','mapAdd','mapEdge'].includes(op))return routeAction(op,arg,model)
     const {test,demo,nodes}=model
     test.agent=false
@@ -13391,7 +13528,9 @@ const workspace = ((root) => {
     const pin = S.pin,
       alt = (S.variant + 1) % S.variants.length,
       other = S.variants[alt]
-    const frozen = pin ? S.variants[pin.v][pin.r] : null
+    const graph=versionGraph(S.books[S.currentBook],S.variant,S.version)
+    const last=graph?.main?.at(-1)??steps().length-1
+    const appendable=!graph||reach(graph).includes(last)&&!graph.nodes[last].exits.length&&graph.nodes.length<120
     return (
       '<nav>' +
       (S.lab.talks.some(t=>t.feature===scopeId)?button('featureHome','Zum Feature'):'')+bookHeader() + button('mapOpen','Visueller Ablauf','flow','')+
@@ -13413,17 +13552,17 @@ const workspace = ((root) => {
       ref(S.variant, S.version) +
       '</h2><div class="spacer"></div>' +
       button('play', 'Durchspielen') +
-      button('append', 'Schritt', 'plus', '') +
+      (appendable?button('append', 'Schritt', 'plus', ''):'') +
       button('stepBoard', 'Aufs Whiteboard') +
       '</div>' +
-      sequence(steps(), true) +
+      versionSequence(S.variant,S.version,true) +
       '<div class="row wrap">' +
       S.variants[S.variant]
         .map((_, i) => button('revision:' + i, 'v' + (i + 1), '', S.version === i ? 'on' : ''))
         .join('') +
       '</div></div><div class="stack">' +
       (S.compare
-        ? '<h2>' + ref(alt, other.length - 1) + '</h2>' + sequence(other.at(-1))
+        ? '<h2>' + ref(alt, other.length - 1) + '</h2>' + versionSequence(alt,other.length-1)
         : '<h2>Abnahme</h2>' +
           (pin
             ? '<div class="box stack"><b class="green">Fixiert · ' +
@@ -13433,7 +13572,7 @@ const workspace = ((root) => {
               '</p>' +
               button('goto', 'Stand öffnen', '', '') +
               '</div>' +
-              sequence(frozen) +
+              versionSequence(pin.v,pin.r) +
               '<div class="row wrap">' +
               button('rejectCheck', 'Nacharbeit', '', '') +
               button('accept', 'Abnehmen', '', '') +
@@ -13615,7 +13754,11 @@ const workspace = ((root) => {
         $('#n'+n)?.focus({preventScroll:true})
         return
       case 'stepBoard':
-        addClaim(ref(S.variant, S.version), null, steps().join(' → '))
+        {
+          const graph=versionGraph(S.books[S.currentBook],S.variant,S.version)
+          const text=graph?versionRows(graph).map(({i,title,paths})=>[i+1+' · '+title,...paths].join('\n')).join('\n'):steps().join(' → ')
+          addClaim(ref(S.variant,S.version),null,text)
+        }
         return
       case 'insertProfile': {
         const a = lab.identity()
@@ -13853,6 +13996,10 @@ const workspace = ((root) => {
       case 'up':
         return
       case 'play':
+        if(versionGraph(S.books[S.currentBook],S.variant,S.version)){
+          S.flowMap=true
+          return mapAction('mapReset')
+        }
         S.play = 0
         preview()
         return

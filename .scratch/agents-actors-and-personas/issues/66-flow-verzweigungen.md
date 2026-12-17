@@ -25,3 +25,5 @@
 ## Comments
 
 17.12.2026 · Der gemeinsame Clickdummy verwendet für die Gesamtprüfung lokale Regeln und für die Diskussion den nativen Chat mit simulierten Antworten. Die Browserprobe umfasst einen Rücksprung aus dem Chat, den Variantenwechsel und das erneute Öffnen am Feature. Die produktive Modellanbindung und dauerhafte Projektablage bleiben offen.
+
+17.12.2026 · [Drei unabhängige Impeccable-Prüfungen](../research/user-flow-editor-review.md) im [gemeinsamen Clickdummy](../../design-studio/prototype/produktstudio-gesamt/README.md#eigene-verzweigungen). Die erste Designbewertung ergab 25/40 Punkte vor der Überarbeitung. Die Detailansicht hält den gewählten Weg lesbar. „Übersicht“ passt alle Wege ein. Der Haupttest beginnt an der geänderten Entscheidung. Der gesamte Ablauf lässt sich zusätzlich ab dem ersten Schritt testen. Beide Tests verwenden die angezeigte Fassung. Ein eigener Browser-Test deckt die Umleitung zweier Ausgänge zum selben Ziel und die Versionsliste ab.

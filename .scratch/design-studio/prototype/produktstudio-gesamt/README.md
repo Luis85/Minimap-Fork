@@ -203,8 +203,10 @@ Klicke einen Knoten an, um Perspektive, Ziel und Auslöser zu prüfen. „Test s
 
 1. Wähle im [Wareneingang](clickdummy.html?bestand=flows#demo=scan) die Entscheidung „Was passiert vor der Buchung?“ und „Ausgang hinzufügen“. Bei einem einfachen Schritt heißt die Aktion „Verzweigung hinzufügen“. Gib dem bisherigen Weg und dem neuen Ausgang eindeutige Namen.
 2. Probiere „Barcode beschädigt“ mit einem neuen Schritt „Nummer eintippen“. Leite ihn zur Bestätigung weiter. Alternativ kann ein Ausgang direkt zu einem vorhandenen Schritt, zu einem eigenen Ende oder zurück zu einem früheren Schritt führen.
-3. Vergleiche „Original“ und „Vorschau“. „Weg durchspielen“ beginnt an der Entscheidung. Gehe zurück zur Vorschau und übernimm sie als neue Version oder verwirf sie. Ein Klick auf eine Ausgangsbeschriftung öffnet die Bearbeitung einschließlich Entfernen.
-4. Öffne für eine zweite Probe die unveränderte Demo und wähle „Flow prüfen“. Sende im Chat `Vorschlag 1 zurück zu Schritt 1`. Wähle „Im Ablauf zeigen“ und spiele „Barcode unlesbar“ durch. Kannst du den Artikel nach dem Rücksprung noch einmal scannen und die Buchung abschließen?
+3. Vergleiche „Original“ und „Vorschau“. „Geänderten Weg testen“ beginnt an der Entscheidung und hebt den neuen Ausgang hervor. „Ganzen Flow testen“ startet am Anfang der angezeigten Fassung. Über „Zum Vergleich“ kehrst du zurück. Wähle die Vorschau und übernimm sie als neue Version oder verwirf sie. Ein Klick auf eine Ausgangsbeschriftung öffnet die Bearbeitung einschließlich Entfernen.
+4. Öffne für eine zweite Probe die unveränderte Demo und wähle „Flow prüfen“. Sende im Chat `Vorschlag 1 zurück zu Schritt 1`. Wähle über der Eingabe „Vorschlag 1 anzeigen“ und spiele „Barcode unlesbar“ durch. Kannst du den Artikel nach dem Rücksprung noch einmal scannen und die Buchung abschließen?
+
+**Navigation.** „Detail“ hält den bearbeiteten Weg lesbar. „Übersicht“ passt alle erreichbaren Wege in die Fläche ein. Nummern im Diagramm, im Test und in der Versionsliste bezeichnen denselben Schritt. Verschiedene Ausgänge können zum selben Ziel führen. Die Versionsliste zeigt nach dem Umleiten nur erreichbare Schritte.
 
 **Speicherung.** Die Demos gelten nur im Tab. Einen eigenen Flow kannst du im Feature-Chat vorschlagen, bestätigen und über „Ablauf ansehen“ verzweigen. Übernommene Versionen dieser Flows bleiben im Browser am Feature erhalten.
 
