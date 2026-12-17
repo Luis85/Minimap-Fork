@@ -11,7 +11,7 @@ export const systemMonitorRenderer = defineRendererPlugin(systemMonitorPlugin, {
     // „Diagnose → Systemmonitor“ (systemmonitor/01): die Seite; die Anordnung bleibt dahinter behalten.
     'system-monitor': () => {
       const actions = useSidebarActions()
-      return () => actions.openPage('monitor')
+      return () => void actions.openPage('monitor')
     }
   }
 })
