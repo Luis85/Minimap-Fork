@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExplorerListing } from '@src/shared/explorer'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeFileWatcher, type FakeFileWatcher, type FakeWatch } from '../../../fakes/file-watcher'
 
 /** Der Wächter, von Hand bedient; je Test neu. */
@@ -226,31 +225,5 @@ describe('Der Baum folgt dem Dateisystem (dateien/22)', { timeout: 15_000 }, () 
     await vi.waitFor(() => expect(fake.watches).toHaveLength(1), settle)
     scopes.endScopeOf(contents)
     expect(fake.watches[0]!.closed).toBe(true)
-  })
-})
-
-describe('files.changed (erweiterungen/14)', { timeout: 15_000 }, () => {
-  it('meldet jede gesammelte Änderung eines gezeigten Ordners, nicht schon den ersten Stand', async () => {
-    const events = recordingEvents()
-    show = createExplorerWatch({
-      files: environmentFiles,
-      watcher: fake,
-      scopeOf: scopes.scopeOf,
-      log,
-      events
-    }).showExplorerFolders
-    await mkdir(join(environment, 'docs'))
-    showExplorerFolders(environment, ['docs'], contents)
-    await vi.waitFor(() => expect(lastNames('docs')).toEqual([]), settle)
-    await vi.waitFor(() => expect(fake.watches).toHaveLength(1), settle)
-    expect(events.events).toEqual([])
-
-    await writeFile(join(environment, 'docs', 'neu.md'), '# Inhalt, der nie in einem Ereignis steht')
-    touched(fake.watches[0], 'neu.md')
-    await vi.waitFor(() => expect(lastNames('docs')).toEqual(['neu.md']), settle)
-
-    expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
-      ['files.changed', { environment, folder: 'docs' }]
-    ])
   })
 })

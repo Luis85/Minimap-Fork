@@ -1,14 +1,16 @@
 /**
- * Ereignisse der Dateien (erweiterungen/14): Ursprung ist der Wächter des
- * Explorers (`main/explorer/watch.ts`), gebündelt wie dort: höchstens eines je
- * gezeigtem Ordner und gesammelter Änderung (Q34).
+ * Ereignisse der Dateien (erweiterungen/14, 20): Ursprung ist der Wächter je offener Umgebung
+ * (`main/environment/environment-watch.ts`), gebündelt wie beim Explorer: höchstens eines je Ordner und gesammelter
+ * Änderung (Q34). `folder` ist der Ordner, in dem sich etwas änderte; `''` heißt nach einem Überlauf oder Rescan:
+ * Es kann sich überall etwas geändert haben, alles neu lesen.
  */
 import { entry } from '../values'
 import { coreEvent, environment } from './define'
 
 export const fileEvents = [
-  coreEvent('files.changed', 'In einem Ordner, den ein Fenster zeigt, hat sich der Inhalt geändert.', {
-    environment,
-    folder: entry
-  })
+  coreEvent(
+    'files.changed',
+    'Content changed in a folder of an open environment; an empty folder means: read everything again.',
+    { environment, folder: entry }
+  )
 ] as const

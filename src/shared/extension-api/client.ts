@@ -226,7 +226,9 @@ export function createExtensionApi(
         const refresh = () => void read(environment, entry).then(report)
         refresh()
         return events.on('files.changed', ({ payload }) => {
-          if (payload.environment === environment && payload.folder === parentOf(entry)) refresh()
+          // `''` heißt nach einem Überlauf oder Rescan auch: überall kann sich etwas geändert haben (erweiterungen/20).
+          const folder = payload.folder
+          if (payload.environment === environment && (folder === '' || folder === parentOf(entry))) refresh()
         })
       },
       poll(environment, entry, handler, { everyMs = POLL_DEFAULT_MS } = {}) {

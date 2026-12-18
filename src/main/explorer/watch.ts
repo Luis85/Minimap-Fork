@@ -18,7 +18,6 @@ import { timeOperation } from '../../shared/util/timing'
 import { readEntries } from './entries'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
-import type { EventSink } from '../ports/event-sink'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 
 /** So lange sammelt die App mindestens Änderungen, bevor sie neu liest. */
@@ -49,8 +48,6 @@ class FolderView {
   private readonly entryTouched: (folder: EntryPath, name: string) => void
   private readonly fileWatcher: FileWatcher
   private readonly log: Pick<Logger, 'error'>
-  /** Der Inhalt hat sich geändert, nach dem ersten Stand (`files.changed`, erweiterungen/14). */
-  private readonly changed: (folder: EntryPath) => void
   constructor(
     files: EnvironmentFiles,
     environmentPath: AbsolutePath,
@@ -61,10 +58,8 @@ class FolderView {
     /** Der nächste Zähler eines Stands, den das Fenster bekommt (architecture/82). */
     nextRevision: () => number,
     fileWatcher: FileWatcher,
-    log: Pick<Logger, 'error'>,
-    changed: (folder: EntryPath) => void
+    log: Pick<Logger, 'error'>
   ) {
-    this.changed = changed
     this.files = files
     this.environmentPath = environmentPath
     this.folder = folder
@@ -75,8 +70,6 @@ class FolderView {
       read: () => this.read(),
       same: sameListing,
       publish: (listing, revision) => {
-        // Der erste Stand ist keine Änderung; jeder weitere ist eine gesammelte (`collectMs`).
-        if (this.published) this.changed(this.folder)
         this.published = true
         publish(contents, explorer.listing, { ...listing, revision })
       },
@@ -206,11 +199,9 @@ interface ExplorerWatchParts {
   watcher: FileWatcher
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
-  /** Hier entsteht `files.changed` (erweiterungen/14), gebündelt wie der Wächter: je gezeigtem Ordner und Stand. */
-  events?: Pick<EventSink, 'publish'> | undefined
 }
 
-export function createExplorerWatch({ files, watcher, scopeOf, log, events }: ExplorerWatchParts) {
+export function createExplorerWatch({ files, watcher, scopeOf, log }: ExplorerWatchParts) {
   const explorers = new WindowPart<ExplorerOfWindow>()
 
   /**
@@ -231,8 +222,6 @@ export function createExplorerWatch({ files, watcher, scopeOf, log, events }: Ex
         if (shown === touched || shown.startsWith(`${touched}/`)) view.reattach()
       }
     }
-    const changed = (folder: EntryPath): void =>
-      events?.publish('files.changed', { environment: environmentPath, folder })
     const wanted = new Set(folders)
     for (const [folder, view] of views) {
       if (wanted.has(folder)) continue
@@ -243,7 +232,7 @@ export function createExplorerWatch({ files, watcher, scopeOf, log, events }: Ex
       if (views.has(folder)) continue
       views.set(
         folder,
-        new FolderView(files, environmentPath, folder, contents, entryTouched, nextRevision, watcher, log, changed)
+        new FolderView(files, environmentPath, folder, contents, entryTouched, nextRevision, watcher, log)
       )
     }
   }
