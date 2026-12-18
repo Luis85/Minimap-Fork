@@ -70,6 +70,7 @@ const gitignore = join(project, '.gitignore')
  * Chat-Ordner in `.gitignore`, fragt die Inbox nach dem ersten Chat nicht danach.
  */
 export function useInboxTurnState() {
+  /** @type {{ chats: Set<string>, agents: Set<string>, gitignore: string | undefined }} */
   const before = { chats: new Set(), agents: new Set(), gitignore: undefined }
   test.beforeEach(async () => {
     await mkdir(chatRoot, { recursive: true })
