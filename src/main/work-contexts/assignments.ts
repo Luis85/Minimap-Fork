@@ -47,8 +47,11 @@ export function assignmentMethods(
       // Je Pfad einmal beobachten, auch wenn mehrere Stände dieselbe Kopie nennen.
       const seen = new Map<string, Promise<ObservedFolder>>()
       const look = (path: string) => {
-        if (!seen.has(path)) seen.set(path, checkoutFacts(path, files).then(observed))
-        return seen.get(path) as Promise<ObservedFolder>
+        const known = seen.get(path)
+        if (known) return known
+        const fresh = checkoutFacts(path, files).then(observed)
+        seen.set(path, fresh)
+        return fresh
       }
       const value = await Promise.all(
         reply.value.map(async ({ folder, ...pair }) => ({
