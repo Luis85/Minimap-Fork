@@ -117,6 +117,16 @@ describe('Erfassung technischer Ereignisse (Ticket 62)', () => {
     })
   })
 
+  it('prüft beim Sessionwechsel den bisherigen Stand mit derselben Regel', async () => {
+    const { store, projectId, a, b, events, link } = await seeded()
+    const reply = await events.switching('/root', S1, b, async () =>
+      store.attachSession(projectId, b, { ...link, origin: false })
+    )
+    expect(reply).toEqual({ value: true })
+    expect(await store.facts(projectId, a)).toMatchObject({ value: { facts: [{ kind: 'commit', source: 'git' }] } })
+    expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [] } })
+  })
+
   it('übernimmt Vorgemerktes erst bei der Rückkehr und meldet die neue Revision', async () => {
     const { store, projectId, a, events } = await seeded()
     await store.setState(projectId, a, 'pause')

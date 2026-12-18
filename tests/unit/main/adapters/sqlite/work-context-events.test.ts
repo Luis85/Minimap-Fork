@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { memoryWorkContextStore } from '../../../../fakes/work-context-store'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import type { WorkContextStore } from '@src/main/ports/work-context-store'
 import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
@@ -110,6 +110,21 @@ describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
       await store.setState(projectId, a, 'archive')
       expect(await store.settleHeld(projectId, a, 'take')).toEqual({ reason: 'invalid' })
     }
+  })
+
+  it('verwirft bei einem abgeschlossenen Stand, ohne ihn wieder aufzunehmen', async () => {
+    const { store, projectId, a } = await seeded()
+    await store.setState(projectId, a, 'complete')
+    expect(await store.recordFact(projectId, test('r1'))).toMatchObject({ value: { state: 'held' } })
+    expect(await store.settleHeld(projectId, a, 'skip')).toMatchObject({ value: { state: 'completed' } })
+    expect((await listed(store, projectId, a)).facts[0]?.state).toBe('discarded')
+  })
+
+  it('schreibt eine gleiche Zeile aus einem neuen Lauf nicht noch einmal', async () => {
+    const { store, projectId, a } = await seeded()
+    await store.recordFact(projectId, test('r1'))
+    expect(await store.recordFact(projectId, test('r2'))).toMatchObject({ value: { state: 'recorded' } })
+    expect(await entries(store, projectId, a)).toHaveLength(1)
   })
 
   it('achtet auf die Rechte des Abschnitts: ohne Bearbeiten bleibt der Fakt ein Fakt', async () => {

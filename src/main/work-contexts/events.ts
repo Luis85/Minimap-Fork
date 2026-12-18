@@ -54,6 +54,8 @@ export interface WorkContextEventApi {
   facts(environment: string, id: string): Access<ContextFacts>
   /** „Arbeitsstand aktualisieren“: wie viele Fakten neu hinzukamen. */
   refresh(environment: string, id: string): Access<{ added: number }>
+  /** Wechselt die Session (`work`) und prüft danach den bisherigen Stand; `next` ist das neue Ziel. */
+  switching<T>(environment: string, session: string, next: string | undefined, work: () => Access<T>): Access<T>
   /** Fortsetzen mit Übernahme oder Verwerfen des Vorgemerkten. */
   settleHeld(environment: string, id: string, decision: HeldDecision): Access<WorkContext>
   answerClosing(environment: string, id: string, cause: string, decision: ClosingDecision): Access<WorkContext>
@@ -64,7 +66,7 @@ const withText = (draft: FactDraft): FactInput => ({ ...draft, text: factText(dr
 
 export function eventMethods(
   store: WorkContextStore,
-  files: FactFiles,
+  files: Pick<FactFiles, 'kind' | 'readText'>,
   projectOf: ProjectOf,
   now: () => number
 ): WorkContextEventApi {
@@ -116,6 +118,42 @@ export function eventMethods(
       await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
     })
   }
+  async function refresh(environment: string, id: string): Access<{ added: number }> {
+    await settled()
+    return bound(environment, async (project) => {
+      const known = await store.facts(project.projectId, id)
+      if (!('value' in known)) return known
+      const head = await readHeadCommit(project.facts.path, files)
+      if (!head) return { value: { added: 0 } }
+      const draft: FactDraft = {
+        key: factKey(id, 'commit', head.hash),
+        kind: 'commit',
+        subject: head.branch ? `${head.hash.slice(0, 12)} · ${head.branch}` : head.hash.slice(0, 12),
+        source: 'git',
+        at: now()
+      }
+      const added = await record(project.projectId, withText(draft), { contextId: id, checkoutId: project.checkoutId })
+      return { value: { added: added ? 1 : 0 } }
+    })
+  }
+  /** Das heutige Schreibziel der Session, falls sie eines hat. */
+  async function targetOf(environment: string, session: string): Promise<string | undefined> {
+    const links = await bound(environment, (project) => store.sessionLinks(project.projectId))
+    return 'value' in links
+      ? links.value.links.find((link) => link.session === session && link.role === 'target')?.contextId
+      : undefined
+  }
+  /**
+   * Ein Sessionwechsel: Erst wird alles Mitgehörte erfasst (es gehört zum bisherigen Stand), dann
+   * gewechselt, dann der bisherige Stand mit derselben Regel wie „Arbeitsstand aktualisieren“ geprüft.
+   */
+  async function switching<T>(environment: string, session: string, next: string | undefined, work: () => Access<T>) {
+    await settled()
+    const prior = await targetOf(environment, session)
+    const reply = await work()
+    if ('value' in reply && prior && prior !== next) await refresh(environment, prior)
+    return reply
+  }
   return {
     observe(session, event) {
       if (event.kind === 'git-commit') return commit(session, event.sessionId, event.hash)
@@ -138,27 +176,8 @@ export function eventMethods(
       return { dispose: () => void listeners.delete(listener) }
     },
     facts: (environment, id) => bound(environment, (project) => store.facts(project.projectId, id)),
-    refresh: async (environment, id) => {
-      await settled()
-      return bound(environment, async (project) => {
-        const known = await store.facts(project.projectId, id)
-        if (!('value' in known)) return known
-        const head = await readHeadCommit(project.facts.path, files)
-        if (!head) return { value: { added: 0 } }
-        const draft: FactDraft = {
-          key: factKey(id, 'commit', head.hash),
-          kind: 'commit',
-          subject: head.branch ? `${head.hash.slice(0, 12)} · ${head.branch}` : head.hash.slice(0, 12),
-          source: 'git',
-          at: now()
-        }
-        const added = await record(project.projectId, withText(draft), {
-          contextId: id,
-          checkoutId: project.checkoutId
-        })
-        return { value: { added: added ? 1 : 0 } }
-      })
-    },
+    refresh,
+    switching,
     settleHeld: (environment, id, decision) =>
       bound(environment, async (project) => announced(id, await store.settleHeld(project.projectId, id, decision))),
     answerClosing: (environment, id, cause, decision) =>

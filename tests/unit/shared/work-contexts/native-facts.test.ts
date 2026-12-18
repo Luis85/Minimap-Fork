@@ -36,6 +36,19 @@ describe('Fakten aus nativen Ereignissen (Ticket 62)', () => {
     expect(commandOutcome({ status: 'failed' })).toBe('unknown')
   })
 
+  it.each(['npx vitest run 2>&1 | tail -40', 'npm test; echo fertig', 'npm test || true', 'npm run lint && npm test'])(
+    'erfindet bei zusammengesetztem Befehl %s kein Ergebnis',
+    (target) => {
+      expect(commandOutcome({ status: 'completed', exitCode: 0, target })).toBe('unknown')
+      expect(commandOutcome({ status: 'failed', exitCode: 1, target })).toBe('unknown')
+    }
+  )
+
+  it('übergeht einen vorgemerkten Merge und zusammengesetzte Commits', () => {
+    expect(nativeFacts(tool({ target: 'gh pr merge 12 --auto --squash', exitCode: 0 }), 1)).toEqual([])
+    expect(nativeFacts(tool({ target: 'git add . && git commit -m x', exitCode: 0 }), 1)).toEqual([])
+  })
+
   it('macht aus einem Testlauf einen Fakt mit Herkunft und Ergebnis', () => {
     const [fact] = nativeFacts(tool({ target: 'npm test', exitCode: 1, status: 'failed' }), 50)
     expect(fact).toMatchObject({

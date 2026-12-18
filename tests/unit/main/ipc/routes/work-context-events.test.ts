@@ -6,6 +6,7 @@ import type { NativeObserver } from '@src/main/sessions/native-observer'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
+import { absolutePath } from '@src/shared/brands'
 import { routeHarness } from '@tests/support/route-harness'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 
@@ -48,7 +49,8 @@ function harness() {
     )
   )
   const hear = (event: object) => {
-    for (const observer of observers) observer({ environment: '/projekt/a', cwd: '/projekt/a' }, event as NativeEvent)
+    for (const observer of observers)
+      observer({ environment: absolutePath('/projekt/a'), cwd: absolutePath('/projekt/a') }, event as NativeEvent)
   }
   return Object.assign(route, { sent, contexts, hear })
 }

@@ -14,14 +14,20 @@ export type FactDraft = Omit<FactInput, 'text'>
 /** Befehle, die Tests ausführen; am Anfang des Befehls oder nach `&&`, `;` oder `|`. */
 const TEST_COMMAND =
   /(?:^|&&|;|\|\|?)\s*(?:npx\s+|pnpm\s+(?:exec\s+)?|yarn\s+|bunx?\s+)?(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::\S+)?\b|vitest\b|jest\b|playwright\s+test\b|pytest\b|python\d?\s+-m\s+(?:pytest|unittest)\b|go\s+test\b|cargo\s+test\b|dotnet\s+test\b|mvn\s+(?:\S+\s+)*test\b|gradlew?\s+(?:\S+\s+)*test\b|mix\s+test\b|rspec\b|phpunit\b)/
-const COMMIT_COMMAND = /(?:^|&&|;)\s*git\s+commit\b/
-const MERGE_COMMAND = /(?:^|&&|;)\s*gh\s+pr\s+merge\b/
+const COMMIT_COMMAND = /^\s*git\s+commit\b/
+/** `--auto` merkt den Merge nur vor; der Exit-Code sagt nichts über den Merge selbst. */
+const MERGE_COMMAND = /^\s*gh\s+pr\s+merge\b(?!.*\s--auto\b)/
+/** Mehrere Befehle: Der Exit-Code gehört dann zur ganzen Zeile, nicht zum einzelnen Befehl. */
+const COMPOUND = /[|;&\n]/
 
 export const isTestCommand = (command: string): boolean => TEST_COMMAND.test(command)
 
-/** Das Ergebnis eines Befehls allein aus seinem Exit-Code. */
-export function commandOutcome(tool: Pick<Tool, 'status' | 'exitCode'>): FactOutcome {
-  if (tool.exitCode === undefined) return 'unknown'
+/**
+ * Das Ergebnis eines Befehls allein aus seinem Exit-Code, und nur bei einem einzelnen Befehl: In
+ * `npm test | tail` oder `npm test || true` gehört der Exit-Code nicht zum Test.
+ */
+export function commandOutcome(tool: Pick<Tool, 'status' | 'exitCode' | 'target'>): FactOutcome {
+  if (tool.exitCode === undefined || COMPOUND.test(tool.target ?? '')) return 'unknown'
   if (tool.exitCode !== 0) return 'failed'
   return tool.status === 'completed' ? 'passed' : 'unknown'
 }

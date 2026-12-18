@@ -75,15 +75,20 @@ function rightOf(db: DatabaseSync, id: string, section: string) {
 }
 
 const revisionRow = v.object({ revision: v.number() })
+const withEntries = v.object({ entries: v.array(v.object({ section: v.string(), text: v.string() })) })
 
 /**
  * Bringt den Fakt als neue Zeile in seinen Abschnitt; die Revision oder `undefined`, wenn der
- * Änderungsweg ablehnt (dann bleibt er ein Fakt).
+ * Änderungsweg ablehnt oder die gleiche Zeile schon dasteht (dann bleibt er ein Fakt). So wächst der
+ * Abschnitt nicht mit jedem Lauf, der dieselbe Datei ändert oder denselben Test gleich beendet.
  */
 function apply(db: DatabaseSync, projectId: string, id: string, fact: FactInput, at: number): number | undefined {
   const section = sectionOfFact(fact.kind)
   const now = rowOf(revisionRow, db.prepare('SELECT revision FROM contexts WHERE contextId=?').get(id))
   if (!section || !now) return undefined
+  const stored = read(db, projectId, id)
+  const content = 'reason' in stored ? undefined : rowOf(withEntries, stored)
+  if (content?.entries.some((entry) => entry.section === section && entry.text === fact.text)) return undefined
   const update: Update = {
     op: 'update',
     projectId,
@@ -177,7 +182,10 @@ export function settleHeld(db: DatabaseSync, { projectId, id, decision, at }: Op
     if (!exists(db, projectId, id)) return refuse('not-found')
     // Schon fortgesetzt: Die Wahl gilt weiter für das, was noch vorgemerkt ist. Archiviert erst nach Wiederherstellen.
     const state = stateOf(db, id)
-    if (state === 'archived' || (state !== 'active' && !transition(db, id, 'resume'))) return refuse('invalid')
+    if (state === 'archived') return refuse('invalid')
+    // Verwerfen lässt einen abgeschlossenen Stand abgeschlossen; nur Übernehmen nimmt ihn wieder auf.
+    const resume = state === 'paused' || (state === 'completed' && decision === 'take')
+    if (resume && !transition(db, id, 'resume')) return refuse('invalid')
     nextGeneration(db)
     const mark = db.prepare('UPDATE context_facts SET state=?,revision=? WHERE factKey=?')
     for (const fact of factsOf(db, id, " AND state='held'")) {

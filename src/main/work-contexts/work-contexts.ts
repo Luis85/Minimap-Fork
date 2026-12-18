@@ -192,13 +192,22 @@ export function createWorkContexts(
     }
   }
   const links = linkMethods(store, files, projectOf)
+  const sessions = sessionLinkMethods(store, projectOf)
+  const events = eventMethods(store, files, projectOf, now)
   return {
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
     ...suggestionMethods(store, projectOf),
-    ...sessionLinkMethods(store, projectOf),
-    ...eventMethods(store, files, projectOf, now),
+    ...sessions,
+    ...events,
+    // Ein Sessionwechsel prüft den bisherigen Stand mit derselben Regel wie die Automatik (Ticket 62).
+    attachSession: (environment, id, session, attached, origin) =>
+      events.switching(environment, session.sessionId, id, () =>
+        sessions.attachSession(environment, id, session, attached, origin)
+      ),
+    detachSession: (environment, session) =>
+      events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     gate: contextGate(store, projectOf),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),

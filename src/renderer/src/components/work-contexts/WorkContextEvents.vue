@@ -75,7 +75,7 @@ const causeWord = (kind: FactKind): string =>
     <div v-if="held" class="held" role="group" :aria-label="words.resume.title">
       <span role="status">{{ words.held(held) }}</span>
       <button type="button" class="button small" :disabled="store.busy" @click="store.settleHeld(context.id, 'skip')">
-        {{ state === 'active' ? words.resume.skipOnly : words.resume.skip }}
+        {{ state === 'paused' ? words.resume.skip : words.resume.skipOnly }}
       </button>
       <button
         type="button"
