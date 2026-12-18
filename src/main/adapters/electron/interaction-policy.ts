@@ -22,7 +22,6 @@
  * HTML-Datei als `entry` und der Instanz als `isolation`.
  */
 import type { Session, WebContents } from 'electron'
-import { absolutePath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { withGuestSdk, type GuestProposal } from '../../../shared/interactions/guest-bridge'
 import {
@@ -36,7 +35,7 @@ import {
   packageFileOf,
   packageUrlOf
 } from '../../../shared/interactions/guest-package'
-import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { InteractionPackages } from '../../ports/interaction-packages'
 import { denyEverything, refuseDialogs, type GuestPolicy } from './guest-policy'
 import type { DenyProxy } from './guest-proxy'
 import { installBridge } from './interaction-bridge'
@@ -51,22 +50,21 @@ const PACKAGE_HEADERS = {
   'X-DNS-Prefetch-Control': 'off'
 }
 
-type PackageFiles = Pick<EnvironmentFiles, 'readBytes' | 'kind'>
+type PackageFiles = Pick<InteractionPackages, 'read'>
 
 /**
- * Die Antwort des Schemas: eine Datei des Pakets unter `root`, frisch von der
- * Platte, kein Verweis, höchstens `PACKAGE_FILE_BYTES`; alles andere 404. Eine
- * HTML-Datei bekommt das SDK als erstes Skript.
+ * Die Antwort des Schemas: eine Datei des Pakets unter `root` (dem Stand des
+ * Pakets, `InteractionPackages.snapshot`), genau die geprüfte Datei ohne
+ * Verweis und harten Link (`read`), höchstens `PACKAGE_FILE_BYTES`; alles
+ * andere 404. Eine HTML-Datei bekommt das SDK als erstes Skript.
  */
 export async function packageResponse(files: PackageFiles, root: string, url: string): Promise<Response> {
   const file = packageFileOf(url)
   if (!file) return new Response(null, { status: 404 })
-  const at = absolutePath(root)
-  if ((await files.kind(at, file.entry, { follow: false })) !== 'file') return new Response(null, { status: 404 })
-  const read = await files.readBytes(at, file.entry, PACKAGE_FILE_BYTES)
+  const read = await files.read(root, file.entry, PACKAGE_FILE_BYTES)
   if ('reason' in read) return new Response(null, { status: 404 })
   const html = file.type.startsWith('text/html')
-  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read.data))) : read.data
+  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read))) : read
   return new Response(new Uint8Array(body), {
     status: 200,
     headers: { ...PACKAGE_HEADERS, 'Content-Type': file.type }
@@ -124,6 +122,8 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
       const allowed = webContentsId !== undefined && guarded.has(webContentsId) && allowsPackageRequest(url)
       decide({ cancel: !allowed })
     })
+    // Ein neuer Versuch nach einem Fehlschlag: Das Schema steht womöglich schon, ein zweites `handle` würfe.
+    if (session.protocol.isProtocolHandled(INTERACTION_SCHEME)) session.protocol.unhandle(INTERACTION_SCHEME)
     session.protocol.handle(INTERACTION_SCHEME, (request) => {
       const root = rootOf(partition)
       return root === undefined ? new Response(null, { status: 404 }) : packageResponse(files, root, request.url)
@@ -178,12 +178,13 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
     async released(partition) {
       const owner = taken.get(partition)
       if (!owner) return
-      await sessions
-        .get(partition)
-        ?.clearCache()
-        .catch(() => undefined)
-      taken.delete(partition)
+      const cleared = await (sessions.get(partition)?.clearCache() ?? Promise.resolve()).then(
+        () => true,
+        () => false
+      )
       assigned.delete(owner.instance)
+      // Ein Cache, der nicht leer wurde, bleibt belegt: Diese Partition vergibt der Vorrat nicht mehr.
+      if (cleared) taken.delete(partition)
     },
     prepareGuest(contents, address, blocked) {
       const instance = interactionInstanceOf(address)

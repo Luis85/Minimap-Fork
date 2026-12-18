@@ -1,14 +1,14 @@
 /**
  * Das lokale Paket einer Interaktionsseite im eigenen Gast (Auftrag 03, Q1,
  * Q31, sicherheit.md) als reine Entscheidungen, ohne Electron: eigenes Schema,
- * eigene flüchtige Partition je Instanz, welche Adresse welche Datei des
+ * eigene flüchtige Partitionen (ein Vorrat, je offener Instanz eine), welche Adresse welche Datei des
  * Pakets meint, was der Gast anfragen und wohin er navigieren darf, und die
  * CSP. Haken, Proxy und Schema setzt der Adapter
  * `src/main/adapters/electron/interaction-policy.ts`.
  *
  * Eine Adresse nennt nur Pfade aus einfachen Namen: kein `.`, kein `..`, keine
  * Punktdatei, kein Prozentzeichen, kein `\`. Ob die Datei wirklich im Paket
- * liegt (Verweise, Größe), prüft der Datei-Port beim Lesen.
+ * liegt (Verweise, harte Links, Größe), prüft `InteractionPackages.read` beim Lesen.
  */
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
 import type { GuestSource } from '../browser-policy'
@@ -90,6 +90,9 @@ function fileOfPath(path: string): PackageFile | undefined {
   return type && entry && segments.at(-1)?.includes('.') ? { entry, type } : undefined
 }
 
+/** Ein Pfad im Paket (mit `/`), den das Schema ausliefern würde; sonst `undefined`. Für den Stand des Pakets. */
+export const packageEntryOf = (path: string): EntryPath | undefined => fileOfPath(path)?.entry
+
 /** Die Adresse einer Datei des Pakets. */
 export function packageUrlOf(entry: EntryPath): string {
   return `${INTERACTION_SCHEME}://${PACKAGE_HOST}/${entry}`
@@ -122,7 +125,7 @@ export function interactionInstanceOf(source: GuestSource): string | undefined {
   return ID_PATTERN.test(source.isolation) && isPageEntry(source.entry) ? source.isolation : undefined
 }
 
-/** Die flüchtige Partition einer Instanz, nie mit `persist:` und nie die eines Studio-Gastes (`studio:`). */
+/** Eine flüchtige Partition des Vorrats (`p<n>`), nie mit `persist:` und nie die eines Studio-Gastes (`studio:`). */
 export function interactionPartitionOf(instance: string): string {
   return `interaction:${instance}`
 }

@@ -18,6 +18,19 @@ interface BridgeState {
   /** Standardkontexte je Kennung mit ihrem Rahmen. */
   contexts: Map<number, string>
   deliver(proposal: GuestProposal): void
+  /** Beginn der laufenden Sekunde und wie viele Nachrichten darin ankamen. */
+  window: { start: number; count: number }
+}
+
+/** So viele Nachrichten nimmt der Rückweg je Gast und Sekunde höchstens an; mehr fällt weg. */
+export const GUEST_MESSAGES_PER_SECOND = 20
+
+/** Zählt die Nachricht; `false`, wenn der Gast in dieser Sekunde schon genug geschickt hat. */
+function withinBudget(state: BridgeState): boolean {
+  const now = Date.now()
+  if (now - state.window.start >= 1_000) state.window = { start: now, count: 0 }
+  state.window.count += 1
+  return state.window.count <= GUEST_MESSAGES_PER_SECOND
 }
 
 const states = new WeakMap<WebContents, BridgeState>()
@@ -41,6 +54,7 @@ function bindingCalled(state: BridgeState, params: Record<string, unknown>): voi
   if (params['name'] !== BRIDGE_BINDING || state.main === undefined) return
   const context = contextIdOf(params)
   if (context === undefined || state.contexts.get(context) !== state.main) return
+  if (!withinBudget(state)) return
   const proposal = readGuestMessage(params['payload'])
   if (proposal) state.deliver(proposal)
 }
@@ -81,7 +95,7 @@ export async function installBridge(
   deliver: (proposal: GuestProposal) => void
 ): Promise<boolean> {
   const known = states.get(contents)
-  const state: BridgeState = known ?? { main: undefined, contexts: new Map(), deliver }
+  const state: BridgeState = known ?? { main: undefined, contexts: new Map(), deliver, window: { start: 0, count: 0 } }
   state.main = undefined
   state.contexts.clear()
   state.deliver = deliver

@@ -141,9 +141,19 @@ describe('Store der Custom-Fragen', () => {
     fail = false
     expect(await store.confirm(proposed)).toBe(true)
     const calls = api.interactions.confirmRequest.mock.calls.map(([input]) => input)
-    expect(calls[0]).toMatchObject({ interactionId: 'i1', version: 1, action: 'merge' })
+    expect(calls[0]).toMatchObject({ interactionId: 'i1', version: 1, action: 'merge', data: { branch: 'main' } })
     expect(calls[1]?.eventId).toBe(calls[0]?.eventId)
     expect(store.items[0]?.proposal).toBeUndefined()
+  })
+
+  it('bestätigt andere Daten unter derselben Aktion mit einer neuen eventId', async () => {
+    api.answer(interactions.confirmRequest, () => ({ reason: 'unavailable' }))
+    const store = useInteractionsStore()
+    await store.confirm({ ...item, proposal: { action: 'merge', data: { branch: 'main' } } })
+    await store.confirm({ ...item, proposal: { action: 'merge', data: { branch: 'dev' } } })
+    const calls = api.interactions.confirmRequest.mock.calls.map(([input]) => input)
+    expect(calls.map((call) => call?.data)).toEqual([{ branch: 'main' }, { branch: 'dev' }])
+    expect(calls[1]?.eventId).not.toBe(calls[0]?.eventId)
   })
 
   it('liest nach „abgelaufen“ neu, damit die Frage ihren Zustand zeigt', async () => {

@@ -136,8 +136,11 @@ export function createSourcePolicy({ files, proxy }: PolicyParts): GuestPolicy {
         if (!cancel) network.started(session, details.id, details.webContentsId)
         decide({ cancel })
       })
-      if (address.kind === 'file')
+      if (address.kind === 'file') {
+        // Ein neuer Versuch nach einem Fehlschlag (der Host merkt sich nur Gelungenes): ein zweites `handle` würfe.
+        if (session.protocol.isProtocolHandled(GUEST_SCHEME)) session.protocol.unhandle(GUEST_SCHEME)
         session.protocol.handle(GUEST_SCHEME, (request) => fileResponse(files, address, request.url))
+      }
       const port = await proxy.port()
       if (port === undefined) return { reason: 'capability-unavailable' }
       try {

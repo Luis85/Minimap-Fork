@@ -9,6 +9,7 @@ import type { InteractionStore } from '@src/main/ports/interaction-store'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA, startHarness, type Harness } from '../interaction-mcp/harness'
 
@@ -42,7 +43,12 @@ function setup(store: InteractionStore) {
     store
   )
   const host = fakeBrowserHost()
-  const frame = createInteractionFrame({ controller, host, newInstance: () => `g${++instances}` })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host,
+    newInstance: () => `g${++instances}`
+  })
   return { controller, host, frame }
 }
 

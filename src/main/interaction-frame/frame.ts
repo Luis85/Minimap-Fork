@@ -13,7 +13,6 @@
  * zuletzt geöffnet hat, und nur für die Fassung, die es zeigt; das gilt auch,
  * wenn der Gast nicht laden konnte.
  */
-import { join } from 'node:path'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
@@ -27,7 +26,7 @@ import {
   type GuestRequest,
   type LocalDraft
 } from '../../shared/interactions/frame'
-import { canonicalJson } from '../../shared/interactions/canonical-json'
+import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
 import { isDue, isFinal, type Interaction } from '../../shared/interactions/interaction'
@@ -35,7 +34,9 @@ import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { InteractionPackages, PackageReason } from '../ports/interaction-packages'
 import type { Page } from '../ports/page'
+import { createViewWrites } from './view-writes'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
 type BrowserOwner = Pick<Page, 'id' | 'isDestroyed'>
@@ -44,12 +45,20 @@ interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'>
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
+  /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
+  packages?: Pick<InteractionPackages, 'snapshot'>
   /** Eine neue Instanz: eine Kennung nach `ID_PATTERN`, die auch als Tab-ID taugt. */
   newInstance(): string
   /** Ein Fenster bekam einen Gast; der Zusammenbau schließt dessen Gäste, wenn das Fenster endet. */
   opened?(owner: BrowserOwner): void
   /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
   now?(): number
+}
+
+/** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
+function packageRefusal(reason: PackageReason): FrameRefusal {
+  if (reason === 'too-large') return refuse('limit_exceeded')
+  return reason === 'failed' ? refuse('unavailable') : { reason: 'invalid-address' }
 }
 
 /** Der aktive Gast einer Frage: Instanz, gezeigte Fassung und das Fenster, dem er gehört. */
@@ -65,7 +74,7 @@ interface Guest {
 type FrameRefusal = Refusal | Refused<BrowserReason>
 
 export function createInteractionFrame(parts: FrameParts) {
-  const { controller, host } = parts
+  const { controller, host, packages } = parts
   const guests = new Map<InteractionId, Guest>()
   /**
    * Welches Fenster eine Frage zeigt und in welcher Fassung; gilt auch, wenn ihr
@@ -98,6 +107,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
+    views.flush(id)
     const guest = guests.get(id)
     if (!guest) return Promise.resolve()
     guests.delete(id)
@@ -154,12 +164,28 @@ export function createInteractionFrame(parts: FrameParts) {
     )
   }
 
+  /** Das laufende Öffnen je Frage: Ein zweites wartet darauf, sonst überschriebe es einen offenen Gast. */
+  const opening = new Map<InteractionId, Promise<void>>()
+
   /**
    * Öffnet den Gast der aktiven Fassung für dieses Fenster, oder gibt den
    * vorhandenen zurück. Ein Gast eines anderen Fensters oder einer älteren
-   * Fassung endet vorher.
+   * Fassung endet vorher. Je Frage öffnet einer nach dem anderen.
    */
-  async function open(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+  function open(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+    const run = (opening.get(id) ?? Promise.resolve()).then(() => openNow(owner, id))
+    const settled = run.then(
+      () => undefined,
+      () => undefined
+    )
+    opening.set(id, settled)
+    void settled.then(() => {
+      if (opening.get(id) === settled) opening.delete(id)
+    })
+    return run
+  }
+
+  async function openNow(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
     if (!interaction || !page) return refuse('unauthorized')
@@ -168,17 +194,27 @@ export function createInteractionFrame(parts: FrameParts) {
     // Ein anderes Fenster übernimmt: Das bisherige erfährt es über `shownHere`.
     if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
     parts.opened?.(owner)
-    if (!host) return refuse('unavailable')
+    if (!host || !packages) return refuse('unavailable')
     const current = guests.get(id)
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
     await retire(id)
+    // Der Gast lädt den unveränderlichen Stand dieser Fassung, nie den Arbeitsordner (sicherheit.md).
+    const { workdir = interaction.owner.environmentId } = interaction.owner
+    const { version } = interaction
+    const snapshot = await packages.snapshot({
+      interactionId: id,
+      version,
+      workdir,
+      packagePath: page.package,
+      entry: page.entry
+    })
+    if ('reason' in snapshot) return packageRefusal(snapshot.reason)
+    if (interactionOf(id)?.version !== version || shown.get(id)?.owner.id !== owner.id) return refuse('conflict')
     const instance = parts.newInstance()
-    const guest: Guest = { instance, version: interaction.version, owner, ready: false }
+    const guest: Guest = { instance, version, owner, ready: false }
     guests.set(id, guest)
     instances.set(instance, id)
-    const { workdir = interaction.owner.environmentId } = interaction.owner
-    const root = join(workdir, ...page.package.split('/'))
-    const address = { kind: 'file' as const, root, entry: page.entry, isolation: instance }
+    const address = { kind: 'file' as const, root: snapshot.root, entry: page.entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')
     if (!('reason' in opened)) return { tabId: instance }
@@ -202,10 +238,22 @@ export function createInteractionFrame(parts: FrameParts) {
     if (before?.version === guest.version && before.optionId === optionId) return
     const draft = { version: guest.version, optionId }
     drafts.set(id, draft)
-    // Gemerkt auch über einen Neustart; scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
-    controller.keepView(id, draftView(page.question.id, draft))
+    views.changed(id)
     changed(interaction.owner.environmentId)
   }
+
+  /**
+   * Schreibt die Auswahl der Frage, solange sie für die aktuelle Fassung gilt; gemerkt
+   * auch über einen Neustart. Scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
+   */
+  function keepDraft(id: InteractionId): void {
+    const draft = drafts.get(id)
+    const interaction = interactionOf(id)
+    const page = interaction && pageOf(interaction)
+    if (!draft || !page || interaction.state !== 'pending' || interaction.version !== draft.version) return
+    controller.keepView(id, draftView(page.question.id, draft))
+  }
+  const views = createViewWrites(keepDraft)
 
   /** Eine Folgeaktion des Gastes merkt sich der Rahmen; dieselbe noch einmal meldet nichts. */
   function proposeRequest(interaction: Interaction, version: number, proposal: GuestRequest): void {
@@ -241,25 +289,31 @@ export function createInteractionFrame(parts: FrameParts) {
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
+    views.flush(id)
     const raw = submissionOf(interaction, action, draftOf(interaction))
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
   /**
    * Der Nutzer bestätigt die vorgeschlagene Folgeaktion: nur genau die, die der
-   * Gast für diese Fassung vorschlug. Erst das ergibt das Ereignis `request`.
+   * Gast für diese Fassung vorschlug, mit den Daten, die der Rahmen zeigte.
+   * Tauschte der Gast die Daten seither aus, ist das `conflict`. Erst das
+   * ergibt das Ereignis `request`; dieselbe `eventId` mit anderem Inhalt prüft
+   * der Controller.
    */
   function confirmRequest(
     owner: BrowserOwner,
     id: InteractionId,
-    confirm: { version: number; eventId: EventId; action: string }
+    confirm: { version: number; eventId: EventId; action: string; data: GuestRequest['data'] }
   ): FrameItem | FrameRefusal {
     const interaction = shownTo(owner, id, confirm.version)
     if ('reason' in interaction) return interaction
-    const known = interaction.events.find((event) => event.eventId === confirm.eventId)
+    const known = interaction.events.some((event) => event.eventId === confirm.eventId)
     const pending = requestOf(interaction)
+    views.flush(id)
+    const payload = { action: confirm.action, data: confirm.data }
     if (!known && pending?.action !== confirm.action) return refuse('conflict', '/action')
-    const payload = known?.payload ?? { action: confirm.action, data: pending?.data ?? {} }
+    if (!known && !sameJson(pending?.data, confirm.data)) return refuse('conflict', '/data')
     const sent = controller.submit(id, { eventId: confirm.eventId, version: confirm.version, kind: 'request', payload })
     if ('reason' in sent) return sent
     if (requests.get(id)?.request === pending) requests.delete(id)
@@ -275,7 +329,10 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Das Fenster schließt den Rahmen: sein Gast endet, die Auswahl bleibt. */
   function close(owner: BrowserOwner, id: InteractionId): Promise<void> {
-    if (shown.get(id)?.owner.id === owner.id) shown.delete(id)
+    if (shown.get(id)?.owner.id === owner.id) {
+      shown.delete(id)
+      views.flush(id)
+    }
     return guests.get(id)?.owner.id === owner.id ? retire(id) : Promise.resolve()
   }
 
@@ -331,6 +388,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      views.dispose()
       hostEvents?.dispose()
       for (const id of [...guests.keys()]) void retire(id)
     }

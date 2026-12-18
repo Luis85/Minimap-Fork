@@ -142,7 +142,12 @@ describe('Aktionen im App-Rahmen', () => {
     await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
     expect(api.interactions.confirmRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ interactionId: 'i1', version: 1, action: 'merge' })
+      expect.objectContaining({
+        interactionId: 'i1',
+        version: 1,
+        action: 'merge',
+        data: { branch: 'main', force: false }
+      })
     )
   })
 

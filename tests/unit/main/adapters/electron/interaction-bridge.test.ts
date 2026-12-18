@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { installBridge } from '@src/main/adapters/electron/interaction-bridge'
+import { GUEST_MESSAGES_PER_SECOND, installBridge } from '@src/main/adapters/electron/interaction-bridge'
 import { BRIDGE_BINDING } from '@src/shared/interactions/guest-bridge'
 
 const selection = JSON.stringify({ v: 1, kind: 'selection', selection: { questionId: 'q1', optionIds: ['a'] } })
@@ -102,5 +102,21 @@ describe('Rückweg aus dem Interaktionsgast (Auftrag 03)', () => {
       executionContextId: 1
     })
     expect(deliver).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Rückweg gedrosselt', () => {
+  it('nimmt je Sekunde höchstens GUEST_MESSAGES_PER_SECOND Nachrichten an, danach wieder', async () => {
+    vi.useFakeTimers()
+    try {
+      const { deliver, call } = await bridged()
+      for (let index = 0; index < 500; index++) call(1)
+      expect(deliver).toHaveBeenCalledTimes(GUEST_MESSAGES_PER_SECOND)
+      vi.advanceTimersByTime(1_000)
+      call(1)
+      expect(deliver).toHaveBeenCalledTimes(GUEST_MESSAGES_PER_SECOND + 1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

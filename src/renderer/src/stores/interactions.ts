@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
@@ -70,12 +71,21 @@ export const useInteractionsStore = defineStore('interactions', () => {
     )
   }
 
-  /** Bestätigt die Folgeaktion, die der Gast vorschlug; erst das sendet sie. */
+  /**
+   * Bestätigt die Folgeaktion, die der Gast vorschlug, mit genau den gezeigten Daten; erst das sendet sie.
+   * Andere Daten sind eine neue Aktion mit eigener `eventId`.
+   */
   function confirm(item: FrameItem): Promise<boolean> {
-    const action = item.proposal?.action
-    if (action === undefined) return Promise.resolve(false)
-    return run(item, ['request', action], (eventId) =>
-      api.interactions.confirmRequest({ interactionId: item.interactionId, version: item.version, eventId, action })
+    if (item.proposal === undefined) return Promise.resolve(false)
+    const { action, data } = item.proposal
+    return run(item, ['request', action, canonicalJson(data)], (eventId) =>
+      api.interactions.confirmRequest({
+        interactionId: item.interactionId,
+        version: item.version,
+        eventId,
+        action,
+        data
+      })
     )
   }
 

@@ -8,6 +8,7 @@ import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
@@ -41,6 +42,7 @@ function setup(clock: { now: number }, memory = memoryInteractionStore(() => clo
   const frame = createInteractionFrame({
     controller,
     host: fakeBrowserHost(),
+    packages: fakeInteractionPackages(),
     newInstance: () => 'g1',
     now: () => clock.now
   })

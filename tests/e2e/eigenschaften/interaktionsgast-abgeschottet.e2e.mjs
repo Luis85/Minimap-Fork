@@ -1,5 +1,6 @@
 // Eigenschaft: Eine Interaktionsseite (agent-driven-interactions/03) läuft als lokales Paket mit CSS
-// und JavaScript offline in einem eigenen Gast mit eigener Policy und eigener Partition je Instanz.
+// und JavaScript offline in einem eigenen Gast mit eigener Policy. Die Partitionen kommen aus einem Vorrat:
+// Zwei offene Instanzen teilen nie eine, und eine freigegebene bekommt die nächste erst geleert.
 // Netz, Dateien außerhalb des Pakets, Node, die App-Brücke, Speicher und Navigation bleiben gesperrt;
 // Grundwahrheit fürs Netz sind ein roher TCP- und ein UDP-Lauscher (`source-fixtures.mjs`), nicht die
 // Ergebnisse der Seite. Ein Prüf-Gast meldet über das SDK eine Auswahl, aber keine Antwort: Was
@@ -35,11 +36,11 @@ test.describe('Eigenschaft › Interaktionsgast abgeschottet', () => {
     expect(await listeners.selfCheck(), 'Der Lauscher antwortet dem Testprozess').toBe('canary')
   })
   test.afterAll(async () => {
-    for (const instance of ['gast-a', 'gast-b']) await host.interactions.close(instance)
+    for (const instance of ['gast-a', 'gast-b', 'gast-c']) await host.interactions.close(instance)
     listeners?.close()
   })
 
-  test('Das Paket läuft offline mit CSS und JavaScript, jede Instanz in eigener Partition', async () => {
+  test('Das Paket läuft offline mit CSS und JavaScript, zwei offene Instanzen in verschiedenen Partitionen', async () => {
     await test.step('Die Seite kommt über das eigene Schema und hat ihre CSS- und JS-Datei geladen', async () => {
       expect(await host.interactions.url('gast-a')).toBe(ENTRY)
       const loaded = await host.interactions.run(
@@ -156,5 +157,18 @@ test.describe('Eigenschaft › Interaktionsgast abgeschottet', () => {
       { instance: 'gast-b', proposal: { kind: 'selection', questionId: 'farbe', optionIds: ['blau'] } },
       { instance: 'gast-b', proposal: { kind: 'request', action: 'refine', data: { variant: 'side' } } }
     ])
+  })
+
+  test('Eine freigegebene Partition bekommt die nächste Instanz geleert', async () => {
+    const used = await host.interactions.storage('gast-b', 'von-b')
+    expect(used?.cookies).toEqual(['von-b'])
+    await host.interactions.close('gast-b')
+    expect(await host.interactions.open('gast-c', PACKAGE)).toHaveProperty('documentEpoch')
+    const reused = await host.interactions.storage('gast-c')
+    expect(reused, 'dieselbe Partition aus dem Vorrat, ohne den Cookie der Vorgängerin').toEqual({
+      partition: used?.partition,
+      cookies: []
+    })
+    expect((await host.interactions.partitions('gast-a', 'gast-c')).same, 'nie zwei offene in einer').toBe(false)
   })
 })

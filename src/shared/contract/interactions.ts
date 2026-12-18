@@ -32,6 +32,9 @@ const sent = schemaOf<SentAnswer>()(
   })
 )
 
+/** Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt. */
+const proposalData = v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
+
 const item = schemaOf<FrameItem>()(
   v.object({
     interactionId: text(64),
@@ -47,12 +50,7 @@ const item = schemaOf<FrameItem>()(
     draft: v.exactOptional(localIdSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
-    proposal: v.exactOptional(
-      v.object({
-        action: localIdSchema,
-        data: v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
-      })
-    ),
+    proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
     shownHere: v.exactOptional(v.boolean()),
     guestReady: v.exactOptional(v.boolean())
   })
@@ -96,14 +94,16 @@ export const interactions = {
   }),
   /**
    * Der Nutzer bestätigt die Folgeaktion, die der Gast vorschlug (`proposal.action` der gezeigten Fassung):
-   * Erst das ergibt das Ereignis `request`. Eine andere oder keine vorgeschlagene Aktion ist `conflict`.
+   * Erst das ergibt das Ereignis `request`. Eine andere oder keine vorgeschlagene Aktion ist `conflict`,
+   * ebenso Daten, die nicht mehr die gezeigten sind (`data`: genau die aus `proposal`).
    */
   confirmRequest: request('interactions.confirm-request', {
     in: v.object({
       interactionId: interactionIdSchema,
       version: counterSchema,
       eventId: eventIdSchema,
-      action: localIdSchema
+      action: localIdSchema,
+      data: proposalData
     }),
     out: v.union([item, refused])
   }),

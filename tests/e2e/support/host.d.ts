@@ -234,6 +234,11 @@ export interface Host {
       persistent: boolean[]
       cookies: { a: string[]; b: string[] }
     }>
+    /**
+     * Die Partition der Instanz (aus dem Vorrat) und die Cookies darin; mit `cookie` setzt es vorher einen.
+     * `undefined`, wenn die Instanz nie eine Partition bekam.
+     */
+    storage(instance: string, cookie?: string): Promise<{ partition: string; cookies: string[] } | undefined>
     /** Schaltet die CSP des Gastes über den Debugger ab und lädt neu (nur Netz-Haken und Proxy bleiben); `false` ohne Gast. */
     withoutCsp(instance: string): Promise<boolean>
     /** Was die Gäste bisher gemeldet haben, mit ihrer Instanz. */

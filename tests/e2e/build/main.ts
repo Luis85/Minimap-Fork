@@ -17,7 +17,7 @@ import { exposeInteractionGuests } from './interaction-guests'
 
 const parts = hostParts(platform)
 const files = { ...parts.files }
-exposeInteractionGuests(parts.files)
+exposeInteractionGuests()
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
 // enthaltenen Servers ist ersetzt. Alle anderen Prüfungen bleiben aktiv.
 if (!platform.printClaude) throw new Error('Ersatz für Claude fehlt')

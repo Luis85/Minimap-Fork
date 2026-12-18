@@ -11,6 +11,7 @@ import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { memoryInteractionStore } from '@tests/fakes/interaction-store'
 import { sid } from '@tests/fakes/session-id'
 
@@ -35,7 +36,12 @@ async function setup(cwd = ENV, { windows, pathPlatform = 'posix' }: Places = {}
     memoryInteractionStore(() => 0).store
   )
   const host = fakeBrowserHost()
-  const frame = createInteractionFrame({ controller, host, newInstance: () => 'g1' })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host,
+    newInstance: () => 'g1'
+  })
   const caller = { environmentId: cwd, principal: 'claude', sessionId: sid('s1'), runId: 'r1' }
   const input = {
     requestKey: 'k1',

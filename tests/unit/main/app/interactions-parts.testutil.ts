@@ -28,6 +28,7 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createInteractionSettings } from '@src/main/interaction-mcp'
 import type { InteractionController } from '@src/main/ports/interaction-controller'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 
 /** Die Datei für `--mcp-config`, so weit der simulierte Provider sie liest. */
 const mcpConfigSchema = v.object({
@@ -165,7 +166,12 @@ export async function startApp() {
   if (!launch) throw new Error('Kein MCP-Prozess in diesem Build')
   const calls = recordCalls(controller)
   let instances = 0
-  const frame = createInteractionFrame({ controller, host: fakeBrowserHost(), newInstance: () => `g${++instances}` })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host: fakeBrowserHost(),
+    newInstance: () => `g${++instances}`
+  })
   const store = createInteractionStore(appData, Date.now)
   const sessions: { close(): Promise<void> }[] = []
 

@@ -29,6 +29,7 @@ import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
+import { interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
@@ -83,8 +84,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     interactionGuests: (log, proposals) =>
       electronBrowserHost({
         log,
-        policy: createInteractionPolicy({ files: environmentFiles, proxy: createDenyProxy(), proposals })
+        policy: createInteractionPolicy({ files: packageFiles, proxy: createDenyProxy(), proposals })
       }),
+    interactionPackages: (appFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionsTool: (appFiles) =>
       interactionsToolHost({
         folder: appFiles.file('interactions-tool'),

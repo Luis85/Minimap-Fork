@@ -37,7 +37,11 @@ function fakeSession() {
         onCompleted: keep('completed'),
         onErrorOccurred: keep('error')
       },
-      protocol: { handle: vi.fn((scheme: string, handler: (...args: never[]) => unknown) => keep(scheme)(handler)) },
+      protocol: {
+        handle: vi.fn((scheme: string, handler: (...args: never[]) => unknown) => keep(scheme)(handler)),
+        isProtocolHandled: (scheme: string) => scheme in handlers,
+        unhandle: vi.fn()
+      },
       setProxy: vi.fn(async (_config: object) => undefined)
     }
   }
