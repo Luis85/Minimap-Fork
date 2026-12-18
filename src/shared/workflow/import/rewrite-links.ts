@@ -67,28 +67,28 @@ function rewriteLine(line: string, from: LinkOrigin, targets: LinkTargets): stri
   return out + rewriteText(line.slice(last), from, targets)
 }
 
+/** Die Ebene des Abschnitts „Herkunft“ nach dieser Zeile: 0 außerhalb, sonst die Ebene seiner Überschrift. */
+function originAfter(line: string, origin: number): number {
+  const heading = HEADING.exec(line)
+  if (!heading) return origin
+  const level = heading[1]?.length ?? 0
+  const open = origin && level > origin ? origin : 0
+  return open || (ORIGIN.test(heading[2] ?? '') ? level : 0)
+}
+
 /** Der Text einer Datei mit umgeschriebenen Verweisen; ohne Ziele (`targets` leer) unverändert. */
 export function rewriteLinks(body: string, from: LinkOrigin, targets: LinkTargets | undefined): string {
   if (!targets?.size || !body.includes('[[')) return body
   let fenced = false
-  /** Ebene der Überschrift „Herkunft“, solange ihr Abschnitt läuft. */
+  /** Ebene der Überschrift „Herkunft“, solange ihr Abschnitt läuft, sonst 0. */
   let origin = 0
   return body
     .split('\n')
     .map((line) => {
-      if (FENCE.test(line)) {
-        fenced = !fenced
-        return line
-      }
-      if (fenced) return line
-      const heading = HEADING.exec(line)
-      if (heading) {
-        const level = heading[1]?.length ?? 0
-        if (origin && level <= origin) origin = 0
-        if (!origin && ORIGIN.test(heading[2] ?? '')) origin = level
-        return line
-      }
-      return origin ? line : rewriteLine(line, from, targets)
+      if (FENCE.test(line)) fenced = !fenced
+      if (fenced || FENCE.test(line)) return line
+      origin = originAfter(line, origin)
+      return origin || HEADING.test(line) ? line : rewriteLine(line, from, targets)
     })
     .join('\n')
 }

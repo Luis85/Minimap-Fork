@@ -17,6 +17,14 @@ export interface PlannedLinkTarget {
   place?: { folder: string; file: string }
 }
 
+/** Wo ein schon importierter Eintrag liegt, soweit der Bestand es hergibt. */
+function earlierPlace(existing: ImportExisting, sourcePath: string): PlannedLinkTarget['place'] {
+  const place = existing.places?.[sourcePath]
+  if (!place) return undefined
+  if (place.number === undefined) return { folder: place.folder, file: 'spec.md' }
+  return place.file ? { folder: place.folder, file: `issues/${place.file}` } : undefined
+}
+
 /**
  * Je Namensschlüssel das Ziel: nur Features und Tickets mit eindeutigem Namen,
  * die neu entstehen oder schon importiert sind und deren Datei bekannt ist.
@@ -29,13 +37,9 @@ export function planLinkTargets(sources: Sources, existing: ImportExisting): Map
     const level = entry && sources.levelOf(entry)
     if (!entry || same.length !== 1 || (level !== 'feature' && level !== 'ticket')) continue
     const target: PlannedLinkTarget = { sourcePath: entry.path, title: sources.title(entry) }
-    if (sources.imported(entry)) {
-      const place = existing.places?.[entry.path]
-      const file = place?.number === undefined ? 'spec.md' : place.file && `issues/${place.file}`
-      if (!place || !file) continue
-      target.place = { folder: place.folder, file }
-    }
-    targets.set(key, target)
+    const place = sources.imported(entry) ? earlierPlace(existing, entry.path) : undefined
+    if (sources.imported(entry) && !place) continue
+    targets.set(key, place ? { ...target, place } : target)
   }
   return targets
 }
