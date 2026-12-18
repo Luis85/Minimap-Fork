@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
@@ -63,7 +63,26 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     expect(JSON.stringify(notices)).not.toContain('Geheim')
   })
 
-  it('meldet nichts, wenn kein offener Entwurf zum gelöschten Stand gehört', () => {
+  it('meldet im bestätigenden Fenster nur die Löschung, auch mit offenem Entwurf', async () => {
+    useWorkContextsStore().contexts = [summary(gone, 'Geheim')]
+    useWorkContextDraftsStore().change(gone, 1, { kind: 'edit', id: crypto.randomUUID(), text: 'Ungesichert' })
+    const deletion = useWorkContextDeletionStore()
+    deletion.follow()
+    const scope = { revision: 1, revisions: 1, milestones: 0, suggestions: 0, conflicts: 0, drafts: 1 }
+    const counted = { ...scope, links: 0, grants: 0, sessions: 0, derivations: 0, dependents: 0 }
+    api.answer(contract.workContextDeletion.scope, () => ({ value: { ...counted, files: [] } }))
+    // Das Ereignis der Löschung trifft vor der Antwort ein.
+    vi.mocked(api.workContextDeletion.remove).mockImplementation(async () => {
+      api.emit('workContextDeletion.deleted', { id: gone })
+      return { value: true }
+    })
+    const shown = vi.spyOn(useNoticesStore(), 'show')
+    await deletion.ask(gone)
+    expect(await deletion.confirm('Geheim')).toBe(true)
+    expect(shown.mock.calls.map(([notice]) => notice.text)).toEqual(['„Geheim“ wurde endgültig gelöscht.'])
+  })
+
+    it('meldet nichts, wenn kein offener Entwurf zum gelöschten Stand gehört', () => {
     useWorkContextsStore().contexts = [summary(gone, 'Geheim')]
     useWorkContextDeletionStore().follow()
     api.emit('workContextDeletion.deleted', { id: gone })

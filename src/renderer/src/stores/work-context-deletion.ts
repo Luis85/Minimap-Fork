@@ -24,6 +24,8 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
   const scope = ref<{ id: string; value: DeletionScope } | null>(null)
   /** Der Umfang hat sich seit der Anzeige geändert und wurde neu gelesen. */
   const changed = ref(false)
+  /** Stände, deren Löschung dieses Fenster gerade bestätigt. */
+  const confirming = new Set<string>()
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
@@ -52,7 +54,8 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     const drafts = useWorkContextDraftsStore()
     const open = drafts.drafts[id]
     // Ein offener Entwurf geht mit dem Stand (ADR 0028), aber nie still (S-62); ohne Namen, nur mit Kennung.
-    if (open && !isEmpty(open))
+    // Das bestätigende Fenster nannte die Entwürfe schon im Umfang.
+    if (open && !isEmpty(open) && !confirming.has(id))
       useNoticesStore().show({
         kind: 'window',
         tone: 'error',
@@ -71,7 +74,11 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
   async function confirm(title: string) {
     const shown = scope.value
     if (!shown) return false
-    const reply = await safe(api.workContextDeletion.remove({ id: shown.id, scope: shown.value }))
+    // Das Ereignis der Löschung kann vor der Antwort eintreffen.
+    confirming.add(shown.id)
+    const reply = await safe(api.workContextDeletion.remove({ id: shown.id, scope: shown.value })).finally(() =>
+      confirming.delete(shown.id)
+    )
     if ('reason' in reply && reply.reason === 'stale') {
       await ask(shown.id)
       changed.value = true

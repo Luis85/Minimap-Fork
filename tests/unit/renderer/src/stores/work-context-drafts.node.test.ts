@@ -141,7 +141,28 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     expect(drafts.unsaved).toEqual([])
   })
 
-  it('hängt am Schließen des Fensters: sichert vor der Antwort an den Hauptprozess', async () => {
+  it('sichert in einem Fenster nacheinander und gabelt den eigenen Entwurf nie', async () => {
+    let answer!: () => void
+    let stamp = 5
+    api.answer(contract.workContexts.saveDraft, ({ draft }) => {
+      const reply = { value: { ...draft, saved: stamp++ } }
+      return stamp === 6 ? new Promise((resolve) => (answer = () => resolve(reply))) : reply
+    })
+    const drafts = useWorkContextDraftsStore()
+    drafts.change(id, 1, edit('b'))
+    const first = drafts.persist(id)
+    drafts.change(id, 1, edit('c'))
+    const second = drafts.persist(id)
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    answer()
+    await Promise.all([first, second])
+    const calls = vi.mocked(api.workContexts.saveDraft).mock.calls.map(([input]) => input.draft)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.id).toBe(calls[0]?.id)
+    expect(calls[1]).toMatchObject({ known: 5, changes: [edit('c')] })
+  })
+
+    it('hängt am Schließen des Fensters: sichert vor der Antwort an den Hauptprozess', async () => {
     const drafts = useWorkContextDraftsStore()
     const editing = useEditingStore()
     editing.follow()

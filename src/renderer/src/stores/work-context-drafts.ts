@@ -94,9 +94,26 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     put(id, withTitle(draftFor(id, base), title, base))
   }
 
+  /**
+   * Je Stand das laufende Sichern: Ein Fenster sichert nacheinander, sonst gabelte es seinen eigenen
+   * Entwurf. Ein Sichern ohne Antwort hält das nächste höchstens `LEAVE_SAVE_MS` auf.
+   */
+  const saving = new Map<string, Promise<boolean>>()
   /** Sichert den Entwurf getrennt vom Inhalt. `true`: gesichert oder nichts offen. */
-  async function persist(id: string): Promise<boolean> {
+  function persist(id: string): Promise<boolean> {
     clearTimeout(timers.get(id))
+    const previous = saving.get(id)
+    const waited = previous
+      ? Promise.race([previous, new Promise((resolve) => setTimeout(resolve, LEAVE_SAVE_MS))])
+      : Promise.resolve()
+    const run = waited.then(() => save(id))
+    saving.set(id, run)
+    void run.then(() => {
+      if (saving.get(id) === run) saving.delete(id)
+    })
+    return run
+  }
+  async function save(id: string): Promise<boolean> {
     const draft = drafts.value[id]
     if (!draft) return true
     const stamp = known.get(draft.id)
@@ -114,7 +131,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const now = drafts.value[id]
     if (!now || now.id !== draft.id) return Promise.resolve(false)
     drafts.value = { ...drafts.value, [id]: { ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() } }
-    return persist(id)
+    return save(id)
   }
 
   async function send(id: string, draft: LocalDraft) {
@@ -213,7 +230,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   async function saveAll(): Promise<boolean> {
     const all = Promise.all(Object.keys(drafts.value).map(persist)).then((results) => results.every(Boolean))
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), LEAVE_SAVE_MS)))
+    // Ohne Antwort gilt ein Sichern als aufgegeben: Ein erneuter Versuch wartet nicht darauf.
+    const giveUp = (resolve: (value: false) => void) => {
+      saving.clear()
+      resolve(false)
+    }
+    const late = new Promise<false>((resolve) => (timer = setTimeout(() => giveUp(resolve), LEAVE_SAVE_MS)))
     return Promise.race([all, late]).finally(() => clearTimeout(timer))
   }
 

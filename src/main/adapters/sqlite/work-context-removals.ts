@@ -97,7 +97,9 @@ export function reapplyRemovals(db: DatabaseSync, file: string, at: number): voi
   const store = storeOf(db)
   if (!marker || !store || marker.storeId !== store.storeId) return recordRemovals(db, file)
   const revived = revivedIn(db, marker)
-  if (store.generation >= marker.generation && !revived.contexts.length && !revived.grants.length) return
+  // Nichts zurückgespielt: Die Merkdatei holt nach, was ein gescheitertes Schreiben verpasste.
+  if (store.generation >= marker.generation && !revived.contexts.length && !revived.grants.length)
+    return recordRemovals(db, file)
   for (const id of revived.contexts) deleteAgain(db, id, at)
   transaction(db, () => {
     const revoke = db.prepare('UPDATE grants SET revoked=? WHERE grantId=? AND revoked IS NULL')
