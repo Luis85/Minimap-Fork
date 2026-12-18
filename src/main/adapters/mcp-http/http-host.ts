@@ -97,9 +97,12 @@ function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client
 
 async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListening | { reason: McpBindReason }> {
   const sessions = new Map<string, Session>()
+  /** Sitzungen, deren `initialize` noch läuft: Trennen schließt auch sie, damit nach dem Aushängen keine nachkommt. */
+  const starting = new Set<Session>()
 
-  async function open(server: McpServerName, handler: McpToolServer): Promise<StreamableHTTPServerTransport> {
+  async function open(server: McpServerName, handler: McpToolServer): Promise<Session> {
     let id: string | undefined
+    let ended = false
     const client = (): McpClient => {
       const info = sdk.getClientVersion()
       return { session: id ?? '', server, name: info?.name, version: info?.version }
@@ -107,17 +110,22 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (sessionId) => {
+        // Getrennt, während `initialize` lief: Die Sitzung entsteht nicht, ihre Kennung ist danach unbekannt.
+        if (ended) return
         id = sessionId
-        sessions.set(sessionId, { server, sdk, transport })
+        sessions.set(sessionId, session)
       }
     })
     const sdk = sessionServer(handler, handlers, client)
+    const session: Session = { server, sdk, transport }
     sdk.onclose = () => {
+      ended = true
       if (id === undefined || !sessions.delete(id)) return
       handlers.sessionClosed?.(client())
     }
+    starting.add(session)
     await sdk.connect(transport)
-    return transport
+    return session
   }
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -135,10 +143,14 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
       if (session?.server !== admission.server) return unknownSession(response)
       return session.transport.handleRequest(request, response)
     }
-    const transport = await open(admission.server, admission.handler)
-    await transport.handleRequest(request, response)
+    const session = await open(admission.server, admission.handler)
+    try {
+      await session.transport.handleRequest(request, response)
+    } finally {
+      starting.delete(session)
+    }
     // Keine Sitzung entstanden (kein `initialize`): nichts festhalten.
-    if (transport.sessionId === undefined) await transport.close()
+    if (session.transport.sessionId === undefined) await session.transport.close()
   }
 
   const http = createServer((request, response) => {
@@ -152,8 +164,9 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
   if ('reason' in bound) return bound
 
   async function disconnect(server?: McpServerName): Promise<void> {
-    const ending = [...sessions.values()].filter((session) => server === undefined || session.server === server)
-    await Promise.all(ending.map((session) => session.sdk.close()))
+    const ending = new Set([...sessions.values(), ...starting])
+    const matching = [...ending].filter((session) => server === undefined || session.server === server)
+    await Promise.all(matching.map((session) => session.sdk.close()))
   }
 
   return {

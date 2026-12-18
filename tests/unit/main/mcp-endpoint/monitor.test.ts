@@ -209,6 +209,16 @@ describe('Verbindungen trennen', () => {
     expect(endpoint.monitor().clients).toHaveLength(1)
   })
 
+  it('vergisst nur die getrennten Clients, nicht einen, der sich währenddessen neu anmeldet', async () => {
+    const { endpoint, handlers } = await setup()
+    handlers.sessionOpened?.(claude)
+    const ending = endpoint.disconnect('inbox')
+    const fresh = { ...claude, session: 'neu', name: 'Neu' }
+    handlers.sessionOpened?.(fresh)
+    await ending
+    expect(endpoint.monitor().clients.map((client) => client.name)).toEqual(['Neu'])
+  })
+
   it('ohne gebundenen Endpunkt ist Trennen folgenlos', async () => {
     const { endpoint, http } = await setup()
     await endpoint.stop()

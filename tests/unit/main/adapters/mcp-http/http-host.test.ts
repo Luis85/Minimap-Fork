@@ -78,6 +78,16 @@ function send(port: number, options: { method?: string; path?: string; headers?:
   })
 }
 
+/** Was ein Client des MCP-SDK bei jeder Anfrage mitschickt. */
+const mcpHeaders = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
+
+const initialize = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'roh', version: '1' } }
+}
+
 const corsHeaders = (headers: IncomingHttpHeaders) =>
   Object.keys(headers).filter((name) => name.startsWith('access-control-'))
 
@@ -229,6 +239,44 @@ describe('Eingehängter Server über Streamable HTTP', () => {
     await listening.disconnect('inbox')
     expect(sessions.closed).toHaveLength(1)
     await client.close()
+  })
+
+  it('trennt auch eine Sitzung, deren initialize beim Trennen noch läuft', async () => {
+    let admitted = (): void => {}
+    const arrived = new Promise<void>((resolve) => (admitted = resolve))
+    const { listening, sessions } = await listen(() => {
+      admitted()
+      return { server: 'inbox', handler: echo }
+    })
+    const body = JSON.stringify(initialize)
+    const reply = new Promise<Reply>((resolve, reject) => {
+      const outgoing = httpRequest(
+        {
+          host: '127.0.0.1',
+          port: listening.port,
+          method: 'POST',
+          path: '/mcp/inbox',
+          headers: { ...mcpHeaders, 'content-length': Buffer.byteLength(body) }
+        },
+        (response) => {
+          response.resume()
+          response.on('end', () => resolve({ status: response.statusCode ?? 0, headers: response.headers, body: '' }))
+        }
+      )
+      outgoing.on('error', reject)
+      outgoing.write(body.slice(0, 10))
+      void arrived.then(async () => {
+        await listening.disconnect('inbox')
+        outgoing.end(body.slice(10))
+      })
+    })
+    const answered = await reply
+    const id = answered.headers['mcp-session-id']
+    if (typeof id === 'string') {
+      const again = await send(listening.port, { headers: { ...mcpHeaders, 'mcp-session-id': id } })
+      expect(again.status).toBe(404)
+    }
+    expect(sessions.opened).toEqual([])
   })
 
   it('weist eine Anfrage ohne Sitzung ab, die kein initialize ist, und hält nichts fest', async () => {

@@ -165,8 +165,10 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
   async function disconnect(server?: McpServerName): Promise<void> {
     const open = listening
     if (!open) return
+    // Nur wer jetzt verbunden ist: Ein Client, der sich während des Trennens neu anmeldet, bleibt stehen.
+    const ending = monitor.sessions(server)
     await open.disconnect(server)
-    monitor.forget(server)
+    monitor.forget(ending)
   }
 
   function snapshot(): McpMonitorSnapshot {

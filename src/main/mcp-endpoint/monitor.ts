@@ -45,8 +45,10 @@ interface McpMonitor {
   closed(client: McpClient): void
   /** Hüllt einen Server so, dass jeder Aufruf gezählt und mit Dauer und Ausgang festgehalten wird. */
   observe(server: McpServerName, handler: McpToolServer): McpToolServer
-  /** Vergisst die Clients eines Servers oder alle (Trennen, Stopp); das Protokoll bleibt. */
-  forget(server?: McpServerName): void
+  /** Die Sitzungen der Clients eines Servers oder aller, wie sie jetzt verbunden sind. */
+  sessions(server?: McpServerName): string[]
+  /** Vergisst die Clients dieser Sitzungen, ohne Liste alle (Trennen, Stopp); das Protokoll bleibt. */
+  forget(sessions?: readonly string[]): void
   /** Meldet, dass sich etwas außerhalb geändert hat (ein Server ein- oder ausgehängt). */
   touch(): void
   clients(): McpClientEntry[]
@@ -125,10 +127,11 @@ export function createMcpMonitor(): McpMonitor {
         }
       }
     },
-    forget(server) {
-      for (const [session, client] of connected) {
-        if (server === undefined || client.server === server) connected.delete(session)
-      }
+    sessions: (server) =>
+      [...connected].filter(([, client]) => server === undefined || client.server === server).map(([id]) => id),
+    forget(sessions) {
+      if (sessions === undefined) connected.clear()
+      else for (const session of sessions) connected.delete(session)
       touch()
     },
     touch,
