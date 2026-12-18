@@ -47,6 +47,13 @@ describe('Liste der Arbeitsstände (M15, Ticket 53)', () => {
     expect(rows.filter(({ current }) => current)).toHaveLength(1)
   })
 
+  it('zeigt einen beschädigten Stand als Wort zwischen den übrigen (S-03)', () => {
+    const damaged = { ...summary(beta.id, '', 50), damaged: true as const }
+    const rows = workContextRows([alpha, damaged], all, plainFacts(), texts(de))
+    expect(rows.map(({ stateWord }) => stateWord)).toEqual(['Aktiv', 'Beschädigt'])
+    expect(workContextRows([damaged], all, plainFacts(), texts(en))[0]?.stateWord).toBe('Damaged')
+  })
+
   it('nennt Verknüpfungen als Zahl mit Wort, auf Deutsch und Englisch', () => {
     const facts: RowFacts = { ...plainFacts(), links: (item) => (item.id === alpha.id ? 1 : 3) }
     expect(workContextRows([alpha, beta], all, facts, texts(de)).map(({ links }) => links)).toEqual([

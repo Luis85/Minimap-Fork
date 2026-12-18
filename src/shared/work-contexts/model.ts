@@ -70,7 +70,12 @@ const workContextFields = {
   state: v.optional(lifecycleStateSchema),
   previous: v.optional(v.picklist(['active', 'paused', 'completed'])),
   links: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
-  sourceDefault: v.optional(v.picklist(SOURCE_MODES))
+  sourceDefault: v.optional(v.picklist(SOURCE_MODES)),
+  /**
+   * Die gespeicherte Zeile ist beschädigt (S-03): Die Liste nennt den Stand mit dem, was lesbar blieb,
+   * und zeigt ihn als „Beschädigt“; Öffnen antwortet `corrupt`. Die übrigen Stände bleiben sichtbar.
+   */
+  damaged: v.optional(v.literal(true))
 }
 export const workContextSummarySchema = v.object(workContextFields)
 export type WorkContextSummary = v.InferOutput<typeof workContextSummarySchema>

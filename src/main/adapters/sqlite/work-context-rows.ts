@@ -6,7 +6,12 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import * as v from 'valibot'
 import { entryChangeSchema, proposalSchema } from '../../../shared/work-contexts/entries'
-import type { WorkContextReason } from '../../../shared/work-contexts/model'
+import {
+  idSchema,
+  workContextSummarySchema,
+  type WorkContextReason,
+  type WorkContextSummary
+} from '../../../shared/work-contexts/model'
 import type { EntryState } from '../../../shared/work-contexts/merge'
 import { lifecycleStateSchema, sourceDefault } from '../../../shared/work-contexts/lifecycle'
 
@@ -50,6 +55,29 @@ export const current =
 export function summaryOf(row: Record<string, SQLInputValue>) {
   const state = rowOf(v.object({ state: lifecycleStateSchema }), row)?.state ?? 'active'
   return { ...present(row), sourceDefault: sourceDefault(state) }
+}
+
+const fields = workContextSummarySchema.entries
+/**
+ * Eine Zeile aus `current`, die nicht zum Schema passt (S-03): nur Kennung und Projekt, dazu was
+ * davon lesbar blieb, sonst Vorgaben; `undefined`, wenn selbst die Kennung fehlt.
+ */
+export function damagedSummary(row: Record<string, SQLInputValue>): WorkContextSummary | undefined {
+  const keys = v.safeParse(v.object({ id: idSchema, projectId: idSchema }), row)
+  if (!keys.success) return undefined
+  const or = <T>(schema: v.GenericSchema<unknown, T>, value: unknown, fallback: T): T => {
+    const read = v.safeParse(schema, value)
+    return read.success ? read.output : fallback
+  }
+  const created = or(fields.created, row['created'], 0)
+  return {
+    ...keys.output,
+    title: or(fields.title, row['title'], ''),
+    revision: or(fields.revision, row['revision'], 1),
+    created,
+    updated: or(fields.updated, row['updated'], created),
+    damaged: true
+  }
 }
 
 const latest =

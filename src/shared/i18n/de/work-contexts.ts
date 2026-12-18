@@ -25,6 +25,7 @@ export const workContexts = {
   states: { active: 'Aktiv', paused: 'Pausiert', completed: 'Abgeschlossen', archived: 'Archiviert' },
   links: (count: number) => (count === 1 ? '1 Verknüpfung' : `${count} Verknüpfungen`),
   noLinks: 'Ohne Verknüpfung',
+  damaged: 'Beschädigt',
   changed: (when: string) => `Geändert ${when}`,
   /** Warum ein Arbeitsstand nicht geladen oder gesichert wurde, als Wort. */
   problems: {
