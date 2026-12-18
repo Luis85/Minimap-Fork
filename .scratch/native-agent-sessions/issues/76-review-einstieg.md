@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 76: M15 · Reviews aus dem Arbeitsstand öffnen und zurückkehren
 
 **What to build:** Im Detail die zugehörigen Prüfungen aus dem vorhandenen Prüflistenbestand anzeigen. Die Prüfseite erhält einen optionalen Rücksprung zum Arbeitsstand.
@@ -26,3 +30,5 @@ Welle 3 · [Abstimmung zu PR #68](../specs/m15-reviews.md) · [Prüfplan](../spe
 17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).
 
 18.12.2026 · Nicht mehr zurückgestellt: PR #68 ist in `main` (6b987b634), `main` ist in `feature/m15-arbeitsstaende` gemergt. Freigegeben im Lauf.
+
+18.12.2026 · Gebaut in Welle 7 (0bcab9529, 3e55f1371, Merge 7754064f8), Prüfung am Ende. D53 nur teilweise: bei 800 px gilt das Fenster als breit, die Größenjourney braucht E2E oder Live-Prüfung; Fokus und Scroll im echten Fenster unbewiesen. Rückkehr nach Entscheidung und Serien in 77. Der Editor importiert ReviewRow direkt (Einstiegsbudget prüfen).
