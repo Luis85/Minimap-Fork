@@ -30,6 +30,9 @@ export type RequestKey = v.InferOutput<typeof requestKeySchema>
 /** Eine ID ohne Marke für Teile innerhalb einer Interaktion (Optionen, Aufgaben, Befunde). */
 export const localIdSchema = stableId
 
+/** Ein Text mit mindestens einem sichtbaren Zeichen und höchstens `max` Zeichen. */
+export const filledText = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
+
 /** version, revision und sequence: ganzzahlig ab 1. */
 export const counterSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MAX_COUNTER))
 

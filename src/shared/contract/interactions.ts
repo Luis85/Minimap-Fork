@@ -14,6 +14,7 @@ import { counterSchema, eventIdSchema, interactionIdSchema, localIdSchema } from
 import { INTERACTION_STATES } from '../interactions/interaction'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
+import { generation, rect } from './values'
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 
@@ -45,12 +46,6 @@ const item = schemaOf<FrameItem>()(
 
 const refused = v.object({ reason: v.union([v.picklist(INTERACTION_REASONS), browserReasonSchema]) })
 const target = v.object({ interactionId: interactionIdSchema })
-
-/** Grenzen statt `finite`: Das Manifest kennt keine Aktion `finite`. */
-const coordinate = v.pipe(v.number(), v.minValue(-100_000), v.maxValue(100_000))
-const length = v.pipe(v.number(), v.minValue(0), v.maxValue(100_000))
-const generation = v.pipe(v.number(), v.integer(), v.minValue(0))
-const rect = v.object({ x: coordinate, y: coordinate, width: length, height: length })
 
 export const interactions = {
   /** Die Fragen der Umgebung dieses Fensters im Rahmen, ohne geschlossene und abgelaufene. */

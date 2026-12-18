@@ -15,7 +15,7 @@
  * dort gewählt sein muss; Wahr/Falsch hat die Optionen `true` und `false`.
  */
 import * as v from 'valibot'
-import { counterSchema, localIdSchema } from './ids'
+import { counterSchema, filledText, localIdSchema } from './ids'
 import { resolveActive, type QuestionModel } from './question-model'
 import { invalidInput, refuse, type Refusal } from './reasons'
 
@@ -28,7 +28,6 @@ const MAX_WEIGHT = 100
 const unique = (ids: readonly string[]): boolean => new Set(ids).size === ids.length
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
 const percent = integer(0, 100)
-const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
 
 const optionsSchema = v.pipe(
   v.array(v.object({ id: localIdSchema })),
@@ -104,7 +103,7 @@ const normalizeSchema = v.strictObject({
 const shortTextSchema = v.object({
   ...base,
   kind: v.literal('short_text'),
-  accepted: v.pipe(v.array(text(200)), v.minLength(1), v.maxLength(MAX_ACCEPTED)),
+  accepted: v.pipe(v.array(filledText(200)), v.minLength(1), v.maxLength(MAX_ACCEPTED)),
   normalize: normalizeSchema
 })
 
@@ -120,7 +119,7 @@ const numberSchema = v.object({
   value: decimal(true),
   tolerance: decimal(false),
   /** Erlaubte Schreibweisen der Einheit, genau so verglichen. */
-  units: v.pipe(v.array(text(20)), v.minLength(1), v.maxLength(10)),
+  units: v.pipe(v.array(filledText(20)), v.minLength(1), v.maxLength(10)),
   unitRequired: v.boolean(),
   decimalSeparator: v.picklist(DECIMAL_SEPARATORS)
 })

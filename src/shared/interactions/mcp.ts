@@ -9,6 +9,7 @@
  * an der Pipe tragen nur Gründe aus `INTERACTION_REASONS`.
  */
 import * as v from 'valibot'
+import { redeemEntries } from '../mcp-pipe'
 import { counterSchema, cursorSchema, interactionIdSchema } from './ids'
 import { closeInputSchema, createFrameSchema, INTERACTION_STATES, reviseInputSchema, waitMsSchema } from './interaction'
 import { INTERACTION_REASONS } from './reasons'
@@ -110,14 +111,7 @@ const pipeId = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 
 /** Die Nachrichten des MCP-Prozesses an das Gateway, eine je Zeile. `cancel` bricht den Aufruf `call` ab. */
 export const interactionPipeRequestSchema = v.variant('op', [
-  v.strictObject({
-    id: pipeId,
-    op: v.literal('redeem'),
-    token: v.pipe(v.string(), v.maxLength(200)),
-    pid: v.number(),
-    ppid: v.number(),
-    cwd: v.pipe(v.string(), v.maxLength(4000))
-  }),
+  v.strictObject({ id: pipeId, ...redeemEntries }),
   v.strictObject({ id: pipeId, op: v.literal('call'), tool: v.picklist(INTERACTION_TOOLS), input: v.unknown() }),
   v.strictObject({ id: pipeId, op: v.literal('cancel'), call: pipeId })
 ])

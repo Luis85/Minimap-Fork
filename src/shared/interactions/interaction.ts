@@ -16,6 +16,7 @@ import { readAnswerSchema, type AnswerSchema } from './answer-schema'
 import { CONTRACT_VERSION, type Envelope, type EventOf, type InteractionEvent } from './events'
 import {
   counterSchema,
+  filledText,
   interactionIdSchema,
   localIdSchema,
   requestKeySchema,
@@ -68,14 +69,14 @@ export interface Interaction {
   acknowledged: number
 }
 
-const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
-
 const choiceContentSchema = v.pipe(
   v.strictObject({
     type: v.literal('choice'),
-    question: v.optional(text(2_000)),
+    question: v.optional(filledText(2_000)),
     options: v.pipe(
-      v.array(v.strictObject({ id: localIdSchema, label: text(200), description: v.optional(text(2_000)) })),
+      v.array(
+        v.strictObject({ id: localIdSchema, label: filledText(200), description: v.optional(filledText(2_000)) })
+      ),
       v.minLength(2),
       v.maxLength(50)
     ),
@@ -100,7 +101,7 @@ export function readContent(raw: unknown): { content: Content } | Refusal<'inval
 export const createFrameSchema = v.strictObject({
   requestKey: requestKeySchema,
   content: v.unknown(),
-  title: v.optional(text(200)),
+  title: v.optional(filledText(200)),
   purpose: v.optional(v.unknown()),
   mode: v.optional(v.unknown()),
   level: v.optional(v.unknown()),
@@ -261,7 +262,7 @@ export const reviseInputSchema = v.strictObject({
   interactionId: interactionIdSchema,
   baseVersion: counterSchema,
   content: v.unknown(),
-  title: v.optional(text(200)),
+  title: v.optional(filledText(200)),
   schema: v.optional(v.unknown())
 })
 

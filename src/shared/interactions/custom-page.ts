@@ -13,7 +13,7 @@ import * as v from 'valibot'
 import type { InteractionEvent } from './events'
 import { checkAnswer } from './answer-schema'
 import type { GuestProposal } from './guest-bridge'
-import { localIdSchema } from './ids'
+import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
 import { invalidInput, refuse, type Refusal } from './reasons'
 
@@ -40,13 +40,15 @@ const entrySchema = v.pipe(
   v.brand('EntryPath')
 )
 
-const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
-
 const questionSchema = v.pipe(
   v.strictObject({
     id: localIdSchema,
-    text: v.exactOptional(text(2_000)),
-    options: v.pipe(v.array(v.strictObject({ id: localIdSchema, label: text(200) })), v.minLength(2), v.maxLength(50))
+    text: v.exactOptional(filledText(2_000)),
+    options: v.pipe(
+      v.array(v.strictObject({ id: localIdSchema, label: filledText(200) })),
+      v.minLength(2),
+      v.maxLength(50)
+    )
   }),
   v.check(({ options }) => new Set(options.map((option) => option.id)).size === options.length)
 )
