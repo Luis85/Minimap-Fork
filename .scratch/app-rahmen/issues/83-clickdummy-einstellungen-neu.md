@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** ready-for-human
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -13,7 +13,7 @@
 - [x] Zeigt das Filterfeld mit Treffern und ohne Treffer und Strg/Cmd+, zum Öffnen.
 - [x] Zeigt Sofortspeichern und die Rückfrage in der Zeile beim Abschalten eines Anbieters.
 - [x] Zeigt die Geltung als Wort: an der Zeile, wo ein Abschnitt beide Geltungen mischt, sonst einmal an Überschrift oder Abschnitt.
-- [ ] Vom Produktverantwortlichen abgenommen; Entscheidungen der Runden stehen im Plan.
+- [x] Vom Produktverantwortlichen abgenommen; Entscheidungen der Runden stehen im Plan.
 
 ## Comments
 
@@ -23,3 +23,4 @@
 - 2026-12-18: Runde 2: Workflow › Board und Workflow › Vorlagen als Editor auf der Seite, sofort gespeichert; „Workflow konfigurieren“ führt dorthin.
 - 2026-12-18: Runde 3: Impeccable-Critique (23/40, 29 Befunde) und Feinschliff; Stand im README, Abschnitt „Runde 3“. Offen: F10, F9 (Inbox › Dateien), F25.
 - 2026-12-18: Runde 4: Entscheidungen 13 bis 16 (Inbox in vier Abschnitten, globale Vorlagen in Allgemein, Desktop-Benachrichtigungen als Ausnahme in PRODUCT.md, Geltung an der Unterüberschrift).
+- 2026-12-18: Vom Produktverantwortlichen abgenommen (Runde 4); Ticket geschlossen.
