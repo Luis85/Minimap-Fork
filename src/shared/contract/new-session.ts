@@ -60,7 +60,8 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
-    studio: v.optional(v.literal(true))
+    studio: v.optional(v.literal(true)),
+    workContexts: v.optional(v.literal(true))
   })
 )
 

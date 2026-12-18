@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Lokaler MCP-Zugang in der Rechteansicht (M15, Ticket 69; Clickdummy „Freigaben verwalten“):
- * Terminal-Session wählen und ausdrücklich aktivieren, Zustand als Wort, Pfad der Datei für
- * `--mcp-config` kopieren, eine verbundene Bindung für diesen Stand freigeben oder widerrufen.
+ * eine mit Zugang gestartete Terminal-Session neu aktivieren (jede andere: „Erst mit neuem Start“),
+ * Zustand als Wort, eine verbundene Bindung für diesen Stand freigeben oder widerrufen.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -23,12 +23,13 @@ const all = computed(() => sessions.sessions ?? [])
 const rows = computed(() => mcpRows(mcp.bindings, all.value))
 const candidates = computed(() => mcpCandidates(mcp.bindings, all.value))
 const chosen = ref('')
+const picked = computed(() => candidates.value.find((item) => item.session.id === chosen.value) ?? candidates.value[0])
 
 const title = (session: Session | undefined, id: string) =>
   session ? sessionTitle(session, words.value.untitled) : `${words.value.untitled} · ${id.slice(0, 8)}`
 
 async function activate(): Promise<void> {
-  const session = chosen.value || candidates.value[0]?.id
+  const session = picked.value?.session.id
   if (session && (await mcp.activate(session))) chosen.value = ''
 }
 
@@ -44,11 +45,12 @@ onMounted(() => {
     <div class="activate">
       <select v-model="chosen" :aria-label="words.session" :disabled="!candidates.length">
         <option v-if="!candidates.length" value="">{{ words.noSessions }}</option>
-        <option v-for="session in candidates" :key="session.id" :value="session.id">
+        <option v-for="{ session } in candidates" :key="session.id" :value="session.id">
           {{ title(session, session.id) }}
         </option>
       </select>
-      <button type="button" class="button small" :disabled="!candidates.length || mcp.busy" @click="activate">
+      <span v-if="picked && !picked.ready" class="needs-start" role="status">{{ words.failures['needs-start'] }}</span>
+      <button v-else type="button" class="button small" :disabled="!picked || mcp.busy" @click="activate">
         {{ words.activate }}
       </button>
     </div>
@@ -66,6 +68,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.needs-start {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 .mcp {
   display: grid;
   gap: 6px;

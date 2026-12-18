@@ -4,11 +4,11 @@ import type { McpBinding } from '../../../shared/work-contexts/mcp-access'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 
-type Failure = 'unavailable' | 'not-terminal' | 'not-found' | 'no-environment' | 'denied' | 'storage'
+type Failure = 'unavailable' | 'not-terminal' | 'needs-start' | 'not-found' | 'no-environment' | 'denied' | 'storage'
 
 /**
- * Der lokale MCP-Zugang des Ordners (M15, Ticket 69). Aktivieren ergibt nur ein einmaliges Token in
- * einer Datei der App-Daten; Rechte gibt erst „Freigeben“ an eine verbundene Bindung. Ändert ein
+ * Der lokale MCP-Zugang des Ordners (M15, Ticket 69). Den Zugang wählt der Nutzer beim Start einer
+ * Session; neu aktivieren ergibt nur ein einmaliges Token in ihrer Datei der App-Daten; Rechte gibt erst „Freigeben“ an eine verbundene Bindung. Ändert ein
  * anderes Fenster oder die Verbindung den Zustand, liest der Store neu.
  */
 export const useWorkContextMcpStore = defineStore('work-context-mcp', () => {
@@ -34,9 +34,7 @@ export const useWorkContextMcpStore = defineStore('work-context-mcp', () => {
   const activate = (session: string) => run(() => api.workContextMcp.activate({ session }))
   const revoke = (binding: string) => run(() => api.workContextMcp.revoke({ binding }))
   const grant = (id: string, binding: string) => run(() => api.workContextMcp.grant({ id, binding, use: 'target' }))
-  /** Den Pfad der Datei für `--mcp-config`; der Inhalt mit dem Token bleibt in der Datei. */
-  const copy = async (path: string) => (await api.clipboard.writeText(path).catch(() => ({ ok: false }))).ok
   const follow = followOnce(() => [api.workContextMcp.onChanged(() => void load())])
 
-  return { bindings, failure, busy, load, activate, revoke, grant, copy, follow }
+  return { bindings, failure, busy, load, activate, revoke, grant, follow }
 })

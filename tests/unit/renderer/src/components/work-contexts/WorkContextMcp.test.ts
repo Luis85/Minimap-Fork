@@ -33,8 +33,7 @@ async function mount(bindings: McpBinding[][]) {
         activate: () => Promise.resolve({ value: waiting }),
         revoke: () => Promise.resolve({ value: { ...waiting, state: 'revoked' as const } }),
         grant: () => Promise.resolve({ value: { grant: id } })
-      },
-      clipboard: { writeText: () => Promise.resolve({ ok: true }) }
+      }
     }
   })
   await flushPromises()
@@ -44,18 +43,23 @@ const button = (wrapper: Awaited<ReturnType<typeof mount>>['wrapper'], text: str
   wrapper.findAll('button').find((item) => item.text() === text)
 
 describe('Lokales MCP in der Rechteansicht (Ticket 69)', () => {
-  it('aktiviert ausdrücklich für eine Terminal-Session und zeigt den Zustand als Wort', async () => {
-    const { wrapper, api } = await mount([[], [waiting]])
+  it('zeigt für eine laufende Session ohne Start mit Zugang nur das Wort, kein Aktivieren', async () => {
+    const { wrapper, api } = await mount([[]])
     expect(wrapper.text()).toContain('Lokales MCP')
     expect(wrapper.find('option').text()).toBe('Bugfix')
+    expect(wrapper.text()).toContain('Erst mit neuem Start')
+    expect(button(wrapper, 'Aktivieren')).toBeUndefined()
+    expect(api.workContextMcp.activate).not.toHaveBeenCalled()
+  })
+
+  it('aktiviert eine mit Zugang gestartete Session ausdrücklich neu und zeigt den Zustand als Wort', async () => {
+    const ended = { ...waiting, state: 'ended' as const, config: undefined }
+    const { wrapper, api } = await mount([[ended], [waiting]])
+    expect(wrapper.text()).toContain('Bugfix · Getrennt')
     await button(wrapper, 'Aktivieren')?.trigger('click')
     await flushPromises()
     expect(api.workContextMcp.activate).toHaveBeenCalledWith({ session: t1 })
     expect(wrapper.text()).toContain('Bugfix · Wartet auf Verbindung')
-    await button(wrapper, 'Konfigurationspfad kopieren')?.trigger('click')
-    await flushPromises()
-    expect(api.clipboard.writeText).toHaveBeenCalledWith('/daten/wc.json')
-    expect(wrapper.text()).toContain('Pfad kopiert')
   })
 
   it('gibt eine verbundene Bindung für diesen Stand frei und widerruft sie', async () => {

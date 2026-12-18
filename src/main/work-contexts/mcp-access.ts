@@ -2,26 +2,31 @@
  * Das Gateway des optionalen lokalen MCP-Zugangs (M15, Ticket 69; D18, D19, D25, D28, D29,
  * ADR 0029), nach dem Muster des Studio-Werkzeugs (ADR 0024, Korrektur Q45).
  *
- * Ohne ausdrückliche Aktivierung geschieht nichts: keine Pipe, keine Datei, kein Zugriff. Der
- * Nutzer aktiviert den Zugang für genau eine Terminal-Session seines Ordners; das ergibt ein
- * einmaliges Token in einer Datei für `--mcp-config` in den App-Daten, mit festem Pfad je Session
- * (wie beim Studio-Werkzeug: Eine Session nimmt den Pfad ihres ersten Starts mit). Konfiguration von
- * Claude Code oder einem anderen Anbieter ändert Minimap dabei nicht. Verbunden ist die Bindung erst,
- * wenn ein MCP-Prozess das Token über eine Verbindung der Pipe einlöst. Der Nachweis ist der Besitz
- * dieses Tokens, das nur in der privaten Datei steht; Arbeitsordner und Elternprozess (`verify`, PID
- * laut `claude agents`) meldet der Prozess selbst, sie sind nur eine Plausibilitätsprüfung (D29: Grenze
- * gegenüber fremden lokalen Prozessen). Danach ist diese Verbindung die Autorität; die Datei verliert
- * ihr Token. Eine zweite Verbindung, ein anderes Terminal oder eine andere Session erben nichts.
+ * Ohne ausdrückliche Wahl geschieht nichts: keine Pipe, keine Datei, kein Zugriff. Der Nutzer wählt
+ * den Zugang beim Start einer neuen Claude-Terminal-Session, die Minimap selbst startet (`start`):
+ * Die Session bekommt beim ersten Start `--mcp-config` mit einer Datei in den App-Daten, deren Pfad
+ * fest bleibt, mit einem einmaligen Token; danach bindet `bind` die Bindung an die gestartete
+ * Session. Eine laufende Session lädt keine neue Konfiguration; für sie gilt der Zugang erst mit
+ * einem neuen Start. Eine schon so gestartete Session lässt sich neu aktivieren (`activate`): Die App
+ * schreibt nur ein neues Token in ihre Datei. Konfiguration von Claude Code oder einem anderen
+ * Anbieter ändert Minimap nie.
  *
- * Wer der Agent ist, bestimmt allein die Bindung. Das Konto ist für Terminals nicht bestätigt
- * (Forschung 46); die Identität trägt darum ein Konto je Bindung (`mcp:<id>`), das keiner nativen
- * Identität und keiner späteren Bindung gleichen kann. Rechte gibt erst eine gewöhnliche
- * Sessionfreigabe am Stand; Lesen, Historie, Vorschläge und Konflikte laufen über dieselben
- * Werkzeuge (`createAgentTools`) und dieselbe zentrale Prüfung wie bei nativen Agenten. Widerruf,
- * Ersetzen oder das Ende der Verbindung beenden die Bindung samt ihren Freigaben; danach ist die
- * Identität ungeklärt und die Prüfung lehnt jeden Zugriff ab, auch auf feste und frühere Fassungen.
+ * Verbunden ist die Bindung erst, wenn ein MCP-Prozess das Token über eine Verbindung der Pipe
+ * einlöst. Der Nachweis ist der Besitz dieses Tokens, das nur in der privaten Datei steht;
+ * Arbeitsordner und Elternprozess (`verify`, PID laut `claude agents`) meldet der Prozess selbst, sie
+ * sind nur eine Plausibilitätsprüfung (D29: Grenze gegenüber fremden lokalen Prozessen). Danach ist
+ * diese Verbindung die Autorität; die Datei verliert ihr Token. Eine zweite Verbindung, ein anderes
+ * Terminal oder eine andere Session erben nichts.
+ *
+ * Wer der Agent ist, bestimmt allein die Bindung (`mcp-binding.ts`): ein Konto je Bindung
+ * (`mcp:<id>`), das keiner nativen Identität und keiner späteren Bindung gleichen kann. Rechte gibt
+ * erst eine gewöhnliche Sessionfreigabe am Stand; Lesen, Historie, Vorschläge und Konflikte laufen
+ * über dieselben Werkzeuge (`createAgentTools`) und dieselbe zentrale Prüfung wie bei nativen
+ * Agenten. Widerruf, Ersetzen oder das Ende der Verbindung beenden die Bindung samt ihren Freigaben;
+ * danach ist die Identität ungeklärt und die Prüfung lehnt jeden Zugriff ab, auch auf feste und
+ * frühere Fassungen. Ohne verbundene Bindung bleibt der Textweg (`offer`).
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { NewGrant } from '../../shared/work-contexts/access'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
@@ -31,7 +36,6 @@ import {
   mcpPipeRequestSchema,
   workContextMcpConfig,
   type McpBinding,
-  type McpBindingState,
   type McpRefusal,
   type McpServerCommand
 } from '../../shared/work-contexts/mcp-access'
@@ -39,11 +43,12 @@ import * as v from 'valibot'
 import type { StudioPipeListener, StudioPipePeer } from '../ports/studio-tool'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import { createAgentTools } from './agent-tools'
+import { FINAL, identityOf, revokeOrphans, view, type Binding } from './mcp-binding'
 import { recipientOf, type Identity } from './sessions'
 import type { WorkContexts } from './work-contexts'
 
 interface McpAccessParts {
-  contexts: Pick<WorkContexts, 'as' | 'loadSource' | 'grant' | 'revoke'>
+  contexts: Pick<WorkContexts, 'as' | 'loadSource' | 'grant' | 'revoke' | 'archive' | 'access'>
   /** Pipe und Dateien; fehlt er oder kann der Build keinen MCP-Prozess starten, bleibt der Textweg. */
   host: WorkContextMcpHost | undefined
   /** Wie bei den nativen Werkzeugen: meldet offenen Fenstern neue Revisionen und Vorschläge. */
@@ -62,54 +67,26 @@ interface McpAccessParts {
   changed?: ((environment: string) => void) | undefined
 }
 
-interface Binding {
-  id: string
-  environment: AbsolutePath
-  session: string
-  instance: string
-  cwd: string
-  token: string
-  state: McpBindingState
-  created: number
-  expiresAt: number
-  /** Schon in Prüfung: Ein zweites Einlösen zählt als Wiederholung. */
-  claimed: boolean
-  config?: string | undefined
-  /** Der Inhalt der Datei ohne Token: Er bleibt stehen, damit eine Session mit diesem Pfad weiterläuft. */
-  disarmed: string
-  /** Die Sessionfreigaben, die über diese Bindung erteilt wurden. */
-  grants: { context: string; grant: string }[]
-}
-
 type Answer = { reply: unknown } | { reason: McpRefusal }
-type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' | 'no-environment' }
+type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' | 'needs-start' | 'no-environment' }
+/** Ein Start mit Zugang: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
+export interface McpStart {
+  config: string
+  bind(session: SessionId): void
+  cancel(): void
+}
 /** Ohne Ordner des Fensters gibt es nichts zu binden. */
 const noEnvironment = { reason: 'no-environment' } as const
 
-const FINAL: readonly McpBindingState[] = ['ended', 'revoked', 'expired']
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
-/** Ein fester Pfad je Session; eine Session-ID ist eine UUID und passt in den Schlüssel. */
-const keyOf = (session: string) => `wc-${session}`
-
-/** Die Identität einer verbundenen Bindung; Instanz und Konto gleichen keiner nativen Bindung. */
-const identityOf = (binding: Binding): Identity => ({
-  sessionId: binding.session,
-  providerId: `mcp:${binding.instance}`,
-  accountId: `mcp:${binding.id}`
-})
-
-const view = (binding: Binding): McpBinding => ({
-  id: binding.id,
-  session: binding.session,
-  state: binding.state,
-  created: binding.created,
-  ...(binding.state === 'waiting' && binding.config ? { config: binding.config } : {})
-})
+/** Die Instanz der Terminal-Sessions, die Minimap mit Zugang startet. */
+const LAUNCH_INSTANCE = 'claude'
 
 export function createMcpAccess(parts: McpAccessParts) {
   const { contexts, host } = parts
   const bindings = new Map<string, Binding>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
+  const swept = new Map<string, Promise<void>>()
 
   const live = (environment: string, session: string): Binding | undefined =>
     [...bindings.values()].find(
@@ -128,7 +105,7 @@ export function createMcpAccess(parts: McpAccessParts) {
   })
 
   /** Nimmt das Token aus der Datei der Session; Pfad und Server bleiben. */
-  const disarm = (binding: Binding) => host?.writeConfig(keyOf(binding.session), binding.disarmed)
+  const disarm = (binding: Binding) => host?.writeConfig(binding.key, binding.disarmed)
 
   /** Beendet eine Bindung: Token aus der Datei, Freigaben widerrufen, Ordner benachrichtigen. */
   async function end(binding: Binding, state: 'ended' | 'revoked' | 'expired'): Promise<void> {
@@ -148,6 +125,23 @@ export function createMcpAccess(parts: McpAccessParts) {
     if (binding.state === 'waiting' && parts.now() > binding.expiresAt) await end(binding, 'expired')
   }
 
+  /**
+   * Einmal je Ordner und Lauf der App: Freigaben an Terminal-Identitäten ohne Bindung widerrufen.
+   * Bindungen leben nur im Speicher; nach einem Neustart gehört keine Freigabe mehr zu einer.
+   */
+  function sweep(environment: AbsolutePath): Promise<void> {
+    let done = swept.get(environment)
+    if (!done) {
+      const live = (account: string) =>
+        [...bindings.values()].some(
+          (binding) => !FINAL.includes(binding.state) && identityOf(binding).accountId === account
+        )
+      done = revokeOrphans(contexts, environment, live).catch(() => undefined)
+      swept.set(environment, done)
+    }
+    return done
+  }
+
   function listen(): Promise<StudioPipeListener | undefined> {
     listening ??= (host?.listen(connect) ?? Promise.resolve(undefined)).then((result) =>
       result && 'address' in result ? result : undefined
@@ -155,53 +149,87 @@ export function createMcpAccess(parts: McpAccessParts) {
     return listening
   }
 
-  async function activate(environment: AbsolutePath | undefined, session: string): Promise<Activation> {
-    if (!environment) return noEnvironment
+  /** Der Ort, an dem Pipe und Server bereitstehen; ohne beide bleibt der Textweg. */
+  async function ready(): Promise<{ host: WorkContextMcpHost; server: McpServerCommand; address: string } | undefined> {
     const server = host?.server
-    if (!host || !server) return { reason: 'unavailable' }
-    const terminal = await parts.terminalOf(environment, session)
-    if (!terminal) return { reason: 'not-terminal' }
-    // Eine neue Aktivierung ersetzt die bisherige derselben Session; deren Token gilt nicht mehr.
-    await Promise.all(
-      [...bindings.values()]
-        .filter((binding) => binding.environment === environment && binding.session === session)
-        .map((binding) => end(binding, 'revoked'))
-    )
+    if (!host || !server) return undefined
     const listener = await listen()
-    return listener ? issue(environment, session, terminal, host, server, listener.address) : { reason: 'unavailable' }
+    return listener && { host, server, address: listener.address }
   }
 
-  /** Ein neues Token in einer neuen Datei; die Bindung wartet auf das Einlösen. */
+  /**
+   * Neues Token für eine Session, die Minimap mit Zugang gestartet hat: in ihre feste Datei. Eine
+   * laufende Session ohne diese Datei bekommt den Zugang erst mit einem neuen Start.
+   */
+  async function activate(environment: AbsolutePath | undefined, session: string): Promise<Activation> {
+    if (!environment) return noEnvironment
+    const terminal = await parts.terminalOf(environment, session)
+    if (!terminal) return { reason: 'not-terminal' }
+    await sweep(environment)
+    const earlier = [...bindings.values()].filter(
+      (item) => item.environment === environment && item.session === session
+    )
+    const key = earlier[0]?.key
+    if (!key) return { reason: 'needs-start' }
+    const place = await ready()
+    if (!place) return { reason: 'unavailable' }
+    // Eine neue Aktivierung ersetzt die bisherige derselben Session; deren Token gilt nicht mehr.
+    await Promise.all(earlier.map((binding) => end(binding, 'revoked')))
+    const issued = await issue({ environment, session, key, ...terminal }, place)
+    return issued ? { value: view(issued) } : { reason: 'unavailable' }
+  }
+
+  /** Ein Start mit Zugang: neue Datei mit Token, gebunden erst mit der gestarteten Session. */
+  async function start(environment: AbsolutePath, cwd: AbsolutePath): Promise<McpStart | undefined> {
+    const place = await ready()
+    if (!place) return undefined
+    await sweep(environment)
+    let settle: (bound: boolean) => void = () => undefined
+    const started = new Promise<boolean>((resolve) => (settle = resolve))
+    const key = `wc-${parts.id()}`
+    const target = { environment, session: '', key, instance: LAUNCH_INSTANCE, cwd, started }
+    const binding = await issue(target, place)
+    if (!binding) return undefined
+    return {
+      config: binding.config ?? '',
+      bind(session) {
+        binding.session = session
+        settle(true)
+        parts.changed?.(environment)
+      },
+      cancel() {
+        settle(false)
+        bindings.delete(binding.id)
+        void host?.removeConfig(key)
+      }
+    }
+  }
+
+  /** Ein neues Token in die Datei der Session; die Bindung wartet auf das Einlösen. */
   async function issue(
-    environment: AbsolutePath,
-    session: string,
-    terminal: { instance: string; cwd: string },
-    configs: WorkContextMcpHost,
-    server: McpServerCommand,
-    address: string
-  ): Promise<Activation> {
+    target: Pick<Binding, 'environment' | 'session' | 'key' | 'instance' | 'cwd' | 'started'>,
+    place: { host: WorkContextMcpHost; server: McpServerCommand; address: string }
+  ): Promise<Binding | undefined> {
     const id = parts.id()
     const token = parts.token()
     const now = parts.now()
-    const config = await configs.writeConfig(keyOf(session), workContextMcpConfig(server, address, token))
-    if (typeof config !== 'string') return { reason: 'unavailable' }
+    const config = await place.host.writeConfig(target.key, workContextMcpConfig(place.server, place.address, token))
+    if (typeof config !== 'string') return undefined
     const binding: Binding = {
+      ...target,
       id,
-      environment,
-      session,
-      ...terminal,
       token,
       state: 'waiting',
       created: now,
       expiresAt: now + MCP_REDEEM_WINDOW_MS,
       claimed: false,
       config,
-      disarmed: workContextMcpConfig(server, address, ''),
+      disarmed: workContextMcpConfig(place.server, place.address, ''),
       grants: []
     }
     bindings.set(id, binding)
-    parts.changed?.(environment)
-    return { value: view(binding) }
+    if (binding.session) parts.changed?.(target.environment)
+    return binding
   }
 
   /** Einlösen: Token, Frist, Arbeitsordner und Herkunft; erst dann ist die Verbindung die Autorität. */
@@ -213,6 +241,8 @@ export function createMcpAccess(parts: McpAccessParts) {
     const early = stateRefusal(binding)
     if (early) return early
     binding.claimed = true
+    // Claude startet den MCP-Prozess oft, bevor der Start die Session kennt: darauf warten.
+    if (binding.started && !(await binding.started)) return 'revoked'
     const proof = await origin(binding, message)
     if (proof) return refuse(binding, proof)
     // Ein Widerruf während der Prüfung gewinnt.
@@ -290,10 +320,16 @@ export function createMcpAccess(parts: McpAccessParts) {
       return { value: view(binding) }
     },
     async list(environment: AbsolutePath | undefined): Promise<McpBinding[]> {
-      const own = [...bindings.values()].filter((binding) => binding.environment === environment)
+      if (!environment) return []
+      await sweep(environment)
+      const own = [...bindings.values()].filter((binding) => binding.environment === environment && binding.session)
       await Promise.all(own.map(expire))
       return own.map(view)
     },
+    /** Was ein Agent dieser Session bekommt: Werkzeuge nur über eine verbundene Bindung, sonst der Textweg. */
+    offer: (environment: AbsolutePath, session: string) => tools.offer({ environment, sessionId: session, call: '' }),
+    start,
+    sweep,
     /** Eine Sessionfreigabe für die verbundene Bindung; ohne Verbindung bleibt die Identität ungeklärt. */
     async grant(
       environment: AbsolutePath | undefined,

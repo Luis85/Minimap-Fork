@@ -5,8 +5,6 @@ export const workContextMcp = {
   noSessions: 'Keine Terminal-Session',
   untitled: 'Unbenannte Session',
   activate: 'Aktivieren',
-  copy: 'Konfigurationspfad kopieren',
-  copied: 'Pfad kopiert',
   grant: 'Freigeben',
   revoke: 'Widerrufen',
   revokeFor: (session: string) => `MCP-Zugang für ${session} widerrufen`,
@@ -20,6 +18,7 @@ export const workContextMcp = {
   failures: {
     unavailable: 'Nicht verfügbar',
     'not-terminal': 'Keine Terminal-Session dieses Ordners',
+    'needs-start': 'Erst mit neuem Start',
     'not-found': 'Bindung nicht gefunden',
     'no-environment': 'Kein Ordner geöffnet',
     denied: 'Nicht verbunden',

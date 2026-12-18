@@ -27,9 +27,9 @@ describe('Lokaler MCP-Zugang in der Rechteansicht (Ticket 69)', () => {
       ],
       sessions
     )
-    expect(rows.map((row) => [row.binding.session, row.binding.state, row.copy, row.grant, row.revoke])).toEqual([
-      [t1, 'connected', undefined, true, true],
-      [t2, 'waiting', '/daten/x.json', false, true]
+    expect(rows.map((row) => [row.binding.session, row.binding.state, row.grant, row.revoke])).toEqual([
+      [t1, 'connected', true, true],
+      [t2, 'waiting', false, true]
     ])
     expect(mcpRows([binding('4', t2, 'ended', 1)], [])[0]).toMatchObject({
       session: undefined,
@@ -38,15 +38,17 @@ describe('Lokaler MCP-Zugang in der Rechteansicht (Ticket 69)', () => {
     })
   })
 
-  it('bietet nur Terminal-Sessions ohne wartende oder verbundene Bindung zum Aktivieren an', () => {
+  it('bietet Terminal-Sessions ohne lebende Bindung an; neu aktivierbar nur, wenn mit Zugang gestartet', () => {
     const sessions = [
       session(t1),
       session(t2),
       session(n1, 'native'),
       { ...session(t1), id: sid('44444444-4444-4444-8444-444444444444'), archived: true }
     ]
-    expect(
-      mcpCandidates([binding('1', t1, 'waiting', 1), binding('2', t2, 'ended', 1)], sessions).map((s) => s.id)
-    ).toEqual([t2])
+    expect(mcpCandidates([binding('1', t1, 'waiting', 1), binding('2', t2, 'ended', 1)], sessions)).toEqual([
+      { session: sessions[1], ready: true }
+    ])
+    // Eine laufende Session ohne Start mit Zugang: erst mit neuem Start.
+    expect(mcpCandidates([], [session(t1)])).toEqual([{ session: session(t1), ready: false }])
   })
 })

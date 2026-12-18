@@ -1,7 +1,9 @@
 /**
  * Der lokale MCP-Zugang in der Rechteansicht (M15, Ticket 69): je Terminal-Session ihre jüngste
- * Bindung mit Zustand und den Aktionen, die dieser Zustand zulässt. Aktivieren lässt sich nur eine
- * Terminal-Session ohne wartende oder verbundene Bindung; native Sessions haben eigene Werkzeuge.
+ * Bindung mit Zustand und den Aktionen, die dieser Zustand zulässt. Neu aktivieren lässt sich nur eine
+ * Terminal-Session, die Minimap mit Zugang gestartet hat und die keine wartende oder verbundene
+ * Bindung hat; jede andere bekommt den Zugang erst mit einem neuen Start. Native Sessions haben
+ * eigene Werkzeuge.
  */
 import type { Session } from '../../../shared/session'
 import type { McpBinding } from '../../../shared/work-contexts/mcp-access'
@@ -10,8 +12,6 @@ interface McpRow {
   binding: McpBinding
   /** Die Session der Bindung, falls sie noch in der Liste steht. */
   session: Session | undefined
-  /** Den Pfad der Datei für `--mcp-config` kopieren: nur, solange das Token wartet. */
-  copy: string | undefined
   grant: boolean
   revoke: boolean
 }
@@ -30,14 +30,19 @@ export function mcpRows(bindings: readonly McpBinding[], sessions: readonly Sess
     .map((binding) => ({
       binding,
       session: sessions.find((session) => session.id === binding.session),
-      copy: binding.state === 'waiting' ? binding.config : undefined,
       grant: binding.state === 'connected',
       revoke: live(binding)
     }))
 }
 
-/** Terminal-Sessions, für die sich der Zugang aktivieren lässt. */
-export function mcpCandidates(bindings: readonly McpBinding[], sessions: readonly Session[]): Session[] {
+/** Terminal-Sessions ohne lebende Bindung; `ready`: mit Zugang gestartet, also neu aktivierbar. */
+export function mcpCandidates(
+  bindings: readonly McpBinding[],
+  sessions: readonly Session[]
+): { session: Session; ready: boolean }[] {
   const bound = new Set(bindings.filter(live).map((binding) => binding.session))
-  return sessions.filter((session) => session.kind !== 'native' && !session.archived && !bound.has(session.id))
+  const started = new Set(bindings.map((binding) => binding.session))
+  return sessions
+    .filter((session) => session.kind !== 'native' && !session.archived && !bound.has(session.id))
+    .map((session) => ({ session, ready: started.has(session.id) }))
 }

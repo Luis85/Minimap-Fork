@@ -90,6 +90,11 @@ export interface NewSessionRequest extends NewSessionChoices {
   worktree?: WorktreeRequest | undefined
   /** Das Studio startet die Session für einen Prototyp: Sie bekommt das Werkzeug `report_result` (design-studio/24). */
   studio?: true | undefined
+  /**
+   * Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69): Nur beim Start einer Claude-Terminal-Session
+   * durch Minimap bekommt sie die Datei für `--mcp-config`; der Nutzer wählt es ausdrücklich.
+   */
+  workContexts?: true | undefined
 }
 
 /**

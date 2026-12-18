@@ -17,10 +17,16 @@ const bound = v.object({ value: mcpBindingSchema })
 export const workContextMcp = {
   /** Die Bindungen des Ordners, auch beendete, mit Zustand. */
   bindings: request('work-context-mcp.bindings', { in: none, out: v.array(mcpBindingSchema), reads: true }),
-  /** Aktiviert den Zugang für eine Terminal-Session: einmaliges Token in einer Datei der App-Daten. */
+  /**
+   * Aktiviert den Zugang neu für eine Terminal-Session, die Minimap mit Zugang gestartet hat: neues
+   * Token in ihrer Datei. Eine andere laufende Session bekommt ihn erst mit einem neuen Start.
+   */
   activate: request('work-context-mcp.activate', {
     in: v.object({ session }),
-    out: v.union([bound, v.object({ reason: v.picklist(['unavailable', 'not-terminal', 'no-environment']) })])
+    out: v.union([
+      bound,
+      v.object({ reason: v.picklist(['unavailable', 'not-terminal', 'needs-start', 'no-environment']) })
+    ])
   }),
   /** Widerruft eine Bindung samt ihren Freigaben; der nächste Zugriff scheitert. */
   revoke: request('work-context-mcp.revoke', {

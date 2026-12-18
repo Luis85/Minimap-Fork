@@ -256,6 +256,11 @@ function openProviderSettings() {
         {{ t.workflow.start.move(ticket.moveTo.title) }}
       </label>
 
+      <label v-if="background && input.providerId === 'claude'" class="move-ticket">
+        <input v-model="input.workContexts" type="checkbox" :disabled="locked" />
+        {{ t.sessionDialogs.newSession.workContexts }}
+      </label>
+
       <SessionStartFolder
         v-if="!native"
         ref="folderSearch"

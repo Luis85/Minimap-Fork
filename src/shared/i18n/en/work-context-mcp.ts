@@ -7,8 +7,6 @@ export const workContextMcp: Messages['workContextMcp'] = {
   noSessions: 'No terminal session',
   untitled: 'Untitled session',
   activate: 'Activate',
-  copy: 'Copy config path',
-  copied: 'Path copied',
   grant: 'Grant',
   revoke: 'Revoke',
   revokeFor: (session) => `Revoke MCP access for ${session}`,
@@ -22,6 +20,7 @@ export const workContextMcp: Messages['workContextMcp'] = {
   failures: {
     unavailable: 'Not available',
     'not-terminal': 'No terminal session of this folder',
+    'needs-start': 'Only with a new start',
     'not-found': 'Binding not found',
     'no-environment': 'No folder open',
     denied: 'Not connected',

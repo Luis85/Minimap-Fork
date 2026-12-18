@@ -3,6 +3,7 @@
  * Prozess an der echten Pipe des Adapters, Gateway und Bestand mit fester Uhr. Der Prozess kennt
  * nur Pipe und Token, keinen Bestand.
  */
+import { sid } from '@tests/fakes/session-id'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -74,11 +75,12 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true })
 })
 
-/** Aktiviert `t1` und liest Pipe und Token aus der geschriebenen Datei für `--mcp-config`. */
+/** Startet `t1` mit Zugang und liest Pipe und Token aus der geschriebenen Datei für `--mcp-config`. */
 async function activated(): Promise<Record<string, string>> {
-  const binding = await access.activate(env, 't1')
-  if (!('value' in binding) || !binding.value.config) throw new Error('nicht aktiviert')
-  const config = JSON.parse(readFileSync(binding.value.config, 'utf8')) as {
+  const launch = await access.start(env, env)
+  if (!launch) throw new Error('nicht gestartet')
+  launch.bind(sid('t1'))
+  const config = JSON.parse(readFileSync(launch.config, 'utf8')) as {
     mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>
   }
   const server = config.mcpServers['minimap-work-contexts']!

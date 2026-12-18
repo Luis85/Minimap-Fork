@@ -1,3 +1,4 @@
+import { sid } from '@tests/fakes/session-id'
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { workContexts } from '@src/shared/contract/work-contexts'
@@ -53,14 +54,14 @@ function harness(environment: typeof env | null = env) {
     return { dispose: () => (one.dispose(), two.dispose()) }
   })
   /** Ein MCP-Prozess der Session löst das Token aus der Datei ein. */
-  const redeem = (binding: string) => {
-    const config = JSON.parse(host.configs.get('wc-t1')!) as {
+  const redeem = () => {
+    const config = JSON.parse([...host.configs.values()].at(-1)!) as {
       mcpServers: Record<string, { env: Record<string, string> }>
     }
     const token = config.mcpServers['minimap-work-contexts']!.env[MCP_TOKEN_VARIABLE]!
     return host.connect().send({ op: 'redeem', id: 1, token, pid: 2, ppid: 41, cwd: env })
   }
-  return Object.assign(route, { sent, redeem })
+  return Object.assign(route, { sent, redeem, access })
 }
 
 describe('Route des lokalen MCP-Zugangs (Ticket 69)', () => {
@@ -75,15 +76,18 @@ describe('Route des lokalen MCP-Zugangs (Ticket 69)', () => {
     )
     if (!('value' in made)) throw new Error('kein Stand')
     const id = made.value.id
-    const activated = await route.call(workContextMcp.activate, { session: 't1' }, page)
-    if (!('value' in activated)) throw new Error('nicht aktiviert')
-    const binding = activated.value.id
+    // Eine laufende Session ohne Start mit Zugang: erst mit neuem Start.
+    expect(await route.call(workContextMcp.activate, { session: 't1' }, page)).toEqual({ reason: 'needs-start' })
+    const launch = await route.access.start(env, env)
+    launch!.bind(sid('t1'))
+    const [listed] = await route.call(workContextMcp.bindings, undefined, page)
+    const binding = listed!.id
     // Vor dem Einlösen ist die Identität ungeklärt: keine Freigabe.
     expect(await route.call(workContextMcp.grant, { id, binding, use: 'target' }, page)).toEqual({
       reason: 'denied',
       cause: 'unclear-identity'
     })
-    expect(await route.redeem(binding)).toMatchObject({ reply: { bound: true } })
+    expect(await route.redeem()).toMatchObject({ reply: { bound: true } })
     expect(await route.call(workContextMcp.grant, { id, binding, use: 'target' }, page)).toMatchObject({ value: {} })
     expect(route.sent).toContainEqual({ channel: workContexts.accessChanged.channel, value: { id } })
     expect(await route.call(workContextMcp.revoke, { binding }, page)).toMatchObject({ value: { state: 'revoked' } })
