@@ -9,6 +9,8 @@ export const workContextMcp: Messages['workContextMcp'] = {
   activate: 'Activate',
   grant: 'Grant',
   revoke: 'Revoke',
+  copyText: 'Copy as text',
+  copyStates: { copied: 'Copied', empty: 'No base context', failed: 'Not copied' },
   revokeFor: (session) => `Revoke MCP access for ${session}`,
   states: {
     waiting: 'Waiting for connection',

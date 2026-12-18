@@ -19,6 +19,17 @@ const waiting: McpBinding = {
   config: '/daten/wc.json'
 }
 
+const goal = { id: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b', section: 'goal', text: 'Git-Leiste bauen' }
+const secret = { id: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2c', section: 'decisions', text: 'Geheime Notiz' }
+const layouts = [
+  { section: 'goal', kind: 'goal' as const, name: 'Ziel', hidden: false, base: true },
+  { section: 'decisions', kind: 'decisions' as const, name: 'Entscheidungen', hidden: false, base: true }
+]
+const rights = [
+  { section: 'goal', role: 'read' as const, confirm: false, export: true },
+  { section: 'decisions', role: 'private' as const, confirm: false, export: false }
+]
+
 async function mount(bindings: McpBinding[][]) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -33,7 +44,25 @@ async function mount(bindings: McpBinding[][]) {
         activate: () => Promise.resolve({ value: waiting }),
         revoke: () => Promise.resolve({ value: { ...waiting, state: 'revoked' as const } }),
         grant: () => Promise.resolve({ value: { grant: id } })
-      }
+      },
+      workContexts: {
+        read: () =>
+          Promise.resolve({
+            value: {
+              id,
+              projectId: 'p',
+              title: 'Git-Leiste',
+              revision: 3,
+              created: 1,
+              updated: 1,
+              entries: [goal, secret],
+              conflicts: []
+            }
+          }),
+        structure: () => Promise.resolve({ value: layouts }),
+        access: () => Promise.resolve({ value: { sections: rights, grants: [] } })
+      },
+      clipboard: { writeText: () => Promise.resolve({ ok: true }) }
     }
   })
   await flushPromises()
@@ -71,5 +100,24 @@ describe('Lokales MCP in der Rechteansicht (Ticket 69)', () => {
     await flushPromises()
     await wrapper.find('[aria-label="MCP-Zugang für Bugfix widerrufen"]').trigger('click')
     expect(api.workContextMcp.revoke).toHaveBeenCalledWith({ binding: waiting.id })
+  })
+
+  it('bietet ohne Verbindung den Textweg: kopiert nur den für Agenten lesbaren Grundkontext und sagt „Kopiert“', async () => {
+    const ended = { ...waiting, state: 'ended' as const, config: undefined }
+    const { wrapper, api } = await mount([[ended]])
+    await button(wrapper, 'Als Text kopieren')?.trigger('click')
+    await flushPromises()
+    const copied = String(api.clipboard.writeText.mock.calls[0]?.[0])
+    expect(copied).toContain('Git-Leiste bauen')
+    expect(copied).not.toContain('Geheime Notiz')
+    expect(wrapper.text()).toContain('Kopiert')
+  })
+
+  it('bietet den Textweg auch einer noch nicht aktivierten Session, einer verbundenen nicht', async () => {
+    const { wrapper } = await mount([[]])
+    expect(button(wrapper, 'Als Text kopieren')).toBeDefined()
+    const connected = { ...waiting, state: 'connected' as const, config: undefined }
+    const linked = await mount([[connected]])
+    expect(button(linked.wrapper, 'Als Text kopieren')).toBeUndefined()
   })
 })
