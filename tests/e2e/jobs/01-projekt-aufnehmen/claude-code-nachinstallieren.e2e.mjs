@@ -7,6 +7,7 @@ import { holdClipboard } from '../../support/clipboard.mjs'
 import { assetShot } from '../../support/shared.mjs'
 import { installCommand as command } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { expectMainError } from '../../support/logged-errors.mjs'
 import { useMissingClaude } from './ausgangslage.mjs'
 
 const warning = () => byRole('button', 'Claude Code nicht verfügbar')
@@ -17,6 +18,8 @@ nordlicht(({ start, startPage }) => {
     const { withoutClaude, installClaude } = useMissingClaude()
 
     test('Die Fehlerbehebung kopiert den Befehl zum Installieren, danach verschwindet die Warnung', async () => {
+      // Gewollt: Ohne claude scheitert die Abfrage der Sessions, und das steht im Protokoll.
+      expectMainError({ operation: 'Status der Sessions abfragen', message: 'ENOENT' })
       await holdClipboard()
       await test.step('Minimap ohne Claude Code starten', async () => {
         await startPage()
