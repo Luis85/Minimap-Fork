@@ -25,5 +25,5 @@ export declare const commandKeysFile: string
 export declare const ownWindowKeys: string[]
 export declare const nodeGlobalNames: string[]
 export declare const ptyHandleOwners: string[]
-declare const config: unknown
+declare const config: import('eslint').Linter.Config[]
 export default config

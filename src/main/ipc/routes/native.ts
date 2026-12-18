@@ -13,7 +13,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam } from '../../sessions'
+import { createNativeTeam, createNativeMail } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
@@ -56,6 +56,15 @@ export function routeNative(
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
+  const mail = createNativeMail(sessions, (id) => {
+    const page = controls.get(id)
+    const root = page && rootOf(page)
+    if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
+  })
+  function mailOwner(page: Connection, item: Item) {
+    const scope = scopeOf(page)
+    return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
+  }
   function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
     const provider = sessions.providerFor(id)
@@ -85,6 +94,7 @@ export function routeNative(
     if (method === 'connection') return provider.connection()
     if (method === 'signOut' && sessions.runningCount(undefined, id))
       return { state: 'unavailable', subscription: false, reason: 'busy' }
+    if (method === 'signOut') mail.revokeProvider(id)
     return login(page, provider, method)
   }
 
@@ -179,6 +189,11 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
+    mail: (id, page) => write(page, id, (item) => mail.state(item, mailOwner(page, item))),
+    mailCommand: (input, page) =>
+      write(page, input.sessionId, (item) =>
+        controls.get(input.sessionId) === page ? mail.command(item, input, mailOwner(page, item)) : missing
+      ),
     preview: (input, page) =>
       write(
         page,
@@ -325,6 +340,7 @@ export function routeNative(
   return {
     dispose() {
       tools.dispose()
+      mail.dispose()
       nativeRoutes.dispose()
     }
   }

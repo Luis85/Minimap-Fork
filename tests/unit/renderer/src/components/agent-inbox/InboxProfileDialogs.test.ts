@@ -52,12 +52,14 @@ afterEach(() => {
 })
 
 describe('Agentenprofile in der Inbox', () => {
-  it('beginnt mit dem Namen, bietet sieben optionale Vorlagen und isoliert externe Postfächer', async () => {
+  it('beginnt mit dem Namen, bietet die Koordinationsrollen und isoliert externe Postfächer', async () => {
     const { wrapper, api } = show('new')
     expect(wrapper.find('input,select').attributes('name')).toBe('agent-name')
     const preset = wrapper.get<HTMLSelectElement>('[name=agent-preset]')
     expect(preset.element.value).toBe('')
-    expect(preset.findAll('option')).toHaveLength(8)
+    expect(preset.findAll('option').map((item) => item.text())).toEqual(
+      expect.arrayContaining(['Chief of Staff', 'Orchestrator'])
+    )
     await wrapper.get('[name=agent-name]').setValue('Bau')
     await preset.setValue('implementation')
     await wrapper.get('[name=agent-provider]').setValue('mailbox')

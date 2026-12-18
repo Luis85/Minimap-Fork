@@ -25,6 +25,7 @@ import { nativePlan } from './native-plan'
 import { nativeOptions } from './native-options'
 import { nativeChanges } from './native-changes'
 import { nativeTeam } from './native-team'
+import { nativeMail } from './native-mail'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
@@ -47,6 +48,7 @@ import { messagesOf } from '../../plugins/registry'
 export const en: Messages = {
   nativeChanges,
   nativeTeam,
+  nativeMail,
   nativeGit,
   nativeReferences,
   providerSettings,

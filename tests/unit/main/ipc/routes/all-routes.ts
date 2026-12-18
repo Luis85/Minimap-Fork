@@ -20,6 +20,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},
+      nativeSessions: { mailProviders: [], overview: { onChanged: () => ({ dispose() {} }) } },
       windows: {},
       files: {},
       scopes: createConnectionScopes(() => {}),
