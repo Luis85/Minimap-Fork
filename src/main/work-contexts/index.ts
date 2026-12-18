@@ -4,3 +4,5 @@ export { chainGates, recipientOf, withoutContext, type ContextGate } from './ses
 export type { BoardFacts } from './events'
 // Werkzeuge für Arbeitsstände (66): anbieterneutral, für qualifizierte Adapter und später MCP (69).
 export { createAgentTools } from './agent-tools'
+// Optionaler lokaler MCP-Zugang (69): ausdrücklich aktiviert, an eine Terminal-Session gebunden.
+export { createMcpAccess, type McpAccess } from './mcp-access'
