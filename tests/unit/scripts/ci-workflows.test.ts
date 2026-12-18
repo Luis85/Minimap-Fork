@@ -44,7 +44,8 @@ const condition = (jobs: ReturnType<typeof jobsOf>, job: string) => String(jobs[
 describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
   it.each([
     ['checks.yml', ['schnellpruefung', 'umfang', 'gruen']],
-    ['electron-e2e.yml', ['schnellpruefung']]
+    // `timings` prüft nichts: Er zieht nach dem Linux-Strang die E2E-Zeiten nach (testing/109).
+    ['electron-e2e.yml', ['schnellpruefung', 'timings']]
   ])('%s: jeder prüfende Job wartet auf sie', (name, exempt) => {
     const jobs = jobsOf(name)
     expect(jobs['schnellpruefung']?.uses).toBe('./.github/workflows/schnellpruefung.yml')
@@ -330,7 +331,7 @@ describe('Setup sparen (infrastructure/21)', () => {
   })
 
   it('richtet jeden Job über die gemeinsame Aktion ein, mit npm ci nur dort', () => {
-    const light = ['screenshots', 'umfang', 'gruen']
+    const light = ['screenshots', 'umfang', 'gruen', 'timings']
     for (const name of ['checks.yml', 'electron-e2e.yml', 'electron-e2e-plattform.yml', 'schnellpruefung.yml']) {
       const jobs = jobsOf(name)
       // Nur das Paket und der Plattform-Job bauen das Addon selbst: check-win-package.mjs vergleicht mit build/Release/.
@@ -379,6 +380,8 @@ describe('Entwürfe nur mit Grundprüfungen', () => {
 
   it('electron-e2e.yml: bei Entwürfen kein Job', () => {
     for (const [job, { if: when }] of Object.entries(jobsOf('electron-e2e.yml')))
-      expect(String(when), job).toMatch(/!github\.event\.pull_request\.draft|^github\.event_name != 'pull_request'$/)
+      expect(String(when), job).toMatch(
+        /!github\.event\.pull_request\.draft|^github\.event_name != 'pull_request'$|^github\.event_name == 'schedule'$/
+      )
   })
 })
