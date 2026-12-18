@@ -45,7 +45,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // Tests mit vielen echten Dateizugriffen und Prozessstarts: eigenes Projekt `node-io` mit längeren Fristen, überall
 // (infrastructure/24; vorher nur in der CI, lokal liefen sie unter Last in die 5 s). Auf Windows-Runnern konkurrierten sie um
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
-// `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (testing/61).
+// `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
   'adapters/sqlite/conformance',
   'agent-inbox/claims',
@@ -55,7 +55,8 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'ipc/routes/studio',
-  'setup/setup'
+  'setup/setup',
+  'workflow/templates'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
