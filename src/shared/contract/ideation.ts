@@ -19,9 +19,9 @@ const requestFields = {
   designSystem: v.optional(v.nullable(designSystemId))
 }
 /** Der Auftrag nennt die Wahl immer ausdrücklich: „Keins“ fällt nie still auf den Standard zurück. */
-const start = v.strictObject({ ...requestFields, designSystem: v.nullable(designSystemId), research: v.boolean() })
-const job = v.strictObject({ id })
-export const ideaVersion = v.strictObject({
+const start = v.object({ ...requestFields, designSystem: v.nullable(designSystemId), research: v.boolean() })
+const job = v.object({ id })
+export const ideaVersion = v.object({
   ...requestFields,
   id,
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
