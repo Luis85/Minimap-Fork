@@ -1,0 +1,31 @@
+# 01: ADR und Zusage festhalten
+
+**What to build:** Ergebnis des Grillings vom 2026-12-18 festhalten: Spec mit Q1–Q21, ADR 0028, Ausnahme in `PRODUCT.md`, Begriffe im Glossar, Tickets 02–12; nach dem Merge von PR #49 auch `docs/erweiterungs-api.md` ergänzen.
+
+**Type:** grilling
+
+**Status:** ready-for-human
+
+Plan: [spec.md](../spec.md), Q1–Q21.
+
+## Abnahmekriterien
+
+- [x] `.scratch/mcp-server/spec.md` mit Frontmatter (`title`, `description`, `epic: "integrations"`), Ausgangslage, Nicht im Umfang und den Entscheidungen Q1–Q21, je mit Grund.
+  - Prüfung: review · Jede Entscheidung des Nutzers steht als Q-Nummer mit einem Satz Grund · manual
+  - Beleg: manuell · Spec auf Branch `docs/mcp-server` angelegt
+- [x] ADR 0028 „Eigene Einträge in Projektdateien von Agenten“: nur der eigene Eintrag, nur auf Klick, Diff vorher, entfernbar; Hooks und `settings.json` von Claude bleiben unberührt.
+  - Prüfung: critical · Die Ausnahme ist eng gefasst und nennt, was unberührt bleibt · manual
+  - Beleg: manuell · `docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md`
+- [x] `PRODUCT.md` nennt die Ausnahme in der Zusage „Restrained toward Claude Code“ in einem Satzteil mit Verweis auf ADR 0028.
+  - Prüfung: critical · Zusage und ADR widersprechen sich nicht · manual
+  - Beleg: manuell · `PRODUCT.md`, Abschnitt „Capabilities and Constraints“
+- [x] `GLOSSARY.md` kennt *MCP-Endpunkt* und *Projekteintrag*.
+  - Prüfung: standard · Begriffe im Stil des Glossars, mit _Avoid_ · manual
+  - Beleg: manuell · `GLOSSARY.md`
+- [x] Tickets 02–12 im Format von `docs/agents/issue-tracker.md`, mit Prüfung je Kriterium.
+  - Prüfung: review · Jedes Ticket hat What to build, Type, Status, Kriterien mit Prüfung · manual
+  - Beleg: manuell · `.scratch/mcp-server/issues/`
+- [ ] Nach dem Merge von PR #49: `docs/erweiterungs-api.md` („Keine Hooks, kein Eintrag in `.mcp.json`, keine Änderung an der Konfiguration von Claude Code.“) nennt die Ausnahme nach ADR 0028; die Sperrliste der Erweiterungs-API (erweiterungen Q6) bleibt.
+  - Prüfung: critical · Doku der Erweiterungs-API und ADR 0028 widersprechen sich nicht · manual
+
+## Comments

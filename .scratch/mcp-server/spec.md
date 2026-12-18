@@ -92,4 +92,4 @@ Die Tickets legen die Mengen im Vertrag fest; die Liste hier ist der Startpunkt.
 | 09 | [Inbox-Fläche in die Gruppe umziehen](issues/09-inbox-flaeche-umziehen.md) | 07 |
 | 10 | [Einrichtung in `.codex/config.toml`](issues/10-einrichtung-codex.md) | 08 |
 | 11 | [Einrichtung in `.gemini/settings.json`](issues/11-einrichtung-gemini.md) | 08 |
-| 12 | [Werkzeuge einzeln abschalten](issues/12-werkzeuge-einzeln-abschalten.md) | |
+| 12 | [Werkzeuge einzeln abschalten](issues/12-werkzeuge-einzeln-abschalten.md) | 07 |
