@@ -12,16 +12,10 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSettingsNavigation } from '../../composables/use-settings-navigation'
 import { settingEntries } from '../../settings/setting-entries'
 import { filterKey, matches, stepHit, type SettingEntry } from '../../settings/settings-filter'
-import {
-  firstSection,
-  groupOf,
-  hasChildren,
-  sectionTitle,
-  SETTINGS_GROUPS,
-  type SectionId
-} from '../../settings/settings-sections'
+import { groupOf, sectionTitle } from '../../settings/settings-sections'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import { useViewStore } from '../../stores/view'
+import SettingsOutlineGroups from './SettingsOutlineGroups.vue'
 
 const props = defineProps<{ filterOnly?: boolean }>()
 const t = useMessages()
@@ -38,26 +32,6 @@ const entries = computed(() =>
 )
 const hits = computed(() => matches(entries.value, words.value, page.query))
 const filtering = computed(() => page.query.trim() !== '')
-const currentGroup = computed(() => groupOf(page.section))
-
-/** Je Gruppe, was ihr Eintrag zeigt; die des gezeigten Abschnitts mit ihren Unterpunkten. */
-const outline = computed(() =>
-  navigation.groups.value.map((group) => {
-    const shown = currentGroup.value === group
-    const children = hasChildren(group)
-    const sections: readonly SectionId[] = shown && children ? SETTINGS_GROUPS[group] : []
-    return {
-      group,
-      open: shown && children,
-      current: shown && !children ? ('page' as const) : undefined,
-      expanded: children ? shown : undefined,
-      sections: sections.map((section) => ({
-        section,
-        current: page.section === section ? ('page' as const) : undefined
-      }))
-    }
-  })
-)
 /** Ohne `filterOnly` ist die Gliederung eine benannte Navigation. */
 const rootTag = computed(() => (props.filterOnly ? 'div' : 'nav'))
 const rootLabel = computed(() => (props.filterOnly ? undefined : t.value.sidebar.ribbon.settings))
@@ -141,31 +115,6 @@ defineExpose({
       </ul>
       <p v-else class="no-hits" role="status">{{ words.noHits }}</p>
     </template>
-    <ul v-else-if="!filterOnly">
-      <li v-for="item in outline" :key="item.group">
-        <button
-          type="button"
-          :data-group="item.group"
-          :class="{ open: item.open }"
-          :aria-current="item.current"
-          :aria-expanded="item.expanded"
-          @click="page.open(firstSection(item.group))"
-        >
-          {{ words.groups[item.group] }}
-        </button>
-        <ul v-if="item.open">
-          <li v-for="entry in item.sections" :key="entry.section">
-            <button
-              type="button"
-              :data-section="entry.section"
-              :aria-current="entry.current"
-              @click="page.open(entry.section)"
-            >
-              {{ words.sections[entry.section] }}
-            </button>
-          </li>
-        </ul>
-      </li>
-    </ul>
+    <SettingsOutlineGroups v-else-if="!filterOnly" />
   </component>
 </template>
