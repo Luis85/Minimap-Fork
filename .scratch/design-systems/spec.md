@@ -53,9 +53,23 @@ Runde 4 – Schreiber und Worktrees:
 - **D25 Prototypen am Designsystem:** Die Spalte neben der Musterseite hat die Reiter „Rückmeldungen (n)“ und „Prototypen (n)“; „Prototypen“ listet die verknüpften Prototypen mit Session und Zustandswort, oben „Auf alle übernehmen (n)“. Reicht der Platz nicht (N6), stehen „Chat“, „Rückmeldungen (n)“ und „Prototypen (n)“ als Reiter der rechten Seitenleiste.
 - **D26 Clickdummy-Daten:** Rahmen und Sessions aus diesem Repo, die `DESIGN.md` im Wurzelordner als „nicht eingerichtet“ (oder verknüpft als „Minimap“), dazu die erfundenen Designsysteme „Kundenportal“ (Standard) und „Marketing“ mit Prototypen eines fiktiven Kundenportals.
 
+## Offen aus dem Review (Runde 2, 2026-12-18)
+
+Der Impeccable-Review (22/40) hat Fragen ergeben, die der Clickdummy schon mit einem Vorschlag zeigt; sie brauchen die Entscheidung des Nutzers, bevor sie als D-Nummern gelten:
+
+- **R1 Übernehmen als Auftrag:** „Übernehmen“ und „Auf alle übernehmen“ gehen durch eine Vorschau wie `StudioHandoffPreview` (senden, einreihen, fortsetzen und senden, ohne Session), danach Ergebnis und „Zurückhalten“. Vorschlag: so; eine beendete Session wird fortgesetzt (nextAccess).
+- **R2 Erste Verknüpfung:** Wer ein Designsystem neu verknüpft oder wechselt, bekommt „Designsystem geändert“ statt „Aktuell“, bis die Leitlinien übernommen sind (ändert D17). Vorschlag: so.
+- **R3 Ohne Musterseite und Session:** Importiert, verknüpft oder dupliziert entsteht ein Designsystem ohne Session; „Musterseite fehlt“ bietet „Session starten …“. Vorschlag: so, kein automatischer Start.
+- **R4 Ignorieren:** bleibt mit „Rückgängig“ in der Leiste, solange der Tab offen ist. Vorschlag: so.
+- **R5 Seitenleiste:** Abschnitt einklappbar; ab sieben Designsystemen nur Standard, Offenes und Auffälliges, dazu „Alle anzeigen (n)“; Zeilen mit Session und „n geändert“. Vorschlag: so.
+- **R6 Prototypzeilen:** Soll `StudioPrototypeRow` „Designsystem geändert“ und „Tokens warten“ zeigen? Vorschlag: ja, als Wort in der Session-Zeile.
+- **R7 Worktree:** Sperrt „Im Worktree geändert“ das „Auf alle übernehmen“ bis zum Merge? Vorschlag: nein; gesendet wird der Stand im Ordner des Fensters (D22), die Leiste nennt den Worktree.
+- **R8 Löschen:** Was geschieht mit der Session eines gelöschten Designsystems? Vorschlag: sie bleibt, nur die Zuordnung fällt weg.
+- **R9 Ableiten trotz vorhandener DESIGN.md:** Vorschlag: „Aus dem Projekt ableiten“ bleibt; „Nicht eingerichtet“ steht direkt darunter sichtbar.
+
 ## Clickdummy
 
-[prototype/design-systems/](prototype/design-systems/README.md), Runde 1 vom 2026-12-18.
+[prototype/design-systems/](prototype/design-systems/README.md), Runde 1 und Runde 2 (Review und Politur) vom 2026-12-18.
 
 ## Tickets
 

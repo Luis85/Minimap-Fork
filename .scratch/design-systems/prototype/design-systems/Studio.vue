@@ -17,7 +17,9 @@ import DesignSystemDialogs from './DesignSystemDialogs.vue'
 import DesignSystemSection from './DesignSystemSection.vue'
 import GuestPage from './GuestPage.vue'
 import IdeaStep from './IdeaStep.vue'
+import SegmentTabs from './SegmentTabs.vue'
 import SessionPane from './SessionPane.vue'
+import ApplyPreview from './ApplyPreview.vue'
 import { createModel, modelKey, type FakePrototype } from './model'
 import { texts } from './texte'
 
@@ -30,7 +32,8 @@ const model = createModel(
     invalid: bench.isOn('ungueltig'),
     worktree: bench.isOn('worktree'),
     long: bench.isOn('lang'),
-    empty: bench.isOn('leer'),
+    empty: bench.isOn('leer') || bench.isOn('nurprototypen'),
+    onlyPrototypes: bench.isOn('nurprototypen'),
     tooLarge: bench.isOn('zugross'),
     linkedRoot: bench.isOn('verknuepft')
   },
@@ -68,9 +71,19 @@ function row(p: FakePrototype): StudioRow {
   }
 }
 
-function openColumn(tab: 'notes' | 'prototypes'): void {
-  rightTab.value = tab
-  s.column = tab
+const rightTabs = computed(() => [
+  { key: 'chat' as const, label: app.value.studio.notes.chat },
+  { key: 'notes' as const, label: t.column.notes(activeSystem.value ? activeSystem.value.notes.length : (activePrototype.value?.openNotes ?? 0)) },
+  ...(activeSystem.value ? [{ key: 'prototypes' as const, label: t.column.prototypes(model.linked(activeSystem.value.id).length) }] : [])
+])
+watch(rightTab, (tab) => {
+  if (tab !== 'chat') s.column = tab
+})
+
+/** „n nicht übernommen“ in der Leiste öffnet die Prototypen, in der Spalte oder rechts (F24). */
+function showPrototypes(): void {
+  s.column = 'prototypes'
+  if (compact.value) rightTab.value = 'prototypes'
 }
 
 function tabLabel(id: string): string {
@@ -80,14 +93,16 @@ function tabLabel(id: string): string {
 function apply(state: string): void {
   s.dialog = null
   s.ideaOpen = false
+  s.preview = null
   if (s.systems.length === 0) return
   const open = (id: string) => model.open(id)
-  if (state === 'start' || state === 'loeschen') open('ds-portal')
+  if (state === 'start' || state === 'loeschen' || state === 'vorschau') open('ds-portal')
+  if (state === 'vorschau') s.preview = { ids: model.outdated('ds-portal').map((p) => p.id) }
   if (state === 'notizen') {
     open('ds-portal')
     s.column = 'notes'
   } else s.column = 'prototypes'
-  rightTab.value = state === 'start' ? 'prototypes' : state === 'notizen' ? 'notes' : 'chat'
+  rightTab.value = state === 'start' || state === 'vorschau' ? 'prototypes' : state === 'notizen' ? 'notes' : 'chat'
   if (narrow.value) leftOpen.value = ['beschreibung', 'ableiten', 'importieren', 'einrichten', 'idee'].includes(state)
   if (state === 'geaendert' || state === 'tokens' || state === 'ohne' || state === 'waehlen') {
     open('ds-portal')
@@ -110,12 +125,23 @@ watch(bench.state, apply, { immediate: true })
     <aside v-if="showLeft" class="left">
       <header class="area-heading">
         <h2>{{ app.browser.heading }}</h2>
+        <button type="button" class="icon-button add" :aria-label="app.studio.menu.plusLabel" :title="app.studio.menu.plusLabel">
+          <AppIcon name="plus" />
+        </button>
       </header>
       <IdeaStep v-if="s.ideaOpen" />
       <div v-else class="scroller">
+        <!-- Was StudioPanel darüber zeigt, in echter Höhe (F32); ohne Funktion im Clickdummy. -->
+        <div class="panel-top">
+          <button type="button" class="button quiet"><AppIcon name="chat" />{{ app.studio.interview.open }}</button>
+          <div class="entries">
+            <button type="button" class="button" data-idea-open @click="s.ideaOpen = true">{{ app.studio.ideas.heading }}</button>
+            <button type="button" class="button">{{ app.studio.pool.entry }}</button>
+          </div>
+        </div>
         <DesignSystemSection />
         <h3 class="side-section">{{ app.studio.heading }}</h3>
-        <ul class="side-items" :aria-label="t.prototypes">
+        <ul class="side-items" :aria-label="app.studio.heading">
           <StudioPrototypeRow
             v-for="p in s.prototypes"
             :key="p.id"
@@ -125,11 +151,6 @@ watch(bench.state, apply, { immediate: true })
             @menu="s.dialog = { kind: 'choose', prototype: p.id }"
           />
         </ul>
-        <div class="entries">
-          <button type="button" class="button" data-idea-open @click="s.ideaOpen = true">
-            {{ app.studio.ideas.heading }}
-          </button>
-        </div>
       </div>
     </aside>
 
@@ -139,7 +160,7 @@ watch(bench.state, apply, { immediate: true })
           v-if="narrow"
           type="button"
           class="icon-button"
-          :aria-label="t.heading"
+          :aria-label="t.sidebar"
           :aria-pressed="leftOpen"
           @click="leftOpen = !leftOpen"
         >
@@ -162,7 +183,8 @@ watch(bench.state, apply, { immediate: true })
         </div>
       </div>
       <template v-if="activeSystem || activePrototype">
-        <DesignSystemBar />
+        <DesignSystemBar @show-prototypes="showPrototypes" />
+        <ApplyPreview v-if="activePrototype && s.preview" />
         <div class="body">
           <GuestPage class="page" />
           <DesignSystemColumn v-if="!compact" class="column" />
@@ -174,25 +196,7 @@ watch(bench.state, apply, { immediate: true })
     </section>
 
     <aside v-if="activeSystem || activePrototype" class="right">
-      <div v-if="compact" class="right-tabs">
-        <div class="segmented" role="tablist" :aria-label="app.studio.notes.tabs">
-          <button type="button" role="tab" :aria-selected="rightTab === 'chat'" @click="rightTab = 'chat'">
-            {{ app.studio.notes.chat }}
-          </button>
-          <button type="button" role="tab" :aria-selected="rightTab === 'notes'" @click="openColumn('notes')">
-            {{ t.column.notes(activeSystem ? activeSystem.notes.length : (activePrototype?.openNotes ?? 0)) }}
-          </button>
-          <button
-            v-if="activeSystem"
-            type="button"
-            role="tab"
-            :aria-selected="rightTab === 'prototypes'"
-            @click="openColumn('prototypes')"
-          >
-            {{ t.column.prototypes(model.linked(activeSystem.id).length) }}
-          </button>
-        </div>
-      </div>
+      <SegmentTabs v-if="compact" v-model="rightTab" :tabs="rightTabs" :label="app.studio.notes.tabs" />
       <DesignSystemColumn v-if="compact && rightTab !== 'chat'" class="column in-sidebar" :tabs="false" />
       <SessionPane v-else />
     </aside>
@@ -244,13 +248,33 @@ watch(bench.state, apply, { immediate: true })
   overflow: auto;
 }
 
+.panel-top {
+  display: grid;
+  gap: 4px;
+  padding: 0 12px 4px;
+}
+
+.panel-top > .button {
+  justify-self: start;
+}
+
 .entries {
   display: flex;
-  margin: 0 12px 12px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .entries .button {
   flex: auto;
+  white-space: normal;
+}
+
+.area-heading .add {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
 }
 
 .main {
@@ -353,22 +377,4 @@ watch(bench.state, apply, { immediate: true })
   width: 300px;
 }
 
-.right-tabs {
-  flex: none;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.right-tabs .segmented {
-  display: flex;
-}
-
-.right-tabs .segmented button {
-  flex: auto;
-  min-width: 0;
-  padding-inline: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 </style>

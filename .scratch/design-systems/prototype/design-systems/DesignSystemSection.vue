@@ -1,23 +1,51 @@
 <script setup lang="ts">
 /**
- * Abschnitt „Designsysteme“ in der linken Seitenleiste des Studios (D13, D14): je Designsystem Name, „Standard“,
- * Zahl verknüpfter Prototypen, „Tokens ungültig“ und „Im Worktree geändert“; darunter vorhandene DESIGN.md als
- * „Nicht eingerichtet“. Das Plus bietet die vier Wege aus D8, das Menü je Eintrag Standard, Duplizieren, Löschen.
+ * Abschnitt „Designsysteme“ in der linken Seitenleiste des Studios (D13, D14): einklappbar; je Designsystem Name,
+ * „Standard“, Session mit Statuswort (wie StudioPrototypeRow) und eine Zeile mit Zahl, „n geändert“ und Zuständen.
+ * Ab sieben Einträgen nur Standard, Offenes und Auffälliges, dazu „Alle anzeigen (n)“ (F2). Darunter vorhandene
+ * DESIGN.md als „Nicht eingerichtet“ mit „Einrichten …“. Plus und Menü erreichen auch Tastatur (F8).
  */
 import { computed, ref } from 'vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ContextMenu from '@src/renderer/src/components/ui/ContextMenu.vue'
 import type { MenuItem } from '@src/renderer/src/menus/menu-items'
-import { useModel } from './model'
+import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
+import { useModel, type DesignSystem } from './model'
 
 const { model, t } = useModel()
 const s = model.state
+const cap = 5
 const menu = ref<{ id: number; target: string | null; x: number; y: number }>()
 let count = 0
 
-function showMenu(target: string | null, event: MouseEvent): void {
+const notable = (x: DesignSystem) =>
+  x.id === s.defaultId || x.id === s.active || !!x.invalid || !!x.worktree || model.outdated(x.id).length > 0 || x.session?.status === 'needs-you'
+const visible = computed(() => {
+  const all = model.sortedSystems()
+  if (s.showAll || all.length <= cap + 1) return all
+  const first = all.filter(notable)
+  return [...first, ...all.filter((x) => !first.includes(x))].slice(0, Math.max(cap, first.length))
+})
+const hidden = computed(() => s.systems.length - visible.value.length)
+
+function showMenuAt(target: string | null, x: number, y: number): void {
+  menu.value = { id: ++count, target, x, y }
+}
+function menuFrom(target: string | null, event: MouseEvent): void {
+  if (event.type === 'contextmenu') return showMenuAt(target, event.clientX, event.clientY)
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  menu.value = { id: ++count, target, x: event.type === 'contextmenu' ? event.clientX : box.left, y: event.type === 'contextmenu' ? event.clientY : box.bottom + 4 }
+  showMenuAt(target, box.left, box.bottom + 4)
+}
+function keydown(id: string, event: KeyboardEvent): void {
+  const item = event.currentTarget as HTMLElement
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    model.open(id)
+  } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+    event.preventDefault()
+    const box = item.getBoundingClientRect()
+    showMenuAt(id, box.left + 24, box.bottom)
+  }
 }
 
 const items = computed<MenuItem[]>(() => {
@@ -60,75 +88,65 @@ const menuLabel = computed(() => {
 
 <template>
   <div class="heading-row">
-    <h3 class="side-section">{{ t.heading }}</h3>
-    <button
-      type="button"
-      class="icon-button add"
-      :aria-label="t.add"
-      :title="t.add"
-      :aria-expanded="menu?.target === null"
-      @click="showMenu(null, $event)"
-    >
+    <button type="button" class="section-toggle" :aria-expanded="s.sectionOpen" :title="t.toggle" @click="s.sectionOpen = !s.sectionOpen">
+      <AppIcon :name="s.sectionOpen ? 'down' : 'right'" />
+      <span>{{ t.heading }}</span>
+      <span v-if="!s.sectionOpen" class="collapsed-count">{{ s.systems.length }}</span>
+    </button>
+    <button type="button" class="icon-button add" :aria-label="t.add" :title="t.add" :aria-expanded="menu?.target === null" @click="menuFrom(null, $event)">
       <AppIcon name="plus" />
     </button>
   </div>
-  <p v-if="!s.systems.length && !s.unset.length" class="empty">{{ t.empty }}</p>
-  <ul class="side-items" :aria-label="t.heading">
-    <li
-      v-for="system in s.systems"
-      :key="system.id"
-      class="system"
-      :class="{ current: s.active === system.id }"
-      tabindex="0"
-      :aria-current="s.active === system.id || undefined"
-      @click="model.open(system.id)"
-      @keydown.enter="model.open(system.id)"
-      @contextmenu.prevent="showMenu(system.id, $event)"
-    >
-      <span class="name" :title="system.name">{{ system.name }}</span>
-      <span v-if="s.defaultId === system.id" class="default">{{ t.isDefault }}</span>
-      <button
-        type="button"
-        class="icon-button more"
-        tabindex="-1"
-        :aria-label="t.menuLabel(system.name)"
-        @click.stop="showMenu(system.id, $event)"
-      >
-        <AppIcon name="more" />
-      </button>
-      <span class="line">
-        <span>{{ t.linkedCount(model.linked(system.id).length) }}</span>
-        <span v-if="system.linkedFile" class="flag">{{ t.linkedFile }}</span>
-        <span v-if="!system.valid" class="flag problem">{{ t.invalid }}</span>
-        <span v-if="system.inWorktree" class="flag">{{ t.inWorktree }}</span>
-      </span>
-    </li>
-  </ul>
-  <template v-if="s.unset.length">
-    <h4 class="side-section unset-heading">{{ t.unset }}</h4>
-    <ul class="side-items">
+  <template v-if="s.sectionOpen">
+    <div v-if="!s.systems.length" class="empty">
+      <span>{{ t.empty }}</span>
+      <button type="button" class="button" @click="menuFrom(null, $event)">{{ t.add }}</button>
+    </div>
+    <ul class="side-items" :aria-label="t.heading">
       <li
-        v-for="file in s.unset"
-        :key="file"
-        class="system unset"
+        v-for="system in visible"
+        :key="system.id"
+        class="system"
+        :class="{ current: s.active === system.id }"
         tabindex="0"
-        data-studio-unset
-        @click="s.dialog = { kind: 'link', file }"
-        @keydown.enter="s.dialog = { kind: 'link', file }"
+        :aria-current="s.active === system.id || undefined"
+        @click="model.open(system.id)"
+        @keydown="keydown(system.id, $event)"
+        @contextmenu.prevent="menuFrom(system.id, $event)"
       >
-        <span class="path" :title="file">{{ file }}</span>
+        <span class="name" :title="system.name">{{ system.name }}</span>
+        <span v-if="s.defaultId === system.id" class="default">{{ t.isDefault }}</span>
+        <button type="button" class="icon-button more" tabindex="-1" :aria-label="t.menuLabel(system.name)" @click.stop="menuFrom(system.id, $event)">
+          <AppIcon name="more" />
+        </button>
+        <span class="line session" :class="statusClass(system.session?.status)">
+          <span v-if="system.session" class="status-dot" aria-hidden="true"></span>
+          <span class="session-title">{{ system.session?.title ?? t.rowState.noSession }}</span>
+          <span v-if="system.session" class="status-word">{{ sessionStatusWord(system.session.status) }}</span>
+        </span>
+        <span class="line facts">
+          <span>{{ t.linkedCount(model.linked(system.id).length) }}</span>
+          <span v-if="model.outdated(system.id).length" class="strong">{{ t.outdatedCount(model.outdated(system.id).length) }}</span>
+          <span v-if="system.linkedFile" class="file" :title="system.linkedFile">→ {{ system.linkedFile }}</span>
+          <span v-if="system.invalid" class="problem" :title="system.invalid">{{ t.invalid }}</span>
+          <span v-if="system.worktree" :title="system.worktree">{{ t.inWorktree }}</span>
+        </span>
       </li>
     </ul>
+    <button v-if="hidden > 0 || s.showAll" type="button" class="button quiet show-all" @click="s.showAll = !s.showAll">
+      {{ s.showAll ? t.showLess : t.showAll(s.systems.length) }}
+    </button>
+    <template v-if="s.unset.length">
+      <h4 class="side-section unset-heading">{{ t.unset }}</h4>
+      <ul class="side-items">
+        <li v-for="file in s.unset" :key="file" class="unset" data-studio-unset>
+          <span class="path" :title="file">{{ file }}</span>
+          <button type="button" class="button quiet set-up" @click="s.dialog = { kind: 'link', file }">{{ t.setUp }}</button>
+        </li>
+      </ul>
+    </template>
   </template>
-  <ContextMenu
-    v-if="menu"
-    :key="menu.id"
-    :items="items"
-    :x="menu.x"
-    :y="menu.y"
-    :label="menuLabel"
-    @close="menu = undefined"
-  />
+  <ContextMenu v-if="menu" :key="menu.id" :items="items" :x="menu.x" :y="menu.y" :label="menuLabel" @close="menu = undefined" />
 </template>
 
 <style scoped>
@@ -136,12 +154,36 @@ const menuLabel = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
-  padding-right: 10px;
+  margin: 8px 0 4px;
+  padding: 0 10px 0 12px;
 }
 
-.heading-row .side-section {
-  margin: 0;
+.section-toggle {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.section-toggle:hover {
+  color: var(--text);
+}
+
+.section-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.collapsed-count {
+  font-weight: 400;
 }
 
 .add {
@@ -152,8 +194,10 @@ const menuLabel = computed(() => {
 }
 
 .empty {
-  margin: 0;
-  padding: 12px 16px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 4px 16px 12px;
   color: var(--muted);
 }
 
@@ -190,8 +234,9 @@ const menuLabel = computed(() => {
 }
 
 .default {
-  color: var(--accent);
+  color: var(--muted);
   font-size: var(--text-s);
+  font-weight: 600;
 }
 
 .more {
@@ -213,29 +258,84 @@ const menuLabel = computed(() => {
 .line {
   grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
   gap: 2px 8px;
+  align-items: center;
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-s);
 }
 
-.flag.problem {
+.session {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.session-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-word {
+  flex: none;
+}
+
+.facts {
+  flex-wrap: wrap;
+}
+
+.strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.file {
+  font-family: var(--mono);
+}
+
+.problem {
   color: var(--red);
+  font-weight: 600;
+}
+
+.show-all {
+  margin: -8px 16px 8px;
+  padding-inline: 4px;
+  color: var(--muted);
 }
 
 .unset-heading {
-  margin-top: 4px;
-  font-weight: 400;
+  margin-top: 0;
+}
+
+.unset {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 1px 4px 1px 8px;
+  border-radius: var(--radius-s);
+}
+
+.unset:hover {
+  background: var(--hover);
 }
 
 .path {
-  grid-column: 1 / -1;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--muted);
   font-family: var(--mono);
   font-size: var(--text-s);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.set-up {
+  flex: none;
+  height: 24px;
+  min-height: 0;
+  padding: 0 6px;
 }
 </style>

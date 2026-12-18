@@ -13,7 +13,9 @@ const app = useMessages()
 const s = model.state
 const idea = ref(t.idea.sample)
 const choice = ref<string>(s.defaultId ?? '')
-const tooLarge = computed(() => model.options.tooLarge && choice.value === 'ds-portal')
+const limit = 24
+const size = computed(() => model.system(choice.value)?.sizeKb ?? 0)
+const tooLarge = computed(() => size.value > limit)
 const canCreate = computed(() => !!idea.value.trim() && !tooLarge.value)
 
 function create(): void {
@@ -36,13 +38,13 @@ function create(): void {
       <label class="field">
         <span>{{ t.idea.designSystem }}</span>
         <select v-model="choice">
-          <option v-for="system in s.systems" :key="system.id" :value="system.id">
+          <option v-for="system in model.sortedSystems()" :key="system.id" :value="system.id">
             {{ system.name }}{{ s.defaultId === system.id ? t.idea.defaultSuffix : '' }}
           </option>
           <option value="">{{ t.idea.none }}</option>
         </select>
       </label>
-      <p v-if="tooLarge" class="problem" role="status">{{ t.idea.tooLarge }}</p>
+      <p v-if="tooLarge" class="problem" role="status">{{ t.idea.tooLarge(size, limit) }}</p>
       <button type="submit" class="button primary" :disabled="!canCreate">{{ app.studio.ideas.create }}</button>
     </form>
   </div>

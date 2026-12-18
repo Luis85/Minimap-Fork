@@ -13,7 +13,8 @@ const app = useMessages()
 const s = model.state
 const system = computed(() => model.system(s.active))
 const prototype = computed(() => model.prototype(s.active))
-const session = computed(() => system.value?.session ?? prototype.value?.session)
+const target = computed(() => system.value ?? prototype.value)
+const session = computed(() => target.value?.session)
 const lines = computed(() => {
   if (system.value)
     return [
@@ -25,13 +26,13 @@ const lines = computed(() => {
     ]
   const p = prototype.value
   if (!p) return []
-  if (p.state === 'sent' || p.state === 'current')
-    return [
-      `> Bearbeite den Auftrag .minimap/studio/handoffs/ho-${p.id}.md`,
-      `● Designsystem: ${model.system(p.designSystem)?.linkedFile ?? model.system(p.designSystem)?.folder + '/DESIGN.md'}, verbindlich`,
-      '● Leitlinie „Tabellen dicht, Beträge rechtsbündig“ übernommen'
-    ]
-  return ['● Bereit']
+  const linked = model.system(p.designSystem)
+  if (!linked || (p.relation !== 'current' && p.delivery !== 'sent')) return ['● Bereit']
+  return [
+    `> Bearbeite den Auftrag .minimap/studio/handoffs/ho-${p.id}.md`,
+    `● Designsystem: ${linked.linkedFile ?? linked.folder + '/DESIGN.md'}, verbindlich`,
+    '● Leitlinie „Tabellen dicht, Beträge rechtsbündig“ übernommen'
+  ]
 })
 </script>
 
@@ -46,7 +47,7 @@ const lines = computed(() => {
       <p v-for="(line, i) in lines" :key="i">{{ line }}</p>
     </div>
     <div v-else class="none">
-      <button type="button" class="button">{{ app.studio.menu.newSession }}</button>
+      <button type="button" class="button" @click="target && model.startSession(target)">{{ app.studio.menu.newSession }}</button>
     </div>
   </div>
 </template>

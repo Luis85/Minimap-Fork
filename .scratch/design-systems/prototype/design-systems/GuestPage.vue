@@ -37,7 +37,12 @@ const invoices = [
 
 <template>
   <div class="guest-frame">
-    <div v-if="system && !system.hasPreview" class="missing">{{ t.specimen.missing }}</div>
+    <div v-if="system && !system.hasPreview" class="missing">
+      <p>{{ t.specimen.missing }}</p>
+      <button v-if="!system.session" type="button" class="button" @click="model.startSession(system)">
+        {{ t.specimen.start }}
+      </button>
+    </div>
     <div v-else class="guest" :style="vars">
       <template v-if="system">
         <h1>{{ system.name }}</h1>
@@ -60,7 +65,10 @@ const invoices = [
         <section>
           <h2>Abstände</h2>
           <div class="spaces">
-            <span v-for="space in spacing" :key="space" class="space" :style="{ width: space * 2 + 'px' }">{{ space }}</span>
+            <span v-for="space in spacing" :key="space" class="space">
+              <span class="space-bar" :style="{ width: space * 2 + 'px' }"></span>
+              <span class="space-label">{{ space }}</span>
+            </span>
           </div>
         </section>
         <section>
@@ -125,8 +133,14 @@ const invoices = [
 .missing {
   display: grid;
   flex: 1;
-  place-items: center;
+  gap: 10px;
+  place-content: center;
+  justify-items: center;
   color: var(--muted);
+}
+
+.missing p {
+  margin: 0;
 }
 
 .guest {
@@ -181,12 +195,20 @@ const invoices = [
 }
 
 .space {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.space-bar {
   height: 16px;
-  color: var(--ds-color-muted);
-  font-size: 12px;
-  line-height: 40px;
   background: var(--ds-color-primary);
   border-radius: 2px;
+}
+
+.space-label {
+  color: var(--ds-color-muted);
+  font-size: 12px;
 }
 
 .row {
@@ -248,6 +270,7 @@ const invoices = [
 }
 
 .ds-card {
+  overflow-x: auto;
   padding: 14px 16px;
   background: var(--ds-color-surface);
   border: 1px solid rgb(0 0 0 / 10%);

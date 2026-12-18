@@ -1,71 +1,76 @@
 <script setup lang="ts">
 /**
- * Spalte neben der Seite (N6, D25): am Designsystem die Reiter „Rückmeldungen (n)“ und „Prototypen (n)“;
- * „Prototypen“ listet die verknüpften Prototypen mit Session und Zustandswort und bietet „Auf alle übernehmen (n)“
- * (D18). Am Prototyp nur die Rückmeldungen (wie StudioNotesColumn, hier vereinfacht).
+ * Spalte neben der Seite (N6, D25). Am Designsystem die Reiter „Rückmeldungen (n)“ und „Prototypen (n)“;
+ * „Prototypen“ sortiert nach Zustand (F14), je Zeile Session, Wort und „Übernehmen“ (F15), oben
+ * „Auf alle übernehmen (n)“ mit Vorschau und danach dem Ergebnis (D18, F4, F16). Ohne Session bleibt „geändert“
+ * stehen, dazu „Neue Session …“ (F5). Am Prototyp nur die Rückmeldungen (vereinfacht).
  */
 import { computed } from 'vue'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
+import ApplyPreview from './ApplyPreview.vue'
+import SegmentTabs from './SegmentTabs.vue'
 import { useModel, type FakePrototype } from './model'
 
 const props = withDefaults(defineProps<{ tabs?: boolean }>(), { tabs: true })
-
 const { model, t } = useModel()
 const app = useMessages()
 const s = model.state
 const system = computed(() => model.system(s.active))
 const prototype = computed(() => model.prototype(s.active))
 const linked = computed(() => (system.value ? model.linked(system.value.id) : []))
-const changed = computed(() => linked.value.filter((p) => p.state === 'changed').length)
+const outdated = computed(() => (system.value ? model.outdated(system.value.id) : []))
+const sendable = computed(() => outdated.value.filter((p) => p.session).length)
+const result = computed(() => (s.result && s.result.system === system.value?.id ? s.result : null))
 const notes = computed(() =>
   system.value
     ? system.value.notes
     : Array.from({ length: prototype.value?.openNotes ?? 0 }, (_, i) => ['Abstand über der Tabelle', 'Knopf zu klein', 'Text kürzen'][i % 3] ?? '')
 )
 const tab = computed(() => (system.value ? s.column : 'notes'))
+const tabList = computed(() => [
+  { key: 'notes' as const, label: t.column.notes(notes.value.length) },
+  { key: 'prototypes' as const, label: t.column.prototypes(linked.value.length) }
+])
 
 function word(p: FakePrototype): string {
-  return {
-    current: t.rowState.current,
-    changed: t.rowState.changed,
-    waiting: t.rowState.waiting,
-    sent: t.rowState.sent,
-    'no-session': t.rowState.noSession,
-    'tokens-waiting': t.rowState.tokensWaiting
-  }[p.state]
+  if (p.delivery === 'waiting') return app.value.studio.handoff.state.waiting
+  if (p.delivery === 'sent') return app.value.studio.handoff.state.sent
+  if (p.delivery === 'held') return app.value.studio.handoff.state.held
+  return { current: t.rowState.current, changed: t.rowState.changed, 'tokens-waiting': t.rowState.tokensWaiting }[p.relation]
 }
 </script>
 
 <template>
   <div class="ds-column">
-    <div v-if="system && props.tabs" class="tabs-row">
-      <div class="segmented" role="tablist" :aria-label="t.column.tabs">
-        <button type="button" role="tab" :aria-selected="tab === 'notes'" @click="s.column = 'notes'">
-          {{ t.column.notes(notes.length) }}
-        </button>
-        <button type="button" role="tab" :aria-selected="tab === 'prototypes'" @click="s.column = 'prototypes'">
-          {{ t.column.prototypes(linked.length) }}
-        </button>
-      </div>
-    </div>
+    <SegmentTabs v-if="system && props.tabs" v-model="s.column" :tabs="tabList" :label="t.column.tabs" />
     <h3 v-else-if="props.tabs" class="column-heading">{{ app.studio.notes.heading(notes.length) }}</h3>
 
     <template v-if="tab === 'prototypes'">
-      <div class="apply-row">
-        <button type="button" class="button" :disabled="!changed" @click="system && model.applyAll(system.id)">
-          {{ t.column.applyAll(changed) }}
+      <ApplyPreview v-if="s.preview" />
+      <div v-else class="apply-row">
+        <button type="button" class="button" :disabled="!sendable" @click="s.preview = { ids: outdated.map((p) => p.id) }">
+          {{ t.column.applyAll(sendable) }}
         </button>
+        <p v-if="result" class="result" role="status">{{ t.column.result(result.sent, result.waiting, result.skipped) }}</p>
       </div>
       <p v-if="!linked.length" class="empty">{{ t.column.noneLinked }}</p>
       <ul class="list">
-        <li v-for="p in linked" :key="p.id" class="item" tabindex="0" @click="model.open(p.id)" @keydown.enter="model.open(p.id)">
-          <span class="name">{{ p.name }}</span>
-          <span class="state" :class="{ accent: p.state === 'changed' }">{{ word(p) }}</span>
+        <li v-for="p in linked" :key="p.id" class="item">
+          <button type="button" class="open" @click="model.open(p.id)">
+            <span class="name">{{ p.name }}</span>
+            <span class="state" :class="{ strong: model.pending(p) || p.delivery === 'waiting' }">{{ word(p) }}</span>
+          </button>
           <span class="session" :class="statusClass(p.session?.status)">
             <span v-if="p.session" class="status-dot" aria-hidden="true"></span>
-            <span class="session-title">{{ p.session?.title ?? app.studio.noSession }}</span>
+            <span class="session-title">{{ p.session?.title ?? t.rowState.noSession }}</span>
             <span v-if="p.session" class="status-word">{{ sessionStatusWord(p.session.status) }}</span>
+            <button v-if="model.pending(p) && p.session" type="button" class="button quiet row-action" @click="s.preview = { ids: [p.id] }">
+              {{ t.bar.apply }}
+            </button>
+            <button v-else-if="model.pending(p)" type="button" class="button quiet row-action" @click="model.startSession(p)">
+              {{ app.studio.menu.newSession }}
+            </button>
           </span>
         </li>
       </ul>
@@ -75,7 +80,7 @@ function word(p: FakePrototype): string {
       <ul class="list">
         <li v-for="(note, i) in notes" :key="i" class="item note">
           <span class="number">{{ i + 1 }}</span>
-          <span class="name">{{ note }}</span>
+          <span class="note-text">{{ note }}</span>
         </li>
       </ul>
     </template>
@@ -90,21 +95,6 @@ function word(p: FakePrototype): string {
   background: var(--sidebar);
 }
 
-.tabs-row {
-  flex: none;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs-row .segmented {
-  display: flex;
-}
-
-.tabs-row .segmented button {
-  flex: 1;
-  min-width: 0;
-}
-
 .column-heading {
   margin: 0;
   padding: 10px 12px;
@@ -113,12 +103,16 @@ function word(p: FakePrototype): string {
 }
 
 .apply-row {
-  display: flex;
+  display: grid;
+  gap: 6px;
   padding: 8px;
 }
 
-.apply-row .button {
-  flex: 1;
+.result {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-align: center;
 }
 
 .empty {
@@ -139,59 +133,60 @@ function word(p: FakePrototype): string {
 
 .item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1px 8px;
+  gap: 1px;
   padding: 6px 8px;
   border-radius: var(--radius-s);
-  cursor: pointer;
 }
 
 .item:hover {
   background: var(--hover);
 }
 
-.item:focus-visible {
+.open {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.open:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.item.note {
-  grid-template-columns: auto minmax(0, 1fr);
-  cursor: default;
-}
-
-.number {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  outline-offset: 2px;
 }
 
 .name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.note .name {
-  font-weight: 400;
-}
-
 .state {
+  flex: none;
   color: var(--muted);
   font-size: var(--text-s);
-  white-space: nowrap;
 }
 
-.state.accent {
-  color: var(--accent);
+.state.strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .session {
-  grid-column: 1 / -1;
   display: flex;
   gap: 6px;
   align-items: center;
   min-width: 0;
+  min-height: 24px;
   color: var(--muted);
   font-size: var(--text-s);
 }
@@ -205,5 +200,22 @@ function word(p: FakePrototype): string {
 
 .status-word {
   flex: none;
+}
+
+.row-action {
+  flex: none;
+  min-height: 24px;
+  margin-left: auto;
+  padding-inline: 6px;
+}
+
+.item.note {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.number {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 </style>
