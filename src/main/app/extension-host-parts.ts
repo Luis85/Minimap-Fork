@@ -30,15 +30,19 @@ import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extens
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
+import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
 import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
+import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost } from '../ports/studio-tool'
+import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
+import { serveExtensionToolsOverHttp } from './extension-tools-http'
 import type { Shutdown } from './lifecycle'
 
 /** Was die App von außen für den Host bekommt (`AppParts.extensionHost`). */
@@ -51,6 +55,8 @@ export interface ExtensionHostAppParts {
   relaunch(safeMode: boolean): void
   /** Pipe und Dateien der Werkzeuge „extensions“ (erweiterungen/17); ohne bekommt keine Session den Server. */
   tools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): LocalToolHost
+  /** Der Server „extensions“ am MCP-Endpunkt (mcp-server/04); ohne hängt unter `/mcp/extensions` nichts. */
+  httpServer?(parts: ExtensionToolsHttpParts): McpToolServer
 }
 
 interface Options {
@@ -75,6 +81,10 @@ interface Options {
   events: Pick<EventSink, 'publish'>
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
+  /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
+  mcpEndpoint: Pick<McpEndpoint, 'mount'>
+  /** Welche Umgebungen offen sind: Nur deren Ordner zählen am Endpunkt (Q18). */
+  registry: Pick<WindowRegistry, 'environmentPages'>
   /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
   quit(): { request(cancelled: () => void): void }
 }
@@ -121,6 +131,18 @@ export function extensionHostParts(options: Options): Disposable &
     reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
     platform: pathPlatformFor(options.platform.id)
   })
+  const httpServer = parts?.httpServer
+  const overHttp =
+    httpServer &&
+    serveExtensionToolsOverHttp({
+      server: (served) => httpServer(served),
+      endpoint: options.mcpEndpoint,
+      settings,
+      tools,
+      registry: options.registry,
+      platform: pathPlatformFor(options.platform.id),
+      template: options.appFiles.bundled('packages', 'extension-api', 'template')
+    })
   let served: Disposable | undefined
   const unsubscribe = settings.onSet((key) => {
     if (key === 'disabledPlugins') void host.refresh()
@@ -157,6 +179,7 @@ export function extensionHostParts(options: Options): Disposable &
     },
     dispose() {
       switchEvents.dispose()
+      overHttp?.dispose()
       tools.dispose()
       unsubscribe()
       unwatchSlow()

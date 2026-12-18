@@ -16,6 +16,7 @@ import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
+import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
@@ -36,6 +37,7 @@ import type { Disposable } from '../ports/disposable'
 import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
+import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -64,13 +66,25 @@ export interface AppParts extends StudioAppParts {
   appData(file: AppFiles['file'], log: Logger): AppData
   /** Das Journal der Ereignisse im Ordner `userData/events` (erweiterungen/15). */
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
+  /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
+  mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   native: {
     index?: NativeIndex
     inventory?: InventoryReader
     extensions?: NativeExtensions
     owners?(appFiles: AppFiles): CheckoutOwners
-    codex(appFiles: AppFiles, owners?: CheckoutOwners): NativeAgentProvider & Disposable
-    claude?(owners?: CheckoutOwners, interactions?: InteractionLaunch): NativeAgentProvider & Disposable
+    /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
+    codex(
+      appFiles: AppFiles,
+      owners?: CheckoutOwners,
+      environment?: EndpointVariables
+    ): NativeAgentProvider & Disposable
+    /** `interactions`: die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+    claude?(
+      owners?: CheckoutOwners,
+      environment?: EndpointVariables,
+      interactions?: InteractionLaunch
+    ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
@@ -93,9 +107,10 @@ export interface AppParts extends StudioAppParts {
   extensionHost?: ExtensionHostAppParts
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
-   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).
+   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
+   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9).
    */
-  logged(log: Logger): LoggedParts
+  logged(log: Logger, environment?: EndpointVariables): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */

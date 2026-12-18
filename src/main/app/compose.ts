@@ -31,6 +31,7 @@ import { createSessions, sessionActions } from '../sessions'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
+import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
@@ -43,7 +44,7 @@ import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -53,7 +54,6 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
-import type { InteractionRun } from '../ports/interaction-launch'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
@@ -109,27 +109,35 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const loggedParts = logged(log)
+  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
+  // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
+  const loggedParts = logged(log, mcpEndpoint.environment)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner.
-  const interactions = { prepare: (run: InteractionRun) => contributions.interactionLaunch(run) }
+  // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
+  // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
+  // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
+  const { contributions, tray, environmentOpened } = composeContributions(
+    log,
+    parts.appTray,
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
+    (entry, value) => broadcast(entry, value)
+  )
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
       loggedParts,
       { appData, appFiles, own },
-      { settings: () => settings, status: () => claudeStatus.status(), interactions }
+      () => settings,
+      () => claudeStatus.status(),
+      // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner.
+      { environment: mcpEndpoint.environment, interactions: { prepare: contributions.interactionLaunch } }
     )
   const { cli, data: claudeData, attach } = session
-  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
-  // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
-  // unter Windows den Helfer).
-  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
-  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
-  own({ dispose: () => pty.shutdown() })
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -139,10 +147,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const later = () => ({ sessions, registry, broadcast })
+  const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
-  // Gäste des Studios und der Erweiterungen (Interaktionsseiten) setzen ihre Policy selbst.
   const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || contributions.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
@@ -155,15 +162,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath),
     events
   })
-  // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
-  // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
-  // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
-  const { contributions, tray, environmentOpened } = composeContributions(
-    log,
-    parts.appTray,
-    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
-    (entry, value) => broadcast(entry, value)
-  )
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
@@ -309,7 +307,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
-  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting }
+  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -379,6 +377,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       language,
       claudeReady,
       settings,
+      mcpEndpoint,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
@@ -398,7 +397,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Was eine Seite belegt, endet mit ihr: siehe `page/connection-scope.ts`.
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
-  // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
+  // Gäste des Studios und der Erweiterungen (Interaktionsseiten) sind ausgenommen: Ihre Policy setzt ihr Host (S9).
   own(guardEveryPage(shell, isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest }))

@@ -36,7 +36,7 @@ async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' =
 const controls = (wrapper: Awaited<ReturnType<typeof page>>['wrapper']) => wrapper.findAll('select, input, button')
 
 describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
-  it('zeigt Allgemein, Dokumente, Anbieter, Dieser Ordner und Erweiterungen in dieser Reihenfolge, je Abschnitt mit h2 und fester ID', async () => {
+  it('zeigt Allgemein, Dokumente, Anbieter, Dieser Ordner, Erweiterungen und MCP-Server in dieser Reihenfolge, je Abschnitt mit h2 und fester ID', async () => {
     const { wrapper } = await page()
     expect(wrapper.get('h1').text()).toBe('Einstellungen')
     const sections = wrapper.findAll('section.settings-group')
@@ -45,15 +45,17 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
       'settings-documents',
       'settings-providers',
       'settings-folder',
-      // Am Ende (erweiterungen/07, Abnahme 06).
-      'settings-extensions'
+      // Die Erweiterungen (erweiterungen/07, Abnahme 06), direkt danach die MCP-Server (mcp-server/07).
+      'settings-extensions',
+      'settings-mcp-server'
     ])
     expect(sections.map((section) => section.get('h2').text())).toEqual([
       'Allgemein',
       'Dokumente',
       'Anbieter',
       'Dieser Ordner',
-      'Erweiterungen'
+      'Erweiterungen',
+      'MCP-Server'
     ])
     expect(sections[1]!.findAll('h3').map((heading) => heading.text())).toEqual([
       'Lesedarstellung',
@@ -91,7 +93,12 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
         'extension-canvas',
         'extension-worktrees',
         // Der Schalter des Entwicklermodus (erweiterungen/13).
-        'extensions-developer'
+        'extensions-developer',
+        // Der MCP-Endpunkt und die Schalter seiner Server (mcp-server/07).
+        'mcp-with-app',
+        'mcp-port',
+        'mcp-server-extensions',
+        'mcp-server-inbox'
       ].sort()
     )
     const text = wrapper.text()
@@ -106,7 +113,8 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
       'Documents',
       'Providers',
       'This folder',
-      'Extensions'
+      'Extensions',
+      'MCP servers'
     ])
   })
 
@@ -118,6 +126,7 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
       expect(control.attributes('disabled')).toBeUndefined()
     for (const button of wrapper.findAll('button')) expect(['button', 'submit']).toContain(button.attributes('type'))
     expect(wrapper.findAll('h2').map((heading) => heading.attributes('tabindex'))).toEqual([
+      '-1',
       '-1',
       '-1',
       '-1',

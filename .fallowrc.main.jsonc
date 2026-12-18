@@ -76,6 +76,11 @@
         "publicFiles": ["src/main/independent-review/index.ts"]
       },
       { "name": "lifecycle", "patterns": ["src/main/lifecycle/**"], "publicFiles": ["src/main/lifecycle/index.ts"] },
+      {
+        "name": "mcp-endpoint",
+        "patterns": ["src/main/mcp-endpoint/**"],
+        "publicFiles": ["src/main/mcp-endpoint/index.ts"]
+      },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
@@ -109,6 +114,8 @@
       { "from": "folder-entries", "allow": [] },
       { "from": "host", "allow": [] },
       { "from": "lifecycle", "allow": [] },
+      // Der MCP-Endpunkt (mcp-server/03) kennt nur Ports und shared; Einstellungen und Fenster gibt ihm der Zusammenbau.
+      { "from": "mcp-endpoint", "allow": [] },
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
@@ -165,6 +172,7 @@
           "interaction-mcp",
           "independent-review",
           "lifecycle",
+          "mcp-endpoint",
           "menu",
           "providers",
           "quit",

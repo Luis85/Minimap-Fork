@@ -9,6 +9,7 @@ export const view = {
     files: 'Protocol and files',
     diagnosis: 'Diagnostics and recovery'
   },
+  mcpSettings: 'Go to “MCP servers” settings',
   groups: { pinned: 'Pinned', needs: 'Needs you', running: 'In progress', others: 'Other conversations' },
   labels: 'Labels',
   labelName: 'Add label',

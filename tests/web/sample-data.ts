@@ -30,6 +30,7 @@ import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/sh
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
 import { sampleFolder, sampleSettings } from './sample-settings'
+import { sampleProjectStatus } from './sample-mcp-project'
 import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
@@ -328,10 +329,22 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
   answer(app.mayDisablePlugin, same(true))
   answer(app.pluginFailures, same([]))
+  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start, Entwicklermodus aus.
+  answer(contract.userExtensions.list, same([]))
+  answer(contract.userExtensions.mode, same({ safeMode: false, announce: false }))
+  answer(contract.extensionDevelopment.state, same({ on: false, here: false }))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
+  // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
+  const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
+  answer(contract.mcpEndpoint.state, same({ state: 'off' }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
+  answer(contract.mcpEndpoint.startupHint, same(null))
+  // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).
+  answer(contract.mcpProject.status, same(sampleProjectStatus()))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))
   answer(
     sessionRoutes.overviews,

@@ -9,7 +9,9 @@ export const settingsPage = {
     providers: providerSettings.title,
     folder: 'Dieser Ordner',
     /** Die Liste der Erweiterungen, am Ende der Seite (erweiterungen/07, Abnahme 06). */
-    extensions: 'Erweiterungen'
+    extensions: 'Erweiterungen',
+    /** Der MCP-Endpunkt und seine Server, direkt nach den Erweiterungen (mcp-server/07, Q7). */
+    'mcp-server': 'MCP-Server'
   },
   /** Welche Bereiche das Ribbon zeigt (app-rahmen/77). */
   ribbonAreas: 'Bereiche in der Leiste',

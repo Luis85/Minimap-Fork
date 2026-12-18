@@ -7,7 +7,8 @@ export const settingsPage: SettingsPageMessages = {
     documents: 'Documents',
     providers: providerSettings.title,
     folder: 'This folder',
-    extensions: 'Extensions'
+    extensions: 'Extensions',
+    'mcp-server': 'MCP servers'
   },
   ribbonAreas: 'Areas in the bar',
   images: 'External image permissions',

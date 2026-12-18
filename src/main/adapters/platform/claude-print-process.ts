@@ -149,7 +149,8 @@ export function runClaudePrint(
   const { signal, cwd, deadline } = options
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   if (deadline <= Date.now()) return Promise.resolve({ reason: 'timeout' })
-  const env = printEnvironment(environment)
+  // Die Variablen des MCP-Endpunkts nennt Minimap selbst (mcp-server/03); sie kommen nach dem Filter dazu.
+  const env = { ...printEnvironment(environment), ...options.env }
   // Nur der verifizierte Turn liefert diese einmalige Zuordnung. Kein geerbter Client.
   if (options.inboxTurn) env['MINIMAP_INBOX_TURN'] = options.inboxTurn
   return new Promise((resolve) => {

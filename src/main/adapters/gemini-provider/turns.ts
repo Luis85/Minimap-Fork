@@ -22,6 +22,8 @@ export interface GeminiPrintOptions {
   cwd: string
   deadline: number
   signal: AbortSignal
+  /** Kommt zu den geerbten Variablen dazu: die des MCP-Endpunkts (mcp-server/03, Q9). */
+  env?: Readonly<Record<string, string>> | undefined
 }
 
 export type GeminiPrintRunner = (
@@ -36,6 +38,8 @@ interface GeminiTurnsDeps {
   authStatus: () => Promise<ProviderAuthStatus>
   print?: GeminiPrintRunner | undefined
   now?: (() => number) | undefined
+  /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
+  environment?: (() => Readonly<Record<string, string>>) | undefined
 }
 
 const MAX_STDERR_CHARS = 16 * 1024
@@ -119,6 +123,7 @@ function spawnAgyPrint(
     try {
       child = spawn(binary, [...args], {
         cwd: options.cwd,
+        ...(options.env && { env: { ...process.env, ...options.env } }),
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
       })
@@ -209,7 +214,8 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       yield* streamTurn(print, binary, input, args, {
         cwd: input.cwd,
         deadline: input.deadline,
-        signal
+        signal,
+        ...(deps.environment && { env: deps.environment() })
       })
     }
   }

@@ -22,6 +22,7 @@ import type { AppData } from '../ports/app-data'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-offer'
 import type { Broadcast } from '../page/publish'
+import type { EndpointVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
   createProviderRegistry,
@@ -140,11 +141,10 @@ export function composeProviders(
     additionalProviders: configuredProviders
   }: ReturnType<AppParts['logged']>,
   { appData, appFiles, own }: { appData: AppData; appFiles: AppFiles; own: ReturnType<typeof createLifecycle>['own'] },
-  {
-    settings,
-    status,
-    interactions
-  }: { settings: () => Settings; status: () => ClaudeStatus; interactions: InteractionLaunch | undefined }
+  settings: () => Settings,
+  status: () => ClaudeStatus,
+  /** Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts und die Vorbereitung für `minimap-interactions`. */
+  { environment, interactions }: { environment?: EndpointVariables; interactions?: InteractionLaunch } = {}
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -152,14 +152,14 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
-  const nativeProvider = own(parts.native.codex(appFiles, owners))
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, interactions)),
+    parts.native.claude && own(parts.native.claude(owners, environment, interactions)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)
