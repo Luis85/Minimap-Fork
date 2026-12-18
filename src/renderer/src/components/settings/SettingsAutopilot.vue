@@ -8,7 +8,7 @@
 import { useAutopilotSection } from '../../composables/use-autopilot-section'
 import AutopilotSettings from '../autopilot/AutopilotSettings.vue'
 
-const { draft, refusals, state, change } = useAutopilotSection()
+const { draft, checkable, refusals, state, change } = useAutopilotSection()
 </script>
 
 <template>
@@ -16,7 +16,7 @@ const { draft, refusals, state, change } = useAutopilotSection()
     <p v-if="state" class="settings-autopilot-state" :class="{ error: state.failed }" role="status">
       {{ state.word }}
     </p>
-    <AutopilotSettings v-if="draft" :draft="draft" :refusals="refusals" @change="change" />
+    <AutopilotSettings v-if="draft && checkable" :draft="draft" :refusals="refusals" @change="change" />
   </div>
 </template>
 

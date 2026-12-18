@@ -133,6 +133,7 @@ describe('Abschnitt Autopilot: sofort speichern (app-rahmen/89, Entscheidung 4)'
   })
 
   it('scheitert das Schreiben, steht der Grund als Zustandswort am Abschnitt; das nächste Schreiben räumt es', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { wrapper, api, main } = await mountSection()
     api.answer(contract.autopilot.saveConfig, () => Promise.reject(new Error('Platte voll')))
     await wrapper.get('select.concurrency').setValue('2')
@@ -145,6 +146,8 @@ describe('Abschnitt Autopilot: sofort speichern (app-rahmen/89, Entscheidung 4)'
     await afterDelay()
     expect(main.config.concurrency).toBe(3)
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
   })
 })
 
@@ -160,6 +163,18 @@ describe('Abschnitt Autopilot: abgelehnte Vorlage (Q76)', () => {
     expect(wrapper.find('select.template-auto-bug-ticket').attributes('aria-invalid')).toBeUndefined()
     expect(wrapper.get('[role="status"]').text()).toBe('Nicht gespeichert')
     expect(api.autopilot.saveConfig).not.toHaveBeenCalled()
+    wrapper.unmount()
+    await flushPromises()
+    expect(api.autopilot.saveConfig).not.toHaveBeenCalled()
+  })
+
+  it('ohne Konfiguration des Workflows keine Felder und kein Schreiben, auch nicht beim Verlassen', async () => {
+    const { wrapper, api } = await mountSection()
+    expect(wrapper.find('select.concurrency').exists()).toBe(true)
+    await wrapper.get('select.concurrency').setValue('2')
+    useWorkflowStateStore().config = undefined
+    await afterDelay()
+    expect(wrapper.find('select').exists()).toBe(false)
     wrapper.unmount()
     await flushPromises()
     expect(api.autopilot.saveConfig).not.toHaveBeenCalled()

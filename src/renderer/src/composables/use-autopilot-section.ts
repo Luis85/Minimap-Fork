@@ -3,6 +3,8 @@
  * gespeicherte Konfiguration als Entwurf, und jede Änderung schreibt nach der Frist über `autopilot.apply`, beim
  * Verlassen des Abschnitts sofort (`useSaveSoon`). Der Schalter bleibt dabei, wie er gespeichert ist. Solange eine
  * Vorlage das Ticket in der Auslöserspalte ließe (Q76), schreibt der Abschnitt nichts; der Grund steht an der Vorlage.
+ * Ohne Konfiguration des Workflows lässt sich das nicht prüfen: Bis sie da ist, zeigt der Abschnitt keine Felder und
+ * schreibt nichts.
  *
  * Das Zustandswort des Abschnitts: „Nicht gespeichert“, solange eine abgelehnte Vorlage eine Änderung aufhält, der
  * Fehler, wenn das letzte Schreiben scheiterte, und „Nicht geladen“, wenn die Konfiguration nicht zu lesen war. Gilt
@@ -22,6 +24,7 @@ import {
   type TemplateRefusal
 } from '../autopilot/autopilot-settings'
 import type { AutopilotEntry } from '../../../shared/autopilot/unattended-start'
+import { reportError } from '../errors/report-error'
 import { useAutopilotStore } from '../stores/autopilot'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorkflowTemplatesStore } from '../stores/workflow-templates'
@@ -31,6 +34,8 @@ import { useSaveSoon } from './use-save-soon'
 interface AutopilotSection {
   /** Der Entwurf; `undefined`, bis die Konfiguration gelesen ist oder wenn sie nicht zu lesen war. */
   draft: ShallowRef<AutopilotDraft | undefined>
+  /** Die Konfiguration des Workflows ist da: Erst dann lassen sich die Vorlagen prüfen (Q76). */
+  checkable: ComputedRef<boolean>
   refusals: ComputedRef<Partial<Record<AutopilotEntry, TemplateRefusal>>>
   /** Das Zustandswort des Abschnitts, leer, wenn alles gespeichert ist. */
   state: ComputedRef<{ word: string; failed: boolean } | undefined>
@@ -63,13 +68,16 @@ export function useAutopilotSection(): AutopilotSection {
       : {}
   )
   const refused = computed(() => Object.keys(refusals.value).length > 0)
+  const checkable = computed(() => !!board.config)
 
   /** Schreibt den Entwurf, wenn keine Vorlage abgelehnt ist; geprüft wird erst jetzt, auch beim Verlassen. */
   async function write(): Promise<void> {
     const current = draft.value
-    if (!current || refused.value) return
+    if (!current || !checkable.value || refused.value) return
     const mine = ++writes
     const result = await autopilot.apply(current)
+    // Auch ein Fehlschlag beim Verlassen, den kein Abschnitt mehr zeigt, steht so im Protokoll.
+    if (!result.ok) reportError('Autopilot-Einstellungen speichern', result.failure.details ?? result.failure.text)
     if (mine === writes) failure.value = result.ok ? undefined : result.failure.text
   }
   const saver = useSaveSoon(() => void write())
@@ -87,5 +95,5 @@ export function useAutopilotSection(): AutopilotSection {
     saver.soon()
   }
 
-  return { draft, refusals, state, change }
+  return { draft, checkable, refusals, state, change }
 }
