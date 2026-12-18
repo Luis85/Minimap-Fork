@@ -18,7 +18,7 @@ import {
 import type { StoreReply } from './work-context-store'
 
 /** Eine neue Verknüpfung mit Arbeitskopie und gelesener Fassung, die der Dienst bestimmt. */
-export type StoredLink = NewLink & { checkout?: string | undefined; version?: string | undefined }
+type StoredLink = NewLink & { checkout?: string | undefined; version?: string | undefined }
 type Bound = { kind: 'bound'; projectId: string; checkoutId: string }
 
 type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: string } & T

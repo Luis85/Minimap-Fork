@@ -34,7 +34,7 @@ export function comparePair(revision: number, current: number): { from: number; 
   return revision === current ? { from: Math.max(1, current - 1), to: current } : { from: revision, to: current }
 }
 
-export interface DifferenceSection {
+interface DifferenceSection {
   key: string
   entries: EntryDifference[]
 }

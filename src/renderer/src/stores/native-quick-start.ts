@@ -11,9 +11,9 @@ import { defineStore } from 'pinia'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import { targets } from '../../../shared/provider-settings'
 import type { Session } from '../../../shared/session'
-import type { Suggestion } from '../../../shared/work-contexts/session-links'
+import type { ContextSuggestion } from '../../../shared/work-contexts/session-links'
 import { api } from '../app/api'
-import { sameTarget, subjectOfView, suggestFor, untouched, type StartFor } from '../work-contexts/quick-start'
+import { showsSuggestion, subjectOfView, suggestFor, untouched, type StartFor } from '../work-contexts/quick-start'
 import { useCheckoutSelectionStore } from './checkout-selection'
 import { useEnvironmentStore } from './environment'
 import { useNativeStartStore } from './native-start'
@@ -62,7 +62,7 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
    * Verknüpfungen lädt nur ein Start für ein Ticket oder Feature; sonst zählen Arbeitskopie und
    * Verwendung. Nennt der Aufruf keines, gilt, wofür der Hauptbereich steht (Prüfseite, Board).
    */
-  async function suggestion(path: string, asked: QuickStart): Promise<Suggestion> {
+  async function suggestion(path: string, asked: QuickStart): Promise<ContextSuggestion> {
     const shown = view.view
     const named = asked.ticket !== undefined || asked.feature !== undefined
     const request = named ? asked : { ...asked, ...subjectOfView(shown, board) }
@@ -83,15 +83,15 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
   }
 
   /** Ein schon geöffneter, leerer Chat am selben Ort mit demselben Ziel. */
-  function reusable(path: string, instance: string, wanted: Suggestion): Session | undefined {
+  function reusable(path: string, instance: string, wanted: ContextSuggestion): Session | undefined {
     const listed = sessions.sessions ?? []
     const fresh = [...opened.values()].filter((item) => !listed.some((known) => known.id === item.id))
     return [...listed, ...fresh].find((session) => {
       if (!untouched(session) || session.providerId !== instance || !sameFolder(session.cwd, path, platform))
         return false
       const shown = contexts.composer(session.id)
-      if (shown.kind === 'choice') return sameTarget(wanted, { choice: true })
-      return sameTarget(wanted, { contextId: shown.kind === 'link' ? shown.link.contextId : undefined })
+      if (shown.kind === 'choice') return showsSuggestion(wanted, { choice: true })
+      return showsSuggestion(wanted, { contextId: shown.kind === 'link' ? shown.link.contextId : undefined })
     })
   }
 

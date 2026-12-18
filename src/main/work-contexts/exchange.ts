@@ -80,7 +80,7 @@ export interface WorkContextExchange {
  * Was der Nutzer beim Export mit außerhalb geänderter Datei zusätzlich bestätigt (Ticket 68): je Änderung der
  * Datei eine Entscheidung und gesondert die Entfernung inzwischen nicht mehr freigegebener Abschnitte.
  */
-export interface ExportConfirm {
+interface ExportConfirm {
   decisions?: ExchangeDecision[] | undefined
   withdraw?: boolean | undefined
 }

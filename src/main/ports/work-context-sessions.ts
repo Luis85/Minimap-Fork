@@ -39,7 +39,7 @@ interface Reservation {
 }
 
 /** `repeat`: derselbe Auftrag wurde schon geprüft, nichts wird ein zweites Mal übergeben. */
-export type Reserved = { kind: 'repeat' } | { kind: 'ready'; title: string; revision: number; base: BaseContext }
+type Reserved = { kind: 'repeat' } | { kind: 'ready'; title: string; revision: number; base: BaseContext }
 
 /** Wie der Anbieter antwortete; `refused` gibt die Vormerkung frei, der Anhang bleibt. */
 type Outcome = 'sent' | 'unclear' | 'refused'

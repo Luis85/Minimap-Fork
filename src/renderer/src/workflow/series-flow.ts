@@ -20,7 +20,7 @@ interface Settled {
 }
 
 /** `advance`: weiter zum nächsten Ticket; `drop`: nur aus der Serie nehmen, `leave` kehrt zum Aufrufer zurück. */
-export type SeriesStep = { kind: 'advance' } | { kind: 'drop'; leave: boolean }
+type SeriesStep = { kind: 'advance' } | { kind: 'drop'; leave: boolean }
 
 /** Was eine abgeschlossene Entscheidung oder ein fremder Abschluss für die Serie bedeutet. */
 export function settleInSeries({ head, running, viewing, receipt }: Settled): SeriesStep {

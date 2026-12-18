@@ -112,11 +112,11 @@ export function relationOf(link: SessionLink, uses: readonly ContextUse[], live:
 export const sendable = (relation: Relation): boolean => relation.kind === 'attached'
 
 /** Warum ein Stand vorgeschlagen wird, in dieser Rangfolge (D10). */
-export const SUGGESTION_REASONS = ['ticket', 'feature', 'checkout', 'recent'] as const
+const SUGGESTION_REASONS = ['ticket', 'feature', 'checkout', 'recent'] as const
 export type SuggestionReason = (typeof SUGGESTION_REASONS)[number]
 
 /** Ein möglicher Stand mit seinen Bezügen zum Startort. */
-export interface Candidate {
+interface Candidate {
   id: string
   ticket?: boolean
   feature?: boolean
@@ -127,16 +127,16 @@ export interface Candidate {
 }
 
 /** Ein Vorschlag, ein begründeter Gleichstand zur Wahl oder keiner: Schnellstart ohne Zuordnung. */
-export type Suggestion =
+export type ContextSuggestion =
   | { kind: 'none' }
   | { kind: 'single'; id: string; reason: SuggestionReason }
   | { kind: 'tie'; ids: string[]; reason: SuggestionReason }
 
-const decided = (ids: string[], reason: SuggestionReason): Suggestion =>
+const decided = (ids: string[], reason: SuggestionReason): ContextSuggestion =>
   ids.length === 1 ? { kind: 'single', id: ids[0]!, reason } : { kind: 'tie', ids, reason }
 
 /** Ticket vor Feature vor Branch oder Worktree vor letzter Verwendung; ein Vorschlag aktiviert nichts. */
-export function suggestContext(candidates: readonly Candidate[]): Suggestion {
+export function suggestContext(candidates: readonly Candidate[]): ContextSuggestion {
   for (const reason of ['ticket', 'feature', 'checkout'] as const) {
     const ids = candidates.filter((candidate) => candidate[reason]).map((candidate) => candidate.id)
     if (ids.length) return decided(ids, reason)

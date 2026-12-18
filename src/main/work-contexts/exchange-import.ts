@@ -31,7 +31,7 @@ import { fileOf, targetOf, type ExchangeFiles, type Project, type Refusal } from
 type Access<T> = Promise<WorkContextAccess<T>>
 type ProjectOf = (environment: string) => Promise<Project | Refusal>
 
-export interface ImportInput {
+interface ImportInput {
   /** Gleiche ID mit gleichem Inhalt wirkt einmal (D23). */
   operationId: string
   decisions: ExchangeDecision[]

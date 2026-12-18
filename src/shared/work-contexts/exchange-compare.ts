@@ -39,7 +39,7 @@ export type Agreed = v.InferOutput<typeof agreedSchema>
 
 /** Warum ohne manuelle Prüfung kein Abgleich möglich ist. */
 export const MANUAL_CAUSES = ['format', 'other-context', 'duplicate', 'unmarked', 'unknown'] as const
-export type ManualCause = (typeof MANUAL_CAUSES)[number]
+type ManualCause = (typeof MANUAL_CAUSES)[number]
 
 /** Was die Datei gegenüber der Basis an einem Teil tat; `conflict`: beide Seiten oder ohne Basis. */
 export const COMPARE_CHANGES = ['added', 'changed', 'removed', 'conflict'] as const
@@ -61,7 +61,7 @@ export interface CompareItem {
 export type ExchangeComparison = { manual: ManualCause } | { items: CompareItem[]; ignored: number; agreed: Agreed }
 
 /** Eine geglättete Fassung: Titel und je Eintrag Abschnitt und Text. */
-export interface Normalized {
+interface Normalized {
   title: string
   entries: ReadonlyMap<string, { section: string; text: string }>
 }
@@ -207,7 +207,7 @@ export function compareExchange(input: CompareInput): ExchangeComparison {
 }
 
 /** Die Wahl je Teil: lokale Fassung, Dateifassung oder eine Kombination mit eigenem Text. */
-export const exchangeDecisionSchema = v.union([
+const exchangeDecisionSchema = v.union([
   v.object({ key: v.pipe(v.string(), v.maxLength(64)), choice: v.picklist(['local', 'file']) }),
   v.object({
     key: v.pipe(v.string(), v.maxLength(64)),

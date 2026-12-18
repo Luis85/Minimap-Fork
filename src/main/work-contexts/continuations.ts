@@ -19,7 +19,7 @@ import type { WorkContextStore } from '../ports/work-context-store'
 import {
   always,
   inProjectOf,
-  nothing,
+  noSettle,
   recipientOf,
   gateRefusal,
   settledAs,
@@ -59,7 +59,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
-      if ('reason' in project) return { draft, allowed: always, settle: nothing }
+      if ('reason' in project) return { draft, allowed: always, settle: noSettle }
       const { projectId } = project
       const recipient = recipientOf(item.snapshot)
       const { commandId } = draft
@@ -67,7 +67,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
       // Eine Sperre zeigt die Übergabe selbst; der Auftrag gilt als neu zu prüfen, nicht als Frage
       // des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzen würde.
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-      if (reserved.value.kind !== 'ready') return { draft, allowed: always, settle: nothing }
+      if (reserved.value.kind !== 'ready') return { draft, allowed: always, settle: noSettle }
       const { text, contextId, derivationId } = reserved.value
       const settle: Settle = async (reply) => {
         await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply))

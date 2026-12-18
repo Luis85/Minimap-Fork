@@ -15,7 +15,7 @@ export type LifecycleState = (typeof LIFECYCLE_STATES)[number]
 export const lifecycleStateSchema = v.picklist(LIFECYCLE_STATES)
 
 /** Was der Nutzer am Zustand tun kann; `resume` gilt für pausierte und abgeschlossene Stände. */
-export const LIFECYCLE_ACTIONS = ['pause', 'resume', 'complete', 'archive', 'restore'] as const
+const LIFECYCLE_ACTIONS = ['pause', 'resume', 'complete', 'archive', 'restore'] as const
 export type LifecycleAction = (typeof LIFECYCLE_ACTIONS)[number]
 export const lifecycleActionSchema = v.picklist(LIFECYCLE_ACTIONS)
 
@@ -46,7 +46,7 @@ export const lifecycleActions = (lifecycle: Lifecycle): LifecycleAction[] =>
   LIFECYCLE_ACTIONS.filter((action) => nextLifecycle(lifecycle, action))
 
 /** Wer schreibt: der Nutzer selbst oder etwas anderes (Agent, ungeklärte Identität, Automatik). */
-export type WriterKind = 'user' | 'other'
+type WriterKind = 'user' | 'other'
 
 /**
  * Ob der bestätigte Inhalt in diesem Zustand geändert werden darf; `paused` und `closed` sind die
@@ -59,7 +59,7 @@ export function lifecycleBlocks(state: LifecycleState, writer: WriterKind): 'pau
 
 /** Wie eine Session mit neuen Fassungen einer Wissensquelle umgeht (D14, D33; Ticket 63). */
 export const SOURCE_MODES = ['dynamic', 'fixed'] as const
-export type SourceMode = (typeof SOURCE_MODES)[number]
+type SourceMode = (typeof SOURCE_MODES)[number]
 
 /** Die Vorbelegung für eine neue Quelle: aktiv dynamisch, sonst fest (D33). */
 export const sourceDefault = (state: LifecycleState): SourceMode => (state === 'active' ? 'dynamic' : 'fixed')

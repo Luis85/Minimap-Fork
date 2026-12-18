@@ -27,7 +27,7 @@ const COMPACTION_STATES = ['requested', 'completed', 'interrupted', 'failed', 'u
 /** So viele Einträge behält das Protokoll je Session; ältere fallen weg. */
 export const COMPACTION_LOG_LIMIT = 50
 
-export const compactionRecord = v.strictObject({
+const compactionRecord = v.strictObject({
   id: identifier,
   trigger: v.picklist(COMPACTION_TRIGGERS),
   state: v.picklist(COMPACTION_STATES),

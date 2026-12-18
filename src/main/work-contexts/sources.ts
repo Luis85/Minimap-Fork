@@ -24,7 +24,7 @@ import type { WorkContextStore } from '../ports/work-context-store'
 import {
   always,
   inProjectOf,
-  nothing,
+  noSettle,
   recipientOf,
   gateRefusal,
   settledAs,
@@ -86,12 +86,12 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
-      if ('reason' in project) return { draft, allowed: always, settle: nothing }
+      if ('reason' in project) return { draft, allowed: always, settle: noSettle }
       const { projectId } = project
       const recipient = recipientOf(item.snapshot)
       const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-      if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: nothing }
+      if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: noSettle }
       const { items } = reserved.value
       const settle: Settle = async (reply) => {
         await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))

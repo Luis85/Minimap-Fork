@@ -34,7 +34,7 @@ export function choiceOf(state: DecisionState, item: CompareRow): Choice | undef
 }
 
 /** Der Vorschlag für eine Kombination: beide Fassungen, gleich gewichtet, ohne Wiederholung. */
-export function combinedText(item: CompareRow): string {
+function combinedText(item: CompareRow): string {
   const texts = [...new Set([item.local, item.file].filter((text): text is string => !!text))]
   return texts.join(item.part === 'title' ? ' ' : '\n\n')
 }

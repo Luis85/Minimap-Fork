@@ -46,7 +46,7 @@ const entryOriginSchema = v.object({
   author: v.optional(label),
   revision
 })
-export type EntryOrigin = v.InferOutput<typeof entryOriginSchema>
+type EntryOrigin = v.InferOutput<typeof entryOriginSchema>
 
 /** Offene Vorschläge und die Herkunft der heutigen Fassungen eines Stands, nur für den Nutzer. */
 export const contributionsSchema = v.object({

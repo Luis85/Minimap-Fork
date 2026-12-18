@@ -8,7 +8,7 @@ import {
   type ContextUse,
   type Relation,
   type SessionLink,
-  type Suggestion,
+  type ContextSuggestion,
   type SuggestionReason
 } from '../../../shared/work-contexts/session-links'
 import type { DeletedRef } from '../../../shared/work-contexts/deletion'
@@ -27,7 +27,7 @@ export interface Preview {
 }
 
 /** Was am Eingabefeld einer Session steht. */
-export type Composer =
+type Composer =
   | { kind: 'none' }
   | { kind: 'choice'; ids: string[]; reason: SuggestionReason }
   | { kind: 'link'; link: SessionLink; relation: Relation; preview: Preview | undefined }
@@ -134,7 +134,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     return settle(api.workContexts.attachSession({ contextId: id, session, origin, ...(attached && { attached }) }))
   }
   /** Ein Vorschlag aktiviert nichts: Er bereitet höchstens einen entfernbaren Anhang vor. */
-  async function begin(session: string, suggestion: Suggestion) {
+  async function begin(session: string, suggestion: ContextSuggestion) {
     if (suggestion.kind === 'single') return attach(session, suggestion.id, true)
     if (suggestion.kind === 'tie') choices.set(session, { ids: suggestion.ids, reason: suggestion.reason })
     return true

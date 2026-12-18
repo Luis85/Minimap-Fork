@@ -32,7 +32,7 @@ export function toolChannel(capabilities: { value: NativeCapabilities } | { reas
  * Was eine Session technisch nutzen kann, getrennt von ihren Rechten: Werkzeuge nur bei bestätigter
  * Fähigkeit, der Textweg immer. Welche Stände und Abschnitte zugänglich sind, sagt erst die Prüfung.
  */
-export interface ToolOffer {
+interface ToolOffer {
   channel: ToolChannel
   operations: AgentOperation[]
   text: 'available'
