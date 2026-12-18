@@ -35,6 +35,12 @@ export interface ImportEntry {
   body: string
 }
 
+/** Ordner einer Quelle, die der Import nie liest, in jeder Tiefe (Spec Entscheidung 9). */
+export const SKIPPED_SOURCE_FOLDERS: readonly string[] = ['.obsidian', '.trash', '.git', 'node_modules']
+
+/** Liest der Import diese Datei? Nur Markdown (`.md`, ohne Groß- und Kleinschreibung). */
+export const isSourceMarkdown = (name: string): boolean => /\.md$/i.test(name)
+
 /** Größer liest der Import keine Frontmatter (wie bei Agentenprofilen). */
 const MAX_FRONTMATTER = 65536
 

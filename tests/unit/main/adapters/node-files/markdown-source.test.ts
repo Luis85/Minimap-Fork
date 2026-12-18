@@ -1,0 +1,71 @@
+/**
+ * Konformität des Node-Adapters zum Port `MarkdownSource`, gegen echte Ordner;
+ * dazu Verweise, die nur das echte Dateisystem kennt. Die Fälle stehen in
+ * `tests/markdown-source/conformance.ts`.
+ */
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { nodeMarkdownSource } from '@src/main/adapters/node-files/markdown-source'
+import { markdownSourceConformance } from '@tests/markdown-source/conformance'
+
+let base: string
+let count = 0
+
+beforeAll(async () => {
+  base = await realpath(await mkdtemp(join(tmpdir(), 'minimap-markdown-source-')))
+})
+afterAll(() => rm(base, { recursive: true, force: true }))
+
+async function contentsOf(root: string): Promise<Record<string, string>> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true })
+  const files = entries.filter((entry) => entry.isFile())
+  return Object.fromEntries(
+    await Promise.all(
+      files.map(async (entry) => {
+        const path = join(entry.parentPath, entry.name)
+        return [relative(root, path), (await readFile(path)).toString('base64')] as const
+      })
+    )
+  )
+}
+
+async function tree(files: Record<string, string | Uint8Array>): Promise<string> {
+  const root = join(base, `fall-${++count}`)
+  await mkdir(root)
+  for (const [path, content] of Object.entries(files)) {
+    const target = join(root, ...path.split('/'))
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, content)
+  }
+  return root
+}
+
+markdownSourceConformance('node:fs', async (files) => {
+  const root = await tree(files)
+  return {
+    source: nodeMarkdownSource,
+    at: (path) => absolutePath(join(root, ...path.split('/'))),
+    contents: () => contentsOf(root)
+  }
+})
+
+describe('MarkdownSource (node:fs) mit Verweisen', () => {
+  it('folgt keinem Verweis auf eine Datei oder einen Ordner', async () => {
+    const root = await tree({ 'src/a.md': 'A', 'draussen/geheim.md': 'G' })
+    try {
+      await symlink(join(root, 'draussen'), join(root, 'src', 'link'), 'junction')
+      await symlink(join(root, 'draussen', 'geheim.md'), join(root, 'src', 'datei.md'))
+    } catch {
+      // Ohne Recht auf Verweise (Windows ohne Entwicklermodus) bleibt nur der Verweis auf den Ordner, oder keiner.
+    }
+    const read = await nodeMarkdownSource.readMarkdown(absolutePath(join(root, 'src')), {
+      maxFiles: 10,
+      maxFileBytes: 100,
+      maxTotalBytes: 1000
+    })
+    expect(read).toEqual({ files: [{ path: 'a.md', text: 'A' }], skipped: [] })
+  })
+})
