@@ -21,7 +21,7 @@ export interface ProjectFile {
 
 export const DEFAULT_PORT = 47615
 /** In der Form des echten Tokens (`mm_` und 43 Zeichen base64url). */
-export const TOKEN = 'mm_7Qf2xK9vR4tLp8WbN3cZ6hJdQe1Ys5Ua0Ig7Ko2Mn4Pr6T'
+export const TOKEN = 'mm_7Qf2xK9vR4tLp8WbN3cZ6hJdQe1Ys5Ua0Ig7Ko2Mn4P'
 
 const TOOLS: Record<SharedServer, readonly string[]> = {
   extensions: [

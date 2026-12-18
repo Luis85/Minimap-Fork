@@ -37,6 +37,16 @@ describe('Einstellungen › MCP-Server (mcp-server/07)', () => {
     expect(wrapper.get('.state').text()).toBe('gestoppt')
   })
 
+  it('scheitert das Lesen des Tokens, stehen Zustand und Server trotzdem da; „Kopieren“ wartet', async () => {
+    const api = createFakeApi({ host: { id: 'linux' } })
+    api.answer(contract.mcpEndpoint.state, () => ({ state: 'running', port: 47615 }))
+    api.answer(contract.mcpEndpoint.token, () => Promise.reject(new Error('kaputt')))
+    const { wrapper } = mountWithApp(SettingsMcpServerGroup, { api })
+    await flushPromises()
+    expect(wrapper.get('.state').text()).toBe('läuft auf Port 47615')
+    expect(wrapper.get<HTMLButtonElement>('.token button').element.disabled).toBe(true)
+  })
+
   it('unter Windows die Zeile für PowerShell, nach dem System des Fensters', async () => {
     const { wrapper } = await group('win32')
     expect(wrapper.get('.token-line').text()).toBe('$env:MINIMAP_MCP_TOKEN = "mm_7Qf2••••••••••"')

@@ -1,6 +1,6 @@
 # Clickdummy: Einstellungsgruppe „MCP-Server“ (mcp-server/02)
 
-Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispieldaten von `npm run dev:web`) mit der echten Seite Einstellungen. Neu ist die Gruppe **MCP-Server** direkt nach „Erweiterungen“, mit den Abschnitten aus Q19: **Endpunkt**, **Server**, **Im Projekt**, **Ohne laufende App (stdio)**. Grundlage: [Spec](../../spec.md) Q2 bis Q5, Q9, Q10, Q13, Q14, Q19, Q20.
+Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispieldaten von `npm run dev:web`) mit der echten Seite Einstellungen. Neu ist die Gruppe **MCP-Server** direkt nach „Erweiterungen“, mit den Abschnitten aus Q19: **Endpunkt**, **Server**, **Im Projekt**, **Ohne laufende App (stdio)**. Seit Ticket 07 sind *Endpunkt* und *Server* die echte Gruppe der App; *Im Projekt* (08) und *stdio* (09) bleiben Entwürfe, die der Rahmen an ihr Ende hängt. Grundlage: [Spec](../../spec.md) Q2 bis Q5, Q9, Q10, Q13, Q14, Q19, Q20.
 
 ## Öffnen
 
@@ -46,13 +46,13 @@ Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispield
 
 ## Was echt ist, was erfunden
 
-- **Echt:** Fenster, Seite Einstellungen mit ihren Gruppen, Stile (`settings.css`, `dialogs.css`, `buttons.css`), `ModalDialog`, `AppIcon`, `DiffBody`/`DiffTable` (Diff wie in der Git-Leiste), die Namen-Stile der Erweiterungen (`extension-names.css`), `InboxConnections.vue` mit dem echten Store über den falschen Transport, der Hinweisstapel (`receiveNotice`), die Navigation (`useSidebarActions`).
-- **Entwürfe (ziehen beim Bau nach `src/`):** `SettingsMcpServer.vue` (Gruppe, 07), `McpEndpoint.vue` (07), `McpServerRow.vue` (07), `McpProject.vue` mit Diff-Dialog (08), `texte.ts` (Katalog de und en, zieht nach `src/shared/i18n/*/mcp-server.ts`).
-- **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `daten.ts` (Server, Clients, Aufrufe, `.mcp.json`, Zeilen-Diff). Einen Vertrag gibt es noch nicht (03, 06, 08); die Kanäle im Protokoll (`mcp-endpoint.start`, `mcp-endpoint.stop`, `mcp-endpoint.renew-token`, `mcp-server.set-enabled`, `mcp-server.disconnect`, `mcp-project.set-up`, `mcp-project.remove`, `settings.set` mit `mcpEndpoint.*`) sind Vorschläge.
+- **Echt:** Fenster, Seite Einstellungen mit ihren Gruppen, seit 07 die Gruppe „MCP-Server“ mit *Endpunkt* und *Server* (`src/renderer/src/components/mcp-server/`, `SettingsMcpServerGroup.vue`) und dem Store `mcp-endpoint` über den falschen Transport, Stile (`settings.css`, `dialogs.css`, `buttons.css`), `ModalDialog`, `AppIcon`, `DiffBody`/`DiffTable` (Diff wie in der Git-Leiste), die Namen-Stile (`ui/item-names.css`), `InboxConnections.vue` mit dem echten Store über den falschen Transport, der Hinweisstapel (`receiveNotice`), die Navigation (`useSidebarActions`).
+- **Entwürfe (ziehen beim Bau nach `src/`):** `McpProject.vue` mit Diff-Dialog (08), der Abschnitt *stdio* in `Einstellungen.vue` (09), `texte.ts` (ihre Texte, de und en; ziehen nach `src/shared/i18n/{de,en}/mcp-server.ts`). `SettingsMcpServer.vue`, `McpEndpoint.vue` und `McpServerRow.vue` sind mit 07 nach `src/` gezogen.
+- **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `endpunkt.ts` (der Hauptprozess des Endpunkts: beantwortet `mcp-endpoint.*` und meldet Wechsel), `daten.ts` (Bild der Überwachung in der Form des Vertrags, `.mcp.json`, Zeilen-Diff). Endpunkt und Server schreiben über den echten Vertrag (`mcp-endpoint.start`, `.stop`, `.renew-token`, `.disconnect`, `settings.set` mit `mcpEndpointPort`, `mcpEndpointAutoStart`, `mcpServerExtensions`, `mcpServerInbox`); `mcp-project.set-up` und `mcp-project.remove` sind Vorschläge für 08.
 
 ## Abweichungen zur App
 
-- `SETTINGS_GROUPS` kennt die Gruppe noch nicht (07). Der Rahmen hängt einen Abschnitt nach „Erweiterungen“ und eine Zeile in die Gliederung ein; die Gliederung markiert darum beim Rollen weiter „Erweiterungen“ als sichtbar.
 - Ein Wechsel des Zustands setzt alles auf die Daten des Zustands zurück.
 - „Starten“ trifft nur im Zustand „Port belegt“ wieder auf den belegten Port.
+- Die Zustände `#details` und `#token-erneuern` klicken nach dem Wechsel „Details“ beziehungsweise „Token erneuern …“ an.
 - Der Knopf „Prototyp“ unten rechts gehört nicht zur App und kann bei schmalen Fenstern den Fuß eines Dialogs verdecken.

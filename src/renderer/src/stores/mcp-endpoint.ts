@@ -46,6 +46,7 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
     return stops
   })
 
+  /** Zustand und Bild zusammen, der Token für sich: Scheitert er, steht der Zustand trotzdem da. */
   async function load(): Promise<void> {
     try {
       const [now, seen] = await Promise.all([api.mcpEndpoint.state(), api.mcpEndpoint.monitor(), readToken()])
@@ -57,7 +58,11 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
   }
 
   async function readToken(): Promise<void> {
-    token.value = (await api.mcpEndpoint.token()).token
+    try {
+      token.value = (await api.mcpEndpoint.token()).token
+    } catch (error) {
+      reportError('Token lesen', error)
+    }
   }
 
   /** Start, Stopp und neuer Versuch; das Ergebnis ist der Zustand danach. */
@@ -71,10 +76,14 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
 
   /** „Token erneuern“ trennt alle Verbindungen; scheitert das Schreiben, gilt der alte weiter (ruhiger Hinweis). */
   async function renewToken(): Promise<void> {
+    await renew()
+    await readToken()
+  }
+
+  async function renew(): Promise<void> {
     try {
       const renewed = await api.mcpEndpoint.renewToken()
       if ('reason' in renewed) useNoticesStore().showNotice(m().mcpServer.renew.failed)
-      await readToken()
     } catch (error) {
       reportError('Token erneuern', error)
     }
