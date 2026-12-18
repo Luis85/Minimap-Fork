@@ -5,6 +5,7 @@
  * das Gateway mit einem Controller nach Wahl (Fake oder Buch aus 01).
  */
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -45,6 +46,7 @@ export async function startHarness(controller: InteractionController) {
     now: () => 1_000,
     token: () => `token-${++tokens}`,
     platform: pathPlatformFor(process.platform),
+    canonical: (path) => realpath(path).catch(() => undefined),
     controller
   })
   const host = interactionsToolHost({
@@ -89,9 +91,9 @@ export async function startHarness(controller: InteractionController) {
     return agent
   }
 
-  /** Ein neuer Lauf: Grant für Session und Lauf, Token eingelöst vom MCP-Prozess. */
-  async function agent(sessionId = sessionA, runId = 'run-1', cwd = root): Promise<Agent> {
-    const { token, grant } = gateway.issue({ environmentId: root, root, principal: 'claude', sessionId, runId })
+  /** Ein neuer Lauf: Grant für Session, Lauf und Principal, Token eingelöst vom MCP-Prozess. */
+  async function agent(sessionId = sessionA, runId = 'run-1', cwd = root, principal = 'claude'): Promise<Agent> {
+    const { token, grant } = gateway.issue({ environmentId: root, root, principal, sessionId, runId })
     return agentWith(token, grant, cwd)
   }
 

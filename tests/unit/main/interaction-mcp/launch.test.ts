@@ -55,6 +55,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
     now: () => 0,
     token: () => `token-${++tokens}`,
     platform,
+    canonical: async (path: string) => path,
     controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
   })
   const listen = vi.spyOn(host, 'listen')
@@ -179,6 +180,7 @@ describe('Pipe und Reste', () => {
       now: () => 0,
       token: () => 'neu',
       platform: 'posix',
+      canonical: async (path: string) => path,
       controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
     })
     const launch = createInteractionLaunch({

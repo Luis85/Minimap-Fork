@@ -6,12 +6,13 @@
  * Nutzer sie einschaltet (Q75; die Einstellung folgt mit Ticket 10).
  */
 import { randomBytes, randomUUID } from 'node:crypto'
+import { realpath } from 'node:fs/promises'
 import type { EventEntry, ValueOf } from '../../shared/contract/define'
 import { interactions } from '../../shared/contract/interactions'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import * as v from 'valibot'
 import { eventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
-import { pathPlatformFor } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import type { AppFiles } from '../host'
 import { createInteractionFrame, type InteractionFrame } from '../interaction-frame'
@@ -90,7 +91,9 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(eventIdSchema, fresh('e'))
       },
-      createInteractionStore(appData, Date.now)
+      createInteractionStore(appData, Date.now, (stored, asked) =>
+        sameFolder(stored, asked, pathPlatformFor(parts.platform.id))
+      )
     )
   )
   const platform = pathPlatformFor(parts.platform.id)
@@ -100,6 +103,7 @@ export function composeInteractions(
     now: Date.now,
     token: () => randomBytes(32).toString('base64url'),
     platform,
+    canonical: (path) => realpath(path).catch(() => undefined),
     controller
   })
   const launch =

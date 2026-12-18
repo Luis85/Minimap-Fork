@@ -9,6 +9,11 @@
  * bei Fehlern), bekommt aber `unavailable` statt `unauthorized`: Der Zugang
  * dieses Laufs ist verbraucht, erst ein neuer Lauf bekommt wieder einen.
  *
+ * Den Arbeitsordner, den der MCP-Prozess meldet, vergleicht das Gateway in
+ * kanonischer Form (`canonical`, realpath) mit dem des Laufs, nicht in seiner
+ * Schreibung. Ein fremder Ordner ist `unauthorized`, verbraucht das Token aber
+ * nicht; erst eine gelungene Einlösung bindet es, auch bei zwei gleichzeitigen.
+ *
  * Aufrufe einer Verbindung laufen nebeneinander: Ein Warten von bis zu 30 s
  * hält weder andere Aufrufe noch `cancel` auf. `cancel`, das Ende der
  * Verbindung und `revoke` brechen über das `AbortSignal` des Controllers ab.
@@ -48,6 +53,8 @@ interface InteractionGatewayParts {
   /** Ein neues Token: 32 zufällige Bytes. */
   token(): string
   platform: PathPlatform
+  /** Die kanonische Form eines Ordners (realpath); `undefined`, wenn es ihn nicht gibt. */
+  canonical(path: string): Promise<string | undefined>
   controller: InteractionController
 }
 
@@ -82,12 +89,27 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
   const running = new Map<string, Set<AbortController>>()
   let counter = 0
 
-  function redeem(message: { token: string; cwd: string }): InteractionGrant | Refusal<'unauthorized' | 'unavailable'> {
-    if (grants.has(spent.get(message.token) ?? '')) return refuse('unavailable')
-    const grant = grants.get(tokens.get(message.token) ?? '')
+  /** Das Token gilt noch: ein ausgegebener Grant in der Einlösefrist; ein schon eingelöstes ist `unavailable`. */
+  function issuedFor(token: string): InteractionGrant | Refusal<'unauthorized' | 'unavailable'> {
+    if (grants.has(spent.get(token) ?? '')) return refuse('unavailable')
+    const grant = grants.get(tokens.get(token) ?? '')
+    if (grant?.state === 'issued' && parts.now() <= grant.expiresAt) return grant
+    tokens.delete(token)
+    return refuse('unauthorized')
+  }
+
+  async function redeem(message: {
+    token: string
+    cwd: string
+  }): Promise<InteractionGrant | Refusal<'unauthorized' | 'unavailable'>> {
+    const issued = issuedFor(message.token)
+    if ('reason' in issued) return issued
+    const [root, cwd] = await Promise.all([parts.canonical(issued.root), parts.canonical(message.cwd)])
+    // Während des Wartens kann eine andere Verbindung eingelöst oder der Lauf geendet haben.
+    const grant = issuedFor(message.token)
+    if ('reason' in grant) return grant
+    if (!root || !cwd || !containsPath(root, cwd, parts.platform)) return refuse('unauthorized')
     tokens.delete(message.token)
-    if (!grant || grant.state !== 'issued' || parts.now() > grant.expiresAt) return refuse('unauthorized')
-    if (!containsPath(grant.root, message.cwd, parts.platform)) return refuse('unauthorized')
     grant.state = 'bound'
     spent.set(message.token, grant.id)
     return grant
@@ -113,7 +135,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     async function answerOf(message: v.InferOutput<typeof interactionPipeRequestSchema>): Promise<InteractionAnswer> {
       if (message.op === 'redeem') {
         if (bound) return refuse('unauthorized')
-        const grant = redeem(message)
+        const grant = await redeem(message)
         if ('reason' in grant) return grant
         bound = grant
         return { value: { bound: true } }
