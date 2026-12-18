@@ -3,9 +3,25 @@
  * die Umgebung des Fensters (S8); geschrieben wird nur hier im Hauptprozess
  * (S2). Nach dem Schreiben liest der Wächter des Fensters gleich neu. Die
  * Token-Blöcke der verknüpften Prototypen (design-systems/08) leben so lange
- * wie die Routen.
+ * wie die Routen. Anlegen, Importieren, Duplizieren und Verknüpfen
+ * (design-systems/06): Eine Datei außerhalb des Projekts liest der Import nur,
+ * wenn die Dateiwahl dieses Fensters sie eben geliefert hat.
  */
+import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import { DESIGN_FILE } from '../../../shared/studio/design-system'
 import { studioDesignSystems } from '../../../shared/contract/studio-design-systems'
+import type { Refused } from '../../../shared/file-problem'
+import type { StudioWriteReason } from '../../../shared/studio/model'
+import {
+  createDesignSystemFolder,
+  duplicateDesignSystem,
+  importDesignSystem,
+  linkDesignSystem,
+  readProjectDesign,
+  type NewDesignSystem
+} from '../../studio/design-systems-create'
+import { MAX_DESIGN_BYTES } from '../../studio/design-systems-read'
+import { readDesignText } from '../../studio/design-system-text'
 import {
   createDesignSystemWorktrees,
   createDesignSystemsWatch,
@@ -17,6 +33,8 @@ import {
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import type { AppData } from '../../ports/app-data'
+import type { WindowConnection } from '../../ports/connection'
+import type { DialogHost } from '../../ports/host-dialog'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -40,7 +58,16 @@ interface StudioDesignSystemsParts {
   terminals: Pick<Terminals, 'isChanging'>
   /** Abstand des Nachsehens, solange Token-Blöcke warten; im Test klein. */
   pollMs?: number
+  /** „Andere Datei …“ beim Importieren (design-systems/06). */
+  dialog: Pick<DialogHost, 'chooseFile'>
+  /** Die Uhr beim Anlegen; im Test fest. */
+  now?: () => Date
 }
+
+/** So viele Dateien aus der Dateiwahl merkt sich die Route, bis eine importiert ist. */
+const MAX_CHOSEN = 20
+
+type Created = { ok: true } | Refused<StudioWriteReason>
 
 export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignSystemsParts): Disposable {
   const { files, registry } = parts
@@ -69,6 +96,34 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     worktreeOf: createDesignSystemWorktrees({ files, sources }),
     tokenBlocks
   })
+  const now = parts.now ?? (() => new Date())
+  /** Was die Dateiwahl je Fenster geliefert hat: Nur das liest der Import außerhalb des Projekts. */
+  const chosen = new Map<number, string[]>()
+
+  /** Führt das Anlegen in der Umgebung des Fensters aus und liest danach gleich neu. */
+  async function create(
+    sender: WindowConnection,
+    fields: { id: string; record: string; name: string },
+    action: (environment: AbsolutePath, system: NewDesignSystem) => Promise<Created>
+  ): Promise<Created> {
+    const environment = registry.environmentOf(sender)?.path
+    if (!environment) return { reason: 'no-environment' }
+    const result = await action(environment, { ...fields, createdAt: now().toISOString() })
+    await watch.refresh(sender)
+    return result
+  }
+
+  async function sourceText(
+    sender: WindowConnection,
+    environment: AbsolutePath,
+    source: { project: string } | { chosen: string }
+  ): Promise<{ text: string } | Refused<StudioWriteReason>> {
+    if ('project' in source) return readProjectDesign(files, environment, source.project)
+    if (!chosen.get(sender.pageId)?.includes(source.chosen)) return { reason: 'outside' }
+    const text = await files.readTextAt(absolutePath(source.chosen), MAX_DESIGN_BYTES, { follow: true })
+    return text === undefined ? { reason: 'not-text' } : { text }
+  }
+
   const area = router.area(studioDesignSystems, {
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)
@@ -80,6 +135,33 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
       const result = await setDefaultDesignSystem(files, environment, id, version)
       await watch.refresh(sender)
       return result
+    },
+    create: ({ id, record, name }, sender) =>
+      create(sender, { id, record, name }, (environment, system) =>
+        createDesignSystemFolder(files, environment, system)
+      ),
+    import: ({ id, record, name, source }, sender) =>
+      create(sender, { id, record, name }, async (environment, system) => {
+        const read = await sourceText(sender, environment, source)
+        if ('reason' in read) return read
+        return importDesignSystem(files, environment, system, read.text)
+      }),
+    duplicate: ({ id, record, name, from }, sender) =>
+      create(sender, { id, record, name }, (environment, system) =>
+        duplicateDesignSystem(files, environment, system, from)
+      ),
+    link: ({ id, record, name, path }, sender) =>
+      create(sender, { id, record, name }, (environment, system) => linkDesignSystem(files, environment, system, path)),
+    chooseFile: async (_input, sender) => {
+      if (!registry.environmentOf(sender)) return { reason: 'no-environment' }
+      const path = await parts.dialog.chooseFile(sender, { name: DESIGN_FILE, extensions: ['md'] })
+      if (path === null) return { reason: 'cancelled' }
+      const text = await files.readTextAt(absolutePath(path), MAX_DESIGN_BYTES, { follow: true })
+      if (text === undefined) return { reason: 'unreadable' }
+      chosen.set(sender.pageId, [...(chosen.get(sender.pageId) ?? []), path].slice(-MAX_CHOSEN))
+      const read = readDesignText(text)
+      const name = 'reason' in read ? read.name : read.tokens.name
+      return { path, ...(name !== undefined && { name }) }
     }
   })
   return {

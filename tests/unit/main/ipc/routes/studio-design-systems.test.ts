@@ -54,6 +54,7 @@ describe('Route der Designsysteme (design-systems/03)', () => {
           listedAfresh: async (id) => (listed[id] ? { status: listed[id] } : undefined)
         },
         terminals: { isChanging: () => false },
+        dialog: { chooseFile: vi.fn(async () => null) },
         pollMs: 10
       })
     )

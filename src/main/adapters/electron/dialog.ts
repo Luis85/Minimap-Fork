@@ -20,6 +20,7 @@ export function electronDialog(windowOfPage: (page: WindowConnection) => BaseWin
     },
 
     chooseExecutable: (page) => choose(windowOf(page), { properties: ['openFile'] }),
+    chooseFile: (page, filter) => choose(windowOf(page), { properties: ['openFile'], filters: [filter] }),
     chooseFolder: (page) => choose(windowOf(page), { properties: ['openDirectory', 'createDirectory'] }),
 
     fatal(title, detail) {
