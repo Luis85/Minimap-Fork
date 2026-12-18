@@ -240,6 +240,33 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect((await preview()).state).toBe('protected')
   })
 
+  it('lässt von zwei gleichzeitigen Exporten nur den ersten schreiben und hält den zweiten an', async () => {
+    valueOf(await write(await preview()))
+    const none = { sections: [], derivations: [] }
+    const [first, second] = [await preview(none), await preview()]
+    const update = files.update
+    let entered!: () => void
+    let release!: () => void
+    const inside = new Promise<void>((resolve) => (entered = resolve))
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    files.update = (async (...args: Parameters<typeof update>) => {
+      entered()
+      await gate
+      return update(...args)
+    }) as typeof files.update
+    const one = write(first, none)
+    await inside
+    const two = write(second)
+    // Der zweite Versuch hat Zeit, Vorschau und Bestand zu lesen, während der erste die Datei ersetzt.
+    for (let tick = 0; tick < 20; tick++) await new Promise((resolve) => setTimeout(resolve, 0))
+    release()
+    expect(valueOf(await one)).toMatchObject({ kind: 'written' })
+    expect(valueOf(await two)).toEqual({ kind: 'stopped', cause: 'file' })
+    files.update = update
+    expect(file()).not.toContain('Export sicher machen')
+    expect((await preview(none)).state).toBe('same')
+  })
+
   it('gleicht einen ungewissen Ausgang vor der Wiederholung ab', async () => {
     const shown = await preview()
     const update = files.update

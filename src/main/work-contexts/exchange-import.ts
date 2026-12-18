@@ -24,6 +24,7 @@ import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { TextVersion } from '../ports/environment-files'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { FactFiles } from './checkout-facts'
+import { oneExchangeAtATime } from './exchange-queue'
 import { baseFor, namedRows, reconcileOf } from './exchange-reconcile'
 import { fileOf, targetOf, type ExchangeFiles, type Project, type Refusal } from './exchange-target'
 
@@ -154,38 +155,40 @@ export function importMethods(
       const computed = await compute(environment, id, checkoutId)
       return 'value' in computed ? { value: computed.value.preview } : computed
     },
-    async importApply(environment, id, checkoutId, { operationId, decisions, expect }) {
-      const computed = await compute(environment, id, checkoutId)
-      if (!('value' in computed)) return computed
-      const { preview, items, projectId } = computed.value
-      const stopped = (cause: ImportStop) => ({ value: { kind: 'stopped' as const, cause } })
-      const moved = drift(expect, preview.expect)
-      if (moved) return stopped(moved)
-      if (preview.state !== 'changes' && preview.state !== 'same') return stopped('manual')
-      const revision = preview.expect.revision
-      const plan = importChanges(items, decisions, revision, () => crypto.randomUUID())
-      if (!plan) return stopped('undecided')
-      let current = revision
-      let conflicts = 0
-      if (plan.changes.length || plan.title !== undefined) {
-        const change = {
-          operationId,
-          base: revision,
-          titleBase: revision,
-          changes: plan.changes,
-          ...(plan.title !== undefined && { title: plan.title }),
-          provenance: { origin: 'user' as const }
+    // Wie der Export je Datei nacheinander: ein offener Versuch wird nie von zwei Fenstern zugleich abgeglichen.
+    importApply: (environment, id, checkoutId, { operationId, decisions, expect }) =>
+      oneExchangeAtATime(id, checkoutId, async () => {
+        const computed = await compute(environment, id, checkoutId)
+        if (!('value' in computed)) return computed
+        const { preview, items, projectId } = computed.value
+        const stopped = (cause: ImportStop) => ({ value: { kind: 'stopped' as const, cause } })
+        const moved = drift(expect, preview.expect)
+        if (moved) return stopped(moved)
+        if (preview.state !== 'changes' && preview.state !== 'same') return stopped('manual')
+        const revision = preview.expect.revision
+        const plan = importChanges(items, decisions, revision, () => crypto.randomUUID())
+        if (!plan) return stopped('undecided')
+        let current = revision
+        let conflicts = 0
+        if (plan.changes.length || plan.title !== undefined) {
+          const change = {
+            operationId,
+            base: revision,
+            titleBase: revision,
+            changes: plan.changes,
+            ...(plan.title !== undefined && { title: plan.title }),
+            provenance: { origin: 'user' as const }
+          }
+          const written = await store.update(projectId, id, change, { recipient: user, at: now() })
+          if (!('value' in written)) return written
+          current = written.value.revision
+          const touched = new Set(plan.changes.map((item) => (item.kind === 'add' ? item.entry.id : item.id)))
+          conflicts = written.value.conflicts.filter((item) =>
+            item.entryId === null ? plan.title !== undefined : touched.has(item.entryId)
+          ).length
         }
-        const written = await store.update(projectId, id, change, { recipient: user, at: now() })
-        if (!('value' in written)) return written
-        current = written.value.revision
-        const touched = new Set(plan.changes.map((item) => (item.kind === 'add' ? item.entry.id : item.id)))
-        conflicts = written.value.conflicts.filter((item) =>
-          item.entryId === null ? plan.title !== undefined : touched.has(item.entryId)
-        ).length
-      }
-      await remember(computed.value, id, checkoutId, current)
-      return { value: { kind: 'imported', revision: current, conflicts } }
-    }
+        await remember(computed.value, id, checkoutId, current)
+        return { value: { kind: 'imported' as const, revision: current, conflicts } }
+      })
   }
 }

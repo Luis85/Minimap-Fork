@@ -48,6 +48,7 @@ import {
   type Refusal,
   type Target
 } from './exchange-target'
+import { oneExchangeAtATime } from './exchange-queue'
 import { decidedWrite, reconcileExport, sectionHeading } from './exchange-reconcile'
 import { writeConfirmed } from './exchange-write'
 
@@ -237,46 +238,48 @@ export function exchangeMethods(
       const computed = await compute(environment, id, checkoutId, selection)
       return 'value' in computed ? { value: computed.value.preview } : computed
     },
-    async exportWrite(environment, id, checkoutId, selection, expect, confirm = {}) {
-      const computed = await compute(environment, id, checkoutId, selection)
-      if (!('value' in computed)) return computed
-      const { preview, target, file, included, projectId } = computed.value
-      const stopped = (cause: ExchangeStop) => ({ value: { kind: 'stopped' as const, cause } })
-      const moved = drift(expect, preview.expect)
-      if (moved || !files || !FOLDER) return stopped(moved ?? 'target')
-      if (preview.withdrawn && !confirm.withdraw) return stopped('withdraw')
-      const decided = decidedWrite(computed.value, confirm.decisions ?? [])
-      if ('stop' in decided) return stopped(decided.stop)
-      const { text, base } = decided
-      // Behaltene Abschnitte der Datei gehören mit zur neuen Basis.
-      const kept = preview.choices
-        .map((choice) => choice.section)
-        .filter((key) => decided.sections.includes(sectionExchangeId(id, key)))
-      return writeConfirmed(
-        store,
-        files,
-        { projectId, id, checkoutId },
-        {
-          root: target.root,
-          entry: target.entry,
-          folder: FOLDER,
-          folderMissing: target.key.kind === 'folder-missing',
-          text,
-          file,
-          base,
-          included: { ...included, sections: kept },
-          expect,
-          sameTarget: (resolved) => fits(target.key, keyOf(resolved)),
-          async sameContent() {
-            const again = await documentOf(projectId, id, checkoutId, selection)
-            return (
-              'value' in again &&
-              again.value.material.revision === expect.revision &&
-              textDigest(again.value.text) === expect.digest
-            )
+    // Berechnung und Schreiben je Datei nacheinander: Ein zweites Fenster sieht danach die neue Datei (S-69).
+    exportWrite: (environment, id, checkoutId, selection, expect, confirm = {}) =>
+      oneExchangeAtATime(id, checkoutId, async () => {
+        const computed = await compute(environment, id, checkoutId, selection)
+        if (!('value' in computed)) return computed
+        const { preview, target, file, included, projectId } = computed.value
+        const stopped = (cause: ExchangeStop) => ({ value: { kind: 'stopped' as const, cause } })
+        const moved = drift(expect, preview.expect)
+        if (moved || !files || !FOLDER) return stopped(moved ?? 'target')
+        if (preview.withdrawn && !confirm.withdraw) return stopped('withdraw')
+        const decided = decidedWrite(computed.value, confirm.decisions ?? [])
+        if ('stop' in decided) return stopped(decided.stop)
+        const { text, base } = decided
+        // Behaltene Abschnitte der Datei gehören mit zur neuen Basis.
+        const kept = preview.choices
+          .map((choice) => choice.section)
+          .filter((key) => decided.sections.includes(sectionExchangeId(id, key)))
+        return writeConfirmed(
+          store,
+          files,
+          { projectId, id, checkoutId },
+          {
+            root: target.root,
+            entry: target.entry,
+            folder: FOLDER,
+            folderMissing: target.key.kind === 'folder-missing',
+            text,
+            file,
+            base,
+            included: { ...included, sections: kept },
+            expect,
+            sameTarget: (resolved) => fits(target.key, keyOf(resolved)),
+            async sameContent() {
+              const again = await documentOf(projectId, id, checkoutId, selection)
+              return (
+                'value' in again &&
+                again.value.material.revision === expect.revision &&
+                textDigest(again.value.text) === expect.digest
+              )
+            }
           }
-        }
-      )
-    }
+        )
+      })
   }
 }
