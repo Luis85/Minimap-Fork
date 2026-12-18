@@ -1,6 +1,7 @@
 /** Arbeitsstände (M15, Ticket 57): Lebenszyklus, Archiv, Verknüpfungen und Zuordnung des Ordners. */
 export const workContextLifecycle = {
   state: 'Zustand',
+  menu: (state: string) => `Zustand ${state} ändern`,
   actions: {
     pause: 'Pausieren',
     resume: 'Fortsetzen',

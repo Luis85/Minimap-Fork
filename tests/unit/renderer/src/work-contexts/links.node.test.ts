@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LinkView } from '@src/shared/work-contexts/links'
-import { adoptable, emphasized } from '@src/renderer/src/work-contexts/links'
+import { adoptable, emphasized, linkLabel } from '@src/renderer/src/work-contexts/links'
 
 const link = (status: LinkView['status'], here: boolean): LinkView =>
   ({ id: 'l', kind: 'file', ref: 'a.md', status, here }) as LinkView
@@ -17,4 +17,15 @@ it('hebt geänderte und fehlende Verknüpfungen hervor', () => {
   expect(emphasized(link('missing', true))).toBe(true)
   expect(emphasized(link('current', true))).toBe(false)
   expect(emphasized(link('unknown', false))).toBe(false)
+})
+
+it('zeigt Tickets mit Nummer und Titel, Features mit Titel, sonst den Verweis', () => {
+  const board = {
+    tickets: [{ path: '.scratch/a/issues/84-x.md', number: '84', title: 'Git-Leiste' }],
+    features: [{ path: '.scratch/a', title: 'App-Rahmen' }]
+  }
+  expect(linkLabel({ kind: 'ticket', ref: '.scratch/a/issues/84-x.md' }, board)).toBe('84 · Git-Leiste')
+  expect(linkLabel({ kind: 'feature', ref: '.scratch/a' }, board)).toBe('App-Rahmen')
+  expect(linkLabel({ kind: 'branch', ref: 'feature/git' }, board)).toBe('feature/git')
+  expect(linkLabel({ kind: 'ticket', ref: 'unbekannt.md' }, board)).toBe('unbekannt.md')
 })

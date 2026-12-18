@@ -11,6 +11,8 @@ const drafted = 'Noch offen: englische Texte'
 // Ohne gewählte Vorlage legt „Anlegen“ eine Feature-Entwicklung an; Einträge gehen ins Ziel (Ticket 54).
 const entry = (index) => byRole('textbox', `Ziel und Beschreibung, Eintrag ${index}`)
 const addEntry = () => byRole('button', 'Eintrag in Ziel und Beschreibung')
+// Der Inhalt steht lesbar da; der Stift öffnet den Abschnitt zum Bearbeiten (Clickdummy).
+const editGoal = () => byRole('button', 'Ziel und Beschreibung bearbeiten')
 // ohne Namen: das Zustandswort steht als Text in der Kopfzeile des Editors
 const status = () => find('.work-context-editor .meta')
 const sidebarList = () => byRole('list', 'Arbeitsstände des Projekts')
@@ -20,11 +22,11 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     /*
      * 1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände → Bereich gewählt, Überschrift „Arbeitsstände“.
      * 2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
-     * 3. „Eintrag hinzufügen“ im Ziel, Text tippen → „Entwurf gesichert“.
+     * 3. Ziel mit dem Stift öffnen, „Eintrag hinzufügen“, Text tippen → „Entwurf gesichert“.
      * 4. „Bestätigen“ → „Bestätigt · Version 2“.
      * 5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
      * 6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
-     * 7. Den Stand öffnen → bestätigter Text und Entwurf sind da, der Zustand nennt den Entwurf.
+     * 7. Den Stand öffnen → bestätigter Text und Entwurf sind da (der Entwurf hält das Ziel offen), der Zustand nennt den Entwurf.
      */
     test('Bestätigter Inhalt und offener Entwurf stehen nach dem Neustart wieder im Editor', async () => {
       test.setTimeout(120_000)
@@ -45,6 +47,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       })
 
       await test.step('Eintrag hinzufügen und tippen: als Entwurf gesichert', async () => {
+        await editGoal().click()
         await addEntry().click()
         await entry(1).click()
         await keys(confirmed)

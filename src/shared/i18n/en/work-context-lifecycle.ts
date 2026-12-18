@@ -1,6 +1,7 @@
 /** Work contexts (M15, ticket 57): lifecycle, archive, links and folder assignment. */
 export const workContextLifecycle = {
   state: 'State',
+  menu: (state: string) => `Change state ${state}`,
   actions: {
     pause: 'Pause',
     resume: 'Resume',

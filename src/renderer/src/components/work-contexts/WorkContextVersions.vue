@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Die Versionen eines Arbeitsstands im Editor (M15, Ticket 56; Clickdummy 07): aufklappbar unter dem
- * Inhalt, neueste zuerst, je mit Meilenstein, Urheber und Zeitpunkt. Je Version: Meilenstein benennen,
+ * Die Versionen eines Arbeitsstands im Editor (M15, Ticket 56; Clickdummy 07): ein eigener Reiter,
+ * neueste zuerst, je mit Meilenstein, Urheber und Zeitpunkt. Je Version: Meilenstein benennen,
  * mit der aktuellen vergleichen, wiederherstellen (öffnet den Vergleich beim Umfang). Der Fokus folgt
  * der Aktion und kehrt beim Abbrechen oder Schließen zur auslösenden Zeile zurück.
  */
@@ -21,7 +21,6 @@ const text = computed(() => t.value.workContextVersions)
 const store = useWorkContextVersionsStore()
 const root = useTemplateRef<HTMLElement>('root')
 
-const open = ref(false)
 const naming = ref<number | null>(null)
 const name = ref('')
 /** Die Zeile, aus der der Vergleich geöffnet wurde; beim Schließen bekommt sie den Fokus zurück. */
@@ -39,13 +38,13 @@ const status = computed(() => {
 })
 
 watch(
-  [open, () => props.context.id],
-  ([now, id], [, before]) => {
-    if (id !== before) {
+  () => props.context.id,
+  (id, before) => {
+    if (before !== undefined && id !== before) {
       naming.value = null
       store.close()
     }
-    if (now) void store.load(id)
+    void store.load(id)
   },
   { immediate: true }
 )
@@ -83,51 +82,47 @@ function closeCompare(): void {
 
 <template>
   <section ref="root" class="versions" aria-labelledby="work-context-versions">
-    <h2 id="work-context-versions" class="heading">
-      <button type="button" class="toggle" :aria-expanded="open" @click="open = !open">{{ text.heading }}</button>
-    </h2>
-    <template v-if="open">
-      <p v-if="status" class="status" role="status">{{ status }}</p>
-      <p v-if="!loaded" class="status">{{ text.loading }}</p>
-      <ol class="rows">
-        <li v-for="row in rows" :key="row.revision" class="row" :data-revision="row.revision">
-          <WorkContextVersionLabel :row="row" />
-          <form v-if="naming === row.revision" class="naming" @submit.prevent="saveName(row.revision)">
-            <input
-              v-model="name"
-              type="text"
-              :maxlength="MILESTONE_LIMITS.name"
-              :aria-label="text.milestoneName"
-              @keydown.esc.prevent="stopNaming(row.revision)"
-            />
-            <button type="submit" class="button small primary" :disabled="!name.trim()">
-              {{ text.saveMilestone }}
-            </button>
-            <button type="button" class="button small" @click="stopNaming(row.revision)">{{ text.cancel }}</button>
-          </form>
-          <div v-else class="actions" role="group" :aria-label="text.rowActions(text.version(row.revision))">
-            <button type="button" class="button small mark" @click="startNaming(row)">{{ text.nameMilestone }}</button>
-            <button
-              type="button"
-              class="button small compare-open"
-              :disabled="rows.length < 2"
-              @click="openCompare(row, false)"
-            >
-              {{ text.compare }}
-            </button>
-            <button
-              type="button"
-              class="button small restore-open"
-              :disabled="row.current"
-              @click="openCompare(row, true)"
-            >
-              {{ text.restore }}
-            </button>
-          </div>
-        </li>
-      </ol>
-      <WorkContextCompare v-if="comparing" :id="context.id" :revisions="revisions" @close="closeCompare" />
-    </template>
+    <h2 id="work-context-versions" class="heading">{{ text.heading }}</h2>
+    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="!loaded" class="status">{{ text.loading }}</p>
+    <ol class="rows">
+      <li v-for="row in rows" :key="row.revision" class="row" :data-revision="row.revision">
+        <WorkContextVersionLabel :row="row" />
+        <form v-if="naming === row.revision" class="naming" @submit.prevent="saveName(row.revision)">
+          <input
+            v-model="name"
+            type="text"
+            :maxlength="MILESTONE_LIMITS.name"
+            :aria-label="text.milestoneName"
+            @keydown.esc.prevent="stopNaming(row.revision)"
+          />
+          <button type="submit" class="button small primary" :disabled="!name.trim()">
+            {{ text.saveMilestone }}
+          </button>
+          <button type="button" class="button small" @click="stopNaming(row.revision)">{{ text.cancel }}</button>
+        </form>
+        <div v-else class="actions" role="group" :aria-label="text.rowActions(text.version(row.revision))">
+          <button type="button" class="button small mark" @click="startNaming(row)">{{ text.nameMilestone }}</button>
+          <button
+            type="button"
+            class="button small compare-open"
+            :disabled="rows.length < 2"
+            @click="openCompare(row, false)"
+          >
+            {{ text.compare }}
+          </button>
+          <button
+            type="button"
+            class="button small restore-open"
+            :disabled="row.current"
+            @click="openCompare(row, true)"
+          >
+            {{ text.restore }}
+          </button>
+        </div>
+      </li>
+    </ol>
+    <WorkContextCompare v-if="comparing" :id="context.id" :revisions="revisions" @close="closeCompare" />
   </section>
 </template>
 
@@ -140,16 +135,7 @@ function closeCompare(): void {
 
 .heading {
   margin: 0;
-  font-size: var(--text-m);
-}
-
-.toggle {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  font-size: var(--text-l);
 }
 
 .status {

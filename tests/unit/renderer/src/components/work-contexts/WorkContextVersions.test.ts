@@ -82,7 +82,9 @@ async function page(extra: Record<string, unknown> = {}) {
   })
   mounted = wrapper
   await flushPromises()
-  await wrapper.get('.versions .toggle').trigger('click')
+  // Die Versionen sind ein eigener Reiter (Clickdummy).
+  const tab = wrapper.findAll('.views button').find((button) => button.text() === 'Versionen')
+  await tab!.trigger('click')
   await flushPromises()
   return { wrapper, store }
 }
@@ -92,7 +94,7 @@ const row = (wrapper: Wrapper, revision: number) => wrapper.get(`.versions [data
 describe('Versionen im Editor (Ticket 56)', () => {
   it('zeigt die Historie neueste zuerst mit Meilenstein, Urheber und Zeitpunkt', async () => {
     const { wrapper } = await page()
-    expect(wrapper.get('.versions .toggle').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.views [aria-pressed="true"]').text()).toBe('Versionen')
     const rows = wrapper.findAll('.versions .row')
     expect(rows.map((item) => item.get('strong').text())).toEqual(['Version 4', 'Version 3', 'Version 2', 'Version 1'])
     expect(row(wrapper, 4).get('.state').text()).toBe('Aktuell')

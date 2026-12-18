@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editorView, localDraftOf, otherDrafts } from '@src/renderer/src/work-contexts/editor'
+import { editorView, localDraftOf, otherDrafts, sectionEditing, tabOf } from '@src/renderer/src/work-contexts/editor'
 
 const ids = {
   a: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
@@ -75,5 +75,17 @@ describe('Editor eines Arbeitsstands (M15, Ticket 53)', () => {
       titleBase: 1
     })
     expect(localDraftOf(stored[0]!)).not.toHaveProperty('title')
+  })
+
+  it('die Struktur gehört zum Reiter Inhalt, jede andere Ansicht ist ihr eigener Reiter', () => {
+    expect(tabOf('structure')).toBe('content')
+    expect(tabOf('versions')).toBe('versions')
+  })
+
+  it('ein Abschnitt zeigt Textfelder, wenn er geöffnet ist oder einen geänderten Eintrag hat', () => {
+    const entry = { id: ids.a, section: 'notes', text: 'eins' }
+    expect(sectionEditing({ key: 'notes', entries: [{ ...entry, changed: false }] }, [])).toBe(false)
+    expect(sectionEditing({ key: 'notes', entries: [{ ...entry, changed: false }] }, ['notes'])).toBe(true)
+    expect(sectionEditing({ key: 'notes', entries: [{ ...entry, changed: true }] }, [])).toBe(true)
   })
 })

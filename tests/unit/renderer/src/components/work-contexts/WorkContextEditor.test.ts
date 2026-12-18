@@ -66,6 +66,8 @@ async function editor(id: string | undefined, stored: Record<string, WorkContext
 }
 type Wrapper = Awaited<ReturnType<typeof editor>>['wrapper']
 const textarea = (wrapper: Wrapper) => wrapper.get<HTMLTextAreaElement>('textarea')
+/** Öffnet den Abschnitt „Notizen“ zum Bearbeiten (Stift im Kopf des Abschnitts). */
+const editNotes = (wrapper: Wrapper) => wrapper.get('button[aria-label="Notizen bearbeiten"]').trigger('click')
 
 describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   it('zeigt Titel als Überschrift mit Fokus, Zustand als Wort und die Einträge nach Abschnitten', async () => {
@@ -73,13 +75,12 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('h1').text()).toBe('A')
     expect(document.activeElement).toBe(wrapper.get('h1').element)
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 1')
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
-      'Ereignisse',
-      'Verknüpfungen',
-      'Worktrees',
-      'Notizen',
-      'Versionen'
-    ])
+    // Über den Reitern keine Formulare; der Inhalt steht lesbar mit Stift da (Clickdummy).
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Notizen'])
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    expect(wrapper.get('.section .read').text()).toBe('Text A')
+    expect(wrapper.find('.actions .button.primary').exists()).toBe(false)
+    await editNotes(wrapper)
     expect(textarea(wrapper).element.value).toBe('Text A')
     expect(textarea(wrapper).attributes('aria-label')).toBe('Notizen, Eintrag 1')
   })
@@ -87,6 +88,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   it('Eingaben gehen in den Entwurf und bleiben beim Wechsel zu einem anderen Stand und zurück erhalten', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { wrapper, api } = await editor(a)
+    await editNotes(wrapper)
     await textarea(wrapper).setValue('Neu in A')
     expect(wrapper.get('.meta').text()).toContain('Entwurf nicht gesichert')
     await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
@@ -96,9 +98,10 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     await wrapper.setProps({ id: b })
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('B')
-    expect(textarea(wrapper).element.value).toBe('Text B')
+    expect(wrapper.get('.section .read').text()).toBe('Text B')
     await wrapper.setProps({ id: a })
     await flushPromises()
+    // Der Entwurf hält den Abschnitt offen.
     expect(textarea(wrapper).element.value).toBe('Neu in A')
     // Bestätigen führt den Entwurf in eine neue Version.
     await wrapper.get('.actions .button.primary').trigger('click')
@@ -111,11 +114,14 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
 
   it('Einträge anlegen und entfernen, Namen ändern: alles im Entwurf, bis bestätigt', async () => {
     const { wrapper } = await editor(a)
+    await editNotes(wrapper)
     await wrapper.get('.section .button.add').trigger('click')
     expect(wrapper.findAll('textarea')).toHaveLength(2)
     await wrapper.findAll('.entry .icon-button')[0]!.trigger('click')
     expect(wrapper.findAll('textarea')).toHaveLength(1)
-    await wrapper.get('input[type="text"]').setValue('Umbenannt')
+    // Der Name steht unter „Name und Verknüpfungen“, aufgeklappt aus dem Kopf.
+    await wrapper.get('.refs button').trigger('click')
+    await wrapper.get('.details input[type="text"]').setValue('Umbenannt')
     expect(wrapper.get('h1').text()).toBe('Umbenannt')
     expect(useWorkContextDraftsStore().drafts[a]).toMatchObject({ title: 'Umbenannt' })
     await wrapper.get('.actions .button:not(.primary)').trigger('click')
@@ -126,6 +132,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
 
   it('Text in einem neuen Eintrag geht mit dem Anlegen in den Entwurf und in die Bestätigung', async () => {
     const { wrapper, api } = await editor(a)
+    await editNotes(wrapper)
     await wrapper.get('.section .button.add').trigger('click')
     await wrapper.findAll('textarea')[1]!.setValue('Neuer Text')
     const added = useWorkContextDraftsStore().drafts[a]?.changes

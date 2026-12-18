@@ -65,9 +65,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await openRight()
         await expect(brief()).toContainText('0 von 1 erledigt')
         await expect(brief()).toContainText('P1')
-        await expect(byRole('textbox', 'Ziel und Beschreibung, Eintrag 1')).toHaveValue(
-          'Export bricht bei leeren Abschnitten ab'
-        )
+        // Ohne Entwurf steht das Ziel lesbar im Abschnitt (Clickdummy), nicht als Textfeld.
+        await expect(byRole('region', 'Ziel und Beschreibung')).toContainText('Export bricht bei leeren Abschnitten ab')
       })
     })
   })

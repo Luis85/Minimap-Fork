@@ -9,25 +9,24 @@
  * darunter die offenen Vorschläge der Agenten (`WorkContextSuggestions.vue`, Ticket 61).
  * Zustand und Verknüpfungen (Ticket 57): Abgeschlossen und archiviert sind Name, Inhalt und Struktur
  * gesperrt, bis der Nutzer den Stand wieder aufnimmt; Rechte und Verknüpfungen bleiben änderbar.
+ * Name, Verknüpfungen und Arbeitskopien klappen aus dem Kopf auf (`WorkContextDetails.vue`); über den
+ * Reitern stehen sonst nur offene Fragen (Konflikte, Vorschläge, Vorgemerktes, Abschluss).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextDraftsStore } from '../../stores/work-context-drafts'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { editorView, type WorkContextView } from '../../work-contexts/editor'
-import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextSuggestions from './WorkContextSuggestions.vue'
 import WorkContextEvents from './WorkContextEvents.vue'
 import WorkContextEditorHeader from './WorkContextEditorHeader.vue'
 import WorkContextViewSwitch from './WorkContextViewSwitch.vue'
 import WorkContextViewPanel from './WorkContextViewPanel.vue'
-import WorkContextLinks from './WorkContextLinks.vue'
-import WorkContextCheckouts from './WorkContextCheckouts.vue'
+import WorkContextDetails from './WorkContextDetails.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
-import WorkContextVersions from './WorkContextVersions.vue'
 import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
 import { useReviewReturnStore } from '../../stores/work-context-review-return'
 
@@ -40,6 +39,9 @@ const structure = useWorkContextStructureStore()
 // Zurück von der Prüfseite: wieder im Reiter Reviews (Ticket 76).
 const view = ref<WorkContextView>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
 const reviews = useWorkContextReviews(() => props.id)
+/** „Name und Verknüpfungen“ aufgeklappt; je Stand zu. */
+const details = ref(false)
+const detailsId = useId()
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
@@ -77,18 +79,17 @@ async function load(id: string): Promise<void> {
   await drafts.loadStored(id)
 }
 watch(() => props.id, load, { immediate: true })
+watch(
+  () => props.id,
+  () => (details.value = false)
+)
 // Zurück im Fenster: Entwürfe anderer Fenster neu lesen.
 useDomEvent('window', 'focus', () => void drafts.loadStored(props.id))
 
-function rename(value: string): void {
-  const revision = context.value?.revision
-  if (revision) drafts.rename(props.id, revision, value)
-}
 async function discard(): Promise<void> {
   await drafts.discard(props.id)
   await drafts.loadStored(props.id)
 }
-const valueOf = (event: Event): string => (event.target as HTMLInputElement).value
 </script>
 
 <template>
@@ -99,36 +100,27 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       :editable="editable"
       :status="status"
       :problem="problem"
+      :details="details"
+      :details-id="detailsId"
       @confirm="drafts.commit(id)"
       @discard="discard"
+      @details="details = !details"
     />
     <div v-if="shown && context" class="body">
+      <WorkContextDetails v-if="details" :id="detailsId" :context="context" :title="shown.title" :locked="locked" />
       <fieldset class="plain" :disabled="locked">
-        <label class="field">
-          <span class="caption">{{ t.workContexts.name }}</span>
-          <input
-            type="text"
-            :value="shown.title"
-            :maxlength="WORK_CONTEXT_LIMITS.title"
-            @input="rename(valueOf($event))"
-          />
-        </label>
         <WorkContextConflicts :context="context" />
       </fieldset>
       <WorkContextSuggestions :context="context" />
-      <WorkContextEvents :context="context" />
-      <WorkContextLinks :id="id" />
-      <WorkContextCheckouts :id="id" />
+      <WorkContextEvents :context="context" part="prompts" />
       <WorkContextViewSwitch v-model="view" :open-reviews="reviews.open.length" />
       <WorkContextViewPanel
-        :id="id"
-        :view="view"
+        v-model:view="view"
+        :context="context"
         :locked="locked"
         :keys="keys"
-        :revision="context.revision"
         :sections="sections || shown.sections"
       />
-      <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>
@@ -157,15 +149,5 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
   align-content: start;
   gap: 14px;
   max-width: 820px;
-}
-
-.field {
-  display: grid;
-  gap: 4px;
-}
-
-.caption {
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 </style>

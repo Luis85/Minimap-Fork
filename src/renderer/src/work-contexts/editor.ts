@@ -29,17 +29,34 @@ interface EditorView {
   sections: EditorSection[]
 }
 
-/** Die Reiter des Editors (Ticket 54, 58, 64, 67, 76); nur der Inhalt ändert den Inhalt. */
-export const WORK_CONTEXT_VIEWS = [
+/**
+ * Die Reiter des Editors (Ticket 54, 56, 58, 64, 67, 76) in der Folge des Clickdummys; nur der Inhalt
+ * ändert den Inhalt. Die Struktur ist kein eigener Reiter: Sie öffnet sich aus dem Inhalt.
+ */
+export const WORK_CONTEXT_TABS = [
   'content',
-  'structure',
-  'rights',
   'sessions',
   'reviews',
+  'versions',
+  'rights',
   'derivations',
   'exchange'
 ] as const
-export type WorkContextView = (typeof WORK_CONTEXT_VIEWS)[number]
+type WorkContextTab = (typeof WORK_CONTEXT_TABS)[number]
+export type WorkContextView = WorkContextTab | 'structure'
+
+/** Der Reiter, der zu einer Ansicht gehört: Die Struktur zählt zum Inhalt. */
+export function tabOf(view: WorkContextView): WorkContextTab {
+  return view === 'structure' ? 'content' : view
+}
+
+/**
+ * Ob ein Abschnitt seine Textfelder zeigt: wenn der Nutzer ihn zum Bearbeiten geöffnet hat oder
+ * ein Eintrag im Entwurf geändert ist. Sonst steht er lesbar da (Clickdummy `content`).
+ */
+export function sectionEditing(section: Pick<EditorSection, 'key' | 'entries'>, opened: readonly string[]): boolean {
+  return opened.includes(section.key) || section.entries.some(({ changed }) => changed)
+}
 
 /** Einträge nach Abschnitten, in der Folge ihres ersten Eintrags. */
 export function bySection<T extends { section: string }>(items: readonly T[]): { key: string; entries: T[] }[] {
