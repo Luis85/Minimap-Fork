@@ -1,20 +1,29 @@
 /**
  * Die API v1 und der Ereigniskatalog als Daten (erweiterungen/17, Q35): Antworten der MCP-Werkzeuge `describe_api`
- * und `list_events`, erzeugt aus der Laufzeitbeschreibung des Vertrags (`../contract/manifest.ts`), nie Freitext von
- * Hand. Die API v1 sind die Einträge, die der Erweiterungs-Host rufen darf (`clients`, ADR 0024); die Ereignisse
- * sind die des Kerns (`coreEvents`) und die eigenen, die Manifeste unter `events` erklären (erweiterungen/16).
+ * und `list_events`. Die API v1 ist die Fläche `ExtensionApi`, die eine Erweiterung nutzt (`./api-surface.ts`). Die
+ * Ereignisse entstehen aus der Laufzeitbeschreibung des Vertrags (`../contract/manifest.ts`), nie als Freitext von
+ * Hand: die des Kerns (`coreEvents`) und die eigenen, die Manifeste unter `events` erklären (erweiterungen/16).
  */
 import type { JsonSchema } from '@valibot/to-json-schema'
 import * as v from 'valibot'
-import { contractEntries } from '../contract'
 import { coreEvents } from '../contract/events'
-import { contractManifest, toJson, type ManifestEntry } from '../contract/manifest'
+import { contractManifest, toJson } from '../contract/manifest'
 import { ownEventPayloadOf, type ExtensionManifest } from '../extension-api/manifest'
 import { isRecord } from '../util/as-object'
+import { API_SURFACE } from './api-surface'
 
-/** Ein Eintrag der API v1: Kanal, Art, Eingabe und Ergebnis als JSON Schema. */
-interface ApiEntry extends ManifestEntry {
-  readonly channel: string
+/** Eine Methode der API v1: Name, Signatur mit Ergebnis und die Gründe, aus denen sie nicht geht. */
+interface ApiMethod {
+  readonly name: string
+  readonly signature: string
+  readonly reasons: readonly string[]
+}
+
+/** Ein Bereich der API v1 (`api.files`, `api.events` …) mit seinen Methoden. */
+interface ApiArea {
+  readonly area: string
+  readonly about: string
+  readonly methods: readonly ApiMethod[]
 }
 
 /** Ein Ereignis: Name, was geschah (Satz des Kerns oder Titel aus dem Katalog der Erweiterung) und die Nutzlast. */
@@ -40,18 +49,21 @@ export const eventDescriptions = v.pipe(
 )
 
 /**
- * Die Anfragen und Nachrichten des Vertrags, die ein Haupt-Teil im Erweiterungs-Host erreicht (API v1, Q21), nach
- * Kanal. Die Ereignisse stehen in `list_events`.
+ * Die Fläche der API v1, wie eine Erweiterung sie nutzt (`ExtensionApi`, Q21): je Bereich seine Methoden mit Signatur
+ * und Gründen (`./api-surface.ts`). Die Kanäle, über die der Host sie trägt, gehören nicht dazu; die Ereignisse
+ * stehen in `list_events`.
  */
-export function describeApi(): { readonly entries: readonly ApiEntry[] } {
-  const manifest = contractManifest()
-  const entries = contractEntries
-    .filter((entry) => entry.kind !== 'event' && entry.clients.includes('extension-host'))
-    .flatMap(({ channel }) => {
-      const described = manifest[channel]
-      return described ? [{ channel, ...described }] : []
-    })
-  return { entries }
+export function describeApi(): { readonly areas: readonly ApiArea[] } {
+  const areas = Object.entries(API_SURFACE).map(([area, { about, methods }]) => ({
+    area,
+    about,
+    methods: Object.entries<{ signature: string; reasons: readonly string[] }>(methods).map(([name, method]) => ({
+      name,
+      signature: method.signature,
+      reasons: [...method.reasons]
+    }))
+  }))
+  return { areas }
 }
 
 /** Die Ereignisse des Kerns: Name, Satz und Nutzlast aus dem Manifest des Vertrags. */

@@ -134,7 +134,8 @@ export const toolDescriptions: Readonly<Record<ExtensionToolName, string>> = {
     'Builds the ESM bundles with the template build in your extension folder (run npm install there first).',
   reload_extension: 'Reloads your extension in the running Minimap app; only in the development folder.',
   extension_status: 'Returns the load state of your extension in the running Minimap app as words.',
-  describe_api: 'Returns the extension API v1 as JSON Schema from the contract of Minimap.',
+  describe_api:
+    'Returns the extension API v1 as extensions use it: per area its methods with signature and refusal reasons.',
   list_events: 'Returns the event catalog: core events and events extensions declare, with payload schemas.'
 }
 

@@ -55,12 +55,11 @@ describe('Werkzeugsatz „extensions“ über stdio (erweiterungen/17)', () => {
     await tools.end()
   })
 
-  it('API v1 und Ereigniskatalog kommen als Daten aus dem Vertrag', async () => {
+  it('API v1 als Fläche der Autoren und Ereigniskatalog aus dem Vertrag', async () => {
     const tools = server({ MINIMAP_EXTENSION_FOLDER: folder })
-    const api = (await tools.call('describe_api')) as { entries: { channel: string; kind: string }[] }
-    expect(api.entries.map(({ channel }) => channel)).toContain('extension-api.read-file')
-    expect(api.entries.map(({ channel }) => channel)).not.toContain('user-extensions.trust')
-    expect(api.entries.every(({ kind }) => kind !== 'event')).toBe(true)
+    const api = (await tools.call('describe_api')) as { areas: { area: string; methods: { name: string }[] }[] }
+    expect(api.areas.find(({ area }) => area === 'files')?.methods.map(({ name }) => name)).toContain('read')
+    expect(JSON.stringify(api)).not.toContain('extension-host.')
     const listed = (await tools.call('list_events')) as { events: { name: string; payload: object }[]; app: string }
     expect(listed.events.find(({ name }) => name === 'ticket.moved')?.payload).toMatchObject({ type: 'object' })
     expect(listed.app).toBe('not-granted')
