@@ -27,6 +27,9 @@ const board = (minimap?: Record<string, unknown>) =>
     ...(minimap ? { metadata: { minimap } } : {})
   })
 
+/** Was zuletzt geschrieben wurde, so weit die Fälle es lesen. */
+type Written = { nodes: Record<string, unknown>[]; metadata: { minimap: { strokes: unknown[] } } }
+
 async function openBoard(text = board()) {
   const save = vi.fn((_: { text: string }) => Promise.resolve<CanvasSaveResult>({ kind: 'saved', hash: 'h2' }))
   const mounted = mountWithApp(CanvasView, {
@@ -50,7 +53,7 @@ async function openBoard(text = board()) {
     )
   const written = () => {
     const last = save.mock.calls.at(-1)?.[0]
-    return last ? (JSON.parse(last.text) as Record<string, any>) : undefined
+    return last ? (JSON.parse(last.text) as Written) : undefined
   }
   return { wrapper, save, button, pointer, written }
 }
@@ -61,7 +64,7 @@ describe('Zeichnen auf einem Board', () => {
     const { button, written } = await openBoard()
     await button('Haftnotiz').trigger('click')
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    expect(written()?.['nodes'].at(-1)).toMatchObject({ type: 'text', color: '3', minimap: { kind: 'sticky' } })
+    expect(written()?.nodes.at(-1)).toMatchObject({ type: 'text', color: '3', minimap: { kind: 'sticky' } })
   })
 
   it('zeichnet einen Strich mit dem Stil des Werkzeugs als einen Schritt', async () => {
@@ -74,7 +77,7 @@ describe('Zeichnen auf einem Board', () => {
     pointer('pointermove', 40, 30)
     pointer('pointerup', 80, 20)
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    const strokes = written()?.['metadata'].minimap.strokes
+    const strokes = written()?.metadata.minimap.strokes
     expect(strokes).toEqual([
       expect.objectContaining({ tool: 'pen', points: [10, 10, 40, 30, 80, 20], width: 4, opacity: 100, tip: 'round' })
     ])
@@ -121,10 +124,10 @@ describe('Zeichnen auf einem Board', () => {
     pointer('pointermove', 50, 210)
     pointer('pointerup', 50, 210)
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    expect(written()?.['metadata'].minimap.strokes).toEqual([strokes[2]])
+    expect(written()?.metadata.minimap.strokes).toEqual([strokes[2]])
     press('z', { ctrlKey: true })
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    expect(written()?.['metadata'].minimap.strokes).toEqual(strokes)
+    expect(written()?.metadata.minimap.strokes).toEqual(strokes)
   })
 
   it('verschiebt einen getroffenen Strich als einen Schritt; daneben bewegt sich nichts', async () => {
@@ -141,7 +144,7 @@ describe('Zeichnen auf einem Board', () => {
     pointer('pointermove', 60, 121)
     pointer('pointerup', 70, 141)
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    expect(written()?.['metadata'].minimap.strokes).toEqual([{ id: 's1', points: [20, 140, 120, 140], fremd: 1 }])
+    expect(written()?.metadata.minimap.strokes).toEqual([{ id: 's1', points: [20, 140, 120, 140], fremd: 1 }])
   })
 
   it('sperrt Zeichnen in einer neueren Erweiterung und zeigt den Grund', async () => {

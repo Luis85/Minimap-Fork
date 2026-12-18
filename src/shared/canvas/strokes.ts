@@ -93,7 +93,11 @@ const tenth = (value: number): number => Math.round(value * 10) / 10
 export function addStroke(doc: CanvasDoc, input: StrokeInput): { doc: CanvasDoc; id: string | undefined } {
   if (!extensionWritable(doc) || input.points.length < 2) return { doc, id: undefined }
   const list = rawStrokes(doc)
-  const taken = new Set([...doc.nodes.map((n) => n.id), ...doc.edges.map((e) => e.id), ...list.flatMap(idOf)])
+  const taken = new Set([
+    ...doc.nodes.map((n) => n.id),
+    ...doc.edges.map((e) => e.id),
+    ...list.flatMap((entry) => idOf(entry) ?? [])
+  ])
   const id = newId(taken)
   const points = input.points.slice(0, input.points.length - (input.points.length % 2)).map(tenth)
   const stroke = {

@@ -52,7 +52,7 @@ describe('Haftnotizen und Striche im Roundtrip (whiteboard-canvas/03, Entscheidu
     expect(again.metadata).toMatchObject({ version: '1.0-1.0', fremdes: 'Feld' })
     expect(again.metadata?.['minimap']).toMatchObject({ version: 1, zukunft: { bleibt: true } })
     expect(strokesOf(again).map((s) => s.id)).toEqual(['stift', 'marker', drawn.id])
-    const marker = (again.metadata?.['minimap'] as { strokes: Record<string, unknown>[] }).strokes[1]
+    const marker = (again.metadata?.['minimap'] as { strokes: Record<string, unknown>[] } | undefined)?.strokes[1]
     expect(marker?.['druck']).toEqual([0.4, 0.8])
     expect(again.nodes.find((n) => n.id === 'karte')?.['fremd']).toBe('bleibt')
     expect(again.nodes.find((n) => n.id === 'notiz')).toMatchObject({ text: 'Neu', minimap: { kind: 'sticky' } })
