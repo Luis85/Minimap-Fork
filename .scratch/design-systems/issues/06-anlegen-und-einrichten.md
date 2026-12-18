@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Designsysteme anlegen, importieren, duplizieren und einrichten
 
 **What to build:** Plus mit „Aus Beschreibung“, „Aus dem Projekt ableiten“ (Dialog „Neue Session“ mit Ort und Startauftrag), „DESIGN.md importieren“, „Duplizieren“ und „DESIGN.md einrichten“ mit „Am Ort verknüpfen“ (D8, D13, D21, D29, D35).
@@ -26,3 +30,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 4 (6350b6900, 32ce60d7e, 1e736e776), Prüfung am Ende. Offen: „Session starten …“ bei fehlender Musterseite (07) nutzt noch den allgemeinen Prototyp-Auftrag statt des Designsystem-Startauftrags.
