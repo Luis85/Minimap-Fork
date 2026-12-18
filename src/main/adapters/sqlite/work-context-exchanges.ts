@@ -81,12 +81,13 @@ export function settleExchange(db: DatabaseSync, { projectId, id, checkoutId, se
     const pending = recordOf(db, id, checkoutId)?.pending
     if (!pending) return true
     nextGeneration(db)
-    const { revision, sections, derivations, digest } = pending
+    const { revision, sections, derivations, digest, agreed } = pending
     const written = settlement.kind === 'written' && {
       revision,
       sections,
       derivations,
       digest,
+      ...(agreed && { agreed }),
       version: settlement.version
     }
     const base = written ? JSON.stringify(written) : undefined

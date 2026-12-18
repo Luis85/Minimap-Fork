@@ -12,6 +12,14 @@ import {
   type ExchangeOutcome,
   type ExchangePreview
 } from '../work-contexts/exchange'
+import { exchangeDecisionsSchema } from '../work-contexts/exchange-compare'
+import {
+  importExpectSchema,
+  importOutcomeSchema,
+  importPreviewSchema,
+  type ImportOutcome,
+  type ImportPreview
+} from '../work-contexts/exchange-import'
 import { idSchema } from '../work-contexts/model'
 import { request } from './define'
 import { access } from './work-contexts'
@@ -27,7 +35,31 @@ export const workContextExchange = {
   }),
   /** Schreibt genau die bestätigte Vorschau; jede Abweichung bricht ab. */
   write: request('work-context-exchange.write', {
-    in: v.object({ ...target, expect: exchangeExpectSchema }),
+    in: v.object({
+      ...target,
+      expect: exchangeExpectSchema,
+      /** Ticket 68: je Änderung der Datei eine Entscheidung, wenn die Datei außerhalb geändert ist. */
+      decisions: v.optional(exchangeDecisionsSchema),
+      /** Ticket 68: Entfernen inzwischen nicht mehr freigegebener Abschnitte gesondert bestätigt. */
+      withdraw: v.optional(v.boolean())
+    }),
     out: access<ExchangeOutcome>(exchangeOutcomeSchema)
+  }),
+  /** Ticket 68: vergleicht Basis, lokale Fassung und Datei; schreibt nichts. */
+  importPreview: request('work-context-exchange.import-preview', {
+    in: v.object({ id: idSchema, checkoutId: idSchema }),
+    out: access<ImportPreview>(importPreviewSchema),
+    reads: true
+  }),
+  /** Ticket 68: übernimmt genau die bestätigte Vorschau mit den Entscheidungen in den lokalen Stand. */
+  importApply: request('work-context-exchange.import', {
+    in: v.object({
+      id: idSchema,
+      checkoutId: idSchema,
+      operationId: idSchema,
+      decisions: exchangeDecisionsSchema,
+      expect: importExpectSchema
+    }),
+    out: access<ImportOutcome>(importOutcomeSchema)
   })
 }

@@ -14,6 +14,8 @@ import { FILE_REASONS } from '../file-problem'
 import { allowed, checkAccess, type AccessState } from './access'
 import { textDigest } from './base-context'
 import type { WorkContextEntry } from './entries'
+import { agreedSchema, MANUAL_CAUSES } from './exchange-compare'
+import { compareItemSchema } from './exchange-import'
 import { sectionExchangeId, type ExchangeDocument, type ReadExchange } from './exchange-format'
 import { idSchema, revisionSchema } from './model'
 import type { SectionLayout } from './structure'
@@ -48,7 +50,9 @@ const exchangedSchema = v.object({
   revision: revisionSchema,
   sections: sectionKeys,
   derivations: derivationIds,
-  digest
+  digest,
+  /** Je Eintrag die Prüfsumme des Texts in der Datei (Ticket 68); fehlt bei Fassungen aus Ticket 67. */
+  agreed: v.optional(agreedSchema)
 })
 /** Die Dateiversion vor dem Versuch; `absent`: es gab keine Datei. */
 const pendingSchema = v.object({ ...exchangedSchema.entries, previous: version })
@@ -67,6 +71,8 @@ export const exchangeMaterialSchema = v.object({
   revision: revisionSchema,
   sections: v.array(exchangeSectionSchema),
   withheld: v.array(withheldSchema),
+  /** Leere Abschnitte, die der Export aufnehmen dürfte; der Abgleich (68) kennt so auch ihre Kennung. */
+  empty: v.optional(v.array(sectionKey)),
   record: v.optional(exchangeRecordSchema)
 })
 export type ExchangeMaterial = v.InferOutput<typeof exchangeMaterialSchema>
@@ -81,17 +87,21 @@ export function admitForExport(
   layouts: readonly SectionLayout[],
   state: AccessState,
   at: number
-): Pick<ExchangeMaterial, 'sections' | 'withheld'> {
+): Pick<ExchangeMaterial, 'sections' | 'withheld' | 'empty'> {
   const filled = entries.filter((entry) => entry.text.trim())
   const laid = new Set(layouts.map((layout) => layout.section))
   const loose = [...new Set(filled.map((entry) => entry.section))].filter((key) => !laid.has(key))
   const order = [...layouts, ...loose.map((section) => ({ section, kind: 'custom', name: undefined }))]
   const sections: ExchangeSectionMaterial[] = []
   const withheld: v.InferOutput<typeof withheldSchema>[] = []
+  const empty: string[] = []
   for (const layout of order) {
     const own = filled.filter((entry) => entry.section === layout.section)
-    if (!own.length) continue
     const decision = checkAccess({ recipient: { kind: 'user' }, purpose: 'export', at, section: layout.section, state })
+    if (!own.length) {
+      if (allowed(decision)) empty.push(layout.section)
+      continue
+    }
     if (!allowed(decision)) {
       withheld.push({ section: layout.section, cause: decision.cause === 'private' ? 'private' : 'not-exported' })
       continue
@@ -104,7 +114,7 @@ export function admitForExport(
       entries: items
     })
   }
-  return { sections, withheld }
+  return { sections, withheld, empty }
 }
 
 /** Eine gewählte Ableitung mit dem Text, den ihre Prüfung für den Export freigab. */
@@ -158,6 +168,8 @@ export function baseState(
     return { kind: 'protected', cause: 'uncertain' }
   }
   if (!file || record?.base?.version === file.version) return { kind: 'ready' }
+  // Gleicher Text unter neuer Version (etwa nach einem Checkout) ist kein fremder Stand.
+  if (record?.base && textDigest(file.text) === record.base.digest) return { kind: 'ready' }
   return { kind: 'protected', cause: record?.base ? 'changed' : 'foreign' }
 }
 
@@ -232,8 +244,11 @@ export function exchangeRows(
 export const exchangeExpectSchema = v.object({ revision: revisionSchema, digest, file: version, target: digest })
 export type ExchangeExpect = v.InferOutput<typeof exchangeExpectSchema>
 
-/** `new` keine Datei, `update` Unterschiede, `same` gleicher Text, `protected` erst abgleichen. */
-const PREVIEW_STATES = ['new', 'update', 'same', 'protected'] as const
+/**
+ * `new` keine Datei, `update` Unterschiede, `same` gleicher Text, `protected` geschützt, `reconcile` außerhalb
+ * geändert: erst je Änderung der Datei entscheiden (Ticket 68).
+ */
+const PREVIEW_STATES = ['new', 'update', 'same', 'protected', 'reconcile'] as const
 export const exchangePreviewSchema = v.object({
   /** Relativ zur Arbeitskopie, mit `/`. */
   path: v.string(),
@@ -248,12 +263,18 @@ export const exchangePreviewSchema = v.object({
   choices: v.array(v.object({ section: sectionKey, name: v.string(), entries: v.number() })),
   /** Gewählte Ableitungen, die ihre Prüfung für den Export nicht freigibt. */
   refused: v.array(v.object({ id: idSchema, cause: v.string() })),
+  /** Ticket 68: Teile, die die Datei seit der Basis änderte; jeder braucht eine Entscheidung. */
+  reconcile: v.optional(v.array(compareItemSchema)),
+  /** Ticket 68: Warum die Datei erst von Hand zu prüfen ist. */
+  manual: v.optional(v.picklist(MANUAL_CAUSES)),
+  /** Ticket 68: Abschnitte der Datei, die inzwischen zurückgehalten sind; ihre Entfernung gesondert bestätigen. */
+  withdrawn: v.optional(v.number()),
   expect: exchangeExpectSchema
 })
 export type ExchangePreview = v.InferOutput<typeof exchangePreviewSchema>
 
 /** Warum ein bestätigter Schreibversuch abbrach: Ziel, Datei, Inhalt oder Rechte, oder geschützte Datei. */
-const EXCHANGE_STOPS = ['target', 'file', 'content', 'protected'] as const
+const EXCHANGE_STOPS = ['target', 'file', 'content', 'protected', 'undecided', 'withdraw'] as const
 export type ExchangeStop = (typeof EXCHANGE_STOPS)[number]
 
 /**
