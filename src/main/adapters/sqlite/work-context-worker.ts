@@ -48,6 +48,15 @@ import {
   unlinkSource
 } from './work-context-sources'
 import { reserveSources, settleSources } from './work-context-source-uses'
+import {
+  derivationMaterial,
+  derivations,
+  derivationUse,
+  discardDerivation,
+  recordDerivation,
+  redact,
+  releaseDerivation
+} from './work-context-derivations'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 
 const text = v.string()
@@ -135,6 +144,13 @@ const handlers: Handlers = {
   'prepare-source': prepareSource,
   'reserve-sources': reserveSources,
   'settle-sources': settleSources,
+  derivations,
+  'derivation-material': derivationMaterial,
+  'record-derivation': recordDerivation,
+  redact,
+  'release-derivation': releaseDerivation,
+  'use-derivation': derivationUse,
+  'discard-derivation': discardDerivation,
   'note-run': noteRun,
   'record-fact': recordFact,
   facts,
