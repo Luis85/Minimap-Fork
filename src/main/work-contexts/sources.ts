@@ -83,7 +83,10 @@ const always = async () => true
 const MAX_ATTACHMENTS = 8
 
 /** Die Quellen als Anhänge; Dateiverweise bleiben Text, Dateien des Quellprojekts liest niemand. */
-function attach(draft: NativeDraft, items: Extract<Reservation, { kind: 'reserved' }>['items']): NativeDraft | undefined {
+function attach(
+  draft: NativeDraft,
+  items: Extract<Reservation, { kind: 'reserved' }>['items']
+): NativeDraft | undefined {
   const words = messages()
   const added = items.map((item) => ({
     name: sourceAttachment(item.contextId),

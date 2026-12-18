@@ -22,11 +22,18 @@ const known = 'a6b1c0de-0000-4000-8000-000000000001'
 function harness() {
   const sent: { channel: string; value: unknown }[] = []
   const environmentPages = () => [
-    { page: { id: 1, isDestroyed: () => false, send: (channel: string, value: unknown) => sent.push({ channel, value }) } }
+    {
+      page: {
+        id: 1,
+        isDestroyed: () => false,
+        send: (channel: string, value: unknown) => sent.push({ channel, value })
+      }
+    }
   ]
-  const registry = { environmentOf: () => ({ name: 'x', path: '/projekt/a' }), environmentPages } as unknown as Parameters<
-    typeof routeWorkContextSources
-  >[2]
+  const registry = {
+    environmentOf: () => ({ name: 'x', path: '/projekt/a' }),
+    environmentPages
+  } as unknown as Parameters<typeof routeWorkContextSources>[2]
   // Nur die Session `known` ist eine native Session dieses Ordners.
   const sessions = {
     find: (_root: string, id: string) =>
@@ -46,7 +53,11 @@ function harness() {
 describe('Route der Wissensquellen (Ticket 63)', () => {
   it('verknüpft und bestätigt nur für eine Session dieses Ordners und meldet bestätigte Änderungen', async () => {
     const route = harness()
-    const made = await route.call(workContexts.create, { operationId: crypto.randomUUID(), title: 'B', entries: [] }, page)
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'B', entries: [] },
+      page
+    )
     if (!('value' in made)) throw new Error('nicht angelegt')
     const contextId = made.value.id
     const unclear = { reason: 'denied', cause: 'unclear-identity' }
@@ -58,7 +69,9 @@ describe('Route der Wissensquellen (Ticket 63)', () => {
     if (!('value' in preview)) throw new Error('keine Vorschau')
     expect(preview.value.sections).toEqual([])
     const selection = { revision: 1, sections: ['files'], digest: sourceDigest(1, selected([], ['files'])) }
-    expect(await route.call(workContextSources.prepare, { session: 'fremd', contextId, selection }, page)).toEqual(unclear)
+    expect(await route.call(workContextSources.prepare, { session: 'fremd', contextId, selection }, page)).toEqual(
+      unclear
+    )
     // Ein Abschnitt, den die Vorschau nicht anbot, lässt sich nicht bestätigen.
     expect(await route.call(workContextSources.prepare, { session: known, contextId, selection }, page)).toEqual({
       reason: 'stale'

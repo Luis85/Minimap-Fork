@@ -70,7 +70,12 @@ export function routeWorkContextSources(
       inWindow(sender, async (environment) => {
         const binding = bindingOf(environment, session)
         if (!binding) return unclear
-        return changed(session, contextId, true, await contexts.prepareSource(environment, contextId, binding, selection))
+        return changed(
+          session,
+          contextId,
+          true,
+          await contexts.prepareSource(environment, contextId, binding, selection)
+        )
       })
   })
 }

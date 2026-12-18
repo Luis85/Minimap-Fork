@@ -169,7 +169,8 @@ export function sourceStatus(source: SessionSource, uses: readonly SourceUse[]):
   const reference = source.mode === 'fixed' ? (source.fixed ?? source.current) : (use?.revision ?? source.current)
   const newer = source.current > reference
   if (source.grant === 'revoked') return { kind: 'revoked', ...used, newer }
-  if (source.grant === 'live' && source.prepared) return { kind: 'prepared', prepared: source.prepared.revision, ...used, newer }
+  if (source.grant === 'live' && source.prepared)
+    return { kind: 'prepared', prepared: source.prepared.revision, ...used, newer }
   if (use) return { kind: use.outcome === 'unclear' ? 'unclear' : 'used', ...used, newer }
   return { kind: source.grant === 'live' ? 'released' : 'linked', newer }
 }

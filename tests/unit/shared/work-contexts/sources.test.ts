@@ -92,7 +92,11 @@ describe('Verknüpft, freigegeben, verwendet und widerrufen (D54)', () => {
 
   it('weist entfernte Quellen nur mit belegter Verwendung als frühere aus', () => {
     const other = '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a09'
-    const uses = [use(2, 'sent', 1), { ...use(5, 'sent', 2), contextId: other }, { ...use(6, 'pending', 3), contextId: other }]
+    const uses = [
+      use(2, 'sent', 1),
+      { ...use(5, 'sent', 2), contextId: other },
+      { ...use(6, 'pending', 3), contextId: other }
+    ]
     expect(earlierSources('s1', [source], uses)).toEqual([{ contextId: other, revision: 5 }])
     expect(earlierSources('s2', [], uses)).toEqual([])
   })

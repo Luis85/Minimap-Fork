@@ -52,7 +52,9 @@ export function reserveSources(db: DatabaseSync, request: Op<'reserve-sources'>)
     if (db.prepare('SELECT 1 FROM source_uses WHERE session=? AND commandId=?').get(recipient.session, commandId))
       return { kind: 'repeat' }
     const rows = db
-      .prepare('SELECT contextId,prepared FROM session_sources WHERE owner=? AND session=? AND prepared IS NOT NULL ORDER BY created,rowid')
+      .prepare(
+        'SELECT contextId,prepared FROM session_sources WHERE owner=? AND session=? AND prepared IS NOT NULL ORDER BY created,rowid'
+      )
       .all(projectId, recipient.session)
       .flatMap((row) => rowOf(pendingRow, row) ?? [])
     if (!rows.length) return { kind: 'none' }
@@ -71,7 +73,17 @@ export function reserveSources(db: DatabaseSync, request: Op<'reserve-sources'>)
     const items = checked.flatMap(({ contextId, result }) => {
       if (!('item' in result)) return []
       const { prepared, item } = result
-      insert.run(projectId, recipient.session, commandId, contextId, prepared.revision, JSON.stringify(prepared.sections), prepared.digest, prepared.grant, at)
+      insert.run(
+        projectId,
+        recipient.session,
+        commandId,
+        contextId,
+        prepared.revision,
+        JSON.stringify(prepared.sections),
+        prepared.digest,
+        prepared.grant,
+        at
+      )
       clear.run(at, recipient.session, contextId)
       return [item]
     })
@@ -94,17 +106,18 @@ const useRow = v.object({
  */
 export function settleSources(db: DatabaseSync, { projectId, session, commandId, outcome }: Op<'settle-sources'>) {
   return transaction(db, () => {
-    const select = "SELECT contextId,revision,sections,digest,grantId FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'"
-    const rows = db.prepare(select).all(projectId, session, commandId).flatMap((row) => rowOf(useRow, row) ?? [])
+    const select =
+      "SELECT contextId,revision,sections,digest,grantId FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'"
+    const rows = db
+      .prepare(select)
+      .all(projectId, session, commandId)
+      .flatMap((row) => rowOf(useRow, row) ?? [])
     if (!rows.length) return true
     nextGeneration(db)
     if (outcome !== 'refused') {
-      db.prepare("UPDATE source_uses SET outcome=? WHERE owner=? AND session=? AND commandId=? AND outcome='pending'").run(
-        outcome,
-        projectId,
-        session,
-        commandId
-      )
+      db.prepare(
+        "UPDATE source_uses SET outcome=? WHERE owner=? AND session=? AND commandId=? AND outcome='pending'"
+      ).run(outcome, projectId, session, commandId)
       return true
     }
     const restore = db.prepare(
@@ -112,10 +125,19 @@ export function settleSources(db: DatabaseSync, { projectId, session, commandId,
         'AND EXISTS(SELECT 1 FROM grants g WHERE g.grantId=? AND g.revoked IS NULL)'
     )
     for (const row of rows) {
-      const prepared = { revision: row.revision, sections: JSON.parse(row.sections), digest: row.digest, grant: row.grantId }
+      const prepared = {
+        revision: row.revision,
+        sections: JSON.parse(row.sections),
+        digest: row.digest,
+        grant: row.grantId
+      }
       restore.run(JSON.stringify(prepared), projectId, session, row.contextId, row.grantId)
     }
-    db.prepare("DELETE FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'").run(projectId, session, commandId)
+    db.prepare("DELETE FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'").run(
+      projectId,
+      session,
+      commandId
+    )
     return true
   })
 }

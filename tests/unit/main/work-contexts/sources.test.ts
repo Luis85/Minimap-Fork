@@ -16,7 +16,13 @@ const files: FactFiles = {
 const identity = { sessionId: 's1', providerId: 'claude', accountId: 'konto' }
 const sending = { entry: { environment: '/projekt/a' }, snapshot: identity }
 const draftOf = (commandId: string, attachments?: NativeDraft['attachments']) =>
-  ({ sessionId: 's1', commandId, prompt: 'Weiter', references: [], ...(attachments && { attachments }) }) as unknown as NativeDraft
+  ({
+    sessionId: 's1',
+    commandId,
+    prompt: 'Weiter',
+    references: [],
+    ...(attachments && { attachments })
+  }) as unknown as NativeDraft
 const valueOf = <T>(reply: { value: T } | object): T => {
   if (!('value' in reply)) throw new Error(JSON.stringify(reply))
   return reply.value
@@ -36,10 +42,22 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     ]
     // Die Quelle gehört einem anderen Projekt als die Session.
     const made = valueOf(
-      await user.create('/projekt/c', { operationId: crypto.randomUUID(), title: 'C', entries, provenance: { origin: 'user' } })
+      await user.create('/projekt/c', {
+        operationId: crypto.randomUUID(),
+        title: 'C',
+        entries,
+        provenance: { origin: 'user' }
+      })
     )
     sourceId = made.id
-    valueOf(await contexts.setSectionRight('/projekt/c', sourceId, { section: 'files', role: 'read', confirm: true, export: false }))
+    valueOf(
+      await contexts.setSectionRight('/projekt/c', sourceId, {
+        section: 'files',
+        role: 'read',
+        confirm: true,
+        export: false
+      })
+    )
     valueOf(await contexts.linkSource('/projekt/a', 's1', sourceId))
   })
   afterEach(async () => {
@@ -48,7 +66,13 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
   async function confirm() {
     const preview = valueOf(await contexts.sourcePreview('/projekt/a', 's1', sourceId))
     const digest = sourceDigest(preview.revision, selected(preview.sections, ['files']))
-    valueOf(await contexts.prepareSource('/projekt/a', sourceId, identity, { revision: preview.revision, sections: ['files'], digest }))
+    valueOf(
+      await contexts.prepareSource('/projekt/a', sourceId, identity, {
+        revision: preview.revision,
+        sections: ['files'],
+        digest
+      })
+    )
   }
   const status = async () => {
     const view = valueOf(await contexts.sources('/projekt/a', 's1'))
@@ -69,7 +93,9 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
       { name: `minimap-source-${sourceId.slice(0, 8)}.md`, text: expect.stringContaining('- src/a.ts') }
     ])
     expect(prepared.draft.attachments?.[0]?.text).not.toContain('privat')
-    expect(prepared.draft.references).toEqual([{ kind: 'attachment', name: `minimap-source-${sourceId.slice(0, 8)}.md` }])
+    expect(prepared.draft.references).toEqual([
+      { kind: 'attachment', name: `minimap-source-${sourceId.slice(0, 8)}.md` }
+    ])
     expect(await prepared.allowed()).toBe(true)
     expect(await status()).toEqual({ kind: 'released', newer: false })
     await prepared.settle({ value: true })
@@ -92,9 +118,23 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
 
   it('lehnt eine veraltete Auswahl ab und überschreitet nie die Zahl der Anhänge', async () => {
     await confirm()
-    valueOf(await contexts.setSectionRight('/projekt/c', sourceId, { section: 'files', role: 'private', confirm: true, export: false }))
+    valueOf(
+      await contexts.setSectionRight('/projekt/c', sourceId, {
+        section: 'files',
+        role: 'private',
+        confirm: true,
+        export: false
+      })
+    )
     expect(await contexts.sourceGate.prepare(sending, draftOf('c1'))).toEqual({ reason: 'wrong-request' })
-    valueOf(await contexts.setSectionRight('/projekt/c', sourceId, { section: 'files', role: 'read', confirm: true, export: false }))
+    valueOf(
+      await contexts.setSectionRight('/projekt/c', sourceId, {
+        section: 'files',
+        role: 'read',
+        confirm: true,
+        export: false
+      })
+    )
     await confirm()
     const full = Array.from({ length: 8 }, (_, index) => ({ name: `a${index}.md`, text: 'x' }))
     expect(await contexts.sourceGate.prepare(sending, draftOf('c2', full))).toEqual({ reason: 'invalid' })

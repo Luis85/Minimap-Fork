@@ -44,24 +44,44 @@ async function created(store: WorkContextStore, projectId: string, title: string
   const draft = { operationId: uuid(), title, entries, provenance: { origin: 'user' } as const }
   const context = valueOf(await store.create(projectId, draft))
   for (const section of ['requirements', 'files'])
-    valueOf(await store.setSectionRight(projectId, context.id, { section, role: 'edit', confirm: false, export: false }))
+    valueOf(
+      await store.setSectionRight(projectId, context.id, { section, role: 'edit', confirm: false, export: false })
+    )
   return context
 }
 /** Die Auswahl, wie der Nutzer sie in der Vorschau sieht und bestätigt. */
-async function selection(store: WorkContextStore, projectId: string, contextId: string, sections: string[], session = 's1') {
+async function selection(
+  store: WorkContextStore,
+  projectId: string,
+  contextId: string,
+  sections: string[],
+  session = 's1'
+) {
   const preview = valueOf(await store.sourcePreview(projectId, session, contextId))
-  return { revision: preview.revision, sections, digest: sourceDigest(preview.revision, selected(preview.sections, sections)) }
+  return {
+    revision: preview.revision,
+    sections,
+    digest: sourceDigest(preview.revision, selected(preview.sections, sections))
+  }
 }
 async function load(store: WorkContextStore, projectId: string, contextId: string, sections = ['requirements']) {
-  valueOf(await store.prepareSource(projectId, contextId, agent, await selection(store, projectId, contextId, sections)))
+  valueOf(
+    await store.prepareSource(projectId, contextId, agent, await selection(store, projectId, contextId, sections))
+  )
 }
 async function edit(store: WorkContextStore, projectId: string, id: string, base: number) {
   const entry = { id: uuid(), section: 'requirements', text: `Neu ${base}` }
   return valueOf(
-    await store.update(projectId, id, { operationId: uuid(), base, changes: [{ kind: 'add', entry }], provenance: { origin: 'user' } })
+    await store.update(projectId, id, {
+      operationId: uuid(),
+      base,
+      changes: [{ kind: 'add', entry }],
+      provenance: { origin: 'user' }
+    })
   )
 }
-const view = async (store: WorkContextStore, projectId: string, session = 's1') => valueOf(await store.sources(projectId, session))
+const view = async (store: WorkContextStore, projectId: string, session = 's1') =>
+  valueOf(await store.sources(projectId, session))
 async function status(store: WorkContextStore, projectId: string, contextId: string) {
   const { sources, uses } = await view(store, projectId)
   const source = sources.find((item) => item.contextId === contextId)
@@ -180,7 +200,10 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
     valueOf(await store.revokeSource(a, 's1', foreign.id))
     expect(await status(store, a, foreign.id)).toEqual({ kind: 'revoked', used: 1, newer: false })
     expect(valueOf(await store.reserveSources(a, agent, 'c2'))).toEqual({ kind: 'none' })
-    expect(await store.read(c, foreign.id, { recipient: agent, at: 5000 })).toEqual({ reason: 'denied', cause: 'revoked' })
+    expect(await store.read(c, foreign.id, { recipient: agent, at: 5000 })).toEqual({
+      reason: 'denied',
+      cause: 'revoked'
+    })
     // Erneut anfordern: eine neue Bestätigung mit neuer Freigabe; die frühere Verwendung bleibt belegt.
     await load(store, a, foreign.id)
     expect(await status(store, a, foreign.id)).toEqual({ kind: 'prepared', prepared: 1, used: 1, newer: false })
@@ -200,11 +223,15 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
     expect(await store.reserveSources(a, agent, 'c1')).toEqual({ reason: 'denied', cause: 'revoked' })
     expect(await status(store, a, b.id)).toEqual({ kind: 'revoked', newer: false })
     await load(store, a, b.id)
-    valueOf(await store.setSectionRight(a, b.id, { section: 'requirements', role: 'private', confirm: true, export: false }))
+    valueOf(
+      await store.setSectionRight(a, b.id, { section: 'requirements', role: 'private', confirm: true, export: false })
+    )
     expect(await store.reserveSources(a, agent, 'c2')).toEqual({ reason: 'stale' })
     expect((await view(store, a)).uses).toEqual([])
     // Eine andere Identität in derselben Session braucht eine neue Bestätigung.
-    valueOf(await store.setSectionRight(a, b.id, { section: 'requirements', role: 'read', confirm: true, export: false }))
+    valueOf(
+      await store.setSectionRight(a, b.id, { section: 'requirements', role: 'read', confirm: true, export: false })
+    )
     await load(store, a, b.id)
     expect(await store.reserveSources(a, { ...agent, account: 'anders' }, 'c3')).toEqual({
       reason: 'denied',
@@ -237,7 +264,12 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
     ])
     const text = JSON.stringify(reserved.items)
     for (const hidden of ['D:', 'privat', 'B: Anforderung']) expect(text).not.toContain(hidden)
-    const change = { operationId: uuid(), base: 1, changes: [{ kind: 'add' as const, entry: { id: uuid(), section: 'requirements', text: 'x' } }], provenance: { origin: 'agent' as const } }
+    const change = {
+      operationId: uuid(),
+      base: 1,
+      changes: [{ kind: 'add' as const, entry: { id: uuid(), section: 'requirements', text: 'x' } }],
+      provenance: { origin: 'agent' as const }
+    }
     expect(await store.update(c, foreign.id, change, { recipient: agent, at: 5000 })).toEqual({
       reason: 'denied',
       cause: 'source-read-only'

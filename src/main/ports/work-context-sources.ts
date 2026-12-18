@@ -81,7 +81,12 @@ export interface WorkContextSourceStore {
   /** Widerruft die Freigabe der Quelle für diese Session; die bestätigte Auswahl verfällt. */
   revokeSource(projectId: string, session: string, contextId: string): Reply<true>
   /** Bestätigt die Auswahl und gibt die Quelle dafür frei; übermittelt wird erst mit dem nächsten Auftrag. */
-  prepareSource(projectId: string, contextId: string, recipient: AgentRecipient, selection: SourceSelection): Reply<true>
+  prepareSource(
+    projectId: string,
+    contextId: string,
+    recipient: AgentRecipient,
+    selection: SourceSelection
+  ): Reply<true>
   /** Prüft beim Versand alle bestätigten Auswahlen neu und merkt sie für diesen Auftrag vor. */
   reserveSources(projectId: string, recipient: AgentRecipient, commandId: string): Reply<Reservation>
   /** Nach der Antwort des Anbieters: verwendet, ungewiss oder, bei klarer Ablehnung, wieder bestätigt. */
@@ -98,21 +103,31 @@ const commandId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 /** Die Methoden dieses Teils mit derselben Prüfung an der Portgrenze wie der Hauptteil. */
 export function sourceMethods(call: Call, now: () => number): WorkContextSourceStore {
   const at = () => now()
-  function onLinked<T>(input: unknown, request: (ids: v.InferOutput<typeof linked>) => SourceRequest, schema: v.GenericSchema<unknown, T>) {
+  function onLinked<T>(
+    input: unknown,
+    request: (ids: v.InferOutput<typeof linked>) => SourceRequest,
+    schema: v.GenericSchema<unknown, T>
+  ) {
     const read = v.safeParse(linked, input)
     return read.success ? call(request(read.output), schema) : invalid
   }
   const done = v.literal(true)
   return {
     sources: (projectId, id) =>
-      v.is(base, { projectId, session: id }) ? call({ op: 'sources', projectId, session: id }, sourcesViewSchema) : invalid,
+      v.is(base, { projectId, session: id })
+        ? call({ op: 'sources', projectId, session: id }, sourcesViewSchema)
+        : invalid,
     sourcePreview: (projectId, id, contextId) =>
       onLinked({ projectId, session: id, contextId }, (ids) => ({ op: 'source-preview', ...ids }), sourcePreviewSchema),
     linkSource: (projectId, id, contextId) =>
       onLinked({ projectId, session: id, contextId }, (ids) => ({ op: 'link-source', ...ids, at: at() }), done),
     chooseSource: (projectId, id, contextId, choice) =>
       v.is(sourceChoiceSchema, choice)
-        ? onLinked({ projectId, session: id, contextId }, (ids) => ({ op: 'choose-source', ...ids, choice, at: at() }), done)
+        ? onLinked(
+            { projectId, session: id, contextId },
+            (ids) => ({ op: 'choose-source', ...ids, choice, at: at() }),
+            done
+          )
         : invalid,
     unlinkSource: (projectId, id, contextId) =>
       onLinked({ projectId, session: id, contextId }, (ids) => ({ op: 'unlink-source', ...ids, at: at() }), done),

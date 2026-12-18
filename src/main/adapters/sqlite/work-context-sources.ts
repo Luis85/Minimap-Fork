@@ -41,10 +41,13 @@ export const contextOf = (db: DatabaseSync, id: string) => rowOf(contextRow, db.
 const pathSql =
   'coalesce((SELECT k.path FROM checkouts k WHERE k.projectId=p.projectId ORDER BY k.confirmed DESC,k.rowid DESC LIMIT 1),p.anchorPath)'
 export const projectPath = (db: DatabaseSync, projectId: string) =>
-  rowOf(v.object({ path: text }), db.prepare(`SELECT ${pathSql} AS path FROM projects p WHERE p.projectId=?`).get(projectId))
-    ?.path ?? ''
+  rowOf(
+    v.object({ path: text }),
+    db.prepare(`SELECT ${pathSql} AS path FROM projects p WHERE p.projectId=?`).get(projectId)
+  )?.path ?? ''
 
-const known = (db: DatabaseSync, projectId: string) => !!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)
+const known = (db: DatabaseSync, projectId: string) =>
+  !!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)
 
 /** Ist der Stand das Schreibziel der Session: Er wird nie zugleich ihre Quelle (D12). */
 const target = (db: DatabaseSync, session: string, contextId: string) =>
@@ -52,7 +55,11 @@ const target = (db: DatabaseSync, session: string, contextId: string) =>
     .prepare("SELECT 1 FROM grants WHERE contextId=? AND session=? AND use='target' AND revoked IS NULL")
     .get(contextId, session)
 
-const sourceRow = v.object({ mode: v.picklist(['dynamic', 'fixed']), fixed: v.nullable(number), prepared: v.nullable(text) })
+const sourceRow = v.object({
+  mode: v.picklist(['dynamic', 'fixed']),
+  fixed: v.nullable(number),
+  prepared: v.nullable(text)
+})
 function linkOf(db: DatabaseSync, owner: string, session: string, contextId: string) {
   return rowOf(
     sourceRow,
@@ -176,7 +183,11 @@ export function sourcePreview(db: DatabaseSync, { projectId, session, contextId 
   const link = linkOf(db, projectId, session, contextId)
   const context = contextOf(db, contextId)
   if (!link || !context) return refuse('not-found')
-  const revision = loadRevision({ mode: link.mode, current: context.revision, ...(link.fixed !== null && { fixed: link.fixed }) })
+  const revision = loadRevision({
+    mode: link.mode,
+    current: context.revision,
+    ...(link.fixed !== null && { fixed: link.fixed })
+  })
   const sections = sectionsAt(db, context.projectId, contextId, revision)
   if (!sections) return refuse('not-found')
   return { contextId, title: context.title, project: projectPath(db, context.projectId), revision, sections }
@@ -191,7 +202,15 @@ export function linkSource(db: DatabaseSync, { projectId, session, contextId, at
     nextGeneration(db)
     const choice = choiceAtLink(context.state, context.revision)
     const fixed = choice.mode === 'fixed' ? choice.revision : null
-    db.prepare('INSERT INTO session_sources VALUES(?,?,?,?,?,NULL,?,?)').run(projectId, session, contextId, choice.mode, fixed, at, at)
+    db.prepare('INSERT INTO session_sources VALUES(?,?,?,?,?,NULL,?,?)').run(
+      projectId,
+      session,
+      contextId,
+      choice.mode,
+      fixed,
+      at,
+      at
+    )
     return true
   })
 }
@@ -220,7 +239,11 @@ export function unlinkSource(db: DatabaseSync, { projectId, session, contextId, 
     if (!linkOf(db, projectId, session, contextId)) return true
     nextGeneration(db)
     revokeGrants(db, session, contextId, at)
-    db.prepare('DELETE FROM session_sources WHERE owner=? AND session=? AND contextId=?').run(projectId, session, contextId)
+    db.prepare('DELETE FROM session_sources WHERE owner=? AND session=? AND contextId=?').run(
+      projectId,
+      session,
+      contextId
+    )
     return true
   })
 }
@@ -231,7 +254,11 @@ export function revokeSource(db: DatabaseSync, { projectId, session, contextId, 
     if (!linkOf(db, projectId, session, contextId)) return refuse('not-found')
     nextGeneration(db)
     revokeGrants(db, session, contextId, at)
-    db.prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?').run(at, session, contextId)
+    db.prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?').run(
+      at,
+      session,
+      contextId
+    )
     return true
   })
 }
@@ -263,16 +290,25 @@ function sourceGrant(db: DatabaseSync, contextId: string, who: AgentRecipient, a
  * Bestätigt die Auswahl, wie der Nutzer sie sah: dieselbe Fassung, nur angebotene Abschnitte und
  * dieselbe Prüfsumme, sonst `stale`. Gibt die Quelle dafür frei; übermittelt wird nichts.
  */
-export function prepareSource(db: DatabaseSync, { projectId, contextId, recipient, selection, at }: Op<'prepare-source'>) {
+export function prepareSource(
+  db: DatabaseSync,
+  { projectId, contextId, recipient, selection, at }: Op<'prepare-source'>
+) {
   return transaction(db, () => {
     const preview = sourcePreview(db, { op: 'source-preview', projectId, session: recipient.session, contextId })
     if ('reason' in preview) return preview
     const chosen = selected(preview.sections, selection.sections)
-    if (preview.revision !== selection.revision || chosen.length !== new Set(selection.sections).size) return refuse('stale')
+    if (preview.revision !== selection.revision || chosen.length !== new Set(selection.sections).size)
+      return refuse('stale')
     if (sourceDigest(preview.revision, chosen) !== selection.digest) return refuse('stale')
     nextGeneration(db)
     const grant = sourceGrant(db, contextId, recipient, at)
-    const prepared: Prepared = { revision: selection.revision, sections: chosen.map((section) => section.section), digest: selection.digest, grant }
+    const prepared: Prepared = {
+      revision: selection.revision,
+      sections: chosen.map((section) => section.section),
+      digest: selection.digest,
+      grant
+    }
     db.prepare('UPDATE session_sources SET prepared=?,updated=? WHERE session=? AND contextId=?').run(
       JSON.stringify(prepared),
       at,
