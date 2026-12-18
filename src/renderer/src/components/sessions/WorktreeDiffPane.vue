@@ -168,6 +168,30 @@ function inspectFiles() {
   flex: 1;
 }
 
+/*
+ * Die Angaben stehen als eigene Glieder in der Zeile: Das Wort der Änderung bleibt, die übrigen
+ * kürzen. Stärker als `.pane-shell .facts` (pane-bar.css).
+ */
+.identity .facts {
+  display: contents;
+}
+
+.fact {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fact:first-child {
+  flex: none;
+}
+
+/* Zwischen den Angaben steht nur der Punkt (pane-bar.css), nicht noch der Abstand der Zeile. */
+.fact + .fact {
+  margin-inline-start: -8px;
+}
+
 .gone {
   text-decoration: line-through;
 }

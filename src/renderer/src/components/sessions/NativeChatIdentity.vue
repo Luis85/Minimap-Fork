@@ -41,19 +41,16 @@ const sessionKind = computed(() =>
 .identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
 }
-h1,
-.facts {
+h1 {
   display: flex;
   gap: 6px;
   align-items: center;
   margin: 0;
   min-width: 0;
-}
-h1 {
   flex: 0 1 auto;
   font-size: var(--text-base);
   font-weight: 670;
@@ -64,9 +61,9 @@ h1 :deep(svg) {
   height: 16px;
   color: var(--muted);
 }
+/* Die Angaben stehen als eigene Glieder in der Zeile, damit der Status nie mit ihnen abgeschnitten wird. */
 .facts {
-  flex: 0 1000 auto;
-  overflow: hidden;
+  display: contents;
   font-size: var(--text-s);
   white-space: nowrap;
   color: var(--muted);
@@ -75,15 +72,17 @@ h1 :deep(svg),
 .status-label {
   flex: none;
 }
+.kind,
+.identity :deep(.ticket-link) {
+  flex: 0 1000 auto;
+  min-width: 0;
+}
 @container (max-width:420px) {
   .kind,
   .facts :deep(button),
   .facts :deep(.link-failed),
   h1 :deep(svg) {
     display: none;
-  }
-  .facts {
-    flex-shrink: 0;
   }
 }
 </style>

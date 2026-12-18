@@ -109,7 +109,7 @@ defineExpose({ stage })
 .identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -136,14 +136,9 @@ defineExpose({ stage })
   color: var(--muted);
 }
 
+/* Die Angaben stehen als eigene Glieder in der Zeile, damit das Zustandswort nie mit ihnen abgeschnitten wird. */
 .facts {
-  display: flex;
-  flex: 0 1000 auto;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
+  display: contents;
   color: var(--muted);
   font-size: var(--text-s);
   white-space: nowrap;
@@ -164,8 +159,14 @@ defineExpose({ stage })
   content: '·';
 }
 
-.folder {
+.fact {
+  flex: 0 1000 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder {
   font-family: var(--mono);
 }
 
@@ -173,10 +174,6 @@ defineExpose({ stage })
 @container (max-width: 420px) {
   .folder {
     display: none;
-  }
-
-  .facts {
-    flex-shrink: 0;
   }
 }
 

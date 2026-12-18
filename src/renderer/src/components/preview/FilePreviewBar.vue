@@ -269,6 +269,11 @@ onBeforeUnmount(() => {
   justify-self: end;
 }
 
+/* Im Dokument bleibt der Pfad sichtbar: Er kürzt mit dem Namen, nicht vor ihm. */
+.document-bar .path-line {
+  flex-shrink: 1;
+}
+
 .document-bar [role='status'] {
   flex: none;
   color: var(--text);
