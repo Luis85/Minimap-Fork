@@ -33,12 +33,12 @@ import {
 import { runChild } from './run-child.mjs'
 
 /** Der Pfad der Liste der eigenen Dateien ab der Wurzel. */
-export const REMOVAL_LIST = 'scripts/quality/plugin-removal.json'
+const REMOVAL_LIST = 'scripts/quality/plugin-removal.json'
 
 const git = (cwd, ...args) => runChild('git', args, { cwd })
 
 /** Liest Liste, IDs und `uses` aus dem Stand `root`; was die Probe vor der Kopie wissen muss. */
-export function removalPlan(root, id) {
+function removalPlan(root, id) {
   const read = readRemovalList(readFileSync(join(root, REMOVAL_LIST), 'utf8'))
   if ('reason' in read) return read
   const order = listedIds(readFileSync(join(root, SHARED_LIST), 'utf8')) ?? []
