@@ -7,7 +7,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** ready-for-agent — am 18. Dezember 2026 vom Agenten mit Zustimmung des Nutzers geprüft; der Nutzer bestätigt den Lauf
+**Status:** ready-for-agent — am 18. Dezember 2026 vom Agenten mit Zustimmung des Nutzers geprüft; die Bestätigung des Laufs durch den Nutzer steht noch aus
 
 Plan: [spec.md](../spec.md), Q11. Native Claude-Sessions: `src/main/adapters/claude-native/`; Abfrage: `src/main/sessions/activity.ts`, Port `src/main/ports/claude-cli.ts` (`listAgents`).
 
