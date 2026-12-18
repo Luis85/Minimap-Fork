@@ -39,6 +39,7 @@ import { studio } from './studio'
 import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
 import { studioCheck } from './studio-check'
+import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
@@ -83,6 +84,7 @@ const coreContract = {
   studioNotes,
   studioHandoffs,
   studioCheck,
+  studioDesignSystems,
   autopilot,
   recent
 }
