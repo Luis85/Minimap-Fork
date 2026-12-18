@@ -38,6 +38,11 @@ function errorOf(test) {
 }
 
 /**
+ * @typedef {{ key: string, file: string, title: string, project: string, failed: boolean, error: string }} Outcome
+ * `file` mit `/`, `title` der Titelpfad unter der Datei, `project` das Projekt von Playwright (leer ohne Projekt).
+ */
+
+/**
  * Die Specs eines Berichts mit Datei (`/` als Trenner) und vollem Titel (Describe-Blöcke und Fall, mit ` › `).
  * Auch für `scripts/lib/ci-failures.mjs`.
  * @param {unknown} report
@@ -65,7 +70,7 @@ export function specsOf(report) {
 /**
  * Die gelaufenen Fälle eines Berichts mit Ergebnis. Übersprungene Fälle zählen nicht als Lauf.
  * @param {unknown} report
- * @returns {{ key: string, failed: boolean, error: string }[]}
+ * @returns {Outcome[]}
  */
 export function outcomesOf(report) {
   return specsOf(report).flatMap(({ file, title, spec }) =>
@@ -73,17 +78,35 @@ export function outcomesOf(report) {
       .filter((test) => test?.status !== 'skipped')
       .map((test) => {
         const failed = test?.status === 'unexpected' || test?.status === 'flaky'
-        const project = test?.projectName ? `${test.projectName} › ` : ''
-        return { key: `${project}${file} › ${title}`, failed, error: failed ? errorOf(test) : '' }
+        const project = test?.projectName ? String(test.projectName) : ''
+        const key = `${project ? `${project} › ` : ''}${file} › ${title}`
+        return { key, file, title, project, failed, error: failed ? errorOf(test) : '' }
       })
   )
 }
 
 /**
  * @typedef {{ group: string, run: number, report: unknown }} RunReport
- * @typedef {{ group: string, key: string, runs: number, failures: number, firstError: string }} FlakeEntry
+ * @typedef {{ group: string, key: string, file: string, title: string, project: string, runs: number, failures: number, firstError: string }} FlakeEntry
  * @typedef {{ group: string, run: number }} BrokenRun
  */
+
+/**
+ * Ob ein Fall in jedem seiner Durchgänge scheiterte: ein dauerhafter Fehler, kein Wackeln. Mit nur einem Durchgang
+ * lässt sich beides nicht trennen; ein roter Durchgang zählt dann als „scheitert immer“.
+ * @param {Pick<FlakeEntry, 'runs' | 'failures'>} entry
+ */
+export const alwaysFails = (entry) => entry.runs > 0 && entry.failures === entry.runs
+
+/**
+ * Teilt die gescheiterten Fälle: `failing` scheiterte in jedem Durchgang (ein Fehler), `flaky` nur in manchen.
+ * @param {readonly FlakeEntry[]} tests
+ * @returns {{ failing: FlakeEntry[], flaky: FlakeEntry[] }}
+ */
+export function splitFailures(tests) {
+  const failed = tests.filter((test) => test.failures > 0)
+  return { failing: failed.filter(alwaysFails), flaky: failed.filter((test) => !alwaysFails(test)) }
+}
 
 /**
  * Wertet die Durchgänge aus. `expected` nennt je Gruppe die Zahl der Durchgänge. Ein fehlender Bericht oder einer
@@ -123,11 +146,11 @@ function planned(expected) {
  * Zählt einen Lauf eines Falls; die erste Meldung bleibt.
  * @param {Map<string, FlakeEntry>} tests
  * @param {string} group
- * @param {{ key: string, failed: boolean, error: string }} outcome
+ * @param {Outcome} outcome
  */
-function count(tests, group, { key, failed, error }) {
+function count(tests, group, { key, file, title, project, failed, error }) {
   const id = `${group}\n${key}`
-  const entry = tests.get(id) ?? { group, key, runs: 0, failures: 0, firstError: '' }
+  const entry = tests.get(id) ?? { group, key, file, title, project, runs: 0, failures: 0, firstError: '' }
   entry.runs++
   if (failed) {
     entry.failures++
@@ -140,24 +163,37 @@ function count(tests, group, { key, failed, error }) {
 const cell = (text) => text.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|')
 
 /**
- * Die Zusammenfassung für `$GITHUB_STEP_SUMMARY`: nur Fälle mit Fehlern, dazu Durchgänge ohne Bericht.
+ * Eine Tabelle der Fälle mit Fehlern.
+ * @param {readonly Pick<FlakeEntry, 'group' | 'key' | 'runs' | 'failures' | 'firstError'>[]} tests
+ */
+const table = (tests) => [
+  '| Gruppe | Fall | Fehler | Läufe | Erste Meldung |',
+  '| --- | --- | --- | --- | --- |',
+  ...tests.map(
+    (test) =>
+      `| ${test.group} | ${cell(test.key)} | ${test.failures} | ${test.runs} | ${cell(test.firstError) || '–'} |`
+  )
+]
+
+/**
+ * Die Zusammenfassung für `$GITHUB_STEP_SUMMARY`: nur Fälle mit Fehlern, getrennt nach „Scheitert immer“ (jeder
+ * Durchgang rot, ein Fehler) und „Wackelt“, dazu Durchgänge ohne Bericht.
  * @param {string} system
  * @param {{ tests: readonly FlakeEntry[], broken: readonly BrokenRun[] }} list
  * @returns {string}
  */
 export function flakeMarkdown(system, list) {
-  const failing = list.tests.filter((test) => test.failures > 0)
+  const { failing, flaky } = splitFailures(list.tests)
   const lines = [`## Flake-Liste ${system}`, '']
-  if (!failing.length) lines.push(`Kein Fall scheiterte (${list.tests.length} Fälle).`)
+  const failed = failing.length + flaky.length
+  if (!failed) lines.push(`Kein Fall scheiterte (${list.tests.length} Fälle).`)
   else {
-    const verb = failing.length === 1 ? 'scheiterte' : 'scheiterten'
-    lines.push(`${failing.length} von ${list.tests.length} Fällen ${verb} mindestens einmal.`, '')
-    lines.push('| Gruppe | Fall | Fehler | Läufe | Erste Meldung |', '| --- | --- | --- | --- | --- |')
-    for (const test of failing)
-      lines.push(
-        `| ${test.group} | ${cell(test.key)} | ${test.failures} | ${test.runs} | ${cell(test.firstError) || '–'} |`
-      )
+    const verb = failed === 1 ? 'scheiterte' : 'scheiterten'
+    lines.push(`${failed} von ${list.tests.length} Fällen ${verb} mindestens einmal.`)
   }
+  if (failing.length)
+    lines.push('', '### Scheitert immer', '', 'In jedem Durchgang rot: ein Fehler, kein Flake.', '', ...table(failing))
+  if (flaky.length) lines.push('', '### Wackelt', '', ...table(flaky))
   if (list.broken.length) {
     lines.push('', 'Durchgänge ohne Bericht oder ohne Fälle (Abbruch, Build, Start der App):')
     for (const { group, run } of list.broken) lines.push(`- ${group}, Durchgang ${run}`)
