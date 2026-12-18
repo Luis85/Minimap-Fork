@@ -168,4 +168,4 @@ function toggle(event: Event): void {
   }
 }
 </style>
-<style scoped src="./extension-names.css"></style>
+<style scoped src="../ui/item-names.css"></style>

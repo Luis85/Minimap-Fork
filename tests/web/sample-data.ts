@@ -332,6 +332,12 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
+  // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
+  const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
+  answer(contract.mcpEndpoint.state, same({ state: 'off' }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
+  answer(contract.mcpEndpoint.startupHint, same(null))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))
   answer(
     sessionRoutes.overviews,

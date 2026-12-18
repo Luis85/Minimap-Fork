@@ -1,8 +1,10 @@
-import type { McpEndpointStateName } from '../../mcp/endpoint'
+import type { McpEndpointStateName, McpServerName } from '../../mcp/endpoint'
+import type { McpCallOutcome } from '../../mcp/monitor'
 
 /**
- * Der MCP-Endpunkt (mcp-server/03): sein Zustand als Wort (Q3) und der eine Hinweis beim Start (Q20). Die Gruppe
- * „MCP-Server“ der Einstellungen (Ticket 07) ergänzt hier ihre Texte.
+ * Der MCP-Endpunkt (mcp-server/03): sein Zustand als Wort (Q3) und der eine Hinweis beim Start (Q20). Dazu die Gruppe
+ * „MCP-Server“ der Einstellungen (Ticket 07, Clickdummy 02): Abschnitte *Endpunkt* und *Server*. Der Name der Gruppe
+ * ist `settingsPage.groups['mcp-server']`.
  */
 export const mcpServer = {
   /** Je Zustand das Wort; wo ein Port dazugehört, mit ihm. */
@@ -16,7 +18,98 @@ export const mcpServer = {
   } satisfies Record<McpEndpointStateName, (port: number) => string>,
   /** „Mit der App starten“ traf auf einen belegten Port: einmal je Start, ruhig. */
   startupPortInUse: (port: number) => `MCP-Endpunkt nicht gestartet: Port ${port} belegt`,
-  startupPortInUseDetail: 'Einen anderen Port wählst du unter Einstellungen → MCP-Server.'
+  startupPortInUseDetail: 'Einen anderen Port wählst du unter Einstellungen → MCP-Server.',
+  sections: { endpoint: 'Endpunkt', servers: 'Server' },
+  endpoint: {
+    state: 'Zustand',
+    address: 'Adresse',
+    start: 'Starten',
+    stop: 'Stoppen',
+    retry: 'Erneut versuchen',
+    withApp: 'Mit der App starten',
+    port: 'Port',
+    portRange: 'Port zwischen 1024 und 65535',
+    token: 'Token',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Nicht kopiert',
+    renew: 'Token erneuern …'
+  },
+  renew: {
+    title: (connections: number) =>
+      connections
+        ? `Token erneuern und ${connections === 1 ? 'eine Verbindung' : `${connections} Verbindungen`} trennen?`
+        : 'Token erneuern?',
+    confirm: 'Erneuern',
+    cancel: 'Abbrechen',
+    /** Die Datei des Tokens ließ sich nicht schreiben; der alte gilt weiter. */
+    failed: 'Token nicht erneuert: Die Datei ließ sich nicht schreiben.'
+  },
+  /** Die Namen der Server sind ihre Pfade am Endpunkt (Q1, Q2) und werden nicht übersetzt. */
+  servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' } satisfies Record<
+    McpServerName | 'studio',
+    string
+  >,
+  server: {
+    /** Zustand der Zeile als Wort. */
+    on: 'an',
+    off: 'aus',
+    internal: 'nur intern',
+    clients: (count: number) => (count === 1 ? '1 Client' : `${count} Clients`),
+    calls: (count: number) => (count === 1 ? '1 Aufruf' : `${count} Aufrufe`),
+    details: 'Details',
+    detailsOf: (name: string) => `Details von ${name}`,
+    enable: (name: string) => `${name} einschalten`,
+    tools: 'Werkzeuge',
+    noTools: 'Keine Werkzeuge',
+    connected: 'Verbunden',
+    noClients: 'Keine Clients',
+    /** Ein Client ohne `clientInfo` (Q4). */
+    unknownClient: 'unbekannter Client',
+    since: (time: string) => `seit ${time}`,
+    recent: 'Letzte Aufrufe',
+    noCalls: 'Keine Aufrufe',
+    disconnect: 'Verbindungen trennen',
+    columns: { time: 'Zeit', tool: 'Werkzeug', duration: 'Dauer', result: 'Ergebnis' },
+    duration: (ms: number) => `${ms} ms`,
+    /** Ergebnis eines Aufrufs als Wort (Q4): *ok* oder der Grund aus der geschlossenen Menge. */
+    results: {
+      ok: 'ok',
+      'folder-missing': 'ohne Ordner',
+      'folder-not-open': 'Ordner nicht offen',
+      'tool-failed': 'fehlgeschlagen',
+      'call-failed': 'fehlgeschlagen',
+      'no-folder': 'ohne Ordner',
+      blocked: 'Ordner gesperrt',
+      outside: 'außerhalb des Ordners',
+      exists: 'schon vorhanden',
+      'no-template': 'Vorlage fehlt',
+      missing: 'fehlt',
+      'not-json': 'kein JSON',
+      'invalid-manifest': 'Manifest ungültig',
+      'dependencies-missing': 'Abhängigkeiten fehlen',
+      'node-missing': 'node fehlt',
+      'build-failed': 'Bau fehlgeschlagen',
+      'no-bundle': 'Bündel fehlt',
+      'app-not-running': 'App läuft nicht',
+      'not-granted': 'nicht freigegeben',
+      'not-development-folder': 'kein Entwicklungsordner',
+      'not-found': 'nicht gefunden',
+      'invalid-input': 'Eingabe ungültig',
+      'unknown-tool': 'Werkzeug unbekannt',
+      failed: 'fehlgeschlagen',
+      invalid_input: 'Eingabe ungültig',
+      unsupported_version: 'Version nicht unterstützt',
+      unauthorized: 'Verbindung nicht freigegeben',
+      revoked: 'Freigabe zurückgenommen',
+      conflict: 'Konflikt',
+      unavailable: 'nicht verfügbar',
+      busy: 'beschäftigt',
+      expired: 'abgelaufen',
+      limit_reached: 'Grenze erreicht',
+      uncertain: 'unsicher'
+    } satisfies Record<McpCallOutcome, string>
+  }
 }
 
 export type McpServerMessages = typeof mcpServer

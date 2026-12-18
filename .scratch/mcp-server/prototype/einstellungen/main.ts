@@ -3,12 +3,15 @@
 // Zustände und Randfälle in zustaende.ts, Hash-Links im README. Komponenten nur über `root`, siehe scripts/clickdummy/kit.ts.
 import { mountClickdummy } from '@clickdummy/kit'
 import { contract } from '@src/shared/contract'
+import { installEndpoint } from './endpunkt'
 import { edgeCases, hint, states } from './zustaende'
 
 await mountClickdummy({
   root: () => import('./Einstellungen.vue'),
   // Die echte Fläche der Inbox (InboxConnections.vue) liest ihre Konfiguration und die Zugriffe über den Transport.
+  // Der Endpunkt antwortet wie der Hauptprozess (endpunkt.ts); die echte Gruppe zeigt ihn mit dem echten Store.
   data: (sample) => {
+    installEndpoint(sample)
     sample.answer(contract.inboxAccess.configuration, ({ verify }) => ({
       value: {
         configuration: JSON.stringify(
@@ -31,8 +34,8 @@ await mountClickdummy({
     }))
     sample.answer(contract.inboxAccess.list, () => ({ value: { grants: [], trust: 'approval' } }))
   },
-  // Die Lastdaten (zwölf Clients, 200 Aufrufe je Server) wählt der Entwurf selbst über `load` (daten.ts): Es gibt
-  // noch keinen Vertrag für den Endpunkt. Die leere Funktion schaltet den Schalter im Panel frei.
+  // Die Lastdaten (zwölf Clients, 200 Aufrufe je Server) wählt der Endpunkt selbst über `load` (endpunkt.ts). Die
+  // leere Funktion schaltet den Schalter im Panel frei.
   loadData: () => {},
   states,
   edgeCases,

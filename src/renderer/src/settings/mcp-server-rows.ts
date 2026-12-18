@@ -1,0 +1,104 @@
+/**
+ * Reine Logik der Gruppe „MCP-Server“ der Einstellungen (mcp-server/07, Spec Q2 bis Q5, Q9, Q10, Q24, Q26, Q27): die
+ * Zeilen des Abschnitts *Server* aus dem Bild der Überwachung und den Schaltern, der Zustand einer Zeile als Folge von
+ * Teilen (die Wörter setzt die Komponente aus dem Katalog), die Zeile zum Kopieren des Tokens, die Prüfung des Ports
+ * und der Knopf je Zustand des Endpunkts. Ohne Vue.
+ */
+import { CHECK_TOOL_NAMES } from '../../../shared/studio/check-tab'
+import { REPORT_RESULT } from '../../../shared/studio/studio-tool'
+import {
+  isEndpointPort,
+  MCP_SERVER_NAMES,
+  MCP_TOKEN_VARIABLE,
+  mcpServerPath,
+  type McpEndpointState,
+  type McpServerName
+} from '../../../shared/mcp/endpoint'
+import type { McpCallEntry, McpCallOutcome, McpClientEntry, McpMonitorSnapshot } from '../../../shared/mcp/monitor'
+
+/** Die Zeilen: die beiden Server am Endpunkt und `studio`, der intern bleibt und nur lesend dasteht (Q2). */
+export type McpServerRowId = McpServerName | 'studio'
+
+export interface McpServerRowView {
+  id: McpServerRowId
+  /** Der Pfad am Endpunkt; `studio` hat keinen und auch keinen Schalter. */
+  path: string | undefined
+  enabled: boolean
+  tools: readonly string[]
+  clients: readonly McpClientEntry[]
+  /** Alle Aufrufe seit dem Start der App. */
+  callCount: number
+  /** Die letzten, neueste zuerst (höchstens 200). */
+  calls: readonly McpCallEntry[]
+}
+
+/** Die Werkzeuge von `studio`: Das Ergebnis der Prototyp-Session und die des Prüftabs (design-studio/20). */
+const STUDIO_TOOLS: readonly string[] = [REPORT_RESULT, ...CHECK_TOOL_NAMES]
+
+export function serverRows(
+  monitor: McpMonitorSnapshot,
+  switches: Readonly<Record<McpServerName, boolean>>
+): McpServerRowView[] {
+  const shared = MCP_SERVER_NAMES.map((id): McpServerRowView => ({
+    id,
+    path: mcpServerPath(id),
+    enabled: switches[id],
+    tools: monitor.servers[id].tools,
+    clients: monitor.clients.filter((client) => client.server === id),
+    callCount: monitor.servers[id].callCount,
+    calls: monitor.servers[id].calls
+  }))
+  const studio: McpServerRowView = {
+    id: 'studio',
+    path: undefined,
+    enabled: true,
+    tools: STUDIO_TOOLS,
+    clients: [],
+    callCount: 0,
+    calls: []
+  }
+  return [...shared, studio]
+}
+
+export type StatusPart =
+  | { kind: 'internal' | 'off' | 'on' }
+  | { kind: 'clients'; count: number }
+  | { kind: 'calls'; count: number }
+
+/** Der Zustand einer Zeile; die Zahlen nur, solange der Endpunkt läuft und der Server an ist. */
+export function statusParts(row: McpServerRowView, endpointRunning: boolean): StatusPart[] {
+  if (row.path === undefined) return [{ kind: 'internal' }]
+  if (!row.enabled) return [{ kind: 'off' }]
+  if (!endpointRunning) return [{ kind: 'on' }]
+  return [{ kind: 'on' }, { kind: 'clients', count: row.clients.length }, { kind: 'calls', count: row.callCount }]
+}
+
+/** Die Zeile zum Kopieren (Q9): `export …`, unter Windows die Form für PowerShell. */
+export const tokenLine = (token: string, windows: boolean): string =>
+  windows ? `$env:${MCP_TOKEN_VARIABLE} = "${token}"` : `export ${MCP_TOKEN_VARIABLE}=${token}`
+
+/** So viele Zeichen des Tokens bleiben auf dem Bildschirm stehen (`mm_` und vier, Q24). */
+const SHOWN = 7
+const MASK = '•'.repeat(10)
+
+/** Die Zeile auf dem Bildschirm: der Token gekürzt (Q24), damit er auf keinem Bildschirmfoto steht. */
+export const shownTokenLine = (token: string | undefined, windows: boolean): string =>
+  tokenLine(`${token?.slice(0, SHOWN) ?? ''}${MASK}`, windows)
+
+/** Ein Entwurf im Feld des Ports taugt: nur Ziffern, zwischen 1024 und 65535 (Q10, Q26). */
+export const portDraftValid = (draft: string): boolean => /^\d+$/.test(draft) && isEndpointPort(Number(draft))
+
+/** Der Knopf neben dem Zustand. */
+export function endpointAction(endpoint: McpEndpointState): 'start' | 'stop' | 'retry' {
+  if (endpoint.state === 'running' || endpoint.state === 'starting') return 'stop'
+  if (endpoint.state === 'port-in-use' || endpoint.state === 'bind-failed') return 'retry'
+  return 'start'
+}
+
+/** Name und Version aus `clientInfo`; ohne beides das Wort des Katalogs (Q4). */
+export const clientLabel = (client: McpClientEntry, unknown: string): string =>
+  client.name === null ? unknown : [client.name, client.version].filter(Boolean).join(' ')
+
+/** Rot steht nur ein Fehlschlag; ein Grund wie „Ordner nicht offen“ ist eine Ablehnung und steht fett (Q27). */
+export const isFailedOutcome = (outcome: McpCallOutcome): boolean =>
+  outcome === 'tool-failed' || outcome === 'call-failed' || outcome === 'failed'

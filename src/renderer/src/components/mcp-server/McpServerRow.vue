@@ -1,31 +1,39 @@
 <script setup lang="ts">
 /**
- * Ein Server im Abschnitt *Server* (mcp-server/02, Q2, Q4, Q5): Schalter mit Namen und Pfad am Endpunkt, Zustand als
- * Wort mit Zahl der Clients und Aufrufe, „Details“ zum Aufklappen. Aufgeklappt: die Werkzeuge (nur lesend), die
- * verbundenen Clients mit „Verbindungen trennen“ und die letzten Aufrufe (Zeit, Werkzeug, Dauer, *ok* oder Grund) in
- * einer Liste fester Höhe. `studio` steht ohne Schalter und Pfad als *nur intern*. Spalten wie `ExtensionRow.vue`.
+ * Ein Server im Abschnitt *Server* (mcp-server/07 aus dem Clickdummy 02, Q2, Q4, Q5, Q25, Q27): Schalter mit Namen und
+ * Pfad am Endpunkt, Zustand als Wort mit Zahl der Clients und Aufrufe, „Details“ zum Aufklappen. Aufgeklappt: die
+ * Werkzeuge (nur lesend), die verbundenen Clients mit „Verbindungen trennen“ und die letzten Aufrufe (Zeit, Werkzeug,
+ * Dauer, *ok* oder Grund) in einer Liste fester Höhe. `studio` steht ohne Schalter und Pfad als *nur intern*. Spalten
+ * wie `ExtensionRow.vue`.
  */
 import { computed, useId } from 'vue'
-import type { Server } from './daten'
-import { useMcpTexts } from './texte'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { clientLabel, isFailedOutcome, statusParts, type McpServerRowView } from '../../settings/mcp-server-rows'
 
-const props = defineProps<{ server: Server; open: boolean; endpointRunning: boolean }>()
+const props = defineProps<{ server: McpServerRowView; open: boolean; endpointRunning: boolean }>()
 const emit = defineEmits<{ toggle: [on: boolean]; disconnect: []; 'update:open': [open: boolean] }>()
 
-const t = useMcpTexts()
+const t = useMessages()
+const words = computed(() => t.value.mcpServer.server)
 const statusId = useId()
 const detailsId = useId()
-const internal = computed(() => !props.server.path)
-const name = computed(() => t.value.servers[props.server.id])
+const internal = computed(() => props.server.path === undefined)
+const name = computed(() => t.value.mcpServer.servers[props.server.id])
 
 /** Der Zustand als Wort; die Zahlen nur, solange der Endpunkt läuft und der Server an ist. */
-const status = computed(() => {
-  const words = t.value.server
-  if (internal.value) return [words.internal]
-  if (!props.server.enabled) return [words.off]
-  if (!props.endpointRunning) return [words.on]
-  return [words.on, words.clients(props.server.clients.length), words.calls(props.server.calls.length)]
-})
+const status = computed(() =>
+  statusParts(props.server, props.endpointRunning).map((part) =>
+    part.kind === 'clients' || part.kind === 'calls' ? words.value[part.kind](part.count) : words.value[part.kind]
+  )
+)
+
+/** Uhrzeit in der Sprache des Fensters: Aufrufe mit Sekunden, Clients ohne. */
+const clock = (at: number, seconds: boolean): string =>
+  new Date(at).toLocaleTimeString(currentLanguage(), {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds && { second: '2-digit' })
+  })
 
 function toggle(event: Event): void {
   const box = event.target as HTMLInputElement
@@ -43,7 +51,7 @@ function toggle(event: Event): void {
           type="checkbox"
           :name="`mcp-server-${server.id}`"
           :checked="server.enabled"
-          :aria-label="t.server.enable(name)"
+          :aria-label="words.enable(name)"
           :aria-describedby="statusId"
           @change="toggle"
         />
@@ -65,54 +73,57 @@ function toggle(event: Event): void {
           class="button quiet"
           :aria-expanded="open"
           :aria-controls="detailsId"
-          :aria-label="t.server.detailsOf(name)"
+          :aria-label="words.detailsOf(name)"
           @click="emit('update:open', !open)"
         >
-          {{ t.server.details }}
+          {{ words.details }}
         </button>
       </span>
     </div>
     <div v-if="open" :id="detailsId" class="details">
-      <h4>{{ t.server.tools }}</h4>
-      <p class="tools">{{ server.tools.join(' · ') }}</p>
+      <h4>{{ words.tools }}</h4>
+      <p v-if="server.tools.length" class="tools">{{ server.tools.join(' · ') }}</p>
+      <p v-else class="settings-empty">{{ words.noTools }}</p>
       <template v-if="!internal">
         <div class="details-head">
-          <h4>{{ t.server.connected }}</h4>
+          <h4>{{ words.connected }}</h4>
           <button v-if="server.clients.length" type="button" class="button quiet" @click="emit('disconnect')">
-            {{ t.server.disconnect }}
+            {{ words.disconnect }}
           </button>
         </div>
         <ul v-if="server.clients.length" class="clients">
-          <li v-for="client in server.clients" :key="client.name">
-            <span class="client-name">{{ client.name }}</span>
-            <span class="client-meta">{{ t.server.since(client.since) }} · {{ t.server.calls(client.calls) }}</span>
+          <li v-for="client in server.clients" :key="client.id">
+            <span class="client-name">{{ clientLabel(client, words.unknownClient) }}</span>
+            <span class="client-meta"
+              >{{ words.since(clock(client.since, false)) }} · {{ words.calls(client.calls) }}</span
+            >
           </li>
         </ul>
-        <p v-else class="settings-empty">{{ t.server.noClients }}</p>
-        <h4>{{ t.server.recent }}</h4>
-        <div v-if="server.calls.length" class="calls" tabindex="0" :aria-label="t.server.recent">
+        <p v-else class="settings-empty">{{ words.noClients }}</p>
+        <h4>{{ words.recent }}</h4>
+        <div v-if="server.calls.length" class="calls" tabindex="0" :aria-label="words.recent">
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ t.server.columns.time }}</th>
-                <th scope="col">{{ t.server.columns.tool }}</th>
-                <th scope="col" class="duration">{{ t.server.columns.duration }}</th>
-                <th scope="col">{{ t.server.columns.result }}</th>
+                <th scope="col">{{ words.columns.time }}</th>
+                <th scope="col">{{ words.columns.tool }}</th>
+                <th scope="col" class="duration">{{ words.columns.duration }}</th>
+                <th scope="col">{{ words.columns.result }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(call, index) in server.calls" :key="index">
-                <td class="number">{{ call.at }}</td>
+                <td class="number">{{ clock(call.at, true) }}</td>
                 <td class="tool">{{ call.tool }}</td>
-                <td class="number duration">{{ call.ms }} ms</td>
-                <td :class="{ refused: call.result !== 'ok', failed: call.result === 'failed' }">
-                  {{ t.server.results[call.result] }}
+                <td class="number duration">{{ words.duration(Math.round(call.durationMs)) }}</td>
+                <td :class="{ refused: call.outcome !== 'ok', failed: isFailedOutcome(call.outcome) }">
+                  {{ words.results[call.outcome] }}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-else class="settings-empty">{{ t.server.noCalls }}</p>
+        <p v-else class="settings-empty">{{ words.noCalls }}</p>
       </template>
     </div>
   </li>
@@ -278,4 +289,4 @@ td.failed {
   }
 }
 </style>
-<style scoped src="@src/renderer/src/components/extensions/extension-names.css"></style>
+<style scoped src="../ui/item-names.css"></style>

@@ -1,9 +1,11 @@
 /**
  * Zustände und Randfälle des Clickdummys mcp-server/02. Ein Zustand setzt Endpunkt, aufgeklappten Server, Projektdatei
- * und offenen Dialog; danach ändert der Entwurf sie mit Klicks, bis zum nächsten Wechsel des Zustands.
+ * und offenen Dialog; danach ändern Klicks sie, bis zum nächsten Wechsel des Zustands. Endpunkt und Server zeigt seit
+ * 07 die echte Gruppe (endpunkt.ts), *Im Projekt* und *stdio* die Entwürfe für 08 und 09.
  */
 import type { EdgeCase } from '@clickdummy/kit'
-import { allAs, DEFAULT_PORT, type Endpoint, type EntryState, type ServerId, type SharedServer } from './daten'
+import type { McpEndpointState } from '@src/shared/mcp/endpoint'
+import { allAs, DEFAULT_PORT, type EntryState, type SharedServer } from './daten'
 
 export const states: Record<string, string> = {
   aus: 'Endpunkt aus (ab Werk)',
@@ -28,9 +30,9 @@ export const states: Record<string, string> = {
 export type Dialog = 'renew' | 'setup' | 'remove'
 
 export interface Scenario {
-  endpoint: Endpoint
+  endpoint: McpEndpointState
   /** Der aufgeklappte Server. */
-  expanded?: ServerId
+  expanded?: SharedServer | 'studio'
   /** Abgeschaltete Server. */
   disabled?: SharedServer[]
   /** Die Einträge in `.mcp.json`; fehlt er, ist kein Ordner offen. */
@@ -41,17 +43,17 @@ export interface Scenario {
   notice?: boolean
 }
 
-const running: Endpoint = { kind: 'running', port: DEFAULT_PORT }
+const running: McpEndpointState = { state: 'running', port: DEFAULT_PORT }
 const missing = allAs('missing')
 
 const scenarios: Record<string, Scenario> = {
-  aus: { endpoint: { kind: 'off' }, project: missing },
-  startet: { endpoint: { kind: 'starting' }, project: missing },
+  aus: { endpoint: { state: 'off' }, project: missing },
+  startet: { endpoint: { state: 'starting', port: DEFAULT_PORT }, project: missing },
   laeuft: { endpoint: running, project: missing },
   details: { endpoint: running, expanded: 'extensions', project: missing },
   'server-aus': { endpoint: running, disabled: ['inbox'], project: missing },
-  'port-belegt': { endpoint: { kind: 'port-in-use', port: DEFAULT_PORT }, project: missing },
-  gestoppt: { endpoint: { kind: 'stopped' }, project: missing },
+  'port-belegt': { endpoint: { state: 'port-in-use', port: DEFAULT_PORT }, project: missing },
+  gestoppt: { endpoint: { state: 'stopped' }, project: missing },
   'token-erneuern': { endpoint: running, project: missing, dialog: 'renew' },
   'nicht-eingerichtet': { endpoint: running, project: missing },
   einrichten: { endpoint: running, project: missing, dialog: 'setup' },
@@ -60,8 +62,8 @@ const scenarios: Record<string, Scenario> = {
   abweichend: { endpoint: running, project: { extensions: 'modified', inbox: 'configured' } },
   'abweichend-dialog': { endpoint: running, project: { extensions: 'modified', inbox: 'configured' }, dialog: 'setup' },
   'ohne-ordner': { endpoint: running },
-  stdio: { endpoint: { kind: 'off' }, project: missing, stdio: true },
-  hinweis: { endpoint: { kind: 'port-in-use', port: DEFAULT_PORT }, project: missing, notice: true }
+  stdio: { endpoint: { state: 'off' }, project: missing, stdio: true },
+  hinweis: { endpoint: { state: 'port-in-use', port: DEFAULT_PORT }, project: missing, notice: true }
 }
 
 /** Die Zustände, die auf einen Abschnitt rollen statt auf den Anfang der Gruppe. */
@@ -82,7 +84,8 @@ export const edgeCases: Record<string, EdgeCase> = {
 }
 
 export const hint =
-  'Einstellungen › MCP-Server steht unter „Erweiterungen“ in der Gliederung. Starten, Stoppen, Schalter, ' +
-  '„Einrichten …“, „Entfernen …“ und „Token erneuern …“ schreiben nichts, stehen aber im Protokoll unten (Kanäle ' +
-  'sind Vorschläge). „Starten“ trifft mit dem Zustand „Port belegt“ wieder auf den belegten Port. Lastdaten: zwölf ' +
-  'Clients und 200 Aufrufe je Server. Windows-Form der Token-Zeile mit host=win32.'
+  'Einstellungen › MCP-Server steht unter „Erweiterungen“ in der Gliederung. Endpunkt und Server sind die echte ' +
+  'Gruppe (seit 07) über den falschen Transport; Starten, Stoppen, Schalter, „Token erneuern …“, „Einrichten …“ und ' +
+  '„Entfernen …“ schreiben nichts, stehen aber im Protokoll unten. „Starten“ trifft mit dem Zustand „Port belegt“ ' +
+  'wieder auf den belegten Port. Lastdaten: zwölf Clients und 200 Aufrufe je Server. Windows-Form der Token-Zeile ' +
+  'mit host=win32.'

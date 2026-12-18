@@ -1,46 +1,17 @@
 /**
- * Die erfundenen Daten des Clickdummys mcp-server/02: Endpunkt, Server mit Clients und Aufrufen, die Projektdatei
- * `.mcp.json` mit ihren Einträgen und der Diff vor dem Schreiben. Einen Vertrag dafür gibt es noch nicht (03, 06, 08);
- * darum kommen die Daten nicht über den falschen Transport, sondern direkt in den Entwurf. Was die App schreiben würde,
- * meldet der Entwurf an das Protokoll des Panels (Kanäle sind Vorschläge).
+ * Die erfundenen Daten des Clickdummys mcp-server/02: das Bild der Überwachung in der Form des Vertrags (seit 07 zeigt
+ * die echte Gruppe es über den falschen Transport, siehe `endpunkt.ts`), die Projektdatei `.mcp.json` mit ihren
+ * Einträgen und der Diff vor dem Schreiben (Ticket 08). Was die App schreiben würde, steht im Protokoll des Panels.
  */
+import type { McpServerName } from '@src/shared/mcp/endpoint'
+import type { McpCallEntry, McpClientEntry, McpMonitorSnapshot } from '@src/shared/mcp/monitor'
 import type { DiffView } from '@src/shared/git/diff-lines'
 
-export type ServerId = 'extensions' | 'inbox' | 'studio'
 /** Die Server, die nach außen gehen und einen Projekteintrag haben (Q2, Q13). */
-export type SharedServer = Exclude<ServerId, 'studio'>
+export type SharedServer = McpServerName
 export const SHARED_SERVERS: readonly SharedServer[] = ['extensions', 'inbox']
 
-export type CallResult = 'ok' | 'folder-not-open' | 'folder-missing' | 'server-disabled' | 'failed'
 export type EntryState = 'missing' | 'configured' | 'modified'
-
-export type Endpoint =
-  | { kind: 'off' | 'starting' | 'stopped' }
-  | { kind: 'running'; port: number }
-  | { kind: 'port-in-use'; port: number }
-
-export interface Client {
-  name: string
-  since: string
-  calls: number
-}
-
-export interface Call {
-  at: string
-  tool: string
-  ms: number
-  result: CallResult
-}
-
-export interface Server {
-  id: ServerId
-  /** Pfad am Endpunkt; `studio` hat keinen (Q2). */
-  path?: string
-  enabled: boolean
-  tools: readonly string[]
-  clients: Client[]
-  calls: Call[]
-}
 
 export interface ProjectFile {
   name: '.mcp.json'
@@ -49,9 +20,10 @@ export interface ProjectFile {
 }
 
 export const DEFAULT_PORT = 47615
-export const TOKEN = 'mm_7Qf2xK9vR4tLp8WbN3cZ6hJd'
+/** In der Form des echten Tokens (`mm_` und 43 Zeichen base64url). */
+export const TOKEN = 'mm_7Qf2xK9vR4tLp8WbN3cZ6hJdQe1Ys5Ua0Ig7Ko2Mn4Pr6T'
 
-const TOOLS: Record<ServerId, readonly string[]> = {
+const TOOLS: Record<SharedServer, readonly string[]> = {
   extensions: [
     'scaffold_extension',
     'validate_manifest',
@@ -74,57 +46,55 @@ const TOOLS: Record<ServerId, readonly string[]> = {
     'attach_artifact',
     'search_inbox',
     'agent_status'
-  ],
-  studio: ['report_result', 'check_types', 'check_lint', 'check_tests']
+  ]
 }
 
-const CLIENT_NAMES = ['claude-code 2.4.1', 'codex-cli 0.48.0']
-const LONG_CLIENT = 'claude-code 2.4.1 (Terminal im Ordner ~/code/nordlicht/packages/eine-sehr-lange-paketbezeichnung)'
+const CLIENTS: readonly (readonly [string, string])[] = [
+  ['claude-code', '2.4.1'],
+  ['codex-cli', '0.48.0']
+]
+const LONG_CLIENT = 'claude-code (Terminal im Ordner ~/code/nordlicht/packages/eine-sehr-lange-paketbezeichnung)'
 
-const time = (minutes: number): string => {
-  const total = 10 * 60 + 42 - minutes
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-}
+/** Heute 10:42 minus `minutes`. */
+const time = (minutes: number): number => new Date().setHours(10, 42 - minutes, 0, 0)
 
-function calls(id: ServerId, count: number): Call[] {
+function calls(id: SharedServer, count: number): McpCallEntry[] {
   const tools = TOOLS[id]
   return Array.from({ length: count }, (_, index) => ({
-    at: time(index),
     tool: tools[(index * 3) % tools.length]!,
-    ms: 12 + ((index * 37) % 380),
-    result: index === 2 ? 'folder-not-open' : index === 9 ? 'failed' : 'ok'
+    at: time(index),
+    durationMs: 12 + ((index * 37) % 380),
+    outcome: index === 2 ? 'folder-not-open' : index === 9 ? 'tool-failed' : 'ok'
   }))
 }
 
-function clients(count: number, long: boolean): Client[] {
-  return Array.from({ length: count }, (_, index) => ({
-    name:
-      long && index === 0
-        ? LONG_CLIENT
-        : count > 2
-          ? `${CLIENT_NAMES[index % 2]} · ${index + 1}`
-          : CLIENT_NAMES[index]!,
-    since: time(40 + index * 3),
-    calls: index ? 3 + index : 11
-  }))
-}
-
-/** Die Server bei laufendem Endpunkt; `load` mit zwölf Clients und 200 Aufrufen je Server. */
-export function servers(running: boolean, load: boolean, long: boolean): Server[] {
-  const count = load ? 12 : 2
-  const make = (id: SharedServer, callCount: number, clientCount: number): Server => ({
-    id,
-    path: `/mcp/${id}`,
-    enabled: true,
-    tools: TOOLS[id],
-    clients: running ? clients(clientCount, long) : [],
-    calls: running ? calls(id, callCount) : []
+function clients(server: SharedServer, count: number, first: number, long: boolean): McpClientEntry[] {
+  return Array.from({ length: count }, (_, index) => {
+    const [name, version] = CLIENTS[index % 2]!
+    return {
+      id: first + index,
+      server,
+      name: long && index === 0 ? LONG_CLIENT : name,
+      version: long && index === 0 ? null : version,
+      since: time(40 + index * 3),
+      calls: index ? 3 + index : 11
+    }
   })
-  return [
-    make('extensions', load ? 200 : 14, count),
-    make('inbox', load ? 200 : 3, load ? count : 1),
-    { id: 'studio', enabled: true, tools: TOOLS.studio, clients: [], calls: [] }
-  ]
+}
+
+/** Das Bild bei laufendem Endpunkt; `load` mit zwölf Clients und 200 Aufrufen je Server. */
+export function monitorOf(running: boolean, load: boolean, long: boolean): McpMonitorSnapshot {
+  const count = load ? 12 : 2
+  const activity = (id: SharedServer, callCount: number) => ({
+    mounted: running,
+    tools: [...TOOLS[id]],
+    callCount: running ? callCount : 0,
+    calls: running ? calls(id, Math.min(callCount, 200)) : []
+  })
+  return {
+    clients: running ? [...clients('extensions', count, 1, long), ...clients('inbox', load ? count : 1, 100, false)] : [],
+    servers: { extensions: activity('extensions', load ? 4000 : 14), inbox: activity('inbox', load ? 200 : 3) }
+  }
 }
 
 // Die Projektdatei. Vorhanden mit einem fremden Server des Teams; der eigene Eintrag genau wie in Ticket 08.

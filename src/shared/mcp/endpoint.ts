@@ -61,6 +61,9 @@ export function hostAllowed(host: string | undefined, port: number): boolean {
   return lower === `${MCP_ENDPOINT_HOST}:${port}` || lower === `localhost:${port}`
 }
 
+/** Der Pfad eines Servers am Endpunkt, etwa `/mcp/inbox`. */
+export const mcpServerPath = (name: McpServerName): string => MCP_SERVER_PATHS[name]
+
 /** Der Server zu einem Pfad, ohne Abfrage (`?…`); `undefined`, wenn kein Server so heißt. */
 export function serverOfPath(path: string): McpServerName | undefined {
   const bare = path.split('?', 1)[0]
