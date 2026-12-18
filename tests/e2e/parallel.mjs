@@ -70,8 +70,9 @@ if (results.every(({ code }) => code === 0)) process.exit(0)
  * Gescheiterte Fälle der ersten Stufe laufen danach einzeln und ohne Last noch einmal, mit
  * echtem Fokus. Einzeln grün heißt: unter Last gescheitert. Der Lauf gilt dann als grün, die
  * Fälle stehen in der Ausgabe. Scheitert ein anderer Teil oder einer einzeln, bleibt er rot,
- * ebenso, wenn in einem Teil ein gelisteter Fall fehlt oder übersprungen ist (das Urteil von
- * run.mjs, scripts/lib/e2e-expected.mjs): Das macht kein Wiederholen grün.
+ * ebenso, wenn in einem Teil ein gelisteter Fall fehlt oder übersprungen ist, ein Fehler außerhalb
+ * der Fälle (etwa beim Abbau des Workers) oder eine Abweichung vom Vertrag im Urteil steht (das
+ * Urteil von run.mjs, scripts/lib/e2e-expected.mjs): Das macht kein Wiederholen grün.
  */
 const failed = []
 for (const [index, { code, label }] of results.entries()) {

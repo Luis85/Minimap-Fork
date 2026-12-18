@@ -176,3 +176,73 @@ describe('repeatableFailures', () => {
     expect(repeatableFailures(undefined)).toBeUndefined()
   })
 })
+
+describe('ungültige Berichte (Valibot statt any)', () => {
+  it('liest einen Bericht mit ungültigen Teilen als unlesbar, statt mit TypeError abzubrechen', () => {
+    const broken = { suites: [{ title: 'x', specs: [{ id: 'id-a', title: 'a', tests: [{ annotations: {} }] }] }] }
+    const verdict = compareCases(listed('a'), broken)
+    expect(verdict.invalid).toEqual(['result'])
+    expect(titles(verdict.missing)).toEqual(['a'])
+    expect(verdictPasses(verdict)).toBe(false)
+    expect(verdictLines(verdict).join('\n')).toContain('Bericht von Playwright unlesbar')
+  })
+
+  it('nennt eine unlesbare Liste, auch wenn `suites` kein Array ist', () => {
+    const verdict = compareCases({ suites: 5 }, report({ a: passed }))
+    expect(verdict.invalid).toEqual(['list'])
+    expect(verdictPasses(verdict)).toBe(false)
+  })
+
+  it('nimmt einen leeren Bericht ohne `suites` als gültig: Dann fehlt jeder Fall', () => {
+    const verdict = compareCases(listed('a'), {})
+    expect(verdict.invalid).toEqual([])
+    expect(titles(verdict.missing)).toEqual(['a'])
+  })
+})
+
+describe('Fehler außerhalb der Fälle und Vertragsabweichungen', () => {
+  const failing = { status: 'unexpected' }
+  const withErrors = (specs: Record<string, Test>, ...messages: string[]) => ({
+    ...report(specs),
+    errors: messages.map((message) => ({ message }))
+  })
+
+  it('lässt einen sonst grünen Lauf mit Fehlern außerhalb der Fälle (etwa beim Abbau eines Workers) scheitern, ohne Farben', () => {
+    const verdict = compareCases(
+      listed('a'),
+      withErrors({ a: passed }, '\u001b[31mWorker teardown timeout\u001b[39m\n  at x')
+    )
+    expect(verdict.outside).toEqual(['Worker teardown timeout'])
+    expect(verdictPasses(verdict)).toBe(false)
+    expect(verdictLines(verdict).join('\n')).toContain('Außerhalb der Fälle: Worker teardown timeout')
+  })
+
+  it('lässt einen Lauf mit Vertragsabweichungen scheitern und nennt sie', () => {
+    const verdict = compareCases(listed('a'), report({ a: passed }), { contract: ['sessions.list: kaputt'] })
+    expect(verdict.contract).toEqual(['sessions.list: kaputt'])
+    expect(verdictPasses(verdict)).toBe(false)
+    expect(verdictLines(verdict).join('\n')).toContain('Vertrag: sessions.list: kaputt')
+  })
+
+  it('wiederholt nicht, wenn neben dem gescheiterten Fall ein Fehler außerhalb der Fälle steht', () => {
+    expect(
+      repeatableFailures(compareCases(listed('a', 'b'), withErrors({ a: passed, b: failing }, 'x')))
+    ).toBeUndefined()
+  })
+
+  it('wiederholt nicht, wenn neben dem gescheiterten Fall der Vertrag abweicht', () => {
+    const verdict = compareCases(listed('a', 'b'), report({ a: passed, b: failing }), { contract: ['y'] })
+    expect(repeatableFailures(verdict)).toBeUndefined()
+  })
+
+  it('wiederholt nicht bei unlesbarem Bericht', () => {
+    expect(
+      repeatableFailures({ ...compareCases(listed('a'), report({ a: failing })), invalid: ['result'] })
+    ).toBeUndefined()
+  })
+
+  it('wiederholt weiter, wenn der Bericht keine Fehler außerhalb der Fälle hat', () => {
+    const verdict = compareCases(listed('a', 'b'), withErrors({ a: passed, b: failing }))
+    expect(repeatableFailures(verdict)?.map(({ title }) => title)).toEqual(['b'])
+  })
+})

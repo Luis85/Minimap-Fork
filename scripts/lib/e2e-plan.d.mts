@@ -2,8 +2,9 @@ export declare function e2eJobs(requested: string | undefined, machine: { cores:
 export declare function reportName(
   stage: string,
   part: string | undefined,
-  kind?: 'result' | 'list' | 'verdict'
+  kind?: 'result' | 'list' | 'verdict' | 'contract-mismatches'
 ): string
+export declare function outputName(stage: string, part: string | undefined): string
 export declare function e2eParts(
   jobs: number,
   chunks?: readonly { files: readonly string[] }[]
