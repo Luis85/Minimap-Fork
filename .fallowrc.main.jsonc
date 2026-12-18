@@ -108,9 +108,8 @@
       { "from": "sessions", "allow": ["environment", "page", "providers", "quit", "rename", "terminal"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
       { "from": "autopilot", "allow": ["sessions", "workflow"] },
-      // Die Einstellung der Interaktionsseiten je Ordner liegt wie die des Autopilots in einer Datei der
-      // App-Daten (`folderEntries`); der Rahmen beantwortet Fragen über den Controller.
-      { "from": "interaction-mcp", "allow": ["autopilot"] },
+      { "from": "interaction-mcp", "allow": [] },
+      // Der Rahmen beantwortet Fragen über den Controller.
       { "from": "interaction-frame", "allow": ["interaction-mcp"] },
       {
         "from": "menu",
