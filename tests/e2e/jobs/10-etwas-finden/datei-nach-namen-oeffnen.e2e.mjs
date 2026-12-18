@@ -6,6 +6,7 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, e2eRoot, expect, keys, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { allowMainError } from '../../support/logged-errors.mjs'
 import { sidebarTab } from '../../support/shared.mjs'
 import { useStartState, searchButton, searchDialog, searchField, searchTab, selectedHit } from './ausgangslage.mjs'
 
@@ -59,6 +60,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Aus „Datei suchen …“ im Menü gewählt, steht die Datei in der Vorschau', async () => {
+      // Selten (macOS, 1 von 5 im Flake-Lauf 50009872152): Der Ordner verschwindet, während der Explorer ihn liest (dateien/91).
+      allowMainError({ operation: /^Lesen von /, message: 'missing', reason: 'Ordner verschwindet beim Lesen' })
       test.setTimeout(120_000)
       await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {
         await seedMany()

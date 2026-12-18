@@ -7,8 +7,8 @@ import {
   e2eFiles,
   e2eJobs,
   e2eParts,
-  failedTests,
   fileFilters,
+  outputName,
   reportName,
   stageSpecs
 } from '../../../scripts/lib/e2e-plan.mjs'
@@ -35,8 +35,8 @@ describe('e2eJobs', () => {
 describe('e2eParts', () => {
   it('teilt die erste Stufe und fährt die übrigen daneben in einem Lauf', () => {
     expect(e2eParts(2)).toEqual([
-      { label: 'fake 1/2', args: ['--stage=fake', '--shard=1/2'], report: 'fake-1-result.json' },
-      { label: 'fake 2/2', args: ['--stage=fake', '--shard=2/2'], report: 'fake-2-result.json' },
+      { label: 'fake 1/2', args: ['--stage=fake', '--shard=1/2'], verdict: 'fake-1-verdict.json' },
+      { label: 'fake 2/2', args: ['--stage=fake', '--shard=2/2'], verdict: 'fake-2-verdict.json' },
       { label: 'übrige', args: ['--skip-stage=fake'] }
     ])
   })
@@ -47,9 +47,9 @@ describe('e2eParts', () => {
       {
         label: 'fake 1/2',
         args: ['--stage=fake', '--part=1', '--files=01-a.e2e.mjs,02-b.e2e.mjs'],
-        report: 'fake-1-result.json'
+        verdict: 'fake-1-verdict.json'
       },
-      { label: 'fake 2/2', args: ['--stage=fake', '--part=2', '--files=03-c.e2e.mjs'], report: 'fake-2-result.json' },
+      { label: 'fake 2/2', args: ['--stage=fake', '--part=2', '--files=03-c.e2e.mjs'], verdict: 'fake-2-verdict.json' },
       { label: 'übrige', args: ['--skip-stage=fake'] }
     ])
   })
@@ -60,6 +60,25 @@ describe('reportName', () => {
     expect(reportName('fake', undefined)).toBe('fake-result.json')
     expect(reportName('real', undefined)).toBe('real-result.json')
     expect(reportName('fake', '3')).toBe('fake-3-result.json')
+    expect(reportName('fake', '3', 'list')).toBe('fake-3-list.json')
+    expect(reportName('real', undefined, 'verdict')).toBe('real-verdict.json')
+  })
+
+  it('nennt das Protokoll der Vertragsabweichungen nach Stufe und Teil, als .log', () => {
+    expect(reportName('fake', '2', 'contract-mismatches')).toBe('fake-2-contract-mismatches.log')
+    expect(reportName('sprache', undefined, 'contract-mismatches')).toBe('sprache-contract-mismatches.log')
+  })
+})
+
+describe('outputName', () => {
+  it('gibt jeder Stufe und jedem Teil einen eigenen Ordner für Playwright, denn Playwright leert ihn bei jedem Lauf', () => {
+    expect(outputName('fake', undefined)).toBe('playwright-fake')
+    expect(outputName('fake', '2')).toBe('playwright-fake-2')
+    expect(outputName('real', undefined)).toBe('playwright-real')
+    const names = ['fake', 'real', 'sprache', 'englisch'].flatMap((stage) =>
+      [undefined, '1', '2'].map((part) => outputName(stage, part))
+    )
+    expect(new Set(names).size).toBe(names.length)
   })
 })
 
@@ -175,30 +194,5 @@ describe('stageSpecs', () => {
 
   it('fährt die Eigenschaft mit dem ersten Fenster des Laufs zuerst', () => {
     expect(specs[0]).toBe('eigenschaften/erstes-fenster.e2e.mjs')
-  })
-})
-
-describe('failedTests', () => {
-  it('nennt nur die gescheiterten Fälle, auch aus verschachtelten Gruppen', () => {
-    const report = {
-      suites: [
-        {
-          file: 'eigenschaften/raster.e2e.mjs',
-          specs: [{ title: 'grün', ok: true }],
-          suites: [
-            {
-              file: 'eigenschaften/raster.e2e.mjs',
-              specs: [{ title: 'lässt die Suche im Fokus', ok: false, file: 'eigenschaften/raster.e2e.mjs' }]
-            }
-          ]
-        }
-      ]
-    }
-    expect(failedTests(report)).toEqual([{ file: 'eigenschaften/raster.e2e.mjs', title: 'lässt die Suche im Fokus' }])
-  })
-
-  it('liefert ohne Bericht nichts', () => {
-    expect(failedTests({})).toEqual([])
-    expect(failedTests(undefined)).toEqual([])
   })
 })

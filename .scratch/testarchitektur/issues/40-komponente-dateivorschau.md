@@ -8,7 +8,7 @@
 
 **Blocked by:** testing/83
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -56,3 +56,10 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. `FilePreview.vue` hat 761 Zei
 - 4786 („pausiert bei einer Änderung von außen, bis im Hinweis gewählt wurde“): gedeckt in `FilePreview.test.ts` und `editor-session.test.ts`; entfällt im E2E.
 - 3477, 3964, 4205: Umschalter, Kopfzeilenpfad, Esc, Nummern und Speichern sind gedeckt; bleiben als Layout-/Zwischenablage-/Smoke-Rest in Ticket 50 (Ausrichtung der letzten Zeile, Kopieren ohne Nummern, `scrollLeft`, Menü-Speichern auf Platte).
 - E2E entfernt (Koordinator, 2026-12-08): „lädt die Vorschau neu und öffnet anderes im Standardprogramm“; „lässt Markdown gerendert nur lesen und im Quelltext bearbeiten, ohne Änderungen beim Umschalten zu verlieren“; „bearbeitet nur, was die Vorschau als Text erkennt“; „meldet ein gescheitertes Speichern und behält * und Text“; „lässt mit * die Wahl: „Meine Fassung behalten“ oder „Neu laden““; „speichert kurz nach der letzten Eingabe, und Cmd+S speichert weiter sofort“; „pausiert bei einer Änderung von außen, bis im Hinweis gewählt wurde“. Kriterium bleibt offen. Es bleiben: „schreibt nur in die aktive Hälfte“ (4335; der Fall zieht echt an den Rand, Rest ist das Ziehen, das „öffnet die Datei beim Loslassen, hält genau eine Hälfte aktiv und schreibt nur dorthin“ schon prüft, Entscheidung des Nutzers) und „behält beim stillen Nachladen Auswahl und Scrollstand“ (4597; `scrollTop` ist Layout, der Fall wird auf `scrollTop` gekürzt, Ticket 50). 3477, 3964, 4205 kürzt Ticket testing/56.
+
+- 2026-12-18, Prüfung gegen ADR 0022 (testarchitektur/74): Komponententests erledigt, E2E-Kriterium durch ADR 0022 überholt; drei Aussagen sind bewusste Verluste. Empfehlung: **schließen**, wenn der Nutzer die Verluste (unten) hinnimmt.
+  - Erledigt: `tests/unit/renderer/src/components/preview/FilePreview.test.ts` besteht (gelesen: „speichert nur in der aktiven Hälfte“, Banner „Das Speichern ist fehlgeschlagen“), dazu `renderer/src/preview/file-view.node.test.ts`. 4086, 4258, 4284, 4313, 4633, 4755 fehlen in der Suite.
+  - Journeys statt „gekürzter Fälle“ (testing/46, Zeilen 10-a, 11-a, 11-c, 11-i): 3477, 3964 und das Kopieren ohne Nummern: `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/datei-ansehen.e2e.mjs`, „README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern“. 4205 und 4597 (Auswahl und `scrollTop` bleiben beim stillen Nachladen): `datei-aendern-und-speichern.e2e.mjs`, „Ohne * lädt die Datei still nach; mit * bleibt der eigene Text, und Speichern fragt vor dem Überschreiben“ (Schritte „Text markieren und nach unten rollen“, „Auswahl und Scrollstand sind geblieben“). 4335 (nur die aktive Hälfte schreibt) ist laut testing/46 (11-c) Unit-Sache und steht in `FilePreview.test.ts`; die Tastatur der aktiven Hälfte prüft zusätzlich `tests/e2e/jobs/06-nebeneinander-arbeiten/datei-neben-ein-terminal.e2e.mjs`.
+  - Rest, laut testing/46 als Verlust (Kat. 4) gebucht und von mir nicht neu bewertet: dass die letzte Zeilennummer auf Höhe der letzten Zeile liegt und die Nummernspalte beim waagerechten Rollen stehen bleibt (Zeile 10-a), und dass die Schreibmarke beim Tippen im sichtbaren Teil bleibt (11-b); beides prüft nichts mehr (happy-dom misst kein Layout). `dateien/22` (needs-triage, „Schreibmarke und Nummern schwankt auf macOS“) betrifft genau den gestrichenen Fall 11-b; ob es geschlossen wird, entscheidet der Nutzer.
+  - Die Verweise „Ticket 99“ und „Ticket 56“ in den Kommentaren oben sind veraltet (56 ist heute Job 13).
+- 2026-12-18, Nutzer (über testarchitektur/74): Geschlossen wie empfohlen; die drei gebuchten Verluste (Nummernspalte bei der letzten Zeile, Nummernspalte beim waagerechten Rollen, Schreibmarke im sichtbaren Teil) nimmt der Nutzer hin.
