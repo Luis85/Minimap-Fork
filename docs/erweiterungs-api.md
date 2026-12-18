@@ -21,6 +21,8 @@ Gesperrt für `files.update` (`blockedWrite` in `src/shared/extension-api/guards
 
 Eine Datei, die `CLAUDE.md` mit `@pfad` einbindet, ist nicht gesperrt: Die Sperrliste kennt nur feste Namen.
 
+Die Liste gilt für den Eintrag, wie er dasteht (`..`, `.` und `\` aufgelöst, also sperrt `x/../.minimap/extensions/y/main.js` wie `.minimap/extensions/y/main.js`), und im Kern noch einmal für das Ziel nach dem Auflösen der Links (`blockedTarget` in `src/main/ipc/routes/extension-api.ts`): Ist `docs/cfg` ein Link auf `.claude/`, ist `docs/cfg/settings.json` gesperrt; für eine neue Datei zählt ihr aufgelöster Ordner. Lesen sperrt die API nicht, auch nicht unter `.claude/` (Q6 nennt nur Schreiben).
+
 ## Ergebnisse
 
 Jede Funktion liefert einen Wert oder `{ reason }` aus einer geschlossenen Menge, nie eine Ausnahme und nie einen Satz:

@@ -28,7 +28,18 @@ describe('Sicherheitsgurte der API v1 (erweiterungen/09, Q6)', () => {
   )
 
   it.each([
+    'x/../.minimap/extensions/y/dist/main.js',
+    'x/./../.minimap/extension-settings/probe.json',
+    'x\\..\\.minimap\\extensions\\y\\main.js',
+    '../.minimap/extensions/y/main.js',
+    'docs/../CLAUDE.md'
+  ])('Schreiben in %s ist verweigert (.. und . zählen wie aufgelöst)', (entry) => {
+    expect(blockedWrite(entry)).toBe(true)
+  })
+
+  it.each([
     'README.md',
+    '.claude/../README.md',
     'docs/claude.md.bak',
     'claude/notizen.md',
     '.minimap/workflow.json',

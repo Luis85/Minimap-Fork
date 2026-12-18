@@ -13,6 +13,9 @@
  * die Erweiterungen eines Ordners (`.minimap/extensions/`, ihr Inhalt trägt den Hash der Vertrauensfrage) und ihre
  * Einstellungen je Ordner (`.minimap/extension-settings/`, Q18). Der Vergleich ignoriert Groß- und Kleinschreibung,
  * weil macOS und Windows es auch tun.
+ *
+ * Hier zählt nur der Text des Eintrags (mit `..` und `.` aufgelöst). Links folgt erst der Kern: Die Route prüft
+ * dieselbe Liste noch einmal gegen das aufgelöste Ziel (`blockedTarget` in `src/main/ipc/routes/extension-api.ts`).
  */
 
 import * as v from 'valibot'
@@ -29,12 +32,19 @@ const CORE_FOLDERS: readonly (readonly string[])[] = [
   ['.minimap', 'extension-settings']
 ]
 
-/** Die Glieder eines Eintrags, klein; `\` gilt wie `/`. */
-const partsOf = (entry: string): string[] =>
-  entry
-    .toLowerCase()
-    .split(/[/\\]/)
-    .filter((part) => part !== '' && part !== '.')
+/**
+ * Die Glieder eines Eintrags, klein und aufgelöst: `\` gilt wie `/`, `.` fällt weg, `..` nimmt das Glied davor
+ * weg (über die Wurzel hinaus nichts; einen solchen Eintrag weist der Port als `outside` ab). So zählt
+ * `x/../.minimap/extensions/y` wie `.minimap/extensions/y`.
+ */
+function partsOf(entry: string): string[] {
+  const parts: string[] = []
+  for (const part of entry.toLowerCase().split(/[/\\]/)) {
+    if (part === '..') parts.pop()
+    else if (part !== '' && part !== '.') parts.push(part)
+  }
+  return parts
+}
 
 /** Verweigert die API das Schreiben dieses Eintrags (relativ zur Umgebung)? */
 export function blockedWrite(entry: string): boolean {

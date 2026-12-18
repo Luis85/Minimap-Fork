@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { routeExtensionApi, type ExtensionApiParts } from '@src/main/ipc/routes/extension-api'
 import type { Connection } from '@src/main/ports/connection'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
-import { absolutePath, entryPath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { extensionApi } from '@src/shared/contract/extension-api'
 import type { SessionTemplate } from '@src/shared/workflow/templates'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -28,11 +28,19 @@ const template: SessionTemplate = {
 }
 
 function setup(focused: typeof window | null = window) {
-  const files = memoryFiles({
+  const memory = memoryFiles({
     'README.md': 'hallo',
     'CLAUDE.md': 'regeln',
     '.minimap/extension-settings/andere.json': '{}'
   })
+  // Verweise kennt der Fake nicht: Jeder Eintrag ist sein eigenes Ziel. Links prüft `extension-api-links.test.ts`.
+  const files = {
+    ...memory,
+    resolve: async (_at: AbsolutePath, entry: unknown) => ({
+      kind: 'absent' as const,
+      path: absolutePath(`/repo/${String(entry)}`)
+    })
+  }
   const { appData, files: stored } = memoryAppData()
   const parts: ExtensionApiParts = {
     registry: {

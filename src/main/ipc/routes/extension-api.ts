@@ -1,13 +1,14 @@
 /**
  * Die Routen der API v1 für Erweiterungen (erweiterungen/09, Q21, Vertrag `src/shared/contract/extension-api.ts`):
  * für Fenster (Renderer-Teile) und den Erweiterungs-Host (Haupt-Teile) dieselben Handler. Jede Anfrage nennt ihre
- * Umgebung; eine, die kein Fenster zeigt, ist `not-open`. Die Gurte (Q6) prüft `updateRefusal` vor dem Port; sie
- * sind kein Sicherheitsrand. Was Tickets und Vorlagen lesen und schreiben, baut `extensionApiParts`
+ * Umgebung; eine, die kein Fenster zeigt, ist `not-open`. Die Gurte (Q6) prüft `updateRefusal` vor dem Port am Text
+ * des Eintrags und `blockedTarget` am Ziel nach Links; sie sind kein Sicherheitsrand. Was Tickets und Vorlagen lesen und schreiben, baut `extensionApiParts`
  * (`./extension-api-parts.ts`) aus dem Board, damit diese Datei nur Ports und Funktionen kennt.
  */
+import { relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
-import { updateRefusal } from '../../../shared/extension-api/guards'
+import { blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
 import type { Session } from '../../../shared/session'
 import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
@@ -43,6 +44,19 @@ export interface ExtensionApiParts {
 
 const notOpen = { reason: 'not-open' } as const
 
+/**
+ * Zeigt `entry` nach dem Auflösen der Links auf etwas, das die Gurte sperren (Q6)? Etwa `docs/cfg/settings.json`,
+ * wenn `docs/cfg` ein Link auf `.claude/` ist. Geprüft wird das Ziel, in das der Port schreiben würde, relativ
+ * zur Umgebung: bei einer vorhandenen Datei ihr aufgelöstes Ziel, bei einer neuen der aufgelöste Ordner mit ihrem
+ * Namen. Was der Port ohnehin abweist (draußen, Ordner fehlt, Link ins Leere), zählt hier nicht. Zwischen Prüfen
+ * und Schreiben kann ein Link entstehen; die Gurte sind kein Sicherheitsrand.
+ */
+async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath, entry: EntryPath) {
+  const found = await files.resolve(environment, entry)
+  const target = found.kind === 'entry' ? found.target : found.kind === 'absent' ? found.path : undefined
+  return target !== undefined && blockedWrite(relative(environment, target).split(sep).join('/'))
+}
+
 /** Der Status einer Session als Wort der API; ohne festgestellten Status `unknown`. */
 const statusOf = (session: Pick<Session, 'status'>) => session.status ?? 'unknown'
 
@@ -67,6 +81,7 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       const refused = updateRefusal(entry, expect)
       if (refused) return { reason: refused }
       if (!pageOf(environment)) return notOpen
+      if (await blockedTarget(files, environment, entry)) return { reason: 'blocked' }
       const options = expect === 'absent' ? { expect, create: true } : { expect }
       const result = await files.update(environment, entry, () => text, options)
       return 'reason' in result ? result : { version: result.version }

@@ -14,6 +14,9 @@
  * die Erweiterungen eines Ordners (`.minimap/extensions/`, ihr Inhalt trägt den Hash der Vertrauensfrage) und ihre
  * Einstellungen je Ordner (`.minimap/extension-settings/`, Q18). Der Vergleich ignoriert Groß- und Kleinschreibung,
  * weil macOS und Windows es auch tun.
+ *
+ * Hier zählt nur der Text des Eintrags (mit `..` und `.` aufgelöst). Links folgt erst der Kern: Die Route prüft
+ * dieselbe Liste noch einmal gegen das aufgelöste Ziel (`blockedTarget` in `src/main/ipc/routes/extension-api.ts`).
  */
 /** Verweigert die API das Schreiben dieses Eintrags (relativ zur Umgebung)? */
 export declare function blockedWrite(entry: string): boolean;
