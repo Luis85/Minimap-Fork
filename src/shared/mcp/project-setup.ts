@@ -4,6 +4,7 @@
  * einem Diff. Hier stehen die Dateien, die Zustände der Einträge als geschlossene Menge, die Gründe und die Formen, die
  * Hauptprozess und Oberfläche teilen. Rechnen und Schreiben stehen in `src/main/mcp-endpoint/project/`.
  */
+import type { Refused } from '../file-problem'
 import type { DiffView } from '../git/diff-lines'
 import { MCP_SERVER_NAMES, type McpServerName } from './endpoint'
 
@@ -82,4 +83,4 @@ export interface ProjectSetupCommand {
   replace: boolean
 }
 
-export type ProjectSetupResult = { ok: true } | { reason: ProjectSetupReason }
+export type ProjectSetupResult = { ok: true } | Refused<ProjectSetupReason>

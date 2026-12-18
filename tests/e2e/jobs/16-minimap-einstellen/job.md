@@ -166,3 +166,19 @@ Die Journey nimmt einen freien Port des Systems, damit parallele Teile nicht auf
 2. Einen freien Port ins Feld „Port“ → der Port ist gemerkt, der Zustand bleibt „aus“.
 3. „Starten“ → „läuft auf Port n“ mit der Adresse; auf dem Port nimmt der Hauptprozess Verbindungen an.
 4. „Stoppen“ → „gestoppt“; der Port ist wieder frei, das Feld wieder änderbar.
+
+## 9. Den MCP-Eintrag im Projekt einrichten und entfernen
+
+Datei: `mcp-projekt-einrichten.e2e.mjs` (mcp-server/08)
+
+- **Auslöser:** In der Gruppe „MCP-Server“ unter „Im Projekt“ „Einrichten …“, den Diff bestätigen; danach „Entfernen …“ und bestätigen.
+- **Ergebnis:** Jeder eigene Eintrag steht mit seinem Zustand als Wort da: „nicht eingerichtet“, „eingerichtet“. Geschrieben wird erst nach der Bestätigung im Diff; `.mcp.json` enthält danach genau `minimap-extensions` und `minimap-inbox` (nur HTTP, Port, Token und Ordner über Variablen). Entfernen lässt ein leeres `mcpServers` stehen und die Datei selbst.
+- **Grenzen:** Der Hauptprozess liest und schreibt die Datei im Ordner der Umgebung (atomar, über den Port der Umgebungsdateien), die Umgebung des Fensters als Ordner, der Diff aus dem Hauptprozess.
+
+Die Journey löscht `.mcp.json` vorher und danach. Was darunter liegt: Eintrag, Zustände, Byte für Byte mit Tabs, CRLF und fremden Servern (`tests/unit/main/mcp-endpoint/project/mcp-json.test.ts`), `entry-modified`, `file-changed`, `file-invalid`, `write-failed` (`tests/unit/main/mcp-endpoint/project/setup.test.ts`), `folder-not-open` (`tests/unit/main/ipc/routes/mcp-project.test.ts`), Dialog, Abbrechen und neuer Diff nach einer Änderung (`tests/unit/renderer/src/components/mcp-server/McpProject.test.ts`, `tests/unit/renderer/src/components/settings/SettingsMcpServerGroup.project.test.ts`).
+
+### Journey: Eingerichtet nach dem Diff steht der Eintrag in .mcp.json, entfernt bleibt ein leeres mcpServers
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „MCP-Server“ → unter „Im Projekt“ steht „.mcp.json“ mit „Datei fehlt“, beide Einträge „nicht eingerichtet“.
+2. „Einrichten …“ → der Diff „„.mcp.json“ anlegen?“; „Einrichten“ → beide „eingerichtet“, `.mcp.json` enthält genau die beiden Einträge.
+3. „Entfernen …“ → der Diff; „Entfernen“ → beide „nicht eingerichtet“, `.mcp.json` bleibt mit leerem `mcpServers`.
