@@ -191,14 +191,18 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
       ignored.value = { prototype: id, designSystem: link.id, previous: link.guidanceHash, version: written.version }
   }
 
-  /** „Rückgängig“: der Hash von vorher, gegen den Stand nach dem Ignorieren. */
+  /**
+   * „Rückgängig“: der Hash von vorher, gegen den Stand nach dem Ignorieren.
+   * Geändert inzwischen (`changed`), endet das Angebot; jeder andere Grund
+   * lässt es stehen, für einen neuen Versuch.
+   */
   async function undo(): Promise<void> {
     const before = ignored.value
     if (!before) return
     const { prototype, version, designSystem, previous } = before
     const request = { prototype, version, designSystem, guidanceHash: previous }
     const written = await write(() => api.studioDesignSystems.restoreHash(request), 'Hash zurücksetzen')
-    if (written) ignored.value = undefined
+    if (written && ('ok' in written || written.reason === 'changed')) ignored.value = undefined
   }
 
   /** „Designsystem wählen“: verknüpfen, wechseln oder lösen; der Prototyp steht danach auf „geändert“ (D28). */

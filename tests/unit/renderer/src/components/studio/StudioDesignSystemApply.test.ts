@@ -199,6 +199,23 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
     expect(wrapper.find('[data-state="ignored"]').exists()).toBe(false)
   })
 
+  it('Rückgängig scheitert aus einem anderen Grund: Grund als Wort, „Rückgängig“ bleibt zum erneuten Versuch', async () => {
+    const { wrapper, api } = await mountOn(StudioDesignSystemBar)
+    api.answer(contract.studioDesignSystems.ignore, () => ({ ok: true, version: 'v-nach' }))
+    api.answer(contract.studioDesignSystems.restoreHash, () => ({ reason: 'locked' }))
+    await wrapper.find('[data-action="ignore"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-action="undo"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-problem]').text()).toBe('Nicht gespeichert')
+    expect(wrapper.find('[data-state="ignored"]').exists()).toBe(true)
+    api.answer(contract.studioDesignSystems.restoreHash, () => ({ ok: true, version: 'v-zurueck' }))
+    await wrapper.find('[data-action="undo"]').trigger('click')
+    await flushPromises()
+    expect(api.studioDesignSystems.restoreHash).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-state="ignored"]').exists()).toBe(false)
+  })
+
   it('„Ignoriert“ gilt nur bis zum Verlassen des Tabs (D30)', async () => {
     const { wrapper, api } = await mountOn(StudioDesignSystemBar)
     api.answer(contract.studioDesignSystems.ignore, () => ({ ok: true, version: 'v-nach' }))
