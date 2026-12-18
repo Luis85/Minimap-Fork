@@ -77,6 +77,17 @@ describe('Store der Custom-Fragen', () => {
     expect(ids[2]).not.toBe(ids[1])
   })
 
+  it('nimmt für eine geänderte eigene Antwort eine neue eventId', async () => {
+    api.answer(interactions.send, () => ({ reason: 'unavailable' }))
+    const store = useInteractionsStore()
+    await store.act(item, 'own', 'Beides')
+    await store.act(item, 'own', 'Keins')
+    await store.act(item, 'own', 'Keins')
+    const ids = api.interactions.send.mock.calls.map(([input]) => input.eventId)
+    expect(ids[1]).not.toBe(ids[0])
+    expect(ids[2]).toBe(ids[1])
+  })
+
   it('liest nach „abgelaufen“ neu, damit die Frage ihren Zustand zeigt', async () => {
     api.answer(interactions.send, () => ({ reason: 'expired' }))
     api.answer(interactions.items, () => [{ ...item, state: 'expired' }])

@@ -38,7 +38,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const sending = ref<string>()
   /** Der Grund des letzten gescheiterten Versands je Frage. */
   const problems = ref<Record<string, SendProblem>>({})
-  /** Die ID je Frage, Fassung und Aktion, bis die Aktion angekommen ist. */
+  /** Die ID je Frage, Fassung, Aktion und Text, bis die Aktion angekommen ist. */
   const pendingIds = new Map<string, string>()
   let users = 0
   let stop: (() => void) | undefined
@@ -75,7 +75,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung, höchstens einmal zugleich je Frage. */
   async function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     if (sending.value === item.interactionId) return false
-    const key = `${item.interactionId}:${item.version}:${action}`
+    // Ein geänderter Text ist eine neue Aktion: Dieselbe `eventId` mit anderem Inhalt wiese der Hauptprozess als `conflict` ab.
+    const key = JSON.stringify([item.interactionId, item.version, action, text ?? null])
     const eventId = pendingIds.get(key) ?? crypto.randomUUID()
     pendingIds.set(key, eventId)
     sending.value = item.interactionId
