@@ -3,7 +3,8 @@
  * Der Reiter „Markdown“ eines Arbeitsstands (M15, Ticket 67; Clickdummy Weg 08): Arbeitskopie aus den
  * Zuordnungen wählen, „Export prüfen“ zeigt die Unterschiede zur Datei (`WorkContextExchangePreview.vue`),
  * „Datei schreiben“ schreibt genau diese Vorschau. Kein Commit, kein Push: Die Datei liegt danach nur in
- * der Arbeitskopie.
+ * der Arbeitskopie. „Import prüfen“ (Ticket 68) vergleicht Basis, lokale Fassung und Datei
+ * (`WorkContextExchangeImport.vue`) und übernimmt erst nach Bestätigung in den lokalen Stand.
  */
 import { computed, onMounted, watch } from 'vue'
 import { EXCHANGE_FOLDER, exchangeFileName } from '../../../../shared/work-contexts/exchange-format'
@@ -13,7 +14,10 @@ import { useCheckoutSelectionStore } from '../../stores/checkout-selection'
 import { useWorkContextAssignmentsStore } from '../../stores/work-context-assignments'
 import { useWorkContextDerivationsStore } from '../../stores/work-context-derivations'
 import { useWorkContextExchangeStore } from '../../stores/work-context-exchange'
+import { useWorkContextExchangeReconcileStore } from '../../stores/work-context-exchange-reconcile'
 import { defaultTarget, exportTargets, outcomeText } from '../../work-contexts/exchange'
+import { importOutcomeText } from '../../work-contexts/exchange-decisions'
+import WorkContextExchangeImport from './WorkContextExchangeImport.vue'
 import WorkContextExchangePreview from './WorkContextExchangePreview.vue'
 
 const props = defineProps<{ id: string }>()
@@ -21,6 +25,7 @@ const props = defineProps<{ id: string }>()
 const t = useMessages()
 const words = computed(() => t.value.workContextExchange)
 const store = useWorkContextExchangeStore()
+const reconcile = useWorkContextExchangeReconcileStore()
 const assignments = useWorkContextAssignmentsStore()
 const derivations = useWorkContextDerivationsStore()
 const selection = useCheckoutSelectionStore()
@@ -28,12 +33,21 @@ const { nameOf } = useCheckoutNames()
 
 const path = computed(() => [...EXCHANGE_FOLDER, exchangeFileName(props.id)].join('/'))
 const targets = computed(() => exportTargets(assignments.of(props.id)))
-const problem = computed(() => store.problem && t.value.workContexts.problems[store.problem.reason])
+const problem = computed(() => {
+  const found = store.problem ?? reconcile.problem
+  return found && t.value.workContexts.problems[found.reason]
+})
+const stale = computed(() => store.stale || reconcile.stale)
 
 /** Ohne gewähltes Ziel die aktuelle Arbeitskopie vorbelegen, sobald die Zuordnungen da sind. */
 function start(): void {
   const kept = store.id === props.id ? store.checkoutId : undefined
   store.open(props.id, kept ?? defaultTarget(targets.value, selection.isCurrent))
+  reconcile.open(props.id, store.checkoutId)
+}
+function choose(checkoutId: string): void {
+  store.open(props.id, checkoutId)
+  reconcile.open(props.id, checkoutId)
 }
 onMounted(() => {
   void assignments.load()
@@ -57,7 +71,7 @@ watch([() => props.id, targets], start)
           type="radio"
           name="exchange-target"
           :checked="store.checkoutId === row.checkoutId"
-          @change="store.open(id, row.checkoutId)"
+          @change="choose(row.checkoutId)"
         />
         {{ nameOf(row.path) }}
       </label>
@@ -67,9 +81,20 @@ watch([() => props.id, targets], start)
       <button type="button" class="button small" :disabled="!store.checkoutId || store.busy" @click="store.check()">
         {{ words.check }}
       </button>
+      <button
+        type="button"
+        class="button small"
+        :disabled="!store.checkoutId || reconcile.busy"
+        @click="reconcile.check()"
+      >
+        {{ words.reconcile.importCheck }}
+      </button>
     </div>
+    <p v-if="stale" class="notice" role="status">{{ words.reconcile.stale }}</p>
     <WorkContextExchangePreview v-if="store.preview" :preview="store.preview" />
+    <WorkContextExchangeImport v-if="reconcile.preview" :preview="reconcile.preview" />
     <p v-if="store.outcome" role="status">{{ outcomeText(store.outcome, words, path) }}</p>
+    <p v-if="reconcile.outcome" role="status">{{ importOutcomeText(reconcile.outcome, words.reconcile) }}</p>
     <p v-if="problem" class="notice" role="alert">{{ problem }}</p>
   </section>
 </template>

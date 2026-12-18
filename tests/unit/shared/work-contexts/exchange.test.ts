@@ -41,10 +41,14 @@ describe('Schutz der Datei und ungewisser Ausgang (Ticket 67)', () => {
     expect(baseState(undefined, undefined)).toEqual({ kind: 'ready' })
     expect(baseState(undefined, file)).toEqual({ kind: 'protected', cause: 'foreign' })
     expect(baseState(record({ base: { ...fields, version: 'v2' } }), file)).toEqual({ kind: 'ready' })
-    expect(baseState(record({ base: { ...fields, version: 'v1' } }), file)).toEqual({
+    const older = { ...fields, digest: textDigest('alt\n'), version: 'v1' }
+    expect(baseState(record({ base: older }), file)).toEqual({
       kind: 'protected',
       cause: 'changed'
     })
+    // Ticket 68: gleicher Text unter neuer Version (etwa nach einem Checkout) ist kein fremder Stand.
+    const same = { ...fields, version: 'v1' }
+    expect(baseState(record({ base: same }), file)).toEqual({ kind: 'ready' })
   })
 
   it('gleicht einen offenen Versuch vor jeder Wiederholung an der Datei ab', () => {

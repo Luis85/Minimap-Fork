@@ -81,6 +81,12 @@ export interface ReadExchange {
   derived: ExchangeDerived[]
   /** Kennungen, die mehrfach vorkommen; dann entscheidet der Nutzer (D26). */
   duplicates: string[]
+  /**
+   * Inhalt ohne eigene Marke (Ticket 68): Text vor dem ersten Abschnitt außer dem Titel, ein Eintrag vor
+   * jedem Abschnitt, Text zwischen Überschrift und erstem Eintrag, ein Listenpunkt oder eine Überschrift am
+   * Zeilenanfang mitten in einem Eintrag. Er ließe sich keiner Kennung zuordnen; dann prüft der Nutzer.
+   */
+  unmarked: number
 }
 /** Warum eine Datei keine lesbare Austauschfassung ist: ohne Kopfzeile oder mit fremdem Format. */
 type ExchangeProblem = { problem: 'no-header' | 'format' }
@@ -93,7 +99,7 @@ interface Block {
 
 function headerOf(
   line: string | undefined
-): Omit<ReadExchange, 'title' | 'sections' | 'derived' | 'duplicates'> | ExchangeProblem {
+): Omit<ReadExchange, 'title' | 'sections' | 'derived' | 'duplicates' | 'unmarked'> | ExchangeProblem {
   const found = line === undefined ? null : MARK.exec(line)
   if (!found || found[1] !== 'exchange') return { problem: 'no-header' }
   const fields = Object.fromEntries(
@@ -126,6 +132,13 @@ function headed(lines: string[]): { heading: string; rest: string[] } {
     : { heading: '', rest: body }
 }
 
+/** Listenpunkte und Überschriften am Zeilenanfang nach der ersten Zeile eines Eintrags: Inhalt ohne Marke. */
+const UNMARKED_LINE = /^(?:[-*+] |#)/
+const looseLines = (lines: readonly string[]): number =>
+  trimBlank([...lines])
+    .slice(1)
+    .filter((line) => UNMARKED_LINE.test(line)).length
+
 /** Liest eine Austauschfassung; Zeilenenden `\r\n` gelten wie `\n`. */
 export function readExchange(text: string): ReadExchange | ExchangeProblem {
   const lines = text.replace(/\r\n/g, '\n').split('\n')
@@ -139,7 +152,8 @@ export function readExchange(text: string): ReadExchange | ExchangeProblem {
       blocks.push({ kind: found[1] as Block['kind'], id: found[2], lines: [] })
     else (blocks.at(-1)?.lines ?? lead).push(line)
   }
-  const titleLine = trimBlank(lead)[0]
+  const [titleLine, ...beforeSections] = trimBlank(lead)
+  let unmarked = beforeSections.filter((line) => line.trim()).length ? 1 : 0
   const seen = new Set<string>()
   const duplicates = new Set<string>()
   const sections: ReadSection[] = []
@@ -149,10 +163,15 @@ export function readExchange(text: string): ReadExchange | ExchangeProblem {
     seen.add(block.id)
     if (block.kind === 'section') {
       const { heading, rest } = headed(block.lines)
-      sections.push({ id: block.id, heading, entries: [], extra: trimBlank(rest).join('\n') })
+      const extra = trimBlank(rest).join('\n')
+      if (extra) unmarked++
+      sections.push({ id: block.id, heading, entries: [], extra })
     } else if (block.kind === 'entry') {
       const entry = { id: block.id, text: trimBlank(block.lines).map(unindent).join('\n') }
-      sections.at(-1)?.entries.push(entry)
+      unmarked += looseLines(block.lines)
+      const section = sections.at(-1)
+      if (section) section.entries.push(entry)
+      else unmarked++
     } else {
       const { heading, rest } = headed(block.lines)
       derived.push({
@@ -165,5 +184,5 @@ export function readExchange(text: string): ReadExchange | ExchangeProblem {
     }
   }
   const title = titleLine?.startsWith('# ') ? titleLine.slice(2).trim() : ''
-  return { ...header, title, sections, derived, duplicates: [...duplicates] }
+  return { ...header, title, sections, derived, duplicates: [...duplicates], unmarked }
 }

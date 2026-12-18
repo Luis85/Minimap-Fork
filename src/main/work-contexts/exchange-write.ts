@@ -8,6 +8,7 @@
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import { textDigest } from '../../shared/work-contexts/base-context'
+import { agreedOfText } from '../../shared/work-contexts/exchange-compare'
 import type { BaseState, ExchangeExpect, ExchangeOutcome, ExchangeStop } from '../../shared/work-contexts/exchange'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { EnvironmentFiles, Resolved, TextVersion } from '../ports/environment-files'
@@ -117,7 +118,13 @@ export async function writeConfirmed(
     const earlier = await settle(base.settle === 'promote' ? file?.version : undefined)
     if (!('value' in earlier)) return earlier
   }
-  const attempt = { ...confirmed.included, revision: confirmed.expect.revision, digest: textDigest(text) }
+  const agreed = agreedOfText(text)
+  const attempt = {
+    ...confirmed.included,
+    revision: confirmed.expect.revision,
+    digest: textDigest(text),
+    ...(agreed && { agreed })
+  }
   const begun = await store.beginExchange(projectId, id, checkoutId, {
     ...attempt,
     previous: file?.version ?? 'absent'
