@@ -132,6 +132,14 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
     expect(wrapper.find('[data-action="apply"]').text()).toBe('Übernehmen')
   })
 
+  it('„Übernehmen“ ist ein gewöhnlicher Knopf: Hauptknopf bleibt der der Vorschau oder der Rückmeldungen', async () => {
+    const { wrapper } = await mountOn(StudioDesignSystemBar)
+    const apply = wrapper.find('[data-action="apply"]')
+    expect(apply.classes()).toContain('button')
+    expect(apply.classes()).not.toContain('primary')
+    expect(wrapper.findAll('.button.primary')).toHaveLength(0)
+  })
+
   it('ohne Session bleibt „geändert“ und bietet „Neue Session …“', async () => {
     const { wrapper } = await mountOn(StudioDesignSystemBar, { open: angebote })
     expect(wrapper.find('[data-state="changed"]').exists()).toBe(true)

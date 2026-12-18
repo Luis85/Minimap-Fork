@@ -65,7 +65,8 @@ const actions = computed(() =>
   (apply.bar ? barActions(apply.bar, !!apply.preview) : []).map((key) => ({
     key,
     text: actionText.value[key],
-    kind: key === 'apply' ? 'primary' : 'quiet'
+    // Höchstens ein Hauptknopf je Ansicht (DESIGN.md): den hat die Vorschau oder die Spalte der Rückmeldungen.
+    kind: key === 'apply' ? '' : 'quiet'
   }))
 )
 
