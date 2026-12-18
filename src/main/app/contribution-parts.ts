@@ -18,17 +18,31 @@ export function composeContributions(
   parts: Omit<TrayParts, 'sections' | 'arrived'>,
   broadcast: Broadcast
 ) {
-  const contributions = createPluginContributions(log)
+  const container = createPluginContributions(log)
   // Der Tray der App (ADR 0025, app-rahmen/78); er steht ab `ready` bis zum Abbau.
   // Kommt das Symbol später (Linux, app-rahmen/81), fragen Erweiterungen und Einstellungen erneut.
   const tray = createAppTray(port, {
     ...parts,
-    sections: contributions.tray,
+    sections: container.tray,
     arrived() {
-      contributions.trayArrived()
+      container.trayArrived()
       broadcast(app.trayAvailableChanged, true)
     }
   })
+  /** Ein- und Abschalten einer Erweiterung ändert die Abschnitte: Der Tray zeichnet neu (erweiterungen/07). */
+  const contributions: typeof container = {
+    ...container,
+    add(id, contributed) {
+      const added = container.add(id, contributed)
+      tray.refresh()
+      return {
+        dispose() {
+          added.dispose()
+          tray.refresh()
+        }
+      }
+    }
+  }
   /** Ein Ordner öffnet: die Beiträge je Ordner, dazu „Zeigen“ im Tray. */
   function environmentOpened(root: AbsolutePath): Disposable {
     const opened = contributions.environmentOpened(root)
