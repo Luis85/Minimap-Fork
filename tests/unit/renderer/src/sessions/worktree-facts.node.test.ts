@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import {
+  knownWorktreePath,
   mainFolderWords,
   sessionWorktree,
   tileWorktree,
@@ -190,5 +191,15 @@ describe('Wörter des Hauptordners (worktree-management/31, Q52)', () => {
 
   it('ohne Branch keine Basis, auch wenn bei Worktrees keine bekannt ist; ungelesen nie „sauber“', () => {
     expect(mainFolderWords(null, on(null, 'main'), undefined)).toEqual([])
+  })
+})
+
+describe('knownWorktreePath (worktree-management/22)', () => {
+  const worktrees = [{ path: 'C:/repos/app.worktrees/board-12' }] as WorktreeView[]
+
+  it('nennt den Pfad nur, wenn Git den Worktree noch kennt', () => {
+    expect(knownWorktreePath('C:/repos/app.worktrees/board-12', worktrees)).toBe('C:/repos/app.worktrees/board-12')
+    expect(knownWorktreePath('C:/repos/app.worktrees/weg', worktrees)).toBeUndefined()
+    expect(knownWorktreePath(undefined, worktrees)).toBeUndefined()
   })
 })
