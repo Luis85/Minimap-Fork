@@ -58,7 +58,7 @@ export interface CompareItem {
   file: string | null
 }
 
-export type CompareResult = { manual: ManualCause } | { items: CompareItem[]; ignored: number; agreed: Agreed }
+export type ExchangeComparison = { manual: ManualCause } | { items: CompareItem[]; ignored: number; agreed: Agreed }
 
 /** Eine geglättete Fassung: Titel und je Eintrag Abschnitt und Text. */
 export interface Normalized {
@@ -172,7 +172,7 @@ function fileEntries(
 }
 
 /** Vergleicht Basis, lokale Fassung und Datei je Kennung. */
-export function compareExchange(input: CompareInput): CompareResult {
+export function compareExchange(input: CompareInput): ExchangeComparison {
   const { file, agreed, local } = input
   if (file.contextId !== input.contextId) return { manual: 'other-context' }
   if (file.duplicates.length) return { manual: 'duplicate' }

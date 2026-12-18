@@ -22,7 +22,7 @@ import {
   decideExport,
   normalize,
   type CompareItem,
-  type CompareResult,
+  type ExchangeComparison,
   type ExchangeDecision
 } from '../../shared/work-contexts/exchange-compare'
 import {
@@ -71,7 +71,7 @@ export async function reconcileOf(
   material: ExchangeMaterial,
   file: TextVersion,
   at: () => number
-): Promise<CompareResult | Refusal> {
+): Promise<ExchangeComparison | Refusal> {
   const parsed = readExchange(file.text)
   if ('problem' in parsed) return { manual: 'format' }
   const scope = (): AccessScope => ({ recipient: { kind: 'user' }, at: at() })
