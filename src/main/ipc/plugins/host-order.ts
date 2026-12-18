@@ -4,6 +4,9 @@
  * fehlt eine, ist sie aus oder schlug sie fehl, startet nicht, wer sie braucht („braucht X“ in der Liste). Was eine
  * Instanz nutzen kann: die laufenden Kern-Erweiterungen, die Nutzerdaten und Erweiterungen desselben Ordners
  * (`<id>.<scope>`), nie die eines anderen Ordners.
+ *
+ * Den Grund `name-conflict` kennt nur das Register im Fenster (`registerPlugins`, erweiterungen/25): Bis
+ * erweiterungen/19 das Register auch hier baut und nur eingetragene starten lässt, startet ein Haupt-Teil trotzdem.
  */
 import { startOrder } from '../../../shared/plugins/order'
 import type { MainPart } from './user-extensions'

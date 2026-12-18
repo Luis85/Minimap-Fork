@@ -65,7 +65,7 @@ export const corePlugins = [systemMonitor, inbox, canvas, worktrees /* … */] a
 
 Abweichungen nach [Spike 02](../research/spike-02.md): `routes(router, parts)` liefert je Bereich ein `Disposable` statt `start(api, scope) → { handlers }` (die vorhandenen `route…`-Funktionen bleiben; die Form mit Handler-Objekt kommt mit API v1); Kern-Erweiterungen behalten ihre Bereiche, Kanäle, Befehls-IDs und Einstellungsschlüssel (`ext.<id>.*` und `<id>.<key>` nur für Nutzer-Erweiterungen); Befehlstitel lesen den eigenen Katalog; Seiten tragen `filter`, `hidden` und `component` oder `load`; ein Befehl nennt seinen Platz in Menü und Übersicht mit `before`; neue fallow-Zone `renderer-plugins`. Erste Kern-Erweiterung ist der Systemmonitor (04), die Inbox folgt in 08.
 
-Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin` (ohne `provides`; Q22 meint Dienst im Haupt-Teil und Nutzung in `uses`), die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
+Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin` (ohne `provides`; Q22 meint Dienst im Haupt-Teil und Nutzung in `uses`); `manifestToPlugin` macht daraus dasselbe `Plugin` mit `origin: 'user'`, das mit dem Kern in einem Register steht (erweiterungen/25), die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
 
 ## 3. Was der Host aus der Liste ableitet
 
@@ -90,7 +90,7 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 - **Erst erklären, dann starten (Q17).** `contributes` und das Manifest sind Daten; der Host zeigt Einträge, bevor Code läuft. Code startet beim ersten Gebrauch (Seite öffnet, Befehl läuft, Abhängiger braucht ihn).
 - **Bereich je Erweiterung.** Jede Erweiterung bekommt einen Kind-`Scope` (Haupt) und einen Effekt-Bereich (Renderer); alles, was sie registriert, endet mit ihm. Abschalten ohne Neustart (Q11).
 - **Lazy Renderer-Teile.** `defineAsyncComponent`; das Budget des Einstiegs bleibt geprüft.
-- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet: `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id` und `too-slow` (Quelle: `FAILURE_REASONS` in `src/shared/plugins/failure.ts`). Keine Gründe, sondern Zustände sind „braucht X“ (`needs` in `src/shared/plugins/order.ts`, ebenso „aus“ und ein Kreis) und „nicht vertraut“ (die Vertrauensfrage, Q7): Eine solche Erweiterung startet nicht, ist aber nicht fehlgeschlagen. Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
+- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet: `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` und `name-conflict` (Quelle: `FAILURE_REASONS` in `src/shared/plugins/failure.ts`). `name-conflict` setzt das Register im Fenster (`registerPlugins`, erweiterungen/25), wenn eine Nutzer-Erweiterung einen Namen oder eine `id` trägt, die schon im Register steht; im Hauptprozess ab erweiterungen/19. Keine Gründe, sondern Zustände sind „braucht X“ (`needs` in `src/shared/plugins/order.ts`, ebenso „aus“ und ein Kreis) und „nicht vertraut“ (die Vertrauensfrage, Q7): Eine solche Erweiterung startet nicht, ist aber nicht fehlgeschlagen. Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
 
 ## 5. Behälter für Beiträge
 

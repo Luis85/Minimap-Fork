@@ -40,7 +40,7 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
 }>, CoreEventEntry<"extension.disabled", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
-    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>];
 type Catalog = (typeof coreEvents)[number];
