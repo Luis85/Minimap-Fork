@@ -13,6 +13,8 @@ import { formatWhen } from '../../util/format'
 import { combinedDraft, compare, type Choice, type Conflict } from '../../work-contexts/conflicts'
 import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
 import { WORK_CONTEXT_LIMITS, type WorkContext } from '../../../../shared/work-contexts/model'
+import WorkContextCombineActions from './WorkContextCombineActions.vue'
+import WorkContextDecisionCard from './WorkContextDecisionCard.vue'
 
 const props = defineProps<{ context: WorkContext; conflict: Conflict; label: string }>()
 const emit = defineEmits<{ decide: [choice: Choice] }>()
@@ -20,7 +22,8 @@ const emit = defineEmits<{ decide: [choice: Choice] }>()
 const t = useMessages()
 const text = computed(() => t.value.workContextConflicts)
 const store = useWorkContextConflictsStore()
-const root = useTemplateRef<HTMLElement>('root')
+const card = useTemplateRef<{ $el: HTMLElement }>('card')
+const root = computed(() => card.value?.$el)
 
 const comparison = computed(() => {
   const sources = store.sources[props.context.id]
@@ -90,17 +93,15 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
 </script>
 
 <template>
-  <article
-    ref="root"
+  <WorkContextDecisionCard
+    ref="card"
     class="conflict"
-    :class="{ changed: stale }"
+    :heading-id="headingId"
+    :label="label"
+    :state="state"
+    :changed="stale"
     :data-conflict-id="conflict.id"
-    :aria-labelledby="headingId"
   >
-    <header class="head">
-      <h3 :id="headingId">{{ label }}</h3>
-      <span class="state" role="status">{{ state }}</span>
-    </header>
     <p class="base">
       <span class="caption">{{ text.base }}</span>
       <span class="copy">{{ shown(comparison.base) }}</span>
@@ -140,17 +141,13 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
         :aria-label="text.combination"
         @input="store.setCombine(conflict.id, valueOf($event))"
       />
-      <div class="actions">
-        <button
-          type="button"
-          class="button primary apply"
-          :disabled="stale || (isTitle && !draft.trim())"
-          @click="emit('decide', 'combined')"
-        >
-          {{ text.applyCombination }}
-        </button>
-        <button type="button" class="button cancel" @click="cancel">{{ text.cancel }}</button>
-      </div>
+      <WorkContextCombineActions
+        :apply-text="text.applyCombination"
+        :cancel-text="text.cancel"
+        :disabled="stale || (isTitle && !draft.trim())"
+        @apply="emit('decide', 'combined')"
+        @cancel="cancel"
+      />
     </div>
     <div class="actions">
       <button v-if="stale" type="button" class="button recompare" @click="recompare">{{ text.recompare }}</button>
@@ -158,37 +155,10 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
         {{ text.combine }}
       </button>
     </div>
-  </article>
+  </WorkContextDecisionCard>
 </template>
 
 <style scoped>
-.conflict {
-  container-type: inline-size;
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-/* Neu zu vergleichen: ein Strich am Rand, das Wort steht oben. */
-.conflict.changed {
-  border-inline-start: 3px solid var(--line-accent);
-}
-
-.head {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.head h3 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-m);
-}
-
-.state,
 .caption,
 .origin {
   color: var(--muted);

@@ -9,8 +9,9 @@ import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextDerivationsStore } from '../../stores/work-context-derivations'
 import { formatWhen } from '../../util/format'
-import { canRecreate, canRelease, derivationOrigin, derivationState } from '../../work-contexts/derivations'
+import { derivationOrigin, derivationState } from '../../work-contexts/derivations'
 import { DERIVATION_LIMITS } from '../../../../shared/work-contexts/derivations'
+import WorkContextDerivationTools from './WorkContextDerivationTools.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -70,32 +71,7 @@ async function saveRedacted(): Promise<void> {
             </button>
             <button type="button" class="button small" @click="editing = undefined">{{ words.cancel }}</button>
           </template>
-          <template v-else>
-            <button
-              v-if="canRecreate(item)"
-              type="button"
-              class="button small"
-              :disabled="store.busy"
-              @click="store.overview(id, item.id)"
-            >
-              {{ words.recreate }}
-            </button>
-            <button type="button" class="button small" @click="startRedact(item.id, item.text)">
-              {{ words.redact }}
-            </button>
-            <button
-              v-if="canRelease(item)"
-              type="button"
-              class="button small"
-              :disabled="store.busy"
-              @click="store.release(id, item)"
-            >
-              {{ words.release }}
-            </button>
-            <button type="button" class="button small quiet" :disabled="store.busy" @click="store.discard(id, item.id)">
-              {{ words.discard }}
-            </button>
-          </template>
+          <WorkContextDerivationTools v-else :id="id" :item="item" @redact="startRedact(item.id, item.text)" />
         </div>
       </li>
     </ul>

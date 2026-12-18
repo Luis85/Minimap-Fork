@@ -76,7 +76,7 @@ export function rightControls(right: SectionRight, layout: Pick<SectionLayout, '
 export const withRole = (right: SectionRight, role: SectionRight['role']): SectionRight =>
   role === 'suggest' ? { ...right, role, confirm: true } : { ...right, role }
 
-interface GrantGroup {
+export interface GrantGroup {
   agent: string
   account: string
   grants: Grant[]

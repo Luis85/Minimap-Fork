@@ -12,6 +12,7 @@ import { useWorkContextSuggestionsStore, type SuggestionChoice } from '../../sto
 import type { WorkContext } from '../../../../shared/work-contexts/model'
 import { entryOf, type Suggestion } from '../../../../shared/work-contexts/suggestions'
 import WorkContextSuggestion from './WorkContextSuggestion.vue'
+import { entryLabel, focusHeading, focusIn as focusWithin, nearest } from '../../work-contexts/decisions'
 
 const props = defineProps<{ context: WorkContext }>()
 
@@ -29,30 +30,18 @@ watch(
 const suggestions = computed(() => store.contributions[props.context.id]?.suggestions ?? [])
 const rejected = computed(() => (store.rejected?.context === props.context.id ? store.rejected : null))
 const locked = computed(() => (props.context.state ?? 'active') !== 'active')
+const focusIn = (selector: string): boolean => focusWithin(root.value, selector)
 
-const sectionName = (key: string): string => t.value.workContexts.editor.sections[key] ?? key
 function labelOf(suggestion: Suggestion): string {
-  const section = sectionName(suggestion.section)
   const entry = props.context.entries.find(({ id }) => id === entryOf(suggestion.change))
-  if (!entry) return section
-  const index = props.context.entries.filter((item) => item.section === entry.section).indexOf(entry) + 1
-  return t.value.workContexts.editor.entry(section, index)
+  return entryLabel(props.context.entries, entry, suggestion.section, t.value.workContexts.editor)
 }
 
-function focusIn(selector: string): boolean {
-  const target = root.value?.querySelector<HTMLElement>(selector)
-  target?.focus()
-  return !!target
-}
 /** Der nächste Prüfschritt: der Vorschlag an Stelle `at` oder der letzte davor, ohne Vorschlag die Überschrift. */
 function focusNext(at: number, page: Element | null | undefined): void {
-  const left = suggestions.value
-  const next = left[Math.min(Math.max(at, 0), left.length - 1)]
+  const next = nearest(suggestions.value, at)
   if (next && focusIn(`[data-suggestion-id="${next.id}"] .choice:not(:disabled)`)) return
-  const heading = page?.querySelector<HTMLElement>('h1')
-  if (!heading) return
-  heading.tabIndex = -1
-  heading.focus({ preventScroll: true })
+  focusHeading(page)
 }
 
 async function decide(suggestion: Suggestion, choice: SuggestionChoice): Promise<void> {

@@ -118,7 +118,7 @@ defineExpose({ focusList })
   outline-offset: -2px;
 }
 
-.group-toggle .ui-icon {
+.group-toggle :deep(.ui-icon) {
   flex: none;
   width: 12px;
   height: 12px;
@@ -126,7 +126,7 @@ defineExpose({ focusList })
   transition: transform 0.12s ease-out;
 }
 
-.group-toggle[aria-expanded='false'] .ui-icon {
+.group-toggle[aria-expanded='false'] :deep(.ui-icon) {
   transform: none;
 }
 
@@ -152,7 +152,7 @@ defineExpose({ focusList })
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .group-toggle .ui-icon {
+  .group-toggle :deep(.ui-icon) {
     transition: none;
   }
 }

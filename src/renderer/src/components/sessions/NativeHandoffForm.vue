@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { useNativeHandoff } from '../../composables/use-native-handoff'
+import NativeContextChoice from './NativeContextChoice.vue'
+
 const props = defineProps<{ form: ReturnType<typeof useNativeHandoff> }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeHandoff)
@@ -46,13 +48,7 @@ const matches = computed(() =>
         <option v-for="item in folders" :key="item.key" :value="item.key">{{ item.path }}</option>
       </select></label
     >
-    <label
-      >{{ t.workContext
-      }}<select class="work-context" v-model="chosen">
-        <option value="">{{ t.withoutContext }}</option>
-        <option v-for="item in options" :key="item.id" :value="item.id">{{ item.title }}</option>
-      </select></label
-    >
+    <NativeContextChoice v-model="chosen" :label="t.workContext" :none="t.withoutContext" :options="options" />
     <p v-if="chosen && shown" class="context-state" role="status">
       {{ t.version(shown.title, shown.revision) }} · {{ t.contextModes[mode] }}
       <button v-if="mode === 'text'" class="button quiet small insert" type="button" @click="appendContext">

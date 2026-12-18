@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest'
+import type { LinkView } from '@src/shared/work-contexts/links'
+import { adoptable, emphasized } from '@src/renderer/src/work-contexts/links'
+
+const link = (status: LinkView['status'], here: boolean): LinkView =>
+  ({ id: 'l', kind: 'file', ref: 'a.md', status, here }) as LinkView
+
+it('bietet Übernehmen für geänderte Dateien und aktuelle aus einer anderen Arbeitskopie', () => {
+  expect(adoptable(link('changed', true))).toBe(true)
+  expect(adoptable(link('current', false))).toBe(true)
+  expect(adoptable(link('current', true))).toBe(false)
+  expect(adoptable(link('missing', false))).toBe(false)
+})
+
+it('hebt geänderte und fehlende Verknüpfungen hervor', () => {
+  expect(emphasized(link('changed', true))).toBe(true)
+  expect(emphasized(link('missing', true))).toBe(true)
+  expect(emphasized(link('current', true))).toBe(false)
+  expect(emphasized(link('unknown', false))).toBe(false)
+})

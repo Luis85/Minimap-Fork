@@ -46,7 +46,7 @@ const parts = computed(() =>
       :aria-valuetext="counts"
     />
     <small>{{ counts }}</small>
-    <p v-if="view.level" role="status" class="hint" :class="'level-' + view.level">
+    <p v-if="view.level" role="status" class="hint" :data-level="view.level">
       {{ m.hints[view.level] }}
     </p>
     <dl class="measure">
@@ -118,10 +118,10 @@ dd {
   margin: 0;
   font-size: var(--text-s);
 }
-.level-2 {
+.hint[data-level='2'] {
   color: var(--amber);
 }
-.level-3 {
+.hint[data-level='3'] {
   color: var(--red);
   font-weight: 600;
 }
