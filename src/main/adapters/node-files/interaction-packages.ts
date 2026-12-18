@@ -74,19 +74,29 @@ async function collect(
   const folder = join(root, ...prefix)
   for (const dirent of await readdir(folder, { withFileTypes: true })) {
     const path = [...prefix, dirent.name]
-    if (dirent.isDirectory() && path.length < MAX_DEPTH) {
-      if ((await collect(root, path, found, budget)) === 'too-large') return 'too-large'
-      continue
-    }
-    const entry = dirent.isFile() ? packageEntryOf(path.join('/')) : undefined
-    if (!entry) continue
-    const read = await readChecked(root, entry, PACKAGE_FILE_BYTES)
-    if ('reason' in read) continue
-    budget.bytes += read.length
-    found.set(entry, read)
-    if (found.size > MAX_FILES || budget.bytes > MAX_BYTES) return 'too-large'
+    const step =
+      dirent.isDirectory() && path.length < MAX_DEPTH
+        ? await collect(root, path, found, budget)
+        : await collectFile(root, dirent.isFile() ? path : undefined, found, budget)
+    if (step === 'too-large') return step
   }
   return undefined
+}
+
+/** Eine Datei des Pakets in den Stand; überschreitet sie die Grenzen, 'too-large'. */
+async function collectFile(
+  root: string,
+  path: string[] | undefined,
+  found: Map<EntryPath, Uint8Array>,
+  budget: { bytes: number }
+): Promise<'too-large' | undefined> {
+  const entry = path ? packageEntryOf(path.join('/')) : undefined
+  if (!entry) return undefined
+  const read = await readChecked(root, entry, PACKAGE_FILE_BYTES)
+  if ('reason' in read) return undefined
+  budget.bytes += read.length
+  found.set(entry, read)
+  return found.size > MAX_FILES || budget.bytes > MAX_BYTES ? 'too-large' : undefined
 }
 
 /** SHA-256 über die nach Pfad sortierten Paare aus Pfad und SHA-256 des Inhalts. */
