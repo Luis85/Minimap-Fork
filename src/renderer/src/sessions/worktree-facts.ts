@@ -97,7 +97,8 @@ export function tileWorktree(session: Pick<Session, 'worktree' | 'worktreeRemove
 
 /**
  * Der Worktree einer Session, wie die Fußzeile ihn zeigt; ist er entfernt,
- * nur „Worktree entfernt“; `undefined` im Hauptordner und ohne Git. Der
+ * ohne Namen nur „Worktree entfernt“ als Zustand, der auch im schmalen Feld
+ * bleibt (sessions/65); `undefined` im Hauptordner und ohne Git. Der
  * Zustand wie im Reiter (`worktreeStateText`), mit den Tickets des Boards.
  */
 export function sessionWorktree(
@@ -106,7 +107,7 @@ export function sessionWorktree(
   ticketOf: TicketOf
 ): { name: string; state: string; branch: string } | undefined {
   const path = session?.worktree
-  if (!path) return session?.worktreeRemoved ? { name: tileWorktree(session), state: '', branch: '' } : undefined
+  if (!path) return session?.worktreeRemoved ? { name: '', state: tileWorktree(session), branch: '' } : undefined
   const branch = worktrees.find((worktree) => worktree.path === path)?.branch ?? ''
   return { name: worktreeName(path), state: worktreeStateAt(path, worktrees, ticketOf), branch }
 }

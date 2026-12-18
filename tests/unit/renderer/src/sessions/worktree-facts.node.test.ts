@@ -78,10 +78,10 @@ describe('Worktree einer Session', () => {
     })
   })
 
-  it('ist er entfernt, nur „Worktree entfernt“, auf Kachel und Kopfzeile (worktree-management/11)', () => {
+  it('ist er entfernt, nur „Worktree entfernt“, auf Kachel und in der Fußzeile als Zustand, der bleibt (worktree-management/11, sessions/65)', () => {
     expect(sessionWorktree({ worktreeRemoved: true }, [view], noTicket)).toEqual({
-      name: 'Worktree entfernt',
-      state: '',
+      name: '',
+      state: 'Worktree entfernt',
       branch: ''
     })
     expect(tileWorktree({ worktreeRemoved: true })).toBe('Worktree entfernt')
