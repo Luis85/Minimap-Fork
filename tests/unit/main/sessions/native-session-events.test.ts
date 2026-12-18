@@ -138,6 +138,23 @@ it('Verbindung verloren ohne Wiederanbindung meldet einmal session.ended', async
   expect(reported().at(-1)).toBe('ended')
 })
 
+it('nach dem Abbau meldet eine späte Antwort des Anbieters nichts mehr', async () => {
+  const { registry, item, provider, sessionId, reported } = await opened('wait')
+  await item.start(draftOf(sessionId))
+  const state = item.snapshot
+  if (state.phase !== 'active') throw Error('Lauf fehlt')
+  let answer: (reply: { reason: 'connection-lost' }) => void = () => {}
+  provider.interrupt = () => new Promise((resolve) => (answer = resolve))
+  const interrupted = item.interrupt({ sessionId, runId: state.runId })
+  const before = reported()
+
+  registry.dispose()
+  answer({ reason: 'connection-lost' })
+  await interrupted
+
+  expect(reported()).toEqual(before)
+})
+
 it('eine Subsession trägt parent aus parentLink.sessionId', async () => {
   const { registry, provider, sink, sessionId: parent } = await opened('wait')
   const account = parse(accountId, 'local')

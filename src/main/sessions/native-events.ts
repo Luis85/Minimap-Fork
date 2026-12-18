@@ -8,7 +8,8 @@ type Listener = (event: NativeEvent) => void
  * `refresh`, geht sofort an die Beobachtung von `session.*` (session-ereignisse/02); sie meldet nur echte Wechsel.
  */
 export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSource, 'watchNative'>) {
-  const watch = sessions?.watchNative(entry)
+  // Nach `dispose` meldet nichts mehr, auch keine späte Antwort des Anbieters (`lost` nach dem Abbau).
+  let watch = sessions?.watchNative(entry)
   const listeners = new Set<Listener>()
   const resets = new Set<(state: NativeSnapshot) => void>()
   const buffer: NativeEvent[] = []
@@ -56,6 +57,7 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
       for (const listener of listeners) listener(event)
     },
     dispose() {
+      watch = undefined
       listeners.clear()
       resets.clear()
     }
