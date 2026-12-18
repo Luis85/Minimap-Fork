@@ -233,10 +233,30 @@ Die Tickets 02 und 03 dieses Bereichs fassen `compose.ts` an und sollten nach de
 
 ## Bestehende Tickets zu diesem Baustein
 
-Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wontfix`). Viele stehen in der Prüfspalte (`stage: verify`) mit allen Kriterien abgehakt; offen ist dort nur die Abnahme.
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
 
-- architecture/121 — Budget für Start und Beenden — ready-for-agent — passt, weil es Start- und Beendenzeit des Zusammenbaus als Vertrag misst.
-- prozesse-und-zusammenbau/07 — Entscheidung: Funktionen, die es nur in Electron gibt — ready-for-human — passt, weil es die Bindung des Prozessmodells an Electron betrifft.
+### Umgezogen
+
+Offene Tickets, die jetzt in diesem Baustein stehen.
+
+- prozesse-und-zusammenbau/07 — Entscheidung: Funktionen, die es nur in Electron gibt — ready-for-human — passt, weil es die Bindung des Prozessmodells an Electron betrifft. (früher `architecture/50`)
+- prozesse-und-zusammenbau/08 — Paket schlanker und vollständig — ready-for-human — passt, weil `electron-builder.yml`. (früher `infrastructure/05`)
+- prozesse-und-zusammenbau/09 — macOS: Inhalt des Pakets, Entwicklung neben der installierten App — ready-for-human — passt, weil Paket und Einzelinstanz je Profil. (früher `infrastructure/06`)
+- prozesse-und-zusammenbau/10 — Linux-Paket prüfen und in den Desktop einbinden — ready-for-agent — passt, weil Paket unter Linux. (früher `infrastructure/09`)
+- prozesse-und-zusammenbau/11 — Hauptprozess robuster — ready-for-human — passt, weil Verhalten des Hauptprozesses über die Zeit und abgestürzte Seiten (`page-health.ts`). (früher `reliability/02`)
+- prozesse-und-zusammenbau/12 — Menüs und Fenster nach architecture/93 von Hand prüfen — ready-for-human — passt, weil Menü- und Fenster-Adapter an der echten App. (früher `app-rahmen/47`)
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
+- testarchitektur/48 — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — needs-triage, ein Kriterium offen — passt, weil Tests von `windows/` und `app/`.
+- testarchitektur/34 — CRAP: Tests für den übrigen Hauptprozess — ready-for-agent — passt teilweise (`menu`, `windows`); nennt Pfade wie `src/main/menu.ts`, die es nicht mehr gibt, ist also vermutlich überholt.
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
+
 - architecture/120 — Logs als Strom — ready-for-agent, Prüfspalte, ein Kriterium offen (Windows-Paket ohne Konsole) — passt, weil `src/main/diagnostics/logger.ts`.
 - architecture/89 — Ein Abbau: Beenden und `dispose` aus einer Liste — ready-for-agent, Prüfspalte — passt, weil `src/main/app/lifecycle.ts`.
 - architecture/92 — `compose` importiert keinen Adapter — ready-for-agent, Prüfspalte — passt, weil `compose.ts`/`host-parts.ts`.
@@ -252,33 +272,33 @@ Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wont
 - architecture/33 — `leave.ts` auf `windowQuestions` — ready-for-agent, Prüfspalte — passt, weil `src/main/windows/leave.ts`.
 - architecture/91 — Wächter über den Zusammenbau; ein Helfer fürs Folgen — ready-for-agent, Prüfspalte — passt, weil der eine Wächter in `AppParts`.
 - architecture/76 — Entscheidung: Ordnerumzug nach `features/` — ready-for-agent, Prüfspalte (entschieden: kein Umzug) — passt, weil Ordnung von `src/main/`.
-- app-rahmen/37 — Beenden: Weg ohne Rückfrage, Abmelden vom System, keine Fenster während der Schritte — ready-for-agent, zwei Kriterien offen für Windows und macOS — passt, weil `quit-flow.ts`.
-- prozesse-und-zusammenbau/12 — Menüs und Fenster nach architecture/93 von Hand prüfen — ready-for-human — passt, weil Menü- und Fenster-Adapter an der echten App.
-- app-rahmen/54 — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, Spalte „Bauen“ — passt, weil `src/main/menu/session-menu.ts` und `WindowScope`.
 - app-rahmen/27 — Rückfrage beim Beenden der App in der Oberfläche — ready-for-agent, Prüfspalte — passt, weil `src/main/quit/quit-question.ts`.
 - app-rahmen/32 — Start ohne Warten auf Claude Code — ready-for-agent, Prüfspalte — passt, weil Reihenfolge des Starts in `compose.ts`.
 - app-rahmen/53 — Eigenes Menü „Diagnose“ — ready-for-agent, Prüfspalte — passt, weil `src/main/menu/menu.ts`.
-- prozesse-und-zusammenbau/11 — Hauptprozess robuster — ready-for-human — passt, weil Verhalten des Hauptprozesses über die Zeit und abgestürzte Seiten (`page-health.ts`).
 - reliability/11 — Absturzberichte, nur lokal — ready-for-agent, Prüfspalte — passt, weil Crashpad im Start.
 - reliability/12 — Absturzberichte unter Windows und macOS in der CI prüfen — ready-for-agent, Prüfspalte — passt, weil Crashpad.
 - reliability/14 — Abschluss des Diagnoseexports prüfen — ready-for-agent, Prüfspalte — passt, weil `diagnostics.stop` als Schritt beim Beenden.
 - security/06 — Die Oberfläche über `app://` statt `file://` — ready-for-agent, Prüfspalte — passt, weil Laden der Fenster.
 - security/08 — Regel für Electron-Upgrades; Fuses auch im macOS-Paket prüfen — ready-for-agent, Prüfspalte — passt, weil Fuses und Paket.
-- prozesse-und-zusammenbau/08 — Paket schlanker und vollständig — ready-for-human — passt, weil `electron-builder.yml`.
-- prozesse-und-zusammenbau/09 — macOS: Inhalt des Pakets, Entwicklung neben der installierten App — ready-for-human — passt, weil Paket und Einzelinstanz je Profil.
-- prozesse-und-zusammenbau/10 — Linux-Paket prüfen und in den Desktop einbinden — ready-for-agent — passt, weil Paket unter Linux.
 - infrastructure/10 — `check:full` prüft das Linux-Paket — ready-for-agent, Prüfspalte — passt, weil Paketprüfung.
 - infrastructure/11 — `check:full` prüft das macOS-Paket — ready-for-agent, Prüfspalte — passt, weil Paketprüfung.
 - infrastructure/17 — Windows-Pakettest auf seine eigene Instanz begrenzen — ready-for-agent, Prüfspalte — passt, weil Einzelinstanz im Paket.
 - release-workflow/02 — Test-Build für drei Plattformen — ready-for-agent, Prüfspalte, zwei Kriterien offen — passt, weil Bau der Pakete.
 - compliance/01 — Lizenz von @xyflow/vue fehlt in der Lizenzliste — ready-for-agent, Prüfspalte — passt, weil `scripts/package/licenses.mjs` und `extraResources`.
-- performance/05 — Startzeit seit 74df3844 suchen — ready-for-human, Spalte „Bauen“ — passt, weil Startzeit des Hauptprozesses.
-- performance/06 — Start eines Renderer-Prozesses unter Windows untersuchen — ready-for-human, Spalte „Bauen“ — passt, weil Prozessmodell der Fenster.
-- testarchitektur/48 — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — needs-triage, ein Kriterium offen — passt, weil Tests von `windows/` und `app/`.
-- testarchitektur/34 — CRAP: Tests für den übrigen Hauptprozess — ready-for-agent — passt teilweise (`menu`, `windows`); nennt Pfade wie `src/main/menu.ts`, die es nicht mehr gibt, ist also vermutlich überholt.
+
+### Bleibt im Fachbereich
+
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- architecture/121 — Budget für Start und Beenden — ready-for-agent — passt, weil es Start- und Beendenzeit des Zusammenbaus als Vertrag misst. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- app-rahmen/37 — Beenden: Weg ohne Rückfrage, Abmelden vom System, keine Fenster während der Schritte — ready-for-agent, zwei Kriterien offen für Windows und macOS — passt, weil `quit-flow.ts`. Bleibt: Verhalten des Produkts beim Beenden.
+- app-rahmen/54 — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, Spalte „Bauen“ — passt, weil `src/main/menu/session-menu.ts` und `WindowScope`. Bleibt: steht in der Spalte „Bauen“.
+- performance/05 — Startzeit seit 74df3844 suchen — ready-for-human, Spalte „Bauen“ — passt, weil Startzeit des Hauptprozesses. Bleibt: steht in der Spalte „Bauen“.
+- performance/06 — Start eines Renderer-Prozesses unter Windows untersuchen — ready-for-human, Spalte „Bauen“ — passt, weil Prozessmodell der Fenster. Bleibt: steht in der Spalte „Bauen“.
+
+### Hinweise
 
 Verwandt, aber Produktfunktionen im Bereich `app-rahmen` und nicht Architektur: app-rahmen/78 (Tray), app-rahmen/79 (Schließen verbirgt das Fenster), app-rahmen/81 (Linux ohne Tray).
-
 ## Offene Fragen
 
 - Wohin gehört Logik, die mehrere Funktionen verbindet, wenn die Ordnung in `.fallowrc.main.jsonc` sie in keine Funktion lässt? Heute landet sie in `app/` (Ticket 04).

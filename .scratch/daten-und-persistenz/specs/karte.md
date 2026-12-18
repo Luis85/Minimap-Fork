@@ -194,12 +194,25 @@ windows/layout-store.ts:44 remembered(environmentPath)
 
 ## Bestehende Tickets zu diesem Baustein
 
-Viele stehen mit `stage: verify` in der Prüfspalte, alle Kriterien abgehakt; sie warten nur auf die Abnahme.
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
 
-- `daten-und-persistenz/09` — Eine kaputte Einstellungsdatei wird ohne Spur ersetzt — ready-for-agent, ein Kriterium offen (Nachstellen) — passt, weil es die Sicherung kaputter App-Daten betrifft (`adapters/app-data/index.ts:47`).
-- `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent, ein Kriterium offen — passt, weil es Lesen von `.minimap/*.json` betrifft; Befund 2 ist dieselbe Lücke für die App-Daten.
-- `kosten/05` — Lokales Kostenbuch — needs-triage — passt, weil es eine neue lokale Ablage plant; sie sollte den Regeln dieser Karte folgen.
+### Umgezogen
+
+Offene Tickets, die jetzt in diesem Baustein stehen.
+
+- `daten-und-persistenz/09` — Eine kaputte Einstellungsdatei wird ohne Spur ersetzt — ready-for-agent, ein Kriterium offen (Nachstellen) — passt, weil es die Sicherung kaputter App-Daten betrifft (`adapters/app-data/index.ts:47`). (früher `reliability/04`)
+- `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent, ein Kriterium offen — passt, weil es Lesen von `.minimap/*.json` betrifft; Befund 2 ist dieselbe Lücke für die App-Daten. (früher `reliability/07`)
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
 - `testarchitektur/57` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — needs-triage — passt, weil es den Dateiwächter des Canvas betrifft (Grenzfall zu `testarchitektur`).
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
+
 - `architecture/39` — App-Daten-Speicher — ready-for-agent, stage verify — passt, weil es Port und Adapter `AppData` eingeführt hat.
 - `architecture/96` — Gespeicherte Dateien mit Schemas lesen; ein Muster für Ergebnisse — ready-for-agent, stage verify — passt, weil es die Leseregel mit Valibot setzt.
 - `architecture/90` — `update` als der eine Schreibweg — ready-for-agent, stage verify — passt, weil es den Schreibweg des Datei-Ports festlegt.
@@ -221,6 +234,11 @@ Viele stehen mit `stage: verify` in der Prüfspalte, alle Kriterien abgehakt; si
 - `session-templates/03` — Vorlagen: Modell und Ablage — claimed, stage verify — passt, Ablage in `.minimap/templates/` und `userData/templates/`.
 - `session-templates/04` — Migration und Startvorlagen — claimed, stage verify — passt, Migration einer Ablage.
 
+### Bleibt im Fachbereich
+
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- `kosten/05` — Lokales Kostenbuch — needs-triage — passt, weil es eine neue lokale Ablage plant; sie sollte den Regeln dieser Karte folgen. Bleibt: Produktfunktion.
 ## Offene Fragen
 
 - Gehört `src/main/adapters/claude-data/` hierher oder zur Agenten-Anbindung? Die Karte nimmt Format und Leseregel, die Agenten-Anbindung den Gebrauch; Befund 10 kann dorthin wandern.

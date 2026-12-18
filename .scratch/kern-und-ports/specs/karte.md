@@ -246,7 +246,23 @@ Größte Dateien (Zeilen gesamt, in Klammern Codezeilen ohne Leer- und Kommentar
 
 ## Bestehende Tickets zu diesem Baustein
 
-Offen heißt hier: Status nicht `resolved`, `archived` oder `wontfix`. Viele stehen mit `stage: verify` in der Prüfspalte und warten nur auf die Abnahme.
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
+
+### Umgezogen
+
+Offene Tickets, die jetzt in diesem Baustein stehen.
+
+- kern-und-ports/09 — `claimReplace` im Datei-Port schließt das Fenster zwischen Prüfen und Ersetzen — needs-triage — passt, weil es `update` am Port `EnvironmentFiles` und den Adapter `node-files` ändert. (früher `reliability/13`)
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
+- testarchitektur/27 — CRAP: Tests für das Workflow-Board im Hauptprozess — ready-for-agent — passt, weil es Tests für `src/main/workflow/` sind.
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
 
 - architecture/25 — Ein Textschreiber für Umgebungsdateien — ready-for-agent, Prüfspalte — passt, weil es den Schreibweg des Ports `EnvironmentFiles` festlegt.
 - architecture/37 — Auflösen und Lesen über den Datei-Port — ready-for-agent, Prüfspalte — passt, weil es Board und Einrichtung auf den Datei-Port bringt.
@@ -261,20 +277,24 @@ Offen heißt hier: Status nicht `resolved`, `archived` oder `wontfix`. Viele ste
 - architecture/103 — Marken für Pfade nur an den Rändern — ready-for-agent, Prüfspalte — passt, weil die Ränder die Adapter und `open-environment.ts` sind.
 - architecture/108 — Die Ordner des Hauptprozesses als Funktionen mit Einstiegsdatei — ready-for-agent, Prüfspalte — passt, weil es die Form jeder Funktion hier ist.
 - architecture/110 — Sperrliste für alte Ergebnisformen; `remoteFailure` über Valibot — ready-for-agent, Prüfspalte — passt, weil `OLD_FORMS` die alten Formen dieses Bausteins zählt.
-- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil es die Gleichheit von Adapter und Ersatzteil je Port erzwingt.
-- kern-und-ports/09 — `claimReplace` im Datei-Port schließt das Fenster zwischen Prüfen und Ersetzen — needs-triage — passt, weil es `update` am Port `EnvironmentFiles` und den Adapter `node-files` ändert.
 - dateien/32 — Konformitätsfall „schreibgeschützt“ auch unter Windows — ready-for-agent, Prüfspalte — passt, weil es die Konformitätssuite des Datei-Ports ergänzt.
 - worktree-management/03 — Zugang zu `git` als Port — ready-for-agent, Prüfspalte — passt, weil es den Port `GitCli` anlegt.
 - workflow-board/54 — Das Board liest gezielt; Schreiber bekommen den Stand — ready-for-agent, Prüfspalte — passt, weil es Lesen und Schreiben in `src/main/workflow/` umbaut.
-- integrationsreview/14 — Unvollständige Browserantworten am Adapter abweisen — needs-triage — passt, weil es Fremddaten im Adapter `electron/` (`browser-guest.ts`, `guest-cdp.ts`) mit Valibot prüft.
 - integrationsreview/22 — Konkurrierende Git-Aktionen je physischer Ressource ausschließen — claimed — passt, weil es `src/main/git/action-resources.ts` betrifft; läuft gerade, nicht verschieben.
 - integrationsreview/25 — Komplexität und Duplikat aus der Git-Integration beheben — claimed — passt, weil es Code in `src/main/git/` betrifft; läuft gerade, nicht verschieben.
-- testarchitektur/27 — CRAP: Tests für das Workflow-Board im Hauptprozess — ready-for-agent — passt, weil es Tests für `src/main/workflow/` sind.
 - testing/89 — Workflow-Board im Hauptprozess mit Vitest prüfen — needs-triage, Prüfspalte — passt, weil es Tests für `src/main/workflow/` sind.
 - testing/97 — Projekt einrichten ohne E2E prüfen — needs-triage, Prüfspalte — passt, weil es Tests für `src/main/setup/` sind.
 
-Grenzfälle, die eher zu Nachbarn gehören: daten-und-persistenz/09 und daten-und-persistenz/10 (Formate und Lesen gespeicherter Dateien, „Daten und Persistenz“; daten-und-persistenz/09 scheint durch die Sicherung in `src/main/adapters/app-data/index.ts:46-51` erledigt, daten-und-persistenz/10 hat den Rest aus Befund 9), architecture/39 (App-Daten-Speicher), testarchitektur/30 und testarchitektur/41 (Explorer, Hauptprozess und Store gemischt), quality/21 (Komplexität in Explorer und Canvas, überwiegend Oberfläche).
+### Bleibt im Fachbereich
 
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil es die Gleichheit von Adapter und Ersatzteil je Port erzwingt. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- integrationsreview/14 — Unvollständige Browserantworten am Adapter abweisen — needs-triage — passt, weil es Fremddaten im Adapter `electron/` (`browser-guest.ts`, `guest-cdp.ts`) mit Valibot prüft. Bleibt: Befund IR-14 im Plan der Integrationsreview.
+
+### Hinweise
+
+Grenzfälle, die eher zu Nachbarn gehören: daten-und-persistenz/09 und daten-und-persistenz/10 (Formate und Lesen gespeicherter Dateien, „Daten und Persistenz“; daten-und-persistenz/09 scheint durch die Sicherung in `src/main/adapters/app-data/index.ts:46-51` erledigt, daten-und-persistenz/10 hat den Rest aus Befund 9), architecture/39 (App-Daten-Speicher), testarchitektur/30 und testarchitektur/41 (Explorer, Hauptprozess und Store gemischt), quality/21 (Komplexität in Explorer und Canvas, überwiegend Oberfläche).
 ## Laufende Änderungen
 
 - **PR #49** (Bau-Branch `feature/erweiterungen`, Stand `45972c53d`) ändert 87 Dateien dieses Bausteins (`git diff --stat origin/main...feature/erweiterungen` über die Pfade des Umfangs, +1697/−701):

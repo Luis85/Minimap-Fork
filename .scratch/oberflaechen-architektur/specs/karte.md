@@ -201,7 +201,25 @@ Abbau der Umgebung: Scope endet → jede Anmeldung meldet sich ab (architecture/
 
 ## Bestehende Tickets zu diesem Baustein
 
-Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ ist die Spalte aus dem Feld `stage`.
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
+
+### Umgezogen
+
+Offene Tickets, die jetzt in diesem Baustein stehen.
+
+- `oberflaechen-architektur/09` — Canvas-Logik aus den Komponenten herausziehen und prüfen — ready-for-agent, 1 Kriterium offen (E2E kürzen) — passt, weil es Logik aus `.vue` in reine Module zieht. (früher `architecture/104`)
+- `oberflaechen-architektur/10` — Tote CSS-Klasse `.top` in EnvironmentView — needs-triage — passt, weil es das Design-System und `EnvironmentView.vue` betrifft. (früher `user-interface/11`)
+- `oberflaechen-architektur/11` — `stores/workflow.ts` nach Aufgabe teilen — ready-for-agent, 1 Kriterium offen (keine Store-Datei über 500 Zeilen) — passt, weil das offene Kriterium heute an `stores/terminals.ts`, `stores/view.ts` und `stores/shells.ts` hängt; Tickets 02 und 03 lösen es mit. (früher `workflow-board/55`)
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
+- `testarchitektur/49` — Terminal-Logik aus `TerminalPane.vue` herausziehen und prüfen — needs-triage, 1 Kriterium offen (optional) — passt, weil es Logik aus einer Komponente zieht.
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
 
 - `architecture/100` — Besitz in der Oberfläche über Vues Scope — ready-for-agent, verify — passt, weil es `useFollowers`/`followOnce` und das Abmelden mit dem Scope der Ansicht eingeführt hat.
 - `architecture/109` — Ordnerregel der Oberfläche aufschreiben und anwenden — ready-for-agent, verify — passt, weil es die Ordnerregel und die Zonen `renderer-*` festlegt.
@@ -209,34 +227,36 @@ Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ i
 - `architecture/18` — Lint: keine Host-APIs in der Oberfläche — ready-for-agent, verify — passt, weil es eine Leitplanke der Oberfläche ist.
 - `architecture/17` — Rückfrage in der App statt `window.confirm` beim Verlassen einer Canvas — ready-for-agent, verify — passt, weil es die Wächter beim Verlassen (`stores/leave-guards.ts`) betrifft.
 - `architecture/97` — `terminals.ts` teilen; `followWorkflow` nach `workflow/`; `write-queue.ts` umbenennen — ready-for-agent, verify — passt, weil es den ersten Schnitt des Terminals-Stores gemacht hat; Ticket 03 setzt dort an.
-- `oberflaechen-architektur/09` — Canvas-Logik aus den Komponenten herausziehen und prüfen — ready-for-agent, 1 Kriterium offen (E2E kürzen) — passt, weil es Logik aus `.vue` in reine Module zieht.
 - `architecture/76` — Entscheidung: Ordnerumzug nach `features/` — ready-for-agent (entschieden: kein Umzug), verify — passt, weil es die Ordnung der Oberfläche festlegt.
 - `architecture/106` — Ordnerstruktur aufräumen — ready-for-agent, verify — passt, weil es `components/` nach Bereichen geteilt hat.
 - `user-interface/10` — Navigation an einer Stelle; Ansichten aus einem Register — ready-for-agent, verify — passt, weil es `navigate` und `frame/pages.ts` gebaut hat.
-- `oberflaechen-architektur/10` — Tote CSS-Klasse `.top` in EnvironmentView — needs-triage — passt, weil es das Design-System und `EnvironmentView.vue` betrifft.
 - `user-interface/13` — Keine festen Inline-Stile in der Oberfläche — ready-for-agent, verify — passt, weil es eine Leitplanke der Gestaltung ist.
 - `user-interface/14` bis `user-interface/18` — Clickdummy-Werkbank: Gerüst, Panel, statischer Build, Pilot, Skill — needs-triage, verify — passen, weil die Werkbank Teil des Bausteins ist.
-- `user-interface/19` — Clickdummy-Werkbank: Knopf „Prototyp“ verdeckt nichts — needs-triage — passt, weil es die Werkbank betrifft.
-- `user-interface/20` — Clickdummy-Werkbank: gleicher Start wie die App — needs-triage — passt, weil es den Start in `main.ts` mit dem Kit teilen will.
-- `user-interface/21` — Clickdummy-Werkbank: eigene Aktionen im Panel — needs-triage — passt, weil es die Werkbank betrifft.
 - `app-rahmen/46` — Anordnung als Modell, ohne sichtbare Änderung — ready-for-agent, verify — passt, weil es `frame/layout.ts` als Modell eingeführt hat.
 - `app-rahmen/49` — Befehle ausführen und Tasten aus dem Register — ready-for-agent, verify — passt, weil es `useKeys` und das Register betrifft.
 - `app-rahmen/50` — Ein Schema für Einstellungen — ready-for-agent, verify — passt, weil es `useSettingsStore` betrifft.
 - `app-rahmen/51` — `EnvironmentView.vue` entlasten — ready-for-agent, verify — passt, weil es die Wurzel der Umgebung zerlegt hat.
 - `app-rahmen/52` — Overlays: ein Zustand für den offenen Dialog; eine Rückfrage — ready-for-agent, verify — passt, weil es `stores/overlays.ts` und `stores/dialogs.ts` betrifft.
-- `app-rahmen/54` — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, build, 1 Kriterium offen — passt, weil es den Besitz eines Rückrufs im Fenster betrifft.
 - `app-rahmen/64` — Bereiche als Modell, ohne sichtbare Änderung — ready-for-agent, verify — passt, weil es das Modell der Bereiche im Ribbon betrifft.
-- `oberflaechen-architektur/11` — `stores/workflow.ts` nach Aufgabe teilen — ready-for-agent, 1 Kriterium offen (keine Store-Datei über 500 Zeilen) — passt, weil das offene Kriterium heute an `stores/terminals.ts`, `stores/view.ts` und `stores/shells.ts` hängt; Tickets 02 und 03 lösen es mit.
 - `terminal/79` — `TerminalView` und ein Store für alle Terminals — ready-for-agent, verify, 2 Kriterien offen — passt, weil es die Terminals in der Oberfläche ordnet.
-- `performance/04` — Einstieg: Ansichten und zweite Sprache nachladen — ready-for-agent, 1 Kriterium offen (Startzeit) — passt, weil es den Einstieg der Oberfläche betrifft.
 - `quality/17` — Duplikate in Vue-Komponenten auflösen — ready-for-agent, verify — passt, weil es Komponenten betrifft.
 - `quality/20` — Komplexität im Workflow-Board senken — ready-for-agent, verify — passt, weil es Board-Komponenten betrifft.
-- `quality/21` — Komplexität in Explorer und Canvas senken — ready-for-agent, 1 Kriterium offen — passt, weil es Komponenten der Oberfläche betrifft.
 - `security/10` — `v-html` nur für abgesichertes HTML — ready-for-agent, verify — passt, weil es eine Leitplanke der Oberfläche ist.
-- `testarchitektur/49` — Terminal-Logik aus `TerminalPane.vue` herausziehen und prüfen — needs-triage, 1 Kriterium offen (optional) — passt, weil es Logik aus einer Komponente zieht.
 
-Nicht hier, sondern bei `testarchitektur`: die Komponententests `testarchitektur/40` bis `testing/96` und `testing/102`, obwohl sie die Oberfläche prüfen.
+### Bleibt im Fachbereich
 
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- `user-interface/19` — Clickdummy-Werkbank: Knopf „Prototyp“ verdeckt nichts — needs-triage — passt, weil es die Werkbank betrifft. Bleibt: Teil des Plans „Clickdummy-Werkbank“ (user-interface/14 bis 21).
+- `user-interface/20` — Clickdummy-Werkbank: gleicher Start wie die App — needs-triage — passt, weil es den Start in `main.ts` mit dem Kit teilen will. Bleibt: Teil des Plans „Clickdummy-Werkbank“ (user-interface/14 bis 21).
+- `user-interface/21` — Clickdummy-Werkbank: eigene Aktionen im Panel — needs-triage — passt, weil es die Werkbank betrifft. Bleibt: Teil des Plans „Clickdummy-Werkbank“ (user-interface/14 bis 21).
+- `app-rahmen/54` — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, build, 1 Kriterium offen — passt, weil es den Besitz eines Rückrufs im Fenster betrifft. Bleibt: steht in der Spalte „Bauen“.
+- `performance/04` — Einstieg: Ansichten und zweite Sprache nachladen — ready-for-agent, 1 Kriterium offen (Startzeit) — passt, weil es den Einstieg der Oberfläche betrifft. Bleibt: mehrere Karten nennen es.
+- `quality/21` — Komplexität in Explorer und Canvas senken — ready-for-agent, 1 Kriterium offen — passt, weil es Komponenten der Oberfläche betrifft. Bleibt: mehrere Karten nennen es.
+
+### Hinweise
+
+Nicht hier, sondern bei `testarchitektur`: die Komponententests `testarchitektur/40` bis `testarchitektur/48`, `testing/89`, `testing/96` und `testing/102`, obwohl sie die Oberfläche prüfen.
 ## Offene Fragen
 
 - Bleibt `composables/` flach, oder bekommt es Unterordner je Bereich wie die reinen Module? architecture/76 hat einen Umzug nach `features/` verworfen; über Unterordner in `composables/` und `stores/` sagt die Ordnerregel nichts.

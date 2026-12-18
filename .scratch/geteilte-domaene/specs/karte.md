@@ -193,7 +193,17 @@ Offene Pläne: Das Nachladen der zweiten Sprache aus `performance/04` (Katalog `
 
 ## Bestehende Tickets zu diesem Baustein
 
-Status nicht `resolved`, `archived`, `wontfix`. Die meisten stehen schon in der Prüfspalte (`stage: verify`).
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
+- `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent (Nachstellen offen) — passt, weil `src/shared/canvas/parse.ts` und `workflow/repo-config.ts` betroffen sind; Ticket 03 deckt die übrigen Stellen ab.
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
 
 - `architecture/22` — Pfad-Enthaltensein als reine Funktion mit Plattform-Tabellen — ready-for-agent (verify) — passt, weil `src/shared/path-containment.ts` hier liegt.
 - `architecture/23` — Fünf reine Module nach `src/shared` — ready-for-agent (verify) — passt, weil es Entscheidungen aus main hierher zog.
@@ -210,11 +220,14 @@ Status nicht `resolved`, `archived`, `wontfix`. Die meisten stehen schon in der 
 - `app-rahmen/50` — Ein Schema für Einstellungen — ready-for-agent (verify) — passt, weil `SETTINGS` in `src/shared/settings.ts` liegt.
 - `quality/16` — Doppelte Exporte: zusammenführen und eindeutig benennen — ready-for-agent (verify) — passt, weil es `explorer.ts`, `terminal.ts`, `canvas/model.ts`, `workflow/markdown.ts` betraf.
 - `quality/20` — Komplexität im Workflow-Board senken — ready-for-agent (verify) — passt, weil es `src/shared/workflow/config.ts` und `markdown.ts` zerlegte.
-- `quality/21` — Komplexität in Explorer und Canvas senken — ready-for-agent (ein Kriterium offen) — passt, weil `src/shared/canvas/merge.ts` (`mergeRecord`) dazugehört.
-- `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent (Nachstellen offen) — passt, weil `src/shared/canvas/parse.ts` und `workflow/repo-config.ts` betroffen sind; Ticket 03 deckt die übrigen Stellen ab.
-- `performance/04` — Einstieg: Ansichten und zweite Sprache nachladen — ready-for-agent (Teil Sprache offen) — passt, weil das Nachladen `src/shared/i18n/index.ts` umbaut.
 - `testing/103` — Mutationstests mit Stryker, von Hand — ready-for-agent (verify) — passt, weil es auf `src/shared/workflow/**` zielt.
 
+### Bleibt im Fachbereich
+
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- `quality/21` — Komplexität in Explorer und Canvas senken — ready-for-agent (ein Kriterium offen) — passt, weil `src/shared/canvas/merge.ts` (`mergeRecord`) dazugehört. Bleibt: mehrere Karten nennen es.
+- `performance/04` — Einstieg: Ansichten und zweite Sprache nachladen — ready-for-agent (Teil Sprache offen) — passt, weil das Nachladen `src/shared/i18n/index.ts` umbaut. Bleibt: mehrere Karten nennen es.
 ## Offene Fragen
 
 - Soll `src/shared` eine eigene Ordnungsdatei für fallow bekommen wie `.fallowrc.main.jsonc`, mit Einstiegsdatei je Fachordner? (Ticket 06)

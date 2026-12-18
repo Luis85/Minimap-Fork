@@ -248,7 +248,34 @@ Am häufigsten geändert seit 2026-11-01: `terminals.ts` (59 Commits), `sessions
 
 ## Bestehende Tickets zu diesem Baustein
 
-### Technische Tickets (Kandidaten für die Konsolidierung)
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
+
+### Bei Nachbarbausteinen
+
+Berühren diesen Baustein, stehen aber in einem Nachbarbaustein.
+
+#### Technische Tickets
+
+- testarchitektur/13 — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — needs-triage — passt, weil nachgebautes `claude` hinter dem echten Adapter
+- testarchitektur/15 — PTY-Konformitätssuite — ready-for-agent — passt, weil PTY-Port; `tests/pty/conformance.ts` gibt es schon, Ticket prüfen
+- testarchitektur/16 — PTY-Port unter Windows abnehmen — ready-for-human — passt, weil PTY-Port
+- testarchitektur/24 — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — needs-triage (stage backlog) — passt, weil Autopilot
+- testarchitektur/45 — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — needs-triage — passt, weil Sessions im Hauptprozess (Teil Oberfläche bei `oberflaechen-architektur`)
+
+#### sessions
+
+- testarchitektur/60 — E2E „graut die offene Session aus und lässt sie nicht ziehen“ schwankt auf macOS — needs-triage — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
+- testarchitektur/61 — E2E „teilt Datei + Session …“ schwankt auf macOS — needs-triage — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
+
+#### terminal
+
+- testarchitektur/62 — E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht — needs-triage — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+
+### In der Prüfspalte (bleibt)
+
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
+
+#### Technische Tickets
 
 - architecture/21 — PTY-Port und Unix-Adapter — ready-for-agent (stage verify) — passt, weil PTY-Port und Lebenszyklus der Terminals
 - architecture/24 — Reine CLI-Parser nach `src/shared` — ready-for-agent (stage verify) — passt, weil `src/shared/claude/claude-cli.ts`
@@ -260,38 +287,12 @@ Am häufigsten geändert seit 2026-11-01: `terminals.ts` (59 Commits), `sessions
 - architecture/88 — Notizen je Teilsystem: Regeln und bekannte Fallen bei Sessions, Terminal, Vertrag — ready-for-agent (stage verify) — passt, weil die beiden `CLAUDE.md` dieses Bausteins
 - architecture/97 — `terminals.ts` teilen — ready-for-agent (stage verify) — passt, weil `src/main/terminal/terminals.ts`
 - architecture/102 — Marke `SessionId` in einem Zug — ready-for-agent (stage verify) — passt, weil Session-IDs im ganzen Baustein
-- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil Fakes für PTY und Claude CLI (Grenze zu `testarchitektur`)
 - reliability/15 — Das Schließen eines Terminals hält unter Windows alle Terminals an — ready-for-agent (stage verify) — passt, weil PTY-Helfer unter Windows
-- terminal/10 — Ein PTY-Prozess für alle, mit Bündeln und Bremse — ready-for-agent — passt, weil PTY-Helfer und Flusskontrolle; vermutlich durch ADR 0008 und terminal/78 überholt, prüfen
-- terminal/68 — Attach-Flusskontrolle bei belegtem Bedarf intern erproben — needs-info — passt, weil Flusskontrolle für `claude attach`
-- terminal/80 — Sichtbares git und Dev-Server als eigene Art im Lebenszyklus? — needs-triage — passt, weil `startProgram` gegen Lebenszyklus der Terminals
-- sessions/38 — Anhängen ab der kurzen ID — needs-triage — passt, weil Ablauf von Start und Anhängen
-- sessions/47 — Die Status-Abfrage ruht nie — ready-for-agent — passt, weil Abfrage `claude agents` in `activity.ts`
-- agent-providers/03 — Identität und Lebensdauer des Codex-Terminals belegen — needs-triage — passt, weil Direktstart eines Anbieters
-- agent-providers/04 — Codex-Gespräche ohne Eingriff finden — needs-triage — passt, weil Verlauf eines Anbieters lesen
 - agent-providers/07 — Konformität und Architektur automatisiert prüfen — ready-for-agent (stage verify) — passt, weil `tests/agent-providers/conformance.ts`
-- agent-providers/15 — Grundlage im Paket abnehmen — needs-triage — passt, weil Abnahme des Anbieterregisters
-- always-on-agents/17 — Gemergter Worktree im Autopilot — needs-info — passt, weil Regel in `autopilot/start-ticket.ts`
-- testarchitektur/13 — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — needs-triage — passt, weil nachgebautes `claude` hinter dem echten Adapter
-- testarchitektur/15 — PTY-Konformitätssuite — ready-for-agent — passt, weil PTY-Port; `tests/pty/conformance.ts` gibt es schon, Ticket prüfen
-- testarchitektur/16 — PTY-Port unter Windows abnehmen — ready-for-human — passt, weil PTY-Port
 - testing/32 — Attach vor dem ersten Bild reproduzierbar prüfen — ready-for-agent (stage verify) — passt, weil Anhängen
-- testarchitektur/24 — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — needs-triage (stage backlog) — passt, weil Autopilot
-- testarchitektur/45 — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — needs-triage — passt, weil Sessions im Hauptprozess (Teil Oberfläche bei `oberflaechen-architektur`)
-
-Nachbarn, nicht hier: testarchitektur/32, testarchitektur/33, testarchitektur/36, testarchitektur/47, testarchitektur/49 (Terminals und Sessions in der Oberfläche, `oberflaechen-architektur`); architecture/113 (Arten von Clients im Vertrag, `vertrag-und-ipc`).
-
-### Produkt-Tickets in Fachbereichen
-
-Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt, welche offene Arbeit diesen Baustein berührt. Viele stehen in der Prüfspalte (stage `verify`).
 
 #### sessions
 
-- sessions/28 — Start-Ansicht aus einem Guss — ready-for-human — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
-- sessions/34 — Merken, wenn eine Session dich braucht — ready-for-human — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
-- testarchitektur/60 — E2E „graut die offene Session aus und lässt sie nicht ziehen“ schwankt auf macOS — needs-triage — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
-- sessions/40 — Session-Raster überarbeitet: Tastatur über die Kacheln, ruhigeres Model, Archiv wie Beendet — ready-for-agent — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
-- testarchitektur/61 — E2E „teilt Datei + Session …“ schwankt auf macOS — needs-triage — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
 - sessions/42 — Session-Baum in der Seitenleiste — ready-for-agent (stage verify) — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
 - sessions/43 — Status aus `state` und `waitingFor` von `claude agents --json` — ready-for-agent (stage verify) — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
 - sessions/44 — Session-Liste gezielt aktualisieren (getSessionInfo statt listSessions) — ready-for-agent (stage verify) — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
@@ -313,29 +314,12 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 
 #### terminal
 
-- terminal/03 — Farben und Aussehen der Terminals unter Windows (Arbeitspaket 0.0) — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/07 — Einfügen, Kopieren und Umschalt+Enter — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/09 — Sessions gestaffelt anhängen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/11 — Schrift und Kacheln bei 125 % und 150 % — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/12 — Abnahme auf beiden Systemen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/16 — Tastatur und Umgebung: der Rest — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/17 — Den ausgelieferten Stand messen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/18 — Zehn Sessions auf einem Rechner mit 8 GB — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/19 — Zehn Sessions auf einem Rechner mit genug Speicher messen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/20 — Speicher bei vielen Sessions: entscheiden — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/21 — Verfehlte Zielwerte und die Bremse: entscheiden — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- testarchitektur/62 — E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht — needs-triage — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/23 — Anhängen während des Neuladens: Das Terminal bleibt vermutlich leer — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/25 — Entscheidung: Beendet Minimap den ganzen Prozessbaum eines Terminals? — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/26 — Die Schreibmarke verschwindet bei jedem Bild von Claude Code für 100 ms — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/27 — Die Schreibmarke blinkt weiter, wenn „weniger Bewegung“ erst nach dem Öffnen des Terminals eingeschaltet wird — needs-triage (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/30 — WebGL-Kontexte unter Linux mit vielen Sessions messen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/31 — Unter Linux verlieren Kacheln ab 17 Sessions ihren WebGL-Kontext und ändern die Größe der PTY — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/32 — Nach `/clear` laufen kurz zwei `claude attach`, wenn die neue ID schon offen ist — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/35 — Neues Feld statt Ersetzen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/38 — Screenreader-Modus für Terminals — ready-for-agent — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/39 — PTY-Helfer: Neustarts begrenzen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/40 — Unicode-11-Breiten messen — ready-for-agent — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/42 — Shell öffnen: „Neues Terminal“ startet eine Shell als Kachel — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/43 — Shell: Ende nach `exit` und Schließen der Kachel — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/44 — Shell: Rückfragen beim Beenden, Neuladen und Schließen des Fensters — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
@@ -349,9 +333,7 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - terminal/52 — `claude` ersetzt die Login-Shell (`exec`); Zusage zum Prozessbaum im Port — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/53 — Leistungsvertrag: Sendungen an die Oberfläche je Ausgabe-Stoß — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/54 — `force` beendet die ganze Sitzung des Terminals — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/55 — Job-Objekt unter Windows: `force` beendet jeden Prozess des Terminals — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/56 — „Daneben“ bietet „Neue Session“ und „Neues Terminal“ — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/57 — Prozessbaum mit echter App von Hand prüfen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/58 — Addon des Job-Objekts im CI bauen statt als Datei im Repository — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/59 — Dateipfade im Terminal anklickbar — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/60 — Zur Zeile springen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
@@ -360,15 +342,10 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - terminal/63 — Cursorfilter an Streamgrenzen absichern — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/64 — Geteilte Shell-Titel und Puffergrenzen erhalten — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/65 — Replay und Live-Ausgabe beim Reload ordnen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/66 — Verspätete Terminal-Eingabe und Fokuswünsche verwerfen — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/67 — Terminalleistung in kontrollierten und echten Läufen messen — ready-for-human (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/69 — Vorhandene Terminal-Ausgabe und Links gegen Regressionen absichern — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/70 — Schreibfreigabe an bestätigtes Prozessende binden — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/71 — Ausstehenden Shell-Start beim Schließen widerrufen — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/72 — Fehlenden Exit-Code unter Windows klären — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/73 — Bug: Direktes Terminal endet beim Neuladen des Fensters — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/74 — `tree()` am PTY-Port: Prozesse mit PID, CPU und Speicher — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
-- terminal/75 — Job-Objekt: Rechenzeit und Speicher je Terminal — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/76 — Ein Weg hinein: Schreiben, Größe und Schließen nur über `terminals` — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/77 — Ein Vertrag `terminal.*` mit `TerminalId` für alle Arten — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
 - terminal/78 — Flusskontrolle für alle Terminals, direkte Terminals halten — ready-for-agent (stage verify) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
@@ -385,49 +362,14 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - agent-providers/13 — Anbieteroptionen und lokale Rechte durchsetzen — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/14 — Session-Liste und Ausfälle unabhängig abgleichen — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/16 — Codex im eigenen PTY starten — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/17 — Externe Gespräche und Verlauf einbinden — ready-for-agent (stage build) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/18 — Gesicherte Codex-Bindung und Fortsetzung umsetzen — ready-for-agent (stage build) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/19 — Einrichtung und Anbietereinstellungen integrieren — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/20 — Gemeinsamen Startdialog erweitern — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/21 — Schnellstart und portable Vorlagen anschließen — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/22 — Gemischte Sessions organisieren und beobachten — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 - agent-providers/23 — Anbieterfehler und Diagnose verständlich machen — ready-for-agent (stage verify) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/24 — Terminal und gemeinsame Bedienung abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/26 — Mehrere Instanzen und Konten verwalten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/27 — Terminal und Chat kontrolliert wechseln — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/28 — Titel, Archiv, Verzweigen und Entfernen trennen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/29 — Verlaufscache, Index und Suche integrieren — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/30 — Export, Import und Wiederherstellung anbieten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/31 — Verbrauch und Kontingente an Kosten anbinden — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/32 — Dritten Anbieter über ACP qualifizieren — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/33 — Verwaltung und weitere Adapter abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/34 — Session-Beziehungen und Ticketverweise darstellen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/35 — Übergabeinhalt lokal vorbereiten und prüfen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/36 — Übergabe und Rückgabe über Inbox verbinden — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/37 — Worktree und Prüfstand für Übergaben auswählen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/38 — Unabhängige parallele Aufträge starten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/39 — Ergebnisse vergleichen und zusammenführen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/40 — Mehrstufige Vorlagen über bestehende Automation führen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
-- agent-providers/41 — Zusammenarbeit im Paket abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
 
 #### native-agent-sessions
 
-- native-agent-sessions/01 — Codex-Abo mit Sign in with ChatGPT nachweisen — claimed — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/02 — Codex App Server für native Sessions erproben — claimed — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/03 — Vertrag und Zustandsmodell für native Agenten-Sessions — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/04 — Codex-Abo-Anmeldung und App-Server-Adapter — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/05 — Native Sessions speichern und Läufe im Hauptprozess führen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/06 — Nativen Chat im Session-Feld anzeigen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/07 — Session-Art in Start und Workspace integrieren — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/08 — Sessionkontext, Modell und Freigaben bedienen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/09 — Arbeitsordner binden und Aktionsfreigaben durchsetzen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/10 — Code-Nachweise, Diff und Zeilenreview anzeigen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/11 — Dateien, Zeilen und Skills als Auftragskontext übergeben — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/12 — Native Aufträge nach Fenster- oder Laufzeitverlust weiterführen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/13 — Codex im gepackten Minimap abnehmen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/14 — Antigravity ACP als zweiten Anbieter qualifizieren — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/15 — Claude Code für native Abo-Sessions qualifizieren — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/16 — Native Sessions mit Workflow und Arbeitskopie verbinden — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 - native-agent-sessions/17 — M2 · Werkzeugaktionen und Prüfergebnisse im Chat verfolgen — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 - native-agent-sessions/18 — M3 · Laufende Aufträge lenken und Nachrichten einreihen — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 - native-agent-sessions/19 — M4 · Änderungen zusammen prüfen und kommentieren — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
@@ -448,24 +390,10 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - native-agent-sessions/34 — M13 · Agenten im Studio-Prüftab arbeiten lassen — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 - native-agent-sessions/35 — M14 · Begleitflächen beim Arbeiten im Chat offen halten — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 - native-agent-sessions/36 — M11–M14 · Zusammenspiel prüfen — ready-for-agent (stage verify) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/37 — M15 · Kontextverbrauch im Chat nachvollziehen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/38 — M15 · Lange Gespräche gezielt verdichten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/39 — M15 · Entscheidungen und offene Aufgaben mitnehmen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/40 — M16 · Pull Requests im Arbeitsbereich verfolgen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/41 — M16 · Review-Gespräche direkt im Diff bearbeiten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/42 — M16 · Fehlgeschlagene Checks und Konflikte bis zum Merge bearbeiten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/43 — M17 · Entwicklungsbefehle je Projekt verwalten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/44 — M17 · Mehrere Entwicklungsprozesse parallel betreiben — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
-- native-agent-sessions/45 — M17 · Prozessausgabe mit Chat und Studio verbinden — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
 
 #### agent-inbox
 
-- agent-inbox/12 — Inbox-Sessions ausblenden und Verlauf ansehen — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
-- agent-inbox/13 — Fragen des Orchestrators (Journey G) — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
-- agent-inbox/15 — Härtung, Plattformen und Nutzerprobe — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/16 — Vertagen und Suche im Inhalt (P1) — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
-- agent-inbox/17 — Codex als zweiter Provider (P1) — needs-triage — passt, weil Agent Inbox (src/main/agent-inbox)
-- agent-inbox/20 — MCP ausliefern — ready-for-agent (stage build) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/21 — Identität und Widerruf prüfen — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/22 — Journalbesitz erproben — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/23 — Gemeinsamen Inbox-Stamm ermitteln — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
@@ -484,7 +412,6 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - agent-inbox/36 — Verlauf und Nachrichteneditor — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/37 — Aktionswarteschlange und Entscheidungen — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/38 — Diagnose und sichere Wiederherstellung — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
-- agent-inbox/39 — Interoperabilität und V2.0-Abnahme — ready-for-agent (stage build) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/40 — Aufträge und Neuzuweisung — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/41 — Fortsetzungen und parallele Delegation — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
 - agent-inbox/42 — Aktivitätsketten und Ausführungsgrenzen — ready-for-agent (stage verify) — passt, weil Agent Inbox (src/main/agent-inbox)
@@ -504,13 +431,11 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - always-on-agents/06 — Kennzeichnung „automatisch“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/07 — Verlauf der Läufe — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/08 — Knopf und Dialog „Autopilot“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/09 — Autopilot ohne offenes Fenster — needs-triage — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/10 — Nachschliff nach dem Bau — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/11 — Vertrauensabfrage im neuen Worktree — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/12 — Seltener neu lesen — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/13 — Eine Regel für die Worktree-Wahl — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/14 — Offene Punkte nach Ticket 10 — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/15 — Aufräumen im Verlauf — ready-for-agent — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/16 — Befunde der Review — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 
 #### gemini-integration
@@ -521,3 +446,120 @@ Diese Tickets bauen Funktionen und bleiben in ihrem Fachbereich; die Liste zeigt
 - gemini-integration/05 — Oberfläche — Anbieter-Auswahl beim Start sowie Anzeige in Baum, Raster und Details — ready-for-agent (stage verify) — passt, weil zweiter Anbieter und Startprüfung (src/main/claude-check, providers)
 - gemini-integration/06 — App-Einstellungen und Session-Vorlagen für mehrere Anbieter — ready-for-agent (stage verify) — passt, weil zweiter Anbieter und Startprüfung (src/main/claude-check, providers)
 - gemini-integration/07 — Agent-Inbox und Autopilot mit Gemini (AgentTurns) — ready-for-agent (stage verify) — passt, weil zweiter Anbieter und Startprüfung (src/main/claude-check, providers)
+
+### Bleibt im Fachbereich
+
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+#### Technische Tickets
+
+- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil Fakes für PTY und Claude CLI (Grenze zu `testarchitektur`) Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- terminal/10 — Ein PTY-Prozess für alle, mit Bündeln und Bremse — ready-for-agent — passt, weil PTY-Helfer und Flusskontrolle; vermutlich durch ADR 0008 und terminal/78 überholt, prüfen
+- terminal/68 — Attach-Flusskontrolle bei belegtem Bedarf intern erproben — needs-info — passt, weil Flusskontrolle für `claude attach`
+- terminal/80 — Sichtbares git und Dev-Server als eigene Art im Lebenszyklus? — needs-triage — passt, weil `startProgram` gegen Lebenszyklus der Terminals Bleibt: offene Produktfrage des Terminals.
+- sessions/38 — Anhängen ab der kurzen ID — needs-triage — passt, weil Ablauf von Start und Anhängen
+- sessions/47 — Die Status-Abfrage ruht nie — ready-for-agent — passt, weil Abfrage `claude agents` in `activity.ts`
+- agent-providers/03 — Identität und Lebensdauer des Codex-Terminals belegen — needs-triage — passt, weil Direktstart eines Anbieters
+- agent-providers/04 — Codex-Gespräche ohne Eingriff finden — needs-triage — passt, weil Verlauf eines Anbieters lesen
+- agent-providers/15 — Grundlage im Paket abnehmen — needs-triage — passt, weil Abnahme des Anbieterregisters
+- always-on-agents/17 — Gemergter Worktree im Autopilot — needs-info — passt, weil Regel in `autopilot/start-ticket.ts`
+
+#### sessions
+
+- sessions/28 — Start-Ansicht aus einem Guss — ready-for-human — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
+- sessions/34 — Merken, wenn eine Session dich braucht — ready-for-human — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
+- sessions/40 — Session-Raster überarbeitet: Tastatur über die Kacheln, ruhigeres Model, Archiv wie Beendet — ready-for-agent — passt, weil Sessions im Hauptprozess oder ihre Anzeige (src/main/sessions, nextAccess)
+
+#### terminal
+
+- terminal/03 — Farben und Aussehen der Terminals unter Windows (Arbeitspaket 0.0) — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/07 — Einfügen, Kopieren und Umschalt+Enter — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/09 — Sessions gestaffelt anhängen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/11 — Schrift und Kacheln bei 125 % und 150 % — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/12 — Abnahme auf beiden Systemen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/16 — Tastatur und Umgebung: der Rest — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/17 — Den ausgelieferten Stand messen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/18 — Zehn Sessions auf einem Rechner mit 8 GB — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/19 — Zehn Sessions auf einem Rechner mit genug Speicher messen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/20 — Speicher bei vielen Sessions: entscheiden — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/21 — Verfehlte Zielwerte und die Bremse: entscheiden — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/23 — Anhängen während des Neuladens: Das Terminal bleibt vermutlich leer — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/26 — Die Schreibmarke verschwindet bei jedem Bild von Claude Code für 100 ms — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/31 — Unter Linux verlieren Kacheln ab 17 Sessions ihren WebGL-Kontext und ändern die Größe der PTY — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/38 — Screenreader-Modus für Terminals — ready-for-agent — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/40 — Unicode-11-Breiten messen — ready-for-agent — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/55 — Job-Objekt unter Windows: `force` beendet jeden Prozess des Terminals — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/57 — Prozessbaum mit echter App von Hand prüfen — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+- terminal/66 — Verspätete Terminal-Eingabe und Fokuswünsche verwerfen — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/67 — Terminalleistung in kontrollierten und echten Läufen messen — ready-for-human (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/69 — Vorhandene Terminal-Ausgabe und Links gegen Regressionen absichern — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/70 — Schreibfreigabe an bestätigtes Prozessende binden — ready-for-agent (stage build) — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal) Bleibt: steht in der Spalte „Bauen“.
+- terminal/75 — Job-Objekt: Rechenzeit und Speicher je Terminal — ready-for-human — passt, weil Terminals und PTY (src/main/terminal, src/shared/terminal)
+
+#### agent-providers
+
+- agent-providers/17 — Externe Gespräche und Verlauf einbinden — ready-for-agent (stage build) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020) Bleibt: steht in der Spalte „Bauen“.
+- agent-providers/18 — Gesicherte Codex-Bindung und Fortsetzung umsetzen — ready-for-agent (stage build) — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020) Bleibt: steht in der Spalte „Bauen“.
+- agent-providers/24 — Terminal und gemeinsame Bedienung abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/26 — Mehrere Instanzen und Konten verwalten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/27 — Terminal und Chat kontrolliert wechseln — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/28 — Titel, Archiv, Verzweigen und Entfernen trennen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/29 — Verlaufscache, Index und Suche integrieren — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/30 — Export, Import und Wiederherstellung anbieten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/31 — Verbrauch und Kontingente an Kosten anbinden — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/32 — Dritten Anbieter über ACP qualifizieren — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/33 — Verwaltung und weitere Adapter abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/34 — Session-Beziehungen und Ticketverweise darstellen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/35 — Übergabeinhalt lokal vorbereiten und prüfen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/36 — Übergabe und Rückgabe über Inbox verbinden — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/37 — Worktree und Prüfstand für Übergaben auswählen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/38 — Unabhängige parallele Aufträge starten — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/39 — Ergebnisse vergleichen und zusammenführen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/40 — Mehrstufige Vorlagen über bestehende Automation führen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+- agent-providers/41 — Zusammenarbeit im Paket abnehmen — needs-triage — passt, weil Anbieterregister und Session-Verträge (src/main/providers, ADR 0020)
+
+#### native-agent-sessions
+
+- native-agent-sessions/01 — Codex-Abo mit Sign in with ChatGPT nachweisen — claimed — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: läuft gerade (`claimed`).
+- native-agent-sessions/02 — Codex App Server für native Sessions erproben — claimed — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: läuft gerade (`claimed`).
+- native-agent-sessions/03 — Vertrag und Zustandsmodell für native Agenten-Sessions — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/04 — Codex-Abo-Anmeldung und App-Server-Adapter — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/05 — Native Sessions speichern und Läufe im Hauptprozess führen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/06 — Nativen Chat im Session-Feld anzeigen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/07 — Session-Art in Start und Workspace integrieren — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/08 — Sessionkontext, Modell und Freigaben bedienen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/09 — Arbeitsordner binden und Aktionsfreigaben durchsetzen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/10 — Code-Nachweise, Diff und Zeilenreview anzeigen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/11 — Dateien, Zeilen und Skills als Auftragskontext übergeben — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/12 — Native Aufträge nach Fenster- oder Laufzeitverlust weiterführen — ready-for-agent (stage build) — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts) Bleibt: steht in der Spalte „Bauen“.
+- native-agent-sessions/13 — Codex im gepackten Minimap abnehmen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/14 — Antigravity ACP als zweiten Anbieter qualifizieren — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/15 — Claude Code für native Abo-Sessions qualifizieren — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/16 — Native Sessions mit Workflow und Arbeitskopie verbinden — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/37 — M15 · Kontextverbrauch im Chat nachvollziehen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/38 — M15 · Lange Gespräche gezielt verdichten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/39 — M15 · Entscheidungen und offene Aufgaben mitnehmen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/40 — M16 · Pull Requests im Arbeitsbereich verfolgen — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/41 — M16 · Review-Gespräche direkt im Diff bearbeiten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/42 — M16 · Fehlgeschlagene Checks und Konflikte bis zum Merge bearbeiten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/43 — M17 · Entwicklungsbefehle je Projekt verwalten — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/44 — M17 · Mehrere Entwicklungsprozesse parallel betreiben — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+- native-agent-sessions/45 — M17 · Prozessausgabe mit Chat und Studio verbinden — needs-triage — passt, weil native Chat-Sessions (src/main/sessions/native-*.ts)
+
+#### agent-inbox
+
+- agent-inbox/12 — Inbox-Sessions ausblenden und Verlauf ansehen — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
+- agent-inbox/13 — Fragen des Orchestrators (Journey G) — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
+- agent-inbox/15 — Härtung, Plattformen und Nutzerprobe — ready-for-agent — passt, weil Agent Inbox (src/main/agent-inbox)
+- agent-inbox/17 — Codex als zweiter Provider (P1) — needs-triage — passt, weil Agent Inbox (src/main/agent-inbox)
+- agent-inbox/20 — MCP ausliefern — ready-for-agent (stage build) — passt, weil Agent Inbox (src/main/agent-inbox) Bleibt: steht in der Spalte „Bauen“.
+- agent-inbox/39 — Interoperabilität und V2.0-Abnahme — ready-for-agent (stage build) — passt, weil Agent Inbox (src/main/agent-inbox) Bleibt: steht in der Spalte „Bauen“.
+
+#### always-on-agents
+
+- always-on-agents/09 — Autopilot ohne offenes Fenster — needs-triage — passt, weil Autopilot (src/main/autopilot)
+- always-on-agents/15 — Aufräumen im Verlauf — ready-for-agent — passt, weil Autopilot (src/main/autopilot)
+
+### Hinweise
+
+Nachbarn, nicht hier: testarchitektur/32, testarchitektur/33, testarchitektur/36, testarchitektur/47, testarchitektur/49 (Terminals und Sessions in der Oberfläche, `oberflaechen-architektur`); architecture/113 (Arten von Clients im Vertrag, `vertrag-und-ipc`).

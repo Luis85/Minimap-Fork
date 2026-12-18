@@ -182,17 +182,11 @@ Offene Pläne: [Kern und Client](../../architecture/specs/kern-und-client.md) (A
 
 ## Bestehende Tickets zu diesem Baustein
 
-Offen und nicht in der Prüfspalte:
+Stand 18. Dezember 2026, nach der Konsolidierung ins Epic „Software Design“ (Zuordnung in [software-design.tsv](../../../docs/agents/scratch-migration/software-design.tsv)). Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`; die Prüfspalte ist `stage: verify`. Der Status hinter jedem Ticket ist der Stand beim Erfassen der Karte.
 
-- `architecture/112` — Verbindung statt Seite — needs-triage — passt, weil `Page` als Absender jeder Route zu `Connection` wird; in PR #49 gebaut.
-- `architecture/113` — Arten von Clients im Vertrag, geprüft im Router — needs-triage — passt, weil es `define.ts` und `router.ts` ändert; in PR #49 gebaut.
-- `architecture/114` — Router über Rahmen, mit Konformitätssuite der Serverseite — needs-triage — passt, weil es den Router vom `ipcMain` löst; in PR #49 gebaut.
-- `architecture/115` — MessagePort-Transport für den Erweiterungs-Host — needs-triage — passt, weil es ein zweiter `Transport` ist; in PR #49 gebaut.
-- `architecture/116` — Grilling: Live-Zugriff von außen auf die laufende App — ready-for-human — passt, weil es über einen dritten Client am Vertrag entscheidet.
-- `architecture/117` — Spike: `dev:web` gegen das echte Backend — needs-triage — passt, weil es einen Transport über WebSocket erprobt.
-- `architecture/118` — Lokaler Socket mit Token — needs-triage — passt, weil es eine neue Verbindung mit Auth im Router ist.
+### In der Prüfspalte (bleibt)
 
-In der Prüfspalte (`stage: verify`, Status noch nicht `resolved`):
+Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlossen sind.
 
 - `architecture/15` — Kopieren im Übernahme-Hinweis über den Vertrag — ready-for-agent — passt, weil es einen Weg am Vertrag vorbei schließt.
 - `architecture/20` — `broadcast` in `ipc/publish.ts` — ready-for-agent — passt, weil es den Weg der Ereignisse betrifft.
@@ -211,6 +205,17 @@ In der Prüfspalte (`stage: verify`, Status noch nicht `resolved`):
 - `testing/29` — Der Vertrag wird in Tests und E2E wirklich geprüft — ready-for-agent — passt, weil es `checkOutgoing` je Build betrifft.
 - `terminal/77` — Ein Vertrag `terminal.*` mit `TerminalId` für alle Arten — ready-for-agent — passt, weil es Ereignisse mit Schlüssel im Vertrag einführte.
 
+### Bleibt im Fachbereich
+
+Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
+
+- `architecture/112` — Verbindung statt Seite — needs-triage — passt, weil `Page` als Absender jeder Route zu `Connection` wird; in PR #49 gebaut. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/113` — Arten von Clients im Vertrag, geprüft im Router — needs-triage — passt, weil es `define.ts` und `router.ts` ändert; in PR #49 gebaut. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/114` — Router über Rahmen, mit Konformitätssuite der Serverseite — needs-triage — passt, weil es den Router vom `ipcMain` löst; in PR #49 gebaut. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/115` — MessagePort-Transport für den Erweiterungs-Host — needs-triage — passt, weil es ein zweiter `Transport` ist; in PR #49 gebaut. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/116` — Grilling: Live-Zugriff von außen auf die laufende App — ready-for-human — passt, weil es über einen dritten Client am Vertrag entscheidet. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/117` — Spike: `dev:web` gegen das echte Backend — needs-triage — passt, weil es einen Transport über WebSocket erprobt. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/118` — Lokaler Socket mit Token — needs-triage — passt, weil es eine neue Verbindung mit Auth im Router ist. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
 ## Offene Fragen
 
 - Soll `checkOutgoing` im ausgelieferten Build wenigstens protokollieren (Stichprobe), oder bleibt es bei `off` (ADR 0002: die Oberfläche vertraut dem Hauptprozess)?
