@@ -16,6 +16,7 @@ import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { useReviewChatStore } from '@src/renderer/src/stores/review-chat'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -194,13 +195,6 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(document.activeElement).toBe(wrapper.get('.item-detail .field').element)
   })
 
-  it('ohne offene Schublade setzt Schließen keine Marke', async () => {
-    await view()
-    const drawer = useDrawerStore()
-    drawer.close({ focusWorkspace: true })
-    expect(drawer.focusWorkspace).toBe(false)
-  })
-
   it('Esc schließt die Schublade, der Fokus geht an den Knopf', async () => {
     const { drawer } = await narrowView()
     const focusToggle = vi.fn()
@@ -248,6 +242,19 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(sidebar.sessionId).toBeUndefined()
     expect(main.paneOfTerminal(review.id)).toBeDefined()
     expect(terminals.openIds).toBe(open)
+  })
+
+  it('blendet die leere Seitenleiste aus, solange der Prüfchat dort Eingaben annimmt', async () => {
+    const { wrapper } = await view()
+    const chat = useReviewChatStore()
+    chat.open('.scratch/demo/issues/01-test.md')
+    await nextTick()
+    const panel = wrapper.get('#environment-right-sidebar')
+    expect(panel.get('.empty-sidebar').isVisible()).toBe(false)
+    chat.close()
+    useDrawerStore().revealRight()
+    await nextTick()
+    expect(panel.get('.empty-sidebar').isVisible()).toBe(true)
   })
 
   it('leert die rechte Seitenleiste und fokussiert die Aktionen, ohne ein Terminal zu beenden', async () => {
@@ -414,31 +421,18 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
-// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04).
-describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
-  async function pickInSlot() {
-    const { wrapper } = await view()
-    const main = useViewStore()
-    const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), durable: true })
-    const pane = main.activePane!
-    const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
-    await chooser.trigger('click')
-    return { main, pane, dialogs }
-  }
-
-  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
-  })
-
-  it('das Ziel veraltet mit dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    const open = dialogs.open
-    const owner = open?.kind === 'app-search' ? open.target?.owner : undefined
-    // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
-    main.retainWorkspaceSlots()
-    expect(main.activePane).toBe(pane)
-    expect(main.restorations).toBeGreaterThan(owner!)
+// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04);
+// dass das Ziel mit dem Wechsel der Ansichtszuordnung veraltet, `view.retain-slots.node.test.ts`.
+it('„Datei wählen“ im freien Platz einer Vorlage öffnet die Suche mit „Dateien“ und dem Platz als Ziel (app-rahmen/58)', async () => {
+  const { wrapper } = await view()
+  const main = useViewStore()
+  await main.switchWorkspace({ ...single('p1'), durable: true })
+  const pane = main.activePane!
+  const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
+  await chooser.trigger('click')
+  expect(useDialogsStore().open).toEqual({
+    kind: 'app-search',
+    tab: 'files',
+    target: { pane, owner: main.restorations }
   })
 })

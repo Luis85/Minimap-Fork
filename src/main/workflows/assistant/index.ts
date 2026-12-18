@@ -1,21 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import type { AgentProvider, AgentTurns } from '../../ports/agent-provider'
-import { turnEventSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
-import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../../shared/brands'
+import { readOnlyReply, type ReplyPorts } from '../../providers'
+import type { AbsolutePath } from '../../../shared/brands'
 import type { AssistantRequest, AssistantResult } from '../../../shared/contract/workflow-assistant'
 import { assistantChange, applySuggestion, type Suggestion } from '../../../shared/workflows/assistant'
 import { readWorkflow } from '../../../shared/workflows/model'
-import { sensitive } from '../runs/storage'
-
-interface Ports {
-  provider: Pick<AgentProvider, 'authStatus' | 'turns'> | undefined
+interface Ports extends ReplyPorts {
   allow(): Promise<boolean>
   known(kind: 'agent' | 'skill', name: string): Promise<boolean>
-  lease<T>(sessionId: SessionId, work: () => Promise<T>): Promise<T | undefined>
 }
 const invalid = { reason: 'invalid' } as const
-const denied = { reason: 'denied' } as const
 const cancelled = { reason: 'cancelled' } as const
 const failed = { reason: 'failed' } as const
 const changes = v.pipe(
@@ -87,69 +81,6 @@ async function decode(raw: string, request: AssistantRequest, known: Ports['know
   return { changes: result }
 }
 
-function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
-  switch (event.kind) {
-    case 'session-bound':
-      return !bound && event.sessionId === id ? true : invalid
-    case 'permission-required':
-      return denied
-    case 'failure':
-      return failed
-    case 'result':
-      return bound && event.decision.kind === 'reply' ? { body: event.decision.body } : invalid
-    case 'started':
-    case 'usage':
-    case 'text-delta':
-      return bound
-  }
-}
-
-async function reply(turns: AgentTurns, input: TurnInput, signal: AbortSignal) {
-  let bound = false
-  for await (const raw of turns.startTurn(input, signal)) {
-    if (signal.aborted) return cancelled
-    const result = v.safeParse(turnEventSchema, raw)
-    if (!result.success) return invalid
-    const accepted = acceptEvent(result.output, bound, input.session.id)
-    if (typeof accepted !== 'boolean') return accepted
-    bound = accepted
-  }
-  return failed
-}
-
-async function turn(
-  ports: Ports,
-  environment: AbsolutePath,
-  request: AssistantRequest,
-  prompt: string,
-  signal: AbortSignal
-): Promise<AssistantResult> {
-  const provider = ports.provider
-  const turns = provider?.turns
-  if (!provider || !turns) return { reason: 'unavailable' }
-  if (!(await ports.allow())) return denied
-  if (signal.aborted) return cancelled
-  if ((await provider.authStatus()) !== 'signed-in') return { reason: 'auth' }
-  const id = sessionIdFrom(randomUUID())
-  if (!id || signal.aborted) return cancelled
-  const input: TurnInput = {
-    cwd: environment,
-    threadId: id,
-    agentId: 'workflow-assistant',
-    deliveryId: id,
-    runId: id,
-    session: { kind: 'new', id },
-    prompt,
-    capabilityProfile: 'read-only',
-    deadline: Date.now() + 120000
-  }
-  const response = await ports.lease(id, () => reply(turns, input, signal))
-  if (!response || signal.aborted) return cancelled
-  if ('reason' in response) return response
-  if (sensitive(response.body, () => false)) return { reason: 'sensitive' }
-  return decode(response.body, request, ports.known)
-}
-
 export async function askWorkflowAssistant(
   ports: Ports,
   environment: AbsolutePath,
@@ -158,11 +89,12 @@ export async function askWorkflowAssistant(
 ): Promise<AssistantResult> {
   const read = readWorkflow(request.definition)
   if ('reason' in read) return invalid
-  const prompt = instruction(request)
-  if (Buffer.byteLength(prompt, 'utf8') > 60000) return invalid
-  if (sensitive(prompt, () => false)) return { reason: 'sensitive' }
   try {
-    return await turn(ports, environment, request, prompt, signal)
+    const response = await readOnlyReply(ports, environment, 'workflow-assistant', instruction(request), signal, () =>
+      ports.allow()
+    )
+    if ('reason' in response) return response
+    return await decode(response.body, request, ports.known)
   } catch {
     return signal.aborted ? cancelled : failed
   }

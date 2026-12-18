@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Bereich „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
- * Clickdummy): die Prototypen, darunter
+ * Clickdummy): erst Ideation und Interviews, dann Prototypen, darunter
  * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Fehlerhafte Dateien
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
@@ -11,23 +11,40 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
+import { useStudioIdeasStore } from '../../stores/studio-ideas'
+import InterviewList from './InterviewList.vue'
+import StudioOtherFiles from './StudioOtherFiles.vue'
+import StudioIdeas from './StudioIdeas.vue'
+import StudioResearch from './StudioResearch.vue'
+import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
+import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
+const interviews = useInterviewsStore()
 const t = useMessages()
 const studio = useStudioStore()
+const ideas = useStudioIdeasStore()
+const pool = useResearchPoolStore()
+const researchEntry = useTemplateRef('researchEntry')
+
+function leaveResearch(): void {
+  pool.close()
+  void nextTick(() => researchEntry.value?.focus())
+}
 const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
 const rows = computed(() => studio.prototypes.map((entry) => studioRow(entry, sessions.sessions ?? [])))
-const unset = computed(() => studio.snapshot.unset)
-const problems = computed(() => studio.snapshot.problems)
+const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
+const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
 const menu = ref<{ id: number; target: string | null; x: number; y: number }>()
 let menuCount = 0
@@ -106,7 +123,22 @@ defineExpose({ focusList, showAddMenu, addMenu })
 </script>
 
 <template>
-  <div class="studio-panel">
+  <StudioResearch v-if="pool.visible" class="studio-panel" @back="leaveResearch" />
+  <StudioIdeas v-else-if="ideas.visible" class="studio-panel" />
+  <div v-else class="studio-panel">
+    <button type="button" class="button quiet" data-ideate-studio @click="interviews.open()">
+      <AppIcon name="chat" />{{ t.studio.interview.open }}
+    </button>
+    <InterviewList />
+    <div class="entries">
+      <button type="button" class="button" data-idea-open @click="ideas.show()">
+        {{ ideaLabel }}
+      </button>
+      <button ref="researchEntry" type="button" class="button" data-research-open @click="pool.show()">
+        {{ t.studio.pool.entry }}
+      </button>
+    </div>
+    <h3 class="heading">{{ t.studio.heading }}</h3>
     <div ref="list" class="scroller" @keydown="onKeydown">
       <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
         <p>{{ t.studio.start.pending }} {{ job.session }}</p>
@@ -120,7 +152,7 @@ defineExpose({ focusList, showAddMenu, addMenu })
           {{ t.studio.start.retry }}
         </button>
       </div>
-      <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
+      <p v-if="empty" class="empty">{{ t.studio.empty }}</p>
       <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
         <StudioPrototypeRow
           v-for="row in rows"
@@ -131,44 +163,19 @@ defineExpose({ focusList, showAddMenu, addMenu })
           @menu="(x, y, opener) => showMenu(row.id, x, y, opener)"
         />
       </ul>
-      <template v-if="unset.length">
-        <h3 id="studio-unset" class="side-section">{{ t.studio.unset(unset.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-unset">
-          <li
-            v-for="clickdummy in unset"
-            :key="clickdummy.path"
-            class="unset"
-            tabindex="0"
-            data-studio-unset
-            @click="studio.openUnset(clickdummy)"
-            @keydown.enter.prevent="studio.openUnset(clickdummy)"
-          >
-            <span class="name">{{ clickdummy.area }} · {{ clickdummy.topic }}</span>
-            <span class="path" :title="clickdummy.path">{{ clickdummy.path }}</span>
-          </li>
-        </ul>
-      </template>
-      <template v-if="problems.length">
-        <h3 id="studio-problems" class="side-section">{{ t.studio.problems(problems.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-problems">
-          <li v-for="problem in problems" :key="problem.file" class="problem">
-            <span class="path" :title="problem.file">{{ problem.file }}</span>
-            <span class="reason">{{ t.studio.problem[problem.reason] }}</span>
-          </li>
-        </ul>
-      </template>
+      <StudioOtherFiles />
     </div>
-    <ContextMenu
-      v-if="menu"
-      :id="menu.target === null ? addMenuId : undefined"
-      :key="menu.id"
-      :items="menuItems"
-      :x="menu.x"
-      :y="menu.y"
-      :label="menuLabel"
-      @close="closeMenu"
-    />
   </div>
+  <ContextMenu
+    v-if="menu"
+    :id="menu.target === null ? addMenuId : undefined"
+    :key="menu.id"
+    :items="menuItems"
+    :x="menu.x"
+    :y="menu.y"
+    :label="menuLabel"
+    @close="closeMenu"
+  />
 </template>
 
 <style scoped>
@@ -177,6 +184,24 @@ defineExpose({ focusList, showAddMenu, addMenu })
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+.entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 12px 12px;
+}
+.entries .button {
+  flex: auto;
+  white-space: normal;
+}
+.heading {
+  padding: 0 12px 6px 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
 }
 
 .scroller {
@@ -192,49 +217,11 @@ defineExpose({ focusList, showAddMenu, addMenu })
   text-align: center;
 }
 
-.unset,
 .problem {
   display: grid;
   gap: 1px;
   min-width: 0;
   padding: 6px 8px;
   border-radius: var(--radius-s);
-}
-
-.unset {
-  cursor: pointer;
-}
-
-.unset:hover {
-  background: var(--hover);
-}
-
-.unset:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.name {
-  overflow: hidden;
-  font-size: var(--text-m);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.path,
-.reason {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-s);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.path {
-  font-family: var(--mono);
-}
-
-.reason {
-  color: var(--red);
 }
 </style>

@@ -39,8 +39,11 @@ function definedEnvironment() {
   return env
 }
 
-/** Startet Minimap mit dem Testprofil, wie zuvor der Electron-Dienst von WebdriverIO. */
-async function launch() {
+/**
+ * Startet Minimap mit dem Testprofil, wie zuvor der Electron-Dienst von WebdriverIO.
+ * `env`: Variablen nur für diesen Start, etwa `MINIMAP_E2E_TRAY` (app-rahmen/79).
+ */
+async function launch(env = {}) {
   // MINIMAP_E2E_OUT: ein anderer Bau, etwa für den Vergleich zweier Fassungen bei der Messung.
   const out =
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
@@ -53,7 +56,7 @@ async function launch() {
       `--user-data-dir=${join(e2eRoot, 'profile')}`,
       `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`
     ],
-    env: definedEnvironment(),
+    env: { ...definedEnvironment(), ...env },
     timeout: 30_000
   })
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
@@ -138,22 +141,32 @@ async function answerQuitQuestion(app) {
   await Promise.race([armed.catch(() => {}), pause(2_000)])
 }
 
+/**
+ * Die Stufe einer Meldung: Der Hauptprozess schreibt jede Zeile als JSON mit `level` über
+ * `console.log` auf stdout (architecture/120); sonst gilt die Art des Aufrufs (`warning`, `error`).
+ */
+function levelOf(source, message) {
+  if (source !== 'main' || message.type() !== 'log') return message.type()
+  try {
+    const level = JSON.parse(message.text())?.level
+    return level === 'warn' ? 'warning' : level === 'error' ? 'error' : 'log'
+  } catch {
+    return 'log'
+  }
+}
+
 /** Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`). */
 function forwardLogs(app) {
   const show = (source, message) => {
-    if (message.type() === 'warning' || message.type() === 'error') {
-      console.log(`[${source}:${message.type()}] ${message.text()}`)
+    const level = levelOf(source, message)
+    if (level === 'warning' || level === 'error') {
+      console.log(`[${source}:${level}] ${message.text()}`)
     }
     // Eine Abweichung vom Vertrag, die der Hauptprozess protokolliert (`src/main/page/outgoing.ts`,
     // im E2E-Build an): `run.mjs` lässt die Stufe scheitern, sobald die Datei etwas enthält
     // (testing/29). Synchron: Die Zeile muss stehen, bevor der Worker endet.
     const mismatches = process.env.MINIMAP_E2E_MISMATCHES
-    if (
-      mismatches &&
-      source === 'main' &&
-      message.type() === 'error' &&
-      message.text().includes('passt nicht zum Vertrag')
-    )
+    if (mismatches && source === 'main' && level === 'error' && message.text().includes('passt nicht zum Vertrag'))
       appendFileSync(mismatches, message.text().split('\n')[0] + '\n')
   }
   app.on('console', (message) => show('main', message))
@@ -237,7 +250,7 @@ export async function clickClosingWindow(locator) {
 export const launchedAt = () => session.launchedAt
 
 /** Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`). */
-export async function restartApp({ afterCrash = false } = {}) {
+export async function restartApp({ afterCrash = false, env = {} } = {}) {
   if (afterCrash) {
     const process = electronApp().process()
     await waitUntil(() => process.exitCode !== null || process.signalCode !== null, {
@@ -246,7 +259,7 @@ export async function restartApp({ afterCrash = false } = {}) {
     })
   }
   await shutdown()
-  await launch()
+  await launch(env)
 }
 
 /**

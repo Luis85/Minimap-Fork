@@ -6,6 +6,7 @@ import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
 import { spawn } from 'node-pty'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import { collectTimings, type TimedOperation } from '@src/shared/util/timing'
 import { startFilter } from '@src/shared/terminal/terminal-output'
 import type { GitRun } from '@src/main/ports/git-cli'
@@ -145,12 +146,14 @@ describe('claude unter Windows einmal suchen (A7)', () => {
   })
 })
 
-describe.runIf(process.platform === 'win32')('Windows-Plattform', () => {
+describe('Windows-Plattform', () => {
+  const skipped = skipAllIf(process.platform !== 'win32', 'nur unter Windows: startet eine echte EXE')
   let root: string
   let executable: string
   let project: string
 
   beforeAll(async () => {
+    if (skipped) return
     root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-win-')))
     const bin = join(root, 'Test Programme')
     project = join(root, 'Ordner mit Umlaut ä')
@@ -356,7 +359,8 @@ describe('Ergebnis von git im Worker (worktree-management/19)', () => {
   })
 })
 
-describe.runIf(process.platform === 'win32')('git unter Windows, echt (ADR 0017)', () => {
+describe('git unter Windows, echt (ADR 0017)', () => {
+  skipAllIf(process.platform !== 'win32', 'nur unter Windows: git über den Worker')
   it('findet git.exe im PATH und liest Version und Zustand über den Worker', async () => {
     const platform = createWindowsPlatform()
     const version = await platform.runGit(['--version'], { timeoutMs: 20_000 })

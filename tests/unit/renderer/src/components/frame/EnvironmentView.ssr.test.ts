@@ -111,7 +111,12 @@ describe('EnvironmentView', () => {
     expect(html).toMatch(/<button type="button" class="button"> <svg[^>]*>.*?<\/svg> Archiv \(1\)/)
     expect(html.match(/<article class="[^"]*\btile\b/g)).toHaveLength(2)
     expect(html.slice(html.indexOf('<main'))).not.toContain('loading-notice')
-    expect(html).toContain('<div class="parking" inert> <div class="pane preview terminal-surface" inert>')
+    // `data-session` gehört den Karten im Fenster „Daneben“; die Terminalfläche trägt ihre Session
+    // unter eigenem Namen, sonst trifft `[data-session="…"]` dort das Terminal statt der Karte.
+    expect(html).toContain(
+      '<div class="parking" inert> <div class="pane preview terminal-surface" inert data-terminal-session="a">'
+    )
+    expect(html).not.toContain('data-session=')
     expect(html).not.toContain('empty-raster')
   })
 
@@ -142,7 +147,9 @@ describe('EnvironmentView', () => {
     expect(html).toMatch(
       /<div class="arrangement" role="group" aria-label="Workspace"> <div class="canvas" style="width:240px;height:160px;"> <section class="field" style="left:0px;top:0px;width:240px;height:160px;" id="workspace-pane-p1" data-pane="p1"> <div class="fullscreen" style=""> <header class="bar status-running"[^>]*>.*?<h1 class="title" title="Titel a">.*?<\/header> <div class="terminal-frame"> <div class="stage">/
     )
-    expect(html).toContain('</main> <div class="parking" inert> <div class="pane terminal-surface">')
+    expect(html).toContain(
+      '</main> <div class="parking" inert> <div class="pane terminal-surface" data-terminal-session="a">'
+    )
     // Der aktive Workspace steht in der Kopfzeile der Seitenleiste, nicht mehr in der Statusleiste.
     expect(html).not.toContain('workspace-context')
     expect(html).toMatch(

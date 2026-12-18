@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 import type { PaneId } from '../../../shared/pane'
 import type { StartSessionResult } from '../../../shared/session'
-import type { TerminalSize } from '../../../shared/terminal'
+import type { StartScreen } from '../../../shared/terminal'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { confirmsInTerminal, type Failure } from '../../../shared/failure'
@@ -12,6 +12,7 @@ import * as steps from '../sessions/start-steps'
 import { terminalRequest, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
+import { useWorkflowStateStore } from './workflow-state'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
 import { useNoticesStore } from './notices'
@@ -30,6 +31,16 @@ import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'onStarted'>
 type StartFailure = Extract<StartSessionResult, { ok: false }>
+
+/** Was der Start bekommt: die Anfrage, im Terminal dazu dessen Größe und Verbindung (terminal/77). */
+function startInput(state: NewSessionState, terminal?: StartScreen): Parameters<typeof api.newSession.start>[0] {
+  return {
+    request: terminalRequest(state.request),
+    requestId: state.requestId,
+    terminal: terminal?.size,
+    ...(terminal?.connection !== undefined && { connection: terminal.connection })
+  }
+}
 
 /** Direkt ins Ziel, solange es noch passt. Nach einer Rückfrage gilt das Ziel des Vollbildstarts. */
 interface BackgroundTarget extends StartDestination {
@@ -187,17 +198,33 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
 
   /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
-  async function launch(state: NewSessionState, terminal?: TerminalSize, target?: BackgroundTarget): Promise<void> {
-    const result = await api.newSession
-      .start({ request: terminalRequest(state.request), requestId: state.requestId, terminal })
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+  async function launch(state: NewSessionState, terminal?: StartScreen, target?: BackgroundTarget): Promise<void> {
+    const result = await launchRequest(state, terminal, target)
     const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
     if (!result.ok) {
       if (target) return backgroundFailed(current, result, target)
       return fullscreenFailed(current, result, terminal)
     }
-    const { sessionId } = result
-    void providerSettings.remember(state.request?.providerId === 'gemini' ? targets.gemini : targets.background)
+    completeStart(current, result.sessionId, target)
+  }
+
+  async function launchRequest(
+    state: NewSessionState,
+    terminal?: StartScreen,
+    target?: BackgroundTarget
+  ): Promise<StartSessionResult> {
+    if (state.ticket && 'path' in state.ticket) {
+      if (!(await useWorkflowStateStore().beginAssignment(state.ticket.path)))
+        return { ok: false, failure: { kind: 'invalid-input', message: m().workflow.board.assignmentFailed } }
+      if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
+        return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
+    }
+    return api.newSession
+      .start(startInput(state, terminal))
+      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+  }
+  function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
+    void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(
       sessionId,
@@ -212,7 +239,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     if (target?.wanted()) target.place(sessionId)
   }
 
-  function fullscreenFailed(state: NewSessionState, result: StartFailure, terminal?: TerminalSize): void {
+  function fullscreenFailed(state: NewSessionState, result: StartFailure, terminal?: StartScreen): void {
     const current = { ...state, request: retryRequest(state.request, result) }
     // Verlangt Claude Code eine Bestätigung, geht es gleich ins Terminal: Dort
     // fragt es selbst. Scheitert schon der Start im Terminal, bleibt der Fehler.
@@ -289,11 +316,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
 
   let confirming: number | undefined
-  function startInTerminal(size: TerminalSize): void {
+  /** Die Verbindung des Start-Terminals je Start (terminal/77): Sein Ende kommt als `terminal.exit` mit ihr. */
+  let startConnection: { requestId: number; connection: string } | undefined
+  function startInTerminal(screen: StartScreen): void {
     const state = terminals.newSession
     if (!state?.inTerminal || state.failure || confirming === state.requestId) return
     confirming = state.requestId
-    void launch(state, size).finally(() => {
+    if (screen.connection !== undefined) startConnection = { requestId: state.requestId, connection: screen.connection }
+    void launch(state, screen).finally(() => {
       if (confirming === state.requestId) confirming = undefined
     })
   }
@@ -445,10 +475,12 @@ export const useNewSessionStore = defineStore('newSession', () => {
       const next = progressUpdate(terminals.newSession, progress, performance.now())
       if (next) terminals.newSession = next
     }),
-    api.newSession.onTerminalExit(({ requestId: id, exit }) => {
+    // Jedes Ende ohne Schlüssel; hier zählt nur das des Start-Terminals.
+    api.terminal.onExit(({ kind, connection, exit }) => {
+      const id = startConnection?.connection === connection ? startConnection?.requestId : undefined
       const current = terminals.newSession
-      if (current?.inTerminal && current.requestId === id && exit.kind === 'host-lost' && exit.restartBlocked)
-        blockedRequest = id
+      if (kind !== 'start' || id === undefined || !current?.inTerminal || current.requestId !== id) return
+      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = id
     })
   ])
 

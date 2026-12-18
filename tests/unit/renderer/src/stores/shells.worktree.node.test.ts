@@ -7,6 +7,7 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { tid } from '@tests/fakes/terminal-id'
 
 // Shells im Ordner eines Worktrees (worktree-management/22); die übrigen Fälle in shells.node.test.ts.
 
@@ -52,8 +53,8 @@ describe('Im Worktree (worktree-management/22)', () => {
   it('nach dem Neuladen: eine Shell neben dem Ordner der Umgebung gilt wieder als Shell im Worktree', async () => {
     useEnvironmentStore().environment = { name: 'Nordlicht', path: 'D:\\nordlicht' }
     fakeApi().answer(shellContract.kept, () => [
-      { shellId: '1', shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
-      { shellId: '2', shell: 'pwsh', folder: worktree, ended: true }
+      { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
+      { shellId: '2', terminalId: tid(2), shell: 'pwsh', folder: worktree, ended: true }
     ])
     await shells.restore()
     expect(shells.byId('1')?.worktree).toBeUndefined()

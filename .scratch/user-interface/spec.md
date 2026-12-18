@@ -10,6 +10,10 @@ Teil des Epics „Cross Cutting Concerns“. Die Tickets kamen am 17. Dezember 2
 
 Fenster, Menüs und Statusleiste als Produkt stehen im Bereich [App-Rahmen](../app-rahmen/spec.md).
 
+## Spezifikationen
+
+- [Clickdummy-Werkbank](specs/clickdummy-werkbank.md): Clickdummies setzen die echten Vue-Komponenten, Stores und Stile im Browser zusammen, mit Dev-Server und statischem Build; nur für die Entwicklung (user-interface/14 bis 21).
+
 ## Tickets
 
 [issues/](issues/)

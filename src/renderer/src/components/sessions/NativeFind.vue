@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { conversationMatches, highlightMatch, matchRange, revealMatch } from '../../sessions/native-find'
+import {
+  conversationMatches,
+  findIndexAfter,
+  findLabel,
+  findStep,
+  highlightMatch,
+  matchRange,
+  revealMatch
+} from '../../sessions/native-find'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ history: HTMLElement | null; texts: Map<string, string>; count: number }>()
@@ -12,7 +20,7 @@ const input = useTemplateRef('input')
 const query = ref('')
 const index = ref(0)
 const total = ref(0)
-const label = computed(() => (total.value ? index.value + 1 + ' / ' + total.value : t.value.noMatches))
+const label = computed(() => findLabel(index.value, total.value, t.value.noMatches))
 let matches: ReturnType<typeof conversationMatches> = []
 const revision = ref(0)
 function focus() {
@@ -22,8 +30,7 @@ function focus() {
 onMounted(focus)
 defineExpose({ focus })
 function step(direction: number) {
-  if (!total.value) return
-  index.value = (index.value + direction + total.value) % total.value
+  index.value = findStep(index.value, direction, total.value)
 }
 function enter(event: KeyboardEvent) {
   if (!event.isComposing) step(event.shiftKey ? -1 : 1)
@@ -33,7 +40,7 @@ watch(
   ([value], [old]) => {
     matches = props.history ? conversationMatches(props.history, value) : []
     total.value = matches.length
-    if (value !== old || index.value >= total.value) index.value = 0
+    index.value = findIndexAfter(index.value, total.value, value !== old)
     revision.value++
   },
   { flush: 'post' }

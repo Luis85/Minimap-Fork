@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { useBoardKeyMove, type BoardKeyMoveServices } from '@src/renderer/src/composables/use-board-key-move'
 import { m } from '@src/renderer/src/composables/use-i18n'
@@ -20,6 +20,7 @@ function setup(options: { sunset?: boolean; moved?: boolean } = {}) {
   const columns = ref(0)
   const title = { focus: vi.fn() }
   let active: unknown
+  const timers: { run: () => void; ms: number }[] = []
   const services = {
     host: 'win32',
     config: () => config,
@@ -28,13 +29,15 @@ function setup(options: { sunset?: boolean; moved?: boolean } = {}) {
     notify: vi.fn(),
     move: vi.fn(async () => options.moved ?? true),
     title: vi.fn(() => title),
-    active: () => active
+    active: () => active,
+    setTimer: vi.fn((run: () => void, ms: number) => {
+      timers.push({ run, ms })
+      return () => undefined
+    })
   }
   const keys = useBoardKeyMove(() => columns.value, services as unknown as BoardKeyMoveServices)
-  return { keys, services, title, redraw: () => columns.value++, focusTitle: () => (active = title) }
+  return { keys, services, title, timers, redraw: () => columns.value++, focusTitle: () => (active = title) }
 }
-
-afterEach(() => vi.useRealTimers())
 
 describe('useBoardKeyMove (Alt+←/→ auf dem Titel)', () => {
   it('schiebt in die nächste erlaubte Spalte; der Fokus folgt der neu gebauten Karte', async () => {
@@ -60,10 +63,10 @@ describe('useBoardKeyMove (Alt+←/→ auf dem Titel)', () => {
   })
 
   it('kommt der neue Stand nie, gibt es den Fokus nach drei Sekunden auf', async () => {
-    vi.useFakeTimers()
-    const { keys } = setup()
+    const { keys, timers } = setup()
     await keys.keyMove(altRight(), ticket('02'))
-    vi.advanceTimersByTime(3_000)
+    expect(timers.map(({ ms }) => ms)).toEqual([3_000])
+    timers[0]?.run()
     expect(keys.refocus.value).toBeUndefined()
   })
 

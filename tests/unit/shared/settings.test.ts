@@ -52,7 +52,9 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupHintDismissed: [],
       setupOffered: [],
       setupAutoOffer: true,
-      contextThresholds: [70, 85, 95]
+      contextThresholds: [70, 85, 95],
+      closeHintShown: false,
+      closeButton: 'tray'
     })
   })
 
@@ -80,6 +82,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     const first = settingDefaults()
     first.setupOffered.push('/a')
     expect(settingDefaults().setupOffered).toEqual([])
+  })
+
+  it('ein ungültiger Knopf Schließen fällt auf „in den Tray“ und zählt als ungültig (app-rahmen/80)', () => {
+    expect(readSettings({ closeButton: 'quit' }).values.closeButton).toBe('quit')
+    expect(readSettings({ closeButton: 'verbergen' })).toMatchObject({
+      values: { closeButton: 'tray' },
+      invalid: ['closeButton']
+    })
   })
 
   it('unbekannte Schlüssel lesen sich nicht mit und zählen nicht als ungültig', () => {

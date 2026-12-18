@@ -344,6 +344,7 @@ describe('Befehls-Register (user-interface/05)', () => {
       'e',
       'f',
       'g',
+      'j',
       'm',
       'n',
       'o',

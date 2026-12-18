@@ -4,6 +4,7 @@ import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { Draft } from '../stores/native-chat'
 import { currentLocale } from './use-i18n'
 import { useSettingsStore } from '../stores/settings'
+import { fractionPercent } from '../util/format'
 
 export function useContextView(snapshot: Ref<NativeSnapshot>, draft: Ref<Pick<Draft, 'options'> | undefined>) {
   const settings = useSettingsStore()
@@ -14,12 +15,7 @@ export function useContextView(snapshot: Ref<NativeSnapshot>, draft: Ref<Pick<Dr
       settings.values.contextThresholds
     )
   )
-  const percent = computed(() => {
-    const fraction = view.value.fraction
-    if (fraction === undefined) return undefined
-    if (fraction > 0 && fraction < 0.01) return '<1%'
-    return new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
-  })
+  const percent = computed(() => fractionPercent(view.value.fraction))
   const format = (value: number) => new Intl.NumberFormat(currentLocale()).format(value)
   return { view, percent, format }
 }

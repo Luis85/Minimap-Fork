@@ -9,10 +9,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { AgentProviderId } from '../../../../shared/agent-provider'
-import { fileReasonText } from '../../../../shared/file-problem'
-import type { SetupResult } from '../../../../shared/setup/model'
 import { api } from '../../app/api'
-import { errorText } from '../../errors/readable-error'
 import {
   canSubmit as canSubmitNow,
   closeOnly as closeOnlyNow,
@@ -22,19 +19,20 @@ import {
   failureOf,
   isFinished,
   planProblem,
-  requestFailed,
   rootNote,
   runInput,
-  shouldStartSession
+  setupFailureText,
+  setupSessionStarts
 } from '../../setup/setup-state'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { useSetupPlan } from '../../composables/use-setup-plan'
+import { useSetupRun } from '../../composables/use-setup-run'
 import { useNoticesStore } from '../../stores/notices'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
 import CreatedPaths from './CreatedPaths.vue'
 import { groupPlan } from '../../setup/plan-groups'
-import { isProviderBlocked, providerAvailability, resolveInitialProvider } from '../../sessions/new-session-form'
+import { providerAvailability, resolveInitialProvider } from '../../sessions/new-session-form'
 import { useSettingsStore } from '../../stores/settings'
 import { useSetupStore } from '../../stores/setup'
 import { useStartupStore } from '../../stores/startup'
@@ -59,8 +57,28 @@ const providerId = ref<AgentProviderId>(
   })
 )
 
-const busy = ref(false)
-const result = ref<SetupResult>()
+const { busy, result, submit } = useSetupRun(
+  {
+    canSubmit: () => canSubmit.value,
+    request: () => runInput(locked.value, root.value, language.value),
+    reload: () => load(locked.value ? undefined : root.value),
+    // Ohne bereiten gewählten Anbieter keine Einrichtungs-Session.
+    startWanted: () =>
+      setupSessionStarts(
+        startSession.value,
+        providerId.value,
+        startup.providerState(providerId.value),
+        startup.sessionBlock
+      ),
+    providerId: () => providerId.value
+  },
+  {
+    run: (request) => useSetupStore().run(request),
+    close: () => emit('close'),
+    notice: (text) => notices.showNotice(text),
+    startSession: (start) => workflow.startSetupSession(start)
+  }
+)
 /** Ticket-Ordner, Sprache der Dateien (setup-onboarding/05, vorbelegt mit der der App) und der Plan dazu. */
 const { root, language, plan, items, checking, loadFailed, locked, load, input, chooseLanguage, dispose } =
   useSetupPlan(currentLanguage(), {
@@ -79,13 +97,9 @@ const configured = computed(() => configuredPlan(plan.value))
 const notice = computed(() => configuredNotice(plan.value, result.value))
 const finished = computed(() => isFinished(result.value))
 const failure = computed(() => failureOf(result.value))
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (reliability/09), sonst der Text des Fehlers. */
-const failureText = computed(() => {
-  const found = failure.value
-  if (!found) return ''
-  const detail = found.fileReason ? fileReasonText(found.fileReason, t.value.failures.file) : found.message
-  return t.value.setup.dialog.failed(found.path, found.reason, detail)
-})
+const failureText = computed(() =>
+  setupFailureText(failure.value, { dialog: t.value.setup.dialog, file: t.value.failures.file })
+)
 const canSubmit = computed(() =>
   canSubmitNow({ plan: plan.value, checking: checking.value, busy: busy.value, result: result.value })
 )
@@ -110,46 +124,6 @@ const rootState = computed(() => {
 })
 /** Nach einem Fehler: ob schon etwas angelegt ist; die Liste dazu folgt. */
 const createdBefore = computed(() => t.value.setup.dialog[createdNote(failure.value)])
-
-async function submit(): Promise<void> {
-  if (!canSubmit.value) return
-  busy.value = true
-  try {
-    result.value = await useSetupStore().run(runInput(locked.value, root.value, language.value))
-  } catch (error) {
-    result.value = requestFailed(error)
-  } finally {
-    busy.value = false
-  }
-  // Nach einem Fehler zeigt die Liste, was jetzt schon da ist.
-  if (result.value?.kind === 'failed') await load(locked.value ? undefined : root.value)
-  // Ohne bereiten gewählten Anbieter keine Einrichtungs-Session.
-  const blocked = isProviderBlocked(
-    providerAvailability(providerId.value, startup.providerState(providerId.value), startup.sessionBlock)
-  )
-  if (shouldStartSession(result.value, startSession.value && !blocked)) await startSetupSession(result.value)
-}
-
-/**
- * Startet die Einrichtungs-Session mit den gemerkten Optionen, wie eine
- * Session aus dem Board, am Ticket „Einrichtung prüfen“. Der Dialog schließt sich; was angelegt wurde, sagt
- * eine Meldung im Fenster.
- */
-async function startSetupSession(done: Extract<SetupResult, { kind: 'done' }>): Promise<void> {
-  emit('close')
-  notices.showNotice(t.value.setup.dialog.done(done.created.length))
-  try {
-    // Am Ticket „Einrichtung prüfen“, wenn es dazugehört.
-    await workflow.startSetupSession({
-      prompt: done.initPrompt,
-      name: t.value.setup.dialog.sessionName,
-      ticket: done.ticket,
-      providerId: providerId.value
-    })
-  } catch (error) {
-    notices.showNotice(t.value.setup.dialog.sessionFailed(errorText(error)))
-  }
-}
 </script>
 
 <template>

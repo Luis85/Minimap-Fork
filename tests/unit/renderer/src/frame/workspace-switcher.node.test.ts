@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { panes } from '@src/renderer/src/frame/layout'
 import { fromStored } from '@src/renderer/src/frame/layout-memory'
-import { pickerPosition, switcherKey, workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
+import { pickerPosition, rowMenuEntry, switcherKey, workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
 
 describe('Workspace-Umschalter (app-rahmen/60)', () => {
   const groups = [0, 0, 1, 2, 2]
@@ -27,5 +27,17 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
       1, 2, 2, 3, 4
     ])
     expect(workspaceShapes[3]?.layout.root).toMatchObject({ direction: 'row', shares: [58, 42] })
+  })
+})
+
+describe('rowMenuEntry: welche Zeile ein Menü hat (infrastructure/27)', () => {
+  it('nur eine gespeicherte Ansicht oder Vorlage', () => {
+    expect(rowMenuEntry({ key: 'v', id: 'v1', name: 'Plan', manage: 'view' })).toEqual({
+      id: 'v1',
+      name: 'Plan',
+      kind: 'view'
+    })
+    expect(rowMenuEntry({ key: 'v', id: 'v1', name: 'Plan' })).toBeUndefined()
+    expect(rowMenuEntry({ key: 'n', id: null, name: 'Neu', manage: 'preset' })).toBeUndefined()
   })
 })

@@ -20,6 +20,8 @@ import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
+// Klein und ohne Bibliothek: gleich geladen, so bekommt seine Überschrift den Fokus wie die der Einstellungen.
+import SystemMonitorPage from '../system-monitor/SystemMonitorPage.vue'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -66,12 +68,18 @@ const current = useTemplateRef<ComponentPublicInstance>('current')
 
 /** Je Seite ihre Komponente. Eine neue Seite ohne Angaben bekommt hier ihre Zeile. */
 const components: Record<PageKind, Component> = {
+  review: defineAsyncComponent({
+    loader: () => import('../workflow/ReviewPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   archive: ArchiveList,
   ended: EndedList,
   inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
+  monitor: SystemMonitorPage,
   features: WorkflowView,
   board: WorkflowView,
   workContext: WorkContextPage
@@ -79,7 +87,10 @@ const components: Record<PageKind, Component> = {
 
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
-/** Board und Workflows brauchen die Umgebung, das Studio, ob es verdeckt ist (die native View); die anderen Seiten nichts. */
+/**
+ * Board und Workflows brauchen die Umgebung; Studio (die native View) und Systemmonitor (er misst
+ * nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
+ */
 const pageProps = computed(() => {
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
@@ -87,7 +98,7 @@ const pageProps = computed(() => {
     const shown = mainView.view
     return { id: shown.kind === 'workContext' ? shown.id : undefined, hidden: props.hidden }
   }
-  return page.value === 'studio' ? { hidden: props.hidden } : {}
+  return page.value === 'studio' || page.value === 'monitor' ? { hidden: props.hidden } : {}
 })
 
 /**

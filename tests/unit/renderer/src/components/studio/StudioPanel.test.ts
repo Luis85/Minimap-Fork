@@ -1,3 +1,5 @@
+import { useInterviewsStore } from '@src/renderer/src/stores/interviews'
+import { begin } from '@src/renderer/src/studio/interview'
 import { contract } from '@src/shared/contract'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -56,6 +58,20 @@ async function panel(language: 'de' | 'en' = 'de') {
 }
 
 describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
+  it('zeigt aktive Interviews vor den Prototypen und markiert das gewählte Gespräch', async () => {
+    const { wrapper } = await panel()
+    const interviews = useInterviewsStore()
+    const talk = begin('sam')
+    talk.values.idea = 'Ideen sammeln'
+    interviews.state.interviews.push(talk)
+    interviews.select(talk.id)
+    interviews.visible = true
+    await flushPromises()
+    expect(wrapper.text().indexOf('Aktive Interviews')).toBeLessThan(wrapper.text().indexOf('Kundenliste'))
+    const link = wrapper.get('[data-interview-link]')
+    expect(link.text()).toContain('Ideen sammeln')
+    expect(link.attributes('aria-current')).toBe('true')
+  })
   it('zeigt Name, Quelle, Session mit Statuswort und offene Rückmeldungen', async () => {
     const { wrapper } = await panel()
     const rows = wrapper.findAll('[data-studio-prototype]')

@@ -11,5 +11,11 @@ export const settingsPage: SettingsPageMessages = {
   noImages: 'No permissions',
   autopilot: 'Autopilot settings',
   contextHints: 'Context alerts',
-  contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' }
+  contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' },
+  closeButton: {
+    label: 'Close button',
+    tray: 'To the tray',
+    quit: 'Quit',
+    unavailable: 'Not available: this desktop shows no status area. The button quits the app, as with "Quit".'
+  }
 }

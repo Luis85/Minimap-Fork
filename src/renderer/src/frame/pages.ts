@@ -10,11 +10,11 @@
  */
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht. */
-const simplePages = ['archive', 'ended', 'inbox', 'studio', 'settings'] as const
+const simplePages = ['archive', 'ended', 'inbox', 'studio', 'settings', 'monitor'] as const
 export type SimplePage = (typeof simplePages)[number]
 
 /** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
-export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext'
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext' | 'review'
 
 /** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
 export type WorkflowTarget =
@@ -52,7 +52,12 @@ export const isSimplePage = (kind: string | undefined): kind is SimplePage =>
   (simplePages as readonly (string | undefined)[]).includes(kind)
 
 const isPage = (kind: string): kind is PageKind =>
-  kind === 'features' || kind === 'board' || kind === 'workflows' || kind === 'workContext' || isSimplePage(kind)
+  kind === 'features' ||
+  kind === 'board' ||
+  kind === 'workflows' ||
+  kind === 'workContext' ||
+  kind === 'review' ||
+  isSimplePage(kind)
 
 /** Die Seite der Ansicht, oder `undefined` für Raster, Anordnung und Start. */
 export function pageOf(view: { kind: string }): PageKind | undefined {

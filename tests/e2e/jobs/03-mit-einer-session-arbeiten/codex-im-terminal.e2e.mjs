@@ -42,7 +42,7 @@ nordlicht(({ openProject }) => {
       // Scheitert die Journey vor dem Schließen, liefe Codex weiter (es kennt kein `exit`), und das
       // Schließen des Fensters fragte nach ihm: Der Hauptprozess schließt jedes Terminal des Fensters.
       await inPage(async () => {
-        for (const { shellId } of await window.minimap.shell.kept()) window.minimap.shell.close({ shellId })
+        for (const { terminalId } of await window.minimap.shell.kept()) window.minimap.terminal.close({ terminalId })
       }).catch(() => undefined)
       await allowCodexTerminal(false).catch(() => undefined)
     })

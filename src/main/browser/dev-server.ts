@@ -4,7 +4,8 @@ import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import { asObject } from '../../shared/util/as-object'
 import { validScript, type DevScript, type PreviewState } from '../../shared/sessions/native-preview'
-import type { PtyPort, PtyHandle } from '../ports/pty'
+import type { PtyPort } from '../ports/pty'
+import { startProgram, type ProgramRun } from '../terminal'
 import type { HostPlatform } from '../ports/host-platform'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
@@ -66,16 +67,16 @@ function startCommand(platform: DevHost['platform'], id: string, cwd: string) {
 // Ein eigener Prozessbaum je Vorschau. Eine manuell eingegebene URL gibt
 // keinerlei Rechte über den Prozess, der den Port bereits bedient.
 export function devServer(host: DevHost, ended?: () => void) {
-  let handle: PtyHandle | undefined
+  let handle: ProgramRun | undefined
   let output = ''
   let state: PreviewState['server'] = 'stopped'
   let stopping = false
   function stop() {
     if (!handle || stopping) return
     stopping = true
-    handle.kill('force')
+    handle.stop('force')
   }
-  function listen(child: PtyHandle, lease: Disposable) {
+  function listen(child: ProgramRun, lease: Disposable) {
     const data = child.onData((chunk) => {
       if (handle === child) output = (output + stripVTControlCharacters(chunk.slice(-16000))).slice(-16000)
     })
@@ -94,9 +95,9 @@ export function devServer(host: DevHost, ended?: () => void) {
       lease.dispose()
       return false
     }
-    let child: PtyHandle
+    let child: ProgramRun
     try {
-      child = host.pty.spawn(startCommand(host.platform, script.id, cwd))
+      child = startProgram(host.pty, startCommand(host.platform, script.id, cwd))
     } catch {
       lease.dispose()
       state = 'failed'

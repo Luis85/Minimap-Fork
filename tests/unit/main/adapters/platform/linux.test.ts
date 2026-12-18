@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import { BASH_RESOLVE_SCRIPT, parseClaudeRuntime, RESOLVE_SCRIPT } from '@src/main/adapters/platform/darwin-runtime'
 import { createLinuxPlatform, linuxFlavor, linuxShellFor } from '@src/main/adapters/platform/linux'
 import { createUnixPlatform, type DirectRun, type LoginShell } from '@src/main/adapters/platform/unix'
@@ -48,7 +49,8 @@ describe('Linux: welche Shell die App fragt', () => {
   })
 })
 
-describe.runIf(process.platform === 'linux')('Linux: das Skript für bash', () => {
+describe('Linux: das Skript für bash', () => {
+  skipAllIf(process.platform !== 'linux', 'nur unter Linux: führt das Skript in der bash des Systems aus')
   // Ein Ordner mit einem ausführbaren `claude`, der im PATH steht.
   const bin = mkdtempSync(join(tmpdir(), 'minimap-linux-'))
   writeFileSync(join(bin, 'claude'), '#!/bin/sh\n', { mode: 0o755 })

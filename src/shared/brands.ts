@@ -10,7 +10,9 @@
  * Eintrag. Ein `as` für eine Marke gibt es nur in den Funktionen dieser Datei.
  * `SessionId` (architecture/102) entsteht nur über ihr Schema: `sessionIdSchema` beim
  * Lesen, `sessionIdFrom` für einen einzelnen Wert; beide prüfen, keines castet.
- * `AttachId` mit `attachIdFrom` steht in `claude/claude-cli.ts`.
+ * `AttachId` mit `attachIdFrom` steht in `claude/claude-cli.ts`. `TerminalId`
+ * (terminal/77) vergibt nur der Kern (`terminalIdOf` in `main/terminal/terminal-ids.ts`);
+ * die Oberfläche bekommt sie über den Vertrag und liest sie über ihr Schema.
  *
  * - `EntryPath`: ein Eintrag der Umgebung, relativ zu ihr, mit `/`; `''` ist die Umgebung selbst.
  *   Ob er wirklich in der Umgebung liegt, prüft der Datei-Port bei jedem Aufruf.
@@ -38,6 +40,16 @@ export function sessionIdFrom(value: unknown): SessionId | undefined {
   const read = v.safeParse(sessionIdSchema, value)
   return read.success ? read.output : undefined
 }
+
+/**
+ * Die Kennung eines Terminals jeder Art (`attach`, `start`, `direct`, `shell`;
+ * ADR 0026 Q37): Unter ihr laufen `terminal.write`, `resize`, `ack`, `close`,
+ * `data` und `exit`. Der Kern vergibt sie beim Öffnen und meldet sie mit
+ * `terminal.opened`; sie gilt, solange das Terminal lebt, auch über das
+ * Neuladen des Fensters. Für die Oberfläche ist sie ohne Bedeutung.
+ */
+export const terminalIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64), v.brand('TerminalId'))
+export type TerminalId = v.InferOutput<typeof terminalIdSchema>
 
 /** Die Umgebung selbst als Eintrag; der Anfang jedes festen Pfads der App (`childEntry(ROOT_ENTRY, '.minimap')`). */
 export const ROOT_ENTRY = '' as EntryPath

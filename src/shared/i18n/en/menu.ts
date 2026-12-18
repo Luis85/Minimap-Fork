@@ -78,12 +78,25 @@ export const menu: MenuMessages = {
     stop: 'Save Recording',
     openFolder: 'Open Diagnostics Folder',
     openCrashFolder: 'Open Crash Reports Folder',
-    devTools: 'Open Developer Tools'
+    devTools: 'Open Developer Tools',
+    systemMonitor: 'System Monitor'
   },
   window: {
     label: 'Window',
     minimize: 'Minimize',
     zoom: 'Zoom',
     front: 'Bring All to Front'
+  },
+  tray: {
+    tooltip: (autopilot) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder) => `Show ${folder}`,
+    open: 'Open Minimap',
+    autopilot: (word) => `Autopilot ${word}`,
+    quit: 'Quit Minimap',
+    hidden: 'Minimap is still running.',
+    hiddenDetail: (menuBar) =>
+      menuBar
+        ? 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the menu bar.'
+        : 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the notification area.'
   }
 }

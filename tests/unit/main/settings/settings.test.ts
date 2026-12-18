@@ -60,6 +60,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       workflowLibraryLayout: 'gallery',
       sessionsLayout: 'cards',
       ribbonExpanded: false,
+      closeHintShown: false,
+      closeButton: 'tray',
       ribbonOrder: [],
       ribbonHidden: []
     })

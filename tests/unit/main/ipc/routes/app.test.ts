@@ -34,7 +34,8 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   workspaceLibrary: { read: vi.fn(), change: vi.fn() },
   files: { kind: vi.fn() },
   log,
-  startReport: { rendered: vi.fn() }
+  startReport: { rendered: vi.fn() },
+  tray: { available: vi.fn(() => true) }
 })
 
 let lastId = 0
@@ -50,6 +51,13 @@ function openRoute(): (url: string, sender: WebContents) => void {
   const route = routes({ showStartPage: vi.fn(), showMenu: vi.fn() })
   return (url, sender) => route.send(app.openExternal, { url }, sender)
 }
+
+it.each([true, false])('meldet, ob ein Tray steht: %s (app-rahmen/81)', async (available) => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  deps.tray.available = vi.fn(() => available)
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  await expect(route.call(app.trayAvailable, undefined, page())).resolves.toBe(available)
+})
 
 it('liest und ändert die Workspace-Bibliothek nur für die Umgebung des Absenders', async () => {
   const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })

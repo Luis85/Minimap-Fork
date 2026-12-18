@@ -135,24 +135,24 @@ export function fileWatcherConformance(name: string, create: () => FileWatcher):
     })
 
     // Windows ersetzt mit `rename` keinen vorhandenen Ordner (EPERM); den Fall dort deckt „gelöscht und ersetzt“ oben ab.
-    it.skipIf(process.platform === 'win32')(
-      'meldet rescan, wenn ein anderer Ordner an die Stelle der Wurzel umbenannt wird, und folgt ihm',
-      async () => {
-        const root = join(base, 'root')
-        await mkdir(root)
-        await watch(root)
+    it('meldet rescan, wenn ein anderer Ordner an die Stelle der Wurzel umbenannt wird, und folgt ihm', async ({
+      skip
+    }) => {
+      skip(process.platform === 'win32', 'nicht unter Windows: `rename` ersetzt dort keinen vorhandenen Ordner')
+      const root = join(base, 'root')
+      await mkdir(root)
+      await watch(root)
 
-        // Ein leerer Ordner lässt sich ohne Löschen ersetzen.
-        const next = join(base, 'neu')
-        await mkdir(next)
-        await rename(next, root)
-        await vi.waitFor(() => expect(rescans()).toBeGreaterThan(0), WAIT)
-        await pause(150)
-        events = []
-        await writeFile(join(root, 'c.txt'), '1')
-        await vi.waitFor(() => expect(touched()).toContain(join(root, 'c.txt')), WAIT)
-      }
-    )
+      // Ein leerer Ordner lässt sich ohne Löschen ersetzen.
+      const next = join(base, 'neu')
+      await mkdir(next)
+      await rename(next, root)
+      await vi.waitFor(() => expect(rescans()).toBeGreaterThan(0), WAIT)
+      await pause(150)
+      events = []
+      await writeFile(join(root, 'c.txt'), '1')
+      await vi.waitFor(() => expect(touched()).toContain(join(root, 'c.txt')), WAIT)
+    })
 
     it('beobachtet eine Datei als Wurzel, auch bevor es sie gibt', async () => {
       await mkdir(join(base, '.minimap'))

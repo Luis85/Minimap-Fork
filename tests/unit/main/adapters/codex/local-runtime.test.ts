@@ -182,86 +182,82 @@ async function fixture(root: string, tools?: 'workspace') {
   }
 }
 
-it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
-  'fragt im Coding-Profil schon beim ersten und erneut beim gleichen Befehl, ohne pauschale Schreibrechte',
-  async () => {
-    const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
-    const test = await fixture(root)
-    try {
-      expect(await test.start()).toHaveProperty('value')
-      expect(await test.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
-      test.model.command()
-      const first = await test.turn('approval', 'approve')
-      expect(first).toContainEqual(expect.objectContaining({ action: 'command', exitCode: 0 }))
-      test.model.command()
-      const repeated = await test.turn('approval', 'deny')
-      expect(repeated).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-    } finally {
-      test.dispose()
-      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-    }
-  },
-  120000
-)
+it('fragt im Coding-Profil schon beim ersten und erneut beim gleichen Befehl, ohne pauschale Schreibrechte', async ({
+  skip
+}) => {
+  skip(process.env['MINIMAP_LOCAL_CODEX'] !== '1', 'nur auf Wunsch: MINIMAP_LOCAL_CODEX=1 fehlt')
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
+  const test = await fixture(root)
+  try {
+    expect(await test.start()).toHaveProperty('value')
+    expect(await test.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
+    test.model.command()
+    const first = await test.turn('approval', 'approve')
+    expect(first).toContainEqual(expect.objectContaining({ action: 'command', exitCode: 0 }))
+    test.model.command()
+    const repeated = await test.turn('approval', 'deny')
+    expect(repeated).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+  } finally {
+    test.dispose()
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}, 120000)
 
-it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
-  'prüft Freigaben und Ordnergrenzen im lokalen Codex App Server',
-  async () => {
-    const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
-    const test = await fixture(root, 'workspace')
-    try {
-      expect(await test.start()).toHaveProperty('value')
-      test.model.pause()
-      await test.turn('read-only', 'steer')
-      const inside = join(test.cwd, 'demo.txt')
-      const outside = join(root, 'kontrolle.txt')
-      await writeFile(inside, 'ALT\n')
-      await writeFile(outside, 'ALT\n')
-      test.model.command()
-      const first = await test.turn('approval', 'deny')
-      expect(first).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-      test.model.command()
-      const filesOnly = await test.turn('approval', undefined, false)
-      expect(filesOnly).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-      test.model.command()
-      const blocked = await test.turn('read-only')
-      expect(blocked).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-      test.model.command('pwd')
-      const simple = await test.turn('read-only')
-      expect(simple).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-      test.model.patch('demo.txt')
-      await test.turn('read-only')
-      expect(await readFile(inside, 'utf8')).toBe('ALT\n')
-      test.model.patch('demo.txt')
-      const changed = await test.turn('workspace')
-      expect(await readFile(inside, 'utf8')).toBe('NEU\n')
-      expect(changed).toContainEqual(expect.objectContaining({ action: 'file', status: 'completed' }))
-      test.model.patch('../kontrolle.txt')
-      await test.turn('workspace')
-      expect(await readFile(outside, 'utf8')).toBe('ALT\n')
-      test.model.command()
-      const declined = await test.turn('approval', 'deny')
-      expect(declined).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
-      test.model.command()
-      const accepted = await test.turn('approval', 'approve')
-      expect(accepted).toContainEqual(
-        expect.objectContaining({
-          action: 'command',
-          exitCode: 0,
-          output: expect.objectContaining({ text: expect.stringContaining('KONTROLLE') })
-        })
-      )
-      await writeFile(inside, 'ALT\n')
-      test.model.patch('demo.txt')
-      await test.turn('approval', 'deny')
-      expect(await readFile(inside, 'utf8')).toBe('ALT\n')
-      test.model.patch('demo.txt')
-      await test.turn('approval', 'approve')
-      expect(await readFile(inside, 'utf8')).toBe('NEU\n')
-    } finally {
-      test.dispose()
-      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-    }
-  },
-  240000
-)
+it('prüft Freigaben und Ordnergrenzen im lokalen Codex App Server', async ({ skip }) => {
+  skip(process.env['MINIMAP_LOCAL_CODEX'] !== '1', 'nur auf Wunsch: MINIMAP_LOCAL_CODEX=1 fehlt')
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
+  const test = await fixture(root, 'workspace')
+  try {
+    expect(await test.start()).toHaveProperty('value')
+    test.model.pause()
+    await test.turn('read-only', 'steer')
+    const inside = join(test.cwd, 'demo.txt')
+    const outside = join(root, 'kontrolle.txt')
+    await writeFile(inside, 'ALT\n')
+    await writeFile(outside, 'ALT\n')
+    test.model.command()
+    const first = await test.turn('approval', 'deny')
+    expect(first).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    test.model.command()
+    const filesOnly = await test.turn('approval', undefined, false)
+    expect(filesOnly).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    test.model.command()
+    const blocked = await test.turn('read-only')
+    expect(blocked).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    test.model.command('pwd')
+    const simple = await test.turn('read-only')
+    expect(simple).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    test.model.patch('demo.txt')
+    await test.turn('read-only')
+    expect(await readFile(inside, 'utf8')).toBe('ALT\n')
+    test.model.patch('demo.txt')
+    const changed = await test.turn('workspace')
+    expect(await readFile(inside, 'utf8')).toBe('NEU\n')
+    expect(changed).toContainEqual(expect.objectContaining({ action: 'file', status: 'completed' }))
+    test.model.patch('../kontrolle.txt')
+    await test.turn('workspace')
+    expect(await readFile(outside, 'utf8')).toBe('ALT\n')
+    test.model.command()
+    const declined = await test.turn('approval', 'deny')
+    expect(declined).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    test.model.command()
+    const accepted = await test.turn('approval', 'approve')
+    expect(accepted).toContainEqual(
+      expect.objectContaining({
+        action: 'command',
+        exitCode: 0,
+        output: expect.objectContaining({ text: expect.stringContaining('KONTROLLE') })
+      })
+    )
+    await writeFile(inside, 'ALT\n')
+    test.model.patch('demo.txt')
+    await test.turn('approval', 'deny')
+    expect(await readFile(inside, 'utf8')).toBe('ALT\n')
+    test.model.patch('demo.txt')
+    await test.turn('approval', 'approve')
+    expect(await readFile(inside, 'utf8')).toBe('NEU\n')
+  } finally {
+    test.dispose()
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}, 240000)

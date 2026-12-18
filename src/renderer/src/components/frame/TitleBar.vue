@@ -25,6 +25,7 @@ import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
 import { historyShortcut } from '../../frame/history-keys'
 import { rightToggle } from '../../frame/right-draft'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useDialogsStore } from '../../stores/dialogs'
 import { keyLabel } from '../../../../shared/command-keys'
@@ -39,6 +40,7 @@ import ProjectSetup from '../setup/ProjectSetup.vue'
 
 defineProps<{ environment?: Environment | undefined }>()
 
+const interviews = useInterviewsStore()
 const t = useMessages()
 // Erst im Projekt braucht der Zähler die Inbox- und Session-Stores.
 const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
@@ -179,6 +181,17 @@ if (!mac) {
       <span class="space"></span>
       <!-- Hinweis und Dialog „Projekt einrichten …“ (setup-onboarding/01). -->
       <ProjectSetup :environment-name="environment.name" />
+      <button
+        type="button"
+        class="bar-button"
+        data-ideate-global
+        :title="t.studio.interview.open"
+        :aria-label="t.studio.interview.open"
+        :inert="drawerOpen"
+        @click="interviews.open()"
+      >
+        <AppIcon name="chat" />
+      </button>
     </div>
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button
