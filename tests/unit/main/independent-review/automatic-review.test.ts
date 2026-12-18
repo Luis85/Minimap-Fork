@@ -105,7 +105,7 @@ it('gibt einen Bericht nach einem Kontowechsel nicht mehr als aktuell aus (77.3,
   expect(await service.read(root, ready.path)).toMatchObject({ state: 'complete' })
 })
 it('lässt einen Bericht ohne gemerktes Konto bei jedem Konto gelten', async () => {
-  let account: string | undefined
+  const account: string | undefined = undefined
   const { service, observe } = setup(undefined, async () => account)
   service.set(root, true)
   await observe(build)
