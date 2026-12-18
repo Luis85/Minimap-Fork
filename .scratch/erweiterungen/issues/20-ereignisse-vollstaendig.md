@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 20: Ereignisse vollständig und auf Englisch
 
 **What to build:** Die Lücken aus dem Bau von 14 schließen: `ticket.*` auch bei Änderungen anderer auf der Platte, `files.changed` für den ganzen Ordner einer offenen Umgebung, `session.*` ohne Zutun der Oberfläche und ein Ereignis für „Erweiterung an/aus“ (Q29). Die Sätze des Ereigniskatalogs sind englisch wie die Beschreibungen der MCP-Werkzeuge.
@@ -24,17 +27,25 @@ Nutzerentscheidung 2026-12-18 nach der Fragerunde zu PR #49 (A: Lücken schließ
 
 ## Abnahmekriterien
 
-- [ ] Ein Ticket, das ein anderer auf der Platte anlegt, in eine andere Spalte setzt oder ändert, meldet `ticket.created`, `ticket.moved` bzw. `ticket.changed`; das „Erste Konzept“ und die Schreiber der App auch, jedes genau einmal.
-  - Prüfung: test · tests/unit/main/workflow/ticket-events.test.ts
-- [ ] `files.changed` kommt für Änderungen überall im Ordner einer offenen Umgebung, ohne `.git`, `node_modules`, `.claude` und `.minimap`, gebündelt und begrenzt; der Wächter endet mit dem letzten Fenster der Umgebung.
+- [x] Ein Ticket, das ein anderer auf der Platte anlegt, in eine andere Spalte setzt oder ändert, meldet `ticket.created`, `ticket.moved` bzw. `ticket.changed`; das „Erste Konzept“ und die Schreiber der App auch, jedes genau einmal.
+  - Prüfung: test · tests/unit/main/workflow/ticket-events.test.ts, tests/unit/main/app/event-sources.test.ts
+  - Beleg: test · ticket-events.test.ts (10), event-sources.test.ts (3) grün; Schreiber der App melden nichts mehr selbst, einzige Stelle laut ereignisse-des-kerns · 9ef67682d, e03d469e4
+- [x] `files.changed` kommt für Änderungen überall im Ordner einer offenen Umgebung, ohne `.git`, `node_modules`, `.claude` und `.minimap`, gebündelt und begrenzt; der Wächter endet mit dem letzten Fenster der Umgebung.
   - Prüfung: test · tests/unit/main/environment/environment-watch.test.ts, tests/file-watcher/conformance.ts (Regel `skip`)
-- [ ] Die Abfrage des Status beginnt mit dem ersten Fenster einer Umgebung, ohne dass ein Fenster nach Sessions fragt, und meldet `session.*` von dort; es gibt weiter genau eine Abfrage.
+  - Beleg: test · environment-watch.test.ts (6), rule-keeps.test.ts (Tabelle mit skip), chokidar-Konformität („skip-Regel“) grün · 4daeda887, d2ca89631
+- [x] Die Abfrage des Status beginnt mit dem ersten Fenster einer Umgebung, ohne dass ein Fenster nach Sessions fragt, und meldet `session.*` von dort; es gibt weiter genau eine Abfrage.
   - Prüfung: test · tests/unit/main/sessions/sessions-events.test.ts
-- [ ] `extension.enabled` und `extension.disabled` kommen beim Umschalten in der Liste und beim Abschalten durch die Aufsicht nach Fehlschlägen, mit ID, Art, Grund und Ordner.
+  - Beleg: test · sessions-events.test.ts (4: beginnt mit watchStatus, eine Abfrage, ruht ohne Fenster) grün · 10ffbcad9
+- [x] `extension.enabled` und `extension.disabled` kommen beim Umschalten in der Liste und beim Abschalten durch die Aufsicht nach Fehlschlägen, mit ID, Art, Grund und Ordner.
   - Prüfung: test · tests/unit/main/ipc/plugins/extension-switch-events.test.ts
-- [ ] Jeder Satz des Katalogs ist englisch (Lint-Test); `docs/ereignisse.md` zeigt dieselben Sätze; die Ausnahmen in `feste-texte` dafür sind weg.
+  - Beleg: test · extension-switch-events.test.ts (4) grün; verdrahtet in app/extension-host-parts.ts (notify der Aufsicht) · ef05195fa
+- [x] Jeder Satz des Katalogs ist englisch (Lint-Test); `docs/ereignisse.md` zeigt dieselben Sätze; die Ausnahmen in `feste-texte` dafür sind weg.
   - Prüfung: test · tests/lint/ereignisse-des-kerns.test.ts, tests/unit/main/ipc/event-catalog-doc.test.ts, tests/lint/feste-texte.test.ts
-- [ ] Jedes Ereignis entsteht an genau einer Stelle (Tabelle `ORIGINS` und „Woher jedes Ereignis kommt“ stimmen); `docs/breaking-changes.md` nennt die Änderung, das Typenpaket ist neu geschrieben.
+  - Beleg: test · Projekt lint 460/460 grün (Regel der Sprache, feste-texte ohne die Ausnahmen), event-catalog-doc grün · 83fef87ea
+- [x] Jedes Ereignis entsteht an genau einer Stelle (Tabelle `ORIGINS` und „Woher jedes Ereignis kommt“ stimmen); `docs/breaking-changes.md` nennt die Änderung, das Typenpaket ist neu geschrieben.
   - Prüfung: test · tests/lint/ereignisse-des-kerns.test.ts, tests/lint/typenpaket.test.ts
+  - Beleg: test · ORIGINS mit 11 Ereignissen grün, typenpaket.test.ts grün nach Neuschreiben; Eintrag in docs/breaking-changes.md · 83fef87ea
 
 ## Comments
+
+2026-12-18 (Schreiber): gebaut, 6 von 6 Kriterien abgehakt, in die Prüfspalte. Katalog vorher 8, nachher 11 Ereignisse (neu `ticket.changed`, `extension.enabled`, `extension.disabled`); alle Sätze englisch. Prüfungen lokal (Linux, seriell, NODE_ENV=test, 1 Worker): tsc node, e2e, scripts und vue-tsc sauber; oxlint sauber; ESLint auf den berührten Dateien sauber; format:check sauber; quality:static ohne Befund; quality:change --base origin/main ohne neuen Befund (98 geerbte); Vitest node (509 Dateien der berührten Bereiche) 6348 grün, node-io 158, lint 460; build:e2e grün; E2E (Fake) `--affected` = ganze erste Stufe (Fixture des Ports berührt) 176/176. Nicht gelaufen: `npm run check` mit Coverage, CI. Offen für die Abnahme: kein `ticket.removed` (bewusst); `ticket.*` hängen am Wächter des Boards, der mit dem Fenster der Umgebung läuft (`use-environment-followers`); fehlgeschlagene Kern-Erweiterungen beim Start (`switchMainPlugins`) melden kein `extension.disabled`, nur Schalter und Aufsicht des Hosts; `files.changed` reicht bis Tiefe 7.
