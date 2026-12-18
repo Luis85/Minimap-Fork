@@ -8,7 +8,8 @@
 // tests/e2e/parallel.mjs und `run.mjs --shard` die Teile bilden: je Datei der Median aus der bisherigen Zeit und allen
 // Messungen (testing/109). `--fresh` lässt die bisherigen Zeiten weg, etwa wenn sie von einem anderen Rechner stammen.
 // Danach nennt das Skript, wie weit sich die drei Teile der CI verschieben; unter GitHub Actions schreibt es
-// `shift` (in Prozent) und `propose` (`true` über SHIFT_LIMIT) nach `$GITHUB_OUTPUT`.
+// `shift` (in Prozent), `propose` (`true` über SHIFT_LIMIT) und die Sekunden je Teil (`before`, `after`, etwa
+// `159,162,157`) nach `$GITHUB_OUTPUT`; scripts/nachtlauf/zeiten-melden.mjs meldet sie als Issue.
 import { appendFile, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { SHIFT_LIMIT, stageSpecs, timingShift } from '../lib/e2e-plan.mjs'
@@ -76,7 +77,10 @@ async function writeTimings() {
   const percent = Math.round(shift * 100)
   console.log(`Teile der CI in neuen Zeiten: bisher ${before.join(', ')} s, neu ${after.join(', ')} s (${percent} %).`)
   if (process.env.GITHUB_OUTPUT)
-    await appendFile(process.env.GITHUB_OUTPUT, `shift=${percent}\npropose=${shift > SHIFT_LIMIT}\n`)
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      `shift=${percent}\npropose=${shift > SHIFT_LIMIT}\nbefore=${before.join(',')}\nafter=${after.join(',')}\n`
+    )
 }
 
 if (args.includes('--write')) await writeTimings()

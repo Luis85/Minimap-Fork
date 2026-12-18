@@ -1,4 +1,4 @@
-// Der Nachtlauf zieht tests/e2e/timings.json nach (.github/workflows/electron-e2e.yml, Job `timings`, testing/109).
+// Der Nachtlauf meldet neue Zeiten für tests/e2e/timings.json als Issue (.github/workflows/electron-e2e.yml, Job `timings`, testing/109).
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import * as v from 'valibot'
@@ -36,12 +36,15 @@ it('läuft nur nachts, nach dem grünen Linux-Strang', () => {
   expect(timings.if).toBe("github.event_name == 'schedule'")
 })
 
-it('darf als einziger Job schreiben und Pull Requests anlegen', () => {
+it('darf nur Issues schreiben, keine Branches und keine Pull Requests, und checkt ohne Zugangsdaten aus', () => {
   expect(permissions).toEqual({ contents: 'read' })
-  expect(timings.permissions).toEqual({ contents: 'write', 'pull-requests': 'write' })
+  expect(timings.permissions).toEqual({ actions: 'read', contents: 'read', issues: 'write' })
+  const checkout = timings.steps.find(({ uses }) => uses?.startsWith('actions/checkout@'))
+  expect(checkout?.with).toEqual({ 'persist-credentials': false })
+  expect(run).not.toMatch(/git push|gh pr /)
 })
 
-it('braucht nur Node, kein npm ci: Das Skript nutzt allein Node selbst', () => {
+it('braucht nur Node, kein npm ci: Die Skripte nutzen allein Node selbst', () => {
   const actions = timings.steps.flatMap(({ uses }) => (uses ? [uses.replace(/@.*/, '')] : []))
   expect(actions).toEqual(['actions/checkout', 'actions/setup-node', 'actions/download-artifact'])
   expect(run).not.toContain('npm ci')
@@ -53,12 +56,17 @@ it('liest die Berichte der drei Linux-Teile aus ihren Diagnose-Artefakten, ohne 
   expect(run).toMatch(/node scripts\/measure\/e2e-timings\.mjs \S+ --write/)
 })
 
-it('schlägt die Zeiten nur über der Schwelle vor, auf festem Branch und ohne zweiten offenen Pull Request', () => {
-  const propose = timings.steps.find(({ if: condition }) => condition?.includes('outputs.propose'))
-  expect(propose?.if).toBe("steps.timings.outputs.propose == 'true'")
-  expect(propose?.env?.['GH_TOKEN']).toBe('${{ github.token }}')
-  expect(propose?.run).toContain('git push --force origin bot/e2e-timings')
-  expect(propose?.run).toContain('gh pr list --head bot/e2e-timings --state open')
-  expect(propose?.run).toContain('gh pr create')
-  expect(propose?.run).toContain('git add tests/e2e/timings.json')
+it('meldet die Zeiten nur über der Schwelle als Issue, Werte über die Umgebung', () => {
+  const report = timings.steps.find(({ if: condition }) => condition?.includes('outputs.propose'))
+  expect(report?.if).toBe("steps.timings.outputs.propose == 'true'")
+  expect(report?.env).toEqual({
+    GH_TOKEN: '${{ github.token }}',
+    BISHER: '${{ steps.timings.outputs.before }}',
+    NEU: '${{ steps.timings.outputs.after }}',
+    SHIFT: '${{ steps.timings.outputs.shift }}'
+  })
+  expect(report?.run).toBe(
+    'node scripts/nachtlauf/zeiten-melden.mjs --run="$GITHUB_RUN_ID" --before="$BISHER" --after="$NEU" --shift="$SHIFT"'
+  )
+  expect(run).not.toContain('${{')
 })
