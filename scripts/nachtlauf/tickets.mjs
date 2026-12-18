@@ -4,7 +4,8 @@
 // Liest per `gh` die offenen Issues mit dem Label `nachtlauf` (ohne `--repo` das Repository von `origin`), legt je
 // Issue ohne Ticket eines unter `.scratch/testing/issues/` an und ergänzt vorhandene um neue Kommentare
 // (scripts/lib/nachtlauf-tickets.mjs). Schreibt nur in diesen Ordner; `--dry-run` zeigt nur, was entstünde. Ein
-// zweiter Aufruf ändert nichts.
+// zweiter Aufruf ändert nichts. Text aus Kommentaren übernimmt er nur vom Workflow und von Mitarbeitenden des
+// Repositorys (OWNER, MEMBER, COLLABORATOR), von anderen nur den Link.
 import { execFileSync } from 'node:child_process'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'

@@ -13,6 +13,7 @@ import {
   findingsFromE2E,
   findingsFromFlakes,
   findingsFromJobs,
+  issueKey,
   planIssues,
   stageOf,
   systemOf
@@ -69,22 +70,34 @@ const jobs = gh([
   .map((line) => JSON.parse(line))
 findings.push(...findingsFromJobs(jobs, workflow, new Set(findings.map((one) => one.system))))
 
-const open = JSON.parse(
-  gh([
-    'issue',
-    'list',
-    '--repo',
-    repo,
-    '--label',
-    LABEL,
-    '--state',
-    'open',
-    '--json',
-    'number,body,comments',
-    '--limit',
-    '500'
+// Über REST, nicht `gh issue list`: Das fragt die Suche, die neue Issues erst nach einer Weile findet. Kommentare
+// nur für Issues, deren Fall wieder rot ist (sie zeigen, ob dieser Lauf schon gemeldet ist).
+const keys = new Set(findings.map((one) => one.key))
+const listed = gh([
+  'api',
+  '--paginate',
+  `repos/${repo}/issues?labels=${LABEL}&state=open&per_page=100`,
+  '--jq',
+  '.[] | select(.pull_request | not) | {number, body}'
+])
+  .split('\n')
+  .filter(Boolean)
+  .map((line) => JSON.parse(line))
+const open = listed.map(({ number, body }) => {
+  const text = String(body ?? '')
+  if (!keys.has(issueKey(text) ?? '')) return { number, body: text, comments: [] }
+  const comments = gh([
+    'api',
+    '--paginate',
+    `repos/${repo}/issues/${number}/comments?per_page=100`,
+    '--jq',
+    '.[] | {body}'
   ])
-)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+  return { number, body: text, comments }
+})
 const actions = planIssues(findings, open, runInfo)
 console.log(`${workflow}, Lauf ${run}/${attempt}: ${findings.length} Fälle, ${actions.length} Änderungen.`)
 if (!dryRun && actions.length)

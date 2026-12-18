@@ -2,6 +2,7 @@ export interface IssueComment {
   url: string
   body: string
   createdAt: string
+  trusted: boolean
 }
 export interface Issue {
   number: number

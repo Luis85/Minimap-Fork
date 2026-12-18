@@ -4,7 +4,9 @@
 // Ein Ticket, das die Adresse des Issues nennt, bekommt neue Kommentare des Issues unter `## Comments`.
 
 /**
- * @typedef {{ url: string, body: string, createdAt: string }} IssueComment
+ * @typedef {{ url: string, body: string, createdAt: string, trusted: boolean }} IssueComment
+ * `trusted`: vom Workflow (GitHub Actions) oder von jemandem mit Rechten im Repository; nur dann kommt der Text
+ * ins Ticket, sonst nur der Link.
  * @typedef {{ number: number, url: string, title: string, body: string, createdAt: string, comments: readonly IssueComment[] }} Issue
  */
 
@@ -12,6 +14,16 @@
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 /** @param {unknown} value */
 const text = (value) => (typeof value === 'string' ? value : '')
+
+/** Wer im Repository mitarbeitet; der Text anderer Kommentare kommt nicht ins Ticket, das Agenten lesen. */
+const TRUSTED_ROLES = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+const BOTS = new Set(['github-actions', 'app/github-actions', 'github-actions[bot]'])
+
+/** @param {Record<string, unknown>} comment */
+const trustedComment = (comment) => {
+  const login = isObject(comment.author) ? text(comment.author.login) : ''
+  return TRUSTED_ROLES.has(text(comment.authorAssociation)) || BOTS.has(login)
+}
 
 /**
  * Liest die Ausgabe von `gh issue list --json number,url,title,body,createdAt,comments`; ungültige Einträge fallen weg.
@@ -24,7 +36,7 @@ export function issuesFrom(json) {
     if (!isObject(entry) || typeof entry.number !== 'number' || !text(entry.url)) return []
     const comments = (Array.isArray(entry.comments) ? entry.comments : []).flatMap((one) =>
       isObject(one) && text(one.url)
-        ? [{ url: text(one.url), body: text(one.body), createdAt: text(one.createdAt) }]
+        ? [{ url: text(one.url), body: text(one.body), createdAt: text(one.createdAt), trusted: trustedComment(one) }]
         : []
     )
     return [
@@ -95,10 +107,14 @@ function issueParts(body) {
 
 /**
  * Die Zeilen eines Kommentars für `## Comments`: jede Zeile eines Laufs, sonst der Text in einer Zeile; am Ende die
- * Adresse des Kommentars, an der ein späterer Aufruf ihn wiedererkennt.
+ * Adresse des Kommentars, an der ein späterer Aufruf ihn wiedererkennt. Von einem Kommentar ohne Rechte im
+ * Repository nur Datum und Link.
  * @param {IssueComment} comment
  */
 function commentLines(comment) {
+  const link = `([Kommentar im Issue](${comment.url}))`
+  if (!comment.trusted)
+    return [`- ${dayOf(comment.createdAt)}, Kommentar ohne Rechte im Repository, nicht übernommen ${link}`]
   const lines = comment.body
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -107,7 +123,7 @@ function commentLines(comment) {
   const entries = runs.length
     ? runs.map((line) => line.slice(2))
     : [`${dayOf(comment.createdAt)}, ${oneLine(lines.join(' '))}`]
-  return entries.map((entry) => `- ${entry} ([Kommentar im Issue](${comment.url}))`)
+  return entries.map((entry) => `- ${entry} ${link}`)
 }
 
 /**
