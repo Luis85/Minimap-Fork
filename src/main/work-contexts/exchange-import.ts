@@ -24,7 +24,7 @@ import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { TextVersion } from '../ports/environment-files'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { FactFiles } from './checkout-facts'
-import { oneExchangeAtATime } from './exchange-queue'
+import type { ExchangeQueue } from './exchange-queue'
 import { baseFor, namedRows, reconcileOf } from './exchange-reconcile'
 import { fileOf, targetOf, type ExchangeFiles, type Project, type Refusal } from './exchange-target'
 
@@ -70,7 +70,8 @@ export function importMethods(
   factFiles: FactFiles,
   files: ExchangeFiles | undefined,
   projectOf: ProjectOf,
-  now: () => number
+  now: () => number,
+  oneExchangeAtATime: ExchangeQueue
 ): WorkContextImport {
   async function compute(environment: string, id: string, checkoutId: string): Promise<{ value: Computed } | Refusal> {
     if (!files) return { reason: 'unavailable' }

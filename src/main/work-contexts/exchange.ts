@@ -48,7 +48,7 @@ import {
   type Refusal,
   type Target
 } from './exchange-target'
-import { oneExchangeAtATime } from './exchange-queue'
+import type { ExchangeQueue } from './exchange-queue'
 import { decidedWrite, reconcileExport, sectionHeading } from './exchange-reconcile'
 import { writeConfirmed } from './exchange-write'
 
@@ -142,7 +142,8 @@ export function exchangeMethods(
   factFiles: FactFiles,
   files: ExchangeFiles | undefined,
   projectOf: ProjectOf,
-  now: () => number
+  now: () => number,
+  oneExchangeAtATime: ExchangeQueue
 ): WorkContextExchange {
   const words = () => messages()
   /** Die gewählten Ableitungen nach ihrer Prüfung für den Export, unmittelbar jetzt. */
