@@ -8,7 +8,7 @@
 import { relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
-import { blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
+import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
 import type { Session } from '../../../shared/session'
 import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
@@ -110,6 +110,7 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
     writeTicket: async ({ environment, path, hash, change }) =>
       pageOf(environment) ? parts.tickets.write(environment, path, hash, change) : notOpen,
     runCommand: ({ id }, sender) => {
+      if (!allowedCommand(id)) return { reason: 'not-allowed' }
       const window = windowFor(sender)
       if (!window) return { reason: 'no-window' }
       parts.commands.run(window, id)

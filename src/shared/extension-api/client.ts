@@ -27,7 +27,7 @@ import type {
   TicketReason,
   Unsubscribe
 } from './api'
-import { updateRefusal } from './guards'
+import { allowedCommand, updateRefusal } from './guards'
 import { settingSchemaOf, type SettingSpec } from './manifest'
 import { CALL_REASONS, checked, extChannel } from './own-contract'
 
@@ -53,6 +53,12 @@ interface Options {
    * (`{ output }` oder `{ reason }`). Ohne ihn, etwa im Haupt-Teil selbst, ist jeder Aufruf `not-running`.
    */
   readonly call?: (channel: string, input: unknown) => Promise<unknown>
+  /**
+   * Führt einen eigenen Befehl aus `contributes.commands` aus (`commands.run('<id>.<befehl>')`): im Fenster über das
+   * Bündel der Erweiterung. Ohne ihn, etwa im Erweiterungs-Host, ist ein eigener Befehl `no-window`. Nicht aus
+   * `activate` heraus rufen: Der Befehl wartet auf das Ende von `activate`.
+   */
+  readonly runOwn?: (name: string) => Promise<{ readonly ran: true } | { readonly reason: string }>
   /** Vor jedem Ereignis-Handler der Erweiterung: Im Erweiterungs-Host sagt er dem Kern, wem ein Absturz gälte. */
   readonly enter?: () => void
 }
@@ -179,6 +185,20 @@ export function createExtensionApi(
     }
   }
 
+  /** Ein eigener Befehl über `runOwn`; sonst einer des App-Menüs, nur aus der Freigabeliste. */
+  async function runCommand(id: string): ReturnType<ExtensionApi['commands']['run']> {
+    if (id.startsWith(`${extension}.`)) {
+      if (!options.runOwn) return { reason: 'no-window' }
+      const result = await options.runOwn(id.slice(extension.length + 1))
+      if (!('reason' in result)) return result
+      return { reason: result.reason === 'unknown-command' ? 'unknown-command' : 'failed' }
+    }
+    if (allowedCommand(id)) return area.runCommand({ id })
+    return runnableCommandIds.some((candidate) => candidate === id)
+      ? { reason: 'not-allowed' }
+      : { reason: 'unknown-command' }
+  }
+
   async function listSessions(raw: string) {
     const environment = asEnvironment(raw)
     return environment ? area.sessions({ environment }) : notOpen
@@ -248,12 +268,7 @@ export function createExtensionApi(
         return path ? written(await area.writeTicket({ environment, path, hash, change })) : outside
       }
     },
-    commands: {
-      async run(id) {
-        const known = runnableCommandIds.find((candidate) => candidate === id)
-        return known ? area.runCommand({ id: known }) : { reason: 'unknown-command' }
-      }
-    },
+    commands: { run: runCommand },
     settings: {
       async get(environment) {
         const folder = environment === undefined ? undefined : asEnvironment(environment)

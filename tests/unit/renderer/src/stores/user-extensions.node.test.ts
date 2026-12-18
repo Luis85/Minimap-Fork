@@ -88,6 +88,26 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(await store.run('zaehler', 'zaehlen')).toEqual({ ran: true })
   })
 
+  it('commands.run startet einen eigenen Befehl über das Bündel, einen fremden nicht', async () => {
+    const results: unknown[] = []
+    const zweiter = vi.fn()
+    loadBundle.mockResolvedValue({
+      default: {
+        commands: {
+          zaehlen: async ({ api: own }: ExtensionContext) => {
+            results.push(await own.commands.run('zaehler.zweiter'), await own.commands.run('team.zaehlen'))
+          },
+          zweiter
+        }
+      }
+    })
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.run('zaehler', 'zaehlen')).toEqual({ ran: true })
+    expect(zweiter).toHaveBeenCalledOnce()
+    expect(results).toEqual([{ ran: true }, { reason: 'unknown-command' }])
+  })
+
   it('aus dem Ordner und abgeschaltet startet nichts', async () => {
     const store = useUserExtensionsStore()
     await store.load()

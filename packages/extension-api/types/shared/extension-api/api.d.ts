@@ -114,10 +114,14 @@ export interface TicketsApi {
     } | Refusal<TicketReason>>;
 }
 export interface CommandsApi {
-    /** Führt einen Befehl des App-Menüs aus (stabile ID, `docs/breaking-changes.md`). */
+    /**
+     * Führt einen eigenen Befehl `<id>.<befehl>` aus `contributes.commands` aus oder einen Befehl des App-Menüs aus der
+     * Freigabeliste (stabile ID, `docs/breaking-changes.md`): Ansicht und Navigation. Befehle zu Erweiterungen,
+     * Vertrauen, Neustart, Diagnose, Einstellungen oder Beenden sind `not-allowed`.
+     */
     run(id: string): Promise<{
         readonly ran: true;
-    } | Refusal<'no-window' | 'unknown-command'>>;
+    } | Refusal<'no-window' | 'unknown-command' | 'not-allowed' | 'failed'>>;
 }
 /** Ein Wert einer Einstellung, wie das Manifest sie erklärt. */
 export type SettingValue = boolean | number | string;

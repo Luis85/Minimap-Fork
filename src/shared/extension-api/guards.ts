@@ -19,6 +19,7 @@
  */
 
 import * as v from 'valibot'
+import type { RunnableCommandId } from '../app-menu-commands'
 
 /** Ordnernamen, unter denen nichts geschrieben wird, in jeder Tiefe. */
 const BLOCKED_FOLDERS: readonly string[] = ['.claude', '.claude-plugin']
@@ -69,3 +70,41 @@ export function updateRefusal(entry: string, expect: Expectation | undefined): U
   if (!v.is(expectationSchema, expect)) return 'expect-required'
   return blockedWrite(entry) ? 'blocked' : undefined
 }
+
+/**
+ * Die Befehle des App-Menüs, die `commands.run` auslösen darf: nur Ansicht und Navigation, und „Neue Session…“, das
+ * den Dialog öffnet, in dem der Nutzer startet. Nicht dabei, was Erweiterungen, Vertrauen, Neustart, Diagnose,
+ * Einstellungen oder Beenden betrifft, was Dateien schreibt, Ordner wechselt oder einen Prozess ohne Rückfrage startet
+ * (`save`, `open-folder`, `new-session`, `new-terminal`). Alles andere ist `not-allowed`.
+ */
+export const EXTENSION_COMMANDS = [
+  'new-session-dialog',
+  'file-search',
+  'sidebar-toggle',
+  'git-bar-toggle',
+  'zoom-reset',
+  'zoom-in',
+  'zoom-out',
+  'go-backToGrid',
+  'go-features',
+  'go-explorer',
+  'go-sessions',
+  'go-nextNeedsYou',
+  'go-workspace',
+  'go-workflows',
+  'go-studio',
+  'go-splitRight',
+  'go-splitDown',
+  'go-maximize',
+  'go-paneLeft',
+  'go-paneRight',
+  'go-paneUp',
+  'go-paneDown',
+  'key-overview'
+] as const satisfies readonly RunnableCommandId[]
+
+export type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number]
+
+/** Darf eine Erweiterung diesen Befehl des App-Menüs auslösen? */
+export const allowedCommand = (id: string): id is ExtensionCommandId =>
+  (EXTENSION_COMMANDS as readonly string[]).includes(id)

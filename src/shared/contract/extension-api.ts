@@ -119,10 +119,13 @@ export const extensionApi = {
     out: v.union([ticketWriteResult, notOpen]),
     ...both
   }),
-  /** Führt einen Befehl des App-Menüs aus, im Fenster des Absenders oder dem mit dem Fokus. */
+  /**
+   * Führt einen Befehl des App-Menüs aus, im Fenster des Absenders oder dem mit dem Fokus; nur die der Freigabeliste
+   * (`EXTENSION_COMMANDS`), sonst `not-allowed`.
+   */
   runCommand: request('extension-api.run-command', {
     in: v.object({ id: schemaOf<RunnableCommandId>()(v.picklist(runnableCommandIds)) }),
-    out: v.union([v.object({ ran: v.literal(true) }), reason(['no-window'])]),
+    out: v.union([v.object({ ran: v.literal(true) }), reason(['no-window', 'not-allowed'])]),
     ...both
   }),
   /** Die gespeicherten Einstellungen einer Erweiterung: app-weit und, mit `environment`, je Ordner (Q18). */

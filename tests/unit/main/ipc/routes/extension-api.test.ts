@@ -152,11 +152,18 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
 
   it('führt einen Befehl im Fenster mit dem Fokus aus; ohne Fenster no-window', async () => {
     const { route, parts } = setup()
-    expect(await route.call(extensionApi.runCommand, { id: 'system-monitor' as never }, host)).toEqual({ ran: true })
-    expect(parts.commands.run).toHaveBeenCalledWith(window, 'system-monitor')
-    expect(await setup(null).route.call(extensionApi.runCommand, { id: 'system-monitor' as never }, host)).toEqual({
+    expect(await route.call(extensionApi.runCommand, { id: 'file-search' }, host)).toEqual({ ran: true })
+    expect(parts.commands.run).toHaveBeenCalledWith(window, 'file-search')
+    expect(await setup(null).route.call(extensionApi.runCommand, { id: 'file-search' }, host)).toEqual({
       reason: 'no-window'
     })
+  })
+
+  it('verweigert Befehle außerhalb der Freigabeliste mit not-allowed (Q6)', async () => {
+    const { route, parts } = setup()
+    for (const id of ['restart-without-extensions', 'diagnostics-devtools'] as const)
+      expect(await route.call(extensionApi.runCommand, { id }, host)).toEqual({ reason: 'not-allowed' })
+    expect(parts.commands.run).not.toHaveBeenCalled()
   })
 
   it('Einstellungen: app-weit in den Nutzerdaten, je Ordner unter .minimap/extension-settings/ (Q18)', async () => {

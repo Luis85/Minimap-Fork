@@ -98,7 +98,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       {
         id,
         ...(manifest && { settings: manifest.settings, uses: manifest.uses }),
-        call: (channel, input) => api.userExtensions.call({ channel, input })
+        call: (channel, input) => api.userExtensions.call({ channel, input }),
+        runOwn: (command) => run(id, command)
       },
       ownInterval
     )

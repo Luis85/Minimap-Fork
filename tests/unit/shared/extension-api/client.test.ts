@@ -191,12 +191,36 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.tickets.read(root, 'fehlt.md')).toEqual({ reason: 'missing' })
   })
 
-  it('Befehle: nur bekannte IDs des App-Menüs gehen hinaus', async () => {
+  it('Befehle: nur freigegebene IDs des App-Menüs gehen hinaus', async () => {
     const { client, area } = fakeClient()
     const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.commands.run('gibt-es-nicht')).toEqual({ reason: 'unknown-command' })
     expect(area.runCommand).not.toHaveBeenCalled()
-    expect(await api.commands.run('system-monitor')).toEqual({ ran: true })
+    expect(await api.commands.run('file-search')).toEqual({ ran: true })
+    expect(area.runCommand).toHaveBeenCalledWith({ id: 'file-search' })
+  })
+
+  it('Befehle zu Erweiterungen, Neustart, Diagnose und Einstellungen sind not-allowed (Q6)', async () => {
+    const { client, area } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    for (const id of ['restart-without-extensions', 'diagnostics-devtools', 'diagnostics-start', 'go-settings', 'save'])
+      expect(await api.commands.run(id), id).toEqual({ reason: 'not-allowed' })
+    expect(area.runCommand).not.toHaveBeenCalled()
+  })
+
+  it('Befehle: die eigenen `<id>.<befehl>` laufen über runOwn, ohne Fenster no-window', async () => {
+    const runOwn = vi.fn(async (name: string) =>
+      name === 'zaehlen' ? ({ ran: true } as const) : ({ reason: 'unknown-command' } as const)
+    )
+    const { client, area } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe', runOwn }, repeat)
+    expect(await api.commands.run('probe.zaehlen')).toEqual({ ran: true })
+    expect(runOwn).toHaveBeenCalledWith('zaehlen')
+    expect(await api.commands.run('probe.fehlt')).toEqual({ reason: 'unknown-command' })
+    expect(await api.commands.run('andere.zaehlen')).toEqual({ reason: 'unknown-command' })
+    expect(area.runCommand).not.toHaveBeenCalled()
+    const ohne = createExtensionApi(fakeClient().client, { id: 'probe' }, repeat).api
+    expect(await ohne.commands.run('probe.zaehlen')).toEqual({ reason: 'no-window' })
   })
 
   it('Einstellungen nach dem Manifest: falsche Werte fallen auf die Vorgabe, je Ordner aus .minimap (Q18)', async () => {
