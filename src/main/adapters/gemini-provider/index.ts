@@ -18,6 +18,8 @@ import { geminiTurns, type GeminiPrintRunner } from './turns'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
+  /** Die Variablen des MCP-Endpunkts für Turns ohne Terminal (mcp-server/03, Q9). */
+  environment?: (() => Readonly<Record<string, string>>) | undefined
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -37,7 +39,8 @@ export function geminiProvider(
   const turns = geminiTurns({
     findBinary: resolveBinary,
     authStatus: () => cli.authStatus(),
-    print: deps.print
+    print: deps.print,
+    environment: deps.environment
   })
 
   const loadSessions = () => listGeminiSessions(resolveDataDir(), () => cli.listConversationsRaw())

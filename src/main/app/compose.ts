@@ -109,7 +109,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const loggedParts = logged(log)
+  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
+  // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
+  const loggedParts = logged(log, mcpEndpoint.environment)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -122,15 +126,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       own,
       () => settings,
-      () => claudeStatus.status()
+      () => claudeStatus.status(),
+      mcpEndpoint.environment
     )
   const { cli, data: claudeData, attach } = session
-  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
-  // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
-  // unter Windows den Helfer).
-  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY bekommt MINIMAP_MCP_TOKEN und MINIMAP_MCP_PORT (Q9).
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
-  own({ dispose: () => pty.shutdown() })
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)

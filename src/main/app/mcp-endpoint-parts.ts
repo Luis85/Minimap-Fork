@@ -15,6 +15,7 @@ import { createMcpEndpoint, withEnvironment, type McpEndpoint } from '../mcp-end
 import type { Broadcast } from '../page/publish'
 import type { Logger } from '../ports/logger'
 import type { McpHttpHost, McpTokenFile } from '../ports/mcp-endpoint'
+import type { Disposable } from '../ports/disposable'
 import type { PtyPort } from '../ports/pty'
 import type { Settings } from '../settings'
 import type { Shutdown } from './lifecycle'
@@ -71,11 +72,11 @@ interface EndpointAppParts {
 /**
  * Endpunkt und PTY-Port für `compose.ts`. `later` fragt Einstellungen und Fenster erst, wenn sie gebraucht werden: Sie
  * entstehen im Zusammenbau weiter unten. Der Start mit der App kommt nach dem Zusammenbau; ein Fenster, das früher nach
- * dem Hinweis fragt, wartet auf ihn (`takeStartupHint`).
+ * dem Hinweis fragt, wartet auf ihn (`takeStartupHint`). Der Port ist nach dem Endpunkt angemeldet und endet so vor ihm.
  */
 export function composeMcpEndpoint(
   parts: EndpointAppParts,
-  { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: McpEndpointSources['own'] },
+  { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
   later: () => { settings: Pick<Settings, 'get'>; broadcast: Broadcast }
 ): { mcpEndpoint: McpEndpoint; pty: PtyPort } {
   const mcpEndpoint = createAppMcpEndpoint({
@@ -87,6 +88,7 @@ export function composeMcpEndpoint(
   })
   // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
   const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
+  own({ dispose: () => pty.shutdown() })
   queueMicrotask(() => void mcpEndpoint.startWithApp())
   return { mcpEndpoint, pty: withEnvironment(pty, mcpEndpoint.environment) }
 }

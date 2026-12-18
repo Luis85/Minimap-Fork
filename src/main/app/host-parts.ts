@@ -64,6 +64,7 @@ import { extensionToolsHost } from '../adapters/extension-tools/host'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
+import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -120,8 +121,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners),
-      claude: (owners) => nativeClaudeProvider(platform, undefined, environmentFiles, owners)
+      codex: (appFiles, owners, environment) =>
+        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
+      claude: (owners, environment = noEndpointVariables) =>
+        nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
@@ -163,10 +166,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log) => {
+    logged: (log, environment = noEndpointVariables) => {
       const data = claudeData(platform, log, fileWatcher)
-      const claude = claudeProvider(platform, claudeCli(platform), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher)
+      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
+      const agents = withAgentEnvironment(platform, environment)
+      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
+      const gemini = geminiProvider(platform, fileWatcher, { environment })
       return {
         agentProvider: claude,
         additionalProviders: [gemini],

@@ -36,6 +36,7 @@ import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
+import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -71,8 +72,13 @@ export interface AppParts extends StudioAppParts {
     inventory?: InventoryReader
     extensions?: NativeExtensions
     owners?(appFiles: AppFiles): CheckoutOwners
-    codex(appFiles: AppFiles, owners?: CheckoutOwners): NativeAgentProvider & Disposable
-    claude?(owners?: CheckoutOwners): NativeAgentProvider & Disposable
+    /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
+    codex(
+      appFiles: AppFiles,
+      owners?: CheckoutOwners,
+      environment?: EndpointVariables
+    ): NativeAgentProvider & Disposable
+    claude?(owners?: CheckoutOwners, environment?: EndpointVariables): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
@@ -95,9 +101,10 @@ export interface AppParts extends StudioAppParts {
   extensionHost?: ExtensionHostAppParts
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
-   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).
+   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
+   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9).
    */
-  logged(log: Logger): LoggedParts
+  logged(log: Logger, environment?: EndpointVariables): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
