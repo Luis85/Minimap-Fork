@@ -85,7 +85,7 @@ function openSettings(): void {
       </div>
       <button
         type="button"
-        class="button quiet settings"
+        class="button quiet square settings"
         :title="t.autopilot.actions.settings"
         :aria-label="t.autopilot.actions.settings"
         @click="openSettings"

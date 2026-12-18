@@ -33,13 +33,9 @@
   color: var(--text);
 }
 
-/* Das Zahnrad zur Seite Einstellungen rechts neben dem Schließen, gleich groß. */
-.autopilot-dialog .dialog-heading .settings {
-  width: 30px;
-  height: 30px;
-  min-height: 0;
+/* Das Zahnrad zur Seite Einstellungen (`.square`, 30 px) rechts, neben dem Schließen. */
+.autopilot-dialog .settings {
   margin-inline-start: auto;
-  padding: 0;
 }
 
 .autopilot-dialog .dialog-body {
