@@ -125,22 +125,6 @@ function toggle(event: Event): void {
   width: 14px;
 }
 
-.names {
-  display: grid;
-  min-width: 0;
-}
-
-.name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  color: var(--muted);
-  font: var(--text-s) var(--mono);
-  overflow-wrap: anywhere;
-}
-
 /* Ein langer Name einer Abhängigkeit bricht um, statt den Namen der Erweiterung zu verdrängen. */
 .state {
   max-width: 28ch;
@@ -172,3 +156,4 @@ function toggle(event: Event): void {
   }
 }
 </style>
+<style scoped src="./extension-names.css"></style>

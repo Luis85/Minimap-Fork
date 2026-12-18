@@ -104,22 +104,6 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
   border-top: 1px solid var(--line);
 }
 
-.names {
-  display: grid;
-  min-width: 0;
-}
-
-.name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  color: var(--muted);
-  font: var(--text-s) var(--mono);
-  overflow-wrap: anywhere;
-}
-
 .parts {
   color: var(--muted);
 }
@@ -130,3 +114,4 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
   font-weight: 600;
 }
 </style>
+<style scoped src="./extension-names.css"></style>
