@@ -17,7 +17,7 @@ import { diffView } from './git'
 
 const file = v.picklist(PROJECT_AGENT_FILES)
 const entryState = v.picklist(PROJECT_ENTRY_STATES)
-const version = v.nullable(v.pipe(v.string(), v.maxLength(128)))
+const version = v.pipe(v.string(), v.maxLength(128))
 
 const status = schemaOf<ProjectSetupStatus>()(
   v.union([

@@ -21,7 +21,7 @@ const status = (state: ProjectEntryState): ProjectSetupStatus => ({
       file: '.mcp.json',
       state: 'ready',
       exists: state !== 'missing',
-      version: state === 'missing' ? null : 'v1',
+      version: state === 'missing' ? 'v0' : 'v1',
       entries: { extensions: state, inbox: state },
       setUp: state === 'configured' ? null : lineDiff('', '{}\n'),
       remove: state === 'missing' ? null : lineDiff('{}\n', '')
@@ -66,7 +66,7 @@ describe('Einstellungen › MCP-Server › Im Projekt (mcp-server/08)', () => {
     expect(api.mcpProject.apply).toHaveBeenCalledWith({
       file: '.mcp.json',
       action: 'set-up',
-      version: null,
+      version: 'v0',
       replace: false
     })
     expect(project(wrapper).get('[data-entry-state]').text()).toContain('eingerichtet')

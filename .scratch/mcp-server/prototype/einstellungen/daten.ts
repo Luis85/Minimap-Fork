@@ -172,7 +172,7 @@ export function projectStatus(files: ProjectFiles): ProjectFileStatus[] {
       file: format.file,
       state: 'ready',
       exists: file.exists,
-      version: before === undefined ? null : `v${before.length}`,
+      version: before === undefined ? 'neu' : `v${before.length}`,
       entries,
       setUp: states.every((state) => state === 'configured') ? null : lineDiff(before ?? '', after),
       remove: before !== undefined && states.some((state) => state !== 'missing') ? lineDiff(before, removed) : null

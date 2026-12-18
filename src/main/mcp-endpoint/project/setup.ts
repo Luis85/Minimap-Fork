@@ -67,11 +67,11 @@ function readFile(
   }
 }
 
-/** Was ein Grund des Ports nach `update` heißt. */
-function refusedWrite(reason: FileReason, command: ProjectSetupCommand): ProjectSetupResult {
+/** Was ein Grund des Ports nach `update` heißt; `missing`: Die Datei fehlte schon beim Diff. */
+function refusedWrite(reason: FileReason, command: ProjectSetupCommand, missing: boolean): ProjectSetupResult {
   // Ohne Datei gibt es nichts zu entfernen: Wer das bei fehlender Datei bestätigt, sah sie schon fehlen. Einrichten
   // ohne geschriebene Datei ist dagegen kein Erfolg.
-  if (reason === 'missing' && command.action === 'remove' && command.version === null) return { ok: true }
+  if (reason === 'missing' && command.action === 'remove' && missing) return { ok: true }
   return { reason: reasonOf(reason) }
 }
 
@@ -80,8 +80,12 @@ export function createProjectSetup({
   context,
   formats = PROJECT_FILE_FORMATS
 }: ProjectSetupSources): ProjectSetup {
-  const versionOf = (text: string | undefined): string | null =>
-    text === undefined ? null : files.hash.sha256OfText(text)
+  /**
+   * Der Stand, gegen den ein Diff gerechnet ist: Inhalt (oder keine Datei) und Port. Ein anderer Port ergäbe einen
+   * anderen Eintrag (Codex schreibt ihn in die URL); so schreibt nie etwas anderes, als der Diff zeigte.
+   */
+  const versionOf = (text: string | undefined, now: ProjectFormatContext): string =>
+    files.hash.sha256OfText(JSON.stringify([now.port, text ?? null]))
 
   /** Der Text der Datei; `undefined`, wenn sie fehlt, `null`, wenn sie sich nicht als Text lesen lässt. */
   async function textOf(environment: AbsolutePath, format: ProjectFileFormat): Promise<string | undefined | null> {
@@ -94,18 +98,23 @@ export function createProjectSetup({
     const invalid = { file: format.file, state: 'invalid' } as const
     const text = await textOf(environment, format)
     if (text === null) return invalid
-    const read = readFile(format, text, context())
+    const now = context()
+    const read = readFile(format, text, now)
     if (!read) return invalid
-    return { file: format.file, state: 'ready', exists: text !== undefined, version: versionOf(text), ...read }
+    return { file: format.file, state: 'ready', exists: text !== undefined, version: versionOf(text, now), ...read }
   }
 
-  /** Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an. */
+  /**
+   * Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an. Erst nach der
+   * Prüfung des Stands gerufen: Ein veralteter Diff legt keinen leeren Ordner an.
+   */
   async function folderFor(
     environment: AbsolutePath,
     format: ProjectFileFormat,
-    command: ProjectSetupCommand
+    command: ProjectSetupCommand,
+    missing: boolean
   ): Promise<ProjectSetupReason | undefined> {
-    if (!format.folder || command.action !== 'set-up' || command.version !== null) return undefined
+    if (!format.folder || command.action !== 'set-up' || !missing) return undefined
     const made = await files.makeFolder(environment, format.folder, { parents: true })
     return typeof made === 'string' ? undefined : reasonOf(made.reason)
   }
@@ -113,7 +122,11 @@ export function createProjectSetup({
   async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {
     const format = formats.find(({ file }) => file === command.file)
     if (!format) return { reason: 'file-invalid' }
-    const folder = await folderFor(environment, format, command)
+    const now = context()
+    const before = await textOf(environment, format)
+    if (before === null) return { reason: 'file-invalid' }
+    if (versionOf(before, now) !== command.version) return { reason: 'file-changed' }
+    const folder = await folderFor(environment, format, command, before === undefined)
     if (folder) return { reason: folder }
     let refused: ProjectSetupReason | undefined
     const refuse = (reason: ProjectSetupReason): undefined => {
@@ -125,8 +138,7 @@ export function createProjectSetup({
       format.entry,
       (text: string | undefined) => {
         refused = undefined
-        if (versionOf(text) !== command.version) return refuse('file-changed')
-        const now = context()
+        if (versionOf(text, now) !== command.version) return refuse('file-changed')
         const entries = format.entries(text, now)
         if (!entries) return refuse('file-invalid')
         if (command.action === 'remove')
@@ -137,7 +149,7 @@ export function createProjectSetup({
       { create: command.action === 'set-up', maxBytes: MAX_PROJECT_FILE_BYTES }
     )
     if (refused) return { reason: refused }
-    return 'reason' in result ? refusedWrite(result.reason, command) : { ok: true }
+    return 'reason' in result ? refusedWrite(result.reason, command, before === undefined) : { ok: true }
   }
 
   return {

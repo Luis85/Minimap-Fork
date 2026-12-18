@@ -26,7 +26,7 @@ function ready(entries: ProjectEntries, exists = true): Extract<ProjectFileStatu
     file: '.mcp.json',
     state: 'ready',
     exists,
-    version: exists ? 'v1' : null,
+    version: exists ? 'v1' : 'v0',
     entries,
     setUp: configured ? null : lineDiff(exists ? BEFORE : '', AFTER),
     remove: missing ? null : lineDiff(AFTER, BEFORE)
@@ -169,7 +169,7 @@ describe('Im Projekt: Diff vor dem Schreiben', () => {
     expect(wrapper.get('#mcp-diff-title').text()).toBe('„.mcp.json“ anlegen?')
     await wrapper.get('.mcp-diff-dialog .button.primary').trigger('click')
     await flushPromises()
-    expect(apply).toHaveBeenCalledWith({ file: '.mcp.json', action: 'set-up', version: null, replace: false })
+    expect(apply).toHaveBeenCalledWith({ file: '.mcp.json', action: 'set-up', version: 'v0', replace: false })
     expect(wrapper.find('.mcp-diff-dialog').exists()).toBe(false)
   })
 

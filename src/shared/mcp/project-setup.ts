@@ -56,14 +56,14 @@ export type ProjectSetupReason = (typeof PROJECT_SETUP_REASONS)[number]
 /**
  * Der Stand einer Projektdatei: lesbar mit den Zuständen der Einträge und den Diffs von „Einrichten …“ und
  * „Entfernen …“ (`null`, wenn es nichts zu tun gibt), oder ungültig. `version` ist der Stand, gegen den der Diff
- * gerechnet ist (ein Hash des Inhalts, `null` ohne Datei); das Schreiben nennt ihn wieder.
+ * gerechnet ist (ein Hash aus Inhalt, auch „keine Datei“, und Port); das Schreiben nennt ihn wieder.
  */
 export type ProjectFileStatus =
   | {
       file: ProjectAgentFile
       state: 'ready'
       exists: boolean
-      version: string | null
+      version: string
       entries: ProjectEntries
       setUp: DiffView | null
       remove: DiffView | null
@@ -82,7 +82,7 @@ export type ProjectSetupAction = 'set-up' | 'remove'
 export interface ProjectSetupCommand {
   file: ProjectAgentFile
   action: ProjectSetupAction
-  version: string | null
+  version: string
   replace: boolean
 }
 

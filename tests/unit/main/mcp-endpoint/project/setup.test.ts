@@ -31,6 +31,13 @@ async function statusOf(project: ReturnType<typeof setup>['project']) {
   return file
 }
 
+/** Der Stand von `.codex/config.toml`, solange sie fehlt. */
+async function missingVersion(project: ReturnType<typeof setup>['project']): Promise<string> {
+  const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
+  if (codex?.state !== 'ready' || codex.exists) throw new Error('Datei sollte fehlen')
+  return codex.version
+}
+
 const command = (
   file: Extract<ProjectFileStatus, { state: 'ready' }>,
   action: ProjectSetupCommand['action'],
@@ -41,7 +48,7 @@ describe('Zustand der Einrichtung', () => {
   it('ohne Datei: nicht eingerichtet, Einrichten legt an (jede Zeile neu), nichts zu entfernen', async () => {
     const { project } = setup({})
     const file = await statusOf(project)
-    expect(file).toMatchObject({ exists: false, version: null, entries: { extensions: 'missing', inbox: 'missing' } })
+    expect(file).toMatchObject({ exists: false, entries: { extensions: 'missing', inbox: 'missing' } })
     expect(file.remove).toBeNull()
     expect(file.setUp?.hunks[0]?.lines.every((line) => line.kind === 'added')).toBe(true)
   })
@@ -146,7 +153,8 @@ describe('Schreiben nach Bestätigung', () => {
     const { project, files, text } = setup({ '.mcp.json': TEAM })
     const seen = await statusOf(project)
     await files.writeText(ROOT, ENTRY, '{ kaputt', 'any')
-    const broken = { ...command(seen, 'set-up'), version: files.hash.sha256OfText('{ kaputt') }
+    // Der Stand der kaputten Datei, wie die Einrichtung ihn rechnet (Port und Inhalt).
+    const broken = { ...command(seen, 'set-up'), version: files.hash.sha256OfText(JSON.stringify([47615, '{ kaputt'])) }
     expect(await project.apply(ROOT, broken)).toEqual({ reason: 'file-invalid' })
     expect(text()).toBe('{ kaputt')
   })
@@ -179,18 +187,50 @@ describe('Schreiben nach Bestätigung', () => {
   })
 })
 
+describe('Port zwischen Diff und Schreiben (mcp-server/10)', () => {
+  it('ein anderer Port beim Schreiben als beim Diff ist file-changed; geschrieben wird nichts', async () => {
+    const files = memoryFiles({})
+    const context = { port: 47615 }
+    const project = createProjectSetup({ files, context: () => context })
+    const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
+    if (codex?.state !== 'ready') throw new Error('Datei sollte lesbar sein')
+    context.port = 50000
+    const result = await project.apply(ROOT, { file: codex.file, action: 'set-up', version: codex.version, replace: false })
+    expect(result).toEqual({ reason: 'file-changed' })
+    expect(files.contents().has('.codex/config.toml')).toBe(false)
+    const fresh = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
+    expect(fresh).toMatchObject({ state: 'ready' })
+    expect(fresh?.state === 'ready' && fresh.version).not.toBe(codex.version)
+  })
+})
+
 describe('Dateien in einem Ordner des Agenten', () => {
+  it('ist der Stand nicht mehr der des Diffs, legt Einrichten auch den Ordner nicht an', async () => {
+    const files = memoryFiles({})
+    const makeFolder = vi.fn(async () => 'created' as const)
+    const project = createProjectSetup({ files: { ...files, makeFolder }, context: () => ({ port: 47615 }) })
+    const result = await project.apply(ROOT, {
+      file: '.codex/config.toml',
+      action: 'set-up',
+      version: 'ein anderer Stand',
+      replace: false
+    })
+    expect(result).toEqual({ reason: 'file-changed' })
+    expect(makeFolder).not.toHaveBeenCalled()
+  })
+
   it('Einrichten legt vor einer neuen Datei ihren Ordner an (.codex/), danach die Datei', async () => {
     // Der Fake kennt keine leeren Ordner: Eine andere Datei hält `.codex/` da, `makeFolder` antwortet wie angelegt.
     const files = memoryFiles({ '.codex/andere.toml': '' })
     const makeFolder = vi.fn(async () => 'created' as const)
     const project = createProjectSetup({ files: { ...files, makeFolder }, context: () => ({ port: 47615 }) })
     const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
-    expect(codex).toMatchObject({ state: 'ready', exists: false, version: null })
+    if (codex?.state !== 'ready') throw new Error('Datei sollte lesbar sein')
+    expect(codex).toMatchObject({ exists: false })
     const result = await project.apply(ROOT, {
       file: '.codex/config.toml',
       action: 'set-up',
-      version: null,
+      version: codex.version,
       replace: false
     })
     expect(result).toEqual({ ok: true })
@@ -207,7 +247,7 @@ describe('Dateien in einem Ordner des Agenten', () => {
     const result = await project.apply(ROOT, {
       file: '.codex/config.toml',
       action: 'set-up',
-      version: null,
+      version: await missingVersion(project),
       replace: false
     })
     expect(result).toEqual({ reason: 'write-failed' })
@@ -223,7 +263,7 @@ describe('Dateien in einem Ordner des Agenten', () => {
     const result = await project.apply(ROOT, {
       file: '.codex/config.toml',
       action: 'set-up',
-      version: null,
+      version: await missingVersion(project),
       replace: false
     })
     expect(result).toEqual({ reason: 'file-changed' })

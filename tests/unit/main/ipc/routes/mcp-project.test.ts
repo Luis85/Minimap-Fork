@@ -27,7 +27,7 @@ describe('Route der Einrichtung im Projekt', () => {
   it('ohne offenen Ordner: folder-not-open beim Lesen und beim Schreiben, nichts geschrieben', async () => {
     const { route, page, files } = setup(false)
     expect(await route.call(contract.status, undefined, page)).toEqual({ reason: 'folder-not-open' })
-    const command = { file: '.mcp.json', action: 'set-up', version: null, replace: false } as const
+    const command = { file: '.mcp.json', action: 'set-up', version: 'v', replace: false } as const
     expect(await route.call(contract.apply, command, page)).toEqual({ reason: 'folder-not-open' })
     expect(files.contents().size).toBe(0)
   })
@@ -36,8 +36,9 @@ describe('Route der Einrichtung im Projekt', () => {
     const { route, page, files } = setup(true)
     const status = await route.call(contract.status, undefined, page)
     const shown = 'files' in status ? status.files : []
-    expect(shown[0]).toMatchObject({ file: '.mcp.json', state: 'ready', exists: false, version: null })
-    const command = { file: '.mcp.json', action: 'set-up', version: null, replace: false } as const
+    expect(shown[0]).toMatchObject({ file: '.mcp.json', state: 'ready', exists: false })
+    const version = shown[0]?.state === 'ready' ? shown[0].version : ''
+    const command = { file: '.mcp.json', action: 'set-up', version, replace: false } as const
     expect(await route.call(contract.apply, command, page)).toEqual({ ok: true })
     expect(files.contents().has('.mcp.json')).toBe(true)
   })
