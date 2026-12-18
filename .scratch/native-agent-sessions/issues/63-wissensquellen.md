@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 63: M15 · Weitere Quellen gezielt und nur lesend verwenden
 
 **What to build:** Mehrere Quellen je Session mit Ziel, Projekt, Versionswahl und Verwendungsnachweis anzeigen.
@@ -24,3 +28,5 @@ Welle 3 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 7 (4e57f673c bis 5d58174b6, Merges des Feature-Branchs 6ba5b4c7e und 553b6c7fc, Merge 0bf09de44), Prüfung am Ende. Quellen hängen über `chainGates` hinter dem Grundkontext aus 58 am Versand (Grenze 8 Anhänge auf der Endliste). Gesprächsausschnitte als Quelle nicht modelliert (nur Abschnitte). Ende-zu-Ende mit beiden echten Gates nur über Typcheck belegt.
