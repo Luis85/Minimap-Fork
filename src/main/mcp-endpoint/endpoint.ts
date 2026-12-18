@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto'
 import * as v from 'valibot'
 import {
   MCP_PORT_VARIABLE,
+  MCP_TOKEN_PATTERN,
   MCP_TOKEN_VARIABLE,
   type McpEndpointState,
   type McpServerName
@@ -22,8 +23,7 @@ import type { McpHttpHost, McpListening, McpTokenFile, McpToolServer } from '../
 import { admitRequest } from './guard'
 import { createMcpMonitor } from './monitor'
 
-/** `mm_` und 32 Zufallsbytes in base64url (Q9); auf dem Bildschirm gekürzt (Q24). */
-const tokenSchema = v.pipe(v.string(), v.trim(), v.regex(/^mm_[A-Za-z0-9_-]{43}$/))
+const tokenSchema = v.pipe(v.string(), v.trim(), v.regex(MCP_TOKEN_PATTERN))
 
 const newToken = (): string => `mm_${randomBytes(32).toString('base64url')}`
 
@@ -50,6 +50,11 @@ export interface McpEndpoint {
   prepare(): Promise<void>
   start(): Promise<McpEndpointState>
   stop(): Promise<McpEndpointState>
+  /**
+   * Der Token für die Zeile zum Kopieren der Einstellungen (Ticket 07), nur an Fenster; legt ihn beim ersten Lesen an.
+   * Er geht nie ins Protokoll.
+   */
+  token(): Promise<string>
   /** Schreibt einen neuen Token; der alte gilt sofort nicht mehr, alle offenen Verbindungen enden. */
   renewToken(): Promise<{ ok: true } | { reason: 'write-failed' }>
   /** Beim Start der App: startet nur mit „Mit der App starten“. */
@@ -184,6 +189,10 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     prepare,
     start: () => serial(bind),
     stop: () => serial(unbind),
+    async token() {
+      await prepare()
+      return token ?? ''
+    },
     renewToken: () => serial(renewToken),
     startWithApp() {
       withApp = autoStart().catch((error: unknown) => log.error('MCP-Endpunkt mit der App starten', error))

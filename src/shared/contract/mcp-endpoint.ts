@@ -6,7 +6,13 @@
  * Änderungen gebündelt, und „Verbindungen trennen“.
  */
 import * as v from 'valibot'
-import { MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT, MCP_SERVER_NAMES, type McpEndpointState } from '../mcp/endpoint'
+import {
+  MCP_ENDPOINT_MAX_PORT,
+  MCP_ENDPOINT_MIN_PORT,
+  MCP_SERVER_NAMES,
+  MCP_TOKEN_PATTERN,
+  type McpEndpointState
+} from '../mcp/endpoint'
 import { MCP_CALL_LOG_SIZE, MCP_CALL_REASONS, MCP_MONITOR_NAME_LIMIT, type McpMonitorSnapshot } from '../mcp/monitor'
 import { event, none, request, schemaOf } from './define'
 
@@ -67,6 +73,15 @@ export const mcpEndpoint = {
   /** Startet auf dem Port aus den Einstellungen; das Ergebnis ist der Zustand danach (`port-in-use` ohne Ausweichen). */
   start: request('mcp-endpoint.start', { in: none, out: state }),
   stop: request('mcp-endpoint.stop', { in: none, out: state }),
+  /**
+   * Der Token des Rechners für die Zeile zum Kopieren der Einstellungen (Ticket 07, Q9, Q24): nur für Fenster, die
+   * Oberfläche zeigt ihn gekürzt und kopiert ihn ganz. Sonst bleibt er im Hauptprozess.
+   */
+  token: request('mcp-endpoint.token', {
+    in: none,
+    out: v.object({ token: v.pipe(v.string(), v.regex(MCP_TOKEN_PATTERN)) }),
+    reads: true
+  }),
   /** Ein neuer Token des Rechners; alle offenen Verbindungen enden, der alte bekommt 401. */
   renewToken: request('mcp-endpoint.renew-token', {
     in: none,

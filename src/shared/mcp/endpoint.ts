@@ -14,6 +14,8 @@ export const MCP_ENDPOINT_MAX_PORT = 65535
 /** Die Variablen, die Minimap in die Umgebung seiner Terminals und Sessions setzt (Q9). */
 export const MCP_TOKEN_VARIABLE = 'MINIMAP_MCP_TOKEN'
 export const MCP_PORT_VARIABLE = 'MINIMAP_MCP_PORT'
+/** Der Token des Rechners: `mm_` und 32 Zufallsbytes in base64url (Q9); auf dem Bildschirm gekürzt (Q24). */
+export const MCP_TOKEN_PATTERN = /^mm_[A-Za-z0-9_-]{43}$/
 
 /** Die Server, die über den Endpunkt nach außen gehen können (Q2), mit ihrem Pfad (Q1). */
 export const MCP_SERVER_NAMES = ['extensions', 'inbox'] as const

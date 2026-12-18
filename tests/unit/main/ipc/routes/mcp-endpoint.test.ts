@@ -41,6 +41,14 @@ describe('Route des MCP-Endpunkts', () => {
     expect(await route.call(contract.renewToken, undefined, page)).toEqual({ ok: true })
   })
 
+  it('liest den Token nur für die Zeile zum Kopieren, in der Form des Vertrags (07)', async () => {
+    const { route, page } = setup()
+    const read = await route.call(contract.token, undefined, page)
+    expect(read).toEqual({ token: expect.stringMatching(/^mm_[A-Za-z0-9_-]{43}$/) })
+    expect(contract.token.reads).toBe(true)
+    expect(contract.token.clients).toEqual(['window'])
+  })
+
   it('gibt den Hinweis beim Start einmal, dem ersten Fenster, das fragt', async () => {
     const { route, page, http, endpoint } = setup(true)
     http.failNext('port-in-use')

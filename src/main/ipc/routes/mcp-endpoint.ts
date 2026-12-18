@@ -1,5 +1,5 @@
 /**
- * Der MCP-Endpunkt (mcp-server/03): Zustand, Start, Stopp, „Token erneuern“ und der Hinweis beim Start (Q20). Jeden
+ * Der MCP-Endpunkt (mcp-server/03): Zustand, Start, Stopp, Token lesen (07) und erneuern und der Hinweis beim Start (Q20). Jeden
  * Wechsel des Zustands meldet der Zusammenbau allen Fenstern (`app/mcp-endpoint-parts.ts`). Dazu die Überwachung und
  * „Verbindungen trennen“ (mcp-server/06).
  */
@@ -10,12 +10,16 @@ import type { AppRouter } from '../sender'
 
 export function routeMcpEndpoint(
   router: AppRouter,
-  endpoint: Pick<McpEndpoint, 'state' | 'start' | 'stop' | 'renewToken' | 'takeStartupHint' | 'monitor' | 'disconnect'>
+  endpoint: Pick<
+    McpEndpoint,
+    'state' | 'start' | 'stop' | 'token' | 'renewToken' | 'takeStartupHint' | 'monitor' | 'disconnect'
+  >
 ): Disposable {
   return router.area(contract, {
     state: () => endpoint.state(),
     start: () => endpoint.start(),
     stop: () => endpoint.stop(),
+    token: async () => ({ token: await endpoint.token() }),
     renewToken: () => endpoint.renewToken(),
     startupHint: () => endpoint.takeStartupHint(),
     monitor: () => endpoint.monitor(),

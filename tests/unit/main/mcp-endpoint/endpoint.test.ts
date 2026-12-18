@@ -216,6 +216,16 @@ describe('Token des Rechners', () => {
     expect(admit(authorized(tokenFile.content!))).toMatchObject({ server: 'inbox' })
   })
 
+  it('gibt den Token für die Zeile zum Kopieren (07), legt ihn beim ersten Lesen an und folgt dem Erneuern', async () => {
+    const tokenFile = memoryTokenFile(VALID)
+    const { endpoint } = setup({ tokenFile })
+    expect(await endpoint.token()).toBe(VALID)
+    await endpoint.renewToken()
+    expect(await endpoint.token()).toBe(tokenFile.content)
+    const fresh = setup()
+    expect(await fresh.endpoint.token()).toMatch(/^mm_[A-Za-z0-9_-]{43}$/)
+  })
+
   it('„Token erneuern“ mit Fehler beim Schreiben behält den alten', async () => {
     const tokenFile = memoryTokenFile(VALID)
     const { endpoint, http } = setup({ tokenFile })
