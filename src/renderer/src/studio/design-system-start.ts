@@ -4,10 +4,10 @@
  * fehlt“ (D29): aus dem Katalog in der Sprache der Oberfläche, mit den Pfaden
  * von `DESIGN.md` und `preview.html` des Designsystems und den Regeln. Rein, ohne DOM.
  */
+import { designFileOf } from '../../../shared/studio/design-system-link'
 import type { DesignSystemEntry } from '../../../shared/studio/design-systems-model'
 import { designSystemFolderPath, designSystemPreviewPath } from '../../../shared/studio/prototype-file'
 import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
-import { designFileOf } from './design-system-tab'
 
 /** Wie ein Designsystem mit einer Session entsteht. */
 export type DesignSystemStartKind = 'describe' | 'derive'

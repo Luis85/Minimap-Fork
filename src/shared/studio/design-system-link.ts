@@ -6,6 +6,7 @@
  * sagt der Vergleich seines `guidance_hash` mit dem aktuellen des
  * Designsystems. Reine Regeln, ohne Dateien.
  */
+import { DESIGN_FILE } from './design-system'
 import type { DesignSystemEntry } from './design-systems-model'
 import { designSystemPreviewPath, type DesignSystemLink, type Prototype } from './prototype-file'
 
@@ -21,6 +22,22 @@ type DesignSystemRelation = 'current' | 'changed'
 /** Ist das die Datei eines Designsystems (D9) und kein Prototyp? */
 export function isDesignSystemRecord(prototype: Pick<Prototype, 'prototypeKind'>): boolean {
   return prototype.prototypeKind === 'design-system'
+}
+
+/** Die `DESIGN.md` eines Designsystems, relativ zum Projekt: die verknüpfte am Ort oder die eigene im Ordner (D13). */
+export function designFileOf(system: Pick<DesignSystemEntry, 'folder' | 'linkedFile'>): string {
+  return system.linkedFile ?? `${system.folder}/${DESIGN_FILE}`
+}
+
+/**
+ * Auf welches Designsystem die Verweiszeile eines Auftrags an `prototype`
+ * zeigt (D12): das verknüpfte; keins ohne Verknüpfung und keins für die Datei
+ * eines Designsystems selbst. Ob es das Designsystem gibt, prüft der Aufrufer.
+ */
+export function referencedDesignSystem(
+  prototype: Pick<Prototype, 'designSystem' | 'prototypeKind'> | undefined
+): string | undefined {
+  return prototype && !isDesignSystemRecord(prototype) ? prototype.designSystem?.id : undefined
 }
 
 /**

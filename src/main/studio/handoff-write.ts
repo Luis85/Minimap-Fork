@@ -7,7 +7,7 @@
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
-import { isDesignSystemRecord } from '../../shared/studio/design-system-link'
+import { designFileOf, referencedDesignSystem } from '../../shared/studio/design-system-link'
 import {
   designReferencePath,
   handoffText,
@@ -91,12 +91,9 @@ async function designFileFor(
   prototype: Prototype,
   place: HandoffPlace
 ): Promise<string | undefined> {
-  const link = prototype.designSystem
-  if (!link || isDesignSystemRecord(prototype)) return undefined
-  const system = await readDesignSystem(files, environment, link.id)
-  if (!system) return undefined
-  const file = system.linkedFile ?? `${system.folder}/DESIGN.md`
-  return designReferencePath(file, place.cwdEntry, place.windowFromCwd)
+  const id = referencedDesignSystem(prototype)
+  const system = id === undefined ? undefined : await readDesignSystem(files, environment, id)
+  return system ? designReferencePath(designFileOf(system), place.cwdEntry, place.windowFromCwd) : undefined
 }
 
 /**

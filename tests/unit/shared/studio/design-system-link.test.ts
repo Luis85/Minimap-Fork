@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  designFileOf,
   designSystemPrototype,
   designSystemRecordOf,
   designSystemRelation,
   isDesignSystemRecord,
-  linkedPrototypes
+  linkedPrototypes,
+  referencedDesignSystem
 } from '@src/shared/studio/design-system-link'
 import { designSystemPreviewPath, type Prototype } from '@src/shared/studio/prototype-file'
 
@@ -107,5 +109,20 @@ describe('„Designsystem geändert“ (D17, D28)', () => {
       ['pr-01m9kf00000000000a', 'current', false],
       ['pr-01m9kf00000000000b', 'changed', true]
     ])
+  })
+})
+
+describe('Auf welche DESIGN.md ein Auftrag zeigt (design-systems/09, D12, D13)', () => {
+  it('die verknüpfte am Ort, sonst die eigene im Ordner', () => {
+    const folder = `.minimap/studio/design-systems/${kunden}`
+    expect(designFileOf({ folder })).toBe(`${folder}/DESIGN.md`)
+    expect(designFileOf({ folder, linkedFile: 'docs/DESIGN.md' })).toBe('docs/DESIGN.md')
+  })
+
+  it('nur ein verknüpfter Prototyp verweist, die Datei eines Designsystems nie', () => {
+    expect(referencedDesignSystem(undefined)).toBeUndefined()
+    expect(referencedDesignSystem(prototype('p1'))).toBeUndefined()
+    expect(referencedDesignSystem(prototype('p1', { id: marketing, guidanceHash: 'h1' }))).toBe(marketing)
+    expect(referencedDesignSystem(record('pr-01m9kf00000000000b', kunden))).toBeUndefined()
   })
 })

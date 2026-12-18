@@ -7,10 +7,12 @@
  */
 import type { Session } from '../../../shared/session'
 import {
+  designFileOf,
   designSystemRecordOf,
   designSystemRelation,
   isDesignSystemRecord,
-  linkedPrototypes
+  linkedPrototypes,
+  referencedDesignSystem
 } from '../../../shared/studio/design-system-link'
 import type { DesignSystemEntry } from '../../../shared/studio/design-systems-model'
 import type { StudioEntry } from '../../../shared/studio/model'
@@ -119,21 +121,15 @@ export function specimenMissing(
   return !system.hasPreview && (!hasSession || !loads)
 }
 
-/** Die `DESIGN.md` des Designsystems, relativ zum Projekt: die verknüpfte am Ort oder die eigene (D13). */
-export function designFileOf(system: Pick<DesignSystemEntry, 'folder' | 'linkedFile'>): string {
-  return system.linkedFile ?? `${system.folder}/DESIGN.md`
-}
-
 /**
  * Die Verweiszeile eines Auftrags (D12): die Designdatei des verknüpften
- * Designsystems; keine für einen Prototyp ohne Verknüpfung, für ein
- * unbekanntes Designsystem und für die Musterseite eines Designsystems selbst.
+ * Designsystems (`referencedDesignSystem`); keine für ein unbekanntes Designsystem.
  */
 export function handoffDesignFile(
   prototype: Pick<Editable, 'designSystem' | 'prototypeKind'> | undefined,
   systems: readonly DesignSystemEntry[]
 ): string | undefined {
-  const link = prototype?.prototypeKind === 'design-system' ? undefined : prototype?.designSystem
-  const system = link && systems.find(({ id }) => id === link.id)
+  const id = referencedDesignSystem(prototype)
+  const system = id && systems.find((one) => one.id === id)
   return system ? designFileOf(system) : undefined
 }

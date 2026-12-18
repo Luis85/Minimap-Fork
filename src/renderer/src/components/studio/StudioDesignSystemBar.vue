@@ -8,12 +8,12 @@
  */
 import { computed } from 'vue'
 import { childEntry, ROOT_ENTRY } from '../../../../shared/brands'
+import { designFileOf } from '../../../../shared/studio/design-system-link'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { designSystemNotice } from '../../studio/design-system-rows'
-import { designFileOf } from '../../studio/design-system-tab'
 import AppIcon from '../ui/AppIcon.vue'
 import StudioPrototypeDesignSystemBar from './StudioPrototypeDesignSystemBar.vue'
 import './studio-design-system-bar.css'

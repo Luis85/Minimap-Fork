@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { DesignSystemEntry } from '@src/shared/studio/design-systems-model'
 import type { StudioEntry } from '@src/shared/studio/model'
 import {
-  designFileOf,
   handoffDesignFile,
   linkedPrototypeRows,
   openDesignSystem,
@@ -99,11 +98,6 @@ describe('Designsystem als Tab (design-systems/07)', () => {
     expect(specimenMissing({ hasPreview: false }, false, true)).toBe(true)
     expect(specimenMissing({ hasPreview: false }, true, true)).toBe(false)
     expect(specimenMissing({ hasPreview: false }, true, false)).toBe(true)
-  })
-
-  it('öffnet die verknüpfte DESIGN.md am Ort, sonst die eigene', () => {
-    expect(designFileOf(system(portal))).toBe(`.minimap/studio/design-systems/${portal}/DESIGN.md`)
-    expect(designFileOf(system(portal, { linkedFile: 'docs/DESIGN.md' }))).toBe('docs/DESIGN.md')
   })
 
   it('nennt im Auftrag die Designdatei des verknüpften Designsystems, nicht an der Musterseite (D12)', () => {
