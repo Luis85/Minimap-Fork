@@ -49,6 +49,22 @@ type Own = ReturnType<typeof createLifecycle>['own']
 /** Eine Kennung nach `ID_PATTERN` aus einer zufälligen UUID, mit Vorsilbe. */
 const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-', '')}`
 
+/** Woher die Umgebungen eines Laufs kommen: offene Fenster, die Liste der letzten und ihre Worktrees. */
+interface PlaceSources {
+  registry: { environmentPages(): readonly { environment: { path: string } }[] }
+  opener: { recentEnvironments(): readonly { path: string }[] }
+  worktrees: { rootsOf(environmentPath: string): readonly string[] }
+}
+
+/** Die Umgebungen, unter denen ein Lauf seine sucht (`environmentOfRun`). */
+export const placesOf = ({ registry, opener, worktrees }: PlaceSources): RunPlaces => ({
+  environments: [
+    ...registry.environmentPages().map(({ environment }) => environment.path),
+    ...opener.recentEnvironments().map(({ path }) => path)
+  ],
+  rootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
+})
+
 /** Controller, Gateway und Vorbereitung je Lauf; vor den Anbietern gebaut, weil der native Claude-Adapter sie braucht. */
 export function composeInteractions(
   parts: InteractionAppParts & { platform: Pick<HostPlatform, 'id'> },

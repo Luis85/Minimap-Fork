@@ -61,7 +61,7 @@ import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
-import { composeInteractions } from './interactions-parts'
+import { composeInteractions, placesOf } from './interactions-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -111,20 +111,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  // Die Umgebungen eines Laufs: offene Fenster und die Liste der letzten, dazu ihre Worktrees (beide entstehen weiter unten).
-  const interactionCore = composeInteractions(parts, {
-    appData,
-    appFiles,
-    log,
-    own,
-    places: () => ({
-      environments: [
-        ...registry.environmentPages().map(({ environment }) => environment.path),
-        ...opener.recentEnvironments().map(({ path }) => path)
-      ],
-      rootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
-    })
-  })
+  // Fenster, letzte Umgebungen und Worktrees entstehen weiter unten; der Lauf fragt sie erst beim Start.
+  const places = () => placesOf({ registry, opener, worktrees })
+  const interactionCore = composeInteractions(parts, { appData, appFiles, log, own, places })
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,

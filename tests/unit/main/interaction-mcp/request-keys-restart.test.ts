@@ -53,8 +53,26 @@ describe('requestKey nach einem Neustart', () => {
     await first.tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
     const update = { requestKey: 'u1', interactionId: 'i1', baseVersion: 1, content }
     await first.tool({ tool: 'update_interaction', input: update })
+    await first.tool({
+      tool: 'close_interaction',
+      input: { requestKey: 'c1', interactionId: 'i1', revision: 2, reason: 'cancelled' }
+    })
     const again = start(memory, 'i2')
     expect(await again.tool({ tool: 'update_interaction', input: update })).toMatchObject({ value: { version: 2 } })
+    // Auch der erste Schlüssel gilt noch nach Fassung, Schließen und Neustart.
+    expect(await again.tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })).toMatchObject({
+      value: { interactionId: 'i1' }
+    })
+    expect(again.newId).not.toHaveBeenCalled()
+  })
+
+  it('die gemerkten Schlüssel erscheinen in keiner Antwort an den Agenten', async () => {
+    const memory = memoryInteractionStore(() => T0)
+    const { tool } = start(memory, 'i1')
+    const created = await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    const state = await tool({ tool: 'get_state', input: { interactionId: 'i1' } })
+    const listed = await tool({ tool: 'list_interactions', input: {} })
+    for (const reply of [created, state, listed]) expect(JSON.stringify(reply)).not.toMatch(/requestKeys|fingerprint/)
   })
 })
 
