@@ -13,7 +13,7 @@ import { BASE_ATTACHMENT, baseText } from '../../shared/work-contexts/base-conte
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { Attached, SessionLinks } from '../../shared/work-contexts/session-links'
 import type { NativeReason } from '../../shared/sessions/native-values'
-import type { WorkContextStore } from '../ports/work-context-store'
+import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -50,6 +50,15 @@ export const inProjectOf =
   async <T>(environment: string, work: (projectId: string) => Access<T>): Access<T> => {
     const project = await projectOf(environment)
     return 'reason' in project ? project : work(project.projectId)
+  }
+
+/** Eine Methode des Bestands mit dem Projekt des Ordners als erstem Argument; ohne Projekt dessen Grund. */
+export const projectMethod =
+  (projectOf: ProjectOf) =>
+  <A extends unknown[], T>(work: (projectId: string, ...args: A) => Promise<StoreReply<T>>) =>
+  async (environment: string, ...args: A): Access<T> => {
+    const project = await projectOf(environment)
+    return 'reason' in project ? project : work(project.projectId, ...args)
   }
 
 export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSessions {

@@ -51,6 +51,7 @@ import type { ContributionInput, ContributionResult } from '../../shared/work-co
 import {
   chainGates,
   contextGate,
+  projectMethod,
   sessionLinkMethods,
   type ContextGate,
   type SettledChange,
@@ -166,12 +167,7 @@ export function createWorkContexts(
     if (bound.value.kind !== 'bound') return { reason: 'relink', cause: bound.value.cause }
     return facts.kind === 'unreadable' ? { reason: 'relink', cause: 'unreadable' } : { ...bound.value, facts }
   }
-  function inProject<A extends unknown[], T>(work: (projectId: string, ...args: A) => Promise<StoreReply<T>>) {
-    return async (environment: string, ...args: A): Access<T> => {
-      const project = await projectOf(environment)
-      return 'reason' in project ? project : work(project.projectId, ...args)
-    }
-  }
+  const inProject = projectMethod(projectOf)
   /** Entwürfe und Anlegen bleiben beim Nutzer; ein anderer Empfänger erhält den Grund. */
   function ownerOnly<A extends unknown[], T>(
     recipient: Recipient,

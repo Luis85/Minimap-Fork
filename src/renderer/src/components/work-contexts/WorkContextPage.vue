@@ -28,7 +28,8 @@ watch(
 
 <template>
   <div ref="root" class="work-context-page">
-    <WorkContextEditor v-if="id" :id="id" />
+    <!-- Je Stand eine eigene Instanz: Der offene Reiter des vorigen Stands bleibt nicht stehen. -->
+    <WorkContextEditor v-if="id" :key="id" :id="id" />
     <WorkContextOverview v-else />
   </div>
 </template>
