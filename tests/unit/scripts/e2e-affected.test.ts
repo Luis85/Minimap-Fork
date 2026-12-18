@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AREAS,
   CI_PARTS,
+  CI_PART_SECONDS,
   affectedSpecs,
   ciSelection,
   ciSelectionLine,
@@ -154,7 +155,7 @@ describe('ciSelection', () => {
     const spec = 'jobs/07-backlog-steuern/ticket-anlegen.e2e.mjs'
     expect(ciSelection([`tests/e2e/${spec}`], specs, timings)).toEqual({ scope: 'files', files: [spec], parts: 1 })
     const many = ciSelection(['src/renderer/src/sessions/x.ts'], specs, timings)
-    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 30) / 160)))
+    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 30) / CI_PART_SECONDS)))
   })
 
   it('startet keinen leeren Teil: nie mehr Teile als Dateien', () => {
