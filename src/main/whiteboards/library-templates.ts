@@ -51,7 +51,7 @@ interface TemplateSource {
  * Die Datei einer Vorlage, nur direkt im Ordner der Vorlagen und als `.canvas`: Ein Eintrag, der
  * auf ein Board oder anderswohin zeigt, löscht nichts.
  */
-function templateFile(place: WhiteboardPlace, path: string): EntryPath | undefined {
+export function templateFile(place: WhiteboardPlace, path: string): EntryPath | undefined {
   if (!isCanvasEntry(path) || !inTemplateFolder(place.scope, path)) return undefined
   const name = path.slice(TEMPLATE_FOLDER[place.scope].length + 1)
   return name.includes('/') ? undefined : childEntry(TEMPLATE_FOLDER[place.scope], name)
