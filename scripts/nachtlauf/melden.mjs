@@ -8,7 +8,18 @@
 import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, sep } from 'node:path'
-import { LABEL, findingsFromJobs, findingsFromReports, issueKey, planIssues } from '../lib/nachtlauf.mjs'
+import {
+  LABEL,
+  commentsFrom,
+  findingsFromJobs,
+  findingsFromReports,
+  issueKey,
+  jobsFrom,
+  openIssuesFrom,
+  parseJson,
+  planIssues,
+  runInfoFrom
+} from '../lib/nachtlauf.mjs'
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length)
 const dryRun = process.argv.includes('--dry-run')
@@ -24,12 +35,14 @@ if (!run || !/^\d+$/.test(run) || !dir || !repo || (requested !== undefined && !
 /** @param {string[]} args @param {string} [input] */
 const gh = (args, input) => execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 })
 /** @param {string} path */
-const readJson = (path) => readFile(path, 'utf8').then(JSON.parse, () => undefined)
+const readJson = (path) => readFile(path, 'utf8').then(parseJson, () => undefined)
 
-const info = JSON.parse(gh(['api', `repos/${repo}/actions/runs/${run}`]))
-const workflow = String(info.name)
-const attempt = requested ?? String(info.run_attempt ?? 1)
-const runInfo = { id: run, attempt, url: String(info.html_url), workflow, date: String(info.created_at).slice(0, 10) }
+const runInfo = runInfoFrom(parseJson(gh(['api', `repos/${repo}/actions/runs/${run}`])), run, requested)
+if (!runInfo) {
+  console.error(`Lauf ${run}: Die Antwort von GitHub hat nicht Name, Adresse und Datum des Laufs.`)
+  process.exit(1)
+}
+const { workflow, attempt } = runInfo
 
 // Je Artefakt ein Ordner: Bericht und Urteil der E2E-Teile, die Flake-Listen; die übrigen Dateien liest es nicht.
 const files = (await readdir(dir, { recursive: true }).catch(() => []))
@@ -38,45 +51,35 @@ const files = (await readdir(dir, { recursive: true }).catch(() => []))
 const reports = await Promise.all(files.map(async (path) => ({ path, data: await readJson(join(dir, path)) })))
 const { findings, covered } = findingsFromReports(reports, workflow)
 
-const jobs = gh([
-  'api',
-  `repos/${repo}/actions/runs/${run}/attempts/${attempt}/jobs`,
-  '--paginate',
-  '--jq',
-  '.jobs[] | {name, conclusion, steps: [(.steps // [])[] | {name, conclusion}]}'
-])
-  .split('\n')
-  .filter(Boolean)
-  .map((line) => JSON.parse(line))
+const jobs = jobsFrom(
+  gh([
+    'api',
+    `repos/${repo}/actions/runs/${run}/attempts/${attempt}/jobs`,
+    '--paginate',
+    '--jq',
+    '.jobs[] | {name, conclusion, steps: [(.steps // [])[] | {name, conclusion}]}'
+  ])
+)
 findings.push(...findingsFromJobs(jobs, workflow, covered))
 
 // Über REST, nicht `gh issue list`: Das fragt die Suche, die neue Issues erst nach einer Weile findet. Kommentare
 // nur für Issues, deren Fall wieder rot ist (sie zeigen, ob dieser Lauf schon gemeldet ist).
 const keys = new Set(findings.map((one) => one.key))
-const listed = gh([
-  'api',
-  '--paginate',
-  `repos/${repo}/issues?labels=${LABEL}&state=open&per_page=100`,
-  '--jq',
-  '.[] | select(.pull_request | not) | {number, body}'
-])
-  .split('\n')
-  .filter(Boolean)
-  .map((line) => JSON.parse(line))
-const open = listed.map(({ number, body }) => {
-  const text = String(body ?? '')
-  if (!keys.has(issueKey(text) ?? '')) return { number, body: text, comments: [] }
-  const comments = gh([
+const listed = openIssuesFrom(
+  gh([
     'api',
     '--paginate',
-    `repos/${repo}/issues/${number}/comments?per_page=100`,
+    `repos/${repo}/issues?labels=${LABEL}&state=open&per_page=100`,
     '--jq',
-    '.[] | {body}'
+    '.[] | select(.pull_request | not) | {number, body}'
   ])
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
-  return { number, body: text, comments }
+)
+const open = listed.map(({ number, body }) => {
+  if (!keys.has(issueKey(body) ?? '')) return { number, body, comments: [] }
+  const comments = commentsFrom(
+    gh(['api', '--paginate', `repos/${repo}/issues/${number}/comments?per_page=100`, '--jq', '.[] | {body}'])
+  )
+  return { number, body, comments }
 })
 const actions = planIssues(findings, open, runInfo)
 console.log(`${workflow}, Lauf ${run}/${attempt}: ${findings.length} Fälle, ${actions.length} Änderungen.`)

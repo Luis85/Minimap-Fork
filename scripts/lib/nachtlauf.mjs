@@ -355,3 +355,82 @@ export function planIssues(findings, open, run) {
   }
   return actions
 }
+
+const RunSchema = v.object({
+  name: v.string(),
+  run_attempt: v.fallback(v.number(), 1),
+  html_url: v.string(),
+  created_at: v.string()
+})
+
+/**
+ * Der Lauf aus `gh api repos/<repo>/actions/runs/<id>`; ohne `requested` gilt sein letzter Versuch. Eine
+ * unbrauchbare Antwort ergibt `undefined`.
+ * @param {unknown} json
+ * @param {string} id
+ * @param {string | undefined} requested
+ * @returns {RunInfo | undefined}
+ */
+export function runInfoFrom(json, id, requested) {
+  const parsed = v.safeParse(RunSchema, json)
+  if (!parsed.success) return undefined
+  const { name, run_attempt: attempt, html_url: url, created_at: created } = parsed.output
+  return { id, attempt: requested ?? String(attempt), url, workflow: name, date: created.slice(0, 10) }
+}
+
+/**
+ * JSON aus einem Text; unlesbarer Text ergibt `undefined`, keinen Fehler.
+ * @param {string} text
+ * @returns {unknown}
+ */
+export function parseJson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Je Zeile ein JSON-Wert (`gh api --jq`), geprüft am Schema; unlesbare und ungültige Zeilen fallen weg.
+ * @template {v.GenericSchema} S
+ * @param {string} text
+ * @param {S} schema
+ * @returns {v.InferOutput<S>[]}
+ */
+function jsonLines(text, schema) {
+  return text.split('\n').flatMap((line) => {
+    const parsed = v.safeParse(schema, parseJson(line))
+    return parsed.success ? [parsed.output] : []
+  })
+}
+
+const Conclusion = v.fallback(v.nullable(v.string()), null)
+const JobSchema = v.object({
+  name: v.string(),
+  conclusion: Conclusion,
+  steps: v.fallback(v.array(v.object({ name: v.fallback(v.string(), ''), conclusion: Conclusion })), [])
+})
+
+/**
+ * Die Jobs eines Versuchs, je Zeile `{name, conclusion, steps}`.
+ * @param {string} text
+ * @returns {Job[]}
+ */
+export const jobsFrom = (text) => jsonLines(text, JobSchema)
+
+const IssueLine = v.object({ number: v.number(), body: v.fallback(v.string(), '') })
+
+/**
+ * Offene Issues, je Zeile `{number, body}`; ein Issue ohne Text hat `body: null`.
+ * @param {string} text
+ * @returns {{ number: number, body: string }[]}
+ */
+export const openIssuesFrom = (text) => jsonLines(text, IssueLine)
+
+/**
+ * Kommentare eines Issues, je Zeile `{body}`.
+ * @param {string} text
+ * @returns {{ body: string }[]}
+ */
+export const commentsFrom = (text) => jsonLines(text, v.object({ body: v.fallback(v.string(), '') }))

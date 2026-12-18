@@ -9,7 +9,12 @@ import {
   findingsFromReports,
   issueBody,
   issueKey,
+  commentsFrom,
   issueTitle,
+  jobsFrom,
+  openIssuesFrom,
+  parseJson,
+  runInfoFrom,
   planIssues,
   stageOf,
   systemOf,
@@ -287,5 +292,53 @@ describe('Issues planen', () => {
 
   it('kürzt lange Titel', () => {
     expect(issueTitle({ ...finding('macOS'), short: 'x'.repeat(300) })).toHaveLength(200)
+  })
+})
+
+describe('Ausgabe von gh lesen', () => {
+  it('liest den Lauf, ohne Versuch den letzten, und lehnt eine unbrauchbare Antwort ab', () => {
+    const info = {
+      name: 'Electron E2E',
+      run_attempt: 2,
+      html_url: 'https://github.com/o/r/actions/runs/5',
+      created_at: '2026-12-17T03:00:00Z'
+    }
+    expect(runInfoFrom(info, '5', undefined)).toEqual({
+      id: '5',
+      attempt: '2',
+      url: 'https://github.com/o/r/actions/runs/5',
+      workflow: 'Electron E2E',
+      date: '2026-12-17'
+    })
+    expect(runInfoFrom(info, '5', '1')?.attempt).toBe('1')
+    expect(runInfoFrom({ name: 'x' }, '5', undefined)).toBeUndefined()
+    expect(runInfoFrom(parseJson('{kaputt'), '5', undefined)).toBeUndefined()
+  })
+
+  it('liest Jobs zeilenweise und übergeht unlesbare Zeilen', () => {
+    const text = [
+      JSON.stringify({
+        name: 'Linux / Electron (1/3)',
+        conclusion: 'failure',
+        steps: [{ name: 'x', conclusion: 'failure' }]
+      }),
+      '{kaputt',
+      JSON.stringify({ conclusion: 'failure' }),
+      JSON.stringify({ name: 'Wartet', conclusion: null, steps: null }),
+      ''
+    ].join('\n')
+    expect(jobsFrom(text)).toEqual([
+      { name: 'Linux / Electron (1/3)', conclusion: 'failure', steps: [{ name: 'x', conclusion: 'failure' }] },
+      { name: 'Wartet', conclusion: null, steps: [] }
+    ])
+  })
+
+  it('liest offene Issues mit leerem Text statt null und übergeht Zeilen ohne Nummer', () => {
+    const text = [JSON.stringify({ number: 3, body: null }), JSON.stringify({ body: 'x' }), 'null'].join('\n')
+    expect(openIssuesFrom(text)).toEqual([{ number: 3, body: '' }])
+    expect(commentsFrom([JSON.stringify({ body: 'a' }), JSON.stringify({ body: 7 })].join('\n'))).toEqual([
+      { body: 'a' },
+      { body: '' }
+    ])
   })
 })
