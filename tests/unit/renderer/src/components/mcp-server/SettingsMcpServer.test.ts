@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import SettingsMcpServer from '@src/renderer/src/components/mcp-server/SettingsMcpServer.vue'
 import { serverRows } from '@src/renderer/src/settings/mcp-server-rows'
@@ -36,7 +37,13 @@ function snapshot(count: number): McpMonitorSnapshot {
 }
 
 function group(
-  more: { endpoint?: McpEndpointState; count?: number; inbox?: boolean; open?: 'extensions' | 'studio' } = {}
+  more: {
+    endpoint?: McpEndpointState
+    count?: number
+    inbox?: boolean
+    open?: 'extensions' | 'studio'
+    stdio?: readonly object[]
+  } = {}
 ) {
   return mountWithApp(SettingsMcpServer, {
     attach: true,
@@ -50,7 +57,8 @@ function group(
       initiallyOpen: more.open,
       folder: undefined,
       project: { reason: 'folder-not-open' as const },
-      applyProject: async () => ({ ok: true as const })
+      applyProject: async () => ({ ok: true as const }),
+      stdio: more.stdio
     }
   }).wrapper
 }
@@ -145,5 +153,38 @@ describe('Gruppe „MCP-Server“: Abschnitte Endpunkt und Server (mcp-server/07
     const wrapper = group()
     await wrapper.get('[aria-haspopup="dialog"]').trigger('click')
     expect(wrapper.get('#renew-dialog-title').text()).toBe('Token erneuern und 3 Verbindungen trennen?')
+  })
+})
+
+/** Ein Beitrag einer Erweiterung zum Abschnitt *Ohne laufende App (stdio)*, wie die Inbox ihn bringt. */
+const StdioProbe = defineComponent(() => () => h('p', { class: 'stdio-probe' }, 'stdio der Probe'))
+
+describe('Gruppe „MCP-Server“: Abschnitt Ohne laufende App (stdio) (mcp-server/09)', () => {
+  it('steht zuletzt und ist ab Werk zugeklappt; „Anzeigen“ zeigt die Beiträge, „Ausblenden“ klappt zu', async () => {
+    const wrapper = group({ stdio: [StdioProbe] })
+    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
+      'Endpunkt',
+      'Server',
+      'Im Projekt',
+      'Ohne laufende App (stdio)'
+    ])
+    const section = wrapper.get('[data-section="stdio"]')
+    const toggle = section.get('button[aria-expanded]')
+    expect(toggle.text()).toBe('Anzeigen')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(section.find('.stdio-probe').exists()).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.text()).toBe('Ausblenden')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(section.get(`#${toggle.attributes('aria-controls')}`).text()).toBe('stdio der Probe')
+
+    await toggle.trigger('click')
+    expect(section.find('.stdio-probe').exists()).toBe(false)
+  })
+
+  it('ohne Beitrag (die Inbox ist aus) fehlt der Abschnitt', () => {
+    expect(group({ stdio: [] }).find('[data-section="stdio"]').exists()).toBe(false)
+    expect(group().find('[data-section="stdio"]').exists()).toBe(false)
   })
 })

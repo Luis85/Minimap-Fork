@@ -5,7 +5,8 @@
  * `mcpEndpointAutoStart`, `mcpServerExtensions` und `mcpServerInbox`. Nur hier folgt das Fenster dem Endpunkt, und nur
  * solange die Seite zu sehen ist (Q20: kein Zeichen außerhalb der Einstellungen). Die Einrichtung im Projekt (Store
  * `mcp-project`, Ticket 08) liest sie beim Erscheinen und wenn die Umgebung des Fensters wechselt; schreiben tut nur
- * die Bestätigung im Diff.
+ * die Bestätigung im Diff. Den Abschnitt *Ohne laufende App (stdio)* füllen die Erweiterungen, die laufen
+ * (`stdioSettings` im Store `plugin-slots`, Ticket 09; die Inbox ihre MCP-Konfiguration): Die Gruppe kennt keine.
  */
 import { computed, watch } from 'vue'
 import type { McpServerName } from '../../../../shared/mcp/endpoint'
@@ -15,6 +16,7 @@ import { serverRows } from '../../settings/mcp-server-rows'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useMcpEndpointStore } from '../../stores/mcp-endpoint'
 import { useMcpProjectStore } from '../../stores/mcp-project'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSettingsStore } from '../../stores/settings'
 import SettingsMcpServer from '../mcp-server/SettingsMcpServer.vue'
 
@@ -22,6 +24,7 @@ const endpoint = useMcpEndpointStore()
 const settings = useSettingsStore()
 const project = useMcpProjectStore()
 const environments = useEnvironmentStore()
+const slots = usePluginSlotsStore()
 useFollowers([endpoint])
 
 const folder = computed(() => environments.environment?.name)
@@ -56,6 +59,7 @@ function toggle(server: McpServerName, on: boolean): void {
     :folder="folder"
     :project="project.status"
     :apply-project="project.apply"
+    :stdio="slots.stdioSettings"
     @start="endpoint.start"
     @stop="endpoint.stop"
     @update:with-app="(on) => settings.set('mcpEndpointAutoStart', on)"

@@ -4,8 +4,9 @@ import type { ProjectEntryState } from '../../mcp/project-setup'
 
 /**
  * Der MCP-Endpunkt (mcp-server/03): sein Zustand als Wort (Q3) und der eine Hinweis beim Start (Q20). Dazu die Gruppe
- * „MCP-Server“ der Einstellungen (Ticket 07, Clickdummy 02): Abschnitte *Endpunkt*, *Server* und *Im Projekt*
- * (Ticket 08). Der Name der Gruppe ist `settingsPage.groups['mcp-server']`.
+ * „MCP-Server“ der Einstellungen (Ticket 07, Clickdummy 02): Abschnitte *Endpunkt*, *Server*, *Im Projekt*
+ * (Ticket 08) und *Ohne laufende App (stdio)* (Ticket 09). Der Name der Gruppe ist
+ * `settingsPage.groups['mcp-server']`.
  */
 export const mcpServer = {
   /** Je Zustand das Wort; wo ein Port dazugehört, mit ihm. */
@@ -20,7 +21,9 @@ export const mcpServer = {
   /** „Mit der App starten“ traf auf einen belegten Port: einmal je Start, ruhig. */
   startupPortInUse: (port: number) => `MCP-Endpunkt nicht gestartet: Port ${port} belegt`,
   startupPortInUseDetail: 'Einen anderen Port wählst du unter Einstellungen → MCP-Server.',
-  sections: { endpoint: 'Endpunkt', servers: 'Server', project: 'Im Projekt' },
+  sections: { endpoint: 'Endpunkt', servers: 'Server', project: 'Im Projekt', stdio: 'Ohne laufende App (stdio)' },
+  /** Abschnitt *Ohne laufende App (stdio)* (Ticket 09, Q28): zugeklappt, die Teile der Erweiterungen darunter. */
+  stdio: { show: 'Anzeigen', hide: 'Ausblenden' },
   endpoint: {
     state: 'Zustand',
     address: 'Adresse',

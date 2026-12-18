@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Gruppe „MCP-Server“ der Seite Einstellungen (mcp-server/07 aus dem Clickdummy 02, Q19): von oben nach unten
- * *Endpunkt*, *Server* und *Im Projekt* (Ticket 08); *Ohne laufende App (stdio)* (Ticket 09) kommt dazu. Die
- * Gruppe hält keinen Stand außer, welcher Server aufgeklappt ist; alles andere meldet sie nach oben
+ * *Endpunkt*, *Server*, *Im Projekt* (Ticket 08) und zuletzt *Ohne laufende App (stdio)* (Ticket 09). Die Gruppe
+ * hält keinen Stand außer, welcher Server und ob *stdio* aufgeklappt ist; alles andere meldet sie nach oben
  * (`SettingsMcpServerGroup.vue` verbindet sie mit den Stores). Ohne offenen Ordner steht unter *Im Projekt* nur
- * „Kein Ordner offen“ (Q23).
+ * „Kein Ordner offen“ (Q23). *stdio* zeigt, was Erweiterungen beitragen (die Inbox ihre MCP-Konfiguration, Q28), ab
+ * Werk zugeklappt; ohne Beitrag fehlt der Abschnitt.
  */
 import { computed, ref, useId } from 'vue'
 import type { McpEndpointState, McpServerName } from '../../../../shared/mcp/endpoint'
@@ -33,6 +34,8 @@ const props = defineProps<{
   project: ProjectSetupStatus | undefined
   /** Schreibt nach Bestätigung im Diff (Store `mcp-project`). */
   applyProject: (command: ProjectSetupCommand) => Promise<ProjectSetupResult | undefined>
+  /** Die Teile des Abschnitts *stdio* aus den Erweiterungen, die laufen (`stdioSettings`); ohne sie fehlt er. */
+  stdio?: readonly object[] | undefined
   /** Beim Erscheinen: aufgeklappter Server, offene Rückfrage und offener Diff (für den Clickdummy). */
   initiallyOpen?: McpServerRowId | undefined
   asking?: boolean
@@ -52,6 +55,7 @@ const t = useMessages()
 const words = computed(() => t.value.mcpServer.sections)
 const headingId = useId()
 const opened = ref<McpServerRowId | undefined>(props.initiallyOpen)
+const stdioOpen = ref(false)
 const running = computed(() => props.endpoint.state === 'running')
 const projectFiles = computed(() =>
   props.project && 'files' in props.project && props.folder ? props.project.files : undefined
@@ -120,6 +124,23 @@ function disconnect(id: McpServerRowId): void {
       </template>
       <p v-else-if="project || !folder" class="settings-empty">{{ t.mcpServer.project.noFolder }}</p>
     </section>
+    <section v-if="stdio?.length" class="stdio" :aria-labelledby="`${headingId}-stdio`" data-section="stdio">
+      <div class="section-head">
+        <h3 :id="`${headingId}-stdio`">{{ words.stdio }}</h3>
+        <button
+          type="button"
+          class="button quiet"
+          :aria-expanded="stdioOpen"
+          :aria-controls="`${headingId}-stdio-body`"
+          @click="stdioOpen = !stdioOpen"
+        >
+          {{ stdioOpen ? t.mcpServer.stdio.hide : t.mcpServer.stdio.show }}
+        </button>
+      </div>
+      <div v-if="stdioOpen" :id="`${headingId}-stdio-body`" class="stdio-body">
+        <component :is="part" v-for="(part, index) in stdio" :key="index" />
+      </div>
+    </section>
   </div>
 </template>
 
@@ -130,7 +151,22 @@ function disconnect(id: McpServerRowId): void {
 }
 
 .servers,
-.project {
+.project,
+.stdio {
   margin-top: 8px;
+}
+
+/* Kopf von *stdio*: Überschrift links, „Anzeigen“ rechts, wie im Clickdummy abgenommen. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin: 20px 0 4px;
+}
+
+.section-head h3 {
+  margin: 0;
 }
 </style>

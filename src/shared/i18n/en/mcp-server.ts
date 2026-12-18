@@ -11,7 +11,13 @@ export const mcpServer: McpServerMessages = {
   },
   startupPortInUse: (port: number) => `MCP endpoint not started: port ${port} in use`,
   startupPortInUseDetail: 'Choose another port under Settings → MCP servers.',
-  sections: { endpoint: 'Endpoint', servers: 'Servers', project: 'In the project' },
+  sections: {
+    endpoint: 'Endpoint',
+    servers: 'Servers',
+    project: 'In the project',
+    stdio: 'Without the running app (stdio)'
+  },
+  stdio: { show: 'Show', hide: 'Hide' },
   endpoint: {
     state: 'State',
     address: 'Address',

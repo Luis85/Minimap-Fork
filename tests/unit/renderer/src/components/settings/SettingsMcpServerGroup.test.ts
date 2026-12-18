@@ -1,9 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import SettingsMcpServerGroup from '@src/renderer/src/components/settings/SettingsMcpServerGroup.vue'
+import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
+import { mergeSlots } from '@src/renderer/src/frame/plugin-slots'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 
@@ -121,5 +125,24 @@ describe('Einstellungen › MCP-Server (mcp-server/07)', () => {
     wrapper.unmount()
     expect(api.listeners('mcpEndpoint.stateChanged')).toBe(0)
     expect(api.listeners('mcpEndpoint.monitorChanged')).toBe(0)
+  })
+})
+
+describe('Einstellungen › MCP-Server: Ohne laufende App (stdio) (mcp-server/09)', () => {
+  const Probe = defineComponent(() => () => h('p', { class: 'inbox-stdio' }, 'Konfiguration der Inbox'))
+
+  it('zeigt die Beiträge der Erweiterungen zuletzt, zugeklappt; geht die Erweiterung aus, fehlt der Abschnitt', async () => {
+    const { wrapper } = await group()
+    usePluginSlotsStore().parts = [{ id: 'inbox', slots: { ...mergeSlots([]), stdioSettings: [Probe] } }]
+    await flushPromises()
+    const section = wrapper.get('[data-section="stdio"]')
+    expect(wrapper.findAll('section').at(-1)?.attributes('data-section')).toBe('stdio')
+    expect(section.find('.inbox-stdio').exists()).toBe(false)
+    await section.get('button[aria-expanded]').trigger('click')
+    expect(section.get('.inbox-stdio').text()).toBe('Konfiguration der Inbox')
+
+    usePluginStates().setEnabled('inbox', false)
+    await flushPromises()
+    expect(wrapper.find('[data-section="stdio"]').exists()).toBe(false)
   })
 })

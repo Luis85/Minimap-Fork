@@ -9,6 +9,8 @@ export const view = {
     files: 'Protokoll und Dateien',
     diagnosis: 'Diagnose und Wiederherstellung'
   },
+  /** Der Verweis im Abschnitt „MCP und Verbindungen“ auf die Gruppe der Einstellungen (mcp-server/09). */
+  mcpSettings: 'Zu den Einstellungen „MCP-Server“',
   groups: { pinned: 'Angeheftet', needs: 'Braucht dich', running: 'In Arbeit', others: 'Weitere Unterhaltungen' },
   labels: 'Labels',
   labelName: 'Label hinzufügen',
