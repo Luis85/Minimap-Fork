@@ -62,12 +62,11 @@ const board = {
 }
 const boardText = `${JSON.stringify(board, null, '\t')}\n`
 
-async function hashOf(library: ReturnType<typeof setup>, from: 'project' | 'personal', path: string, name: string) {
+async function hashOf(library: ReturnType<typeof setup>, from: 'project' | 'personal', path: string) {
   const preview = await library.transferPreview({
     from: from === 'project' ? projectPlace() : personalPlace,
     to: from === 'project' ? personalPlace : projectPlace(),
-    source: { id: path, path: entryPath(path) },
-    name
+    source: { id: path, path: entryPath(path) }
   })
   if (!('ok' in preview)) throw new Error(`Vorschau gescheitert: ${preview.reason}`)
   return preview.hash
@@ -89,8 +88,7 @@ describe('Vorschau', () => {
     const preview = await library.transferPreview({
       from: projectPlace(),
       to: personalPlace,
-      source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') },
-      name: 'Plan'
+      source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') }
     })
 
     expect(preview).toMatchObject({
@@ -113,8 +111,7 @@ describe('Vorschau', () => {
     const preview = await setup().transferPreview({
       from: projectPlace(),
       to: personalPlace,
-      source: { id: 'docs/weg.canvas', path: entryPath('docs/weg.canvas') },
-      name: 'Weg'
+      source: { id: 'docs/weg.canvas', path: entryPath('docs/weg.canvas') }
     })
     expect(preview).toEqual({ reason: 'missing' })
   })
@@ -124,16 +121,15 @@ describe('Kopieren', () => {
   it('legt eine unabhängige Kopie im Profil an; die Quelle bleibt samt Anheftung', async () => {
     const library = setup()
     await library.setView(projectPlace(), 'all', { pinned: ['docs/plan.canvas'], order: ['docs/plan.canvas'] })
-    const hash = await hashOf(library, 'project', 'docs/plan.canvas', 'Plan privat')
+    const hash = await hashOf(library, 'project', 'docs/plan.canvas')
 
     const result = await library.transfer(
       {
         from: projectPlace(),
         to: personalPlace,
-        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') },
-        name: 'Plan privat'
+        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') }
       },
-      { hash, group: undefined, move: false }
+      { name: 'Plan privat', hash, group: undefined, move: false }
     )
 
     expect(result).toEqual({
@@ -172,11 +168,11 @@ describe('Kopieren', () => {
     }
     await writeFile(join(project, 'vault', 'b.canvas'), JSON.stringify(vaultBoard))
     const library = setup()
-    const hash = await hashOf(library, 'project', 'vault/b.canvas', 'B')
+    const hash = await hashOf(library, 'project', 'vault/b.canvas')
 
     await library.transfer(
-      { from: projectPlace(), to: personalPlace, source: { id: 'b', path: entryPath('vault/b.canvas') }, name: 'B' },
-      { hash, group: undefined, move: false }
+      { from: projectPlace(), to: personalPlace, source: { id: 'b', path: entryPath('vault/b.canvas') } },
+      { name: 'B', hash, group: undefined, move: false }
     )
 
     const doc = JSON.parse(await readFile(personalFile('B'), 'utf8')) as typeof vaultBoard
@@ -187,16 +183,15 @@ describe('Kopieren', () => {
     mkdirSync(join(profileFolder, 'whiteboards'), { recursive: true })
     await writeFile(personalFile('Plan'), '{"nodes":[],"edges":[]}')
     const library = setup()
-    const hash = await hashOf(library, 'project', 'docs/plan.canvas', 'Plan')
+    const hash = await hashOf(library, 'project', 'docs/plan.canvas')
 
     const result = await library.transfer(
       {
         from: projectPlace(),
         to: personalPlace,
-        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') },
-        name: 'plan'
+        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') }
       },
-      { hash, group: undefined, move: true }
+      { name: 'plan', hash, group: undefined, move: true }
     )
 
     expect(result).toEqual({ reason: 'exists' })
@@ -206,17 +201,16 @@ describe('Kopieren', () => {
 
   it('schreibt nichts, wenn sich die Quelle seit der Vorschau geändert hat', async () => {
     const library = setup()
-    const hash = await hashOf(library, 'project', 'docs/plan.canvas', 'Plan')
+    const hash = await hashOf(library, 'project', 'docs/plan.canvas')
     await writeFile(join(project, 'docs', 'plan.canvas'), '{"nodes":[],"edges":[]}')
 
     const result = await library.transfer(
       {
         from: projectPlace(),
         to: personalPlace,
-        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') },
-        name: 'Plan'
+        source: { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') }
       },
-      { hash, group: undefined, move: true }
+      { name: 'Plan', hash, group: undefined, move: true }
     )
 
     expect(result).toEqual({ reason: 'changed' })
@@ -230,7 +224,7 @@ describe('Verschieben', () => {
     mkdirSync(join(profileFolder, 'whiteboards'), { recursive: true })
     await writeFile(personalFile('Idee'), boardText)
     await library.setView(personalPlace, 'all', { pinned: ['Idee.canvas'], order: ['Idee.canvas', 'Anderes.canvas'] })
-    return hashOf(library, 'personal', 'Idee.canvas', 'Idee')
+    return hashOf(library, 'personal', 'Idee.canvas')
   }
 
   it('schreibt das Ziel in die Gruppe, entfernt danach die Quelle und ihre Anheftungen; das Ziel ist nicht angeheftet', async () => {
@@ -245,10 +239,9 @@ describe('Verschieben', () => {
       {
         from: personalPlace,
         to: projectPlace(),
-        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') },
-        name: 'Idee'
+        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') }
       },
-      { hash, group: 'g1', move: true }
+      { name: 'Idee', hash, group: 'g1', move: true }
     )
 
     expect(result).toEqual({
@@ -285,15 +278,37 @@ describe('Verschieben', () => {
       {
         from: personalPlace,
         to: projectPlace(),
-        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') },
-        name: 'Idee'
+        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') }
       },
-      { hash, group: undefined, move: true }
+      { name: 'Idee', hash, group: undefined, move: true }
     )
 
     expect(result).toMatchObject({ ok: true, source: 'remove-failed' })
     expect(await readFile(personalFile('Idee'), 'utf8')).toBe(boardText)
     expect(existsSync(projectFile('Idee'))).toBe(true)
+    expect((await library.library(personalPlace)).views['all']?.pinned).toEqual(['Idee.canvas'])
+  })
+
+  it('entfernt die Quelle nicht, wenn das Ziel beim Zurücklesen abweicht, und lässt kein eigenes Ziel stehen', async () => {
+    const target = '.minimap/whiteboards/Idee.canvas'
+    const garbled: EnvironmentFiles = {
+      ...environmentFiles,
+      readText: async (root, entry, options) => {
+        const read = await environmentFiles.readText(root, entry, options)
+        return entry === target && 'text' in read ? { ...read, text: '{}' } : read
+      }
+    }
+    const library = setup(garbled)
+    const hash = await personalBoard(library)
+
+    const result = await library.transfer(
+      { from: personalPlace, to: projectPlace(), source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') } },
+      { name: 'Idee', hash, group: undefined, move: true }
+    )
+
+    expect(result).toEqual({ reason: 'failed' })
+    expect(existsSync(projectFile('Idee'))).toBe(false)
+    expect(await readFile(personalFile('Idee'), 'utf8')).toBe(boardText)
     expect((await library.library(personalPlace)).views['all']?.pinned).toEqual(['Idee.canvas'])
   })
 
@@ -305,10 +320,9 @@ describe('Verschieben', () => {
       {
         from: personalPlace,
         to: projectPlace(),
-        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') },
-        name: 'Idee'
+        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') }
       },
-      { hash, group: 'weg', move: true }
+      { name: 'Idee', hash, group: 'weg', move: true }
     )
 
     expect(result).toEqual({ reason: 'gone' })
@@ -325,10 +339,9 @@ describe('Verschieben', () => {
       {
         from: personalPlace,
         to: projectPlace(),
-        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') },
-        name: 'Idee'
+        source: { id: 'Idee.canvas', path: entryPath('Idee.canvas') }
       },
-      { hash, group: undefined, move: true }
+      { name: 'Idee', hash, group: undefined, move: true }
     )
 
     const index = JSON.parse(await readFile(join(profileFolder, 'whiteboards-personal.json'), 'utf8')) as {

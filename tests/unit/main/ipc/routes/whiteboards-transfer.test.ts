@@ -46,14 +46,14 @@ afterEach(() => rm(directory, { recursive: true, force: true }))
 describe('Route whiteboards.transfer', () => {
   it('verschiebt ein Projektboard nach der Vorschau ins Profil', async () => {
     const { folder, harness } = route()
-    const source = { from: 'project', path: 'docs/plan.canvas', to: 'personal', name: 'Plan' } as const
+    const source = { from: 'project', path: 'docs/plan.canvas', to: 'personal' } as const
 
     const preview = await harness.call(whiteboards.transferPreview, source, page)
     expect(preview).toMatchObject({ ok: true, replaced: [] })
     if (!('ok' in preview)) return
     const result = await harness.call(
       whiteboards.transfer,
-      { ...source, id: 'docs/plan.canvas', hash: preview.hash, move: true },
+      { ...source, name: 'Plan', id: 'docs/plan.canvas', hash: preview.hash, move: true },
       page
     )
 

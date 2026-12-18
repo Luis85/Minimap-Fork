@@ -9,6 +9,7 @@ import type {
   WhiteboardTransferPreviewResult,
   WhiteboardTransferResult
 } from '@src/shared/contract/whiteboards'
+import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
@@ -27,8 +28,11 @@ afterEach(() => {
 const libraries: Record<WhiteboardScope, WhiteboardLibrary> = {
   project: {
     scope: 'project',
-    boards: [{ id: 'plan', path: 'docs/plan.canvas', name: 'Plan', archived: false }],
-    groups: [],
+    boards: [
+      { id: 'plan', path: 'docs/plan.canvas', name: 'Plan', archived: false },
+      { id: 'frage', path: 'docs/Was nun?.canvas', name: 'Was nun?', archived: false }
+    ],
+    groups: [{ id: 't1', name: 'Team' }],
     templates: [],
     views: { all: { pinned: ['plan'], order: [] } },
     truncated: false
@@ -107,9 +111,9 @@ function mount(answers: Answers = {}) {
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.whiteboard-transfer')
 const confirmButton = () => dialog()!.querySelector<HTMLButtonElement>('button.confirm')!
 
-async function open(wrapper: ReturnType<typeof mount>['wrapper'], label: string): Promise<void> {
+async function open(wrapper: ReturnType<typeof mount>['wrapper'], label: string, id = 'plan'): Promise<void> {
   await flushPromises()
-  await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+  await wrapper.get(`.board-tile[data-id="${id}"]`).trigger('contextmenu')
   const entry = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) =>
     item.textContent?.includes(label)
   )
@@ -141,7 +145,7 @@ describe('Nach „Persönlich“ kopieren', () => {
     const { wrapper, preview } = mount()
     await open(wrapper, 'Nach „Persönlich“ kopieren …')
 
-    expect(preview).toHaveBeenCalledWith({ from: 'project', path: 'docs/plan.canvas', to: 'personal', name: 'Plan' })
+    expect(preview).toHaveBeenCalledWith({ from: 'project', path: 'docs/plan.canvas', to: 'personal' })
     expect(dialog()!.querySelector('h1')?.textContent).toBe('Whiteboard kopieren')
     expect(dialog()!.querySelector('.route')?.textContent).toBe('Projekt → Persönlich')
     expect(dialog()!.querySelector('.target')?.textContent).toBe('Plan.canvas')
@@ -233,6 +237,59 @@ describe('Nach „Persönlich“ kopieren', () => {
 
     expect(confirmButton().disabled).toBe(true)
     expect(dialog()!.querySelector('[role="alert"]')).not.toBeNull()
+  })
+})
+
+describe('Prüfen vor der Übertragung', () => {
+  it('nimmt im selben Dialog einen neuen Namen, wenn der Name der Quelle im Ziel kein gültiger Dateiname ist', async () => {
+    const { wrapper, transfer } = mount()
+    await open(wrapper, 'Nach „Persönlich“ kopieren …', 'frage')
+
+    expect(confirmButton().disabled).toBe(true)
+    expect(dialog()!.textContent).toContain('Kein gültiger Dateiname')
+    await type('Neu')
+    expect(confirmButton().disabled).toBe(false)
+    await submit()
+    expect(transfer).toHaveBeenCalledWith(expect.objectContaining({ path: 'docs/Was nun?.canvas', name: 'Neu' }))
+  })
+
+  it('sperrt bei einem ungeschriebenen Entwurf und fragt keine Vorschau an', async () => {
+    const { wrapper, preview, transfer } = mount()
+    await flushPromises()
+    const settle = vi.spyOn(useCanvasDocumentsStore(), 'settle').mockResolvedValue(false)
+    await open(wrapper, 'Nach „Persönlich“ kopieren …')
+
+    expect(settle).toHaveBeenCalledWith({ scope: 'project', path: 'docs/plan.canvas' })
+    expect(preview).not.toHaveBeenCalled()
+    expect(dialog()!.textContent).toContain('Ungespeicherte Änderungen am Board')
+    expect(confirmButton().disabled).toBe(true)
+    await submit()
+    expect(transfer).not.toHaveBeenCalled()
+  })
+})
+
+describe('Nach „Projekt“ kopieren', () => {
+  it('führt aus Persönlich ins Projekt mit den Gruppen des Projekts und öffnet dort', async () => {
+    const { wrapper, preview, transfer } = mount()
+    useWhiteboardScopeStore().choose('personal')
+    await open(wrapper, 'Nach „Projekt“ kopieren …', 'Notizen.canvas')
+
+    expect(preview).toHaveBeenCalledWith({ from: 'personal', path: 'Notizen.canvas', to: 'project' })
+    expect(dialog()!.querySelector('.route')?.textContent).toBe('Persönlich → Projekt')
+    expect(dialog()!.querySelector('.target')?.textContent).toBe('.minimap/whiteboards/Notizen.canvas')
+    expect([...dialog()!.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'Ohne Gruppe',
+      'Team'
+    ])
+    await submit()
+
+    expect(transfer).toHaveBeenCalledWith(expect.objectContaining({ from: 'personal', to: 'project', move: false }))
+    expect(useWhiteboardScopeStore().scope).toBe('project')
+    expect(useWhiteboardLibraryStore().opened).toEqual({
+      scope: 'project',
+      path: '.minimap/whiteboards/Notizen.canvas',
+      name: 'Notizen'
+    })
   })
 })
 

@@ -99,7 +99,7 @@ export type WhiteboardGroupReason = (typeof WHITEBOARD_GROUP_REASONS)[number]
 export type WhiteboardGroupResult = { ok: true; id: string } | FileProblem | { refused: WhiteboardGroupReason }
 
 /** Die Arten ersetzter Bezüge in der Vorschau einer Übertragung (whiteboards/07). */
-export const REPLACED_KINDS = ['file', 'link', 'session'] as const
+const REPLACED_KINDS = ['file', 'link', 'session'] as const
 
 /** Ein Bezug, der im Ziel ein neutraler Platzhalter wird: Knoten, Art und ein kurzer Name aus der Quelle. */
 export interface ReplacedReference {
@@ -177,13 +177,8 @@ const transferResult = schemaOf<WhiteboardTransferResult>()(
     v.object({ reason: v.picklist([...FILE_REASONS, 'gone']) })
   ])
 )
-/** Quelle und Ziel einer Übertragung: Bereich und Pfad der Quelle, Bereich und Name des Ziels. */
-const transferFields = {
-  from: whiteboardScope,
-  path: filledEntry,
-  to: whiteboardScope,
-  name: v.pipe(name, v.nonEmpty())
-}
+/** Quelle und Ziel einer Übertragung: Bereich und Pfad der Quelle, Bereich des Ziels. */
+const transferFields = { from: whiteboardScope, path: filledEntry, to: whiteboardScope }
 const update = schemaOf<WhiteboardUpdate>()(v.object({ scope: whiteboardScope, path: v.string(), state: canvasState }))
 
 export const whiteboards = {
@@ -230,7 +225,7 @@ export const whiteboards = {
   }),
   /**
    * Die Vorschau einer Übertragung in den anderen Bereich (whiteboards/07): liest die Quelle und
-   * rechnet ihre Bezüge auf das Ziel um, ohne etwas zu schreiben.
+   * rechnet ihre Bezüge auf den Ordner neuer Boards im Ziel um, ohne etwas zu schreiben.
    */
   transferPreview: request('whiteboards.transfer-preview', {
     in: v.object(transferFields),
@@ -245,6 +240,7 @@ export const whiteboards = {
   transfer: request('whiteboards.transfer', {
     in: v.object({
       ...transferFields,
+      name: v.pipe(name, v.nonEmpty()),
       id,
       hash: v.pipe(v.string(), v.maxLength(MAX_PATH)),
       group: v.optional(id),

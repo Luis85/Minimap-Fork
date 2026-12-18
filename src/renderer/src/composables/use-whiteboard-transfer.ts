@@ -90,12 +90,7 @@ export function useWhiteboardTransfer() {
   async function loadPreview(open: TransferRequest): Promise<void> {
     let result: Awaited<ReturnType<typeof api.whiteboards.transferPreview>>
     try {
-      result = await api.whiteboards.transferPreview({
-        from: open.from,
-        path: open.board.path,
-        to: open.to,
-        name: open.board.name
-      })
+      result = await api.whiteboards.transferPreview({ from: open.from, path: open.board.path, to: open.to })
     } catch {
       result = { reason: 'failed' }
     }
