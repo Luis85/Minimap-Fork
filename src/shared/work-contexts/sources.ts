@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import type { SectionRight } from './access'
+import { released, textDigest } from './base-context'
 import type { WorkContextEntry } from './entries'
 import { lifecycleStateSchema, sourceDefault, SOURCE_MODES, type LifecycleState } from './lifecycle'
 import type { SectionLayout } from './structure'
@@ -201,10 +202,6 @@ export function earlierSources(
     })
 }
 
-/** Die Rolle eines Abschnitts für Agenten; ohne Zeile privat (D34). */
-const released = (rights: readonly SectionRight[], section: string) =>
-  (rights.find((right) => right.section === section)?.role ?? 'private') !== 'private'
-
 /**
  * Die Abschnitte einer Fassung, die eine Quelle heute anbieten darf: nach den heutigen Rechten, auch
  * für frühere Fassungen (D25), in der Reihenfolge der Struktur, nur mit Inhalt. Jeder einzeln wählbar.
@@ -235,20 +232,9 @@ export function sourceSections(
 export const selected = (sections: readonly SourceSection[], keys: readonly string[]): SourceSection[] =>
   sections.filter((section) => keys.includes(section.section))
 
-/** FNV-1a über UTF-16-Einheiten, zweimal mit verschiedenem Startwert: kein Schutz, nur Gleichheit. */
-function fnv(text: string, seed: number): string {
-  let hash = seed
-  for (let index = 0; index < text.length; index++) {
-    hash ^= text.charCodeAt(index)
-    hash = Math.imul(hash, 0x01000193) >>> 0
-  }
-  return hash.toString(16).padStart(8, '0')
-}
-
 /** Die Prüfsumme gewählter Abschnitte einer Fassung; gleich in Oberfläche und Hauptprozess. */
 export function sourceDigest(revisionNumber: number, sections: readonly SourceSection[]): string {
-  const text = JSON.stringify([revisionNumber, sections])
-  return fnv(text, 0x811c9dc5) + fnv(text, 0x01000193)
+  return textDigest(JSON.stringify([revisionNumber, sections]))
 }
 
 /** Was der Text braucht: Namen der Arten und die Zeile zu Rolle und Projekt. */

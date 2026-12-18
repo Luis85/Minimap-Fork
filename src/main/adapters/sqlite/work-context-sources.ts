@@ -50,11 +50,30 @@ export const projectPath = (db: DatabaseSync, projectId: string) =>
 const known = (db: DatabaseSync, projectId: string) =>
   !!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)
 
-/** Ist der Stand das Schreibziel der Session: Er wird nie zugleich ihre Quelle (D12). */
+/**
+ * Ist der Stand das Schreibziel der Session: Er wird nie zugleich ihre Quelle (D12). Ziel ist er ab
+ * dem Anhängen (`session_links`, Ticket 58), nicht erst mit der Freigabe beim ersten Versand.
+ */
 const target = (db: DatabaseSync, session: string, contextId: string) =>
   !!db
-    .prepare("SELECT 1 FROM grants WHERE contextId=? AND session=? AND use='target' AND revoked IS NULL")
-    .get(contextId, session)
+    .prepare(
+      "SELECT 1 FROM session_links WHERE session=? AND contextId=? AND role='target' UNION ALL " +
+        "SELECT 1 FROM grants WHERE session=? AND contextId=? AND use='target' AND revoked IS NULL"
+    )
+    .get(session, contextId, session, contextId)
+
+/**
+ * Wird ein Stand Schreibziel der Session (58), endet seine Rolle als ihre Quelle: Verknüpfung,
+ * bestätigte Auswahl und gültige Lesefreigabe entfallen, sonst fände die Prüfung zuerst die
+ * schreibgeschützte Quellfreigabe. Ein Widerruf bleibt stehen (D54), Verwendungen ebenso.
+ */
+export function dropSource(db: DatabaseSync, session: string, contextId: string) {
+  db.prepare("DELETE FROM grants WHERE contextId=? AND session=? AND use='source' AND revoked IS NULL").run(
+    contextId,
+    session
+  )
+  db.prepare('DELETE FROM session_sources WHERE session=? AND contextId=?').run(session, contextId)
+}
 
 const sourceRow = v.object({
   mode: v.picklist(['dynamic', 'fixed']),

@@ -19,6 +19,7 @@ import { nextGeneration, present, read, refuse, rowOf } from './work-context-row
 import { accessOf, exists } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
+import { dropSource } from './work-context-sources'
 
 type Op<K> = Extract<SessionRequest, { op: K }>
 
@@ -60,6 +61,8 @@ export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<
     db.prepare(
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId<>?"
     ).run(at, link.session, id)
+    // Ein Stand ist nie zugleich Ziel und Quelle derselben Session (D12, Ticket 63).
+    dropSource(db, link.session, id)
     const known = db.prepare('SELECT origin FROM session_links WHERE session=? AND contextId=?').get(link.session, id)
     const attached = link.attached ? [link.attached.revision, link.attached.digest] : [null, null]
     if (known)

@@ -8,8 +8,6 @@
  */
 import type { NativeDraft } from '../../shared/contract/native'
 import { messages } from '../../shared/i18n/current'
-import type { NativeReason } from '../../shared/sessions/native-values'
-import type { AgentRecipient } from '../../shared/work-contexts/access'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import {
   sourceAttachment,
@@ -21,39 +19,20 @@ import {
 } from '../../shared/work-contexts/sources'
 import type { Reservation } from '../ports/work-context-sources'
 import type { WorkContextStore } from '../ports/work-context-store'
+import {
+  always,
+  nothing,
+  recipientOf,
+  refusal,
+  MAX_ATTACHMENTS,
+  type ContextGate,
+  type Identity,
+  type Settle
+} from './sessions'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
 type ProjectOf = (environment: string) => Promise<{ projectId: string } | Refusal>
-
-/** Die Identität einer nativen Session, wie ihre Bindung sie bestätigt. */
-interface Identity {
-  sessionId: string
-  providerId: string
-  accountId: string
-}
-
-/** Der Empfänger aus der Bindung; als Agent gilt der Hauptagent der Instanz (Forschung 46). */
-const agentOf = ({ sessionId, providerId, accountId }: Identity): AgentRecipient => ({
-  kind: 'agent',
-  session: sessionId,
-  instance: providerId,
-  agent: providerId,
-  account: accountId
-})
-
-/** Eine native Session, wie der Versand sie sieht. */
-interface Sending {
-  entry: { environment: string }
-  snapshot: Identity
-}
-type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
-/** `allowed`: Die Freigaben gelten unmittelbar vor der Übergabe an den Anbieter noch. */
-type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
-
-interface SourceGate {
-  prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
-}
 
 export interface WorkContextSources {
   sources(environment: string, session: string): Access<SourcesView>
@@ -65,22 +44,8 @@ export interface WorkContextSources {
   /** Bestätigt die gesehene Auswahl für genau diese Session und Identität. */
   prepareSource(environment: string, contextId: string, session: Identity, selection: SourceSelection): Access<true>
   /** Legt bestätigte Quellen dem nächsten gesendeten Auftrag bei (Anschluss an den Versand aus 58). */
-  sourceGate: SourceGate
+  sourceGate: ContextGate
 }
-
-/** Eine Ablehnung des Bestands als Grund des Chats: geändert, nicht erlaubt oder fehlend. */
-function refusal(reply: Refusal): NativeReason {
-  if (reply.reason === 'stale') return 'wrong-request'
-  if (reply.reason === 'denied' || reply.reason === 'relink') return 'permission-required'
-  if (reply.reason === 'not-found' || reply.reason === 'unavailable' || reply.reason === 'no-environment')
-    return 'missing'
-  return reply.reason === 'busy' ? 'busy' : 'storage'
-}
-
-const nothing: Settle = async () => undefined
-const always = async () => true
-/** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
-const MAX_ATTACHMENTS = 8
 
 /** Die Quellen als Anhänge; Dateiverweise bleiben Text, Dateien des Quellprojekts liest niemand. */
 function attach(
@@ -101,13 +66,13 @@ function attach(
   return { ...draft, attachments, references }
 }
 
-function gate(store: WorkContextStore, projectOf: ProjectOf): SourceGate {
+function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return { draft, allowed: always, settle: nothing }
       const { projectId } = project
-      const recipient = agentOf(item.snapshot)
+      const recipient = recipientOf(item.snapshot)
       const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
       if (!('value' in reserved)) return { reason: refusal(reserved) }
       if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: nothing }
@@ -155,7 +120,7 @@ export function sourceMethods(store: WorkContextStore, projectOf: ProjectOf): Wo
     revokeSource: (environment, session, contextId) =>
       inProject(environment, (projectId) => store.revokeSource(projectId, session, contextId)),
     prepareSource: (environment, contextId, session, selection) =>
-      inProject(environment, (projectId) => store.prepareSource(projectId, contextId, agentOf(session), selection)),
+      inProject(environment, (projectId) => store.prepareSource(projectId, contextId, recipientOf(session), selection)),
     sourceGate: gate(store, projectOf)
   }
 }

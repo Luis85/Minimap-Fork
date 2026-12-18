@@ -20,7 +20,7 @@ type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
 type ProjectOf = (environment: string) => Promise<{ projectId: string } | Refusal>
 
 /** Die Identität einer nativen Session, wie ihre Bindung sie bestätigt. */
-type Identity = { sessionId: string; providerId: string; accountId: string }
+export type Identity = { sessionId: string; providerId: string; accountId: string }
 
 /** Der Empfänger aus der Bindung; als Agent gilt der Hauptagent der Instanz (Forschung 46). */
 export const recipientOf = ({ sessionId, providerId, accountId }: Identity): AgentRecipient => ({
@@ -67,22 +67,24 @@ export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf
 }
 
 /** Eine native Session, wie der Versand sie sieht. */
-interface Sending {
+export interface Sending {
   entry: { environment: string }
   snapshot: Identity
 }
 
 /** Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. */
-type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
+export type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
-type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
+export type Prepared =
+  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle }
+  | { reason: NativeReason }
 
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
 }
 
 /** Eine Ablehnung des Bestands als Grund des Chats: geändert, nicht erlaubt oder fehlend. */
-function refusal(reply: Refusal): NativeReason {
+export function refusal(reply: Refusal): NativeReason {
   if (reply.reason === 'stale') return 'wrong-request'
   if (reply.reason === 'denied' || reply.reason === 'relink') return 'permission-required'
   if (reply.reason === 'not-found' || reply.reason === 'unavailable' || reply.reason === 'no-environment')
@@ -90,8 +92,45 @@ function refusal(reply: Refusal): NativeReason {
   return reply.reason === 'busy' ? 'busy' : 'storage'
 }
 
-const nothing: Settle = async () => undefined
-const always = async () => true
+export const nothing: Settle = async () => undefined
+export const always = async () => true
+/** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
+export const MAX_ATTACHMENTS = 8
+
+type Ready = Exclude<Prepared, { reason: NativeReason }>
+
+/**
+ * Mehrere Gates nacheinander auf einem Auftrag (58 Grundkontext, dann 63 Wissensquellen): Jedes
+ * bekommt den Entwurf des vorigen. Lehnt eines ab oder trägt die Endliste mehr Anhänge, als ein
+ * Auftrag darf, ging nichts hinaus: Die schon vorbereiteten geben ihre Vormerkung zurück. Erlaubt ist
+ * der Versand nur, wenn alle ihn unmittelbar davor erlauben; die Antwort erreicht jedes.
+ */
+export function chainGates(gates: readonly ContextGate[]): ContextGate {
+  return {
+    async prepare(item, input) {
+      const ready: Ready[] = []
+      const release = async (reason: NativeReason) => {
+        await Promise.all(ready.map((step) => step.settle({ reason: 'invalid' })))
+        return { reason }
+      }
+      let draft = input
+      for (const gate of gates) {
+        const prepared = await gate.prepare(item, draft)
+        if ('reason' in prepared) return release(prepared.reason)
+        ready.push(prepared)
+        draft = prepared.draft
+      }
+      if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
+      return {
+        draft,
+        allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
+        settle: async (reply) => {
+          await Promise.all(ready.map((step) => step.settle(reply)))
+        }
+      }
+    }
+  }
+}
 
 /** Ohne Bestand der Arbeitsstände geht kein Auftrag mit Kontext hinaus. */
 export function withoutContext(input: NativeDraft): Prepared {
