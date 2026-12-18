@@ -5,6 +5,8 @@
  * Panel „Prototyp“ (zustaende.ts).
  */
 import { computed, reactive, watch } from 'vue'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
+import { footerTexts } from './texte'
 import { useClickdummy } from '@clickdummy/kit'
 import PaneHeader from './PaneHeader.vue'
 import PaneFooter from './PaneFooter.vue'
@@ -42,14 +44,26 @@ function adjust(pane: PaneData): PaneData {
 }
 
 const panes = computed(() => (layouts[state.value] ?? [leftPane, rightPane]).map(adjust))
-const compact = reactive<boolean[]>([])
-watch(
-  state,
-  (name) => {
-    compact.splice(0, compact.length, ...panes.value.map(() => name === 'eingeklappt'))
-  },
-  { immediate: true }
-)
+/**
+ * Jedes Feld merkt sich, ob seine Fußzeile eingeklappt ist; Vorgabe sind zwei Zeilen. Im Clickdummy je Titel in
+ * localStorage („Zurücksetzen“ im Panel leert es), in der App je Feld mit dem Layout des Hauptbereichs.
+ */
+const storageKey = (pane: PaneData): string => `fusszeile:eingeklappt:${pane.title}`
+const compact = reactive<Record<string, boolean>>({})
+const isCompact = (pane: PaneData): boolean =>
+  compact[pane.title] ?? (state.value === 'eingeklappt' || localStorage.getItem(storageKey(pane)) === '1')
+function toggle(pane: PaneData): void {
+  const next = !isCompact(pane)
+  compact[pane.title] = next
+  localStorage.setItem(storageKey(pane), next ? '1' : '0')
+}
+watch(state, () => {
+  for (const title of Object.keys(compact)) delete compact[title]
+})
+
+/** Die Angaben in der Kopfzeile des Fensters: Aufwand des aktiven Feldes, Zahl zur Prüfung im Board. */
+const f = footerTexts()
+const activePane = computed(() => panes.value[0])
 
 const claudeStatusline = computed(() => !workbench.isOn('ohne-claude-statuszeile'))
 
@@ -69,6 +83,14 @@ function statusline(pane: PaneData): string[] {
 </script>
 
 <template>
+  <div class="fenster">
+  <div class="fensterleiste">
+    <span class="ort"><AppIcon name="folder" class="small" />Minimap</span>
+    <span class="angaben">
+      <span v-if="activePane?.effort">{{ f.effort(activePane.effort) }}</span>
+      <a v-if="activePane?.toReview" href="#" @click.prevent><AppIcon name="board" class="small" />{{ f.board(activePane.toReview) }}</a>
+    </span>
+  </div>
   <main class="felder" :style="{ '--count': panes.length }">
     <section v-for="(pane, index) in panes" :key="`${state}-${index}`" class="feld">
       <PaneHeader
@@ -90,19 +112,66 @@ function statusline(pane: PaneData): string[] {
       <PaneFooter
         v-if="pane !== startingPane"
         :pane="pane"
-        :compact="compact[index] ?? false"
+        :compact="isCompact(pane)"
         :language="workbench.language"
-        @toggle="compact[index] = !compact[index]"
+        @toggle="toggle(pane)"
       />
     </section>
   </main>
+  </div>
 </template>
 
 <style scoped>
+.fenster {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* Steht für die rechte Seite der Titelzeile des Fensters (TitleBar.vue), nur mit den neuen Angaben. */
+.fensterleiste {
+  display: flex;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 12px 150px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.fensterleiste .ort,
+.fensterleiste a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fensterleiste .ort {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.fensterleiste .angaben {
+  display: flex;
+  gap: 16px;
+}
+
+.fensterleiste a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.fensterleiste a:hover {
+  color: var(--text);
+}
+
 .felder {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-  height: 100vh;
+  min-height: 0;
   background: var(--base);
 }
 

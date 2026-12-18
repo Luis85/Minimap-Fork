@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Entwurf: die Fußzeile eines Feldes unter dem Terminal, wie eine Statuszeile. Oben, was Minimap weiß
- * (Anbieter, Model, Worktree, Subagents, Ticket, Board); darunter, was Claude Code in seiner eigenen
+ * (Anbieter, Model, Worktree, Subagents, Ticket); darunter, was Claude Code in seiner eigenen
  * Statuszeile zeigt (Kontext, Limits, Kosten), gespiegelt. Fehlt eine Zahl, fehlt ihre Angabe, kein „–“.
  * Die Balken sind neutral: Farbe ist Status (DESIGN.md), ein knappes Limit sagt es mit Zeichen und Wort.
  */
@@ -50,7 +50,6 @@ const meters = computed(() => {
     <div class="row known">
       <ProviderBadge provider-id="claude" compact class="provider" />
       <span v-if="pane.model" class="item model first">{{ pane.model }}</span>
-      <span v-if="pane.effort" class="item effort">{{ f.effort(pane.effort) }}</span>
       <span v-if="pane.worktree" class="item worktree" :title="pane.worktree.branch">
         <AppIcon name="branch" class="small" />
         <bdi class="truncate name">{{ pane.worktree.name }}</bdi>
@@ -61,7 +60,6 @@ const meters = computed(() => {
       <a v-if="pane.ticket" class="item ticket" href="#" :title="pane.ticket.feature" @click.prevent>
         <AppIcon name="ticket" class="small" />{{ pane.ticket.id }}
       </a>
-      <span v-if="pane.toReview" class="item review">{{ f.board(pane.toReview) }}</span>
     </div>
     <div v-if="usage" class="row mirrored">
       <span
@@ -265,16 +263,12 @@ const meters = computed(() => {
 }
 
 .compact .meter,
-.compact .note:not(.tight .note),
-.compact .known .review,
-.compact .known .effort {
+.compact .note:not(.tight .note) {
   display: none;
 }
 
-/* Schmaler: zuerst Board und Aufwand, dann Notizen, Balken und Woche; Statuswort und Kontext bleiben. */
+/* Schmaler: zuerst Commits voraus, dann Notizen, Balken und Woche; Statuswort und Kontext bleiben. */
 @container (max-width: 860px) {
-  .review,
-  .effort,
   .worktree .ahead {
     display: none;
   }
