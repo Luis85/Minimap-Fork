@@ -176,6 +176,10 @@ Quarantäne: Ein Fall, der in zehn Durchgängen seines Systems (zwei Nächte bei
 
 ## Fehler eingrenzen
 
+Ein gescheiterter Fall hinterlässt neben `error-context.md` einen Playwright-Trace (`trace.zip`, testing/112) im Ordner des Falls unter `artifacts/e2e/run-*/playwright/`; er steht im JSON-Bericht als Anhang `trace` und landet in der CI im Diagnose-Artefakt. Das Gerüst (`tests/e2e/support/trace.mjs`) zeichnet jeden Fall in einem eigenen Abschnitt der geteilten App auf und verwirft ihn, wenn der Fall besteht; startet ein Fall die App neu, liegen die Teile als `trace-1.zip`, `trace-2.zip` … daneben. `MINIMAP_E2E_TRACE=0` schaltet die Aufzeichnung ab; die Messungen (Stufe `latenz`, `MINIMAP_E2E_INBOX_BENCH`) zeichnen nur mit `MINIMAP_E2E_TRACE=1` auf. Öffnen: `npx playwright show-trace <pfad>`. [Trace Viewer](https://playwright.dev/docs/trace-viewer)
+
+`npm run ci:fehler -- <pr-nummer|lauf-id>` holt einen roten CI-Lauf auf den Rechner: bei einem Pull Request die letzten roten Läufe seines Head-Commits. Es lädt die Diagnose-Artefakte der roten Jobs mit `gh` nach `artifacts/ci/<lauf>/` und nennt je gescheitertem Fall Datei, Titel, erste Meldung und die Pfade zu `error-context.md` und Trace; rote Jobs ohne Diagnose-Artefakt nennt es mit dem Befehl für ihr Protokoll. `--repo=<besitzer>/<repo>` wählt ein anderes Repository. Ohne `gh` oder ohne Anmeldung (`gh auth login`) endet es mit einer Meldung und Exit-Code 1.
+
 | Symptom | Erster Prüfpunkt |
 | --- | --- |
 | Electron startet nicht | Ausgabe von Playwright und die Zeilen `[main:error]` im Lauf lesen. Playwright startet Electron mit `--inspect` und `--remote-debugging-port`; ist der Fuse `EnableNodeCliInspectArguments` aus, scheitert der Start. [Playwright Electron](https://playwright.dev/docs/api/class-electron) |

@@ -1,0 +1,231 @@
+// Gescheiterte E2E-Fälle eines CI-Laufs für `npm run ci:fehler` (testing/112, scripts/dev/ci-fehler.mjs):
+// welches Ziel gemeint ist, welche Läufe und Jobs rot sind, welches Diagnose-Artefakt
+// (`electron-e2e-diagnostics-<system>-<teil>`, .github/workflows/electron-e2e-plattform.yml) zu einem Job gehört
+// und welche Fälle der JSON-Bericht von Playwright (`<stufe>-<teil>-result.json`) als gescheitert führt.
+// Pur: `gh` und das Dateisystem bedient das Skript.
+import { join } from 'node:path'
+import { firstLine, specsOf } from './flakes.mjs'
+
+/**
+ * @typedef {'missing-target' | 'invalid-target' | 'gh-missing' | 'not-logged-in' | 'not-found' | 'gh-failed'} CiReason
+ * @typedef {{ kind: 'pr' | 'run', id: number }} Target
+ * @typedef {{ databaseId: number, workflowName?: string, status?: string, conclusion?: string, createdAt?: string, url?: string }} RunEntry
+ * @typedef {{ name: string, databaseId: number, conclusion?: string }} JobEntry
+ * @typedef {{ file: string, line: number | undefined, title: string, message: string, contexts: string[], traces: string[] }} FailedCase
+ */
+
+/** Ab dieser Größe ist eine bloße Zahl die ID eines Laufs, darunter die Nummer eines Pull Requests. */
+const RUN_ID_FROM = 1_000_000
+
+/**
+ * Das Ziel: Nummer eines Pull Requests (`68`, `#68`, Link auf `/pull/68`) oder ID eines Laufs
+ * (lange Zahl, Link auf `/actions/runs/<id>`).
+ * @param {string | undefined} text
+ * @returns {Target | { reason: CiReason }}
+ */
+export function parseTarget(text) {
+  const value = (text ?? '').trim()
+  if (!value) return { reason: 'missing-target' }
+  const run = /\/actions\/runs\/(\d+)/.exec(value)
+  if (run) return { kind: 'run', id: Number(run[1]) }
+  const pull = /\/pull\/(\d+)/.exec(value)
+  if (pull) return { kind: 'pr', id: Number(pull[1]) }
+  const number = /^#?(\d+)$/.exec(value)
+  if (!number) return { reason: 'invalid-target' }
+  const id = Number(number[1])
+  return { kind: id >= RUN_ID_FROM ? 'run' : 'pr', id }
+}
+
+/**
+ * Die Läufe eines Commits, die zählen: je Workflow der letzte, davon die roten und die noch laufenden.
+ * @param {unknown} runs
+ * @returns {RunEntry[]}
+ */
+export function chooseRuns(runs) {
+  if (!Array.isArray(runs)) return []
+  /** @type {Map<string, RunEntry>} */
+  const latest = new Map()
+  for (const run of runs) {
+    const name = run?.workflowName ?? ''
+    const known = latest.get(name)
+    if (!known || String(run.createdAt ?? '') > String(known.createdAt ?? '')) latest.set(name, run)
+  }
+  return [...latest.values()].filter((run) => run.status !== 'completed' || run.conclusion === 'failure')
+}
+
+const RED = new Set(['failure', 'cancelled', 'timed_out'])
+
+/**
+ * Die roten Jobs eines Laufs. Abgebrochen zählt mit: So endet ein Job, der seine Zeit überschreitet.
+ * @param {unknown} jobs
+ * @returns {JobEntry[]}
+ */
+export function failedJobs(jobs) {
+  return Array.isArray(jobs) ? jobs.filter((job) => RED.has(job?.conclusion)) : []
+}
+
+/** @param {string} name */
+function shardOf(name) {
+  const shard = /Electron \((\d+)\/\d+\)/.exec(name)
+  if (shard) return shard[1]
+  return /Weitere Electron-Stufen/.test(name) ? 'stages' : undefined
+}
+
+/**
+ * Das Diagnose-Artefakt eines E2E-Jobs, etwa `macOS / Electron (3/3)` oder im Pull Request
+ * `E2E (Linux) / Electron (3/3)` → `electron-e2e-diagnostics-…-3`; für andere Jobs keins.
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+export function diagnosticsArtifact(name) {
+  const shard = shardOf(name)
+  const system = /macos|linux|windows/i.exec(name)?.[0]
+  return shard && system ? `electron-e2e-diagnostics-${system.toLowerCase()}-${shard}` : undefined
+}
+
+/**
+ * Welche Artefakte für die roten Jobs zu laden sind. Ein E2E-Job ohne erkennbares System nimmt alle
+ * Diagnose-Artefakte seines Teils; die übrigen roten Jobs haben keins.
+ * @param {readonly JobEntry[]} jobs
+ * @param {readonly string[]} available
+ * @returns {{ downloads: { job: JobEntry, artifacts: string[] }[], withoutArtifact: JobEntry[] }}
+ */
+export function artifactsFor(jobs, available) {
+  /** @type {{ job: JobEntry, artifacts: string[] }[]} */
+  const downloads = []
+  /** @type {JobEntry[]} */
+  const withoutArtifact = []
+  for (const job of jobs) {
+    const named = diagnosticsArtifact(job.name)
+    const shard = shardOf(job.name)
+    const artifacts =
+      named && available.includes(named)
+        ? [named]
+        : shard
+          ? available.filter((name) => name.startsWith('electron-e2e-diagnostics-') && name.endsWith(`-${shard}`))
+          : []
+    if (artifacts.length) downloads.push({ job, artifacts })
+    else withoutArtifact.push(job)
+  }
+  return { downloads, withoutArtifact }
+}
+
+const MARKER = 'artifacts/e2e/'
+
+/**
+ * Ein Pfad des Runners aus dem Bericht im heruntergeladenen Artefakt: Das Artefakt ist `artifacts/e2e/`.
+ * @param {unknown} ciPath
+ * @param {string} root
+ * @returns {string | undefined}
+ */
+export function localPath(ciPath, root) {
+  if (typeof ciPath !== 'string') return undefined
+  const normal = ciPath.replace(/\\/g, '/')
+  const at = normal.lastIndexOf(MARKER)
+  if (at < 0) return undefined
+  return join(
+    root,
+    ...normal
+      .slice(at + MARKER.length)
+      .split('/')
+      .filter(Boolean)
+  )
+}
+
+/**
+ * @param {any[]} results
+ * @param {string} name
+ * @param {string} root
+ */
+function attachments(results, name, root) {
+  const paths = results
+    .flatMap((result) => (Array.isArray(result?.attachments) ? result.attachments : []))
+    .filter((attachment) => attachment?.name === name)
+    .map((attachment) => localPath(attachment.path, root))
+    .filter((path) => path !== undefined)
+  return [...new Set(paths)]
+}
+
+/**
+ * Die gescheiterten Fälle eines Berichts mit Pfaden im heruntergeladenen Artefakt `root`.
+ * @param {unknown} report
+ * @param {string} root
+ * @returns {FailedCase[]}
+ */
+export function failedCases(report, root) {
+  return specsOf(report).flatMap(({ file, title, spec: entry }) => {
+    // Ein Spec aus dem Bericht: Jedes Feld kann fehlen, darum `?.` und die Prüfungen auf Liste und Zahl.
+    const spec = /** @type {any} */ (entry)
+    return (Array.isArray(spec?.tests) ? spec.tests : [])
+      .filter((/** @type {any} */ test) => test?.status === 'unexpected' || test?.status === 'flaky')
+      .map((/** @type {any} */ test) => {
+        const results = Array.isArray(test.results) ? test.results : []
+        const failed = results.find((/** @type {any} */ result) => result?.error || result?.errors?.length) ?? {}
+        return {
+          file,
+          line: typeof spec.line === 'number' ? spec.line : undefined,
+          title,
+          message: firstLine(failed.error?.message ?? failed.errors?.[0]?.message),
+          contexts: attachments(results, 'error-context', root),
+          traces: attachments(results, 'trace', root)
+        }
+      })
+  })
+}
+
+/**
+ * Die Ausgabe eines Laufs: je roter Job seine Fälle, sonst der Weg zum Protokoll.
+ * @param {{ run: RunEntry, jobs: { job: JobEntry, artifacts: string[], cases: FailedCase[] }[] }} section
+ * @returns {string}
+ */
+export function formatRun({ run, jobs }) {
+  const lines = [`Lauf ${run.databaseId} · ${run.workflowName ?? ''} · ${run.url ?? ''}`]
+  for (const { job, artifacts, cases } of jobs) {
+    lines.push('', `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`)
+    if (!cases.length) {
+      const why = artifacts.length ? 'Kein gescheiterter Fall im Bericht.' : 'Kein Diagnose-Artefakt.'
+      lines.push(`  ${why} Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`)
+    }
+    for (const entry of cases) {
+      lines.push(
+        `  ${entry.file}${entry.line === undefined ? '' : `:${entry.line}`}`,
+        `    ${entry.title}`,
+        `    Meldung: ${entry.message || '(keine)'}`,
+        `    Kontext: ${entry.contexts.join(', ') || 'keiner'}`,
+        `    Trace: ${entry.traces.length ? `${entry.traces.join(', ')} (npx playwright show-trace <pfad>)` : 'keiner'}`
+      )
+    }
+  }
+  return lines.join('\n')
+}
+
+/**
+ * Warum ein Aufruf von `gh` scheiterte.
+ * @param {{ code?: string | undefined, status: number | null, stderr: string }} outcome
+ * @returns {CiReason}
+ */
+export function ghFailure({ code, stderr }) {
+  if (code === 'ENOENT') return 'gh-missing'
+  if (/not logged in|gh auth login|authentication/i.test(stderr)) return 'not-logged-in'
+  if (/HTTP 404|not found|no pull requests? found|could not (?:find|resolve)/i.test(stderr)) return 'not-found'
+  return 'gh-failed'
+}
+
+/** @type {Record<CiReason, string>} */
+const REASONS = {
+  'missing-target': 'Aufruf: npm run ci:fehler -- <pr-nummer|lauf-id> [--repo=<besitzer>/<repo>]',
+  'invalid-target': 'Ziel nicht erkannt: eine PR-Nummer, eine Lauf-ID oder ein Link auf einen von beiden.',
+  'gh-missing':
+    'Die GitHub-CLI `gh` fehlt. Installiere sie (https://cli.github.com) und melde dich mit `gh auth login` an.',
+  'not-logged-in': '`gh` ist nicht angemeldet. Melde dich mit `gh auth login` an.',
+  'not-found': 'GitHub kennt den Pull Request oder Lauf nicht (oder `gh` sieht das Repository nicht).',
+  'gh-failed': '`gh` meldete einen Fehler.'
+}
+
+/**
+ * @param {CiReason} reason
+ * @returns {string}
+ */
+export function reasonText(reason) {
+  return REASONS[reason]
+}

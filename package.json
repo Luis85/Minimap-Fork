@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "live": "node scripts/dev/live.mjs",
+    "ci:fehler": "node scripts/dev/ci-fehler.mjs",
     "dev:web": "vite --config vite.config.web.ts",
     "clickdummy": "node scripts/clickdummy/serve.mjs",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",

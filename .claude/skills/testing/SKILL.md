@@ -66,6 +66,8 @@ Measure free memory and cores before running heavy work side by side. One `check
 
 Done when: every command that applies passed. A failing run goes into the ticket under `## Comments` with its output.
 
+A red E2E case leaves a Playwright trace (`trace.zip`) next to its `error-context.md` under `artifacts/e2e/run-*/playwright/` (`MINIMAP_E2E_TRACE=0` turns it off); open it with `npx playwright show-trace <path>`. For a red CI run, `npm run ci:fehler -- <pr-number|run-id>` downloads the diagnostics of the red jobs to `artifacts/ci/<run>/` and lists each failed case with file, title, first message, context and trace. Details: `docs/electron-testing.md`, "Fehler eingrenzen".
+
 Flaky E2E cases: `retries` stays 0. The nightly flake run (`.github/workflows/flakes.yml`) writes a flake list per case. A case that fails at least twice in ten runs on its system gets a cause ticket and goes into `test.fixme` with the ticket number (`<area>/<NN>`) in the comment right above it (ESLint rule `e2e/fixme-with-ticket`). The ticket takes it out again once the cause is fixed. Details: `docs/electron-testing.md`, "Flakes und Quarantäne".
 
 ## Reviewing tests
