@@ -1,8 +1,8 @@
 /**
  * Endgültiges Löschen im Bestand (Ticket 72; D38, D39, ADR 0028). Eine Transaktion entfernt jede
  * Zeile mit Bezug auf den Stand nach `DELETION_PLAN`, bereinigt Ableitungen anderer Stände, die aus
- * ihm schöpften, und hinterlegt nur die inhaltsfreie Kennung mit Generation. `secure_delete`
- * überschreibt die freien Seiten, ein Checkpoint leert das WAL: Der Inhalt bleibt nicht in der Datei
+ * ihm schöpften, und hinterlegt nur die inhaltsfreie Kennung mit Generation. `secure_delete` (beim
+ * Öffnen gesetzt) überschreibt die freien Seiten, ein Checkpoint leert das WAL: Der Inhalt bleibt nicht in der Datei
  * zurück, soweit SQLite es zusichert. Kopien außerhalb des Bestands (Sicherungen, Exporte) bleiben.
  */
 import type { DatabaseSync } from 'node:sqlite'
@@ -163,7 +163,6 @@ function checkpoint(db: DatabaseSync) {
 }
 
 export function deleteContext(db: DatabaseSync, { projectId, id, scope, at }: Op<'delete-context'>) {
-  db.exec('PRAGMA secure_delete=ON')
   const result = transaction(db, () => {
     const now = exists(db, projectId, id) ? scopeOf(db, id) : undefined
     if (!now) return refuse('not-found')

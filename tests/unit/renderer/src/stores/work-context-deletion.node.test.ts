@@ -60,7 +60,7 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     expect(useNoticesStore().items).toEqual([])
   })
 
-  it('zeigt bei der Session eines gelöschten Schreibziels „Quelle gelöscht“ statt keinem Stand', async () => {
+  it('zeigt bei der Session eines gelöschten Schreibziels „Quelle gelöscht“ und verlangt „Ohne Kontext“', async () => {
     api.answer(contract.workContexts.sessions, () => ({
       value: {
         links: [],
@@ -73,6 +73,9 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
     expect(sessions.composer('s2')).toEqual({ kind: 'none' })
     expect(sessions.attachedFor('s1')).toBeUndefined()
-    expect(sessions.blocks('s1')).toBe(false)
+    expect(sessions.blocks('s1')).toBe(true)
+    api.answer(contract.workContexts.detachSession, () => ({ value: true }))
+    await sessions.detach('s1')
+    expect(api.workContexts.detachSession).toHaveBeenCalledWith({ session: 's1' })
   })
 })

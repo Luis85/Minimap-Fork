@@ -47,7 +47,7 @@ export const sameScope = (shown: DeletionScope, now: DeletionScope): boolean =>
  * früheres Ziel oder Startort, `source` als Wissensquelle. Mit Fassung und Ergebnis der letzten
  * belegten Verwendung, sonst ohne.
  */
-export const DELETED_REF_KINDS = ['target', 'base', 'source'] as const
+const DELETED_REF_KINDS = ['target', 'base', 'source'] as const
 
 export const deletedRefSchema = v.object({
   session: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),

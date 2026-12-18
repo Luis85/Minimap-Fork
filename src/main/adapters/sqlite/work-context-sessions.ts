@@ -20,7 +20,7 @@ import { accessOf, exists } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
 import { dropSource } from './work-context-sources'
-import { deletedRefsOf } from './work-context-deleted-refs'
+import { deletedRefsOf, settleDeletedTarget } from './work-context-deleted-refs'
 
 type Op<K> = Extract<SessionRequest, { op: K }>
 
@@ -64,6 +64,7 @@ export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<
     ).run(at, link.session, id)
     // Ein Stand ist nie zugleich Ziel und Quelle derselben Session (D12, Ticket 63).
     dropSource(db, link.session, id)
+    settleDeletedTarget(db, link.session)
     const known = db.prepare('SELECT origin FROM session_links WHERE session=? AND contextId=?').get(link.session, id)
     const attached = link.attached ? [link.attached.revision, link.attached.digest] : [null, null]
     if (known)
@@ -92,6 +93,7 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? " +
         'WHERE session=? AND contextId IN (SELECT contextId FROM contexts WHERE projectId=?)'
     ).run(at, session, projectId)
+    settleDeletedTarget(db, session)
     return true
   })
 }

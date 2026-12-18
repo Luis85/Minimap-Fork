@@ -11,6 +11,8 @@ import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 import { textDigest } from '@src/shared/work-contexts/base-context'
 import { earlierSources } from '@src/shared/work-contexts/sources'
+import { factKey } from '@src/shared/work-contexts/events'
+import { legacyStore } from './legacy-store'
 
 const facts: CheckoutFacts = { kind: 'git', path: '/a/main', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/main/.git' }
 const SECRET = 'Geheimnis-7f3a9c-vertraulich'
@@ -57,6 +59,21 @@ function referencing(): Map<string, string> {
         if (key['table'] === 'contexts') found.set(table, String(key['from']))
     }
     return found
+  } finally {
+    db.close()
+  }
+}
+
+/** Zeilen je Tabelle mit Bezug auf den Stand, ohne den Löschstand; dazu verletzte Fremdschlüssel. */
+function remnants(path: string, id: string) {
+  const db = new DatabaseSync(path, { readOnly: true })
+  try {
+    const rows = [...referencing()]
+      .filter(([table]) => !TOMBSTONE_TABLES.includes(table))
+      .flatMap(([table, key]) =>
+        db.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${key}=?`).get(id)?.['n'] ? [table] : []
+      )
+    return { rows, broken: db.prepare('PRAGMA foreign_key_check').all() }
   } finally {
     db.close()
   }
@@ -246,8 +263,37 @@ describe('Endgültiges Löschen im Bestand (Ticket 72)', () => {
       await store.attachSession(projectId, context.id, { session: 's1', instance: 'codex', account: 'k', origin: true })
     ).toEqual(notFound)
     expect(await store.linkSource(projectId, 's2', context.id)).toMatchObject({ reason: expect.any(String) })
+    expect(
+      await store.saveDraft(projectId, context.id, {
+        id: crypto.randomUUID(),
+        base: 1,
+        operationId: crypto.randomUUID(),
+        changes: []
+      })
+    ).toEqual(notFound)
+    const late = { kind: 'edit' as const, id: entry.id, text: 'spät' }
+    const as = { recipient: agent, at: 2000 }
+    expect(
+      await store.contribute(projectId, context.id, { operationId: crypto.randomUUID(), base: 1, changes: [late] }, as)
+    ).toMatchObject({ reason: expect.any(String) })
+    const fact = {
+      key: factKey('s1', 'r1', 'test'),
+      kind: 'test' as const,
+      outcome: 'failed' as const,
+      subject: 'npm test',
+      source: 'observed' as const,
+      session: 's1',
+      runId: 'r1',
+      at: 5,
+      text: 'Tests · fehlgeschlagen'
+    }
+    expect(await store.recordFact(projectId, fact, { contextId: context.id })).toEqual({
+      value: { kind: 'unassigned' }
+    })
+    expect(await store.settleContext(projectId, context.id, 's1', 'c1', 'sent')).toEqual(notFound)
     expect(valueOf(await store.list(projectId))).toEqual([])
     await store.close()
+    expect(remnants(path, context.id)).toEqual({ rows: [], broken: [] })
   })
 
   it('bereinigt Ableitungen anderer Stände und behält nur einen freigegebenen redigierten Text ohne Prüfsumme', async () => {
@@ -324,13 +370,24 @@ describe('Endgültiges Löschen im Bestand (Ticket 72)', () => {
       { contextId: gone.id, revision: 1, outcome: 'unclear' }
     ])
     expect(JSON.stringify([links, view])).not.toContain('Vertraulich')
+    // Ein neues Ziel macht das gelöschte zum früheren Bezug; am Eingabefeld steht es nicht mehr.
+    valueOf(
+      await store.attachSession(projectId, home.id, { session: 's1', instance: 'codex', account: 'k', origin: false })
+    )
+    expect(valueOf(await store.sessionLinks(projectId)).deleted).toMatchObject([{ session: 's1', kind: 'base' }])
     await store.close()
+    expect(remnants(path, gone.id)).toEqual({ rows: [], broken: [] })
   })
 
   it('lässt den Inhalt weder in der Datei noch im WAL zurück', async () => {
     const store = storeAt(path)
     const projectId = await project(store)
     const context = await made(store, projectId, 'Spur')
+    // Auch ein früher verworfener Entwurf bleibt nicht in freien Seiten stehen.
+    const draftId = crypto.randomUUID()
+    const changes = [{ kind: 'edit' as const, id: entry.id, text: `${SECRET} Entwurf` }]
+    valueOf(await store.saveDraft(projectId, context.id, { id: draftId, base: 1, operationId: draftId, changes }))
+    valueOf(await store.discardDraft(projectId, context.id, draftId))
     const scope = valueOf(await store.deletionScope(projectId, context.id))
     valueOf(await store.deleteContext(projectId, context.id, scope))
     const bytes = async (file: string) => (await readFile(file).catch(() => Buffer.alloc(0))).toString('latin1')
@@ -338,5 +395,23 @@ describe('Endgültiges Löschen im Bestand (Ticket 72)', () => {
     expect(await bytes(path + '-wal')).not.toContain(SECRET)
     await store.close()
     expect(await bytes(path)).not.toContain(SECRET)
+  })
+
+  it('hebt einen Bestand der Fassung davor an und löscht danach einen alten Stand vollständig', async () => {
+    const step = SCHEMA_STEPS.findIndex((sqls) => sqls.some((sql) => sql.startsWith('CREATE TABLE deletions')))
+    const known = { ...facts, kind: 'git' as const }
+    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, step), known, [entry])
+    const store = storeAt(path)
+    const scope = valueOf(await store.deletionScope(projectId, id))
+    expect(scope).toMatchObject({ revision: 1, revisions: 1 })
+    valueOf(await store.deleteContext(projectId, id, scope))
+    await store.close()
+    const again = storeAt(path)
+    expect(await again.read(projectId, id)).toEqual({ reason: 'not-found' })
+    await again.close()
+    const check = new DatabaseSync(path, { readOnly: true })
+    expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_STEPS.length })
+    check.close()
+    expect(remnants(path, id)).toEqual({ rows: [], broken: [] })
   })
 })

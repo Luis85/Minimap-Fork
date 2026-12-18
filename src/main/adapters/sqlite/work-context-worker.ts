@@ -178,6 +178,8 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
         connection = opened.db
+        // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
+        connection.exec('PRAGMA secure_delete=ON')
       }
       return execute(connection, request)
     } catch (error) {

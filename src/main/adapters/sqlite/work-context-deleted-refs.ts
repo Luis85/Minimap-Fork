@@ -15,3 +15,11 @@ export function deletedRefsOf(db: DatabaseSync, owner: string, kinds: readonly D
     .all(owner, ...kinds)
     .flatMap((row) => rowOf(deletedRefSchema, present(row)) ?? [])
 }
+
+/**
+ * Die Session hat ein neues Ziel gewählt oder ist ohne Kontext weiter: Das gelöschte Schreibziel wird
+ * früherer Bezug und erscheint nicht mehr am Eingabefeld.
+ */
+export function settleDeletedTarget(db: DatabaseSync, session: string) {
+  db.prepare("UPDATE OR REPLACE deleted_refs SET kind='base' WHERE session=? AND kind='target'").run(session)
+}

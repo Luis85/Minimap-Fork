@@ -116,7 +116,8 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** Offene Wahl, geänderter oder widerrufener Anhang: kein ungeprüfter Versand. */
   function blocks(session: string): boolean {
     const shown = composer(session)
-    if (shown.kind === 'choice') return true
+    // Ein gelöschtes Schreibziel verlangt eine Entscheidung wie im Clickdummy: ohne Kontext weiter.
+    if (shown.kind === 'choice' || shown.kind === 'removed') return true
     return shown.kind === 'link' && !!shown.link.attached && shown.relation.kind !== 'attached'
   }
 
@@ -142,7 +143,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** „Ohne Kontext“ oder Anhang entfernen: Startort bleibt, nichts wird belegt. */
   async function detach(session: string) {
     choices.delete(session)
-    if (!targetOf(session)) return true
+    if (!targetOf(session) && composer(session).kind !== 'removed') return true
     return settle(api.workContexts.detachSession({ session }))
   }
   /** Nach einer Änderung die heutige Fassung neu anhängen; gesendet wird erst mit dem nächsten Auftrag. */
