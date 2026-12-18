@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tokensCss } from '@src/shared/studio/design-tokens'
+import { TOKENS_HEADER, tokenBlockHeader } from '@src/shared/studio/design-tokens'
 import { placeTokenBlock, tokenBlock, tokenBlockInner, withoutTokenBlock } from '@src/shared/studio/token-block'
 
 const ds = 'ds-01m9ka00000000000a'
@@ -21,9 +22,13 @@ const placed = (html: string, system = ds) => {
 }
 
 describe('Token-Block im Prototyp (design-systems/08, D16)', () => {
-  it('der Block trägt genau den Text der tokens.css', () => {
-    expect(tokenBlock(ds, css)).toBe(`<style data-design-system="${ds}">\n${css}</style>`)
-    expect(tokenBlockInner('a\nb')).toBe('\na\nb\n')
+  it('der Block trägt den Text der tokens.css, mit eigener Kopfzeile statt „diese Datei“', () => {
+    const own = css.replace(TOKENS_HEADER, tokenBlockHeader(ds))
+    expect(own).not.toBe(css)
+    expect(tokenBlockHeader(ds)).toContain(`${ds}/DESIGN.md`)
+    expect(tokenBlockHeader(ds)).not.toContain('diese Datei')
+    expect(tokenBlock(ds, css)).toBe(`<style data-design-system="${ds}">\n${own}</style>`)
+    expect(tokenBlockInner('a\nb', ds)).toBe('\na\nb\n')
   })
 
   it('ersetzt nur den Inhalt des Blocks, der Rest bleibt Byte für Byte', () => {
@@ -52,7 +57,7 @@ describe('Token-Block im Prototyp (design-systems/08, D16)', () => {
     const html = `<head><STYLE media="screen" Data-Design-System="${ds}" nonce='a>b'>alt</Style ></head>`
     const { text } = placed(html)
     expect(text).toBe(
-      `<head><STYLE media="screen" data-design-system="${ds}" nonce='a>b'>${tokenBlockInner(css)}</Style ></head>`
+      `<head><STYLE media="screen" data-design-system="${ds}" nonce='a>b'>${tokenBlockInner(css, ds)}</Style ></head>`
     )
   })
 

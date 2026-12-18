@@ -80,13 +80,13 @@ describe('Zeilen des Abschnitts „Designsysteme“ (design-systems/05, D36)', (
     expect(designSystemRows({ ...snapshot, tokensWaiting: [] }, entries, [])[0]).toMatchObject({ tokensWaiting: 0 })
   })
 
-  it('ohne Session „Keine Session“, ohne Datei nicht zu öffnen; ein unlesbarer Name zeigt die ID des Ordners', () => {
+  it('ohne Session „ohne Session“, ohne Datei nicht zu öffnen; ein unlesbarer Name zeigt die ID des Ordners', () => {
     const [row] = designSystemRows({ default: null, systems: [system(portal)] }, [], [])
     expect(row).toMatchObject({
       name: portal,
       isDefault: false,
       recordId: undefined,
-      session: 'Keine Session',
+      session: 'ohne Session',
       hasSession: false,
       statusWord: undefined,
       linked: 0,
@@ -133,7 +133,7 @@ const row = (name: string, fields: Partial<DesignSystemRow> = {}): DesignSystemR
   id: `ds-${name}`,
   name,
   isDefault: false,
-  session: 'Keine Session',
+  session: 'ohne Session',
   hasSession: false,
   linked: 0,
   changed: 0,

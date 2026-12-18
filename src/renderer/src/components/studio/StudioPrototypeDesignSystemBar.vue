@@ -40,7 +40,7 @@ const wordText = computed((): Record<BarWord, string> => {
     sent: state.sent,
     changed: applyWords.value.changed,
     held: state.held,
-    'no-session': words.value.noSession,
+    'no-session': t.value.studio.noSession,
     'tokens-waiting': words.value.tokensWaiting
   }
 })

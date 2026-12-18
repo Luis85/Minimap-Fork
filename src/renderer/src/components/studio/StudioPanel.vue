@@ -195,7 +195,7 @@ defineExpose({ focusList, showAddMenu, addMenu })
   white-space: normal;
 }
 .heading {
-  padding: 0 12px 6px 20px;
+  padding: 0 12px 6px 16px;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);

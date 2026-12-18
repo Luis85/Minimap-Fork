@@ -1,4 +1,5 @@
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { TOKENS_HEADER, tokenBlockHeader } from '@src/shared/studio/design-tokens'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -230,7 +231,8 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     listed = { 's-liste': 'free' }
     await vi.waitFor(() => expect(last()?.tokensWaiting).toEqual([]), settled)
     const written = await readFile(join(env, 'proto', 'liste.html'), 'utf8')
-    expect(written).toContain(`<style data-design-system="${second}">\n${await tokensOf(second)}</style>\n</head>`)
+    const own = (await tokensOf(second)).replace(TOKENS_HEADER, tokenBlockHeader(second))
+    expect(written).toContain(`<style data-design-system="${second}">\n${own}</style>\n</head>`)
     expect(written.replace(/<style[\s\S]*<\/style>\n/u, '')).toBe(html)
   })
 

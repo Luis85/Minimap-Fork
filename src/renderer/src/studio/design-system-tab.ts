@@ -95,7 +95,7 @@ export function linkedPrototypeRows(
     ({ prototype, relation, tokensWaiting: waits }): LinkedPrototypeRow => {
       const { session, status, statusWord, hasSession, name } = studioRow(prototype, sessions)
       const state: LinkedState = relation === 'changed' ? 'changed' : waits ? 'tokens-waiting' : 'current'
-      const title = hasSession ? session : m().studio.designSystems.noSession
+      const title = hasSession ? session : m().studio.noSession
       return { id: prototype.id, name, state, session: title, status, statusWord, hasSession }
     }
   )

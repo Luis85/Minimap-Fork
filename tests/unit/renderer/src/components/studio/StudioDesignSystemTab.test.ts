@@ -196,7 +196,7 @@ describe('Spalte neben der Musterseite (design-systems/07, D25)', () => {
     expect(rows[1]!.find('.session-title').text()).toBe('Rechnungen bauen')
     expect(rows[1]!.find('.status-word').text()).not.toBe('')
     expect(rows[1]!.find('.status-dot').exists()).toBe(true)
-    expect(rows[0]!.find('.session-title').text()).toBe('Keine Session')
+    expect(rows[0]!.find('.session-title').text()).toBe('ohne Session')
     expect(rows[0]!.find('.status-dot').exists()).toBe(false)
     await rows[3]!.find('button.open').trigger('click')
     await flushPromises()

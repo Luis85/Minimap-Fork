@@ -85,7 +85,7 @@ describe('Abschnitt „Designsysteme“ (design-systems/05, D14, D31, D36)', () 
     expect(rows[0]!.text()).toContain('1 geändert')
     expect(rows[0]!.attributes('title')).toBe('1 Prototyp')
     expect(rows[1]!.text()).not.toContain('Standard')
-    expect(rows[1]!.text()).toContain('Keine Session')
+    expect(rows[1]!.text()).toContain('ohne Session')
   })
 
   it('zeigt „Tokens ungültig“ mit Grund, „Im Worktree geändert“ mit Namen und die verknüpfte Datei', async () => {

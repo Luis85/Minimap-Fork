@@ -55,7 +55,6 @@ export function designSystemRows(
   entries: readonly StudioEntry[],
   sessions: readonly Session[]
 ): DesignSystemRow[] {
-  const words = m().studio.designSystems
   const prototypes = entries.filter(isEditable)
   const rows = snapshot.systems.map((system): DesignSystemRow => {
     const record = designSystemRecordOf(prototypes, system.id)
@@ -66,7 +65,7 @@ export function designSystemRows(
       name: system.name ?? system.id,
       isDefault: system.id === snapshot.default,
       recordId: record?.id,
-      session: session?.hasSession ? session.session : words.noSession,
+      session: session?.hasSession ? session.session : m().studio.noSession,
       status: session?.status,
       statusWord: session?.statusWord,
       hasSession: !!session?.hasSession,

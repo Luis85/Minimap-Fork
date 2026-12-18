@@ -80,7 +80,7 @@ function cancel(): void {
             <span v-if="row?.hasSession" class="status-label">
               <span class="status-dot" aria-hidden="true"></span>{{ row.session }} · {{ row.statusWord }}
             </span>
-            <span v-else>{{ words.noSession }}</span>
+            <span v-else>{{ t.studio.noSession }}</span>
           </dd>
         </dl>
         <template v-if="affected.length">

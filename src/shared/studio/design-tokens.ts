@@ -11,6 +11,10 @@ import type { DesignTokens, TokenValue } from './design-system'
 export const TOKENS_HEADER =
   '/* Erzeugt von Minimap aus DESIGN.md. Nicht von Hand ändern: Minimap schreibt diese Datei bei jeder Änderung neu. */'
 
+/** Die erste Zeile des Token-Blocks in einem Prototyp: Dort ersetzt Minimap einen Block, nicht die Datei. */
+export const tokenBlockHeader = (designSystem: string): string =>
+  `/* Erzeugt von Minimap aus ${designSystem}/DESIGN.md. Nicht von Hand ändern: Minimap ersetzt diesen Block bei jeder Änderung. */`
+
 /** `fontFamily`, `line_height` → `font-family`, `line-height`. */
 function kebab(key: string): string {
   return key

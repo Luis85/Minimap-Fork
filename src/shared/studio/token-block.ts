@@ -11,6 +11,7 @@
  * Kommentare und Skripte versteht die Suche nicht; sie läuft linear.
  */
 import type { Refused } from '../file-problem'
+import { TOKENS_HEADER, tokenBlockHeader } from './design-tokens'
 
 /** Das Attribut, das den Block markiert. */
 const TOKEN_BLOCK_ATTRIBUTE = 'data-design-system'
@@ -99,15 +100,22 @@ function lineEnding(html: string): string {
   return first > 0 && html[first - 1] === '\r' ? '\r\n' : '\n'
 }
 
-/** Der Inhalt des Blocks: der Text der `tokens.css` in eigenen Zeilen, mit dem Zeilenende der Datei. */
-export function tokenBlockInner(css: string, eol = '\n'): string {
-  const body = css.endsWith('\n') ? css : `${css}\n`
+/**
+ * Der Inhalt des Blocks: der Text der `tokens.css` in eigenen Zeilen, mit dem
+ * Zeilenende der Datei. Ihre Kopfzeile („diese Datei“) wird durch die des
+ * Blocks ersetzt.
+ */
+export function tokenBlockInner(css: string, designSystem: string, eol = '\n'): string {
+  const own = css.startsWith(`${TOKENS_HEADER}\n`)
+    ? tokenBlockHeader(designSystem) + css.slice(TOKENS_HEADER.length)
+    : css
+  const body = own.endsWith('\n') ? own : `${own}\n`
   return `\n${body}`.replace(/\r?\n/gu, eol)
 }
 
 /** Der ganze Block für `designSystem`. */
 export function tokenBlock(designSystem: string, css: string, eol = '\n'): string {
-  return `<style ${TOKEN_BLOCK_ATTRIBUTE}="${designSystem}">${tokenBlockInner(css, eol)}</style>`
+  return `<style ${TOKEN_BLOCK_ATTRIBUTE}="${designSystem}">${tokenBlockInner(css, designSystem, eol)}</style>`
 }
 
 /** Fügt einen neuen Block ein: vor `</head>`, sonst hinter `<html …>`, sonst hinter `<!DOCTYPE …>` oder vorn. */
@@ -132,7 +140,7 @@ export function placeTokenBlock(html: string, designSystem: string, css: string)
   const found = findBlocks(html)
   if ('reason' in found) return found
   const eol = lineEnding(html)
-  const inner = tokenBlockInner(css, eol)
+  const inner = tokenBlockInner(css, designSystem, eol)
   const block = found[0]
   if (!block) return { text: insertBlock(html, tokenBlock(designSystem, css, eol), eol), changed: true }
   const mark = ` ${TOKEN_BLOCK_ATTRIBUTE}="${designSystem}"`

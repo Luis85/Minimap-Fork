@@ -81,12 +81,12 @@ describe('Designsystem löschen (design-systems/12, D15, D34)', () => {
     expect(wrapper.get('[data-delete-submit]').classes()).toContain('danger')
   })
 
-  it('ohne Prototypen: keine Auswahl, Fokus auf „Abbrechen“, „Keine Session“ als Wort', async () => {
+  it('ohne Prototypen: keine Auswahl, Fokus auf „Abbrechen“, „ohne Session“ als Wort', async () => {
     const { wrapper } = await open([entry(record, 'Marketing', { ...designRecord, session: undefined })])
     expect(wrapper.find('[data-delete-target]').exists()).toBe(false)
     expect(wrapper.find('[data-delete-affected]').exists()).toBe(false)
     expect(wrapper.get('[data-delete-cancel]').attributes('autofocus')).toBeDefined()
-    expect(wrapper.get('[data-delete-session]').text()).toBe('Keine Session')
+    expect(wrapper.get('[data-delete-session]').text()).toBe('ohne Session')
   })
 
   it('„Löschen“ geht über den Store mit Ziel, Datei und den gelesenen Ständen; danach schließt der Dialog', async () => {

@@ -16,7 +16,6 @@ export const designSystems = {
   /** design-systems/08 (D23, D32): Der Token-Block eines Prototyps wartet auf eine freie Session. */
   tokensWaiting: 'Tokens warten',
   inWorktree: 'Im Worktree geändert',
-  noSession: 'Keine Session',
   unset: 'Nicht eingerichtet',
   setUp: 'Einrichten …',
   setUpLabel: (path: string) => `${path} einrichten`,

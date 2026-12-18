@@ -83,7 +83,7 @@ describe('Designsystem als Tab (design-systems/07)', () => {
     ])
     expect(rows[1]).toMatchObject({ session: 'Rechnungen bauen', status: 'needs-you', hasSession: true })
     expect(rows[1]!.statusWord).toBeTruthy()
-    expect(rows[0]).toMatchObject({ session: 'Keine Session', hasSession: false, statusWord: undefined })
+    expect(rows[0]).toMatchObject({ session: 'ohne Session', hasSession: false, statusWord: undefined })
   })
 
   it('zählt als „nicht übernommen“ nur „Designsystem geändert“', () => {
