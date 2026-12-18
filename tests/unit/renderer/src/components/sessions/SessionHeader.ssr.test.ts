@@ -62,6 +62,6 @@ describe('SessionHeader', () => {
     const without = await renderHtml(SessionHeader, { sessionId: 's1', sessions: [session()] })
     const withTakeOver = await renderHtml(SessionHeader, { sessionId: 's1', sessions: [session()], takeOver: true })
     expect(without).not.toContain('Übernehmen')
-    expect(withTakeOver).toContain('<button type="button" class="button">Übernehmen</button>')
+    expect(withTakeOver).toContain('<button type="button" class="button take-over">Übernehmen</button>')
   })
 })

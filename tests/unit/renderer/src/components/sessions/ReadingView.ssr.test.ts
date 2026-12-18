@@ -19,14 +19,14 @@ describe('ReadingView', () => {
     expect(html).toContain('<div class="chat" tabindex="0" aria-label="Verlauf">')
     expect(html).toContain('<p class="loading-notice notice" role="status">')
     expect(html).not.toContain('class="banner')
-    expect(html).not.toContain('<button type="button" class="button">Übernehmen</button>')
+    expect(html).not.toContain('<button type="button" class="button take-over">Übernehmen</button>')
   })
 
   it('erklärt im Terminal, wie die Session übernommen wird', async () => {
     const html = await renderHtml(ReadingView, { sessionId: 's1', sessions: [session({ location: 'terminal' })] })
     expect(html).toContain('Im Terminal')
     expect(html).toMatch(/<code[^>]*>\/bg<\/code>/)
-    expect(html).toContain('<button type="button" class="button">Übernehmen</button>')
+    expect(html).toContain('<button type="button" class="button take-over">Übernehmen</button>')
   })
 
   it('nennt die App, in der die Session läuft, statt Übernehmen anzubieten', async () => {
@@ -36,7 +36,7 @@ describe('ReadingView', () => {
     })
     expect(html).toContain('In VS Code')
     expect(html).not.toContain('class="button copy small"')
-    expect(html).not.toContain('<button type="button" class="button">Übernehmen</button>')
+    expect(html).not.toContain('<button type="button" class="button take-over">Übernehmen</button>')
   })
 
   it('hat unten dieselbe Fußzeile wie das Terminal, die Subagents nur in ihrer eigenen Zeile (sessions/65)', async () => {

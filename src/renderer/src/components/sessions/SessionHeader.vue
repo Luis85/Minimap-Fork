@@ -108,7 +108,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
       >
       <div class="actions">
         <NativeTerminalLink :id="sessionId" />
-        <button v-if="takeOver" type="button" class="button" @click="$emit('take-over')">
+        <button v-if="takeOver" type="button" class="button take-over" @click="$emit('take-over')">
           {{ t.environment.sessionHeader.takeOver }}
         </button>
         <ResumeButton :session="session" />
@@ -165,7 +165,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   min-width: 0;
 }
 
-/* Wird es eng, kürzt zuerst der Titel, das Statuswort erst ganz zuletzt. */
+/* Wird es eng, kürzt nur der Titel: Das Statuswort bleibt ganz, dafür fallen vorher Knöpfe weg. */
 .title {
   display: flex;
   flex: 0 100 auto;
@@ -187,12 +187,9 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
 }
 
 .status-word {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
   color: var(--status-color, var(--muted));
   font-size: var(--text-s);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -246,6 +243,16 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   white-space: nowrap;
 }
 
+/*
+ * „Übernehmen“ hat kein Zeichen: Im schmalen Feld fällt es weg, damit das Statuswort ganz bleibt.
+ * Dasselbe Kopieren von `/bg` bietet die Leseansicht darunter (HandoverPanel.vue).
+ */
+@container (max-width: 520px) {
+  .actions .take-over {
+    display: none;
+  }
+}
+
 /* „Fortsetzen“ nur noch als Zeichen: Der Name verdrängt sonst den Titel. */
 @container (max-width: 390px) {
   .bar-content {
@@ -272,10 +279,13 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   }
 }
 
-/* Ganz schmal: Die Knöpfe rücken zusammen, Titel und Statuswort kürzen weiter. */
+/* Ganz schmal (ein Feld hat mindestens 240 px): Die Knöpfe rücken zusammen, das Zeichen vor dem Titel fällt weg. */
 @container (max-width: 245px) {
   .bar-content {
     gap: 4px;
+  }
+  .title > :not(bdi) {
+    display: none;
   }
   .actions {
     gap: 2px;
