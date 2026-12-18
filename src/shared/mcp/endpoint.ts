@@ -11,6 +11,12 @@ export const MCP_ENDPOINT_DEFAULT_PORT = 47615
 export const MCP_ENDPOINT_MIN_PORT = 1024
 export const MCP_ENDPOINT_MAX_PORT = 65535
 
+/**
+ * So lange hält der Endpunkt eine MCP-Sitzung ohne jede Anfrage und ohne offenen Strom (GET), dann schließt er sie wie
+ * „Verbindungen trennen“: Ein Client, der ohne `DELETE` ging (abgestürzt, beendet), steht nicht ewig in der Liste.
+ */
+export const MCP_SESSION_IDLE_MS = 30 * 60 * 1000
+
 /** Die Variablen, die Minimap in die Umgebung seiner Terminals und Sessions setzt (Q9). */
 export const MCP_TOKEN_VARIABLE = 'MINIMAP_MCP_TOKEN'
 export const MCP_PORT_VARIABLE = 'MINIMAP_MCP_PORT'

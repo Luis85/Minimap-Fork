@@ -5,7 +5,7 @@
  */
 import { request as httpRequest, type IncomingHttpHeaders } from 'node:http'
 import { createServer, type Server as NetServer } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
@@ -17,6 +17,7 @@ import type {
   McpToolCall,
   McpToolServer
 } from '@src/main/ports/mcp-endpoint'
+import { MCP_SESSION_IDLE_MS } from '@src/shared/mcp/endpoint'
 
 const opened: McpListening[] = []
 const blockers: NetServer[] = []
@@ -56,7 +57,10 @@ interface Reply {
   body: string
 }
 
-function send(port: number, options: { method?: string; path?: string; headers?: Record<string, string> }) {
+function send(
+  port: number,
+  options: { method?: string; path?: string; headers?: Record<string, string>; body?: unknown }
+) {
   return new Promise<Reply>((resolve, reject) => {
     const outgoing = httpRequest(
       {
@@ -74,7 +78,8 @@ function send(port: number, options: { method?: string; path?: string; headers?:
       }
     )
     outgoing.on('error', reject)
-    outgoing.end(options.method === 'OPTIONS' || options.method === 'GET' ? undefined : '{}')
+    const body = options.body === undefined ? '{}' : JSON.stringify(options.body)
+    outgoing.end(options.method === 'OPTIONS' || options.method === 'GET' ? undefined : body)
   })
 }
 
@@ -286,5 +291,51 @@ describe('Eingehängter Server über Streamable HTTP', () => {
     })
     expect(reply.status).toBeGreaterThanOrEqual(400)
     expect(sessions.opened).toEqual([])
+  })
+})
+
+describe('Sitzung ohne Lebenszeichen', () => {
+  afterEach(() => vi.useRealTimers())
+  const MINUTE = 60 * 1000
+
+  /** Eine Sitzung über rohe Anfragen, ohne Strom (GET): nur Anfragen zählen. */
+  async function rawSession(port: number) {
+    const reply = await send(port, { headers: mcpHeaders, body: initialize })
+    const id = reply.headers['mcp-session-id']
+    if (typeof id !== 'string') throw new Error(`keine Sitzung: ${reply.status}`)
+    return id
+  }
+
+  it('endet nach 30 Minuten ohne Anfrage wie getrennt; jede Anfrage beginnt die Frist neu', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { listening, sessions } = await listen()
+    const id = await rawSession(listening.port)
+    await vi.advanceTimersByTimeAsync(MCP_SESSION_IDLE_MS - MINUTE)
+    const notice = { jsonrpc: '2.0', method: 'notifications/initialized' }
+    expect((await send(listening.port, { headers: { ...mcpHeaders, 'mcp-session-id': id }, body: notice })).status).toBe(
+      202
+    )
+    await vi.advanceTimersByTimeAsync(MCP_SESSION_IDLE_MS - MINUTE)
+    expect(sessions.closed).toEqual([])
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    await vi.waitFor(() => expect(sessions.closed).toHaveLength(1))
+    expect(sessions.closed[0]).toMatchObject({ session: id, server: 'inbox' })
+    const after = await send(listening.port, { headers: { ...mcpHeaders, 'mcp-session-id': id }, body: notice })
+    expect(after.status).toBe(404)
+  })
+
+  it('bleibt, solange ein Strom (GET) offen ist; ging der Client ohne DELETE, endet sie nach der Frist', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { listening, sessions } = await listen()
+    const client = new Client({ name: 'still', version: '1.0.0' })
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${listening.port}/mcp/inbox`)))
+    await vi.waitFor(() => expect(sessions.opened).toHaveLength(1))
+    await vi.advanceTimersByTimeAsync(2 * MCP_SESSION_IDLE_MS)
+    expect(sessions.closed).toEqual([])
+    await client.close()
+    await vi.waitFor(async () => {
+      await vi.advanceTimersByTimeAsync(MCP_SESSION_IDLE_MS)
+      expect(sessions.closed).toHaveLength(1)
+    })
   })
 })

@@ -3,7 +3,8 @@
  * MCP-Sitzung ein `StreamableHTTPServerTransport` aus dem MCP-SDK. Jede Anfrage geht zuerst durch `admit` aus dem
  * Kern (Host, Origin, Token, Pfad); eine abgewiesene bekommt Status und Grund, nie einen CORS-Header.
  *
- * Bindet genau einmal; ein belegter Port ist `port-in-use`, ohne zweiten Versuch (Q10).
+ * Bindet genau einmal; ein belegter Port ist `port-in-use`, ohne zweiten Versuch (Q10). Eine Sitzung ohne Anfrage
+ * und ohne offenen Strom endet nach `MCP_SESSION_IDLE_MS` wie getrennt (`sessionClosed`).
  */
 import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -13,6 +14,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import {
   MCP_ENDPOINT_HOST,
   MCP_REQUEST_STATUS,
+  MCP_SESSION_IDLE_MS,
   type McpRequestReason,
   type McpServerName
 } from '../../../shared/mcp/endpoint'
@@ -32,6 +34,26 @@ interface Session {
   readonly server: McpServerName
   readonly sdk: Server
   readonly transport: StreamableHTTPServerTransport
+  /** Anfragen, die gerade laufen, und offene Ströme (GET); solange eine läuft, ruht die Frist. */
+  active: number
+  idle: ReturnType<typeof setTimeout> | undefined
+  ended: boolean
+}
+
+/**
+ * Eine Anfrage der Sitzung beginnt (mcp-server/03): Die Frist ohne Lebenszeichen ruht, bis die letzte Anfrage und
+ * jeder offene Strom endet, auch wenn der Client einfach verschwindet. Danach schließt sie die Sitzung wie
+ * „Verbindungen trennen“, nach `MCP_SESSION_IDLE_MS`.
+ */
+function busy(session: Session, response: ServerResponse): void {
+  session.active += 1
+  clearTimeout(session.idle)
+  session.idle = undefined
+  response.once('close', () => {
+    session.active -= 1
+    if (session.active > 0 || session.ended) return
+    session.idle = setTimeout(() => void session.sdk.close(), MCP_SESSION_IDLE_MS)
+  })
 }
 
 /** Eine Kopfzeile als Text; mehrfach gesendet zählt die erste. */
@@ -100,9 +122,8 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
   /** Sitzungen, deren `initialize` noch läuft: Trennen schließt auch sie, damit nach dem Aushängen keine nachkommt. */
   const starting = new Set<Session>()
 
-  async function open(server: McpServerName, handler: McpToolServer): Promise<Session> {
+  async function open(server: McpServerName, handler: McpToolServer, response: ServerResponse): Promise<Session> {
     let id: string | undefined
-    let ended = false
     const client = (): McpClient => {
       const info = sdk.getClientVersion()
       return { session: id ?? '', server, name: info?.name, version: info?.version }
@@ -111,15 +132,17 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (sessionId) => {
         // Getrennt, während `initialize` lief: Die Sitzung entsteht nicht, ihre Kennung ist danach unbekannt.
-        if (ended) return
+        if (session.ended) return
         id = sessionId
         sessions.set(sessionId, session)
+        busy(session, response)
       }
     })
     const sdk = sessionServer(handler, handlers, client)
-    const session: Session = { server, sdk, transport }
+    const session: Session = { server, sdk, transport, active: 0, idle: undefined, ended: false }
     sdk.onclose = () => {
-      ended = true
+      session.ended = true
+      clearTimeout(session.idle)
       if (id === undefined || !sessions.delete(id)) return
       handlers.sessionClosed?.(client())
     }
@@ -141,9 +164,10 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
     if (sessionId !== undefined) {
       const session = sessions.get(sessionId)
       if (session?.server !== admission.server) return unknownSession(response)
+      busy(session, response)
       return session.transport.handleRequest(request, response)
     }
-    const session = await open(admission.server, admission.handler)
+    const session = await open(admission.server, admission.handler, response)
     try {
       await session.transport.handleRequest(request, response)
     } finally {
