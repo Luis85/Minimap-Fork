@@ -220,6 +220,20 @@ describe('Vorschläge und direkte Beiträge der Agenten (M15, Ticket 61)', () =>
     })
     expect(valueOf(await own.read(env, id)).revision).toBe(2)
     expect(valueOf(await contexts.contributions(env, id)).suggestions).toHaveLength(1)
+    // Derselbe Vorgang an einem anderen Stand: abgewiesen, nicht als Speicherfehler.
+    const other = valueOf(
+      await own.create(env, {
+        operationId: crypto.randomUUID(),
+        title: 'Anderer',
+        entries: [],
+        provenance: { origin: 'user' },
+        template: 'feature'
+      })
+    )
+    valueOf(await contexts.grant(env, other.id, { scope: 'session', use: 'target', recipient: codex }))
+    const proposals = contribution([add('decisions')])
+    valueOf(await view.contribute(env, id, proposals))
+    expect(await view.contribute(env, other.id, proposals)).toEqual({ reason: 'operation-reused' })
   })
 
   it('Bearbeiten schließt Vorschlagen ein; mit Bestätigungspflicht wird auch Bearbeiten ein Vorschlag', async () => {

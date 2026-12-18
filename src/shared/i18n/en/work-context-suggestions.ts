@@ -2,6 +2,13 @@
 export const workContextSuggestions = {
   heading: 'Suggestions',
   states: { open: 'Open', deciding: 'Deciding', changed: 'Changed', rejected: 'Rejected' },
+  refused: {
+    revoked: 'Access revoked',
+    'read-only': 'Read only',
+    private: 'Private',
+    paused: 'Paused',
+    closed: 'Completed'
+  } as Record<string, string>,
   label: (author: string) => `Suggestion · ${author}`,
   kinds: { add: 'New entry', edit: 'Change', remove: 'Removal' },
   current: 'Current version',

@@ -177,6 +177,21 @@ describe('Vorschläge der Agenten im Editor (Ticket 61)', () => {
     )
   })
 
+  it('eine von der Prüfung abgewiesene Annahme nennt den Grund am Vorschlag, der Vorschlag bleibt', async () => {
+    const store = backend()
+    store.api.acceptSuggestion.mockImplementationOnce(() =>
+      Promise.resolve({ reason: 'denied', cause: 'revoked' } as never)
+    )
+    const { wrapper } = await page(store)
+    await click(wrapper, '.accept')
+    expect(card(wrapper).get('.state').text()).toBe('Freigabe widerrufen')
+    expect(
+      card(wrapper)
+        .findAll('.copy')
+        .map((copy) => copy.text())
+    ).toEqual(['SQLite', 'Postgres'])
+  })
+
   it('außer im aktiven Zustand bleiben alle Entscheidungen gesperrt', async () => {
     const { wrapper } = await page(backend('paused'))
     const buttons = card(wrapper).findAll<HTMLButtonElement>('button')

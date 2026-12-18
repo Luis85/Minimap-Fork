@@ -3,6 +3,14 @@ export const workContextSuggestions = {
   heading: 'Vorschläge',
   /** Der Zustand eines Vorschlags als Wort. */
   states: { open: 'Offen', deciding: 'Wird entschieden', changed: 'Geändert', rejected: 'Abgelehnt' },
+  /** Warum die Prüfung eine Entscheidung abwies, als Wort am Vorschlag. */
+  refused: {
+    revoked: 'Freigabe widerrufen',
+    'read-only': 'Nur lesen',
+    private: 'Privat',
+    paused: 'Pausiert',
+    closed: 'Abgeschlossen'
+  } as Record<string, string>,
   label: (author: string) => `Vorschlag · ${author}`,
   kinds: { add: 'Neuer Eintrag', edit: 'Änderung', remove: 'Entfernen' },
   current: 'Aktuelle Fassung',

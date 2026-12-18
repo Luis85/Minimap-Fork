@@ -34,6 +34,8 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
   const stale = ref<string[]>([])
   const combining = shallowRef<Record<string, string>>({})
   const rejected = ref<Rejected | null>(null)
+  /** Warum der Bestand eine Entscheidung zuletzt abwies, je Vorschlag: Grund der Prüfung oder des Bestands. */
+  const refused = shallowRef<Record<string, string>>({})
   const operations = new Map<string, string>()
 
   async function load(id: string): Promise<void> {
@@ -84,8 +86,11 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     }
     if ('reason' in reply) {
       contexts.settle(reply)
+      refused.value = { ...refused.value, [suggestion]: reply.reason === 'denied' ? reply.cause : reply.reason }
       return 'failed'
     }
+    const { [suggestion]: _cleared, ...others } = refused.value
+    refused.value = others
     if (reply.value !== true) contexts.show(reply.value)
     endCombine(suggestion)
     stale.value = stale.value.filter((item) => item !== suggestion)
@@ -138,6 +143,7 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     stale,
     combining,
     rejected,
+    refused,
     load,
     decide,
     undo,

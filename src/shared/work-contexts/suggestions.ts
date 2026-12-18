@@ -23,7 +23,7 @@ const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(ENTRY_LIMITS.label))
 const section = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 
 /** Ein offener Vorschlag mit Herkunft; `change` trägt die Basis, die der Agent vor sich hatte. */
-export const suggestionSchema = v.object({
+const suggestionSchema = v.object({
   id,
   entryId: id,
   section,
@@ -40,7 +40,7 @@ export type Suggestion = v.InferOutput<typeof suggestionSchema>
  * Woher die heutige Fassung eines Eintrags stammt, wenn nicht vom Nutzer: `system` hat Minimap
  * technisch erfasst, `agent` ist eine Angabe des Agenten und nie eine geprüfte Messung.
  */
-export const entryOriginSchema = v.object({
+const entryOriginSchema = v.object({
   entry: id,
   origin: v.picklist(['agent', 'system']),
   author: v.optional(label),

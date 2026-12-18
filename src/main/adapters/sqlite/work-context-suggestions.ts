@@ -117,17 +117,22 @@ function proposable(db: DatabaseSync, id: string, change: EntryChange, base: num
   return (entryAt(db, id, change.id, baseOf(change, base))?.text ?? null) !== null
 }
 
-const contributionRow = v.object({ digest: v.string(), revision: v.number(), applied: v.number() })
+const contributionRow = v.object({
+  digest: v.string(),
+  contextId: v.string(),
+  revision: v.number(),
+  applied: v.number()
+})
 /** Eine Wiederholung liefert das vorhandene Ergebnis; derselbe Vorgang mit anderem Inhalt nie. */
 function replayOf(db: DatabaseSync, request: Op<'contribute'>) {
   const found = rowOf(
     contributionRow,
     db
-      .prepare('SELECT digest,revision,applied FROM contributions WHERE operationId=? AND contextId=?')
-      .get(request.operationId, request.id)
+      .prepare('SELECT digest,contextId,revision,applied FROM contributions WHERE operationId=?')
+      .get(request.operationId)
   )
   if (!found) return undefined
-  if (found.digest !== digestOf(request)) return refuse('operation-reused')
+  if (found.digest !== digestOf(request) || found.contextId !== request.id) return refuse('operation-reused')
   const suggestions = rowsWhere(db, 'contextId=? AND operationId=?', request.id, request.operationId)
   return { revision: found.revision, applied: found.applied, suggestions: suggestions.map(shownSuggestion) }
 }

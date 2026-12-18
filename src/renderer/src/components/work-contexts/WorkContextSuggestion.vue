@@ -25,7 +25,9 @@ const root = useTemplateRef<HTMLElement>('root')
 const stale = computed(() => store.stale.includes(props.suggestion.id))
 const pending = computed(() => store.pending.includes(props.suggestion.id))
 const draft = computed(() => store.combining[props.suggestion.id])
+const refusal = computed(() => store.refused[props.suggestion.id])
 const state = computed(() => {
+  if (refusal.value) return text.value.refused[refusal.value] ?? t.value.workContexts.problems.denied
   if (stale.value) return text.value.states.changed
   return pending.value ? text.value.states.deciding : text.value.states.open
 })
