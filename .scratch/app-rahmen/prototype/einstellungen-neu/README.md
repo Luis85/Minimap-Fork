@@ -55,3 +55,19 @@ npm run clickdummy:build -- app-rahmen/einstellungen-neu  # dist/clickdummy.html
 
 - **Geklickt** (Playwright auf `dist/clickdummy.html`): „Automatisch speichern“ umschalten; Ribbon „Studio nach oben“ (Ribbon links folgt, `settings.set ribbonOrder` im Protokoll); „Letzte Auswahl merken“ bleibt an; Installation abschalten mit „Abbrechen“ (Haken zurück) und mit Bestätigen (bleibt aus, keine Fehlermeldung); Inbox-Grenze „Turns gleichzeitig“ = 5 (`inbox.configure-delivery`); Autopilot „Gleichzeitig“ (`autopilot.save-config`); Filtertreffer „Lesedarstellung“ springt zu Dokumente, Fokus im ersten Feld; Strg+, aus dem Raster öffnet die Seite mit Fokus im Filter; Inbox-Reiter „Einstellungen“ führt zu Inbox › Nachrichten; Spaltentitel im Board geändert (`workflow.save-config`).
 - **Nur auf Bildern:** alle Zustände bei 1280 px, Anbieter und Dokumente bei 1030 und 700 px, Anbieter bei 560 px (Zeilen gestapelt), `&last`, `&ohne-tray`, `&lang=en`, Workflow › Board bei 1280 und 1030 px, Workflow › Vorlagen bei 1280 px.
+
+## Runde 3: Critique und Feinschliff (2026-12-18)
+
+Critique mit zwei Agenten: 23/40, 29 Befunde (`../../research/einstellungen-neu/critique-2026-12-18-runde2.md`). Detector: 0 Befunde in den Entwürfen. Behoben und durchgeklickt:
+
+- **Speichern:** eine Frist für alle Abschnitte (`speichern.ts`, 300 ms); wer den Abschnitt verlässt, schreibt sofort (F1, F28). Der Pfad im Workflow gilt beim Verlassen des Feldes oder mit Enter (F26). Eine geänderte eingebaute Vorlage wird zur eigenen Datei, bei der ersten fragt der echte Reiter, ob die übrigen Vorgaben mitkommen (F2).
+- **Ungültige Werte:** roter Rahmen, `aria-invalid` und der Bereich als Wort in der Zeile („1 bis 32“); nichts wird geschrieben (F3).
+- **Abschalten:** Die Rückfrage steht direkt unter ihrer Zeile (6 statt 195 px), nennt die Installation, der Fokus liegt auf „Abbrechen“, die Zeile sagt bis dahin „Wartet“ (F8).
+- **Filter:** rund 60 statt 21 Einträge, mit den Beschriftungen der Zeilen (Tage, Schrift, Tray, Modell, Pfad, Worktree, Turns finden jetzt etwas); Enter öffnet den ersten Treffer, Pfeiltasten gehen durch die Treffer, nach der Wahl ist der Filter leer; ohne Gliederung steht er über dem Auswahlfeld, das „Gruppe › Abschnitt“ zeigt (F6, F7, F20).
+- **Form:** Zeilen 44 statt 61 px (Dokumente 1108 statt 1374 px, F17); Autopilot und Workflow in Zeilenform, Haken rechts, Autopilot bleibt in der Spalte (rechter Rand 959 statt 1039 px bei 1030, F4, F5); Vorlagen in der Breite des alten Dialogs am Inhalt (F14); Haken mit Zustandswort bleiben schmal neben der Beschriftung (F19).
+- **Geltung:** in gemischten Abschnitten an jeder Unterüberschrift („Alle Ordner“, „Dieser Ordner“), an Zeilen nur beim Paar „Standard-Anbieter“; „Regeln für diesen Ordner“ heißt „Regeln“ mit „Dieser Ordner“ (F9).
+- **Kleineres:** „Lesedarstellung zurücksetzen“ zeigt danach „Zurückgesetzt · Rückgängig“ (F27); Bildfreigaben natürlich sortiert (F18); ausgeblendete Ribbon-Bereiche sagen „Ausgeblendet“ (F22); erklärende Tooltips der Dialogteile entfallen (F16); „Ordner gefunden“ in 12 px (F13).
+- **Beispieldaten:** Die ausgeblendete echte Seite bekam eine Antwort für den Entwicklungsmodus der Erweiterungen; ihr Fehler hielt die Aktualisierung der ganzen Seite an.
+
+Offen, weil Teil des Plans oder der echten Komponenten: Inbox mit sieben Unterpunkten, drei fast leer (F10); globale Vorlagen in Inbox › Dateien (F9); Desktop-Benachrichtigungen gegen PRODUCT.md (F25); Wörter Vorgabe/Standard (F15), Fachwörter (F24), Pfeile ‹ › der Spalten (F21), Erweiterungen-Zeilen (F23), deaktivierte Knöpfe ohne Grund (F11), Fehlersatz der Kommunikation (F12), doppelt markiertes Ribbon (F29).
+

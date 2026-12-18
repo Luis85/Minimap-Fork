@@ -81,6 +81,9 @@ const withGrants =
       markdownImageAccess: { [sampleFolder]: grants(count) }
     }))
     answer(contract.autopilot.config, () => DEFAULT_AUTOPILOT)
+    // Die ausgeblendete echte Seite liest den Entwicklungsmodus der Erweiterungen; ohne Antwort bricht ihr Zeichnen ab
+    // und hält die Aktualisierung der ganzen Seite an.
+    answer(contract.extensionDevelopment.state, () => ({ on: false, here: false }))
   }
 
 /** Drei Freigaben externer Bilder im Beispielordner. */

@@ -8,7 +8,46 @@ import type { Words } from './texte'
 
 export function settingEntries(t: Messages, w: Words): SettingEntry[] {
   const p = t.providerSettings
+  const reader = t.files.reader
+  const history = t.files.history
+  const fields = t.inbox.delivery.settings.fields
+  const config = t.workflow.config
+  const autopilot = t.autopilot.settings
   return [
+    { label: w.closeButtons.tray, section: 'general', setting: 'close-button' },
+    ...(['theme', 'font', 'width', 'leading', 'metadata'] as const).map((key) => ({
+      label: reader[key],
+      section: 'documents' as const,
+      setting: 'reader-fields'
+    })),
+    { label: t.codeBlocks.shorten, section: 'documents', setting: 'reader-fields' },
+    { label: t.documentLinks.enable, section: 'documents', setting: 'reader-fields' },
+    { label: history.enabled, section: 'documents', setting: 'history-enabled' },
+    ...(['days', 'perFile', 'mib'] as const).map((key) => ({
+      label: history[key],
+      section: 'documents' as const,
+      setting: `history-${key}`
+    })),
+    { label: p.remember, section: 'providers', setting: 'remember' },
+    { label: p.direct, section: 'providers', setting: 'direct' },
+    { label: w.rules, section: 'providers', setting: 'policy' },
+    { label: p.managed, section: 'providers', setting: 'managed' },
+    ...(Object.keys(fields) as (keyof typeof fields)[]).map((key) => ({
+      label: fields[key],
+      section: 'inbox-limits' as const,
+      setting: `limit-${key}`
+    })),
+    { label: w.background, section: 'inbox-messages', setting: 'background' },
+    { label: t.inbox.view.migration, section: 'inbox-files', setting: 'migration' },
+    { label: config.session, section: 'workflow', setting: 'session' },
+    { label: config.target, section: 'workflow', setting: 'session' },
+    { label: config.ticketSession, section: 'workflow', setting: 'session' },
+    { label: config.worktrees, section: 'workflow', setting: 'worktrees' },
+    { label: config.worktreeLocation, section: 'workflow', setting: 'worktrees' },
+    { label: autopilot.column, section: 'autopilot', setting: 'autopilot' },
+    { label: autopilot.concurrency, section: 'autopilot', setting: 'autopilot' },
+    { label: autopilot.model, section: 'autopilot', setting: 'autopilot' },
+    { label: autopilot.templates, section: 'autopilot', setting: 'autopilot' },
     { label: t.language.menu, section: 'general', setting: 'language' },
     { label: w.closeButton, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
@@ -24,8 +63,8 @@ export function settingEntries(t: Messages, w: Words): SettingEntry[] {
     { label: t.inbox.delivery.settings.limits, section: 'inbox-limits', setting: 'limits' },
     { label: t.inboxAccess.trust, section: 'inbox-rights', setting: 'trust' },
     { label: t.inboxAlerts.enabled, section: 'inbox-alerts', setting: 'alerts' },
-    { label: w.workflowBase, section: 'workflow', setting: 'base' },
-    { label: w.workflowColumns, section: 'workflow', setting: 'columns' },
+    { label: config.root, section: 'workflow', setting: 'base' },
+    { label: config.columns, section: 'workflow', setting: 'columns' },
     { label: t.workflow.config.mapping, section: 'workflow', setting: 'mapping' },
     { label: w.sections['workflow-templates'], section: 'workflow-templates', setting: 'templates' },
     { label: w.groups.autopilot, section: 'autopilot', setting: 'autopilot' },

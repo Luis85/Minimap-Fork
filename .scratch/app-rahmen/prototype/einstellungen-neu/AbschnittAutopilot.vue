@@ -12,6 +12,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
 import AutopilotSettings from '@src/renderer/src/components/dialogs/AutopilotSettings.vue'
 import '@src/renderer/src/components/dialogs/autopilot-dialog.css'
+import { useSaveSoon } from './speichern'
 
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
@@ -32,13 +33,12 @@ const refusals = computed(() =>
     : {}
 )
 
-let timer: ReturnType<typeof setTimeout> | undefined
+const saver = useSaveSoon(() => {
+  if (draft.value && !Object.keys(refusals.value).length) void autopilot.apply(draft.value)
+})
 function change(next: AutopilotDraft): void {
   draft.value = next
-  clearTimeout(timer)
-  timer = setTimeout(() => {
-    if (draft.value && !Object.keys(refusals.value).length) void autopilot.apply(draft.value)
-  }, 250)
+  saver.soon()
 }
 </script>
 

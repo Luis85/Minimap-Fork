@@ -5,7 +5,7 @@
  * (`use-provider-draft.ts`); schaltet sie eine Installation ab, fragt die Seite in einer Zeile darunter, und „Abbrechen“
  * lädt den gespeicherten Stand zurück. Verbindungen und Diagnose stehen im Abschnitt daneben.
  */
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { commandKeys } from '@src/shared/commands'
 import { keyLabel } from '@src/shared/command-keys'
 import { sameTarget, targets } from '@src/shared/provider-settings'
@@ -17,9 +17,12 @@ import { useProviderDraft } from '@src/renderer/src/composables/use-provider-dra
 import { providerName } from '@src/renderer/src/sessions/session-identity'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import SettingsRow from './SettingsRow.vue'
+import { useSaveSoon } from './speichern'
+import { words } from './texte'
 
 const t = useMessages()
 const p = computed(() => t.value.providerSettings)
+const w = computed(() => words())
 const store = useProviderSettingsStore()
 const { draft, actions, problem, saving, confirming, load, save } = useProviderDraft()
 
@@ -29,11 +32,22 @@ const choices = computed(() =>
 )
 const instances = computed(() => [...new Set(store.choices.map((item) => item.instanceId))])
 
+/** Die Installation, deren Abschalten gerade gefragt wird: Die Rückfrage steht unter ihrer Zeile. */
+const asking = ref<ProviderTarget['instanceId']>()
 function toggle(id: ProviderTarget['instanceId']): void {
   const ids = draft.value?.disabled
   if (!ids) return
   if (ids.includes(id)) ids.splice(ids.indexOf(id), 1)
-  else ids.push(id)
+  else {
+    ids.push(id)
+    asking.value = id
+  }
+}
+const stateOf = (id: ProviderTarget['instanceId']): string =>
+  confirming.value && asking.value === id ? w.value.pending : draft.value?.disabled.includes(id) ? p.value.inactive : p.value.active
+function cancel(): void {
+  asking.value = undefined
+  void load()
 }
 
 function manage(): void {
@@ -43,8 +57,10 @@ function manage(): void {
     : { trusted: false, autonomous: false, handoffs: false, readOnly: true }
 }
 
-/** Sofort speichern: kurz nach der letzten Änderung, nie während der Rückfrage. */
-let timer: ReturnType<typeof setTimeout> | undefined
+/** Sofort speichern: kurz nach der letzten Änderung, nie während der Rückfrage; beim Verlassen sofort. */
+const saver = useSaveSoon(() => {
+  if (!confirming.value && !saving.value) void save()
+})
 /** Ein neu geladener Entwurf (Laden, nach dem Speichern) ist keine Änderung. */
 let loaded = draft.value
 watch(
@@ -52,15 +68,17 @@ watch(
   () => {
     if (draft.value !== loaded) return void (loaded = draft.value)
     if (confirming.value || saving.value) return
-    clearTimeout(timer)
-    timer = setTimeout(() => void save(), 250)
+    saver.soon()
   },
   { deep: true }
 )
+/** Die Rückfrage bekommt den Fokus auf „Abbrechen“: Nichts wird abgeschaltet, ohne dass jemand bestätigt. */
 watch(confirming, async (open) => {
-  if (!open) return
+  if (!open) return void (asking.value = undefined)
   await nextTick()
-  document.querySelector('.settings-confirm')?.scrollIntoView({ block: 'nearest' })
+  const box = document.querySelector<HTMLElement>('.settings-confirm')
+  box?.scrollIntoView({ block: 'nearest' })
+  box?.querySelector<HTMLButtonElement>('.button.quiet')?.focus()
 })
 const policyRows = ['trusted', 'readOnly', 'autonomous', 'handoffs'] as const
 const policyLabel = (key: (typeof policyRows)[number]): string =>
@@ -80,11 +98,13 @@ const policyLabel = (key: (typeof policyRows)[number]): string =>
         <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
       </select>
     </SettingsRow>
-    <SettingsRow :label="p.remember" setting="remember">
+    <SettingsRow :label="p.remember" setting="remember" scope="all">
       <input v-model="draft.remember" type="checkbox" />
     </SettingsRow>
 
-    <h2 data-setting="shortcuts">{{ p.shortcuts }}</h2>
+    <h2 class="with-action" data-setting="shortcuts">
+      {{ p.shortcuts }}<span class="scope">{{ w.allFolders }}</span>
+    </h2>
     <SettingsRow
       v-for="slot in providerSlots"
       :key="slot"
@@ -98,21 +118,32 @@ const policyLabel = (key: (typeof policyRows)[number]): string =>
       </select>
     </SettingsRow>
 
-    <h2 data-setting="installations">{{ p.installations }}</h2>
-    <SettingsRow v-for="id in instances" :key="id" :label="providerName(id, p)" :setting="`instance-${id}`">
-      <span class="state">{{ draft.disabled.includes(id) ? p.inactive : p.active }}</span>
-      <input type="checkbox" :checked="!draft.disabled.includes(id)" @change="toggle(id)" />
-    </SettingsRow>
+    <h2 class="with-action" data-setting="installations">
+      {{ p.installations }}<span class="scope">{{ w.allFolders }}</span>
+    </h2>
+    <template v-for="id in instances" :key="id">
+      <SettingsRow :label="providerName(id, p)" :setting="`instance-${id}`">
+        <span class="state">{{ stateOf(id) }}</span>
+        <input type="checkbox" :checked="!draft.disabled.includes(id)" @change="toggle(id)" />
+      </SettingsRow>
+      <div v-if="confirming && asking === id" class="settings-confirm" @keydown.escape.stop="cancel">
+        <span role="alert">{{ w.disableQuestion(providerName(id, p)) }}</span>
+        <button class="button quiet" type="button" @click="cancel">{{ t.sessionDialogs.cancel }}</button>
+        <button class="button danger" type="button" :disabled="saving" @click="save(true)">{{ p.confirm }}</button>
+      </div>
+    </template>
     <SettingsRow v-if="store.supportsDirect" :label="p.direct" setting="direct">
       <input v-model="draft.direct" type="checkbox" />
     </SettingsRow>
-    <div v-if="confirming" class="settings-confirm" @keydown.escape.stop="load">
+    <div v-if="confirming && !asking" class="settings-confirm" @keydown.escape.stop="cancel">
       <span role="alert">{{ p.confirmation }}</span>
-      <button class="button quiet" type="button" @click="load">{{ t.sessionDialogs.cancel }}</button>
+      <button class="button quiet" type="button" @click="cancel">{{ t.sessionDialogs.cancel }}</button>
       <button class="button danger" type="button" :disabled="saving" @click="save(true)">{{ p.confirm }}</button>
     </div>
 
-    <h2 data-setting="policy">{{ p.trust }}</h2>
+    <h2 class="with-action" data-setting="policy">
+      {{ w.rules }}<span class="scope">{{ w.folderScope }}</span>
+    </h2>
     <SettingsRow :label="p.managed" setting="managed">
       <input type="checkbox" :checked="!!draft.policy" @change="manage" />
     </SettingsRow>

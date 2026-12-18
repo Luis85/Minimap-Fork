@@ -90,6 +90,7 @@ const slotOf = (area: RibbonArea): number => visible.value.indexOf(area)
     >
       <AppIcon name="down" />
     </button>
+    <span v-if="isHidden(area)" class="state">{{ w.hiddenArea }}</span>
     <input
       type="checkbox"
       :name="`ribbon-${area}`"

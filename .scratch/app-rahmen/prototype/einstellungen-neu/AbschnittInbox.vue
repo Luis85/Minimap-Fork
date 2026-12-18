@@ -21,6 +21,7 @@ import InboxProjectSetup from '@src/renderer/src/components/agent-inbox/InboxPro
 import '@src/renderer/src/components/agent-inbox/inbox-view.css'
 import type { SectionId } from './abschnitte'
 import SettingsRow from './SettingsRow.vue'
+import { toggled, validField } from './speichern'
 import { words } from './texte'
 
 defineProps<{ section: SectionId }>()
@@ -57,10 +58,12 @@ const limits = [
 type LimitKey = (typeof limits)[number]['key']
 const shown = (key: LimitKey): number | '' => settings.value[key] || ''
 
-/** Eine Grenze gilt beim Verlassen des Feldes, wenn sie gültig ist (Entscheidung 4). */
+/** Eine Grenze gilt beim Verlassen des Feldes, wenn sie gültig ist (Entscheidung 4); sonst nennt die Zeile den Bereich. */
+const invalid = ref<ReadonlySet<string>>(new Set())
 function setLimit(key: LimitKey, event: Event): void {
-  const field = event.target
-  if (!(field instanceof HTMLInputElement) || !field.checkValidity()) return
+  const field = validField(event)
+  invalid.value = toggled(invalid.value, key, !field)
+  if (!field) return
   const next = { ...settings.value, [key]: field.valueAsNumber }
   // Eine leere freie Grenze heißt „Ohne Grenze“.
   if (field.value === '') delete next[key]
@@ -103,6 +106,7 @@ function setLimit(key: LimitKey, event: Event): void {
         :label="t.inbox.delivery.settings.fields[limit.key]"
         :setting="`limit-${limit.key}`"
       >
+        <span v-if="invalid.has(limit.key)" class="state error">{{ w.range(limit.min, limit.max) }}</span>
         <input
           type="number"
           :required="!('optional' in limit)"
@@ -126,7 +130,7 @@ function setLimit(key: LimitKey, event: Event): void {
   </div>
   <template v-else-if="section === 'inbox-files'">
     <InboxProjectSetup />
-    <h2>{{ t.inbox.view.migration }}</h2>
+    <h2 data-setting="migration">{{ t.inbox.view.migration }}</h2>
     <InboxMigration />
     <InboxExchange />
   </template>

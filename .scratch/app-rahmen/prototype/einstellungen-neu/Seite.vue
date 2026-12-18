@@ -26,6 +26,7 @@ import AbschnittDokumente from './AbschnittDokumente.vue'
 import AbschnittInbox from './AbschnittInbox.vue'
 import AbschnittVerbindungen from './AbschnittVerbindungen.vue'
 import AbschnittWorkflow from './AbschnittWorkflow.vue'
+import Gliederung from './Gliederung.vue'
 import AbschnittVorlagen from './AbschnittVorlagen.vue'
 
 const w = computed(() => words())
@@ -92,10 +93,13 @@ watch(
 <template>
   <div ref="page" class="settings-draft" :data-outline="outline ? 'shown' : 'hidden'" :data-section="draft.section.value">
     <div class="settings-draft-inner">
+      <Gliederung v-if="!outline" filter-only class="settings-draft-filter" />
       <select v-model="draft.section.value" class="settings-draft-pick" :aria-label="w.section">
         <template v-for="group in groupIds" :key="group">
           <optgroup v-if="hasChildren(group)" :label="w.groups[group]">
-            <option v-for="section in GROUPS[group]" :key="section" :value="section">{{ w.sections[section] }}</option>
+            <option v-for="section in GROUPS[group]" :key="section" :value="section">
+              {{ w.groups[group] }} › {{ w.sections[section] }}
+            </option>
           </optgroup>
           <option v-else :value="GROUPS[group][0]">{{ w.groups[group] }}</option>
         </template>

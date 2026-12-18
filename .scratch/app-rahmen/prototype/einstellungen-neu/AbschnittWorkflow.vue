@@ -2,10 +2,11 @@
 /**
  * Abschnitt „Workflow › Board“ (app-rahmen/83, Entscheidung 11): Basisordner, Spalten, Zuordnung, Session-Start und
  * Worktrees dieses Ordners, mit den Teilen des Dialogs „Workflow konfigurieren“. Gespeichert wird sofort
- * (Entscheidung 4): Ist der Entwurf geändert und gültig, schreibt ihn `save` kurz nach der letzten Eingabe.
+ * (Entscheidung 4): Ist der Entwurf geändert und gültig, schreibt ihn `save` kurz nach der letzten Eingabe, beim
+ * Verlassen sofort; der Pfad gilt beim Verlassen seines Feldes.
  * Hinweissätze der Teile blendet `einstellungen.css` aus (Entscheidung 8); beim Bau entfallen sie in den Teilen.
  */
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onMounted, ref, useTemplateRef, watch } from 'vue'
 import { MAX_COLUMNS } from '@src/shared/workflow/config'
 import { api } from '@src/renderer/src/app/api'
 import { useConfigDraft } from '@src/renderer/src/composables/use-config-draft'
@@ -20,6 +21,8 @@ import ConfigSessionSection from '@src/renderer/src/components/workflow/ConfigSe
 import ConfigWorktreeSection from '@src/renderer/src/components/workflow/ConfigWorktreeSection.vue'
 import '@src/renderer/src/components/workflow/config-sections.css'
 import SettingsRow from './SettingsRow.vue'
+import { useSaveSoon } from './speichern'
+import { withoutTooltips } from './tooltips'
 
 const t = useMessages()
 const board = useWorkflowStateStore()
@@ -37,18 +40,24 @@ void useEnvironmentStore()
   .load()
   .then((environment) => (environmentName.value = environment?.name ?? ''))
 
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(draft, () => {
-  clearTimeout(timer)
-  timer = setTimeout(() => {
-    if (dirty.value && valid.value && !busy.value) void save()
-  }, 400)
+/** Eine Frist wie überall; wer den Abschnitt verlässt, schreibt sofort (Critique Runde 2, F1). */
+const saver = useSaveSoon(() => {
+  if (dirty.value && valid.value && !busy.value) void save()
 })
-onBeforeUnmount(() => clearTimeout(timer))
+watch(draft, () => saver.soon())
+
+/** Der Pfad gilt beim Verlassen des Feldes oder mit Enter, nicht nach jeder Tipp-Pause (F26). */
+function commitRoot(event: Event): void {
+  const value = (event.target as HTMLInputElement).value.trim()
+  if (draft.value && value !== draft.value.root) change({ ...draft.value, root: value })
+}
+
+const box = useTemplateRef<HTMLElement>('box')
+onMounted(() => withoutTooltips(box.value))
 </script>
 
 <template>
-  <div v-if="draft" class="config-sections workflow-config settings-workflow">
+  <div v-if="draft" ref="box" class="config-sections workflow-config settings-workflow">
     <SettingsRow :label="t.workflow.config.root" setting="base">
       <input
         class="root-input"
@@ -58,7 +67,8 @@ onBeforeUnmount(() => clearTimeout(timer))
         maxlength="400"
         required
         :aria-invalid="rootError"
-        @input="change({ ...draft, root: ($event.target as HTMLInputElement).value })"
+        @change="commitRoot"
+        @keydown.enter="commitRoot"
       />
     </SettingsRow>
     <ConfigRootState :root="draft.root" :problem="rootProblem" :checked="rootChecked" :error="rootError" />

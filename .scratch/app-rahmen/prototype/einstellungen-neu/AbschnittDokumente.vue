@@ -1,3 +1,12 @@
+<script lang="ts">
+import { shallowRef } from 'vue'
+import type { readerDefaults as defaults } from '@src/shared/settings'
+type MarkdownReader = ReturnType<typeof defaults>
+/** Der Stand vor „Zurücksetzen“, über ein Neuzeichnen des Abschnitts hinweg (das Setzen zeichnet ihn neu). */
+const before = shallowRef<{ reader: MarkdownReader | undefined }>()
+let undoTimer: ReturnType<typeof setTimeout> | undefined
+</script>
+
 <script setup lang="ts">
 /**
  * Abschnitt „Dokumente“ (app-rahmen/83): die echte Lesedarstellung (`ReaderFields.vue`) in Zeilen, „Lesedarstellung
@@ -12,6 +21,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import ReaderFields from '@src/renderer/src/components/preview/ReaderFields.vue'
 import SettingsRow from './SettingsRow.vue'
+import { toggled, validField } from './speichern'
 import { words } from './texte'
 
 const t = useMessages()
@@ -21,7 +31,25 @@ const environment = useEnvironmentStore()
 const history = computed(() => t.value.files.history)
 
 const folder = computed(() => environment.environment?.path)
-const grants = computed(() => (folder.value ? imageGrants(settings.values.markdownImageAccess, folder.value) : []))
+/** Natürlich sortiert: bilder-2 vor bilder-10. */
+const grants = computed(() =>
+  (folder.value ? imageGrants(settings.values.markdownImageAccess, folder.value) : []).toSorted((a, b) =>
+    a.host.localeCompare(b.host, undefined, { numeric: true })
+  )
+)
+
+/** „Zurücksetzen“ gilt sofort; einige Sekunden lang steht „Rückgängig“ daneben (Critique Runde 2, F27). */
+function resetReader(): void {
+  const current = settings.values.markdownReader
+  before.value = { reader: current && { ...current } }
+  settings.set('markdownReader', readerDefaults())
+  clearTimeout(undoTimer)
+  undoTimer = setTimeout(() => (before.value = undefined), 8000)
+}
+function undoReset(): void {
+  if (before.value?.reader) settings.set('markdownReader', before.value.reader)
+  before.value = undefined
+}
 
 function remove(host: string): void {
   if (!folder.value) return
@@ -37,8 +65,13 @@ watch(
   () => settings.values.markdownHistory,
   (stored) => (policy.value = { ...stored })
 )
-function commit(event?: Event): void {
-  if (event?.target instanceof HTMLInputElement && !event.target.checkValidity()) return
+const invalid = ref<ReadonlySet<string>>(new Set())
+function commit(key?: string, event?: Event): void {
+  if (key && event) {
+    const field = validField(event)
+    invalid.value = toggled(invalid.value, key, !field)
+    if (!field) return
+  }
   settings.set('markdownHistory', { ...policy.value })
 }
 const limits = [
@@ -51,17 +84,25 @@ const limits = [
 <template>
   <h2 class="with-action" data-setting="reader">
     {{ t.files.reader.title }}
-    <button type="button" class="button quiet" @click="settings.set('markdownReader', readerDefaults())">
-      {{ w.resetReader }}
-    </button>
+    <span class="heading-end">
+      <template v-if="before">
+        <span class="state" role="status">{{ w.resetDone }}</span>
+        <button type="button" class="button quiet" @click="undoReset">{{ w.undo }}</button>
+      </template>
+      <button v-else type="button" class="button quiet" @click="resetReader">{{ w.resetReader }}</button>
+      <span class="scope">{{ w.allFolders }}</span>
+    </span>
   </h2>
   <ReaderFields class="settings-reader" data-setting="reader-fields" />
 
-  <h2 data-setting="history">{{ t.files.history.title }}</h2>
+  <h2 class="with-action" data-setting="history">
+    {{ t.files.history.title }}<span class="scope">{{ w.allFolders }}</span>
+  </h2>
   <SettingsRow :label="history.enabled" setting="history-enabled">
     <input v-model="policy.enabled" type="checkbox" @change="commit()" />
   </SettingsRow>
   <SettingsRow v-for="limit in limits" :key="limit.key" :label="history[limit.key]" :setting="`history-${limit.key}`">
+    <span v-if="invalid.has(limit.key)" class="state error">{{ w.range(1, limit.max) }}</span>
     <input
       v-model.number="policy[limit.key]"
       type="number"
@@ -69,7 +110,7 @@ const limits = [
       min="1"
       :max="limit.max"
       :disabled="!policy.enabled"
-      @change="commit"
+      @change="commit(limit.key, $event)"
     />
   </SettingsRow>
 

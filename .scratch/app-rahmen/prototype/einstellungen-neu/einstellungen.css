@@ -90,8 +90,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
+  box-sizing: border-box;
   min-height: 44px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -134,6 +135,15 @@
   font-size: var(--text-s);
 }
 
+/* Ein ungültiger Wert: roter Rahmen, der Bereich als Wort davor; geschrieben wird nichts (Critique Runde 2, F3). */
+.settings-row-control .state.error {
+  color: var(--red);
+}
+
+.settings-draft input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
 /* Die gemeinsame Zeile für die eingebetteten Abschnitte der Inbox und der Anbieter. */
 .settings-draft .control-row,
 .settings-draft .preference,
@@ -142,9 +152,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
+  box-sizing: border-box;
   min-height: 44px;
   margin: 0;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -156,8 +167,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  box-sizing: border-box;
   min-height: 44px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
   font-weight: 600;
   list-style: none;
@@ -201,7 +213,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 12px;
+  margin: 6px 0;
   padding: 10px 12px;
   background: var(--inset);
   border: 1px solid var(--line-strong);
@@ -213,6 +225,13 @@
   min-width: 12em;
 }
 
+
+/* Rechts in einer Unterüberschrift: Aktion, dann die Geltung. */
+.settings-draft h2 .heading-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
 /* Die Geltung einer ganzen Unterüberschrift, rechts in ihr. */
 .settings-draft h2 .scope {
@@ -236,7 +255,8 @@
   }
 
   /* Ein Haken allein bleibt neben seiner Beschriftung. */
-  .settings-row:has(> .settings-row-control > input[type='checkbox']:only-child) {
+  .settings-row:has(> .settings-row-control > input[type='checkbox']:only-child),
+  .settings-row:has(> .settings-row-control > .state + input[type='checkbox']:last-child) {
     flex-direction: row;
     align-items: center;
   }
@@ -248,6 +268,11 @@
   .settings-draft-head .scope {
     margin-left: 0;
   }
+}
+
+/* Ohne Gliederung: der Filter über dem Auswahlfeld (Critique Runde 2, F7). */
+.settings-draft-filter.settings-outline {
+  padding: 0 0 8px;
 }
 
 /* Gliederung in der Seitenleiste: Filterfeld, Gruppen, Unterpunkte der gezeigten Gruppe. */
@@ -357,9 +382,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
+  box-sizing: border-box;
   min-height: 44px;
   margin: 0;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -405,17 +431,107 @@
   display: none;
 }
 
-/* Die Teile des Dialogs folgen dem Rhythmus der Seite: Abstand vor jeder Unterüberschrift. */
-.settings-workflow .group {
-  margin-top: 24px;
-}
 
 .settings-templates .seed {
   padding: 0;
   border: 0;
 }
 
-/* Vorlagen stellen Liste und Entwurf nebeneinander: Der Abschnitt nimmt die Breite des alten Dialogs. */
-.settings-draft[data-section='workflow-templates'] {
-  max-width: 860px;
+/* Vorlagen stellen Liste und Entwurf nebeneinander: Der Inhalt nimmt die Breite des alten Dialogs (F14). */
+.settings-draft[data-section='workflow-templates'] .settings-draft-inner {
+  max-width: calc(860px + 2 * var(--page-inline));
+}
+
+.settings-templates .config-templates {
+  padding: 0;
+}
+
+/*
+ * Autopilot und Workflow in der Zeilenform der Seite (Critique Runde 2, F4 und F5): ein Feld ist eine Zeile,
+ * Beschriftung links, Bedienelement rechts, Haken rechts. Beim Bau übernehmen die Teile `SettingsRow`.
+ */
+.settings-draft .settings-autopilot {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.settings-autopilot .group,
+.settings-workflow .group {
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-autopilot :is(.pair, .triple) {
+  display: contents;
+}
+
+/* Die Überschriften der Teile mit dem Abstand der Seite (die Dialogregel setzt ihn auf 0). */
+.settings-autopilot .group h2,
+.settings-workflow .group h2 {
+  margin: 28px 0 0;
+}
+
+.settings-autopilot .field,
+.settings-workflow .group > .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-autopilot .field > :is(select, input),
+.settings-workflow .group > .field > :is(select, input) {
+  width: 200px;
+  max-width: 60%;
+  margin: 0;
+}
+
+.settings-workflow .toggle-row {
+  flex-direction: row;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.settings-workflow .toggle-row .toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+}
+
+.settings-workflow .mapping {
+  padding: 8px 0;
+}
+
+/* „Ordner gefunden“ nicht unter 12 px (F13). */
+.settings-workflow small.root-state {
+  font-size: var(--text-s);
+}
+
+@container settings (max-width: 520px) {
+  .settings-autopilot .field,
+  .settings-workflow .group > .field {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-autopilot .field > :is(select, input),
+  .settings-workflow .group > .field > :is(select, input) {
+    width: 100%;
+    max-width: none;
+  }
 }
