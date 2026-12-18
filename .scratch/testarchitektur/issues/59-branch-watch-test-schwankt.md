@@ -1,6 +1,6 @@
-# 03: Unit-Test „endet beim richtigen Stand …“ schwankt unter Last
+# 59: Unit-Test „endet beim richtigen Stand …“ schwankt unter Last
 
-**Früher:** `git-branch/03`
+**Früher:** `git/03`, davor `git-branch/03`
 
 **What to build:** Der Unit-Test `watchGitBranch > endet beim richtigen Stand und meldet unterwegs nichts doppelt` in `src/main/git/branch-watch.test.ts` scheitert unter Last mit „expected 13 to be less than 10“: Der Wächter meldet beim schnellen Umschreiben von `HEAD` mehr Zwischenstände als der Test zulässt.
 

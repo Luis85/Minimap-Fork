@@ -226,7 +226,7 @@ Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ i
 - `app-rahmen/52` — Overlays: ein Zustand für den offenen Dialog; eine Rückfrage — ready-for-agent, verify — passt, weil es `stores/overlays.ts` und `stores/dialogs.ts` betrifft.
 - `app-rahmen/54` — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, build, 1 Kriterium offen — passt, weil es den Besitz eines Rückrufs im Fenster betrifft.
 - `app-rahmen/64` — Bereiche als Modell, ohne sichtbare Änderung — ready-for-agent, verify — passt, weil es das Modell der Bereiche im Ribbon betrifft.
-- `workflow-board/55` — `stores/workflow.ts` nach Aufgabe teilen — ready-for-agent, 1 Kriterium offen (keine Store-Datei über 500 Zeilen) — passt, weil das offene Kriterium heute an `stores/terminals.ts`, `stores/view.ts` und `stores/shells.ts` hängt; Tickets 02 und 03 lösen es mit.
+- `oberflaechen-architektur/11` — `stores/workflow.ts` nach Aufgabe teilen — ready-for-agent, 1 Kriterium offen (keine Store-Datei über 500 Zeilen) — passt, weil das offene Kriterium heute an `stores/terminals.ts`, `stores/view.ts` und `stores/shells.ts` hängt; Tickets 02 und 03 lösen es mit.
 - `terminal/79` — `TerminalView` und ein Store für alle Terminals — ready-for-agent, verify, 2 Kriterien offen — passt, weil es die Terminals in der Oberfläche ordnet.
 - `performance/04` — Einstieg: Ansichten und zweite Sprache nachladen — ready-for-agent, 1 Kriterium offen (Startzeit) — passt, weil es den Einstieg der Oberfläche betrifft.
 - `quality/17` — Duplikate in Vue-Komponenten auflösen — ready-for-agent, verify — passt, weil es Komponenten betrifft.

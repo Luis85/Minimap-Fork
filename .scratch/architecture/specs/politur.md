@@ -609,7 +609,7 @@ Der frühere Ausblick „Welle 3“. Die Ordnerregel und der Alias kommen aus We
 | 4.1 | `app-rahmen/49` | Befehle ausführen und Tasten aus dem Register | `app-rahmen` | task | L | – | `opus` |
 | 4.2 | `app-rahmen/50` | Ein Schema für Einstellungen | `app-rahmen` | task | M | – | `opus` |
 | 4.3 | `user-interface/10` | Navigation an einer Stelle; Ansichten aus einem Register | `technik` | task | L | – | `opus` |
-| 4.4 | `workflow-board/55` | `stores/workflow.ts` nach Aufgabe teilen | `workflow-board` | task | L | – | `opus` |
+| 4.4 | `oberflaechen-architektur/11` | `stores/workflow.ts` nach Aufgabe teilen | `workflow-board` | task | L | – | `opus` |
 | 4.5 | `app-rahmen/51` | `EnvironmentView.vue` entlasten | `app-rahmen` | task | M | 4.1, 4.3, 4.8 | `opus` |
 | 4.6 | `terminal/50` | `useXterm`: ein Aufbau für Kachel und Start-Terminal | `terminal` | task | M | – | `opus` |
 | 4.7 | `app-rahmen/52` | Overlays: ein Zustand für den offenen Dialog; eine Rückfrage | `app-rahmen` | task | M | 4.1 | `opus` |
@@ -1076,7 +1076,7 @@ Bezug: performance/04, Kriterium 2; Nachtrag des Koordinators nach Welle 5: Auf 
 
 **Fertig, in der Prüfspalte:** 90, 92, 93, 94, testing/29, 95, 96, workflow-board/54, sessions/48, 108. `npm run check` grün (502 Testdateien, 5579 Tests), `npm run test:e2e` grün (alle vier Stufen), `quality:change` gegen PR 20 ohne neuen Befund nach den Tests für fünf Funktionen ohne Abdeckung, Standards- und Spec-Review durch (harte Befunde behoben: ein Objekt-Wächter, ADR 0008, Rezept „beobachtetes Ding“). CI auf PR 20 (Stand `14c36de4`, mit den Commits, die parallel direkt auf PR 20 kamen) grün: [Prüfungen](https://github.com/MichaelKayos/Minimap/actions/runs/48457965805), [Electron E2E](https://github.com/MichaelKayos/Minimap/actions/runs/48457965879) unter Windows und macOS.
 
-**In ihrer Spalte, mit Notiz:** 91 (die Schleife der Sessionliste folgt noch nicht `follow`/`poll`; Paket in Welle 3). Kriterien von 92 (5 Dateien ohne Fake) und 95 (Vertrag, Sender, Verbraucher) nach Entscheidung angepasst. Neu: app-rahmen/47 (Menüs und Fenster von Hand unter Windows und macOS, `ready-for-human`).
+**In ihrer Spalte, mit Notiz:** 91 (die Schleife der Sessionliste folgt noch nicht `follow`/`poll`; Paket in Welle 3). Kriterien von 92 (5 Dateien ohne Fake) und 95 (Vertrag, Sender, Verbraucher) nach Entscheidung angepasst. Neu: prozesse-und-zusammenbau/12 (Menüs und Fenster von Hand unter Windows und macOS, `ready-for-human`).
 
 **Was sich am Verhalten geändert hat:**
 - Überschreiben im Editor scheitert, wenn die Datei inzwischen über 1 MB groß oder kein UTF-8 ist; ein Pfad außerhalb der Umgebung wird mit `outside` abgelehnt (90).
@@ -1096,7 +1096,7 @@ Bezug: performance/04, Kriterium 2; Nachtrag des Koordinators nach Welle 5: Auf 
 - Die Vorschau mit bis zu 2 s nach Ruhe ist annehmbar; erst bei Beschwerden eine Zahl in der Konfiguration.
 - Die Schleife der Sessionliste auf `follow`/`poll` wird ein Paket in Welle 3 (schließt 91).
 - Anhängen aus einem zweiten Fenster während eines Fortsetzens bleibt aus (nie zwei Prozesse in einer Session).
-- Prüfung von Hand: app-rahmen/47, vor Welle 3. `popup` löst ein ohne Wahl geschlossenes Menü jetzt mit „keine Wahl“ auf.
+- Prüfung von Hand: prozesse-und-zusammenbau/12, vor Welle 3. `popup` löst ein ohne Wahl geschlossenes Menü jetzt mit „keine Wahl“ auf.
 - `eslint.config.js`: Ziel unter 450 Zeilen bleibt; Welle 3 erzeugt die Blöcke aus einer Tabelle.
 - Smells aus dem Review gehen in den Zuschnitt: `AttachId` ins Paket „Marken für IDs und Pfade“; `Failed('busy')` als Ergebnis nach dem Muster aus 2.12; Teilung von `terminals.ts`, `followWorkflow` nach `workflow/` und Umbenennen von `write-queue.ts` zusammen in ein Paket.
 - Effect: keine Bibliothek; die drei Ideen (Sperrliste für alte Ergebnisformen samt `remoteFailure` über Valibot, `createScope`, 3.8 auf `effectScope`) sind Kandidaten für Welle 3.
@@ -1148,7 +1148,7 @@ Bezug: performance/04, Kriterium 2; Nachtrag des Koordinators nach Welle 5: Auf 
 **Fertig, in der Prüfspalte:** app-rahmen/49 (4.1), app-rahmen/50 (4.2), user-interface/10 (4.3), app-rahmen/51 (4.5), terminal/50 (4.6), app-rahmen/52 (4.7), testing/102 (4.10), quality/25 (4.12), dazu quality/36 (3.7; `eslint.config.js` von der Zeilengrenze ausgenommen, Entscheidung vom 10. Dezember) und testing/103 (Stryker). `npm run check` grün (534 Testdateien, 6010 Tests), `npm run test:e2e` grün, `quality:change` gegen PR 20 ohne neuen Befund (nach `restoredCriterion` als reinem Helfer mit Test), Standards- und Spec-Review durch, harte Befunde behoben. CI auf PR 20 (Stand `49afee36`) grün: [Prüfungen](https://github.com/MichaelKayos/Minimap/actions/runs/48502330596), [Electron E2E](https://github.com/MichaelKayos/Minimap/actions/runs/48502330592) unter Windows und macOS.
 
 **In der Spalte geblieben, mit Notiz:**
-- workflow-board/55 (4.4): Die Workflow-Stores liegen bei höchstens 398 Zeilen; `stores/terminals.ts` hat 686, darum ist „keine Store-Datei über 500“ wörtlich verfehlt.
+- oberflaechen-architektur/11 (4.4): Die Workflow-Stores liegen bei höchstens 398 Zeilen; `stores/terminals.ts` hat 686, darum ist „keine Store-Datei über 500“ wörtlich verfehlt.
 - 100 (4.8): `App.vue` (`onNotice`, `onQuitQuestion`) und `use-i18n.ts` (`onLanguageChanged`) melden sich ohne Scope an.
 - 79 (4.9): Die Schreibregel gilt nur unter `components/**`; ein Composable kann selbst schreiben (`use-view-history.ts`, `showElsewhere`).
 - performance/04 (4.11): Startzeit nicht eindeutig gemessen (belastete Maschine); die zweite Sprache lädt nicht nach.

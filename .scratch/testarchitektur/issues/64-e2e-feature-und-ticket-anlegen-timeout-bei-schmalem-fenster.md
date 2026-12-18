@@ -1,4 +1,6 @@
-# 45: E2E „legt Feature und Ticket an …“ läuft bei schmalem Fenster in den Timeout
+# 64: E2E „legt Feature und Ticket an …“ läuft bei schmalem Fenster in den Timeout
+
+**Früher:** `workflow-board/45`
 
 **What to build:** Der E2E-Fall „legt Feature und Ticket an, startet daraus eine Session und springt zwischen beiden“ im Block `Workflow-Board (workflow-board/09)` überschreitet bei einem Fenster von 1008 × 700 das Zeitlimit von 45 s. Ursache klären und den Fall auch bei schmalem Fenster stabil machen.
 

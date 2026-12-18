@@ -18,7 +18,7 @@ Die README-Bilder lassen sich erneuern, auch wenn ein anderer Fall gerade rot is
 
 ## Schritte zum Nachstellen
 
-1. Unter Windows 11 `npm run screenshots` (dort scheitert derzeit `terminal/22`).
+1. Unter Windows 11 `npm run screenshots` (dort scheitert derzeit `testarchitektur/62`).
 2. Nach rund 18 Minuten: 125 grüne Fälle, 1 roter, Exit-Code 1, `docs/screenshots` unverändert.
 
 ## Abnahmekriterien

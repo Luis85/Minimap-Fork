@@ -253,7 +253,7 @@ Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wont
 - architecture/91 — Wächter über den Zusammenbau; ein Helfer fürs Folgen — ready-for-agent, Prüfspalte — passt, weil der eine Wächter in `AppParts`.
 - architecture/76 — Entscheidung: Ordnerumzug nach `features/` — ready-for-agent, Prüfspalte (entschieden: kein Umzug) — passt, weil Ordnung von `src/main/`.
 - app-rahmen/37 — Beenden: Weg ohne Rückfrage, Abmelden vom System, keine Fenster während der Schritte — ready-for-agent, zwei Kriterien offen für Windows und macOS — passt, weil `quit-flow.ts`.
-- app-rahmen/47 — Menüs und Fenster nach architecture/93 von Hand prüfen — ready-for-human — passt, weil Menü- und Fenster-Adapter an der echten App.
+- prozesse-und-zusammenbau/12 — Menüs und Fenster nach architecture/93 von Hand prüfen — ready-for-human — passt, weil Menü- und Fenster-Adapter an der echten App.
 - app-rahmen/54 — Nativen Session-Menürückruf an seinen Fensterbereich binden — ready-for-agent, Spalte „Bauen“ — passt, weil `src/main/menu/session-menu.ts` und `WindowScope`.
 - app-rahmen/27 — Rückfrage beim Beenden der App in der Oberfläche — ready-for-agent, Prüfspalte — passt, weil `src/main/quit/quit-question.ts`.
 - app-rahmen/32 — Start ohne Warten auf Claude Code — ready-for-agent, Prüfspalte — passt, weil Reihenfolge des Starts in `compose.ts`.

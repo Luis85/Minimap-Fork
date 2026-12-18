@@ -1,6 +1,6 @@
-# 22: E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht
+# 62: E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht
 
-**Früher:** `windows-terminal/11`
+**Früher:** `terminal/22`, davor `windows-terminal/11`
 
 **What to build:** Der E2E-Fall „zeigt das Terminal erst, wenn sein Bild steht, und gibt vorher Getipptes weiter“ scheitert unter Windows mit „Can't call elementClick on element with selector `.start-steps .steps` because element wasn't found“; danach bricht der Lauf der Stufe `fake` ab.
 

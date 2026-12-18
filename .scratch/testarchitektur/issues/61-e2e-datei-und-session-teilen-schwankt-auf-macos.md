@@ -1,4 +1,6 @@
-# 41: E2E „teilt Datei + Session …“ schwankt auf macOS
+# 61: E2E „teilt Datei + Session …“ schwankt auf macOS
+
+**Früher:** `sessions/41`
 
 **What to build:** Der E2E-Fall „teilt Datei + Session und öffnet eine Session außerhalb des Hintergrunds als Leseansicht“ (Block `Session aus dem Raster-Popup daneben ziehen`, `tests/e2e/minimap.e2e.mjs:5475`) scheiterte in CI unter macOS: Nach dem Ziehen der Karte an den linken Rand erscheint die zweite Hälfte nicht („Expect $(`.second-half`) to be displayed“, „Received: not displayed“).
 
@@ -27,4 +29,4 @@ Das Ziehen an den Rand teilt die Ansicht immer: links die Session, rechts die Da
 ## Comments
 
 - Gesehen am 7. Dezember 2026 beim Auto-fix von PR 17; der fehlgeschlagene Job wurde neu gestartet. Nicht verwandt mit den Änderungen am Workflow-Board.
-- Verwandt: `sessions/39` scheitert im selben Block auf macOS beim Ziehen einer ausgegrauten Karte. Möglicherweise eine gemeinsame Ursache im Ziehen per WebDriver unter macOS.
+- Verwandt: `testarchitektur/60` scheitert im selben Block auf macOS beim Ziehen einer ausgegrauten Karte. Möglicherweise eine gemeinsame Ursache im Ziehen per WebDriver unter macOS.

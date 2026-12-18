@@ -199,7 +199,7 @@ Viele stehen mit `stage: verify` in der Prüfspalte, alle Kriterien abgehakt; si
 - `daten-und-persistenz/09` — Eine kaputte Einstellungsdatei wird ohne Spur ersetzt — ready-for-agent, ein Kriterium offen (Nachstellen) — passt, weil es die Sicherung kaputter App-Daten betrifft (`adapters/app-data/index.ts:47`).
 - `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent, ein Kriterium offen — passt, weil es Lesen von `.minimap/*.json` betrifft; Befund 2 ist dieselbe Lücke für die App-Daten.
 - `kosten/05` — Lokales Kostenbuch — needs-triage — passt, weil es eine neue lokale Ablage plant; sie sollte den Regeln dieser Karte folgen.
-- `dateien/21` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — needs-triage — passt, weil es den Dateiwächter des Canvas betrifft (Grenzfall zu `testarchitektur`).
+- `testarchitektur/57` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — needs-triage — passt, weil es den Dateiwächter des Canvas betrifft (Grenzfall zu `testarchitektur`).
 - `architecture/39` — App-Daten-Speicher — ready-for-agent, stage verify — passt, weil es Port und Adapter `AppData` eingeführt hat.
 - `architecture/96` — Gespeicherte Dateien mit Schemas lesen; ein Muster für Ergebnisse — ready-for-agent, stage verify — passt, weil es die Leseregel mit Valibot setzt.
 - `architecture/90` — `update` als der eine Schreibweg — ready-for-agent, stage verify — passt, weil es den Schreibweg des Datei-Ports festlegt.

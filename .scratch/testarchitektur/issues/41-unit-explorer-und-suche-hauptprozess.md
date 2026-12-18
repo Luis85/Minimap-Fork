@@ -21,7 +21,7 @@
 
 ## Comments
 
-Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. Braucht keine neue Infrastruktur. Die übrigen Explorer- und Suchfälle entfernt Ticket testing/45. Das Herausziehen der Tippsuche ändert App-Code; Ticket quality/21 (Komplexität Explorer und Canvas) arbeitet ebenfalls an `FileExplorer.vue`, also abstimmen. Dateiwächter-Tests mit gefaktem Ereignis, nicht mit echter Wartezeit (vgl. die wackeligen Unit-Tests `dateien/21`, `git/03`).
+Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. Braucht keine neue Infrastruktur. Die übrigen Explorer- und Suchfälle entfernt Ticket testing/45. Das Herausziehen der Tippsuche ändert App-Code; Ticket quality/21 (Komplexität Explorer und Canvas) arbeitet ebenfalls an `FileExplorer.vue`, also abstimmen. Dateiwächter-Tests mit gefaktem Ereignis, nicht mit echter Wartezeit (vgl. die wackeligen Unit-Tests `testarchitektur/57`, `testarchitektur/59`).
 
 ### Umsetzung
 

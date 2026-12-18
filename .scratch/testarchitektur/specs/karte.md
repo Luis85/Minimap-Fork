@@ -379,11 +379,11 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `testarchitektur/23` — Rauchtest im Browser unter Linux — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testarchitektur/24` — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testarchitektur/25` — Raster mit zwanzig Kacheln wackelt unter macOS-CI — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `dateien/21` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `dateien/22` — E2E „hält die Schreibmarke … und die Nummern auf Höhe der Zeilen“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `git/03` — Unit-Test „endet beim richtigen Stand …“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `sessions/39` — E2E „graut die offene Session aus und lässt sie nicht ziehen“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `sessions/41` — E2E „teilt Datei + Session …“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `terminal/22` — E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `workflow-board/22` — Parallele Änderung im Test ohne Rennen — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `workflow-board/45` — E2E „legt Feature und Ticket an …“ läuft bei schmalem Fenster in den Timeout — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/57` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/58` — E2E „hält die Schreibmarke … und die Nummern auf Höhe der Zeilen“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/59` — Unit-Test „endet beim richtigen Stand …“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/60` — E2E „graut die offene Session aus und lässt sie nicht ziehen“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/61` — E2E „teilt Datei + Session …“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/62` — E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/63` — Parallele Änderung im Test ohne Rennen — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/64` — E2E „legt Feature und Ticket an …“ läuft bei schmalem Fenster in den Timeout — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.

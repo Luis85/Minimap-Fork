@@ -18,7 +18,7 @@
 - [ ] Jeder Dateiwächter und jede Fenstergrenze wird von mindestens einem verbleibenden Fall einmal echt durchlaufen (Liste unter `## Comments`).
 - [ ] `npm run screenshots` erzeugt weiter alle sechs README-Bilder (`copyScreenshots` in `tests/e2e/run.mjs`).
 - [ ] `docs/electron-testing.md` beschreibt die neue Aufteilung: was E2E prüft, was Vitest und Komponententests, und die Regel für neue Fälle (E2E nur für Fenster, OS, echte PTY, Layout und das Zusammenspiel über Prozesse).
-- [ ] Die wackeligen Fälle sind nachgezogen: `sessions/39` und `sessions/41` sagen, was aus ihren Fällen wurde und ob die Frage im Split-Smoke weiter geprüft wird; `dateien/22` ist nach einem grünen macOS-Lauf geschlossen (Fix `c3f579c`); `workflow-board/45` nennt den gekürzten Fall.
+- [ ] Die wackeligen Fälle sind nachgezogen: `testarchitektur/60` und `testarchitektur/61` sagen, was aus ihren Fällen wurde und ob die Frage im Split-Smoke weiter geprüft wird; `testarchitektur/58` ist nach einem grünen macOS-Lauf geschlossen (Fix `c3f579c`); `testarchitektur/64` nennt den gekürzten Fall.
 - [ ] Laufzeit gemessen und hier notiert: Stufe `fake` vorher (Bericht: etwa 15,6 min ohne Last, 1451 s Fallzeit unter Last) und nachher, ebenso `npm test`. Erwartet: etwa 46 Fälle, 4,7 bis 5,4 min ohne Last (weniger, wenn Ticket testing/100 den festen Aufwand je Fall senkt).
 - [ ] `npm run test:e2e` grün unter Windows; CI unter Windows und macOS grün.
 
@@ -44,8 +44,8 @@ Zu entscheiden (T2: gedeckt bis auf einen Rest, Empfehlung in Klammern):
 - „verlässt mit ◀ Raster beide Hälften und lässt die Session angehängt“ (Ticket 45): Pixelmaße des Vollbilds (entfernen, Layout deckt der Split-Smoke).
 - „teilt auch Datei + Datei“ (Ticket 45): Anordnung und ✕-Knöpfe als Logik (entfernen).
 - „zeigt die Kürzel in den Tooltips“ (Ticket 45): ungeprüft, dass die Vorlagen genau diese Aufrufe enthalten, und die Sprachwahl im echten Menü (entfernen oder eine Zeile in „schaltet ohne Neustart auf Englisch und zurück“).
-- „teilt Datei + Session und öffnet eine Session außerhalb des Hintergrunds als Leseansicht“ (Ticket 45): echtes Ziehen bleibt in den Split-Smokes; beim Entfernen `sessions/41` kommentieren und dem Nutzer die Entscheidung geben.
-- „graut die offene Session aus und lässt sie nicht ziehen“ (Ticket 47): offen, ob die App beim Ziehen einer ausgegrauten Karte keine Zone zeigt; `sessions/39` kommentieren, Entscheidung beim Nutzer (schließen oder eine Zeile im Split-Smoke).
+- „teilt Datei + Session und öffnet eine Session außerhalb des Hintergrunds als Leseansicht“ (Ticket 45): echtes Ziehen bleibt in den Split-Smokes; beim Entfernen `testarchitektur/61` kommentieren und dem Nutzer die Entscheidung geben.
+- „graut die offene Session aus und lässt sie nicht ziehen“ (Ticket 47): offen, ob die App beim Ziehen einer ausgegrauten Karte keine Zone zeigt; `testarchitektur/60` kommentieren, Entscheidung beim Nutzer (schließen oder eine Zeile im Split-Smoke).
 - „verschiebt den Teiler bis höchstens 15 % und beginnt jede Teilung bei 50/50“ (Ticket 47): echtes Ziehen mit Zeiger, Pixelbreiten, 50/50 und die Tastatur der Session beim Ziehen (Zeigerzug und 50/50 in einen Split-Smoke aufnehmen oder auf einen kurzen Fall kürzen; Tastatur und Grenzen deckt `SplitDivider.test.ts`).
 
 Nicht entfernt, weil das Ticket-Kriterium „entfernt“ sagt, die Notiz im selben Ticket aber „bleibt, bis Test X steht“ und X fehlt (T3):

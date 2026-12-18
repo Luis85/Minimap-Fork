@@ -15,7 +15,7 @@
 - [x] Verbesserungstickets sind angelegt (02 bis 08).
   - Beleg: manuell · sieben Tickets unter `issues/`, nach Nutzen geordnet
 - [x] Keine Doppelungen mit bestehenden Tickets; verwandte offene Tickets stehen in der Karte unter „Bestehende Tickets zu diesem Baustein“.
-  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet; workflow-board/55, architecture/97 und user-interface/20 verwiesen statt doppelt angelegt
+  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet; oberflaechen-architektur/11, architecture/97 und user-interface/20 verwiesen statt doppelt angelegt
 
 ## Comments
 

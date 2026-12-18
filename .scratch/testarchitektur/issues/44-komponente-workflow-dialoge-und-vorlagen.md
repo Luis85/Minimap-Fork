@@ -27,7 +27,7 @@
 - Koordinator (2026-12-08): `TicketState.test.ts` bleibt offen: „eine Session startet gerade …“ prüft nur `.state.starting` und dass es keinen Start-Knopf gibt; der Text „Session startet …“ wird nicht behauptet.
 - Koordinator (2026-12-08): `TemplatePicker`/`TemplateSplitButton` bleibt offen: Auswahl, Esc (verbraucht, Fokus zurück auf den Pfeil) und Datei im Prompt sind gedeckt; es fehlt „Weiter“ füllt den Dialog „Neue Session“: `EnvironmentView.continueWithFile` (öffnet `openDialog({ prompt: promptOf(…, file) })`) ist in keinem Test, `EnvironmentView.test.ts` stubbt `TemplatePicker` und `NewSessionDialog`, und `NewSessionDialog.test.ts` prüft den vorbefüllten Prompt nur für die Ticket-Vorgabe („Bitte triagieren.“), nicht für Vorlage mit Datei im Prompt (der Test „übergibt bei einer Vorlage ohne Ticket …“ prüft den Prompt „Los.“ nicht).
 
-Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. 2017 wartet heute bis zu 120 s auf eine freie Session; als Unit-Test über die Zeitquelle `now.ts` ohne Warten. Das Kürzen von 1280 betrifft den Timeout aus `workflow-board/45`; dessen Ursache bleibt dort offen.
+Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. 2017 wartet heute bis zu 120 s auf eine freie Session; als Unit-Test über die Zeitquelle `now.ts` ohne Warten. Das Kürzen von 1280 betrifft den Timeout aus `testarchitektur/64`; dessen Ursache bleibt dort offen.
 
 ### Umsetzung (2026-12-08)
 

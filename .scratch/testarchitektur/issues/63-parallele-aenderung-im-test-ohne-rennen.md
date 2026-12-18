@@ -1,12 +1,12 @@
-# 22: Parallele Änderung im Test ohne Rennen
+# 63: Parallele Änderung im Test ohne Rennen
 
-**Früher:** `ai-workflow/22`
+**Früher:** `workflow-board/22`, davor `ai-workflow/22`
 
-**What to build:** Der E2E-Fall „liest alte Tickets, schreibt Spalte, Referenz und Kriterien und erkennt parallele Änderungen“ prüft den Hinweis „inzwischen geändert“ auf jeder Plattform zuverlässig. Heute hängt er davon ab, dass der Dateiwächter die Änderung von außen noch nicht gemeldet hat. Siehe [Spezifikation](../specs/ai-workflow.md) und [Abnahmeticket](09-integrierte-abloeufe-pruefen.md).
+**What to build:** Der E2E-Fall „liest alte Tickets, schreibt Spalte, Referenz und Kriterien und erkennt parallele Änderungen“ prüft den Hinweis „inzwischen geändert“ auf jeder Plattform zuverlässig. Heute hängt er davon ab, dass der Dateiwächter die Änderung von außen noch nicht gemeldet hat. Siehe [Spezifikation](../../workflow-board/specs/ai-workflow.md) und [Abnahmeticket](../../workflow-board/issues/09-integrierte-abloeufe-pruefen.md).
 
 **Type:** task
 
-**Blocked by:** 09
+**Blocked by:** workflow-board/09
 
 **Status:** needs-triage
 

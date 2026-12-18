@@ -26,7 +26,7 @@ Läuft CI ([testarchitektur/52](52-ci-bei-push-und-pull-request.md)) auf `macos-
 
 - [ ] [terminal/12](../../terminal/issues/12-abnahme-auf-beiden-systemen.md): macOS: `npm run check` und `npm run test:e2e` grün
 - [ ] [terminal/03](../../terminal/issues/03-terminal-farben-unter-windows.md): Das nachgebaute `attach` gibt eine farbige Zeile aus; ein E2E-Fall prüft auf macOS und Windows, dass die Zelle in xterm.js die Farbe trägt, und ist grün
-- [ ] [02](08-zweite-e2e-stufe.md): Ein E2E-Fall je System startet eine Session und hängt sich an, ohne dass ein Port ersetzt ist (der Fall unter macOS)
+- [ ] [08](08-zweite-e2e-stufe.md): Ein E2E-Fall je System startet eine Session und hängt sich an, ohne dass ein Port ersetzt ist (der Fall unter macOS)
 
 ### `claude` finden
 

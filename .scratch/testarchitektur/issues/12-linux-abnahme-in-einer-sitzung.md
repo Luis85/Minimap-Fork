@@ -12,7 +12,7 @@
 
 ## Warum
 
-Linux wurde bisher nur mit `npm run dev` und einmal mit dem Paket geprüft (PR #13): `claude` gefunden, eine Session mit `bypassPermissions` gestartet. Alles andere lief unter Linux nie von Hand. Vorbild sind [04](09-windows-abnahme-in-einer-sitzung.md) und [05](10-macos-abnahme-in-einer-sitzung.md).
+Linux wurde bisher nur mit `npm run dev` und einmal mit dem Paket geprüft (PR #13): `claude` gefunden, eine Session mit `bypassPermissions` gestartet. Alles andere lief unter Linux nie von Hand. Vorbild sind [09](09-windows-abnahme-in-einer-sitzung.md) und [10](10-macos-abnahme-in-einer-sitzung.md).
 
 ## Vorbereitung
 

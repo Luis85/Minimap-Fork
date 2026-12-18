@@ -1,4 +1,6 @@
-# 47: Menüs und Fenster nach architecture/93 von Hand prüfen
+# 12: Menüs und Fenster nach architecture/93 von Hand prüfen
+
+**Früher:** `app-rahmen/47`
 
 **What to build:** Die Teile, die mit architecture/93 aus Electron in Ports gewandert sind, an der echten App unter Windows und macOS prüfen.
 
