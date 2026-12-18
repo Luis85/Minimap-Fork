@@ -77,6 +77,23 @@ describe('userEntries (erweiterungen/10)', () => {
     expect([...userRunning(withUses, { disabled: [], core: [] })]).toEqual(['zaehler', 'nutzer'])
   })
 
+  it('schlug eine Voraussetzung im Host fehl: fehlgeschlagen mit Grund; wer sie nutzt, braucht sie (Q22)', () => {
+    const withUses = readUserExtensions([
+      { id: 'zaehler', place: 'user', state: { kind: 'failed', reason: 'load-failed' }, manifest: zaehler },
+      {
+        id: 'nutzer',
+        place: 'user',
+        state: { kind: 'ready' },
+        manifest: { ...zaehler, id: 'nutzer', uses: ['zaehler'] }
+      }
+    ])
+    const entries = userEntries(withUses, { disabled: [], core: [], values: {}, language: 'en' })
+    expect(entries.map(({ state }) => state)).toEqual([
+      { kind: 'failed', reason: 'load-failed' },
+      { kind: 'needs', dependency: 'Counter' }
+    ])
+  })
+
   it('eine Kern-Erweiterung, die läuft, erfüllt uses', () => {
     const usesCore = readUserExtensions([
       { id: 'x', place: 'user', state: { kind: 'ready' }, manifest: { ...zaehler, id: 'x', uses: ['inbox'] } }

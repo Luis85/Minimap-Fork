@@ -10,6 +10,7 @@ import { extensionHost } from '@src/shared/contract/extension-host'
 import { connectFrames } from '@src/shared/contract/frame-transport'
 import { portStream } from '@src/shared/contract/message-port'
 import { runHost } from '@src/extension-host/run'
+import { HOST_ACTIVATE_MS } from '@src/shared/extension-api/host-process'
 import { fakeCore } from '@tests/connection-ipc/fake-core'
 import { channelMain } from '@tests/connection-ipc/node-port'
 
@@ -18,16 +19,26 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
 })
 
-const manifest = (id: string) => ({ id, name: id, version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } })
+const manifest = (id: string, uses: string[] = []) => ({
+  id,
+  name: id,
+  version: '1.0.0',
+  minAppVersion: '0.1.0',
+  uses,
+  messages: { en: {} }
+})
 const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
 
-/** Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt, in der Reihenfolge. */
+/** Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt; `nutzer>basis` nutzt `basis`. */
 async function hosted(modules: Record<string, unknown>, parts = Object.keys(modules)) {
   const { port1, port2 } = channelMain()
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
     [extensionHost.parts.channel]: () =>
-      parts.map((key) => ({ key, manifest: manifest(key.split('.')[0] ?? key), code: key }))
+      parts.map((spec) => {
+        const [key = spec, uses = ''] = spec.split('>')
+        return { key, manifest: manifest(key.split('.')[0] ?? key, uses ? uses.split(',') : []), code: key }
+      })
   })
   const connected = await connectFrames(portStream(port2), { build: 'build-1' })
   if ('reason' in connected) throw new Error(connected.reason)
@@ -61,6 +72,37 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() =>
       expect(seen()).toEqual(['enter erste', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
     )
+  })
+
+  it('lädt eine Voraussetzung nicht, startet nicht, wer sie braucht (Q22); die übrigen starten weiter', async () => {
+    const started: string[] = []
+    const { seen } = await hosted(
+      {
+        nutzer: { activate: () => void started.push('nutzer') },
+        allein: { activate: () => void started.push('allein') }
+      },
+      ['basis', 'nutzer>basis', 'allein']
+    )
+    await vi.waitFor(() => expect(started).toEqual(['allein']))
+    expect(seen()).toEqual(['enter basis', 'load-failed basis', 'enter allein'])
+  })
+
+  it(`hängt activate länger als ${HOST_ACTIVATE_MS} ms, ist sie load-failed, und die übrigen starten`, async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      const deactivate = vi.fn()
+      const later = vi.fn()
+      const { seen } = await hosted(
+        { haengt: { activate: () => new Promise(() => {}), deactivate }, danach: { activate: later } },
+        ['haengt', 'danach']
+      )
+      await vi.waitFor(() => expect(seen()).toEqual(['enter haengt']))
+      await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
+      await vi.waitFor(() => expect(later).toHaveBeenCalledOnce())
+      expect(seen()).toEqual(['enter haengt', 'load-failed haengt', 'enter danach'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ein Aufruf des eigenen Vertrags geht an den Handler, geprüft mit den Schemas der Erweiterung', async () => {

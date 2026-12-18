@@ -22,6 +22,7 @@ import type { FailureReason } from '../../../shared/plugins/failure'
 import type { Connection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
+import { hostOrder } from './host-order'
 import type { MainPart } from './user-extensions'
 
 /** Fristen: Lebenszeichen erfragen, darauf warten, auf eine Antwort warten. */
@@ -49,6 +50,8 @@ interface Options {
   /** Die abgeschalteten Erweiterungen (Einstellung `disabledPlugins`). */
   disabled(): readonly string[]
   safeMode: boolean
+  /** Die Kern-Erweiterungen, die laufen: Eine Nutzer-Erweiterung darf sie in `uses` nennen (Q22). */
+  core?(): readonly string[]
   /** Meldet dem Fenster leise, dass eine Instanz (`<id>` oder `<id>.<scope>`) mit Grund abgeschaltet ist. */
   notify(key: string, reason: FailureReason): void
   log: Pick<Logger, 'error' | 'info'>
@@ -88,7 +91,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
   const { log, safeMode } = options
   const failures = new Map<string, Failure>()
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
-  let current: { handle: Disposable; parts: readonly MainPart[] } | undefined
+  /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
+  let current: { readonly handle: Disposable; parts: readonly MainPart[] } | undefined
   let connection: Connection | undefined
   /** Wann der Host zuletzt abstürzte, nur die innerhalb von `CRASH_LIMIT.withinMs`. */
   let crashes: number[] = []
@@ -119,7 +123,11 @@ export function createExtensionHost(options: Options): ExtensionHost {
   function fail(key: string, reason: FailureReason): void {
     failures.set(key, { reason, code: current?.parts.find((one) => one.key === key)?.code })
     options.notify(key, reason)
+    // Wer sie braucht, startete der Host nicht (Q22): ohne Neustart aus der Menge, wie sie jetzt gälte.
+    if (current) current.parts = ordered(current.parts.filter((one) => one.key !== key))
   }
+
+  const ordered = (parts: readonly MainPart[]) => hostOrder(parts, options.core?.() ?? [])
 
   async function wanted(): Promise<readonly MainPart[]> {
     if (safeMode || disposed) return []
@@ -130,7 +138,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
       const now = parts.find((one) => one.key === key)
       if (off.has(idOf(key)) || (now && code !== undefined && now.code !== code)) failures.delete(key)
     }
-    return parts.filter(({ id, key }) => !off.has(id) && !failures.has(key))
+    return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
   }
 
   /** Zählt einen Absturz; `true`, wenn es `CRASH_LIMIT.crashes` innerhalb von `CRASH_LIMIT.withinMs` sind. */

@@ -17,6 +17,8 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
 import type { HostInfo } from '../../shared/host'
+import { corePlugins } from '../../shared/plugins'
+import { switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
@@ -84,6 +86,8 @@ export function extensionHostParts(options: Options): Disposable &
     parts: async () => (parts ? userExtensions.mainParts() : []),
     disabled: () => settings.get('disabledPlugins'),
     safeMode: parts?.safeMode ?? false,
+    // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
+    core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
     notify: (key, reason) =>
       options.broadcast(userExtensionsContract.disabled, { id: key.split('.')[0] ?? key, key, reason }),
     log: options.log

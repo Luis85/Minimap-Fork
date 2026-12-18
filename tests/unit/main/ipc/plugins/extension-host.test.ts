@@ -12,12 +12,13 @@ import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { createExtensionHost, CRASH_LIMIT, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
 import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
 
-const part = (key: string, code = `code ${key}`): MainPart => ({
-  key,
-  id: key.split('.')[0] ?? key,
-  manifest: { id: key.split('.')[0] ?? key } as MainPart['manifest'],
-  code
-})
+/** Ein Haupt-Teil; `nutzer>basis` nutzt `basis` (Manifest `uses`). */
+const part = (spec: string, code?: string): MainPart => {
+  const [key = spec, uses = ''] = spec.split('>')
+  const id = key.split('.')[0] ?? key
+  const manifest = { id, uses: uses ? uses.split(',') : [] } as unknown as MainPart['manifest']
+  return { key, id, manifest, code: code ?? `code ${key}` }
+}
 
 /** Ein Host-Prozess zum Nachspielen: `exit` beendet ihn von selbst, wie ein Absturz. */
 function fakeHosts() {
@@ -35,7 +36,7 @@ function fakeHosts() {
   return { start, started }
 }
 
-function supervised(keys: string[], { safeMode = false, disabled = [] as string[] } = {}) {
+function supervised(keys: string[], { safeMode = false, disabled = [] as string[], core = [] as string[] } = {}) {
   let off = disabled
   const hosts = fakeHosts()
   const notify = vi.fn()
@@ -47,6 +48,7 @@ function supervised(keys: string[], { safeMode = false, disabled = [] as string[
     parts: () => reads(),
     disabled: () => off,
     safeMode,
+    core: () => core,
     notify,
     log
   })
@@ -201,6 +203,34 @@ describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)
     await vi.advanceTimersByTimeAsync(HOST_TIMING.aliveMs + HOST_TIMING.pingMs)
     expect(hosts.started[0]?.dispose).toHaveBeenCalled()
     expect(hosts.start).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Startfolge nach uses (erweiterungen/12, Q22)', () => {
+  const keysOf = async (host: ReturnType<typeof supervised>['host']) => (await host.parts()).map(({ key }) => key)
+
+  it('wer eine andere nutzt, startet nach ihr; aus einem Ordner nach den Nutzerdaten, die er nutzt', async () => {
+    const { host } = supervised(['team.f1>zaehler', 'nutzer>basis', 'basis', 'zaehler'])
+    await host.refresh()
+    expect(await keysOf(host)).toEqual(['basis', 'nutzer', 'zaehler', 'team.f1'])
+  })
+
+  it('ist eine Voraussetzung aus, fehlt oder schlug fehl, startet nicht, wer sie braucht; Kern-Erweiterungen zählen', async () => {
+    const { host } = supervised(['nutzer>basis', 'basis', 'fremd>fehlt', 'inbox-nutzer>inbox'], {
+      disabled: ['basis'],
+      core: ['inbox']
+    })
+    await host.refresh()
+    expect(await keysOf(host)).toEqual(['inbox-nutzer'])
+  })
+
+  it('lädt eine Voraussetzung nicht, fällt auch, wer sie braucht, ohne den Host neu zu starten', async () => {
+    const { host, hosts } = supervised(['basis', 'nutzer>basis', 'allein'])
+    await host.refresh()
+    host.failed('basis', 'load-failed')
+    expect(await keysOf(host)).toEqual(['allein'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(1)
   })
 })
 
