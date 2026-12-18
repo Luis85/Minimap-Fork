@@ -9,6 +9,7 @@ import {
   planTimingsIssue,
   timingsArtifacts
 } from '../../../scripts/lib/e2e-zeiten.mjs'
+import { ghOutcome, planDownload } from '../../../scripts/lib/e2e-zeiten-lokal.mjs'
 
 describe('Läufe für npm run e2e:zeiten', () => {
   it('nimmt IDs und Links auf Läufe, mehrere für den Median über die Läufe', () => {
@@ -76,5 +77,35 @@ describe('Issue mit den neuen Zeiten', () => {
 
   it('hat ein eigenes Label: nachtlauf:tickets übernimmt es nicht als Bug', () => {
     expect(TIMINGS_LABEL).toBe('e2e-zeiten')
+  })
+})
+
+describe('Antworten von gh für npm run e2e:zeiten', () => {
+  const view = { databaseId: 7, workflowName: 'Electron E2E', url: 'u', jobs: [] }
+
+  it('gibt die Ausgabe eines erfolgreichen Aufrufs weiter', () => {
+    expect(ghOutcome({ status: 0, stdout: 'ok', stderr: '' })).toEqual({ stdout: 'ok' })
+  })
+
+  it('nennt Grund und erste Zeile von stderr eines gescheiterten Aufrufs', () => {
+    const failed = ghOutcome({ status: 1, stdout: '', stderr: 'HTTP 404: Not Found\nmehr' })
+    expect(failed).toEqual({ message: expect.stringContaining('HTTP 404: Not Found') })
+    expect(failed).not.toEqual({ message: expect.stringContaining('mehr') })
+    const missing = Object.assign(new Error('spawn gh ENOENT'), { code: 'ENOENT' })
+    expect(ghOutcome({ error: missing, status: null })).toEqual({ message: expect.stringContaining('gh auth login') })
+  })
+
+  it('lädt die Linux-Teile eines Laufs', () => {
+    expect(planDownload(7, view, 'electron-e2e-diagnostics-linux-1\ne2e-build-linux\n')).toEqual({
+      label: 'Lauf 7 (Electron E2E)',
+      artifacts: ['electron-e2e-diagnostics-linux-1']
+    })
+  })
+
+  it('meldet einen Lauf ohne Antwort oder ohne Linux-Teile', () => {
+    expect(planDownload(7, undefined, '')).toEqual({ message: 'gh run view 7: Antwort ohne Lauf.' })
+    expect(planDownload(7, { databaseId: 7 }, 'e2e-build-linux')).toEqual({
+      message: 'Lauf 7 (?) hat keine Diagnose-Artefakte der Linux-Teile.'
+    })
   })
 })

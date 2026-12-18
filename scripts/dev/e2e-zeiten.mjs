@@ -8,8 +8,9 @@
 import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { ghFailure, parseJson, reasonText, runView } from '../lib/ci-failures.mjs'
-import { parseRunIds, timingsArtifacts } from '../lib/e2e-zeiten.mjs'
+import { parseJson } from '../lib/ci-failures.mjs'
+import { parseRunIds } from '../lib/e2e-zeiten.mjs'
+import { ghOutcome, planDownload } from '../lib/e2e-zeiten-lokal.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const args = process.argv.slice(2)
@@ -29,13 +30,8 @@ function refuse(message, code = 1) {
  * @returns {string}
  */
 function gh(command) {
-  const outcome = spawnSync('gh', command, { cwd: root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  if (outcome.error || outcome.status !== 0) {
-    const code = /** @type {NodeJS.ErrnoException | undefined} */ (outcome.error)?.code
-    const stderr = outcome.stderr ?? ''
-    refuse(`${reasonText(ghFailure({ code, status: outcome.status, stderr }))}\n${stderr.trim().split('\n')[0] ?? ''}`)
-  }
-  return outcome.stdout
+  const result = ghOutcome(spawnSync('gh', command, { cwd: root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
+  return 'message' in result ? refuse(result.message) : result.stdout
 }
 
 /**
@@ -44,20 +40,18 @@ function gh(command) {
  * @returns {string[]}
  */
 function download(id) {
-  const run = runView(parseJson(gh(['run', 'view', String(id), '--json', 'databaseId,workflowName,url,jobs'])))
-  if (!run) refuse(`gh run view ${id}: Antwort ohne Lauf.`)
-  const names = timingsArtifacts(
-    gh([
-      'api',
-      '--paginate',
-      `repos/{owner}/{repo}/actions/runs/${id}/artifacts`,
-      '--jq',
-      '.artifacts[] | select(.expired | not) | .name'
-    ]).split('\n')
-  )
-  if (!names.length) refuse(`Lauf ${id} (${run.workflowName ?? '?'}) hat keine Diagnose-Artefakte der Linux-Teile.`)
-  console.log(`Lauf ${id} (${run.workflowName ?? '?'}): ${names.join(', ')}`)
-  return names.map((name) => {
+  const view = parseJson(gh(['run', 'view', String(id), '--json', 'databaseId,workflowName,url,jobs']))
+  const names = gh([
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/actions/runs/${id}/artifacts`,
+    '--jq',
+    '.artifacts[] | select(.expired | not) | .name'
+  ])
+  const plan = planDownload(id, view, names)
+  if ('message' in plan) return refuse(plan.message)
+  console.log(`${plan.label}: ${plan.artifacts.join(', ')}`)
+  return plan.artifacts.map((name) => {
     const dir = join(root, 'artifacts', 'ci', String(id), name)
     // `gh run download` legt keine Datei über eine vorhandene: Ein zweiter Aufruf lädt neu.
     rmSync(dir, { recursive: true, force: true })
