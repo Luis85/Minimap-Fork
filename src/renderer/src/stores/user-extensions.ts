@@ -29,6 +29,7 @@ import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
 import { api } from '../app/api'
+import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { reportError } from '../errors/report-error'
@@ -91,11 +92,15 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const environment = () => environments.environment?.path
 
   const apiOf = ({ id, manifest }: LoadedExtension) =>
-    createExtensionApi(api, {
-      id,
-      ...(manifest && { settings: manifest.settings, uses: manifest.uses }),
-      call: (channel, input) => api.userExtensions.call({ channel, input })
-    })
+    createExtensionApi(
+      api,
+      {
+        id,
+        ...(manifest && { settings: manifest.settings, uses: manifest.uses }),
+        call: (channel, input) => api.userExtensions.call({ channel, input })
+      },
+      ownInterval
+    )
 
   /** Die gespeicherten Einstellungen der bereiten; eine, die nicht lesbar ist, zeigt ihre Vorgaben. */
   async function readValues(read: readonly LoadedExtension[]) {

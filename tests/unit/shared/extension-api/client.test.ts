@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { extensionApi as contractArea } from '@src/shared/contract/extension-api'
-import { createExtensionApi, type ExtensionApiClient } from '@src/shared/extension-api/client'
+import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
 import { sid } from '@tests/fakes/session-id'
 
@@ -43,11 +43,21 @@ const settings: Record<string, SettingSpec> = {
   nurOffen: { type: 'boolean', default: true, title: 'openOnly', scope: 'folder' }
 }
 
-afterEach(() => vi.useRealTimers())
+/** Der Takt als Fake: merkt sich Schritt und Abstand; `stop` zeigt das Ende. */
+const ticks: Array<{ tick: () => void; ms: number; stop: Mock }> = []
+const repeat: Repeat = (tick, ms) => {
+  const stop = vi.fn()
+  ticks.push({ tick, ms, stop })
+  return stop
+}
+
+afterEach(() => {
+  ticks.length = 0
+})
 
 describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
   it('hat genau die Bereiche der API v1: kein Terminal, keine Benachrichtigung, kein Ton (Q6)', () => {
-    const { api } = createExtensionApi(fakeClient().client, { id: 'probe' })
+    const { api } = createExtensionApi(fakeClient().client, { id: 'probe' }, repeat)
     expect(Object.keys(api).toSorted()).toEqual(
       [
         'id',
@@ -77,7 +87,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('update ohne expect wird verweigert und geht nicht hinaus (Q6)', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.files.update(root, 'README.md', 'x', {} as never)).toEqual({ reason: 'expect-required' })
     expect(await api.files.update(root, 'README.md', 'x', { expect: undefined as never })).toEqual({
       reason: 'expect-required'
@@ -89,7 +99,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     'Schreiben in %s wird verweigert und geht nicht hinaus (Q6)',
     async (entry) => {
       const { client, area } = fakeClient()
-      const { api } = createExtensionApi(client, { id: 'probe' })
+      const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
       expect(await api.files.update(root, entry, 'x', { expect: 'absent' })).toEqual({ reason: 'blocked' })
       expect(area.updateFile).not.toHaveBeenCalled()
     }
@@ -97,7 +107,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('update mit expect geht an den Kern', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.files.update(root, 'README.md', 'x', { expect: { version: 'v1' } })).toEqual({ version: 'v2' })
     expect(area.updateFile).toHaveBeenCalledWith({
       environment: root,
@@ -109,7 +119,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('ein Pfad, der kein Eintrag ist, geht nicht hinaus', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.files.read('', 'README.md')).toEqual({ reason: 'not-open' })
     expect(await api.files.read(root, '')).toEqual({ reason: 'outside' })
     expect(area.readFile).not.toHaveBeenCalled()
@@ -117,7 +127,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('follow liest gleich und nach jedem files.changed im Ordner der Datei, meldet nur neue Stände', async () => {
     const { client, area, listeners } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     const seen = vi.fn()
     api.files.follow(root, 'docs/a.md', seen)
     await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(1))
@@ -132,21 +142,22 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(area.readFile).toHaveBeenCalledTimes(3)
   })
 
-  it('poll liest im Takt, mindestens alle Sekunde, und endet mit dispose', async () => {
-    vi.useFakeTimers()
+  it('poll liest im Takt des Aufrufers, mindestens alle Sekunde, und endet mit dispose', async () => {
     const { client, area } = fakeClient()
-    const { api, dispose } = createExtensionApi(client, { id: 'probe' })
+    const { api, dispose } = createExtensionApi(client, { id: 'probe' }, repeat)
     api.files.poll(root, 'README.md', vi.fn(), { everyMs: 10 })
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(area.readFile).toHaveBeenCalledTimes(4)
+    api.files.poll(root, 'b.md', vi.fn())
+    expect(ticks.map(({ ms }) => ms)).toEqual([1000, 5000])
+    ticks[0]?.tick()
+    ticks[0]?.tick()
+    await vi.waitFor(() => expect(area.readFile).toHaveBeenCalledTimes(4))
     dispose()
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(area.readFile).toHaveBeenCalledTimes(4)
+    expect(ticks.map(({ stop }) => stop.mock.calls.length)).toEqual([1, 1])
   })
 
   it('events.on endet mit dispose (Abschalten, Q11); since liest das Journal', async () => {
     const { client, unsubscribe, events } = fakeClient()
-    const { api, dispose } = createExtensionApi(client, { id: 'probe' })
+    const { api, dispose } = createExtensionApi(client, { id: 'probe' }, repeat)
     api.events.on('ticket.moved', vi.fn())
     expect(await api.events.since('s:1' as never)).toEqual({ events: [], more: false })
     expect(events.since).toHaveBeenCalledWith('s:1')
@@ -156,7 +167,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('Sessions: Status als Wort, unbekannt, und Start über den Dialog', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.sessions.status(root, sid('a'))).toEqual({ status: 'running' })
     expect(await api.sessions.status(root, sid('z'))).toEqual({ reason: 'unknown' })
     expect(await api.sessions.start(root, { template: 'review' })).toEqual({ asked: true })
@@ -165,7 +176,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('writeTicket gibt einen Grund statt der Art des Boards', async () => {
     const { client } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     const write = { hash: 'h', change: { kind: 'resolve' as const } }
     expect(await api.tickets.writeTicket(root, '.scratch/a/issues/01-x.md', write)).toEqual({ reason: 'changed' })
     expect(await api.tickets.read(root, 'fehlt.md')).toEqual({ reason: 'missing' })
@@ -173,7 +184,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('Befehle: nur bekannte IDs des App-Menüs gehen hinaus', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.commands.run('gibt-es-nicht')).toEqual({ reason: 'unknown-command' })
     expect(area.runCommand).not.toHaveBeenCalled()
     expect(await api.commands.run('system-monitor')).toEqual({ ran: true })
@@ -181,7 +192,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('Einstellungen nach dem Manifest: falsche Werte fallen auf die Vorgabe, je Ordner aus .minimap (Q18)', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe', settings })
+    const { api } = createExtensionApi(client, { id: 'probe', settings }, repeat)
     expect(await api.settings.get(root)).toEqual({ grenze: 5, ansicht: 'raster', nurOffen: false })
     expect(await api.settings.set('grenze', 7)).toEqual({ saved: true })
     expect(area.setSetting).toHaveBeenLastCalledWith({ scope: 'app', extension: 'probe', key: 'grenze', value: 7 })
@@ -200,7 +211,7 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
 
   it('Daten und Protokoll tragen die Kennung der Erweiterung; zu große Daten gehen nicht hinaus', async () => {
     const { client, area } = fakeClient()
-    const { api } = createExtensionApi(client, { id: 'probe' })
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
     expect(await api.data.saveData({ a: 1 })).toEqual({ saved: true })
     expect(area.saveData).toHaveBeenCalledWith({ extension: 'probe', data: { a: 1 } })
     expect(await api.data.saveData({ a: 'x'.repeat(1_000_001) })).toEqual({ reason: 'too-large' })
@@ -214,7 +225,7 @@ describe('Eigener Vertrag ext.<id>.* vom Renderer-Teil (erweiterungen/12, Q20)',
 
   it('prüft die Eingabe vor dem Senden und die Antwort danach, mit denselben Schemas wie der Haupt-Teil', async () => {
     const call = vi.fn(async () => ({ output: 3 }))
-    const { api } = createExtensionApi(fakeClient().client, { id: 'zaehler', call })
+    const { api } = createExtensionApi(fakeClient().client, { id: 'zaehler', call }, repeat)
     expect(await api.ext.call(count, { von: 2 })).toEqual({ output: 3 })
     expect(call).toHaveBeenCalledWith('ext.zaehler.zaehlen', { von: 2 })
     expect(await api.ext.call(count, { von: 'zwei' } as never)).toEqual({ reason: 'invalid-input' })
@@ -225,10 +236,12 @@ describe('Eigener Vertrag ext.<id>.* vom Renderer-Teil (erweiterungen/12, Q20)',
 
   it('ein Grund des Hosts kommt durch; ohne Weg zum Haupt-Teil not-running', async () => {
     const call = vi.fn(async () => ({ reason: 'load-failed' }))
-    expect(await createExtensionApi(fakeClient().client, { id: 'z', call }).api.ext.call(count, { von: 1 })).toEqual({
+    expect(
+      await createExtensionApi(fakeClient().client, { id: 'z', call }, repeat).api.ext.call(count, { von: 1 })
+    ).toEqual({
       reason: 'load-failed'
     })
-    expect(await createExtensionApi(fakeClient().client, { id: 'z' }).api.ext.call(count, { von: 1 })).toEqual({
+    expect(await createExtensionApi(fakeClient().client, { id: 'z' }, repeat).api.ext.call(count, { von: 1 })).toEqual({
       reason: 'not-running'
     })
   })

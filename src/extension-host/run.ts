@@ -14,7 +14,7 @@ import { createApi } from '../shared/contract/client'
 import type { Transport } from '../shared/contract/client'
 import { extensionHost } from '../shared/contract/extension-host'
 import type { CloseReason } from '../shared/contract/frames'
-import { createExtensionApi } from '../shared/extension-api/client'
+import { createExtensionApi, type Repeat } from '../shared/extension-api/client'
 import { lazyExtension } from '../shared/extension-api/lazy'
 import { readManifest } from '../shared/extension-api/manifest'
 
@@ -33,6 +33,12 @@ interface MainPart {
 interface Running {
   readonly extension: ReturnType<typeof lazyExtension>
   dispose(): void
+}
+
+/** Der Takt für `files.poll`: Der Prozess hat kein Fenster, das ihn beendet; das tut `dispose` der API. */
+const repeat: Repeat = (tick, ms) => {
+  const timer = setInterval(tick, ms)
+  return () => clearInterval(timer)
 }
 
 /** Startet die Haupt-Teile und dient ihnen, bis die Verbindung endet; dann der Grund. */
@@ -61,11 +67,11 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
       area.failed({ key: part.key, reason: 'load-failed' })
       continue
     }
-    const made = createExtensionApi(core, {
-      id: read.manifest.id,
-      settings: read.manifest.settings,
-      uses: read.manifest.uses
-    })
+    const made = createExtensionApi(
+      core,
+      { id: read.manifest.id, settings: read.manifest.settings, uses: read.manifest.uses },
+      repeat
+    )
     const extension = lazyExtension(() => load(part), made.api)
     running.set(part.key, { extension, dispose: () => (extension.dispose(), made.dispose()) })
     area.enter({ key: part.key })

@@ -34,6 +34,13 @@ import { CALL_REASONS, checked, extChannel } from './own-contract'
 /** Was die API von einer Verbindung braucht. */
 export type ExtensionApiClient = Pick<ContractApi, 'extensionApi' | 'events' | 'extensionEvents'>
 
+/**
+ * Ruft `tick` alle `ms` Millisekunden, bis die zurückgegebene Funktion es beendet. Den Takt gibt der Aufrufer wie die
+ * Verbindung: im Fenster über `useInterval` (architecture/100), im Erweiterungs-Host über `setInterval`; `shared/`
+ * startet selbst keinen Timer.
+ */
+export type Repeat = (tick: () => void, ms: number) => () => void
+
 interface Options {
   /** Die Kennung der Erweiterung (Manifest). */
   readonly id: string
@@ -112,7 +119,8 @@ function changes(handler: (state: FileState) => void): (state: FileState) => voi
 
 export function createExtensionApi(
   client: ExtensionApiClient,
-  options: Options
+  options: Options,
+  repeat: Repeat
 ): {
   api: ExtensionApi
   dispose(): void
@@ -200,8 +208,7 @@ export function createExtensionApi(
         const report = changes(handler)
         const refresh = () => void read(environment, entry).then(report)
         refresh()
-        const timer = setInterval(refresh, Math.max(POLL_MIN_MS, everyMs))
-        return own(() => clearInterval(timer))
+        return own(repeat(refresh, Math.max(POLL_MIN_MS, everyMs)))
       }
     },
     sessions: {
