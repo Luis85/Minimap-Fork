@@ -9,6 +9,7 @@ import { readTicket } from '@src/shared/workflow/markdown'
 import { fileHeadings } from '@src/shared/workflow/prompt'
 import { importExisting, type ExistingBoard } from '@src/shared/workflow/import/existing'
 import { renumberTickets } from '@src/shared/workflow/import/place'
+import { importPreview, MAX_PREVIEW_PATHS } from '@src/shared/workflow/import/preview'
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan, PlannedTicket } from '@src/shared/workflow/import/plan-model'
 import { importedSpecMarkdown, importedTicketFile, importedTicketMarkdown } from '@src/shared/workflow/import/render'
@@ -142,6 +143,24 @@ describe('Nummern beim Schreiben', () => {
       ['10', undefined],
       ['11', '10'],
       ['12', '01']
+    ])
+  })
+})
+
+describe('Vorschau', () => {
+  it('zählt neue und wiederverwendete Epics, neue Features und Tickets; Listen höchstens 50 Pfade', () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({ path: `x/${index}.md`, text: 'ohne Typ' }))
+    const plan = planImport({ files: [...files, ...many], mapping, existing: noExisting, labels }) as ImportPlan
+    const preview = importPreview(plan)
+    expect(preview.epics).toEqual({ fresh: 3, reused: 0 })
+    expect(preview.features).toBe(7)
+    expect(preview.tickets).toBe(plan.features.reduce((sum, { tickets }) => sum + tickets.length, 0))
+    expect(preview.counts.skipped).toBe(68)
+    expect(preview.lists.skipped).toHaveLength(MAX_PREVIEW_PATHS)
+    expect(preview.lists['parent-not-found']).toEqual([
+      'Backlog/PBI-120 Lesesaal buchen.md',
+      'Backlog/PBI-130 Spielecke.md',
+      'Fehler/Issue Ohne Zuhause.md'
     ])
   })
 })

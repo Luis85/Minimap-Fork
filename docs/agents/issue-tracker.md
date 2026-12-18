@@ -81,8 +81,14 @@ The board adds these to a ticket's frontmatter. Leave them as they are, and keep
 - `archived_from`: the status line before archiving; restoring brings it back
 - `resolved_from`: the status line before the board closed the ticket; "Wieder öffnen" (Reopen) brings it back and removes the field. A ticket reopened without it becomes `needs-triage`. Closing a ticket by hand (editing `Status:`) does not write it.
 - `sunset_from`: the status line before the feature was sunset and the ticket became `wontfix`; reviving the feature with "restore tickets" brings it back for every ticket that is still `wontfix` and removes the field. Reviving without that option leaves the tickets and the field as they are.
+- `imported_from`: in a ticket or `spec.md` that "Anforderungen importieren" created, the path of its source file relative to the imported folder (with `/`). A later import of the same folder skips every file named here, so nothing is created twice.
+- `source_id`: in an imported ticket, the source's own ID (field `pbl-id` or `id`), when it had one.
 
 Because of that precedence, the board does not move a ticket that is `needs-triage` or `needs-info` to another column: a triage (or setting the status by hand) moves it by changing the status. New tickets start as `needs-triage` without `stage`.
+
+### Imported requirements
+
+"Anforderungen importieren …" in the Feature Backlog reads a folder of Markdown files with frontmatter (for example an Obsidian vault) and creates epics, features and tickets from it in the base folder (spec `.scratch/workflow-board/specs/anforderungen-importieren.md`). It writes only new files and never into the source. An imported `spec.md` has `title`, `description`, `epic` and `imported_from` in its frontmatter, then the title as heading and the source's text; a feature whose status maps to `wontfix` gets `**Status:** sunset`. An imported ticket has the usual tracker lines (`**What to build:**` only when the source has a description), "Teil von #NN" when it hung under another ticket, the source's text with `## Akzeptanzkriterien` or `## Acceptance Criteria` renamed to the criteria heading of the app's language, then `## Herkunft` (`## Origin`) with the rest of the source's frontmatter as `- key: value` lines, then `## Comments`. Its frontmatter holds only `imported_from` and `source_id`. Lines in the source's text that the board would read as tracker lines (`Status:`, `Type:`, `Blocked by:`, `What to build:`) are escaped with a backslash.
 
 ### Check plan per criterion
 

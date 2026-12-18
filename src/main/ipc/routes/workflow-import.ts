@@ -1,0 +1,184 @@
+/**
+ * „Anforderungen importieren“ (workflow-board/60): Quelle wählen, Übersicht,
+ * Vorschau und Import. Die Quelle bleibt hier im Hauptprozess, je Fenster eine,
+ * mit ihren gelesenen Dateien (so rechnen Übersicht, Vorschau und Plan auf
+ * denselben Objekten, und `readImportEntries` liest jede Datei nur einmal). Das
+ * Fenster kennt nur das Token. Geschrieben wird nur über den Datei-Port der
+ * Umgebung in deren Basisordner, nie in die Quelle.
+ */
+import { randomUUID } from 'node:crypto'
+import { basename, join } from 'node:path'
+import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import { workflowImport } from '../../../shared/contract/workflow-import'
+import type { FileProblem } from '../../../shared/file-problem'
+import { messagesFor } from '../../../shared/i18n'
+import { processLanguage } from '../../../shared/i18n/current'
+import { containsPath, type PathPlatform } from '../../../shared/path-containment'
+import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
+import { fileHeadings } from '../../../shared/workflow/prompt'
+import type { ImportMapping } from '../../../shared/workflow/import/mapping'
+import { planImport } from '../../../shared/workflow/import/plan'
+import { importPreview } from '../../../shared/workflow/import/preview'
+import type { ImportSourceFile } from '../../../shared/workflow/import/source'
+import { defaultImportMapping, surveyImport } from '../../../shared/workflow/import/survey'
+import { disposeAll } from '../../lifecycle'
+import { publish } from '../../page/publish'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
+import type { Connection } from '../../ports/connection'
+import type { DialogHost } from '../../ports/host-dialog'
+import type { Disposable } from '../../ports/disposable'
+import type { MarkdownSource, MarkdownSourceLimits } from '../../ports/markdown-source'
+import {
+  readImportExisting,
+  saveConfigState,
+  workflowConfigOf,
+  workflowState,
+  writeImport,
+  type BoardWrite
+} from '../../workflow'
+import type { WorkflowParts } from './workflow'
+import type { AppRouter } from '../sender'
+
+/** Was die Routen des Imports brauchen; der Rest wie beim Board. */
+export interface WorkflowImportParts extends Pick<
+  WorkflowParts,
+  'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'
+> {
+  source: MarkdownSource
+  dialog: Pick<DialogHost, 'chooseFolder'>
+  scopeOf: ScopeOf
+  pathPlatform: PathPlatform
+}
+
+/** Grenzen der Quelle: genug für große Vaults, nicht genug, um den Hauptprozess zu fluten. */
+const LIMITS: MarkdownSourceLimits = { maxFiles: 5_000, maxFileBytes: 1_000_000, maxTotalBytes: 50_000_000 }
+
+/** So oft versucht der Import, die Epics in eine sich ändernde Konfiguration zu schreiben. */
+const SAVE_TRIES = 3
+
+/** Die gewählte Quelle eines Fensters. */
+interface Selection {
+  token: string
+  environment: AbsolutePath
+  files: ImportSourceFile[]
+  running: boolean
+}
+
+const texts = () => {
+  const language = processLanguage()
+  const words = messagesFor(language).workflow.requirementsImport
+  return {
+    withoutFeature: words.withoutFeature,
+    file: { criteria: fileHeadings[language].criteria, ...words.file }
+  }
+}
+
+export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportParts): Disposable {
+  const selections = new WindowPart<{ current?: Selection | undefined; dispose(): void }>()
+  const holder = (sender: Connection) =>
+    selections.of(parts.scopeOf(sender), () => ({
+      current: undefined as Selection | undefined,
+      dispose() {
+        this.current = undefined
+      }
+    }))
+  /** Die Wahl des Fensters zum Token, solange es noch denselben Ordner zeigt. */
+  const selected = (sender: Connection, token: string): Selection | undefined => {
+    const current = selections.find(parts.scopeOf(sender))?.current
+    const environment = parts.registry.environmentOf(sender)?.path
+    return current?.token === token && current.environment === environment ? current : undefined
+  }
+  const boardWrite = async (environmentPath: AbsolutePath): Promise<BoardWrite> => ({
+    state: parts.board.state,
+    files: parts.files,
+    environmentPath,
+    config: await workflowConfigOf(parts, environmentPath),
+    language: processLanguage()
+  })
+  const planFor = async (selection: Selection, mapping: ImportMapping) => {
+    const write = await boardWrite(selection.environment)
+    const existing = await readImportExisting(write, texts().withoutFeature)
+    const plan = planImport({ files: selection.files, mapping, existing, labels: texts() })
+    return { write, plan }
+  }
+
+  /** Neue Epics in die Konfiguration, auf den Stand, der gerade gilt; ändert er sich dazwischen, noch einmal. */
+  async function saveEpics(
+    environment: AbsolutePath,
+    epics: readonly WorkflowEpic[]
+  ): Promise<FileProblem | undefined> {
+    for (let attempt = 0; attempt < SAVE_TRIES; attempt++) {
+      const state = await workflowState(parts, environment)
+      const known = new Set(state.config.epics.map(({ id }) => id))
+      const wanted = { ...state.config, epics: [...state.config.epics, ...epics.filter(({ id }) => !known.has(id))] }
+      const saved = await saveConfigState(parts, environment, wanted, state.hash)
+      if (saved.kind === 'saved') return undefined
+      if (saved.kind === 'failed') return { reason: saved.reason, entry: saved.entry }
+    }
+    return { reason: 'changed', entry: REPO_CONFIG_PATH }
+  }
+
+  /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle. */
+  async function overlaps(environment: AbsolutePath, source: AbsolutePath): Promise<boolean> {
+    const root = join(environment, ...(await workflowConfigOf(parts, environment)).root.split('/'))
+    return containsPath(source, root, parts.pathPlatform) || containsPath(root, source, parts.pathPlatform)
+  }
+
+  const area = router.area(workflowImport, {
+    choose: async (_input, sender) => {
+      const environment = parts.registry.environmentOf(sender)?.path
+      if (!environment) return { reason: 'no-environment' as const }
+      const chosen = await parts.dialog.chooseFolder(sender)
+      if (chosen === null) return { reason: 'cancelled' as const }
+      const source = absolutePath(chosen)
+      if (await overlaps(environment, source)) return { reason: 'overlaps' as const }
+      const read = await parts.source.readMarkdown(source, LIMITS)
+      if ('reason' in read) return read
+      if (!read.files.length) return { reason: 'no-files' as const }
+      const survey = surveyImport(read.files)
+      const selection: Selection = { token: randomUUID(), environment, files: read.files, running: false }
+      holder(sender).current = selection
+      return {
+        token: selection.token,
+        name: basename(source),
+        files: read.files.length,
+        skipped: read.skipped,
+        survey,
+        mapping: defaultImportMapping(survey)
+      }
+    },
+    survey: ({ token, fields }, sender) => {
+      const selection = selected(sender, token)
+      if (!selection) return { reason: 'unknown-token' as const }
+      const survey = surveyImport(selection.files, fields)
+      return { survey, mapping: defaultImportMapping(survey) }
+    },
+    preview: async ({ token, mapping }, sender) => {
+      const selection = selected(sender, token)
+      if (!selection) return { reason: 'unknown-token' as const }
+      const { plan } = await planFor(selection, mapping)
+      return 'reason' in plan ? plan : importPreview(plan)
+    },
+    run: async ({ token, mapping }, sender) => {
+      const selection = selected(sender, token)
+      if (!selection) return { reason: 'unknown-token' as const }
+      if (selection.running) return { reason: 'busy' as const }
+      selection.running = true
+      try {
+        const { write, plan } = await planFor(selection, mapping)
+        if ('reason' in plan) return plan
+        const result = await writeImport(write, plan, texts().file, {
+          saveEpics: (epics) => saveEpics(selection.environment, epics),
+          progress: (done, total) => publish(sender, workflowImport.progress, { token, done, total })
+        })
+        // Ein eben angelegter Basisordner braucht einen Wächter.
+        parts.board.watch.showWorkflow(selection.environment, write.config.root, sender)
+        parts.board.watch.refreshWorkflow(sender)
+        return result
+      } finally {
+        selection.running = false
+      }
+    }
+  })
+  return disposeAll([area, selections], parts.log)
+}

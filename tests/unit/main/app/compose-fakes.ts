@@ -30,6 +30,7 @@ import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeTextSearch } from '@tests/fakes/text-search'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
 import { memoryJournal } from '@tests/fakes/event-journal'
 
@@ -245,6 +246,7 @@ export function parts(id: PlatformId = 'linux') {
     files: memoryFiles({}),
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
+    markdownSource: memoryMarkdownSource({}),
     imageNetwork: async () => ({ reason: 'blocked' as const }),
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),

@@ -18,6 +18,7 @@ import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { MarkdownSource } from '../../ports/markdown-source'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
@@ -82,6 +83,7 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeWorkflowImport } from './workflow-import'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
@@ -148,6 +150,8 @@ export interface RouteDependencies {
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
   setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
   files: EnvironmentFiles
+  /** Die Quelle eines Imports von Anforderungen (workflow-board/60). */
+  markdownSource: MarkdownSource
   /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
@@ -364,6 +368,18 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry),
+      routeWorkflowImport(router, {
+        source: parts.markdownSource,
+        dialog: system.dialog,
+        files,
+        board: parts.board,
+        appData,
+        appFiles,
+        registry,
+        scopeOf,
+        log,
+        pathPlatform: pathPlatformFor(platform.id)
+      }),
       routeWorkflow(router, {
         returnSources: {
           git: gitCli,

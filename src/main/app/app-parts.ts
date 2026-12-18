@@ -10,6 +10,7 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { MarkdownSource } from '../ports/markdown-source'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
@@ -49,6 +50,8 @@ export interface AppParts extends StudioAppParts {
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   textSearch: TextSearch
+  /** Die Quelle eines Imports von Anforderungen lesen, nur lesend (workflow-board/60). */
+  markdownSource: MarkdownSource
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli

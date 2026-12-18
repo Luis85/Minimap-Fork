@@ -170,7 +170,12 @@ export async function writeImport(
 ): Promise<ImportWriteResult> {
   const epics = plan.epics
     .filter(({ isNew }) => isNew)
-    .map(({ id, title, description }): WorkflowEpic => ({ id, title, description }))
+    // Die Beschreibung eines Epics ist ein Satz ohne Umbrüche (docs/agents/issue-tracker.md).
+    .map(({ id, title, description }): WorkflowEpic => ({
+      id,
+      title,
+      description: description.replace(/\s+/g, ' ').trim()
+    }))
   const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
   const tally = new Tally(total, hooks.progress)
   if (epics.length) {

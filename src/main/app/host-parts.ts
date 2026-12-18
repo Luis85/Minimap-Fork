@@ -46,6 +46,7 @@ import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
 import {
   listProcesses,
   noSystemProcesses,
@@ -102,6 +103,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }),
     watcher: fileWatcher,
     textSearch: ripgrepTextSearch,
+    markdownSource: nodeMarkdownSource,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),

@@ -36,6 +36,7 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
+export { readImportExisting, writeImport } from './requirements-import'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'

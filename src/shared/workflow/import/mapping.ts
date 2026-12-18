@@ -23,7 +23,7 @@ export interface ImportFields {
   description: string
   order: string
   /** Felder für `source_id`, das erste mit Wert gilt. */
-  sourceId: readonly string[]
+  sourceId: string[]
 }
 
 export const defaultImportFields: ImportFields = {
@@ -45,9 +45,9 @@ export interface ImportTypeTarget {
 export interface ImportMapping {
   fields: ImportFields
   /** Je Typwert, wie er in der Quelle steht. Fehlt einer, gilt die Vorbelegung. */
-  types: Readonly<Record<string, ImportTypeTarget>>
+  types: Record<string, ImportTypeTarget>
   /** Je Statuswert, wie er in der Quelle steht (leer: ohne Status). Fehlt einer, gilt die Vorbelegung. */
-  statuses: Readonly<Record<string, TriageStatus>>
+  statuses: Record<string, TriageStatus>
 }
 
 const fieldName = v.pipe(v.string(), v.trim(), v.minLength(1))

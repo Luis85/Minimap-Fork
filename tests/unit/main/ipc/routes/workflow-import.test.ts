@@ -1,0 +1,156 @@
+/**
+ * Routen von „Anforderungen importieren“ (workflow-board/60) auf dem echten
+ * Router: Quelle im Speicher (`memoryMarkdownSource`), Basisordner echt im
+ * Temp-Ordner, Konfiguration lokal oder in `.minimap/workflow.json`.
+ */
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { routeWorkflowImport } from '@src/main/ipc/routes/workflow-import'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { createSerially } from '@src/main/workflow/board'
+import { workflowConfig } from '@src/main/workflow/config-store'
+import { createWorkflowReader } from '@src/main/workflow/read'
+import type { AbsolutePath } from '@src/shared/brands'
+import { workflowImport } from '@src/shared/contract/workflow-import'
+import { pathPlatformFor } from '@src/shared/path-containment'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { fakePage } from '@tests/fakes/connection'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
+import { routeHarness } from '@tests/support/route-harness'
+import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
+import { environment, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
+
+useWorkflowEnvironment()
+
+const tree = Object.fromEntries(fixtureFiles.map(({ path, text }) => [`/quelle/${path}`, text]))
+
+function setup(chosen: () => string | null = () => '/quelle') {
+  const source = memoryMarkdownSource(tree)
+  const { appData } = memoryAppData()
+  const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
+  const page = fakePage(1)
+  let path: AbsolutePath = environment
+  const route = routeHarness((router) =>
+    routeWorkflowImport(router, {
+      source,
+      dialog: { chooseFolder: async () => chosen() },
+      files: environmentFiles,
+      board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
+      appData,
+      appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath },
+      registry: { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never,
+      log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+      scopeOf: createConnectionScopes(() => {}).scopeOf,
+      pathPlatform: pathPlatformFor(process.platform)
+    })
+  )
+  return { route, page, source, appData, watch, moveTo: (next: AbsolutePath) => void (path = next) }
+}
+
+async function chosen(s: ReturnType<typeof setup>) {
+  const result = await s.route.call(workflowImport.choose, undefined, s.page)
+  if ('reason' in result) throw new Error(result.reason)
+  return result
+}
+
+describe('workflow-import', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('choose liest die Quelle, gibt Token, Namen, Übersicht und Vorbelegung, nie einen Pfad', async () => {
+    const s = setup()
+    const result = await chosen(s)
+    expect(result).toMatchObject({ name: 'quelle', files: 34, skipped: [] })
+    expect(result.token).toMatch(/^[0-9a-f-]{36}$/)
+    expect(result.survey.withoutType).toBe(4)
+    expect(result.mapping.types['Epic']).toEqual({ level: 'epic' })
+    expect(JSON.stringify(result)).not.toContain('/quelle/')
+  })
+
+  it('abgebrochen, keine Markdown-Datei oder Basisordner in der Quelle: ein Grund, kein Token', async () => {
+    expect(await setup(() => null).route.call(workflowImport.choose, undefined, fakePage(1))).toEqual({
+      reason: 'cancelled'
+    })
+    expect(await setup(() => '/leer').route.call(workflowImport.choose, undefined, fakePage(1))).toEqual({
+      reason: 'missing'
+    })
+    for (const inside of [environment, join(environment, '.scratch'), join(environment, '..')]) {
+      expect(await setup(() => inside).route.call(workflowImport.choose, undefined, fakePage(1))).toEqual({
+        reason: 'overlaps'
+      })
+    }
+  })
+
+  it('preview zählt, ohne zu schreiben; survey zählt mit anderen Feldern neu', async () => {
+    const s = setup()
+    const { token, mapping } = await chosen(s)
+    const preview = await s.route.call(workflowImport.preview, { token, mapping }, s.page)
+    expect(preview).toMatchObject({ epics: { fresh: 3, reused: 0 }, features: 7 })
+    expect(await readdir(environment)).toEqual(['.minimap'])
+    const fields = { ...mapping.fields, type: 'kind' }
+    const again = await s.route.call(workflowImport.survey, { token, fields }, s.page)
+    expect(again).toMatchObject({ survey: { withoutType: 34, types: [] } })
+  })
+
+  it('ein fremdes oder veraltetes Token gilt nicht, auch nicht nach dem Wechsel des Ordners im Fenster', async () => {
+    const s = setup()
+    const { token, mapping } = await chosen(s)
+    expect(await s.route.call(workflowImport.preview, { token: 'x', mapping }, s.page)).toEqual({
+      reason: 'unknown-token'
+    })
+    expect(await s.route.call(workflowImport.preview, { token, mapping }, fakePage(2))).toEqual({
+      reason: 'unknown-token'
+    })
+    s.moveTo(join(environment, 'anders') as AbsolutePath)
+    expect(await s.route.call(workflowImport.run, { token, mapping }, s.page)).toEqual({ reason: 'unknown-token' })
+  })
+
+  it('run schreibt, meldet Fortschritt an das Fenster, legt Epics lokal an und lässt die Quelle unverändert', async () => {
+    const s = setup()
+    const before = s.source.contents()
+    const { token, mapping } = await chosen(s)
+    const result = await s.route.call(workflowImport.run, { token, mapping }, s.page)
+    if ('reason' in result) throw new Error(result.reason)
+    expect(result.failed).toEqual([])
+    expect(result.epics).toEqual(['ausleihe-digital', 'bestand-und-katalog', 'veranstaltungen'])
+    const progress = s.page.send.mock.calls.filter(([channel]) => channel === workflowImport.progress.channel)
+    expect(progress.at(-1)?.[1]).toEqual({ token, done: result.created.length, total: result.created.length })
+    expect(workflowConfig(s.appData, environment, 'de').epics.map(({ id }) => id)).toEqual(result.epics)
+    expect(s.watch.showWorkflow).toHaveBeenCalledWith(environment, '.scratch', s.page)
+    expect(s.watch.refreshWorkflow).toHaveBeenCalledWith(s.page)
+    expect(s.source.contents()).toEqual(before)
+
+    // Ein zweiter Lauf derselben Quelle legt nichts an.
+    const second = await s.route.call(workflowImport.run, { token, mapping }, s.page)
+    expect(second).toEqual({ epics: [], created: [], failed: [] })
+  })
+
+  it('mit .minimap/workflow.json kommen die Epics in die Datei, die lokale Konfiguration bleibt', async () => {
+    const repo = join(environment, '.minimap', 'workflow.json')
+    await mkdir(join(environment, '.minimap'), { recursive: true })
+    await writeFile(repo, JSON.stringify({ version: 1, root: '.scratch', epics: [{ id: 'alt', title: 'Alt' }] }))
+    const s = setup()
+    const { token, mapping } = await chosen(s)
+    const result = await s.route.call(workflowImport.run, { token, mapping }, s.page)
+    expect(result).toMatchObject({ failed: [] })
+    const written = JSON.parse(await readFile(repo, 'utf8')) as { epics: { id: string }[] }
+    expect(written.epics.map(({ id }) => id)).toEqual([
+      'alt',
+      'ausleihe-digital',
+      'bestand-und-katalog',
+      'veranstaltungen'
+    ])
+    expect(s.appData.setKey).not.toHaveBeenCalled()
+  })
+
+  it('zwei Läufe zugleich: der zweite ist busy', async () => {
+    const s = setup()
+    const { token, mapping } = await chosen(s)
+    const [one, two] = await Promise.all([
+      s.route.call(workflowImport.run, { token, mapping }, s.page),
+      s.route.call(workflowImport.run, { token, mapping }, s.page)
+    ])
+    expect([one, two].filter((result) => 'reason' in result)).toEqual([{ reason: 'busy' }])
+  })
+})
