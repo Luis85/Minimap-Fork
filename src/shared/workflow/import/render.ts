@@ -3,8 +3,9 @@
  * Entscheidung 8; Format `docs/agents/issue-tracker.md`): `spec.md` je Feature
  * und ein Ticket je Eintrag. Die Frontmatter trägt nur, was das Board nicht aus
  * den Trackerzeilen liest; die übrige Frontmatter der Quelle steht als Liste
- * unter „Herkunft“. Zeilen im Quelltext, die das Board als Angabe des Tickets
- * lesen würde, werden entschärft, damit sie die Trackerzeilen nicht überstimmen.
+ * unter „Herkunft“. Zeilen im Quelltext, die das Board als Angabe lesen würde
+ * und die keine eigene Zeile davor schon belegt, werden unsichtbar entschärft
+ * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
 import { folderSlug, headingText } from '../new-markdown'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
@@ -28,7 +29,15 @@ const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
 const yaml = (key: string, value: string): string => `${key}: ${JSON.stringify(value)}`
 
 const FENCE = /^[ \t]*(?:```|~~~)/
-const TRACKER_LINE = /^(\s*)(\*\*)?(Status|Type|Blocked by|What to build|Sunset reason):/i
+/**
+ * Was der Leser im Text sucht (`legacyField`: erste Zeile, am Zeilenanfang, auch
+ * fett) und keine eigene Zeile davor belegt: Im Ticket stehen Status und Typ
+ * immer vorne, die Beschreibung nur mit Wert, Abhängigkeiten nie; in `spec.md`
+ * steht der Status nur bei einem eingestellten Feature, der Grund nie.
+ */
+const TICKET_GUARDED = ['What to build', 'Blocked by'] as const
+const SPEC_GUARDED = ['Status', 'Sunset reason'] as const
+const guardedLine = (labels: readonly string[]) => new RegExp(`^(\\*\\*)?(${labels.join('|')}):`, 'i')
 const CRITERIA_HEADING = /^(#{1,6})[ \t]+(?:Akzeptanzkriterien|Acceptance criteria)[ \t]*:?[ \t]*$/i
 
 /**
@@ -36,11 +45,12 @@ const CRITERIA_HEADING = /^(#{1,6})[ \t]+(?:Akzeptanzkriterien|Acceptance criter
  * Akzeptanzkriterien in der des Boards, ein offener Code-Block geschlossen
  * (sonst verbärge er alles danach). In Code-Blöcken bleibt alles, wie es ist.
  */
-export function importedBody(body: string, criteria: string): string {
+export function importedBody(body: string, criteria: string, guarded: readonly string[] = TICKET_GUARDED): string {
+  const tracker = guardedLine(guarded)
   let fenced = false
   const lines = body.split('\n').map((line) => {
     if (FENCE.test(line)) fenced = !fenced
-    else if (!fenced) return line.replace(TRACKER_LINE, '$1\\$2$3:').replace(CRITERIA_HEADING, `$1 ${criteria}`)
+    else if (!fenced) return line.replace(tracker, '$1$2&#58;').replace(CRITERIA_HEADING, `$1 ${criteria}`)
     return line
   })
   return [...lines, ...(fenced ? ['```'] : [])].join('\n').trim()
@@ -53,8 +63,8 @@ function originSection(origin: readonly ImportOriginField[], heading: string): s
   return [`## ${heading}`, '', ...filled.map(({ key, value }) => oneLine(`- ${key}: ${value}`)), '']
 }
 
-const bodySection = (body: string | undefined, criteria: string): string[] => {
-  const text = importedBody(body ?? '', criteria)
+const bodySection = (body: string | undefined, criteria: string, guarded?: readonly string[]): string[] => {
+  const text = importedBody(body ?? '', criteria, guarded)
   return text ? [text, ''] : []
 }
 
@@ -73,7 +83,11 @@ export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFile
     `# ${headingText(title)}`,
     '',
     ...(feature.sunset ? ['**Status:** sunset', ''] : []),
-    ...bodySection(rewriteLinks(feature.body ?? '', { folder: feature.folder, ticket: false }, links), labels.criteria),
+    ...bodySection(
+      rewriteLinks(feature.body ?? '', { folder: feature.folder, ticket: false }, links),
+      labels.criteria,
+      SPEC_GUARDED
+    ),
     ...originSection(feature.origin ?? [], labels.origin)
   ].join('\n')
 }

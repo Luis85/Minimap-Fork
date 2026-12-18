@@ -136,6 +136,16 @@ describe('Ticket aus dem Import', () => {
     expect(markdown).toContain('```\nStatus: im Code bleibt es\n```')
   })
 
+  it('maskiert nur, was der Leser nach den eigenen Zeilen noch läse, und unsichtbar (Entität statt Backslash)', () => {
+    const body = ['**Status:** Done', 'Type: bug', 'What to build: etwas anderes', 'Blocked by: 01'].join('\n')
+    const markdown = importedTicketMarkdown(ticket({ description: '', body }), labels)
+    // Status und Typ stehen schon als Trackerzeilen davor; der Leser nimmt die erste: Sie bleiben wörtlich.
+    expect(markdown).toContain('**Status:** Done\nType: bug\n')
+    expect(markdown).toContain('What to build&#58; etwas anderes\nBlocked by&#58; 01')
+    expect(markdown).not.toContain('\\')
+    expect(read(markdown)).toMatchObject({ status: 'claimed', type: 'task', description: '', blockedBy: [] })
+  })
+
   it('ein offener Code-Block der Quelle wird geschlossen, die Kriterien davor zählen', () => {
     const markdown = importedTicketMarkdown(ticket({ body: '- [ ] Vorher\n\n```js\nconst a = 1' }), labels)
     const read1 = read(markdown)
@@ -210,7 +220,7 @@ describe('spec.md aus dem Import', () => {
         '',
         'Beschreibung.',
         '',
-        '\\Status: New',
+        'Status&#58; New',
         '',
         '## Herkunft',
         '',
@@ -229,6 +239,12 @@ describe('spec.md aus dem Import', () => {
     })
     const sunset = featureInfo('x', importedSpecMarkdown(feature({ sunset: true, body: 'Status: active' }), labels))
     expect(sunset.sunset).toBe(true)
+    // Ohne eigene Statuszeile läse das Board eine im Text: Sie ist maskiert.
+    const active = featureInfo(
+      'x',
+      importedSpecMarkdown(feature({ body: 'Status: sunset\nSunset reason: alt' }), labels)
+    )
+    expect(active.sunset).toBe(false)
   })
 
   it('ohne Epic und ohne Quelle („Ohne Feature“) fehlen die Zeilen', () => {
