@@ -205,8 +205,11 @@ function followLink(event: MouseEvent): void {
   border-radius: var(--radius-m);
 }
 
-/* Die Nummern stehen im CSS, nicht im Text: Sie kommen nicht in die Zwischenablage. */
-.line-numbers :deep(pre) {
+/*
+ * Die Nummern stehen im CSS, nicht im Text: Sie kommen nicht in die Zwischenablage.
+ * Nur hervorgehobener Code ist in Zeilen geteilt (Lesesicht); Nachrichten im Chat nicht.
+ */
+.line-numbers :deep(pre:has(.line)) {
   padding-left: 0;
 }
 
@@ -229,6 +232,24 @@ function followLink(event: MouseEvent): void {
   box-shadow: 12px 0 0 var(--inset);
   counter-increment: line;
   content: counter(line);
+}
+
+/* Code in Nachrichten: eingelassen, ruhig, in der Schrift des Codes und ohne Umbruch. */
+.markdown-view[data-profile='chat'] :deep(pre) {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  font-size: var(--text-s);
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.markdown-view[data-profile='chat'] :deep(pre code) {
+  padding: 0;
+  font-size: inherit;
+  background: none;
 }
 
 .markdown-view :deep(:not(pre) > code) {

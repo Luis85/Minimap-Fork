@@ -7,6 +7,8 @@ import MarkdownView from '../preview/MarkdownView.vue'
 import NativeSaveAnswer from './NativeSaveAnswer.vue'
 import NativeSubmitted from './NativeSubmitted.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import NativeCodeCopy from './NativeCodeCopy.vue'
+import { Check, Copy, FileDown, Pencil, Reply } from '@lucide/vue'
 
 defineProps<{
   kind: 'assistant' | 'user'
@@ -14,6 +16,7 @@ defineProps<{
   html: string | undefined
   author: string | undefined
   copyLabel: string
+  copied: boolean
   cwd: string | undefined
   references: NativeDraft['references'] | undefined
   ended: boolean
@@ -27,6 +30,7 @@ const saved = ref<string>()
 const saving = ref(false)
 const excerpt = ref<string>()
 const field = useTemplateRef('field')
+const answer = useTemplateRef<HTMLElement>('answer')
 const validQuote = computed(() => !!excerpt.value?.trim() && excerpt.value.length <= 4096)
 let trigger: HTMLElement | undefined
 
@@ -60,7 +64,10 @@ function created(path: string) {
 </script>
 <template>
   <article :class="kind" :aria-label="author">
-    <MarkdownView v-if="html" data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
+    <div v-if="html" ref="answer" class="answer-host">
+      <MarkdownView data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
+      <NativeCodeCopy :root="answer" :html="html" />
+    </div>
     <p v-else data-find-text dir="auto">{{ text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
@@ -68,30 +75,47 @@ function created(path: string) {
     </button>
     <div class="tools">
       <slot />
-      <button class="button quiet small" type="button" @click="emit('copy', text)">
-        {{ copyLabel }}
+      <button
+        class="icon-button copy"
+        type="button"
+        :aria-label="copyLabel"
+        :title="copyLabel"
+        @click="emit('copy', text)"
+      >
+        <Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" />
       </button>
       <button
         v-if="kind === 'assistant' && html !== undefined"
-        class="button quiet save small"
+        class="icon-button save"
         type="button"
+        :aria-label="t.saveAnswer"
+        :title="t.saveAnswer"
         :disabled="editing"
         @click="edit($event)"
       >
-        {{ t.saveAnswer }}
+        <FileDown aria-hidden="true" />
       </button>
       <button
         v-if="kind === 'user' && !ended"
         type="button"
-        class="button quiet edit-prompt small"
+        class="icon-button edit-prompt"
+        :aria-label="t.editPrompt"
         :title="t.editHint"
         :disabled="editing"
         @click="emit('restore', $event.currentTarget)"
       >
-        {{ t.editPrompt }}
+        <Pencil aria-hidden="true" />
       </button>
-      <button v-if="!ended" class="button quiet small" type="button" :disabled="editing" @click="edit($event, text)">
-        {{ t.reply }}
+      <button
+        v-if="!ended"
+        class="icon-button reply"
+        type="button"
+        :aria-label="t.reply"
+        :title="t.reply"
+        :disabled="editing"
+        @click="edit($event, text)"
+      >
+        <Reply aria-hidden="true" />
       </button>
     </div>
     <NativeSaveAnswer v-if="saving" :text="text" @close="cancel" @saved="created" />
@@ -107,6 +131,10 @@ function created(path: string) {
 </template>
 <style scoped>
 article {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
   max-width: 72ch;
@@ -148,6 +176,7 @@ textarea {
 }
 .user {
   align-self: flex-end;
+  align-items: flex-end;
   min-width: 0;
   max-width: min(91%, 57ch);
 }
@@ -160,6 +189,7 @@ textarea {
 .user .tools {
   justify-content: flex-end;
 }
+/* Kleine Symbolknöpfe unter der Nachricht, mit Abstand zur letzten Zeile. */
 .tools {
   display: flex;
   align-items: center;
@@ -169,7 +199,60 @@ textarea {
   opacity: 0;
   pointer-events: none;
   flex-wrap: wrap;
-  margin-bottom: -8px;
+  margin-inline: -4px;
+}
+.tools .icon-button,
+.tools :slotted(.icon-button) {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+}
+.tools .icon-button :deep(svg),
+.tools :slotted(.icon-button svg) {
+  width: 14px;
+  height: 14px;
+}
+.answer-host {
+  min-width: 0;
+}
+/* Codeblöcke der Antwort: Rahmen aus NativeCodeCopy.vue, der Knopf oben rechts erst unter der Maus. */
+.answer-host :deep(.chat-code) {
+  position: relative;
+  margin-block: 12px;
+  min-width: 0;
+}
+.answer-host :deep(.chat-code-copy) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.answer-host :deep(.chat-code:is(:hover, :focus-within) .chat-code-copy) {
+  opacity: 1;
+}
+.answer-host :deep(.chat-code-copy .icon-button) {
+  width: 26px;
+  height: 26px;
+  background: var(--inset);
+  border-color: var(--line);
+}
+.answer-host :deep(.chat-code-copy .icon-button[data-state='copied']) {
+  color: var(--green);
+}
+.answer-host :deep(.chat-code-copy svg) {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: none) {
+  .answer-host :deep(.chat-code-copy) {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-host :deep(.chat-code-copy) {
+    transition: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tools {
@@ -180,10 +263,6 @@ article:hover .tools,
 article:focus-within .tools {
   opacity: 1;
   pointer-events: auto;
-}
-.tools .button,
-.tools :slotted(.fork) {
-  color: var(--muted);
 }
 .answer {
   overflow-wrap: anywhere;
