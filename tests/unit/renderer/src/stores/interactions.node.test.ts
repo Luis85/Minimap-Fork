@@ -1,7 +1,8 @@
 // Ticket 04: Der Store der Custom-Fragen folgt interactions.changed, gibt jeder Aktion genau eine eventId
-// und lässt einen gescheiterten Abruf ohne Folgen.
+// und lässt einen gescheiterten Abruf ohne Folgen für den Stand.
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { effectScope } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
@@ -33,33 +34,53 @@ beforeEach(() => {
 const flush = () => new Promise((done) => setTimeout(done, 0))
 
 describe('Store der Custom-Fragen', () => {
-  it('liest beim ersten Folgen und bei jedem interactions.changed neu, bis der letzte loslässt', async () => {
+  it('liest beim Folgen und bei jedem interactions.changed neu, bis der Scope endet', async () => {
     let answers = [item]
     api.answer(interactions.items, () => answers)
     const store = useInteractionsStore()
-    const stopFirst = store.follow()
-    const stopSecond = store.follow()
+    const scope = effectScope()
+    scope.run(() => {
+      store.follow()
+      store.follow()
+    })
     await flush()
     expect(store.items).toEqual([item])
     expect(store.open).toBe(1)
+    expect(api.interactions.items).toHaveBeenCalledTimes(1)
     answers = []
     api.emit('interactions.changed', {})
     await flush()
     expect(store.items).toEqual([])
-    stopFirst()
-    stopSecond()
+    scope.stop()
     api.emit('interactions.changed', {})
     await flush()
     expect(api.interactions.items).toHaveBeenCalledTimes(2)
   })
 
-  it('behält den letzten Stand, wenn der Abruf scheitert', async () => {
+  it('behält den letzten Stand, wenn der Abruf scheitert, und meldet den Fehler', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     api.answer(interactions.items, () => Promise.reject(new Error('weg')))
     const store = useInteractionsStore()
     store.items = [item]
     store.follow()
     await flush()
     expect(store.items).toEqual([item])
+    errors.mockRestore()
+  })
+
+  it('behält die Art eines gescheiterten Versands statt eines festen „failed“', async () => {
+    api.answer(interactions.send, () => Promise.reject(new Error('weg')))
+    const store = useInteractionsStore()
+    expect(await store.act(item, 'send')).toBe(false)
+    expect(store.problems['i1']).toMatchObject({ kind: 'unexpected' })
+  })
+
+  it('öffnet und schließt den Gast über den Store; ein Fehler kommt mit seiner Art', async () => {
+    api.answer(interactions.open, () => Promise.reject(new Error('weg')))
+    const store = useInteractionsStore()
+    expect(await store.openGuest('i1')).toMatchObject({ kind: 'unexpected' })
+    store.closeGuest('i1')
+    expect(api.interactions.close).toHaveBeenCalledWith({ interactionId: 'i1' })
   })
 
   it('nimmt für den nächsten Versuch derselben Aktion dieselbe eventId, nach Erfolg eine neue', async () => {

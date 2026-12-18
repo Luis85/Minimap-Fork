@@ -163,11 +163,10 @@ describe('App-Rahmen einer Custom-Seite', () => {
     const { api } = mountFrame()
     const store = useInteractionsStore()
     api.answer(interactions.items, () => [base])
-    const stop = store.follow()
+    store.follow()
     await flushPromises()
     expect(store.items).toEqual([base])
     expect(store.open).toBe(1)
-    stop()
   })
 
   it('klappt mit „Später“ ein, ohne zu antworten', async () => {
