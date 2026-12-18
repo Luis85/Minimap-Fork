@@ -1,4 +1,4 @@
-/** The canvas view (`components/canvas`), part of the core extension Canvas (erweiterungen/08). */
+/** Die Canvas-Ansicht (`components/canvas`), Teil der Kern-Erweiterung Canvas (erweiterungen/08). */
 import type { CanvasMessages } from '../de/canvas'
 
 export const canvas: CanvasMessages = {
