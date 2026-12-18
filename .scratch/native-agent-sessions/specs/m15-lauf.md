@@ -54,3 +54,5 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 - 59: Einstieg „Arbeitsstand aus Chat“ im Session-Menü statt am Eingabefeld (Clickdummy).
 - 66: kein Adapter qualifiziert (Werkzeuge `unsupported`, Textweg); Werkzeuglesen ohne Quellverwendung; vorläufige Zielfreigabe des Textwegs schreibbar.
 - 77: Backlog-Verhalten aus #68 geändert (Serie nach Pause, „Serie schließen“) – Regression gegen #68 prüfen; Kontowechsel nicht modelliert; Prüfchat-Threads nicht je Projekt; „Prüfung fortsetzen“ auch ohne Verknüpfung des Kopftickets.
+- 66: Grenzverstoß `main/work-contexts/agent-tools.ts` → `main/page/publish.ts` (fallow boundaries).
+- 72: zurückgespielte Datenbankkopie bringt Gelöschtes zurück (dokumentiert, nicht gesichert); Knopf neben Lebenszyklus statt hinter dem Zustandswort (Clickdummy).
