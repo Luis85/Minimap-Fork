@@ -5,7 +5,6 @@ export const workContextExchange = {
   target: 'Arbeitskopie',
   noTarget: 'Keine Arbeitskopie zugeordnet',
   /** Pflichthinweis vor dem Export (D29). */
-  readable: 'Dateien im Repository können auch andere Personen und Prozesse lesen.',
   sections: 'Abschnitte',
   derivations: 'Ableitungen',
   withheld: (privateCount: number, notExported: number) =>

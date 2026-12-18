@@ -77,7 +77,6 @@ describe('Reiter Markdown (Ticket 67)', () => {
     await wrapper.find('input[type="radio"]').setValue(true)
     await button(wrapper, 'Export prüfen')?.trigger('click')
     await vi.waitFor(() => expect(wrapper.text()).toContain('Änderungen · 2 Unterschiede'))
-    expect(wrapper.text()).toContain('Dateien im Repository können auch andere Personen und Prozesse lesen.')
     expect(wrapper.find('details').attributes('open')).toBeUndefined()
     expect(wrapper.find('details summary').text()).toBe('Technische Kennung')
     expect(wrapper.text()).toContain('Nicht mehr freigegeben')

@@ -6,7 +6,6 @@ export const workContextExchange: Messages['workContextExchange'] = {
   heading: 'Exchange copy',
   target: 'Checkout',
   noTarget: 'No checkout assigned',
-  readable: 'Other people and processes can also read files in the repository.',
   sections: 'Sections',
   derivations: 'Derived',
   withheld: (privateCount: number, notExported: number) =>
