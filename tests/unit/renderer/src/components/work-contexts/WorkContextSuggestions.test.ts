@@ -140,7 +140,7 @@ describe('Vorschläge der Agenten im Editor (Ticket 61)', () => {
 
   it('kennzeichnet die Angabe eines Agenten am Eintrag', async () => {
     const { wrapper } = await page()
-    expect(wrapper.findAll('.entry .origin').map((origin) => origin.text())).toEqual(['Angabe von codex'])
+    expect(wrapper.findAll('.section .origin').map((origin) => origin.text())).toEqual(['Angabe von codex'])
   })
 
   it('Annehmen übernimmt, der Fokus geht zum nächsten Vorschlag', async () => {

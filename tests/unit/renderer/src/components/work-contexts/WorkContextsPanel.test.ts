@@ -126,16 +126,16 @@ describe('Seitenleiste: Arbeitsstände des Projekts (M15, Ticket 53)', () => {
     expect(document.activeElement).toBe(empty.wrapper.get('#sidebar-panel-workContexts input[type="search"]').element)
   })
 
-  it('das Plus legt mit Namen an und öffnet den neuen Stand; Escape bricht ab', async () => {
+  it('das Plus öffnet den Dialog, legt mit Namen an und öffnet den neuen Stand; Schließen bricht ab', async () => {
     const { wrapper, api } = await panel([])
     const created = { ...summary(a, 'Neuer Stand', 5), entries: [], conflicts: [] }
     api.answer(contract.workContexts.create, () => ({ value: created }))
     const plus = wrapper.get('#sidebar-panel-workContexts .sidebar-heading button[aria-label="Arbeitsstand anlegen"]')
     await plus.trigger('click')
-    const name = wrapper.get('#sidebar-panel-workContexts form input')
-    expect(name.attributes('aria-label')).toBe('Name des Arbeitsstands')
-    expect(document.activeElement).toBe(name.element)
-    await name.trigger('keydown', { key: 'Escape' })
+    const name = wrapper.get('#sidebar-panel-workContexts dialog form input')
+    expect(name.element.closest('label')?.textContent).toContain('Name des Arbeitsstands')
+    expect(wrapper.get('#sidebar-panel-workContexts dialog h1').text()).toBe('Arbeitsstand anlegen')
+    await wrapper.get('#sidebar-panel-workContexts dialog .close').trigger('click')
     expect(wrapper.find('#sidebar-panel-workContexts form').exists()).toBe(false)
     await plus.trigger('click')
     await wrapper.get('#sidebar-panel-workContexts form input').setValue('  Neuer Stand ')

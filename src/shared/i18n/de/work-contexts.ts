@@ -19,6 +19,7 @@ export const workContexts = {
   create: 'Arbeitsstand anlegen',
   newContext: 'Neuer Arbeitsstand',
   name: 'Name des Arbeitsstands',
+  ref: 'Ticket, Feature oder Branch · optional',
   add: 'Anlegen',
   cancel: 'Abbrechen',
   /** Der Zustand als Wort (Lebenszyklus, Ticket 57). */
@@ -48,6 +49,9 @@ export const workContexts = {
     noEntries: 'Noch keine Einträge',
     addEntry: 'Eintrag hinzufügen',
     removeEntry: 'Eintrag entfernen',
+    editSection: (section: string) => `${section} bearbeiten`,
+    details: 'Name und Verknüpfungen',
+    path: 'Pfad',
     confirm: 'Bestätigen',
     discard: 'Entwurf verwerfen',
     confirmed: (revision: number) => `Bestätigt · Version ${revision}`,

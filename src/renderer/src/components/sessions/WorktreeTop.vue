@@ -6,11 +6,13 @@
  * und der eine Schritt mit den Werkzeugen (WorktreeActions.vue). Der Hauptordner
  * ist ein eigenes Objekt (31): seine Zeile (MainFolderMeta.vue) und nur die Werkzeuge.
  * Abstände und Breite des Kopfs kommen aus `.raster-top` (styles/pages.css), wie bei OverviewTop.vue.
+ * Im Bereich Arbeitsstände (M15, Ticket 74) führt der Rückweg zu den Arbeitsständen.
  */
 import { computed, useTemplateRef } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { useSidebarStore } from '../../stores/sidebar'
 import { useWorktreesStore } from '../../stores/worktrees'
 import AppIcon from '../ui/AppIcon.vue'
 import MainFolderMeta from './MainFolderMeta.vue'
@@ -30,6 +32,9 @@ const t = useMessages()
 const store = useWorktreesStore()
 const heading = useTemplateRef('heading')
 const actions = useSidebarActions()
+const sidebar = useSidebarStore()
+const inContexts = computed(() => sidebar.areaOf(props.environmentPath) === 'workContexts')
+const back = () => (inContexts.value ? actions.openWorkContext() : actions.allSessions())
 
 const worktree = computed(() => store.worktrees.find(({ path }) => path === props.path))
 /** Ohne Ordner lässt sich die Kopie weder wählen noch zuordnen (Zustand „fehlt“). */
@@ -43,8 +48,8 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 <template>
   <div class="top raster-top worktree-top">
     <nav class="trail" :aria-label="t.sidebar.worktreeList.trail">
-      <button type="button" class="text-button all-sessions" @click="actions.allSessions()">
-        {{ t.sidebar.nav.allSessions }}
+      <button type="button" class="text-button all-sessions" @click="back()">
+        {{ inContexts ? t.workContexts.title : t.sidebar.nav.allSessions }}
       </button>
       <span class="separator" aria-hidden="true">›</span>
       <bdi class="truncate">{{ name }}</bdi>

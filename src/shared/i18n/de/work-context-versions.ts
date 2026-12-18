@@ -1,6 +1,7 @@
 /** Versionen eines Arbeitsstands vergleichen, benennen und wiederherstellen (M15, Ticket 56). */
 export const workContextVersions = {
   heading: 'Versionen',
+  recent: 'Letzte Änderungen',
   version: (revision: number) => `Version ${revision}`,
   current: 'Aktuell',
   nameMilestone: 'Meilenstein benennen',

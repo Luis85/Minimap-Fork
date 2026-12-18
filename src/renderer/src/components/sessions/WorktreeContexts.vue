@@ -4,8 +4,10 @@
  * „Verknüpfte Arbeitsstände“): keiner, einer oder mehrere, je mit Zustand als Wort. Eine Zeile
  * öffnet den Editor des Stands, „Zuordnen“ verknüpft einen weiteren. Zuordnen ändert weder Besitzer
  * noch Branch noch Ticketstatus; ein ersetzter Verweis am selben Pfad gehört nicht hierher.
+ * „Neuer Arbeitsstand“ legt einen Stand an und ordnet ihn dieser Kopie zu, auch wenn kein
+ * anderer Stand mehr zur Wahl steht.
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { Assignment } from '../../../../shared/work-contexts/assignments'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -13,6 +15,7 @@ import { useWorkContextAssignmentsStore } from '../../stores/work-context-assign
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { checkoutPath } from '../../work-contexts/checkouts'
 import AssignmentAdd from '../work-contexts/AssignmentAdd.vue'
+import WorkContextCreate from '../work-contexts/WorkContextCreate.vue'
 import '../work-contexts/assignment-list.css'
 
 const props = defineProps<{
@@ -48,6 +51,11 @@ function stateOf(row: Assignment): string {
   return row.status === 'present' ? state : `${state} · ${words.value.statuses[row.status]}`
 }
 const assign = (id: string) => assignments.assign(id, folder.value)
+const creating = ref(false)
+async function created(id: string): Promise<void> {
+  creating.value = false
+  await assign(id)
+}
 </script>
 
 <template>
@@ -65,13 +73,24 @@ const assign = (id: string) => assignments.assign(id, folder.value)
         </button>
       </li>
     </ul>
-    <AssignmentAdd v-if="!missing" :options="open" :label="words.context" :action="words.assign" :assign="assign" />
+    <div v-if="!missing" class="add-row">
+      <AssignmentAdd :options="open" :label="words.context" :action="words.assign" :assign="assign" />
+      <button type="button" class="button small" @click="creating = true">{{ t.workContexts.newContext }}</button>
+    </div>
+    <WorkContextCreate v-if="creating" @created="created" @cancel="creating = false" />
     <p v-if="assignments.problem" role="alert">{{ t.workContexts.problems[assignments.problem.reason] }}</p>
   </section>
 </template>
 
 <style scoped>
 .worktree-contexts {
-  margin-top: 8px;
+  margin: 8px 0 12px;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
 </style>

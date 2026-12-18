@@ -9,7 +9,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import { adoptable, emphasized } from '../../work-contexts/links'
+import { adoptable, emphasized, linkLabel } from '../../work-contexts/links'
 import { LINK_KINDS, LINK_LIMITS, validRef, type LinkKind, type LinkView } from '../../../../shared/work-contexts/links'
 
 const props = defineProps<{ id: string }>()
@@ -38,14 +38,7 @@ const suggestions = computed(() => {
   return []
 })
 /** Was eine Verknüpfung zeigt: Titel aus dem Board, sonst ihr Verweis. */
-function labelOf(link: LinkView): string {
-  if (link.kind === 'ticket') {
-    const ticket = board.tickets.find((item) => item.path === link.ref)
-    if (ticket) return `${ticket.number} · ${ticket.title}`
-  }
-  if (link.kind === 'feature') return board.features.find((item) => item.path === link.ref)?.title ?? link.ref
-  return link.ref
-}
+const labelOf = (link: LinkView): string => linkLabel(link, board)
 const valid = computed(() => validRef(kind.value, ref_.value.trim()))
 
 async function add(): Promise<void> {
@@ -147,11 +140,12 @@ async function add(): Promise<void> {
 
 .add {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .add input {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
 }
 </style>

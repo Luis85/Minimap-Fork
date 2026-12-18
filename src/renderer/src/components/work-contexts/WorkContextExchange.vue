@@ -76,7 +76,6 @@ watch([() => props.id, targets], start)
         {{ nameOf(row.path) }}
       </label>
     </fieldset>
-    <p class="notice">{{ words.readable }}</p>
     <div class="actions">
       <button type="button" class="button small" :disabled="!store.checkoutId || store.busy" @click="store.check()">
         {{ words.check }}

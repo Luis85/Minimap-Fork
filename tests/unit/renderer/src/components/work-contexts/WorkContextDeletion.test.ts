@@ -69,8 +69,14 @@ async function editor(
   return { wrapper, api }
 }
 type Wrapper = Awaited<ReturnType<typeof editor>>['wrapper']
+/** Klickt den Knopf mit dem Text; steht er nicht da, erst das Zustandsmenü öffnen. */
 const click = async (wrapper: Wrapper, text: string) => {
-  const button = wrapper.findAll('button').find((one) => one.text() === text)
+  const find = () => wrapper.findAll('button').find((one) => one.text() === text)
+  if (!find()) {
+    await wrapper.get('.state-toggle').trigger('click')
+    await flushPromises()
+  }
+  const button = find()
   if (!button) throw new Error(text)
   await button.trigger('click')
   await flushPromises()

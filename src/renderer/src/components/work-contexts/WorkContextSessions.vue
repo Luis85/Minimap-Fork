@@ -9,13 +9,12 @@ import { computed } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useCheckoutNames } from '../../composables/use-checkout-names'
 import { useMessages } from '../../composables/use-i18n'
-import { useNativeQuickStartStore } from '../../stores/native-quick-start'
 import { providerName, providerOf } from '../../sessions/session-identity'
 import { titleOf } from '../../sessions/status'
-import { useNewSessionStore } from '../../stores/new-session'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
+import { useWorkContextStart } from '../../composables/use-work-context-start'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkContextRowButton from './WorkContextRowButton.vue'
@@ -28,8 +27,7 @@ const store = useWorkContextSessionsStore()
 const sessions = useSessionsStore()
 const sidebar = useRightSidebarStore()
 const terminals = useTerminalsStore()
-const newSessions = useNewSessionStore()
-const native = useNativeQuickStartStore()
+const startFor = useWorkContextStart()
 const { nameOf } = useCheckoutNames()
 
 /** Die Beziehung als Wort; mit Fassung, wo sie belegt ist (D54). */
@@ -54,9 +52,7 @@ const rows = computed(() =>
 
 const show = (session: Session) => void sidebar.showSession(session)
 const openMain = (session: Session) => void terminals.openSession(session)
-async function start() {
-  if (!(await native.start({ contextId: props.id }))) void newSessions.startNewSession()
-}
+const start = () => startFor(props.id)
 </script>
 
 <template>

@@ -50,7 +50,15 @@ describe('RightSidebarContent', () => {
   it('zeigt im freien rechten Bereich die Kurzansicht des offenen Arbeitsstands neben den leeren Aktionen (M15, Ticket 54)', async () => {
     const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
     const projectId = '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11'
-    const { wrapper } = mountWithApp(RightSidebarContent, { props: { sessions: [] } })
+    const { wrapper } = mountWithApp(RightSidebarContent, {
+      props: { sessions: [] },
+      api: {
+        workContexts: {
+          history: () => Promise.resolve({ value: [] }),
+          milestones: () => Promise.resolve({ value: [] })
+        }
+      }
+    })
     useWorkContextsStore().show({
       id,
       projectId,

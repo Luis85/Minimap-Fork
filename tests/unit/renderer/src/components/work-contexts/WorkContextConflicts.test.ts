@@ -213,6 +213,7 @@ describe('Konkurrierende Fassungen im Editor entscheiden (Ticket 55)', () => {
     expect(document.activeElement).toBe(card(wrapper).get('.combine-open').element)
 
     // Während des Konflikts: Ein unabhängiger Eintrag geht wie gewohnt in den Entwurf.
+    await wrapper.get('button[aria-label="Notizen bearbeiten"]').trigger('click')
     const entries = wrapper.findAll<HTMLTextAreaElement>('.entry textarea')
     expect(entries.every((entry) => !entry.element.disabled && !entry.element.readOnly)).toBe(true)
     await entries[0]!.setValue('Notiz neu')

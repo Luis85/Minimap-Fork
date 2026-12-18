@@ -4,7 +4,18 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { WorkContext } from '@src/shared/work-contexts/model'
 import { factKey, type ClosingAnswer, type Fact } from '@src/shared/work-contexts/events'
 import type { LifecycleState } from '@src/shared/work-contexts/lifecycle'
+import { defineComponent, h, type PropType } from 'vue'
 import WorkContextEvents from '@src/renderer/src/components/work-contexts/WorkContextEvents.vue'
+import WorkContextEventPrompts from '@src/renderer/src/components/work-contexts/WorkContextEventPrompts.vue'
+
+/** Wie im Editor: die Fragen über den Reitern, die Liste im Reiter Versionen. */
+const EditorEvents = defineComponent({
+  props: { context: { type: Object as PropType<WorkContext>, required: true } },
+  setup: (props) => () => [
+    h(WorkContextEventPrompts, { context: props.context }),
+    h(WorkContextEvents, { context: props.context })
+  ]
+})
 
 const projectId = '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11'
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -39,7 +50,7 @@ afterEach(() => {
 })
 
 async function shown(state: LifecycleState, facts: Fact[], decisions: ClosingAnswer[] = []) {
-  const { wrapper, api } = mountWithApp(WorkContextEvents, {
+  const { wrapper, api } = mountWithApp(EditorEvents, {
     props: { context: context(state) },
     api: {
       workContextEvents: {
