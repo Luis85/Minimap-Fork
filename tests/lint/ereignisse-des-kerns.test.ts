@@ -14,12 +14,11 @@
  *   der Katalog `src/main/ipc/plugins/extension-events.ts` dem Sink (`publishOwn`),
  *   nachdem er Absender und Manifest geprüft hat.
  */
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { coreEvents, type CoreEventName } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
+import { sources } from './quellen'
 
 /** Ereignis → Stelle im Kern; dieselbe Tabelle steht in docs/architecture.md. */
 const ORIGINS: Record<CoreEventName, string> = {
@@ -73,19 +72,9 @@ function violations(schema: Inspectable, path = 'payload'): string[] {
   }
 }
 
-function sources(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return sources(path)
-    return entry.name.endsWith('.ts') ? [path] : []
-  })
-}
-
-const root = join(__dirname, '../..')
-const mainFiles = sources(join(root, 'src/main')).map((path) => ({
-  path: relative(root, path).replaceAll('\\', '/'),
-  text: readFileSync(path, 'utf8')
-}))
+const mainFiles = sources
+  .filter(({ file }) => file.startsWith('src/main/') && file.endsWith('.ts'))
+  .map(({ file, text }) => ({ path: file, text }))
 const SINK = 'src/main/page/event-sink.ts'
 
 describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
