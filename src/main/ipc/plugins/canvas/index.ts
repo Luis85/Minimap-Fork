@@ -3,15 +3,15 @@
  * aus Teilen des Kerns und meldet den Bereich `canvas` an; der Zusammenbau kennt die Canvas nicht. Abgeschaltet
  * enden ihre Routen, offene Canvas-Felder zeigen die Datei als Text.
  */
-import { canvasPlugin } from '../../../shared/plugins/canvas'
-import type { ConnectionScopes } from '../../page/connection-scope'
-import type { ImageResources } from '../../page/image-resources'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { Logger } from '../../ports/logger'
-import type { WindowRegistry } from '../../ports/window-registry'
-import { routeCanvas } from '../routes/canvas'
-import { createCanvasWatch } from './canvas-watch'
-import { defineMainPlugin } from './define'
+import { canvasPlugin } from '../../../../shared/plugins/canvas'
+import type { ConnectionScopes } from '../../../page/connection-scope'
+import type { ImageResources } from '../../../page/image-resources'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { Logger } from '../../../ports/logger'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import { routeCanvas } from './routes'
+import { createCanvasWatch } from './watch'
+import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface CanvasParts {

@@ -17,7 +17,7 @@ import {
   watchCanvas,
   watchCanvasFiles,
   type CanvasFiles
-} from '@src/main/ipc/plugins/canvas-watch'
+} from '@src/main/ipc/plugins/canvas/watch'
 
 /** Das Protokoll, das die Route sonst reicht. */
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */

@@ -7,20 +7,20 @@
  * offen ist, und fragen je Durchgang höchstens `MAX_CANVAS_FILES` Stände ab;
  * solange sich nichts ändert, seltener (`poll`, architecture/91).
  */
-import { childEntry, type AbsolutePath, type EntryPath } from '../../../shared/brands'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { Connection } from '../../ports/connection'
-import type { CanvasState, CanvasUpdate } from '../../../shared/canvas/model'
-import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../../shared/contract/canvas'
-import type { ImageOwner, ImageResources } from '../../page/image-resources'
-import type { PaneId } from '../../../shared/pane'
-import { publish } from '../../page/publish'
-import type { Disposable } from '../../ports/disposable'
-import { WindowPart, type ScopeOf } from '../../page/connection-scope'
-import type { Logger } from '../../ports/logger'
-import { readCanvas, vaultRootOf } from './canvas-file'
-import { previewImages, previewStateOf, readPreview, type PreviewRead } from '../../explorer'
-import { poll } from '../../../shared/util/follow'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../../../shared/brands'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { Connection } from '../../../ports/connection'
+import type { CanvasState, CanvasUpdate } from '../../../../shared/canvas/model'
+import { canvas as contract, MAX_CANVAS_FILES, type CanvasFilePreview } from '../../../../shared/contract/canvas'
+import type { ImageOwner, ImageResources } from '../../../page/image-resources'
+import type { PaneId } from '../../../../shared/pane'
+import { publish } from '../../../page/publish'
+import type { Disposable } from '../../../ports/disposable'
+import { WindowPart, type ScopeOf } from '../../../page/connection-scope'
+import type { Logger } from '../../../ports/logger'
+import { readCanvas, vaultRootOf } from './file'
+import { previewImages, previewStateOf, readPreview, type PreviewRead } from '../../../explorer'
+import { poll } from '../../../../shared/util/follow'
 
 /** So oft sieht die App nach, solange sich etwas ändert. */
 const CHECK_MS = 500

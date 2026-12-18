@@ -1,9 +1,9 @@
 /** Renderer-Teil des Systemmonitors (erweiterungen/04): seine Seite und der Handler seines Befehls. */
-import { systemMonitorPlugin } from '../../../shared/plugins/system-monitor'
+import { systemMonitorPlugin } from '../../../../shared/plugins/system-monitor'
 // Klein und ohne Bibliothek: gleich geladen, so bekommt seine Überschrift den Fokus wie die der Einstellungen.
-import SystemMonitorPage from '../components/system-monitor/SystemMonitorPage.vue'
-import { useSidebarActions } from '../composables/use-sidebar-actions'
-import { defineRendererPlugin } from './define'
+import SystemMonitorPage from '../../components/system-monitor/SystemMonitorPage.vue'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { defineRendererPlugin } from '../define'
 
 export const systemMonitorRenderer = defineRendererPlugin(systemMonitorPlugin, {
   pages: { monitor: { component: SystemMonitorPage } },

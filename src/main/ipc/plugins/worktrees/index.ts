@@ -4,9 +4,9 @@
  * (`worktreeHeld`, mit einer laufenden Vorbereitung) bleiben Dienste des Kerns: Sessions und Autopilot legen
  * Worktrees auch ohne die Erweiterung an. Abgeschaltet enden ihre Routen.
  */
-import { worktreesPlugin } from '../../../shared/plugins/worktrees'
-import { routeWorktrees, type WorktreeManagementParts } from '../routes/worktrees'
-import { defineMainPlugin } from './define'
+import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
+import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
+import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface WorktreesParts {

@@ -60,7 +60,7 @@ const state: AppTrayState = {
   autopilot: 'on',
   sections: []
 }
-/** Der Abschnitt der Inbox im Hintergrund, wie ihn ihr Beitrag baut (erweiterungen/05, `ipc/plugins/inbox.ts`). */
+/** Der Abschnitt der Inbox im Hintergrund, wie ihn ihr Beitrag baut (erweiterungen/05, `ipc/plugins/inbox/`). */
 const emergency = vi.fn(async () => false)
 function inbox(roots: number, running: number, paused: number): AppTrayState['sections'] {
   const t = messages().inboxBackground

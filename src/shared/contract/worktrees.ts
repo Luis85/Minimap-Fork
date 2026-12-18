@@ -2,7 +2,7 @@
  * Vertrag für den Bereich Worktrees (erweiterungen/08): die Verwaltung der Worktrees, aus dem Bereich Git gelöst,
  * mit den alten Kanälen (`git.clean-up` …). Ansicht eines Worktrees (worktree-management/16, 34), „Im Explorer
  * öffnen“ (09), Aufräumen, Entfernen und Eintrag entfernen (11, 17, 18). Gehört zur Kern-Erweiterung „Worktrees“
- * (`src/shared/plugins/worktrees.ts`); Anlegen, Vorbereiten, Diff und die Liste der Worktrees bleiben im Bereich Git.
+ * (`src/shared/plugins/worktrees/`); Anlegen, Vorbereiten, Diff und die Liste der Worktrees bleiben im Bereich Git.
  */
 import * as v from 'valibot'
 import { CLEAN_UP_REASONS, DELETE_BRANCH_REASONS, REMOVE_ENTRIES_REASONS } from '../git/worktree-cleanup'

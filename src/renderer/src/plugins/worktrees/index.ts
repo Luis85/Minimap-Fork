@@ -4,15 +4,15 @@
  * Ribbon-Bereichs, die Quelle der Suche, die Rückfragen der Verwaltung, die Hinweise an Tickets und Kopf und
  * Abschnitte der Ansicht eines Worktrees. Die Liste der Worktrees und ihr Store bleiben im Kern (Start in Worktrees).
  */
-import { worktreesPlugin } from '../../../shared/plugins/worktrees'
-import SidebarWorktreeList from '../components/worktrees/SidebarWorktreeList.vue'
-import TicketWorktreeHint from '../components/worktrees/TicketWorktreeHint.vue'
-import WorktreeDialogs from '../components/worktrees/WorktreeDialogs.vue'
-import WorktreeViewBelow from '../components/worktrees/WorktreeViewBelow.vue'
-import WorktreeTop from '../components/sessions/WorktreeTop.vue'
-import { useWorktreeSearchSources } from '../composables/use-worktree-search-sources'
-import { useWorktreesStore } from '../stores/worktrees'
-import { defineRendererPlugin } from './define'
+import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
+import SidebarWorktreeList from '../../components/worktrees/SidebarWorktreeList.vue'
+import TicketWorktreeHint from '../../components/worktrees/TicketWorktreeHint.vue'
+import WorktreeDialogs from '../../components/worktrees/WorktreeDialogs.vue'
+import WorktreeViewBelow from '../../components/worktrees/WorktreeViewBelow.vue'
+import WorktreeTop from '../../components/sessions/WorktreeTop.vue'
+import { useWorktreeSearchSources } from '../../composables/use-worktree-search-sources'
+import { useWorktreesStore } from '../../stores/worktrees'
+import { defineRendererPlugin } from '../define'
 
 export const worktreesRenderer = defineRendererPlugin(worktreesPlugin, {
   pages: {},

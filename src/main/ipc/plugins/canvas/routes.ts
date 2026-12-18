@@ -1,14 +1,14 @@
 /** Anfragen des Bereichs Canvas. */
-import { canvas } from '../../../shared/contract/canvas'
-import { saveCanvas } from '../plugins/canvas-file'
-import type { CanvasWatch } from '../plugins/canvas-watch'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { Logger } from '../../ports/logger'
-import type { AppRouter } from '../sender'
-import type { Disposable } from '../../ports/disposable'
-import type { ScopeOf } from '../../page/connection-scope'
-import { environmentPathIn } from './window'
+import { canvas } from '../../../../shared/contract/canvas'
+import { saveCanvas } from './file'
+import type { CanvasWatch } from './watch'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { Logger } from '../../../ports/logger'
+import type { AppRouter } from '../../sender'
+import type { Disposable } from '../../../ports/disposable'
+import type { ScopeOf } from '../../../page/connection-scope'
+import { environmentPathIn } from '../../routes/window'
 
 export function routeCanvas(
   router: AppRouter,

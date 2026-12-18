@@ -7,7 +7,7 @@ import { tryFileSymlink } from '@tests/file-symlink'
 import { CANVAS_EDIT_BYTES } from '@src/shared/canvas/model'
 import { PREVIEW_TEXT_BYTES } from '@src/shared/explorer'
 import { sha256OfText } from '@src/main/adapters/node-hash'
-import { readCanvas, saveCanvas, vaultRootOf } from '@src/main/ipc/plugins/canvas-file'
+import { readCanvas, saveCanvas, vaultRootOf } from '@src/main/ipc/plugins/canvas/file'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 
 let root: string

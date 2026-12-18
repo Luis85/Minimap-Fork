@@ -4,16 +4,16 @@
  * wenn eine Seite das Abo beginnt (Q17), und mit dem Fenster endet sein Abo. Der Dienst gehört dem Bereich der
  * Erweiterung: Abgeschaltet endet jedes Messen, eingeschaltet entsteht ein neuer Dienst (Q11).
  */
-import { systemMonitorPlugin } from '../../../shared/plugins/system-monitor'
-import type { ConnectionScopes } from '../../page/connection-scope'
-import type { Logger } from '../../ports/logger'
-import type { ProcessMetrics } from '../../ports/process-metrics'
-import type { SystemProcesses } from '../../ports/system-processes'
-import type { WindowRegistry } from '../../ports/window-registry'
-import { createSystemMonitor } from '../../system-monitor'
-import type { Terminals } from '../../terminal'
-import { routeMonitor } from '../routes/monitor'
-import { defineMainPlugin } from './define'
+import { systemMonitorPlugin } from '../../../../shared/plugins/system-monitor'
+import type { ConnectionScopes } from '../../../page/connection-scope'
+import type { Logger } from '../../../ports/logger'
+import type { ProcessMetrics } from '../../../ports/process-metrics'
+import type { SystemProcesses } from '../../../ports/system-processes'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import { createSystemMonitor } from '../../../system-monitor'
+import type { Terminals } from '../../../terminal'
+import { routeMonitor } from '../../routes/monitor'
+import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface MonitorParts {

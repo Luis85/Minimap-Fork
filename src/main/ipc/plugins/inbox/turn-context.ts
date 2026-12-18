@@ -1,9 +1,9 @@
-import { mergeTemplates } from '../../../shared/workflow/templates'
-import type { AbsolutePath } from '../../../shared/brands'
-import { writeInboxAnswer, type InboxThreadWriter } from '../../agent-inbox'
-import type { AppFiles } from '../../host'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import { localTemplates, readTemplateLists } from '../../workflow'
+import { mergeTemplates } from '../../../../shared/workflow/templates'
+import type { AbsolutePath } from '../../../../shared/brands'
+import { writeInboxAnswer, type InboxThreadWriter } from '../../../agent-inbox'
+import type { AppFiles } from '../../../host'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import { localTemplates, readTemplateLists } from '../../../workflow'
 
 export function inboxTurnContext(
   files: EnvironmentFiles,

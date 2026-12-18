@@ -2,33 +2,33 @@
  * Die Agent Inbox als Kern-Erweiterung (erweiterungen/08, Spike 02): ihre fünf Bereiche des Vertrags mit den alten
  * Kanälen (`inbox.*`, `inbox-access.*` …), ihr Katalog, die Seite `inbox` mit Filter, die Suche in der Seite
  * (`inbox-search`) und ihr Ribbon-Bereich mit Übersicht. Haupt- und Renderer-Teil stehen in
- * `src/main/ipc/plugins/inbox.ts` und `src/renderer/src/plugins/inbox.ts`; ihre übrigen Dateien bleiben, wo sie
+ * `src/main/ipc/plugins/inbox/` und `src/renderer/src/plugins/inbox/`; ihre übrigen Dateien bleiben, wo sie
  * waren.
  */
-import { inbox } from '../contract/inbox'
-import { inboxAccess } from '../contract/inbox-access'
-import { inboxArtifacts } from '../contract/inbox-artifacts'
-import { inboxExchange } from '../contract/inbox-exchange'
-import { inboxJobs } from '../contract/inbox-jobs'
-import { inbox as inboxDe } from '../i18n/de/inbox'
-import { inboxAccess as inboxAccessDe } from '../i18n/de/inbox-access'
-import { inboxAlerts as inboxAlertsDe } from '../i18n/de/inbox-alerts'
-import { inboxArtifacts as inboxArtifactsDe } from '../i18n/de/inbox-artifacts'
-import { inboxBackground as inboxBackgroundDe } from '../i18n/de/inbox-background'
-import { inboxDiagnosis as inboxDiagnosisDe } from '../i18n/de/inbox-diagnosis'
-import { inboxExchange as inboxExchangeDe } from '../i18n/de/inbox-exchange'
-import { inboxJobs as inboxJobsDe } from '../i18n/de/inbox-jobs'
-import { inboxProfile as inboxProfileDe } from '../i18n/de/inboxProfile'
-import { inbox as inboxEn } from '../i18n/en/inbox'
-import { inboxAccess as inboxAccessEn } from '../i18n/en/inbox-access'
-import { inboxAlerts as inboxAlertsEn } from '../i18n/en/inbox-alerts'
-import { inboxArtifacts as inboxArtifactsEn } from '../i18n/en/inbox-artifacts'
-import { inboxBackground as inboxBackgroundEn } from '../i18n/en/inbox-background'
-import { inboxDiagnosis as inboxDiagnosisEn } from '../i18n/en/inbox-diagnosis'
-import { inboxExchange as inboxExchangeEn } from '../i18n/en/inbox-exchange'
-import { inboxJobs as inboxJobsEn } from '../i18n/en/inbox-jobs'
-import { inboxProfile as inboxProfileEn } from '../i18n/en/inboxProfile'
-import { definePlugin } from './define'
+import { inbox } from '../../contract/inbox'
+import { inboxAccess } from '../../contract/inbox-access'
+import { inboxArtifacts } from '../../contract/inbox-artifacts'
+import { inboxExchange } from '../../contract/inbox-exchange'
+import { inboxJobs } from '../../contract/inbox-jobs'
+import { inbox as inboxDe } from '../../i18n/de/inbox'
+import { inboxAccess as inboxAccessDe } from '../../i18n/de/inbox-access'
+import { inboxAlerts as inboxAlertsDe } from '../../i18n/de/inbox-alerts'
+import { inboxArtifacts as inboxArtifactsDe } from '../../i18n/de/inbox-artifacts'
+import { inboxBackground as inboxBackgroundDe } from '../../i18n/de/inbox-background'
+import { inboxDiagnosis as inboxDiagnosisDe } from '../../i18n/de/inbox-diagnosis'
+import { inboxExchange as inboxExchangeDe } from '../../i18n/de/inbox-exchange'
+import { inboxJobs as inboxJobsDe } from '../../i18n/de/inbox-jobs'
+import { inboxProfile as inboxProfileDe } from '../../i18n/de/inboxProfile'
+import { inbox as inboxEn } from '../../i18n/en/inbox'
+import { inboxAccess as inboxAccessEn } from '../../i18n/en/inbox-access'
+import { inboxAlerts as inboxAlertsEn } from '../../i18n/en/inbox-alerts'
+import { inboxArtifacts as inboxArtifactsEn } from '../../i18n/en/inbox-artifacts'
+import { inboxBackground as inboxBackgroundEn } from '../../i18n/en/inbox-background'
+import { inboxDiagnosis as inboxDiagnosisEn } from '../../i18n/en/inbox-diagnosis'
+import { inboxExchange as inboxExchangeEn } from '../../i18n/en/inbox-exchange'
+import { inboxJobs as inboxJobsEn } from '../../i18n/en/inbox-jobs'
+import { inboxProfile as inboxProfileEn } from '../../i18n/en/inboxProfile'
+import { definePlugin } from '../define'
 
 export const inboxPlugin = definePlugin({
   id: 'inbox',

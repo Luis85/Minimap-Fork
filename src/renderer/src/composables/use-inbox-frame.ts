@@ -2,7 +2,7 @@
  * Was die Inbox zu den Behältern des Rahmens beiträgt, so weit es Stores liest (erweiterungen/05, 08): ihre Stores,
  * die dem Hauptprozess folgen, das Merken eines geöffneten Chats als zuletzt verwendet (suche/05), der Zähler ihres
  * Ribbon-Bereichs (app-rahmen/69) und ihre Profile als Agenten der Workflows. Der Renderer-Teil
- * (`plugins/inbox.ts`) setzt sie ein.
+ * (`plugins/inbox/`) setzt sie ein.
  */
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { matchesFilter } from '../agent-inbox/threads'

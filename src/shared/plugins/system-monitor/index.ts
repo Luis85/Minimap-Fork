@@ -1,12 +1,12 @@
 /**
  * Der Systemmonitor als Kern-Erweiterung (erweiterungen/04, systemmonitor/01–03): Bereich `monitor`, die Seite
  * `monitor` und der Befehl `system-monitor` mit Kürzel. Seine übrigen Dateien bleiben, wo sie waren; Haupt- und
- * Renderer-Teil stehen in `src/main/ipc/plugins/system-monitor.ts` und `src/renderer/src/plugins/system-monitor.ts`.
+ * Renderer-Teil stehen in `src/main/ipc/plugins/system-monitor/` und `src/renderer/src/plugins/system-monitor/`.
  */
-import { monitor } from '../contract/monitor'
-import { systemMonitor as de } from '../i18n/de/system-monitor'
-import { systemMonitor as en } from '../i18n/en/system-monitor'
-import { definePlugin } from './define'
+import { monitor } from '../../contract/monitor'
+import { systemMonitor as de } from '../../i18n/de/system-monitor'
+import { systemMonitor as en } from '../../i18n/en/system-monitor'
+import { definePlugin } from '../define'
 
 export const systemMonitorPlugin = definePlugin({
   id: 'system-monitor',
