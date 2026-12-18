@@ -6,7 +6,7 @@
  */
 import type { WorkContextAccess, WorkContext } from '../../shared/work-contexts/model'
 import type { AcceptInput, Contributions } from '../../shared/work-contexts/suggestions'
-import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
+import type { WorkContextStore } from '../ports/work-context-store'
 import { projectMethod } from './sessions'
 
 type Access<T> = Promise<WorkContextAccess<T>>

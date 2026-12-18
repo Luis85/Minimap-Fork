@@ -37,7 +37,14 @@ import { closed, confirmLink, link, links, setState, unlink } from './work-conte
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
-import { attachSession, detachSession, reserveContext, sessionLinks, settleContext, settleOrphanedUses } from './work-context-sessions'
+import {
+  attachSession,
+  detachSession,
+  reserveContext,
+  sessionLinks,
+  settleContext,
+  settleOrphanedUses
+} from './work-context-sessions'
 import {
   chooseSource,
   linkSource,
