@@ -16,7 +16,13 @@ import * as v from 'valibot'
 import type { AccessScope } from '../../ports/work-context-access'
 import type { WorkContextRequest } from '../../ports/work-context-store'
 import { allowed, type AgentRecipient, type Denied } from '../../../shared/work-contexts/access'
-import { changeBase, entryChangeSchema, highestBase, type EntryChange } from '../../../shared/work-contexts/entries'
+import {
+  changeBase,
+  entryChangeSchema,
+  highestBase,
+  type EntryChange,
+  type Provenance
+} from '../../../shared/work-contexts/entries'
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { contributionRoute, entryOf, type Suggestion } from '../../../shared/work-contexts/suggestions'
 import { transaction } from './work-context-schema'
@@ -150,6 +156,37 @@ function insert(
   return suggestionId
 }
 
+/** Zustand, eindeutige Einträge und Basis, dann der Weg je Änderung; jede Ablehnung vor dem ersten Schreiben. */
+function planned(db: DatabaseSync, request: Op<'contribute'>, now: number): Routed | Denied | { reason: 'invalid' } {
+  const blocked = lifecycleBlocks(stateOf(db, request.id), 'other')
+  if (blocked) return deny(blocked)
+  const ids = request.changes.map(entryOf)
+  if (new Set(ids).size !== ids.length || highestBase(request.base, undefined, request.changes) > now)
+    return refuse('invalid')
+  const routed = route(db, request)
+  if ('reason' in routed) return routed
+  const valid = routed.proposed.every(({ change }) => proposable(db, request.id, change, request.base, now))
+  return valid ? routed : refuse('invalid')
+}
+
+/** Die direkten Änderungen über den gewöhnlichen Änderungsweg, mit Herkunft des Agenten; die neue Revision. */
+function applyDirect(db: DatabaseSync, request: Op<'contribute'>, recipient: AgentRecipient, direct: EntryChange[]) {
+  const { projectId, id, as, operationId, base } = request
+  const provenance = { origin: 'agent' as const, author: recipient.agent, sourceSession: recipient.session }
+  const result = updateWithin(db, {
+    op: 'update',
+    projectId,
+    id,
+    at: as.at,
+    as,
+    operationId,
+    base,
+    changes: direct,
+    provenance
+  })
+  return 'reason' in result ? result : { revision: rowOf(revisionRow, result)?.revision ?? base }
+}
+
 /** Ein Beitrag eines bestätigten Agenten; der Nutzer schreibt über `update`. */
 export function contribute(db: DatabaseSync, request: Op<'contribute'>) {
   return transaction(db, () => {
@@ -164,34 +201,25 @@ export function contribute(db: DatabaseSync, request: Op<'contribute'>) {
     if (recipient.kind !== 'agent') return refuse('invalid')
     const replay = replayOf(db, request)
     if (replay) return replay
-    const blocked = lifecycleBlocks(stateOf(db, id), 'other')
-    if (blocked) return deny(blocked)
-    const ids = request.changes.map(entryOf)
-    if (new Set(ids).size !== ids.length || highestBase(request.base, undefined, request.changes) > now)
-      return refuse('invalid')
-    const routed = route(db, request)
+    const routed = planned(db, request, now)
     if ('reason' in routed) return routed
-    if (!routed.proposed.every(({ change }) => proposable(db, id, change, request.base, now))) return refuse('invalid')
-    let revision = now
-    if (routed.direct.length) {
-      const provenance = { origin: 'agent' as const, author: recipient.agent, sourceSession: recipient.session }
-      const change = { operationId: request.operationId, base: request.base, changes: routed.direct, provenance }
-      const result = updateWithin(db, { op: 'update', projectId, id, at: as.at, as, ...change })
-      if ('reason' in result) return result
-      revision = rowOf(revisionRow, result)?.revision ?? now
-    } else nextGeneration(db)
+    const written = routed.direct.length ? applyDirect(db, request, recipient, routed.direct) : undefined
+    if (written && 'reason' in written) return written
+    if (!written) nextGeneration(db)
+    const revision = written?.revision ?? now
     const created = new Set<string>(routed.proposed.map((item) => insert(db, request, recipient, item)))
+    const applied = routed.direct.length
     db.prepare('INSERT INTO contributions VALUES(?,?,?,?,?)').run(
       request.operationId,
       digestOf(request),
       id,
       revision,
-      routed.direct.length
+      applied
     )
     const suggestions = rowsWhere(db, 'contextId=? AND operationId=?', id, request.operationId)
     return {
       revision,
-      applied: routed.direct.length,
+      applied,
       suggestions: suggestions.filter((row) => created.has(row.suggestionId)).map(shownSuggestion)
     }
   })
@@ -249,42 +277,48 @@ function acceptedChange(change: EntryChange, combined?: { text: string }): Entry
   return change.kind === 'edit' ? { kind: 'edit', id: change.id, text: combined.text } : undefined
 }
 
+/** Zustand und heutige Rechte des vorschlagenden Agenten: Widerruf und geänderte Rolle gehen vor. */
+function recheck(db: DatabaseSync, id: string, row: SuggestionRow, at: number): Denied | undefined {
+  const blocked = lifecycleBlocks(stateOf(db, id), 'other')
+  if (blocked) return deny(blocked)
+  const { session, instance, agent, account } = row
+  const proposer: AccessScope = { recipient: { kind: 'agent', session, instance, agent, account }, at }
+  const decision = decide(db, id, proposer, 'suggest', row.section)
+  return allowed(decision) ? undefined : decision
+}
+
+/**
+ * Was die Annahme schreibt: unverändert auf der heutigen Revision mit der Herkunft des Agenten, wenn
+ * sich der Eintrag seit der Basis nicht änderte; kombiniert auf der Revision, die der Nutzer sah.
+ */
+function acceptance(db: DatabaseSync, request: Op<'accept'>, row: SuggestionRow, now: number) {
+  const { combined } = request
+  const proposed = changeOf(row)
+  if (!combined && !unchanged(db, request.id, row, proposed, now)) return refuse('stale')
+  const change = acceptedChange(proposed, combined)
+  if (!change || (combined && combined.base > now)) return refuse('invalid')
+  const provenance: Provenance = combined
+    ? { origin: 'user' }
+    : { origin: 'agent', author: row.agent, sourceSession: row.session }
+  return { change, provenance, base: combined?.base ?? now }
+}
+
 export function accept(db: DatabaseSync, request: Op<'accept'>) {
   return transaction(db, () => {
-    const { projectId, id, operationId, combined, at } = request
+    const { projectId, id, operationId, at } = request
     const row = suggestionOf(db, projectId, id, request.suggestionId)
     if (!row) return refuse('not-found')
     // Eine Wiederholung nach verlorener Antwort liefert den heutigen Inhalt, ohne neue Revision.
     if (row.state === 'accepted' && row.decidedBy === operationId) return read(db, projectId, id)
-    const now = currentRevision(db, projectId, id) ?? 0
-    const user: AccessScope = { recipient: { kind: 'user' }, at }
     if (row.state !== 'open') return refuse('stale')
-    const blocked = lifecycleBlocks(stateOf(db, id), 'other')
-    if (blocked) return deny(blocked)
-    // Die heutigen Rechte des vorschlagenden Agenten: Widerruf und geänderte Rolle gehen vor.
-    const { session, instance, agent, account } = row
-    const proposer: AccessScope = { recipient: { kind: 'agent', session, instance, agent, account }, at }
-    const decision = decide(db, id, proposer, 'suggest', row.section)
-    if (!allowed(decision)) return decision
-    const proposed = changeOf(row)
-    if (!combined && !unchanged(db, id, row, proposed, now)) return refuse('stale')
-    const change = acceptedChange(proposed, combined)
-    if (!change || (combined && combined.base > now)) return refuse('invalid')
-    const provenance = combined
-      ? { origin: 'user' as const }
-      : { origin: 'agent' as const, author: agent, sourceSession: session }
-    const base = combined?.base ?? now
-    const result = updateWithin(db, {
-      op: 'update',
-      projectId,
-      id,
-      operationId,
-      base,
-      changes: [change],
-      provenance,
-      at,
-      as: user
-    })
+    const denied = recheck(db, id, row, at)
+    if (denied) return denied
+    const planned = acceptance(db, request, row, currentRevision(db, projectId, id) ?? 0)
+    if ('reason' in planned) return planned
+    const { change, provenance, base } = planned
+    const as: AccessScope = { recipient: { kind: 'user' }, at }
+    const changes = [change]
+    const result = updateWithin(db, { op: 'update', projectId, id, operationId, base, changes, provenance, at, as })
     if ('reason' in result) return result
     db.prepare("UPDATE suggestions SET state='accepted',decided=?,decidedBy=? WHERE suggestionId=?").run(
       at,
