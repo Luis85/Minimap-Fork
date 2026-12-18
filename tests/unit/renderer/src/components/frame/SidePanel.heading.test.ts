@@ -57,7 +57,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
-    ['whiteboards', 'Whiteboards', ['Neues Whiteboard …']],
+    ['whiteboards', 'Whiteboards', ['Whiteboards und Gruppen suchen', 'Neues Whiteboard …']],
     ['explorer', 'Dateien', ['Alle zuklappen']],
     ['worktrees', 'Worktrees', []],
     ['studio', 'Studio', ['Prototyp hinzufügen']]

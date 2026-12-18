@@ -22,6 +22,8 @@ export interface HeadingView {
   create?: boolean | undefined
   /** Ein Feld zeigt eine Session, oder eine neue startet. */
   sessionOpen: boolean
+  /** Whiteboards zeigt ein Board, eine Gruppe, „Ohne Gruppe“ oder die Vorlagen statt „Alle Whiteboards“. */
+  whiteboardItem?: boolean | undefined
 }
 
 /** Der Name als Knopf: `current` heißt, die Übersicht steht; `back`, ein Eintrag ist offen. */
@@ -50,8 +52,11 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
-  // Bis zum Editor (whiteboard-canvas) gibt es keinen offenen Eintrag, nur die Übersicht (whiteboards/02).
-  whiteboards: (view) => ({ current: view.kind === 'whiteboards', back: false }),
+  // Die Übersicht ist „Alle Whiteboards“; aus jedem anderen Eintrag führt der Name dorthin zurück (whiteboards/08).
+  whiteboards: (view) => {
+    const here = view.kind === 'whiteboards'
+    return { current: here && !view.whiteboardItem, back: here && !!view.whiteboardItem }
+  },
   studio: (view) => ({ current: view.kind === 'studio', back: false })
 }
 
@@ -69,6 +74,32 @@ export function headingLinkAttrs(link: HeadingLink, backLabel: string) {
     title: link.back ? backLabel : undefined
   }
 }
+
+/** Eine Aktion rechts in der Kopfzeile, als `icon-button square` (`SidebarHeading.vue`). */
+export interface HeadingAction {
+  key: 'plus' | 'collapse' | 'search'
+  icon: 'plus' | 'collapseAll' | 'search'
+  label: string
+  title?: string
+  run(opener: HTMLElement): void
+  /** Öffnet ein Menü oder den Umschalter der Workspaces. */
+  popup?: 'menu' | 'dialog'
+  /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
+  switcher?: true
+  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
+  disabled?: boolean
+  /** Ein Schalter wie die Suche der Whiteboards: gedrückt, solange sie offen ist. */
+  pressed?: boolean
+}
+
+/** Die Lupe als Schalter, etwa die Suche der Whiteboards (whiteboards/08): gedrückt, solange sie offen ist. */
+export const searchToggle = (label: string, open: boolean, run: () => void): HeadingAction => ({
+  key: 'search',
+  icon: 'search',
+  label,
+  run,
+  pressed: open
+})
 
 /** Eine Aktion rechts in der Kopfzeile, so weit sie ein Menü oder den Umschalter der Workspaces öffnet. */
 interface HeadingPopup {
