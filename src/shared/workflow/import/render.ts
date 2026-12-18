@@ -10,6 +10,7 @@ import { folderSlug, headingText } from '../new-markdown'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
 import type { ImportOriginField } from './source'
 import { IMPORTED_FROM } from './existing'
+import { rewriteLinks, type LinkTargets } from './rewrite-links'
 
 /** Texte der Dateien in der Sprache der App. */
 export interface ImportFileLabels {
@@ -56,7 +57,7 @@ const bodySection = (body: string | undefined, criteria: string): string[] => {
 }
 
 /** `spec.md` eines neuen Features. */
-export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFileLabels): string {
+export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFileLabels, links?: LinkTargets): string {
   const title = oneLine(feature.title)
   return [
     '---',
@@ -69,13 +70,17 @@ export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFile
     `# ${headingText(title)}`,
     '',
     ...(feature.sunset ? ['**Status:** sunset', ''] : []),
-    ...bodySection(feature.body, labels.criteria),
+    ...bodySection(rewriteLinks(feature.body ?? '', { folder: feature.folder, ticket: false }, links), labels.criteria),
     ...originSection(feature.origin ?? [], labels.origin)
   ].join('\n')
 }
 
 /** Ein neues Ticket im Format des Trackers. */
-export function importedTicketMarkdown(ticket: PlannedTicket, labels: ImportFileLabels): string {
+export function importedTicketMarkdown(
+  ticket: PlannedTicket,
+  labels: ImportFileLabels,
+  at?: { folder: string; links: LinkTargets }
+): string {
   const description = oneLine(ticket.description)
   return [
     '---',
@@ -91,7 +96,10 @@ export function importedTicketMarkdown(ticket: PlannedTicket, labels: ImportFile
     `**Status:** ${ticket.status}`,
     '',
     ...(ticket.partOf ? [labels.partOf(ticket.partOf), ''] : []),
-    ...bodySection(ticket.body, labels.criteria),
+    ...bodySection(
+      at ? rewriteLinks(ticket.body, { folder: at.folder, ticket: true }, at.links) : ticket.body,
+      labels.criteria
+    ),
     ...originSection(ticket.origin, labels.origin),
     '## Comments',
     ''

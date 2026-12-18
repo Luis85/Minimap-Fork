@@ -11,6 +11,7 @@ import { MAX_EPIC_TITLE } from '../config'
 import { newEpicId } from '../epics'
 import { folderSlug } from '../new-markdown'
 import { epicAbove } from './hierarchy'
+import { planLinkTargets } from './link-targets'
 import { nameKey } from './links'
 import { importMappingSchema, statusTarget } from './mapping'
 import { placeTickets } from './place'
@@ -176,5 +177,5 @@ export function planImport(input: ImportPlanInput): PlannedImport {
     path: entry.path,
     outcome: sources.outcome.get(entry) ?? 'skipped'
   }))
-  return { epics, features, counts: countOutcomes(outcomes), outcomes }
+  return { epics, features, counts: countOutcomes(outcomes), outcomes, links: planLinkTargets(sources, existing) }
 }

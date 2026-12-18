@@ -18,7 +18,7 @@ export interface ExistingBoard {
   names: readonly string[]
   /** `spec.md` je Feature-Ordner. */
   specs: readonly { folder: string; text: string }[]
-  tickets: readonly { feature: string; number: string; markdown: string }[]
+  tickets: readonly { feature: string; number: string; markdown: string; path?: string }[]
   epics: readonly Pick<WorkflowEpic, 'id' | 'title'>[]
 }
 
@@ -41,11 +41,11 @@ export function importExisting(board: ExistingBoard, withoutFeature: string): Im
     const path = importedFrom(text)
     if (path) places[path] = { folder }
   }
-  for (const { feature, number, markdown } of board.tickets) {
+  for (const { feature, number, markdown, path: file } of board.tickets) {
     lastNumbers[feature] = Math.max(lastNumbers[feature] ?? 0, Number(number))
     const path = importedFrom(markdown)
     if (!path) continue
-    places[path] = { folder: feature, number }
+    places[path] = { folder: feature, number, ...(file ? { file: file.split('/').at(-1) } : {}) }
     foldersWithImports.add(feature)
   }
   const rest = board.specs.find(

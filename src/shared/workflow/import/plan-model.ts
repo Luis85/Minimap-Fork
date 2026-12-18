@@ -5,6 +5,7 @@
  */
 import type { Refused } from '../../file-problem'
 import type { TriageStatus, WorkflowEpic } from '../model'
+import type { PlannedLinkTarget } from './link-targets'
 import type { ImportMapping, ImportTicketType } from './mapping'
 import type { ImportOriginField, ImportSourceFile } from './source'
 
@@ -82,12 +83,16 @@ export interface ImportPlan {
   counts: Record<ImportOutcome, number>
   /** Je Datei, nach Pfad: Hier stehen die Listen zu jedem Zähler. */
   outcomes: { path: string; outcome: ImportOutcome }[]
+  /** Je Namensschlüssel (`nameKey`) das Ziel eines Wikilinks im Text (Ticket 63). */
+  links: ReadonlyMap<string, PlannedLinkTarget>
 }
 
 /** Wo eine schon importierte Quelldatei liegt: im Ordner `folder`, als Ticket mit `number`, sonst als `spec.md`. */
 export interface ImportedPlace {
   folder: string
   number?: string | undefined
+  /** Der Dateiname des Tickets in `issues/`, wenn bekannt: Verweise zeigen darauf. */
+  file?: string | undefined
 }
 
 /** Was im Basisordner und in der Workflow-Konfiguration schon steht. */

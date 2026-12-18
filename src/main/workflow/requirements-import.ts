@@ -13,6 +13,8 @@ import type { WorkflowEpic } from '../../shared/workflow/model'
 import { ISSUE_FILE } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 import { importExisting } from '../../shared/workflow/import/existing'
+import { resolveLinkTargets } from '../../shared/workflow/import/link-targets'
+import type { LinkTargets } from '../../shared/workflow/import/rewrite-links'
 import { renumberTickets } from '../../shared/workflow/import/place'
 import type { ImportExisting, ImportPlan, PlannedFeature } from '../../shared/workflow/import/plan-model'
 import {
@@ -60,7 +62,7 @@ export async function readImportExisting(write: BoardWrite, withoutFeature: stri
     {
       names: Array.isArray(listed) ? listed : [],
       specs,
-      tickets: snapshot.tickets.map(({ feature, number, markdown }) => ({ feature, number, markdown })),
+      tickets: snapshot.tickets.map(({ feature, number, markdown, path }) => ({ feature, number, markdown, path })),
       epics: config.epics
     },
     withoutFeature
@@ -99,6 +101,31 @@ class Tally {
 const reasonOf = (made: 'created' | 'exists' | { reason: FileReason }): FileReason | undefined =>
   made === 'created' ? undefined : made === 'exists' ? 'exists' : made.reason
 
+/** Die vergebenen Ticketnummern in `issues/`. */
+async function usedNumbers(write: BoardWrite, issues: EntryPath): Promise<number[]> {
+  const names = await namesIn(write.files, write.environmentPath, issues)
+  return (Array.isArray(names) ? names : []).flatMap((name) => {
+    const number = ISSUE_FILE.exec(name)?.[1]
+    return number === undefined ? [] : [Number(number)]
+  })
+}
+
+/**
+ * Der Plan mit den Nummern, die beim Schreiben gelten: Ist in `issues/` eine
+ * vergeben, rücken die Tickets nach. So zeigen Verweise (Ticket 63) auf die
+ * geschriebenen Dateien, auch über Features hinweg.
+ */
+async function settleNumbers(write: BoardWrite, root: EntryPath, plan: ImportPlan): Promise<ImportPlan> {
+  const features = await Promise.all(
+    plan.features.map(async (feature) => {
+      const issues = feature.tickets.length ? childEntry(childEntry(root, feature.folder), 'issues') : undefined
+      if (issues === undefined) return feature
+      return { ...feature, tickets: renumberTickets(feature.tickets, await usedNumbers(write, issues)) }
+    })
+  )
+  return { ...plan, features }
+}
+
 /**
  * Die Tickets eines Features in `issues/`. Die Nummern werden innerhalb der
  * Warteschlange des Ordners geprüft: Ist eine inzwischen vergeben, rücken alle
@@ -109,22 +136,22 @@ async function writeTickets(
   feature: PlannedFeature,
   issues: EntryPath,
   labels: ImportFileLabels,
+  links: LinkTargets,
   tally: Tally
 ): Promise<void> {
   const { files, environmentPath, state } = write
   await state.serially(queueKey(environmentPath, issues), async () => {
-    const names = await namesIn(files, environmentPath, issues)
-    const used = (Array.isArray(names) ? names : []).flatMap((name) => {
-      const number = ISSUE_FILE.exec(name)?.[1]
-      return number === undefined ? [] : [Number(number)]
-    })
-    for (const ticket of renumberTickets(feature.tickets, used)) {
+    for (const ticket of renumberTickets(feature.tickets, await usedNumbers(write, issues))) {
       const entry = childEntry(issues, importedTicketFile(ticket))
       if (entry === undefined) {
         tally.failed('failed', `${issues}/${importedTicketFile(ticket)}`)
         continue
       }
-      const made = await files.createExclusive(environmentPath, entry, importedTicketMarkdown(ticket, labels))
+      const made = await files.createExclusive(
+        environmentPath,
+        entry,
+        importedTicketMarkdown(ticket, labels, { folder: feature.folder, links })
+      )
       if ('reason' in made) tally.failed(made.reason, entry)
       else tally.created(entry)
     }
@@ -137,6 +164,7 @@ async function writeFeature(
   root: EntryPath,
   feature: PlannedFeature,
   labels: ImportFileLabels,
+  links: LinkTargets,
   tally: Tally
 ): Promise<void> {
   const { files, environmentPath } = write
@@ -147,7 +175,7 @@ async function writeFeature(
     const refused = reasonOf(await files.makeFolder(environmentPath, folder))
     if (refused) return tally.featureFailed(feature, refused, folder)
     const spec = childEntry(folder, 'spec.md')
-    const made = await files.createExclusive(environmentPath, spec, importedSpecMarkdown(feature, labels))
+    const made = await files.createExclusive(environmentPath, spec, importedSpecMarkdown(feature, labels, links))
     if ('reason' in made) tally.failed(made.reason, spec)
     else tally.created(spec)
   }
@@ -158,7 +186,7 @@ async function writeFeature(
     for (const ticket of feature.tickets) tally.failed(made.reason, `${issues}/${importedTicketFile(ticket)}`)
     return
   }
-  await writeTickets(write, feature, issues, labels, tally)
+  await writeTickets(write, feature, issues, labels, links, tally)
 }
 
 /**
@@ -196,6 +224,8 @@ export async function writeImport(
     for (const feature of plan.features) tally.featureFailed(feature, reason, `${write.config.root}/${feature.folder}`)
     return tally.result
   }
-  for (const feature of plan.features) await writeFeature(write, root, feature, labels, tally)
+  const settled = await settleNumbers(write, root, plan)
+  const links = resolveLinkTargets(settled)
+  for (const feature of settled.features) await writeFeature(write, root, feature, labels, links, tally)
   return tally.result
 }
