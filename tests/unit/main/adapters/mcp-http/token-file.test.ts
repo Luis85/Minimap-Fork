@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nodeMcpTokenFile } from '@src/main/adapters/mcp-http/token-file'
-import { mcpTokenFileConformance } from '../../../../mcp-token-file/conformance'
+import { mcpTokenFileConformance } from '@tests/mcp-token-file/conformance'
 
 let root: string
 
