@@ -54,6 +54,7 @@ import { workContextSuggestions } from './work-context-suggestions'
 import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
+import { workContextSessions } from './work-context-sessions'
 import { workContextVersions } from './work-context-versions'
 import { systemMonitor } from './system-monitor'
 
@@ -128,6 +129,7 @@ export const de = {
   workContextLifecycle,
   workContextVersions,
   workContextAssignments,
+  workContextSessions,
   systemMonitor
 }
 

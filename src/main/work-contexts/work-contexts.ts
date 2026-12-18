@@ -47,6 +47,7 @@ import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
 import type { ContributionInput, ContributionResult } from '../../shared/work-contexts/suggestions'
+import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -78,8 +79,13 @@ interface WorkContextView {
   contribute(environment: string, id: string, input: ContributionInput): Access<ContributionResult>
 }
 
-/** Zuordnung von Ständen und Arbeitskopien (Ticket 75) aus `assignments.ts`, Vorschläge (61) aus `suggestions.ts`. */
-export interface WorkContexts extends WorkContextAssignments, WorkContextSuggestions {
+/**
+ * Zuordnung von Ständen und Arbeitskopien (Ticket 75) kommt aus `assignments.ts`, Sessions (58) aus
+ * `sessions.ts`, Vorschläge (61) aus `suggestions.ts`.
+ */
+export interface WorkContexts extends WorkContextAssignments, WorkContextSessions, WorkContextSuggestions {
+  /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
+  gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
@@ -189,6 +195,8 @@ export function createWorkContexts(
     ...links,
     ...assignmentMethods(store, files, projectOf),
     ...suggestionMethods(store, projectOf),
+    ...sessionLinkMethods(store, projectOf),
+    gate: contextGate(store, projectOf),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

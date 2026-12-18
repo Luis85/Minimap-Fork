@@ -37,6 +37,7 @@ import { closed, confirmLink, link, links, setState, unlink } from './work-conte
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
+import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -108,7 +109,12 @@ const handlers: Handlers = {
   contributions,
   accept,
   reject,
-  'reopen-suggestion': reopenSuggestion
+  'reopen-suggestion': reopenSuggestion,
+  'session-links': sessionLinks,
+  'attach-session': attachSession,
+  'detach-session': detachSession,
+  'reserve-context': reserveContext,
+  'settle-context': settleContext
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

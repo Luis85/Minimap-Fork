@@ -29,6 +29,7 @@ import WorkContextCheckouts from './WorkContextCheckouts.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
+import WorkContextSessions from './WorkContextSessions.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -37,8 +38,8 @@ const contexts = useWorkContextsStore()
 const drafts = useWorkContextDraftsStore()
 const actions = useSidebarActions()
 const structure = useWorkContextStructureStore()
-/** Inhalt, Struktur oder Freigaben (Ticket 54); Struktur und Rechte ändern nie den Inhalt. */
-const VIEWS = ['content', 'structure', 'rights'] as const
+/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58); nur der Inhalt ändert den Inhalt. */
+const VIEWS = ['content', 'structure', 'rights', 'sessions'] as const
 const view = ref<(typeof VIEWS)[number]>('content')
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
@@ -140,13 +141,14 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
           :aria-pressed="view === item"
           @click="view = item"
         >
-          {{ words.views[item] }}
+          {{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}
         </button>
       </div>
       <fieldset v-if="view === 'structure'" class="plain" :disabled="locked">
         <WorkContextStructure :id="id" :keys="keys" />
       </fieldset>
       <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
+      <WorkContextSessions v-else-if="view === 'sessions'" :id="id" />
       <fieldset v-else class="plain" :disabled="locked">
         <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       </fieldset>

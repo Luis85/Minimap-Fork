@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 58: M15 · Schreibziel wählen und Grundkontext aktivieren
 
 **What to build:** Im Chat zwischen Vorschlag, Auswahl, Bestätigung und Übermittlung unterscheiden.
@@ -29,3 +33,5 @@ Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 7 (3552a3fcd bis 7efa021a5, Merge des Feature-Branchs 233976155, Merge c371946ba), Prüfung am Ende. Offen für die Gesamtprüfung: Vorschlagsreihenfolge nach Ticket/Feature hat keinen Aufrufer; neuer Worktree mit Kontext nicht gebaut; E2E-Journey Route 03 fehlt (kein Fake-Nativanbieter im E2E); Fokus und Entwürfe beim Wechsel Git/Terminal/Studio nicht nachgewiesen; nativer Zweig in use-quick-start-here.ts ohne eigenen Test.

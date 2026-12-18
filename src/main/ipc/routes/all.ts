@@ -259,7 +259,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions
+        parts.extensions,
+        // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
+        { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) }
       ),
       routeProviders(
         router,

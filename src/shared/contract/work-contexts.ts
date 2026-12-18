@@ -58,6 +58,12 @@ import {
   type Milestone
 } from '../work-contexts/history'
 import { acceptInputSchema, contributionsSchema, type Contributions } from '../work-contexts/suggestions'
+import {
+  attachRequestSchema,
+  sessionLinkSchema,
+  sessionLinksSchema,
+  type SessionLinks
+} from '../work-contexts/session-links'
 import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
@@ -285,6 +291,30 @@ export const workContexts = {
   }),
   /** Erst nach der bestätigten Transaktion: Zuordnungen des Projekts haben sich geändert. */
   assignmentsChanged: event('work-contexts.assignments-changed', v.object({})),
+  /**
+   * Sessions und Stände des Projekts mit Startort, heutiger Rolle, vorbereitetem Anhang und den
+   * Verwendungen des Grundkontexts (Ticket 58); der Reiter „Sessions“ und der Chat lesen daraus.
+   */
+  sessions: request('work-contexts.sessions', {
+    in: none,
+    out: access<SessionLinks>(sessionLinksSchema),
+    reads: true
+  }),
+  /**
+   * Macht den Stand zum einzigen Schreibziel einer nativen Session dieses Ordners, mit oder ohne
+   * vorbereiteten Anhang. Instanz und Konto bestimmt der Hauptprozess; übermittelt wird nichts.
+   */
+  attachSession: request('work-contexts.attach-session', {
+    in: attachRequestSchema,
+    out: access<true>(v.literal(true))
+  }),
+  /** Entfernt Anhang und Schreibziel; Startort und frühere Verwendungen bleiben. */
+  detachSession: request('work-contexts.detach-session', {
+    in: v.object({ session: sessionLinkSchema.entries.session }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Erst nach der bestätigten Transaktion: Beziehungen oder Verwendungen von Sessions haben sich geändert. */
+  sessionsChanged: event('work-contexts.sessions-changed', v.object({})),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
   changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema })),
   /** Offene Vorschläge der Agenten und die Herkunft der heutigen Fassungen (Ticket 61); nur für den Nutzer. */
