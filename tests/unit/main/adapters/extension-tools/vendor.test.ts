@@ -24,6 +24,9 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
+/** Ein Pfad mit `/` wie in den Dateinamen von TypeScript. */
+const slashed = (path: string) => path.replaceAll('\\', '/')
+
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
 
 /** `node_modules` wie nach `npm install`: das Paket aus `vendor/`, der Rest aus Minimap. */
@@ -82,10 +85,9 @@ describe('Typenpaket im Gerüst (erweiterungen/13)', () => {
           `${one.file ? dirname(one.file.fileName) : ''}: ${ts.flattenDiagnosticMessageText(one.messageText, '\n')}`
       )
     expect(errors).toEqual([])
-    // Die Typen kommen aus der Kopie, nicht aus dem Repository.
-    expect(
-      program.getSourceFiles().some(({ fileName }) => fileName.includes(join('vendor', 'extension-api', 'types')))
-    ).toBe(true)
-    expect(program.getSourceFiles().some(({ fileName }) => fileName.startsWith(resolve('src')))).toBe(false)
+    // Die Typen kommen aus der Kopie, nicht aus dem Repository. TypeScript nennt Dateien auch unter Windows mit `/`.
+    const read = program.getSourceFiles().map(({ fileName }) => fileName)
+    expect(read.some((file) => file.includes('/vendor/extension-api/types/'))).toBe(true)
+    expect(read.some((file) => file.startsWith(`${slashed(resolve('src'))}/`))).toBe(false)
   }, 60_000)
 })
