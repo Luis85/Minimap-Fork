@@ -68,6 +68,22 @@ describe('Aktionen im App-Rahmen', () => {
     expect(api.interactions.open).toHaveBeenCalledTimes(2)
   })
 
+  it('zeigt „Wird geladen …“ und hält den Gast verborgen, bis sein Dokument geladen ist', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => ({ x: 10, y: 20, width: 600, height: 400 }) as DOMRect
+    )
+    const { wrapper, api } = mountFrame({ ...base, guestReady: false })
+    await flushPromises()
+    expect(wrapper.get('.frame-surface').text()).toBe('Wird geladen …')
+    expect(api.interactions.reportBounds).not.toHaveBeenCalledWith(expect.objectContaining({ rect: expect.anything() }))
+    await wrapper.setProps({ item: { ...base, guestReady: true } })
+    await flushPromises()
+    expect(wrapper.get('.frame-surface').text()).toBe('')
+    expect(api.interactions.reportBounds).toHaveBeenLastCalledWith(
+      expect.objectContaining({ interactionId: 'i1', rect: { x: 10, y: 20, width: 600, height: 400 } })
+    )
+  })
+
   it('schickt beim Senden die Auswahl der Vorschau mit', async () => {
     const { wrapper, api } = mountFrame(base)
     await flushPromises()

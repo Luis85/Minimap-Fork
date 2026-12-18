@@ -65,6 +65,8 @@ const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
 /** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
+/** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
+const loading = computed(() => tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
 const mainLabel = computed(() => props.item.mainAction || t.value.interactions.send)
 /** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder. */
 const request = computed(() => {
@@ -93,7 +95,7 @@ const canSendOwn = computed(() => !busy.value && Boolean(ownText.value.trim()))
 useGuestBounds(
   surface,
   () => tabId.value || undefined,
-  () => !props.hidden,
+  () => !props.hidden && !loading.value,
   () => ++generation,
   () => undefined,
   ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
@@ -162,7 +164,7 @@ async function sendOwn(): Promise<void> {
     </header>
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
-      <div v-if="tabId === undefined" class="surface-notice">
+      <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
       <div v-else-if="tabId === false" class="surface-notice">
