@@ -4,7 +4,7 @@
 
 **Type:** review
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 3. Die Tickets verweisen auf `tests/e2e/minimap.e2e.mjs` und Zeilennummern, die es seit testing/41 bis 55 nicht mehr gibt; testing/99 zielt auf etwa 46 Fälle, die Suite hat 172.
 
@@ -18,3 +18,5 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: critical · Nutzer bestätigt · manual
 
 ## Comments
+
+- 2026-12-18, Entscheidung des Nutzers: Nur Analyse und Umschreiben; schließen und über testing/99 entscheiden tut der Nutzer.

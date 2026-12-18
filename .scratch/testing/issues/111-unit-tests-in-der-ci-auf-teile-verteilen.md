@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 4. Gemessen am 17. Dezember: `npm test` unter Linux 305 s (Tests 60 %, Import 15 %, Umgebung 13 %), `vitest run` unter Windows 445 s und macOS 458 s, je ein Job.
 

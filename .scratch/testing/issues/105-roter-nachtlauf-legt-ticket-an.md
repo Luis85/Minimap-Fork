@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 2. Am 17. Dezember waren die nächtliche E2E (macOS) und der Flake-Lauf (Linux, macOS) rot, ohne dass daraus Arbeit wurde.
 
@@ -20,3 +20,5 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: standard · Zusammenfassung des Laufs trennt beide · manual
 
 ## Comments
+
+- 2026-12-18, Entscheidung des Nutzers: Weg über ein GitHub-Issue (nur issues: write), das ein lokaler Befehl als Ticket nach .scratch/testing/ übernimmt; kein Bot-Pull-Request.

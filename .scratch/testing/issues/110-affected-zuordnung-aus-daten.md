@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 3. Die Tabelle kennt Studio (Job 17) nicht, jede Änderung unter `src/*/studio/` fährt die ganze Stufe. Mit testing/104 wird `--affected` zum Kern der CI.
 

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 1. `tests/e2e/support/harness.mjs` startet kein `context.tracing`; was ein Agent heute aus einem roten Lauf hat, sind Liste, Protokoll und Bildschirmfoto.
 

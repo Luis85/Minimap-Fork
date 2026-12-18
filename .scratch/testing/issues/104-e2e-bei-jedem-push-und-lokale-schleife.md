@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 1. Heute läuft die E2E nur bei bereiten Pull Requests (`checks.yml`), Pull Requests bleiben bis zum vollen Inkrement Entwurf, und AGENTS.md verlangt lokal `npm run check` (bis 10 GB) und die volle oder parallele E2E.
 
@@ -20,3 +20,5 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: review · Kosten gemessen an drei Pull Requests · manual
 
 ## Comments
+
+- 2026-12-18, Entscheidung des Nutzers: AGENTS.md stellt um: lokal check:fast und E2E --affected, vor der Prüfspalte zählt der grüne CI-Lauf des Commits; npm run check lokal nur auf Verlangen oder ohne CI.

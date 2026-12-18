@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 3. Für 17 von 105 Dateien fehlt eine Zeit (alle neun von Job 17, dazu neue in 01, 07, 08, 12, 16); die drei Teile unter Linux brauchten 144, 164 und 223 s.
 

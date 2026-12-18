@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 3. `minimumPassed.fake = 131` stammt aus 146 Fällen; heute sind es 172. 41 Fälle könnten verschwinden, ohne dass ein Lauf rot wird.
 

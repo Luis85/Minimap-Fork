@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), Befund 5. Das Protokoll des Flake-Laufs 50009872152 (Linux) enthält 419 Zeilen `[main:error]` bei grünen Fällen, etwa „Session anhängen … Keine kurze ID für 00000000-0000-4000-8000-000000000009“, dazu `404` im Renderer.
 

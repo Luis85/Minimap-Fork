@@ -8,7 +8,7 @@ description: "Lohnen sich Property-based Tests mit fast-check für die Leser fre
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md), zweite Reihe. Kandidaten: Frontmatter und Tracker-Zeilen der Tickets (`src/shared/workflow/`), Session-JSONL, Quoting für die Shell, Pfade.
 
@@ -22,3 +22,5 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: review · Nutzer entscheidet über die Abhängigkeit · manual
 
 ## Comments
+
+- 2026-12-18, Entscheidung des Nutzers: fast-check darf als Entwicklungsabhängigkeit dazukommen.
