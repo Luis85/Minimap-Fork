@@ -15,7 +15,7 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
-import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
+import { optionOfProposal, pageOf, type CustomPage } from '../../shared/interactions/custom-page'
 import {
   draftOfView,
   draftView,
@@ -29,7 +29,7 @@ import {
 import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
-import { isDue, isFinal, type Interaction } from '../../shared/interactions/interaction'
+import { finalReason, isDue, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
@@ -99,10 +99,13 @@ export function createInteractionFrame(parts: FrameParts) {
   function draftOf(interaction: Interaction): string | undefined {
     if (interaction.state !== 'pending' || isDue(interaction, now())) return undefined
     const page = pageOf(interaction)
-    // Nach einem Neustart steht die Auswahl nur im Speicher (Q33).
-    const draft =
-      drafts.get(interaction.id) ?? (page && draftOfView(controller.viewOf(interaction.id), page.question.id))
+    const draft = page ? storedDraft(interaction.id, page) : drafts.get(interaction.id)
     return draft?.version === interaction.version ? draft.optionId : undefined
+  }
+
+  /** Die Auswahl im Rahmen; nach einem Neustart steht sie nur im Speicher (Q33). */
+  function storedDraft(id: InteractionId, page: CustomPage): LocalDraft | undefined {
+    return drafts.get(id) ?? draftOfView(controller.viewOf(id), page.question.id)
   }
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
@@ -127,7 +130,7 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Die offene Folgeaktion der gezeigten Fassung, solange die Frage offen ist. */
   function requestOf(interaction: Interaction): GuestRequest | undefined {
     const pending = requests.get(interaction.id)
-    if (isFinal(interaction.state) || isDue(interaction, now())) return undefined
+    if (finalReason(interaction, now())) return undefined
     return pending?.version === interaction.version ? pending.request : undefined
   }
 
@@ -228,13 +231,13 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = id && guests.get(id)
     const interaction = id && interactionOf(id)
     if (!id || !guest || guest.instance !== instance || interaction?.version !== guest.version) return
-    if (isFinal(interaction.state) || isDue(interaction, now())) return
+    if (finalReason(interaction, now())) return
     if (proposal.kind === 'request') return proposeRequest(interaction, guest.version, proposal)
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
     if (!optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
-    const before = drafts.get(id) ?? draftOfView(controller.viewOf(id), page.question.id)
+    const before = storedDraft(id, page)
     if (before?.version === guest.version && before.optionId === optionId) return
     const draft = { version: guest.version, optionId }
     drafts.set(id, draft)
@@ -273,6 +276,12 @@ export function createInteractionFrame(parts: FrameParts) {
     return interaction
   }
 
+  /** Die Frage nach einer Übermittlung für dieses Fenster. */
+  function itemAfter(owner: BrowserOwner, id: InteractionId): FrameItem | Refusal {
+    const after = interactionOf(id)
+    return (after && itemOf(after, owner)) ?? refuse('unavailable')
+  }
+
   /** Übergibt eine Übermittlung dem Controller und gibt die Frage danach für dieses Fenster zurück. */
   function submitted(
     owner: BrowserOwner,
@@ -280,9 +289,7 @@ export function createInteractionFrame(parts: FrameParts) {
     submission: Record<string, unknown>
   ): FrameItem | FrameRefusal {
     const sent = controller.submit(id, submission)
-    if ('reason' in sent) return sent
-    const after = interactionOf(id)
-    return (after && itemOf(after, owner)) ?? refuse('unavailable')
+    return 'reason' in sent ? sent : itemAfter(owner, id)
   }
 
   /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
@@ -317,8 +324,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const sent = controller.submit(id, { eventId: confirm.eventId, version: confirm.version, kind: 'request', payload })
     if ('reason' in sent) return sent
     if (requests.get(id)?.request === pending) requests.delete(id)
-    const after = interactionOf(id)
-    return (after && itemOf(after, owner)) ?? refuse('unavailable')
+    return itemAfter(owner, id)
   }
 
   /** Die Fläche des Gastes, nur für das Fenster, dem er gehört. */
