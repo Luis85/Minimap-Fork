@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Prototyp-Schema 2 und Verknüpfung
 
 **What to build:** `pr-<id>.json` in Schema-Fassung 2 mit `kind` und `design_system: { id, guidance_hash }`; neue Prototypen bekommen den Standard, bestehende zeigen „Kein Designsystem“ (D9, D11, D17, D28).
@@ -24,3 +28,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 2 (85bf05d95, 9a0092f12, e58bb7640), Prüfung am Ende. Offen für 05: Ribbon-Zähler (`use-ribbon-counts.ts`) zählt Designsystem-Dateien noch als Prototypen.
