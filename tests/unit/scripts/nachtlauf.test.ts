@@ -1,0 +1,220 @@
+// Roter Nachtlauf als GitHub-Issue (scripts/lib/nachtlauf.mjs, testing/105): Fälle aus Berichten, Schlüssel,
+// Issue-Text und der Plan, welches Issue neu entsteht und welches einen Kommentar bekommt.
+import { describe, expect, it } from 'vitest'
+import {
+  caseKey,
+  findingsFromE2E,
+  findingsFromFlakes,
+  findingsFromJobs,
+  issueBody,
+  issueKey,
+  issueTitle,
+  planIssues,
+  stageOf,
+  systemOf,
+  type Finding,
+  type RunInfo
+} from '../../../scripts/lib/nachtlauf.mjs'
+
+const file = 'jobs/16-minimap-einstellen/knopf-schliessen-beendet.e2e.mjs'
+const title = 'Minimap einstellen › Knopf Schließen › beendet die App'
+
+/** Ein Playwright-Bericht mit einem Fall, wie die E2E-Stufe ihn schreibt (Datei als oberste Gruppe). */
+function result(status: 'expected' | 'unexpected', path = file) {
+  return {
+    suites: [
+      {
+        title: path,
+        file: path,
+        specs: [],
+        suites: [
+          {
+            title: 'Minimap einstellen',
+            file: path,
+            specs: [],
+            suites: [
+              {
+                title: 'Knopf Schließen',
+                file: path,
+                specs: [
+                  {
+                    title: 'beendet die App',
+                    file: path,
+                    tests: [
+                      { status, projectName: '', results: [{ error: { message: 'Error: nicht beendet\n  at x' } }] }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+const run = (id = '50000350955', attempt = '1'): RunInfo => ({
+  id,
+  attempt,
+  url: `https://github.com/o/r/actions/runs/${id}`,
+  workflow: 'Electron E2E',
+  date: '2026-12-17'
+})
+
+describe('Schlüssel und Namen', () => {
+  it('bildet den Schlüssel aus Datei und Titelpfad, gleich unter Windows', () => {
+    expect(caseKey(file, title)).toMatch(/^[0-9a-f]{12}$/)
+    expect(caseKey(file.replace(/\//g, '\\'), title)).toBe(caseKey(file, title))
+    expect(caseKey(file, `${title} 2`)).not.toBe(caseKey(file, title))
+  })
+
+  it.each([
+    ['electron-e2e-diagnostics-macos-3', 'macOS'],
+    ['flakes-linux', 'Linux'],
+    ['Windows / Electron (2/3)', 'Windows'],
+    ['Rauchtest im Browser (macOS)', 'macOS'],
+    ['Plattform (windows)', 'Windows'],
+    ['Unit-Tests, Build und fallow (Linux)', 'Linux'],
+    ['ESLint', '']
+  ])('liest das System aus %j', (name, system) => {
+    expect(systemOf(name)).toBe(system)
+  })
+
+  it('liest die Stufe aus dem Namen eines Berichts', () => {
+    expect(stageOf('fake-3-result.json')).toBe('fake')
+    expect(stageOf('real-verdict.json')).toBe('real')
+    expect(stageOf('fake-3-list.json')).toBe('')
+    expect(stageOf('flakes-linux.json')).toBe('')
+  })
+})
+
+describe('Fälle aus Berichten', () => {
+  const meta = { workflow: 'Electron E2E', system: 'macOS', stage: 'fake' }
+
+  it('nimmt aus dem Bericht ohne Urteil die gescheiterten Fälle mit erster Meldung', () => {
+    expect(findingsFromE2E({ result: result('unexpected') }, meta)).toEqual([
+      {
+        key: caseKey(file, title),
+        label: `${file} › ${title}`,
+        short: 'knopf-schliessen-beendet.e2e.mjs › beendet die App',
+        workflow: 'Electron E2E',
+        system: 'macOS',
+        detail: 'Stufe fake',
+        message: 'Error: nicht beendet'
+      }
+    ])
+    expect(findingsFromE2E({ result: result('expected') }, meta)).toEqual([])
+  })
+
+  it('nimmt aus dem Urteil gescheiterte und übersprungene Fälle, mit demselben Schlüssel wie aus dem Bericht', () => {
+    const windows = file.replace(/\//g, '\\')
+    const entry = (name: string) => ({
+      id: 'x',
+      file: windows,
+      title: name,
+      path: `${windows} › Minimap einstellen › Knopf Schließen › ${name}`
+    })
+    const verdict = { failed: [entry('beendet die App')], skipped: [entry('anderer Fall')], missing: [entry('fehlt')] }
+    const found = findingsFromE2E({ result: result('unexpected'), verdict }, meta)
+    expect(found.map(({ key, message }) => [key, message])).toEqual([
+      [caseKey(file, title), 'Error: nicht beendet'],
+      [caseKey(file, 'Minimap einstellen › Knopf Schließen › anderer Fall'), 'übersprungen (test.skip)']
+    ])
+  })
+
+  it('trennt in der Flake-Liste „scheitert immer“ von „wackelt“ und übergeht grüne und alte Einträge', () => {
+    const entry = (failures: number, project = '') => ({
+      group: 'web',
+      key: 'k',
+      file,
+      title,
+      project,
+      runs: 5,
+      failures,
+      firstError: 'rot'
+    })
+    const list = {
+      system: 'linux',
+      tests: [entry(5, 'webkit'), entry(2), entry(0), { group: 'fake', key: 'alt', runs: 5, failures: 5 }]
+    }
+    expect(findingsFromFlakes(list, 'Flake-Lauf').map(({ system, detail }) => [system, detail])).toEqual([
+      ['Linux', 'Gruppe web, scheitert immer (5 von 5), Projekt webkit'],
+      ['Linux', 'Gruppe web, wackelt (2 von 5)']
+    ])
+    expect(findingsFromFlakes(undefined, 'Flake-Lauf')).toEqual([])
+  })
+})
+
+describe('Rote Jobs ohne Fall', () => {
+  const step = (name: string, conclusion: string) => ({ name, conclusion })
+  const jobs = [
+    { name: 'CI grün', conclusion: 'failure', steps: [step('Tor', 'failure')] },
+    { name: 'Plattform (macos)', conclusion: 'failure', steps: [] },
+    { name: 'macOS / Electron (3/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
+    { name: 'Windows / Electron (1/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
+    { name: 'Unit-Tests, Build und fallow (Linux)', conclusion: 'failure', steps: [step('npm test', 'failure')] },
+    { name: 'Linux / Paket', conclusion: 'success', steps: [step('Bau', 'success')] }
+  ]
+
+  it('nennt rote Jobs mit Schritten, ohne Tor und ohne E2E-Jobs, deren System schon Fälle hat', () => {
+    const found = findingsFromJobs(jobs, 'Electron E2E', new Set(['macOS']))
+    expect(found.map(({ label, system, message }) => [label, system, message])).toEqual([
+      ['Electron E2E › Windows / Electron', 'Windows', 'Schritt „Prüfe Electron“ scheiterte'],
+      ['Electron E2E › Unit-Tests, Build und fallow (Linux)', 'Linux', 'Schritt „npm test“ scheiterte']
+    ])
+  })
+
+  it('gibt jedem Teil eines Jobs denselben Schlüssel', () => {
+    const shards = [1, 2].map((shard) => ({
+      name: `Linux / Electron (${shard}/3)`,
+      conclusion: 'failure',
+      steps: [step('x', 'failure')]
+    }))
+    const [first, second] = findingsFromJobs(shards, 'Prüfungen', new Set())
+    expect(first?.key).toBe(second?.key)
+  })
+})
+
+describe('Issues planen', () => {
+  const finding = (system: string, detail = 'Stufe fake'): Finding => ({
+    key: caseKey(file, title),
+    label: `${file} › ${title}`,
+    short: 'knopf-schliessen-beendet.e2e.mjs › beendet die App',
+    workflow: 'Electron E2E',
+    system,
+    detail,
+    message: 'Error: nicht beendet'
+  })
+
+  it('legt je Schlüssel ein Issue an, mit allen Systemen, Schlüssel und Lauf im Text', () => {
+    const actions = planIssues([finding('macOS'), finding('Windows'), finding('macOS')], [], run())
+    expect(actions).toHaveLength(1)
+    const [action] = actions
+    if (action?.action !== 'create') throw new Error('erwartet: create')
+    expect(action.title).toBe('Nachtlauf rot: knopf-schliessen-beendet.e2e.mjs › beendet die App')
+    expect(issueKey(action.body)).toBe(caseKey(file, title))
+    expect(action.body).toContain(
+      `## Was passiert\n\nIm Nachtlauf (Electron E2E, macOS, Windows) scheitert ${file} › ${title}: Error: nicht beendet\n`
+    )
+    expect(action.body).toContain(
+      '- 2026-12-17, Windows, Stufe fake, [Lauf 50000350955, Versuch 1](https://github.com/o/r/actions/runs/50000350955): Error: nicht beendet'
+    )
+  })
+
+  it('ergänzt ein offenes Issue als Kommentar und meldet denselben Lauf nicht zweimal', () => {
+    const open = [{ number: 7, body: issueBody([finding('macOS')], run()), comments: [] }]
+    expect(planIssues([finding('macOS')], open, run())).toEqual([])
+    const second = planIssues([finding('macOS')], open, run('50100000000'))
+    expect(second).toEqual([
+      { action: 'comment', key: caseKey(file, title), number: 7, body: expect.stringContaining('Lauf 50100000000') }
+    ])
+    const commented = [{ ...open[0]!, comments: [{ body: second[0]!.body }] }]
+    expect(planIssues([finding('macOS')], commented, run('50100000000'))).toEqual([])
+    expect(planIssues([finding('macOS')], commented, run('50100000000', '2'))).toHaveLength(1)
+  })
+
+  it('kürzt lange Titel', () => {
+    expect(issueTitle({ ...finding('macOS'), short: 'x'.repeat(300) })).toHaveLength(200)
+  })
+})
