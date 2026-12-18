@@ -14,7 +14,7 @@ Plan: [spec.md](../spec.md), Q9, Q10, Q11, Q12, Q13, Q17, Q18, Q19. [ADR 0028](.
 
 - [ ] Der Eintrag je Server ist genau `{"type":"http","url":"http://127.0.0.1:${MINIMAP_MCP_PORT:-47615}/mcp/<server>","headers":{"Authorization":"Bearer ${MINIMAP_MCP_TOKEN}","X-Minimap-Folder":"${PWD}"}}`; kein Token, kein Pfad, kein stdio-Eintrag (Q12).
   - Prüfung: critical · Unit-Test des erzeugten Eintrags; Review: kein Geheimnis im Ergebnis · manual
-- [ ] Zustand je Server als Wort: *nicht eingerichtet* (kein Eintrag mit dem Namen), *eingerichtet* (gleich dem erzeugten), *abweichend* (Name da, Inhalt anders). Der Abschnitt steht nur mit offenem Ordner.
+- [ ] Zustand je Server als Wort: *nicht eingerichtet* (kein Eintrag mit dem Namen), *eingerichtet* (gleich dem erzeugten), *abweichend* (Name da, Inhalt anders). Ohne offenen Ordner zeigt der Abschnitt nur die Zeile „Kein Ordner offen“ (Q23).
   - Prüfung: standard · Unit-Tests der drei Zustände, auch bei fehlender Datei · manual
 - [ ] „Einrichten …“ und „Entfernen …“ zeigen vorher einen Diff; geschrieben wird erst nach Bestätigung. Ohne Klick schreibt Minimap nie in `.mcp.json`.
   - Prüfung: critical · Komponententest: Abbrechen schreibt nichts; E2E: Einrichten nach Bestätigung · manual
@@ -28,9 +28,9 @@ Plan: [spec.md](../spec.md), Q9, Q10, Q11, Q12, Q13, Q17, Q18, Q19. [ADR 0028](.
   - Prüfung: critical · Unit-Test · manual
 - [ ] Geschrieben wird über den Port der Umgebungsdateien mit Erwartung (kein Überschreiben fremder Änderungen); Gründe als geschlossene Menge (`folder-not-open`, `entry-modified`, `file-invalid`, `file-changed`), keine Ausnahmen.
   - Prüfung: standard · Unit-Test gegen den Fake des Ports · manual
-- [ ] Ein Hinweis unter dem Abschnitt nennt, dass Claude Code den Projekt-Server einmal bestätigen lässt und dass `MINIMAP_MCP_TOKEN` gesetzt sein muss (Zeile zum Kopieren aus *Endpunkt*).
-  - Prüfung: review · Text aus dem Katalog, de und en · manual
 - [ ] E2E-Journey: Ordner öffnen, in *Im Projekt* „Einrichten …“, Diff bestätigen, *eingerichtet* sehen, `.mcp.json` enthält den Eintrag; „Entfernen …“, *nicht eingerichtet*.
   - Prüfung: review · Journey nach `docs/howto/e2e-journey.md` · manual
 
 ## Comments
+
+- 2026-12-18: Clickdummy abgenommen (02). Das Kriterium „Hinweis unter dem Abschnitt“ ist gestrichen (Q22); ohne Ordner die Zeile „Kein Ordner offen“ (Q23); „Ersetzen“ und „Entfernen …“ als gefährliche Aktion (Q29). Entwurf `prototype/einstellungen/McpProject.vue` (auf `DiffBody` und `ModalDialog`). `DiffTable.vue` bricht lange Zeilen nicht um: eine Variante statt `:deep(.text)`; prüfen, ob die neue Zeile über der alten stehen soll.

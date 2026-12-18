@@ -1,0 +1,58 @@
+# Clickdummy: Einstellungsgruppe „MCP-Server“ (mcp-server/02)
+
+Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispieldaten von `npm run dev:web`) mit der echten Seite Einstellungen. Neu ist die Gruppe **MCP-Server** direkt nach „Erweiterungen“, mit den Abschnitten aus Q19: **Endpunkt**, **Server**, **Im Projekt**, **Ohne laufende App (stdio)**. Grundlage: [Spec](../../spec.md) Q2 bis Q5, Q9, Q10, Q13, Q14, Q19, Q20.
+
+## Öffnen
+
+- Mit Neuladen: `npm run clickdummy -- mcp-server/einstellungen`, dann die Adresse aus der Ausgabe (Port 5175 oder der nächste freie).
+- Ohne Server: `npm run clickdummy:build -- mcp-server/einstellungen` schreibt `dist/clickdummy.html` (nicht im Repo, rund 26 MB). Öffnet über `file:///…/dist/clickdummy.html#laeuft`.
+
+## Durchklicken
+
+1. `#aus`: ab Werk. Zustand *aus* mit „Starten“; „Starten“ zeigt kurz *startet*, dann *läuft auf Port 47615* mit Adresse. „Stoppen“ führt zu *gestoppt*. Der Port ist nur gestoppt änderbar; außerhalb 1024 bis 65535 steht eine rote Zeile darunter.
+2. Token: die Zeile zum Kopieren zeigt das Token gekürzt, „Kopieren“ kopiert es ganz (im Protokoll). Mit `&host=win32` steht die Form für PowerShell da. „Token erneuern …“ fragt und nennt, wie viele Verbindungen es trennt; danach sind die Clients weg.
+3. Server: Schalter je Server, Zustand als Wort mit Clients und Aufrufen. „Details“ klappt die Werkzeuge (nur lesend), die verbundenen Clients mit „Verbindungen trennen“ und die letzten Aufrufe auf (Liste fester Höhe; ein Grund steht als Wort, *fehlgeschlagen* rot). `studio` hat keinen Schalter und steht als *nur intern*.
+4. Im Projekt: `.mcp.json` mit `minimap-extensions` und `minimap-inbox` je *nicht eingerichtet*, *eingerichtet* oder *abweichend*. „Einrichten …“ und „Entfernen …“ öffnen den Diff; erst „Einrichten“, „Ersetzen“ oder „Entfernen“ im Dialog schreibt (im Protokoll). Der fremde Server `github` bleibt unberührt.
+5. Ohne Ordner steht unter „Im Projekt“ nur „Kein Ordner offen“.
+6. „Ohne laufende App (stdio)“: zugeklappt; „Anzeigen“ zeigt die echte Fläche der Inbox (`InboxConnections.vue`) mit Kopieren und Prüfen.
+7. `#hinweis`: Beim Start der App mit „Mit der App starten“ und belegtem Port kommt einmal ein ruhiger Hinweis unten rechts (Q20); sonst kein Zeichen außerhalb der Einstellungen.
+
+## Hash-Links
+
+| Hash | Was |
+|---|---|
+| `#aus` | Endpunkt aus (Vorgabe) |
+| `#startet` | Endpunkt startet |
+| `#laeuft` | läuft auf Port 47615, 2 Clients |
+| `#details` | Server `extensions` aufgeklappt |
+| `#server-aus` | Server `inbox` aus |
+| `#port-belegt` | Port belegt, „Erneut versuchen“ |
+| `#gestoppt` | Endpunkt gestoppt |
+| `#token-erneuern` | Rückfrage „Token erneuern“ |
+| `#nicht-eingerichtet` | Im Projekt: nicht eingerichtet |
+| `#einrichten` | Diff-Dialog „Einrichten …“ |
+| `#eingerichtet` | Im Projekt: eingerichtet |
+| `#entfernen` | Diff-Dialog „Entfernen …“ |
+| `#abweichend` | Im Projekt: `minimap-extensions` abweichend |
+| `#abweichend-dialog` | Diff-Dialog für den abweichenden Eintrag („Ersetzen“) |
+| `#ohne-ordner` | kein Ordner offen |
+| `#stdio` | stdio-Abschnitt aufgeklappt |
+| `#hinweis` | ruhiger Hinweis „Port belegt“ beim Start, Raster dahinter |
+| `&keine-datei` | Randfall: `.mcp.json` fehlt („Datei fehlt“, Diff legt sie an) |
+| `&lange-namen` | Randfall: sehr langer Client-Name |
+| `&last` | Lastdaten: zwölf Clients, 200 Aufrufe je Server |
+| `&lang=en`, `&host=win32` | Englisch, Windows (PowerShell-Zeile) |
+| `&panel` | öffnet das Panel „Prototyp“ |
+
+## Was echt ist, was erfunden
+
+- **Echt:** Fenster, Seite Einstellungen mit ihren Gruppen, Stile (`settings.css`, `dialogs.css`, `buttons.css`), `ModalDialog`, `AppIcon`, `DiffBody`/`DiffTable` (Diff wie in der Git-Leiste), die Namen-Stile der Erweiterungen (`extension-names.css`), `InboxConnections.vue` mit dem echten Store über den falschen Transport, der Hinweisstapel (`receiveNotice`), die Navigation (`useSidebarActions`).
+- **Entwürfe (ziehen beim Bau nach `src/`):** `SettingsMcpServer.vue` (Gruppe, 07), `McpEndpoint.vue` (07), `McpServerRow.vue` (07), `McpProject.vue` mit Diff-Dialog (08), `texte.ts` (Katalog de und en, zieht nach `src/shared/i18n/*/mcp-server.ts`).
+- **Nur Clickdummy:** `Einstellungen.vue` (Rahmen), `zustaende.ts`, `daten.ts` (Server, Clients, Aufrufe, `.mcp.json`, Zeilen-Diff). Einen Vertrag gibt es noch nicht (03, 06, 08); die Kanäle im Protokoll (`mcp-endpoint.start`, `mcp-endpoint.stop`, `mcp-endpoint.renew-token`, `mcp-server.set-enabled`, `mcp-server.disconnect`, `mcp-project.set-up`, `mcp-project.remove`, `settings.set` mit `mcpEndpoint.*`) sind Vorschläge.
+
+## Abweichungen zur App
+
+- `SETTINGS_GROUPS` kennt die Gruppe noch nicht (07). Der Rahmen hängt einen Abschnitt nach „Erweiterungen“ und eine Zeile in die Gliederung ein; die Gliederung markiert darum beim Rollen weiter „Erweiterungen“ als sichtbar.
+- Ein Wechsel des Zustands setzt alles auf die Daten des Zustands zurück.
+- „Starten“ trifft nur im Zustand „Port belegt“ wieder auf den belegten Port.
+- Der Knopf „Prototyp“ unten rechts gehört nicht zur App und kann bei schmalen Fenstern den Fuß eines Dialogs verdecken.

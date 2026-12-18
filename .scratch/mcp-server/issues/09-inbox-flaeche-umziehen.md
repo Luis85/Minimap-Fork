@@ -22,3 +22,5 @@ Plan: [spec.md](../spec.md), Q12, Q14, Q19.
   - Prüfung: standard · Betroffene Journeys grün · manual
 
 ## Comments
+
+- 2026-12-18: Clickdummy abgenommen (02). Nur die MCP-Konfiguration (Kopieren, Prüfen) zieht um, die Liste „Zugriffe“ bleibt in den Inbox-Einstellungen (Q28). `InboxConnections.vue` rendert heute immer `InboxCommunicationSettings connections-only` mit und braucht eine Trennung.

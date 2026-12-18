@@ -26,3 +26,5 @@ Plan: [spec.md](../spec.md), Q2, Q3, Q4, Q5, Q7, Q9, Q10, Q19, Q20.
   - Prüfung: review · Journey nach `docs/howto/e2e-journey.md` · manual
 
 ## Comments
+
+- 2026-12-18: Clickdummy abgenommen (02, Spec Q22–Q29). Die Entwürfe `SettingsMcpServer.vue`, `McpEndpoint.vue`, `McpServerRow.vue` unter `prototype/einstellungen/` ziehen nach `src/`. Token gekürzt angezeigt, vollständig kopiert (Q24); „Verbindungen trennen“ je Server (Q25); Port nur im gestoppten Zustand änderbar (Q26); Farben nach Q27. Dazu `SETTINGS_GROUPS`/`settingsPage.groups` um `mcp-server` nach `extensions`, `extension-names.css` an einen geteilten Ort, Texte aus `texte.ts` in den Katalog.

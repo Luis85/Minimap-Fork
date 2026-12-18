@@ -68,6 +68,19 @@ Ziel: In den Einstellungen gibt es eine Gruppe „MCP-Server“. Dort startet un
 - **Q20 Ruhe:** Kein Zeichen außerhalb der Einstellungen: kein Wort in der Statusleiste, keine Benachrichtigungen. Ausnahme: *Port belegt* beim Start der App einmal als ruhiger Hinweis. Warum: Der Endpunkt ist Infrastruktur; nur ein Fehler, den der Nutzer sonst nicht sähe, wird gemeldet.
 - **Q21 Tickets:** wie unten.
 
+## Entscheidungen aus dem Clickdummy (2026-12-18)
+
+Abgenommen: [prototype/einstellungen/](prototype/einstellungen/README.md), Ticket [02](issues/02-clickdummy-gruppe-mcp-server.md).
+
+- **Q22 Kein Hinweistext unter *Im Projekt*:** Der Diff zeigt `${MINIMAP_MCP_TOKEN}`, die Zeile zum Kopieren steht im *Endpunkt*. Warum: nichts Erklärendes in der Oberfläche.
+- **Q23 Ohne offenen Ordner:** Die Überschrift *Im Projekt* bleibt mit der Zeile „Kein Ordner offen“. Warum: gleicher Aufbau, der Grund steht als Wort da.
+- **Q24 Token gekürzt:** Auf dem Bildschirm gekürzt (`mm_7Qf2••••`), kopiert vollständig. Warum: sicher bei Bildschirmfotos und geteiltem Bildschirm.
+- **Q25 „Verbindungen trennen“ je Server**, in seinen Details; alle zugleich trennt „Token erneuern“.
+- **Q26 Port nur im gestoppten Zustand änderbar;** ein ungültiger Wert zeigt eine rote Zeile. Warum: kein stiller Neustart.
+- **Q27 Farben:** *läuft* fett, nicht blau (Blau gehört den Sessions, `DESIGN.md`); rot nur *Port belegt* und *fehlgeschlagen*; eine Ablehnung wie „Ordner nicht offen“ fett, nicht rot.
+- **Q28 stdio-Abschnitt:** Nur die MCP-Konfiguration (Kopieren, Prüfen) zieht um; die Liste „Zugriffe“ bleibt in den Inbox-Einstellungen.
+- **Q29 Gefährliche Knöpfe:** „Ersetzen“ eines abweichenden Eintrags (Diff Zeile für Zeile) und „Entfernen …“ sind als gefährliche Aktion gestaltet.
+
 ## Gründe (geschlossene Mengen)
 
 - Endpunkt: `port-in-use`, `bind-failed`.
