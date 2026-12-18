@@ -2,7 +2,7 @@
 // Hintergrund mit dem nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs, schreibt jede
 // Eingabe in `eingabe-<attachId>`) und Einstellungen über die App.
 import { createHash } from 'node:crypto'
-import { readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { seededAgents } from '../fixtures/fixtures.mjs'
 import { e2eRoot, inPage, waitUntil } from './harness.mjs'
@@ -95,27 +95,46 @@ export async function writeSettingsFile(values) {
 }
 
 /**
- * Vergisst, was die Inbox über Nordlicht im Profil weiß (src/main/adapters/app-data/inbox-host.ts): die Bindung
- * (`inbox-roots/`), die an ihrer Kennung hängenden Journale (`inbox-checkpoint/`, `inbox-publication/`,
+ * Vergisst, was die Inbox über Nordlicht im Profil weiß (src/main/adapters/app-data/inbox-host.ts): jede Bindung
+ * unter `inbox-roots/`, deren gespeichertes `root` der echte Pfad von Nordlicht ist (auch die für einen Worktree oder
+ * Unterordner als `context`), die an ihr hängenden Journale (`inbox-checkpoint/`, `inbox-publication/`,
  * `inbox-claims/`) und deren Marken (`inbox-identities/`). Die Bindung legt die App beim ersten Zugriff an, etwa
  * für den Prüfchat der rechten Seitenleiste, und hält darin fest, ob der Ordner ein Repo ist und welchen
  * `.git`-Ordner er hat. Eine Journey, die Nordlicht zum Repo macht und `.git` danach löscht, ruft das danach auf:
  * Sonst passt die Bindung nicht mehr zum Ordner, die Inbox meldet für Nordlicht bis zum Ende des Laufs einen
- * Konflikt, und mit neuer Bindung wären die Journale der alten Kennung beschädigt (testarchitektur/80). Alle
- * Dateien heißen nach dem SHA-256 des echten Pfads; das Journal der Zustellungen bleibt, Job 13 stellt nichts zu.
- * Die Bindung geht zuletzt, damit die App bis dahin keine neue Kennung in ein altes Journal schreibt.
+ * Konflikt, und mit neuer Bindung wären die Journale der alten Kennung beschädigt (testarchitektur/80). Die Dateien
+ * heißen nach dem SHA-256 eines Pfads; die Namen kommen aus den gelesenen Bindungen, nicht aus einer Annahme. Das
+ * Journal der Zustellungen bleibt, Job 13 stellt nichts zu. Die Bindungen gehen zuletzt, damit die App bis dahin
+ * keine neue Kennung in ein altes Journal schreibt.
+ *
+ * Gibt die Pfade der entfernten Bindungen zurück. Mit `required` scheitert der Aufruf laut, wenn keine Bindung für
+ * Nordlicht da war: für eine Stelle, die weiß, dass die Inbox Nordlicht gebunden hat.
  */
-export async function forgetInbox() {
-  const name = createHash('sha256')
-    .update(await realpath(project))
-    .digest('hex')
+export async function forgetInbox({ required = false } = {}) {
+  const root = await realpath(project)
   const profile = join(e2eRoot, 'profile')
-  const files = [
-    ...['checkpoint', 'publication', 'claims'].map((kind) =>
-      join(profile, `inbox-${kind}`, 'agent-inbox', `${name}.jsonl`)
-    ),
-    ...['publication', 'claims'].map((kind) => join(profile, 'inbox-identities', `${kind}-${name}`)),
-    join(profile, 'inbox-roots', name)
-  ]
-  for (const file of files) await rm(file, { force: true })
+  const folder = join(profile, 'inbox-roots')
+  const names = await readdir(folder).catch((error) => {
+    if (error?.code === 'ENOENT') return []
+    throw error
+  })
+  const bindings = []
+  for (const name of names) {
+    const stored = await readFile(join(folder, name), 'utf8')
+      .then((text) => JSON.parse(text))
+      .catch(() => undefined)
+    if (stored?.root === root) bindings.push({ file: join(folder, name), context: stored.context })
+  }
+  if (required && !bindings.length) throw new Error(`forgetInbox: keine Bindung für ${root} unter ${folder}`)
+  const hashes = new Set([root, ...bindings.map(({ context }) => context)].map(sha256))
+  for (const name of hashes) {
+    for (const kind of ['checkpoint', 'publication', 'claims'])
+      await rm(join(profile, `inbox-${kind}`, 'agent-inbox', `${name}.jsonl`), { force: true })
+    for (const kind of ['publication', 'claims'])
+      await rm(join(profile, 'inbox-identities', `${kind}-${name}`), { force: true })
+  }
+  for (const { file } of bindings) await rm(file, { force: true })
+  return bindings.map(({ file }) => file)
 }
+
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
