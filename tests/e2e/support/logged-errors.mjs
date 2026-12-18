@@ -104,14 +104,6 @@ export function allowMainError(pattern) {
 }
 
 /**
- * Wie `allowMainError` für die Oberfläche.
- * @param {{ message: string | RegExp, reason: string }} pattern
- */
-export function allowRendererError(pattern) {
-  expectError('renderer', pattern, true)
-}
-
-/**
  * Zu Beginn eines Falls: Ab jetzt zählen Fehler und Erwartungen zu ihm. `claudeMissing`: Die Ausgangslage
  * „claude fehlt“ (tests/e2e/fixtures/fixtures.mjs) besteht; die erste Abfrage der Sessions scheitert dann, je nach
  * Zeit in diesem oder einem anderen Fall.
