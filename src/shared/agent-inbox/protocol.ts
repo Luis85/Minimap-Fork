@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { profileDocumentSchema as profileDocument } from '../agent-profiles/model'
 import { inboxIdSchema, messageSchema, threadSchema } from './model'
+import { INBOX_TOOL_REASONS } from './reasons'
 
 // Der Dateivertrag verwendet snake_case. Unbekannte Felder bleiben nur im Dokument,
 // das Lesemodell übernimmt daraus keine zusätzlichen Befugnisse.
@@ -36,21 +37,7 @@ const messageDocument = v.looseObject({
   question: message.question,
   question_action: message.questionAction
 })
-const refusal = v.strictObject({
-  reason: v.picklist([
-    'invalid_input',
-    'unsupported_version',
-    'unauthorized',
-    'revoked',
-    'missing',
-    'conflict',
-    'unavailable',
-    'busy',
-    'expired',
-    'limit_reached',
-    'uncertain'
-  ])
-})
+const refusal = v.strictObject({ reason: v.picklist(INBOX_TOOL_REASONS) })
 const delivery = v.strictObject({
   recipient: message.from,
   state: v.picklist([

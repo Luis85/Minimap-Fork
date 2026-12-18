@@ -24,6 +24,8 @@ import { extensionHost } from './extension-host'
 import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
+import { mcpEndpoint } from './mcp-endpoint'
+import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -78,6 +80,8 @@ const coreContract = {
   workflows,
   workflowRuns,
   setup,
+  mcpEndpoint,
+  mcpProject,
   settings,
   studio,
   studioNotes,
