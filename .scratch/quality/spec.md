@@ -49,7 +49,7 @@ oxlint läuft **neben** ESLint als schneller erster Durchlauf. ESLint bleibt fü
 
 ## Offene Fragen
 
-- Keine; die CRAP-Befunde sind in Ticket 23 eingeordnet und auf die Tickets testing/69–82 verteilt, E2E-Code und Mess-Skripte sind ausgenommen (siehe „Ausnahmen“).
+- Keine; die CRAP-Befunde sind in Ticket 23 eingeordnet und auf die Tickets testarchitektur/26, testarchitektur/27, testarchitektur/28, testarchitektur/29, testarchitektur/30, testarchitektur/31, testing/75, testarchitektur/32, testarchitektur/33, testarchitektur/34, testarchitektur/35, testarchitektur/36, testarchitektur/37, testarchitektur/38 verteilt, E2E-Code und Mess-Skripte sind ausgenommen (siehe „Ausnahmen“).
 
 ## Tickets
 

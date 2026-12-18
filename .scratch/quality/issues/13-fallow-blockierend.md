@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Blocked by:** 12, 14, compliance/01, 15, 16, 17, 18, 19, 20, 21, 22, 23, testing/69, testing/70, testing/71, testing/72, testing/73, testing/74, testing/75, testing/76, testing/77, testing/78, testing/79, testing/80, testing/81, testing/82
+**Blocked by:** 12, 14, compliance/01, 15, 16, 17, 18, 19, 20, 21, 22, 23, testarchitektur/26, testarchitektur/27, testarchitektur/28, testarchitektur/29, testarchitektur/30, testarchitektur/31, testing/75, testarchitektur/32, testarchitektur/33, testarchitektur/34, testarchitektur/35, testarchitektur/36, testarchitektur/37, testarchitektur/38
 
 **Status:** ready-for-agent
 

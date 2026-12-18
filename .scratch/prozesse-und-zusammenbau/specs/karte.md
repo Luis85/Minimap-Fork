@@ -274,8 +274,8 @@ Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wont
 - compliance/01 — Lizenz von @xyflow/vue fehlt in der Lizenzliste — ready-for-agent, Prüfspalte — passt, weil `scripts/package/licenses.mjs` und `extraResources`.
 - performance/05 — Startzeit seit 74df3844 suchen — ready-for-human, Spalte „Bauen“ — passt, weil Startzeit des Hauptprozesses.
 - performance/06 — Start eines Renderer-Prozesses unter Windows untersuchen — ready-for-human, Spalte „Bauen“ — passt, weil Prozessmodell der Fenster.
-- testing/95 — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — needs-triage, ein Kriterium offen — passt, weil Tests von `windows/` und `app/`.
-- testing/78 — CRAP: Tests für den übrigen Hauptprozess — ready-for-agent — passt teilweise (`menu`, `windows`); nennt Pfade wie `src/main/menu.ts`, die es nicht mehr gibt, ist also vermutlich überholt.
+- testarchitektur/48 — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — needs-triage, ein Kriterium offen — passt, weil Tests von `windows/` und `app/`.
+- testarchitektur/34 — CRAP: Tests für den übrigen Hauptprozess — ready-for-agent — passt teilweise (`menu`, `windows`); nennt Pfade wie `src/main/menu.ts`, die es nicht mehr gibt, ist also vermutlich überholt.
 
 Verwandt, aber Produktfunktionen im Bereich `app-rahmen` und nicht Architektur: app-rahmen/78 (Tray), app-rahmen/79 (Schließen verbirgt das Fenster), app-rahmen/81 (Linux ohne Tray).
 

@@ -269,11 +269,11 @@ Offen heißt hier: Status nicht `resolved`, `archived` oder `wontfix`. Viele ste
 - integrationsreview/14 — Unvollständige Browserantworten am Adapter abweisen — needs-triage — passt, weil es Fremddaten im Adapter `electron/` (`browser-guest.ts`, `guest-cdp.ts`) mit Valibot prüft.
 - integrationsreview/22 — Konkurrierende Git-Aktionen je physischer Ressource ausschließen — claimed — passt, weil es `src/main/git/action-resources.ts` betrifft; läuft gerade, nicht verschieben.
 - integrationsreview/25 — Komplexität und Duplikat aus der Git-Integration beheben — claimed — passt, weil es Code in `src/main/git/` betrifft; läuft gerade, nicht verschieben.
-- testing/70 — CRAP: Tests für das Workflow-Board im Hauptprozess — ready-for-agent — passt, weil es Tests für `src/main/workflow/` sind.
+- testarchitektur/27 — CRAP: Tests für das Workflow-Board im Hauptprozess — ready-for-agent — passt, weil es Tests für `src/main/workflow/` sind.
 - testing/89 — Workflow-Board im Hauptprozess mit Vitest prüfen — needs-triage, Prüfspalte — passt, weil es Tests für `src/main/workflow/` sind.
 - testing/97 — Projekt einrichten ohne E2E prüfen — needs-triage, Prüfspalte — passt, weil es Tests für `src/main/setup/` sind.
 
-Grenzfälle, die eher zu Nachbarn gehören: reliability/04 und reliability/07 (Formate und Lesen gespeicherter Dateien, „Daten und Persistenz“; reliability/04 scheint durch die Sicherung in `src/main/adapters/app-data/index.ts:46-51` erledigt, reliability/07 hat den Rest aus Befund 9), architecture/39 (App-Daten-Speicher), testing/73 und testing/87 (Explorer, Hauptprozess und Store gemischt), quality/21 (Komplexität in Explorer und Canvas, überwiegend Oberfläche).
+Grenzfälle, die eher zu Nachbarn gehören: reliability/04 und reliability/07 (Formate und Lesen gespeicherter Dateien, „Daten und Persistenz“; reliability/04 scheint durch die Sicherung in `src/main/adapters/app-data/index.ts:46-51` erledigt, reliability/07 hat den Rest aus Befund 9), architecture/39 (App-Daten-Speicher), testarchitektur/30 und testarchitektur/41 (Explorer, Hauptprozess und Store gemischt), quality/21 (Komplexität in Explorer und Canvas, überwiegend Oberfläche).
 
 ## Laufende Änderungen
 

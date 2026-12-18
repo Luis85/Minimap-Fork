@@ -15,7 +15,7 @@
 - [x] Jedes neue Modul hat Unit-Tests mit Randfällen (`*.test.ts` daneben).
 - [x] Komponententests (`mountWithApp`, Vue Flow gestubbt) für `CanvasView`, `CanvasStyleBar`, `CanvasToolbar`, `CanvasNode` (mit gestubbtem `NodeResizer`) prüfen nur die Verdrahtung: Aufrufe der Fake-API, Ereignisse, Texte, Rollen, Tasten.
 - [x] Verhalten, Texte, Klassen und DOM-Struktur unverändert (Smoke-Fälle der Canvas in E2E bleiben gültig).
-- [ ] E2E: abgedeckte Fälle entfernt oder gekürzt (Ticket testing/99).
+- [ ] E2E: abgedeckte Fälle entfernt oder gekürzt (Ticket testarchitektur/50).
 - [x] `npm run check` grün.
 
 ## Comments
@@ -26,7 +26,7 @@ Umsetzung (2026-12-08): Neue Module in `src/renderer/src/canvas/`, alle mit Unit
 
 Tests: 15 neue Unit-Dateien (`node-view`, `edge-view`, `marker-shapes`, `shape-geometry`, `style-bar`, `flow-view`, `sources`, `notice`, `leave`, `watch-files`, `images`, `file-fix`, `connect`, `drag`, `interaction-keys`; 104 Fälle neu, die bestehenden 92 bleiben) und 6 Komponententests (`CanvasView` 30, `CanvasNode` 15, `CanvasStyleBar` 10, `CanvasToolbar` 7, `CanvasMarkers` 3, `CanvasShape` 3). `CanvasView` und `CanvasNode` stubben `@xyflow/vue` mit `vi.mock`; Ziehen, Größenänderung und Messen von Vue Flow selbst sind nicht geprüft (Ziehen wird über die Ereignisse `nodeDragStart`/`nodeDrag`/`nodeDragStop` nur im Unit-Test der Sitzung geprüft). `CanvasEdge.vue` hat keinen Komponententest (`EdgeLabelRenderer` und `getPointAtLength` laufen nicht in happy-dom), seine Entscheidungen sind in `edge-view.test.ts`.
 
-E2E: 3520 „Canvas: öffnen, verschieben, von außen ändern“ und 3550 „Doppelklick legt Knoten an, Ziehen legt/hängt Kante um“ bleiben Smoke (echtes Vue Flow, Ziehen mit der Maus, Wächter von außen; Ticket testing/99). Beide sind nicht vollständig durch Unit- oder Komponententests ersetzt; was der Doppelklick und das Umhängen entscheiden, ist es (`interaction-keys.test.ts`, `connect.test.ts`, `CanvasView.test.ts`).
+E2E: 3520 „Canvas: öffnen, verschieben, von außen ändern“ und 3550 „Doppelklick legt Knoten an, Ziehen legt/hängt Kante um“ bleiben Smoke (echtes Vue Flow, Ziehen mit der Maus, Wächter von außen; Ticket testarchitektur/50). Beide sind nicht vollständig durch Unit- oder Komponententests ersetzt; was der Doppelklick und das Umhängen entscheiden, ist es (`interaction-keys.test.ts`, `connect.test.ts`, `CanvasView.test.ts`).
 
 Offen: Das Kriterium „Verhalten, Texte, Klassen und DOM-Struktur unverändert“ ist nur durch die vorhandenen und neuen Vitest-Tests belegt, E2E lief nicht; es bleibt offen, ebenso das Kürzen der E2E-Fälle und `npm run check`. Ticket quality/21 (Komplexitätsschwellen) ist nicht neu gemessen: `npm run quality -- health` listet `CanvasView.vue`, `CanvasNode.vue`, `CanvasStyleBar.vue` weiter.
 

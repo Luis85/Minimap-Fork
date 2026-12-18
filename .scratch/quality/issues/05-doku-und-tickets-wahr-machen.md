@@ -10,7 +10,7 @@
 4. **`terminal/12`** (Q4): Abschnitt macOS neu schreiben. Er nennt, was sich dort geändert hat (Beta, ADR 0007, Start-Ansicht, Sprachen, dieser Plan) und was ein Mensch auf einem Mac prüft: `npm ci`, `npm run check`, `npm run test:e2e`, `npm run install-app`, eine echte Session, Tastatur, Start aus dem Finder und aus einer Shell von Claude Code (A6).
 5. **README:** Abschnitt zum Vertrauen in den Ordner, `claude.cmd`, Sprachen, `npm run check`, Tasten im Terminal unter Windows, Stand der Tickets.
 6. **`docs/user-flows.md`:** Abschnitt 8 (Start einer Session) mit den Schritten und Texten von heute. „Wartet auf Verbindung“, „Neu verbinden“, Sprache, Tabelle der Kürzel (aus Ticket architecture/04).
-7. **`docs/electron-testing.md`:** Was die Suite prüft, die zweite Stufe aus `testing/02`, der Stand von CI, macOS ohne Login-Shell (ADR 0007).
+7. **`docs/electron-testing.md`:** Was die Suite prüft, die zweite Stufe aus `testarchitektur/08`, der Stand von CI, macOS ohne Login-Shell (ADR 0007).
 8. **Glossar:** PTY-Helfer, Aufbau, Schritt, „das Bild steht“, Port, Adapter, Zusammenbau.
 9. **ADR:** eine für den gemeinsamen PTY-Helfer. In ADR 0006 der Weg zurück auf eine feste Version von `node-pty` als offener Punkt. ADR 0001 nennt die echte Größe des Pakets.
 10. **Screenshots:** `npm run screenshots`, die vier Bilder in `docs/screenshots/` sind neu.

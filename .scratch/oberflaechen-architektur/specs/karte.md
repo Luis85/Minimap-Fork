@@ -233,9 +233,9 @@ Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ i
 - `quality/20` — Komplexität im Workflow-Board senken — ready-for-agent, verify — passt, weil es Board-Komponenten betrifft.
 - `quality/21` — Komplexität in Explorer und Canvas senken — ready-for-agent, 1 Kriterium offen — passt, weil es Komponenten der Oberfläche betrifft.
 - `security/10` — `v-html` nur für abgesichertes HTML — ready-for-agent, verify — passt, weil es eine Leitplanke der Oberfläche ist.
-- `testing/98` — Terminal-Logik aus `TerminalPane.vue` herausziehen und prüfen — needs-triage, 1 Kriterium offen (optional) — passt, weil es Logik aus einer Komponente zieht.
+- `testarchitektur/49` — Terminal-Logik aus `TerminalPane.vue` herausziehen und prüfen — needs-triage, 1 Kriterium offen (optional) — passt, weil es Logik aus einer Komponente zieht.
 
-Nicht hier, sondern bei `testarchitektur`: die Komponententests `testing/86` bis `testing/96` und `testing/102`, obwohl sie die Oberfläche prüfen.
+Nicht hier, sondern bei `testarchitektur`: die Komponententests `testarchitektur/40` bis `testing/96` und `testing/102`, obwohl sie die Oberfläche prüfen.
 
 ## Offene Fragen
 

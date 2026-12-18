@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Blocked by:** 03, testing/06
+**Blocked by:** 03, testarchitektur/11
 
 **Status:** ready-for-agent
 

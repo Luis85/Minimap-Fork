@@ -212,7 +212,7 @@ Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` (
 ## Laufende Änderungen
 
 - PR #49 (Bau-Branch `feature/erweiterungen`) ändert 34 Dateien dieses Bausteins (`git diff --stat origin/main...feature/erweiterungen`): neue Lint-Tests `tests/lint/ereignisse-des-kerns.test.ts`, `erweiterungs-host.test.ts`, `typenpaket.test.ts`, `zone-der-erweiterungen.test.ts`; neue Fakes `tests/fakes/connection.ts`, `connection-ipc.ts`, `event-journal.ts`, `event-sink.ts`; `tests/support/contract-manifest.ts` entfällt zugunsten `event-catalog.ts`; `.fallowrc.jsonc` +178 Zeilen (Zone der Erweiterungen); `tests/e2e/support/harness.mjs` +19; `scripts/lib/extension-api-types.mjs` neu. Die Tabelle in `docs/architecture.md` (Ticket 02) muss die neuen Lint-Tests nach dem Merge mit aufnehmen.
-- Offene Pläne mit Bezug: E2E-Migration auf Journeys (`testing/41` bis `testing/60`, mehrere in `build`), CI schonen (`infrastructure/21` bis `infrastructure/23`), CRAP-Tests (`testing/69` bis `testing/82`).
+- Offene Pläne mit Bezug: E2E-Migration auf Journeys (`testing/41` bis `testing/60`, mehrere in `build`), CI schonen (`infrastructure/21` bis `infrastructure/23`), CRAP-Tests (`testarchitektur/26` bis `testarchitektur/38`).
 
 ## Offene Fragen
 
@@ -280,10 +280,10 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 ### Unit-, Komponenten- und Konformitätstests
 - `testing/11` — Echte SDK-Auflistung gegen ein Fixture-Home — `ready-for-agent` (Spalte `verify`) — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
 - `testing/12` — Startregeln und DA1 als JSON-Fixtures — `ready-for-agent` (Spalte `verify`) — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
-- `testing/13` — PTY-Konformitätssuite — `ready-for-agent` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
+- `testarchitektur/15` — PTY-Konformitätssuite — `ready-for-agent` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
 - `testing/14` — `fake-api` in einen vi-freien Kern und eine Vitest-Hülle teilen — `ready-for-agent` (Spalte `verify`) — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
-- `testing/17` — PTY-Port unter Windows abnehmen — `ready-for-human` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
-- `testing/19` — Windows-Startregeln als JSON-Fixtures — `ready-for-agent` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
+- `testarchitektur/16` — PTY-Port unter Windows abnehmen — `ready-for-human` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
+- `testarchitektur/17` — Windows-Startregeln als JSON-Fixtures — `ready-for-agent` — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
 - `testing/83` — Testinfrastruktur für Komponententests und Fakes — `needs-triage` (Spalte `verify`) — passt, weil es Fakes, Fixtures oder Konformitätssuiten der Ports betrifft.
 - `testing/18` — Unit-Tests unter `tests/unit/` — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
 - `testing/29` — Der Vertrag wird in Tests und E2E wirklich geprüft — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
@@ -291,37 +291,37 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `testing/64` — Plattformfälle aus den Journeys in Unit-, Komponenten- und PTY-Tests — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
 - `testing/102` — Tests der Oberfläche: ein Stil, gemeinsame Bausteine — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
 - `testing/103` — Mutationstests mit Stryker, von Hand — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
-- `testing/69` — CRAP: Tests für den Workflow-Store — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/70` — CRAP: Tests für das Workflow-Board im Hauptprozess — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/71` — CRAP: Komponententests für Board und Ticket-Details — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/72` — CRAP: Komponententests für Workflow-Dialoge und Vorlagen — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/73` — CRAP: Tests für Explorer im Hauptprozess und Stores — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/74` — CRAP: Komponententests für CanvasView — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/26` — CRAP: Tests für den Workflow-Store — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/27` — CRAP: Tests für das Workflow-Board im Hauptprozess — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/28` — CRAP: Komponententests für Board und Ticket-Details — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/29` — CRAP: Komponententests für Workflow-Dialoge und Vorlagen — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/30` — CRAP: Tests für Explorer im Hauptprozess und Stores — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/31` — CRAP: Komponententests für CanvasView — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
 - `testing/75` — CRAP: Komponententests für Datei-Explorer und Vorschau — `ready-for-agent` (Spalte `verify`) — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/76` — CRAP: Tests für den Terminals-Store (Raster und Lesen) — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/77` — CRAP: Tests für den Terminals-Store (Menü, Dialoge, Start) — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/78` — CRAP: Tests für den übrigen Hauptprozess — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/79` — CRAP: Tests für Migrationsskripte und Test-Helfer — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/80` — CRAP: Komponententests für Terminal-Kachel und Teiler — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/81` — CRAP: Komponententests für Umgebung, Wechsel-Panel und Leseansicht — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/82` — CRAP: Komponententests für Session-Dialog, Einrichtung und Dateisuche — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/32` — CRAP: Tests für den Terminals-Store (Raster und Lesen) — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/33` — CRAP: Tests für den Terminals-Store (Menü, Dialoge, Start) — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/34` — CRAP: Tests für den übrigen Hauptprozess — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/35` — CRAP: Tests für Migrationsskripte und Test-Helfer — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/36` — CRAP: Komponententests für Terminal-Kachel und Teiler — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/37` — CRAP: Komponententests für Umgebung, Wechsel-Panel und Leseansicht — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
+- `testarchitektur/38` — CRAP: Komponententests für Session-Dialog, Einrichtung und Dateisuche — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
 - `testing/85` — Editor-Wächter und automatisches Speichern mit Vitest prüfen — `needs-triage` (Spalte `verify`) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/86` — Dateivorschau und Editor als Komponente prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/87` — Explorer und Dateisuche: Hauptprozess und Store mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/88` — Explorer und Dateisuche als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/40` — Dateivorschau und Editor als Komponente prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/41` — Explorer und Dateisuche: Hauptprozess und Store mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/42` — Explorer und Dateisuche als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
 - `testing/89` — Workflow-Board im Hauptprozess mit Vitest prüfen — `needs-triage` (Spalte `verify`) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/90` — Workflow-Board und Ticket-Details als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/91` — Workflow-Dialoge und Session-Vorlagen als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/92` — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/93` — Kacheln, Kopfzeile, Raster und Leseansicht als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/94` — Session-Dialoge, Raster-Popup und Teiler als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/95` — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/43` — Workflow-Board und Ticket-Details als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/44` — Workflow-Dialoge und Session-Vorlagen als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/45` — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/46` — Kacheln, Kopfzeile, Raster und Leseansicht als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/47` — Session-Dialoge, Raster-Popup und Teiler als Komponenten prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/48` — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
 - `testing/96` — Startseite und Sprache als Komponenten prüfen — `needs-triage` (Spalte `verify`) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
 - `testing/97` — Projekt einrichten ohne E2E prüfen — `needs-triage` (Spalte `verify`) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/98` — Terminal-Logik aus TerminalPane.vue herausziehen und prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testarchitektur/49` — Terminal-Logik aus TerminalPane.vue herausziehen und prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
 
 ### E2E-Suite
-- `testing/02` — Zweite E2E-Stufe: echte Plattform, nachgebautes `claude` (Arbeitspaket 2.5) — `ready-for-human` — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
+- `testarchitektur/08` — Zweite E2E-Stufe: echte Plattform, nachgebautes `claude` (Arbeitspaket 2.5) — `ready-for-human` — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/10` — E2E-Stufe „real“ findet das echte `claude` statt des nachgebauten — `ready-for-agent` (Spalte `verify`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/15` — E2E-Treiberschicht — `ready-for-agent` (Spalte `verify`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/16` — `dev:web`: die Oberfläche im Browser, als Rauchtest in Chromium und WebKit — `ready-for-agent` (Spalte `verify`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
@@ -335,7 +335,7 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `testing/55` — Abschluss der Migration der E2E-Suite — `ready-for-agent` (Spalte `build`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/58` — E2E nach dem Merge von main nachziehen — `ready-for-agent` (Spalte `build`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/62` — Nächtlicher Flake-Lauf und Quarantäne — `ready-for-agent` (Spalte `build`) — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
-- `testing/101` — E2E: Umgebungsfenster zwischen Fällen behalten und neu laden — `needs-triage` — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
+- `testarchitektur/51` — E2E: Umgebungsfenster zwischen Fällen behalten und neu laden — `needs-triage` — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft.
 - `testing/42` — E2E Job 05 „Agenten Kontext geben“ als Journeys (Pilot) — `ready-for-agent` (Spalte `verify`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt.
 - `testing/43` — E2E Job 01 „Projekt aufnehmen“ als Journeys — `ready-for-agent` (Spalte `verify`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt.
 - `testing/44` — E2E Job 02 „Sehen, wo ich gebraucht werde“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt.
@@ -353,32 +353,32 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `testing/59` — E2E Job 15 „Tastenkürzel nachschlagen“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt.
 - `testing/60` — E2E Job 16 „Minimap einstellen“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt.
 - `testing/37` — Reine Oberflächenfälle aus der E2E in Komponententests — `ready-for-agent` (Spalte `verify`) — passt, weil es den Umfang der E2E-Suite verkleinert.
-- `testing/84` — E2E-Fälle streichen, die Unit-Tests schon ganz prüfen — `needs-triage` — passt, weil es den Umfang der E2E-Suite verkleinert.
-- `testing/99` — E2E-Suite auf den Smoke-Satz verschlanken — `needs-triage` — passt, weil es den Umfang der E2E-Suite verkleinert.
-- `testing/04` — Windows-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
-- `testing/05` — macOS-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
-- `testing/06` — E2E unter Linux grün — `ready-for-agent` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
-- `testing/07` — Linux-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
+- `testarchitektur/39` — E2E-Fälle streichen, die Unit-Tests schon ganz prüfen — `needs-triage` — passt, weil es den Umfang der E2E-Suite verkleinert.
+- `testarchitektur/50` — E2E-Suite auf den Smoke-Satz verschlanken — `needs-triage` — passt, weil es den Umfang der E2E-Suite verkleinert.
+- `testarchitektur/09` — Windows-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
+- `testarchitektur/10` — macOS-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
+- `testarchitektur/11` — E2E unter Linux grün — `ready-for-agent` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
+- `testarchitektur/12` — Linux-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt.
 - `testing/27` — Windows-E2E wieder grün — `ready-for-agent` (Spalte `verify`) — passt, weil es die E2E auf einem System grün macht oder abnimmt.
 - `architecture/121` — Budget für Start und Beenden — `ready-for-agent` — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt.
 - `updates/06` — E2E: Update gegen einen lokalen Feed — `needs-triage` — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt.
 - `reliability/12` — Absturzberichte unter Windows und macOS in der CI prüfen — `ready-for-agent` (Spalte `verify`) — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt.
 
 ### Schwankende und rote Tests
-- `testing/08` — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/09` — `npm run screenshots` kopiert keine Bilder, wenn ein fremder Fall scheitert — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/20` — E2E: sporadische Verlangsamung in der Fake-Stufe ab Fall 5 — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/21` — Test „nimmt eine gemeldete Datei auf, nur wenn sie sich geändert hat“ scheitert unter Last — `needs-info` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/13` — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/14` — `npm run screenshots` kopiert keine Bilder, wenn ein fremder Fall scheitert — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/18` — E2E: sporadische Verlangsamung in der Fake-Stufe ab Fall 5 — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/19` — Test „nimmt eine gemeldete Datei auf, nur wenn sie sich geändert hat“ scheitert unter Last — `needs-info` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testing/32` — Attach vor dem ersten Bild reproduzierbar prüfen — `ready-for-agent` (Spalte `verify`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/33` — Timeouts in `npm run check` unter Last — `ready-for-agent` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/20` — Timeouts in `npm run check` unter Last — `ready-for-agent` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testing/34` — Neustart im Inbox-Test vom vorherigen Fenster lösen — `ready-for-agent` (Spalte `verify`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testing/35` — Im Tastaturtest auf den geladenen Workspace-Umschalter warten — `ready-for-agent` (Spalte `verify`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `testing/40` — „Suche im Fokus beim Anhängen“ scheitert unter Last — `ready-for-agent` (Spalte `verify`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/63` — Unter Windows fehlt nach dem Vollbild-Terminal die Überschrift „Sessions“ — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/65` — Bildaufnahme der Design-Studio-Ansicht unter Linux (xvfb) — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/66` — Rauchtest im Browser unter Linux — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/67` — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
-- `testing/68` — Raster mit zwanzig Kacheln wackelt unter macOS-CI — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/21` — Unter Windows fehlt nach dem Vollbild-Terminal die Überschrift „Sessions“ — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/22` — Bildaufnahme der Design-Studio-Ansicht unter Linux (xvfb) — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/23` — Rauchtest im Browser unter Linux — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/24` — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — `needs-triage` (Spalte `backlog`) — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
+- `testarchitektur/25` — Raster mit zwanzig Kacheln wackelt unter macOS-CI — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `dateien/21` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `dateien/22` — E2E „hält die Schreibmarke … und die Nummern auf Höhe der Zeilen“ schwankt auf macOS — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.
 - `git/03` — Unit-Test „endet beim richtigen Stand …“ schwankt unter Last — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst.

@@ -272,14 +272,14 @@ Am häufigsten geändert seit 2026-11-01: `terminals.ts` (59 Commits), `sessions
 - agent-providers/07 — Konformität und Architektur automatisiert prüfen — ready-for-agent (stage verify) — passt, weil `tests/agent-providers/conformance.ts`
 - agent-providers/15 — Grundlage im Paket abnehmen — needs-triage — passt, weil Abnahme des Anbieterregisters
 - always-on-agents/17 — Gemergter Worktree im Autopilot — needs-info — passt, weil Regel in `autopilot/start-ticket.ts`
-- testing/08 — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — needs-triage — passt, weil nachgebautes `claude` hinter dem echten Adapter
-- testing/13 — PTY-Konformitätssuite — ready-for-agent — passt, weil PTY-Port; `tests/pty/conformance.ts` gibt es schon, Ticket prüfen
-- testing/17 — PTY-Port unter Windows abnehmen — ready-for-human — passt, weil PTY-Port
+- testarchitektur/13 — Test „startet im Hintergrund, listet, stoppt und entfernt“ scheitert unter Windows — needs-triage — passt, weil nachgebautes `claude` hinter dem echten Adapter
+- testarchitektur/15 — PTY-Konformitätssuite — ready-for-agent — passt, weil PTY-Port; `tests/pty/conformance.ts` gibt es schon, Ticket prüfen
+- testarchitektur/16 — PTY-Port unter Windows abnehmen — ready-for-human — passt, weil PTY-Port
 - testing/32 — Attach vor dem ersten Bild reproduzierbar prüfen — ready-for-agent (stage verify) — passt, weil Anhängen
-- testing/67 — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — needs-triage (stage backlog) — passt, weil Autopilot
-- testing/92 — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — needs-triage — passt, weil Sessions im Hauptprozess (Teil Oberfläche bei `oberflaechen-architektur`)
+- testarchitektur/24 — Journey „Tickets ohne Klick starten“: Fall 11 sieht den Autopilot aus und kein Git — needs-triage (stage backlog) — passt, weil Autopilot
+- testarchitektur/45 — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — needs-triage — passt, weil Sessions im Hauptprozess (Teil Oberfläche bei `oberflaechen-architektur`)
 
-Nachbarn, nicht hier: testing/76, testing/77, testing/80, testing/94, testing/98 (Terminals und Sessions in der Oberfläche, `oberflaechen-architektur`); architecture/113 (Arten von Clients im Vertrag, `vertrag-und-ipc`).
+Nachbarn, nicht hier: testarchitektur/32, testarchitektur/33, testarchitektur/36, testarchitektur/47, testarchitektur/49 (Terminals und Sessions in der Oberfläche, `oberflaechen-architektur`); architecture/113 (Arten von Clients im Vertrag, `vertrag-und-ipc`).
 
 ### Produkt-Tickets in Fachbereichen
 

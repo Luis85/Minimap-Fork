@@ -1021,13 +1021,13 @@ Bezug: performance/04, Kriterium 2; Nachtrag des Koordinators nach Welle 5: Auf 
 | `terminal/21`, `terminal/20` | Bremse für die PTY; Speicher bei vielen Sessions. | Erst 5.5 messen. |
 | `security/05` | Signieren und Notarisieren. | Vor einer öffentlichen Version; Aktualisierungen erst danach. |
 | neu | WebGL unter macOS bei über 16 Terminals (1.12). | Braucht einen Mac. |
-| `testing/17`, `infrastructure/11`, `49`, `50` | wie bisher | |
+| `testarchitektur/16`, `infrastructure/11`, `49`, `50` | wie bisher | |
 
 ## Vorhandene Tickets, die dazugehören
 
 - `79` (schreibende Aufrufe hinter Stores): schließt mit 4.9.
 - `48` (Bilder über ein eigenes Schema): baut auf 5.1 auf, das Schema ist dann da.
-- `testing/99` (E2E auf den Smoke-Satz): triagieren. Dazu gehört: ein Profil je Datei, damit CI teilen kann, und `waitUntil` statt der 39 festen Pausen.
+- `testarchitektur/50` (E2E auf den Smoke-Satz): triagieren. Dazu gehört: ein Profil je Datei, damit CI teilen kann, und `waitUntil` statt der 39 festen Pausen.
 - `quality/13` und `18` bis `31` (Tests gegen CRAP-Befunde): Die Pakete 2.4 bis 2.6, 3.4 und 4.3 bis 4.6 ziehen Logik heraus und erledigen einen Teil; dort abhaken, was entsteht.
 - `terminal/23`, `terminal/26`: umgesetzt, stehen aber noch auf `ready-for-agent`; prüfen und in die Prüfspalte.
 

@@ -24,7 +24,7 @@ Fehler und Lücken bei der Datensicherheit, die heute unter Electron bestehen. K
 | [reliability/06](../../reliability/issues/06-nachrichten-handler-fangen-fehler-ab.md) | Nachrichten-Handler fangen Fehler ab; Kopieren meldet sein Ergebnis | task | – |
 | [reliability/07](../../reliability/issues/07-bom-macht-json-dateien-unlesbar.md) | Eine JSON-Datei mit BOM gilt als ungültig | bug | – |
 | [infrastructure/13](../../infrastructure/issues/13-dev-web-haengt-auf-claude-wird-geprueft.md) | `dev:web` bleibt bei „Claude Code wird geprüft“ stehen | bug | – |
-| [testing/21](../../testing/issues/21-waechter-test-scheitert-unter-last.md) | Test „nimmt eine gemeldete Datei auf, nur wenn sie sich geändert hat“ scheitert unter Last | bug | – |
+| [testarchitektur/19](../../testarchitektur/issues/19-waechter-test-scheitert-unter-last.md) | Test „nimmt eine gemeldete Datei auf, nur wenn sie sich geändert hat“ scheitert unter Last | bug | – |
 | [app-rahmen/33](../../app-rahmen/issues/33-link-zur-installationshilfe-oeffnet-nichts.md) | Der Link zur Installationshilfe öffnet nichts | bug | – |
 | [app-rahmen/34](../../app-rahmen/issues/34-esc-in-rueckfrage-verlaesst-die-leseansicht.md) | Esc in einer Rückfrage verlässt vermutlich auch die Leseansicht | bug | – |
 | [terminal/23](../../terminal/issues/23-anhaengen-waehrend-des-neuladens.md) | Anhängen während des Neuladens: Das Terminal bleibt vermutlich leer | bug | – |
@@ -118,7 +118,7 @@ Die Oberfläche überlebt einen Wechsel des Backends unverändert, darum lohnt s
 | [76](../issues/76-entscheidung-ordnerumzug-features.md) | Entscheidung: Ordnerumzug nach `features/` im Hauptprozess und in der Oberfläche | 3 |
 | [terminal/25](../../terminal/issues/25-entscheidung-prozessbaum-beenden.md) | Entscheidung: Beendet Minimap den ganzen Prozessbaum eines Terminals? | 3 |
 
-Schon vorhanden und weiter offen: `infrastructure/03` (CI läuft seit dem 29. November 2026 nicht), `49` (Dateien vom System auf das Fenster ziehen), `50` (Funktionen, die es nur in Electron gibt), `testing/17` (PTY-Port unter Windows abnehmen), `infrastructure/11` (macOS-Paket prüfen).
+Schon vorhanden und weiter offen: `infrastructure/03` (CI läuft seit dem 29. November 2026 nicht), `49` (Dateien vom System auf das Fenster ziehen), `50` (Funktionen, die es nur in Electron gibt), `testarchitektur/16` (PTY-Port unter Windows abnehmen), `infrastructure/11` (macOS-Paket prüfen).
 
 Im Ticket `dateien/25` steckt eine Wahl mit Folgen, die als Vorgabe getroffen ist: Das Speichern im Editor ersetzt die Datei künftig durch Umbenennen. Ein harter Verweis auf die Datei zeigt danach auf den alten Stand. Wer das nicht will, widerspricht vor der Umsetzung.
 
@@ -126,7 +126,7 @@ Im Ticket `dateien/25` steckt eine Wahl mit Folgen, die als Vorgabe getroffen is
 
 - `infrastructure/08` (CI unter Linux), `infrastructure/12` (alle E2E-Stufen in CI): hängen an `infrastructure/03`.
 - `48` (Bilder über ein eigenes Schema): wartet auf `dateien/15` und `37`; bis dahin begrenzt ein Ticket der Welle 2 die Größe der Ereignisse.
-- `quality/13` (fallow blockierend) und `testing/69` bis `31` (Tests gegen CRAP-Befunde): 54 der 70 fallow-Befunde vom 8. Dezember sind ungetesteter Code. Die Tickets der Wellen 3 und 4, die Logik aus `compose.ts`, `quit.ts`, `terminals.ts`, `SessionTree.vue` und `TerminalPane.vue` herausziehen, erledigen einen Teil davon; dort abhaken, was entsteht.
+- `quality/13` (fallow blockierend) und `testarchitektur/26` bis `38` (ohne `testing/75`) (Tests gegen CRAP-Befunde): 54 der 70 fallow-Befunde vom 8. Dezember sind ungetesteter Code. Die Tickets der Wellen 3 und 4, die Logik aus `compose.ts`, `quit.ts`, `terminals.ts`, `SessionTree.vue` und `TerminalPane.vue` herausziehen, erledigen einen Teil davon; dort abhaken, was entsteht.
 
 ## Bewusst nicht Teil
 
