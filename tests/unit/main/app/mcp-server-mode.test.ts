@@ -9,11 +9,11 @@ import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
 import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mcpServerArguments } from '@src/shared/mcp/server-switch'
+import { isRecord } from '@src/shared/util/as-object'
 
 let directory: string
 const projects: string[] = []
@@ -34,6 +34,38 @@ afterAll(async () => {
   for (const child of children) child.kill()
   for (const path of [directory, ...projects]) if (path) await rm(path, { recursive: true, force: true, maxRetries: 5 })
 })
+
+/** Wie lange eine Antwort höchstens braucht; danach scheitert die Anfrage mit stderr statt mit dem Zeitlimit des Tests. */
+const ANSWER_LIMIT_MS = 20_000
+
+/**
+ * Liest stdout wie `claude`: eine JSON-RPC-Nachricht je Zeile. Der stdio-Transport von MCP verbietet auf stdout alles,
+ * was keine gültige Nachricht ist, also auch Leerzeilen; nur das `\r` eines CRLF am Zeilenende gilt als Trenner (so
+ * liest es auch das SDK von MCP). Jede andere Zeile ist ein Fehler des Servers und kommt mit ihrem Inhalt an `stray`.
+ */
+function readMessages(
+  stdout: NodeJS.ReadableStream,
+  message: (answer: Record<string, unknown>) => void,
+  stray: (line: string) => void
+) {
+  let buffer = ''
+  stdout.setEncoding('utf8')
+  stdout.on('data', (chunk: string) => {
+    buffer += chunk
+    for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
+      const line = buffer.slice(0, at).replace(/\r$/, '')
+      buffer = buffer.slice(at + 1)
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(line)
+      } catch {
+        parsed = undefined
+      }
+      if (isRecord(parsed) && parsed['jsonrpc'] === '2.0') message(parsed)
+      else stray(line)
+    }
+  })
+}
 
 /** Startet das Bündel wie `claude` den Server aus `--mcp-config`; `request` schickt eine Zeile JSON-RPC. */
 function started(folder: string) {
@@ -56,19 +88,43 @@ function started(folder: string) {
   children.push(child)
   let errors = ''
   child.stderr.on('data', (chunk: Buffer) => void (errors += chunk.toString('utf8')))
+  // Jede Meldung trägt stderr des Prozesses: Nur so zeigt ein CI-Lauf unter Windows, was der Server sagte.
+  const failure = (what: string) => new Error(`${what}\n--- stderr des Servers ---\n${errors || '(leer)'}`)
   const waiting = new Map<number, (answer: Record<string, unknown>) => void>()
-  createInterface({ input: child.stdout }).on('line', (line) => {
-    const answer = JSON.parse(line) as Record<string, unknown>
-    waiting.get(answer['id'] as number)?.(answer)
-  })
+  // Die erste fremde Zeile oder das Ende des Prozesses; jede offene und jede spätere Anfrage scheitert daran.
+  let broken: Error | undefined
+  const failed = new Set<(error: Error) => void>()
+  const breakWith = (error: Error) => {
+    broken ??= error
+    for (const fail of failed) fail(broken)
+  }
+  readMessages(
+    child.stdout,
+    (answer) => waiting.get(answer['id'] as number)?.(answer),
+    (line) => breakWith(failure(`Zeile auf stdout ist keine JSON-RPC-Nachricht: ${JSON.stringify(line)}`))
+  )
+  child.once('close', (code, signal) => breakWith(failure(`Server endete (Code ${code}, Signal ${signal})`)))
   let next = 1
   const request = (method: string, params: object = {}) =>
-    new Promise<Record<string, unknown>>((answered) => {
+    new Promise<Record<string, unknown>>((answered, fail) => {
+      if (broken) return fail(broken)
       const id = next++
-      waiting.set(id, answered)
+      const timer = setTimeout(
+        () => fail(failure(`keine Antwort auf ${method} nach ${ANSWER_LIMIT_MS} ms`)),
+        ANSWER_LIMIT_MS
+      )
+      const settle = () => {
+        clearTimeout(timer)
+        waiting.delete(id)
+        failed.delete(fail)
+      }
+      failed.add(fail)
+      waiting.set(id, (answer) => (settle(), answered(answer)))
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
     })
-  return { child, request, errors: () => errors }
+  /** Fremde Zeilen nach der letzten Antwort, etwa beim Beenden, zeigt erst dieser Blick. */
+  const strayAfterwards = () => (broken?.message.startsWith('Zeile auf stdout') ? broken.message : undefined)
+  return { child, request, errors: () => errors, strayAfterwards }
 }
 
 describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () => {
@@ -77,7 +133,7 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
     const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
     projects.push(project)
     const folder = join(project, '.minimap', 'extensions', 'zaehler')
-    const { child, request, errors } = started(folder)
+    const { child, request, errors, strayAfterwards } = started(folder)
     const exited = once(child, 'close')
 
     const hello = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
@@ -93,5 +149,6 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
     child.stdin.end()
     const [code] = await exited
     expect(code, errors()).toBe(0)
+    expect(strayAfterwards()).toBeUndefined()
   }, 60_000)
 })

@@ -8,8 +8,18 @@ import { app } from 'electron'
 import { serveMcpOnProcess } from '../adapters/mcp-server-process'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
 
+/**
+ * stdout gehört dem JSON-RPC-Strom: Im stdio-Transport von MCP darf der Server dort nichts schreiben, was keine
+ * gültige Nachricht ist, und `claude` liest jede Zeile als Nachricht. Konsolenausgaben, die sonst auf stdout gingen
+ * (etwa aus einer Bibliothek), gehen deshalb nach stderr, das der Client als Protokoll lesen darf.
+ */
+function keepStdoutForProtocol(): void {
+  for (const level of ['log', 'info', 'debug', 'dir'] as const) console[level] = console.error
+}
+
 /** Betreibt den Server dieser Art, bis seine Eingabe endet; liefert den Code für das Ende. */
 export async function runMcpServer(kind: McpServerKind): Promise<number> {
+  keepStdoutForProtocol()
   // Kein Symbol im Dock, keine GPU: Der Prozess zeigt nichts.
   app.dock?.hide()
   app.disableHardwareAcceleration()
