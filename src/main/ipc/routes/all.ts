@@ -78,6 +78,7 @@ import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
+import { routeStudioDesignSystems } from './studio-design-systems'
 import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
@@ -430,6 +431,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         sessionsOf: (environment, options) => list.environmentSessions(environment, options)
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
+      routeStudioDesignSystems(router, { files, watcher, registry, scopeOf, log }),
       routeStudioHandoffs(router, {
         ...studioFiles,
         sessions: list,

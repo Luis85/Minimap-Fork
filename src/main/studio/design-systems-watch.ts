@@ -1,0 +1,157 @@
+/**
+ * Beobachtet je Fenster die Designsysteme im Ordner des Fensters
+ * (design-systems/03, D5, S8) und meldet jeden neuen Stand als
+ * `studioDesignSystems.snapshot` (Rezept `docs/howto/beobachtetes-ding.md`).
+ * Ändert jemand eine `DESIGN.md` von außen (eigene, verknüpfte oder die im
+ * Worktree der Session), liest es neu und erzeugt die `tokens.css` (D10). Das
+ * eigene Schreiben löst keine Schleife aus: Gleicher Text schreibt nichts, ein
+ * gleicher Stand wird nicht gemeldet. Neue `DESIGN.md` im Projekt bemerkt es
+ * nur im Wurzelordner von selbst, tiefere beim nächsten Lesen.
+ */
+import { join } from 'node:path'
+import type { AbsolutePath } from '../../shared/brands'
+import { studioDesignSystems } from '../../shared/contract/studio-design-systems'
+import { DESIGN_FILE, LINK_FILE, PREVIEW_FILE, TOKENS_FILE } from '../../shared/studio/design-system'
+import { emptyDesignSystems, type DesignSystemsSnapshot } from '../../shared/studio/design-systems-model'
+import { follow } from '../../shared/util/follow'
+import { publish } from '../page/publish'
+import { WindowPart, type ScopeOf } from '../page/connection-scope'
+import type { Disposable } from '../ports/disposable'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
+import type { Logger } from '../ports/logger'
+import type { Connection } from '../ports/connection'
+import { DESIGN_SETTINGS_FILE, readDesignSettings } from './design-systems-default'
+import { findUnsetDesignFiles } from './design-systems-discover'
+import { readDesignSystems, writeTokens, type WorktreeOf } from './design-systems-read'
+import { STUDIO_FOLDER } from './read'
+import { switchesEnvironment } from './environment-switch'
+
+/** So lange sammelt die App Änderungen, bevor sie neu liest. */
+const DESIGN_SYSTEMS_COLLECT_MS = 150
+const HOLD_MS = 1_000
+
+type Shown = Omit<DesignSystemsSnapshot, 'revision'>
+
+const same = (a: Shown, b: Shown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+const settingsName = DESIGN_SETTINGS_FILE.split('/').at(-1)!
+const folderName = 'design-systems'
+
+/** Unter `.minimap/studio/`: die Einstellung und je Ordner `ds-<id>` seine Dateien, sonst nichts. */
+export const DESIGN_SYSTEMS_RULE: WatchRule = {
+  depth: 2,
+  keep: [
+    { depth: 0, name: folderName },
+    { depth: 0, name: settingsName },
+    ...[DESIGN_FILE, LINK_FILE, PREVIEW_FILE, TOKENS_FILE].map((name) => ({ depth: 2, name }))
+  ]
+}
+
+/** Im Wurzelordner nur eine `DESIGN.md` („nicht eingerichtet“, D13). */
+const ROOT_DESIGN_RULE: WatchRule = { depth: 0, keep: [{ depth: 0, name: DESIGN_FILE }] }
+
+interface DesignSystemsWatchParts {
+  files: EnvironmentFiles
+  watcher: FileWatcher
+  scopeOf: ScopeOf
+  /** Der Worktree der Session eines Designsystems (D22); ohne Zuordnung `undefined`. */
+  worktreeOf: WorktreeOf
+  log: Pick<Logger, 'error'>
+}
+
+class DesignSystemsOfWindow implements Disposable {
+  private environment: AbsolutePath | undefined
+  private watches: FileWatch[] = []
+  /** Die Dateien außerhalb der Ordner: verknüpfte `DESIGN.md` und die in Worktrees, je Pfad. */
+  private readonly outside = new Map<string, FileWatch>()
+  private closed = false
+  private readonly snapshot = follow<Shown>({
+    read: () => this.read(),
+    same,
+    publish: (shown, revision) => {
+      if (!this.contents.isClosed()) publish(this.contents, studioDesignSystems.snapshot, { ...shown, revision })
+    },
+    collectMs: DESIGN_SYSTEMS_COLLECT_MS,
+    holdMs: HOLD_MS,
+    failed: (error) => this.parts.log.error('Designsysteme melden', error)
+  })
+
+  private readonly contents: Connection
+  private readonly parts: DesignSystemsWatchParts
+  constructor(contents: Connection, parts: DesignSystemsWatchParts) {
+    this.contents = contents
+    this.parts = parts
+  }
+
+  private changed(path: string) {
+    return (event: WatchEvent) => {
+      if (event.kind === 'error') this.parts.log.error(`Beobachten von ${path}`, event.message)
+      else if (event.kind !== 'ready') this.snapshot.touch()
+    }
+  }
+
+  /** Beobachtet genau diese Dateien außerhalb der Ordner. */
+  private watchOutside(paths: readonly string[]): void {
+    for (const [path, watch] of this.outside)
+      if (!paths.includes(path)) {
+        watch.close()
+        this.outside.delete(path)
+      }
+    for (const path of paths)
+      if (!this.outside.has(path))
+        this.outside.set(path, this.parts.watcher.watch(path, { depth: 0 }, this.changed(path)))
+  }
+
+  show(environment: AbsolutePath): void {
+    if (!switchesEnvironment({ closed: this.closed, environment: this.environment }, environment, this.snapshot)) return
+    this.environment = environment
+    this.watchOutside([])
+    for (const watch of this.watches) watch.close()
+    const studio = join(environment, ...STUDIO_FOLDER.split('/'))
+    this.watches = [
+      this.parts.watcher.watch(studio, DESIGN_SYSTEMS_RULE, this.changed(studio)),
+      this.parts.watcher.watch(environment, ROOT_DESIGN_RULE, this.changed(environment))
+    ]
+    void this.snapshot.refresh()
+  }
+
+  refresh(): Promise<void> {
+    return this.closed ? Promise.resolve() : this.snapshot.now()
+  }
+
+  private async read(): Promise<Shown> {
+    const environment = this.environment
+    if (!environment) return emptyDesignSystems()
+    const { files } = this.parts
+    const read = await readDesignSystems(this.parts, environment)
+    await writeTokens(files, environment, read.tokens)
+    const linked = new Set(read.systems.flatMap(({ linkedFile }) => (linkedFile ? [linkedFile] : [])))
+    const unset = await findUnsetDesignFiles(files, environment, linked)
+    if (!this.closed && environment === this.environment) this.watchOutside(read.watched)
+    return { ...(await readDesignSettings(files, environment)), systems: read.systems, unset }
+  }
+
+  dispose(): void {
+    this.closed = true
+    this.snapshot.close()
+    for (const watch of this.watches) watch.close()
+    this.watches = []
+    this.watchOutside([])
+  }
+}
+
+/** Die Wächter der Designsysteme, einer je Fenster. */
+export function createDesignSystemsWatch(parts: DesignSystemsWatchParts) {
+  const windows = new WindowPart<DesignSystemsOfWindow>()
+  return {
+    /** Das Fenster zeigt die Designsysteme dieser Umgebung; der Stand kommt über `studioDesignSystems.snapshot`. */
+    show(environment: AbsolutePath, contents: Connection): void {
+      windows.of(parts.scopeOf(contents), () => new DesignSystemsOfWindow(contents, parts)).show(environment)
+    },
+    /** Liest für das Fenster gleich neu und wartet, bis der Stand gemeldet ist. */
+    refresh(contents: Connection): Promise<void> {
+      return windows.find(parts.scopeOf(contents))?.refresh() ?? Promise.resolve()
+    }
+  }
+}

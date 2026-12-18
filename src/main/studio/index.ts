@@ -20,3 +20,5 @@ export { interviewTurn } from './interview-turn'
 
 export { bindEvidence, readEvidence, validSources } from './persona-evidence'
 export { localDraft } from './persona-drafts'
+export { createDesignSystemsWatch } from './design-systems-watch'
+export { setDefaultDesignSystem } from './design-systems-default'
