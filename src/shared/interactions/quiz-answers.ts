@@ -11,6 +11,7 @@
  *   Gleitkomma; ohne Tausendertrennzeichen und Exponent.
  */
 import * as v from 'valibot'
+import { parsedOr } from '../util/lenient'
 import type { QuizTask, TaskOf } from './quiz-model'
 
 /** Ein Urteil: `num / den` der Punkte (`num` darf negativ sein, `den` ist positiv), leer oder offen. */
@@ -26,10 +27,7 @@ const filledText = v.pipe(v.string(), v.regex(/\S/))
 const chosenIds = v.pipe(v.array(v.string()), v.minLength(1))
 
 /** Der gelesene Wert oder `undefined`, wenn die Antwort leer oder falsch geformt ist. */
-function filled<T>(schema: v.GenericSchema<unknown, T>, answer: unknown): T | undefined {
-  const read = v.safeParse(schema, answer)
-  return read.success ? read.output : undefined
-}
+const filled = parsedOr
 
 function judgeMultiple(task: TaskOf<'multiple'>, answer: unknown): Judgement {
   const chosen = filled(chosenIds, answer)

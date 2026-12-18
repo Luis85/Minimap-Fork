@@ -8,6 +8,7 @@
  * heißt: noch kein Ereignis verarbeitet.
  */
 import * as v from 'valibot'
+import { parsedOr } from '../util/lenient'
 
 /** Erstes Zeichen Buchstabe oder Ziffer, danach höchstens 63 aus Buchstaben, Ziffern, `_`, `.` und `-`. */
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
@@ -38,12 +39,6 @@ export const counterSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1), 
 
 /** afterSequence, ackThrough und cursor: ganzzahlig ab 0. */
 export const cursorSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_COUNTER))
-
-/** Der geprüfte Wert oder `undefined`; so entstehen Marken aus fremden Daten. */
-function parsedOr<T>(schema: v.GenericSchema<unknown, T>, value: unknown): T | undefined {
-  const read = v.safeParse(schema, value)
-  return read.success ? read.output : undefined
-}
 
 /** Eine Interaktions-ID aus fremden Daten, geprüft; `undefined`, wenn sie keine ist. */
 export const interactionIdFrom = (value: unknown): InteractionId | undefined => parsedOr(interactionIdSchema, value)

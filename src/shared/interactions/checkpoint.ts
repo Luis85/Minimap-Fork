@@ -9,6 +9,7 @@
  * übernommen, auch kein privater Zwischenstand eines Gastes.
  */
 import * as v from 'valibot'
+import { parsedOr } from '../util/lenient'
 import { sessionIdSchema } from '../brands'
 import { readAnswerSchema } from './answer-schema'
 import { jsonLength } from './canonical-json'
@@ -84,10 +85,7 @@ export type CheckpointView = v.InferOutput<typeof checkpointViewSchema>
 export const EMPTY_VIEW: CheckpointView = { branches: { active: {}, inactive: {} } }
 
 /** Eine Ansicht aus gespeicherten oder übergebenen Daten; `undefined`, wenn sie nicht passt. */
-export function readCheckpointView(raw: unknown): CheckpointView | undefined {
-  const read = v.safeParse(checkpointViewSchema, raw)
-  return read.success ? read.output : undefined
-}
+export const readCheckpointView = (raw: unknown): CheckpointView | undefined => parsedOr(checkpointViewSchema, raw)
 
 const ownerSchema = v.strictObject({
   environmentId: text(4_096),

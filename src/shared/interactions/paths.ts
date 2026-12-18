@@ -13,6 +13,7 @@
  *   Antwort veraltet und braucht eine neue Bestätigung.
  */
 import * as v from 'valibot'
+import { parsedOr } from '../util/lenient'
 import { sameJson } from './canonical-json'
 import type { CheckpointView } from './checkpoint'
 import { localIdSchema } from './ids'
@@ -69,10 +70,7 @@ const branchOf = (view: CheckpointView, id: string): Branch | undefined =>
 const without = (branches: Branches, id: string): Branches =>
   Object.fromEntries(Object.entries(branches).filter(([key]) => key !== id))
 
-function readDraft(branch: Branch | undefined): AnswerDraft | undefined {
-  const read = v.safeParse(draftSchema, branch?.answers)
-  return read.success ? read.output : undefined
-}
+const readDraft = (branch: Branch | undefined): AnswerDraft | undefined => parsedOr(draftSchema, branch?.answers)
 
 /** Der Entwurf, wenn er zur Frage passt; eine Option, die das Modell nicht mehr hat, zählt als offen. */
 function usableDraft(question: Question, branch: Branch | undefined): AnswerDraft | undefined {
