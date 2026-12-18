@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type {
   ChooseFileResult,
   CreateDesignSystemResult,
+  DeleteDesignSystemReason,
   SetDefaultResult
 } from '../../../shared/contract/studio-design-systems'
 import { emptyDesignSystems, type DesignSystemsSnapshot } from '../../../shared/studio/design-systems-model'
@@ -12,6 +13,7 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
+import { deletePlan } from '../studio/design-system-delete'
 import { designSystemRequest, designSystemStartName, type DesignSystemStartKind } from '../studio/design-system-start'
 import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
@@ -25,7 +27,7 @@ export type DesignSystemAddKind = DesignSystemStartKind | 'import'
 /**
  * Ein Dialog, um den der Abschnitt „Designsysteme“ gebeten hat (design-systems/05).
  * Importieren, Einrichten und Duplizieren zeigt `StudioDesignSystemDialog.vue`
- * (design-systems/06), Löschen Ticket 12. „Aus Beschreibung“ und „Aus dem
+ * (design-systems/06), Löschen `StudioDesignSystemDeleteDialog.vue` (design-systems/12). „Aus Beschreibung“ und „Aus dem
  * Projekt ableiten“ öffnen gleich „Neue Session“.
  */
 export type DesignSystemDialogRequest =
@@ -50,6 +52,9 @@ type ImportSource = { project: string } | { chosen: string }
 
 /** Warum ein Dialog nicht anlegen konnte, als Grund für die Zeile im Dialog. */
 export type CreateFailure = Extract<CreateDesignSystemResult, { reason: string }>['reason'] | 'failed'
+
+/** Warum Löschen nicht ging, als Grund für die Zeile im Dialog. */
+export type DeleteFailure = DeleteDesignSystemReason | 'failed'
 
 /**
  * Die Designsysteme des Studios (design-systems/03): der Stand aus dem Ordner
@@ -162,6 +167,24 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
   /** „Am Ort verknüpfen“ (D13): nur der Verweis, ohne Session. */
   const linkInPlace = (path: string, name: string) => finish(api.studioDesignSystems.link({ ...ids, name, path }))
 
+  /**
+   * „Löschen“ (design-systems/12, D15, D34): hängt die verknüpften Prototypen
+   * auf `target` um (`null`: „Keins“) und entfernt das Designsystem, alles
+   * gegen den gelesenen Stand der Liste. Gut: Der Dialog schließt; sonst der
+   * Grund. Die Session bleibt, nur ihre Zuordnung fällt weg.
+   */
+  async function remove(id: string, target: string | null): Promise<DeleteFailure | undefined> {
+    const { record, affected } = deletePlan(useStudioStore().prototypes, id)
+    const prototypes = affected.map(({ prototype, version }) => ({ prototype, version }))
+    const result = await api.studioDesignSystems.delete({ id, record, target, prototypes }).catch((error: unknown) => {
+      reportError('Designsystem löschen', error)
+      return { reason: 'failed' as const }
+    })
+    if ('reason' in result) return result.reason
+    closeDialog()
+    return undefined
+  }
+
   /** „Andere Datei …“: die Dateiwahl des Systems; abgebrochen `undefined`. */
   async function chooseFile(): Promise<Exclude<ChooseFileResult, { reason: 'cancelled' }> | undefined> {
     const result = await api.studioDesignSystems.chooseFile().catch((error: unknown) => {
@@ -194,6 +217,7 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
     importDesign,
     duplicate,
     linkInPlace,
+    remove,
     chooseFile,
     follow
   }

@@ -83,6 +83,24 @@ export const designSystems = {
     import: 'Als Kopie importieren',
     submit: 'Einrichten'
   },
+  /** „Löschen“ mit Ordner, Session und Umhängen (design-systems/12, D15, D34). */
+  deleteDialog: {
+    title: 'Designsystem löschen',
+    folder: 'Ordner',
+    session: 'Session',
+    move: (n: number) => (n === 1 ? '1 Prototyp umhängen auf' : `${n} Prototypen umhängen auf`),
+    affected: 'Betroffene Prototypen',
+    none: 'Keins',
+    submit: 'Löschen',
+    /** Warum Löschen nicht ging; umgehängte Prototypen bleiben umgehängt. */
+    reasons: {
+      'is-default': 'Erst ein anderes Designsystem als Standard setzen',
+      changed: 'Inzwischen geändert; schon umgehängte Prototypen bleiben umgehängt',
+      locked: 'Eine Datei ist gerade gesperrt; schon umgehängte Prototypen bleiben umgehängt',
+      gone: 'Nicht mehr da',
+      other: 'Nicht gelöscht; schon umgehängte Prototypen bleiben umgehängt'
+    }
+  },
   dialogName: 'Name',
   cancel: 'Abbrechen',
   /** Warum Anlegen, Importieren oder die Dateiwahl nicht ging, als Wort im Dialog. */
