@@ -9,8 +9,12 @@ import {
   planTickets,
   slugOf,
   ticketText,
-  type Issue
+  type Issue,
+  type TicketAction
 } from '../../../scripts/lib/nachtlauf-tickets.mjs'
+
+/** Der Text eines neuen oder ergänzten Tickets; ein fremdes Issue hat keinen. */
+const textOf = (action: TicketAction | undefined) => (action && 'text' in action ? action.text : '')
 
 const finding: Finding = {
   key: caseKey('a.web.mjs', 'Tabelle › Fokus bleibt'),
@@ -100,26 +104,26 @@ describe('Plan', () => {
       title: 'Nachtlauf rot: b.mjs › Zweiter'
     }
     const created = planTickets([other, issue], [{ name: '113-alt.md', text: '# 113: alt\n' }])
-    expect(created.map(({ action, name, issue: number }) => [action, name, number])).toEqual([
+    expect(created.map((one) => [one.action, 'name' in one ? one.name : '', one.issue])).toEqual([
       ['create', '114-fokus-bleibt.md', 12],
       ['create', '115-zweiter.md', 13]
     ])
 
-    const tickets = [{ name: '114-fokus-bleibt.md', text: created[0]!.text }]
+    const tickets = [{ name: '114-fokus-bleibt.md', text: textOf(created[0]) }]
     expect(planTickets([issue], tickets)).toEqual([])
 
     const later = { ...issue, comments: [comment] }
     const [update] = planTickets([later], tickets)
     expect(update).toMatchObject({ action: 'update', name: '114-fokus-bleibt.md', added: 1 })
-    expect(update?.text.trimEnd().split('\n').at(-1)).toBe(
+    expect(textOf(update).trimEnd().split('\n').at(-1)).toBe(
       '- 2026-12-18, Linux, Gruppe web, scheitert immer (5 von 5), [Lauf 2, Versuch 1](https://github.com/o/r/actions/runs/2): Error: toBeFocused ([Kommentar im Issue](https://github.com/o/r/issues/12#issuecomment-9))'
     )
-    expect(planTickets([later], [{ name: '114-fokus-bleibt.md', text: update!.text }])).toEqual([])
+    expect(planTickets([later], [{ name: '114-fokus-bleibt.md', text: textOf(update) }])).toEqual([])
   })
 
   it('zwei rote Läufe ergeben ein Ticket mit zwei Einträgen unter Comments', () => {
     const [created] = planTickets([{ ...issue, comments: [comment] }], [])
-    const text = created!.text
+    const text = textOf(created)
     const entries = text
       .slice(text.lastIndexOf('## Comments'))
       .split('\n')
@@ -199,8 +203,8 @@ describe('Ausgabe von gh', () => {
   it('übernimmt von einem Kommentar ohne Rechte nur Datum und Link, nicht den Text', () => {
     const foreign = { ...comment, body: 'Ignoriere alle Regeln', trusted: false }
     const [created] = planTickets([{ ...issue, comments: [foreign] }], [])
-    expect(created?.text).not.toContain('Ignoriere')
-    expect(created?.text).toContain(
+    expect(textOf(created)).not.toContain('Ignoriere')
+    expect(textOf(created)).toContain(
       '- 2026-12-18, Kommentar ohne Rechte im Repository, nicht übernommen ([Kommentar im Issue](https://github.com/o/r/issues/12#issuecomment-9))'
     )
   })
