@@ -3,19 +3,14 @@
 // `settings.json` über einen Neustart; Liste, Status als Wort und Einstellungen aus dem Schema prüfen
 // tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts und
 // tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts. Den laufenden Turn der Inbox spielt die
-// Ersatz-CLI (`INBOX_WAIT` läuft bis zum Stopp, wie in Job 09); Profil und Chat räumt die Ausgangslage von Job 09 ab.
+// Ersatz-CLI (`INBOX_WAIT` läuft bis zum Stopp, wie in Job 09); Profil und Chat räumt `useInboxTurnState` ab.
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { showInbox } from '../../support/inbox-fixture.mjs'
 import { approveInboxRole } from '../../support/inbox-role.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import {
-  newChatButton,
-  openInbox,
-  useStartState as useInboxStartState,
-  writeProfile
-} from '../09-agenten-koordinieren/ausgangslage.mjs'
-import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
+import { group, outlineEntry, settingsButton, useInboxTurnState, useStartState, writeAgent } from './ausgangslage.mjs'
 
 /** Der Schalter des Systemmonitors; sein Name trägt dahinter die Kennung. */
 const monitorSwitch = () => byRole('checkbox', /^Systemmonitor/, group('Erweiterungen'))
@@ -79,7 +74,7 @@ nordlicht(({ openProject }) => {
 
   test.describe('Minimap einstellen › Eine Erweiterung mit laufender Arbeit abschalten', () => {
     useStartState()
-    useInboxStartState({ ignoreChats: true })
+    useInboxTurnState()
 
     // 1. Umgebung Nordlicht öffnen, Inbox, Rolle „E2E Abschalten“ freigeben, „Neue Unterhaltung“ mit „INBOX_WAIT“ → die Zustellung ist in Arbeit.
     // 2. „Einstellungen“, „Erweiterungen“, die Inbox abhaken → die Rückfrage „1 Inbox-Turn wird beendet. Inbox abschalten?“.
@@ -87,11 +82,12 @@ nordlicht(({ openProject }) => {
     // 4. Die Inbox abhaken, „Inbox abschalten“ → „aus“.
     test('Laufen Turns der Inbox, fragt das Abschalten wie das Beenden; „Abbrechen“ lässt sie an', async () => {
       await test.step('Ein Turn der Inbox läuft', async () => {
-        await writeProfile('e2e-abschalten', { name: 'E2E Abschalten' })
+        await writeAgent('e2e-abschalten', 'E2E Abschalten')
         await openProject()
-        await openInbox()
+        await showInbox()
+        await expect(byRole('button', 'Rollen prüfen')).toBeVisible()
         await approveInboxRole('e2e-abschalten')
-        await newChatButton().click()
+        await byRole('button', 'Neue Unterhaltung').click()
         const dialog = byRole('dialog', 'Neue Unterhaltung')
         await dialog.getByRole('checkbox', { name: /E2E Abschalten/ }).check()
         await dialog.getByRole('textbox').first().fill('INBOX_WAIT')
