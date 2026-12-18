@@ -49,7 +49,7 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
       </button>
     </header>
     <ul class="trust-list">
-      <li v-for="entry in entries" :key="entry.id" :data-extension="entry.id">
+      <li v-for="entry in entries" :key="entry.id" class="trust-row" :data-extension="entry.id">
         <span class="names">
           <span class="name" :lang="name(entry).lang">{{ name(entry).text }}</span>
           <span class="meta">{{ entry.id }} · {{ entry.version }}</span>
@@ -91,7 +91,7 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
   list-style: none;
 }
 
-.trust-list li {
+.trust-row {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -100,7 +100,7 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
   padding: 8px 0;
 }
 
-.trust-list li + li {
+.trust-row + .trust-row {
   border-top: 1px solid var(--line);
 }
 
