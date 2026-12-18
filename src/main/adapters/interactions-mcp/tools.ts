@@ -14,9 +14,9 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   update_interaction:
     'Publish a new full content version of your interaction, based on the version you showed (baseVersion). A changed version needs a new confirmation.',
   wait_for_response:
-    'Wait up to waitMs (at most 30000) for the next released event after afterSequence. Returns the event, or pending with an unchanged cursor. pending does not end the question.',
+    'Wait up to waitMs (at most 30000) for the next released event after afterSequence. Returns the event, or pending with an unchanged cursor. pending does not end the question. Reading confirms nothing: after you processed the event, call get_response with ackThrough set to its sequence, or the user keeps seeing the answer as not delivered.',
   get_response:
-    'Read all released events after afterSequence in order. ackThrough confirms events you processed without gaps.',
+    'Read all released events after afterSequence in order. Always set ackThrough to the last sequence you processed without gaps; only that marks answers as delivered to you.',
   get_state: 'The released state of your interaction: version, revision, state and last sequence.',
   list_interactions: 'Your own visible interactions, optionally by state, one page at a time.',
   close_interaction: 'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.'

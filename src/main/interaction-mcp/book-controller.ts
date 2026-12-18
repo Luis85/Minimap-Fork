@@ -20,6 +20,7 @@ import {
   createInBook,
   EMPTY_BOOK,
   ownInteraction,
+  restoreInBook,
   reviseInBook,
   storeInteraction,
   type Written
@@ -178,7 +179,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     const stored = keeping.restore(environmentId)
     if (!stored) return
     restored.add(environmentId)
-    for (const interaction of stored) if (!book.interactions[interaction.id]) book = storeInteraction(book, interaction)
+    for (const interaction of stored) if (!book.interactions[interaction.id]) book = restoreInBook(book, interaction)
     for (const interaction of stored) expire(book.interactions[interaction.id] ?? interaction)
     schedule()
   }

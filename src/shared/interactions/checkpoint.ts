@@ -107,7 +107,10 @@ const frameSchema = v.strictObject({
   schema: v.optional(v.unknown()),
   expiresAt: v.optional(v.pipe(v.number(), v.safeInteger())),
   events: v.array(v.unknown()),
-  acknowledged: cursorSchema
+  acknowledged: cursorSchema,
+  requestKeys: v.optional(
+    v.pipe(v.array(v.strictObject({ slot: text(16_384), fingerprint: text(64) })), v.maxLength(64))
+  )
 })
 
 /** Die Ereignisse in Folge: Sequenz `n + 1` an Stelle `n`, dieselbe Interaktion, keine spätere Fassung. */
@@ -131,6 +134,7 @@ export function readStoredInteraction(raw: unknown): Interaction | undefined {
     mainAction,
     schema: rawSchema,
     expiresAt,
+    requestKeys,
     content: rawContent,
     events: rawEvents,
     ...rest
@@ -148,6 +152,7 @@ export function readStoredInteraction(raw: unknown): Interaction | undefined {
     content: read.content,
     ...(schema && { schema }),
     ...(expiresAt !== undefined && { expiresAt }),
+    ...(requestKeys && { requestKeys }),
     events
   }
 }

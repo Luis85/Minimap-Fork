@@ -26,6 +26,7 @@ import {
 } from './ids'
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
+import type { StoredRequestKey } from './request-keys'
 
 export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
 export type InteractionState = (typeof INTERACTION_STATES)[number]
@@ -72,6 +73,8 @@ export interface Interaction {
   events: readonly InteractionEvent[]
   /** Bis zu dieser Sequenz hat der Empfänger lückenlos bestätigt; 0: nichts. */
   acknowledged: number
+  /** Die gemerkten requestKeys dieser Interaktion; mit ihr gespeichert, damit sie einen Neustart überdauern. */
+  requestKeys?: readonly StoredRequestKey[]
 }
 
 const choiceContentSchema = v.pipe(

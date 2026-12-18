@@ -26,6 +26,8 @@ import {
   lookupRequest,
   rememberRequest,
   requestFingerprint,
+  requestSlot,
+  restoreRequests,
   type RequestLedger,
   type RequestScope
 } from './request-keys'
@@ -63,6 +65,15 @@ export const storeInteraction = (book: InteractionBook, interaction: Interaction
   interactions: { ...book.interactions, [interaction.id]: interaction }
 })
 
+/** So viele Schlüssel merkt eine Interaktion höchstens; ältere fallen weg. */
+const MAX_REQUEST_KEYS = 32
+
+/** Eine gespeicherte Interaktion im Buch, mit ihren gemerkten Schlüsseln (Neustart). */
+export const restoreInBook = (book: InteractionBook, interaction: Interaction): InteractionBook => ({
+  interactions: { ...book.interactions, [interaction.id]: interaction },
+  requests: restoreRequests(book.requests, interaction.id, interaction.requestKeys ?? [])
+})
+
 /** Eine Wiederholung: der aktuelle Stand der gemerkten Interaktion. */
 function repeatOf(book: InteractionBook, id: InteractionId): Written | Refusal<'conflict'> {
   const interaction = book.interactions[id]
@@ -84,8 +95,11 @@ function once(
   const found = lookupRequest(book.requests, scope, request.requestKey, fingerprint)
   if ('reason' in found) return found
   if (found.kind === 'repeat') return repeatOf(book, found.interactionId)
-  const changed = change()
-  if ('reason' in changed) return changed
+  const result = change()
+  if ('reason' in result) return result
+  const slot = requestSlot(scope, request.requestKey)
+  const keys = [...(result.requestKeys ?? []), { slot, fingerprint }].slice(-MAX_REQUEST_KEYS)
+  const changed: Interaction = { ...result, requestKeys: keys }
   const requests = rememberRequest(book.requests, scope, request.requestKey, fingerprint, changed.id)
   return { book: { ...storeInteraction(book, changed), requests }, interaction: changed, repeated: false }
 }

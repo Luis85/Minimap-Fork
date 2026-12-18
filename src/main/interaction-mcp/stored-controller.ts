@@ -24,7 +24,8 @@ import { createBookController, type BookKeeping } from './book-controller'
 const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
-  levels: ['custom']
+  levels: ['custom'],
+  contentTypes: ['custom']
 }
 
 /** Ein Grund des Speichers als Grund des Vertrags: veraltet bleibt `conflict`, alles andere `unavailable`. */

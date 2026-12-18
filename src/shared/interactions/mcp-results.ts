@@ -61,14 +61,23 @@ export interface ListPage {
 /** So viele Interaktionen hat eine Seite von list_interactions höchstens. */
 export const LIST_PAGE_SIZE = 50
 
-/** Welche Zwecke, Modi und Stufen ein Controller wirklich umsetzt. */
+/** Welche Zwecke, Modi, Stufen und Inhaltstypen (`content.type`) ein Controller wirklich umsetzt. */
 export interface CapabilityScope {
   purposes: readonly Purpose[]
   modes: readonly WaitMode[]
   levels: readonly Level[]
+  contentTypes: readonly string[]
 }
 
-const FULL_SCOPE: CapabilityScope = { purposes: PURPOSES, modes: WAIT_MODES, levels: LEVELS }
+/** Die Inhaltstypen, die der Vertrag selbst prüft: die Auswahlfrage und die Custom-Seite. */
+const CONTENT_TYPES = ['choice', 'custom'] as const
+
+const FULL_SCOPE: CapabilityScope = {
+  purposes: PURPOSES,
+  modes: WAIT_MODES,
+  levels: LEVELS,
+  contentTypes: CONTENT_TYPES
+}
 
 /**
  * get_capabilities: was dieser Server kann, in derselben Form für jeden
@@ -83,6 +92,7 @@ export function interactionCapabilities(scope: CapabilityScope = FULL_SCOPE) {
     purposes: [...scope.purposes],
     modes: [...scope.modes],
     levels: [...scope.levels],
+    contentTypes: [...scope.contentTypes],
     closeReasons: [...CLOSE_REASONS],
     limits: { maxWaitMs: MAX_WAIT_MS, listPageSize: LIST_PAGE_SIZE }
   }
