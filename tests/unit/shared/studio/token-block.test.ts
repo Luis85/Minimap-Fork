@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tokensCss } from '@src/shared/studio/design-tokens'
-import { placeTokenBlock, tokenBlock, tokenBlockInner } from '@src/shared/studio/token-block'
+import { placeTokenBlock, tokenBlock, tokenBlockInner, withoutTokenBlock } from '@src/shared/studio/token-block'
 
 const ds = 'ds-01m9ka00000000000a'
 const other = 'ds-01m9ka00000000000b'
@@ -104,5 +104,19 @@ describe('Token-Block im Prototyp (design-systems/08, D16)', () => {
       reason: 'unclosed-block'
     })
     expect(performance.now() - started).toBeLessThan(2_000)
+  })
+
+  it('ohne Token-Block gleichen sich Fassungen, die nur Minimap am Block änderte', () => {
+    const page = '<!doctype html>\n<html><head>\n  <title>x</title>\n</head><body>a</body></html>\n'
+    const linked = placed(page).text
+    const rewritten = placeTokenBlock(linked, other, older)
+    if ('reason' in rewritten) throw new Error(rewritten.reason)
+    expect(withoutTokenBlock(linked)).toBe(page)
+    expect(withoutTokenBlock(rewritten.text)).toBe(page)
+    expect(withoutTokenBlock(placed('<html><body>b</body></html>').text)).toBe('<html><body>b</body></html>')
+    expect(withoutTokenBlock(placed('<p>c</p>').text)).toBe('<p>c</p>')
+    expect(withoutTokenBlock(linked.replace('a</body>', 'b</body>'))).not.toBe(page)
+    const twice = `${tokenBlock(ds, css)}${tokenBlock(other, css)}`
+    expect(withoutTokenBlock(twice)).toBe(twice)
   })
 })

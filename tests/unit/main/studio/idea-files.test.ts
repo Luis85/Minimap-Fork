@@ -6,6 +6,8 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { absolutePath } from '@src/shared/brands'
 import { ideaHistory, previousIdea, saveIdea } from '@src/main/studio/idea-files'
+import { placeTokenBlock } from '@src/shared/studio/token-block'
+import { readFile } from 'node:fs/promises'
 
 let root: ReturnType<typeof absolutePath>
 beforeEach(async () => {
@@ -103,4 +105,31 @@ it('liest ältere Fassungen ohne Designsystem und speichert die Wahl mit (design
   const history = await ideaHistory(files, root)
   expect(history).toEqual({ versions: expect.arrayContaining([old.version]) })
   expect('versions' in history && history.versions.find(({ id }) => id === next)).not.toHaveProperty('designSystem')
+})
+
+it('ein von Minimap neu geschriebener Token-Block macht den Stand nicht ungültig, jede andere Änderung schon', async () => {
+  const files = environmentFiles
+  const ds = 'ds-01m9ka00000000000a'
+  const page = '<!doctype html>\n<html><head><title>x</title></head><body>Notiz</body></html>\n'
+  const linked = placeTokenBlock(page, ds, ':root { --ds-brand: #111111; }\n')
+  if ('reason' in linked) throw new Error(linked.reason)
+  await saveIdea(files, root, first, { ...request, designSystem: ds }, linked.text, current)
+  const file = join(root, folder, 'index.html')
+  const rewritten = placeTokenBlock(await readFile(file, 'utf8'), ds, ':root { --ds-brand: #222222; }\n')
+  if ('reason' in rewritten) throw new Error(rewritten.reason)
+  await writeFile(file, rewritten.text)
+  expect(await previousIdea(files, root, update)).toEqual({ html: rewritten.text })
+  await writeFile(file, rewritten.text.replace('Notiz', 'Anders'))
+  expect(await previousIdea(files, root, update)).toEqual({ reason: 'missing' })
+})
+
+it('nimmt den Block auch in einem älteren Stand an, dessen Prüfsumme über den Rohtext lief', async () => {
+  const files = environmentFiles
+  const linked = placeTokenBlock(html, 'ds-01m9ka00000000000a', ':root {}\n')
+  if ('reason' in linked) throw new Error(linked.reason)
+  await saveIdea(files, root, first, request, linked.text, current)
+  const meta = join(root, folder, 'version.json')
+  const saved = JSON.parse(await readFile(meta, 'utf8'))
+  await writeFile(meta, JSON.stringify({ ...saved, digest: files.hash.sha256OfText(linked.text) }))
+  expect(await previousIdea(files, root, update)).toEqual({ html: linked.text })
 })

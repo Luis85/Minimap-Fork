@@ -149,3 +149,24 @@ export function placeTokenBlock(html: string, designSystem: string, css: string)
     html.slice(block.inner.end)
   return { text, changed: true }
 }
+
+/**
+ * Die Datei ohne ihren Token-Block und das eine Zeilenende, das Minimap beim
+ * Einfügen mitschrieb (dahinter, sonst davor). Zwei Fassungen, die sich nur
+ * in dem unterscheiden, was Minimap am Block schreibt, ergeben denselben
+ * Text (Prüfsumme gespeicherter Ideen-Stände, design-systems/11). Lässt sich
+ * kein einzelner Block finden, bleibt der Text, wie er ist.
+ */
+export function withoutTokenBlock(html: string): string {
+  const found = findBlocks(html)
+  if ('reason' in found || !found[0]) return html
+  const { mark, inner } = found[0]
+  const start = html.lastIndexOf('<', mark.start)
+  const close = new RegExp(STYLE_CLOSE.source, 'iuy')
+  close.lastIndex = inner.end
+  const end = inner.end + close.exec(html)![0].length
+  const eol = lineEnding(html)
+  if (html.startsWith(eol, end)) return html.slice(0, start) + html.slice(end + eol.length)
+  if (html.slice(0, start).endsWith(eol)) return html.slice(0, start - eol.length) + html.slice(end)
+  return html.slice(0, start) + html.slice(end)
+}
