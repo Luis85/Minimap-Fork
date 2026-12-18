@@ -4,7 +4,8 @@
  * mit der Stelle, an die EnvironmentView das Terminal hängt (`stage`), darüber
  * die Schritte des Aufbaus, darunter die Fußzeile mit den Angaben der Session
  * (`SessionFooter.vue`). EnvironmentView zeigt damit auch die neue Session,
- * deren Start im Terminal der App läuft (`startRequestId`); sie hat noch kein Feld. Klassen wie `hidden` und `current` kommen über `placement`.
+ * deren Start im Terminal der App läuft (`startRequestId`); sie hat noch kein
+ * Feld. Klassen wie `hidden` und `current` kommen über `placement`.
  */
 import { useTemplateRef, type ClassValue } from 'vue'
 import type { Failure } from '../../../../shared/failure'

@@ -48,7 +48,7 @@ Grenzen dazu: Tastatur am Knopf (Enter, Leertaste), Terminal einer Kachel (xterm
 Datei: `subagents-verfolgen.e2e.mjs`
 
 - **Auslöser:** Eine Session startet Subagents oder beendet sie (Dateien von außen: `subagents/agent-*.meta.json`, Transkript).
-- **Ergebnis:** Die Kachel nennt live Zahl und laufende, Namen im Tooltip; die Kopfzeile im Vollbild nennt die Zahl. Das Terminal behält Element und Größe.
+- **Ergebnis:** Die Kachel nennt live Zahl und laufende, Namen im Tooltip; die Fußzeile im Vollbild nennt die Zahl. Das Terminal behält Element und Größe.
 - **Grenzen:** Dateiwächter des Hauptprozesses, IPC, Layout im Fenster.
 
 ### Journey: Kachel und Fußzeile nennen die Subagents live, das Terminal bleibt, wie es war
