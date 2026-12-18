@@ -25,6 +25,7 @@ import { computed, shallowRef, watch } from 'vue'
 import type { Refused } from '../../../shared/file-problem'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { SettingValue } from '../../../shared/extension-api/api'
+import { instanceKeyOf } from '../../../shared/extension-api/discover'
 import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
@@ -143,8 +144,11 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
    * wenn ein Agent eine Erweiterung neu lud (erweiterungen/13).
    */
   function listen(): () => void {
-    const disabled = api.userExtensions.onDisabled(({ id, reason }) => {
-      const manifest = list.value.find((one) => one.id === id)?.manifest
+    const disabled = api.userExtensions.onDisabled(({ id, key, reason }) => {
+      // Nur die Instanz dieses Fensters: Aus einem anderen Ordner betrifft sie es nicht.
+      const shown = list.value.find((one) => one.id === id)
+      if (!shown || instanceKeyOf(shown) !== key) return
+      const { manifest } = shown
       markFailed(id, reason)
       const name = manifest ? localized(nameOf(manifest), currentLanguage()).text : id
       if (reason === 'crashed') useNoticesStore().showNotice(m().extensions.crashNotice(name))

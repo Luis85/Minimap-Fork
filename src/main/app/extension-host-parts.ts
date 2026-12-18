@@ -79,7 +79,8 @@ export function extensionHostParts(options: Options): Disposable &
     parts: async () => (parts ? userExtensions.mainParts() : []),
     disabled: () => settings.get('disabledPlugins'),
     safeMode: parts?.safeMode ?? false,
-    notify: (id, reason) => options.broadcast(userExtensionsContract.disabled, { id, reason }),
+    notify: (key, reason) =>
+      options.broadcast(userExtensionsContract.disabled, { id: key.split('.')[0] ?? key, key, reason }),
     log: options.log
   })
   const tools = createExtensionTools({

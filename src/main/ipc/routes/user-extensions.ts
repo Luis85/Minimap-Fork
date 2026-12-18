@@ -8,7 +8,7 @@
  * Haupt-Teile laufen. `call` reicht einen Aufruf `ext.<id>.<name>` an die Instanz für den Ordner des Fensters.
  */
 import { userExtensions } from '../../../shared/contract/user-extensions'
-import type { UserExtension } from '../../../shared/extension-api/discover'
+import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
 import { channelOf } from '../../../shared/extension-api/own-contract'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -33,10 +33,10 @@ export function routeUserExtensions(
   const folderOf = (sender: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(sender)?.path
   /** Den abgesicherten Start sagt nur das erste Fenster, das fragt, einmal je Lauf (Abnahme 06). */
   let announced = false
-  /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund. */
+  /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund: je Instanz, aus diesem Ordner. */
   const withFailures = (listed: UserExtension[]): UserExtension[] =>
     listed.map((one) => {
-      const reason = one.state.kind === 'ready' ? host.failures().get(one.id) : undefined
+      const reason = one.state.kind === 'ready' ? host.failures().get(instanceKeyOf(one)) : undefined
       return reason ? { ...one, state: { kind: 'failed', reason } } : one
     })
   /** Nach dem Lesen und Vertrauen: Welche Haupt-Teile laufen, gleicht die Aufsicht im Hintergrund ab. */

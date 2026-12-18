@@ -84,6 +84,22 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     expect(handlers.zaehlen).toHaveBeenCalledTimes(1)
   })
 
+  it('vor einem Ereignis-Handler sagt er, wem ein Absturz gälte (enter)', async () => {
+    const heard = vi.fn()
+    const { core, seen } = await hosted({
+      hoerer: {
+        activate: ({ api }: { api: { events: { on(n: string, h: () => void): void } } }) =>
+          api.events.on('environment.opened', heard)
+      },
+      andere: {}
+    })
+    await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere']))
+    const event = { name: 'environment.opened', id: 'b:1', at: 1, payload: { environment: '/projekt' } }
+    core.send('environment.opened', event)
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere', 'enter hoerer']))
+  })
+
   it('auf ping antwortet er mit alive', async () => {
     const { core, seen } = await hosted({})
     core.send(extensionHost.ping.channel, null)

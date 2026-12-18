@@ -146,7 +146,10 @@ describe('Erweiterungs-Host und abgesicherter Start im Fenster (erweiterungen/12
     const store = useUserExtensionsStore()
     await store.load()
     const release = store.listen()
-    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', reason: 'crashed' })
+    // Dieselbe Erweiterung aus dem Ordner eines anderen Fensters betrifft dieses nicht.
+    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', key: 'zaehler.f2', reason: 'crashed' })
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'on' })
+    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', key: 'zaehler', reason: 'crashed' })
     release()
     expect(fakeApi().listeners('userExtensions.disabled')).toBe(0)
     expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'crashed' })

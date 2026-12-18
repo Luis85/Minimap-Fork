@@ -9,14 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { extensionHost as contract } from '@src/shared/contract/extension-host'
 import { SLOW_CONSUMER_EXIT } from '@src/shared/extension-api/host-process'
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
-import { createExtensionHost, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
+import { createExtensionHost, CRASH_LIMIT, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
 import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
 
-const part = (key: string): MainPart => ({
+const part = (key: string, code = `code ${key}`): MainPart => ({
   key,
   id: key.split('.')[0] ?? key,
   manifest: { id: key.split('.')[0] ?? key } as MainPart['manifest'],
-  code: `code ${key}`
+  code
 })
 
 /** Ein Host-Prozess zum Nachspielen: `exit` beendet ihn von selbst, wie ein Absturz. */
@@ -36,14 +36,16 @@ function fakeHosts() {
 }
 
 function supervised(keys: string[], { safeMode = false, disabled = [] as string[] } = {}) {
+  let off = disabled
   const hosts = fakeHosts()
   const notify = vi.fn()
   const log = { error: vi.fn(), info: vi.fn() }
-  let parts = keys.map(part)
+  let parts = keys.map((key) => part(key))
+  let reads = async (): Promise<readonly MainPart[]> => parts
   const host = createExtensionHost({
     start: hosts.start,
-    parts: async () => parts,
-    disabled: () => disabled,
+    parts: () => reads(),
+    disabled: () => off,
     safeMode,
     notify,
     log
@@ -62,7 +64,12 @@ function supervised(keys: string[], { safeMode = false, disabled = [] as string[
     log,
     connect,
     connection: () => connection,
-    setParts: (next: string[]) => void (parts = next.map(part))
+    setParts: (next: string[]) => void (parts = next.map((key) => part(key))),
+    setCode: (key: string, code: string) =>
+      void (parts = parts.map((one) => (one.key === key ? part(key, code) : one))),
+    setDisabled: (next: string[]) => void (off = next),
+    /** Die Haupt-Teile liefert ab jetzt `read`, etwa ein Versprechen, das der Test später erfüllt. */
+    setRead: (read: () => Promise<readonly MainPart[]>) => void (reads = read)
   }
 }
 
@@ -124,6 +131,35 @@ describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)
     expect((await host.parts()).map(({ key }) => key)).toEqual(['zaehler'])
   })
 
+  it('je Instanz: Stürzt team.f1 zweimal ab, läuft team.f2 aus einem anderen Ordner weiter', async () => {
+    const { host, hosts, notify } = supervised(['team.f1', 'team.f2'])
+    await host.refresh()
+    for (const index of [0, 1]) {
+      host.enter('team.f1')
+      hosts.started[index]?.exit(1)
+      await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(index + 2))
+    }
+    expect(notify).toHaveBeenCalledWith('team.f1', 'crashed')
+    expect(host.failures()).toEqual(new Map([['team.f1', 'crashed']]))
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['team.f2'])
+  })
+
+  it(`Abstürze zählen nur innerhalb von ${CRASH_LIMIT.withinMs} ms: zwei weit auseinander schalten nichts ab`, async () => {
+    const { host, hosts, notify } = supervised(['zaehler'])
+    await host.refresh()
+    host.enter('zaehler')
+    hosts.started[0]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(2))
+    await vi.advanceTimersByTimeAsync(CRASH_LIMIT.withinMs + 1)
+    host.enter('zaehler')
+    hosts.started[1]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(3))
+    expect(notify).not.toHaveBeenCalled()
+    host.enter('zaehler')
+    hosts.started[2]?.exit(1)
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('zaehler', 'crashed'))
+  })
+
   it('ohne Erweiterung, der es galt, gilt der zweite Absturz allen dieses Hosts', async () => {
     const { host, hosts, notify } = supervised(['a', 'b'])
     await host.refresh()
@@ -165,6 +201,58 @@ describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)
     await vi.advanceTimersByTimeAsync(HOST_TIMING.aliveMs + HOST_TIMING.pingMs)
     expect(hosts.started[0]?.dispose).toHaveBeenCalled()
     expect(hosts.start).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Ein Fehlschlag gilt, bis sich etwas ändert (erweiterungen/12, 13)', () => {
+  /** Eine Erweiterung, die nicht lud: Sie steht nicht mehr in der Menge. */
+  async function failedOnce() {
+    const made = supervised(['zaehler'])
+    await made.host.refresh()
+    made.host.failed('zaehler', 'load-failed')
+    await made.host.refresh()
+    expect(await made.host.parts()).toEqual([])
+    return made
+  }
+  const running = async (host: ReturnType<typeof supervised>['host']) => (await host.parts()).map(({ key }) => key)
+
+  it('aus und wieder ein versucht es neu', async () => {
+    const { host, setDisabled } = await failedOnce()
+    setDisabled(['zaehler'])
+    await host.refresh()
+    setDisabled([])
+    await host.refresh()
+    expect(await running(host)).toEqual(['zaehler'])
+    expect(host.failures().size).toBe(0)
+  })
+
+  it('neuer Code (anderer Hash) versucht es neu', async () => {
+    const { host, setCode } = await failedOnce()
+    setCode('zaehler', 'code nach dem Bau')
+    await host.refresh()
+    expect(await running(host)).toEqual(['zaehler'])
+  })
+
+  it('Neuladen (Entwicklermodus, reload_extension) versucht es neu, für jede Instanz der Erweiterung', async () => {
+    const { host } = await failedOnce()
+    host.forget('zaehler')
+    await host.refresh()
+    expect(await running(host)).toEqual(['zaehler'])
+  })
+})
+
+describe('Abgleich der Reihe nach (erweiterungen/12)', () => {
+  it('ein älterer Abgleich, der später fertig wird, überschreibt keinen neueren', async () => {
+    const { host, hosts, setRead } = supervised([])
+    let finishOld: (parts: readonly MainPart[]) => void = () => {}
+    setRead(() => new Promise((resolve) => (finishOld = resolve)))
+    const older = host.refresh()
+    setRead(async () => [part('neu')])
+    const newer = host.refresh()
+    finishOld([part('alt')])
+    await Promise.all([older, newer])
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['neu'])
+    expect(hosts.started.at(-1)?.dispose).not.toHaveBeenCalled()
   })
 })
 

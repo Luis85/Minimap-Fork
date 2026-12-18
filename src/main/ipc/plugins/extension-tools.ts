@@ -19,7 +19,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { environment } from '../../../shared/contract/events/define'
-import type { UserExtension } from '../../../shared/extension-api/discover'
+import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
 import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { ownEventCatalog } from '../../../shared/extension-tools/catalog'
 import {
@@ -48,7 +48,7 @@ interface Options {
     readyManifests(): ExtensionManifest[]
   }
   /** Die Aufsicht des Erweiterungs-Hosts (`ExtensionHost`). */
-  supervisor: { failures(): ReadonlyMap<string, FailureReason>; refresh(): Promise<void> }
+  supervisor: { failures(): ReadonlyMap<string, FailureReason>; refresh(): Promise<void>; forget(id: string): void }
   /** Der Entwicklungsordner, den der Nutzer im Entwicklermodus wählte (erweiterungen/13); ohne keiner. */
   developmentFolder(): AbsolutePath | undefined
   /** Nach `reload`: Die Fenster lesen die Liste neu und laden das Renderer-Bündel frisch (erweiterungen/13). */
@@ -103,7 +103,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
     const listed = await options.extensions.list(grant.environment)
     const found = listed.find(({ id, place }) => id === grant.target.id && place === grant.target.place)
     if (!found) return { reason: 'not-found' }
-    const failure = found.state.kind === 'ready' ? options.supervisor.failures().get(found.id) : undefined
+    const failure = found.state.kind === 'ready' ? options.supervisor.failures().get(instanceKeyOf(found)) : undefined
     const state = failure ? { kind: 'failed', reason: failure } : found.state
     return { ok: true, result: { id: found.id, place: found.place, state } }
   }
@@ -118,6 +118,8 @@ export function createExtensionTools(options: Options): ExtensionTools {
     // Genau der Ordner dieser Erweiterung (erweiterungen/13), nie ein Ordner darüber.
     if (!development || !samePath(development, folderOf(grant), platform)) return { reason: 'not-development-folder' }
     if (read.output.op === 'reload') {
+      // Neu laden versucht es neu: Ein Fehlschlag von vorher gilt nicht mehr (erweiterungen/13).
+      options.supervisor.forget(grant.target.id)
       const status = await statusOf(grant)
       await options.supervisor.refresh()
       options.reloaded?.(grant.target.id)

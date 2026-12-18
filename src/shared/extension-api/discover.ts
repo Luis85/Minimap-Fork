@@ -56,6 +56,13 @@ export interface UserExtension {
   readonly development?: true
 }
 
+/**
+ * Die Kennung einer Instanz (erweiterungen/11, 12): `<id>` aus den Nutzerdaten, `<id>.<scope>` aus einem vertrauten
+ * Ordner, wie die Adresse ihrer Dateien. Fehlschläge des Erweiterungs-Hosts gelten je Instanz.
+ */
+export const instanceKeyOf = ({ id, scope }: { readonly id: string; readonly scope?: string | undefined }): string =>
+  scope ? `${id}.${scope}` : id
+
 interface Rules {
   /** Die IDs der Kern-Erweiterungen. */
   readonly reserved: readonly string[]

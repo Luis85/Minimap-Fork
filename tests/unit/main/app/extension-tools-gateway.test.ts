@@ -44,7 +44,7 @@ function gateway(development: string | undefined) {
       list: async () => [{ id: 'zaehler', place: 'folder', state: { kind: 'untrusted', change: 'new' } }],
       readyManifests: () => []
     },
-    supervisor: { failures: () => new Map(), refresh },
+    supervisor: { failures: () => new Map(), refresh, forget: () => {} },
     developmentFolder: () => (development === undefined ? undefined : absolutePath(development)),
     platform: process.platform === 'win32' ? 'win32' : 'posix'
   })

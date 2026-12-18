@@ -33,7 +33,11 @@ export function extensionEventsOf(
   const { userExtensions, extensionHost: host } = parts
   const off = (id: string) =>
     host.safeMode || parts.settings.get('disabledPlugins').includes(id) || host.failures().has(id)
-  const inHost = async (id: string) => (await host.parts()).find((part) => part.id === id)?.manifest
+  /** Im Host die Instanz, die er hat, solange die Aufsicht sie nicht abschaltete (je Instanz). */
+  const inHost = async (id: string) => {
+    const part = (await host.parts()).find((one) => one.id === id)
+    return part && !host.failures().has(part.key) ? part.manifest : undefined
+  }
   const inWindow = (sender: Connection, id: string) =>
     userExtensions.manifestOf(id, registry.environmentOf(sender)?.path)
   const forSender = (sender: Connection, id: string) => {

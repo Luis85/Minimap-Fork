@@ -69,7 +69,12 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     }
     const made = createExtensionApi(
       core,
-      { id: read.manifest.id, settings: read.manifest.settings, uses: read.manifest.uses },
+      {
+        id: read.manifest.id,
+        settings: read.manifest.settings,
+        uses: read.manifest.uses,
+        enter: () => area.enter({ key: part.key })
+      },
       repeat
     )
     const extension = lazyExtension(() => load(part), made.api)

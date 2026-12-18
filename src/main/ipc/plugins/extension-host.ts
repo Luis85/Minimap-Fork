@@ -27,6 +27,12 @@ import type { MainPart } from './user-extensions'
 /** Fristen: Lebenszeichen erfragen, darauf warten, auf eine Antwort warten. */
 export const HOST_TIMING = { pingMs: 5_000, aliveMs: 10_000, callMs: 30_000 } as const
 
+/**
+ * So viele Abstürze innerhalb dieser Zeit schalten ab (Q23: einmal neu starten, beim zweiten abschalten). Liegen sie
+ * weiter auseinander, startet der Host jedes Mal neu: Ein seltener Absturz nach Stunden ist kein kaputter Code.
+ */
+export const CRASH_LIMIT = { crashes: 2, withinMs: 60_000 } as const
+
 type Answer = { readonly output: unknown } | { readonly reason: CallReason }
 
 /** Ein laufender Host-Prozess, wie der Adapter ihn gibt (`HostHandle` in `adapters/electron/extension-host-port.ts`). */
@@ -43,8 +49,8 @@ interface Options {
   /** Die abgeschalteten Erweiterungen (Einstellung `disabledPlugins`). */
   disabled(): readonly string[]
   safeMode: boolean
-  /** Meldet dem Fenster leise, dass eine Erweiterung mit Grund abgeschaltet ist. */
-  notify(id: string, reason: FailureReason): void
+  /** Meldet dem Fenster leise, dass eine Instanz (`<id>` oder `<id>.<scope>`) mit Grund abgeschaltet ist. */
+  notify(key: string, reason: FailureReason): void
   log: Pick<Logger, 'error' | 'info'>
 }
 
@@ -54,8 +60,10 @@ export interface ExtensionHost extends Disposable {
   refresh(): Promise<void>
   /** Eine Verbindung hat ihr `welcome` bekommen; die des Hosts nimmt die Aufsicht. */
   opened(connection: Connection): void
-  /** Die Erweiterungen, die die Aufsicht in diesem Lauf abschaltete, mit Grund. */
+  /** Die Instanzen (`<id>` oder `<id>.<scope>`), die die Aufsicht in diesem Lauf abschaltete, mit Grund. */
   failures(): ReadonlyMap<string, FailureReason>
+  /** Vergisst die Fehlschläge jeder Instanz von `id`: Neu laden im Entwicklermodus versucht es neu (erweiterungen/13). */
+  forget(id: string): void
   /** Was der Host startet. */
   parts(): Promise<readonly MainPart[]>
   enter(key: string): void
@@ -70,13 +78,20 @@ const notRunning = { reason: 'not-running' } as const
 const signature = (parts: readonly MainPart[]) => parts.map(({ key, code }) => `${key}\n${code}`).join('\0')
 const idOf = (key: string) => key.split('.')[0] ?? key
 
+/** Ein Fehlschlag einer Instanz, mit dem Code, der scheiterte: Neuer Code versucht es neu. */
+interface Failure {
+  readonly reason: FailureReason
+  readonly code: string | undefined
+}
+
 export function createExtensionHost(options: Options): ExtensionHost {
   const { log, safeMode } = options
-  const failures = new Map<string, FailureReason>()
+  const failures = new Map<string, Failure>()
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
   let current: { handle: Disposable; parts: readonly MainPart[] } | undefined
   let connection: Connection | undefined
-  let crashes = 0
+  /** Wann der Host zuletzt abstürzte, nur die innerhalb von `CRASH_LIMIT.withinMs`. */
+  let crashes: number[] = []
   let lastEntered: string | undefined
   let nextCall = 0
   let pinger: ReturnType<typeof setInterval> | undefined
@@ -100,10 +115,31 @@ export function createExtensionHost(options: Options): ExtensionHost {
     settleAll()
   }
 
+  /** Schaltet die Instanz `key` ab, mit Grund und dem Code, der scheiterte; das Fenster erfährt es leise. */
+  function fail(key: string, reason: FailureReason): void {
+    failures.set(key, { reason, code: current?.parts.find((one) => one.key === key)?.code })
+    options.notify(key, reason)
+  }
+
   async function wanted(): Promise<readonly MainPart[]> {
     if (safeMode || disposed) return []
     const off = new Set(options.disabled())
-    return (await options.parts()).filter(({ id }) => !off.has(id) && !failures.has(id))
+    const parts = await options.parts()
+    // Aus und wieder ein, oder neuer Code (anderer Hash): Der Fehlschlag gilt nicht mehr.
+    for (const [key, { code }] of failures) {
+      const now = parts.find((one) => one.key === key)
+      if (off.has(idOf(key)) || (now && code !== undefined && now.code !== code)) failures.delete(key)
+    }
+    return parts.filter(({ id, key }) => !off.has(id) && !failures.has(key))
+  }
+
+  /** Zählt einen Absturz; `true`, wenn es `CRASH_LIMIT.crashes` innerhalb von `CRASH_LIMIT.withinMs` sind. */
+  function tooOften(): boolean {
+    const now = Date.now()
+    crashes = [...crashes.filter((at) => now - at < CRASH_LIMIT.withinMs), now]
+    if (crashes.length < CRASH_LIMIT.crashes) return false
+    crashes = []
+    return true
   }
 
   function start(parts: readonly MainPart[]): void {
@@ -123,21 +159,37 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const parts = current?.parts ?? []
     const blamed = lastEntered
     stop()
-    if (!harmless && ++crashes >= 2) {
-      crashes = 0
-      for (const id of new Set(blamed ? [idOf(blamed)] : parts.map(({ id: one }) => one))) {
-        failures.set(id, 'crashed')
-        options.notify(id, 'crashed')
+    if (!harmless && tooOften()) {
+      for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) {
+        failures.set(key, { reason: 'crashed', code })
+        options.notify(key, 'crashed')
       }
     }
     await refresh()
   }
 
-  async function refresh(): Promise<void> {
+  async function apply(): Promise<void> {
     const parts = await wanted()
+    if (disposed) return
     if (current && signature(current.parts) === signature(parts)) return
     stop()
     if (parts.length > 0) start(parts)
+  }
+
+  /** Ein Abgleich nach dem anderen; wer während eines Abgleichs fragt, bekommt einen danach (mit neuem Stand). */
+  let applying: Promise<void> | undefined
+  let queued: Promise<void> | undefined
+  function refresh(): Promise<void> {
+    if (queued) return queued
+    if (!applying) {
+      applying = apply().finally(() => (applying = undefined))
+      return applying
+    }
+    queued = applying.then(() => {
+      queued = undefined
+      return refresh()
+    })
+    return queued
   }
 
   function watch(): void {
@@ -163,16 +215,15 @@ export function createExtensionHost(options: Options): ExtensionHost {
       connection = opened
       watch()
     },
-    failures: () => failures,
+    failures: () => new Map([...failures].map(([key, { reason }]) => [key, reason])),
+    forget(id) {
+      for (const key of [...failures.keys()]) if (idOf(key) === id) failures.delete(key)
+    },
     parts: async () => current?.parts ?? [],
     enter(key) {
       lastEntered = key
     },
-    failed(key, reason) {
-      const id = idOf(key)
-      failures.set(id, reason)
-      options.notify(id, reason)
-    },
+    failed: fail,
     reply(call, answer) {
       const waiting = pending.get(call)
       if (!waiting) return

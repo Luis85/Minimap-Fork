@@ -73,9 +73,16 @@ export const userExtensions = {
    * Jedes Fenster liest die Liste neu und lädt ihr Renderer-Bündel beim nächsten Gebrauch frisch.
    */
   reloaded: event('user-extensions.reloaded', v.object({ id: v.pipe(v.string(), v.maxLength(200)) })),
-  /** Der Kern hat eine Erweiterung mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise. */
+  /**
+   * Der Kern hat eine Instanz mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise, wenn es
+   * diese Instanz zeigt (`key`: `<id>` oder `<id>.<scope>`, `instanceKeyOf`).
+   */
   disabled: event(
     'user-extensions.disabled',
-    v.object({ id: v.pipe(v.string(), v.maxLength(200)), reason: v.picklist(FAILURE_REASONS) })
+    v.object({
+      id: v.pipe(v.string(), v.maxLength(200)),
+      key: v.pipe(v.string(), v.maxLength(200)),
+      reason: v.picklist(FAILURE_REASONS)
+    })
   )
 }

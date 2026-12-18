@@ -35,6 +35,7 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
   const listed: UserExtension[] = options.listed ?? [{ id: 'zaehler', place: 'folder', state: { kind: 'ready' } }]
   const list = vi.fn(async (_environment?: AbsolutePath) => listed)
   const refresh = vi.fn(async () => {})
+  const forget = vi.fn()
   const reloaded = vi.fn()
   let tokens = 0
   const tools = createExtensionTools({
@@ -42,14 +43,14 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
     appData,
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list, readyManifests: () => [manifest] },
-    supervisor: { failures: () => new Map([['kaputt', 'crashed' as const]]), refresh },
+    supervisor: { failures: () => new Map([['kaputt', 'crashed' as const]]), refresh, forget },
     developmentFolder: () => options.development,
     reloaded,
     platform: 'posix',
     token: () => `token-${++tokens}`
   })
   const ask = async (message: object) => host.connect().send(message)
-  return { host, appData, tools, list, refresh, reloaded, ask }
+  return { host, appData, tools, list, refresh, forget, reloaded, ask }
 }
 
 const grantOf = (host: ReturnType<typeof fakeStudioToolHost>, key: string) =>
@@ -86,7 +87,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
       appData: memoryAppData().appData,
       userFolder: absolutePath('C:\\Daten\\extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
-      supervisor: { failures: () => new Map(), refresh: async () => {} },
+      supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
       developmentFolder: () => undefined,
       platform: 'win32'
     })
@@ -103,7 +104,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
       appData: fakeAppData(),
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
-      supervisor: { failures: () => new Map(), refresh: async () => {} },
+      supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
       developmentFolder: () => undefined,
       platform: 'posix'
     })
@@ -121,7 +122,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
       appData: first.appData,
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
-      supervisor: { failures: () => new Map(), refresh: async () => {} },
+      supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
       developmentFolder: () => undefined,
       platform: 'posix',
       token: () => 'neu'
@@ -184,12 +185,13 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
   })
 
   it('Neuladen liest die Liste neu, gleicht den Erweiterungs-Host ab und sagt es den Fenstern (erweiterungen/13)', async () => {
-    const { tools, ask, list, refresh, reloaded } = setup({ development: zaehler })
+    const { tools, ask, list, refresh, forget, reloaded } = setup({ development: zaehler })
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await ask({ token: 'token-1', op: 'reload' })).toMatchObject({ ok: true, result: { id: 'zaehler' } })
     expect(list).toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledOnce()
     expect(reloaded).toHaveBeenCalledWith('zaehler')
+    expect(forget).toHaveBeenCalledWith('zaehler')
   })
 
   it('außerhalb des Entwicklungsordners erfährt kein Fenster etwas', async () => {

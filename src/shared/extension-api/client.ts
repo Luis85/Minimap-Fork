@@ -53,6 +53,8 @@ interface Options {
    * (`{ output }` oder `{ reason }`). Ohne ihn, etwa im Haupt-Teil selbst, ist jeder Aufruf `not-running`.
    */
   readonly call?: (channel: string, input: unknown) => Promise<unknown>
+  /** Vor jedem Ereignis-Handler der Erweiterung: Im Erweiterungs-Host sagt er dem Kern, wem ein Absturz gälte. */
+  readonly enter?: () => void
 }
 
 /** Die Antwort des Kerns auf `user-extensions.call`, gelesen wie alles Fremde. */
@@ -149,8 +151,10 @@ export function createExtensionApi(
     return owner === undefined || owner === extension || (options.uses ?? []).includes(owner)
   }
   const on = (name: string, handler: (event: never) => void): Unsubscribe => {
+    const { enter } = options
+    const entered = enter ? (event: never) => (enter(), handler(event)) : handler
     if (visible(name))
-      return own((client.events.on as (n: string, h: (event: never) => void) => Unsubscribe)(name, handler))
+      return own((client.events.on as (n: string, h: (event: never) => void) => Unsubscribe)(name, entered))
     api.logger.warn(`events.on ${name}: ${ownerOf(name)?.id ?? ''} steht nicht in uses`)
     return () => {}
   }
