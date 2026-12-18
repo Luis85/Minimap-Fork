@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 07: Native Sessions in der Erweiterungs-API bauen
 
 **What to build:** `sessions.list` und `sessions.status` der Erweiterungs-API führen native Sessions (Claude und Codex) mit `status`, `title`, `kind`, `provider` und, für native Einträge, `lastRun`. Jede Kennung, die eine Erweiterung in `session.*` sieht, lässt sich damit nachschlagen.
@@ -14,27 +17,40 @@ Stellen: Vertrag `src/shared/contract/extension-api.ts` (`SESSION_WORDS` :45, An
 
 ## Abnahmekriterien
 
-- [ ] `sessions.list` führt native Sessions beider Anbieter, Claude und Codex, aus dem Register der nativen Sessions, der Umgebung zugeordnet nach derselben Regel wie `environment` in `session.*`. Eine Session einer anderen Umgebung fehlt.
+- [x] `sessions.list` führt native Sessions beider Anbieter, Claude und Codex, aus dem Register der nativen Sessions, der Umgebung zugeordnet nach derselben Regel wie `environment` in `session.*`. Eine Session einer anderen Umgebung fehlt.
   - Prüfung: critical · Unit-Test der Route mit je einer nativen Claude- und Codex-Session in zwei Umgebungen · manual
-- [ ] `status` jedes nativen Eintrags nutzt die Wörter der App (`needs-you`, `free`, `running`, `ended`, bei unklarem Ende `unknown`); kein neues Wort in `SESSION_WORDS`.
+  - Beleg: `extensionSessions` in `src/main/ipc/routes/extension-api-sessions.ts` liest `nativeSessions.overview.list(environment)` und `nativeSessions.list(environment)`, beide filtern nach `entry.environment` wie `watchNative` in `session.*`. `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, „führt native Sessions beider Anbieter je Umgebung …“.
+- [x] `status` jedes nativen Eintrags nutzt die Wörter der App (`needs-you`, `free`, `running`, `ended`, bei unklarem Ende `unknown`); kein neues Wort in `SESSION_WORDS`.
   - Prüfung: standard · Unit-Test je Wort, gegen `native-overview.ts` · manual
-- [ ] Jeder Eintrag, auch der einer CLI-Session, trägt `kind` (`cli` oder `native`) und `provider`; CLI-Einträge haben immer `provider: 'claude'`.
+  - Beleg: Status aus der echten Zusammenfassung `nativeOverview` (Fake `nativeRegister` in `tests/fakes/native-entry.ts`), ohne Status `unknown`; `SESSION_WORDS` unverändert. `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, `it.each` „Status … heißt …“ für `free`, `running`, `needs-you`, `ended`, `unknown`.
+- [x] Jeder Eintrag, auch der einer CLI-Session, trägt `kind` (`cli` oder `native`) und `provider`; CLI-Einträge haben immer `provider: 'claude'`.
   - Prüfung: standard · Unit-Test der Route und Typtest von `SessionInfo` · manual
-- [ ] Native Einträge tragen `title`. Archivierte native Sessions fehlen in der Liste.
+  - Beleg: Vertrag `sessionEntry` (`v.variant('kind', …)`, CLI `provider: v.literal('claude')`) in `src/shared/contract/extension-api.ts`; `SessionInfo = CliSessionInfo | NativeSessionInfo` in `src/shared/extension-api/api.ts`, an den Vertrag gebunden über `list: listSessions` in `client.ts` (`tsc -p tsconfig.node.json` grün). `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, „jeder Eintrag trägt kind und provider …“; angepasst `extension-api.test.ts`.
+- [x] Native Einträge tragen `title`. Archivierte native Sessions fehlen in der Liste.
   - Prüfung: standard · Unit-Test mit einer archivierten und einer offenen Session · manual
-- [ ] Native Einträge tragen `lastRun: { result, reason? }` mit `result` aus `completed`, `interrupted`, `failed`, `unknown`; `reason` steht nur bei `failed` und ist das Wort aus `nativeReason` unverändert. Kein Text, keine Dauer, keine Zahl (ADR 0027). Eine Session ohne Lauf hat kein `lastRun`.
+  - Beleg: `title` aus der Zusammenfassung (`entry.title` oder erste Eingabe, wie in der App); `archived` gefiltert. `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, „native Einträge tragen title; archivierte native Sessions fehlen“ (die Zusammenfassung kennt heute kein Archiv für native Sessions, der Test setzt es im Register-Fake).
+- [x] Native Einträge tragen `lastRun: { result, reason? }` mit `result` aus `completed`, `interrupted`, `failed`, `unknown`; `reason` steht nur bei `failed` und ist das Wort aus `nativeReason` unverändert. Kein Text, keine Dauer, keine Zahl (ADR 0027). Eine Session ohne Lauf hat kein `lastRun`.
   - Prüfung: critical · Unit-Test je Ergebnis; Review: kein Inhalt in der Antwort · manual
-- [ ] Sessions, die einer Erweiterung gehören (`pluginSessions`, etwa die Inbox), bleiben verborgen; es kommt kein neues Recht dazu.
+  - Beleg: `lastRunOf` gibt nur `result` und bei `failed` `reason` (Vertrag: Union, `reason: nativeReason`). `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, `it.each` „lastRun … Grund nur bei failed“ (prüft auch die Schlüssel) und „ohne Lauf kein lastRun …“ (Eintrag genau `id`, `kind`, `provider`, `status`).
+- [x] Sessions, die einer Erweiterung gehören (`pluginSessions`, etwa die Inbox), bleiben verborgen; es kommt kein neues Recht dazu.
   - Prüfung: standard · Unit-Test der Route mit einer Session der Erweiterung; Rechtetest unverändert grün · manual
-- [ ] Eine native Claude-Kennung steht genau einmal in der Liste, als `kind: 'native'`, auch wenn `claude agents` sie zugleich als CLI-Session listet (Q11).
+  - Beleg: `ownSessions` aus `contributions.ownSessions` (`extension-api-parts.ts`) filtert CLI und native Einträge. `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, „Sessions einer Erweiterung bleiben verborgen …“; `clients`/`reads` am Eintrag unverändert, `tests/unit/shared/contract` und `tests/unit/main/ipc` grün.
+- [x] Eine native Claude-Kennung steht genau einmal in der Liste, als `kind: 'native'`, auch wenn `claude agents` sie zugleich als CLI-Session listet (Q11).
   - Prüfung: critical · Unit-Test mit einer Kennung in beiden Quellen · manual
-- [ ] `client.sessions.status(id)` antwortet für eine native Kennung mit ihrem Status, nicht mit `unknown`; für eine unbekannte Kennung bleibt es `unknown`.
+  - Beleg: CLI-Einträge mit einer Kennung aus dem Register fallen weg (zusätzlich zu `hiddenSessionIds` in `sessions.ts`). `tests/unit/main/ipc/routes/extension-api-sessions.test.ts`, „eine native Claude-Kennung, die auch claude agents listet, steht genau einmal da …“.
+- [x] `client.sessions.status(id)` antwortet für eine native Kennung mit ihrem Status, nicht mit `unknown`; für eine unbekannte Kennung bleibt es `unknown`.
   - Prüfung: standard · Unit-Test des Clients · manual
-- [ ] Der Weg läuft über den echten Router: Anfrage `extension-api.sessions` mit einer nativen Session im Register liefert den Eintrag samt `lastRun`.
+  - Beleg: `tests/unit/shared/extension-api/client.test.ts`, „Sessions: status einer nativen Kennung kommt aus der Liste …“; über den Router im Rundlauf (nächstes Kriterium).
+- [x] Der Weg läuft über den echten Router: Anfrage `extension-api.sessions` mit einer nativen Session im Register liefert den Eintrag samt `lastRun`.
   - Prüfung: standard · Rundlauf-Test über den echten Router (neben `events-round-trip.test.ts`) · manual
-- [ ] Doku: `docs/erweiterungs-api.md` (Zeile `sessions`) sagt nicht mehr, native Sessions fehlten, und nennt die neuen Felder; `docs/breaking-changes.md` hat den Eintrag (additiv, Weg: keiner nötig); `docs/ereignisse.md`: Verweise auf „Grund nur in der App“ sind berichtigt; das Typenpaket ist neu geschrieben; der Text von `describe_api`, falls er Felder der Sitzungen nennt, ebenso.
+  - Beleg: `tests/unit/main/ipc/extension-api-sessions-round-trip.test.ts`: `createExtensionApi` auf `createApi` über Rahmen und MessagePort, `router.serve` mit `routeExtensionApi`; liefert den nativen Eintrag samt `lastRun: { result: 'failed', reason: 'connection-lost' }`, `status` = `ended`.
+- [x] Doku: `docs/erweiterungs-api.md` (Zeile `sessions`) sagt nicht mehr, native Sessions fehlten, und nennt die neuen Felder; `docs/breaking-changes.md` hat den Eintrag (additiv, Weg: keiner nötig); `docs/ereignisse.md`: Verweise auf „Grund nur in der App“ sind berichtigt; das Typenpaket ist neu geschrieben; der Text von `describe_api`, falls er Felder der Sitzungen nennt, ebenso.
   - Prüfung: standard · `typenpaket.test.ts` und die Doku-Tests grün; `grep` nach „nur in der App“ ohne Treffer in den genannten Dateien · manual
-- [ ] Eine Journey, die `sessions.list` der Erweiterungs-API schon abdeckt, prüft auch einen nativen Eintrag; gibt es keine, entsteht kein neuer E2E-Fall (Q18).
+  - Beleg: `docs/erweiterungs-api.md` Zeile `sessions`, neuer Eintrag in `docs/breaking-changes.md` (und der von 03 berichtigt), `docs/ereignisse.md` Zeile `session.run-finished`, `describe_api`-Text in `src/shared/extension-tools/api-surface.ts`; Typenpaket neu geschrieben (neu: `types/shared/sessions/native-values.d.ts` für `NativeReason`). `typenpaket` grün; `grep` nach „nur in der App“ und „bleibt in der App“ ohne Treffer.
+- [x] Eine Journey, die `sessions.list` der Erweiterungs-API schon abdeckt, prüft auch einen nativen Eintrag; gibt es keine, entsteht kein neuer E2E-Fall (Q18).
   - Prüfung: review · Der Schreiber nennt unter `## Comments`, ob es eine solche Journey gibt · manual
+  - Beleg: Keine Journey ruft `sessions.list` der Erweiterungs-API; die Treffer unter `tests/e2e/` (`09-agenten-koordinieren`, `12-nichts-verlieren`, `support/nordlicht.mjs`, `eigenschaften/protokoll-und-diagnose`) nutzen `window.minimap.sessions.list` der App. Kein neuer E2E-Fall (Q18).
 
 ## Comments
+
+- 2026-12-18: Gebaut auf Branch `docs/native-ereignisse` (PR #116). Neues Modul `src/main/ipc/routes/extension-api-sessions.ts` (`extensionSessions`): CLI-Einträge aus `environmentList`, native aus `nativeSessions.overview.list` (Status, Titel, Archiv wie in der App) und `nativeSessions.list` (Anbieter, `lastRun`); Reihenfolge CLI vor nativ. Verdrahtet in `extension-api-parts.ts` (`nativeSessions`, `contributions.ownSessions`; dafür `ownSessions` im `Pick` von `RouteDependencies.contributions`). Keine Journey deckt `sessions.list` der Erweiterungs-API ab, darum kein E2E. Checks: Unit-Tests `tests/unit/main/{ipc,sessions,app,adapters/extension-tools}`, `tests/unit/shared/{contract,extension-api,extension-tools}` grün (2696 Tests, 5 übersprungen); `tsc -p tsconfig.node.json` ohne Fehler; Web-Seite mit eingegrenzter tsconfig (nur der bekannte Fehler `window.minimap` außerhalb des Umfangs); oxlint, ESLint und oxfmt auf den geänderten Dateien sauber; Lint-Tests `typenpaket`, `feste-texte`, `grenzen`, `ergebnisformen` (Typ heißt darum `RunOutcome`, nicht `RunResult`), `marken-an-raendern`, `kein-zustand-auf-modulebene`, `ereignisse-des-kerns`, `erweiterungs-host`, `zone-der-erweiterungen` grün; `npm run quality:change -- --base 52213db23` ohne Befund. Nicht gelaufen: `npm run check`, E2E, CI.
