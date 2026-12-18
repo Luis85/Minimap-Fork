@@ -6,6 +6,7 @@ import { contract } from '@src/shared/contract'
 import type { WorkContextSummary } from '@src/shared/work-contexts/model'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
+import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useWorkContextLifecycleStore } from '@src/renderer/src/stores/work-context-lifecycle'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
@@ -35,17 +36,37 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     contexts.contexts = [summary(gone, 'Geheim'), summary(kept, 'Bleibt')]
     contexts.current = { ...summary(gone, 'Geheim'), entries: [], conflicts: [] }
     lifecycle.archived = [summary(gone, 'Geheim')]
+    const drafts = useWorkContextDraftsStore()
+    drafts.change(gone, 1, { kind: 'edit', id: crypto.randomUUID(), text: 'Ungesichert' })
+    expect(drafts.unsaved).toEqual([gone])
+    const sessions = useWorkContextSessionsStore()
+    sessions.previews.set(gone, {
+      id: gone,
+      title: 'Geheim',
+      revision: 1,
+      digest: '0123456789abcdef',
+      text: 'Geheim',
+      grants: []
+    })
     useWorkContextDeletionStore().follow()
     api.emit('workContextDeletion.deleted', { id: gone })
     expect(contexts.contexts.map((item) => item.id)).toEqual([kept])
     expect(contexts.current).toBeNull()
     expect(lifecycle.archived).toEqual([])
+    expect(drafts.unsaved).toEqual([])
+    expect(drafts.drafts).toEqual({})
+    expect(sessions.previews.has(gone)).toBe(false)
+    expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
     expect(useNoticesStore().items).toEqual([])
   })
 
   it('zeigt bei der Session eines gelöschten Schreibziels „Quelle gelöscht“ statt keinem Stand', async () => {
     api.answer(contract.workContexts.sessions, () => ({
-      value: { links: [], uses: [], deleted: [{ session: 's1', contextId: gone, kind: 'target', revision: 2, outcome: 'sent' }] }
+      value: {
+        links: [],
+        uses: [],
+        deleted: [{ session: 's1', contextId: gone, kind: 'target', revision: 2, outcome: 'sent' }]
+      }
     }))
     const sessions = useWorkContextSessionsStore()
     await sessions.load()

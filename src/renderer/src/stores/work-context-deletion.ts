@@ -6,7 +6,9 @@ import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useViewStore } from './view'
+import { useWorkContextDraftsStore } from './work-context-drafts'
 import { useWorkContextLifecycleStore } from './work-context-lifecycle'
+import { useWorkContextSessionsStore } from './work-context-sessions'
 import { useWorkContextsStore } from './work-contexts'
 
 /**
@@ -45,6 +47,9 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
       lifecycle.links = rest
     }
     if (contexts.current?.id === id) contexts.current = null
+    useWorkContextDraftsStore().forget(id)
+    // Die Vorschau des Grundkontexts am Chat enthält Inhalt: Sie geht mit.
+    useWorkContextSessionsStore().previews.delete(id)
     if (scope.value?.id === id) cancel()
     const view = useViewStore()
     if (view.view.kind === 'workContext' && view.view.id === id) void view.navigate([{ type: 'workContext' }])
