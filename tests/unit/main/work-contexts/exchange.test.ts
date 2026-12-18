@@ -2,40 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { AbsolutePath, EntryPath } from '@src/shared/brands'
 import { createWorkContexts, type ExchangeFiles, type WorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
-import type { Resolved } from '@src/main/ports/environment-files'
 import type { ExchangePreview, ExchangeSelection } from '@src/shared/work-contexts/exchange'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { memoryFiles, type MemoryFiles } from '@tests/fakes/memory-files'
+import { exchangeFiles } from '@tests/fakes/exchange-files'
 
 const here = '/projekt/a'
 const valueOf = <T>(reply: { value: T } | object): T => {
   if (!('value' in reply)) throw new Error(JSON.stringify(reply))
   return reply.value
-}
-
-/**
- * Dateien der Arbeitskopie: `memoryFiles` mit Ordnern, Auflösen und Verweisen für diesen Test. Ein
- * Ordner entsteht über eine Platzhalterdatei; `links` macht einen Eintrag zu einem Verweis nach draußen.
- */
-function exchangeFiles(memory: MemoryFiles, links: Set<string>): ExchangeFiles & { update: MemoryFiles['update'] } {
-  const store = memory.contents() as Map<string, Uint8Array>
-  const isFolder = (path: string) => [...store.keys()].some((key) => key.startsWith(`${path}/`))
-  return {
-    readText: memory.readText,
-    update: memory.update,
-    async makeFolder(_root, entry) {
-      store.set(`${entry}/.ordner`, new Uint8Array())
-      return 'created'
-    },
-    async resolve(root, entry): Promise<Resolved> {
-      const path = `${root}/${String(entry)}` as AbsolutePath
-      if (links.has(String(entry)))
-        return { kind: 'entry', path, target: '/anderswo/datei.md' as AbsolutePath, entry: entry as EntryPath }
-      if (store.has(String(entry))) return { kind: 'entry', path, target: path, entry: entry as EntryPath }
-      const folder = String(entry).split('/').slice(0, -1).join('/')
-      return isFolder(folder) ? { kind: 'absent', path } : { kind: 'unreachable', reason: 'missing' }
-    }
-  }
 }
 
 describe('Export der Austauschfassung (Ticket 67)', () => {
@@ -137,7 +112,7 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(JSON.stringify(fresh)).not.toContain('Export sicher machen')
   })
 
-  it('schützt eine außerhalb geänderte Datei bis zum Abgleich', async () => {
+  it('schützt eine außerhalb geänderte Datei bis zur Entscheidung im Abgleich', async () => {
     valueOf(await write(await preview()))
     const shown = await preview()
     await memory.writeText(
@@ -148,8 +123,10 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     )
     expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
     const again = await preview()
-    expect(again).toMatchObject({ state: 'protected', cause: 'changed' })
-    expect(valueOf(await write(again))).toEqual({ kind: 'stopped', cause: 'protected' })
+    // Seit Ticket 68 führt der Weg über den Abgleich: ohne Entscheidung je Änderung der Datei kein Schreiben.
+    expect(again).toMatchObject({ state: 'reconcile', cause: 'changed' })
+    expect(again.reconcile).toHaveLength(1)
+    expect(valueOf(await write(again))).toEqual({ kind: 'stopped', cause: 'undecided' })
     expect(file()).toContain('von Hand')
   })
 

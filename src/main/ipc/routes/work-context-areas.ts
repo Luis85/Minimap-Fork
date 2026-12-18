@@ -27,7 +27,7 @@ export function routeWorkContextAreas(router: AppRouter, parts: Parts): Disposab
   return [
     routeWorkContexts(router, workContexts, registry, nativeSessions),
     routeWorkContextSources(router, workContexts, registry, nativeSessions),
-    routeWorkContextDerivations(router, workContexts, registry),
+    routeWorkContextDerivations(router, workContexts, registry, nativeSessions),
     routeWorkContextEvents(router, workContexts, registry, nativeSessions, boardFeed(parts)),
     routeWorkContextExchange(router, workContexts, registry),
     routeWorkContextDeletion(router, workContexts, registry),

@@ -4,6 +4,7 @@ import type { ExchangeOutcome, ExchangePreview, ExchangeSelection } from '../../
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { useWorkContextExchangeReconcileStore } from './work-context-exchange-reconcile'
 
 type Problem = Exclude<WorkContextAccess<never>, { value: never }>
 /** Ein gescheiterter Aufruf gilt wie ein nicht nutzbarer Bestand. */
@@ -24,6 +25,11 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
   const outcome = shallowRef<ExchangeOutcome | null>(null)
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
+  /** Ticket 68: Entfernen nicht mehr freigegebener Abschnitte gesondert bestätigt; gilt nur für eine Vorschau. */
+  const withdraw = ref(false)
+  /** Ticket 68: Die gezeigte Vorschau verschwand, weil sich der Stand änderte. */
+  const stale = ref(false)
+  const reconcile = useWorkContextExchangeReconcileStore()
 
   /** Ein anderer Stand oder ein anderes Ziel beginnt ohne Auswahl und Vorschau. */
   function open(context: string, target: string | undefined): void {
@@ -34,6 +40,8 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     preview.value = null
     outcome.value = null
     problem.value = null
+    withdraw.value = false
+    stale.value = false
   }
 
   async function ask(context: string, target: string, chosen: ExchangeSelection) {
@@ -61,6 +69,8 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
         selection.value = chosen
       }
       preview.value = (await ask(context, target, chosen)) ?? null
+      withdraw.value = false
+      stale.value = false
     } finally {
       busy.value = false
     }
@@ -82,12 +92,21 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     if (!context || !target || !shown || !selection.value) return
     busy.value = true
     try {
-      const input = { id: context, checkoutId: target, selection: selection.value, expect: shown.expect }
+      const decisions = shown.reconcile && reconcile.exportDecisions(shown.reconcile)
+      const input = {
+        id: context,
+        checkoutId: target,
+        selection: selection.value,
+        expect: shown.expect,
+        ...(decisions && { decisions }),
+        ...(withdraw.value && { withdraw: true })
+      }
       const reply = await api.workContextExchange.write(input).catch(() => unusable)
       if (id.value !== context) return
       preview.value = null
       outcome.value = 'value' in reply ? reply.value : null
       problem.value = 'value' in reply ? null : reply
+      if ('value' in reply && reply.value.kind === 'written') reconcile.exported()
     } finally {
       busy.value = false
     }
@@ -98,7 +117,9 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
   }
 
   const drop = (changed: string) => {
-    if (changed === id.value) preview.value = null
+    if (changed !== id.value || !preview.value) return
+    preview.value = null
+    stale.value = true
   }
   const follow = followOnce(() => [
     api.workContexts.onChanged(({ id: changed }) => drop(changed)),
@@ -107,5 +128,21 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     api.workContexts.onLifecycleChanged(({ id: changed }) => drop(changed))
   ])
 
-  return { id, checkoutId, selection, preview, outcome, problem, busy, open, check, toggle, write, cancel, follow }
+  return {
+    id,
+    checkoutId,
+    selection,
+    preview,
+    outcome,
+    problem,
+    busy,
+    withdraw,
+    stale,
+    open,
+    check,
+    toggle,
+    write,
+    cancel,
+    follow
+  }
 })

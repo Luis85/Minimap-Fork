@@ -31,12 +31,22 @@ const differences = (preview: ExchangePreview): number => preview.rows.filter((r
 export function previewState(preview: ExchangePreview, words: Words): string {
   const parts = [words.states[preview.state]]
   if (preview.cause) parts.push(words.causes[preview.cause])
-  else if (preview.state === 'update') parts.push(words.differences(differences(preview)))
+  if (preview.manual) parts.push(words.reconcile.manual[preview.manual])
+  if (preview.state === 'update') parts.push(words.differences(differences(preview)))
   return parts.join(' · ')
 }
 
 /** Ob die Vorschau geschrieben werden darf: nicht geschützt, nicht unverändert. */
 export const writable = (preview: ExchangePreview): boolean => preview.state === 'new' || preview.state === 'update'
+
+/**
+ * Ob „Datei schreiben“ frei ist (Ticket 68): nach einem Abgleich erst, wenn jede Änderung der Datei entschieden
+ * ist, und mit inzwischen zurückgehaltenen Abschnitten erst nach der gesonderten Bestätigung ihrer Entfernung.
+ */
+export function exportReady(preview: ExchangePreview, open: number, withdraw: boolean): boolean {
+  const ready = writable(preview) || (preview.state === 'reconcile' && open === 0)
+  return ready && (!preview.withdrawn || withdraw)
+}
 
 /** Der Name einer Zeile; ein nicht mehr freigegebener Teil bleibt namenlos. */
 export function rowName(row: ExchangeRow, words: Words): string {

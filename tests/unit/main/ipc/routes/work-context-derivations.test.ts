@@ -26,7 +26,7 @@ function harness(environment: string | null = '/projekt/a') {
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
   return routeHarness<Page>((router) => {
     const one = routeWorkContexts(router, contexts, registry, sessions)
-    const two = routeWorkContextDerivations(router, contexts, registry)
+    const two = routeWorkContextDerivations(router, contexts, registry, sessions)
     return { dispose: () => (one.dispose(), two.dispose()) }
   })
 }

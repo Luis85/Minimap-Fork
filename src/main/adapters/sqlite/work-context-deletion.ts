@@ -50,6 +50,7 @@ export const DELETION_PLAN: readonly PlanStep[] = [
   remove('contributions'),
   remove('source_uses'),
   remove('session_sources'),
+  remove('continuations'),
   remove('derivations'),
   { table: 'run_targets', column: 'contextId', action: 'detach' },
   remove('context_facts'),

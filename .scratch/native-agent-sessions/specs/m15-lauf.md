@@ -56,3 +56,5 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 - 77: Backlog-Verhalten aus #68 geändert (Serie nach Pause, „Serie schließen“) – Regression gegen #68 prüfen; Kontowechsel nicht modelliert; Prüfchat-Threads nicht je Projekt; „Prüfung fortsetzen“ auch ohne Verknüpfung des Kopftickets.
 - 66: Grenzverstoß `main/work-contexts/agent-tools.ts` → `main/page/publish.ts` (fallow boundaries).
 - 72: zurückgespielte Datenbankkopie bringt Gelöschtes zurück (dokumentiert, nicht gesichert); Knopf neben Lebenszyklus statt hinter dem Zustandswort (Clickdummy).
+- 70: gelöschter Arbeitsstand lässt den Übergabe-Chip ohne Hinweis verschwinden (kein `deleted_refs`-Eintrag) – mit 72 abstimmen.
+- 68: Löschen leert Austausch-/Abgleich-Stores im Renderer nicht; Komplexität `compute` in exchange-import.ts ungeprüft.
