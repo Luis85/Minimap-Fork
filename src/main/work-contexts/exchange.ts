@@ -10,13 +10,10 @@
  * unmittelbar vor dem Ersetzen. Der Bestand vermerkt den Versuch davor und die neue Basis erst, wenn die
  * Datei danach den Text enthält. Kein Git: nichts wird gestaged, committet oder gepusht.
  */
-import * as v from 'valibot'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { messages } from '../../shared/i18n/current'
 import { textDigest } from '../../shared/work-contexts/base-context'
 import type { DerivationView } from '../../shared/work-contexts/derivations'
 import {
-  baseState,
   exchangeDocument,
   exchangeRows,
   type BaseState,
@@ -30,24 +27,24 @@ import {
   type ExportedDerivation
 } from '../../shared/work-contexts/exchange'
 import {
-  EXCHANGE_FOLDER,
-  exchangeFileName,
   type ExchangeDocument,
   readExchange,
   sectionExchangeId,
   writeExchange
 } from '../../shared/work-contexts/exchange-format'
+import type { CompareItem, ExchangeDecision } from '../../shared/work-contexts/exchange-compare'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
-import type { EnvironmentFiles, Resolved, TextVersion } from '../ports/environment-files'
+import type { TextVersion } from '../ports/environment-files'
 import type { WorkContextStore } from '../ports/work-context-store'
-import { checkoutFacts, type FactFiles } from './checkout-facts'
+import type { FactFiles } from './checkout-facts'
+import { FOLDER, fileOf, fits, keyOf, targetOf, type ExchangeFiles, type Project, type Refusal, type Target } from './exchange-target'
+import { decidedWrite, reconcileExport, sectionHeading } from './exchange-reconcile'
 import { writeConfirmed } from './exchange-write'
 
 type Access<T> = Promise<WorkContextAccess<T>>
-type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
-type ProjectOf = (environment: string) => Promise<{ projectId: string; facts: { anchor: string } } | Refusal>
+type ProjectOf = (environment: string) => Promise<Project | Refusal>
 
-export type ExchangeFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'resolve'>
+export type { ExchangeFiles } from './exchange-target'
 
 export interface WorkContextExchange {
   /** Die Vorschau gegenüber der Datei in der gewählten Arbeitskopie; schreibt nichts. */
@@ -63,36 +60,23 @@ export interface WorkContextExchange {
     id: string,
     checkoutId: string,
     selection: ExchangeSelection,
-    expect: ExchangeExpect
+    expect: ExchangeExpect,
+    confirm?: ExportConfirm
   ): Access<ExchangeOutcome>
 }
 
-/** Ein Pfad, den eben das Dateisystem lieferte (`realPath` der Arbeitskopie), als Marke. */
-const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-const FOLDER = childEntry(ROOT_ENTRY, ...EXCHANGE_FOLDER)
+/**
+ * Was der Nutzer beim Export mit außerhalb geänderter Datei zusätzlich bestätigt (Ticket 68): je Änderung der
+ * Datei eine Entscheidung und gesondert die Entfernung inzwischen nicht mehr freigegebener Abschnitte.
+ */
+export interface ExportConfirm {
+  decisions?: ExchangeDecision[] | undefined
+  withdraw?: boolean | undefined
+}
+
 const user = { kind: 'user' } as const
 
-/** Das Ziel ohne Verweis: eine Datei, ihr Fehlen oder ein noch fehlender Ordner; sonst `link`. */
-type TargetKey = { kind: 'file' | 'none'; path: string } | { kind: 'folder-missing' } | { kind: 'link' }
-function keyOf(resolved: Resolved): TargetKey {
-  if (resolved.kind === 'entry')
-    return resolved.target === resolved.path ? { kind: 'file', path: resolved.path } : { kind: 'link' }
-  if (resolved.kind === 'absent') return { kind: 'none', path: resolved.path }
-  if (resolved.kind === 'unreachable' && resolved.reason === 'missing') return { kind: 'folder-missing' }
-  return { kind: 'link' }
-}
-/** Ob das Ziel unmittelbar vor dem Ersetzen noch das der Vorschau ist; einen fehlenden Ordner legte der Dienst an. */
-function fits(before: TargetKey, now: TargetKey): boolean {
-  if (before.kind === 'folder-missing') return now.kind === 'none'
-  return 'path' in before && now.kind === before.kind && now.path === before.path
-}
 
-interface Target {
-  root: AbsolutePath
-  entry: EntryPath
-  key: TargetKey
-  digest: string
-}
 interface Computed {
   preview: ExchangePreview
   target: Target
@@ -101,15 +85,8 @@ interface Computed {
   base: BaseState
   included: { sections: string[]; derivations: string[] }
   projectId: string
-}
-
-/** Die Datei am Ziel und was mit ihr geschehen darf; ein Verweis oder eine unlesbare Datei bleibt geschützt. */
-async function fileOf(target: Target, material: ExchangeMaterial, io: ExchangeFiles) {
-  const read = target.key.kind === 'file' ? await io.readText(target.root, target.entry) : undefined
-  const file = read && 'text' in read ? read : undefined
-  const foreign = target.key.kind === 'link' || (read !== undefined && !file)
-  const base: BaseState = foreign ? { kind: 'protected', cause: 'foreign' } : baseState(material.record, file)
-  return { file, base }
+  doc: ExchangeDocument
+  items: CompareItem[]
 }
 
 /** Der Zustand der Vorschau als Wert; geschützt mit Grund. */
@@ -117,7 +94,7 @@ function stateOf(
   base: BaseState,
   file: TextVersion | undefined,
   text: string,
-  key: TargetKey,
+  key: Target['key'],
   rows: readonly ExchangeRow[]
 ): Pick<ExchangePreview, 'state' | 'cause'> {
   if (base.kind === 'protected') return { state: 'protected', cause: key.kind === 'link' ? 'link' : base.cause }
@@ -158,29 +135,6 @@ export function exchangeMethods(
   now: () => number
 ): WorkContextExchange {
   const words = () => messages()
-  /** Die zugeordnete Arbeitskopie, wenn sie heute derselbe Ordner desselben Repositorys ist. */
-  async function targetOf(
-    project: { projectId: string; facts: { anchor: string } },
-    id: string,
-    checkoutId: string,
-    io: ExchangeFiles
-  ): Promise<Target | Refusal> {
-    const pairs = await store.assignments(project.projectId)
-    if (!('value' in pairs)) return pairs
-    const pair = pairs.value.find((item) => item.contextId === id && item.checkoutId === checkoutId)
-    if (!pair) return { reason: 'not-found' }
-    const facts = await checkoutFacts(pair.path, factFiles)
-    if (!facts || facts.kind === 'unreadable' || facts.folder !== pair.folder || facts.anchor !== project.facts.anchor)
-      return { reason: 'unavailable' }
-    const root = v.parse(rootSchema, facts.path)
-    const entry = childEntry(FOLDER, exchangeFileName(id))
-    if (!entry) return { reason: 'invalid' }
-    const key = keyOf(await io.resolve(root, entry))
-    // Ob die Datei da ist, gehört zur Datei, nicht zum Ziel: Eine gelöschte Datei ergibt `file`, nicht `target`.
-    const place = key.kind === 'file' || key.kind === 'none' ? { kind: 'plain', path: key.path } : key
-    return { root, entry, key, digest: textDigest(JSON.stringify([checkoutId, facts.folder, place])) }
-  }
-
   /** Die gewählten Ableitungen nach ihrer Prüfung für den Export, unmittelbar jetzt. */
   async function derivedOf(projectId: string, id: string, chosen: readonly string[]) {
     const derived: ExportedDerivation[] = []
@@ -207,9 +161,7 @@ export function exchangeMethods(
     const material = await store.exchangeMaterial(projectId, id, checkoutId)
     if (!('value' in material)) return material
     const { derived, refused } = await derivedOf(projectId, id, selection.derivations)
-    const kinds: Record<string, string> = words().workContextStructure.kinds
-    const heading = (section: ExchangeMaterial['sections'][number]) =>
-      section.name ?? kinds[section.kind] ?? kinds[section.section] ?? words().workContextStructure.structure.own
+    const heading = sectionHeading
     const doc = exchangeDocument(id, material.value, selection, derived, heading)
     return { value: { material: material.value, doc, text: writeExchange(doc), refused, heading } }
   }
@@ -223,7 +175,7 @@ export function exchangeMethods(
     if (!files) return { reason: 'unavailable' }
     const project = await projectOf(environment)
     if ('reason' in project) return project
-    const target = await targetOf(project, id, checkoutId, files)
+    const target = await targetOf(store, factFiles, project, id, checkoutId, files)
     if ('reason' in target) return target
     const built = await documentOf(project.projectId, id, checkoutId, selection)
     if (!('value' in built)) return built
@@ -233,10 +185,14 @@ export function exchangeMethods(
       material.sections.map((section) => [sectionExchangeId(id, section.section), heading(section)])
     )
     const rows = rowsOf(doc, text, file, names)
+    const where = { projectId: project.projectId, id }
+    const reconciled = await reconcileExport(store, where, { material, file, base, key: target.key }, now)
+    if ('reason' in reconciled) return reconciled
     const preview: ExchangePreview = {
       path: target.entry,
       checkoutId,
       ...stateOf(base, file, text, target.key, rows),
+      ...reconciled.preview,
       rows,
       withheld: withheldOf(material),
       choices: material.sections.map((section) => ({
@@ -256,7 +212,8 @@ export function exchangeMethods(
       sections: selection.sections.filter((key) => names.has(sectionExchangeId(id, key))),
       derivations: doc.derived.map((item) => item.id)
     }
-    return { value: { preview, target, text, file, base, included, projectId: project.projectId } }
+    const items = reconciled.items
+    return { value: { preview, target, text, file, base, included, projectId: project.projectId, doc, items } }
   }
 
   /** Welcher Teil der Bindung abweicht; `undefined`, wenn die Vorschau noch gilt. */
@@ -271,14 +228,17 @@ export function exchangeMethods(
       const computed = await compute(environment, id, checkoutId, selection)
       return 'value' in computed ? { value: computed.value.preview } : computed
     },
-    async exportWrite(environment, id, checkoutId, selection, expect) {
+    async exportWrite(environment, id, checkoutId, selection, expect, confirm = {}) {
       const computed = await compute(environment, id, checkoutId, selection)
       if (!('value' in computed)) return computed
-      const { preview, target, text, file, base, included, projectId } = computed.value
+      const { preview, target, file, included, projectId } = computed.value
       const stopped = (cause: ExchangeStop) => ({ value: { kind: 'stopped' as const, cause } })
       const moved = drift(expect, preview.expect)
       if (moved || !files || !FOLDER) return stopped(moved ?? 'target')
-      if (base.kind === 'protected') return stopped('protected')
+      if (preview.withdrawn && !confirm.withdraw) return stopped('withdraw')
+      const decided = decidedWrite(computed.value, confirm.decisions ?? [])
+      if ('stop' in decided) return stopped(decided.stop)
+      const { text, base } = decided
       return writeConfirmed(
         store,
         files,

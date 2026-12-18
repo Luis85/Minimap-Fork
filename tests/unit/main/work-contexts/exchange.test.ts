@@ -137,7 +137,7 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(JSON.stringify(fresh)).not.toContain('Export sicher machen')
   })
 
-  it('schützt eine außerhalb geänderte Datei bis zum Abgleich', async () => {
+  it('schützt eine außerhalb geänderte Datei bis zur Entscheidung im Abgleich', async () => {
     valueOf(await write(await preview()))
     const shown = await preview()
     await memory.writeText(
@@ -148,8 +148,10 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     )
     expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
     const again = await preview()
-    expect(again).toMatchObject({ state: 'protected', cause: 'changed' })
-    expect(valueOf(await write(again))).toEqual({ kind: 'stopped', cause: 'protected' })
+    // Seit Ticket 68 führt der Weg über den Abgleich: ohne Entscheidung je Änderung der Datei kein Schreiben.
+    expect(again).toMatchObject({ state: 'reconcile', cause: 'changed' })
+    expect(again.reconcile).toHaveLength(1)
+    expect(valueOf(await write(again))).toEqual({ kind: 'stopped', cause: 'undecided' })
     expect(file()).toContain('von Hand')
   })
 
