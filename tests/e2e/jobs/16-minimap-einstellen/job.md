@@ -37,17 +37,17 @@ Was darunter liegt: Gliederung, Filter und Tastatur (`tests/unit/renderer/src/co
 
 Datei: `vorgabe-des-anbieters.e2e.mjs`
 
-- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ „Für alle Ordner“ wählen und „Speichern“.
-- **Ergebnis:** „Gespeichert“, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
+- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ den „Standard-Anbieter“ für alle Ordner wählen (app-rahmen/86).
+- **Ergebnis:** Ohne Knopf „Speichern“ gilt die Wahl kurz danach, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
 - **Grenzen:** IPC und Hauptprozess, die die Vorgabe speichern und dem Dialog „Neue Session“ wieder geben.
 
-Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt (`tests/unit/renderer/src/components/settings/SettingsProviders.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
+Was darunter liegt: Frist, Schreiben beim Verlassen, Rückfrage beim Abschalten in der Zeile, stale und Tastatur (`tests/unit/renderer/src/components/settings/SettingsProviderDefaults.test.ts`), eine Änderung während des Schreibens (`tests/unit/renderer/src/composables/use-provider-draft.test.ts`), Verbindungen und Diagnose ohne Hinweissätze (`tests/unit/renderer/src/components/settings/SettingsProviderChecks.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
 
 ### Journey: Die gespeicherte Vorgabe für alle Ordner steht im Dialog „Neue Session“
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
 2. „Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung → die Seite Einstellungen mit dem Abschnitt „Anbieter / Vorgaben“.
-3. „Für alle Ordner“ auf „Codex · Chat“, „Speichern“ → „Gespeichert“, die Seite bleibt stehen.
+3. „Standard-Anbieter · Alle Ordner“ auf „Codex · Chat“ → kurz danach gespeichert, ohne Knopf, die Seite bleibt stehen.
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
 6. Esc → der Dialog ist zu.
