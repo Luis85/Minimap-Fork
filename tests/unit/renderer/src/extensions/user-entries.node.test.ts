@@ -111,6 +111,20 @@ describe('userEntries (erweiterungen/10)', () => {
     ])
   })
 
+  it('ein gespeicherter Wert außerhalb der Grenzen oder der falschen Art gilt als Vorgabe, wie im Client (Q18)', () => {
+    const values = (stored: Record<string, boolean | number | string>) =>
+      userEntries(listed, { disabled: [], core: [], values: { zaehler: stored }, language: 'en' })[0]?.settings?.map(
+        (field) => [field.key, field.value]
+      )
+    expect(values({ grenze: 12, art: 'mittel', nurOffen: 'ja', name: 4 })).toEqual([
+      ['nurOffen', true],
+      ['art', 'kurz'],
+      ['grenze', 3],
+      ['name', '']
+    ])
+    expect(values({ grenze: 0 })?.find(([key]) => key === 'grenze')).toEqual(['grenze', 3])
+  })
+
   it('nach einer Änderung im Ordner: nicht vertraut, mit „neu“ oder „geändert“ für die Frage (erweiterungen/11)', () => {
     const hash = 'a'.repeat(64)
     const changed = readUserExtensions([

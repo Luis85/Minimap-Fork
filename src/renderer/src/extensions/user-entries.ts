@@ -6,8 +6,14 @@
  * Eine bereite läuft, solange sie nicht in `disabledPlugins` steht und alles, was sie nutzt (`uses`), läuft: eine
  * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen.
  */
+import * as v from 'valibot'
 import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
-import { readManifest, type ExtensionManifest, type SettingSpec } from '../../../shared/extension-api/manifest'
+import {
+  readManifest,
+  settingSchemaOf,
+  type ExtensionManifest,
+  type SettingSpec
+} from '../../../shared/extension-api/manifest'
 import { switchedOrder, type PluginState } from '../../../shared/plugins/order'
 import {
   localized,
@@ -92,11 +98,11 @@ export function textOf(manifest: ExtensionManifest, key: string): Localized | un
 /** Der Name: `name` des Katalogs, sonst der des Manifests. */
 export const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
 
-/** Der gespeicherte Wert, wenn er zur Art passt; sonst der Vorgabewert (Q18). */
-function valueOf(spec: SettingSpec, stored: unknown): SettingSpec['default'] {
-  const fits = spec.type === 'choice' ? spec.options.includes(stored as string) : typeof stored === spec.type
-  return fits ? (stored as SettingSpec['default']) : spec.default
-}
+/**
+ * Der gespeicherte Wert, wenn er zum Schema der Einstellung passt (Art, Auswahl, Grenzen, Länge); sonst der
+ * Vorgabewert (Q18), mit demselben Schema wie `settings.get` im Client.
+ */
+const valueOf = (spec: SettingSpec, stored: unknown) => v.parse(settingSchemaOf(spec), stored) as SettingSpec['default']
 
 function fieldOf(manifest: ExtensionManifest, key: string, spec: SettingSpec, stored: unknown): SettingField {
   const label = textOf(manifest, spec.title) ?? { en: spec.title }
