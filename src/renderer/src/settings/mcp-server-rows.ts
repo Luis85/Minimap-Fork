@@ -60,7 +60,7 @@ export function serverRows(
   return [...shared, studio]
 }
 
-export type StatusPart =
+type StatusPart =
   | { kind: 'internal' | 'off' | 'on' }
   | { kind: 'clients'; count: number }
   | { kind: 'calls'; count: number }
@@ -102,3 +102,11 @@ export const clientLabel = (client: McpClientEntry, unknown: string): string =>
 /** Rot steht nur ein Fehlschlag; ein Grund wie „Ordner nicht offen“ ist eine Ablehnung und steht fett (Q27). */
 export const isFailedOutcome = (outcome: McpCallOutcome): boolean =>
   outcome === 'tool-failed' || outcome === 'call-failed' || outcome === 'failed'
+
+/** Uhrzeit in der Sprache des Fensters: Aufrufe mit Sekunden, Clients seit wann ohne. */
+export const clockTime = (at: number, language: string, seconds: boolean): string =>
+  new Date(at).toLocaleTimeString(language, {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds && { second: '2-digit' })
+  })

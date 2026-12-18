@@ -73,9 +73,9 @@ function disconnect(id: McpServerRowId): void {
         @renew="emit('renew')"
       />
     </section>
-    <section :aria-labelledby="`${headingId}-servers`" data-section="servers">
+    <section class="servers" :aria-labelledby="`${headingId}-servers`" data-section="servers">
       <h3 :id="`${headingId}-servers`">{{ words.servers }}</h3>
-      <ul class="server-list">
+      <ul class="switch-list">
         <McpServerRow
           v-for="server in servers"
           :key="server.id"
@@ -92,28 +92,12 @@ function disconnect(id: McpServerRowId): void {
 </template>
 
 <style scoped>
-/* Schmale Seiten stellen Zustand und Knöpfe unter den Namen (McpServerRow.vue). */
+/* Schmale Seiten stellen Zustand und Knöpfe unter den Namen (`switch-list` in settings.css, McpServerRow.vue). */
 .mcp-server {
   container-type: inline-size;
 }
 
-.mcp-server > section + section {
+.servers {
   margin-top: 8px;
-}
-
-.server-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-block: 1px solid var(--line);
-}
-
-@container (max-width: 520px) {
-  .server-list {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 </style>
