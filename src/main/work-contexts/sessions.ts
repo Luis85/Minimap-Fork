@@ -44,11 +44,16 @@ export interface WorkContextSessions {
   detachSession(environment: string, session: string): Access<true>
 }
 
-export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSessions {
-  async function inProject<T>(environment: string, work: (projectId: string) => Access<T>): Access<T> {
+/** Führt die Arbeit im Projekt des Ordners aus; ohne Projekt bleibt es bei dessen Grund (auch 63). */
+export const inProjectOf =
+  (projectOf: ProjectOf) =>
+  async <T>(environment: string, work: (projectId: string) => Access<T>): Access<T> => {
     const project = await projectOf(environment)
     return 'reason' in project ? project : work(project.projectId)
   }
+
+export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSessions {
+  const inProject = inProjectOf(projectOf)
   return {
     sessionLinks: (environment) => inProject(environment, (projectId) => store.sessionLinks(projectId)),
     attachSession: (environment, id, session, attached, origin) =>
@@ -67,7 +72,7 @@ export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf
 }
 
 /** Eine native Session, wie der Versand sie sieht. */
-export interface Sending {
+interface Sending {
   entry: { environment: string }
   snapshot: Identity
 }
@@ -75,9 +80,7 @@ export interface Sending {
 /** Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. */
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
-export type Prepared =
-  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle }
-  | { reason: NativeReason }
+type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
 
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>

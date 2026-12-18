@@ -31,6 +31,13 @@ export interface SessionBindings {
   ): { value: { snapshot: { sessionId: string; providerId: string; accountId: string } } } | { reason: string }
 }
 
+/** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine (auch für Ticket 63). */
+export function sessionBinding(sessions: SessionBindings, root: AbsolutePath, session: string) {
+  const id = v.safeParse(sessionIdSchema, session)
+  const found = id.success ? sessions.find(root, id.output) : undefined
+  return found && 'value' in found ? found.value.snapshot : undefined
+}
+
 const user = { origin: 'user' } as const
 const owner = { kind: 'user' } as const
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
@@ -90,12 +97,7 @@ export function routeWorkContexts(
     if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.sessionsChanged, {})
     return reply
   }
-  /** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine. */
-  function bindingOf(root: AbsolutePath, session: string) {
-    const id = v.safeParse(sessionIdSchema, session)
-    const found = id.success ? sessions.find(root, id.output) : undefined
-    return found && 'value' in found ? found.value.snapshot : undefined
-  }
+  const bindingOf = (root: AbsolutePath, session: string) => sessionBinding(sessions, root, session)
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>

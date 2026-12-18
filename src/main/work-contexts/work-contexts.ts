@@ -46,7 +46,7 @@ import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
-import { sourceMethods, type WorkContextSources } from './sources'
+import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -184,7 +184,7 @@ export function createWorkContexts(
     ...assignmentMethods(store, files, projectOf),
     ...sessionLinkMethods(store, projectOf),
     gate: contextGate(store, projectOf),
-    ...sourceMethods(store, projectOf),
+    ...knowledgeSourceMethods(store, projectOf),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

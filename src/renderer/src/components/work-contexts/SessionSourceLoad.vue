@@ -72,7 +72,7 @@ async function confirm(): Promise<void> {
 
 h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-l);
 }
 
 .meta {

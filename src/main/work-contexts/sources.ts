@@ -21,6 +21,7 @@ import type { Reservation } from '../ports/work-context-sources'
 import type { WorkContextStore } from '../ports/work-context-store'
 import {
   always,
+  inProjectOf,
   nothing,
   recipientOf,
   refusal,
@@ -102,11 +103,8 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
   }
 }
 
-export function sourceMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSources {
-  async function inProject<T>(environment: string, work: (projectId: string) => Access<T>): Access<T> {
-    const project = await projectOf(environment)
-    return 'reason' in project ? project : work(project.projectId)
-  }
+export function knowledgeSourceMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSources {
+  const inProject = inProjectOf(projectOf)
   return {
     sources: (environment, session) => inProject(environment, (projectId) => store.sources(projectId, session)),
     sourcePreview: (environment, session, contextId) =>

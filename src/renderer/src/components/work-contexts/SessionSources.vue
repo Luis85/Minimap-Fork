@@ -9,17 +9,11 @@ import { computed, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkContextSourcesStore } from '../../stores/work-context-sources'
-import {
-  choiceOf,
-  earlierRows,
-  sourceGroups,
-  statusLine,
-  versionOptions,
-  versionValue
-} from '../../work-contexts/sources'
+import { earlierRows, sourceGroups } from '../../work-contexts/sources'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import SessionSourceLoad from './SessionSourceLoad.vue'
+import SessionSourceRow from './SessionSourceRow.vue'
 
 const props = defineProps<{ session?: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -40,11 +34,6 @@ watch(
   (session) => void sources.choose(session),
   { immediate: true }
 )
-
-function setVersion(contextId: string, event: Event): void {
-  const choice = choiceOf((event.target as HTMLSelectElement).value)
-  if (choice) void sources.setChoice(contextId, choice)
-}
 </script>
 
 <template>
@@ -86,57 +75,7 @@ function setVersion(contextId: string, event: Event): void {
         </p>
         <section v-for="group in groups" :key="group.projectId" class="group">
           <h2>{{ group.project }}<template v-if="group.foreign"> · {{ words.foreign }}</template></h2>
-          <div v-for="row in group.rows" :key="row.id" class="row" :data-linked="!!row.source">
-            <div class="head">
-              <div>
-                <b>{{ row.title }}</b>
-                <div class="meta">{{ t.workContexts.states[row.state] }} · V{{ row.revision }}</div>
-              </div>
-              <button
-                v-if="row.source"
-                type="button"
-                class="button quiet small"
-                :aria-label="words.remove(row.title)"
-                :disabled="sources.busy"
-                @click="sources.unlink(row.id)"
-              >
-                <AppIcon name="close" />
-              </button>
-              <button v-else type="button" class="button small" :disabled="sources.busy" @click="sources.link(row.id)">
-                {{ words.link }}
-              </button>
-            </div>
-            <div v-if="row.source && row.status" class="linked">
-              <select
-                :aria-label="words.version(row.title)"
-                :value="versionValue(row.source)"
-                :disabled="sources.busy"
-                @change="setVersion(row.id, $event)"
-              >
-                <option v-for="option in versionOptions(row, words)" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
-              <button
-                type="button"
-                class="button small primary"
-                :disabled="sources.busy"
-                @click="sources.openPreview(row.id)"
-              >
-                {{ words.load }}
-              </button>
-              <button
-                v-if="row.source.grant === 'live'"
-                type="button"
-                class="button small"
-                :disabled="sources.busy"
-                @click="sources.revoke(row.id)"
-              >
-                {{ words.revoke }}
-              </button>
-              <small role="status">{{ statusLine(row.status, words) }}</small>
-            </div>
-          </div>
+          <SessionSourceRow v-for="row in group.rows" :key="row.id" :row="row" />
         </section>
         <section v-if="earlier.length" class="group">
           <h2>{{ words.earlier }}</h2>
@@ -178,33 +117,9 @@ function setVersion(contextId: string, event: Event): void {
   font-size: var(--text-s);
 }
 
-.group,
-.row {
+.group {
   display: grid;
   gap: 6px;
-}
-
-.row {
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-
-.head,
-.linked {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.linked {
-  justify-content: start;
-}
-
-.linked small {
-  flex-basis: 100%;
-  color: var(--muted);
 }
 
 .actions {

@@ -16,14 +16,15 @@ import * as v from 'valibot'
 import type { SectionRight } from './access'
 import { released, textDigest } from './base-context'
 import type { WorkContextEntry } from './entries'
+import { idSchema, revisionSchema } from './model'
 import { lifecycleStateSchema, sourceDefault, SOURCE_MODES, type LifecycleState } from './lifecycle'
 import type { SectionLayout } from './structure'
 import type { SectionKind } from './templates'
 
-const id = v.pipe(v.string(), v.uuid())
+const id = idSchema
 const key = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+const revision = revisionSchema
 const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/))
 

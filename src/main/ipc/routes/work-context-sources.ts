@@ -5,18 +5,17 @@
  * bestätigten Änderung erfahren alle Umgebungs-Fenster davon, nach einer geänderten Freigabe auch die
  * Rechteansicht der Quelle.
  */
-import { sessionIdSchema, type AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath } from '../../../shared/brands'
 import { workContextSources as entries } from '../../../shared/contract/work-context-sources'
 import { workContexts } from '../../../shared/contract/work-contexts'
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
-import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkContexts } from '../../work-contexts'
 import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
 import type { AppRouter } from '../sender'
-import type { SessionBindings } from './work-contexts'
+import { sessionBinding, type SessionBindings } from './work-contexts'
 
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
@@ -30,12 +29,7 @@ export function routeWorkContextSources(
     const environment = registry.environmentOf(sender)?.path
     return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
   }
-  /** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine. */
-  function bindingOf(root: AbsolutePath, session: string) {
-    const id = v.safeParse(sessionIdSchema, session)
-    const found = id.success ? sessions.find(root, id.output) : undefined
-    return found && 'value' in found ? found.value.snapshot : undefined
-  }
+  const bindingOf = (root: AbsolutePath, session: string) => sessionBinding(sessions, root, session)
   /** Meldet eine bestätigte Änderung; mit `grants` auch an die Rechteansicht der Quelle. */
   function changed<T>(session: string, contextId: string, grants: boolean, reply: WorkContextAccess<T>) {
     if (!('value' in reply)) return reply

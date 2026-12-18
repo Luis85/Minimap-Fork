@@ -15,7 +15,7 @@ import {
 
 type Words = Messages['workContextSources']
 
-interface SourceRow {
+export interface SourceRow {
   id: string
   title: string
   state: SourceCandidate['state']
