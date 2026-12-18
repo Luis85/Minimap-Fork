@@ -7,10 +7,11 @@
  * Die Werte von Electron gelten als fremd und werden mit Valibot gelesen; ein
  * unbrauchbarer Eintrag fällt weg, ein unbrauchbarer Wert gilt als 0.
  */
+import { freemem, totalmem } from 'node:os'
 import { app, BrowserWindow } from 'electron'
 import * as v from 'valibot'
 import type { ProcessMetrics } from '../../ports/process-metrics'
-import type { AppProcess, AppProcessKind } from '../../../shared/system-monitor/snapshot'
+import type { AppProcess, AppProcessKind, SystemMemory } from '../../../shared/system-monitor/snapshot'
 import { orUndefined } from '../../../shared/util/lenient'
 
 /** Der Dienst, unter dem `utilityProcess.fork` läuft: ein Hilfsprozess der App. */
@@ -65,6 +66,33 @@ function windowTitles(): Map<number, string> {
   return titles
 }
 
+/** Was macOS über `process.getSystemMemoryInfo()` mehr nennt, in Kilobyte: Zwischenspeicher, den es freigibt. */
+const macMemorySchema = v.object({
+  free: finite,
+  fileBacked: orUndefined(finite),
+  purgeable: orUndefined(finite)
+})
+
+/**
+ * Der Arbeitsspeicher des Rechners (systemmonitor/04): belegt ist, was nicht verfügbar ist. Unter Windows und Linux
+ * nennt `os.freemem()` das Verfügbare (Linux: `MemAvailable`). Unter macOS nennt es nur die ganz freien Seiten; dort
+ * zählen Dateien im Zwischenspeicher und löschbarer Speicher dazu, wie in der Aktivitätsanzeige. `mac`: die Werte von
+ * `process.getSystemMemoryInfo()`, nur unter macOS.
+ */
+export function systemMemoryFrom(total: number, free: number, mac?: unknown): SystemMemory | undefined {
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(free)) return undefined
+  const read = mac === undefined ? undefined : v.safeParse(macMemorySchema, mac)
+  // Electron nennt Kilobyte.
+  const available = read?.success
+    ? (read.output.free + (read.output.fileBacked ?? 0) + (read.output.purgeable ?? 0)) * 1024
+    : free
+  return { totalBytes: total, usedBytes: Math.min(total, Math.max(0, total - available)) }
+}
+
 export function electronProcessMetrics(): ProcessMetrics {
-  return { appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()) }
+  return {
+    appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()),
+    systemMemory: () =>
+      systemMemoryFrom(totalmem(), freemem(), process.platform === 'darwin' ? process.getSystemMemoryInfo() : undefined)
+  }
 }

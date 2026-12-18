@@ -13,8 +13,7 @@ import type { StartScreen } from '../../../../shared/terminal'
 import type { PaneId } from '../../../../shared/pane'
 import type { Build } from '../../sessions/start-steps'
 import SessionHeader from '../sessions/SessionHeader.vue'
-import StartSteps from '../sessions/StartSteps.vue'
-import SessionReconnect from '../sessions/SessionReconnect.vue'
+import StartOverlay from '../sessions/StartOverlay.vue'
 import StartTerminal from './StartTerminal.vue'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -63,21 +62,18 @@ defineExpose({ stage })
         :request-id="startRequestId"
         @ready="(screen) => emit('ready', screen)"
       />
-      <Transition :name="fade">
-        <SessionReconnect v-if="build?.restartBlocked" @retry="emit('retry')" />
-        <StartSteps
-          v-else-if="build"
-          :build="build"
-          :failure="failure"
-          :takes-keys="takesKeys"
-          @retry="emit('retry')"
-          @confirm="emit('confirm')"
-          @anyway="emit('anyway')"
-          @run="emit('run')"
-          @cancel="emit('cancel')"
-          @key="(event) => emit('key', event)"
-        />
-      </Transition>
+      <StartOverlay
+        :build="build"
+        :fade="fade"
+        :failure="failure"
+        :takes-keys="takesKeys"
+        @retry="emit('retry')"
+        @confirm="emit('confirm')"
+        @anyway="emit('anyway')"
+        @run="emit('run')"
+        @cancel="emit('cancel')"
+        @key="(event) => emit('key', event)"
+      />
     </div>
   </div>
 </template>
@@ -112,19 +108,5 @@ defineExpose({ stage })
 /* Die Schritte liegen über dem Terminal und blenden aus, sobald sein Bild steht. */
 .terminal-frame > .start-steps {
   grid-area: 1 / 1;
-}
-
-.steps-leave-active {
-  transition: opacity 120ms ease-out;
-}
-
-.steps-leave-to {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .steps-leave-active {
-    transition: none;
-  }
 }
 </style>
