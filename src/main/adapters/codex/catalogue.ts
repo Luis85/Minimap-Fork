@@ -71,7 +71,9 @@ export async function capabilities(
         'file-approval': 'unconfirmed',
         skills: version === qualified ? 'confirmed' : 'unconfirmed',
         references: 'confirmed',
-        attachments: 'confirmed'
+        attachments: 'confirmed',
+        // Kein nachgewiesener Werkzeugweg für Arbeitsstände im App Server (Forschung 46): Textweg.
+        'work-context-tools': 'unsupported'
       }
     }
   }
