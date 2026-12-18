@@ -8,7 +8,8 @@
  */
 import type { NativeDraft } from '../../shared/contract/native'
 import { messages } from '../../shared/i18n/current'
-import type { WorkContextAccess } from '../../shared/work-contexts/model'
+import type { AgentRecipient } from '../../shared/work-contexts/access'
+import type { WorkContextAccess, WorkContextRevision } from '../../shared/work-contexts/model'
 import {
   sourceAttachment,
   sourceText,
@@ -46,6 +47,16 @@ export interface WorkContextSources {
   prepareSource(environment: string, contextId: string, session: Identity, selection: SourceSelection): Access<true>
   /** Legt bestätigte Quellen dem nächsten gesendeten Auftrag bei (Anschluss an den Versand aus 58). */
   sourceGate: ContextGate
+  /**
+   * Eine Quelle der Session, gelesen als dieser Agent (Werkzeuge, Ticket 66): die feste Fassung, bei
+   * dynamischer Wahl `revision` oder die heutige. Die Prüfung im Bestand entscheidet mit den heutigen Rechten.
+   */
+  loadSource(
+    environment: string,
+    recipient: AgentRecipient,
+    contextId: string,
+    revision?: number
+  ): Access<WorkContextRevision>
 }
 
 /** Die Quellen als Anhänge; Dateiverweise bleiben Text, Dateien des Quellprojekts liest niemand. */
@@ -119,6 +130,17 @@ export function knowledgeSourceMethods(store: WorkContextStore, projectOf: Proje
       inProject(environment, (projectId) => store.revokeSource(projectId, session, contextId)),
     prepareSource: (environment, contextId, session, selection) =>
       inProject(environment, (projectId) => store.prepareSource(projectId, contextId, recipientOf(session), selection)),
-    sourceGate: gate(store, projectOf)
+    sourceGate: gate(store, projectOf),
+    loadSource: (environment, recipient, contextId, revision) =>
+      inProject(environment, async (projectId) => {
+        const view = await store.sources(projectId, recipient.session)
+        if (!('value' in view)) return view
+        const link = view.value.sources.find((source) => source.contextId === contextId)
+        if (!link) return { reason: 'not-found' }
+        // Eine feste Wahl bleibt maßgeblich; eine andere Fassung gibt es über diese Quelle nicht.
+        if (link.mode === 'fixed' && revision !== undefined && revision !== link.fixed) return { reason: 'invalid' }
+        const at = link.fixed ?? revision ?? link.current
+        return store.revision(link.projectId, contextId, at, { recipient, at: Date.now() })
+      })
   }
 }
