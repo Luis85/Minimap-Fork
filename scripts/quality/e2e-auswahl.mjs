@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ciSelection, ciSelectionLine, ciSelectionOutput } from '../lib/e2e-affected.mjs'
+import { loadImpact } from '../lib/e2e-impact.mjs'
 import { stageSpecs } from '../lib/e2e-plan.mjs'
 import { parseTimings } from '../lib/e2e-timings.mjs'
 
@@ -15,6 +16,7 @@ const changed = readFileSync(0, 'utf8')
   .map((line) => line.trim())
   .filter(Boolean)
 const timings = parseTimings(JSON.parse(readFileSync(join(e2e, 'timings.json'), 'utf8')))
-const selection = ciSelection(changed, stageSpecs(e2e), timings)
+// Die gemessene Zuordnung (testing/110), sonst allein die Tabelle.
+const selection = ciSelection(changed, stageSpecs(e2e), timings, loadImpact(join(e2e, 'impact.json')))
 console.error(ciSelectionLine(selection))
 process.stdout.write(ciSelectionOutput(selection))

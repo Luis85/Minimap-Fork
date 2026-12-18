@@ -8,6 +8,7 @@ import { _electron, expect, test as base } from '@playwright/test'
 import { appendFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
@@ -67,6 +68,7 @@ async function launch(env = {}) {
     app.on('window', emulateFocus)
   }
   session.app = app
+  impactLaunched(app)
   await startTracing(app)
   await fixWindowSize(app)
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
@@ -94,6 +96,7 @@ async function shutdown() {
   // Ein abgestürzter Hauptprozess (`host.process.crashMain`) ist fort: nichts zu fragen, nichts zu schließen.
   const ended = () => process.exitCode !== null || process.signalCode !== null
   if (ended()) return
+  await impactClosing()
   // Endet die App mitten in einem Fall (`restartApp`), gehört ihr Teil des Traces noch zu ihm. Von einem
   // abgestürzten Hauptprozess ist nichts mehr zu holen: Dann fehlt der Teil.
   await suspendCaseTrace(app)
@@ -640,10 +643,12 @@ export const test = base.extend(
       async ({}, use, testInfo) => {
         if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
+        await impactTestStarted(testInfo.file)
         await beginCaseTrace(session.app, testInfo)
         try {
           await use()
         } finally {
+          await impactTestEnded()
           for (const release of testEnd.splice(0).reverse())
             await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
         }

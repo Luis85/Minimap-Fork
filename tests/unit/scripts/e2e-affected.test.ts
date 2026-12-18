@@ -56,6 +56,40 @@ describe('affectedSpecs', () => {
     })
   })
 
+  // Bereiche, die die Tabelle bis testing/110 nicht kannte (vorher die ganze Stufe).
+  const browser = [
+    'jobs/02-sehen-wo-ich-gebraucht-werde/beendete-nachlesen',
+    'jobs/03-mit-einer-session-arbeiten/links-aus-der-ausgabe',
+    'jobs/04-projektdateien-lesen-und-aendern/fremde-inhalte',
+    `${job07}studio-vergleich`,
+    'jobs/11-eine-shell-nutzen/ausgabe-der-shell-nutzen',
+    'jobs/17-'
+  ]
+  const studio = [...browser, 'jobs/16-minimap-einstellen/leiste-anpassen']
+  const autopilot = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
+  it.each([
+    ['src/main/studio/handoff-queue.ts', studio],
+    ['src/renderer/src/studio/notes.ts', studio],
+    ['src/renderer/src/components/studio/StudioPanel.vue', studio],
+    ['src/renderer/src/stores/personas.ts', studio],
+    ['src/renderer/src/composables/use-studio-draft.ts', studio],
+    ['src/renderer/src/browser/tabs.ts', browser],
+    ['src/renderer/src/components/browser/StudioView.vue', browser],
+    ['src/renderer/src/git-bar/diff-rows.ts', ['jobs/06-', 'jobs/07-', 'jobs/13-']],
+    ['src/renderer/src/autopilot/rows.ts', autopilot],
+    ['src/renderer/src/components/autopilot/AutopilotPanel.vue', autopilot],
+    ['src/renderer/src/components/dialogs/AutopilotDialog.vue', autopilot],
+    [
+      'src/renderer/src/system-monitor/load.ts',
+      ['jobs/02-', 'jobs/06-', 'jobs/07-', 'jobs/09-', 'jobs/14-', 'jobs/16-']
+    ]
+  ] as const)('ordnet %s den Specs %j zu', (path, prefixes) => {
+    expect(affectedSpecs([path], specs)).toEqual({
+      scope: 'files',
+      files: specs.filter((name) => prefixes.some((prefix) => name.startsWith(prefix)))
+    })
+  })
+
   it('der allgemeine Speicher der Einstellungen fährt weiter die ganze Stufe', () => {
     const path = 'src/renderer/src/stores/settings.ts'
     expect(affectedSpecs([path], specs)).toEqual({ scope: 'all', path })
@@ -96,7 +130,13 @@ describe('affectedSpecs', () => {
     'src/main/index.ts',
     'src/shared/i18n/de/app.ts',
     'src/preload/index.ts',
+    'src/shared/studio/studio-tool.ts',
+    'src/main/browser/studio.ts',
     'src/renderer/src/stores/view.ts',
+    'src/renderer/src/stores/studio-ideas.ts',
+    'src/renderer/src/stores/interviews.ts',
+    'src/renderer/src/stores/browser-tabs.ts',
+    'src/renderer/src/stores/autopilot.ts',
     'src/renderer/src/components/ui/ModalDialog.vue',
     'tests/e2e/support/harness.mjs',
     'tests/e2e/fixtures/fixtures.mjs',

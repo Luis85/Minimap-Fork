@@ -2,6 +2,7 @@ node_modules
 out/
 out-e2e/
 out-e2e-real/
+out-e2e-impact/
 dist/
 artifacts/
 # Von npm test erzeugt (Vitest-Coverage für fallow)

@@ -1,7 +1,8 @@
 // E2E-Einstieg: die echten Bausteine aus `hostParts()` wie in src/main/index.ts,
 // mit der Testplattform einschließlich des lokalen MCP-Befehls und gebündelter Ausgabe bei frühem Ende in E2E 07.
 // Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
-// Das Profil muss vor app.whenReady() gesetzt sein.
+// Das Profil muss vor app.whenReady() gesetzt sein. Die Messung für `--affected` zählt ab dem ersten Modul.
+import './impact'
 import './profile'
 import { observableBrowserHost } from './browser-host'
 import { resolve } from 'node:path'
