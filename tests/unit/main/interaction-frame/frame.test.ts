@@ -174,3 +174,25 @@ describe('Aktionen', () => {
     expect(frame.items(ENV)[0]?.draft).toBe('top')
   })
 })
+
+describe('Öffnen nacheinander', () => {
+  it('zwei Fenster öffnen zugleich, während der alte Gast noch schließt: Es bleibt genau ein Gast offen', async () => {
+    const { frame, host, id } = await setup()
+    await openIn(frame, 1, id)
+    let finish = () => {}
+    const closing = new Promise<void>((done) => (finish = done))
+    const close = host.close.bind(host)
+    host.close = async (tabId) => {
+      await closing
+      return close(tabId)
+    }
+    const second = frame.open(win(2), id)
+    const third = frame.open(win(3), id)
+    await Promise.resolve()
+    finish()
+    const [, last] = await Promise.all([second, third])
+    // Der zuletzt gerufene gewinnt; sein Gast ist der einzige, der offen ist.
+    expect(host.tabs().map((tab) => tab.tabId)).toEqual(['tabId' in last ? last.tabId : 'keiner'])
+    expect(frame.items(ENV, win(3))[0]?.shownHere).toBe(true)
+  })
+})

@@ -154,12 +154,28 @@ export function createInteractionFrame(parts: FrameParts) {
     )
   }
 
+  /** Das laufende Öffnen je Frage: Ein zweites wartet darauf, sonst überschriebe es einen offenen Gast. */
+  const opening = new Map<InteractionId, Promise<void>>()
+
   /**
    * Öffnet den Gast der aktiven Fassung für dieses Fenster, oder gibt den
    * vorhandenen zurück. Ein Gast eines anderen Fensters oder einer älteren
-   * Fassung endet vorher.
+   * Fassung endet vorher. Je Frage öffnet einer nach dem anderen.
    */
-  async function open(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+  function open(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+    const run = (opening.get(id) ?? Promise.resolve()).then(() => openNow(owner, id))
+    const settled = run.then(
+      () => undefined,
+      () => undefined
+    )
+    opening.set(id, settled)
+    void settled.then(() => {
+      if (opening.get(id) === settled) opening.delete(id)
+    })
+    return run
+  }
+
+  async function openNow(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
     if (!interaction || !page) return refuse('unauthorized')
