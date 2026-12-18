@@ -26,7 +26,10 @@ function setVersion(event: Event): void {
     <div class="head">
       <div>
         <b>{{ row.title }}</b>
-        <div class="meta">{{ t.workContexts.states[row.state] }} · V{{ row.revision }}</div>
+        <div class="meta">
+          {{ t.workContexts.states[row.state] }} · V{{ row.revision
+          }}<template v-if="row.source"> · {{ words.readOnly }}</template>
+        </div>
       </div>
       <button
         v-if="row.source"

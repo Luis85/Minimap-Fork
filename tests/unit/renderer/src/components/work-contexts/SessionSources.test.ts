@@ -104,6 +104,9 @@ describe('Wissensquellen einer Session (Ticket 63)', () => {
     expect(wrapper.findAll('h2').map((one) => one.text())).toEqual(['/projekt/a', '/projekt/c · Anderes Projekt'])
     const [linked, free] = wrapper.findAll('.row')
     expect(linked!.get('[role="status"]').text()).toBe('Verwendet · V3 · Neue Version verfügbar')
+    // Jede verknüpfte Quelle sagt selbst, dass sie nur gelesen wird (S-32); ein bloßer Kandidat nicht.
+    expect(linked!.get('.meta').text()).toBe('Aktiv · V4 · Nur lesen')
+    expect(free!.get('.meta').text()).not.toContain('Nur lesen')
     expect(linked!.findAll('option').map((one) => one.text())).toEqual(['Dynamisch', 'Fest · V4'])
     await free!.get('button').trigger('click')
     await flushPromises()
