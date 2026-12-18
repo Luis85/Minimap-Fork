@@ -180,7 +180,7 @@ Für [agents-actors-and-personas/29](../.scratch/agents-actors-and-personas/issu
 
 ## Kontingente der Anbieter
 
-Beim Start ruft `compose` nach dem Laden der Einstellungen `providers.quota.start()` auf. Die Abfragen laufen je Anbieter unabhängig. Der Dienst in [providers/quota.ts](../src/main/providers/quota.ts) teilt laufende Abfragen zwischen Fenstern, hält Ergebnisse fünf Minuten im Speicher und verwirft zurückgesetzte Zeitfenster. Eine leere Antwort gilt eine Minute. Beim Beenden bricht der Dienst laufende Abfragen ab.
+Die gemeinsame Startprüfung der Anbieter ruft nach dem Laden der Einstellungen `providers.quota.start()` auf. Die Abfragen laufen je Anbieter unabhängig. Der Dienst in [providers/quota.ts](../src/main/providers/quota.ts) teilt laufende Abfragen zwischen Fenstern, hält Ergebnisse fünf Minuten im Speicher und verwirft zurückgesetzte Zeitfenster. Eine leere Antwort gilt eine Minute. Beim Beenden bricht der Dienst laufende Abfragen ab.
 
 Die [Adapter](../src/main/adapters/quota/index.ts) fragen das jeweils angemeldete CLI-Konto ab. Claude Code erhält ausschließlich die SDK-Steueranfrage `get_usage`, Codex die App-Server-Anfrage `account/rateLimits/read` und Antigravity den Befehl `agy usage --json`. Das CLI-Konto kann vom nativen Chatkonto abweichen. Fehlen Kontowerte, zeigt Minimap verfügbare Chatmeldungen mit eigener Quellenangabe. Die Werte werden nie miteinander verrechnet.
 

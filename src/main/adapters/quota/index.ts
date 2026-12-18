@@ -12,24 +12,34 @@ import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
-async function locate(platform: HostPlatform, name: string) {
+type QuotaPlatform = Pick<HostPlatform, 'id' | 'printClaude'>
+
+function directories(platform: QuotaPlatform) {
   const dirs = [join(homedir(), '.local', 'bin'), join(homedir(), '.agy', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']
   if (platform.id === 'win32' && process.env['LOCALAPPDATA'])
     dirs.unshift(join(process.env['LOCALAPPDATA'], 'agy', 'bin'))
   const path = (process.env['PATH'] ?? '').split(delimiter)
-  for (const dir of [...new Set([...dirs, ...path])].filter(isAbsolute)) {
+  return [...new Set([...dirs, ...path])].filter(isAbsolute)
+}
+
+async function executable(file: string) {
+  try {
+    await access(file, constants.X_OK)
+    return (await stat(file)).isFile()
+  } catch {
+    return false
+  }
+}
+
+async function locate(platform: QuotaPlatform, name: string) {
+  for (const dir of directories(platform)) {
     const file = join(dir, platform.id === 'win32' ? name + '.exe' : name)
-    try {
-      await access(file, constants.X_OK)
-      if ((await stat(file)).isFile()) return file
-    } catch {
-      continue
-    }
+    if (await executable(file)) return file
   }
   return undefined
 }
 
-async function antigravity(platform: HostPlatform, signal: AbortSignal) {
+async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
   const file = await locate(platform, 'agy')
   if (!file) return []
   const child = promisify(execFile)(file, ['usage', '--json'], {
@@ -42,7 +52,7 @@ async function antigravity(platform: HostPlatform, signal: AbortSignal) {
   const { stdout } = await child
   return antigravityWindows(parsedJson(stdout))
 }
-export function accountQuotas(platform: HostPlatform, configured: () => string | undefined): AccountQuota[] {
+export function accountQuotas(platform: QuotaPlatform, configured: () => string | undefined): AccountQuota[] {
   return [
     { id: 'claude', read: (signal) => claudeQuota(platform, signal) },
     {

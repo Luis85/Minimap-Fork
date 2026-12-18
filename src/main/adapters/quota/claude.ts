@@ -11,7 +11,7 @@ const request =
     request_id: 'quota',
     request: { subtype: 'get_usage', skip_behaviors: true }
   }) + '\n'
-export async function claudeQuota(platform: ClaudeProcess, signal: AbortSignal) {
+export async function claudeQuota(platform: Pick<ClaudeProcess, 'printClaude'>, signal: AbortSignal) {
   if (!platform.printClaude) return []
   let output = ''
   const result = await platform.printClaude(

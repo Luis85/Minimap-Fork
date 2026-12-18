@@ -224,6 +224,7 @@ export function composeStartupStatus(parts: {
     start() {
       claudeStatus.start()
       providersStatus.start()
+      void providers.quota.start()
     }
   }
 }

@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 import type { QuotaWindow } from '../../../../shared/provider-quota'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
+import ProviderQuotaDetails from './ProviderQuotaDetails.vue'
 import NativeProviderMark from '../sessions/NativeProviderMark.vue'
 
 const { data, failed, pending, refresh } = useProviderQuota()
@@ -24,6 +25,19 @@ function date(time: number) {
     hour: '2-digit',
     minute: '2-digit'
   }).format(time)
+}
+function detail(item: QuotaWindow) {
+  return {
+    ...item,
+    period: period(item.minutes),
+    reset: item.resetsAt ? t.value.reset(date(item.resetsAt)) : '',
+    reported: t.value.reported(date(item.reportedAt)),
+    consumption: t.value.used(percent(item))
+  }
+}
+function indicator(highest: QuotaWindow | undefined, loading: boolean) {
+  if (highest) return percent(highest)
+  return loading ? '…' : '—'
 }
 const providers = computed(() =>
   data.value.map(({ instanceId, windows, source }) => {
@@ -47,14 +61,15 @@ const providers = computed(() =>
     return {
       instanceId,
       name,
-      windows,
-      highest,
+      windows: windows.map(detail),
+      warn: !!highest && highest.used >= 80,
       status,
-      source,
+      indicator: indicator(highest, source === 'loading'),
       label: [t.value.title, name, ...summary].filter(Boolean).join(' · ')
     }
   })
 )
+const details = computed(() => (failed.value ? [] : providers.value))
 </script>
 <template>
   <div v-if="providers.length || failed" class="indicators">
@@ -65,11 +80,11 @@ const providers = computed(() =>
       :popovertarget="id"
       :title="p.label"
       :aria-label="p.label"
-      :class="{ warn: p.highest && p.highest.used >= 80 }"
+      :class="{ warn: p.warn }"
       @click="refresh()"
     >
       <NativeProviderMark :provider="p.instanceId" /><span v-if="p.instanceId === 'antigravity'">{{ p.name }}</span
-      >{{ p.highest ? percent(p.highest) : p.source === 'loading' ? '…' : '—' }}
+      >{{ p.indicator }}
     </button>
     <button v-if="!providers.length" type="button" :popovertarget="id" @click="refresh()">{{ t.title }} —</button>
     <section :id="id" popover="auto" :aria-label="t.title">
@@ -77,39 +92,14 @@ const providers = computed(() =>
         {{ t.title }}<i /><button type="button" :disabled="pending" @click="refresh(true)">{{ t.refresh }}</button>
       </header>
       <p v-if="failed" role="status">{{ t.failed }}</p>
-      <template v-else>
-        <article v-for="p in providers" :key="p.instanceId" :data-provider="p.instanceId">
-          <strong
-            ><NativeProviderMark :provider="p.instanceId" />{{ p.name
-            }}<small v-if="p.windows.length">{{ p.status }}</small></strong
-          >
-          <p v-if="!p.windows.length">{{ p.status }}</p>
-          <div
-            v-for="item in p.windows"
-            :key="[item.group, item.minutes].join('-')"
-            class="window"
-            :class="{ warn: item.used >= 80 }"
-            :title="t.reported(date(item.reportedAt))"
-          >
-            <b v-if="item.group">{{ item.group }}</b>
-            <div class="row">
-              {{ period(item.minutes) }}<time>{{ item.resetsAt ? t.reset(date(item.resetsAt)) : '' }}</time
-              ><b>{{ t.used(percent(item)) }}</b>
-            </div>
-            <div class="track"><div :style="{ width: item.used + '%' }" /></div>
-            <small>{{ t.reported(date(item.reportedAt)) }}</small>
-          </div>
-        </article>
-      </template>
+      <ProviderQuotaDetails v-for="p in details" :key="p.instanceId" :provider="p" />
     </section>
   </div>
 </template>
 <style scoped>
 .indicators,
 button,
-header,
-strong,
-.row {
+header {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -147,7 +137,7 @@ section {
   border-radius: var(--radius-m);
   padding: 12px 16px 16px;
   font-size: var(--text-s);
-  box-shadow: 0 6px 28px #0003;
+  box-shadow: var(--shadow-m);
 }
 header {
   color: var(--amber);
@@ -161,57 +151,11 @@ header i {
   height: 1px;
 }
 header button,
-time,
-p,
-small {
+p {
   color: var(--muted);
   font-weight: 400;
 }
-article {
-  margin-top: 12px;
-  --fill: var(--blue);
-}
-article[data-provider='claude'] {
-  --fill: var(--file-orange);
-}
-article + article {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-strong {
-  font-size: var(--text-m);
-}
-.window {
-  margin-top: 10px;
-}
-.row {
-  flex-wrap: wrap;
-}
-time {
-  margin-left: auto;
-}
-b {
-  font-weight: 500;
-}
-.warn b,
 button.warn {
   color: var(--amber);
-}
-.track {
-  margin: 5px 0 2px;
-  background: var(--line);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.track div {
-  height: 5px;
-  background: var(--fill);
-  border-radius: inherit;
-}
-.warn .track div {
-  background: var(--amber);
-}
-p {
-  margin: 6px 0 0;
 }
 </style>
