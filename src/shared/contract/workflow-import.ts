@@ -9,39 +9,17 @@
  * `run` rief.
  */
 import * as v from 'valibot'
-import { ticketTypes, triageStatuses } from '../workflow/model'
-import { importLevels, type ImportMapping } from '../workflow/import/mapping'
+import { boundedImportFieldsSchema, boundedImportMappingSchema, type ImportMapping } from '../workflow/import/mapping'
 import type { ImportPreview } from '../workflow/import/preview'
 import type { ImportSurvey } from '../workflow/import/survey-model'
 import { event, none, nothing, request, schemaOf } from './define'
 import { fileProblemFields } from './values'
 
-/** Höchstens so viele Typen oder Status nimmt eine Zuordnung. */
-const MAX_MAPPED = 500
 const token = v.pipe(v.string(), v.minLength(1), v.maxLength(64))
-const fieldName = v.pipe(v.string(), v.minLength(1), v.maxLength(200))
-const value = v.pipe(v.string(), v.maxLength(1000))
-const fields = v.object({
-  type: fieldName,
-  parent: fieldName,
-  status: fieldName,
-  title: fieldName,
-  description: fieldName,
-  order: fieldName,
-  sourceId: v.pipe(v.array(fieldName), v.maxLength(10))
-})
+const fields = boundedImportFieldsSchema
 
-/** Wie `importMappingSchema`, mit Grenzen und ohne Umformung; `planImport` prüft noch einmal. */
-const mapping = schemaOf<ImportMapping>()(
-  v.object({
-    fields,
-    types: v.pipe(
-      v.record(value, v.object({ level: v.picklist(importLevels), ticketType: v.optional(v.picklist(ticketTypes)) })),
-      v.maxEntries(MAX_MAPPED)
-    ),
-    statuses: v.pipe(v.record(value, v.picklist(triageStatuses)), v.maxEntries(MAX_MAPPED))
-  })
-)
+/** Die Zuordnung mit Grenzen und ohne Umformung, wie in den Einstellungen; `planImport` prüft noch einmal. */
+const mapping = schemaOf<ImportMapping>()(boundedImportMappingSchema)
 
 const counted = v.object({ value: v.string(), count: v.number() })
 const survey = schemaOf<ImportSurvey>()(
@@ -80,39 +58,51 @@ const preview = schemaOf<ImportPreview>()(
 )
 
 /**
- * Das Token ist unbekannt (abgelaufen, anderer Ordner im Fenster), die Zuordnung
- * taugt nicht, der Planer scheiterte (`failed`), oder der Bestand im
- * Basisordner ist zu groß (`too-many-existing`) bzw. nicht ganz lesbar
- * (`existing-unreadable`): Ohne ihn vollständig legte ein Import doppelt an.
- */
-const planRefusal = v.object({
-  reason: v.picklist([
-    'unknown-token',
-    'invalid-mapping',
-    'no-files',
-    'failed',
-    'too-many-existing',
-    'existing-unreadable'
-  ])
-})
-
-/**
  * Warum keine Quelle zustande kam: abgebrochen, der Ordner fehlt oder ist
- * keiner, zu viele oder zu große Dateien, keine Markdown-Datei, der Basisordner
+ * keiner, zu viele oder zu große Dateien, keine Markdown-Datei, mehr Typ- oder
+ * Statuswerte, als eine Zuordnung nimmt (`too-many-values`), der Basisordner
  * liegt in der Quelle oder sie in ihm (`overlaps`: sonst schriebe der Import in
  * die Quelle), das Fenster zeigt keinen Ordner (`no-environment`), sonst `failed`.
  */
-const IMPORT_CHOOSE_REASONS = [
+export const IMPORT_CHOOSE_REASONS = [
   'cancelled',
   'missing',
   'not-a-folder',
   'too-many',
   'too-large',
   'no-files',
+  'too-many-values',
   'overlaps',
   'no-environment',
   'failed'
 ] as const
+
+/** Warum `survey` nicht neu zählte: Token unbekannt, der Planer scheiterte, zu viele Werte. */
+export const IMPORT_SURVEY_REASONS = ['unknown-token', 'failed', 'too-many-values'] as const
+
+/**
+ * Warum kein Plan zustande kam: Das Token ist unbekannt (abgelaufen, anderer
+ * Ordner im Fenster), die Zuordnung taugt nicht, der Planer scheiterte
+ * (`failed`), oder der Bestand im Basisordner ist zu groß (`too-many-existing`)
+ * bzw. nicht ganz lesbar (`existing-unreadable`): Ohne ihn vollständig legte ein
+ * Import doppelt an.
+ */
+export const IMPORT_PLAN_REASONS = [
+  'unknown-token',
+  'invalid-mapping',
+  'no-files',
+  'failed',
+  'too-many-existing',
+  'existing-unreadable'
+] as const
+
+/**
+ * Warum `run` nicht schrieb: wie beim Plan, dazu `busy` (in diese Umgebung
+ * schreibt schon ein Import, auch aus einem anderen Fenster) und `overlaps`
+ * (Basisordner und Quelle überschneiden sich inzwischen; ließ sich eine Seite
+ * nicht auflösen: `failed`).
+ */
+export const IMPORT_RUN_REASONS = [...IMPORT_PLAN_REASONS, 'busy', 'overlaps'] as const
 
 export const workflowImport = {
   /**
@@ -138,19 +128,18 @@ export const workflowImport = {
   /** Zählt Typen und Status neu, wenn der Nutzer andere Felder wählt; mit Vorbelegung dazu. */
   survey: request('workflow-import.survey', {
     in: v.object({ token, fields }),
-    out: v.union([v.object({ survey, mapping }), v.object({ reason: v.picklist(['unknown-token', 'failed']) })]),
+    out: v.union([v.object({ survey, mapping }), v.object({ reason: v.picklist(IMPORT_SURVEY_REASONS) })]),
     reads: true
   }),
   /** Rechnet den Plan ohne zu schreiben und gibt seine Zahlen und die ersten Pfade je Liste. */
   preview: request('workflow-import.preview', {
     in: v.object({ token, mapping }),
-    out: v.union([preview, planRefusal]),
+    out: v.union([preview, v.object({ reason: v.picklist(IMPORT_PLAN_REASONS) })]),
     reads: true
   }),
   /**
-   * Plant neu und schreibt: neue Epics, Features und Tickets, nur neue Dateien.
-   * `busy`: In diese Umgebung schreibt schon ein Import (auch aus einem anderen Fenster). `overlaps`: Basisordner
-   * und Quelle überschneiden sich inzwischen; `failed`: einer ließ sich nicht auflösen.
+   * Plant neu und schreibt: neue Epics, Features und Tickets, nur neue Dateien
+   * (Gründe `IMPORT_RUN_REASONS`).
    */
   run: request('workflow-import.run', {
     in: v.object({ token, mapping }),
@@ -162,18 +151,7 @@ export const workflowImport = {
           v.union([v.object(fileProblemFields), v.object({ reason: v.literal('too-many-epics'), entry: v.string() })])
         )
       }),
-      v.object({
-        reason: v.picklist([
-          'unknown-token',
-          'invalid-mapping',
-          'no-files',
-          'busy',
-          'overlaps',
-          'failed',
-          'too-many-existing',
-          'existing-unreadable'
-        ])
-      })
+      v.object({ reason: v.picklist(IMPORT_RUN_REASONS) })
     ])
   }),
   /**

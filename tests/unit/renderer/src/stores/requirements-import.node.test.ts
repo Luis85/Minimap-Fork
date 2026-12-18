@@ -142,7 +142,7 @@ describe('Ablauf „Anforderungen importieren“ (workflow-board/62)', () => {
     api.workflowImport.run.mockRejectedValue(new Error('weg'))
     await store.start()
     expect(store.view.phase).toEqual({ kind: 'mapping' })
-    expect(store.view.refusal).toBe('failed')
+    expect(store.view.refusal).toBe('write-failed')
   })
 
   it('verwirft eine späte Antwort nach dem Schließen', async () => {
@@ -197,5 +197,16 @@ describe('Zuordnung je Ordner merken (Spec Entscheidung 11)', () => {
     api.workflowImport.release.mockClear()
     store.reset()
     expect(api.workflowImport.release).not.toHaveBeenCalled()
+  })
+
+  it('scheitert die Vorschau oder die Übersicht, nennt der Dialog das statt „Ordner nicht lesbar“', async () => {
+    const store = useRequirementsImportStore()
+    await store.choose()
+    api.workflowImport.preview.mockRejectedValue(new Error('weg'))
+    await store.preview()
+    expect(store.view.refusal).toBe('count-failed')
+    api.workflowImport.preview.mockResolvedValue({ reason: 'failed' })
+    await store.preview()
+    expect(store.view.refusal).toBe('count-failed')
   })
 })

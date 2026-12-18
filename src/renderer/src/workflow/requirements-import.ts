@@ -4,6 +4,12 @@
  * Zuordnung, die gemerkte Zuordnung je Ordner, Problemzeilen der Vorschau, wann „Vorschau“ und „Importieren“ gehen,
  * und das Ergebnis. Übersicht, Vorschau und Plan rechnet der Hauptprozess (`workflow-import.*`).
  */
+import type {
+  IMPORT_CHOOSE_REASONS,
+  IMPORT_PLAN_REASONS,
+  IMPORT_RUN_REASONS,
+  IMPORT_SURVEY_REASONS
+} from '../../../shared/contract/workflow-import'
 import type { FileReason } from '../../../shared/file-problem'
 import {
   importLevels,
@@ -23,21 +29,25 @@ export type ImportLevel = (typeof importLevels)[number]
 export const fieldKeys = ['type', 'parent', 'status', 'title', 'description', 'order'] as const
 export type FieldKey = (typeof fieldKeys)[number]
 
-/** Gründe aus `workflow-import.*`, die der Dialog als Wort zeigt; „abgebrochen“ zeigt er nicht. */
+type ReasonOf<List extends readonly string[]> = List[number]
+
+/**
+ * Gründe aus `workflow-import.*`, die der Dialog als Wort zeigt; „abgebrochen“ zeigt er nicht. `failed` steht nur für
+ * die Quelle (`choose`); scheitert Übersicht oder Vorschau, heißt es `count-failed`, beim Schreiben `write-failed`,
+ * auch wenn der Aufruf selbst scheitert.
+ */
 export type ImportReason =
-  | 'missing'
-  | 'not-a-folder'
-  | 'too-many'
-  | 'too-large'
-  | 'no-files'
-  | 'overlaps'
-  | 'no-environment'
-  | 'failed'
-  | 'unknown-token'
-  | 'invalid-mapping'
-  | 'busy'
-  | 'too-many-existing'
-  | 'existing-unreadable'
+  | Exclude<
+      ReasonOf<
+        | typeof IMPORT_CHOOSE_REASONS
+        | typeof IMPORT_SURVEY_REASONS
+        | typeof IMPORT_PLAN_REASONS
+        | typeof IMPORT_RUN_REASONS
+      >,
+      'cancelled'
+    >
+  | 'count-failed'
+  | 'write-failed'
 
 /** Die gewählte Quelle: nur ihr Name, nie ein Pfad; dazu die Dateien, die nicht gelesen wurden. */
 export interface ImportSourceView {

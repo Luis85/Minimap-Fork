@@ -63,15 +63,58 @@ export const importFieldsSchema = v.object({
   sourceId: v.array(fieldName)
 })
 
-/** Prüft eine Zuordnung, etwa eine gespeicherte. */
+const typeTargetSchema = v.object({ level: v.picklist(importLevels), ticketType: v.optional(v.picklist(ticketTypes)) })
+
+/** Prüft eine Zuordnung vor dem Plan: Feldnamen ohne Leerraum außen. */
 export const importMappingSchema = v.object({
   fields: importFieldsSchema,
-  types: v.record(
-    v.string(),
-    v.object({ level: v.picklist(importLevels), ticketType: v.optional(v.picklist(ticketTypes)) })
-  ),
+  types: v.record(v.string(), typeTargetSchema),
   statuses: v.record(v.string(), v.picklist(triageStatuses))
 })
+
+/** Höchstens so viele Typen und so viele Status nimmt eine Zuordnung (Vertrag und Einstellungen). */
+export const MAX_IMPORT_VALUES = 500
+/** So lang darf ein Typ- oder Statuswert in einer Zuordnung sein. */
+export const MAX_IMPORT_VALUE_LENGTH = 1000
+const boundedField = v.pipe(v.string(), v.minLength(1), v.maxLength(200))
+const boundedValue = v.pipe(v.string(), v.maxLength(MAX_IMPORT_VALUE_LENGTH))
+
+/** Die Felder mit Grenzen und ohne Umformung (`importFieldsSchema` trimmt). */
+export const boundedImportFieldsSchema = v.object({
+  type: boundedField,
+  parent: boundedField,
+  status: boundedField,
+  title: boundedField,
+  description: boundedField,
+  order: boundedField,
+  sourceId: v.pipe(v.array(boundedField), v.maxLength(10))
+})
+
+/**
+ * Eine Zuordnung mit Grenzen und ohne Umformung: für den Vertrag
+ * (`workflow-import.*`) und die gemerkte Zuordnung in den Einstellungen, die
+ * keine Umformung erlauben. Getrimmt wird beim Lesen (`trimmedFields`), geprüft
+ * noch einmal im Plan (`importMappingSchema`).
+ */
+export const boundedImportMappingSchema = v.object({
+  fields: boundedImportFieldsSchema,
+  types: v.pipe(v.record(boundedValue, typeTargetSchema), v.maxEntries(MAX_IMPORT_VALUES)),
+  statuses: v.pipe(v.record(boundedValue, v.picklist(triageStatuses)), v.maxEntries(MAX_IMPORT_VALUES))
+})
+
+/** Feldnamen ohne Leerraum außen; ein danach leerer fällt auf die Vorgabe zurück. */
+export function trimmedFields(fields: ImportFields): ImportFields {
+  const trim = (key: Exclude<keyof ImportFields, 'sourceId'>) => fields[key].trim() || defaultImportFields[key]
+  return {
+    type: trim('type'),
+    parent: trim('parent'),
+    status: trim('status'),
+    title: trim('title'),
+    description: trim('description'),
+    order: trim('order'),
+    sourceId: fields.sourceId.map((key) => key.trim()).filter(Boolean)
+  }
+}
 
 const key = (value: string): string => value.trim().toLowerCase()
 

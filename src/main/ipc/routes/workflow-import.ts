@@ -15,7 +15,7 @@ import { processLanguage } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { fileHeadings } from '../../../shared/workflow/prompt'
 import type { ImportMapping } from '../../../shared/workflow/import/mapping'
-import { defaultImportMapping } from '../../../shared/workflow/import/survey-model'
+import { defaultImportMapping, surveyFits } from '../../../shared/workflow/import/survey-model'
 import { disposeAll } from '../../lifecycle'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
@@ -122,9 +122,9 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       const planned = await parts.importPlanner.open(read.files)
       if ('reason' in planned) return planned
       const survey = await planned.survey()
-      if ('reason' in survey) {
+      if ('reason' in survey || !surveyFits(survey)) {
         planned.release()
-        return survey
+        return 'reason' in survey ? survey : { reason: 'too-many-values' as const }
       }
       const selection: Selection = { token: randomUUID(), environment, source: chosen, planned }
       const window = holder(sender)
@@ -143,7 +143,10 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
       const survey = await selection.planned.survey(fields)
-      return 'reason' in survey ? survey : { survey, mapping: defaultImportMapping(survey) }
+      if ('reason' in survey) return survey
+      return surveyFits(survey)
+        ? { survey, mapping: defaultImportMapping(survey) }
+        : { reason: 'too-many-values' as const }
     },
     preview: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)

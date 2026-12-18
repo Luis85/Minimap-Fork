@@ -75,6 +75,9 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     'unknown-token': 'The source is no longer chosen.',
     'invalid-mapping': "The mapping doesn't fit.",
     busy: 'The import is already running.',
+    'too-many-values': 'The source has too many or too long type or status values.',
+    'count-failed': "The source couldn't be evaluated.",
+    'write-failed': "The import couldn't run.",
     'too-many-existing': 'The base folder holds too many features or tickets.',
     'existing-unreadable': 'The base folder could not be read completely.'
   },

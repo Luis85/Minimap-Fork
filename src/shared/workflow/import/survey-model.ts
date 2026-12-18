@@ -7,6 +7,8 @@
 import { compareText } from '../../util/compare'
 import type { TriageStatus } from '../model'
 import {
+  MAX_IMPORT_VALUE_LENGTH,
+  MAX_IMPORT_VALUES,
   defaultImportStatus,
   defaultTypeTarget,
   typeTarget,
@@ -48,6 +50,21 @@ export function ticketStatusCounts(survey: ImportSurvey, mapping: ImportMapping)
     for (const { value, count } of type.statuses) counts.set(value, (counts.get(value) ?? 0) + count)
   }
   return [...counts].map(([value, count]) => ({ value, count })).sort(byCount)
+}
+
+/**
+ * Passt die Übersicht in eine Zuordnung? Höchstens `MAX_IMPORT_VALUES` Typen und
+ * ebenso viele Status, keiner länger als `MAX_IMPORT_VALUE_LENGTH`; sonst nimmt
+ * weder der Vertrag noch die Einstellung die Zuordnung (`too-many-values`).
+ */
+export function surveyFits(survey: ImportSurvey): boolean {
+  const statuses = new Set(survey.types.flatMap((type) => type.statuses.map(({ value }) => value)))
+  const values = [...survey.types.map(({ value }) => value), ...statuses]
+  return (
+    survey.types.length <= MAX_IMPORT_VALUES &&
+    statuses.size <= MAX_IMPORT_VALUES &&
+    values.every((value) => value.length <= MAX_IMPORT_VALUE_LENGTH)
+  )
 }
 
 /**

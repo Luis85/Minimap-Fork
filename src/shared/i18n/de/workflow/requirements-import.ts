@@ -78,6 +78,9 @@ export const requirementsImport = {
     'unknown-token': 'Die Quelle ist nicht mehr gewählt.',
     'invalid-mapping': 'Die Zuordnung passt nicht.',
     busy: 'Der Import läuft schon.',
+    'too-many-values': 'Die Quelle hat zu viele oder zu lange Typ- oder Statuswerte.',
+    'count-failed': 'Die Quelle ließ sich nicht auswerten.',
+    'write-failed': 'Der Import ließ sich nicht ausführen.',
     'too-many-existing': 'Im Basisordner liegen zu viele Features oder Tickets.',
     'existing-unreadable': 'Der Basisordner ließ sich nicht vollständig lesen.'
   },

@@ -14,6 +14,7 @@ import type { MarkdownSource } from '@src/main/ports/markdown-source'
 import { createSerially } from '@src/main/workflow/board'
 import { workflowConfig } from '@src/main/workflow/config-store'
 import { MAX_EPIC_DESCRIPTION, MAX_EPICS } from '@src/shared/workflow/config'
+import { MAX_IMPORT_VALUES } from '@src/shared/workflow/import/mapping'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import type { AbsolutePath } from '@src/shared/brands'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -279,5 +280,14 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     await chosen(s)
     await chosen(s)
     expect(s.importPlanner).toMatchObject({ opened: 1, released: 1 })
+  })
+
+  it('mehr Typwerte, als eine Zuordnung nimmt: too-many-values schon bei choose, die Quelle wird freigegeben', async () => {
+    const many = Object.fromEntries(
+      Array.from({ length: MAX_IMPORT_VALUES + 1 }, (_, n) => [`/viele/${n}.md`, `---\ntype: T${n}\n---\n`])
+    )
+    const s = setup(() => '/viele', memoryMarkdownSource(many))
+    expect(await s.route.call(workflowImport.choose, undefined, s.page)).toEqual({ reason: 'too-many-values' })
+    expect(s.importPlanner).toMatchObject({ opened: 0, released: 1 })
   })
 })

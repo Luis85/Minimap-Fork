@@ -3,7 +3,7 @@ import { shallowRef } from 'vue'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { latest } from '../util/latest'
-import type { ImportMapping, ImportTicketType } from '../../../shared/workflow/import/mapping'
+import { trimmedFields, type ImportMapping, type ImportTicketType } from '../../../shared/workflow/import/mapping'
 import type { ImportSurvey } from '../../../shared/workflow/import/survey-model'
 import type { TriageStatus } from '../../../shared/workflow/model'
 import {
@@ -54,9 +54,11 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
   const next = latest()
 
   const folder = (): string | undefined => environment.environment?.path
+  /** Die gemerkte Zuordnung des Ordners; die Einstellung formt nicht um, darum Feldnamen erst hier ohne Leerraum. */
   const remembered = (): ImportMapping | undefined => {
     const path = folder()
-    return path ? settings.values.requirementsImport[path] : undefined
+    const stored = path ? settings.values.requirementsImport[path] : undefined
+    return stored && { ...stored, fields: trimmedFields(stored.fields) }
   }
   const patch = (change: Partial<ImportDialogView>): void => {
     view.value = { ...view.value, ...change }
@@ -81,9 +83,10 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     patch({ refusal: 'unknown-token' })
   }
 
-  function refuse(reason: ImportReason): void {
+  /** `failed` aus Übersicht und Vorschau (`count-failed`) oder vom Schreiben (`write-failed`) mit eigenem Wort. */
+  function refuse(reason: ImportReason, failed: 'count-failed' | 'write-failed' = 'count-failed'): void {
     if (reason === 'unknown-token') lost()
-    else patch({ refusal: reason, pending: false })
+    else patch({ refusal: reason === 'failed' ? failed : reason, pending: false })
   }
 
   /** Schlägt ein Aufruf fehl, meldet er sich und der Dialog zeigt „failed“, wenn er noch gilt. */
@@ -169,7 +172,7 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
         const mapping = rememberedMapping(counted.mapping, counted.survey, view.value.mapping ?? undefined)
         patch({ survey: counted.survey, mapping, pending: false })
       },
-      () => refuse('failed')
+      () => refuse('count-failed')
     )
   }
 
@@ -189,7 +192,7 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     } catch (error) {
       if (!isLatest()) return
       reportError('Anforderungen importieren: Vorschau', error)
-      refuse('failed')
+      refuse('count-failed')
     }
   }
 
@@ -207,11 +210,11 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
       const ran = await api.workflowImport.run({ token: running, mapping })
       if ('reason' in ran) {
         patch({ phase: { kind: 'mapping' } })
-        refuse(ran.reason)
+        refuse(ran.reason, 'write-failed')
       } else patch({ phase: { kind: 'done', result: importResultOf(ran) } })
     } catch (error) {
       reportError('Anforderungen importieren: Schreiben', error)
-      patch({ phase: { kind: 'mapping' }, refusal: 'failed' })
+      patch({ phase: { kind: 'mapping' }, refusal: 'write-failed' })
     } finally {
       off()
     }
