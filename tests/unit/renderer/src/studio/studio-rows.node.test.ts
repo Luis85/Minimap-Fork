@@ -102,3 +102,33 @@ describe('Vorschlag in „Session zuordnen …“ (Q8)', () => {
     expect(suggestedSession(entry({ session: sid('weg') }), [], [], [])).toBeUndefined()
   })
 })
+
+describe('Zustand des Designsystems an der Zeile (design-systems/10, D32)', () => {
+  const link = (guidanceHash: string | null) => ({ designSystem: { id: 'ds-1', guidanceHash } })
+  const state = (guidanceHash: string | undefined, tokensWaiting: string[] = []) => ({
+    systems: [{ id: 'ds-1', folder: '.minimap/studio/design-systems/ds-1', hasPreview: true, guidanceHash }],
+    tokensWaiting
+  })
+  const word = (fields: Parameters<typeof entry>[0], designSystems?: ReturnType<typeof state>) =>
+    studioRow(entry(fields), [], designSystems).designWord
+
+  it('zeigt „Designsystem geändert“, wenn der Hash vom Designsystem abweicht oder fehlt', () => {
+    expect(word(link('alt'), state('neu'))).toBe('Designsystem geändert')
+    expect(word(link(null), state('neu'))).toBe('Designsystem geändert')
+  })
+
+  it('zeigt „Tokens warten“ bei aktuellem Hash', () => {
+    expect(word({ ...link('neu'), id: 'pr-wartet' }, state('neu', ['pr-wartet']))).toBe('Tokens warten')
+  })
+
+  it('lässt „Designsystem geändert“ vor „Tokens warten“ gewinnen', () => {
+    expect(word({ ...link('alt'), id: 'pr-wartet' }, state('neu', ['pr-wartet']))).toBe('Designsystem geändert')
+  })
+
+  it('lässt Zeilen ohne Designsystem, mit „Aktuell“ oder ohne Stand leer', () => {
+    expect(word({}, state('neu', [entry().id]))).toBe('')
+    expect(word(link('neu'), state('neu'))).toBe('')
+    expect(word(link('alt'))).toBe('')
+    expect(word({ designSystem: { id: 'ds-weg', guidanceHash: 'x' } }, state('neu'))).toBe('')
+  })
+})

@@ -65,7 +65,8 @@ function keydown(event: KeyboardEvent): void {
       <span v-if="row.hasSession" class="status-dot" aria-hidden="true"></span>
       <span class="session-title">{{ row.session }}</span>
       <span v-if="row.statusWord" class="status-word">{{ row.statusWord }}</span>
-      <span v-if="row.openNotes" class="open">{{ row.openNotes }}</span>
+      <span v-if="row.designWord" class="open design-word" data-design-state>{{ row.designWord }}</span>
+      <span v-else-if="row.openNotes" class="open">{{ row.openNotes }}</span>
     </span>
   </li>
 </template>

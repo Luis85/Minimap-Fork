@@ -23,6 +23,7 @@ import StudioOtherFiles from './StudioOtherFiles.vue'
 import StudioIdeas from './StudioIdeas.vue'
 import StudioResearch from './StudioResearch.vue'
 import { useResearchPoolStore } from '../../stores/research-pool'
+import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { useStudioStore } from '../../stores/studio'
 import { prototypeRows } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -35,6 +36,7 @@ const t = useMessages()
 const studio = useStudioStore()
 const ideas = useStudioIdeasStore()
 const pool = useResearchPoolStore()
+const designSystems = useStudioDesignSystemsStore()
 const researchEntry = useTemplateRef('researchEntry')
 
 function leaveResearch(): void {
@@ -44,7 +46,7 @@ function leaveResearch(): void {
 const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
-const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?? []))
+const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?? [], designSystems.snapshot))
 const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
 const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
