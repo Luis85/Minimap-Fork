@@ -12,7 +12,7 @@ import { useWorkContextStructureStore } from '../../stores/work-context-structur
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { ENTRY_LIMITS, type WorkContextEntry } from '../../../../shared/work-contexts/entries'
 import { addTask, parseTask, PRIORITIES, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
-import SessionSources from './SessionSources.vue'
+import SessionSourcesButton from './SessionSourcesButton.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -34,8 +34,6 @@ const adding = ref(false)
 const description = ref('')
 const priority = ref('')
 const busy = ref(false)
-/** Wissensquellen einer ausdrücklich gewählten Session (Ticket 63). */
-const sourcesOpen = ref(false)
 
 async function add(): Promise<void> {
   const text = description.value.trim()
@@ -108,10 +106,7 @@ function complete(entry: WorkContextEntry): void {
       <span v-if="progress.blockers">{{ words.blockers(progress.blockers) }}</span>
       <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
     </p>
-    <button type="button" class="button small sources" @click="sourcesOpen = true">
-      {{ t.workContextSources.title }}
-    </button>
-    <SessionSources v-if="sourcesOpen" @close="sourcesOpen = false" />
+    <SessionSourcesButton />
   </section>
 </template>
 
@@ -189,8 +184,7 @@ progress {
   gap: 12px;
 }
 
-.add-task,
-.sources {
+.add-task {
   justify-self: start;
 }
 </style>

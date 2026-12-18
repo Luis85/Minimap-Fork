@@ -13,6 +13,7 @@ import { earlierRows, sourceGroups } from '../../work-contexts/sources'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import SessionSourceLoad from './SessionSourceLoad.vue'
+import SessionSourcePick from './SessionSourcePick.vue'
 import SessionSourceRow from './SessionSourceRow.vue'
 
 const props = defineProps<{ session?: string }>()
@@ -23,8 +24,10 @@ const words = computed(() => t.value.workContextSources)
 const sources = useWorkContextSourcesStore()
 const sessions = useSessionsStore()
 const natives = computed(() => (sessions.sessions ?? []).filter((item) => item.kind === 'native' && !item.archived))
-const target = computed(() => sources.session && natives.value.find((item) => item.id === sources.session))
-const label = (id: string) => natives.value.find((item) => item.id === id)?.title ?? id
+/** Die Zielsession mit ihrem Titel, sonst ihrer Kennung. */
+const targetName = computed(
+  () => natives.value.find((item) => item.id === sources.session)?.title ?? sources.session ?? ''
+)
 const groups = computed(() => sourceGroups(sources.view))
 const earlier = computed(() => (sources.session ? earlierRows(sources.view, sources.session, words.value) : []))
 const problem = computed(() => sources.problem && t.value.workContexts.problems[sources.problem.reason])
@@ -56,23 +59,9 @@ watch(
       </button>
     </header>
     <div class="body">
-      <template v-if="!sources.session">
-        <h2>{{ words.chooseSession }}</h2>
-        <p v-if="!natives.length" role="status">{{ words.noSessions }}</p>
-        <button
-          v-for="item in natives"
-          :key="item.id"
-          type="button"
-          class="button full"
-          @click="sources.choose(item.id)"
-        >
-          {{ item.title ?? item.id }}
-        </button>
-      </template>
+      <SessionSourcePick v-if="!sources.session" :sessions="natives" />
       <template v-else>
-        <p class="target">
-          <b>{{ words.target(target ? label(target.id) : sources.session) }}</b> · {{ words.readOnly }}
-        </p>
+        <p class="target"><b>{{ words.target(targetName) }}</b> · {{ words.readOnly }}</p>
         <section v-for="group in groups" :key="group.projectId" class="group">
           <h2>{{ group.project }}<template v-if="group.foreign"> · {{ words.foreign }}</template></h2>
           <SessionSourceRow v-for="row in group.rows" :key="row.id" :row="row" />
@@ -87,7 +76,7 @@ watch(
     <div class="actions">
       <button type="button" class="button primary" @click="emit('close')">{{ words.done }}</button>
     </div>
-    <SessionSourceLoad v-if="sources.preview" :session="target ? label(target.id) : (sources.session ?? '')" />
+    <SessionSourceLoad v-if="sources.preview" :session="targetName" />
   </ModalDialog>
 </template>
 
