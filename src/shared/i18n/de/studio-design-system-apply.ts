@@ -3,6 +3,8 @@
  * D21, D27, D30, D33): die Leiste am Prototyp, „Übernehmen“ mit Vorschau und
  * Ergebniszeile, „Ignorieren“ mit „Rückgängig“ und der Dialog „Designsystem wählen“.
  */
+import { countLine } from '../count-line'
+
 export const designSystemApply = {
   label: 'Designsystem',
   none: 'Kein Designsystem',
@@ -15,14 +17,12 @@ export const designSystemApply = {
   applyAll: (n: number) => `Auf alle übernehmen (${n})`,
   /** „2 gesendet · 1 wartet · 1 ohne Session“; was nicht angelegt wurde, steht am Ende. */
   result: (sent: number, waiting: number, skipped: number, failed: number) =>
-    [
-      sent && `${sent} gesendet`,
-      waiting && `${waiting} wartet`,
-      skipped && `${skipped} ohne Session`,
-      failed && `${failed} nicht gesendet`
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    countLine([
+      [sent, 'gesendet'],
+      [waiting, 'wartet'],
+      [skipped, 'ohne Session'],
+      [failed, 'nicht gesendet']
+    ]),
   preview: {
     heading: (n: number) => (n === 1 ? 'Übernehmen' : `Übernehmen (${n})`),
     plan: { send: 'senden', enqueue: 'einreihen', resume: 'fortsetzen und senden', skip: 'ohne Session' },

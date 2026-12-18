@@ -5,8 +5,6 @@
  * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
-import { addressOf } from '../../../../shared/browser'
-import { surfaceOf } from '../../browser/tabs'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
@@ -16,7 +14,6 @@ import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
-import NoteMarkers from './NoteMarkers.vue'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
 import StudioComparison from './StudioComparison.vue'
@@ -25,14 +22,11 @@ import { useVisualReviewStore } from '../../stores/visual-review'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
-import GuestProblem from './GuestProblem.vue'
-import GuestSurface from './GuestSurface.vue'
+import StudioStage from './StudioStage.vue'
 import StudioInterview from '../studio/StudioInterview.vue'
-import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
+import StudioSideColumn from '../studio/StudioSideColumn.vue'
 import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
-import StudioDesignSystemColumn from '../studio/StudioDesignSystemColumn.vue'
 import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
-import StudioSpecimenMissing from '../studio/StudioSpecimenMissing.vue'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
@@ -63,11 +57,8 @@ const t = useMessages()
 const nav = useTemplateRef('nav')
 
 const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
-const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
-/** Ein Designsystem als Tab (design-systems/07): Leiste, Spalte mit „Prototypen“ und „Musterseite fehlt“. */
+/** Ein Designsystem als Tab (design-systems/07): die Leiste und unter ihr die Vorschau von „Übernehmen“. */
 const designSystem = useStudioDesignSystemTabStore()
-const specimenMissing = computed(() => designSystem.missing(surface.value === 'guest'))
-const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
 
 onMounted(async () => {
   await store.restore()
@@ -112,28 +103,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
       <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
       <div class="body">
         <div class="stage">
-          <StudioSpecimenMissing v-if="specimenMissing" />
-          <GuestSurface
-            v-else-if="surface === 'guest'"
-            :tab-id="visibleTab.id"
-            :hidden="props.hidden"
-            :viewport="visibleTab.viewport"
-            ><template #markers="{ page }"><NoteMarkers :page="page" /></template
-          ></GuestSurface>
-          <GuestProblem
-            v-else-if="surface && surface !== 'blank'"
-            :surface="surface"
-            :address="address"
-            @reload="store.reload()"
-            @close="store.closeTab(visibleTab.id)"
-            @change-address="changeAddress"
-          />
+          <StudioStage :tab="visibleTab" :hidden="props.hidden" @change-address="changeAddress" />
         </div>
         <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <template v-if="showColumn">
-          <StudioDesignSystemColumn v-if="designSystem.open" class="notes" />
-          <StudioNotesColumn v-else class="notes" />
-        </template>
+        <StudioSideColumn v-if="showColumn" class="notes" />
       </div>
     </template>
     <div v-else-if="!interviews.visible" class="stage-state">

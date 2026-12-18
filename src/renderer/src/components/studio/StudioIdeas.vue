@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useMessages } from '../../composables/use-i18n'
+import StudioIdeaDesignSystem from './StudioIdeaDesignSystem.vue'
 import StudioIdeaResults from './StudioIdeaResults.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -10,20 +11,13 @@ const pool = useResearchPoolStore()
 const store = useStudioIdeasStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.ideas)
-const design = computed(() => t.value.studio.designSystems.idea)
-/** „Designsystem zu groß (n / 24 KB)“ oder „Tokens ungültig“ (D12, D20): dann entsteht nichts. */
-const designProblem = computed(() => {
-  const problem = store.designProblem
-  if (!problem) return undefined
-  return problem.kind === 'too-large'
-    ? design.value.tooLarge(problem.size, problem.limit)
-    : t.value.studio.designSystems.invalid
-})
 const input = useTemplateRef('input')
 const action = computed(() => {
   if (store.error) return words.value.retry
   return store.current ? words.value.next : words.value.create
 })
+/** Senden geht mit Text und ohne Problem mit dem Designsystem (D12, D20). */
+const canSubmit = computed(() => !!store.draft.trim() && !store.designProblem)
 function add(text: string): void {
   store.draft = store.draft ? store.draft + '\n' + text : text
   input.value?.focus()
@@ -75,28 +69,14 @@ onMounted(() => input.value?.focus())
           {{ words.research }}
         </label>
         <small v-if="!store.current && store.includeResearch">{{ words.sources }}</small>
-        <label for="idea-design-system">{{ design.designSystem }}</label>
-        <select id="idea-design-system" v-model="store.designSystem" :disabled="store.pending" data-idea-design-system>
-          <option v-for="option in store.designOptions" :key="option.id" :value="option.id" :disabled="option.invalid">
-            {{ option.name }}{{ option.isDefault ? design.defaultSuffix : ''
-            }}{{ option.invalid ? design.invalidSuffix : '' }}
-          </option>
-          <option :value="null">{{ design.none }}</option>
-        </select>
-        <p v-if="designProblem" class="design-problem" role="status" data-idea-design-problem>{{ designProblem }}</p>
+        <StudioIdeaDesignSystem />
         <p v-if="store.pending || store.error" role="status" data-idea-status>
           {{ store.error ? words.error[store.error] : store.job ? words.running : words.waiting }}
         </p>
         <button v-if="store.pending" type="button" class="button" data-idea-cancel @click="store.cancel()">
           {{ words.cancel }}
         </button>
-        <button
-          v-else
-          type="submit"
-          class="button primary"
-          :disabled="!store.draft.trim() || !!store.designProblem"
-          data-idea-submit
-        >
+        <button v-else type="submit" class="button primary" :disabled="!canSubmit" data-idea-submit>
           {{ action }}
         </button>
       </form>

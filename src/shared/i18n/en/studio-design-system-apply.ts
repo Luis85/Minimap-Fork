@@ -1,3 +1,4 @@
+import { countLine } from '../count-line'
 import type { designSystemApply as de, designSystemHandoffWords as deWords } from '../de/studio-design-system-apply'
 
 export const designSystemApply: typeof de = {
@@ -11,14 +12,12 @@ export const designSystemApply: typeof de = {
   undo: 'Undo',
   applyAll: (n) => `Apply to all (${n})`,
   result: (sent, waiting, skipped, failed) =>
-    [
-      sent && `${sent} sent`,
-      waiting && `${waiting} waiting`,
-      skipped && `${skipped} without session`,
-      failed && `${failed} not sent`
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    countLine([
+      [sent, 'sent'],
+      [waiting, 'waiting'],
+      [skipped, 'without session'],
+      [failed, 'not sent']
+    ]),
   preview: {
     heading: (n) => (n === 1 ? 'Apply' : `Apply (${n})`),
     plan: { send: 'send', enqueue: 'queue', resume: 'resume and send', skip: 'no session' },

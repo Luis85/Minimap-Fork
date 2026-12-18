@@ -12,7 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, titleOf } from '../../sessions/status'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
-import { designFileOf } from '../../studio/design-system-tab'
+import { handoffDesignFile } from '../../studio/design-system-tab'
 import AppIcon from '../ui/AppIcon.vue'
 import './studio-sheet.css'
 
@@ -33,11 +33,7 @@ const reason = computed(() => {
   return why === 'queued' || why === 'changed' || why === 'gone' ? reasons[why] : reasons.other
 })
 /** Die Verweiszeile eines verknüpften Prototyps (D12), hier relativ zum Ordner des Fensters. */
-const designFile = computed(() => {
-  const link = store.prototype?.designSystem
-  const system = link && designSystems.systems.find(({ id }) => id === link.id)
-  return system && store.prototype?.prototypeKind !== 'design-system' ? designFileOf(system) : undefined
-})
+const designFile = computed(() => handoffDesignFile(store.prototype, designSystems.systems))
 /** Der Text, wie er in die Datei käme; die Zeit und den Pfad je Session setzt erst der Hauptprozess. */
 const text = computed(() => {
   const entry = store.prototype

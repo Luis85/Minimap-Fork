@@ -26,6 +26,7 @@ import {
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioDesignSystemRow from './StudioDesignSystemRow.vue'
+import StudioDesignSystemUnset from './StudioDesignSystemUnset.vue'
 
 const t = useMessages()
 const studio = useStudioStore()
@@ -37,9 +38,13 @@ const rows = computed(() => designSystemRows(store.snapshot, studio.prototypes, 
 const visible = computed(() => visibleDesignSystems(rows.value, { open: studio.selected, showAll: showAll.value }))
 /** Der Knopf steht, solange etwas fehlt oder „Alle anzeigen“ gilt und es genug Einträge dafür gibt. */
 const toggleAll = computed(() => visible.value.hidden > 0 || (showAll.value && rows.value.length >= FEW_DESIGN_SYSTEMS))
-const unset = computed(() => store.snapshot.unset)
+const toggleAllLabel = computed(() =>
+  showAll.value ? t.value.studio.designSystems.showLess : t.value.studio.designSystems.showAll(rows.value.length)
+)
+/** Zugeklappt steht die Zahl der Designsysteme neben der Überschrift, ohne welche keine. */
+const collapsedCount = computed(() => (store.collapsed ? rows.value.length : 0))
 
-const { menu, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu()
+const { menu, menuRow, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu(() => rows.value)
 
 function showAddMenu(event: MouseEvent): void {
   showMenuBelow(null, event.currentTarget as HTMLElement)
@@ -49,7 +54,6 @@ function open(row: DesignSystemRow): void {
   if (row.recordId) studio.open(row.recordId)
 }
 
-const menuRow = computed(() => rows.value.find(({ id }) => id === menu.value?.target))
 const menuLabel = computed(() =>
   menuRow.value ? t.value.studio.designSystems.menuLabel(menuRow.value.name) : t.value.studio.designSystems.add
 )
@@ -90,7 +94,7 @@ const menuItems = computed<MenuItem[]>(() => {
     >
       <AppIcon :name="store.collapsed ? 'right' : 'down'" />
       <span>{{ t.studio.designSystems.heading }}</span>
-      <span v-if="store.collapsed && rows.length" class="collapsed-count">{{ rows.length }}</span>
+      <span v-if="collapsedCount" class="collapsed-count">{{ collapsedCount }}</span>
     </button>
     <button
       type="button"
@@ -127,33 +131,9 @@ const menuItems = computed<MenuItem[]>(() => {
       data-design-systems-all
       @click="showAll = !showAll"
     >
-      {{ showAll ? t.studio.designSystems.showLess : t.studio.designSystems.showAll(rows.length) }}
+      {{ toggleAllLabel }}
     </button>
-    <template v-if="unset.length">
-      <h4 class="side-section unset-heading">{{ t.studio.designSystems.unset }}</h4>
-      <ul class="side-items" :aria-label="t.studio.designSystems.unset">
-        <li
-          v-for="file in unset"
-          :key="file.path"
-          class="unset"
-          tabindex="0"
-          data-studio-design-unset
-          :aria-label="t.studio.designSystems.setUpLabel(file.path)"
-          @keydown.enter.prevent="store.requestSetup(file.path)"
-        >
-          <span class="path" :title="file.path">{{ file.path }}</span>
-          <button
-            type="button"
-            class="button quiet set-up"
-            tabindex="-1"
-            data-design-systems-setup
-            @click="store.requestSetup(file.path)"
-          >
-            {{ t.studio.designSystems.setUp }}
-          </button>
-        </li>
-      </ul>
-    </template>
+    <StudioDesignSystemUnset />
   </template>
   <ContextMenu
     v-if="menu"
@@ -220,45 +200,5 @@ const menuItems = computed<MenuItem[]>(() => {
   margin: -8px 16px 8px;
   padding-inline: 4px;
   color: var(--muted);
-}
-
-.unset-heading {
-  margin-top: 0;
-}
-
-.unset {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
-  padding: 1px 4px 1px 8px;
-  border-radius: var(--radius-s);
-}
-
-.unset:hover {
-  background: var(--hover);
-}
-
-.unset:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.path {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--text-s);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-up {
-  flex: none;
-  height: 24px;
-  min-height: 0;
-  padding: 0 6px;
 }
 </style>

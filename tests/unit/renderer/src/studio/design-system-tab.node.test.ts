@@ -3,6 +3,7 @@ import type { DesignSystemEntry } from '@src/shared/studio/design-systems-model'
 import type { StudioEntry } from '@src/shared/studio/model'
 import {
   designFileOf,
+  handoffDesignFile,
   linkedPrototypeRows,
   openDesignSystem,
   openPrototype,
@@ -103,6 +104,17 @@ describe('Designsystem als Tab (design-systems/07)', () => {
   it('öffnet die verknüpfte DESIGN.md am Ort, sonst die eigene', () => {
     expect(designFileOf(system(portal))).toBe(`.minimap/studio/design-systems/${portal}/DESIGN.md`)
     expect(designFileOf(system(portal, { linkedFile: 'docs/DESIGN.md' }))).toBe('docs/DESIGN.md')
+  })
+
+  it('nennt im Auftrag die Designdatei des verknüpften Designsystems, nicht an der Musterseite (D12)', () => {
+    const systems = [system(portal), system(marketing, { linkedFile: 'docs/DESIGN.md' })]
+    const link = (id: string) => ({ id, guidanceHash: 'h1' })
+    expect(handoffDesignFile(undefined, systems)).toBeUndefined()
+    expect(handoffDesignFile(prototype('p1'), systems)).toBeUndefined()
+    expect(handoffDesignFile(prototype('p1', { designSystem: link(marketing) }), systems)).toBe('docs/DESIGN.md')
+    expect(handoffDesignFile(prototype('p1', { designSystem: link('ds-unbekannt') }), systems)).toBeUndefined()
+    const specimen = prototype('p1', { designSystem: link(portal), prototypeKind: 'design-system' })
+    expect(handoffDesignFile(specimen, systems)).toBeUndefined()
   })
 })
 

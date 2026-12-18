@@ -123,3 +123,17 @@ export function specimenMissing(
 export function designFileOf(system: Pick<DesignSystemEntry, 'folder' | 'linkedFile'>): string {
   return system.linkedFile ?? `${system.folder}/DESIGN.md`
 }
+
+/**
+ * Die Verweiszeile eines Auftrags (D12): die Designdatei des verknüpften
+ * Designsystems; keine für einen Prototyp ohne Verknüpfung, für ein
+ * unbekanntes Designsystem und für die Musterseite eines Designsystems selbst.
+ */
+export function handoffDesignFile(
+  prototype: Pick<Editable, 'designSystem' | 'prototypeKind'> | undefined,
+  systems: readonly DesignSystemEntry[]
+): string | undefined {
+  const link = prototype?.prototypeKind === 'design-system' ? undefined : prototype?.designSystem
+  const system = link && systems.find(({ id }) => id === link.id)
+  return system ? designFileOf(system) : undefined
+}

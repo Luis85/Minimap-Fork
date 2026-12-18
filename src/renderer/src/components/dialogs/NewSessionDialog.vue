@@ -26,6 +26,7 @@ import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
+import NewSessionCaption from './NewSessionCaption.vue'
 import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
@@ -84,6 +85,14 @@ const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().
 const directLink = computed(() => blocksDirect(ticket, worktreeChoice.value, link.value))
 // Ein neues Designsystem (design-systems/06): Beschreibung und ein Startauftrag, der Name und Beschreibung folgt.
 const designSystem = useDesignSystemRequest(props.preset?.designSystem, input)
+/** Unter dem Titel: was die Session mit dem Ticket tut, sonst woraus das neue Designsystem entsteht. */
+const subtitle = computed(() => ticketSubtitle(ticket) ?? designSystem?.subtitle.value)
+/** Die Beschriftung des Auftrags: beim neuen Designsystem Pflicht, von Hand geändert „angepasst“; sonst „optional“. */
+const promptCaption = computed(() => {
+  if (!designSystem) return { text: t.value.sessionDialogs.newSession.prompt, optional: true }
+  const words = designSystem.words.value
+  return { text: words.request, edited: designSystem.edited.value ? words.requestEdited : undefined }
+})
 const pending = ref(false)
 const preparing = computed(() => pending.value || securing.value)
 const requirement = props.preset?.agent
@@ -157,9 +166,8 @@ function openProviderSettings() {
     <header class="dialog-heading">
       <div class="heading-text">
         <h1 id="new-session-title">{{ t.sessionDialogs.newSession.title }}</h1>
-        <!-- Was die Session mit dem Ticket tut: „Triagieren · #02“ (workflow-board/32). -->
-        <p v-if="ticket?.phase" class="subtitle">{{ ticketSubtitle(ticket) }}</p>
-        <p v-else-if="designSystem" class="subtitle">{{ designSystem.subtitle.value }}</p>
+        <!-- Was die Session mit dem Ticket tut: „Triagieren · #02“ (workflow-board/32), oder woraus das Designsystem entsteht. -->
+        <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
       </div>
       <button
         type="button"
@@ -180,10 +188,7 @@ function openProviderSettings() {
 
       <!-- Der Auftrag bleibt beim Wechsel von Anbieter und Art erhalten. -->
       <label class="field">
-        <span v-if="designSystem" class="caption">{{ t.sessionDialogs.newSession.name }}</span>
-        <span v-else class="caption"
-          >{{ t.sessionDialogs.newSession.name }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
-        >
+        <NewSessionCaption :text="t.sessionDialogs.newSession.name" :optional="!designSystem" />
         <input v-model="input.name" :readonly="locked" type="text" autocomplete="off" :autofocus="!!designSystem" />
       </label>
       <label v-if="designSystem?.describes" class="field">
@@ -252,15 +257,7 @@ function openProviderSettings() {
       </template>
 
       <label class="field">
-        <span v-if="designSystem" class="caption"
-          >{{ designSystem.words.value.request }}
-          <small v-if="designSystem.edited.value" data-request-edited>{{
-            designSystem.words.value.requestEdited
-          }}</small></span
-        >
-        <span v-else class="caption"
-          >{{ t.sessionDialogs.newSession.prompt }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
-        >
+        <NewSessionCaption v-bind="promptCaption" />
         <textarea v-model="input.prompt" :readonly="locked" :rows="rows" :autofocus="!designSystem"></textarea>
       </label>
 

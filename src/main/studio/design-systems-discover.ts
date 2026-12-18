@@ -21,24 +21,58 @@ const MAX_FOUND = 20
 
 const skipped = (name: string): boolean => name.startsWith('.') || name === 'node_modules'
 
+const byName = (a: { name: string }, b: { name: string }): number => (a.name < b.name ? -1 : 1)
+
+/** Was ein Ordner beiträgt: seine `DESIGN.md` und die Unterordner zum Weitersuchen. */
+interface FolderParts {
+  designs: EntryPath[]
+  folders: EntryPath[]
+}
+
+/** Liest einen Ordner; ein Ordner, der sich nicht lesen lässt, trägt nichts bei. */
+async function readFolder(files: EnvironmentFiles, environment: AbsolutePath, folder: EntryPath): Promise<FolderParts> {
+  const parts: FolderParts = { designs: [], folders: [] }
+  const listed = await files.list(environment, folder)
+  if ('reason' in listed) return parts
+  for (const { name, kind } of [...listed].sort(byName)) {
+    const entry = childEntry(folder, name)
+    if (!entry) continue
+    if (kind === 'file' && name === DESIGN_FILE) parts.designs.push(entry)
+    else if (kind === 'folder' && !skipped(name)) parts.folders.push(entry)
+  }
+  return parts
+}
+
+/**
+ * Eine Ebene der Suche: liest ihre Ordner der Reihe nach, sammelt die Treffer in
+ * `found` und gibt die Ordner der nächsten Ebene zurück; `undefined`, sobald die
+ * Zahl gelesener Ordner oder Treffer erreicht ist.
+ */
+async function searchLevel(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  queue: readonly EntryPath[],
+  found: EntryPath[],
+  budget: { read: number }
+): Promise<EntryPath[] | undefined> {
+  const next: EntryPath[] = []
+  for (const folder of queue) {
+    if (budget.read++ >= MAX_FOLDERS || found.length >= MAX_FOUND) return undefined
+    const parts = await readFolder(files, environment, folder)
+    found.push(...parts.designs)
+    next.push(...parts.folders)
+  }
+  return next
+}
+
 /** Die Pfade der `DESIGN.md`-Dateien, Ordner für Ordner, flache zuerst. */
 async function designPaths(files: EnvironmentFiles, environment: AbsolutePath): Promise<EntryPath[]> {
   const found: EntryPath[] = []
+  const budget = { read: 0 }
   let queue: EntryPath[] = [ROOT_ENTRY]
-  let read = 0
   for (let depth = 0; depth <= DISCOVER_DEPTH && queue.length; depth++) {
-    const next: EntryPath[] = []
-    for (const folder of queue) {
-      if (read++ >= MAX_FOLDERS || found.length >= MAX_FOUND) return found
-      const listed = await files.list(environment, folder)
-      if ('reason' in listed) continue
-      for (const { name, kind } of [...listed].sort((a, b) => (a.name < b.name ? -1 : 1))) {
-        const entry = childEntry(folder, name)
-        if (!entry) continue
-        if (kind === 'file' && name === DESIGN_FILE) found.push(entry)
-        else if (kind === 'folder' && !skipped(name)) next.push(entry)
-      }
-    }
+    const next = await searchLevel(files, environment, queue, found, budget)
+    if (!next) return found
     queue = next
   }
   return found.slice(0, MAX_FOUND)

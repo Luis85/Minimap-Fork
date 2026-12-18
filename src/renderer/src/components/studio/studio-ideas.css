@@ -52,13 +52,6 @@ textarea {
   width: 100%;
   line-height: 1.45;
 }
-select {
-  width: 100%;
-}
-.design-problem {
-  color: var(--red);
-  font-weight: 600;
-}
 .check input {
   margin: 0;
 }
