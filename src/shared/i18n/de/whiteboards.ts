@@ -8,6 +8,9 @@ export const whiteboards = {
   ungrouped: 'Ohne Gruppe',
   search: 'Whiteboards suchen',
   noMatch: 'Keine Treffer',
+  /** Die Suche der Seitenleiste über Boards und Gruppen (whiteboards/08). */
+  sideSearch: 'Whiteboards und Gruppen suchen',
+  hits: 'Treffer',
   /** Warum eine Kachel keine Vorschau hat (whiteboards/03). */
   problem: {
     missing: 'Datei fehlt',
