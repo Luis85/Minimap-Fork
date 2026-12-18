@@ -16,8 +16,8 @@ const tileTerminal = () => find('article.has-live .xterm-screen')
 const tile = () => byRole('button', `Session öffnen: ${sessionTitles.finished}`)
 // ohne Namen: Die Zeile der Subagents in der Fußzeile der Kachel hat keinen zugänglichen Namen, nur ihren Text.
 const tileLine = () => find('article.has-live .subagents')
-// ohne Namen: Die Zahl in der Kopfzeile des Vollbilds ist ein Text ohne Rolle.
-const headerCount = () => find('.fullscreen:not(.hidden) header.bar .subagent-count')
+// ohne Namen: Die Zahl in der Fußzeile des Vollbilds ist ein Text ohne Rolle.
+const footerCount = () => find('.fullscreen:not(.hidden) .session-footer .subagent-count')
 
 /** Das Terminal der Kachel: seine Größe und ob es noch dasselbe Element ist (beim ersten Aufruf markiert). */
 const terminalState = () =>
@@ -35,7 +35,7 @@ nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Subagents einer Session verfolgen', () => {
     const { run } = useStartState()
 
-    test('Kachel und Kopfzeile nennen die Subagents live, das Terminal bleibt, wie es war', async () => {
+    test('Kachel und Fußzeile nennen die Subagents live, das Terminal bleibt, wie es war', async () => {
       let before
       await test.step('Umgebung öffnen: die Session läuft im Hintergrund, ihre Kachel zeigt das Terminal', async () => {
         // Beendete Sessions haben keine Kachel: Die Session läuft im Hintergrund.
@@ -93,9 +93,9 @@ nordlicht(({ openProject }) => {
         expect(overflow).toBeLessThanOrEqual(0)
       })
 
-      await test.step('Kachel öffnen: die Kopfzeile nennt die Zahl', async () => {
+      await test.step('Kachel öffnen: die Fußzeile unter dem Terminal nennt die Zahl', async () => {
         await tile().click()
-        await expect(headerCount()).toHaveText('32 Subagents', innerText)
+        await expect(footerCount()).toHaveText('32 Subagents', innerText)
       })
 
       await test.step('Im Vollbild steht keine eigene Zeile zwischen Kopfzeile und Terminal', async () => {
@@ -112,9 +112,9 @@ nordlicht(({ openProject }) => {
         expect(layout).toEqual({ underHeader: 0, terminalFits: true })
       })
 
-      await test.step('Die Subagents sind weg: die Kopfzeile nennt keine mehr', async () => {
+      await test.step('Die Subagents sind weg: die Fußzeile nennt keine mehr', async () => {
         await rm(folder, { recursive: true, force: true })
-        await expect(headerCount()).not.toBeAttached()
+        await expect(footerCount()).not.toBeAttached()
       })
     })
   })
