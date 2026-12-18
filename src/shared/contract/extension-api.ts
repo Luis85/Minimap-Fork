@@ -15,11 +15,10 @@
 import * as v from 'valibot'
 import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands'
 import { FILE_REASONS } from '../file-problem'
-import { CLI_NAME } from '../plugins/define'
 import { sessionStatuses } from '../session'
 import { environment } from './events/define'
 import { event, message, none, request, schemaOf } from './define'
-import { filledEntry, sessionId } from './values'
+import { cliName, filledEntry, sessionId } from './values'
 import { ticketChange } from './workflow'
 import { sessionTemplate } from './workflow-templates'
 import { text, ticket, ticketWriteResult } from './workflow-values'
@@ -30,7 +29,7 @@ const both = { clients: ['window', 'extension-host'] } as const
 /** So groß darf eine Datei sein, die die API schreibt, und so groß die Daten einer Erweiterung (als JSON). */
 export const MAX_EXTENSION_TEXT = 1_000_000
 
-const extension = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME))
+const extension = cliName
 const settingKey = v.pipe(v.string(), v.regex(/^[A-Za-z][\w.-]{0,63}$/))
 
 /** Ein Wert einer Einstellung: was das Manifest erklären kann (Q18). */

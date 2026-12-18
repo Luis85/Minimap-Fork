@@ -10,8 +10,8 @@
  */
 import * as v from 'valibot'
 import { eventIdSchema } from '../brands'
-import { CLI_NAME } from '../plugins/define'
 import { request } from './define'
+import { cliName } from './values'
 
 /**
  * Warum ein Ereignis nicht hinausging: Es gehört nicht unter `ext.<eigene id>.*` (auch jedes des Kerns), die
@@ -23,7 +23,7 @@ export type PublishReason = (typeof PUBLISH_REASONS)[number]
 export const extensionEvents = {
   publish: request('extension-events.publish', {
     in: v.object({
-      extension: v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME)),
+      extension: cliName,
       name: v.pipe(v.string(), v.maxLength(200)),
       payload: v.unknown()
     }),

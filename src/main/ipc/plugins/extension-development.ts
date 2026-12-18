@@ -21,6 +21,7 @@ import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
 import { environment as folderSchema } from '../../../shared/contract/events/define'
 import type { Refused } from '../../../shared/file-problem'
+import { MANIFEST_BYTES, MANIFEST_FILE } from '../../../shared/extension-api/manifest'
 import { containsPath, samePath, type PathPlatform } from '../../../shared/path-containment'
 import { CLI_NAME } from '../../../shared/plugins/define'
 import { pathRulesFor } from '../../git'
@@ -61,9 +62,6 @@ interface Options {
 }
 
 const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(folderSchema) })
-
-/** So groß darf `extension.json` sein (wie im Lader). */
-const MANIFEST_BYTES = 256_000
 
 export function createExtensionDevelopment({ data, files, userFolder, platform }: Options): ExtensionDevelopment {
   const rules = pathRulesFor(platform)
@@ -120,7 +118,7 @@ export function createExtensionDevelopment({ data, files, userFolder, platform }
       const read = v.safeParse(folderSchema, path)
       if (!read.success || !extensionShaped(read.output)) return { reason: 'not-extension-folder' }
       const chosen = read.output
-      const manifest = await files.readText(chosen, childEntry(ROOT_ENTRY, 'extension.json'), {
+      const manifest = await files.readText(chosen, childEntry(ROOT_ENTRY, MANIFEST_FILE), {
         maxBytes: MANIFEST_BYTES
       })
       if ('reason' in manifest) return { reason: 'not-extension-folder' }

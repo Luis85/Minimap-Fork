@@ -15,7 +15,7 @@
  * Ohne Node und Vue: Der Lader, die MCP-Werkzeuge (`validate_manifest`, erweiterungen/17) und der Client lesen dasselbe.
  */
 import * as v from 'valibot'
-import { CLI_NAME } from '../plugins/define'
+import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
@@ -27,7 +27,6 @@ const ENTRY = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[\w./-]{1,200}\.m?js$/
 /** Schlüssel einer Einstellung oder eines Textes: wie Bezeichner, mit `-` und `.`. */
 const KEY = /^[A-Za-z][\w.-]{0,63}$/
 
-const cliName = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME))
 const key = v.pipe(v.string(), v.regex(KEY))
 const version = v.pipe(v.string(), v.regex(SEMVER))
 const entry = v.pipe(v.string(), v.regex(ENTRY))
@@ -165,6 +164,12 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
   return issues
 }
+
+/** Der Name des Manifests im Ordner einer Erweiterung. */
+export const MANIFEST_FILE = 'extension.json'
+
+/** So groß darf ein Manifest sein. */
+export const MANIFEST_BYTES = 256_000
 
 /** Liest `extension.json` (schon als JSON geparst). */
 export function readManifest(json: unknown): ManifestRead {

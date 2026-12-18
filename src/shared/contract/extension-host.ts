@@ -11,8 +11,8 @@
 import * as v from 'valibot'
 import { eventIdSchema } from '../brands'
 import { CALL_REASONS } from '../extension-api/own-contract'
-import { CLI_NAME } from '../plugins/define'
 import { event, message, none, request } from './define'
+import { cliName } from './values'
 
 /** So groß darf ein Haupt-Teil sein (ein Bündel, als Text). */
 export const MAIN_PART_CHARS = 8_000_000
@@ -21,7 +21,6 @@ export const MAIN_PART_CHARS = 8_000_000
 const instanceKey = v.pipe(v.string(), v.maxLength(80), v.regex(/^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$/))
 
 const callId = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-const name = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME))
 
 /** Die Antwort eines Aufrufs: die geprüfte Ausgabe oder ein Grund. */
 export const callAnswer = v.union([v.object({ output: v.unknown() }), v.object({ reason: v.picklist(CALL_REASONS) })])
@@ -60,7 +59,11 @@ export const extensionHost = {
   /** Die Antwort auf `ping`: Der Host hängt nicht. */
   alive: message('extension-host.alive', { in: none, reads: true, ...host }),
   /** Ein Aufruf des eigenen Vertrags einer Instanz, vom Renderer-Teil über den Kern. */
-  called: event('extension-host.called', v.object({ call: callId, key: instanceKey, name, input: v.unknown() }), host),
+  called: event(
+    'extension-host.called',
+    v.object({ call: callId, key: instanceKey, name: cliName, input: v.unknown() }),
+    host
+  ),
   /** Ein Lebenszeichen, bitte: Bleibt `alive` aus, gilt der Host als hängend (Endlosschleife). */
   ping: event('extension-host.ping', v.null(), host)
 }

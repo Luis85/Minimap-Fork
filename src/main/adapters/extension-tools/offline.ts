@@ -16,7 +16,7 @@
 import { spawn } from 'node:child_process'
 import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
+import { MANIFEST_FILE, readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
 import { isRecord } from '../../../shared/util/as-object'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -31,8 +31,6 @@ const OUTPUT_TAIL = 4000
 
 /** So lange darf ein Build dauern. */
 const BUILD_MS = 120_000
-
-const MANIFEST = 'extension.json'
 
 /** Das Programm des Baus, gesucht in `PATH`. */
 const NODE = 'node'
@@ -68,10 +66,10 @@ async function templateFiles(template: string, at = ''): Promise<string[] | unde
  * eine der beiden kein JSON-Objekt ist.
  */
 function personalized(path: string, text: string, id: string, name: string): string | undefined {
-  if (path !== MANIFEST && path !== 'package.json') return text
+  if (path !== MANIFEST_FILE && path !== 'package.json') return text
   const json = parsedJson(text)
   if (!isRecord(json)) return undefined
-  const own = path === MANIFEST ? { ...json, id, name } : { ...json, name: `minimap-extension-${id}` }
+  const own = path === MANIFEST_FILE ? { ...json, id, name } : { ...json, name: `minimap-extension-${id}` }
   return `${JSON.stringify(own, null, 2)}\n`
 }
 
@@ -100,12 +98,13 @@ export async function scaffold(
 ): Promise<ExtensionToolAnswer> {
   const files = template ? await templateFiles(template) : undefined
   const vendored = template ? await vendoredPackage(dirname(template)) : undefined
-  if (!template || !files?.includes(MANIFEST) || !vendored) return refused('no-template')
-  if (await stat(join(folder, MANIFEST)).catch(() => undefined)) return refused('exists')
+  if (!template || !files?.includes(MANIFEST_FILE) || !vendored) return refused('no-template')
+  if (await stat(join(folder, MANIFEST_FILE)).catch(() => undefined)) return refused('exists')
   const id = basename(folder)
   const copies = new Map(vendored.map(({ file, text }) => [file, text]))
+  const all = [...files, ...copies.keys()]
   const targets = []
-  for (const file of [...files, ...copies.keys()]) {
+  for (const file of all) {
     const target = await writeTarget(folder, file)
     if ('reason' in target) return refused(target.reason, { file })
     targets.push({ file, path: target.path })
@@ -120,12 +119,12 @@ export async function scaffold(
   } catch {
     return refused('failed')
   }
-  return { ok: true, result: { id, files: [...files, ...copies.keys()] } }
+  return { ok: true, result: { id, files: all } }
 }
 
 /** Liest und prüft `extension.json`; die Kennung muss der Name des Ordners sein. */
 export async function manifestIn(folder: string): Promise<{ manifest: ExtensionManifest } | ExtensionToolAnswer> {
-  const text = await readFile(join(folder, MANIFEST), 'utf8').catch(() => undefined)
+  const text = await readFile(join(folder, MANIFEST_FILE), 'utf8').catch(() => undefined)
   if (text === undefined) return refused('missing')
   let json: unknown
   try {

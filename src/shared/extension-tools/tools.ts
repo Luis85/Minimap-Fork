@@ -10,7 +10,7 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../brands'
-import { CLI_NAME } from '../plugins/define'
+import { cliName } from '../contract/values'
 
 /** Der Name des MCP-Servers in der Konfiguration und im Werkzeugnamen. */
 const EXTENSION_TOOLS_SERVER = 'extensions'
@@ -102,7 +102,7 @@ export function extensionToolsStartArguments(configPath: string): string[] {
 
 /** Welche Erweiterung eine Session baut: ihre Kennung und ihr Ort (`.minimap/extensions/` oder Nutzerdaten). */
 export const extensionTarget = v.object({
-  id: v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME)),
+  id: cliName,
   place: v.picklist(['folder', 'user'])
 })
 export type ExtensionTarget = v.InferOutput<typeof extensionTarget>
