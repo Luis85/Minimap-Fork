@@ -5,7 +5,7 @@
  * Anordnung gibt (app-rahmen/43), die Zähler je Status und der Hinweis zu
  * Sessions im Terminal. Das Zahnrad springt zur Gruppe Anbieter der Seite Einstellungen (app-rahmen/76). Abstände und Breite wie beim Raster (`--overview-padding` aus SessionOverview.vue).
  */
-import { computed, onScopeDispose, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { SessionStatus } from '../../../../shared/session'
 import type { StatusChoice } from '../../sessions/session-identity'
 import { useMessages } from '../../composables/use-i18n'
@@ -37,9 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
-// Folgt den Fragen der Umgebung, solange die Übersicht steht.
 const interactions = useInteractionsStore()
-onScopeDispose(interactions.follow())
 const filters = useSessionFilters()
 const settings = useSettingsStore()
 const view = useViewStore()
@@ -106,9 +104,9 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
             <AppIcon name="right" />
           </button>
         </div>
-        <!-- Die Custom-Fragen der Umgebung (agent-driven-interactions/04); nur da, wenn es welche gibt. -->
+        <!-- Die Custom-Fragen der Umgebung (agent-driven-interactions/04); nur da, wenn es welche gibt, die Zahl nur mit offenen. -->
         <button v-if="interactions.items.length" type="button" class="button" @click="emit('list', 'decisions')">
-          <AppIcon name="inbox" /> {{ t.interactions.open(interactions.open) }}
+          <AppIcon name="chat" /> {{ t.interactions.open(interactions.open) }}
         </button>
         <!-- Der Autopilot vor „Beendet“, der Zustand als Wort (always-on-agents/08). -->
         <AutopilotButton />

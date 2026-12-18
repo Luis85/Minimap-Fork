@@ -15,9 +15,10 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
+import { problemWordOf, statusWordOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
 import { useEnvironmentStore } from '../../stores/environment'
-import { problemWordOf, statusWordOf, useInteractionsStore } from '../../stores/interactions'
+import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
@@ -38,6 +39,7 @@ const reopenButton = useTemplateRef<HTMLButtonElement>('reopenButton')
 
 const {
   tabId,
+  failure: guestFailure,
   open: openGuest,
   lose: loseGuest
 } = useInteractionGuest(
@@ -179,7 +181,9 @@ async function sendOwn(): Promise<void> {
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
       <div v-else-if="tabId === false" class="surface-notice">
-        <p class="notice">{{ elsewhere ? t.interactions.elsewhere : t.interactions.pageUnavailable }}</p>
+        <p class="notice">
+          {{ elsewhere ? t.interactions.elsewhere : (guestFailure?.message ?? t.interactions.pageUnavailable) }}
+        </p>
         <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen">
           {{ t.interactions.reopen }}
         </button>
@@ -328,9 +332,9 @@ async function sendOwn(): Promise<void> {
   resize: vertical;
 }
 
+/* Farbe und Umbruch aus `.page .notice` (styles/pages.css); in den Zeilen des Rahmens ohne Abstand darunter. */
 .notice {
   margin: 0;
-  color: var(--muted);
 }
 
 /* Solange kein Gast über der Fläche liegt: Laden oder der Weg zurück, mittig. */

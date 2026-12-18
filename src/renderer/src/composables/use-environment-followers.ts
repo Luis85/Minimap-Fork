@@ -14,6 +14,7 @@ import { useExplorerStore } from '../stores/explorer'
 import { useGitActionsStore } from '../stores/git-actions'
 import { useInboxDelivery } from '../stores/inbox-delivery'
 import { useInboxStore } from '../stores/inbox'
+import { useInteractionsStore } from '../stores/interactions'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
 import { useNewSessionStore } from '../stores/new-session'
 import { useNoticesStore } from '../stores/notices'
@@ -88,6 +89,8 @@ function laterFollowers() {
     useNativeAutomations(),
     // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
     useAutopilotStore(),
+    // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“ (agent-driven-interactions/04).
+    useInteractionsStore(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
     useSidebarStore(),

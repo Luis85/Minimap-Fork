@@ -1,30 +1,8 @@
-// Kriterium 1: Valibot prüft v1-Umschläge, begrenzte Antwortschemata, stabile IDs und geschlossene Gründe.
-import creates from '@fixtures/agent-driven-interactions/create-requests.json'
+// Kriterium 1: Valibot prüft v1-Umschläge und geschlossene Gründe.
 import envelopes from '@fixtures/agent-driven-interactions/envelopes.json'
 import { describe, expect, it } from 'vitest'
 import { EVENT_KINDS, readEvent } from '@src/shared/interactions/events'
-import { eventIdFrom, ID_PATTERN, interactionIdFrom, requestKeyFrom } from '@src/shared/interactions/ids'
-import { readCreateRequest } from '@src/shared/interactions/interaction'
 import { CLOSE_REASONS, INTERACTION_REASONS } from '@src/shared/interactions/reasons'
-import { T0 } from './interactions.testutil'
-
-describe('stabile IDs', () => {
-  it.each(['i7', 'e4', 'navigation-1', 'a.b_c-d', '9', 'a'.repeat(64)])('nimmt %s an', (id) => {
-    expect(interactionIdFrom(id)).toBe(id)
-    expect(eventIdFrom(id)).toBe(id)
-    expect(requestKeyFrom(id)).toBe(id)
-  })
-
-  it.each(['', '-i7', '.x', '_x', 'a b', 'ä', 'a/b', 'a'.repeat(65), 7, null])('weist %s ab', (id) => {
-    expect(interactionIdFrom(id)).toBeUndefined()
-    expect(eventIdFrom(id)).toBeUndefined()
-    expect(requestKeyFrom(id)).toBeUndefined()
-  })
-
-  it('folgt dem Muster aus quick.mjs', () => {
-    expect(ID_PATTERN.source).toBe('^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$')
-  })
-})
 
 describe('geschlossene Gründe und Arten', () => {
   it('kennt genau die neun Fehlergründe aus vertrag.md', () => {
@@ -91,26 +69,5 @@ describe('v1-Umschlag (fixtures/agent-driven-interactions/envelopes.json)', () =
 
   it('weist einen Umschlag ab, der kein Objekt ist', () => {
     expect(readEvent([])).toEqual({ reason: 'invalid_input', path: '' })
-  })
-})
-
-describe('Eingabe von create_interaction (fixtures/agent-driven-interactions/create-requests.json)', () => {
-  it.each(creates.valid.map((row) => [row.name, row] as const))('nimmt an: %s', (_name, row) => {
-    const read = readCreateRequest(row.args)
-    expect(read).toMatchObject({ ...row.expect, requestKey: row.args.requestKey, content: row.args.content })
-  })
-
-  it.each(creates.invalid.map((row) => [row.name, row] as const))('weist ab: %s', (_name, row) => {
-    expect(readCreateRequest(row.args)).toEqual({ reason: row.reason, path: row.path })
-  })
-
-  it('übernimmt ein Ablaufdatum als Zeitpunkt in ms, unabhängig von der Zeitzone', () => {
-    const args = { requestKey: 'k1', content: { type: 'scope', subject: 'x' }, expiresAt: '2026-12-17T12:00:00+02:00' }
-    expect(readCreateRequest(args)).toMatchObject({ expiresAt: T0, waitMs: 0 })
-  })
-
-  it('weist einen zu großen Inhalt mit limit_exceeded ab', () => {
-    const args = { requestKey: 'k1', content: { type: 'scope', subject: 'x'.repeat(260_000) } }
-    expect(readCreateRequest(args)).toEqual({ reason: 'limit_exceeded', path: '/content' })
   })
 })

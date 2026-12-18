@@ -5,11 +5,12 @@
  * mit Filtern und der Einstieg im Gespräch folgen mit Ticket 07 und N47; diese
  * Seite ist der kleinste Ort, an dem eine Frage beantwortet werden kann.
  */
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
-import { statusWordOf, useInteractionsStore } from '../../stores/interactions'
+import { statusWordOf } from '../../interactions/frame-words'
+import { useInteractionsStore } from '../../stores/interactions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionFrame from './InteractionFrame.vue'
 
@@ -19,7 +20,6 @@ defineEmits<{ back: [] }>()
 
 const t = useMessages()
 const store = useInteractionsStore()
-onScopeDispose(store.follow())
 
 /** Offene und noch nicht zugestellte Fragen zuerst. */
 const items = computed(() => [...store.items].sort((a, b) => Number(shownInFrame(b)) - Number(shownInFrame(a))))
@@ -92,8 +92,7 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
 }
 
 .question[aria-current='true'] {
-  border-color: var(--line-strong);
-  background: var(--accent-bg);
+  background: var(--selected);
 }
 
 .question-title {

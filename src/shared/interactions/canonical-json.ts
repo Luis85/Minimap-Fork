@@ -4,12 +4,13 @@
  * Vergleich fachlicher Nutzdaten (requestKey, wiederholte Ereignis-ID), für
  * die Größengrenzen und für Fingerabdrücke (`jsonFingerprint`).
  */
+import { isRecord } from '../util/as-object'
 import { compareText } from '../util/compare'
 
 export function canonicalJson(value: unknown): string {
   // `undefined` ergibt bei JSON.stringify kein Text; hier den leeren.
   const text: string | undefined = JSON.stringify(value, (_key, item: unknown) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) return item
+    if (!isRecord(item)) return item
     const entries = Object.entries(item).sort(([a], [b]) => compareText(a, b))
     return Object.fromEntries(entries)
   })

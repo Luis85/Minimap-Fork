@@ -145,6 +145,7 @@ export async function startApp() {
   const { controller, launch } = composeInteractions(
     {
       platform: { id: v.parse(v.picklist(['darwin', 'win32', 'linux']), process.platform) },
+      interactionStore: (data) => createInteractionStore(data, Date.now),
       interactionsTool: (files) =>
         interactionsToolHost({
           folder: files.file('interactions-tool'),
