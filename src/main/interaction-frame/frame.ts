@@ -36,6 +36,7 @@ import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
+import { createViewWrites } from './view-writes'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
 type BrowserOwner = Pick<Page, 'id' | 'isDestroyed'>
@@ -98,6 +99,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
+    views.flush(id)
     const guest = guests.get(id)
     if (!guest) return Promise.resolve()
     guests.delete(id)
@@ -218,10 +220,22 @@ export function createInteractionFrame(parts: FrameParts) {
     if (before?.version === guest.version && before.optionId === optionId) return
     const draft = { version: guest.version, optionId }
     drafts.set(id, draft)
-    // Gemerkt auch über einen Neustart; scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
-    controller.keepView(id, draftView(page.question.id, draft))
+    views.changed(id)
     changed(interaction.owner.environmentId)
   }
+
+  /**
+   * Schreibt die Auswahl der Frage, solange sie für die aktuelle Fassung gilt; gemerkt
+   * auch über einen Neustart. Scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
+   */
+  function keepDraft(id: InteractionId): void {
+    const draft = drafts.get(id)
+    const interaction = interactionOf(id)
+    const page = interaction && pageOf(interaction)
+    if (!draft || !page || interaction.state !== 'pending' || interaction.version !== draft.version) return
+    controller.keepView(id, draftView(page.question.id, draft))
+  }
+  const views = createViewWrites(keepDraft)
 
   /** Eine Folgeaktion des Gastes merkt sich der Rahmen; dieselbe noch einmal meldet nichts. */
   function proposeRequest(interaction: Interaction, version: number, proposal: GuestRequest): void {
@@ -257,6 +271,7 @@ export function createInteractionFrame(parts: FrameParts) {
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
+    views.flush(id)
     const raw = submissionOf(interaction, action, draftOf(interaction))
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
@@ -277,6 +292,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if ('reason' in interaction) return interaction
     const known = interaction.events.some((event) => event.eventId === confirm.eventId)
     const pending = requestOf(interaction)
+    views.flush(id)
     const payload = { action: confirm.action, data: confirm.data }
     if (!known && pending?.action !== confirm.action) return refuse('conflict', '/action')
     if (!known && !sameJson(pending?.data, confirm.data)) return refuse('conflict', '/data')
@@ -295,7 +311,10 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Das Fenster schließt den Rahmen: sein Gast endet, die Auswahl bleibt. */
   function close(owner: BrowserOwner, id: InteractionId): Promise<void> {
-    if (shown.get(id)?.owner.id === owner.id) shown.delete(id)
+    if (shown.get(id)?.owner.id === owner.id) {
+      shown.delete(id)
+      views.flush(id)
+    }
     return guests.get(id)?.owner.id === owner.id ? retire(id) : Promise.resolve()
   }
 
@@ -351,6 +370,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      views.dispose()
       hostEvents?.dispose()
       for (const id of [...guests.keys()]) void retire(id)
     }
