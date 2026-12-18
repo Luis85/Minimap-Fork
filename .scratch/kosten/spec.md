@@ -1,6 +1,6 @@
 ---
 title: "Kosten und Analytics"
-description: "Tokens, Kosten und Dauer der Sessions eines Ordners, aufgeschlüsselt nach Epic, Feature, Ticket, Ticket-Typ, Session und Modell."
+description: "Tokens, Kosten und Dauer der Sessions eines Ordners, nach Epic, Feature, Ticket, Ticket-Typ, Session, Provider, Modell und Effort."
 ---
 
 # Kosten und Analytics
@@ -29,7 +29,7 @@ Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket
 - **Doppelte Zeilen:** Eine Antwort steht als mehrere Zeilen mit derselben `message.id` und derselben `usage` im Transkript, eine Zeile je Inhaltsblock. Gezählt wird jede `message.id` nur einmal (geprüft 2026-12-08 an einem Transkript dieses Repos).
 - **Gemeldete Kosten und Dauer:** die Zeilen `cost-state` im Transkript der Session (siehe Entscheidungen 2026-12-18).
 - **Zuordnung:** Session → Ticket über `sessions:` in der Frontmatter des Tickets; Session → Feature direkt über `sessions:` in der `spec.md`; Session → Epic über die Verknüpfung aus Ticket 11. Ticket → Feature über den Ordner, Feature → Epic über `epic:`, Feature → Ordner. Sessions aus Git-Worktrees des Ordners zählen zum Ordner, obwohl ihre Transkripte unter einem eigenen Projektordner liegen. Sessions ohne Ticket, Feature und Epic landen unter „Ohne Ticket“, auch Fremde Sessions.
-- **Aufschlüsselung:** nach Epic, Feature, Ticket, Ticket-Typ, Session, Modell, nach Art der Tokens (Eingabe, Ausgabe, Cache schreiben, Cache lesen) und nach Tag.
+- **Aufschlüsselung:** nach Epic, Feature, Ticket, Ticket-Typ, Session, Provider, Modell, Effort, nach Art der Tokens (Eingabe, Ausgabe, Cache schreiben, Cache lesen) und nach Tag.
 
 ## Entscheidungen (2026-12-18)
 
@@ -38,6 +38,7 @@ Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket
 - **Dauer:** Beide Werte werden gezeigt: **Laufzeit** (`totalDuration`, die Zeit, in der Claude Code lief; geschlossene Zeiten zählen nicht) und **Modellzeit** (`totalAPIDuration`, die Zeit in Anfragen an das Modell). Fehlt `cost-state`, gilt als Laufzeit die Spanne vom ersten bis zum letzten Zeitstempel, gekennzeichnet als „aus Zeitstempeln“, und die Modellzeit bleibt leer.
 - **Zeitpunkt:** Beginn und Ende je Session sind der erste und letzte Zeitstempel ihrer Nachrichten (lokale Zeit in der Anzeige, ISO 8601 mit Zone im Export).
 - **Epic:** Feature → Epic über `epic:` in der `spec.md`. Sessions, die „Neue Session in diesem Epic“ startet, werden mit ihrem Epic verknüpft, lokal beim Nutzer in `epic-sessions.json` im Benutzerdatenordner, nicht im Repo (Ticket 11) und zählen im Epic, nicht unter „Ohne Ticket“. Der Sessions-Reiter bleibt ohne Epics (workflow-board, Entscheidung 14).
+- **Provider, Modell, Effort:** Jede Antwort wird mit Provider, Modell und Effort erfasst und lässt sich danach aufschlüsseln. Im Transkript stehen je Assistenten-Zeile `message.model` (das tatsächlich genutzte Modell, gilt für den Preis), `requestedModel` (das angefragte) und `effort` (je Antwort; eine Session kann mehrere Stufen mischen), in Zeilen `api-request-route` der `provider` (bisher gesehen: `anthropic`) und die Anmeldung (`credential`: `login`, `none`). Provider meint zweierlei: den Provider der Session in Minimap (Claude, Gemini) und, bei Claude, den Weg zur API (Anthropic, Bedrock, Vertex). Gesehen 2026-12-18 in 84 Transkripten dieses Repos.
 - **Ticket-Typ:** „Task“ heißt der Ticket-Typ (`**Type:**`: task, bug, research, prototype, grilling, review). Die Kosten lassen sich auch nach Typ aufschlüsseln.
 
 ## Nicht im Umfang

@@ -1,6 +1,6 @@
 # 06: Übersicht „Kosten“
 
-**What to build:** Eine eigene Seite je Ordner zeigt Tokens, Kosten und Dauer für den Ordner mit Aufschlüsselung nach Epic, Feature, Ticket-Typ, Session, Modell und Tag, mit Export als CSV. Kosten erscheinen sonst nirgends in der App.
+**What to build:** Eine eigene Seite je Ordner zeigt Tokens, Kosten und Dauer für den Ordner mit Aufschlüsselung nach Epic, Feature, Ticket-Typ, Session, Provider, Modell, Effort und Tag, mit Export als CSV. Kosten erscheinen sonst nirgends in der App.
 
 **Type:** task
 
@@ -15,11 +15,11 @@
 - [ ] Eine Summenzeile zeigt geschätzten und gemeldeten Betrag, Tokens (Eingabe und Ausgabe getrennt), Laufzeit, Modellzeit und Zahl der Sessions. Darunter steht sichtbar (nicht im Tooltip), worauf der Betrag beruht: API-Preise oder eigene Preise mit Stand, dass ein Abo diesen Betrag nicht kostet, gemeldete Beträge und eine laufende Session.
 - [ ] Ein unbekannter Preis erscheint nie als 0,00 $, sondern als „Preis unbekannt“ oder „+ unbekannt“. Die Summenzeile nennt Tokens und Modell ohne Preis und verlinkt „Preis eintragen“.
 - [ ] Aufbau nach Variante A des Klick-Dummys: Verlauf je Tag, Features als Zeilen wie in der Feature-Liste mit Betrag, Tokens und „% des Ordners“, „Ohne Ticket“ abgesetzt darunter, dann die fünf teuersten Sessions als Tabelle. Ein Klick führt zu den Seiten aus Ticket 07.
-- [ ] Die Features lassen sich nach Epic gruppieren, mit einer Summe je Epic (jede Session einmal) und „Ohne Epic“. Eine Aufschlüsselung nach Ticket-Typ (task, bug, research …) zeigt Betrag, Tokens und Anteil je Typ.
+- [ ] Die Features lassen sich nach Epic gruppieren, mit einer Summe je Epic (jede Session einmal) und „Ohne Epic“. Aufschlüsselungen nach Ticket-Typ (task, bug, research …), nach Provider, nach Modell und nach Effort zeigen Betrag, Tokens und Anteil.
 - [ ] Ein Zeitraum ohne Tokens zeigt „Keine Tokens in den letzten 7 Tagen“, den letzten aktiven Tag und „Alles anzeigen“.
 - [ ] Der Verlauf je Tag ist mit der Tastatur bedienbar (Pfeiltasten, Pos1, Ende, Esc) und sagt Tag, Betrag und Tokens an.
 - [ ] Beträge nutzen keine Statusfarben. Balken und Verlauf sind neutral (DESIGN.md, „The Colour Is State Rule“).
-- [ ] Export als CSV über den Speichern-Dialog des Systems, mit einer Zeile je Session, Modell und Tag. Spalten mindestens: Session-ID, Beginn und Ende (ISO 8601 mit Zone), Laufzeit und Modellzeit (Sekunden), Tokens Eingabe, Ausgabe, Cache schreiben, Cache lesen, gemeldeter Betrag (je Session und Modell, nicht je Tag), geschätzter Betrag, Ticket, Ticket-Typ, Feature, Epic.
+- [ ] Export als CSV über den Speichern-Dialog des Systems, mit einer Zeile je Session, Provider, Modell, Effort und Tag. Spalten mindestens: Session-ID, Provider, Modell, angefragtes Modell, Effort, Beginn und Ende (ISO 8601 mit Zone), Laufzeit und Modellzeit (Sekunden), Tokens Eingabe, Ausgabe, Cache schreiben, Cache lesen, gemeldeter Betrag (je Session und Modell, nicht je Tag), geschätzter Betrag, Ticket, Ticket-Typ, Feature, Epic.
 - [ ] Mit der Tastatur bedienbar, Deutsch und Englisch, Komponententests mit der Fake-API, ein E2E-Fall mit einem Fixture-Transkript.
 
 ## Comments
