@@ -23,10 +23,10 @@ type Merge<U> = [U] extends [never] ? Record<never, never> : { [K in keyof Inter
 type ContractOf<L extends readonly Plugin[]> = Merge<L[number]['contract']>
 type MessagesOf<L extends readonly Plugin[]> = Merge<L[number]['messages']['de']>
 
-/** Die Seiten der Liste, distributiv. */
+/** Die Seiten der Liste mit ihrem Namen im Register (`NameIn`), distributiv. */
 export type PagesOf<L extends readonly Plugin[]> = L[number] extends infer P
   ? P extends Plugin
-    ? keyof P['pages'] & string
+    ? NameIn<P, keyof P['pages'] & string>
     : never
   : never
 
@@ -154,14 +154,30 @@ export const messagesOf = <L extends readonly Plugin[]>(list: L, language: 'de' 
 export const pagesOf = <L extends readonly Plugin[]>(list: L): PagesOf<L>[] =>
   Object.keys(
     merged(
-      list.map((plugin) => plugin.pages),
+      named(list, (plugin) => Object.entries(plugin.pages)),
       'page'
     )
   ) as PagesOf<L>[]
 
+/**
+ * Wem ein Name im Register gehört (Seite oder Befehl der Oberfläche) und wie er in der Erweiterung heißt: die
+ * Umkehrung von `nameIn`, durch Vergleich, nie durch Zerlegen des Namens (erweiterungen/25).
+ */
+export function ownerOf<P extends Plugin>(
+  list: readonly P[],
+  part: 'pages' | 'uiCommands',
+  name: string
+): { readonly plugin: P; readonly own: string } | undefined {
+  for (const plugin of list)
+    for (const own of Object.keys(plugin[part] ?? {})) if (nameIn(plugin, own) === name) return { plugin, own }
+  return undefined
+}
+
 /** Die Angaben einer Seite einer Erweiterung, oder `undefined`, wenn keine sie erklärt. */
-export const pageOptions = (list: readonly Plugin[], kind: string | undefined): PluginPage | undefined =>
-  kind === undefined ? undefined : list.find((plugin) => Object.hasOwn(plugin.pages, kind))?.pages[kind]
+export function pageOptions(list: readonly Plugin[], kind: string | undefined): PluginPage | undefined {
+  const owner = kind === undefined ? undefined : ownerOf(list, 'pages', kind)
+  return owner?.plugin.pages[owner.own]
+}
 
 export const settingsOf = <L extends readonly Plugin[]>(list: L): SettingsOf<L> =>
   merged(

@@ -5,7 +5,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { ribbonProbe } from '@tests/support/ribbon-probe'
+import { ribbonParts, ribbonProbe } from '@tests/support/ribbon-probe'
+import { probeManifest, userProbe } from '@tests/support/user-probe'
 import { rendererPlugins } from '@src/renderer/src/plugins'
 import { defineRendererPlugin, slotsOf } from '@src/renderer/src/plugins/define'
 import type { SearchSource } from '@src/renderer/src/search/app-search'
@@ -65,7 +66,9 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     const slots = slotsOf([part])
     expect(slots.sidebarLists).toEqual([['probe', list]])
     expect(slots.ribbonCounts).toEqual({ probe: count })
-    const user = defineRendererPlugin(definePlugin({ ...ribbonProbe, id: 'fremd', origin: 'user' }), {
+    // Eine Nutzer-Erweiterung aus ihrem Manifest; Ribbon-Bereiche per Spread, bis erweiterungen/29 sie ins Manifest bringt.
+    const fremd = { ...userProbe(probeManifest('fremd')), ...ribbonParts }
+    const user = defineRendererPlugin(fremd, {
       pages: { 'probe-page': { component: {} } },
       commands: {},
       sidebarLists: { probe: list }

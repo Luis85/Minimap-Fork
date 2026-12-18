@@ -13,15 +13,18 @@ import {
   menuCommandsOf,
   messagesOf,
   overviewPlacesOf,
+  ownerOf,
   pageOptions,
   pagesOf,
   settingsOf,
   stoppedCommands,
+  uiCommandsOf,
   withPlugins,
   type PagesOf
 } from '@src/shared/plugins/registry'
 import { SETTINGS } from '@src/shared/settings'
 import { ribbonProbe } from '@tests/support/ribbon-probe'
+import { probeManifest, userProbe as fromManifest } from '@tests/support/user-probe'
 
 // Probe-Erweiterungen: Sie zeigen die Prüfungen unabhängig von der Liste der Kern-Erweiterungen (erweiterungen/03).
 const ping = request('probe.ping', { in: v.string(), out: v.string() })
@@ -53,7 +56,19 @@ const other = definePlugin({
   pages: { other: { hidden: true } }
 })
 const userPing = request('ext.probe.ping', { in: v.string(), out: v.string() })
-const userProbe = definePlugin({ ...probe, origin: 'user', contract: { probeUser: { ping: userPing } } })
+// Eine Nutzer-Erweiterung entsteht aus ihrem Manifest (erweiterungen/25). Menü und Symbol kennt ein Manifest noch
+// nicht (erweiterungen/28), den Vertrag bringt das Bündel: beides per Spread auf die Probe aus dem Manifest.
+const manifestProbe = fromManifest(
+  probeManifest('probe', {
+    contributes: {
+      commands: { open: { title: 'open' } },
+      pages: { probe: { title: 'open', filter: true } }
+    },
+    settings: { enabled: { type: 'boolean', default: true, title: 'enabled' } },
+    messages: { en: { open: 'Open probe', enabled: 'Enabled' }, de: { open: 'Probe öffnen' } }
+  })
+)
+const userProbe = { ...manifestProbe, menuCommands: probe.menuCommands, contract: { probeUser: { ping: userPing } } }
 
 describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () => {
   it('mit leerer Liste leiten sich keine Beiträge ab; die Register tragen Kern und Kern-Erweiterungen', () => {
@@ -101,6 +116,25 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(() => checkedPlugins([{ ...userProbe, contract: { probe: { ping } } }])).toThrow(
       'plugin-channel:probe:probe.ping'
     )
+  })
+
+  it('Befehle und Seiten aus dem Manifest heißen <id>.<name>; ownerOf führt den Namen zurück (erweiterungen/25)', () => {
+    expect(Object.keys(uiCommandsOf([manifestProbe]))).toEqual(['probe.open'])
+    expect(uiCommandsOf([manifestProbe])['probe.open']?.title(manifestProbe.messages.de)).toBe('Probe öffnen')
+    expect(pagesOf([manifestProbe, other])).toEqual(['probe.probe', 'other'])
+    expect(pageOptions([manifestProbe], 'probe.probe')).toEqual({ filter: true })
+    expect(pageOptions([manifestProbe], 'probe')).toBeUndefined()
+    expect(ownerOf([other, manifestProbe], 'pages', 'probe.probe')).toEqual({ plugin: manifestProbe, own: 'probe' })
+    expect(ownerOf([manifestProbe], 'uiCommands', 'probe.open')).toEqual({ plugin: manifestProbe, own: 'open' })
+    expect(ownerOf([other], 'pages', 'other')).toEqual({ plugin: other, own: 'other' })
+    expect(ownerOf([manifestProbe], 'pages', 'probe')).toBeUndefined()
+  })
+
+  it('definePlugin ist nur für den Kern: origin user scheitert an der Typprüfung', () => {
+    const origin = 'user' as const
+    // @ts-expect-error Nutzer-Erweiterungen entstehen nur aus dem Manifest (`manifestToPlugin`).
+    definePlugin({ ...other, origin })
+    expect(definePlugin({ ...other, origin: 'core' }).origin).toBe('core')
   })
 
   it('IDs taugen für die CLI: sonst scheitert der Eintrag in das Register', () => {
@@ -156,10 +190,14 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     withPlugins(contract, contractOf([areaTwin]))
     // @ts-expect-error `menu` ist ein Teil des Katalogs des Kerns: plugin-collision:menu
     withPlugins(messagesFor('de'), messagesOf([partTwin], 'de'))
-    // Als Nutzer-Erweiterung heißt der Schlüssel `other.autoSave` und trifft nichts.
-    expect(Object.keys(withPlugins(SETTINGS, settingsOf([{ ...settingTwin, origin: 'user' }])))).toContain(
-      'other.autoSave'
+    // Als Nutzer-Erweiterung (aus ihrem Manifest) heißt der Schlüssel `other.autoSave` und trifft nichts.
+    const userTwin = fromManifest(
+      probeManifest('other', {
+        settings: { autoSave: { type: 'boolean', default: true, title: 'autoSave' } },
+        messages: { en: { autoSave: 'Save automatically' } }
+      })
     )
+    expect(Object.keys(withPlugins(SETTINGS, settingsOf([userTwin])))).toContain('other.autoSave')
     expect(() => withPlugins({ a: 1 }, { b: 2 })).not.toThrow()
   })
 })
