@@ -49,13 +49,14 @@ import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
 import type { ContributionInput, ContributionResult } from '../../shared/work-contexts/suggestions'
 import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
+import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
 type Effect = Extract<Awaited<ReturnType<WorkContextStore['check']>>, { value: unknown }>['value']
 
 /** Was ein Empfänger mit den Ständen eines Ordners tun kann; jede Anfrage geht durch die Prüfung. */
-interface WorkContextView {
+interface WorkContextView extends DerivationAccess {
   list(environment: string): Access<WorkContextSummary[]>
   create(environment: string, draft: NewWorkContext): Access<WorkContext>
   read(environment: string, id: string): Access<WorkContext>
@@ -85,7 +86,12 @@ interface WorkContextView {
  * `sessions.ts`, Vorschläge (61) aus `suggestions.ts`, Wissensquellen (63) aus `sources.ts`.
  */
 export interface WorkContexts
-  extends WorkContextAssignments, WorkContextSessions, WorkContextSuggestions, WorkContextSources {
+  extends
+    WorkContextAssignments,
+    WorkContextSessions,
+    WorkContextSuggestions,
+    WorkContextSources,
+    WorkContextDerivations {
   /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
@@ -188,7 +194,9 @@ export function createWorkContexts(
       ),
       contribute: inProject((projectId, id: string, input: ContributionInput) =>
         store.contribute(projectId, id, input, as())
-      )
+      ),
+      // Ableitungen (Ticket 64): ein Agent erstellt nie neu, nur der Nutzer ersetzt.
+      ...derivationAccess(store, projectOf, recipient, now)
     }
   }
   const links = linkMethods(store, files, projectOf)
@@ -200,6 +208,7 @@ export function createWorkContexts(
     ...sessionLinkMethods(store, projectOf),
     gate: contextGate(store, projectOf),
     ...knowledgeSourceMethods(store, projectOf),
+    ...derivationMethods(store, projectOf, now),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),
