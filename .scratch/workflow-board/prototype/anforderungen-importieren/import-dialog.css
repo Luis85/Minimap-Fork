@@ -1,0 +1,296 @@
+/*
+ * „Anforderungen importieren“ (workflow-board/61): Abschnitte, Tabellen der Zuordnung, Vorschau und Ergebnis.
+ * Der Dialog und seine Teile sind eigene Komponenten, darum nicht `scoped`, sondern unter `.import-dialog`.
+ */
+.import-dialog .import-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-dialog .import-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.import-dialog .import-section h2 {
+  margin: 0;
+}
+
+.import-dialog .import-source {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.import-dialog .import-source .import-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 7px 8px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.import-dialog .import-source .import-path.empty {
+  color: var(--hidden);
+  font-family: inherit;
+}
+
+.import-dialog .import-source .button {
+  flex: none;
+}
+
+.import-dialog .import-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Felder: einklappbar, drei Spalten, wo Platz ist. */
+.import-dialog .import-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 700;
+  list-style: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.import-dialog .import-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.import-dialog .import-fold > summary:hover {
+  background: var(--hover);
+}
+
+.import-dialog .import-fold > summary .chev,
+.import-dialog .import-problem > summary .chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+
+.import-dialog .import-fold[open] > summary .chev,
+.import-dialog .import-problem[open] > summary .chev {
+  transform: rotate(90deg);
+}
+
+.import-dialog .import-fold .summary-values {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.import-dialog .import-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.import-dialog .import-field-grid input {
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+/* Tabellen der Zuordnung: Wert, Anzahl rechtsbündig, Auswahl. Viele Typen: feste Höhe, die Liste scrollt. */
+.import-dialog .import-table-wrap {
+  max-height: min(40vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.import-dialog .import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-m);
+}
+
+.import-dialog .import-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: left;
+  background: var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+
+.import-dialog .import-table td,
+.import-dialog .import-table tbody th {
+  position: static;
+  padding: 3px 10px;
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 400;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-dialog .import-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.import-dialog .import-table .num {
+  width: 1%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.import-dialog .import-table .pick {
+  width: 30%;
+}
+
+.import-dialog .import-table .pick.wide {
+  width: 45%;
+}
+
+.import-dialog .import-table select {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding-block: 2px;
+  font-size: var(--text-m);
+  background-color: var(--surface);
+}
+
+.import-dialog .import-table .value {
+  overflow-wrap: anywhere;
+}
+
+.import-dialog .import-table .value code {
+  font-weight: 400;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+.import-dialog .muted {
+  color: var(--muted);
+}
+
+/* Vorschau: Zahl als Wort, Zeile für Zeile; Problemzeilen klappen ihre Dateien auf. */
+.import-dialog .import-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-dialog .import-counts li {
+  display: flex;
+  flex-direction: column;
+}
+
+.import-dialog .import-counts .split {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.import-dialog .import-problem > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.import-dialog .import-problem > summary::-webkit-details-marker {
+  display: none;
+}
+
+.import-dialog .import-problem > summary:hover {
+  background: var(--hover);
+}
+
+.import-dialog .import-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0 0 0 20px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  list-style: none;
+}
+
+.import-dialog .import-files code {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+/* Ergebnis: angelegt mit Haken, gescheitert in Rot mit Grund. */
+.import-dialog .import-created {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.import-dialog .import-failed > summary {
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* Fortschritt im Fuß: Balken und „312 von 667 Dateien“. */
+.import-dialog .import-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-dialog .import-progress progress {
+  width: 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-dialog .import-fold > summary .chev,
+  .import-dialog .import-problem > summary .chev {
+    transition: none;
+  }
+}
