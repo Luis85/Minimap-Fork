@@ -142,7 +142,8 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
   }
 
   const http = createServer((request, response) => {
-    handle(request, response).catch(() => {
+    handle(request, response).catch((error: unknown) => {
+      handlers.failed?.(error)
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })

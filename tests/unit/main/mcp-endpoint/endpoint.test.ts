@@ -39,6 +39,16 @@ const authorized = (token: string) => ({
   authorization: `Bearer ${token}`
 })
 
+describe('Fehler im HTTP-Host', () => {
+  it('gehen ins Protokoll, nicht verloren', async () => {
+    const { endpoint, http, lines } = setup()
+    await endpoint.start()
+    const error = new Error('kaputt')
+    http.handlers()!.failed?.(error)
+    expect(lines).toContainEqual(['MCP-Endpunkt: Anfrage gescheitert', error])
+  })
+})
+
 describe('Zustand des Endpunkts', () => {
   it('ist ab Werk aus und bindet nichts', async () => {
     const { endpoint, http } = setup()

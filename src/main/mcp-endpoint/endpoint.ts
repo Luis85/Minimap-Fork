@@ -127,7 +127,8 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
       sessionClosed: (client) => {
         monitor.closed(client)
         servers.get(client.server)?.closed?.(client)
-      }
+      },
+      failed: (error) => log.error('MCP-Endpunkt: Anfrage gescheitert', error)
     })
     if ('reason' in bound) {
       log.info('mcp-endpoint.bind', { port, reason: bound.reason })

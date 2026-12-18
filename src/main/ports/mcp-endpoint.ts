@@ -71,6 +71,8 @@ export interface McpHttpHandlers {
   admit(request: McpHttpRequest): McpAdmission
   sessionOpened?(client: McpClient): void
   sessionClosed?(client: McpClient): void
+  /** Eine Anfrage scheiterte unerwartet (Antwort 500); der Kern schreibt es ins Protokoll. */
+  failed?(error: unknown): void
 }
 
 /** Ein gebundener Endpunkt. */

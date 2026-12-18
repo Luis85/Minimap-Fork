@@ -144,6 +144,21 @@ describe('Abgewiesene Anfragen', () => {
     expect(corsHeaders(reply.headers)).toEqual([])
   })
 
+  it('meldet einen Fehler beim Bearbeiten an failed und antwortet 500', async () => {
+    const failures: unknown[] = []
+    const bound = await nodeMcpHttpHost().listen(0, {
+      admit: () => {
+        throw new Error('kaputt')
+      },
+      failed: (error) => failures.push(error)
+    })
+    if ('reason' in bound) throw new Error(bound.reason)
+    opened.push(bound)
+    const reply = await send(bound.port, {})
+    expect(reply.status).toBe(500)
+    expect(failures).toEqual([new Error('kaputt')])
+  })
+
   it('ein Preflight bekommt keinen CORS-Header', async () => {
     const { listening } = await listen(() => ({ reason: 'forbidden-origin' }))
     const reply = await send(listening.port, {
