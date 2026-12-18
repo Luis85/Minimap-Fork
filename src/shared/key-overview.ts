@@ -30,6 +30,8 @@ interface OverviewContext {
   host: PlatformId
   window: WindowKind
   m: Messages
+  /** Die Befehle der Erweiterungen, die gerade nicht laufen (`stoppedCommands`, erweiterungen/07): nicht gezeigt. */
+  stopped?: ReadonlySet<string>
 }
 
 export interface OverviewRow {
@@ -209,10 +211,10 @@ const registry: Record<string, { title(m: Messages): string; keys?: KeySpec }> =
 }
 const appCommands: Group<string, AppMenuState> = appMenuCommands
 
-function commandSources({ host, window }: OverviewContext): Source[] {
+function commandSources({ host, window, stopped }: OverviewContext): Source[] {
   return Object.entries(commandPlaces as Record<string, WindowPlace | Omitted>).flatMap(([id, place]) => {
     const command = registry[id]
-    if ('omit' in place || !command?.keys) return []
+    if ('omit' in place || !command?.keys || stopped?.has(id)) return []
     const app = Object.hasOwn(appCommands, id) ? appCommands[id] : undefined
     if (app ? !commandApplies(app, host, window) : !inWindow(place.windows, window)) return []
     const source: Source = {

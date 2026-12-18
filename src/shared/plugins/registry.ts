@@ -185,8 +185,8 @@ export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends 
 
 /**
  * Die Befehle des App-Menüs der Erweiterungen, die nicht laufen: abgeschaltet oder „braucht X“ (erweiterungen/07),
- * dazu „Gehe zu“ ihrer Ribbon-Bereiche (`go-<bereich>`, erweiterungen/08). Menü und Suche bieten sie nicht an, bis
- * die Erweiterung wieder läuft.
+ * dazu ihre Befehle der Oberfläche und „Gehe zu“ ihrer Ribbon-Bereiche (`go-<bereich>`, erweiterungen/08). Menü,
+ * Suche und die Übersicht der Kürzel bieten sie nicht an, bis die Erweiterung wieder läuft.
  */
 export function stoppedCommands(list: readonly Plugin[], disabled: readonly string[]): ReadonlySet<string> {
   const { states } = switchedOrder(list, disabled)
@@ -195,6 +195,7 @@ export function stoppedCommands(list: readonly Plugin[], disabled: readonly stri
       .filter(({ id }) => states.get(id)?.state !== 'ready')
       .flatMap((plugin) => [
         ...Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)),
+        ...Object.keys(plugin.uiCommands ?? {}).map((id) => nameIn(plugin, id)),
         ...Object.keys(plugin.ribbonAreas ?? {}).map((id) => `go-${nameIn(plugin, id)}`)
       ])
   )
