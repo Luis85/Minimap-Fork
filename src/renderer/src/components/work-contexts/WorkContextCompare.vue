@@ -5,6 +5,7 @@
  * beiden Texten nebeneinander, im schmalen Feld untereinander (Container Query auf `.compare`). Ist
  * die zweite Version die gesehene aktuelle, lässt sich die erste ganz, je Abschnitt oder je Eintrag
  * wiederherstellen; es entsteht eine neue Version, gleichzeitig Geändertes wird zum Konflikt.
+ * Ein heute privater Abschnitt erscheint nur mit „Privat“, ohne Text (D25, S-37; Clickdummy 07).
  */
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -13,6 +14,7 @@ import { useWorkContextVersionsStore } from '../../stores/work-context-versions'
 import { formatWhen } from '../../util/format'
 import { comparisonView } from '../../work-contexts/versions'
 import { sectionName as nameOf } from '../../work-contexts/sections'
+import { released } from '../../../../shared/work-contexts/base-context'
 import type { EntryDifference, RestoreSelection } from '../../../../shared/work-contexts/history'
 import type { WorkContextRevision } from '../../../../shared/work-contexts/model'
 
@@ -49,6 +51,11 @@ const structure = useWorkContextStructureStore()
 function sectionName(key: string): string {
   const layout = structure.layouts[props.id]?.find(({ section }) => section === key)
   return nameOf(layout ?? { section: key, kind: 'custom' }, t.value.workContextStructure.kinds)
+}
+/** Nach den heutigen Rechten privat; ungeladene Rechte markieren nichts. */
+function hidden(key: string): boolean {
+  const rights = structure.access[props.id]?.sections
+  return !!rights && !released(rights, key)
 }
 function origin(revision: WorkContextRevision | undefined): string {
   if (!revision) return text.value.loading
@@ -118,8 +125,16 @@ const restoreEntry = (entry: EntryDifference) => restore({ entries: [entry.id] }
         </div>
       </article>
       <section v-for="section in view.sections" :key="section.key" class="section">
-        <h4>{{ sectionName(section.key) }}</h4>
-        <article v-for="entry in section.entries" :key="entry.id" class="difference" :data-entry-id="entry.id">
+        <h4>
+          {{ sectionName(section.key)
+          }}<template v-if="hidden(section.key)"> · {{ t.workContextStructure.rights.roles.private }}</template>
+        </h4>
+        <article
+          v-for="entry in hidden(section.key) ? [] : section.entries"
+          :key="entry.id"
+          class="difference"
+          :data-entry-id="entry.id"
+        >
           <span class="kind">{{ text.kinds[entry.kind] }}</span>
           <div class="pair">
             <div class="side">
