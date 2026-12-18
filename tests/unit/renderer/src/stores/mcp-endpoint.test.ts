@@ -37,6 +37,22 @@ describe('Store des MCP-Endpunkts (mcp-server/07)', () => {
     expect(api.listeners('mcpEndpoint.monitorChanged')).toBe(0)
   })
 
+  it('liest den Token neu, wenn ein anderes Fenster ihn erneuert hat', async () => {
+    const api = fakeApi()
+    api.answer(mcpEndpoint.token, () => ({ token: TOKEN }))
+    const store = useMcpEndpointStore()
+    const scope = effectScope()
+    scope.run(() => store.follow())
+    await flushPromises()
+    const renewed = `mm_${'N'.repeat(43)}`
+    api.answer(mcpEndpoint.token, () => ({ token: renewed }))
+    api.emit('mcpEndpoint.tokenChanged', {})
+    await flushPromises()
+    expect(store.token).toBe(renewed)
+    scope.stop()
+    expect(api.listeners('mcpEndpoint.tokenChanged')).toBe(0)
+  })
+
   it('ein Ereignis vor der ersten Antwort ist neuer und bleibt stehen', async () => {
     const api = fakeApi()
     let answer: (value: { state: 'off' }) => void = () => undefined

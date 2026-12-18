@@ -40,7 +40,9 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
       api.mcpEndpoint.onMonitorChanged((next) => {
         heard.monitor = true
         monitor.value = next
-      })
+      }),
+      // Ein anderes Fenster hat erneuert: Die Zeile zum Kopieren zeigte sonst den alten, ungültigen Token.
+      api.mcpEndpoint.onTokenChanged(() => void readToken())
     ]
     void load()
     return stops

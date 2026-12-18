@@ -46,6 +46,13 @@ describe('MCP-Endpunkt im Zusammenbau', () => {
     expect(broadcast).toHaveBeenLastCalledWith(contract.stateChanged, { state: 'running', port: 47615 })
   })
 
+  it('meldet einen erneuerten Token allen Fenstern, ohne ihn mitzuschicken', async () => {
+    const { endpoint, broadcast } = setup()
+    await endpoint.prepare()
+    expect(await endpoint.renewToken()).toEqual({ ok: true })
+    expect(broadcast).toHaveBeenCalledWith(contract.tokenChanged, {})
+  })
+
   it('meldet Änderungen der Überwachung gebündelt allen Fenstern, mit dem Bild', async () => {
     vi.useFakeTimers()
     try {

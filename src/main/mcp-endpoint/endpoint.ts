@@ -57,6 +57,8 @@ export interface McpEndpoint {
   token(): Promise<string>
   /** Schreibt einen neuen Token; der alte gilt sofort nicht mehr, alle offenen Verbindungen enden. */
   renewToken(): Promise<{ ok: true } | { reason: 'write-failed' }>
+  /** Nach jedem erneuerten Token (ohne ihn); gibt das Abmelden zurück. */
+  onTokenChange(listener: () => void): () => void
   /** Beim Start der App: startet nur mit „Mit der App starten“. */
   startWithApp(): Promise<void>
   /** Einmal je Start der App der Hinweis „Port belegt“, sonst `null`; wartet auf `startWithApp`. */
@@ -90,6 +92,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
   const servers = new Map<McpServerName, McpToolServer>()
   const monitor = createMcpMonitor()
   const listeners = new Set<(state: McpEndpointState) => void>()
+  const renewed = new Set<() => void>()
 
   function change(next: McpEndpointState): McpEndpointState {
     current = next
@@ -158,6 +161,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const written = await tokenFile.write(fresh)
     if ('reason' in written) return written
     token = fresh
+    for (const listener of renewed) listener()
     await disconnect()
     return { ok: true }
   }
@@ -200,6 +204,10 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
       return token ?? ''
     },
     renewToken: () => serial(renewToken),
+    onTokenChange(listener) {
+      renewed.add(listener)
+      return () => void renewed.delete(listener)
+    },
     startWithApp() {
       withApp = autoStart().catch((error: unknown) => log.error('MCP-Endpunkt mit der App starten', error))
       return withApp
