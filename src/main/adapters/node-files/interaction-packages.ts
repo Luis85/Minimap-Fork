@@ -19,7 +19,9 @@ import type { EntryPath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { PACKAGE_FILE_BYTES, packageEntryOf } from '../../../shared/interactions/guest-package'
 import type { InteractionPackages, PackageReason, PackageSnapshot } from '../../ports/interaction-packages'
+import { sha256OfBytes } from '../node-hash'
 import { openNoFollow } from './no-follow'
+import { codeOf } from './write'
 
 /** Höchstens so viele Dateien und Bytes hat ein Stand. */
 const MAX_FILES = 512
@@ -27,7 +29,6 @@ const MAX_BYTES = 64 * 1024 * 1024
 /** Höchstens so viele Ordnerebenen samt Dateiname, wie das Schema ausliefert. */
 const MAX_DEPTH = 8
 
-const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
 const refused = <R extends string>(reason: R): Refused<R> => ({ reason })
 
 /** Liegt `inner` in `outer` (beide kanonisch)? Der Ordner selbst zählt mit. */
@@ -103,7 +104,7 @@ async function collectFile(
 function digestOf(files: ReadonlyMap<EntryPath, Uint8Array>): string {
   const hash = createHash('sha256')
   for (const entry of [...files.keys()].sort()) {
-    const content = createHash('sha256').update(files.get(entry)!).digest('hex')
+    const content = sha256OfBytes(files.get(entry)!)
     hash.update(`${entry}\n${content}\n`)
   }
   return hash.digest('hex')

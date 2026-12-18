@@ -93,6 +93,7 @@ export function composeInteractions(
     places: () => RunPlaces
   }
 ) {
+  const platform = pathPlatformFor(parts.platform.id)
   const controller = own(
     createStoredController(
       {
@@ -100,10 +101,9 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(eventIdSchema, fresh('e'))
       },
-      parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, pathPlatformFor(parts.platform.id)))
+      parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, platform))
     )
   )
-  const platform = pathPlatformFor(parts.platform.id)
   const settings = createInteractionSettings(appData, log, platform)
   const host = parts.interactionsTool?.(appFiles)
   const gateway = createInteractionGateway({
