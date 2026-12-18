@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import {
@@ -19,7 +19,7 @@ import {
   e2eRoot
 } from './harness.mjs'
 import { host } from './driver.mjs'
-import { restoreAgents, seededAgentsText } from './start-state.mjs'
+import { agentsFile, finishedSessionId, restoreAgents, seededAgentsText } from './start-state.mjs'
 import {
   projectCard,
   startTitle,
@@ -27,7 +27,8 @@ import {
   expectWindows,
   switchToNewWindow,
   environmentReady,
-  showStartPage
+  showStartPage,
+  project
 } from './shared.mjs'
 
 /**
@@ -145,36 +146,58 @@ export function nordlicht(define) {
      * Er fragt `claude agents` nur alle 2 s ab. Legt der nächste Fall eine Session mit derselben
      * ID gleich wieder an, sähe er sie sonst nie verschwinden und hielte sie für die von eben,
      * samt beendetem Terminal.
+     *
+     * Lief eine Session der Vorlage im Hintergrund (eine Journey hat sie dorthin gelegt), sagt die Liste
+     * nicht, ob der Hauptprozess `agents.json` schon wieder gelesen hat: Die IDs stimmen ohnehin, und
+     * hängt das Fenster an ihr, heißt ihr Ort `app`. Die neu geladene Seite hinge sich sonst aus der
+     * alten Abfrage an, und er protokollierte „Keine kurze ID“ (testing/114). Dann zwei Abfragen
+     * abwarten: eine, die die beendete Session der Vorlage als Probe im Terminal laufen sieht (dort hängt
+     * sich kein Fenster an), und eine, die sie wieder beendet sieht.
      */
     async function waitForSeededActivity() {
-      const seeded = JSON.stringify(
-        JSON.parse(seededAgentsText())
-          .map(({ sessionId }) => sessionId)
-          .sort()
-      )
+      const template = JSON.parse(seededAgentsText())
+      const seeded = template.map(({ sessionId }) => sessionId).sort()
+      if (!(await waitForRunning(seeded))) return
+      const probe = {
+        sessionId: finishedSessionId,
+        kind: 'interactive',
+        status: 'idle',
+        cwd: project,
+        startedAt: Date.now()
+      }
+      await writeFile(agentsFile, JSON.stringify([...template, probe]))
+      await waitForRunning([...seeded, finishedSessionId].sort())
+      await restoreAgents()
+      await waitForRunning(seeded)
+    }
+
+    /**
+     * Wartet, bis der Hauptprozess genau diese Sessions laufen sieht. `true`, wenn eine davon im
+     * Hintergrund oder in der App läuft.
+     * @param {string[]} expected sortiert
+     */
+    async function waitForRunning(expected) {
+      const wanted = JSON.stringify(expected)
       let seen
+      let held = false
       await waitUntil(
         async () => {
-          seen = JSON.stringify(
-            await inPage(async () =>
-              (await window.minimap.sessions.list()).sessions
-                // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin; hängt sie noch in diesem
-                // Fenster, als `app` mit dem Status `ended`, bis das Neuladen sie löst.
-                .filter(
-                  ({ location, status }) => location !== undefined && location !== 'nowhere' && status !== 'ended'
-                )
-                .map(({ id }) => id)
-                .sort()
-            )
+          const running = await inPage(async () =>
+            (await window.minimap.sessions.list()).sessions
+              // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin; hängt sie noch in diesem
+              // Fenster, als `app` mit dem Status `ended`, bis das Neuladen sie löst.
+              .filter(({ location, status }) => location !== undefined && location !== 'nowhere' && status !== 'ended')
+              .map(({ id, location }) => ({ id, location }))
           )
-          return seen === seeded
+          seen = JSON.stringify(running.map(({ id }) => id).sort())
+          held = running.some(({ location }) => location === 'background' || location === 'app')
+          return seen === wanted
         },
         { timeout: 8_000 }
       ).catch(() => {
-        throw new Error(
-          `Der Hauptprozess kennt nach dem Fall nicht wieder nur die Sessions der Vorlage: ${seen}, erwartet ${seeded}`
-        )
+        throw new Error(`Der Hauptprozess kennt nach dem Fall nicht wieder nur ${wanted}, sondern ${seen}.`)
       })
+      return held
     }
 
     /** Die Startseite als einziges Fenster. */
