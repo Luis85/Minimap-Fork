@@ -12,11 +12,14 @@ import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
 
 function built(withParts = true) {
+  const mount = vi.fn(() => ({ dispose: vi.fn() }))
+  const httpServer = vi.fn(() => emptyToolServer('minimap-extensions'))
   const serve = vi.fn(() => ({ dispose: vi.fn() }))
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
@@ -26,7 +29,8 @@ function built(withParts = true) {
     ipc: { start, onConnection: vi.fn() } as unknown as ExtensionHostAppParts['ipc'],
     safeMode: false,
     relaunch,
-    tools: () => tools
+    tools: () => tools,
+    httpServer
   }
   const main = { key: 'zaehler', id: 'zaehler', manifest: {} as never, code: '' }
   const appData = memoryAppData().appData
@@ -74,11 +78,39 @@ function built(withParts = true) {
     events: recordingEvents(),
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
-    mcpEndpoint: { mount: () => ({ dispose() {} }) },
+    mcpEndpoint: { mount },
     registry: { environmentPages: () => [] }
   })
-  return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions, slow: () => slow }
+  return {
+    made,
+    serve,
+    start,
+    relaunch,
+    quit,
+    tools,
+    development,
+    broadcast,
+    userExtensions,
+    mount,
+    httpServer,
+    slow: () => slow
+  }
 }
+
+describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)', () => {
+  it('kommt aus den Teilen der App und hängt unter /mcp/extensions, mit der Vorlage aus dem Paket', () => {
+    const { mount, httpServer } = built()
+    expect(httpServer).toHaveBeenCalledWith(
+      expect.objectContaining({ template: '/app/packages/extension-api/template', platform: 'posix' })
+    )
+    expect(mount).toHaveBeenCalledWith('extensions', expect.objectContaining({ name: 'minimap-extensions' }))
+  })
+
+  it('ohne Teile der App hängt nichts am Endpunkt', () => {
+    const { mount } = built(false)
+    expect(mount).not.toHaveBeenCalled()
+  })
+})
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
   it('nimmt Verbindungen erst nach start an, mit demselben Build, und startet den Host', async () => {

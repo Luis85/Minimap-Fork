@@ -21,7 +21,6 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { extensionToolsHttpServer } from '@src/main/adapters/extension-tools/http-server'
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
-import { openFolderOf } from '@src/main/adapters/mcp-http/open-folder'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { EXTENSION_TOOL_NAMES } from '@src/shared/extension-tools/tools'
 import type { McpListening } from '@src/main/ports/mcp-endpoint'
@@ -53,7 +52,8 @@ async function serve(folder: () => string = () => extension) {
   const asked: string[] = []
   const handler = extensionToolsHttpServer({
     template,
-    openEnvironment: async (header) => (await openFolderOf(header, [absolutePath(environment)], 'posix'))?.environment,
+    environments: () => [absolutePath(environment)],
+    platform: 'posix',
     target: (open: AbsolutePath) => ({
       folder: folder(),
       ask: async (op) => (asked.push(`${open}:${op}`), { ok: true, result: { id: 'zaehler', state: 'ready' } })
@@ -199,7 +199,8 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
   it('ohne Entwicklungsordner in der Umgebung sagt jedes Werkzeug not-development-folder', async () => {
     const handler = extensionToolsHttpServer({
       template,
-      openEnvironment: async (header) => (await openFolderOf(header, [absolutePath(environment)], 'posix'))?.environment,
+      environments: () => [absolutePath(environment)],
+      platform: 'posix',
       target: () => ({ reason: 'not-development-folder' })
     })
     const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'extensions', handler }) })

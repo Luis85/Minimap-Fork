@@ -37,6 +37,7 @@ import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
+import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -54,6 +55,8 @@ export interface ExtensionHostAppParts {
   relaunch(safeMode: boolean): void
   /** Pipe und Dateien der Werkzeuge „extensions“ (erweiterungen/17); ohne bekommt keine Session den Server. */
   tools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): StudioToolHost
+  /** Der Server „extensions“ am MCP-Endpunkt (mcp-server/04); ohne hängt unter `/mcp/extensions` nichts. */
+  httpServer?(parts: ExtensionToolsHttpParts): McpToolServer
 }
 
 interface Options {
@@ -128,7 +131,9 @@ export function extensionHostParts(options: Options): Disposable &
     reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
     platform: pathPlatformFor(options.platform.id)
   })
-  const overHttp = serveExtensionToolsOverHttp({
+  const httpServer = parts?.httpServer
+  const overHttp = httpServer && serveExtensionToolsOverHttp({
+    server: (served) => httpServer(served),
     endpoint: options.mcpEndpoint,
     settings,
     tools,
@@ -172,7 +177,7 @@ export function extensionHostParts(options: Options): Disposable &
     },
     dispose() {
       switchEvents.dispose()
-      overHttp.dispose()
+      overHttp?.dispose()
       tools.dispose()
       unsubscribe()
       unwatchSlow()

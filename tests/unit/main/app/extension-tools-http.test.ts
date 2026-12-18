@@ -8,6 +8,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { extensionToolsHttpServer } from '@src/main/adapters/extension-tools/http-server'
 import { serveExtensionToolsOverHttp } from '@src/main/app/extension-tools-http'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
@@ -54,6 +55,7 @@ async function setup(on = true) {
   }
   const pages = [{ environment: { path: absolutePath(root) } }] as ReturnType<WindowRegistry['environmentPages']>
   const served = serveExtensionToolsOverHttp({
+    server: extensionToolsHttpServer,
     endpoint,
     settings,
     tools: { atEndpoint: () => ({ reason: 'not-development-folder' }) },

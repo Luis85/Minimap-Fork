@@ -3,18 +3,20 @@
  * `/mcp/extensions` ein, solange sein Schalter (`mcpServerExtensions`) an ist. Aus hängt ihn aus: Neue Anfragen
  * bekommen `server-disabled`, offene Verbindungen dieses Servers enden (`McpEndpoint.mount`). Offen ist eine
  * Umgebung, solange ein Fenster sie zeigt (`WindowRegistry.environmentPages`). Die eine Erweiterung fragt er die
- * Werkzeuge des Kerns (`ExtensionTools.atEndpoint`). Der stdio-Weg für eigene Sessions bleibt davon unberührt (Q6).
+ * Werkzeuge des Kerns (`ExtensionTools.atEndpoint`). Den Adapter wählen die Teile der App (`host-parts.ts`), wie bei
+ * der Inbox. Der stdio-Weg für eigene Sessions bleibt davon unberührt (Q6).
  */
-import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
-import { openFolderOf } from '../adapters/mcp-http/open-folder'
 import type { ExtensionTools } from '../ipc/plugins/extension-tools'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
+import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
 import type { PathPlatform } from '../../shared/path-containment'
 
-interface ExtensionToolsHttpParts {
+interface ExtensionToolsHttpWiring {
+  /** Der Adapter aus den Teilen der App (`ExtensionHostAppParts.httpServer`). */
+  server: (parts: ExtensionToolsHttpParts) => McpToolServer
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
   tools: Pick<ExtensionTools, 'atEndpoint'>
@@ -24,13 +26,11 @@ interface ExtensionToolsHttpParts {
   template: string
 }
 
-export function serveExtensionToolsOverHttp(parts: ExtensionToolsHttpParts): Disposable {
-  const server = extensionToolsHttpServer({
+export function serveExtensionToolsOverHttp(parts: ExtensionToolsHttpWiring): Disposable {
+  const server = parts.server({
     template: parts.template,
-    openEnvironment: async (folder) => {
-      const open = parts.registry.environmentPages().map(({ environment }) => environment.path)
-      return (await openFolderOf(folder, open, parts.platform))?.environment
-    },
+    environments: () => parts.registry.environmentPages().map(({ environment }) => environment.path),
+    platform: parts.platform,
     target: (environment) => parts.tools.atEndpoint(environment)
   })
   return mountWhileOn({

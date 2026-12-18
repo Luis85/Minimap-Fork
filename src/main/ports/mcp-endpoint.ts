@@ -10,7 +10,10 @@
  * ein Aufruf. Die Naht für die Überwachung (Ticket 06): `sessionOpened`/`sessionClosed` melden jeden Client, und
  * jeder Werkzeugaufruf geht durch `McpToolServer.call`, das der Kern umhüllen kann.
  */
+import type { AbsolutePath } from '../../shared/brands'
+import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
+import type { PathPlatform } from '../../shared/path-containment'
 
 /** Was die Prüfung einer Anfrage braucht, roh aus den Kopfzeilen. */
 export interface McpHttpRequest {
@@ -60,6 +63,23 @@ export interface McpToolServer {
   call(call: McpToolCall): Promise<McpToolReply>
   /** Eine MCP-Sitzung dieses Servers endete (der Client ging, getrennt, Stopp); für Zustand je Sitzung (Ticket 05). */
   closed?(client: McpClient): void
+}
+
+/**
+ * Was der Server „extensions“ am Endpunkt braucht (mcp-server/04): die Vorlage aus dem Paket der App, die offenen
+ * Umgebungen (für `X-Minimap-Folder`, Q18) und je Umgebung die eine Erweiterung (`ExtensionTools.atEndpoint`). Der
+ * Adapter dazu kommt aus den Teilen der App (`ExtensionHostAppParts.httpServer`), wie bei der Inbox.
+ */
+export interface ExtensionToolsHttpParts {
+  /** `packages/extension-api/template` aus dem Paket der App. */
+  readonly template: string
+  environments(): readonly AbsolutePath[]
+  readonly platform: PathPlatform
+  target(
+    environment: AbsolutePath
+  ):
+    | { readonly folder: string; ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer> }
+    | { reason: 'not-development-folder' }
 }
 
 /** Zugelassen mit dem Server dahinter, oder abgewiesen mit Grund. */

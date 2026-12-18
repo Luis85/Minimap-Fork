@@ -61,6 +61,7 @@ import { platform as systemPlatform } from '../adapters/platform'
 import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
+import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
@@ -134,6 +135,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
+      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04).
+      httpServer: extensionToolsHttpServer,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
       // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
       tools: (appFiles) =>

@@ -2,30 +2,23 @@
  * Der Server „extensions“ am MCP-Endpunkt (mcp-server/04, Spec Q1, Q18, erweiterungen Q35, Q36): dieselben Werkzeuge
  * mit denselben Schemas und Gründen wie über stdio (`./toolset.ts`). Anders ist nur, woher der Ordner kommt: Der
  * Client nennt seine Umgebung in `X-Minimap-Folder`. Fehlt die Kopfzeile, ist der Grund `folder-missing`; steht darin
- * eine nicht erweiterte Variable (`${PWD}`), `folder-unexpanded`; ist der Ordner keine offene Umgebung,
- * `folder-not-open`. Erst danach fragt der Server den Kern nach der einen Erweiterung
- * dort (`target`) und prüft ihren Ordner mit denselben Gurten wie über stdio (`extensionFolder`, `writeTarget`).
+ * eine nicht erweiterte Variable (`${PWD}`), `folder-unexpanded`; liegt der Ordner weder in einer offenen Umgebung
+ * noch in einem Worktree ihres Repositorys (`openFolderOf`), `folder-not-open`. Erst danach fragt der Server den Kern
+ * nach der einen Erweiterung der offenen Umgebung (`target`) und prüft ihren Ordner mit denselben Gurten wie über stdio (`extensionFolder`, `writeTarget`).
  * Ohne Umgebung, ohne Erweiterung und mit unpassendem Ordner wird nichts geschrieben.
  *
  * Eine Antwort trägt den Wert oder `{ reason, detail? }` strukturiert und denselben Text wie über stdio
  * (`refused: <grund>`), damit die Überwachung den Grund liest (`MCP_CALL_REASONS`).
  */
-import type { AbsolutePath } from '../../../shared/brands'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
 import { isRecord } from '../../../shared/util/as-object'
-import type { McpToolServer } from '../../ports/mcp-endpoint'
-import { folderHeaderRefusal } from '../mcp-http/open-folder'
+import type { ExtensionToolsHttpParts, McpToolServer } from '../../ports/mcp-endpoint'
+import { folderHeaderRefusal, openFolderOf } from '../mcp-http/open-folder'
 import { extensionFolder } from './folder'
 import type { RunBuild } from './offline'
 import { callExtensionTool, EXTENSION_TOOLS_SERVER_NAME, extensionToolList, type AskApp } from './toolset'
 
-interface ExtensionToolsHttpOptions {
-  /** `packages/extension-api/template` aus dem Paket der App. */
-  template: string
-  /** Die offene Umgebung, die der Ordner aus der Kopfzeile meint (`openEnvironmentOf`). */
-  openEnvironment(folder: string): Promise<AbsolutePath | undefined>
-  /** Die eine Erweiterung in der Umgebung (`ExtensionTools.atEndpoint`). */
-  target(environment: AbsolutePath): { folder: string; ask: AskApp } | { reason: 'not-development-folder' }
+interface ExtensionToolsHttpOptions extends ExtensionToolsHttpParts {
   /** Nur im Test ersetzt. */
   run?: RunBuild
 }
@@ -50,9 +43,9 @@ export function extensionToolsHttpServer(options: ExtensionToolsHttpOptions): Mc
   async function answer(tool: string, input: unknown, folder: string | undefined) {
     const refused = folderHeaderRefusal(folder)
     if (refused || folder === undefined) return { reason: refused ?? 'folder-missing' } as const
-    const environment = await options.openEnvironment(folder)
-    if (environment === undefined) return { reason: 'folder-not-open' } as const
-    const target = options.target(environment)
+    const opened = await openFolderOf(folder, options.environments(), options.platform)
+    if (opened === undefined) return { reason: 'folder-not-open' } as const
+    const target = options.target(opened.environment)
     const place = async () => ('reason' in target ? target : extensionFolder(target.folder))
     const ask: AskApp = async (op) => ('reason' in target ? target : target.ask(op))
     return callExtensionTool(tool, input, { place, template: options.template, ask, run: options.run })
