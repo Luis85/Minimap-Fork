@@ -52,12 +52,12 @@ export function useSearchSources(): SearchSources {
   const users = useUserExtensionsStore()
   void users.load()
   const extensionActions = () =>
-    users.actions(currentLanguage()).map(({ id, title, kind }) => ({
+    users.actions(currentLanguage()).map(({ id, title, kind, plugin, own }) => ({
       id,
       title,
       run: () =>
         kind === 'command'
-          ? void users.run(id.slice(0, id.indexOf('.')), id.slice(id.indexOf('.') + 1))
+          ? void users.run(plugin, own)
           : void view.navigate([{ type: 'park' }, { type: 'page', kind: id as SimplePage }])
     }))
 

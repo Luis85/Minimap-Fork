@@ -1,10 +1,13 @@
 /**
  * Die Nutzer-Erweiterungen in der Oberfläche (erweiterungen/10, Q16, Q18, Q19, Q22): was der Lader fand, als Einträge
- * der Liste der Erweiterungen („Für alle Ordner“, „Aus diesem Ordner“) und als Menge der laufenden. Reine Logik ohne
- * Vue; Code der Erweiterungen läuft dafür nicht (Q17).
+ * der Liste der Erweiterungen („Für alle Ordner“, „Aus diesem Ordner“). Reine Logik ohne Vue; Code der Erweiterungen
+ * läuft dafür nicht (Q17).
  *
  * Eine bereite läuft, solange sie nicht in `disabledPlugins` steht und alles, was sie nutzt (`uses`), läuft: eine
- * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen.
+ * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen. Die Folge
+ * rechnet mit denselben Funktionen wie das Register des Fensters (`manifestToPlugin`, `registerPlugins`,
+ * `switchedOrder`, erweiterungen/25); Darstellungsdaten (Name, Version, Art und Grenzen der Einstellungen) liest die
+ * Liste aus dem Manifest.
  */
 import * as v from 'valibot'
 import type { Language } from '../../../shared/i18n'
@@ -15,7 +18,9 @@ import {
   type ExtensionManifest,
   type SettingSpec
 } from '../../../shared/extension-api/manifest'
+import { manifestToPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { switchedOrder } from '../../../shared/plugins/order'
+import { registerPlugins } from '../../../shared/plugins/register'
 import {
   localized,
   switchedState,
@@ -76,16 +81,10 @@ interface Switches {
 
 /** Die Folge der bereiten mit Schalter und `uses`; Kern-Erweiterungen, die laufen, zählen als da. */
 function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches) {
-  const ready = list.flatMap(({ id, state, manifest }) =>
-    state.kind === 'ready' && manifest ? [{ id, uses: manifest.uses }] : []
+  const ready = list.flatMap(({ state, manifest }) =>
+    state.kind === 'ready' && manifest ? [manifestToPlugin(manifest)] : []
   )
-  return switchedOrder([...core.map((id) => ({ id })), ...ready], disabled)
-}
-
-/** Die Nutzer-Erweiterungen, die laufen dürfen: Ihre Beiträge erscheinen, ihr Code lädt beim ersten Gebrauch. */
-export function userRunning(list: readonly LoadedExtension[], switches: Switches): ReadonlySet<string> {
-  const users = new Set(list.map(({ id }) => id))
-  return new Set(orderOf(list, switches).start.filter((id) => users.has(id)))
+  return switchedOrder([...core.map((id) => ({ id })), ...registerPlugins([], ready).plugins], disabled)
 }
 
 /** Ein Text des eigenen Katalogs in beiden Sprachen; fehlt er im Englischen, keiner (Q19). */
