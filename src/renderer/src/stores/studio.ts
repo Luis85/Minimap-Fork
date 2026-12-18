@@ -177,8 +177,15 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** Legt an; `exists` heißt: Die Datei mit dieser ID gibt es schon, auch das ist gut. */
-  function create(id: string, name: string, source: PrototypeSource | null): Promise<boolean> {
-    return created(api.studio.create({ id, name, source }), 'Anlegen')
+  /** `designSystem`: die Wahl einer Fassung der Ideation (D19), `null` für „Keins“; ohne sie der Standard. */
+  function create(
+    id: string,
+    name: string,
+    source: PrototypeSource | null,
+    designSystem?: string | null
+  ): Promise<boolean> {
+    const input = { id, name, source, ...(designSystem !== undefined && { designSystem }) }
+    return created(api.studio.create(input), 'Anlegen')
   }
 
   async function created(request: Promise<StudioWriteResult>, operation: string): Promise<boolean> {
@@ -206,12 +213,13 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** „Im Studio öffnen“ an einer HTML-Datei im Explorer: der Prototyp dazu, sonst ein neuer. */
-  async function openFile(path: string, ideaName?: string): Promise<boolean> {
+  async function openFile(path: string, ideaName?: string, designSystem?: string | null): Promise<boolean> {
     const known = editable.value.find(({ source }) => source?.kind === 'file' && source.path === path)
     const id = known?.id ?? pathIds.get(path) ?? newId()
     pathIds.set(path, id)
     const source: PrototypeSource = { kind: 'file', path }
-    if (!known && !(await create(id, (ideaName ?? nameOfFile(path)).slice(0, MAX_PROTOTYPE_NAME), source))) return false
+    const name = (ideaName ?? nameOfFile(path)).slice(0, MAX_PROTOTYPE_NAME)
+    if (!known && !(await create(id, name, source, designSystem))) return false
     chooseTab()
     if (!(await activate(id, source, ideaName ? 'left' : 'right'))) return false
     const active = useBrowserTabsStore().active

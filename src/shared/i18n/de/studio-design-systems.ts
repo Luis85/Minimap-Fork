@@ -98,6 +98,14 @@ export const designSystems = {
   },
   /** D29: Ohne `preview.html` steht statt der Seite das. */
   specimen: { missing: 'Musterseite fehlt', start: 'Session starten …' },
+  /** Die Auswahl im Ideenschritt (design-systems/11, D12, D19). */
+  idea: {
+    designSystem: 'Designsystem',
+    none: 'Keins',
+    defaultSuffix: ' (Standard)',
+    invalidSuffix: ' · Tokens ungültig',
+    tooLarge: (size: number, limit: number) => `Designsystem zu groß (${size} / ${limit} KB)`
+  },
   /** Warum „Tokens ungültig“, als Tooltip am Wort. */
   reasons: {
     conflicted: 'DESIGN.md enthält Konfliktmarken',

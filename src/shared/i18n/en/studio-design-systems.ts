@@ -83,6 +83,13 @@ export const designSystems: DesignSystemsMessages = {
     other: 'Not created'
   },
   specimen: { missing: 'Specimen page missing', start: 'Start session …' },
+  idea: {
+    designSystem: 'Design system',
+    none: 'None',
+    defaultSuffix: ' (default)',
+    invalidSuffix: ' · Tokens invalid',
+    tooLarge: (size, limit) => `Design system too large (${size} / ${limit} KB)`
+  },
   reasons: {
     conflicted: 'DESIGN.md contains conflict markers',
     'invalid-format': 'DESIGN.md has no readable front matter',

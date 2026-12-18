@@ -96,7 +96,13 @@ async function readSystem(
   if (worktree) watched.push(join(worktree, source.entry))
   const there = worktree && (await files.readText(worktree, source.entry, { maxBytes: MAX_DESIGN_BYTES }))
   const differs = there && !('reason' in there) && worktreeDiffers(read.text, there.text)
-  const shared = { ...base, ...linked, ...(differs && worktree && { worktree: basename(worktree) }) }
+  const designBytes = Buffer.byteLength(read.text, 'utf8')
+  const shared = {
+    ...base,
+    ...linked,
+    designBytes,
+    ...(differs && worktree && { worktree: basename(worktree) })
+  }
   const design = readDesignText(read.text)
   if ('reason' in design) {
     return { entry: { ...shared, ...(design.name && { name: design.name }), invalid: design.reason }, watched }
