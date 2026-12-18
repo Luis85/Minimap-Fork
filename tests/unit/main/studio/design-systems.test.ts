@@ -176,6 +176,23 @@ describe('Ablage der Designsysteme (design-systems/03)', () => {
     expect({ ...differs.systems[0], worktree: undefined }).toEqual({ ...windowRead.systems[0], worktree: undefined })
   })
 
+  it('ein Designsystem, das bisher nur im Worktree eine DESIGN.md hat, meldet den Worktree und bleibt „fehlt“ (D22)', async () => {
+    await put(`${folder}/${valid}/preview.html`, '<html></html>')
+    const worktree = absolutePath(join(directory, 'worktrees', 'neu-angelegt'))
+    const worktreeOf: WorktreeOf = async (_environment, id) => (id === valid ? worktree : undefined)
+    const before = await readDesignSystems({ files, worktreeOf }, env)
+    expect(before.systems[0]).toMatchObject({ id: valid, invalid: 'missing-design' })
+    expect(before.systems[0]).not.toHaveProperty('worktree')
+    expect(before.watched).toEqual([join(worktree, folder, valid, 'DESIGN.md')])
+
+    await mkdir(join(worktree, folder, valid), { recursive: true })
+    await writeFile(join(worktree, folder, valid, 'DESIGN.md'), '---\nname: Neu\n---\n')
+    const after = await readDesignSystems({ files, worktreeOf }, env)
+    expect(after.systems[0]).toMatchObject({ id: valid, invalid: 'missing-design', worktree: 'neu-angelegt' })
+    expect(after.tokens).toEqual([])
+    expect((await readDesignSystems({ files, worktreeOf: noWorktree }, env)).watched).toEqual([])
+  })
+
   it('beobachtet die verknüpften Dateien an ihrem Ort und zählt sie nicht als nicht eingerichtet', async () => {
     await useCase('linked')
     const { read, unset } = await shown()
