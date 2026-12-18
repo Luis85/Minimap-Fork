@@ -7,7 +7,8 @@
 //   allowMainError({ operation: 'Fenster laden', reason: '…' })             // darf auftreten
 //
 // Fehler zwischen zwei Fällen (Start der App, `beforeAll`) zählen zum nächsten. Meldungen fremder Inhalte
-// (HTML-Vorschau, Gäste des Studios) zählen nicht. `MINIMAP_E2E_ERRORS=warn` meldet nur, für den Übergang.
+// (HTML-Vorschau, Gäste des Studios) und der Aufzeichnung (`blob:` in der CSP) zählen nicht.
+// `MINIMAP_E2E_ERRORS=warn` meldet nur, für den Übergang.
 // Die reine Logik steht in scripts/lib/e2e-log-errors.mjs.
 import {
   fromApp,
@@ -16,6 +17,7 @@ import {
   rendererError,
   verdictMessage
 } from '../../../scripts/lib/e2e-log-errors.mjs'
+import { traceEnabled } from './trace.mjs'
 
 /** Nur melden statt scheitern lassen. */
 export const errorsOnlyWarn = process.env.MINIMAP_E2E_ERRORS === 'warn'
@@ -42,12 +44,21 @@ export function recordMainLine(message) {
 }
 
 /**
+ * Die Aufzeichnung (support/trace.mjs) holt für ihr Bild des DOM jede `blob:`-Adresse der Seite mit `fetch`; die CSP
+ * der App sperrt das (`connect-src` fällt auf `default-src 'self'` zurück), und Chromium meldet es auf der Konsole der
+ * Seite. Ohne Aufzeichnung kommt die Meldung nicht (gemessen mit der Rückgabe in „Ticket prüfen“, testing/114). Die
+ * App selbst holt keine `blob:`-Adresse.
+ */
+const traceFetchesBlob = /^Connecting to 'blob:app:\/\/minimap\/[^']+' violates the following Content Security Policy/
+
+/**
  * Eine Konsolenzeile einer Seite; zählt nur als Fehler, wenn sie von der App selbst stammt.
  * @param {import('@playwright/test').Page} page
  * @param {import('@playwright/test').ConsoleMessage} message
  */
 export function recordRendererLine(page, message) {
   if (message.type() !== 'error') return
+  if (traceEnabled && traceFetchesBlob.test(message.text())) return
   const url = message.location().url
   if (fromApp(url, page.url())) record(rendererError(message.text(), url))
 }
