@@ -1,0 +1,46 @@
+export type CiReason = 'missing-target' | 'invalid-target' | 'gh-missing' | 'not-logged-in' | 'not-found' | 'gh-failed'
+export interface Target {
+  kind: 'pr' | 'run'
+  id: number
+}
+export interface RunEntry {
+  databaseId: number
+  workflowName?: string
+  status?: string
+  conclusion?: string
+  createdAt?: string
+  url?: string
+}
+export interface JobEntry {
+  name: string
+  databaseId: number
+  conclusion?: string
+}
+export interface FailedCase {
+  file: string
+  line: number | undefined
+  title: string
+  message: string
+  contexts: string[]
+  traces: string[]
+}
+export declare function parseTarget(text: string | undefined): Target | { reason: CiReason }
+export declare function chooseRuns(runs: unknown): RunEntry[]
+export declare function failedJobs(jobs: unknown): JobEntry[]
+export declare function diagnosticsArtifact(name: string): string | undefined
+export declare function artifactsFor(
+  jobs: readonly JobEntry[],
+  available: readonly string[]
+): { downloads: { job: JobEntry; artifacts: string[] }[]; withoutArtifact: JobEntry[] }
+export declare function localPath(ciPath: unknown, root: string): string | undefined
+export declare function failedCases(report: unknown, root: string): FailedCase[]
+export declare function formatRun(section: {
+  run: RunEntry
+  jobs: { job: JobEntry; artifacts: string[]; cases: FailedCase[] }[]
+}): string
+export declare function ghFailure(outcome: {
+  code?: string | undefined
+  status: number | null
+  stderr: string
+}): CiReason
+export declare function reasonText(reason: CiReason): string

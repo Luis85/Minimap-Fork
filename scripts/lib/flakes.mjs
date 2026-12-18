@@ -38,21 +38,28 @@ function errorOf(test) {
 }
 
 /**
- * @param {any} spec
- * @param {any} suite
- * @param {string[]} titles
- * @returns {{ key: string, failed: boolean, error: string }[]}
+ * Die Specs eines Berichts mit Datei (`/` als Trenner) und vollem Titel (Describe-Blöcke und Fall, mit ` › `).
+ * Auch für `scripts/lib/ci-failures.mjs`.
+ * @param {unknown} report
+ * @returns {{ file: string, title: string, spec: any }[]}
  */
-function specOutcomes(spec, suite, titles) {
-  const file = slashes(spec?.file ?? suite.file)
-  const title = [...titles, spec?.title].join(' › ')
-  return listOf(spec?.tests)
-    .filter((test) => test?.status !== 'skipped')
-    .map((test) => {
-      const failed = test?.status === 'unexpected' || test?.status === 'flaky'
-      const project = test?.projectName ? `${test.projectName} › ` : ''
-      return { key: `${project}${file} › ${title}`, failed, error: failed ? errorOf(test) : '' }
-    })
+export function specsOf(report) {
+  if (!isObject(report)) return []
+  /** @param {any} suite @param {string[]} path @returns {{ file: string, title: string, spec: any }[]} */
+  const walk = (suite, path) => {
+    if (!isObject(suite)) return []
+    // Die Gruppe einer Datei trägt den Pfad als Titel, unter Windows mit `\\`, im Feld `file` mit `/`.
+    const titles = suite.title && slashes(suite.title) !== slashes(suite.file) ? [...path, suite.title] : path
+    return [
+      ...listOf(suite.specs).map((spec) => ({
+        file: slashes(spec?.file ?? suite.file),
+        title: [...titles, spec?.title].join(' › '),
+        spec
+      })),
+      ...listOf(suite.suites).flatMap((child) => walk(child, titles))
+    ]
+  }
+  return listOf(report.suites).flatMap((suite) => walk(suite, []))
 }
 
 /**
@@ -61,18 +68,15 @@ function specOutcomes(spec, suite, titles) {
  * @returns {{ key: string, failed: boolean, error: string }[]}
  */
 export function outcomesOf(report) {
-  if (!isObject(report)) return []
-  /** @param {any} suite @param {string[]} path @returns {{ key: string, failed: boolean, error: string }[]} */
-  const walk = (suite, path) => {
-    if (!isObject(suite)) return []
-    // Die Gruppe einer Datei trägt den Pfad als Titel, unter Windows mit `\\`, im Feld `file` mit `/`.
-    const titles = suite.title && slashes(suite.title) !== slashes(suite.file) ? [...path, suite.title] : path
-    return [
-      ...listOf(suite.specs).flatMap((spec) => specOutcomes(spec, suite, titles)),
-      ...listOf(suite.suites).flatMap((child) => walk(child, titles))
-    ]
-  }
-  return listOf(report.suites).flatMap((suite) => walk(suite, []))
+  return specsOf(report).flatMap(({ file, title, spec }) =>
+    listOf(spec?.tests)
+      .filter((test) => test?.status !== 'skipped')
+      .map((test) => {
+        const failed = test?.status === 'unexpected' || test?.status === 'flaky'
+        const project = test?.projectName ? `${test.projectName} › ` : ''
+        return { key: `${project}${file} › ${title}`, failed, error: failed ? errorOf(test) : '' }
+      })
+  )
 }
 
 /**
