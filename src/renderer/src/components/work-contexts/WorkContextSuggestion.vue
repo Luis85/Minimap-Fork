@@ -13,6 +13,8 @@ import { formatWhen } from '../../util/format'
 import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
 import type { WorkContext } from '../../../../shared/work-contexts/model'
 import type { Suggestion } from '../../../../shared/work-contexts/suggestions'
+import WorkContextCombineActions from './WorkContextCombineActions.vue'
+import WorkContextDecisionCard from './WorkContextDecisionCard.vue'
 
 const props = defineProps<{ context: WorkContext; suggestion: Suggestion; label: string; locked: boolean }>()
 const emit = defineEmits<{ decide: [choice: SuggestionChoice] }>()
@@ -20,7 +22,8 @@ const emit = defineEmits<{ decide: [choice: SuggestionChoice] }>()
 const t = useMessages()
 const text = computed(() => t.value.workContextSuggestions)
 const store = useWorkContextSuggestionsStore()
-const root = useTemplateRef<HTMLElement>('root')
+const card = useTemplateRef<{ $el: HTMLElement }>('card')
+const root = computed(() => card.value?.$el)
 
 const stale = computed(() => store.stale.includes(props.suggestion.id))
 const pending = computed(() => store.pending.includes(props.suggestion.id))
@@ -70,17 +73,15 @@ const valueOf = (event: Event): string => (event.target as HTMLTextAreaElement).
 </script>
 
 <template>
-  <article
-    ref="root"
+  <WorkContextDecisionCard
+    ref="card"
     class="suggestion"
-    :class="{ changed: stale }"
+    :heading-id="headingId"
+    :label="label"
+    :state="state"
+    :changed="stale"
     :data-suggestion-id="suggestion.id"
-    :aria-labelledby="headingId"
   >
-    <header class="head">
-      <h3 :id="headingId">{{ label }}</h3>
-      <span class="state" role="status">{{ state }}</span>
-    </header>
     <p class="origin">{{ text.kinds[change.kind] }} · {{ origin }}</p>
     <div class="versions">
       <section class="version">
@@ -101,17 +102,13 @@ const valueOf = (event: Event): string => (event.target as HTMLTextAreaElement).
         :aria-label="text.combination"
         @input="store.setCombine(suggestion.id, valueOf($event))"
       />
-      <div class="actions">
-        <button
-          type="button"
-          class="button primary apply"
-          :disabled="locked || pending"
-          @click="emit('decide', 'combined')"
-        >
-          {{ text.applyCombination }}
-        </button>
-        <button type="button" class="button cancel" @click="cancel">{{ text.cancel }}</button>
-      </div>
+      <WorkContextCombineActions
+        :apply-text="text.applyCombination"
+        :cancel-text="text.cancel"
+        :disabled="locked || pending"
+        @apply="emit('decide', 'combined')"
+        @cancel="cancel"
+      />
     </div>
     <div class="actions" role="group" :aria-label="text.decisions(label)">
       <button type="button" class="button choice" :disabled="locked || pending" @click="emit('decide', 'reject')">
@@ -135,37 +132,10 @@ const valueOf = (event: Event): string => (event.target as HTMLTextAreaElement).
         {{ text.accept }}
       </button>
     </div>
-  </article>
+  </WorkContextDecisionCard>
 </template>
 
 <style scoped>
-.suggestion {
-  container-type: inline-size;
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-/* Seit dem Vorschlag geändert: ein Strich am Rand, das Wort steht oben. */
-.suggestion.changed {
-  border-inline-start: 3px solid var(--line-accent);
-}
-
-.head {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.head h3 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-m);
-}
-
-.state,
 .caption,
 .origin {
   color: var(--muted);

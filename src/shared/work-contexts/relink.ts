@@ -14,7 +14,7 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
  * Ein Projekt zur Wahl: der zuletzt bekannte Pfad einer Arbeitskopie (sonst der des Git-Ordners),
  * die Zahl seiner Stände und ob es zum unklaren Befund gehört (`suggested`, steht zuerst).
  */
-export const projectChoiceSchema = v.object({
+const projectChoiceSchema = v.object({
   projectId: id,
   path: v.string(),
   contexts: count,

@@ -105,12 +105,12 @@ it('gibt einen Bericht nach einem Kontowechsel nicht mehr als aktuell aus (77.3,
   expect(await service.read(root, ready.path)).toMatchObject({ state: 'complete' })
 })
 it('lässt einen Bericht ohne gemerktes Konto bei jedem Konto gelten', async () => {
-  const account: string | undefined = undefined
-  const { service, observe } = setup(undefined, async () => account)
+  const current: { account?: string } = {}
+  const { service, observe } = setup(undefined, async () => current.account)
   service.set(root, true)
   await observe(build)
   await observe()
-  account = 'konto-2'
+  current.account = 'konto-2'
   expect(await service.read(root, ready.path)).toMatchObject({ state: 'complete', report })
 })
 it('bricht die Session auch bei einer Änderung außerhalb des Tickets ab', async () => {

@@ -108,7 +108,7 @@ export interface ContextGate {
 }
 
 /** Eine Ablehnung des Bestands als Grund des Chats: geändert, nicht erlaubt oder fehlend. */
-export function refusal(reply: Refusal): NativeReason {
+function refusal(reply: Refusal): NativeReason {
   if (reply.reason === 'stale') return 'wrong-request'
   if (reply.reason === 'denied' || reply.reason === 'relink') return 'permission-required'
   if (reply.reason === 'not-found' || reply.reason === 'unavailable' || reply.reason === 'no-environment')
@@ -137,14 +137,34 @@ export function gateRefusal(reply: Refusal): NativeReason {
   return reason === 'permission-required' ? 'wrong-request' : reason
 }
 
-export const nothing: Settle = async () => undefined
-export const always = async () => true
+const noSettle: Settle = async () => undefined
+const always = async () => true
 /** Die Abschnitte, deren Einträge der kurze Fortschritt zählt (`shortProgress` in `tasks.ts`). */
 const PROGRESS_SECTIONS = { done: 'done-tasks', open: 'open-tasks', blockers: 'blockers', tests: 'tests' } as const
 /** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
 export const MAX_ATTACHMENTS = 8
 
 type Ready = Exclude<Prepared, { reason: NativeReason }>
+
+/** Ohne Wirkung des Gates: Der Auftrag geht unverändert weiter. */
+export const unchanged = (draft: NativeDraft): Ready => ({ draft, allowed: always, settle: noSettle })
+
+/** Projekt und Empfänger eines Auftrags, für die ein Gate prüft. */
+type GateSubject = { projectId: string; recipient: AgentRecipient }
+
+/** Ein Gate, das nur im Projekt des Ordners prüft; ohne Projekt geht der Auftrag unverändert weiter. */
+export function projectGate(
+  projectOf: ProjectOf,
+  prepare: (subject: GateSubject, draft: NativeDraft) => Promise<Prepared>
+): ContextGate {
+  return {
+    async prepare(item, draft) {
+      const project = await projectOf(item.entry.environment)
+      if ('reason' in project) return unchanged(draft)
+      return prepare({ projectId: project.projectId, recipient: recipientOf(item.snapshot) }, draft)
+    }
+  }
+}
 
 /**
  * Mehrere Gates nacheinander auf einem Auftrag (58 Grundkontext, dann 63 Wissensquellen): Jedes
@@ -182,7 +202,7 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
 /** Ohne Bestand der Arbeitsstände geht kein Auftrag mit Kontext hinaus. */
 export function withoutContext(input: NativeDraft): Prepared {
   const { workContext, ...draft } = input
-  return workContext ? { reason: 'unsupported' } : { draft, allowed: always, settle: nothing }
+  return workContext ? { reason: 'unsupported' } : { draft, allowed: always, settle: noSettle }
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
@@ -190,7 +210,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
-      if (!workContext) return { draft, allowed: always, settle: nothing }
+      if (!workContext) return { draft, allowed: always, settle: noSettle }
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return { reason: refusal(project) }
       const { projectId } = project
@@ -204,7 +224,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       })
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
-      if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: nothing }
+      if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: noSettle }
       const { title, revision, base } = reserved.value
       const words = messages().workContextStructure
       const text = baseText(title, revision, base, {

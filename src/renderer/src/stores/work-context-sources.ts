@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import {
   selected,
   sourceDigest,
@@ -8,10 +7,11 @@ import {
   type SourcePreview,
   type SourcesView
 } from '../../../shared/work-contexts/sources'
+import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { orStorage as safe, type ContextProblem as Problem } from '../work-contexts/store-parts'
 
-type Problem = Exclude<WorkContextAccess<never>, { value: never }>
 const empty: SourcesView = { sources: [], uses: [], candidates: [] }
 
 /**
@@ -25,8 +25,6 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
   const preview = shallowRef<SourcePreview>()
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
-  const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
-    (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
   async function load(): Promise<void> {
     const current = session.value

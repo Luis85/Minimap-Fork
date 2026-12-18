@@ -4,16 +4,14 @@
  * dessen Identität der Hauptprozess aus der nativen Bindung liest; eine unbekannte Session bleibt
  * gesperrt. Nach einer Änderung erfahren alle Umgebungs-Fenster davon.
  */
-import type { AbsolutePath } from '../../../shared/brands'
 import { workContextContinuations as entries } from '../../../shared/contract/work-context-continuations'
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import type { Disposable } from '../../ports/disposable'
-import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkContexts } from '../../work-contexts'
 import { publish } from '../../page/publish'
 import type { AppRouter } from '../sender'
-import { sessionBinding, type SessionBindings } from './work-contexts'
+import { sessionBinding, windowEnvironment, type SessionBindings } from './work-contexts'
 
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
@@ -23,10 +21,7 @@ export function routeWorkContextContinuations(
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
   sessions: SessionBindings
 ): Disposable {
-  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
-    const environment = registry.environmentOf(sender)?.path
-    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
-  }
+  const inWindow = windowEnvironment(registry)
   function changed<T>(session: string, reply: WorkContextAccess<T>) {
     if ('value' in reply)
       for (const { page } of registry.environmentPages()) publish(page, entries.changed, { session })

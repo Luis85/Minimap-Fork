@@ -141,50 +141,70 @@ const looseLines = (lines: readonly string[]): number =>
     .slice(1)
     .filter((line) => UNMARKED_LINE.test(line)).length
 
-/** Liest eine Austauschfassung; Zeilenenden `\r\n` gelten wie `\n`. */
-export function readExchange(text: string): ReadExchange | ExchangeProblem {
-  const lines = text.replace(/\r\n/g, '\n').split('\n')
-  const header = headerOf(lines[0])
-  if ('problem' in header) return header
+/** Die markierten Blöcke und die Zeilen davor (Titel und Unmarkiertes). */
+function blocksOf(lines: readonly string[]) {
   const blocks: Block[] = []
   const lead: string[] = []
-  for (const line of lines.slice(1)) {
+  for (const line of lines) {
     const found = MARK.exec(line)
     const kind = BLOCK_KINDS.find((item) => item === found?.[1])
     if (found && kind && found[2]) blocks.push({ kind, id: found[2], lines: [] })
     else (blocks.at(-1)?.lines ?? lead).push(line)
   }
-  const [titleLine, ...beforeSections] = trimBlank(lead)
-  let unmarked = beforeSections.filter((line) => line.trim()).length ? 1 : 0
+  return { blocks, lead }
+}
+
+/** Kennungen, die mehr als ein Block trägt. */
+function duplicatesOf(blocks: readonly Block[]): string[] {
   const seen = new Set<string>()
   const duplicates = new Set<string>()
-  const sections: ReadSection[] = []
-  const derived: ExchangeDerived[] = []
   for (const block of blocks) {
     if (seen.has(block.id)) duplicates.add(block.id)
     seen.add(block.id)
-    if (block.kind === 'section') {
-      const { heading, rest } = headed(block.lines)
-      const extra = trimBlank(rest).join('\n')
-      if (extra) unmarked++
-      sections.push({ id: block.id, heading, entries: [], extra })
-    } else if (block.kind === 'entry') {
-      const entry = { id: block.id, text: trimBlank(block.lines).map(unindent).join('\n') }
-      unmarked += looseLines(block.lines)
-      const section = sections.at(-1)
-      if (section) section.entries.push(entry)
-      else unmarked++
-    } else {
-      const { heading, rest } = headed(block.lines)
-      derived.push({
-        id: block.id,
-        heading,
-        text: trimBlank(rest)
-          .map((line) => line.replace(/^> ?/, ''))
-          .join('\n')
-      })
-    }
   }
+  return [...duplicates]
+}
+
+type Parsed = { sections: ReadSection[]; derived: ExchangeDerived[]; unmarked: number }
+
+function addSection(parsed: Parsed, block: Block) {
+  const { heading, rest } = headed(block.lines)
+  const extra = trimBlank(rest).join('\n')
+  if (extra) parsed.unmarked++
+  parsed.sections.push({ id: block.id, heading, entries: [], extra })
+}
+
+function addEntry(parsed: Parsed, block: Block) {
+  const entry = { id: block.id, text: trimBlank(block.lines).map(unindent).join('\n') }
+  parsed.unmarked += looseLines(block.lines)
+  const section = parsed.sections.at(-1)
+  if (section) section.entries.push(entry)
+  else parsed.unmarked++
+}
+
+function addDerived(parsed: Parsed, block: Block) {
+  const { heading, rest } = headed(block.lines)
+  const text = trimBlank(rest)
+    .map((line) => line.replace(/^> ?/, ''))
+    .join('\n')
+  parsed.derived.push({ id: block.id, heading, text })
+}
+
+const ADD_BLOCK: Record<Block['kind'], (parsed: Parsed, block: Block) => void> = {
+  section: addSection,
+  entry: addEntry,
+  derived: addDerived
+}
+
+/** Liest eine Austauschfassung; Zeilenenden `\r\n` gelten wie `\n`. */
+export function readExchange(text: string): ReadExchange | ExchangeProblem {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const header = headerOf(lines[0])
+  if ('problem' in header) return header
+  const { blocks, lead } = blocksOf(lines.slice(1))
+  const [titleLine, ...beforeSections] = trimBlank(lead)
+  const parsed: Parsed = { sections: [], derived: [], unmarked: beforeSections.some((line) => line.trim()) ? 1 : 0 }
+  for (const block of blocks) ADD_BLOCK[block.kind](parsed, block)
   const title = titleLine?.startsWith('# ') ? titleLine.slice(2).trim() : ''
-  return { ...header, title, sections, derived, duplicates: [...duplicates], unmarked }
+  return { ...header, title, ...parsed, duplicates: duplicatesOf(blocks) }
 }

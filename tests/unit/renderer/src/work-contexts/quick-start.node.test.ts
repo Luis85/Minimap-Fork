@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { session } from '@tests/unit/builders'
 import type { LinkView } from '@src/shared/work-contexts/links'
 import { feature, ticket } from '@tests/unit/builders'
-import { sameTarget, subjectOfView, suggestFor, untouched } from '@src/renderer/src/work-contexts/quick-start'
+import { showsSuggestion, subjectOfView, suggestFor, untouched } from '@src/renderer/src/work-contexts/quick-start'
 
 const link = (kind: LinkView['kind'], ref: string): LinkView => ({
   id: '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f19',
@@ -59,9 +59,9 @@ describe('Vorschlag und Wiederverwendung beim nativen Schnellstart (Ticket 58)',
     expect(untouched({ ...chat, hasNativeDraft: true })).toBe(false)
     expect(untouched({ ...chat, kind: 'terminal' })).toBe(false)
     const single = { kind: 'single', id: 'a', reason: 'checkout' } as const
-    expect(sameTarget(single, { contextId: 'a' })).toBe(true)
-    expect(sameTarget(single, { contextId: undefined })).toBe(false)
-    expect(sameTarget({ kind: 'none' }, { contextId: undefined })).toBe(true)
-    expect(sameTarget({ kind: 'tie', ids: ['a', 'b'], reason: 'recent' }, { choice: true })).toBe(true)
+    expect(showsSuggestion(single, { contextId: 'a' })).toBe(true)
+    expect(showsSuggestion(single, { contextId: undefined })).toBe(false)
+    expect(showsSuggestion({ kind: 'none' }, { contextId: undefined })).toBe(true)
+    expect(showsSuggestion({ kind: 'tie', ids: ['a', 'b'], reason: 'recent' }, { choice: true })).toBe(true)
   })
 })

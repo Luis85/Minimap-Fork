@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import type { Contributions } from '../../../shared/work-contexts/suggestions'
+import { combineDrafts, operationOf } from '../work-contexts/store-parts'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { useWorkContextsStore } from './work-contexts'
@@ -33,6 +34,7 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
   const pending = ref<string[]>([])
   const stale = ref<string[]>([])
   const combining = shallowRef<Record<string, string>>({})
+  const { startCombine, setCombine, endCombine } = combineDrafts(combining)
   const rejected = ref<Rejected | null>(null)
   /** Warum der Bestand eine Entscheidung zuletzt abwies, je Vorschlag: Grund der Prüfung oder des Bestands. */
   const refused = shallowRef<Record<string, string>>({})
@@ -47,21 +49,13 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     }
   }
 
-  function operationFor(key: string): string {
-    const known = operations.get(key)
-    if (known) return known
-    const operationId = crypto.randomUUID()
-    operations.set(key, operationId)
-    return operationId
-  }
-
   async function run<R extends WorkContextAccess<unknown>>(
     suggestion: string,
     key: string,
     call: (operationId: string) => Promise<R>
   ): Promise<R | { reason: 'storage' }> {
     pending.value = [...pending.value, suggestion]
-    const reply = await call(operationFor(key)).catch(() => ({ reason: 'storage' as const }))
+    const reply = await call(operationOf(operations, key)).catch(() => ({ reason: 'storage' as const }))
     pending.value = pending.value.filter((item) => item !== suggestion)
     if (!('reason' in reply) || !UNCERTAIN.includes(reply.reason)) operations.delete(key)
     return reply
@@ -113,18 +107,6 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     rejected.value = null
     await load(last.context)
     return 'reason' in reply ? 'stale' : 'done'
-  }
-
-  function startCombine(id: string, text: string): void {
-    combining.value = { ...combining.value, [id]: combining.value[id] ?? text }
-  }
-  function setCombine(id: string, text: string): void {
-    combining.value = { ...combining.value, [id]: text }
-  }
-  /** Abbrechen: Der Entwurf entfällt, Vorschlag und Inhalt bleiben unberührt. */
-  function endCombine(id: string): void {
-    const { [id]: _gone, ...rest } = combining.value
-    combining.value = rest
   }
 
   /** Neue Vorschläge oder Revisionen aus anderen Fenstern und von Agenten: nur Geladenes neu lesen. */

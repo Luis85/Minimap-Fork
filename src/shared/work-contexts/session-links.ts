@@ -91,19 +91,21 @@ function lastUse(link: SessionLink, uses: readonly ContextUse[]): ContextUse | u
     .at(-1)
 }
 
+/** Die Beziehung des Schreibziels: Widerruf, angehängte Fassung, verwendete oder keine. */
+function targetRelation(link: SessionLink, used: ContextUse | undefined, live: LiveState): Relation {
+  if (live.revoked) return { kind: 'revoked' }
+  if (link.attached) {
+    const same = live.attachable?.revision === link.attached.revision && live.attachable.digest === link.attached.digest
+    return same ? { kind: 'attached', revision: link.attached.revision } : { kind: 'recheck' }
+  }
+  if (used) return { kind: used.outcome === 'unclear' ? 'unclear' : 'used', revision: used.revision }
+  return { kind: 'without' }
+}
+
 /** Ursprung, heutige Rolle und verwendete Fassung getrennt gelesen; Widerruf geht vor (D54). */
 export function relationOf(link: SessionLink, uses: readonly ContextUse[], live: LiveState): Relation {
   const used = lastUse(link, uses)
-  if (link.role === 'target') {
-    if (live.revoked) return { kind: 'revoked' }
-    if (link.attached) {
-      const same =
-        live.attachable?.revision === link.attached.revision && live.attachable.digest === link.attached.digest
-      return same ? { kind: 'attached', revision: link.attached.revision } : { kind: 'recheck' }
-    }
-    if (used) return { kind: used.outcome === 'unclear' ? 'unclear' : 'used', revision: used.revision }
-    return { kind: 'without' }
-  }
+  if (link.role === 'target') return targetRelation(link, used, live)
   if (used) return { kind: 'earlier-used', revision: used.revision }
   return { kind: link.origin ? 'started-here' : 'earlier' }
 }
@@ -112,11 +114,10 @@ export function relationOf(link: SessionLink, uses: readonly ContextUse[], live:
 export const sendable = (relation: Relation): boolean => relation.kind === 'attached'
 
 /** Warum ein Stand vorgeschlagen wird, in dieser Rangfolge (D10). */
-export const SUGGESTION_REASONS = ['ticket', 'feature', 'checkout', 'recent'] as const
-export type SuggestionReason = (typeof SUGGESTION_REASONS)[number]
+export type SuggestionReason = 'ticket' | 'feature' | 'checkout' | 'recent'
 
 /** Ein möglicher Stand mit seinen Bezügen zum Startort. */
-export interface Candidate {
+interface Candidate {
   id: string
   ticket?: boolean
   feature?: boolean
@@ -127,16 +128,16 @@ export interface Candidate {
 }
 
 /** Ein Vorschlag, ein begründeter Gleichstand zur Wahl oder keiner: Schnellstart ohne Zuordnung. */
-export type Suggestion =
+export type ContextSuggestion =
   | { kind: 'none' }
   | { kind: 'single'; id: string; reason: SuggestionReason }
   | { kind: 'tie'; ids: string[]; reason: SuggestionReason }
 
-const decided = (ids: string[], reason: SuggestionReason): Suggestion =>
+const decided = (ids: string[], reason: SuggestionReason): ContextSuggestion =>
   ids.length === 1 ? { kind: 'single', id: ids[0]!, reason } : { kind: 'tie', ids, reason }
 
 /** Ticket vor Feature vor Branch oder Worktree vor letzter Verwendung; ein Vorschlag aktiviert nichts. */
-export function suggestContext(candidates: readonly Candidate[]): Suggestion {
+export function suggestContext(candidates: readonly Candidate[]): ContextSuggestion {
   for (const reason of ['ticket', 'feature', 'checkout'] as const) {
     const ids = candidates.filter((candidate) => candidate[reason]).map((candidate) => candidate.id)
     if (ids.length) return decided(ids, reason)

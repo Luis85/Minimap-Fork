@@ -9,6 +9,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { adoptable, emphasized } from '../../work-contexts/links'
 import { LINK_KINDS, LINK_LIMITS, validRef, type LinkKind, type LinkView } from '../../../../shared/work-contexts/links'
 
 const props = defineProps<{ id: string }>()
@@ -66,15 +67,10 @@ async function add(): Promise<void> {
       <li v-for="link in links" :key="link.id" class="item">
         <span class="kind">{{ words.kinds[link.kind] }}</span>
         <span class="name">{{ labelOf(link) }}</span>
-        <span class="status" :class="link.status">
+        <span class="status" :class="{ marked: emphasized(link) }">
           {{ words.statuses[link.status] }}<template v-if="!link.here"> · {{ words.elsewhere }}</template>
         </span>
-        <button
-          v-if="link.status === 'changed' || (!link.here && link.status === 'current')"
-          type="button"
-          class="button small"
-          @click="lifecycle.adopt(id, link.id)"
-        >
+        <button v-if="adoptable(link)" type="button" class="button small" @click="lifecycle.adopt(id, link.id)">
           {{ words.adopt }}
         </button>
         <button type="button" class="button small quiet" @click="lifecycle.unlink(id, link.id)">
@@ -140,8 +136,7 @@ async function add(): Promise<void> {
   color: var(--muted);
 }
 
-.status.changed,
-.status.missing {
+.status.marked {
   color: var(--text);
   font-weight: 600;
 }

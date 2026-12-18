@@ -91,6 +91,31 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     }
   })
 
+  type Bound = { id: string; basis: ContinuationMaterial['basis'] }
+  type Attempt = 'done' | 'open' | 'bind'
+
+  /** Bindet neu an den schon geöffneten Chat; danach zeigt er ihn, falls er beim Öffnen entstand. */
+  async function rebind(session: string, context: Bound): Promise<Attempt> {
+    if (!(await store.recheck(session, props.source, text.value, context))) return 'bind'
+    // Nach gescheiterter Bindung beim Öffnen: den eben geöffneten Chat jetzt zeigen.
+    if (!props.recheck) await store.show(session)
+    return 'done'
+  }
+  /** Öffnet einen neuen Chat; scheitert nur die Bindung, bleibt er das Ziel der Wiederholung. */
+  async function openNew(context: Bound | undefined): Promise<Attempt> {
+    const request = { source: props.source, instance: target.value, cwd: props.cwd ?? '', text: text.value, context }
+    const result = await store.open(request)
+    if (!('failure' in result)) return 'done'
+    if (result.failure === 'open') return 'open'
+    opened.value = result.session
+    return 'bind'
+  }
+  /** Hat sich der Grundkontext seither geändert, steht die neue Grundlage bereit; der Text bleibt. */
+  async function bindFailure(before: string | undefined, context: Bound | undefined): Promise<Failure> {
+    const now = context && (await read(context.id))
+    return now && now.basis.digest !== before ? 'changed' : 'bind'
+  }
+
   async function submit() {
     if (!ready.value) return
     busy.value = true
@@ -98,29 +123,9 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     const found = material.value
     const context = found && contextId.value ? { id: contextId.value, basis: found.basis } : undefined
     try {
-      if (opened.value && context) {
-        if (await store.recheck(opened.value, props.source, text.value, context)) {
-          // Nach gescheiterter Bindung beim Öffnen: den eben geöffneten Chat jetzt zeigen.
-          if (!props.recheck) await store.show(opened.value)
-          return close()
-        }
-      } else {
-        const request = {
-          source: props.source,
-          instance: target.value,
-          cwd: props.cwd ?? '',
-          text: text.value,
-          context
-        }
-        const result = await store.open(request)
-        if (!('failure' in result)) return close()
-        if (result.failure === 'open') return void (failure.value = 'open')
-        opened.value = result.session
-      }
-      // Hat sich der Grundkontext seither geändert, steht die neue Grundlage bereit; der Text bleibt.
-      const before = found?.basis.digest
-      const now = context && (await read(context.id))
-      failure.value = now && now.basis.digest !== before ? 'changed' : 'bind'
+      const attempt = opened.value && context ? await rebind(opened.value, context) : await openNew(context)
+      if (attempt === 'done') return close()
+      failure.value = attempt === 'open' ? 'open' : await bindFailure(found?.basis.digest, context)
     } catch {
       failure.value = 'unavailable'
     } finally {

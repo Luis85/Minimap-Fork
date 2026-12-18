@@ -45,7 +45,13 @@ const description = computed(() => (terminal.value ? t.value.cli : t.value.mode)
 const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
 </script>
 <template>
-  <ModalDialog class="modal-dialog handoff" :aria-label="t.title" :busy="busy" return-focus @close="close">
+  <ModalDialog
+    class="modal-dialog native-dialog handoff"
+    :aria-label="t.title"
+    :busy="busy"
+    return-focus
+    @close="close"
+  >
     <h2>{{ t.title }}</h2>
     <p v-if="created" role="status">{{ t.success }}</p>
     <template v-else-if="preview">
@@ -78,21 +84,12 @@ const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
     </div>
   </ModalDialog>
 </template>
+<style scoped src="./native-dialog.css"></style>
 <style scoped>
 .handoff[open] {
   width: min(580px, 92vw);
-  max-height: 85vh;
-  overflow: auto;
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
 }
-h2 {
-  font-size: var(--text-base);
-  margin: 0;
-}
+
 pre,
 .context-text {
   max-height: 22vh;

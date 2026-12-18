@@ -10,6 +10,8 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextConflictsStore } from '../../stores/work-context-conflicts'
 import type { Choice, Conflict } from '../../work-contexts/conflicts'
+import { entryLabel, focusHeading, focusIn as focusWithin, nearest } from '../../work-contexts/decisions'
+
 import type { WorkContext } from '../../../../shared/work-contexts/model'
 import WorkContextConflict from './WorkContextConflict.vue'
 
@@ -28,34 +30,19 @@ watch(
 
 const rejected = computed(() => (store.rejected?.context === props.context.id ? store.rejected : null))
 
-const sectionName = (key: string): string => t.value.workContexts.editor.sections[key] ?? key
 function labelOf(conflict: Conflict): string {
   if (conflict.entryId === null) return text.value.titleLabel
   const entry = props.context.entries.find(({ id }) => id === conflict.entryId)
   const base = store.sources[props.context.id]?.bases[conflict.base]?.entries.find(({ id }) => id === conflict.entryId)
-  const section = sectionName(entry?.section ?? base?.section ?? '')
-  if (!entry) return section
-  const index = props.context.entries.filter((item) => item.section === entry.section).indexOf(entry) + 1
-  return t.value.workContexts.editor.entry(section, index)
+  const key = entry?.section ?? base?.section ?? ''
+  return entryLabel(props.context.entries, entry, key, t.value.workContexts.editor)
 }
 
-function focusIn(selector: string): boolean {
-  const target = root.value?.querySelector<HTMLElement>(selector)
-  target?.focus()
-  return !!target
-}
-/** Ohne weiteren Konflikt: die Überschrift der Seite, wie beim Öffnen des Stands. */
-function focusHeading(page: Element | null | undefined): void {
-  const heading = page?.querySelector<HTMLElement>('h1')
-  if (!heading) return
-  heading.tabIndex = -1
-  heading.focus({ preventScroll: true })
-}
+const focusIn = (selector: string): boolean => focusWithin(root.value, selector)
 
 /** Der nächste Prüfschritt: der Konflikt an Stelle `at` oder der letzte davor, ohne Konflikt die Überschrift. */
 function focusNext(at: number, page: Element | null | undefined): void {
-  const left = props.context.conflicts
-  const next = left[Math.min(Math.max(at, 0), left.length - 1)]
+  const next = nearest(props.context.conflicts, at)
   const within = next && `[data-conflict-id="${next.id}"]`
   if (!within || !focusIn(`${within} .choice:not(:disabled), ${within} .recompare`)) focusHeading(page)
 }

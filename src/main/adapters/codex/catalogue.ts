@@ -38,7 +38,7 @@ export async function planModels(token: string): Promise<NativeReply<string[]>> 
   }
 }
 
-export async function capabilities(
+export async function codexCapabilities(
   rpc: Rpc,
   version: string,
   allowed: string[]

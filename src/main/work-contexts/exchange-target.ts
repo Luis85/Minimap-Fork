@@ -44,7 +44,7 @@ export interface Target {
 }
 
 /** Die zugeordnete Arbeitskopie, wenn sie heute derselbe Ordner desselben Repositorys ist. */
-export async function targetOf(
+async function targetOf(
   store: WorkContextStore,
   factFiles: FactFiles,
   project: Project,
@@ -79,4 +79,30 @@ export async function fileOf(
   const foreign = target.key.kind === 'link' || (read !== undefined && !file)
   const base: BaseState = foreign ? { kind: 'protected', cause: 'foreign' } : baseState(material.record, file)
   return { file, base }
+}
+
+/** Was eine Austauschfassung im Ordner braucht: Bestand, Dateien und das Projekt des Ordners. */
+interface TargetDeps {
+  store: WorkContextStore
+  factFiles: FactFiles
+  files: ExchangeFiles | undefined
+  projectOf: (environment: string) => Promise<Project | Refusal>
+}
+
+/** Projekt, Ziel und Dateizugang einer Austauschfassung im Ordner. */
+export type Located = { project: Project; target: Target; io: ExchangeFiles }
+
+/** Projekt und Ziel einer Austauschfassung im Ordner; ohne Dateizugang `unavailable`. */
+export async function projectTarget(
+  deps: TargetDeps,
+  environment: string,
+  id: string,
+  checkoutId: string
+): Promise<Located | Refusal> {
+  const io = deps.files
+  if (!io) return { reason: 'unavailable' }
+  const project = await deps.projectOf(environment)
+  if ('reason' in project) return project
+  const target = await targetOf(deps.store, deps.factFiles, project, id, checkoutId, io)
+  return 'reason' in target ? target : { project, target, io }
 }

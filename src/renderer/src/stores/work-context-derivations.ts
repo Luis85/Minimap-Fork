@@ -4,8 +4,7 @@ import type { DerivationView } from '../../../shared/work-contexts/derivations'
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-
-type Problem = Exclude<WorkContextAccess<never>, { value: never }>
+import { onContextChanges, orStorage as safe, type ContextProblem as Problem } from '../work-contexts/store-parts'
 
 /**
  * Abgeleitete Dokumente des geöffneten Stands (M15, Ticket 64). Der Zustand jeder Ableitung kommt aus
@@ -17,8 +16,6 @@ export const useWorkContextDerivationsStore = defineStore('work-context-derivati
   const items = shallowRef<DerivationView[]>([])
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
-  const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
-    (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
   async function load(next: string): Promise<void> {
     if (id.value !== next) items.value = []
@@ -53,10 +50,7 @@ export const useWorkContextDerivationsStore = defineStore('work-context-derivati
   /** Neue Fassungen, Rechte, Freigaben und Zustände ändern Zustand und Sperre: neu lesen. */
   const reload = (changed: string) => void (changed === id.value && load(changed))
   const follow = followOnce(() => [
-    api.workContexts.onChanged(({ id: changed }) => reload(changed)),
-    api.workContexts.onAccessChanged(({ id: changed }) => reload(changed)),
-    api.workContexts.onStructureChanged(({ id: changed }) => reload(changed)),
-    api.workContexts.onLifecycleChanged(({ id: changed }) => reload(changed)),
+    ...onContextChanges(reload),
     // Eine gelöschte Quelle entfernt abhängige Ableitungen auch hier (Ticket 72).
     api.workContextDeletion.onDeleted(({ id: gone }) => void (id.value && id.value !== gone && load(id.value)))
   ])

@@ -49,25 +49,8 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
-import { workContexts } from './work-contexts'
-import { workContextConflicts } from './work-context-conflicts'
-import { workContextSuggestions } from './work-context-suggestions'
-import { workContextStructure } from './work-context-structure'
-import { workContextLifecycle } from './work-context-lifecycle'
-import { workContextAssignments } from './work-context-assignments'
-import { workContextSessions } from './work-context-sessions'
-import { workContextReviews } from './work-context-reviews'
-import { workContextEvents } from './work-context-events'
-import { workContextDeletion } from './work-context-deletion'
-import { workContextVersions } from './work-context-versions'
-import { workContextSources } from './work-context-sources'
-import { workContextMcp } from './work-context-mcp'
-import { workContextDerivations } from './work-context-derivations'
-import { contextTransmitted } from './context-transmitted'
-import { nativeContinuation } from './native-continuation'
-import { nativeCompaction } from './native-compaction'
-import { workContextExchange } from './work-context-exchange'
 import { systemMonitor } from './system-monitor'
+import { workContextsDe } from './work-context-catalog'
 
 const inboxMessages = {
   inbox,
@@ -134,24 +117,7 @@ export const de = {
   search,
   keyOverview,
   autopilot,
-  workContexts,
-  workContextConflicts,
-  workContextSuggestions,
-  workContextStructure,
-  workContextLifecycle,
-  workContextVersions,
-  workContextAssignments,
-  workContextSessions,
-  workContextReviews,
-  workContextSources,
-  workContextDerivations,
-  contextTransmitted,
-  nativeContinuation,
-  nativeCompaction,
-  workContextEvents,
-  workContextMcp,
-  workContextExchange,
-  workContextDeletion,
+  ...workContextsDe,
   systemMonitor
 }
 

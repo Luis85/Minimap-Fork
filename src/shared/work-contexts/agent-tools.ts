@@ -11,7 +11,7 @@
  */
 import * as v from 'valibot'
 import type { NativeCapabilities } from '../sessions/native-provider'
-import { ENTRY_LIMITS, entryChangeSchema, textLength, type EntryChange } from './entries'
+import { ENTRY_LIMITS, entryChangesSchema, type EntryChange } from './entries'
 import { idSchema, revisionSchema, type WorkContextAccess } from './model'
 import { sectionKeySchema, SECTION_LIMITS } from './structure'
 import { addTask, toggleTask } from './tasks'
@@ -32,7 +32,7 @@ export function toolChannel(capabilities: { value: NativeCapabilities } | { reas
  * Was eine Session technisch nutzen kann, getrennt von ihren Rechten: Werkzeuge nur bei bestätigter
  * Fähigkeit, der Textweg immer. Welche Stände und Abschnitte zugänglich sind, sagt erst die Prüfung.
  */
-export interface ToolOffer {
+interface ToolOffer {
   channel: ToolChannel
   operations: AgentOperation[]
   text: 'available'
@@ -51,12 +51,6 @@ const entryText = v.pipe(
   v.check((value) => !value.includes('\0'))
 )
 const texts = v.optional(v.pipe(v.array(entryText), v.maxLength(ENTRY_LIMITS.entries)))
-const changes = v.pipe(
-  v.array(entryChangeSchema),
-  v.minLength(1),
-  v.maxLength(ENTRY_LIMITS.entries),
-  v.check((items: EntryChange[]) => textLength(items) <= ENTRY_LIMITS.text)
-)
 
 /** Fortschritt: erledigte offene Aufgaben (ihre IDs), neue Aufgaben, Tests, Dateien und Blocker. */
 const progressFields = {
@@ -80,7 +74,7 @@ export const agentCallSchema = v.variant('op', [
     op: v.literal('suggest'),
     id: idSchema,
     base: revisionSchema,
-    changes,
+    changes: entryChangesSchema,
     propose: v.optional(v.boolean())
   }),
   v.pipe(

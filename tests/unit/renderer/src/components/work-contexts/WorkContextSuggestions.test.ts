@@ -5,6 +5,7 @@ import type { WorkContext } from '@src/shared/work-contexts/model'
 import type { Contributions, Suggestion } from '@src/shared/work-contexts/suggestions'
 import WorkContextPage from '@src/renderer/src/components/work-contexts/WorkContextPage.vue'
 import suggestionSource from '@src/renderer/src/components/work-contexts/WorkContextSuggestion.vue?raw'
+import cardSource from '@src/renderer/src/components/work-contexts/WorkContextDecisionCard.vue?raw'
 
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
 const sqlite = '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b'
@@ -129,7 +130,9 @@ describe('Vorschläge der Agenten im Editor (Ticket 61)', () => {
         .findAll('.copy')
         .map((copy) => copy.text())
     ).toEqual(['Leer', 'Worker'])
-    expect(suggestionSource).toMatch(/\.suggestion \{[^}]*container-type: inline-size/)
+    // Der Rahmen ist Container, darin stehen die Fassungen im schmalen Feld untereinander.
+    expect(wrapper.get('.suggestion').classes()).toContain('decision')
+    expect(cardSource).toMatch(/\.decision \{[^}]*container-type: inline-size/)
     expect(suggestionSource).toMatch(
       /@container \(max-width: \d+px\) \{\s*\.versions \{\s*grid-template-columns: minmax\(0, 1fr\);/
     )

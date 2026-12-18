@@ -70,32 +70,47 @@ function ticketRefs(links: readonly ReviewLink[]): Map<string, 'resolve' | 'miss
   return refs
 }
 
+type TicketRefs = ReturnType<typeof ticketRefs>
+
+/** Verweise ohne Ticket und unklare stehen für sich; die übrigen sind aufgelöst. */
+function resolveRefs(refs: TicketRefs, byPath: ReadonlyMap<string, Ticket>, result: WorkContextReviews): Set<string> {
+  const resolved = new Set<string>()
+  for (const [ref, kind] of refs) {
+    if (kind === 'unclear') result.unclear.push(ref)
+    else if (kind === 'missing' || !byPath.has(ref)) result.missing.push(ref)
+    else resolved.add(ref)
+  }
+  return resolved
+}
+
+/** Aufgelöste Tickets außerhalb der Prüfliste: entschieden oder anders. */
+function sortDecided(tickets: readonly Ticket[], receipt: ReviewInput['receipt'], result: WorkContextReviews): void {
+  for (const ticket of tickets) {
+    const outcome = outcomeOf(ticket, receipt)
+    if (outcome) result.decided.push({ ticket, outcome })
+    else result.other.push(ticket)
+  }
+}
+
+/** Offene Prüftickets verknüpfter Features, die noch nicht zugeordnet sind. */
+function candidatesOf(input: ReviewInput, refs: TicketRefs): Ticket[] {
+  const linkedFeatures = new Set(
+    input.links.filter((link) => link.kind === 'feature' && link.status !== 'missing').map((link) => link.ref)
+  )
+  const featureIds = new Set(input.features.filter((item) => linkedFeatures.has(item.path)).map((item) => item.id))
+  return input.waiting.filter((ticket) => featureIds.has(ticket.feature) && !refs.has(ticket.path))
+}
+
 export function workContextReviews(input: ReviewInput): WorkContextReviews {
   if (!input.available) return empty('unavailable')
   const refs = ticketRefs(input.links)
   const result = empty(refs.size ? 'linked' : 'unlinked')
   const byPath = new Map<string, Ticket>(input.tickets.map((ticket) => [ticket.path, ticket]))
   const waiting = new Set<string>(input.waiting.map((ticket) => ticket.path))
-  const resolved = new Set<string>()
-  for (const [ref, kind] of refs) {
-    const ticket = kind === 'resolve' ? byPath.get(ref) : undefined
-    if (kind === 'unclear') result.unclear.push(ref)
-    else if (!ticket) result.missing.push(ref)
-    else resolved.add(ref)
-  }
+  const resolved = resolveRefs(refs, byPath, result)
   result.open = input.waiting.filter((ticket) => resolved.has(ticket.path))
-  for (const ref of resolved) {
-    if (waiting.has(ref)) continue
-    const ticket = byPath.get(ref)
-    if (!ticket) continue
-    const outcome = outcomeOf(ticket, input.receipt)
-    if (outcome) result.decided.push({ ticket, outcome })
-    else result.other.push(ticket)
-  }
-  const linkedFeatures = new Set(
-    input.links.filter((link) => link.kind === 'feature' && link.status !== 'missing').map((link) => link.ref)
-  )
-  const featureIds = new Set(input.features.filter((item) => linkedFeatures.has(item.path)).map((item) => item.id))
-  result.candidates = input.waiting.filter((ticket) => featureIds.has(ticket.feature) && !refs.has(ticket.path))
+  const rest = [...resolved].filter((ref) => !waiting.has(ref)).flatMap((ref) => byPath.get(ref) ?? [])
+  sortDecided(rest, input.receipt, result)
+  result.candidates = candidatesOf(input, refs)
   return result
 }

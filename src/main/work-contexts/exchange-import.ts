@@ -26,12 +26,12 @@ import type { WorkContextStore } from '../ports/work-context-store'
 import type { FactFiles } from './checkout-facts'
 import type { ExchangeQueue } from './exchange-queue'
 import { baseFor, namedRows, reconcileOf } from './exchange-reconcile'
-import { fileOf, targetOf, type ExchangeFiles, type Project, type Refusal } from './exchange-target'
+import { fileOf, projectTarget, type ExchangeFiles, type Located, type Project, type Refusal } from './exchange-target'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type ProjectOf = (environment: string) => Promise<Project | Refusal>
 
-export interface ImportInput {
+interface ImportInput {
   /** Gleiche ID mit gleichem Inhalt wirkt einmal (D23). */
   operationId: string
   decisions: ExchangeDecision[]
@@ -74,14 +74,19 @@ export function importMethods(
   oneExchangeAtATime: ExchangeQueue
 ): WorkContextImport {
   async function compute(environment: string, id: string, checkoutId: string): Promise<{ value: Computed } | Refusal> {
-    if (!files) return { reason: 'unavailable' }
-    const project = await projectOf(environment)
-    if ('reason' in project) return project
-    const target = await targetOf(store, factFiles, project, id, checkoutId, files)
-    if ('reason' in target) return target
+    const found = await projectTarget({ store, factFiles, files, projectOf }, environment, id, checkoutId)
+    return 'reason' in found ? found : computeIn(found, id, checkoutId)
+  }
+
+  /** Die Vorschau des Imports für ein gefundenes Ziel. */
+  async function computeIn(
+    { project, target, io }: Located,
+    id: string,
+    checkoutId: string
+  ): Promise<{ value: Computed } | Refusal> {
     const material = await store.exchangeMaterial(project.projectId, id, checkoutId)
     if (!('value' in material)) return material
-    const { file } = await fileOf(target, material.value, files)
+    const { file } = await fileOf(target, material.value, io)
     const where = { projectId: project.projectId, id }
     const empty = { revision: material.value.revision, file: file?.version ?? 'absent', target: target.digest }
     const shell = { path: target.entry, checkoutId, items: [], ignored: 0 }

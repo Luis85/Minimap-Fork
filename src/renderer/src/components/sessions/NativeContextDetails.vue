@@ -36,6 +36,14 @@ const references = computed(() =>
   props.draft.references.map((item) => ({ label: referenceName(item, messages.value), skill: item.kind === 'skill' }))
 )
 const count = computed(() => references.value.length + Number(!!props.draft.quote))
+/** Was die Angaben zeigen; Fehlendes heißt „unbekannt“. */
+const shown = computed(() => ({
+  folder: folder.value ?? t.value.unknown,
+  branch: branch.value ?? t.value.unknown,
+  account: account.value ?? t.value.unknown
+}))
+const removable = (item: { skill: boolean }): boolean => !props.viewOnly && !item.skill
+
 const chat = useNativeChatStore()
 const list = useTemplateRef('list')
 const section = useTemplateRef('section')
@@ -60,13 +68,13 @@ function remove(index: number | 'quote') {
   <div class="context-details">
     <dl class="facts">
       <dt><Folder :size="12" aria-hidden="true" />{{ t.cwd }}</dt>
-      <dd dir="auto">{{ folder ?? t.unknown }}</dd>
+      <dd dir="auto">{{ shown.folder }}</dd>
       <dt><GitBranch :size="12" aria-hidden="true" />{{ t.branch }}</dt>
-      <dd dir="auto">{{ branch ?? t.unknown }}</dd>
+      <dd dir="auto">{{ shown.branch }}</dd>
       <dt><Cpu :size="12" aria-hidden="true" />{{ t.provider }}</dt>
       <dd>{{ providerLabel({ kind: 'native', providerId: snapshot.providerId }, messages.providerSettings) }}</dd>
       <dt>{{ messages.providerSettings.account }}</dt>
-      <dd>{{ account ?? t.unknown }}</dd>
+      <dd>{{ shown.account }}</dd>
       <dt><Activity :size="12" aria-hidden="true" />{{ t.phase }}</dt>
       <dd class="status-label" role="status" :class="statusClass(status)">
         <span class="status-dot" aria-hidden="true"></span>{{ messages.status.session[status] }}
@@ -92,7 +100,7 @@ function remove(index: number | 'quote') {
         <li v-for="(item, index) in references" :key="index">
           <span dir="auto">{{ item.label }}</span>
           <button
-            v-if="!viewOnly && !item.skill"
+            v-if="removable(item)"
             type="button"
             class="icon-button remove"
             :aria-label="t.measure.remove(item.label)"

@@ -8,11 +8,11 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextVersionsStore } from '../../stores/work-context-versions'
-import { formatWhen } from '../../util/format'
 import { comparePair, versionRows, type VersionRow } from '../../work-contexts/versions'
 import { MILESTONE_LIMITS } from '../../../../shared/work-contexts/history'
 import type { WorkContext } from '../../../../shared/work-contexts/model'
 import WorkContextCompare from './WorkContextCompare.vue'
+import WorkContextVersionLabel from './WorkContextVersionLabel.vue'
 
 const props = defineProps<{ context: WorkContext }>()
 
@@ -49,12 +49,6 @@ watch(
   },
   { immediate: true }
 )
-
-function origin(row: VersionRow): string {
-  const words = t.value.workContextConflicts
-  const who = row.author ?? (row.origin === 'user' ? words.you : words.origins[row.origin])
-  return [who, formatWhen(row.created), row.sourceSession].filter(Boolean).join(' · ')
-}
 
 const focus = async (selector: string) => {
   await nextTick()
@@ -97,12 +91,7 @@ function closeCompare(): void {
       <p v-if="!loaded" class="status">{{ text.loading }}</p>
       <ol class="rows">
         <li v-for="row in rows" :key="row.revision" class="row" :data-revision="row.revision">
-          <div class="what">
-            <strong>{{ text.version(row.revision) }}</strong>
-            <span v-if="row.milestone" class="milestone">{{ row.milestone }}</span>
-            <span v-if="row.current" class="state">{{ text.current }}</span>
-            <span class="origin">{{ origin(row) }}</span>
-          </div>
+          <WorkContextVersionLabel :row="row" />
           <form v-if="naming === row.revision" class="naming" @submit.prevent="saveName(row.revision)">
             <input
               v-model="name"
@@ -163,9 +152,7 @@ function closeCompare(): void {
   cursor: pointer;
 }
 
-.status,
-.state,
-.origin {
+.status {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
@@ -188,21 +175,6 @@ function closeCompare(): void {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-}
-
-.what {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.milestone {
-  padding: 0 6px;
-  border: 1px solid var(--line-accent);
-  border-radius: 999px;
-  font-size: var(--text-s);
 }
 
 .actions,

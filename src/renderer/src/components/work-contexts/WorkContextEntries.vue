@@ -46,6 +46,8 @@ function originLabel(entry: string): string {
   if (!origin) return ''
   return origin.origin === 'agent' ? labels.origins.agent(origin.author ?? labels.agent) : labels.origins.system
 }
+/** Das Feld nennt die Herkunft als Beschreibung, wenn es eine gibt. */
+const describedBy = (entry: string): string | undefined => (originLabel(entry) ? `origin-${entry}` : undefined)
 </script>
 
 <template>
@@ -60,7 +62,7 @@ function originLabel(entry: string): string {
         rows="3"
         :maxlength="ENTRY_LIMITS.text"
         :aria-label="text.entry(nameOf(section), index + 1)"
-        :aria-describedby="originLabel(entry.id) ? `origin-${entry.id}` : undefined"
+        :aria-describedby="describedBy(entry.id)"
         @input="edit(entry.id, $event)"
       />
       <button

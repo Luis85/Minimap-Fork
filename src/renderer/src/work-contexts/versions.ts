@@ -3,6 +3,7 @@
  * Meilensteinen, neueste zuerst, und die Unterschiede zweier Fassungen nach Abschnitten. Reine Logik
  * ohne Vue; verglichen wird mit `compareRevisions` aus `shared/work-contexts/history.ts`.
  */
+import { bySection } from './editor'
 import type { HistoryItem } from '../../../shared/work-contexts/entries'
 import {
   compareRevisions,
@@ -34,7 +35,7 @@ export function comparePair(revision: number, current: number): { from: number; 
   return revision === current ? { from: Math.max(1, current - 1), to: current } : { from: revision, to: current }
 }
 
-export interface DifferenceSection {
+interface DifferenceSection {
   key: string
   entries: EntryDifference[]
 }
@@ -47,12 +48,7 @@ interface ComparisonView extends RevisionDifference {
 /** Die Unterschiede nach Abschnitten, in der Folge ihres ersten Unterschieds. */
 export function comparisonView(comparison: Comparison): ComparisonView {
   const difference = compareRevisions(comparison.from, comparison.to)
-  const sections: DifferenceSection[] = []
-  for (const entry of difference.entries) {
-    const section = sections.find(({ key }) => key === entry.section)
-    if (section) section.entries.push(entry)
-    else sections.push({ key: entry.section, entries: [entry] })
-  }
+  const sections: DifferenceSection[] = bySection(difference.entries)
   const count = difference.entries.length + (difference.title ? 1 : 0)
   return { ...difference, sections, count }
 }

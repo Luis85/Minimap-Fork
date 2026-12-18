@@ -29,6 +29,29 @@ interface EditorView {
   sections: EditorSection[]
 }
 
+/** Die Reiter des Editors (Ticket 54, 58, 64, 67, 76); nur der Inhalt ändert den Inhalt. */
+export const WORK_CONTEXT_VIEWS = [
+  'content',
+  'structure',
+  'rights',
+  'sessions',
+  'reviews',
+  'derivations',
+  'exchange'
+] as const
+export type WorkContextView = (typeof WORK_CONTEXT_VIEWS)[number]
+
+/** Einträge nach Abschnitten, in der Folge ihres ersten Eintrags. */
+export function bySection<T extends { section: string }>(items: readonly T[]): { key: string; entries: T[] }[] {
+  const sections: { key: string; entries: T[] }[] = []
+  for (const item of items) {
+    const section = sections.find(({ key }) => key === item.section)
+    if (section) section.entries.push(item)
+    else sections.push({ key: item.section, entries: [item] })
+  }
+  return sections
+}
+
 /** Inhalt und Titel, wie sie mit dem Entwurf aussehen; Abschnitte in der Folge ihres ersten Eintrags. */
 export function editorView(context: Pick<WorkContext, 'title' | 'entries'>, draft?: LocalDraft): EditorView {
   const changes = draft?.changes ?? []
@@ -41,12 +64,7 @@ export function editorView(context: Pick<WorkContext, 'title' | 'entries'>, draf
     )
   }
   for (const change of changes) if (change.kind === 'add') entries.push({ ...change.entry, changed: true })
-  const sections: EditorSection[] = []
-  for (const entry of entries) {
-    const section = sections.find(({ key }) => key === entry.section)
-    if (section) section.entries.push(entry)
-    else sections.push({ key: entry.section, entries: [entry] })
-  }
+  const sections: EditorSection[] = bySection(entries)
   const titleChanged = draft?.title !== undefined && draft.title !== context.title
   return { title: titleChanged ? draft.title! : context.title, titleChanged, sections }
 }

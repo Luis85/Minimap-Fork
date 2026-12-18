@@ -64,7 +64,7 @@ export type WorkContextLink = v.InferOutput<typeof linkSchema>
  * die Datei weicht von der verknüpften Fassung ab, `missing` sie oder der Branch fehlt hier,
  * `unknown` nicht prüfbar.
  */
-export const LINK_STATUSES = ['current', 'changed', 'missing', 'unknown'] as const
+const LINK_STATUSES = ['current', 'changed', 'missing', 'unknown'] as const
 export type LinkStatus = (typeof LINK_STATUSES)[number]
 
 /** Eine Verknüpfung mit ihrem Zustand; `here`: sie entstand in der Arbeitskopie des Fensters. */

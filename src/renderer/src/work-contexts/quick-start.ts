@@ -6,7 +6,7 @@ import type { Session } from '../../../shared/session'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
 import type { View } from '../frame/view-history'
 import type { LinkView } from '../../../shared/work-contexts/links'
-import { suggestContext, type Suggestion } from '../../../shared/work-contexts/session-links'
+import { suggestContext, type ContextSuggestion } from '../../../shared/work-contexts/session-links'
 
 /** Wofür gestartet wird: Ticket und Feature als Pfad, wie das Board sie nennt. */
 export interface StartFor {
@@ -33,7 +33,7 @@ export function subjectOfView(
 }
 
 /** Ein Stand mit dem, was für den Vorschlag zählt. */
-export interface Known {
+interface Known {
   id: string
   links?: readonly LinkView[] | undefined
   /** Der Arbeitskopie des Starts zugeordnet. */
@@ -51,7 +51,7 @@ function refers(path: string | undefined, ref: string): boolean {
 }
 
 /** Ticket vor Feature vor Arbeitskopie vor letzter Verwendung; ein ausdrücklich gewählter Stand gewinnt. */
-export function suggestFor(known: readonly Known[], subject: StartFor, chosen?: string): Suggestion {
+export function suggestFor(known: readonly Known[], subject: StartFor, chosen?: string): ContextSuggestion {
   if (chosen) return { kind: 'single', id: chosen, reason: 'checkout' }
   return suggestContext(
     known.map((item) => ({
@@ -73,10 +73,10 @@ export const untouched = (session: Session) =>
   !session.archived
 
 /** Was am Eingabefeld eines Chats steht: offene Wahl, Ziel oder nichts. */
-export type Target = { choice: true } | { contextId: string | undefined }
+type Target = { choice: true } | { contextId: string | undefined }
 
 /** Wird ein Vorschlag am Eingabefeld dasselbe zeigen wie `target`? */
-export function sameTarget(wanted: Suggestion, target: Target): boolean {
+export function showsSuggestion(wanted: ContextSuggestion, target: Target): boolean {
   if ('choice' in target) return wanted.kind === 'tie'
   return target.contextId === (wanted.kind === 'single' ? wanted.id : undefined)
 }

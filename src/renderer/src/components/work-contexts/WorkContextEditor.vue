@@ -13,27 +13,21 @@
 import { computed, ref, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useMessages } from '../../composables/use-i18n'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextDraftsStore } from '../../stores/work-context-drafts'
 import { useWorkContextsStore } from '../../stores/work-contexts'
-import { editorView } from '../../work-contexts/editor'
+import { editorView, type WorkContextView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextSuggestions from './WorkContextSuggestions.vue'
 import WorkContextEvents from './WorkContextEvents.vue'
-import WorkContextEntries from './WorkContextEntries.vue'
-import WorkContextRights from './WorkContextRights.vue'
-import WorkContextStructure from './WorkContextStructure.vue'
-import WorkContextLifecycle from './WorkContextLifecycle.vue'
+import WorkContextEditorHeader from './WorkContextEditorHeader.vue'
+import WorkContextViewSwitch from './WorkContextViewSwitch.vue'
+import WorkContextViewPanel from './WorkContextViewPanel.vue'
 import WorkContextLinks from './WorkContextLinks.vue'
 import WorkContextCheckouts from './WorkContextCheckouts.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
-import WorkContextSessions from './WorkContextSessions.vue'
-import WorkContextReviews from './WorkContextReviews.vue'
-import WorkContextDerivations from './WorkContextDerivations.vue'
-import WorkContextExchange from './WorkContextExchange.vue'
 import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
 import { useReviewReturnStore } from '../../stores/work-context-review-return'
 
@@ -42,13 +36,9 @@ const props = defineProps<{ id: string }>()
 const t = useMessages()
 const contexts = useWorkContextsStore()
 const drafts = useWorkContextDraftsStore()
-const actions = useSidebarActions()
 const structure = useWorkContextStructureStore()
-/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58), Reviews (Ticket 76), Ableitungen (Ticket 64); nur der Inhalt ändert den Inhalt. */
-// Markdown (Ticket 67): die Austauschfassung.
-const VIEWS = ['content', 'structure', 'rights', 'sessions', 'reviews', 'derivations', 'exchange'] as const
 // Zurück von der Prüfseite: wieder im Reiter Reviews (Ticket 76).
-const view = ref<(typeof VIEWS)[number]>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
+const view = ref<WorkContextView>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
 const reviews = useWorkContextReviews(() => props.id)
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
@@ -68,6 +58,8 @@ const sections = computed(
 const keys = computed(() => shown.value?.sections.map(({ key }) => key) ?? [])
 /** Abgeschlossen oder archiviert: erst nach Wiederaufnahme oder Wiederherstellung änderbar. */
 const locked = computed(() => context.value?.state === 'completed' || context.value?.state === 'archived')
+/** Bestätigen und Verwerfen: nur mit Entwurf und nicht gesperrt. */
+const editable = computed(() => !!draft.value && !locked.value)
 const problem = computed(() => contexts.problem && t.value.workContexts.problems[contexts.problem.reason])
 
 /** Der Zustand des Inhalts als Wort: bestätigt, Entwurf gesichert oder nicht gesichert. */
@@ -101,30 +93,15 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
 
 <template>
   <section class="page has-back work-context-editor">
-    <header>
-      <button type="button" class="button quiet back-link" @click="actions.openWorkContext()">
-        {{ t.workContexts.title }}
-      </button>
-      <div class="title-row">
-        <h1 class="page-title">{{ shown?.title ?? '' }}</h1>
-        <div v-if="shown" class="actions">
-          <button type="button" class="button primary" :disabled="!draft || locked" @click="drafts.commit(id)">
-            {{ text.confirm }}
-          </button>
-          <button type="button" class="button" :disabled="!draft || locked" @click="discard">{{ text.discard }}</button>
-          <WorkContextLifecycle v-if="context" :context="context" />
-        </div>
-      </div>
-      <p class="meta">
-        <span class="state">{{ t.workContexts.states[context?.state ?? 'active'] }}</span>
-        <template v-if="context?.state && context.state !== 'active'">
-          · {{ t.workContextLifecycle.notices[context.state] }}</template
-        >
-        · <span role="status">{{ status }}</span>
-        <template v-if="context?.conflicts.length"> · {{ text.conflicts(context.conflicts.length) }}</template>
-        <template v-if="problem"> · {{ problem }}</template>
-      </p>
-    </header>
+    <WorkContextEditorHeader
+      :title="shown?.title ?? ''"
+      :context="context"
+      :editable="editable"
+      :status="status"
+      :problem="problem"
+      @confirm="drafts.commit(id)"
+      @discard="discard"
+    />
     <div v-if="shown && context" class="body">
       <fieldset class="plain" :disabled="locked">
         <label class="field">
@@ -142,34 +119,15 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       <WorkContextEvents :context="context" />
       <WorkContextLinks :id="id" />
       <WorkContextCheckouts :id="id" />
-      <div class="views" role="group" :aria-label="words.views.label">
-        <button
-          v-for="item in VIEWS"
-          :key="item"
-          type="button"
-          class="button small"
-          :aria-pressed="view === item"
-          @click="view = item"
-        >
-          <template v-if="item === 'reviews'"
-            >{{ t.workContextReviews.tab }} <span class="count">{{ reviews.open.length }}</span></template
-          >
-          <template v-else-if="item === 'derivations'">{{ t.workContextDerivations.tab }}</template>
-          <template v-else-if="item === 'exchange'">{{ t.workContextExchange.tab }}</template>
-          <template v-else>{{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}</template>
-        </button>
-      </div>
-      <fieldset v-if="view === 'structure'" class="plain" :disabled="locked">
-        <WorkContextStructure :id="id" :keys="keys" />
-      </fieldset>
-      <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
-      <WorkContextSessions v-else-if="view === 'sessions'" :id="id" />
-      <WorkContextReviews v-else-if="view === 'reviews'" :id="id" />
-      <WorkContextDerivations v-else-if="view === 'derivations'" :id="id" />
-      <WorkContextExchange v-else-if="view === 'exchange'" :id="id" />
-      <fieldset v-else class="plain" :disabled="locked">
-        <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
-      </fieldset>
+      <WorkContextViewSwitch v-model="view" :open-reviews="reviews.open.length" />
+      <WorkContextViewPanel
+        :id="id"
+        :view="view"
+        :locked="locked"
+        :keys="keys"
+        :revision="context.revision"
+        :sections="sections || shown.sections"
+      />
       <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
@@ -181,16 +139,6 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
 <style scoped>
 .work-context-editor {
   height: 100%;
-}
-
-.meta {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.state {
-  color: var(--text);
 }
 
 .plain {
@@ -214,13 +162,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
   gap: 4px;
 }
 
-.views {
-  display: flex;
-  gap: 6px;
-}
-
-.caption,
-.count {
+.caption {
   color: var(--muted);
   font-size: var(--text-s);
 }

@@ -153,3 +153,24 @@ describe('Anhang und Versand des Grundkontexts im Fenster (Ticket 58)', () => {
     expect(api.workContexts.attachSession).not.toHaveBeenCalled()
   })
 })
+
+describe('Beobachten der Sessions der Arbeitsstände (Ticket 58)', () => {
+  it('liest Verknüpfungen beim Start und nach jeder Änderung; Vorschauen nur für gezeigte Stände', async () => {
+    const store = useWorkContextSessionsStore()
+    store.follow()
+    const lists = () => vi.mocked(api.workContexts.sessions).mock.calls.length
+    const reads = () => vi.mocked(api.workContexts.read).mock.calls.length
+    await vi.waitFor(() => expect(lists()).toBe(1))
+    api.emit('workContexts.sessionsChanged', {})
+    await vi.waitFor(() => expect(lists()).toBe(2))
+    await store.preview(id)
+    const before = reads()
+    // Ein Stand ohne Vorschau liest nichts nach.
+    api.emit('workContexts.changed', { id: other, revision: 2 })
+    api.emit('workContexts.changed', { id, revision: 4 })
+    api.emit('workContexts.accessChanged', { id })
+    api.emit('workContexts.structureChanged', { id })
+    api.emit('workContexts.lifecycleChanged', { id })
+    await vi.waitFor(() => expect(reads()).toBe(before + 4))
+  })
+})

@@ -28,7 +28,13 @@ async function open(id: string) {
 }
 </script>
 <template>
-  <ModalDialog class="modal-dialog excerpts" :aria-label="t.title" :busy="busy" return-focus @close="close">
+  <ModalDialog
+    class="modal-dialog native-dialog excerpts"
+    :aria-label="t.title"
+    :busy="busy"
+    return-focus
+    @close="close"
+  >
     <h2>{{ t.title }}</h2>
     <template v-if="step === 'choose'">
       <fieldset v-if="excerpts.length" class="choices">
@@ -76,21 +82,12 @@ async function open(id: string) {
     </template>
   </ModalDialog>
 </template>
+<style scoped src="./native-dialog.css"></style>
 <style scoped>
 .excerpts[open] {
   width: min(620px, 92vw);
-  max-height: 85vh;
-  overflow: auto;
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
 }
-h2 {
-  font-size: var(--text-base);
-  margin: 0;
-}
+
 .choices {
   border: none;
   margin: 0;

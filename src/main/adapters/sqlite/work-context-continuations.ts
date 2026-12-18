@@ -10,25 +10,18 @@
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { ContinuationRequest } from '../../ports/work-context-continuations'
-import {
-  ACCESS_REASONS,
-  allowed,
-  checkAccess,
-  type AccessState,
-  type Denied,
-  type Grant
-} from '../../../shared/work-contexts/access'
+import { ACCESS_REASONS, type AccessState, type Denied, type Grant } from '../../../shared/work-contexts/access'
 import { textDigest } from '../../../shared/work-contexts/base-context'
 import type { ContinuationBlock } from '../../../shared/work-contexts/continuations'
 import { useDerivation, type DerivationFacts } from '../../../shared/work-contexts/derivations'
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { transaction } from './work-context-schema'
 import { nextGeneration, present, refuse, rowOf } from './work-context-rows'
-import { accessOf, exists, insertSessionGrant } from './work-context-access'
+import { exists, insertSessionGrant } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { oneOf } from './work-context-derivations'
 import { factsOf } from './work-context-derivation-facts'
-import { provisionalGrant } from './work-context-sessions'
+import { recipientGrant } from './work-context-sessions'
 
 type Op<K> = Extract<ContinuationRequest, { op: K }>
 
@@ -162,53 +155,88 @@ function stillBlocked(cause: string) {
   return refuse(cause === 'source-missing' ? 'not-found' : 'invalid')
 }
 
+type Binding = NonNullable<ReturnType<typeof bindingOf>>
+type Reservation = Op<'reserve-continuation'>['reservation']
+/** Eine Sperre mit ihrem Grund und der Antwort, die unverändert zurückgeht. */
+type Block = { block: ContinuationBlock; reply: unknown }
+const blocked = (block: ContinuationBlock, reply: unknown): Block => ({ block, reply })
+
+/** Was die Bindung selbst schon entscheidet: fremd, derselbe Auftrag, erledigt, ungewiss oder gesperrt. */
+function bindingReply(found: Binding | undefined, projectId: string, commandId: string) {
+  if (!found || found.owner !== projectId) return { kind: 'none' }
+  if (found.commandId === commandId) return { kind: 'repeat' }
+  // Ungewiss übermittelt: kein Auftrag geht still ohne Übergabe hinaus, bis der Nutzer neu prüft oder entfernt.
+  if (found.outcome === 'unclear') return refuse('stale')
+  if (found.outcome) return { kind: 'none' }
+  // Gesperrt bleibt gesperrt, bis der Nutzer neu prüft: Erst `bindContinuation` hebt die Sperre auf.
+  return found.blocked ? stillBlocked(found.blocked) : undefined
+}
+
+/** Quelle, Lebenszyklus, Identität und unveränderter Text; liefert die bestätigte Ableitung. */
+function confirmedDoc(db: DatabaseSync, projectId: string, found: Binding, recipient: Reservation['recipient']) {
+  const id = found.contextId
+  if (!exists(db, projectId, id)) return blocked('source-missing', refuse('not-found'))
+  const paused = lifecycleBlocks(lifecycleState(db, id), 'other')
+  if (paused) return blocked(paused, denied(paused))
+  if (found.instance !== recipient.instance || found.account !== recipient.account)
+    return blocked('identity-changed', denied('identity-changed'))
+  const doc = oneOf(db, id, found.derivationId)
+  if (!doc) return blocked('source-missing', refuse('not-found'))
+  return textDigest(doc.text) === found.digest ? { doc } : blocked('changed', refuse('stale'))
+}
+
+/** Die Ableitung, wie dieser Empfänger sie heute lesen darf; sonst die Sperre mit ihrem Grund. */
+function usable(use: ReturnType<typeof useDerivation>) {
+  if (use.kind === 'unclear') return blocked('unclear-origin', refuse('invalid'))
+  if (use.kind === 'locked')
+    return blocked(use.cause, use.cause === 'source-missing' ? refuse('not-found') : denied(use.cause))
+  // Seit der Bestätigung geänderter Inhalt der Quelle: erst neu prüfen, wie beim Grundkontext.
+  return use.stale ? blocked('changed', refuse('stale')) : { text: use.text }
+}
+
+/** Alle Prüfungen nach der Bindung; liefert Text und vorläufige Freigabe oder eine Sperre. */
+function readyText(
+  db: DatabaseSync,
+  projectId: string,
+  found: Binding,
+  { recipient, at }: Reservation & { at: number }
+) {
+  const confirmed = confirmedDoc(db, projectId, found, recipient)
+  if ('block' in confirmed) return confirmed
+  const id = found.contextId
+  const access = recipientGrant(db, { projectId, id }, recipient, at, 'source')
+  if ('reason' in access) return { reply: access }
+  if ('denied' in access) return blocked(access.denied.cause, access.denied)
+  const { grant } = access
+  const use = useDerivation(confirmed.doc, withGrant(factsOf(db, projectId, id, at), id, grant), {
+    recipient,
+    purpose: 'read'
+  })
+  const result = usable(use)
+  return 'block' in result ? result : { text: result.text, grant, doc: confirmed.doc }
+}
+
 /** Die Prüfung vor dem Versand; liefert den bestätigten Text, wie dieser Empfänger ihn heute bekommt. */
 export function reserveContinuation(db: DatabaseSync, { projectId, reservation, at }: Op<'reserve-continuation'>) {
   return transaction(db, () => {
-    const { session, recipient, commandId } = reservation
+    const { session, commandId } = reservation
     const found = bindingOf(db, session)
-    if (!found || found.owner !== projectId) return { kind: 'none' }
-    if (found.commandId === commandId) return { kind: 'repeat' }
-    // Ungewiss übermittelt: kein Auftrag geht still ohne Übergabe hinaus, bis der Nutzer neu prüft oder entfernt.
-    if (found.outcome === 'unclear') return refuse('stale')
-    if (found.outcome) return { kind: 'none' }
-    /** Hält den Grund an der Bindung fest; die Ablehnung selbst geht unverändert zurück. */
-    function block<T>(cause: ContinuationBlock, reply: T): T {
+    const early = bindingReply(found, projectId, commandId)
+    if (early || !found) return early
+    const ready = readyText(db, projectId, found, { ...reservation, at })
+    if ('reply' in ready) {
+      if (!('block' in ready)) return ready.reply
+      // Hält den Grund an der Bindung fest; die Ablehnung selbst geht unverändert zurück.
       nextGeneration(db)
-      db.prepare('UPDATE continuations SET blocked=?,at=? WHERE session=?').run(cause, at, session)
-      return reply
+      db.prepare('UPDATE continuations SET blocked=?,at=? WHERE session=?').run(ready.block, at, session)
+      return ready.reply
     }
-    // Gesperrt bleibt gesperrt, bis der Nutzer neu prüft: Erst `bindContinuation` hebt die Sperre auf.
-    if (found.blocked) return stillBlocked(found.blocked)
-    const id = found.contextId
-    if (!exists(db, projectId, id)) return block('source-missing', refuse('not-found'))
-    const paused = lifecycleBlocks(lifecycleState(db, id), 'other')
-    if (paused) return block(paused, denied(paused))
-    if (found.instance !== recipient.instance || found.account !== recipient.account)
-      return block('identity-changed', denied('identity-changed'))
-    const doc = oneOf(db, id, found.derivationId)
-    if (!doc) return block('source-missing', refuse('not-found'))
-    if (textDigest(doc.text) !== found.digest) return block('changed', refuse('stale'))
-    const state = accessOf(db, { op: 'access', projectId, id })
-    if ('reason' in state) return state
-    const decision = checkAccess({ recipient, purpose: 'read', at, state })
-    if (!allowed(decision) && decision.cause !== 'no-grant') return block(decision.cause, decision)
-    const grant = allowed(decision) ? undefined : provisionalGrant(recipient, at, 'source')
-    const use = useDerivation(doc, withGrant(factsOf(db, projectId, id, at), id, grant), {
-      recipient,
-      purpose: 'read'
-    })
-    if (use.kind === 'unclear') return block('unclear-origin', refuse('invalid'))
-    if (use.kind === 'locked')
-      return block(use.cause, use.cause === 'source-missing' ? refuse('not-found') : denied(use.cause))
-    // Seit der Bestätigung geänderter Inhalt der Quelle: erst neu prüfen, wie beim Grundkontext.
-    if (use.stale) return block('changed', refuse('stale'))
     nextGeneration(db)
-    if (grant) insertSessionGrant(db, id, grant)
+    if (ready.grant) insertSessionGrant(db, found.contextId, ready.grant)
     db.prepare(
       "UPDATE continuations SET commandId=?,grantId=?,outcome='pending',blocked=NULL,at=? WHERE session=?"
-    ).run(commandId, grant?.id ?? null, at, session)
-    return { kind: 'ready', text: use.text, contextId: id, derivationId: doc.id }
+    ).run(commandId, ready.grant?.id ?? null, at, session)
+    return { kind: 'ready', text: ready.text, contextId: found.contextId, derivationId: ready.doc.id }
   })
 }
 

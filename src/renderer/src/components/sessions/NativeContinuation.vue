@@ -9,6 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useNativeContinuation, type ContinuationProps } from '../../composables/use-native-continuation'
 import { providerName } from '../../sessions/session-identity'
 import ModalDialog from '../ui/ModalDialog.vue'
+import NativeContextChoice from './NativeContextChoice.vue'
 
 const props = defineProps<ContinuationProps>()
 const emit = defineEmits<{ close: [] }>()
@@ -34,7 +35,13 @@ const {
 const label = (instance: string) => providerName(instance, messages.value.providerSettings)
 </script>
 <template>
-  <ModalDialog class="modal-dialog continuation" :aria-label="t.title" :busy="busy" return-focus @close="close">
+  <ModalDialog
+    class="modal-dialog native-dialog continuation"
+    :aria-label="t.title"
+    :busy="busy"
+    return-focus
+    @close="close"
+  >
     <h2>{{ t.title }}</h2>
     <fieldset :disabled="busy">
       <label
@@ -45,13 +52,13 @@ const label = (instance: string) => providerName(instance, messages.value.provid
           </option>
         </select></label
       >
-      <label
-        >{{ t.workContext
-        }}<select class="work-context" v-model="contextId" :disabled="!!recheck">
-          <option value="">{{ t.withoutContext }}</option>
-          <option v-for="item in options" :key="item.id" :value="item.id">{{ item.title }}</option>
-        </select></label
-      >
+      <NativeContextChoice
+        v-model="contextId"
+        :label="t.workContext"
+        :none="t.withoutContext"
+        :options="options"
+        :disabled="!!recheck"
+      />
       <p v-if="material" class="version" role="status">
         {{ t.version(material.title, material.revision) }}
         <button class="button quiet small reload" type="button" @click="reload">{{ t.reload }}</button>
@@ -69,21 +76,12 @@ const label = (instance: string) => providerName(instance, messages.value.provid
     </div>
   </ModalDialog>
 </template>
+<style scoped src="./native-dialog.css"></style>
 <style scoped>
 .continuation[open] {
   width: min(580px, 92vw);
-  max-height: 85vh;
-  overflow: auto;
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
 }
-h2 {
-  font-size: var(--text-base);
-  margin: 0;
-}
+
 fieldset,
 label {
   border: none;

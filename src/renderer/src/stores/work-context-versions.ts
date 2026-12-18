@@ -3,6 +3,7 @@ import { ref, shallowRef } from 'vue'
 import type { HistoryItem } from '../../../shared/work-contexts/entries'
 import type { Comparison, Milestone, RestoreSelection } from '../../../shared/work-contexts/history'
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
+import { operationOf } from '../work-contexts/store-parts'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { useWorkContextsStore } from './work-contexts'
@@ -83,20 +84,13 @@ export const useWorkContextVersionsStore = defineStore('work-context-versions', 
     compared.value = null
   }
 
-  function operationFor(key: string) {
-    const known = operations.get(key)
-    if (known) return known
-    const operationId = crypto.randomUUID()
-    operations.set(key, operationId)
-    return operationId
-  }
   /** Stellt die Auswahl aus `from` auf der verglichenen Revision her und vergleicht danach neu. */
   async function restore(id: string, base: number, from: number, selection: RestoreSelection): Promise<boolean> {
     if (restoring.value) return false
     const key = JSON.stringify([id, base, from, selection])
     restoring.value = true
     const reply = await api.workContexts
-      .restore({ id, operationId: operationFor(key), base, from, selection })
+      .restore({ id, operationId: operationOf(operations, key), base, from, selection })
       .catch(() => ({ reason: 'storage' as const }))
     restoring.value = false
     if (!('reason' in reply) || !UNCERTAIN.includes(reply.reason)) operations.delete(key)

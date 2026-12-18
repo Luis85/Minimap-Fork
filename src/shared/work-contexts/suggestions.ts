@@ -14,7 +14,7 @@
  */
 import * as v from 'valibot'
 import { allowed, type checkAccess, type Denied } from './access'
-import { ENTRY_LIMITS, entryChangeSchema, textLength, type EntryChange } from './entries'
+import { ENTRY_LIMITS, entryChangeSchema, entryChangesSchema, type EntryChange } from './entries'
 
 const id = v.pipe(v.string(), v.uuid())
 const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -46,7 +46,7 @@ const entryOriginSchema = v.object({
   author: v.optional(label),
   revision
 })
-export type EntryOrigin = v.InferOutput<typeof entryOriginSchema>
+type EntryOrigin = v.InferOutput<typeof entryOriginSchema>
 
 /** Offene Vorschläge und die Herkunft der heutigen Fassungen eines Stands, nur für den Nutzer. */
 export const contributionsSchema = v.object({
@@ -62,12 +62,7 @@ export type Contributions = v.InferOutput<typeof contributionsSchema>
 export const contributionInputSchema = v.object({
   operationId: id,
   base: revision,
-  changes: v.pipe(
-    v.array(entryChangeSchema),
-    v.minLength(1),
-    v.maxLength(ENTRY_LIMITS.entries),
-    v.check((items: EntryChange[]) => textLength(items) <= ENTRY_LIMITS.text)
-  ),
+  changes: entryChangesSchema,
   propose: v.optional(v.boolean())
 })
 export type ContributionInput = v.InferOutput<typeof contributionInputSchema>

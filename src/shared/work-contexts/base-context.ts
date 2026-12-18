@@ -84,18 +84,20 @@ interface BaseWords {
 /** Der Name der Datei, mit der der Grundkontext beim ersten Auftrag übergeben wird. */
 export const BASE_ATTACHMENT = 'minimap-work-context.md'
 
+/** Eine Zeile eines Eintrags: das Ziel als Absatz, offene Aufgaben mit Priorität, sonst als Punkt. */
+function entryLine(kind: SectionKind, text: string, words: BaseWords): string {
+  if (kind === 'goal') return text
+  if (kind !== 'open-tasks') return `- ${text}`
+  const task = parseTask(text)
+  return `- ${task.priority === undefined ? '' : words.priorityName(task.priority) + ' '}${task.text}`
+}
+
 /** Der Grundkontext als Markdown, wie er dem Auftrag beiliegt. */
 export function baseText(title: string, revision: number, base: BaseContext, words: BaseWords): string {
   const lines = [`# ${title} · V${revision}`]
   for (const section of base.sections) {
     lines.push('', `## ${section.name ?? words.kinds[section.kind]}`)
-    for (const text of section.entries) {
-      if (section.kind !== 'open-tasks') lines.push(section.kind === 'goal' ? text : `- ${text}`)
-      else {
-        const task = parseTask(text)
-        lines.push(`- ${task.priority === undefined ? '' : words.priorityName(task.priority) + ' '}${task.text}`)
-      }
-    }
+    for (const text of section.entries) lines.push(entryLine(section.kind, text, words))
   }
   const total = base.progress.done + base.progress.open
   if (total) lines.push('', words.progress(base.progress.done, total))

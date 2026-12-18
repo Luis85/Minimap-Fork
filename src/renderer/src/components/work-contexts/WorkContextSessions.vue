@@ -18,6 +18,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import AppIcon from '../ui/AppIcon.vue'
+import WorkContextRowButton from './WorkContextRowButton.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -66,7 +67,7 @@ async function start() {
     </header>
     <ul v-if="rows.length">
       <li v-for="row in rows" :key="row.session.id">
-        <button type="button" class="row" @click="show(row.session)">
+        <WorkContextRowButton class="row" @click="show(row.session)">
           <AppIcon name="chat" />
           <span class="text">
             <b class="truncate">{{ row.title }}</b>
@@ -76,7 +77,7 @@ async function start() {
             </small>
             <small class="truncate relation">{{ row.relation }}</small>
           </span>
-        </button>
+        </WorkContextRowButton>
         <button
           type="button"
           class="button quiet square"
@@ -126,24 +127,8 @@ li {
 }
 
 .row {
-  display: flex;
-  flex: 1;
   align-items: flex-start;
   gap: 8px;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.row:hover,
-.row:focus-visible {
-  background: var(--hover);
 }
 
 .text {

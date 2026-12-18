@@ -17,10 +17,9 @@ import { derivationText, sectionsDigest, type DerivationSource } from '../../sha
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { WorkContextStore } from '../ports/work-context-store'
 import {
-  always,
   inProjectOf,
-  nothing,
-  recipientOf,
+  projectGate,
+  unchanged,
   gateRefusal,
   settledAs,
   MAX_ATTACHMENTS,
@@ -56,41 +55,35 @@ export interface WorkContextContinuations {
 const user = { kind: 'user' } as const
 
 function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce): ContextGate {
-  return {
-    async prepare(item, draft) {
-      const project = await projectOf(item.entry.environment)
-      if ('reason' in project) return { draft, allowed: always, settle: nothing }
-      const { projectId } = project
-      const recipient = recipientOf(item.snapshot)
-      const { commandId } = draft
-      const reserved = await store.reserveContinuation(projectId, { session: recipient.session, recipient, commandId })
-      // Eine Sperre zeigt die Übergabe selbst; der Auftrag gilt als neu zu prüfen, nicht als Frage
-      // des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzen würde.
-      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-      if (reserved.value.kind !== 'ready') return { draft, allowed: always, settle: nothing }
-      const { text, contextId, derivationId } = reserved.value
-      const settle: Settle = async (reply) => {
-        await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply))
-        announce({ area: 'continuation', session: recipient.session, contexts: [contextId] })
-      }
-      const attachments = [...(draft.attachments ?? []), { name: CONTINUATION_ATTACHMENT, text }]
-      if (attachments.length > MAX_ATTACHMENTS) {
-        await settle({ reason: 'invalid' })
-        return { reason: 'invalid' }
-      }
-      const references = [...draft.references, { kind: 'attachment' as const, name: CONTINUATION_ATTACHMENT }]
-      return {
-        draft: { ...draft, attachments, references },
-        // Ein Widerruf zwischen Prüfung und Übergabe wirkt sofort.
-        allowed: async () => {
-          const scope = { recipient, at: Date.now() }
-          const use = await store.useDerivation(projectId, contextId, derivationId, 'read', scope)
-          return 'value' in use && use.value.kind === 'usable' && !use.value.stale
-        },
-        settle
-      }
+  return projectGate(projectOf, async ({ projectId, recipient }, draft) => {
+    const { commandId } = draft
+    const reserved = await store.reserveContinuation(projectId, { session: recipient.session, recipient, commandId })
+    // Eine Sperre zeigt die Übergabe selbst; der Auftrag gilt als neu zu prüfen, nicht als Frage
+    // des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzen würde.
+    if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
+    if (reserved.value.kind !== 'ready') return unchanged(draft)
+    const { text, contextId, derivationId } = reserved.value
+    const settle: Settle = async (reply) => {
+      await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply))
+      announce({ area: 'continuation', session: recipient.session, contexts: [contextId] })
     }
-  }
+    const attachments = [...(draft.attachments ?? []), { name: CONTINUATION_ATTACHMENT, text }]
+    if (attachments.length > MAX_ATTACHMENTS) {
+      await settle({ reason: 'invalid' })
+      return { reason: 'invalid' }
+    }
+    const references = [...draft.references, { kind: 'attachment' as const, name: CONTINUATION_ATTACHMENT }]
+    return {
+      draft: { ...draft, attachments, references },
+      // Ein Widerruf zwischen Prüfung und Übergabe wirkt sofort.
+      allowed: async () => {
+        const scope = { recipient, at: Date.now() }
+        const use = await store.useDerivation(projectId, contextId, derivationId, 'read', scope)
+        return 'value' in use && use.value.kind === 'usable' && !use.value.stale
+      },
+      settle
+    }
+  })
 }
 
 export function continuationMethods(

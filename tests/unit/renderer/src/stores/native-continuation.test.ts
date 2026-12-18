@@ -138,3 +138,17 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
     expect(await store.after(opened, send)).toEqual({ value: true })
   })
 })
+
+describe('Beobachten der Übergaben (Ticket 70)', () => {
+  it('liest die Übergaben beim Start, nach jeder Übergabe und nach geänderten Sessions der Stände', async () => {
+    const store = useNativeContinuationStore()
+    store.follow()
+    const lists = () => vi.mocked(api.workContextContinuations.list).mock.calls.length
+    await vi.waitFor(() => expect(lists()).toBe(1))
+    list = [bound]
+    api.emit('workContextContinuations.changed', { session: opened })
+    await vi.waitFor(() => expect(store.of(opened)).toEqual(bound))
+    api.emit('workContexts.sessionsChanged', {})
+    await vi.waitFor(() => expect(lists()).toBe(3))
+  })
+})

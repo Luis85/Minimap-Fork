@@ -4,7 +4,9 @@ import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
 import type { ExchangePreview, ExchangeSelection } from '@src/shared/work-contexts/exchange'
+import type { ImportPreview } from '@src/shared/work-contexts/exchange-import'
 import { useWorkContextExchangeStore } from '@src/renderer/src/stores/work-context-exchange'
+import { useWorkContextExchangeReconcileStore } from '@src/renderer/src/stores/work-context-exchange-reconcile'
 
 const a = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
 const checkout = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f12'
@@ -84,5 +86,33 @@ describe('Austauschfassung im Fenster (Ticket 67)', () => {
     expect(store.preview).toBeNull()
     await store.check()
     expect(api.workContextExchange.preview).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Abgleich der Austauschfassung im Fenster (Ticket 68)', () => {
+  const imported: ImportPreview = {
+    path: `.minimap/contexts/${a}.md`,
+    checkoutId: checkout,
+    state: 'changes',
+    unknownBase: false,
+    items: [],
+    ignored: 0,
+    expect: expect$
+  }
+
+  it('eine Änderung des Stands verwirft die Import-Vorschau und meldet sie als veraltet; andere Stände nicht', async () => {
+    api.answer(contract.workContextExchange.importPreview, () => ({ value: imported }))
+    const reconcile = useWorkContextExchangeReconcileStore()
+    reconcile.follow()
+    reconcile.open(a, checkout)
+    for (const event of ['accessChanged', 'changed', 'structureChanged', 'lifecycleChanged'] as const) {
+      await reconcile.check()
+      expect(reconcile.stale).toBe(false)
+      api.emit(`workContexts.${event}`, { id: checkout, revision: 3 })
+      expect(reconcile.preview).not.toBeNull()
+      api.emit(`workContexts.${event}`, { id: a, revision: 3 })
+      await vi.waitFor(() => expect(reconcile.preview).toBeNull())
+      expect(reconcile.stale).toBe(true)
+    }
   })
 })

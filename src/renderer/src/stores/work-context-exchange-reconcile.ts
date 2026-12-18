@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { Direction } from '../../../shared/work-contexts/exchange-compare'
 import type { CompareRow, ImportOutcome, ImportPreview } from '../../../shared/work-contexts/exchange-import'
-import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import {
@@ -12,8 +11,13 @@ import {
   type Choice,
   type DecisionState
 } from '../work-contexts/exchange-decisions'
+import {
+  expirePreview,
+  onContextChanges,
+  showReply,
+  type ContextProblem as Problem
+} from '../work-contexts/store-parts'
 
-type Problem = Exclude<WorkContextAccess<never>, { value: never }>
 const unusable = { reason: 'storage' } as const
 
 /**
@@ -90,9 +94,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
       const input = { id: context, checkoutId: target, operationId, decisions: chosen, expect: shown.expect }
       const reply = await api.workContextExchange.importApply(input).catch(() => unusable)
       if (id.value !== context) return
-      preview.value = null
-      outcome.value = 'value' in reply ? reply.value : null
-      problem.value = 'value' in reply ? null : reply
+      showReply({ preview, outcome, problem }, reply)
       if ('value' in reply && reply.value.kind === 'imported') {
         decisions.value = { ...decisions.value, import: emptyDecisions() }
         operationId = crypto.randomUUID()
@@ -111,17 +113,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     decisions.value = { ...decisions.value, export: emptyDecisions() }
   }
 
-  const drop = (changed: string) => {
-    if (changed !== id.value || !preview.value) return
-    preview.value = null
-    stale.value = true
-  }
-  const follow = followOnce(() => [
-    api.workContexts.onChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onAccessChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onStructureChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onLifecycleChanged(({ id: changed }) => drop(changed))
-  ])
+  const follow = followOnce(() => onContextChanges(expirePreview({ id, preview, stale })))
 
   return {
     id,
