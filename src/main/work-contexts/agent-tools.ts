@@ -25,7 +25,7 @@ import {
   type ToolReply
 } from '../../shared/work-contexts/agent-tools'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
-import type { ContributionResult } from '../../shared/work-contexts/suggestions'
+import type { ContributionOutcome } from '../../shared/work-contexts/suggestions'
 import type { EventEntry, ValueOf } from '../../shared/contract/define'
 import { recipientOf, type Identity } from './sessions'
 import type { WorkContexts } from './work-contexts'
@@ -60,7 +60,7 @@ export function createAgentTools(parts: AgentToolParts): AgentTools {
     return bound ? recipientOf(bound) : { kind: 'unclear', cause: 'unknown-session' }
   }
   /** Nach einem Beitrag: neue Revision und neue Vorschläge an alle offenen Fenster. */
-  function announce(id: string, reply: WorkContextAccess<ContributionResult>) {
+  function announce(id: string, reply: WorkContextAccess<ContributionOutcome>) {
     if (!('value' in reply) || !parts.broadcast) return reply
     if (reply.value.applied) parts.broadcast(entries.changed, { id, revision: reply.value.revision })
     if (reply.value.suggestions.length) parts.broadcast(entries.suggestionsChanged, { id })

@@ -5,12 +5,10 @@
  * lesen lässt, ergibt nichts.
  */
 import path from 'node:path'
-import { branchFromHead, locateGit } from '../../shared/git/git-location'
+import { branchFromHead, isCommitHash, locateGit, looseRefPath, packedRefHash } from '../../shared/git/git-location'
 import type { GitFiles } from '../ports/git-files'
 
 type GitRead = Pick<GitFiles, 'kind' | 'readText'>
-
-const HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
 interface HeadCommit {
   hash: string
@@ -20,14 +18,13 @@ interface HeadCommit {
 /** Der Commit zu `ref` aus losen oder gepackten Referenzen. */
 async function resolveRef(ref: string, dirs: readonly string[], files: GitRead, paths: path.PlatformPath) {
   for (const dir of dirs) {
-    const loose = (await files.readText(paths.join(dir, ...ref.split('/'))))?.trim()
-    if (loose && HASH.test(loose)) return loose
+    const loose = (await files.readText(looseRefPath(dir, ref, paths)))?.trim()
+    if (loose && isCommitHash(loose)) return loose
   }
   for (const dir of dirs) {
     const packed = await files.readText(paths.join(dir, 'packed-refs'))
-    const line = packed?.split(/\r?\n/).find((item) => item.endsWith(` ${ref}`))
-    const hash = line?.split(' ')[0]
-    if (hash && HASH.test(hash)) return hash
+    const hash = packed === undefined ? undefined : packedRefHash(packed, ref)
+    if (hash) return hash
   }
   return undefined
 }
@@ -42,7 +39,7 @@ export async function readHeadCommit(
     if (!gitDir) return undefined
     const head = (await files.readText(paths.join(gitDir, 'HEAD')))?.trim()
     if (!head) return undefined
-    if (HASH.test(head)) return { hash: head }
+    if (isCommitHash(head)) return { hash: head }
     const ref = /^ref:[ \t]*(\S+)$/.exec(head)?.[1]
     if (!ref) return undefined
     const common = (await files.readText(paths.join(gitDir, 'commondir')))?.trim()

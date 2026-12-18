@@ -46,7 +46,7 @@ import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
-import type { ContributionInput, ContributionResult } from '../../shared/work-contexts/suggestions'
+import type { ContributionInput, ContributionOutcome } from '../../shared/work-contexts/suggestions'
 import { chainGates, contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
@@ -83,7 +83,7 @@ interface WorkContextView extends DerivationAccess {
    * Ein Beitrag eines bestätigten Agenten (Ticket 61): je Änderung direkt oder als offener Vorschlag,
    * wie die heutigen Rechte es zulassen. Der Nutzer schreibt über `update`.
    */
-  contribute(environment: string, id: string, input: ContributionInput): Access<ContributionResult>
+  contribute(environment: string, id: string, input: ContributionInput): Access<ContributionOutcome>
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryWorkContextStore } from '../../../../fakes/work-context-store'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import type { WorkContextStore } from '@src/main/ports/work-context-store'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'

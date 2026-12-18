@@ -85,10 +85,8 @@ export const agentCallSchema = v.variant('op', [
   }),
   v.pipe(
     v.strictObject({ op: v.literal('progress'), id: idSchema, base: revisionSchema, ...progressFields }),
-    v.check(
-      (input) =>
-        Object.keys(progressFields).some((key) => (input[key as keyof typeof progressFields]?.length ?? 0) > 0),
-      'leer'
+    v.check((input) =>
+      Object.keys(progressFields).some((key) => (input[key as keyof typeof progressFields]?.length ?? 0) > 0)
     )
   ),
   v.strictObject({ op: v.literal('history'), id: idSchema })

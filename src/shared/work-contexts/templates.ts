@@ -63,16 +63,17 @@ export interface TemplateSection {
 
 /** Die Abschnitte einer Vorlage in ihrer Reihenfolge; ein freies Vorhaben zeigt anfangs nur das Ziel. */
 export function templateSections(template: TemplateId): TemplateSection[] {
-  return ORDERS[template].map((index) => {
-    const kind = SECTION_KINDS[index] as SectionKind
-    const automatic = AUTOMATIC.has(kind)
-    return {
-      section: kind,
-      hidden: template === 'free' && kind !== 'goal',
-      base: BASE.has(kind),
-      right: { section: kind, role: automatic ? 'edit' : 'suggest', confirm: !automatic, export: EXPORTED.has(kind) }
-    }
-  })
+  return ORDERS[template]
+    .flatMap((index) => SECTION_KINDS[index] ?? [])
+    .map((kind) => {
+      const automatic = AUTOMATIC.has(kind)
+      return {
+        section: kind,
+        hidden: template === 'free' && kind !== 'goal',
+        base: BASE.has(kind),
+        right: { section: kind, role: automatic ? 'edit' : 'suggest', confirm: !automatic, export: EXPORTED.has(kind) }
+      }
+    })
 }
 
 /** Ist der Schlüssel eine der elf Abschnittsarten. */
