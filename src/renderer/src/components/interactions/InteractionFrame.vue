@@ -62,8 +62,17 @@ const sentLabel = computed(() => {
 })
 const statusWord = computed(() => statusWordOf(props.item, t.value.interactions))
 const problem = computed(() => store.problems[props.item.interactionId])
-/** Der Gast ging an ein anderes Fenster: Dort öffnete jemand dieselbe Frage. */
-const elsewhere = computed(() => problem.value === 'unauthorized')
+/** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
+const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
+/** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
+const mainLabel = computed(() => props.item.mainAction || t.value.interactions.send)
+/** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder. */
+const request = computed(() => {
+  const proposal = open.value ? props.item.proposal : undefined
+  if (!proposal) return undefined
+  const { field, listed } = t.value.interactions
+  return listed([proposal.action, ...Object.entries(proposal.data).map(([name, value]) => field(name, String(value)))])
+})
 const heading = computed(() => t.value.interactions.questionName(props.item.title, props.item.question.text))
 /** Der Fragetext unter dem Titel; ohne Titel steht er schon als Überschrift da. */
 const subline = computed(() => (props.item.title ? props.item.question.text : undefined))
@@ -113,10 +122,10 @@ async function settleFocus(preferred?: HTMLButtonElement | null): Promise<void> 
   ;(button ?? title.value)?.focus()
 }
 
-async function act(action: 'send' | 'decline', event: Event): Promise<void> {
+async function act(action: 'send' | 'decline' | 'confirm', event: Event): Promise<void> {
   // `currentTarget` gilt nur, solange das Ereignis läuft.
   const button = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : undefined
-  await store.act(props.item, action)
+  await (action === 'confirm' ? store.confirm(props.item) : store.act(props.item, action))
   await settleFocus(button)
 }
 
@@ -168,6 +177,13 @@ async function sendOwn(): Promise<void> {
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
         <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
       </div>
+      <div v-if="request" class="preview" :aria-label="t.interactions.request" role="group">
+        <span class="preview-label">{{ t.interactions.request }}</span>
+        <span class="preview-value" data-test="request">{{ request }}</span>
+        <button type="button" class="button" :disabled="busy" data-test="confirm" @click="act('confirm', $event)">
+          {{ t.interactions.confirm }}
+        </button>
+      </div>
 
       <form v-if="writing && open" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
         <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
@@ -195,7 +211,7 @@ async function sendOwn(): Promise<void> {
           {{ t.interactions.own }}
         </button>
         <button type="button" class="button primary" :disabled="!canSend" data-test="send" @click="act('send', $event)">
-          {{ t.interactions.send }}
+          {{ mainLabel }}
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>

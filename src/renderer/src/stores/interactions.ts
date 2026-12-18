@@ -72,27 +72,52 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
-  /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung, höchstens einmal zugleich je Frage. */
-  async function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
+  /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
+  function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
+    const optionId = action === 'send' ? item.draft : undefined
+    return run(item, [action, text ?? null, optionId ?? null], (eventId) =>
+      api.interactions.send({
+        interactionId: item.interactionId,
+        action,
+        version: item.version,
+        eventId,
+        ...(optionId !== undefined && { optionId }),
+        ...(text !== undefined && { text })
+      })
+    )
+  }
+
+  /** Bestätigt die Folgeaktion, die der Gast vorschlug; erst das sendet sie. */
+  function confirm(item: FrameItem): Promise<boolean> {
+    const action = item.proposal?.action
+    if (action === undefined) return Promise.resolve(false)
+    return run(item, ['request', action], (eventId) =>
+      api.interactions.confirmRequest({ interactionId: item.interactionId, version: item.version, eventId, action })
+    )
+  }
+
+  /**
+   * Eine Aktion an einer Frage, höchstens eine zugleich je Frage. `parts` unterscheidet die Aktionen:
+   * Ein anderer Text oder eine andere Auswahl ist eine neue Aktion, denn dieselbe `eventId` mit anderem
+   * Inhalt wiese der Hauptprozess als `conflict` ab.
+   */
+  async function run(
+    item: FrameItem,
+    parts: readonly (string | null)[],
+    call: (eventId: string) => Promise<FrameItem | { reason: InteractionRefusalReason }>
+  ): Promise<boolean> {
     if (sending.value === item.interactionId) return false
-    // Ein geänderter Text ist eine neue Aktion: Dieselbe `eventId` mit anderem Inhalt wiese der Hauptprozess als `conflict` ab.
-    const key = JSON.stringify([item.interactionId, item.version, action, text ?? null])
+    const key = JSON.stringify([item.interactionId, item.version, ...parts])
     const eventId = pendingIds.get(key) ?? crypto.randomUUID()
     pendingIds.set(key, eventId)
     sending.value = item.interactionId
     forget(item.interactionId)
     try {
-      const result = await api.interactions.send({
-        interactionId: item.interactionId,
-        action,
-        version: item.version,
-        eventId,
-        ...(text !== undefined && { text })
-      })
+      const result = await call(eventId)
       if ('reason' in result) {
         problems.value = { ...problems.value, [item.interactionId]: result.reason }
-        // Die Frist ist um: Der neue Stand zeigt die Frage als abgelaufen.
-        if (result.reason === 'expired') void refresh()
+        // Abgelaufen oder überholt: Der neue Stand zeigt Zustand und aktuelle Auswahl.
+        if (result.reason === 'expired' || result.reason === 'conflict') void refresh()
         return false
       }
       pendingIds.delete(key)
@@ -112,5 +137,5 @@ export const useInteractionsStore = defineStore('interactions', () => {
     problems.value = rest
   }
 
-  return { items, open, sending, problems, follow, refresh, act, forget }
+  return { items, open, sending, problems, follow, refresh, act, confirm, forget }
 })

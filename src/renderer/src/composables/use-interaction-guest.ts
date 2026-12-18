@@ -26,7 +26,8 @@ export function useInteractionGuest(interactionId: () => string, version: () => 
     tabId.value = false
   }
 
-  watch(() => [interactionId(), version()], open, { immediate: true })
+  // Zwei Quellen statt eines neuen Arrays je Lauf: Sonst öffnete jede neue Auswahl den Gast neu.
+  watch([interactionId, version], open, { immediate: true })
   onScopeDispose(() => api.interactions.close({ interactionId: interactionId() }))
 
   return { tabId, open, lose }

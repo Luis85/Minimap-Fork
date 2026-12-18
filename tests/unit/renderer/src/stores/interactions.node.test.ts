@@ -88,6 +88,42 @@ describe('Store der Custom-Fragen', () => {
     expect(ids[2]).toBe(ids[1])
   })
 
+  it('sendet die gezeigte Auswahl mit; eine andere Auswahl bekommt eine neue eventId', async () => {
+    api.answer(interactions.send, () => ({ reason: 'unavailable' }))
+    const store = useInteractionsStore()
+    await store.act(item, 'send')
+    await store.act({ ...item, draft: 'side' }, 'send')
+    const calls = api.interactions.send.mock.calls.map(([input]) => input)
+    expect(calls.map((input) => input.optionId)).toEqual(['top', 'side'])
+    expect(calls[1]?.eventId).not.toBe(calls[0]?.eventId)
+  })
+
+  it('liest nach „conflict“ neu, damit der Rahmen die aktuelle Auswahl zeigt', async () => {
+    api.answer(interactions.send, () => ({ reason: 'conflict', path: '/optionId' }))
+    api.answer(interactions.items, () => [{ ...item, draft: 'side' }])
+    const store = useInteractionsStore()
+    store.items = [item]
+    expect(await store.act(item, 'send')).toBe(false)
+    await flush()
+    expect(store.problems).toEqual({ i1: 'conflict' })
+    expect(store.items[0]?.draft).toBe('side')
+  })
+
+  it('bestätigt die vorgeschlagene Folgeaktion einmal, mit derselben eventId im nächsten Versuch', async () => {
+    let fail = true
+    const proposed: FrameItem = { ...item, proposal: { action: 'merge', data: { branch: 'main' } } }
+    api.answer(interactions.confirmRequest, () => (fail ? { reason: 'unavailable' } : { ...item }))
+    const store = useInteractionsStore()
+    store.items = [proposed]
+    expect(await store.confirm(proposed)).toBe(false)
+    fail = false
+    expect(await store.confirm(proposed)).toBe(true)
+    const calls = api.interactions.confirmRequest.mock.calls.map(([input]) => input)
+    expect(calls[0]).toMatchObject({ interactionId: 'i1', version: 1, action: 'merge' })
+    expect(calls[1]?.eventId).toBe(calls[0]?.eventId)
+    expect(store.items[0]?.proposal).toBeUndefined()
+  })
+
   it('liest nach „abgelaufen“ neu, damit die Frage ihren Zustand zeigt', async () => {
     api.answer(interactions.send, () => ({ reason: 'expired' }))
     api.answer(interactions.items, () => [{ ...item, state: 'expired' }])

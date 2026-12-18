@@ -39,6 +39,13 @@ export const interactions = {
   decline: 'Ablehnen',
   own: 'Eigene Antwort',
   later: 'Später',
+  /** Die Folgeaktion, die die Seite vorschlägt. */
+  request: 'Anfrage',
+  confirm: 'Bestätigen',
+  /** Ein Feld der Anfrage mit seinem Wert. */
+  field: (name: string, value: string) => `${name}: ${value}`,
+  /** Teile einer Vorschau hintereinander. */
+  listed: (parts: readonly string[]) => parts.join(' · '),
   sendOwn: 'Eigene Antwort senden',
   cancel: 'Abbrechen',
   sent: 'Gesendet',
