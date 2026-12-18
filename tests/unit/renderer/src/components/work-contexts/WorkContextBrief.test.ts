@@ -34,6 +34,9 @@ async function brief(entries: WorkContextEntry[] = [], state?: LifecycleState) {
     api: {
       workContexts: {
         saveDraft: ({ draft }) => Promise.resolve({ value: { ...draft, saved: 9 } }),
+        history: () =>
+          Promise.resolve({ value: [{ revision: 1, generation: 1, origin: 'user' as const, created: Date.now() }] }),
+        milestones: () => Promise.resolve({ value: [{ revision: 1, name: 'Start', created: 1 }] }),
         update: ({ changes }) => {
           current = { ...current, revision: current.revision + 1, entries: applied(current.entries, changes) }
           return Promise.resolve({ value: current })
@@ -47,6 +50,15 @@ async function brief(entries: WorkContextEntry[] = [], state?: LifecycleState) {
 }
 
 describe('Kurzansicht im rechten Bereich (M15, Ticket 54)', () => {
+  it('nennt Reviews als Zahl und die letzten Änderungen mit Meilenstein', async () => {
+    const { wrapper } = await brief()
+    const recent = wrapper.get('.recent')
+    expect(recent.get('.counts').text()).toBe('Reviews 0')
+    expect(recent.text()).toContain('Letzte Änderungen')
+    expect(recent.findAll('li').map((row) => row.get('strong').text())).toEqual(['Version 1'])
+    expect(recent.get('.milestone').text()).toBe('Start')
+  })
+
   it('ohne Aufgaben „Noch keine Aufgaben“ ohne Balken; die erste Aufgabe mit Priorität stimmt danach im Zähler', async () => {
     const { wrapper, api } = await brief()
     expect(wrapper.text()).toContain('Noch keine Aufgaben')

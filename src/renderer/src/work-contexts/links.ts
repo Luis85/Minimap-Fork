@@ -34,7 +34,9 @@ export function linkLabel(link: Pick<LinkView, 'kind' | 'ref'>, board: BoardName
 export function refFromInput(input: string, board: BoardNames): { kind: LinkKind; ref: string } | undefined {
   const value = input.trim()
   if (!value) return undefined
-  const ticket = board.tickets.find((item) => item.path === value || linkLabel({ kind: 'ticket', ref: item.path }, board) === value)
+  const ticket = board.tickets.find(
+    (item) => item.path === value || linkLabel({ kind: 'ticket', ref: item.path }, board) === value
+  )
   if (ticket) return { kind: 'ticket', ref: ticket.path }
   const feature = board.features.find((item) => item.path === value || item.title === value)
   if (feature) return { kind: 'feature', ref: feature.path }

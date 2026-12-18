@@ -1,6 +1,7 @@
 /** Compare, name and restore versions of a work context (M15, ticket 56). */
 export const workContextVersions = {
   heading: 'Versions',
+  recent: 'Recent changes',
   version: (revision: number) => `Version ${revision}`,
   current: 'Current',
   nameMilestone: 'Name milestone',

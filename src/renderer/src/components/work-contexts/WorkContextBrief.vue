@@ -7,6 +7,7 @@
  * und verschiebt kein Board-Ticket. Ein abgeschlossener oder archivierter Stand ist nur lesbar
  * (Ticket 57, D42) und sagt das als Wort; eine Ablehnung des Bestands steht als Grund da.
  * Prüfergebnisse, die nur ein Agent angibt, stehen als solche da, nie als Messung (Ticket 61).
+ * Darunter offene Vorschläge, Reviews und die letzten Änderungen (`WorkContextBriefRecent.vue`).
  */
 import { computed, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -18,6 +19,7 @@ import SessionSourcesButton from './SessionSourcesButton.vue'
 import WorkContextTasks from './WorkContextTasks.vue'
 import WorkContextBriefFacts from './WorkContextBriefFacts.vue'
 import WorkContextBriefProgress from './WorkContextBriefProgress.vue'
+import WorkContextBriefRecent from './WorkContextBriefRecent.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -42,6 +44,7 @@ const locked = computed(() => (state.value === 'completed' || state.value === 'a
     <WorkContextBriefProgress :done="progress.done" :open="progress.open" />
     <WorkContextTasks :id="id" :empty="false" />
     <WorkContextBriefFacts :blockers="progress.blockers" :tests="progress.tests" :claims="claims" />
+    <WorkContextBriefRecent :id="id" :revision="context.revision" />
     <SessionSourcesButton />
   </section>
 </template>
