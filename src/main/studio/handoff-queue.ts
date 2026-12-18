@@ -295,21 +295,34 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     return via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words
   }
 
-  async function freezeForSession(environment: AbsolutePath, request: HandoffRequest, session: SessionFacts) {
-    // Der Arbeitsordner der Session: ihr Worktree, sonst der Ordner des Fensters (Spike 07 §5).
+  /**
+   * Der Arbeitsordner der Session: ihr Worktree, sonst der Ordner des Fensters
+   * (Spike 07 §5); dazu wo sie darin arbeitet (D33: aus dem Worktree der Weg
+   * zurück in den Ordner des Fensters).
+   */
+  function sessionPlace(environment: AbsolutePath, session: SessionFacts) {
     const { root, where } = fileSourceRoot(environment, session)
-    const workFolder = where === 'session' ? gitFolder(root) : environment
     const cwdEntry = entryInside(root, session.cwd, parts.platform) ?? ''
-    const path = handoffPath(request.id, cwdEntry)
+    if (where !== 'session') return { where, workFolder: environment, place: { cwdEntry } }
+    const place = { cwdEntry, windowFromCwd: windowFrom(session.cwd, environment) }
+    return { where, workFolder: gitFolder(root), place }
+  }
+
+  /** Ein „Übernehmen“ hat keine Rückmeldung, die `report_result` melden könnte: Sein Ergebnis kommt über die Datei. */
+  const resultWayOf = (request: HandoffRequest, session: SessionId): ResultWay | undefined =>
+    request.apply ? undefined : parts.resultWay?.(session)
+
+  async function freezeForSession(environment: AbsolutePath, request: HandoffRequest, session: SessionFacts) {
+    const { where, workFolder, place } = sessionPlace(environment, session)
+    const path = handoffPath(request.id, place.cwdEntry)
     const earlier = unjournaled.get(request.id)
     const createdAt = earlier?.createdAt ?? parts.now().toISOString()
-    // Ein „Übernehmen“ hat keine Rückmeldung, die `report_result` melden könnte: Sein Ergebnis kommt über die Datei.
-    const via = request.apply ? undefined : parts.resultWay?.(session.id)
+    const via = resultWayOf(request, session.id)
     const written = await freezeHandoff(parts.files, environment, workFolder, request, {
       createdAt,
       words: deliveryWords(via),
       adopt: earlier?.workFolder === workFolder,
-      place: { cwdEntry, ...(where === 'session' && { windowFromCwd: windowFrom(session.cwd, environment) }) }
+      place
     })
     if ('reason' in written) return written
     return { path, where, via, createdAt, workFolder }

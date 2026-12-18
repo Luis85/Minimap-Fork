@@ -14,24 +14,33 @@ import { statusClass } from '../../sessions/status'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
-import { offersApply, type ApplyDelivery } from '../../studio/design-system-apply'
-import type { LinkedState } from '../../studio/design-system-tab'
-import StudioDesignSystemApplyPreview from './StudioDesignSystemApplyPreview.vue'
+import { offersApply } from '../../studio/design-system-apply'
+import StudioDesignSystemApplyAll from './StudioDesignSystemApplyAll.vue'
 
 const store = useStudioDesignSystemTabStore()
 const apply = useStudioDesignSystemApplyStore()
 const studio = useStudioStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.designSystems)
-const result = computed(() => (apply.result && apply.result.system === store.system?.id ? apply.result : undefined))
 
-/** Das Wort der Zeile: der Stand des Auftrags, sonst wie der Prototyp zum Designsystem steht. */
-function stateWord(state: LinkedState, delivery: ApplyDelivery | undefined): string {
-  return delivery ? t.value.studio.handoff.state[delivery.state] : words.value.linkedState[state]
-}
+/**
+ * Je Zeile das Wort (der Stand des Auftrags, sonst wie der Prototyp zum
+ * Designsystem steht), ob es hervorgehoben ist, und die Aktion: „Übernehmen“
+ * mit Session, sonst „Neue Session …“, solange „geändert“ offen ist.
+ */
+const items = computed(() =>
+  apply.rows.map((row) => {
+    const offers = offersApply(row.state, row.delivery)
+    const word = row.delivery ? t.value.studio.handoff.state[row.delivery.state] : words.value.linkedState[row.state]
+    const action = offers ? (row.hasSession ? ('apply' as const) : ('new-session' as const)) : undefined
+    const actionLabel = action === 'apply' ? words.value.apply.apply : t.value.studio.menu.newSession
+    return { ...row, word, strong: offers || row.delivery?.state === 'waiting', action, actionLabel }
+  })
+)
 
-function openAll(): void {
-  if (store.system) apply.openPreview(store.system.id, apply.applyAll)
+function act(id: string, action: 'apply' | 'new-session'): void {
+  if (action === 'apply') openOne(id)
+  else apply.newSession(id)
 }
 
 function openOne(id: string): void {
@@ -41,49 +50,26 @@ function openOne(id: string): void {
 
 <template>
   <section class="ds-prototypes" :aria-label="words.column.prototypes(store.rows.length)" data-design-system-prototypes>
-    <StudioDesignSystemApplyPreview v-if="apply.preview" />
-    <div v-else-if="store.rows.length" class="apply-row">
-      <button type="button" class="button" :disabled="!apply.applyAll.length" data-apply-all @click="openAll">
-        {{ words.apply.applyAll(apply.applyAll.length) }}
-      </button>
-      <p v-if="result" class="result" role="status" data-apply-result>
-        {{ words.apply.result(result.sent, result.waiting, result.skipped, result.failed) }}
-      </p>
-    </div>
+    <StudioDesignSystemApplyAll v-if="store.rows.length" />
     <p v-if="!store.rows.length" class="empty">{{ words.column.noneLinked }}</p>
     <ul v-else class="list">
-      <li v-for="row in apply.rows" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
+      <li v-for="row in items" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
         <button type="button" class="open" @click="studio.open(row.id)">
           <span class="name" :title="row.name">{{ row.name }}</span>
-          <span
-            class="state"
-            :class="{ strong: offersApply(row.state, row.delivery) || row.delivery?.state === 'waiting' }"
-            data-state
-          >
-            {{ stateWord(row.state, row.delivery) }}
-          </span>
+          <span class="state" :class="{ strong: row.strong }" data-state>{{ row.word }}</span>
         </button>
         <span class="session" :class="statusClass(row.status)">
           <span v-if="row.hasSession" class="status-dot" aria-hidden="true"></span>
           <span class="session-title" :title="row.session">{{ row.session }}</span>
           <span v-if="row.statusWord" class="status-word">{{ row.statusWord }}</span>
           <button
-            v-if="offersApply(row.state, row.delivery) && row.hasSession"
+            v-if="row.action"
             type="button"
             class="button quiet row-action"
-            data-row-apply
-            @click="openOne(row.id)"
+            :data-row-action="row.action"
+            @click="act(row.id, row.action)"
           >
-            {{ words.apply.apply }}
-          </button>
-          <button
-            v-else-if="offersApply(row.state, row.delivery)"
-            type="button"
-            class="button quiet row-action"
-            data-row-new-session
-            @click="apply.newSession(row.id)"
-          >
-            {{ t.studio.menu.newSession }}
+            {{ row.actionLabel }}
           </button>
         </span>
       </li>
@@ -101,19 +87,6 @@ function openOne(id: string): void {
 
 .ds-prototypes.in-sidebar {
   flex: 1;
-}
-
-.apply-row {
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-}
-
-.result {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  text-align: center;
 }
 
 .row-action {

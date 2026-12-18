@@ -120,25 +120,25 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
     expect(wrapper.find('.label').text()).toBe('Designsystem')
     expect(wrapper.find('[data-linked-name]').text()).toBe('Kundenportal')
     expect(wrapper.find('[data-choose]').text()).toBe('Wählen …')
-    expect(wrapper.find('[data-changed]').text()).toBe('Designsystem geändert')
-    expect(wrapper.find('[data-ignore]').text()).toBe('Ignorieren')
-    expect(wrapper.find('[data-apply]').text()).toBe('Übernehmen')
+    expect(wrapper.find('[data-state="changed"]').text()).toBe('Designsystem geändert')
+    expect(wrapper.find('[data-action="ignore"]').text()).toBe('Ignorieren')
+    expect(wrapper.find('[data-action="apply"]').text()).toBe('Übernehmen')
   })
 
   it('ohne Session bleibt „geändert“ und bietet „Neue Session …“', async () => {
     const { wrapper } = await mountOn(StudioDesignSystemBar, { open: angebote })
-    expect(wrapper.find('[data-changed]').exists()).toBe(true)
-    expect(wrapper.find('[data-apply]').exists()).toBe(false)
-    expect(wrapper.find('[data-new-session]').text()).toBe('Neue Session …')
+    expect(wrapper.find('[data-state="changed"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="apply"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="new-session"]').text()).toBe('Neue Session …')
   })
 
   it('ohne Verknüpfung „Kein Designsystem“ mit „Wählen …“; aktuell ohne Wort', async () => {
     const { wrapper } = await mountOn(StudioDesignSystemBar, { link: null })
     expect(wrapper.find('[data-linked-name]').text()).toBe('Kein Designsystem')
-    expect(wrapper.find('[data-changed]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="changed"]').exists()).toBe(false)
     mounted!.unmount()
     const again = await mountOn(StudioDesignSystemBar, { link: { id: portal, guidanceHash: 'h2' } })
-    expect(again.wrapper.find('[data-changed]').exists()).toBe(false)
+    expect(again.wrapper.find('[data-state="changed"]').exists()).toBe(false)
     expect(again.wrapper.find('[data-choose]').exists()).toBe(true)
   })
 
@@ -146,15 +146,15 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
     const { wrapper, api } = await mountOn(StudioDesignSystemBar)
     api.answer(contract.studioDesignSystems.ignore, () => ({ ok: true, version: 'v-nach' }))
     api.answer(contract.studioDesignSystems.restoreHash, () => ({ ok: true, version: 'v-zurueck' }))
-    await wrapper.find('[data-ignore]').trigger('click')
+    await wrapper.find('[data-action="ignore"]').trigger('click')
     await flushPromises()
     expect(api.studioDesignSystems.ignore).toHaveBeenCalledWith({
       prototype: rechnungen,
       version: `v-${rechnungen}`,
       designSystem: portal
     })
-    expect(wrapper.find('[data-ignored]').text()).toBe('Ignoriert')
-    await wrapper.find('[data-undo]').trigger('click')
+    expect(wrapper.find('[data-state="ignored"]').text()).toBe('Ignoriert')
+    await wrapper.find('[data-action="undo"]').trigger('click')
     await flushPromises()
     expect(api.studioDesignSystems.restoreHash).toHaveBeenCalledWith({
       prototype: rechnungen,
@@ -162,25 +162,25 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
       designSystem: portal,
       guidanceHash: 'h1'
     })
-    expect(wrapper.find('[data-ignored]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="ignored"]').exists()).toBe(false)
   })
 
   it('Rückgängig gegen einen fremden Stand: Grund als Wort, „Ignoriert“ endet', async () => {
     const { wrapper, api } = await mountOn(StudioDesignSystemBar)
     api.answer(contract.studioDesignSystems.ignore, () => ({ ok: true, version: 'v-nach' }))
     api.answer(contract.studioDesignSystems.restoreHash, () => ({ reason: 'changed' }))
-    await wrapper.find('[data-ignore]').trigger('click')
+    await wrapper.find('[data-action="ignore"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-undo]').trigger('click')
+    await wrapper.find('[data-action="undo"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-problem]').text()).toBe('Prototyp inzwischen geändert')
-    expect(wrapper.find('[data-ignored]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="ignored"]').exists()).toBe(false)
   })
 
   it('„Ignoriert“ gilt nur bis zum Verlassen des Tabs (D30)', async () => {
     const { wrapper, api } = await mountOn(StudioDesignSystemBar)
     api.answer(contract.studioDesignSystems.ignore, () => ({ ok: true, version: 'v-nach' }))
-    await wrapper.find('[data-ignore]').trigger('click')
+    await wrapper.find('[data-action="ignore"]').trigger('click')
     await flushPromises()
     expect(useStudioDesignSystemApplyStore().ignored).toBeDefined()
     await useBrowserTabsStore().openTab(specimen, { prototypeId: recordId })
@@ -191,13 +191,13 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
   it('wartender Auftrag: „Wartet“ mit „Zurückhalten“; gesendet: „Gesendet“', async () => {
     const { wrapper, api } = await mountOn(StudioDesignSystemBar, { handoffs: [applyRecord('waiting')] })
     api.answer(contract.studioHandoffs.hold, () => ({ ok: true, state: 'held' }))
-    expect(wrapper.find('[data-delivery="waiting"]').text()).toBe('Wartet')
-    await wrapper.find('[data-hold]').trigger('click')
+    expect(wrapper.find('[data-state="waiting"]').text()).toBe('Wartet')
+    await wrapper.find('[data-action="hold"]').trigger('click')
     await flushPromises()
     expect(api.studioHandoffs.hold).toHaveBeenCalledWith({ id: 'ho-01m9k10000000000aa' })
     mounted!.unmount()
     const sent = await mountOn(StudioDesignSystemBar, { handoffs: [applyRecord('sent')] })
-    expect(sent.wrapper.find('[data-delivery="sent"]').text()).toBe('Gesendet')
+    expect(sent.wrapper.find('[data-state="sent"]').text()).toBe('Gesendet')
   })
 })
 
@@ -205,14 +205,14 @@ describe('Vorschau vor „Übernehmen“ (D27, N5)', () => {
   it('zeigt je Prototyp Session, Statuswort und Plan; ein Hauptknopf; erst er stellt zu', async () => {
     const { wrapper, api } = await mountOn(barAndPreview)
     api.answer(contract.studioHandoffs.apply, () => ({ ok: true, state: 'sent' }))
-    await wrapper.find('[data-apply]').trigger('click')
+    await wrapper.find('[data-action="apply"]').trigger('click')
     const row = wrapper.find('[data-apply-row]')
     expect(row.attributes('data-plan')).toBe('send')
     expect(row.text()).toContain('senden')
     expect(row.text()).toContain('Rechnungen bauen')
     expect(wrapper.findAll('[data-apply-preview] .button.primary')).toHaveLength(1)
     expect(api.studioHandoffs.apply).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-changed]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="changed"]').exists()).toBe(false)
     await wrapper.find('[data-apply-confirm]').trigger('click')
     await flushPromises()
     expect(api.studioHandoffs.apply).toHaveBeenCalledWith(
@@ -223,11 +223,11 @@ describe('Vorschau vor „Übernehmen“ (D27, N5)', () => {
 
   it('Session läuft: einreihen; beendet: fortsetzen und senden', async () => {
     const { wrapper } = await mountOn(barAndPreview, { status: 'running' })
-    await wrapper.find('[data-apply]').trigger('click')
+    await wrapper.find('[data-action="apply"]').trigger('click')
     expect(wrapper.find('[data-apply-row]').attributes('data-plan')).toBe('enqueue')
     mounted!.unmount()
     const ended = await mountOn(barAndPreview, { status: 'ended' })
-    await ended.wrapper.find('[data-apply]').trigger('click')
+    await ended.wrapper.find('[data-action="apply"]').trigger('click')
     expect(ended.wrapper.find('[data-apply-row]').text()).toContain('fortsetzen und senden')
   })
 })
@@ -238,8 +238,8 @@ describe('„Prototypen (n)“ am Designsystem (D18, D27)', () => {
     api.answer(contract.studioHandoffs.apply, () => ({ ok: true, state: 'waiting' }))
     expect(wrapper.find('[data-apply-all]').text()).toBe('Auf alle übernehmen (1)')
     const withoutSession = wrapper.find(`[data-linked-prototype][data-id="${angebote}"]`)
-    expect(withoutSession.find('[data-row-new-session]').text()).toBe('Neue Session …')
-    expect(wrapper.find(`[data-id="${rechnungen}"] [data-row-apply]`).text()).toBe('Übernehmen')
+    expect(withoutSession.find('[data-row-action="new-session"]').text()).toBe('Neue Session …')
+    expect(wrapper.find(`[data-id="${rechnungen}"] [data-row-action="apply"]`).text()).toBe('Übernehmen')
     await wrapper.find('[data-apply-all]').trigger('click')
     expect(wrapper.findAll('[data-apply-row]')).toHaveLength(1)
     await wrapper.find('[data-apply-confirm]').trigger('click')

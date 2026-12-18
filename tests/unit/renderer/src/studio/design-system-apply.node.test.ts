@@ -5,6 +5,8 @@ import {
   applyDelivery,
   applyPlan,
   applyTally,
+  barActions,
+  barWords,
   offersApply,
   outcomeOf,
   prototypeBar
@@ -106,5 +108,28 @@ describe('Ergebniszeile', () => {
   it('zählt gesendet, wartet, ohne Session und nicht gesendet', () => {
     const outcomes = [outcomeOf('sent'), outcomeOf('sent'), outcomeOf('waiting'), 'skipped' as const, outcomeOf('held')]
     expect(applyTally(outcomes)).toEqual({ sent: 2, waiting: 1, skipped: 1, failed: 1 })
+  })
+})
+
+describe('Wörter und Aktionen der Leiste', () => {
+  it('geändert: „Ignorieren“ und „Übernehmen“, ohne Session „Neue Session …“; offene Vorschau blendet beides aus', () => {
+    const changed = { kind: 'changed' as const, held: true, hasSession: false }
+    expect(barWords(changed, false)).toEqual(['changed', 'held', 'no-session'])
+    expect(barActions(changed, false)).toEqual(['ignore', 'new-session'])
+    expect(barActions({ ...changed, hasSession: true }, false)).toEqual(['ignore', 'apply'])
+    expect(barWords(changed, true)).toEqual([])
+    expect(barActions(changed, true)).toEqual([])
+  })
+
+  it('Ignoriert mit „Rückgängig“, Wartet mit „Zurückhalten“, Gesendet und Tokens warten ohne Aktion', () => {
+    expect([barWords({ kind: 'ignored' }, false), barActions({ kind: 'ignored' }, false)]).toEqual([
+      ['ignored'],
+      ['undo']
+    ])
+    const waiting = { kind: 'waiting' as const, handoff: 'ho-a' }
+    expect([barWords(waiting, false), barActions(waiting, false)]).toEqual([['waiting'], ['hold']])
+    expect([barWords({ kind: 'sent' }, false), barActions({ kind: 'sent' }, false)]).toEqual([['sent'], []])
+    expect(barWords({ kind: 'tokens-waiting' }, false)).toEqual(['tokens-waiting'])
+    expect(barWords({ kind: 'current' }, false)).toEqual([])
   })
 })

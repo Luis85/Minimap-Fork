@@ -61,13 +61,19 @@ function cancel(): void {
     <header class="dialog-heading">
       <div class="heading-text">
         <h1 id="studio-design-system-choose-title">{{ words.apply.chooseDialog.title }}</h1>
-        <p v-if="entry" class="subtitle">{{ entry.name }}</p>
+        <p class="subtitle" data-prototype-name>{{ entry?.name ?? prototype }}</p>
       </div>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="cancel">
+      <button
+        type="button"
+        class="button quiet close"
+        data-choose-close
+        :aria-label="t.sessionDialogs.closeDialog"
+        @click="cancel"
+      >
         <AppIcon name="close" />
       </button>
     </header>
-    <form @submit.prevent="submit">
+    <form data-choose-form @submit.prevent="submit">
       <div class="fields">
         <fieldset class="group">
           <legend class="visually-hidden">{{ words.apply.chooseDialog.title }}</legend>

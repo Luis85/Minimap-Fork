@@ -21,7 +21,7 @@ export function applyPlan(session: Pick<Session, 'status' | 'location'> | undefi
 }
 
 /** Wo der „Übernehmen“-Auftrag für den aktuellen Hash steht. */
-export interface ApplyDelivery {
+interface ApplyDelivery {
   id: string
   state: Exclude<HandoffState, 'discarded'>
 }
@@ -49,7 +49,7 @@ export function applyDelivery(
 }
 
 /** Wie die Leiste am Prototyp steht, nach Vorrang (D17, D23, D27, D30). */
-type PrototypeBarState =
+export type PrototypeBarState =
   | { kind: 'ignored' }
   | { kind: 'waiting'; handoff: string }
   | { kind: 'sent' }
@@ -74,6 +74,28 @@ export function prototypeBar({ ignored, relation, tokensWaiting, delivery, hasSe
   if (delivery?.state === 'sent' && relation === 'changed') return { kind: 'sent' }
   if (relation === 'changed') return { kind: 'changed', held: delivery?.state === 'held', hasSession }
   return tokensWaiting ? { kind: 'tokens-waiting' } : { kind: 'current' }
+}
+
+/** Die Wörter der Leiste nach dem Zustand; das erste ist das Zustandswort. */
+export type BarWord = 'ignored' | 'waiting' | 'sent' | 'changed' | 'held' | 'no-session' | 'tokens-waiting'
+/** Die Aktionen rechts in der Leiste. */
+export type BarAction = 'undo' | 'hold' | 'ignore' | 'apply' | 'new-session'
+
+/** Die Wörter der Leiste; „geändert“ tritt zurück, solange die Vorschau offen ist. */
+export function barWords(bar: PrototypeBarState, previewOpen: boolean): BarWord[] {
+  if (bar.kind === 'current') return []
+  if (bar.kind !== 'changed') return [bar.kind]
+  if (previewOpen) return []
+  const held: BarWord[] = bar.held ? ['held'] : []
+  return ['changed', ...held, ...(bar.hasSession ? [] : (['no-session'] as const))]
+}
+
+/** Die Aktionen der Leiste: „Übernehmen“ nur mit Session, sonst „Neue Session …“ (D27). */
+export function barActions(bar: PrototypeBarState, previewOpen: boolean): BarAction[] {
+  if (bar.kind === 'ignored') return ['undo']
+  if (bar.kind === 'waiting') return ['hold']
+  if (bar.kind !== 'changed' || previewOpen) return []
+  return ['ignore', bar.hasSession ? 'apply' : 'new-session']
 }
 
 /** Bietet die Zeile „Übernehmen“ an: geändert und kein Auftrag dafür unterwegs. */
