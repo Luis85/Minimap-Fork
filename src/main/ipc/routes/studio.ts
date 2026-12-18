@@ -17,6 +17,7 @@ import {
   createStudioAssignments,
   createStudioSources,
   createStudioWatch,
+  chosenLinkFor,
   defaultLinkFor,
   prototypeEntry,
   removePrototype
@@ -95,9 +96,15 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       if (environment) watch.show(environment.path, sender)
     },
     // Ein neuer Prototyp bekommt den Standard, eine Dev-URL nicht (D11); das entscheidet nur der Hauptprozess.
-    create: ({ id, name, source }, sender) =>
+    // Eine Fassung der Ideation bringt ihre Wahl mit, auch „Keins“ (D19).
+    create: ({ id, name, source, designSystem: chosen }, sender) =>
       write(sender, async (environment) => {
-        const designSystem = await defaultLinkFor(files, environment, source)
+        const link =
+          chosen === undefined
+            ? { link: await defaultLinkFor(files, environment, source) }
+            : await chosenLinkFor(files, environment, source, chosen)
+        if ('reason' in link) return link
+        const designSystem = link.link
         const createdAt = now().toISOString()
         return createPrototype(files, environment, {
           id,

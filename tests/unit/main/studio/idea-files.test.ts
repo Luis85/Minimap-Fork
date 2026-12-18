@@ -1,5 +1,5 @@
 import { it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 const first = '1cbd9d1c-d96d-4c8f-a691-44cc6fb8b962'
 const next = '410e3861-b26c-4c1f-84ca-b5dbc1e24a99'
-const request = { idea: 'Notiz merken', research: true }
+const request = { idea: 'Notiz merken', research: true, designSystem: null }
 const update = { ...request, feedback: 'Beim Wechsel merken', parent: first }
 const html = '<html>Notiz</html>'
 const folder = '.minimap/studio/ideas/' + first
@@ -82,4 +82,25 @@ it('räumt bei Widerruf zwischen Seite und Metadaten nur die selbst geschriebene
   expect(await saveIdea(files, root, first, request, html, () => allowed)).toEqual({ reason: 'cancelled' })
   expect(await ideaHistory(files, root)).toEqual({ versions: [] })
   expect(await previousIdea(files, root, update)).toEqual({ reason: 'missing' })
+})
+
+it('liest ältere Fassungen ohne Designsystem und speichert die Wahl mit (design-systems/11)', async () => {
+  const files = environmentFiles
+  const chosen = { ...request, designSystem: 'ds-01m9ka00000000000a' }
+  expect(await saveIdea(files, root, first, chosen, html, current)).toMatchObject({ designSystem: chosen.designSystem })
+  const old = {
+    version: {
+      id: next,
+      idea: request.idea,
+      createdAt: new Date().toISOString(),
+      path: `.minimap/studio/ideas/${next}/index.html`
+    },
+    digest: 'x'
+  }
+  await mkdir(join(root, '.minimap/studio/ideas', next), { recursive: true })
+  await writeFile(join(root, '.minimap/studio/ideas', next, 'version.json'), JSON.stringify(old))
+  await writeFile(join(root, '.minimap/studio/ideas', next, 'index.html'), html)
+  const history = await ideaHistory(files, root)
+  expect(history).toEqual({ versions: expect.arrayContaining([old.version]) })
+  expect('versions' in history && history.versions.find(({ id }) => id === next)).not.toHaveProperty('designSystem')
 })

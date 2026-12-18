@@ -113,12 +113,23 @@ export const studio = {
    * Legt einen Prototyp an. Die ID entsteht einmal je Absicht in der
    * Oberfläche; ein zweiter Aufruf mit ihr bekommt `exists` (S7). Die
    * Verknüpfung mit dem Standard setzt der Hauptprozess (D11), nie die Oberfläche.
+   * Nur eine Fassung der Ideation nennt ihr Designsystem (design-systems/11,
+   * D19): `designSystem` verknüpft mit ihm, wenn es es gibt (sonst `missing`),
+   * `null` („Keins“) mit keinem; ohne das Feld gilt der Standard.
    */
   create: request('studio.create', {
     in: v.object({
       id: prototypeId,
       name: prototypeNameSchema,
-      source: v.nullable(prototypeSourceSchema)
+      source: v.nullable(prototypeSourceSchema),
+      designSystem: v.optional(
+        v.nullable(
+          v.pipe(
+            v.string(),
+            v.check((id) => isStudioId('ds', id))
+          )
+        )
+      )
     }),
     out: writeResult
   }),

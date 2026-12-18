@@ -53,7 +53,8 @@ const entry = v.object({
   invalid: v.optional(v.picklist(DESIGN_SYSTEM_REASONS)),
   worktree: v.optional(v.pipe(v.string(), v.maxLength(255))),
   hasPreview: v.boolean(),
-  guidanceHash: v.optional(version)
+  guidanceHash: v.optional(version),
+  designBytes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)))
 })
 
 const snapshot = schemaOf<DesignSystemsSnapshot>()(

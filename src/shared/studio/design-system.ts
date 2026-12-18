@@ -23,6 +23,16 @@ export const LINK_FILE = 'link.json'
 export const MAX_DESIGN_SYSTEM_NAME = 120
 
 /**
+ * So viel einer `DESIGN.md` geht in den Prompt der Ideation (design-systems/11,
+ * D12): 24 KB in UTF-8-Bytes, genau so viel geht noch. Darüber steht
+ * „Designsystem zu groß“ und es entsteht nichts.
+ */
+export const IDEA_DESIGN_LIMIT_BYTES = 24 * 1024
+
+/** Die Größe für „Designsystem zu groß (n / 24 KB)“: aufgerundet, damit ein Byte zu viel sichtbar über der Grenze liegt. */
+export const designKb = (bytes: number): number => Math.ceil(bytes / 1024)
+
+/**
  * Warum die Tokens einer `DESIGN.md` nicht gelten („Tokens ungültig“, D20):
  * - `conflicted`: Git-Konfliktmarken.
  * - `invalid-format`: kein geschlossenes Frontmatter, kaputtes YAML oder kein Objekt.

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  chosenLinkFor,
   createDesignSystemWorktrees,
   defaultLinkFor,
   findDesignSystemRecord
@@ -49,6 +50,29 @@ describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
     expect(await defaultLinkFor(gone, env, source)).toBeUndefined()
     const broken = memoryFiles({ '.minimap/studio/design-systems.json': '{ kaputt', ...system(kunden) })
     expect(await defaultLinkFor(broken, env, source)).toBeUndefined()
+  })
+})
+
+describe('Verknüpfung einer Fassung der Ideation (design-systems/11, D19, D28)', () => {
+  const files = memoryFiles({
+    '.minimap/studio/design-systems.json': settings({ default: kunden }),
+    ...system(kunden),
+    ...system(marketing)
+  })
+  const source = { kind: 'file' as const, path: '.minimap/studio/ideas/x/index.html' }
+
+  it('mit der Wahl verknüpft, ohne Hash, auch wenn sie nicht der Standard ist', async () => {
+    expect(await chosenLinkFor(files, env, source, marketing)).toEqual({ link: { id: marketing, guidanceHash: null } })
+  })
+
+  it('„Keins“ bleibt ohne Verknüpfung, nie still der Standard', async () => {
+    expect(await chosenLinkFor(files, env, source, null)).toEqual({})
+  })
+
+  it('ein gewähltes Designsystem, das es nicht gibt, ergibt missing; eine Dev-URL bleibt ohne', async () => {
+    expect(await chosenLinkFor(files, env, source, 'ds-01m9kz00000000000a')).toEqual({ reason: 'missing' })
+    const url = { kind: 'url' as const, origin: 'http://localhost:5173', route: '/' }
+    expect(await chosenLinkFor(files, env, url, marketing)).toEqual({})
   })
 })
 

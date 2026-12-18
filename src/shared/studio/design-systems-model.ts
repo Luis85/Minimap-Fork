@@ -47,6 +47,8 @@ export interface DesignSystemEntry {
   hasPreview: boolean
   /** SHA-256 von Leitlinien und Komponenten (D17), nur bei gültigen Tokens. */
   guidanceHash?: string | undefined
+  /** Die Größe der `DESIGN.md` in UTF-8-Bytes, wenn sie sich liest; für „Designsystem zu groß“ (D12). */
+  designBytes?: number | undefined
 }
 
 /** Eine `DESIGN.md` im Projekt, die noch kein Designsystem ist („nicht eingerichtet“, D13). */
