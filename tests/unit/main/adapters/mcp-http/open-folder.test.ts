@@ -9,6 +9,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { folderHeaderRefusal, openFolderOf } from '@src/main/adapters/mcp-http/open-folder'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { pathPlatformFor, samePath } from '@src/shared/path-containment'
+
+const platform = pathPlatformFor(process.platform)
 
 describe('Kopfzeile des Ordners', () => {
   it('fehlt oder leer: folder-missing', () => {
@@ -62,51 +65,65 @@ describe('Ordner einer offenen Umgebung', () => {
   afterEach(() => rm(base, { recursive: true, force: true }))
 
   it('der Ordner der Umgebung selbst', async () => {
-    expect(await openFolderOf(main, [main], 'posix')).toEqual({ environment: main, checkout: main })
+    expect(await openFolderOf(main, [main], platform)).toEqual({ environment: main, checkout: main })
   })
 
   it('ein Ordner darin, auch über .. erreicht', async () => {
-    expect(await openFolderOf(join(main, 'src', 'tief'), [main], 'posix')).toEqual({
+    expect(await openFolderOf(join(main, 'src', 'tief'), [main], platform)).toEqual({
       environment: main,
       checkout: main
     })
-    expect(await openFolderOf(join(main, 'src', 'tief', '..'), [main], 'posix')).toEqual({
+    expect(await openFolderOf(join(main, 'src', 'tief', '..'), [main], platform)).toEqual({
       environment: main,
       checkout: main
     })
   })
 
   it('ein Geschwister-Worktree desselben Repositorys und ein Ordner darin, mit dem Worktree als Checkout', async () => {
-    expect(await openFolderOf(sibling, [main], 'posix')).toEqual({ environment: main, checkout: sibling })
-    expect(await openFolderOf(join(sibling, 'src'), [main], 'posix')).toEqual({ environment: main, checkout: sibling })
+    expect(await openFolderOf(sibling, [main], platform)).toEqual({ environment: main, checkout: sibling })
+    expect(await openFolderOf(join(sibling, 'src'), [main], platform)).toEqual({ environment: main, checkout: sibling })
   })
 
   it('ein Worktree unter der Umgebung (.claude/worktrees/x) hat sich selbst als Checkout', async () => {
-    expect(await openFolderOf(join(inside, 'src'), [main], 'posix')).toEqual({ environment: main, checkout: inside })
+    expect(await openFolderOf(join(inside, 'src'), [main], platform)).toEqual({ environment: main, checkout: inside })
   })
 
   it('ist ein Worktree offen, zählt auch der Haupt-Checkout', async () => {
-    expect(await openFolderOf(join(main, 'src'), [sibling], 'posix')).toEqual({ environment: sibling, checkout: main })
+    expect(await openFolderOf(join(main, 'src'), [sibling], platform)).toEqual({ environment: sibling, checkout: main })
   })
 
   it('ein fremdes Repository, ein Ordner ohne Git, ein relativer Pfad und einer, den es nicht gibt, zählen nicht', async () => {
     const other = join(base, 'fremd')
     await mkdir(join(other, '.git'), { recursive: true })
     await mkdir(join(base, 'lose'))
-    expect(await openFolderOf(other, [main], 'posix')).toBeUndefined()
-    expect(await openFolderOf(join(base, 'lose'), [main], 'posix')).toBeUndefined()
-    expect(await openFolderOf('main', [main], 'posix')).toBeUndefined()
-    expect(await openFolderOf(join(base, 'fehlt'), [main], 'posix')).toBeUndefined()
+    expect(await openFolderOf(other, [main], platform)).toBeUndefined()
+    expect(await openFolderOf(join(base, 'lose'), [main], platform)).toBeUndefined()
+    expect(await openFolderOf('main', [main], platform)).toBeUndefined()
+    expect(await openFolderOf(join(base, 'fehlt'), [main], platform)).toBeUndefined()
   })
 
   it('ein fremdes Repository unter der Umgebung zählt zur Umgebung, nicht als eigener Checkout', async () => {
     const vendored = join(main, 'vendor', 'lib')
     await mkdir(join(vendored, '.git'), { recursive: true })
-    expect(await openFolderOf(vendored, [main], 'posix')).toEqual({ environment: main, checkout: main })
+    expect(await openFolderOf(vendored, [main], platform)).toEqual({ environment: main, checkout: main })
   })
 
   it('von zwei offenen Umgebungen ineinander gilt die innere', async () => {
     const sub = absolutePath(join(main, 'src'))
-    expect(await openFolderOf(join(sub, 'tief'), [main, sub], 'posix')).toEqual({ environment: sub, checkout: sub })
+    expect(await openFolderOf(join(sub, 'tief'), [main, sub], platform)).toEqual({ environment: sub, checkout: sub })
+  })
+
+  // Claude Code schickt `${PWD}` so, wie die Shell ihn schreibt; Git schreibt `gitdir:` unter Windows mit `/`.
+  it('unter Windows zählen / statt \\ und eine andere Schreibung, auch im Worktree', async ({ skip }) => {
+    skip(process.platform !== 'win32', 'nur unter Windows: dort sind / und \\ und groß und klein derselbe Pfad')
+    const spelled = (path: string) => path.replaceAll('\\', '/').toLowerCase()
+    await writeFile(join(sibling, '.git'), `gitdir: ${spelled(join(main, '.git', 'worktrees', 'zweig'))}\n`)
+    expect(await openFolderOf(spelled(join(main, 'src')), [main], platform)).toEqual({
+      environment: main,
+      checkout: main
+    })
+    const opened = await openFolderOf(spelled(join(sibling, 'src')), [main], platform)
+    expect(opened?.environment).toBe(main)
+    expect(samePath(opened?.checkout ?? '', sibling, platform)).toBe(true)
   })
 })

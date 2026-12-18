@@ -13,6 +13,7 @@ import { serveExtensionToolsOverHttp } from '@src/main/app/extension-tools-http'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { absolutePath } from '@src/shared/brands'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
@@ -60,7 +61,7 @@ async function setup(on = true) {
     settings,
     tools: { atEndpoint: () => ({ reason: 'not-development-folder' }) },
     registry: { environmentPages: () => pages },
-    platform: 'posix',
+    platform: pathPlatformFor(process.platform),
     template: '/app/packages/extension-api/template'
   })
   await endpoint.start()

@@ -71,7 +71,7 @@ async function setup(on = true) {
     endpoint,
     settings,
     registry: { environmentPages: () => pages },
-    platform: 'linux'
+    platform: process.platform
   })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)

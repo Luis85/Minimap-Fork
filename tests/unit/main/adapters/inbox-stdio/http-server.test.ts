@@ -12,6 +12,7 @@ import { inboxHttpServer } from '@src/main/adapters/inbox-stdio/http-server'
 import { inboxReply } from '@src/main/adapters/inbox-stdio/reply'
 import type { InboxConnection, InboxIdentity, InboxResult } from '@src/main/ports/inbox-host'
 import type { McpClient } from '@src/main/ports/mcp-endpoint'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { INBOX_TOOL_REASONS } from '@src/shared/agent-inbox/reasons'
 import { MCP_CALL_REASONS } from '@src/shared/mcp/monitor'
@@ -47,7 +48,7 @@ function setup(answer: (input: unknown) => unknown = () => ({ value: { version: 
   const server = inboxHttpServer({
     tools,
     environments: () => [environment],
-    platform: 'posix',
+    platform: pathPlatformFor(process.platform),
     connect
   })
   // `null`: ohne Kopfzeile.
