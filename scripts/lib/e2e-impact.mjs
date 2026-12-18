@@ -35,10 +35,10 @@ export function positionAt(starts, offset) {
   let high = starts.length - 1
   while (low < high) {
     const middle = Math.ceil((low + high) / 2)
-    if (starts[middle] <= offset) low = middle
+    if ((starts[middle] ?? 0) <= offset) low = middle
     else high = middle - 1
   }
-  return { line: low, column: offset - starts[low] }
+  return { line: low, column: offset - (starts[low] ?? 0) }
 }
 
 /**
@@ -61,9 +61,9 @@ export function repoSource(mapDir, source, root) {
  * @param {readonly { functionName: string, ranges: readonly { startOffset: number, count: number }[] }[]} functions
  */
 export function executedOffsets(functions) {
-  return functions
-    .filter(({ functionName, ranges }) => ranges[0].count > 0 && !(functionName === '' && ranges[0].startOffset === 0))
-    .map(({ ranges }) => ranges[0].startOffset)
+  return functions.flatMap(({ functionName, ranges: [first] }) =>
+    first && first.count > 0 && !(functionName === '' && first.startOffset === 0) ? [first.startOffset] : []
+  )
 }
 
 const ImpactSchema = v.pipe(

@@ -77,6 +77,7 @@ if (merging) {
   process.exit(0)
 }
 
+/** @type {Record<string, string | undefined>} */
 const env = { ...process.env, MINIMAP_E2E_IMPACT: '1', MINIMAP_E2E_OUT: join(repo, 'out-e2e-impact') }
 const shell = process.platform === 'win32'
 if (!process.argv.includes('--no-build')) {

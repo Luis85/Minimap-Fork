@@ -50,7 +50,7 @@ function scriptOf(url) {
       const payload = file ? JSON.parse(readFileSync(`${file}.map`, 'utf8')) : undefined
       scripts.set(
         url,
-        text && payload ? { starts: lineStarts(text), map: new SourceMap(payload), dir: dirname(file) } : null
+        file && text && payload ? { starts: lineStarts(text), map: new SourceMap(payload), dir: dirname(file) } : null
       )
     } catch {
       // Ohne Sourcemap (Preload, Pakete außerhalb des Baus) gibt es keine Zuordnung.
@@ -68,7 +68,8 @@ function sourcesOf(coverage) {
     if (!script) continue
     for (const offset of executedOffsets(functions)) {
       const { line, column } = positionAt(script.starts, offset)
-      const source = script.map.findEntry(line, column)?.originalSource
+      const entry = script.map.findEntry(line, column)
+      const source = 'originalSource' in entry ? entry.originalSource : undefined
       const file = source && repoSource(script.dir, source, repo)
       if (file) files.add(file)
     }

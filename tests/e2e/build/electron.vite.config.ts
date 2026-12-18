@@ -14,7 +14,7 @@ export const e2eMainDefine = {
  * Für die Messung, welche Quelldateien jede Spec-Datei ausführt (`npm run e2e:impact`, testing/110): Nur dieser
  * Bau bekommt Sourcemaps, damit die Coverage des gebündelten Codes auf `src/` zurückführt.
  */
-const sourcemap = process.env.MINIMAP_E2E_IMPACT === '1'
+const sourcemap = process.env['MINIMAP_E2E_IMPACT'] === '1'
 
 export default defineConfig({
   ...appConfig,

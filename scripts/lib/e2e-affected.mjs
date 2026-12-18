@@ -255,6 +255,7 @@ function specsOf(path, specs, impact) {
   if (WHOLE_STAGE.some((prefix) => path.startsWith(prefix))) return 'all'
   const area = areaOf(path)
   const table = area ? specs.filter((name) => area.some((prefix) => name.startsWith(prefix))) : undefined
+  /** @type {ReturnType<typeof impactSpecs>} */
   const measured = impact && path.startsWith('src/') ? impactSpecs(impact, path, specs) : { kind: 'none' }
   if (measured.kind === 'all') return 'all'
   if (measured.kind === 'files') return [...measured.files, ...(table ?? [])]
