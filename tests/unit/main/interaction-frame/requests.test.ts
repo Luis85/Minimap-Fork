@@ -8,6 +8,7 @@ import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
@@ -36,7 +37,12 @@ async function setup(extra: Record<string, unknown> = {}) {
     memoryInteractionStore(() => T0).store
   )
   let instances = 0
-  const frame = createInteractionFrame({ controller, host: fakeBrowserHost(), newInstance: () => `g${++instances}` })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host: fakeBrowserHost(),
+    newInstance: () => `g${++instances}`
+  })
   const tool = (raw: unknown) =>
     controller.call(caller, v.parse(interactionRequestSchema, raw), new AbortController().signal)
   const created = await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content, ...extra } })

@@ -13,7 +13,6 @@
  * zuletzt geöffnet hat, und nur für die Fassung, die es zeigt; das gilt auch,
  * wenn der Gast nicht laden konnte.
  */
-import { join } from 'node:path'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
@@ -35,6 +34,7 @@ import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { InteractionPackages, PackageReason } from '../ports/interaction-packages'
 import type { Page } from '../ports/page'
 import { createViewWrites } from './view-writes'
 
@@ -45,12 +45,20 @@ interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'>
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
+  /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
+  packages?: Pick<InteractionPackages, 'snapshot'>
   /** Eine neue Instanz: eine Kennung nach `ID_PATTERN`, die auch als Tab-ID taugt. */
   newInstance(): string
   /** Ein Fenster bekam einen Gast; der Zusammenbau schließt dessen Gäste, wenn das Fenster endet. */
   opened?(owner: BrowserOwner): void
   /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
   now?(): number
+}
+
+/** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
+function packageRefusal(reason: PackageReason): FrameRefusal {
+  if (reason === 'too-large') return refuse('limit_exceeded')
+  return reason === 'failed' ? refuse('unavailable') : { reason: 'invalid-address' }
 }
 
 /** Der aktive Gast einer Frage: Instanz, gezeigte Fassung und das Fenster, dem er gehört. */
@@ -66,7 +74,7 @@ interface Guest {
 type FrameRefusal = Refusal | Refused<BrowserReason>
 
 export function createInteractionFrame(parts: FrameParts) {
-  const { controller, host } = parts
+  const { controller, host, packages } = parts
   const guests = new Map<InteractionId, Guest>()
   /**
    * Welches Fenster eine Frage zeigt und in welcher Fassung; gilt auch, wenn ihr
@@ -186,17 +194,21 @@ export function createInteractionFrame(parts: FrameParts) {
     // Ein anderes Fenster übernimmt: Das bisherige erfährt es über `shownHere`.
     if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
     parts.opened?.(owner)
-    if (!host) return refuse('unavailable')
+    if (!host || !packages) return refuse('unavailable')
     const current = guests.get(id)
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
     await retire(id)
+    // Der Gast lädt den unveränderlichen Stand dieser Fassung, nie den Arbeitsordner (sicherheit.md).
+    const { workdir = interaction.owner.environmentId } = interaction.owner
+    const { version } = interaction
+    const snapshot = await packages.snapshot({ interactionId: id, version, workdir, packagePath: page.package })
+    if ('reason' in snapshot) return packageRefusal(snapshot.reason)
+    if (interactionOf(id)?.version !== version || shown.get(id)?.owner.id !== owner.id) return refuse('conflict')
     const instance = parts.newInstance()
-    const guest: Guest = { instance, version: interaction.version, owner, ready: false }
+    const guest: Guest = { instance, version, owner, ready: false }
     guests.set(id, guest)
     instances.set(instance, id)
-    const { workdir = interaction.owner.environmentId } = interaction.owner
-    const root = join(workdir, ...page.package.split('/'))
-    const address = { kind: 'file' as const, root, entry: page.entry, isolation: instance }
+    const address = { kind: 'file' as const, root: snapshot.root, entry: page.entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')
     if (!('reason' in opened)) return { tabId: instance }

@@ -28,6 +28,7 @@ import type { ScopeOf } from '../page/window-scope'
 import type { AppData } from '../ports/app-data'
 import type { BrowserHost } from '../ports/browser-host'
 import type { HostPlatform } from '../ports/host-platform'
+import type { InteractionPackages } from '../ports/interaction-packages'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import type { StudioToolHost } from '../ports/studio-tool'
@@ -42,6 +43,8 @@ export interface InteractionAppParts {
     log: Pick<Logger, 'error'>,
     proposals: (instance: string, proposal: GuestProposal) => void
   ): BrowserHost
+  /** Die unveränderlichen Stände der Pakete in den App-Daten; ohne öffnet kein Gast. */
+  interactionPackages?(appFiles: AppFiles): InteractionPackages
 }
 
 type Own = ReturnType<typeof createLifecycle>['own']
@@ -116,7 +119,7 @@ export function composeInteractions(
     )
   /** Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau. */
   const frame = (later: Pick<FrameSources, 'scopeOf' | 'broadcast'>) =>
-    composeInteractionFrame({ parts, controller, log, own, ...later })
+    composeInteractionFrame({ parts, controller, log, own, packages: parts.interactionPackages?.(appFiles), ...later })
   return { controller, launch, frame }
 }
 
@@ -127,6 +130,7 @@ interface FrameSources {
   scopeOf: ScopeOf
   own: Own
   broadcast: <E extends EventEntry<unknown>>(entry: E, value: ValueOf<E>) => void
+  packages: InteractionPackages | undefined
 }
 
 /** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
@@ -138,7 +142,8 @@ export const CHANGE_BATCH_MS = 100
  * als `interactions.changed` ohne Pfad an alle Fenster: Jedes liest seine Fragen
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
-function composeInteractionFrame({ parts, controller, log, scopeOf, own, broadcast }: FrameSources): InteractionFrame {
+function composeInteractionFrame(sources: FrameSources): InteractionFrame {
+  const { parts, controller, log, scopeOf, own, broadcast, packages } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
   const tracked = new WeakSet<object>()
@@ -152,7 +157,13 @@ function composeInteractionFrame({ parts, controller, log, scopeOf, own, broadca
     })
   }
   const frame = own(
-    createInteractionFrame({ controller, ...(host && { host }), newInstance: () => fresh('g'), opened: track })
+    createInteractionFrame({
+      controller,
+      ...(host && { host }),
+      ...(packages && { packages }),
+      newInstance: () => fresh('g'),
+      opened: track
+    })
   )
   let batch: ReturnType<typeof setTimeout> | undefined
   own(

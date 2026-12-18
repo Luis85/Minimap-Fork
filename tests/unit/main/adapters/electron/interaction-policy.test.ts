@@ -11,8 +11,8 @@ const page = { kind: 'file', root: 'C:/pakete/p1', entry: index, isolation: 'int
 const ENTRY_URL = 'minimap-interaction://package/index.html'
 const css = new TextEncoder().encode('main { color: red }')
 
-function fakeFiles(kind = 'file', bytes: object = { data: css, size: css.length }) {
-  return { kind: vi.fn(async () => kind as never), readBytes: vi.fn(async () => bytes as never) }
+function fakeFiles(result: object = css) {
+  return { read: vi.fn(async () => result as never) }
 }
 
 /** Eine Session, nachgebaut: Handler zum Auslösen, Nachlesen einstellbar. */
@@ -126,7 +126,7 @@ describe('Partitionen wiederverwendet, nie gleichzeitig', () => {
     policy.prepareGuest(contents as never, next, vi.fn())
     expect(await policy.checkGuest?.(contents as never)).toBeUndefined()
     await (handlers['minimap-interaction'] as (request: { url: string }) => Promise<Response>)({ url: ENTRY_URL })
-    expect(files.kind).toHaveBeenLastCalledWith('C:/pakete/p2', 'index.html', { follow: false })
+    expect(files.read).toHaveBeenLastCalledWith('C:/pakete/p2', 'index.html', 4 * 1024 * 1024)
   })
 
   it('vergibt eine Partition nicht neu, deren Cache nicht leer wurde', async () => {
@@ -348,13 +348,12 @@ describe('Dateien des Pakets über das eigene Schema', () => {
     expect(response.headers.get('content-security-policy')).toBe(PACKAGE_CSP)
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(await response.text()).toBe('main { color: red }')
-    expect(files.kind).toHaveBeenCalledWith('C:/pakete/p1', 'stil.css', { follow: false })
-    expect(files.readBytes).toHaveBeenCalledWith('C:/pakete/p1', 'stil.css', 4 * 1024 * 1024)
+    expect(files.read).toHaveBeenCalledWith('C:/pakete/p1', 'stil.css', 4 * 1024 * 1024)
   })
 
   it('setzt das SDK als erstes Skript in eine HTML-Datei, nach dem Doctype', async () => {
     const page = new TextEncoder().encode('<!doctype html><title>Ä</title><script>seite()</script>')
-    const files = fakeFiles('file', { data: page, size: page.length })
+    const files = fakeFiles(page)
     const response = await packageResponse(files, 'C:/pakete/p1', 'minimap-interaction://package/index.html')
     const text = await response.text()
     expect(text).toBe(`<!doctype html>${withGuestSdk('')}<title>Ä</title><script>seite()</script>`)
@@ -362,11 +361,8 @@ describe('Dateien des Pakets über das eigene Schema', () => {
   })
 
   it.each([
-    ['ein Verweis', fakeFiles('link')],
-    ['ein Ordner', fakeFiles('folder')],
-    ['außerhalb', fakeFiles('file', { reason: 'outside' })],
-    ['zu groß', fakeFiles('file', { reason: 'too-large' })],
-    ['fehlt', fakeFiles('file', { reason: 'missing' })]
+    ['zu groß', fakeFiles({ reason: 'too-large' })],
+    ['fehlt, ein Verweis, ein harter Link oder ein Ordner', fakeFiles({ reason: 'missing' })]
   ])('antwortet 404: %s', async (_name, files) => {
     expect((await packageResponse(files, 'C:/pakete/p1', url)).status).toBe(404)
   })
@@ -375,7 +371,6 @@ describe('Dateien des Pakets über das eigene Schema', () => {
     const files = fakeFiles()
     for (const other of ['minimap-interaction://package/..%2fgeheim.js', 'minimap-interaction://anderer/a.js'])
       expect((await packageResponse(files, 'C:/pakete/p1', other)).status).toBe(404)
-    expect(files.kind).not.toHaveBeenCalled()
-    expect(files.readBytes).not.toHaveBeenCalled()
+    expect(files.read).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,7 @@ import { draftOfView } from '@src/shared/interactions/frame'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
@@ -39,7 +40,12 @@ async function picking() {
     { now: () => T0, newId: () => iid('i1'), newEventId: () => eid('c1') },
     memory.store
   )
-  const frame = createInteractionFrame({ controller, host: fakeBrowserHost(), newInstance: () => 'g1' })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host: fakeBrowserHost(),
+    newInstance: () => 'g1'
+  })
   await controller.call(
     caller,
     v.parse(interactionRequestSchema, { tool: 'create_interaction', input: { requestKey: 'k1', content } }),

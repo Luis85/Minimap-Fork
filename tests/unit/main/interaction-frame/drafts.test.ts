@@ -13,6 +13,7 @@ import type { InteractionStore } from '@src/main/ports/interaction-store'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
@@ -63,7 +64,12 @@ function start(stores: Stores, store = stores.store) {
     { now: () => T0, newId: () => iid('i1'), newEventId: () => eid(`c${++events}`) },
     store
   )
-  const frame = createInteractionFrame({ controller, host: fakeBrowserHost(), newInstance: () => `g${++events}` })
+  const frame = createInteractionFrame({
+    controller,
+    packages: fakeInteractionPackages(),
+    host: fakeBrowserHost(),
+    newInstance: () => `g${++events}`
+  })
   const tool = (raw: unknown) =>
     controller.call(caller, v.parse(interactionRequestSchema, raw), new AbortController().signal)
   return { stores, store, controller, frame, tool }

@@ -7,6 +7,7 @@ import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
@@ -37,11 +38,12 @@ async function setup() {
     memory.store
   )
   const host = fakeBrowserHost()
-  const frame = createInteractionFrame({ controller, host, newInstance: () => `g${++instances}` })
+  const packages = fakeInteractionPackages()
+  const frame = createInteractionFrame({ controller, packages, host, newInstance: () => `g${++instances}` })
   const tool = (raw: unknown) =>
     controller.call(caller, v.parse(interactionRequestSchema, raw), new AbortController().signal)
   await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
-  return { memory, controller, host, frame, tool, id: iid('i1') }
+  return { memory, controller, host, packages, frame, tool, id: iid('i1') }
 }
 
 async function openIn(frame: Awaited<ReturnType<typeof setup>>['frame'], window: number, id: InteractionId) {
@@ -194,5 +196,29 @@ describe('Öffnen nacheinander', () => {
     // Der zuletzt gerufene gewinnt; sein Gast ist der einzige, der offen ist.
     expect(host.tabs().map((tab) => tab.tabId)).toEqual(['tabId' in last ? last.tabId : 'keiner'])
     expect(frame.items(ENV, win(3))[0]?.shownHere).toBe(true)
+  })
+})
+
+describe('Stand des Pakets', () => {
+  it('öffnet den Stand der gezeigten Fassung aus dem Arbeitsordner der Frage', async () => {
+    const { frame, packages, id } = await setup()
+    await openIn(frame, 1, id)
+    expect(packages.calls).toEqual([{ interactionId: 'i1', version: 1, workdir: ENV, packagePath: 'fragen' }])
+  })
+
+  it.each([
+    ['missing', 'invalid-address'],
+    ['outside', 'invalid-address'],
+    ['too-large', 'limit_exceeded'],
+    ['failed', 'unavailable']
+  ] as const)('öffnet keinen Gast ohne Stand (%s)', async (reason, expected) => {
+    const { frame, host, packages, id } = await setup()
+    packages.refuse(reason)
+    expect(await frame.open(win(1), id)).toEqual({ reason: expected })
+    expect(host.tabs()).toEqual([])
+    // Ablehnen bleibt möglich: Das Fenster zeigt die Frage.
+    expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toMatchObject({
+      state: 'declined'
+    })
   })
 })
