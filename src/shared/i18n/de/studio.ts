@@ -92,7 +92,9 @@ export const studio = {
       missing: 'Ausgangsversion fehlt',
       sensitive: 'Vertrauliche Angaben entfernen',
       invalid: 'Ungültiger Entwurf oder ungültige Eingabe',
-      unavailable: 'Modell nicht verfügbar'
+      unavailable: 'Modell nicht verfügbar',
+      'design-system-too-large': 'Designsystem zu groß',
+      'design-system-invalid': 'Designsystem: Tokens ungültig'
     },
     prototype: (n: number, idea: string) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
     version: (n: number) => `Version ${n}`,

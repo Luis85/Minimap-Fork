@@ -8,6 +8,8 @@ const folder = childEntry(STUDIO_FOLDER, 'ideas')
 const stored = v.pipe(v.string(), v.parseJson(), v.strictObject({ version: ideaVersion, digest: v.string() }))
 const storage = { reason: 'storage' } as const
 const cancelled = { reason: 'cancelled' } as const
+/** Ein Entwurf hat höchstens 40000 Bytes, dazu der Token-Block seines Designsystems (design-systems/11). */
+const MAX_SAVED_IDEA_BYTES = 160_000
 
 function paths(id: string) {
   if (!v.is(ideaVersion.entries.id, id)) return
@@ -53,7 +55,7 @@ export async function previousIdea(
   if (!request.parent) return {}
   const saved = await load(files, root, request.parent)
   if (!saved || saved.version.idea !== request.idea) return { reason: 'missing' }
-  const read = await files.readText(root, saved.entry.html, { maxBytes: 40000 })
+  const read = await files.readText(root, saved.entry.html, { maxBytes: MAX_SAVED_IDEA_BYTES })
   if ('reason' in read || files.hash.sha256OfText(read.text) !== saved.digest) return { reason: 'missing' }
   return { html: read.text }
 }

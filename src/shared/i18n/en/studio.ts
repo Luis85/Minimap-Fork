@@ -85,7 +85,9 @@ export const studio: StudioMessages = {
       missing: 'Original version missing',
       sensitive: 'Remove sensitive information',
       invalid: 'Invalid prototype or input',
-      unavailable: 'Model unavailable'
+      unavailable: 'Model unavailable',
+      'design-system-too-large': 'Design system too large',
+      'design-system-invalid': 'Design system: tokens invalid'
     },
     prototype: (n, idea) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
     version: (n) => `Version ${n}`,
