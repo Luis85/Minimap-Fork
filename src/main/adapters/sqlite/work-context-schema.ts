@@ -13,7 +13,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
  * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
- * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75) hängen weitere Schritte an.
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -82,6 +82,12 @@ export const SCHEMA_STEPS: SchemaSteps = [
   [
     'CREATE TABLE assignments(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,path TEXT NOT NULL,folder TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT',
     'CREATE INDEX assignments_by_checkout ON assignments(checkoutId)'
+  ],
+  // Ticket 58: Sessions und Stände mit Startort, heutiger Rolle und vorbereitetem Anhang, dazu die
+  // Verwendungen des Grundkontexts je Auftrag. Die Session ist eine Kennung, kein Fremdschlüssel.
+  [
+    'CREATE TABLE session_links(session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,origin INTEGER NOT NULL,role TEXT NOT NULL,attachedRevision INTEGER,attachedDigest TEXT,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
+    'CREATE TABLE context_uses(session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,outcome TEXT NOT NULL,grantId TEXT,at INTEGER NOT NULL,PRIMARY KEY(session,commandId)) STRICT'
   ]
 ]
 
