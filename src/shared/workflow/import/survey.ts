@@ -21,12 +21,12 @@ import {
 import { fieldValue, readImportEntries, type ImportEntry, type ImportSourceFile } from './source'
 
 /** Ein Wert mit seiner Anzahl; ein leerer Status ist `''`. */
-export interface ImportCount {
+interface ImportCount {
   value: string
   count: number
 }
 
-export interface ImportTypeCount extends ImportCount {
+interface ImportTypeCount extends ImportCount {
   /** Die Status der Dateien dieses Typs. */
   statuses: ImportCount[]
 }

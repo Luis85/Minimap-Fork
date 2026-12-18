@@ -23,9 +23,7 @@ type SaveParts = Parameters<typeof publishConfig>[0]
  * `hash` entstanden, verschwunden oder geändert und bleibt, wie sie ist (der
  * neue Stand ist schon an die Fenster gegangen); `failed` mit Grund.
  */
-export type SaveConfigOutcome =
-  | { kind: 'saved' | 'changed'; state: WorkflowConfigState }
-  | ({ kind: 'failed' } & FileProblem)
+type SaveConfigOutcome = { kind: 'saved' | 'changed'; state: WorkflowConfigState } | ({ kind: 'failed' } & FileProblem)
 
 /**
  * Kommen `prompt`, `featurePrompt` und `boardPrompt` noch in

@@ -25,13 +25,13 @@ import { namesIn, readEntry } from './entries'
 import { ensureRoot } from './write-feature'
 
 /** Was ein Import angelegt hat und was nicht, je Datei relativ zur Umgebung; dazu die IDs der neuen Epics. */
-export interface ImportWriteResult {
+interface ImportWriteResult {
   epics: string[]
   created: string[]
   failed: FileProblem[]
 }
 
-export interface ImportWriteHooks {
+interface ImportWriteHooks {
   /** Legt die neuen Epics in der Workflow-Konfiguration an; ein Problem, wenn es nicht ging. */
   saveEpics(epics: readonly WorkflowEpic[]): Promise<FileProblem | undefined>
   /** Nach jeder Datei (`spec.md`, Ticket): so viele von allen sind erledigt, angelegt oder gescheitert. */

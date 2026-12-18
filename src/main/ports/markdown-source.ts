@@ -25,7 +25,7 @@ export interface MarkdownSourceLimits {
  * (`too-large`), kein UTF-8 oder mit Nullbyte (`not-text`), sonst `failed`
  * (auch ein Unterordner, der sich nicht lesen ließ).
  */
-export type MarkdownSkipReason = 'too-large' | 'not-text' | 'failed'
+type MarkdownSkipReason = 'too-large' | 'not-text' | 'failed'
 
 /** Eine Datei oder ein Unterordner, relativ zur Quelle mit `/`, in NFC. */
 export interface MarkdownSourceFile {

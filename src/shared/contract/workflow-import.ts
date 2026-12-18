@@ -88,7 +88,7 @@ const planRefusal = v.object({ reason: v.picklist(['unknown-token', 'invalid-map
  * liegt in der Quelle oder sie in ihm (`overlaps`: sonst schriebe der Import in
  * die Quelle), das Fenster zeigt keinen Ordner (`no-environment`), sonst `failed`.
  */
-export const IMPORT_CHOOSE_REASONS = [
+const IMPORT_CHOOSE_REASONS = [
   'cancelled',
   'missing',
   'not-a-folder',

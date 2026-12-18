@@ -41,7 +41,7 @@ import type { WorkflowParts } from './workflow'
 import type { AppRouter } from '../sender'
 
 /** Was die Routen des Imports brauchen; der Rest wie beim Board. */
-export interface WorkflowImportParts extends Pick<
+interface WorkflowImportParts extends Pick<
   WorkflowParts,
   'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'
 > {

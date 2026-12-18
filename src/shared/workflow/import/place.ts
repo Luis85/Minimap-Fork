@@ -20,7 +20,7 @@ function orderOf(text: string): number | undefined {
 }
 
 /** Die Nummer als Text mit mindestens zwei Stellen. */
-export const ticketNumber = (number: number): string => String(number).padStart(2, '0')
+const ticketNumber = (number: number): string => String(number).padStart(2, '0')
 
 function numbered(tickets: readonly Unnumbered[], sources: Sources, after: number) {
   const sorted = tickets

@@ -10,7 +10,7 @@ import { ticketTypes, triageStatuses, type TriageStatus } from '../model'
 
 /** Die Stufen, auf die ein Typ fallen kann; `skip`: nicht importieren. */
 export const importLevels = ['epic', 'feature', 'ticket', 'skip'] as const
-export type ImportLevel = (typeof importLevels)[number]
+type ImportLevel = (typeof importLevels)[number]
 
 export type ImportTicketType = (typeof ticketTypes)[number]
 
