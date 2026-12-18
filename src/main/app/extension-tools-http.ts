@@ -6,7 +6,7 @@
  * Werkzeuge des Kerns (`ExtensionTools.atEndpoint`). Der stdio-Weg für eigene Sessions bleibt davon unberührt (Q6).
  */
 import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
-import { openEnvironmentOf } from '../adapters/mcp-http/open-folder'
+import { openFolderOf } from '../adapters/mcp-http/open-folder'
 import type { ExtensionTools } from '../ipc/plugins/extension-tools'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
@@ -27,12 +27,10 @@ interface ExtensionToolsHttpParts {
 export function serveExtensionToolsOverHttp(parts: ExtensionToolsHttpParts): Disposable {
   const server = extensionToolsHttpServer({
     template: parts.template,
-    openEnvironment: (folder) =>
-      openEnvironmentOf(
-        folder,
-        parts.registry.environmentPages().map(({ environment }) => environment.path),
-        parts.platform
-      ),
+    openEnvironment: async (folder) => {
+      const open = parts.registry.environmentPages().map(({ environment }) => environment.path)
+      return (await openFolderOf(folder, open, parts.platform))?.environment
+    },
     target: (environment) => parts.tools.atEndpoint(environment)
   })
   return mountWhileOn({

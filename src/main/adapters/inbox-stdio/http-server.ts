@@ -8,8 +8,10 @@
  * Verbindungen und zwei Identitäten.
  *
  * Der Ordner kommt aus `X-Minimap-Folder`: ohne ihn `folder-missing`, als nicht erweiterte Variable (`${PWD}`)
- * `folder-unexpanded`, ist er keine offene Umgebung `folder-not-open`, und nichts erreicht den Koordinator. Einen Worktree ordnet der Koordinator wie über stdio über
- * den bestätigten Stamm zu; ohne ihn lehnt er ab (`conflict`). Endet die Sitzung, endet ihre Verbindung (`closed`);
+ * `folder-unexpanded`; liegt er weder in einer offenen Umgebung noch in einem Worktree ihres Repositorys
+ * (`openFolderOf`), `folder-not-open`, und nichts erreicht den Koordinator. Verbunden wird mit dem Checkout des
+ * Ordners: Einen Worktree ordnet der Koordinator wie über stdio über den bestätigten Stamm zu; ohne ihn lehnt er ab
+ * (`conflict`). Endet die Sitzung, endet ihre Verbindung (`closed`);
  * `dispose` beendet alle (Server ausgehängt, App endet). Ein Aufruf, dessen Sitzung währenddessen endet, geht nicht
  * mehr an den Koordinator (`unavailable`); eine Verbindung, die dabei noch entstand, endet mit.
  */
@@ -23,7 +25,7 @@ import type {
 } from '../../ports/inbox-host'
 import type { McpClient } from '../../ports/mcp-endpoint'
 import { newInboxIdentity } from '../app-data/inbox-pipe'
-import { folderHeaderRefusal, openEnvironmentOf } from '../mcp-http/open-folder'
+import { folderHeaderRefusal, openFolderOf } from '../mcp-http/open-folder'
 import { INBOX_SERVER, inboxReply } from './reply'
 
 type Opening = Promise<InboxResult<InboxConnection>>
@@ -75,10 +77,10 @@ export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
       const call = { session: client.session, gone: false }
       running.add(call)
       try {
-        const environment = await openEnvironmentOf(folder, options.environments(), options.platform)
+        const opened = await openFolderOf(folder, options.environments(), options.platform)
         if (call.gone) return ended()
-        if (environment === undefined) return folderReply('folder-not-open')
-        const linked = await connection(client.session, environment)
+        if (opened === undefined) return folderReply('folder-not-open')
+        const linked = await connection(client.session, opened.checkout)
         if (call.gone) return ended()
         if ('reason' in linked) return inboxReply(linked)
         return inboxReply(await linked.value.request({ name: tool, arguments: input }))

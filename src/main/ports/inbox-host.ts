@@ -63,7 +63,7 @@ export type IssueInboxTurn = (
 export interface InboxHttpParts {
   /** Die Werkzeuge des Kerns (`inboxMcpTools`), dieselben wie über stdio. */
   tools: readonly { name: string; description: string; inputSchema: object }[]
-  /** Die Ordner der offenen Umgebungen; nur sie zählen für `X-Minimap-Folder` (Q18). */
+  /** Die Ordner der offenen Umgebungen; für `X-Minimap-Folder` zählen sie, Ordner darin und ihre Worktrees (Q18). */
   environments(): readonly AbsolutePath[]
   platform: PathPlatform
   /** Eine Verbindung zum Koordinator der App (`InboxCoordinator.connect`). */

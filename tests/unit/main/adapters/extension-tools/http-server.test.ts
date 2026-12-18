@@ -1,10 +1,19 @@
 /**
  * Der Server „extensions“ am MCP-Endpunkt (mcp-server/04): ein Client des MCP-SDK über Streamable HTTP am echten
  * HTTP-Host, mit echten Ordnern. Dieselben Werkzeuge wie über stdio; der Ordner kommt aus `X-Minimap-Folder` und muss
- * eine offene Umgebung sein (nach Auflösen von `..` und Links), sonst `folder-missing` oder `folder-not-open`, und
+ * in einer offenen Umgebung liegen (nach Auflösen von `..` und Links), sonst `folder-missing` oder `folder-not-open`, und
  * nichts wird geschrieben. Die Gurte der einen Erweiterung (erweiterungen Q6, Q36) gelten wie über stdio.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -12,7 +21,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { extensionToolsHttpServer } from '@src/main/adapters/extension-tools/http-server'
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
-import { openEnvironmentOf } from '@src/main/adapters/mcp-http/open-folder'
+import { openFolderOf } from '@src/main/adapters/mcp-http/open-folder'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { EXTENSION_TOOL_NAMES } from '@src/shared/extension-tools/tools'
 import type { McpListening } from '@src/main/ports/mcp-endpoint'
@@ -44,7 +53,7 @@ async function serve(folder: () => string = () => extension) {
   const asked: string[] = []
   const handler = extensionToolsHttpServer({
     template,
-    openEnvironment: (header) => openEnvironmentOf(header, [absolutePath(environment)], 'posix'),
+    openEnvironment: async (header) => (await openFolderOf(header, [absolutePath(environment)], 'posix'))?.environment,
     target: (open: AbsolutePath) => ({
       folder: folder(),
       ask: async (op) => (asked.push(`${open}:${op}`), { ok: true, result: { id: 'zaehler', state: 'ready' } })
@@ -125,8 +134,7 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
     ['ein Ordner, der nicht offen ist', () => join(root, 'anderes')],
     ['ein Pfad mit .., der hinausführt', () => join(environment, '..')],
     ['ein Ordner, den es nicht gibt', () => join(root, 'fehlt')],
-    ['ein relativer Pfad', () => 'projekt'],
-    ['ein Ordner in der Umgebung', () => join(environment, 'src')]
+    ['ein relativer Pfad', () => 'projekt']
   ])('%s ist folder-not-open, und nichts wird geschrieben', async (_, folder) => {
     mkdirSync(join(root, 'anderes'))
     mkdirSync(join(environment, 'src'))
@@ -140,14 +148,28 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
     expect(asked).toEqual([])
   })
 
-  it('ein Pfad mit .. und ein Link, die auf die offene Umgebung zeigen, gelten als diese', async () => {
+  it('ein Pfad mit .., ein Link und ein Ordner in der offenen Umgebung gelten als diese', async () => {
+    mkdirSync(join(environment, 'src'))
     symlinkSync(environment, join(root, 'verweis'), 'junction')
     const { port, asked } = await serve()
-    for (const folder of [join(environment, 'src', '..'), join(root, 'verweis')]) {
+    for (const folder of [join(environment, 'src', '..'), join(root, 'verweis'), join(environment, 'src')]) {
       const client = await connect(port, folder)
       expect(await call(client, 'extension_status')).toMatchObject({ isError: false })
     }
-    expect(asked).toEqual([`${environment}:status`, `${environment}:status`])
+    expect(asked).toEqual([`${environment}:status`, `${environment}:status`, `${environment}:status`])
+  })
+
+  it('ein Worktree des Repositorys der Umgebung fragt nach der Erweiterung der offenen Umgebung', async () => {
+    const admin = join(environment, '.git', 'worktrees', 'zweig')
+    const worktree = join(root, 'zweig')
+    mkdirSync(admin, { recursive: true })
+    mkdirSync(worktree)
+    writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`)
+    writeFileSync(join(admin, 'commondir'), '../..\n')
+    const { port, asked } = await serve()
+    const client = await connect(port, worktree)
+    expect(await call(client, 'extension_status')).toMatchObject({ isError: false })
+    expect(asked).toEqual([`${environment}:status`])
   })
 
   it('legt die Erweiterung nur in ihrem Ordner an und prüft sie, wie über stdio', async () => {
@@ -177,7 +199,7 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
   it('ohne Entwicklungsordner in der Umgebung sagt jedes Werkzeug not-development-folder', async () => {
     const handler = extensionToolsHttpServer({
       template,
-      openEnvironment: (header) => openEnvironmentOf(header, [absolutePath(environment)], 'posix'),
+      openEnvironment: async (header) => (await openFolderOf(header, [absolutePath(environment)], 'posix'))?.environment,
       target: () => ({ reason: 'not-development-folder' })
     })
     const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'extensions', handler }) })

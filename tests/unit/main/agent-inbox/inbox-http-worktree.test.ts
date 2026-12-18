@@ -1,7 +1,10 @@
 /**
- * Ein Worktree über HTTP (mcp-server/05, Spec Q18, ADR 0020 „Ein Stamm, ein Schreiber“): Der Ordner aus
- * `X-Minimap-Folder` ist der offene Worktree; der Koordinator der App ordnet ihn über den bestätigten Stamm der Inbox
- * zu, wie über stdio. Ohne bestätigten Stamm lehnen beide Wege ab, und nichts wird geschrieben.
+ * Ein Worktree über HTTP (mcp-server/05, Spec Q18, Entscheidung 2026-12-18 „Umgebung, Unterordner, Worktrees“,
+ * ADR 0020 „Ein Stamm, ein Schreiber“): Offen ist der Haupt-Checkout; der Agent arbeitet im Geschwister-Worktree und
+ * nennt dessen Ordner (oder einen darin) in `X-Minimap-Folder`. Der Endpunkt lässt ihn zu, weil er zum selben
+ * Repository gehört, und verbindet mit dem Worktree; der Koordinator der App ordnet ihn über den bestätigten Stamm der
+ * Inbox zu, wie über stdio. Ohne bestätigten Stamm lehnen beide Wege ab, und nichts wird geschrieben. Ein fremder
+ * Ordner bleibt `folder-not-open`.
  */
 import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -43,7 +46,7 @@ describe('Worktree über HTTP wie über stdio', { timeout: 60000 }, () => {
     })
     app = inboxStack(file, true, { gitFiles, listWorktrees })
     stdio = inboxStack(file, false, { gitFiles, listWorktrees })
-    http = await inboxEndpoint(app, () => [worktree])
+    http = await inboxEndpoint(app, () => [root])
   })
   afterEach(async () => {
     await http.close()
@@ -71,10 +74,17 @@ describe('Worktree über HTTP wie über stdio', { timeout: 60000 }, () => {
     expect(await readdir(file('inbox-roots')).catch(() => [])).toEqual([])
   })
 
+  it('ein Ordner außerhalb von Umgebung und Worktrees bleibt folder-not-open', async () => {
+    await mkdir(join(base, 'fremd'))
+    const web = await http.client(absolutePath(join(base, 'fremd')))
+    expect(await web.call('register_agent', register)).toEqual({ reason: 'folder-not-open' })
+  })
+
   it('mit bestätigtem Stamm landet der Worktree in der Inbox des Stamms, über HTTP wie über stdio', async () => {
     const stamm = await app.coordinator.resolve(root)
     if ('reason' in stamm) throw new Error(stamm.reason)
-    const web = await http.client(worktree)
+    await mkdir(join(worktree, 'src'))
+    const web = await http.client(absolutePath(join(worktree, 'src')))
     expect(await web.call('register_agent', register)).toMatchObject({ value: { state: 'pending' } })
     const local = await stdio.connect(worktree)
     try {
