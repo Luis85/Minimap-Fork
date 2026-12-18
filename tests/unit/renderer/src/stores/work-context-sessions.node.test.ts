@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
+import { sid } from '@tests/fakes/session-id'
 import { contract } from '@src/shared/contract'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { SectionRight } from '@src/shared/work-contexts/access'
@@ -42,7 +43,13 @@ const link = (extra: Partial<SessionLink> = {}): SessionLink => ({
   updated: 1,
   ...extra
 })
-const input = (): NativeDraft => ({ sessionId: 's1', commandId: 'c1', prompt: 'Los', references: [], options: {} })
+const input = (): NativeDraft => ({
+  sessionId: sid('s1'),
+  commandId: 'c1',
+  prompt: 'Los',
+  references: [],
+  options: { model: 'm', effort: null, profile: 'read-only' }
+})
 
 let api: FakeApi
 let links: SessionLink[]

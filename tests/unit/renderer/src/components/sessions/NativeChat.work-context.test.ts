@@ -53,7 +53,7 @@ async function open(links: SessionLink[]) {
   const start = vi.fn().mockResolvedValue({ value: running })
   const result = mountWithApp(NativeChat, {
     attach: true,
-    props: { sessionId, title: 'Test' },
+    props: { sessionId: initial.snapshot.sessionId, title: 'Test' },
     api: {
       native: {
         snapshot: vi.fn().mockResolvedValue({ value: initial }),
