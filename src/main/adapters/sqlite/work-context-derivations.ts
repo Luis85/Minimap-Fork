@@ -57,7 +57,7 @@ function parsed<T>(schema: v.GenericSchema<unknown, T>, value: string | null): T
 
 const releaseSchema = derivationSchema.entries.release.wrapped
 
-function derivationOf(value: unknown): Derivation | undefined {
+export function derivationOf(value: unknown): Derivation | undefined {
   const stored = rowOf(row, value)
   if (!stored) return undefined
   const origin = parsed(originSchema, stored.origin)
@@ -74,7 +74,7 @@ function derivationOf(value: unknown): Derivation | undefined {
   })
 }
 
-const SELECT = 'SELECT derivationId,contextId,kind,text,origin,parent,released,created FROM derivations'
+export const SELECT = 'SELECT derivationId,contextId,kind,text,origin,parent,released,created FROM derivations'
 const derivationsOf = (db: DatabaseSync, id: string) =>
   db
     .prepare(`${SELECT} WHERE contextId=? ORDER BY created,rowid`)

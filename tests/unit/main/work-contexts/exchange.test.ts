@@ -285,4 +285,21 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(locked.refused).toEqual([{ id: overview.id, cause: 'not-exported' }])
     expect(JSON.stringify(locked)).not.toContain('Export sicher machen')
   })
+
+  it('nennt beim endgültigen Löschen die exportierte Datei und lässt sie liegen (Ticket 72)', async () => {
+    const fresh = valueOf(await contexts.deletionScope(here, id))
+    expect(fresh.files).toEqual([])
+    valueOf(await write(await preview()))
+    const scope = valueOf(await contexts.deletionScope(here, id))
+    expect(scope.files).toEqual([`${here}/.minimap/contexts/${id}.md`])
+    // Auch ohne Zuordnung bleibt die Arbeitskopie bekannt, in die exportiert wurde.
+    valueOf(await contexts.unassign(here, id, checkout))
+    expect(valueOf(await contexts.deletionScope(here, id)).files).toEqual(scope.files)
+    // Ein Verweis nach draußen gilt nicht als die exportierte Datei.
+    links.add(`.minimap/contexts/${id}.md`)
+    expect(valueOf(await contexts.deletionScope(here, id)).files).toEqual([])
+    links.clear()
+    expect(await contexts.deleteContext(here, id, scope)).toEqual({ value: true })
+    expect(file()).toContain('Export sicher machen')
+  })
 })
