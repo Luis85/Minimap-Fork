@@ -31,6 +31,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
    Wie kommt die Ausnahme vom Lader weg? **Entschieden (Nutzer, 2026-12-18):** (a) als Fähigkeit des Kerns `trust-exemption` (Regel „ein Anbieter“, nur für `origin: 'core'`) nach [26](26-faehigkeiten-statt-einzel-haken.md); darum steht 26 unter „Blocked by“. Genau ein Anbieter, und der Kern fragt ihn nach fester Schnittstelle; das ist der Fall, für den 26 Fähigkeiten einführt. Verworfen: (b) ein Beitrag `trustExempt(root, id)` in `MainContributions`, weil das wieder ein Einzel-Haken wäre.
 5. Die ID ist `extension-development`. Vertrag (`extension-development.*`), Ereignis `user-extensions.reloaded` und die Datei `userData/extension-development.json` behalten ihre Namen.
 6. Ticket [21](21-neue-erweiterung-in-der-befehlspalette.md) („Neue Erweiterung…“ in der Befehlspalette) ist hier aufgegangen. **Entschieden (Nutzer, 2026-12-18):** Der Befehl entsteht in diesem Ticket in den Daten der Erweiterung; seine Kriterien stehen unten.
+7. Wer darf `session-tools` anbieten? **Entschieden (Nutzer, 2026-12-18):** `OFFERED_BY: 'core'`. Vorerst bieten nur Kern-Erweiterungen Werkzeugsätze für Sessions an, obwohl alle Methoden asynchron sind und der Weg über den Host (35) technisch ginge. Ob Nutzer-Erweiterungen Sessions einen Werkzeugsatz geben dürfen, ist eine spätere eigene Entscheidung (Q35/Q36). Bietet eine Nutzer-Erweiterung `session-tools` an, ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`.
 
 Die Fragen aus dem Plan sind entschieden, siehe „Entschieden nach dem Review“ am Ende des Plans.
 
@@ -41,7 +42,8 @@ Die Fragen aus dem Plan sind entschieden, siehe „Entschieden nach dem Review�
 - [ ] Der eigene Schalter des Entwicklermodus ist weg (Entscheidung 3): Erweiterung an heißt Entwicklermodus an, der Entwicklungsordner ist eine Einstellung der Erweiterung, gespeichert in ihrer eigenen Datei `userData/extension-development.json` und gezeigt in ihrem Abschnitt. Prüfweg: Grep nach `set-on` in `src/shared/contract/extension-development.ts` ohne Treffer; Unit-Test, dass der Entwicklungsordner aus dieser Datei kommt.
 - [ ] Der Lader kennt den Entwicklermodus nicht mehr direkt, sondern fragt die Fähigkeit `trust-exemption` (Entscheidung 4). Abschalten stellt die Vertrauensfrage für den Entwicklungsordner sofort wieder her, ohne Neustart. Prüfweg: Grep nach `ExtensionDevelopment` in `src/main/ipc/plugins/user-extensions.ts` ohne Treffer; `src/shared/capabilities/trust-exemption.ts` erklärt die Fähigkeit, und der Katalog-Test aus 26 kennt sie; Unit-Test mit Fake-Ordner.
 - [ ] Bietet eine Nutzer-Erweiterung die Ausnahme von der Vertrauensfrage an (`trust-exemption` unter `capabilities`), weist der Host sie ab (Grund aus `FAILURE_REASONS`, beim Manifest `invalid-manifest` mit Pfad `capabilities`), und die Vertrauensfrage gilt für ihren Ordner weiter. Prüfweg: Unit-Test mit einer Probe über `manifestToPlugin`.
-- [ ] Der Werkzeugsatz beim Start einer Session kommt über die Fähigkeit `session-tools` (Haupt, Regel „viele“, `OFFERED_BY: 'any'`), die dieses Ticket baut; `extension-development` meldet sich als Anbieter an, das Studio folgt in [36](36-design-studio-in-die-erweiterung-umziehen.md). Ohne Anbieter startet eine Session ohne Werkzeugsatz. Prüfweg: Grep nach `extensionTools` in `src/main/ipc/routes/all.ts` und `src/main/sessions/` ohne Treffer; `tests/unit/shared/capabilities/catalog.test.ts` kennt `session-tools`; Unit-Test in `tests/unit/main/sessions/` mit zwei Probe-Anbietern (beide Konfigurationen) und ohne Anbieter (keine).
+- [ ] Der Werkzeugsatz beim Start einer Session kommt über die Fähigkeit `session-tools` (Haupt, Regel „viele“, `OFFERED_BY: 'core'`, Entscheidung 7), die dieses Ticket baut; `extension-development` meldet sich als Anbieter an, das Studio folgt in [36](36-design-studio-in-die-erweiterung-umziehen.md). Ohne Anbieter startet eine Session ohne Werkzeugsatz. Prüfweg: Grep nach `extensionTools` in `src/main/ipc/routes/all.ts` und `src/main/sessions/` ohne Treffer; `tests/unit/shared/capabilities/catalog.test.ts` kennt `session-tools`; Unit-Test in `tests/unit/main/sessions/` mit zwei Probe-Anbietern (beide Konfigurationen) und ohne Anbieter (keine).
+- [ ] Bietet eine Nutzer-Erweiterung `session-tools` an (unter `capabilities`), ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`; `createCapabilities.add` nimmt die Fähigkeit von keiner `id` außerhalb von `order` des Kerns an (Entscheidung 7). Prüfweg: Unit-Tests `tests/unit/shared/plugins/register.test.ts` (Probe über `manifestToPlugin` mit `capabilities: ['session-tools']`) und `tests/unit/main/ipc/plugins/capabilities.test.ts`.
 - [ ] Nach dem Abschalten bekommen Sessions mit Grant für „extensions“ auf `reload` und `status` den Grund `switched-off` (neu in `EXTENSION_TOOL_REASONS`); neue Grants gibt es nicht. Prüfweg: Unit-Test unter `tests/unit/main/adapters/extension-tools/`.
 - [ ] „Neue Erweiterung…“ ist in der Befehlspalette zu finden (de und en, Text aus dem Katalog der Erweiterung) und startet denselben Ablauf wie der Eintrag in den Einstellungen: ein Eintrag in `uiCommands` mit `opens: { settings: true }` (Form aus 19), der zur eigenen Zeile in Einstellungen › Erweiterungen springt, sie aufklappt und den Abschnitt fokussiert. *(aus 21, aufgegangen 2026-12-18)* Prüfweg: Komponenten- oder Unit-Test, dass der Befehl in der Palette steht und den Abschnitt öffnet; E2E-Abzweig unten.
 - [ ] Der Befehl steht im Befehlsregister wie die anderen Befehle. Ist `extension-development` aus, fehlt er in Palette und Kürzel-Übersicht; im abgesicherten Start verhält er sich wie der Eintrag im Abschnitt der Erweiterung. *(aus 21, aufgegangen 2026-12-18)* Prüfweg: Unit-Test für Register und abgesicherten Modus.
@@ -58,7 +60,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft; Review der Pläne am 2026
 - **26:** Katalog `src/shared/capabilities/` (`names.ts` mit `OFFERED_BY`/`userMayOffer`) und Register `createCapabilities(log, order)` mit `add/get/all/standIn`. Laut 26 entsteht das Register in `composeContributions`, vor `schemeParts` (am Code bestätigt: `compose.ts:158` vor `:180`).
 - **29:** der Behälter `slots.settingsSections[id]` (ein Behälter für Kern und Nutzer; Kern-Erweiterungen füllen ihn über ihren Renderer-Teil, Nutzer über `userParts` mit `contributes.settingsSection: true`).
 - **34:** Testhelfer `startSwitched` in `tests/support/switched-plugins.ts`.
-- **35:** Haupt-Fähigkeiten über den Erweiterungs-Host, drei Sperren für Nutzer; asynchrone Haupt-Fähigkeiten sind danach `OFFERED_BY: 'any'`. Die Fälle mit dem Namen `trust-exemption` überlässt 35 diesem Ticket.
+- **35:** Haupt-Fähigkeiten über den Erweiterungs-Host, drei Sperren für Nutzer; danach ist `message-delivery` `OFFERED_BY: 'any'`; asynchrone Methoden machen eine Fähigkeit nicht von selbst `any` (`session-tools` bleibt `core`, Entscheidung 7). Die Fälle mit dem Namen `trust-exemption` überlässt 35 diesem Ticket.
 - **37:** `pluginSwitches`, `defaultSwitch` und `switchedOff`; kein Leser von `disabledPlugins` mehr.
 
 **21 ist hier aufgegangen.** Am Code gibt es keinen Befehl in Palette oder Register, nur den Knopf in `ExtensionDeveloper.vue:55`. Dieses Ticket legt den Befehl `new-extension` in den Daten der Erweiterung an (Entscheidung 6, „Entschieden nach dem Review“ 2).
@@ -89,7 +91,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft; Review der Pläne am 2026
   - Methode `covers({ id, environment? }) → { value: boolean }`, `sync: true`. Ohne `environment` ist der Ort `userData/extensions/<id>`, sonst `<environment>/.minimap/extensions/<id>`. Den Pfad setzt die Erweiterung mit den Regeln ihrer `platform` zusammen, wie heute `covers(path, ...parts)`; der Lader kennt keine Plattform.
   - Der Lader fragt sie nur über `exemptOf(capabilities, log)` in `src/main/ipc/plugins/trust-exemption.ts` (Zone `plugin-host-main`). **Geschlossen bei Fehlern:** Nur `{ value: true }` hebt die Frage auf; kein Anbieter, `unavailable` oder ein Wurf heißt, die Frage gilt.
 - **Fähigkeit `session-tools`** („Entschieden nach dem Review“ 1):
-  - Haupt, Regel „viele“, `OFFERED_BY: 'any'`: alle Methoden sind asynchron, also gilt die Regel aus 35, und Nutzer-Erweiterungen können über den Host einen Werkzeugsatz anbieten (Q8).
+  - Haupt, Regel „viele“, `OFFERED_BY: 'core'` (Entscheidung 7): Vorerst bieten nur Kern-Erweiterungen Werkzeugsätze an. Die Methoden sind trotzdem alle asynchron, damit eine spätere Öffnung für Nutzer über den Host (35) nur die Zeile in `names.ts` ändert (eigene Entscheidung, Q35/Q36).
   - Gebaut in diesem Ticket: `src/shared/capabilities/session-tools.ts`, Name in `names.ts`, Katalog-Eintrag.
   - Methoden `start`, `bind`, `cancel`, `wake` (Skizze unten). Jeder Anbieter gibt alle vier; wer einen Lebensschritt nicht braucht, antwortet `{ value: undefined }`. `extension-development` braucht nur `start` und `wake` (Grant erneuern); `bind`/`cancel` sind für das Studio (36).
   - Der Kern fragt `capabilities.all('session-tools')` in der Folge des Registers: `new-session.ts`, `start-tools.ts`, `sessions/resume.ts` (`wake`) und die Inbox (`wake`, heute `parts.studioTool.wake`, `ipc/plugins/inbox/index.ts:68, 142`; umgestellt erst in 36, wenn das Studio Anbieter wird). Jede Antwort mit `config` wird ein eigenes `--mcp-config`. `unavailable` oder kein Anbieter heißt: dieser Werkzeugsatz fehlt, die Session startet trotzdem.
@@ -156,7 +158,7 @@ export const sessionTools = defineCapability({
     wake: method({ input: v.object({ environment: absolutePathSchema, sessionId: sessionIdSchema }), output: v.optional(toolConfigSchema), reasons: [], sync: false })
   } }
 })
-// names.ts: OFFERED_BY['session-tools'] = 'any' (asynchron, Regel aus 35)
+// names.ts: OFFERED_BY['session-tools'] = 'core' (vorerst nur Kern; Öffnung für Nutzer ist eine eigene Entscheidung, Q35/Q36)
 
 // src/main/ipc/plugins/capabilities.ts (26), neu
 onChange(name: CapabilityName, listener: () => void): Disposable
@@ -207,7 +209,7 @@ Geändert:
 - **Vertrag:** `src/shared/contract/extension-development.ts` ohne `setOn`, `state` ohne `on`. `src/shared/contract/index.ts`: `extensionDevelopment` heraus, kommt über die Daten der Erweiterung.
 - **Katalog:** `src/shared/i18n/{de,en}/extensions.ts`: `developer.*` heraus bis auf `reload`/`reloadOf`.
 - **Fähigkeiten:**
-  - `src/shared/capabilities/names.ts`: `'trust-exemption'` (`OFFERED_BY: 'core'`, Kommentar „für immer, Q7“), `'session-tools'` (`OFFERED_BY: 'any'`).
+  - `src/shared/capabilities/names.ts`: `'trust-exemption'` (`OFFERED_BY: 'core'`, Kommentar „für immer, Q7“), `'session-tools'` (`OFFERED_BY: 'core'`, Kommentar „vorerst, Öffnung eigene Entscheidung (Q35/Q36)“).
   - `index.ts`: Katalog-Einträge.
   - `src/main/ipc/plugins/capabilities.ts`: `onChange`, Sperre in `add`.
 - **Lader:** `src/main/ipc/plugins/user-extensions.ts`:
@@ -286,10 +288,10 @@ Den Schalter mit Vorgabe (`pluginSwitches`, `defaultSwitch`, `switchedOff`) brin
 | Datei | Projekt | Was |
 |---|---|---|
 | `tests/unit/shared/plugins/extension-development.test.ts` (neu) | node | aus der Liste, `defaultSwitch: 'off'`, Namen bleiben (`extension-development.*`, Befehls-ID `new-extension` mit `opens: { settings: true }`), Text de/en im eigenen Katalog |
-| `tests/unit/shared/capabilities/catalog.test.ts` | node | `trust-exemption` ist `core` und `userMayOffer('trust-exemption') === false`, unabhängig von `sync` (Auftrag aus 35); `session-tools` ist `any`, Regel „viele“, alle Methoden asynchron |
+| `tests/unit/shared/capabilities/catalog.test.ts` | node | `trust-exemption` ist `core` und `userMayOffer('trust-exemption') === false`, unabhängig von `sync` (Auftrag aus 35); `session-tools` ist `core` und `userMayOffer('session-tools') === false`, Regel „viele“, alle Methoden asynchron |
 | `tests/unit/shared/extension-api/manifest.test.ts`, `tests/unit/main/adapters/extension-tools/offline.test.ts` | node | Kriterium 5: `faehigkeit-nur-kern.json` → `invalid-manifest`, `issues: ['capabilities']`; `validate_manifest` meldet den Pfad |
-| `tests/unit/shared/plugins/register.test.ts` | node | Kriterium 5: Probe über `manifestToPlugin` mit Spread `capabilities: ['trust-exemption']` → `invalid-manifest` |
-| `tests/unit/main/ipc/plugins/capabilities.test.ts` | node | `onChange` bei `add` und Abbau, nicht bei einem zweiten, zurückstehenden Anbieter; Sperre 4: `add('probe-user', 'trust-exemption', …)` meldet nichts an |
+| `tests/unit/shared/plugins/register.test.ts` | node | Kriterium 5: Probe über `manifestToPlugin` mit Spread `capabilities: ['trust-exemption']` → `invalid-manifest`; ebenso `capabilities: ['session-tools']` → `invalid-manifest` mit Pfad `capabilities` (Entscheidung 7) |
+| `tests/unit/main/ipc/plugins/capabilities.test.ts` | node | `onChange` bei `add` und Abbau, nicht bei einem zweiten, zurückstehenden Anbieter; Sperre 4: `add('probe-user', 'trust-exemption', …)` und `add('probe-user', 'session-tools', …)` melden nichts an |
 | `tests/unit/main/ipc/plugins/user-extensions-exemption.test.ts` (aus `user-extensions-development.test.ts`) | node | Kriterium 4 mit Fake-Ordner (`fakeFiles`): Probe-Anbieter deckt `.minimap/extensions/probe` → `ready`, Marke `development`, `respond` liefert, `mainParts` hat sie. Anbieter weg, dann `exemptionChanged` → `list()` `untrusted`, `respond` 404, `mainParts` leer. Anbieter gibt `unavailable` oder wirft → Frage gilt. Nutzer-Erweiterung mit `trust-exemption` im Manifest → `failed`/`invalid-manifest`, die zweite im Ordner bleibt `untrusted`. |
 | `tests/unit/main/ipc/plugins/extension-development/development.test.ts` (aus `extension-development.test.ts`) | node | Kriterium 3: Der Ordner kommt aus `extension-development.json`, ohne `on`; ein altes `{ on: false, folder }` zählt; die Prüfung „Ordner einer Erweiterung“ bleibt |
 | `tests/unit/main/ipc/plugins/extension-development/routes.test.ts` (aus `routes/extension-development.test.ts`) | node | `state` ohne `on`; `choose-folder` ruft `exemptionChanged` und `refresh` |
@@ -340,14 +342,14 @@ Kein neuer Fake außer dem Port `extensionTools` in `compose-fakes.ts`. `tests/e
   > - Weg: `extension-development.set-on` und `on` in `extension-development.state`. Die Erweiterung an heißt Entwicklermodus an.
   > - **Entwicklermodus nach dem Update aus:** Ein gespeichertes `on` in `userData/extension-development.json` gilt nicht mehr. Weg: die Erweiterung einmal einschalten; der Ordner bleibt gespeichert.
   > - Neue Fähigkeit `trust-exemption`, nur für Kern-Erweiterungen. Im Manifest ist sie `invalid-manifest` mit Pfad `capabilities`.
-  > - Neue Fähigkeit `session-tools` (Haupt, viele Anbieter, auch für Nutzer-Erweiterungen über den Host): ein Werkzeugsatz beim Start, Binden, Abbrechen und Fortsetzen einer Session. `RouteDependencies.extensionTools` ist weg.
+  > - Neue Fähigkeit `session-tools` (Haupt, viele Anbieter, vorerst nur Kern-Erweiterungen; im Manifest `invalid-manifest` mit Pfad `capabilities`): ein Werkzeugsatz beim Start, Binden, Abbrechen und Fortsetzen einer Session. `RouteDependencies.extensionTools` ist weg.
   > - Werkzeuge: neuer Grund `switched-off` für `reload_extension` und `extension_status`, wenn die Erweiterung aus ist.
   > - Weg für bestehende Erweiterungen: keiner. Wer Erweiterungen baut, schaltet „Erweiterungs-Entwicklung“ ein.
 - `docs/erweiterungs-api.md`:
   - Z. 149 (Ausnahme): „nur solange die Kern-Erweiterung `extension-development` läuft (Fähigkeit `trust-exemption`, nur Kern)“.
   - Z. 192 (Gateway): `switched-off`.
   - §„Entwicklermodus und Vorlage“ (Z. 195-203) neu: einschalten statt Schalter, Abschnitt der Erweiterung, Befehl „Neue Erweiterung…“, Abschalten stellt die Frage sofort wieder her.
-  - Tabelle des Manifests, Zeile `capabilities`: `trust-exemption` nie; `session-tools` erlaubt (mit `main`).
+  - Tabelle des Manifests, Zeile `capabilities`: `trust-exemption` nie; `session-tools` vorerst nicht (nur Kern, Öffnung eigene Entscheidung).
 - `docs/howto/neue-kern-erweiterung.md`:
   - Abschnitt „Fähigkeiten“ (26): `trust-exemption` als Beispiel einer Fähigkeit nur für den Kern, `session-tools` als Beispiel der Regel „viele“.
   - Renderer-Teil: Beispiel `settingsSections` (Behälter aus 29) und `opens: { settings: true }`.
@@ -382,7 +384,7 @@ Kein neuer Fake außer dem Port `extensionTools` in `compose-fakes.ts`. `tests/e
 
 - **Vorgabe nach dem Update:** Wer heute den Entwicklermodus nutzt, findet ihn aus (Eintrag in `breaking-changes.md`). Der gewählte Ordner bleibt gespeichert.
 - **Werkzeuge ohne App nach dem Abschalten:** `scaffold_extension`, `validate_manifest`, `build_extension`, `describe_api` und `list_events` laufen im MCP-Prozess weiter, solange eine Session ihn hat. Sie schreiben nur in den Ordner der einen Erweiterung (Q36), und die Vertrauensfrage gilt wieder. Kriterium 7 nennt nur `reload` und `status`.
-- **`session-tools` für Nutzer:** Mit `OFFERED_BY: 'any'` kann eine vertraute Nutzer-Erweiterung Sessions einen MCP-Server geben, per `--mcp-config` je Session (keine Änderung an der Konfiguration von Claude Code). Schutz wie bei jedem Haupt-Teil: Vertrauensfrage (Q7), Q6 gilt für ehrliche Erweiterungen.
+- **`session-tools` nur für den Kern:** **Entschieden (Nutzer, 2026-12-18):** `OFFERED_BY: 'core'` (Entscheidung 7). Keine Nutzer-Erweiterung gibt Sessions einen MCP-Server; das Risiko, dass eine vertraute Nutzer-Erweiterung über `--mcp-config` Werkzeuge in Sessions bringt, entsteht so nicht. Öffnen für Nutzer ist eine spätere eigene Entscheidung (Q35/Q36), dann mit eigener Abwägung des Risikos.
 - **Lazy Start (19):** Ohne geöffneten Ordner startet die Erweiterung erst beim ersten `covers` oder Aufruf. Grants werden erst beim Öffnen ihres Ordners erneuert; vorher antwortet der MCP-Prozess `app-not-running`. So geht es auch heute, bis der Kern läuft.
 - **Reihenfolge beim Schalten:** Das Neulesen im Fenster setzt voraus, dass `settings.set` im Hauptprozess synchron abgleicht, bevor `user-extensions.list` ankommt. Ein Test in `user-extensions.node.test.ts` belegt nur das Fenster. Im Hauptprozess deckt es `exemptionChanged` über `onChange` unabhängig davon.
 - **Zeilen:** `all.ts` (444) schrumpft, `compose.ts` (498) wächst um höchstens 1 Code-Zeile; vorher `max-lines` gegen `eslint-suppressions.json` prüfen. `ExtensionRow.vue` und `SettingsExtensions.vue` bleiben klein.
@@ -392,7 +394,7 @@ Kein neuer Fake außer dem Port `extensionTools` in `compose-fakes.ts`. `tests/e
 Die offenen Fragen des Plans; der Nutzer hat die Empfehlungen aus dem Review der Pläne übernommen.
 
 1. **Werkzeugsatz beim Start einer Session.** Der Kern (`new-session.ts`) braucht den Dienst `start` der Erweiterung.
-   **Entschieden (Nutzer, 2026-12-18):** (b) eine gemeinsame Fähigkeit `session-tools` (Haupt, Regel „viele“, `start`/`bind`/`cancel`/`wake`, `OFFERED_BY: 'any'`), gebaut in diesem Ticket. `extension-development` meldet sich an; das Studio meldet sich in [36](36-design-studio-in-die-erweiterung-umziehen.md) nur an. Verworfen: (a) eine eigene Fähigkeit `extension-tools` mit einem Anbieter und daneben `studio-tool` (zwei Fähigkeiten für denselben Zweck); (c) ein Beitrag in `MainContributions` (Einzel-Haken, den 26 ausschließt).
+   **Entschieden (Nutzer, 2026-12-18):** (b) eine gemeinsame Fähigkeit `session-tools` (Haupt, Regel „viele“, `start`/`bind`/`cancel`/`wake`), gebaut in diesem Ticket. **Entschieden (Nutzer, 2026-12-18):** `OFFERED_BY: 'core'`, vorerst nur Kern-Erweiterungen (Entscheidung 7). `extension-development` meldet sich an; das Studio meldet sich in [36](36-design-studio-in-die-erweiterung-umziehen.md) nur an. Verworfen: (a) eine eigene Fähigkeit `extension-tools` mit einem Anbieter und daneben `studio-tool` (zwei Fähigkeiten für denselben Zweck); (c) ein Beitrag in `MainContributions` (Einzel-Haken, den 26 ausschließt).
 2. **„Neue Erweiterung…“ nach 19 ohne Fabriken.** Der Befehl aus 21 zieht in die Daten der Erweiterung.
    **Entschieden (Nutzer, 2026-12-18):** (a) Der Befehl wird ein Eintrag in `uiCommands` (Palette und Übersicht, kein Menü) mit `opens: { settings: true }`; die Union von `opens` und ihre Geltung für `uiCommands` legt 19 fest. Der Befehl springt zur eigenen Zeile in Einstellungen › Erweiterungen, klappt sie auf und fokussiert den Abschnitt. 21 ist hier aufgegangen. Verworfen: (b) eine eigene Seite „Neue Erweiterung“; (c) eine Fabrik als Ausnahme von 19.
 3. **Wo der Entwicklungsordner steht (Entscheidung 3 „Einstellung der Erweiterung“).**

@@ -28,6 +28,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 2. Das Modell gehört dem Workflow: `src/shared/workflow/review-thread.ts` (Gespräch, Nachricht, offene Frage, Verweis) mit Valibot-Schemas. Die Fähigkeit `review-threads` (Haupt und Renderer) entsteht hier in `src/shared/capabilities/` mit diesem Modell als Schnittstelle. Die Inbox bildet ihre `InboxMessage` darauf ab und bietet sie an. Der Workflow kennt keinen Anbieter.
 3. Was zeigt der Workflow beim Lesen der Prüfung, wenn kein Anbieter läuft (Inbox aus)? **Entschieden (Nutzer, 2026-12-18):** (a) wie heute ohne Koordinator: Rückgabe und Abnahme ohne Gespräch, keine Fehlermeldung. Das ist das Verhalten, das Ticket 18 für den Fall ohne Beitrag festlegt. Verworfen: (b) ein Wort „Gespräche aus“ im Bereich der Prüfung; das wäre eine neue Oberfläche und gehört in ein eigenes Ticket.
 4. Die Zustellung an `human:local` (`src/main/app/workflow-actors.ts:25-27`) zieht in 26 auf `message-delivery` um und ist nicht Teil dieses Tickets.
+5. Wer darf `review-threads` anbieten? **Entschieden (Nutzer, 2026-12-18):** nur Kern-Erweiterungen, `OFFERED_BY: 'core'`, auch nach [35](35-haupt-faehigkeiten-ueber-den-erweiterungs-host.md). 35 öffnet nur `message-delivery` für Nutzer. Die Haupt-Seite bleibt trotzdem ganz asynchron, damit eine spätere Öffnung nur die Zeile in `names.ts` ändert; die wäre eine eigene Entscheidung.
 
 ## Abnahmekriterien
 
@@ -65,7 +66,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf 19, 22, 25 und 2
 
 ### Zuschnitt der Fähigkeit `review-threads` (Kriterien 2, 3, 4)
 
-**Entscheidung sync/async (Auftrag aus 26):** Der Haupt-Teil ist ganz **asynchron** (`sync: false`). Das kostet nichts, weil alle Aufrufer schon `async` sind, und es hält den Weg über den Host (35) offen. Der Renderer-Teil hat **synchrone** Leser, wie `agent-directory` in 26, weil Store und Komponenten reaktiv lesen; dazu asynchrone Schreiber. `OFFERED_BY: 'core'` gilt bis 35, weil die Seite `main` den Host braucht (26: Katalog-Test). Mit 35 kann die Haupt-Seite ohne Umbau `any` werden.
+**Entscheidung sync/async (Auftrag aus 26):** Der Haupt-Teil ist ganz **asynchron** (`sync: false`). Das kostet nichts, weil alle Aufrufer schon `async` sind, und es hält den Weg über den Host (35) offen. Der Renderer-Teil hat **synchrone** Leser, wie `agent-directory` in 26, weil Store und Komponenten reaktiv lesen; dazu asynchrone Schreiber. `OFFERED_BY: 'core'` gilt auch nach 35 (Entscheidung 5); asynchron hält nur eine spätere, eigens zu entscheidende Öffnung ohne Umbau offen.
 
 Haupt-Methoden, nur Daten des Workflow-Modells; Nachrichten gibt es nur je Gespräch, nicht als ganzer `InboxSnapshot`:
 - `root({ context })` → `{ root, id }`. Gründe:
@@ -96,7 +97,7 @@ Verhalten danach, je Weg (Entscheidung 3, „wie heute“):
 | kein Anbieter, Inbox aus | Ordner des Fensters | `null`, `missing: ['chat']` | `false` (Offen 2, wie heute) | `unavailable` wie heute, kein Wurf |
 | Anbieter `root` → `none` | Ordner des Fensters | `null` | `false` | – |
 | `root` → `unresolved` | `undefined` | `null` | `false` | – |
-| `unavailable` (Start scheitert; 35: Host) | `undefined`, wie `unresolved` (Offen 1, entschieden a) | `null` | `false` | `unavailable` |
+| `unavailable` (Start scheitert) | `undefined`, wie `unresolved` (Offen 1, entschieden a) | `null` | `false` | `unavailable` |
 | Gespräch fehlt (`missing`) | Wurzel | `null` | `true` | leer |
 
 ### Dateien
@@ -223,7 +224,7 @@ Geändert:
 
 - `docs/breaking-changes.md` §Erweiterungs-API, Skizze:
   > **Gespräche der Prüfung als Fähigkeit** (erweiterungen/27, Stand <Datum>):
-  > - `MainContributions.reviewInbox` ist weg. Der Workflow liest die Gespräche der Prüfung über die Fähigkeit `review-threads` (Haupt: `root`, `links`, `messages`, alle asynchron; Renderer: `chat`, `recipients`, `name`, `state` synchron, `list`, `read`, `ask`, `discard` asynchron, Komponente `deliveries`). Vorerst bietet sie nur eine Kern-Erweiterung an, bis erweiterungen/35.
+  > - `MainContributions.reviewInbox` ist weg. Der Workflow liest die Gespräche der Prüfung über die Fähigkeit `review-threads` (Haupt: `root`, `links`, `messages`, alle asynchron; Renderer: `chat`, `recipients`, `name`, `state` synchron, `list`, `read`, `ask`, `discard` asynchron, Komponente `deliveries`). Sie bietet nur eine Kern-Erweiterung an (`OFFERED_BY: 'core'`, auch nach erweiterungen/35).
   > - Das Modell (`ReviewThread`, `ReviewMessage`, `ReviewLink`, `openQuestions`) liegt in `src/shared/workflow/review-thread.ts`; `src/shared/agent-inbox/review-thread.ts` ist weg.
   > - Kanäle `inbox.review-thread(s)`, `inbox.ask-review`, `inbox.discard-review`, ihre Daten und die gespeicherten Rückgaben (`chat.messages`) und Verweise bleiben, wie sie sind.
   > - Weg für bestehende Erweiterungen: keiner nötig.
@@ -253,12 +254,12 @@ Geändert:
 - **Alte Stände:** Ein zu strenges `reviewMessage` würde gespeicherte Rückgaben verwerfen, ein `v.object` sie beim nächsten Schreiben kürzen. Darum dieselben Validatoren, `looseObject` und der Test „Ausgabe gleich Eingabe“ mit Fixtures alter Stände.
 - **Start beim ersten Gebrauch (19):** Die Zeile `reviewInbox` der Tabelle „Beiträge vor dem Start“ in 19 wird der Stellvertreter der Fähigkeit (26, `standIn`). Der erste Aufruf von `root` startet den Haupt-Teil der Inbox, auch ohne Fenster (Start ohne Klick).
 - **`max-lines`:** `routes/workflow.ts` (434 Zeilen) und `all.ts` (444) schrumpfen leicht. `routes/inbox.ts` (302) wird kleiner durch `inbox-review.ts`. Gegen `eslint-suppressions.json` prüfen.
-- **Fenster vor dem Laden:** Der Renderer-Anbieter ist Kern, also ohne Stellvertreter, und flackert nicht. Ein Nutzer-Anbieter (35) dagegen gibt bis zum Laden `unavailable`, und der Prüfchat zeigt kurz „nicht verfügbar“.
+- **Fenster vor dem Laden:** Der Renderer-Anbieter ist Kern, also ohne Stellvertreter, und flackert nicht. Nutzer-Anbieter gibt es nicht (Entscheidung 5).
 - **Kriterium 7 hängt an anderen Tickets:** an 22 (die Liste) und an 26 (`profile-presets`). Dazu an Tests des Kerns, die Fakes der Inbox nutzen (`board*.test.ts` u. a.). Diese stehen nach 22 mit Begründung in `except` der Liste; Schritt 8 stellt nur die Tests des Workflows zur Prüfung um. Die übrigen löst das Folgeticket 39 („Kern-Tests ohne Inbox-Fakes“, Blocked by 27).
 
 ### Offen (Nutzer): Entschieden am 2026-12-18
 
-1. **`root` antwortet mit `unavailable`.** Das passiert, wenn der Start beim ersten Gebrauch scheitert, mit 35 auch, wenn der Host nicht antwortet.
+1. **`root` antwortet mit `unavailable`.** Das passiert, wenn der Start beim ersten Gebrauch scheitert (über den Host läuft `review-threads` nicht, Entscheidung 5).
    - (a) Wie eine gescheiterte Zuordnung: keine Wurzel, Rückgabe ohne Gespräch, Notizen nicht im Ordner des Fensters.
    - (b) Wie ohne Anbieter (35, Entscheidung 2 wörtlich): Notizen im Ordner des Fensters.
    - **Entschieden (Nutzer, 2026-12-18):** (a). Sie weicht für diese Fähigkeit von der allgemeinen Regel ab („antwortet der Host nicht, ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter“); der Nachtrag der Spec nennt die Ausnahme seit dem Review der Pläne. Verworfen: (b). In einem Worktree liegt die Wurzel der Inbox im Hauptordner. Mit (b) schriebe ein kurzer Ausfall Notizen in einen zweiten Ort, und das Journal eines Tickets wäre geteilt.
@@ -273,7 +274,7 @@ Geändert:
 - **Kriterium 4, Prüfweg:** Grep nach `reviewInbox` in `src/` bleibt nicht leer, weil `previewInboxProfile` (Inbox) das Wort enthält. Geprüft wird das ganze Wort (`\breviewInbox\b`).
 - **Kriterium 5, Prüfweg:** Es gilt die einheitliche Testregel aus dem Review der Pläne (2026-12-18) statt `git diff -G expect`: keine entfernte oder geänderte `expect(`-Zeile in bestehenden Testdateien, neue Fälle erlaubt. Zeilengenaue Ausnahme ist der Fall mit `ReviewThreads.vue`, der aus `ReviewChat.test.ts` unverändert in einen Test der Inbox zieht.
 - **Kriterium 5:** Die Zeilen der Einrichtung in `tests/unit/main/workflow/return-sources.test.ts` ändern sich (`inbox: { current }` → `reviewThreads`), keine `expect`-Zeile. Dazu ändern sich Einrichtung bzw. Importe in `tests/unit/main/ipc/routes/{decide,quick-accept,review-inbox}.test.ts` und `tests/unit/shared/workflow/{recheck,review-handoff}.test.ts`. Der Fall `reviewInbox` in `contributions.test.ts` fällt mit dem Feld.
-- **Zu 26:** `reviewRoot` ist heute asynchron (`resolveInboxRoot`); der Plan von 26 ist seit dem Review der Pläne entsprechend berichtigt. Die Haupt-Seite wird ganz asynchron und bleibt nur bis 35 auf `core`.
+- **Zu 26:** `reviewRoot` ist heute asynchron (`resolveInboxRoot`); der Plan von 26 ist seit dem Review der Pläne entsprechend berichtigt. Die Haupt-Seite wird ganz asynchron und bleibt auch nach 35 auf `core` (Entscheidung 5).
 - **Senden und Verwerfen** ziehen aus dem Workflow in die Inbox (`routes/inbox-review.ts`). Sie sind Kanäle der Inbox und schreiben über `reviewLinks` in Chats der Inbox. Der Workflow behält nur die Leser.
 - **Drei Beschriftungen** des Composers ziehen aus `inbox.chatWrites` in `workflow.reviewChat`, wie in 26 die der Rollenwahl.
 
