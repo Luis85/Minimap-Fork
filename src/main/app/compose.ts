@@ -42,6 +42,7 @@ import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
+import { disposeAll } from '../lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
 import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
@@ -59,6 +60,7 @@ import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { handleSchemes, schemeParts } from './scheme-parts'
 import { extensionHostParts } from './extension-host-parts'
+import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
@@ -168,7 +170,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const quit = createQuit(leave)
   // Die aktiven Worktrees entstehen weiter unten. Das Board fragt sie erst beim Lesen ab.
-  const board = createReviewBoard(parts, { appData, scopeOf, log, events }, (path) => worktrees.viewsOf(path))
+  const board = createReviewBoard(parts, { appData, scopeOf, log }, (path) => worktrees.viewsOf(path))
+  // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
+  const sources = own(environmentEventSources({ watcher, files, appData, events, board, log }, () => sessions))
 
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
@@ -193,7 +197,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen: environmentOpened,
+    onEnvironmentOpen: (root) => disposeAll([environmentOpened(root), sources.opened(root)], log),
     events,
     log,
     workAreas: () => shell.workAreas(),
@@ -303,7 +307,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, liveEvents, broadcast, log, appFiles, appData, platform }
+  const needs = {
+    router,
+    scopes,
+    userExtensions,
+    settings,
+    liveEvents,
+    events,
+    broadcast,
+    log,
+    appFiles,
+    appData,
+    platform
+  }
   const hostProcess = own(extensionHostParts({ ...needs, language, parts: parts.extensionHost, quit: () => quitting }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -347,7 +363,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       quit,
       registry,
       scopes,
-      explorers: createExplorerWatch({ files, watcher, scopeOf, log, events }),
+      explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
       liveEvents,
       eventJournal,
       ownEvents,

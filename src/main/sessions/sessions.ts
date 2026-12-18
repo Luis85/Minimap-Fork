@@ -213,6 +213,15 @@ export function createSessions({
     return activity
   }
 
+  /**
+   * Ein Fenster einer Umgebung ist aufgegangen (erweiterungen/20): Die Abfrage des Status beginnt jetzt, nicht erst,
+   * wenn ein Fenster nach Sessions fragt. So melden `session.status-changed` und `session.ended` auch ohne Zutun der
+   * Oberfläche. Es bleibt die eine Abfrage; sie ruht wie immer ohne offenes Fenster.
+   */
+  function watchStatus(): void {
+    if (!disposed) watchedActivity()
+  }
+
   function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {
     return watchedActivity().listedNow(sessionId)
   }
@@ -511,6 +520,7 @@ export function createSessions({
 
   return {
     dispose,
+    watchStatus,
     listedNow,
     listedAfresh,
     whereabouts,
