@@ -31,4 +31,153 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 - [ ] Der CI-Job „Probe Entfernen“ läuft als Matrix je ID aus `corePlugins` und ist Teil von „CI grün“. Die Matrix liest die IDs mit `node scripts/quality/plugin-removal.mjs --list` aus `corePlugins`; eine neue Kern-Erweiterung kommt ohne Änderung am Job dazu. Prüfweg: Grep nach `plugin-removal.mjs --list` in `.github/workflows/checks.yml` und nach dem Job unter den `needs` von „CI grün“; Unit-Test, dass `--list` genau die IDs aus `corePlugins` ausgibt; ein grüner CI-Lauf.
 - [ ] `docs/howto/neue-kern-erweiterung.md` §Probe beschreibt den Befehl statt der Schritte von Hand; die Ausnahmen je Erweiterung stehen nur noch in der Liste. Prüfweg: Grep nach `git reset --hard` im Howto ohne Treffer.
 
+## Plan
+
+Stand 2026-12-18, Planungs-Subagent. Kein „Blocked by“. Was hier festgelegt wird, nutzen später 27 (Grep in den Ausnahmen der Liste) und 30–32 (`npm run probe:remove -- <id>`): Das Format der Liste und der Befehl müssen darum stabil bleiben.
+
+### Dateien
+
+Neu:
+- `scripts/lib/plugin-removal.mjs` + `.d.mts`: reine Logik. Valibot-Schema der Liste, eigene Dateien je ID auflösen, IDs aus der Liste lesen, Listen bearbeiten, Fehler aus der Ausgabe von tsc zuordnen.
+- `scripts/lib/plugin-removal-run.mjs` + `.d.mts`: der Lauf. Wegwerf-Kopie, Junction, Prüfungen nacheinander, Aufräumen. Zwei Dateien, damit keine über 400 Zeilen kommt; Teilung nach Aufgabe wie `e2e-plan`/`e2e-repeat`.
+- `scripts/quality/plugin-removal.mjs`: CLI (`<id>` | `--list`), nur Argumente, Ausgabe und Exit-Code.
+- `scripts/quality/plugin-removal.json`: die Liste (Format unten).
+- `fixtures/erweiterungen/entfernen-probe/`: ein Mini-Projekt mit `LIESMICH.txt`, den drei Listen, den Ordnern zweier Probe-Erweiterungen `probe` und `verflochten`, einer fremden Datei `src/renderer/src/fremd.ts` (importiert die Daten von `verflochten`), einer eigenen `plugin-removal.json` und kleinen `tsconfig.node.json`, `tsconfig.web.json` und `tests/e2e/tsconfig.e2e.json` mit `"types": []`.
+- `tests/unit/scripts/plugin-removal.test.ts`, `tests/lint/plugin-removal-list.test.ts`.
+
+Geändert:
+- `package.json`: `"probe:remove": "node scripts/quality/plugin-removal.mjs"`.
+- `scripts/lib/parallel-steps.mjs` (+ `.d.mts`): die drei Prüfungen als eigene Funktion `projectChecks(node, root, { incremental })`. `typecheckSteps` = `projectChecks` + Schritt `scripts`. So bleiben Namen, Pfade und der Heap von vue-tsc an einer Stelle.
+- `scripts/lib/ci-umfang.mjs`, `scripts/quality/ci-umfang.mjs`: neue Ausgabe `probe=…` (siehe Offen 2).
+- `.github/workflows/checks.yml`: Jobs `probe-liste` und `probe-entfernen`, beide in `gruen.needs`.
+- Ignorieren des Fixture-Projekts, Muster wie bei `tests/lint/typbasiert-proben`: `eslint.config.js` (globale `ignores`), `.oxlintrc.json` und `.fallowrc.jsonc` (`ignorePatterns`). `.oxfmtrc.json` ignoriert `**/fixtures/**` schon.
+- Doku: siehe unten.
+
+Format der Liste (`scripts/quality/plugin-removal.json`). Ein Schlüssel je ID, in der Folge von `corePlugins`:
+
+```json
+{
+  "system-monitor": {
+    "files": ["src/shared/plugins/system-monitor/**", "src/main/system-monitor/**", "src/shared/system-monitor/**", "tests/unit/main/system-monitor/**", "…"],
+    "except": [{ "pattern": "src/shared/system-monitor/snapshot.ts", "why": "Port ProcessMetrics des Kerns liest den Typ" }]
+  }
+}
+```
+
+- `files`: Globs ab der Wurzel, Quelltext und eigene Tests.
+- `except`: Dateien, die ein Muster aus `files` trifft, die aber beim Kern bleiben, je mit Begründung (`why`). Die Begründungen ersetzen die Prosa im Howto.
+- Für die Inbox heute nach Entscheidung 3 und Ticket 27: breite Muster (`src/main/agent-inbox/**`, `src/shared/agent-inbox/**`, `src/renderer/src/agent-inbox/**`, `components/agent-inbox/**` …). Ausnahmen sind die Dateien, die der Workflow importiert (`agent-inbox/review-thread`, `questions`, `chat-writes`, `model`), damit 27 sie wieder streichen kann.
+- Agentenprofile (`src/shared/agent-profiles/`, `src/main/agent-profiles/`) und die Teile der Worktrees, die beim Kern bleiben (`stores/worktrees.ts`, `worktree-files.ts`, Anlegen, Vorbereiten, Liste, Diff), treffen die Muster dann nicht. Sie brauchen keine Ausnahme.
+
+### Schritte
+
+1. **Inventur von Hand, ohne Code.** Für jede ID die eigenen Dateien bestimmen: Ausgangspunkt sind die drei Ordner, die Importe ihrer `index.ts` (Vertrag, Katalog, Routen, Dienste, Komponenten, Composables, Stores) und die Tests mit demselben Bereich. Einmal je ID die Probe in einem temporären `git worktree` laufen lassen. Die übrigen Fehler einordnen in (a) eigene Datei vergessen → in `files`, (b) Datei des Kerns, die ein Muster trifft → `except`, (c) echte fremde Datei. Für (c) gilt Offen 1. Ergebnis ist `plugin-removal.json` (Krit. 2, Vorarbeit für 3). Bekannt aus 04 und 08: `request-context.test.ts` (Systemmonitor), `compose-routen.test.ts` und `preview.test.ts` (Canvas), `tests/e2e/build/main.ts` und etwa 28 Tests mit Ersatz-Ports der Inbox.
+2. **`scripts/lib/plugin-removal.mjs`** mit Ergebnissen statt Ausnahmen; Gründe aus geschlossener Menge: `invalid-list`, `unknown-id`, `list-entry-missing`.
+   - `readRemovalList(text)`: Valibot, `isRecord` gibt es in `.mjs` nicht, darum nur Valibot.
+   - `ownFiles(root, entry)`: `globSync(pattern, { cwd: root, withFileTypes })`, nur Dateien, Pfade mit `/`, `files` minus `except`.
+   - `listedIds(sharedListText)`: liest den Text von `src/shared/plugins/index.ts`, nicht `runnerImport`, damit `probe-liste` ohne `npm ci` auskommt. Bindungen aus `import { x } from './<id>'`, deren Name im Array `corePlugins` steht, in der Folge des Arrays.
+   - `withoutPlugin(text, id)`: entfernt Import und Array-Eintrag mit der TypeScript-API (`ts.createSourceFile`, Bereiche ausschneiden), nicht mit Regex. Fehlt der Import, gibt sie `list-entry-missing` zurück.
+   - `foreignErrors(output)`: Zeilen `pfad(z,s): error TS…` aus `--pretty false`, Dateien eindeutig. Exit-Code ≠ 0 ohne erkennbare Zeile zählt als „Prüfung abgebrochen“.
+3. **`parallel-steps.mjs`**: `projectChecks` herausziehen. Die Probe ruft es mit `incremental: false` und `--pretty false`; vue-tsc behält `--max-old-space-size=4096` (Krit. 1, Entscheidungen 1–2).
+4. **`scripts/lib/plugin-removal-run.mjs`**: `probeRemoval({ root, tools, id, log })` (Krit. 1, 3, 4, Entscheidung 6).
+   - Zuerst `git worktree prune`. Dann `git worktree add --detach <tmp>/minimap-probe-<id>-<zufall> HEAD`.
+   - Ist der Arbeitsbaum nicht sauber, kommt der Hinweis, dass die Probe den Commit prüft.
+   - Junction `node_modules` → `<root>/node_modules` (`symlinkSync(…, 'junction')`).
+   - Die drei Listen bearbeiten und `ownFiles` löschen, nur in der Kopie. Danach die drei Prüfungen nacheinander mit `cwd` = Kopie, die Programme aus `<tools>/node_modules`.
+   - Im `finally` und bei SIGINT: die Junction mit `rmdirSync`/`unlinkSync` lösen, nie rekursiv (Memory: Junction vor `worktree remove`). Dann `git worktree remove --force` und `git worktree prune`.
+   - Ergebnis `{ ok: true }` oder `{ reason: 'foreign-errors', byCheck }` | `check-aborted` | `worktree-failed` | Gründe aus Schritt 2.
+5. **CLI `scripts/quality/plugin-removal.mjs`**.
+   - `--list` gibt die IDs als JSON-Array auf stdout aus.
+   - `<id>` gibt je Prüfung „grün“ oder ihre fremden Dateien mit den ersten Fehlerzeilen aus, Beispiel: `tsconfig.web.json (vue-tsc): src/renderer/src/fremd.ts`.
+   - Exit 0 bei grün, 1 bei jedem Grund (Krit. 4, 5).
+   - Die Ausgabe ist Deutsch wie bei den anderen Skripten und keine UI, darum kein Katalog.
+6. **`package.json`**: `probe:remove`. Danach `npm run probe:remove -- <id>` für alle vier IDs, nacheinander (Krit. 3; Ausgabe in den Kommentar).
+7. **Fixture und Ignore-Einträge**; Unit-Test (Krit. 1, 4, 5).
+8. **Lint-Test** (Krit. 2).
+9. **CI** (Krit. 5).
+   - `ci-umfang`: Ausgabe `probe`.
+   - Job `probe-liste`: `needs: [schnellpruefung, umfang]`, `if: needs.umfang.outputs.probe == 'true'`. Er braucht nur Checkout und setup-node, kein `npm ci`. `echo "ids=$(node scripts/quality/plugin-removal.mjs --list)" >> "$GITHUB_OUTPUT"`.
+   - Job `probe-entfernen`, Name `Probe Entfernen (${{ matrix.id }})`: `needs: [schnellpruefung, umfang, probe-liste]`, `fail-fast: false`, `matrix.id: ${{ fromJSON(needs.probe-liste.outputs.ids) }}`, `uses: ./.github/actions/setup`, `npm run probe:remove -- ${{ matrix.id }}`, `timeout-minutes: 20`. Den Kopfkommentar von `checks.yml` um den Job ergänzen.
+   - `gruen.needs` um beide Jobs ergänzen.
+10. **Doku** (Krit. 6).
+
+### Tests
+
+- `tests/unit/scripts/plugin-removal.test.ts` (Projekt `node`, wie `file-lock.test.ts`; Frist je Fall 60 s). Läuft er unter Windows wackelig, kommt er in die `ioSuites`; dafür müsste `vitest.config.ts` den Pfad aufnehmen, die Liste nennt heute nur `tests/unit/main/`.
+  - Reine Funktionen: Schema mit gültiger und ungültiger Liste; `withoutPlugin` auf den echten drei Listen (Text danach ohne Import und Eintrag, Rest gleich); `listedIds` auf dem echten `src/shared/plugins/index.ts` gleich `corePlugins.map((p) => p.id)` (Krit. 5); `foreignErrors` mit gespeicherter Ausgabe.
+  - Lauf: Fixture nach `tmp` kopieren, `git init` und Commit, dazu ein Ordner `node_modules/` mit einer Marker-Datei. `probeRemoval({ root: tmp, tools: <Repo>, id: 'probe' })` ist grün. Danach gibt es keinen zusätzlichen Eintrag in `git worktree list`, der Ordner der Kopie ist weg, die Marker-Datei steht noch, und der Arbeitsbaum von `tmp` ist unverändert (Krit. 1).
+  - `id: 'verflochten'` gibt `foreign-errors` mit `src/renderer/src/fremd.ts` unter `tsconfig.web.json` (Krit. 4).
+  - Die CLI einmal als Prozess mit `--list` gegen das echte Repo: Exit 0 und JSON gleich `corePlugins` (Krit. 5).
+- `tests/lint/plugin-removal-list.test.ts` (Projekt `lint`) prüft gegen die echte Liste (Krit. 2):
+  - Die Schlüssel der Liste sind genau die IDs von `corePlugins` (Import `@src/shared/plugins`), in beide Richtungen.
+  - Jede Datei unter den drei Ordnern `<id>/` liegt in `ownFiles`.
+  - Jedes Muster in `files` trifft mindestens eine Datei. Jedes `except` trifft mindestens eine Datei, die `files` trifft.
+  - Keine Datei gehört zwei IDs.
+  - Keine der drei Listen und kein Host (`define.ts`, `registry.ts` …) liegt in `ownFiles`.
+- Zu ändern:
+  - `tests/unit/scripts/ci-workflows.test.ts`: `gruen.needs`; die neuen Jobs warten auf `schnellpruefung`; Bedingung `probe`; `plugin-removal.mjs --list` steht im Job.
+  - `tests/unit/scripts/ci-umfang.test.ts`: Fälle für `probe`.
+  - `tests/unit/scripts/parallel-steps.test.ts`: `projectChecks` und `typecheckSteps` unverändert.
+
+### Prüfbefehle für den Umsetzer
+
+- `npx tsc --noEmit -p tsconfig.node.json`
+- `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.web.json`
+- `npx tsc --noEmit -p tests/e2e/tsconfig.e2e.json`
+- `npx tsc --noEmit -p tsconfig.scripts.json`: Die neuen `.mjs` laufen mit `checkJs`.
+- `npx vitest run --project node tests/unit/scripts/plugin-removal.test.ts tests/unit/scripts/ci-workflows.test.ts tests/unit/scripts/ci-umfang.test.ts tests/unit/scripts/parallel-steps.test.ts`
+- `npx vitest run --project lint tests/lint/plugin-removal-list.test.ts tests/lint/fixtures-ort.test.ts tests/lint/zone-der-erweiterungen.test.ts`
+- `npx oxlint`, `npm run quality:change`: neue Einstiege unter `scripts/quality/*.mjs` sind schon Entry; das Fixture ist ignoriert.
+- `npm run probe:remove -- system-monitor` und dasselbe für `inbox`, `canvas` und `worktrees`, nacheinander; je 3–5 min, kein anderer schwerer Lauf daneben.
+
+### Doku
+
+- `docs/howto/neue-kern-erweiterung.md`:
+  - Zeile 41 verweist auf die Probe.
+  - Zeile 43 wird ersetzt: „**Probe ‚Entfernen‘** vor der Prüfspalte: `npm run probe:remove -- <id>` prüft den letzten Commit (vorher committen) in einer Wegwerf-Kopie; die eigenen Dateien und ihre Ausnahmen stehen in `scripts/quality/plugin-removal.json`, eine neue Kern-Erweiterung trägt sich dort ein (`tests/lint/plugin-removal-list.test.ts`). Die CI fährt sie je Eintrag von `corePlugins` (Job ‚Probe Entfernen‘).“
+  - Erhalten bleiben die Sätze zu breit typisierten Listen-Tests und zur leeren fallow-Zone.
+  - Die Ausnahmen je Erweiterung und `git reset --hard` fallen weg.
+  - Schritt „in `plugin-removal.json` eintragen“ unter „Dateien in dieser Reihenfolge“.
+- `docs/architecture.md`, Tabelle „Richtung → Werkzeug“, neue Zeile: „Eine Kern-Erweiterung lässt sich ohne fremde Datei entfernen | Probe `scripts/quality/plugin-removal.mjs`, CI-Job ‚Probe Entfernen‘ | `tests/unit/scripts/plugin-removal.test.ts`, `tests/lint/plugin-removal-list.test.ts`“.
+- `.scratch/erweiterungen/specs/architektur.md` §3, letzte Zeile: „Probe: Eintrag entfernen ohne fremde Datei“ → „… (`npm run probe:remove`, CI je Erweiterung, erweiterungen/22)“.
+- `AGENTS.md` §Commands: eine Zeile zu `npm run probe:remove -- <id>`. `docs/electron-testing.md` beim Absatz zu `npm run typecheck`: ein Satz dazu.
+- `docs/breaking-changes.md`: **kein Eintrag**. Kein Kanal, keine Befehls-ID, kein Schlüssel und keine API ändert sich. `docs/erweiterungs-api.md`: kein Eintrag, betrifft nur Kern-Erweiterungen. `GLOSSARY.md`: kein neuer Begriff. „Probe ‚Entfernen‘“ ist Werkzeug, kein Domänenbegriff.
+
+### Gemeinsame Dateien
+
+- Keine der genannten: `routes/all.ts`, `compose.ts`, `contributions.ts` und `plugin-slots.ts` bleiben unberührt. Die drei Listen werden nur gelesen. Das gilt nicht, wenn Offen 1 (b) eine fremde Datei unter `src/` aufdeckt.
+- Umkämpft außerhalb von `src/`:
+  - `package.json` (scripts)
+  - `.github/workflows/checks.yml`, `tests/unit/scripts/ci-workflows.test.ts`
+  - `scripts/lib/ci-umfang.mjs`, `scripts/lib/parallel-steps.mjs`
+  - `eslint.config.js`, `.oxlintrc.json`, `.fallowrc.jsonc` (Ignore-Zeilen)
+  - `docs/howto/neue-kern-erweiterung.md`, `docs/architecture.md`, `AGENTS.md`
+- Vor allem mit 23, 26, 27 und 30–32, die das Howto und die Liste anfassen: 22 zuerst mergen.
+
+### Risiken
+
+- Die Probe ist heute vermutlich nicht für jede ID grün, weil fremde Tests brechen (Schritt 1, Offen 1). Ohne Entscheidung ist Krit. 3 nicht erfüllbar.
+- Kopie aus `HEAD`: Was nicht committet ist, prüft die Probe nicht. Darum gibt es den Hinweis, und das Howto sagt es.
+- Die Junction unter Windows: Wird sie falsch gelöst, löscht das `node_modules` des Repos. Im Test zeigt die Junction darum auf ein Wegwerf-`node_modules` mit Marker, nie auf das echte.
+- vue-tsc im Mini-Projekt ohne `vue` in dessen `node_modules`: Die Programme kommen aus `tools` (Repo). Löst vue-tsc dort keine Typen auf, bekommt das Fixture `"types": []` und nur `.ts` ohne `.vue`.
+- Erste `.ts`-Dateien unter `fixtures/`: ESLint, oxlint und fallow ignorieren sie. Prüfen, dass kein Lint-Test unter `tests/lint/` `fixtures/**/*.ts` aufsammelt.
+- CI-Kosten: vier Matrix-Jobs mit `npm ci` und drei Typprüfungen, je etwa 5 min, auch in Entwürfen wie die anderen Linux-Jobs.
+
+### Offen (Nutzer)
+
+1. **Was zählt als fremde Datei außerhalb von `src/`?** Krit. 3 verlangt Exit 0. Die Läufe von Hand in 04 und 08 waren nur „0 fremde Dateien unter `src/`“; fremde Tests brachen (siehe Schritt 1).
+   - (a) Tests, die nur die Erweiterung prüfen, kommen in ihre Liste `files` und werden in der Kopie gelöscht. Test-Infrastruktur und Tests des Kerns, die die Erweiterung nur als Beispiel nutzen (`tests/e2e/build/main.ts`, `tests/fakes/`, `request-context.test.ts`, `compose-routen.test.ts`), werden in diesem Ticket so umgebaut, dass sie ohne die Erweiterung übersetzen.
+   - (b) Nur Fehler unter `src/` machen die Probe rot, Fehler in Tests werden nur gemeldet.
+   - (c) Ein Schlüssel `tolerated` je ID: fremde Dateien außerhalb von `src/`, die brechen dürfen, mit Begründung. Der Lint-Test prüft, dass jeder Eintrag eine Datei trifft.
+   - **Empfehlung (a).** Ist der Umbau bei der Inbox groß (mehr als etwa 10 Dateien), kommt er in ein Folgeticket und für die Zwischenzeit (c), mit Verweis auf das Folgeticket.
+2. **Wann läuft der CI-Job?** Entscheidung 5 sagt „für Änderungen unter `src/`“. Die Probe bricht aber auch durch Änderungen an Tests, an der Liste, an `tsconfig*.json`, an Abhängigkeiten oder am Skript.
+   - (a) Neue Ausgabe `probe` von `umfang`, wahr für `src/`, `tests/`, `scripts/quality/plugin-removal.*`, `scripts/lib/plugin-removal*`, `scripts/lib/parallel-steps.mjs`, `tsconfig*.json`, Abhängigkeiten und `checks.yml`; außerhalb von Pull Requests immer.
+   - (b) Nur `src/`, wörtlich wie Entscheidung 5.
+   - (c) Die vorhandene Ausgabe `code`, also jede Änderung außer Doku.
+   - **Empfehlung (a)**, eine kleine Erweiterung von Entscheidung 5.
+
+Abweichungen vom Ticket:
+- Die Logik steht in `scripts/lib/` (zwei Dateien), das CLI in `scripts/quality/`, wie im Hausstil der Skripte.
+- `--list` liest `corePlugins` aus dem Quelltext statt über einen Import. Der Unit-Test hält die Gleichheit mit `corePlugins` fest.
+
 ## Comments
