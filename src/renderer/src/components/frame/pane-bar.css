@@ -32,11 +32,11 @@
   box-shadow: inset 0 2px var(--accent);
 }
 
-/* Titel und Angaben in einer Zeile: Die Angaben kürzen zuerst, dann der Titel. */
+/* Titel und Angaben (`.inline-facts`, styles/components.css) in einer Zeile: Die Angaben kürzen zuerst, dann der Titel. */
 .pane-shell .identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -47,23 +47,6 @@
   font-size: var(--text-base);
   font-weight: 670;
   line-height: 1.3;
-}
-
-.pane-shell .facts {
-  display: block;
-  flex: 0 1000 auto;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.pane-shell .fact + .fact::before {
-  margin-inline: 6px;
-  content: '·';
 }
 
 /* Im schmalen Feld bleibt nur die erste Angabe; die übrigen fallen von hinten weg. */
