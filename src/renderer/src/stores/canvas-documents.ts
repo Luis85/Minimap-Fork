@@ -34,5 +34,15 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
     return registry.acquire(key, () => createCanvasDocument({ save: saveOf(source), setTimer }))
   }
 
-  return { acquire }
+  /**
+   * Schreibt einen offenen Entwurf der Datei, bevor jemand sie als Ganzes liest (whiteboards/07):
+   * `true`, wenn nichts offen war oder er geschrieben ist; `false`, wenn er ungeschrieben bleibt.
+   */
+  async function settle(source: CanvasSource): Promise<boolean> {
+    const open = registry.peek(documentKey(source, environment.environment?.path))
+    if (!open?.dirty.value) return true
+    return open.flush()
+  }
+
+  return { acquire, settle }
 })
