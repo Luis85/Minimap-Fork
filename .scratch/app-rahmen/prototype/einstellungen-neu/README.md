@@ -1,0 +1,49 @@
+# Clickdummy: Einstellungen neu (app-rahmen/83)
+
+Die neu aufgebaute Seite Einstellungen nach dem Plan [Einstellungen neu](../../specs/einstellungen-neu.md) im echten Fenster der App. Anlass ist die [Critique vom 2026-12-18](../../research/einstellungen-neu/critique-2026-12-18.md).
+
+```sh
+npm run clickdummy -- app-rahmen/einstellungen-neu        # Dev-Server mit Neuladen
+npm run clickdummy:build -- app-rahmen/einstellungen-neu  # dist/clickdummy.html, öffnet über file:///
+```
+
+## Durchklicken
+
+- Die Gliederung links wählt den Abschnitt. Anbieter und Inbox klappen ihre Unterpunkte auf, wenn man sie wählt.
+- Das Feld über der Gliederung filtert nach Einstellungen. Ein Treffer springt zur Zeile und markiert sie kurz.
+- Strg+, (macOS Cmd+,) öffnet die Seite von überall und setzt den Fokus ins Filterfeld.
+- Alles speichert sofort. Das Panel „Prototyp“ zeigt jeden Schreibzugriff.
+- Schaltet man unter Anbieter › Vorgaben eine Installation ab, fragt die Seite in einer Zeile darunter. „Abbrechen“ lädt den gespeicherten Stand zurück.
+- Mit eingeklappter Seitenleiste (Klick auf das Symbol Einstellungen im Ribbon) oder in einem schmalen Fenster wählt ein Auswahlfeld über dem Titel den Abschnitt.
+
+## Hash-Links
+
+| Hash | Zustand |
+|---|---|
+| `#allgemein` | Allgemein mit Ribbon (Sichtbarkeit und Reihenfolge) |
+| `#dokumente` | Lesedarstellung, Lokale Historie ohne „Übernehmen“, Freigaben mit „Dieser Ordner“ |
+| `#anbieter` | Anbieter › Vorgaben, ohne „Speichern“ |
+| `#abschalten` | Eine Installation abgeschaltet: Rückfrage in der Zeile |
+| `#verbindungen` | Anbieter › Verbindungen und Diagnose |
+| `#inbox-nachrichten` … `#inbox-diagnose` | Die sieben Abschnitte der Inbox |
+| `#autopilot`, `#workflow`, `#erweiterungen` | Die übrigen Gruppen |
+| `#filter`, `#keine-treffer` | Filter „anbieter“ und „zzz“ |
+| `#eingeklappt` | Seitenleiste eingeklappt: Auswahlfeld |
+| `#raster` | Fenster ohne Einstellungen, zum Ausprobieren von Strg/Cmd+, |
+| `&last` | Vierzehn Freigaben externer Bilder |
+| `&ohne-tray` | Desktop ohne Tray: „Kein Tray“ an der Zeile Fenster schließen |
+
+## Was echt ist und was erfunden
+
+- **Echt:** das Fenster, Ribbon, Stores, Texte des Katalogs, die Lesedarstellung, der Entwurf der Anbieter (`use-provider-draft.ts`), die Teile der Inbox-Einstellungen, der Reiter Einstellungen des Autopiloten, die Prüfungen der Anbieter und die Liste der Erweiterungen.
+- **Neu, als Entwurf zum Umzug nach `src/`:** `Seite.vue`, `Gliederung.vue`, `SettingsRow.vue`, die Abschnitte `Abschnitt*.vue`, `abschnitte.ts` (Modell und Filter) und `einstellungen.css`. Neue Texte stehen in `texte.ts`. Beim Bau ziehen sie in den Katalog.
+- **Erfunden:** die Liste der Erweiterungen kommt aus dem Clickdummy erweiterungen/06, weil die Beispieldaten keine haben. Die Freigaben externer Bilder sind erfunden.
+
+## Abweichungen und Lücken
+
+- Der Rahmen blendet die echte Seite und Gliederung aus und hängt den Entwurf per Teleport an ihre Stelle. Am Code der App ändert sich nichts.
+- In Inbox › Verbindungen blendet der Clickdummy die Zugriffe per CSS aus, weil sie unter Kommunikation stehen. Beim Bau verliert `InboxConnections.vue` sie. Ebenso färbt CSS „Unbekannt“ in der Diagnose gedämpft statt bernsteinfarben.
+- Hinweissätze aus echten Komponenten stehen noch da, zum Beispiel unter dem Programm für neue Codex-Terminals und im Hintergrundbetrieb der Inbox. Dort steht auch noch „Umgebung“ statt „Ordner“. Beides ändert sich beim Bau (Entscheidungen 6 und 8).
+- Autopilot zeigt den Reiter des Dialogs mit seinem eigenen Raster (Beschriftung über dem Feld), nicht in Zeilen.
+- Workflow zeigt Basisordner und Spalten nur zum Lesen. „Bearbeiten“ öffnet noch den Dialog „Workflow konfigurieren“; wie sein Editor auf der Seite steht, ist offen.
+- Die Beispieldaten der Inbox sind dünn: Kommunikation und Diagnose zeigen fast nur Kopfzeilen.

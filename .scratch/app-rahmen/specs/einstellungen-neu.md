@@ -1,0 +1,24 @@
+# Einstellungen neu
+
+Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die Impeccable-Critique vom 2026-12-18 ([Bericht](../research/einstellungen-neu/critique-2026-12-18.md), 18/40). Die Seite hat drei Speichermodelle, einen langen Scroll ohne Navigation bei eingeklappter Seitenleiste und Einstellungen an vier Orten. Vorbild ist das Muster der Inbox-Einstellungen (`InboxSettings.vue`): ein Abschnitt zur Zeit, linierte Zeilen, Bedienelement rechts.
+
+- Clickdummy: [`prototype/einstellungen-neu/`](../prototype/einstellungen-neu/README.md), Ticket [83](../issues/83-clickdummy-einstellungen-neu.md).
+- Vorgänger: [Ribbon und Seitenleiste](seitenleiste.md), Entscheidungen 15 bis 28.
+
+## Entscheidungen
+
+1. **Gruppen nach Thema, Inbox als eigene Gruppe** (2026-12-18, Produktverantwortlicher): Die Seite bleibt nach Thema gegliedert. Die Inbox wird eine eigene Gruppe mit ihren Abschnitten als Unterpunkten. Der Einstellungsreiter der Inbox führt dorthin. Ersetzt den Verweis auf die Inbox in Entscheidung 24 von [seitenleiste](seitenleiste.md).
+2. **Geltung als Wort an der Zeile** (2026-12-18, Produktverantwortlicher): Ob eine Einstellung für alle Ordner oder nur für den geöffneten gilt, steht als festes Wort an ihrer Zeile („Alle Ordner“, „Dieser Ordner“), nicht als Satz. Ersetzt die Trennung durch Überschriften in Entscheidung 25.
+3. **Ein Abschnitt zur Zeit** (2026-12-18, Produktverantwortlicher): Der Hauptbereich zeigt genau einen Abschnitt. Die Gliederung in der Seitenleiste ist die Navigation, zweistufig für die Unterpunkte der Inbox. Ist die Seitenleiste eingeklappt oder das Fenster schmal, ersetzt ein Auswahlfeld oben die Gliederung. Ersetzt die Beobachtung beim Rollen aus Entscheidung 26.
+4. **Überall sofort speichern** (2026-12-18, Produktverantwortlicher): Jede Einstellung gilt sofort, auch bei den Anbietern; der Knopf „Speichern“ und der Entwurf entfallen. Wer einen Anbieter abschaltet, bestätigt in der Zeile. Ersetzt Entscheidung 28 zum Entwurf und „gespeichert wie im Dialog“ aus Entscheidung 19.
+5. **Autopilot und Workflow als Abschnitte** (2026-12-18, Produktverantwortlicher): Die Einstellungen des Autopiloten und „Workflow konfigurieren“ stehen als eigene Abschnitte auf der Seite statt als Verweise auf Dialoge. Ersetzt den Rest von Entscheidung 24.
+6. **Inbox aufräumen** (2026-12-18, Produktverantwortlicher): In den Abschnitten der Inbox entfallen Pausieren und Notstopp (sie gehören zum Zustand der Inbox, nicht zu ihren Einstellungen), doppelte Abschnitte, die Breitenregler (Zustand, Entscheidung 15) und Bernstein für „Unbekannt“. Die Oberfläche sagt „Ordner“ statt „Umgebung“.
+7. **Suche und Strg/Cmd+,** (2026-12-18, Produktverantwortlicher): Über der Gliederung steht ein Filterfeld; es findet Einstellungen nach ihrer Beschriftung und springt zu Abschnitt und Zeile. Strg+, (macOS Cmd+,) öffnet die Seite. Ausnahme von Entscheidung 16, weil das Kürzel die Konvention der Systeme ist.
+8. **Keine Hinweissätze** (2026-12-18, Produktverantwortlicher): Die Seite zeigt Beschriftungen, Zustandswörter und Aktionen. Erklärende Sätze unter Feldern entfallen.
+
+## Offen
+
+- **Anbieter teilen:** Die Critique schlägt vor, Anbieter in „Anbieter“ (Vorgaben, Installationen, Regeln) und „Verbindungen und Diagnose“ (CLI-Status, Programmpfad, Chat-Verbindungen, Diagnose) zu teilen. Der Clickdummy zeigt es; entschieden ist es nicht.
+- **Ribbon in Allgemein:** „Bereiche in der Leiste“ heißt „Ribbon“ und steht als Unterabschnitt in Allgemein, mit Sichtbarkeit und Reihenfolge je Bereich. So bleibt die Gliederung bei sieben Gruppen. Der Clickdummy zeigt es; entschieden ist es nicht.
+- **Workflow auf der Seite:** Der Editor für Spalten, Zuordnung und Vorlagen ist groß. Der Clickdummy zeigt Basisordner und Spalten nur zum Lesen und öffnet zum Bearbeiten noch den Dialog.
+- Wohin Pausieren und Notstopp der Inbox ziehen (Kopfzeile der Inbox, Titelzeile, Tray), entscheidet die Inbox.

@@ -1,0 +1,101 @@
+/**
+ * Neue Texte des Clickdummys app-rahmen/83, Deutsch und Englisch. Beim Bau ziehen sie in den Katalog
+ * (`src/shared/i18n/<sprache>/settings-page.ts`); bis dahin wählt `words()` nach der Sprache der App.
+ * Was der Katalog schon hat, kommt aus dem Katalog.
+ */
+import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
+
+const de = {
+  groups: {
+    general: 'Allgemein',
+    documents: 'Dokumente',
+    providers: 'Anbieter',
+    inbox: 'Inbox',
+    autopilot: 'Autopilot',
+    workflow: 'Workflow',
+    extensions: 'Erweiterungen'
+  },
+  sections: {
+    general: 'Allgemein',
+    documents: 'Dokumente',
+    providers: 'Vorgaben',
+    connections: 'Verbindungen und Diagnose',
+    'inbox-messages': 'Nachrichten',
+    'inbox-limits': 'Ausführung',
+    'inbox-rights': 'Kommunikation',
+    'inbox-alerts': 'Benachrichtigungen',
+    'inbox-mcp': 'Verbindungen',
+    'inbox-files': 'Dateien',
+    'inbox-diagnosis': 'Diagnose',
+    autopilot: 'Autopilot',
+    workflow: 'Workflow',
+    extensions: 'Erweiterungen'
+  },
+  /** Die Geltung als Wort an der Zeile (Entscheidung 2). */
+  folderScope: 'Dieser Ordner',
+  filter: 'Einstellungen filtern',
+  noHits: 'Keine Einstellung',
+  section: 'Abschnitt',
+  closeButton: 'Fenster schließen',
+  closeButtons: { tray: 'In den Tray', quit: 'App beenden' },
+  trayMissing: 'Kein Tray',
+  ribbon: 'Ribbon',
+  moveUp: (name: string) => `${name} nach oben`,
+  moveDown: (name: string) => `${name} nach unten`,
+  resetReader: 'Lesedarstellung zurücksetzen',
+  saved: 'Gespeichert',
+  density: 'Dichte',
+  workflowBase: 'Basisordner',
+  workflowColumns: 'Spalten',
+  edit: 'Bearbeiten',
+  noLimit: 'Ohne Grenze'
+}
+
+const en: typeof de = {
+  groups: {
+    general: 'General',
+    documents: 'Documents',
+    providers: 'Providers',
+    inbox: 'Inbox',
+    autopilot: 'Autopilot',
+    workflow: 'Workflow',
+    extensions: 'Extensions'
+  },
+  sections: {
+    general: 'General',
+    documents: 'Documents',
+    providers: 'Defaults',
+    connections: 'Connections and diagnosis',
+    'inbox-messages': 'Messages',
+    'inbox-limits': 'Execution',
+    'inbox-rights': 'Communication',
+    'inbox-alerts': 'Notifications',
+    'inbox-mcp': 'Connections',
+    'inbox-files': 'Files',
+    'inbox-diagnosis': 'Diagnosis',
+    autopilot: 'Autopilot',
+    workflow: 'Workflow',
+    extensions: 'Extensions'
+  },
+  folderScope: 'This folder',
+  filter: 'Filter settings',
+  noHits: 'No setting',
+  section: 'Section',
+  closeButton: 'Closing the window',
+  closeButtons: { tray: 'Hide in tray', quit: 'Quit the app' },
+  trayMissing: 'No tray',
+  ribbon: 'Ribbon',
+  moveUp: (name: string) => `Move ${name} up`,
+  moveDown: (name: string) => `Move ${name} down`,
+  resetReader: 'Reset reading view',
+  saved: 'Saved',
+  density: 'Density',
+  workflowBase: 'Base folder',
+  workflowColumns: 'Columns',
+  edit: 'Edit',
+  noLimit: 'No limit'
+}
+
+export type Words = typeof de
+
+export const words = (): Words => (currentLanguage() === 'en' ? en : de)
