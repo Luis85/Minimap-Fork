@@ -13,7 +13,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
  * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
- * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58) hängen weitere Schritte an.
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58), technische Fakten (62) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -109,14 +109,25 @@ export const SCHEMA_STEPS: SchemaSteps = [
   ],
   // Ticket 64: Ableitungen je Stand außerhalb von Revisionen und Einträgen. `origin` ist die Herkunft
   // als JSON, NULL oder unlesbar heißt unklar; `released` die Freigabe eines redigierten Texts mit
-  // dessen Prüfsumme. Steht hinter 62 (Ereignisse) als letzter Schritt.
+  // dessen Prüfsumme. Steht an Stelle 10, hinter 63 (9).
   [
     'CREATE TABLE derivations(derivationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,text TEXT NOT NULL,origin TEXT,parent TEXT,released TEXT,created INTEGER NOT NULL) STRICT',
     'CREATE INDEX derivations_by_context ON derivations(contextId)'
   ],
+  // Ticket 62: technische Fakten außerhalb der Revisionen. `run_targets` hält das Schreibziel einer
+  // Session zu Beginn eines Laufs fest (`contextId` NULL: ohne Ziel); `factKey` macht jeden Fakt
+  // einmalig. `state`: applied, held, recorded oder discarded; `revision` nennt, wo er in den Inhalt
+  // kam. `closing_answers` merkt sich je Anlass die Antwort auf einen Abschlussvorschlag. Steht an
+  // Stelle 11, hinter 64 (10).
+  [
+    'CREATE TABLE run_targets(session TEXT NOT NULL,runId TEXT NOT NULL,contextId TEXT REFERENCES contexts,at INTEGER NOT NULL,PRIMARY KEY(session,runId)) STRICT',
+    'CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT',
+    'CREATE INDEX context_facts_by_context ON context_facts(contextId,state)',
+    'CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT'
+  ],
   // Ticket 67: Austauschfassungen je Stand und Arbeitskopie. `base` ist die letzte bestätigte Fassung,
   // `pending` ein Versuch vor dem Schreiben, beide als JSON ohne Text. Die Arbeitskopie ist eine Kennung
-  // ohne Fremdschlüssel. Gehört an Stelle 13, als letzter Schritt hinter 62, 65 und 66.
+  // ohne Fremdschlüssel. Steht an Stelle 12, als letzter Schritt hinter 62 (11).
   [
     'CREATE TABLE exchanges(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,base TEXT,pending TEXT,updated INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT'
   ]

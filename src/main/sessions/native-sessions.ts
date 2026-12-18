@@ -21,6 +21,7 @@ import { nativeOverview } from './native-overview'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
+import { nativeObservers } from './native-observer'
 import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
@@ -37,6 +38,7 @@ export function createNativeSessions(
   index?: NativeIndex,
   readInventory?: InventoryReader
 ) {
+  const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
   function accessFor(instanceId: NativeSnapshot['providerId']) {
@@ -82,7 +84,8 @@ export function createNativeSessions(
           ownership,
           files,
           index,
-          accessFor(entry.conversation.snapshot.providerId)
+          accessFor(entry.conversation.snapshot.providerId),
+          observers.notify
         )
       )
     loaded = { value }
@@ -297,7 +300,8 @@ export function createNativeSessions(
       ownership,
       files,
       index,
-      accessFor(provider.id)
+      accessFor(provider.id),
+      observers.notify
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)
@@ -370,6 +374,7 @@ export function createNativeSessions(
   }
   return {
     name: 'native.stop',
+    observe: observers.observe,
     review: independentReview(providerFor, files, (root, use, cwd) => !disposed && !!allows?.(root, use, cwd)),
     shutdown,
     stop,

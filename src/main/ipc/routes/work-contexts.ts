@@ -41,6 +41,14 @@ const user = { origin: 'user' } as const
 const owner = { kind: 'user' } as const
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
+/** Im Ordner des Fensters, sonst `no-environment`; auch für die Ereignisse (62). */
+export function windowEnvironment(registry: Pick<WindowRegistry, 'environmentOf'>) {
+  return <T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) => {
+    const environment = registry.environmentOf(sender)?.path
+    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
+  }
+}
+
 export function routeWorkContexts(
   router: AppRouter,
   contexts: WorkContexts,
@@ -49,11 +57,7 @@ export function routeWorkContexts(
 ): Disposable {
   /** Der Zugang des Nutzers; erst beim Aufruf, die Route meldet sich auch ohne Teile an. */
   const own = () => contexts.as(owner)
-  /** Im Ordner des Fensters, sonst `no-environment`. */
-  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
-    const environment = registry.environmentOf(sender)?.path
-    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
-  }
+  const inWindow = windowEnvironment(registry)
   /** Meldet eine geschriebene Revision; Fenster anderer Projekte kennen die ID nicht und übergehen sie. */
   function announce(reply: WorkContextAccess<WorkContext>) {
     if ('value' in reply) {

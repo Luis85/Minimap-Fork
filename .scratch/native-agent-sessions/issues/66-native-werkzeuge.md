@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 66: M15 · Native Werkzeuge und Textübergabe angleichen
 
 **What to build:** Freigegebene Operationen über Anbieteradapter hinter derselben Berechtigungsprüfung verfügbar machen.
@@ -21,3 +25,5 @@ Welle 3 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 9 (4d322cd09 bis 4e52c372a, Merge ab4124505), Prüfung am Ende. Anbieterneutrale Werkzeugschicht `createAgentTools` (list, read, load, suggest, progress, history) nur über `as(recipient)`, Identität aus der Bindung. Kein echter Adapter qualifiziert (Forschung 46): Claude und Codex melden `work-context-tools: unsupported` und bleiben beim Textweg. Noch nicht in compose/all.ts erzeugt (Anschluss mit 69). Offen: Werkzeuglesen ohne Quellverwendung (D14?); vorläufige Zielfreigabe des Textwegs schreibbar.

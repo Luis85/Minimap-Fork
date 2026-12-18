@@ -57,6 +57,7 @@ import {
   redact,
   releaseDerivation
 } from './work-context-derivations'
+import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 
 const text = v.string()
@@ -151,6 +152,11 @@ const handlers: Handlers = {
   'release-derivation': releaseDerivation,
   'use-derivation': derivationUse,
   'discard-derivation': discardDerivation,
+  'note-run': noteRun,
+  'record-fact': recordFact,
+  facts,
+  'settle-held': settleHeld,
+  'answer-closing': answerClosing,
   'exchange-material': exchangeMaterial,
   'begin-exchange': beginExchange,
   'settle-exchange': settleExchange

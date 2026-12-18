@@ -50,6 +50,7 @@ import type { ContributionInput, ContributionResult } from '../../shared/work-co
 import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
+import { eventMethods, type WorkContextEventApi } from './events'
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -84,7 +85,8 @@ interface WorkContextView extends DerivationAccess {
 
 /**
  * Zuordnung von Ständen und Arbeitskopien (Ticket 75) kommt aus `assignments.ts`, Sessions (58) aus
- * `sessions.ts`, Vorschläge (61) aus `suggestions.ts`, Wissensquellen (63) aus `sources.ts`.
+ * `sessions.ts`, Vorschläge (61) aus `suggestions.ts`, Wissensquellen (63) aus `sources.ts`, technische
+ * Ereignisse (62) aus `events.ts`.
  */
 export interface WorkContexts
   extends
@@ -93,6 +95,7 @@ export interface WorkContexts
     WorkContextSuggestions,
     WorkContextSources,
     WorkContextDerivations,
+    WorkContextEventApi,
     WorkContextExchange {
   /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
   gate: ContextGate
@@ -204,12 +207,22 @@ export function createWorkContexts(
     }
   }
   const links = linkMethods(store, files, projectOf)
+  const sessions = sessionLinkMethods(store, projectOf)
+  const events = eventMethods(store, files, projectOf, now)
   return {
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
     ...suggestionMethods(store, projectOf),
-    ...sessionLinkMethods(store, projectOf),
+    ...sessions,
+    ...events,
+    // Ein Sessionwechsel prüft den bisherigen Stand mit derselben Regel wie die Automatik (Ticket 62).
+    attachSession: (environment, id, session, attached, origin) =>
+      events.switching(environment, session.sessionId, id, () =>
+        sessions.attachSession(environment, id, session, attached, origin)
+      ),
+    detachSession: (environment, session) =>
+      events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     gate: contextGate(store, projectOf),
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),

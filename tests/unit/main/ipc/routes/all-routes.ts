@@ -22,6 +22,9 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       appFiles: { file: (name: string) => `/profil/${name}` },
       claudeReady: {},
       opener: {},
+      // Melden sich beim Zusammenbau an (Ticket 62): Mithören an nativen Sessions, Meldung neuer Fakten.
+      nativeSessions: { observe: () => ({ dispose() {} }) },
+      workContexts: { onFacts: () => ({ dispose() {} }) },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

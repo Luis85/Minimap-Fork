@@ -36,7 +36,9 @@ export function capabilities(
       bypass: bypass ? 'confirmed' : 'unsupported',
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
-      'command-approval': approval ? 'confirmed' : 'unconfirmed'
+      'command-approval': approval ? 'confirmed' : 'unconfirmed',
+      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (keine MCP-Server, Forschung 46): Textweg.
+      'work-context-tools': 'unsupported'
     }
   }
 }
