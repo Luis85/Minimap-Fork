@@ -165,9 +165,13 @@ export function nordlicht(define) {
         cwd: project,
         startedAt: Date.now()
       }
-      await writeFile(agentsFile, JSON.stringify([...template, probe]))
-      await waitForRunning([...seeded, finishedSessionId].sort())
-      await restoreAgents()
+      try {
+        await writeFile(agentsFile, JSON.stringify([...template, probe]))
+        await waitForRunning([...seeded, finishedSessionId].sort())
+      } finally {
+        // Auch wenn die Probe ausbleibt: Der nächste Fall beginnt mit agents.json der Vorlage.
+        await restoreAgents()
+      }
       await waitForRunning(seeded)
     }
 
