@@ -62,9 +62,15 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     view.value = { ...view.value, ...change }
   }
 
-  /** Neu beginnen; späte Antworten verwerfen sich selbst. */
+  /** Neu beginnen; späte Antworten verwerfen sich selbst. Die Quelle im Hauptprozess wird freigegeben. */
   function reset(): void {
     next()
+    const held = token
+    if (held) {
+      api.workflowImport.release({ token: held }).catch((error: unknown) => {
+        reportError('Anforderungen importieren: Freigeben', error)
+      })
+    }
     token = undefined
     view.value = emptyImportView()
   }

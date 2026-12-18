@@ -13,7 +13,7 @@ import { ticketTypes, triageStatuses } from '../workflow/model'
 import { importLevels, type ImportMapping } from '../workflow/import/mapping'
 import type { ImportPreview } from '../workflow/import/preview'
 import type { ImportSurvey } from '../workflow/import/survey-model'
-import { event, none, request, schemaOf } from './define'
+import { event, none, nothing, request, schemaOf } from './define'
 import { fileProblemFields } from './values'
 
 /** Höchstens so viele Typen oder Status nimmt eine Zuordnung. */
@@ -176,6 +176,11 @@ export const workflowImport = {
       })
     ])
   }),
+  /**
+   * Gibt die Quelle zum Token frei: Ihre Texte liegen nicht länger im
+   * Hauptprozess. Der Dialog ruft das beim Schließen; ein fremdes Token ändert nichts.
+   */
+  release: request('workflow-import.release', { in: v.object({ token }), out: nothing }),
   /** Fortschritt eines Laufs: `done` von `total` Dateien (`spec.md` und Tickets) erledigt. */
   progress: event('workflow-import.progress', v.object({ token: v.string(), done: v.number(), total: v.number() }))
 }

@@ -151,6 +151,12 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       const planned = await planFor(selection, mapping)
       return 'reason' in planned ? planned : selection.planned.preview(planned.args)
     },
+    release: ({ token }, sender) => {
+      const window = selections.find(scopeOf(sender))
+      if (window?.current?.token !== token) return
+      window.current.planned.release()
+      window.current = undefined
+    },
     run: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }

@@ -262,4 +262,22 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     const epicLines = specs.flatMap((text) => text.split('\n').filter((line) => line.startsWith('epic:')))
     expect(new Set(epicLines)).toEqual(new Set(['epic: "ausleihe-digital"']))
   })
+
+  it('release gibt die Texte der Quelle frei; das Token gilt danach nicht mehr', async () => {
+    const s = setup()
+    const { token, mapping } = await chosen(s)
+    expect(s.importPlanner.opened).toBe(1)
+    await s.route.call(workflowImport.release, { token: 'fremd' }, s.page)
+    expect(s.importPlanner.opened).toBe(1)
+    await s.route.call(workflowImport.release, { token }, s.page)
+    expect(s.importPlanner.opened).toBe(0)
+    expect(await s.route.call(workflowImport.preview, { token, mapping }, s.page)).toEqual({ reason: 'unknown-token' })
+  })
+
+  it('eine neue Wahl gibt die vorige Quelle frei', async () => {
+    const s = setup()
+    await chosen(s)
+    await chosen(s)
+    expect(s.importPlanner).toMatchObject({ opened: 1, released: 1 })
+  })
 })

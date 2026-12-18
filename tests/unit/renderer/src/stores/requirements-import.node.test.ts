@@ -188,4 +188,14 @@ describe('Zuordnung je Ordner merken (Spec Entscheidung 11)', () => {
       statuses: { Done: 'wontfix' }
     })
   })
+
+  it('beim Schließen (reset) gibt der Store die Quelle im Hauptprozess frei', async () => {
+    const store = useRequirementsImportStore()
+    await store.choose()
+    store.reset()
+    expect(api.workflowImport.release).toHaveBeenCalledWith({ token: 't1' })
+    api.workflowImport.release.mockClear()
+    store.reset()
+    expect(api.workflowImport.release).not.toHaveBeenCalled()
+  })
 })
