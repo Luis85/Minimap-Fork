@@ -19,8 +19,7 @@ const MAX_FOLDERS = 300
 /** So viele Treffer meldet sie höchstens. */
 const MAX_FOUND = 20
 
-const SKIP = new Set(['node_modules'])
-const skipped = (name: string): boolean => name.startsWith('.') || SKIP.has(name)
+const skipped = (name: string): boolean => name.startsWith('.') || name === 'node_modules'
 
 /** Die Pfade der `DESIGN.md`-Dateien, Ordner für Ordner, flache zuerst. */
 async function designPaths(files: EnvironmentFiles, environment: AbsolutePath): Promise<EntryPath[]> {
