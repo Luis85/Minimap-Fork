@@ -14,7 +14,7 @@ Verschwindet ein Ordner zwischen Auflösen und Lesen, protokolliert der Explorer
 
 `missing` ist ein erwarteter Grund: kein Eintrag der Stufe `error`, der Ordner verschwindet still aus dem Baum.
 
-Gefunden mit der Fehlerregel der E2E-Journeys ([testing/114](../../testing/issues/114-unerwartete-main-fehler-lassen-journey-scheitern.md)); aufgetreten unter macOS im Flake-Lauf 50009872152.
+Gefunden mit der Fehlerregel der E2E-Journeys ([testarchitektur/75](../../testarchitektur/issues/75-unerwartete-fehler-lassen-journey-scheitern.md)); aufgetreten unter macOS im Flake-Lauf 50009872152.
 
 ## Abnahmekriterien
 

@@ -1,11 +1,11 @@
 // Protokolle aus Haupt- und Renderer-Prozess in die Ausgabe des Laufs und in die Fehler des laufenden Falls
-// (testing/114); aus harness.mjs herausgezogen.
+// (testarchitektur/75); aus harness.mjs herausgezogen.
 import { appendFileSync } from 'node:fs'
 import { recordMainLine, recordPageError, recordRendererLine } from './logged-errors.mjs'
 
 /**
  * Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`) und sammelt die
- * Fehler für den laufenden Fall (support/logged-errors.mjs, testing/114).
+ * Fehler für den laufenden Fall (support/logged-errors.mjs, testarchitektur/75).
  */
 export function forwardLogs(app) {
   /** @param {'main' | 'renderer'} source @param {import('@playwright/test').ConsoleMessage} message @param {string} level */

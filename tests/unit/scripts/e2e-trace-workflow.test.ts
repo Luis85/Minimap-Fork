@@ -1,4 +1,4 @@
-// Der Trace in der CI (testing/112): Vorgabe `wiederholung` (erster Durchgang ohne Trace, rote Fälle einzeln mit),
+// Der Trace in der CI (testarchitektur/73): Vorgabe `wiederholung` (erster Durchgang ohne Trace, rote Fälle einzeln mit),
 // von Hand `an` oder `aus`. electron-e2e.yml reicht die Eingabe `trace` an electron-e2e-plattform.yml durch, die
 // daraus MINIMAP_E2E_TRACE setzt. Der Flake-Lauf zählt Durchgänge und wiederholt nicht.
 import { readFileSync } from 'node:fs'

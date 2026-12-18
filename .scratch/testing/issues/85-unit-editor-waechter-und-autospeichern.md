@@ -47,8 +47,8 @@ Offene Kriterien: E2E-Fälle entfernen (Koordinator), `npm run check` (Typecheck
 
 **Koordinator (2026-12-08):** Dass der Schalter „Automatisch speichern“ aus dem Hauptprozess im Store ankommt (`editing.follow()`), prüft jetzt `stores/editing.follow.test.ts`.
 
-- 2026-12-18, Prüfung gegen ADR 0022 (testing/113): Alle Kriterien sind erledigt. Empfehlung: **schließen**.
+- 2026-12-18, Prüfung gegen ADR 0022 (testarchitektur/74): Alle Kriterien sind erledigt. Empfehlung: **schließen**.
   - Erledigt: Die Unit-Tests stehen unter `tests/unit/renderer/src/stores/editing.node.test.ts`, `terminals.editing.test.ts`, `editing.follow.test.ts` (alle im Ordner `stores/`) vorhanden. `src/main/auto-save.ts` und sein Test gibt es nicht mehr: app-rahmen/50 (2026-12-10) hat die Schalter in ein Schema für Einstellungen gezogen; `tests/unit/main/settings/settings.test.ts` prüft `autoSave` dort (gelesen: ein ungültiger Wert fällt auf `false`). Dass der Schalter im Store ankommt, prüft `editing.follow.test.ts`. Die sechs entfernten E2E-Fälle (4433, 4454, 4493, 4745, 4775, 4804) fehlen in der Suite.
   - 4398 („Esc fragt, Abbrechen lässt alles“): Das Kriterium „geht im Bearbeiten-Smoke auf (Ticket 99)“ ist ohne testing/99 erfüllt. testing/46 (Zeile 11-e) hat den Fall zur Journey gemacht: `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/datei-aendern-und-speichern.e2e.mjs`, „Die Änderung steht nach „Speichern“ in der Datei, auch über die Rückfrage beim Verlassen“ (Schritte „Esc fragt nach den ungespeicherten Änderungen“, „„Speichern“ führt zurück ins Raster“, „Die Datei hat auch das „!““). Die Datei habe ich gelesen.
   - Rest: keiner. Hinweis „Das Speichern ist fehlgeschlagen“ (FilePreview): `tests/unit/renderer/src/components/preview/FilePreview.test.ts` prüft das Banner. Der Verweis „Ticket 56“ in den Kommentaren oben ist veraltet; testing/56 ist heute Job 13 (Änderungen nachvollziehen).
-- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen.
+- 2026-12-18, Nutzer (über testarchitektur/74): Geschlossen wie empfohlen.

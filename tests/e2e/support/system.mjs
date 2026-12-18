@@ -68,7 +68,7 @@ export async function pinFolder({ parent, inside }) {
 
 /**
  * Wartet, bis das Schließen des letzten Fensters gewirkt hat wie ohne Tray, und startet die App neu (app-rahmen/80,
- * testing/107). Unter Windows und Linux endet dann der Hauptprozess. Unter macOS bleibt die App ohne Fenster im
+ * testarchitektur/68). Unter Windows und Linux endet dann der Hauptprozess. Unter macOS bleibt die App ohne Fenster im
  * Dock (`quitsWhenAllClosed`, geprüft in `tests/unit/main/app/window-lifecycle.test.ts`): Der Treiber wartet, bis
  * kein Fenster mehr offen ist, während der Hauptprozess weiter antwortet, und beendet sie dann selbst.
  */

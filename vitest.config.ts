@@ -234,7 +234,7 @@ export default defineConfig({
         // Untergrenze für den übertragbaren Kern (quality/31). Stand 8.12.: shared 87,5 %
         // Anweisungen und 86,0 % Zweige, main/ports 87,5 % und 90,0 %. Die Schwellen liegen darunter,
         // damit die Abdeckung nur durch Tests, nicht durch Zufall unter die Grenze fällt.
-        // Nicht in einem Teil (`--shard`, `npm run test:shard`, testing/111): Er misst nur seinen Ausschnitt und läge
+        // Nicht in einem Teil (`--shard`, `npm run test:shard`, testarchitektur/72): Er misst nur seinen Ausschnitt und läge
         // unter jeder Schwelle. Die Schwellen prüft der Lauf, der die Teile zusammenführt (`npm run test:merge`).
         ...(shard
           ? {}

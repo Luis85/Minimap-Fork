@@ -1,4 +1,4 @@
-// Auswertung eines roten CI-Laufs für `npm run ci:fehler` (testing/112): Ziel, Läufe, rote Jobs,
+// Auswertung eines roten CI-Laufs für `npm run ci:fehler` (testarchitektur/73): Ziel, Läufe, rote Jobs,
 // Diagnose-Artefakte und gescheiterte Fälle aus dem JSON-Bericht von Playwright.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'

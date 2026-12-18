@@ -33,7 +33,7 @@ export default defineConfig({
   testMatch: specs,
   ...(grep ? { grep } : {}),
   // Fälle mit `@nur-windows` gibt es auf anderen Systemen nicht: Sie stehen dort nicht in der Fallliste, gegen die
-  // run.mjs den Lauf prüft, statt als übersprungen den Lauf scheitern zu lassen (testing/108).
+  // run.mjs den Lauf prüft, statt als übersprungen den Lauf scheitern zu lassen (testarchitektur/69).
   ...(process.platform === 'win32' ? {} : { grepInvert: /@nur-windows/ }),
   // Eine App, ein Fenster vorn: Die Fälle laufen nacheinander in einem Worker.
   workers: 1,

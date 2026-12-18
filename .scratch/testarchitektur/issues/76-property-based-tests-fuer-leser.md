@@ -3,7 +3,7 @@ description: "Lohnen sich Property-based Tests mit fast-check für die Leser fre
 stage: verify
 ---
 
-# 115: Property-based Tests für Leser fremder Daten
+# 76: Property-based Tests für Leser fremder Daten
 
 **What to build:** Für zwei Leser fremder oder gespeicherter Daten ist ausprobiert, ob Property-based Tests mit `fast-check` Fehler finden, die die Beispieltests nicht finden; daraus folgt eine Regel für den Skill `testing` oder die Entscheidung dagegen.
 

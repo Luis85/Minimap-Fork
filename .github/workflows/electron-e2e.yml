@@ -28,7 +28,7 @@ on:
         type: choice
         options: [linux, alle]
         default: linux
-      # Playwright-Trace je Fall (testing/112): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
+      # Playwright-Trace je Fall (testarchitektur/73): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
       # rote Fälle einzeln mit Trace), `an` schon im ersten Durchgang, `aus` nie, etwa zum Messen der Mehrzeit.
       trace:
         description: wiederholung, an oder aus (Playwright-Trace je Fall)
@@ -41,7 +41,7 @@ permissions:
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
 # ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts. Von Hand mit verschiedenem Trace
-# gestartete Läufe haben je eine eigene Gruppe: Sie laufen zum Vergleich nebeneinander (testing/112).
+# gestartete Läufe haben je eine eigene Gruppe: Sie laufen zum Vergleich nebeneinander (testarchitektur/73).
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}${{ inputs.trace && format('-{0}', inputs.trace) || '' }}
   cancel-in-progress: true
@@ -141,7 +141,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Zeiten je Spec-Datei nachziehen (testing/109): Nachts, nach dem grünen Linux-Strang, bildet der Job aus den Berichten
+  # Zeiten je Spec-Datei nachziehen (testarchitektur/70): Nachts, nach dem grünen Linux-Strang, bildet der Job aus den Berichten
   # der drei Teile (`fake-<i>-result.json` in ihren Diagnose-Artefakten) neue Zeiten, je Datei der Median aus alter Zeit
   # und neuer Messung. Verschiebt sich ein Teil der CI um mehr als 10 % (SHIFT_LIMIT in scripts/lib/e2e-plan.mjs),
   # meldet er das als GitHub-Issue mit dem Label `e2e-zeiten` (ein offenes bekommt einen Kommentar); übernommen werden

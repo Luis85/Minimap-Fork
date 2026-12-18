@@ -1,11 +1,11 @@
-// Messung für `--affected` (testing/110), nur mit MINIMAP_E2E_IMPACT=1: Hauptprozess und Fenster zählen von
+// Messung für `--affected` (testarchitektur/71), nur mit MINIMAP_E2E_IMPACT=1: Hauptprozess und Fenster zählen von
 // ihrem ersten Skript an, welche Funktionen laufen (V8 Precise Coverage). Der Hauptprozess über `node:inspector`
 // im eigenen Prozess, jedes Fenster über `webContents.debugger`, angehängt, bevor es lädt (V8 stellt die Messung
 // auch nach einem Wechsel des Renderer-Prozesses wieder her). Das Gerüst holt die Zahlen über
 // `globalThis.__minimapImpact` ab (tests/e2e/support/impact.mjs); jedes Abholen setzt die Zähler zurück.
 // Antwortet der Hauptprozess oder ein offenes Fenster beim Abholen nicht, zählt `lost`, und das Gerüst behandelt
 // die Spec-Datei als ungemessen. Ein Fenster, das zwischen zwei Abholungen schließt, nimmt seine letzten Zahlen
-// mit: Beim Schließen antwortet es nicht mehr („target closed while handling command“, gemessen in testing/110).
+// mit: Beim Schließen antwortet es nicht mehr („target closed while handling command“, gemessen in testarchitektur/71).
 // Muss in main.ts vor allen anderen Modulen stehen.
 import { app, type WebContents } from 'electron'
 import { Session } from 'node:inspector'

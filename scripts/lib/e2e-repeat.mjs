@@ -1,4 +1,4 @@
-// Die Wiederholung mit Trace (testing/112): Mit `MINIMAP_E2E_TRACE=wiederholung` (Vorgabe in der CI,
+// Die Wiederholung mit Trace (testarchitektur/73): Mit `MINIMAP_E2E_TRACE=wiederholung` (Vorgabe in der CI,
 // .github/workflows/electron-e2e-plattform.yml) fährt tests/e2e/run.mjs den ersten Durchgang einer Stufe ohne Trace
 // (er kostete in der Fake-Stufe 12 % Fallzeit); scheitern Fälle, läuft jeder danach einzeln noch einmal mit Trace,
 // nur zur Diagnose. `retries` bleibt 0: Die Wiederholung macht den Lauf nie grün. Ein Fall, der einzeln besteht,

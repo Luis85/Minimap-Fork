@@ -1,4 +1,4 @@
-// Der Workflow, der rote Nachtläufe als Issue meldet (.github/workflows/nachtlauf-melden.yml, testing/105).
+// Der Workflow, der rote Nachtläufe als Issue meldet (.github/workflows/nachtlauf-melden.yml, testarchitektur/66).
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import * as v from 'valibot'

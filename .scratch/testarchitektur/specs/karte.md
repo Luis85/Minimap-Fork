@@ -261,16 +261,16 @@ Offene Tickets, die jetzt in diesem Baustein stehen.
 - `testarchitektur/36` — CRAP: Komponententests für Terminal-Kachel und Teiler — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht. (früher `testing/80`)
 - `testarchitektur/37` — CRAP: Komponententests für Umgebung, Wechsel-Panel und Leseansicht — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht. (früher `testing/81`)
 - `testarchitektur/38` — CRAP: Komponententests für Session-Dialog, Einrichtung und Dateisuche — `ready-for-agent` — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht. (früher `testing/82`)
-- `testarchitektur/40` — Dateivorschau und Editor als Komponente prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/86`)
-- `testarchitektur/41` — Explorer und Dateisuche: Hauptprozess und Store mit Vitest prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/87`)
-- `testarchitektur/42` — Explorer und Dateisuche als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/88`)
-- `testarchitektur/43` — Workflow-Board und Ticket-Details als Komponenten prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/90`)
-- `testarchitektur/44` — Workflow-Dialoge und Session-Vorlagen als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/91`)
+- `testarchitektur/40` — Dateivorschau und Editor als Komponente prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/86`)
+- `testarchitektur/41` — Explorer und Dateisuche: Hauptprozess und Store mit Vitest prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/87`)
+- `testarchitektur/42` — Explorer und Dateisuche als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/88`)
+- `testarchitektur/43` — Workflow-Board und Ticket-Details als Komponenten prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/90`)
+- `testarchitektur/44` — Workflow-Dialoge und Session-Vorlagen als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/91`)
 - `testarchitektur/45` — Sessions und Raster: Store und Hauptprozess mit Vitest prüfen — `needs-triage` — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/92`)
-- `testarchitektur/46` — Kacheln, Kopfzeile, Raster und Leseansicht als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/93`)
-- `testarchitektur/47` — Session-Dialoge, Raster-Popup und Teiler als Komponenten prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/94`)
-- `testarchitektur/48` — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/95`)
-- `testarchitektur/49` — Terminal-Logik aus TerminalPane.vue herausziehen und prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/98`)
+- `testarchitektur/46` — Kacheln, Kopfzeile, Raster und Leseansicht als Komponenten prüfen — `ready-for-agent` (umgeschrieben am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/93`)
+- `testarchitektur/47` — Session-Dialoge, Raster-Popup und Teiler als Komponenten prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/94`)
+- `testarchitektur/48` — Fenster und App-Rahmen im Hauptprozess mit Vitest prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/95`)
+- `testarchitektur/49` — Terminal-Logik aus TerminalPane.vue herausziehen und prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert. (früher `testing/98`)
 
 #### E2E-Suite
 
@@ -279,8 +279,8 @@ Offene Tickets, die jetzt in diesem Baustein stehen.
 - `testarchitektur/10` — macOS-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt. (früher `testing/05`)
 - `testarchitektur/11` — E2E unter Linux grün — `ready-for-agent` — passt, weil es die E2E auf einem System grün macht oder abnimmt. (früher `testing/06`)
 - `testarchitektur/12` — Linux-Abnahme in einer Sitzung — `ready-for-human` — passt, weil es die E2E auf einem System grün macht oder abnimmt. (früher `testing/07`)
-- `testarchitektur/39` — E2E-Fälle streichen, die Unit-Tests schon ganz prüfen — `resolved` (geschlossen am 18. Dezember 2026, testing/113) — passt, weil es den Umfang der E2E-Suite verkleinert. (früher `testing/84`)
-- `testarchitektur/50` — E2E-Suite auf den Smoke-Satz verschlanken — `wontfix` (geschlossen am 18. Dezember 2026, testing/113: ADR 0022 gilt) — passt, weil es den Umfang der E2E-Suite verkleinert. (früher `testing/99`)
+- `testarchitektur/39` — E2E-Fälle streichen, die Unit-Tests schon ganz prüfen — `resolved` (geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es den Umfang der E2E-Suite verkleinert. (früher `testing/84`)
+- `testarchitektur/50` — E2E-Suite auf den Smoke-Satz verschlanken — `wontfix` (geschlossen am 18. Dezember 2026, testarchitektur/74: ADR 0022 gilt) — passt, weil es den Umfang der E2E-Suite verkleinert. (früher `testing/99`)
 - `testarchitektur/51` — E2E: Umgebungsfenster zwischen Fällen behalten und neu laden — `needs-triage` — passt, weil es Stufen, Gerüst oder Treiber der E2E-Suite betrifft. (früher `testing/101`)
 
 #### Schwankende und rote Tests
@@ -303,6 +303,21 @@ Offene Tickets, die jetzt in diesem Baustein stehen.
 - `testarchitektur/62` — E2E „zeigt das Terminal erst, wenn sein Bild steht“ findet die Start-Schritte nicht — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst. (früher `terminal/22`)
 - `testarchitektur/63` — Parallele Änderung im Test ohne Rennen — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst. (früher `workflow-board/22`)
 - `testarchitektur/64` — E2E „legt Feature und Ticket an …“ läuft bei schmalem Fenster in den Timeout — `needs-triage` — passt, weil es ein schwankender oder roter Test ist; Ursache liegt oft im Testgerüst. (früher `workflow-board/45`)
+- `testarchitektur/65` — E2E bei jedem Push, lokale Schleife ohne schwere Läufe — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/104`)
+- `testarchitektur/66` — Roter Nachtlauf legt ein Ticket an — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/105`)
+- `testarchitektur/67` — Rauchtest im Browser scheitert unter Linux dauerhaft — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/106`)
+- `testarchitektur/68` — „Knopf Schließen“ scheitert nachts unter macOS — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/107`)
+- `testarchitektur/69` — Mindestzahl der E2E durch die Fallliste ersetzen — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/108`)
+- `testarchitektur/70` — Laufzeiten der E2E automatisch nachziehen — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/109`)
+- `testarchitektur/71` — Zuordnung für `--affected` aus Daten erzeugen — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/110`)
+- `testarchitektur/72` — Unit-Tests in der CI auf Teile verteilen — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/111`)
+- `testarchitektur/73` — Traces und Fehler eines CI-Laufs für Agenten lesbar — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/112`)
+- `testarchitektur/74` — Alte E2E-Tickets gegen ADR 0022 prüfen — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/113`)
+- `testarchitektur/75` — Unerwartete Fehler des Hauptprozesses lassen die Journey scheitern — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/114`)
+- `testarchitektur/76` — Property-based Tests für Leser fremder Daten — `ready-for-agent` (Prüfspalte) — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/115`)
+- `testarchitektur/77` — Lärm in den E2E-Protokollen außerhalb der Fehlerregel — `needs-triage` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/116`)
+- `testarchitektur/78` — WebKit verliert unter Linux den Fokus nach Esc in der großen Tabelle — `needs-triage` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/117`)
+- `testarchitektur/79` — Kosten der E2E im Entwurf an drei Pull Requests messen — `ready-for-agent` — aus dem Review der Testsuite vom 18. Dezember 2026 (PR #108). (früher `testing/118`)
 
 ### In der Prüfspalte (bleibt)
 
@@ -361,10 +376,10 @@ Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlo
 - `testing/102` — Tests der Oberfläche: ein Stil, gemeinsame Bausteine — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
 - `testing/103` — Mutationstests mit Stryker, von Hand — `ready-for-agent` (Spalte `verify`) — passt, weil es Ort, Stil oder Fristen der Unit-Tests betrifft.
 - `testing/75` — CRAP: Komponententests für Datei-Explorer und Vorschau — `ready-for-agent` (Spalte `verify`) — passt, weil es Tests für eine CRAP-Schwelle von fallow nachzieht.
-- `testing/85` — Editor-Wächter und automatisches Speichern mit Vitest prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/89` — Workflow-Board im Hauptprozess mit Vitest prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/96` — Startseite und Sprache als Komponenten prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
-- `testing/97` — Projekt einrichten ohne E2E prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testing/113) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testing/85` — Editor-Wächter und automatisches Speichern mit Vitest prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testing/89` — Workflow-Board im Hauptprozess mit Vitest prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testing/96` — Startseite und Sprache als Komponenten prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
+- `testing/97` — Projekt einrichten ohne E2E prüfen — `resolved` (Spalte `verify`; geschlossen am 18. Dezember 2026, testarchitektur/74) — passt, weil es Prüfungen aus der E2E in Unit- oder Komponententests verlagert.
 
 #### E2E-Suite
 

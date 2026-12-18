@@ -59,7 +59,7 @@ export function useStartState({ ignoreChats = false } = {}) {
   test.afterEach(async () => {
     // Erst agents.json, und warten, bis der Hauptprozess es gelesen hat; danach erst die Pfade aus `extra`: Fiele der
     // Archiveintrag einer laufenden Session vorher (Autopilot), hinge sich das Fenster an sie an, während agents.json
-    // schon zurückgesetzt ist, und der Hauptprozess protokollierte „Keine kurze ID“ (testing/114).
+    // schon zurückgesetzt ist, und der Hauptprozess protokollierte „Keine kurze ID“ (testarchitektur/75).
     await restoreAgents()
     await onlySeededRunning()
     await state.files.cleanup()

@@ -1,4 +1,4 @@
-// Übernimmt die E2E-Zeiten aus CI-Läufen nach tests/e2e/timings.json (testing/109):
+// Übernimmt die E2E-Zeiten aus CI-Läufen nach tests/e2e/timings.json (testarchitektur/70):
 //   npm run e2e:zeiten -- <lauf-id|link> [<lauf-id|link> …] [--fresh] [--repo=<besitzer>/<repo>]
 // Den Lauf nennt das Issue mit dem Label `e2e-zeiten`, das der Nachtlauf bei einer Verschiebung der Teile anlegt
 // (scripts/nachtlauf/zeiten-melden.mjs). Das Skript lädt je Lauf die Diagnose-Artefakte der Linux-Teile

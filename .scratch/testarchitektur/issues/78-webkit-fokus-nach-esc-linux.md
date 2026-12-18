@@ -1,4 +1,4 @@
-# 117: WebKit verliert unter Linux den Fokus nach Esc in der großen Tabelle
+# 78: WebKit verliert unter Linux den Fokus nach Esc in der großen Tabelle
 
 **What to build:** Die Ursache des Fokusverlusts im Web-Smoke unter WebKit/Linux ist geklärt, und Linux fährt die Web-Gruppe im Flake-Lauf wieder mit.
 
@@ -6,7 +6,7 @@
 
 **Status:** needs-triage
 
-[testing/106](106-rauchtest-im-browser-scheitert-unter-linux.md) nahm Linux aus der Web-Gruppe des Flake-Laufs (`flakes.yml`, `groups: fake`), weil der Fokus nach Esc in der großen Tabellenansicht unter WebKit/Linux verloren geht; die Ursache blieb offen. Die breitere Linux-Schrift (`.split-tools` 68 px statt 40) ist geklärt und behoben.
+[testarchitektur/67](67-rauchtest-im-browser-scheitert-unter-linux.md) nahm Linux aus der Web-Gruppe des Flake-Laufs (`flakes.yml`, `groups: fake`), weil der Fokus nach Esc in der großen Tabellenansicht unter WebKit/Linux verloren geht; die Ursache blieb offen. Die breitere Linux-Schrift (`.split-tools` 68 px statt 40) ist geklärt und behoben.
 
 ## Abnahmekriterien
 

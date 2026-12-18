@@ -1,4 +1,4 @@
-// Neue E2E-Zeiten als GitHub-Issue statt als Pull Request (testing/109): Der Nachtlauf meldet eine Verschiebung der
+// Neue E2E-Zeiten als GitHub-Issue statt als Pull Request (testarchitektur/70): Der Nachtlauf meldet eine Verschiebung der
 // Teile über SHIFT_LIMIT (scripts/nachtlauf/zeiten-melden.mjs), `npm run e2e:zeiten -- <lauf-id> …`
 // (scripts/dev/e2e-zeiten.mjs) schreibt die Zeiten dieser Läufe lokal nach tests/e2e/timings.json.
 // Pur und ohne Abhängigkeiten: Der Job im Workflow hat nur Node, kein npm ci.
@@ -78,7 +78,7 @@ function report({ before, after, shift }, run) {
     return `| ${index + 1} | ${old} s | ${seconds} s | ${change(old, seconds)} |`
   })
   return [
-    `Der Nachtlauf ${run.url} verschiebt einen Teil der Fake-Stufe um ${shift} % (testing/109). Teile nach bisheriger und nach neuer Teilung, beide in den neuen Zeiten:`,
+    `Der Nachtlauf ${run.url} verschiebt einen Teil der Fake-Stufe um ${shift} % (testarchitektur/70). Teile nach bisheriger und nach neuer Teilung, beide in den neuen Zeiten:`,
     '',
     '| Teil | bisher | neu | Änderung |',
     '| --- | --- | --- | --- |',

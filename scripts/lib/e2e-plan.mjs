@@ -138,7 +138,7 @@ export function timedShard(specs, timings, index, total) {
   return chunks[index - 1]?.files ?? []
 }
 
-/** Ab dieser Verschiebung eines Teils schlägt der Nachtlauf neue Zeiten vor (testing/109). */
+/** Ab dieser Verschiebung eines Teils schlägt der Nachtlauf neue Zeiten vor (testarchitektur/70). */
 export const SHIFT_LIMIT = 0.1
 
 /**

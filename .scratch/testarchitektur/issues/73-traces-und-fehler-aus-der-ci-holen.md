@@ -1,4 +1,8 @@
-# 112: Traces und Fehler eines CI-Laufs für Agenten lesbar
+---
+stage: verify
+---
+
+# 73: Traces und Fehler eines CI-Laufs für Agenten lesbar
 
 **What to build:** Ein gescheiterter E2E-Fall hinterlässt einen Playwright-Trace, und ein Befehl holt zu einem Pull Request oder Lauf die gescheiterten Fälle mit Meldung, `error-context.md` und Trace auf den Rechner.
 
@@ -26,3 +30,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 - 2026-12-18, abgehakt: Kriterien 1, 3, 4 von 4. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
 - 2026-12-18, Nutzer: Erst messen (ein Fake-Lauf in der CI mit und ohne Trace), dann entscheiden.
 - 2026-12-18, Messung (CI, Linux, Stufe `fake`, je ein grüner Lauf, Eingabe `trace` aus Commit 106353195): mit Trace (50296411133) gegen ohne (50296417463): Fallzeit 578,5 s gegen 516,0 s (+12,1 %), Schritt „Prüfe Electron“ +10,2 %, längster Teil 217 gegen 206 s (+5,3 %). Entscheidung des Nutzers: In der CI läuft der erste Durchgang ohne Trace, ein roter Fall wird einzeln mit Trace wiederholt, nur zur Diagnose (der Lauf bleibt rot); lokal bleibt der Trace an.
+- 2026-12-18: Umgesetzt nach der Entscheidung: `MINIMAP_E2E_TRACE=wiederholung` als Vorgabe der CI (`scripts/lib/e2e-repeat.mjs`, `tests/e2e/run.mjs`, Commits 78dda39b7, dc4225599); lokal bewiesen mit einem absichtlich roten Fall (erster Durchgang ohne, Wiederholung mit Trace, Lauf rot). Den roten Pfad unter Linux zeigt erst ein roter CI-Lauf. Alle Kriterien erfüllt, in die Prüfspalte.

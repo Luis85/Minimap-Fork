@@ -1,4 +1,4 @@
-// Gescheiterte E2E-Fälle eines CI-Laufs für `npm run ci:fehler` (testing/112, scripts/dev/ci-fehler.mjs):
+// Gescheiterte E2E-Fälle eines CI-Laufs für `npm run ci:fehler` (testarchitektur/73, scripts/dev/ci-fehler.mjs):
 // welches Ziel gemeint ist, welche Läufe und Jobs rot sind, welches Diagnose-Artefakt
 // (`electron-e2e-diagnostics-<system>-<teil>`, .github/workflows/electron-e2e-plattform.yml) zu einem Job gehört
 // und welche Fälle der JSON-Bericht von Playwright (`<stufe>-<teil>-result.json`) als gescheitert führt.
@@ -15,7 +15,7 @@ import { OUTCOME_LABEL, readRepeats } from './e2e-repeat.mjs'
  * @typedef {{ name: string, databaseId: number, conclusion?: string }} JobEntry
  * @typedef {{ file: string, line: number | undefined, title: string, message: string, contexts: string[], traces: string[] }} FailedCase
  * @typedef {{ kind: 'missing' | 'notRun' | 'skipped', path: string }} UnfinishedCase
- * Ein Fall, den das Urteil (`<stufe>-<teil>-verdict.json`, testing/108) als fehlend, nicht gelaufen oder
+ * Ein Fall, den das Urteil (`<stufe>-<teil>-verdict.json`, testarchitektur/69) als fehlend, nicht gelaufen oder
  * übersprungen führt; der Bericht nennt ihn nicht als gescheitert.
  * @typedef {{ path: string, outcome: import('./e2e-repeat.mjs').RepeatOutcome, contexts: string[], traces: string[] }} RepeatedSection
  * Ein Fall, den run.mjs nach dem roten ersten Durchgang einzeln mit Trace wiederholte (scripts/lib/e2e-repeat.mjs).

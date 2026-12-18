@@ -2,7 +2,7 @@
 stage: verify
 ---
 
-# 113: Alte E2E-Tickets gegen ADR 0022 prüfen
+# 74: Alte E2E-Tickets gegen ADR 0022 prüfen
 
 **What to build:** testing/84 bis testing/99 sind gegen die Suite nach Jobs (ADR 0022) geprüft: Was erledigt ist, ist geschlossen, was bleibt, ist auf die heutigen Dateien unter `tests/e2e/jobs/` umgeschrieben.
 

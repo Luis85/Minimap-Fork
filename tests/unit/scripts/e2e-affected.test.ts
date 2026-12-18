@@ -56,7 +56,7 @@ describe('affectedSpecs', () => {
     })
   })
 
-  // Bereiche, die die Tabelle bis testing/110 nicht kannte (vorher die ganze Stufe).
+  // Bereiche, die die Tabelle bis testarchitektur/71 nicht kannte (vorher die ganze Stufe).
   const browser = [
     'jobs/02-sehen-wo-ich-gebraucht-werde/beendete-nachlesen',
     'jobs/03-mit-einer-session-arbeiten/links-aus-der-ausgabe',
@@ -173,7 +173,7 @@ describe('affectedSpecs', () => {
   })
 })
 
-// Die Auswahl eines Entwurfs in der CI (scripts/quality/e2e-auswahl.mjs, testing/104).
+// Die Auswahl eines Entwurfs in der CI (scripts/quality/e2e-auswahl.mjs, testarchitektur/65).
 describe('ciSelection', () => {
   const timings = Object.fromEntries(specs.map((spec) => [spec, 30]))
 

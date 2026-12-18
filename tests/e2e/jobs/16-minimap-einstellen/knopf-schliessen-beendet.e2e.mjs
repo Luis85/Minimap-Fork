@@ -1,7 +1,7 @@
 // Job 16 „Minimap einstellen“, Use Case 4 (job.md): Einstellung „Knopf Schließen“ (ADR 0025, app-rahmen/80).
 // Mit „beenden“ schließt das letzte Fenster wie vor app-rahmen/79, obwohl der Tray steht (`MINIMAP_E2E_TRAY=1`,
 // Ersatz wie in `jobs/12-nichts-verlieren/schliessen-verbirgt-das-fenster.e2e.mjs`): unter Windows und Linux endet
-// die App, unter macOS bleibt sie im Dock (`restartAfterLastWindowClosed`, testing/107). Die Wahl gilt sofort, ohne
+// die App, unter macOS bleibt sie im Dock (`restartAfterLastWindowClosed`, testarchitektur/68). Die Wahl gilt sofort, ohne
 // Neustart. Die Seite Einstellungen prüft der Komponententest. Portiert aus Fall 73.
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { host } from '../../support/driver.mjs'

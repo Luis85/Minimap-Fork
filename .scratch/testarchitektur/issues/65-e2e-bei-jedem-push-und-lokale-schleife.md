@@ -1,4 +1,4 @@
-# 104: E2E bei jedem Push, lokale Schleife ohne schwere Läufe
+# 65: E2E bei jedem Push, lokale Schleife ohne schwere Läufe
 
 **What to build:** Die CI fährt bei jedem Push, auch auf Entwürfe, die Linux-E2E mit `--affected`; lokal verlangt AGENTS.md vor der Prüfspalte nur noch die schnelle Schleife, die schweren Läufe zählen aus der CI.
 
@@ -27,4 +27,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Beleg Kriterium 1: PR-Lauf 50276793787 (Entwurf, fa4e3492a) fuhr die Linux-E2E in drei Teilen (3:54, 4:19, 4:49 min); die Auswahl war die ganze Fake-Stufe, weil der Diff Läufer und Gerüst berührt.
   - Offen: Kriterium 2 zeigt erst der bereite PR; Kriterium 4 verlangt gemessene Kosten an drei PRs, der Nachtrag schätzt nur.
 - 2026-12-18, abgehakt: Kriterien 1, 3 von 4. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
-- 2026-12-18, Nutzer: Die Kosten werden später an drei Entwurfs-PRs gemessen; Kriterium 4 bleibt bis dahin offen (testing/118).
+- 2026-12-18, Nutzer: Die Kosten werden später an drei Entwurfs-PRs gemessen; Kriterium 4 bleibt bis dahin offen (testarchitektur/79).

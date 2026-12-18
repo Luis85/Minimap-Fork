@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Star
 `ausgangslage.mjs` legt je Journey zusätzlich an und räumt in `afterEach` wieder weg:
 
 - **Dateien** in Nordlicht (`fenster.txt`, `wechsel.txt`) und den leeren Ordner `andere-umgebung` neben Nordlicht (Use Case 1).
-- **Sessions im Hintergrund** in `agents.json`: „Abschluss prüfen“ (`…0034`, `busy`) mit eigenem Transkript, eine eigene Session statt `…0002`, damit keine Session der Vorlage im Hintergrund liegt (Use Case 2, testing/114); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte) und löscht Transkript und Mitschriften `eingabe-<attachId>`.
+- **Sessions im Hintergrund** in `agents.json`: „Abschluss prüfen“ (`…0034`, `busy`) mit eigenem Transkript, eine eigene Session statt `…0002`, damit keine Session der Vorlage im Hintergrund liegt (Use Case 2, testarchitektur/75); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte) und löscht Transkript und Mitschriften `eingabe-<attachId>`.
 
 ## 1. Ungespeichertes beim Schließen
 

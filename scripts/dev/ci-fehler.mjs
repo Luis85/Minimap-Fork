@@ -1,4 +1,4 @@
-// Holt die gescheiterten E2E-Fälle eines CI-Laufs auf den Rechner (testing/112):
+// Holt die gescheiterten E2E-Fälle eines CI-Laufs auf den Rechner (testarchitektur/73):
 //   npm run ci:fehler -- <pr-nummer|lauf-id> [--repo=<besitzer>/<repo>]
 // Bei einem Pull Request zählen die letzten Läufe seines Head-Commits je Workflow, davon die roten. Das Skript lädt
 // die Diagnose-Artefakte der roten Jobs nach artifacts/ci/<lauf>/<artefakt>/ und nennt je gescheitertem Fall Datei,

@@ -97,7 +97,7 @@ export function nordlicht(define) {
           await inPage(() => window.minimap.app.setLayout(null))
           // Erst warten, bis der Hauptprozess die Sessions der Vorlage wieder als einzige kennt, dann neu
           // laden: Sonst zeigt die neu geladene Seite aus seiner letzten Abfrage noch die Kacheln der eben
-          // entfernten Sessions und hängt sie an, und er protokolliert je Kachel „Keine kurze ID“ (testing/114).
+          // entfernten Sessions und hängt sie an, und er protokolliert je Kachel „Keine kurze ID“ (testarchitektur/75).
           // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im `finally` selbst
           // zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
           await waitForSeededActivity()
@@ -118,7 +118,7 @@ export function nordlicht(define) {
 
     /**
      * Auf dem Weg über die Startseite: Das nächste Fenster der Umgebung liest die Sessions aus der letzten
-     * Abfrage des Hauptprozesses wie ein neu geladenes (testing/114). Darum auch hier warten, wenn noch ein
+     * Abfrage des Hauptprozesses wie ein neu geladenes (testarchitektur/75). Darum auch hier warten, wenn noch ein
      * Fenster von Nordlicht antwortet (es kennt die erste Session der Vorlage); ein abgestürztes oder hängendes
      * und eines einer anderen Umgebung zählen nicht.
      */
@@ -150,7 +150,7 @@ export function nordlicht(define) {
      * Lief eine Session der Vorlage im Hintergrund (eine Journey hat sie dorthin gelegt), sagt die Liste
      * nicht, ob der Hauptprozess `agents.json` schon wieder gelesen hat: Die IDs stimmen ohnehin, und
      * hängt das Fenster an ihr, heißt ihr Ort `app`. Die neu geladene Seite hinge sich sonst aus der
-     * alten Abfrage an, und er protokollierte „Keine kurze ID“ (testing/114). Dann zwei Abfragen
+     * alten Abfrage an, und er protokollierte „Keine kurze ID“ (testarchitektur/75). Dann zwei Abfragen
      * abwarten: eine, die die beendete Session der Vorlage als Probe im Terminal laufen sieht (dort hängt
      * sich kein Fenster an), und eine, die sie wieder beendet sieht.
      */

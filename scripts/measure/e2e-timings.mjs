@@ -6,7 +6,7 @@
 // so taugen auch die heruntergeladenen Diagnose-Artefakte der CI-Teile (`electron-e2e-diagnostics-linux-<i>`).
 // `--write` trägt die Zeiten der ersten Stufe (`fake*-result.json`) in tests/e2e/timings.json ein, nach denen
 // tests/e2e/parallel.mjs und `run.mjs --shard` die Teile bilden: je Datei der Median aus der bisherigen Zeit und allen
-// Messungen (testing/109). `--fresh` lässt die bisherigen Zeiten weg, etwa wenn sie von einem anderen Rechner stammen.
+// Messungen (testarchitektur/70). `--fresh` lässt die bisherigen Zeiten weg, etwa wenn sie von einem anderen Rechner stammen.
 // Danach nennt das Skript, wie weit sich die drei Teile der CI verschieben; unter GitHub Actions schreibt es
 // `shift` (in Prozent), `propose` (`true` über SHIFT_LIMIT) und die Sekunden je Teil (`before`, `after`, etwa
 // `159,162,157`) nach `$GITHUB_OUTPUT`; scripts/nachtlauf/zeiten-melden.mjs meldet sie als Issue.

@@ -1,4 +1,4 @@
-// Fehler im Protokoll eines E2E-Falls (testing/114): Das Gerüst (tests/e2e/support/logged-errors.mjs) sammelt je
+// Fehler im Protokoll eines E2E-Falls (testarchitektur/75): Das Gerüst (tests/e2e/support/logged-errors.mjs) sammelt je
 // Fall die Fehler des Hauptprozesses (Zeilen des Loggers mit `level: "error"`) und der Oberfläche (Konsolenfehler
 // und `pageerror` der App-Seiten). Hier steht die reine Logik: Zeilen lesen und gegen die Erwartungen des Falls
 // abgleichen. Ein Fehler, den keine Erwartung deckt, lässt den Fall scheitern; eine verlangte Erwartung ohne Fehler
@@ -126,7 +126,7 @@ export function verdictMessage({ unexpected, missing }) {
   const lines = []
   if (counted.size) {
     lines.push(
-      'Unerwartete Fehler im Protokoll (testing/114). Behebe sie, oder erwarte einen gewollten Fehler mit ' +
+      'Unerwartete Fehler im Protokoll (testarchitektur/75). Behebe sie, oder erwarte einen gewollten Fehler mit ' +
         'expectMainError/expectRendererError aus tests/e2e/support/logged-errors.mjs:'
     )
     for (const [line, count] of counted) lines.push(`  ${line}${count > 1 ? ` (${count}×)` : ''}`)

@@ -1,5 +1,5 @@
 /**
- * Eigenschaften der Leser und Schreiber von Ticket-Dateien (testing/115):
+ * Eigenschaften der Leser und Schreiber von Ticket-Dateien (testarchitektur/76):
  * Frontmatter, Tracker-Zeilen wie `**Status:**` und Kriterien `- [ ]`. Die
  * Dokumente entstehen aus Bruchstücken der Ticket-Grammatik, damit Zufall die
  * Stellen trifft, an denen Leser und Schreiber sich einig sein müssen. Fester
@@ -258,7 +258,7 @@ describe('Kriterien: Abhaken, dann Lesen', async () => {
   })
 })
 
-describe('Gegenbeispiele aus den Eigenschaften (testing/115)', () => {
+describe('Gegenbeispiele aus den Eigenschaften (testarchitektur/76)', () => {
   it('liest einen Wert mit Zeilentrenner U+2028 oder U+2029 ganz zurück', () => {
     const written = setField('# T\n', 'stage', 'a\u2028b\u2029')
     expect(written).toBe('---\nstage: "a\\u2028b\\u2029"\n---\n\n# T\n')

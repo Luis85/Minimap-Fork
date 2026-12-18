@@ -1,4 +1,4 @@
-# 107: „Knopf Schließen“ scheitert nachts unter macOS
+# 68: „Knopf Schließen“ scheitert nachts unter macOS
 
 **What to build:** Die Journey `jobs/16-minimap-einstellen/knopf-schliessen-beendet.e2e.mjs` scheitert in der nächtlichen E2E unter macOS mit „Der absichtlich abgestürzte Hauptprozess wurde nicht beendet.“
 

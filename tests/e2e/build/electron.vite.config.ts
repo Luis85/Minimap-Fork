@@ -11,7 +11,7 @@ export const e2eMainDefine = {
 }
 
 /**
- * Für die Messung, welche Quelldateien jede Spec-Datei ausführt (`node scripts/measure/e2e-impact.mjs`, testing/110): Nur dieser
+ * Für die Messung, welche Quelldateien jede Spec-Datei ausführt (`node scripts/measure/e2e-impact.mjs`, testarchitektur/71): Nur dieser
  * Bau bekommt Sourcemaps, damit die Coverage des gebündelten Codes auf `src/` zurückführt.
  */
 const sourcemap = process.env['MINIMAP_E2E_IMPACT'] === '1'

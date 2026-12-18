@@ -1,5 +1,5 @@
 // Misst, welche Quelldateien jede Spec-Datei der ersten Stufe ausführt, und schreibt die Zuordnung für
-// `node tests/e2e/run.mjs --affected` (testing/110, docs/electron-testing.md#gemessene-zuordnung).
+// `node tests/e2e/run.mjs --affected` (testarchitektur/71, docs/electron-testing.md#gemessene-zuordnung).
 //
 //   node scripts/measure/e2e-impact.mjs [--no-build] [--isolated] [--out=<datei>] [Argumente für run.mjs, etwa --files=01,02]
 //   node scripts/measure/e2e-impact.mjs --merge=<Protokollordner>[,<weitere>] [--out=<datei>]
@@ -78,7 +78,7 @@ if (merging) {
 }
 
 /** @type {Record<string, string | undefined>} */
-// Ohne Trace (testing/112): Mit ihm fehlte im Messlauf der Code des Session-Terminals (`session-suchen`: 769 statt
+// Ohne Trace (testarchitektur/73): Mit ihm fehlte im Messlauf der Code des Session-Terminals (`session-suchen`: 769 statt
 // 792 Dateien, mit MINIMAP_E2E_TRACE=0 wieder 792).
 const env = {
   ...process.env,

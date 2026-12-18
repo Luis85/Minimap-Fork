@@ -14,7 +14,7 @@
 
 Ein entfernter Schlüssel ist ganz weg; eine leere Statuszeile gilt als nicht gesetzt.
 
-Nicht aus der Fehlerregel, sondern gefunden von den Property-Tests aus [testing/115](../../testing/issues/115-property-based-tests-fuer-leser.md), dort noch ausgenommen.
+Nicht aus der Fehlerregel, sondern gefunden von den Property-Tests aus [testarchitektur/76](../../testarchitektur/issues/76-property-based-tests-fuer-leser.md), dort noch ausgenommen.
 
 ## Abnahmekriterien
 

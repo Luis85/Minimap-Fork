@@ -45,7 +45,7 @@ const condition = (jobs: ReturnType<typeof jobsOf>, job: string) => String(jobs[
 describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
   it.each([
     ['checks.yml', ['schnellpruefung', 'umfang', 'gruen']],
-    // `timings` prüft nichts: Er zieht nach dem Linux-Strang die E2E-Zeiten nach (testing/109).
+    // `timings` prüft nichts: Er zieht nach dem Linux-Strang die E2E-Zeiten nach (testarchitektur/70).
     ['electron-e2e.yml', ['schnellpruefung', 'timings']]
   ])('%s: jeder prüfende Job wartet auf sie', (name, exempt) => {
     const jobs = jobsOf(name)
@@ -159,7 +159,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('misst Coverage nur unter Linux: in drei Teilen, die der Sammeljob für fallow zusammenführt (testing/111)', () => {
+  it('misst Coverage nur unter Linux: in drei Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
     expect(runs(checks).filter(([, run]) => /npm (test|run test:(shard|merge))\b|--coverage/.test(run))).toEqual([
       ['unit', 'npm run test:shard -- ${{ matrix.teil }}/3'],
       ['coverage', 'npm run test:merge']
@@ -226,7 +226,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const [job, { 'runs-on': runner, uses }] of others) if (!uses) expect(String(runner), job).toMatch(/^ubuntu-/)
   })
 
-  it('teilt die Unit-Tests unter Windows in zwei Jobs ohne Coverage, unter macOS nicht (testing/111)', () => {
+  it('teilt die Unit-Tests unter Windows in zwei Jobs ohne Coverage, unter macOS nicht (testarchitektur/72)', () => {
     expect(checks['plattform-tests']?.['runs-on']).toBe('windows-2025')
     expect(checks['plattform-tests']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2] } })
     expect(runList(checks, 'plattform-tests')).toEqual(['npx vitest run --shard=${{ matrix.teil }}/2'])
@@ -402,7 +402,7 @@ describe('Setup sparen (infrastructure/21)', () => {
   })
 })
 
-describe('Entwürfe mit der Linux-E2E der betroffenen Specs (testing/104)', () => {
+describe('Entwürfe mit der Linux-E2E der betroffenen Specs (testarchitektur/65)', () => {
   const triggers = (name: string) => {
     const on = v.object({ pull_request: v.object({ types: v.array(v.string()) }) })
     return v.parse(v.object({ on }), raw(name)).on.pull_request.types

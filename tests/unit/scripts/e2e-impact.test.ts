@@ -1,4 +1,4 @@
-// Gemessene Zuordnung von Quelldateien zu Spec-Dateien für `--affected` (testing/110).
+// Gemessene Zuordnung von Quelldateien zu Spec-Dateien für `--affected` (testarchitektur/71).
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

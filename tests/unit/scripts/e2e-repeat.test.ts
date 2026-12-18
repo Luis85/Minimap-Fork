@@ -1,4 +1,4 @@
-// Die Wiederholung mit Trace (testing/112): In der CI läuft der erste Durchgang ohne Trace; gescheiterte Fälle laufen
+// Die Wiederholung mit Trace (testarchitektur/73): In der CI läuft der erste Durchgang ohne Trace; gescheiterte Fälle laufen
 // danach einzeln noch einmal mit Trace, nur zur Diagnose. Die Wiederholung macht den Lauf nie grün.
 import { describe, expect, it } from 'vitest'
 import type { Case, Verdict } from '../../../scripts/lib/e2e-expected.mjs'

@@ -28,7 +28,7 @@ Nach einem Review der Läufe vom 11. bis 16.12.2026: Ein bereiter Push kostete u
 - Pull Requests, die nur Doku ändern, bekommen nur die Schnellprüfung.
 - Ein roter Lauf, dessen rote Jobs alle ohne Runner blieben, startet einmal neu (nachstarten.yml). Testfehler nie.
 
-## Nachtrag 2026-12-18: E2E auch im Entwurf, lokal die schnelle Schleife (testing/104)
+## Nachtrag 2026-12-18: E2E auch im Entwurf, lokal die schnelle Schleife (testarchitektur/65)
 
 Aus dem Review der Testsuite (`docs/review/testsuite-review-2026-12-18.md`, Befund 1): Pull Requests bleiben bis zum vollen Inkrement Entwurf, und die E2E lief nur bei bereiten. Agenten fuhren darum vor der Prüfspalte lokal `npm run check` (bis 10 GB) und die ganze E2E. Entscheidung des Nutzers: Die schweren Läufe kommen aus der CI.
 

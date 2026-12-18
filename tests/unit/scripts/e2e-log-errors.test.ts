@@ -1,4 +1,4 @@
-// Fehler im Protokoll eines E2E-Falls (testing/114): Zeilen lesen und gegen die Erwartungen des Falls abgleichen.
+// Fehler im Protokoll eines E2E-Falls (testarchitektur/75): Zeilen lesen und gegen die Erwartungen des Falls abgleichen.
 import { describe, expect, it } from 'vitest'
 import {
   caseErrorOutcome,

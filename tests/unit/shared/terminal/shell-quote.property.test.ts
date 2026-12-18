@@ -1,5 +1,5 @@
 /**
- * Eigenschaften der Schreibweise für die Shell (testing/115): Eine Shell liest
+ * Eigenschaften der Schreibweise für die Shell (testarchitektur/76): Eine Shell liest
  * `pathsForShell` als genau die übergebenen Pfade, jeden als ein Wort, und
  * nichts darin löst etwas aus. Die Shells sind hier kleine Leser nach ihren
  * Regeln (unabhängig von `quotePath` geschrieben); die Eigenschaft ist nur so
@@ -225,7 +225,7 @@ describe('Pfade für cmd', () => {
   })
 })
 
-describe('Gegenbeispiele aus den Eigenschaften (testing/115)', () => {
+describe('Gegenbeispiele aus den Eigenschaften (testarchitektur/76)', () => {
   // Geprüft am 2026-12-18 mit cmd.exe unter Windows 11 und einem Programm, das seine Argumente ausgibt.
   it('cmd: verdoppelt einen Backslash vor %, sonst liest das Programm \\" als Anführungszeichen', () => {
     expect(quotePath('cmd', 'C:\\dir\\%x')).toBe('"C:\\dir\\\\"^%"x"')

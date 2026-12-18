@@ -1,4 +1,4 @@
-// Auswahl der Linux-E2E eines Entwurfs-Pull-Requests für electron-e2e-plattform.yml (testing/104): liest die geänderten
+// Auswahl der Linux-E2E eines Entwurfs-Pull-Requests für electron-e2e-plattform.yml (testarchitektur/65): liest die geänderten
 // Dateien von stdin, eine je Zeile, schreibt `dateien=…` und `teile=…` für GITHUB_OUTPUT nach stdout und die gewählten
 // Dateien ins Protokoll (stderr).
 //
@@ -16,7 +16,7 @@ const changed = readFileSync(0, 'utf8')
   .map((line) => line.trim())
   .filter(Boolean)
 const timings = parseTimings(JSON.parse(readFileSync(join(e2e, 'timings.json'), 'utf8')))
-// Die gemessene Zuordnung (testing/110), sonst allein die Tabelle.
+// Die gemessene Zuordnung (testarchitektur/71), sonst allein die Tabelle.
 const selection = ciSelection(changed, stageSpecs(e2e), timings, loadImpact(join(e2e, 'impact.json')))
 console.error(ciSelectionLine(selection))
 process.stdout.write(ciSelectionOutput(selection))

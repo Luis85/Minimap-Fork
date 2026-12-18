@@ -1,4 +1,4 @@
-// Bausteine für `npm run e2e:zeiten` (scripts/dev/e2e-zeiten.mjs, testing/109), die `gh`-Antworten deuten.
+// Bausteine für `npm run e2e:zeiten` (scripts/dev/e2e-zeiten.mjs, testarchitektur/70), die `gh`-Antworten deuten.
 // Getrennt von e2e-zeiten.mjs: Das braucht der Job im Workflow ohne npm ci, dies hier über ci-failures.mjs Valibot.
 import { ghFailure, reasonText, runView } from './ci-failures.mjs'
 import { timingsArtifacts } from './e2e-zeiten.mjs'

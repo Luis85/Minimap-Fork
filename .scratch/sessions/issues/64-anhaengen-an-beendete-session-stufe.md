@@ -6,7 +6,7 @@
 
 **Status:** needs-triage
 
-Gefunden mit [testing/114](../../testing/issues/114-unerwartete-main-fehler-lassen-journey-scheitern.md): In der E2E war es ein Artefakt des Gerüsts (behoben), in der App ist es ein Wettlauf, den die Oberfläche schon behandelt. Zu entscheiden: Stufe `warn` oder `info`.
+Gefunden mit [testarchitektur/75](../../testarchitektur/issues/75-unerwartete-fehler-lassen-journey-scheitern.md): In der E2E war es ein Artefakt des Gerüsts (behoben), in der App ist es ein Wettlauf, den die Oberfläche schon behandelt. Zu entscheiden: Stufe `warn` oder `info`.
 
 ## Abnahmekriterien
 

@@ -92,7 +92,7 @@ function affectedFilters(argv) {
   const ref = arg.slice('--affected='.length) || 'main'
   const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
-  // Die gemessene Zuordnung (testing/110), sonst allein die Tabelle.
+  // Die gemessene Zuordnung (testarchitektur/71), sonst allein die Tabelle.
   const impact = loadImpact(join(import.meta.dirname, 'impact.json'))
   const selection = changed
     ? affectedSpecs(changed, specs, impact)
@@ -119,7 +119,7 @@ if (affected && process.argv.includes('--list')) process.exit(0)
 
 /**
  * Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe), sonst `undefined`. Mit `--files`, `--kern` oder
- * `--affected` teilt er nur deren Dateien (testing/104: Entwürfe in der CI). Ein leerer Teil endet grün, bevor
+ * `--affected` teilt er nur deren Dateien (testarchitektur/65: Entwürfe in der CI). Ein leerer Teil endet grün, bevor
  * Playwright listet: Die Fallliste verlangt sonst mindestens einen Fall (scripts/lib/e2e-expected.mjs).
  */
 async function timedShardFiles() {

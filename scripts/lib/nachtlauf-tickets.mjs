@@ -1,6 +1,6 @@
-// Übernimmt Issues eines roten Nachtlaufs als Ticket (testing/105): `npm run nachtlauf:tickets` liest die offenen
+// Übernimmt Issues eines roten Nachtlaufs als Ticket (testarchitektur/66): `npm run nachtlauf:tickets` liest die offenen
 // Issues mit dem Label `nachtlauf` (scripts/lib/nachtlauf.mjs schreibt sie) und legt je Issue ohne Ticket eines unter
-// `.scratch/testing/issues/` an, im Format von docs/agents/issue-tracker.md (Typ `bug`, Status `needs-triage`).
+// `.scratch/testarchitektur/issues/` an, im Format von docs/agents/issue-tracker.md (Typ `bug`, Status `needs-triage`).
 // Ein Ticket, das die Adresse des Issues nennt, bekommt neue Kommentare des Issues unter `## Comments`.
 import * as v from 'valibot'
 import { jsonLines } from './nachtlauf.mjs'
@@ -222,7 +222,7 @@ function appendLines(text, lines) {
  * Kommentare. Ein fremdes Issue ohne Ticket nennt der Plan nur (`untrusted`).
  * Ohne Änderung keine Aktion: Ein zweiter Aufruf ändert nichts.
  * @param {readonly Issue[]} issues
- * @param {readonly { name: string, text: string }[]} tickets die Dateien unter `.scratch/testing/issues/`
+ * @param {readonly { name: string, text: string }[]} tickets die Dateien unter `.scratch/testarchitektur/issues/`
  * @returns {TicketAction[]}
  */
 export function planTickets(issues, tickets) {

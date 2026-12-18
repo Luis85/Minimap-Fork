@@ -1,4 +1,4 @@
-// Messung für `--affected` (testing/110), nur mit MINIMAP_E2E_IMPACT=1 (`node scripts/measure/e2e-impact.mjs`):
+// Messung für `--affected` (testarchitektur/71), nur mit MINIMAP_E2E_IMPACT=1 (`node scripts/measure/e2e-impact.mjs`):
 // welche Quelldateien unter `src/` jede Spec-Datei ausführt. Hauptprozess und Fenster zählen ab ihrem ersten
 // Skript (tests/e2e/build/impact.ts). Das Gerüst holt die Zählung am Anfang
 // einer neuen Spec-Datei und am Ende jedes Falls ab und schreibt sie je Worker nach `<Protokolle>/impact/`.

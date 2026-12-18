@@ -2,7 +2,7 @@
 stage: verify
 ---
 
-# 108: Mindestzahl der E2E durch die Fallliste ersetzen
+# 69: Mindestzahl der E2E durch die Fallliste ersetzen
 
 **What to build:** `run.mjs` prüft einen Lauf gegen die Liste der Fälle, die Playwright für dieselbe Auswahl meldet, statt gegen `minimumPassed`: Jeder gelistete Fall ist bestanden.
 

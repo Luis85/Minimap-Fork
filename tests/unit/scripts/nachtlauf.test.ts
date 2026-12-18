@@ -1,4 +1,4 @@
-// Roter Nachtlauf als GitHub-Issue (scripts/lib/nachtlauf.mjs, testing/105): Fälle aus Berichten, Schlüssel,
+// Roter Nachtlauf als GitHub-Issue (scripts/lib/nachtlauf.mjs, testarchitektur/66): Fälle aus Berichten, Schlüssel,
 // Issue-Text und der Plan, welches Issue neu entsteht und welches einen Kommentar bekommt.
 import { describe, expect, it } from 'vitest'
 import {

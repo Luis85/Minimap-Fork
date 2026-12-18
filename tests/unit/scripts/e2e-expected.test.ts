@@ -1,4 +1,4 @@
-// Ein E2E-Lauf gegen die Fallliste, die Playwright für dieselbe Auswahl meldet (testing/108): Jeder gelistete Fall
+// Ein E2E-Lauf gegen die Fallliste, die Playwright für dieselbe Auswahl meldet (testarchitektur/69): Jeder gelistete Fall
 // ist bestanden, nur eine Quarantäne in `test.fixme` zählt nicht.
 import { describe, expect, it } from 'vitest'
 import { compareCases, repeatableFailures, verdictLines, verdictPasses } from '../../../scripts/lib/e2e-expected.mjs'

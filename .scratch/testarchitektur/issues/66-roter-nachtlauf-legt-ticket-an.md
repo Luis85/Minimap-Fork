@@ -2,7 +2,7 @@
 stage: verify
 ---
 
-# 105: Roter Nachtlauf legt ein Ticket an
+# 66: Roter Nachtlauf legt ein Ticket an
 
 **What to build:** Scheitert ein nächtlicher Lauf auf `main` (Prüfungen, Electron E2E, Flakes), entsteht ein Ticket unter `.scratch/testing/issues/` oder ein offenes wird ergänzt, mit Fall, System, erster Meldung und Link zum Lauf.
 

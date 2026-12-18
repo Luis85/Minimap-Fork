@@ -1,4 +1,4 @@
-// Fehler im Protokoll je Fall (testing/114): Das Gerüst (harness.mjs) gibt jede Konsolenzeile von Hauptprozess und
+// Fehler im Protokoll je Fall (testarchitektur/75): Das Gerüst (harness.mjs) gibt jede Konsolenzeile von Hauptprozess und
 // Oberfläche hierher. Ein Fehler des Loggers im Hauptprozess (`level: "error"`) und ein Konsolenfehler oder
 // `pageerror` einer App-Seite (`app://`) lassen den Fall am Ende scheitern, außer er erwartet ihn:
 //
@@ -47,7 +47,7 @@ export function recordMainLine(message) {
 /**
  * Die Aufzeichnung (support/trace.mjs) holt für ihr Bild des DOM jede `blob:`-Adresse der Seite mit `fetch`; die CSP
  * der App sperrt das (`connect-src` fällt auf `default-src 'self'` zurück), und Chromium meldet es auf der Konsole der
- * Seite. Ohne Aufzeichnung kommt die Meldung nicht (gemessen mit der Rückgabe in „Ticket prüfen“, testing/114). Die
+ * Seite. Ohne Aufzeichnung kommt die Meldung nicht (gemessen mit der Rückgabe in „Ticket prüfen“, testarchitektur/75). Die
  * App selbst holt keine `blob:`-Adresse.
  */
 const traceFetchesBlob = /^Connecting to 'blob:app:\/\/minimap\/[^']+' violates the following Content Security Policy/

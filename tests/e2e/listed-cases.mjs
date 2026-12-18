@@ -1,4 +1,4 @@
-// Die Fallliste vor einem Lauf (testing/108): run.mjs fragt Playwright mit demselben Befehl und derselben Umgebung,
+// Die Fallliste vor einem Lauf (testarchitektur/69): run.mjs fragt Playwright mit demselben Befehl und derselben Umgebung,
 // nur mit `--list --reporter=json`, welche Fälle die Auswahl enthält (Stufe, Teil, Dateien, MINIMAP_E2E_GREP), und
 // prüft den Lauf danach dagegen (scripts/lib/e2e-expected.mjs).
 import { spawn } from 'node:child_process'

@@ -3,17 +3,17 @@ name: Prüfungen
 # Die Prüfungen jedes Pull Requests, schonend für die Runner (infrastructure/22, infrastructure/23, ADR 0023):
 # - Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung) als erstes Tor, genau einmal
 #   je Push; daneben „Umfang“: Ändert der Pull Request nur Doku (scripts/lib/ci-umfang.mjs), läuft sonst nichts.
-# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in drei Teilen (testing/111, `npm run test:shard`), danach
+# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in drei Teilen (testarchitektur/72, `npm run test:shard`), danach
 #   „Coverage und fallow“, das die Teile zusammenführt (`npm run test:merge`: coverage/coverage-final.json und die
 #   Schwellen) und fallow mit Coverage prüft; Build mit Budget, Clickdummy und PTY in einem eigenen Job; die Linux-E2E
-#   (electron-e2e-plattform.yml) bei jedem Pull Request, im Entwurf nur die betroffenen Specs (testing/104). Node 26,
+#   (electron-e2e-plattform.yml) bei jedem Pull Request, im Entwurf nur die betroffenen Specs (testarchitektur/65). Node 26,
 #   die zweite Version aus `engines` (infrastructure/20), nur mit Typprüfung und Unit-Tests: auf main, nachts, von Hand
 #   und im Pull Request, wenn sich die Abhängigkeiten ändern.
 # - „CI grün“ fasst die Linux-Jobs zusammen, jeden Teil der Unit-Tests eingeschlossen, und ist die Pflichtprüfung im
 #   Ruleset von main.
 # - macOS und Windows je ein Job „Plattform“ (PTY gegen echtes node-pty, Paket und sein Start; unter macOS auch die Unit-
 #   und Komponententests ohne Coverage), unter Windows daneben die Unit- und Komponententests in zwei Teilen
-#   („Plattform-Tests“, testing/111). macOS bleibt ein Job: Jeder weitere Teil belegte einen der fünf Runner. Alle: bei
+#   („Plattform-Tests“, testarchitektur/72). macOS bleibt ein Job: Jeder weitere Teil belegte einen der fünf Runner. Alle: bei
 #   bereiten Pull Requests, nachts und von Hand, nicht beim Push auf main. Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testarchitektur/23) fährt electron-e2e.yml nachts und mit dem
 #   Label `alle-systeme`. Fünf macOS-Runner teilen sich alle Branches; jeder macOS-Job je Push kostet Wartezeit.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
@@ -109,7 +109,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
-  # Die Unit-Tests mit Coverage in drei Teilen (testing/111; vorher ein Job, `npm test` 305 s). Vitest teilt die
+  # Die Unit-Tests mit Coverage in drei Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
   # Testdateien nach Pfad auf, nicht nach Laufzeit. Jeder Teil schreibt einen Blob-Bericht samt Coverage nach
   # .vitest/blob/; die Schwellen prüft erst der Sammeljob (ein Teil misst nur einen Ausschnitt, vitest.config.ts).
   # Ohne fail-fast: Ein roter Teil bricht die anderen nicht ab, alle Fehler stehen in einem Lauf.
@@ -210,7 +210,7 @@ jobs:
       - run: npx vitest run
 
   # Die Linux-E2E jedes Pull Requests (ADR 0023): bereit die ganze Suite samt Paket, im Entwurf nur die Specs, die der
-  # Diff gegen die Basis berührt (testing/104), damit „CI grün“ auch dort die E2E einschließt. Nachts und von Hand läuft
+  # Diff gegen die Basis berührt (testarchitektur/65), damit „CI grün“ auch dort die E2E einschließt. Nachts und von Hand läuft
   # sie in electron-e2e.yml.
   e2e:
     name: E2E (Linux)
@@ -289,7 +289,7 @@ jobs:
         if: matrix.platform == 'windows'
         timeout-minutes: 3
       # Ohne Coverage: Sie wertet nur Linux aus, und sie kostet hier 20 bis 40 % mehr Zeit. Unter Windows fahren die
-      # Tests in „Plattform-Tests“ in zwei Teilen nebenan (testing/111); macOS bleibt ein Job (Kopfkommentar).
+      # Tests in „Plattform-Tests“ in zwei Teilen nebenan (testarchitektur/72); macOS bleibt ein Job (Kopfkommentar).
       - run: npx vitest run
         if: matrix.platform == 'macos'
         timeout-minutes: 15
@@ -304,7 +304,7 @@ jobs:
         run: node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs
         timeout-minutes: 3
 
-  # Die Unit- und Komponententests unter Windows in zwei Teilen neben „Plattform (windows)“ (testing/111; vorher in
+  # Die Unit- und Komponententests unter Windows in zwei Teilen neben „Plattform (windows)“ (testarchitektur/72; vorher in
   # dessen Job, 445 s). Ohne Coverage und ohne Blob: Es gibt nichts zusammenzuführen. Dieselben Bedingungen wie
   # „Plattform“, im Teil macos und im Teil linux nicht. Sie brauchen das Addon für das Job-Objekt nicht: Die Unit-Tests
   # laden es nicht (Fakes), nur der PTY-Test und das Paket.

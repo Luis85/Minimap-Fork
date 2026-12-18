@@ -70,7 +70,7 @@ it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () 
   expect(named('Lade die Flake-Liste hoch')).toMatchObject({ if: 'always()' })
 })
 
-it('fährt test:web nicht unter Linux, wo der Rauchtest nicht gilt (testarchitektur/23, testing/106)', () => {
+it('fährt test:web nicht unter Linux, wo der Rauchtest nicht gilt (testarchitektur/23, testarchitektur/67)', () => {
   const groups = Object.fromEntries(
     jobs.flakes.strategy.matrix.include.map(({ platform, groups }) => [platform, groups])
   )

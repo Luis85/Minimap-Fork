@@ -1,4 +1,4 @@
-// Neue E2E-Zeiten als Issue (testing/109): scripts/nachtlauf/zeiten-melden.mjs meldet sie nachts,
+// Neue E2E-Zeiten als Issue (testarchitektur/70): scripts/nachtlauf/zeiten-melden.mjs meldet sie nachts,
 // `npm run e2e:zeiten` (scripts/dev/e2e-zeiten.mjs) übernimmt sie aus den Läufen.
 import { describe, expect, it } from 'vitest'
 import {
@@ -65,7 +65,7 @@ describe('Issue mit den neuen Zeiten', () => {
     expect(plan.body).toContain('| 3 | 157 s | 158 s | +1 % |')
     expect(plan.body).toContain(run.url)
     expect(plan.body).toContain('npm run e2e:zeiten -- 50296411133')
-    expect(plan.body).toContain('testing/109')
+    expect(plan.body).toContain('testarchitektur/70')
   })
 
   it('ergänzt ein offenes Issue als Kommentar, statt ein zweites anzulegen', () => {

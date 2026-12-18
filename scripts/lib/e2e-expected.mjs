@@ -1,5 +1,5 @@
 // Prüft einen E2E-Lauf gegen die Fallliste, die Playwright vor dem Lauf für dieselbe Auswahl meldet
-// (`playwright test --list --reporter=json` mit Stufe, Teil, Dateien und MINIMAP_E2E_GREP; testing/108):
+// (`playwright test --list --reporter=json` mit Stufe, Teil, Dateien und MINIMAP_E2E_GREP; testarchitektur/69):
 // Jeder gelistete Fall ist bestanden. Ein Fall in `test.fixme` (Quarantäne mit Ticket,
 // docs/e2e-teststrategie.md) zählt nicht als fehlend; ein Fall in `test.skip` lässt den Lauf scheitern.
 // Fehler außerhalb der Fälle (`errors` im Bericht, etwa beim Abbau eines Workers) und Abweichungen vom Vertrag

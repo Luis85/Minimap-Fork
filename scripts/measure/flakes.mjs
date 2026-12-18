@@ -4,7 +4,7 @@
 //   node scripts/measure/flakes.mjs --dir=<ordner> --runs=<n> --groups=fake,web --system=<name> [--json=<datei>]
 // Im Ordner liegt je Durchgang ein Playwright-Bericht `<gruppe>-<durchgang>.json`. Die Tabelle geht auf die
 // Konsole und, wenn gesetzt, an `$GITHUB_STEP_SUMMARY`; `--json` schreibt die ganze Liste, dazu getrennt `failing`
-// (in jedem Durchgang rot, testing/105) und `flaky`. Ein Fall in `failing` erscheint als Fehler (`::error`), einer in
+// (in jedem Durchgang rot, testarchitektur/66) und `flaky`. Ein Fall in `failing` erscheint als Fehler (`::error`), einer in
 // `flaky` als Warnung. Der Exit-Code ist 1, wenn ein Fall scheiterte oder ein Durchgang keinen Bericht hat, sonst 0.
 import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

@@ -1,4 +1,4 @@
-// Roter Nachtlauf als GitHub-Issue (testing/105): liest aus den Berichten eines gescheiterten geplanten Laufs auf
+// Roter Nachtlauf als GitHub-Issue (testarchitektur/66): liest aus den Berichten eines gescheiterten geplanten Laufs auf
 // `main` (Prüfungen, Electron E2E, Flake-Lauf) die gescheiterten Fälle, bildet je Fall einen stabilen Schlüssel und
 // plant, welches Issue neu entsteht und welches einen Kommentar bekommt. Den Zugriff auf GitHub macht
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
@@ -90,7 +90,7 @@ const VerdictCase = v.object({ file: v.string(), title: v.optional(v.string()), 
 const verdictTitle = ({ file, title, path }) => (path?.startsWith(`${file} › `) ? path.slice(file.length + 3) : title)
 
 /**
- * Die gescheiterten Fälle eines E2E-Teils: aus dem Urteil (`-verdict.json`, testing/108) die gescheiterten und die
+ * Die gescheiterten Fälle eines E2E-Teils: aus dem Urteil (`-verdict.json`, testarchitektur/69) die gescheiterten und die
  * übersprungenen Fälle, ohne gültiges Urteil aus dem Bericht (`-result.json`). Die erste Meldung kommt aus dem
  * Bericht. Ungültige Einträge des Urteils fallen weg; fehlende oder nicht gelaufene Fälle (Abbruch) nennt der rote
  * Job (`findingsFromJobs`).
@@ -286,7 +286,7 @@ export function issueBody(findings, run) {
     '',
     ...findings.map((one) => runLine(one, run)),
     '',
-    'Weitere rote Läufe ergänzen dieses Issue als Kommentar. `npm run nachtlauf:tickets` übernimmt es als Ticket nach `.scratch/testing/issues/`.',
+    'Weitere rote Läufe ergänzen dieses Issue als Kommentar. `npm run nachtlauf:tickets` übernimmt es als Ticket nach `.scratch/testarchitektur/issues/`.',
     ''
   ].join('\n')
 }

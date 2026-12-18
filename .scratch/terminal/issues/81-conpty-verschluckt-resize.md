@@ -14,7 +14,7 @@ Unter Windows protokolliert der Hauptprozess unter Last „ConPTY-Helfer: versch
 
 Eine Größenänderung kommt an oder wird ohne Fehlerprotokoll verworfen, wenn die Shell schon endet; die Ursache ist geklärt.
 
-Gefunden mit der Fehlerregel der E2E-Journeys ([testing/114](../../testing/issues/114-unerwartete-main-fehler-lassen-journey-scheitern.md)); Flake-Lauf 50009872152 (Windows).
+Gefunden mit der Fehlerregel der E2E-Journeys ([testarchitektur/75](../../testarchitektur/issues/75-unerwartete-fehler-lassen-journey-scheitern.md)); Flake-Lauf 50009872152 (Windows).
 
 ## Abnahmekriterien
 

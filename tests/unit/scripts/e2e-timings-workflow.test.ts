@@ -1,4 +1,4 @@
-// Der Nachtlauf meldet neue Zeiten für tests/e2e/timings.json als Issue (.github/workflows/electron-e2e.yml, Job `timings`, testing/109).
+// Der Nachtlauf meldet neue Zeiten für tests/e2e/timings.json als Issue (.github/workflows/electron-e2e.yml, Job `timings`, testarchitektur/70).
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import * as v from 'valibot'

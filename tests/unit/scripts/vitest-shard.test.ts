@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import config from '../../../vitest.config'
 
-// Die Teile der CI (testing/111) messen je nur einen Ausschnitt; die Schwellen prüft erst der Lauf, der sie
+// Die Teile der CI (testarchitektur/72) messen je nur einen Ausschnitt; die Schwellen prüft erst der Lauf, der sie
 // zusammenführt.
 const argv = process.argv
 

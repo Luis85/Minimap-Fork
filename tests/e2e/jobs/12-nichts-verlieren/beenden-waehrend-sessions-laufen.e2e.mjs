@@ -11,7 +11,7 @@ import { useStartState, mainSeesRunning } from './ausgangslage.mjs'
 /**
  * Eine arbeitende Session im Hintergrund, eigens für diese Journey: Läge eine Session der Vorlage (`seedFixtures`) im
  * Hintergrund, hängte sich das Fenster beim Abbau unter Linux gelegentlich noch an sie an, während agents.json schon
- * zurückgesetzt war, und der Hauptprozess protokollierte „Keine kurze ID“ (testing/114).
+ * zurückgesetzt war, und der Hauptprozess protokollierte „Keine kurze ID“ (testarchitektur/75).
  */
 const workingId = '00000000-0000-4000-8000-000000000034'
 const history = () => page().getByLabel('Verlauf', { exact: true })

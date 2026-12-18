@@ -1,4 +1,4 @@
-// Playwright-Trace je Fall (testing/112): Das Gerüst zeichnet jeden Fall in einem eigenen Abschnitt
+// Playwright-Trace je Fall (testarchitektur/73): Das Gerüst zeichnet jeden Fall in einem eigenen Abschnitt
 // (`startChunk`/`stopChunk`) der App auf, die sich viele Fälle teilen, und behält ihn nur, wenn der Fall
 // scheitert. Der Trace liegt dann als `trace.zip` neben `error-context.md` im Ordner des Falls unter
 // MINIMAP_E2E_ARTIFACTS/playwright-<stufe>[-<teil>]/ (`outputName` in scripts/lib/e2e-plan.mjs) und steht im JSON-Bericht als Anhang `trace`.
@@ -21,7 +21,7 @@ export const traceEnabled =
 /**
  * Der Trace hält je Schritt das DOM fest (`snapshots`), den Film des Fensters (`screenshots`) nur mit
  * `MINIMAP_E2E_TRACE=film`: Unter Last verzögerte der Film unter Windows die Meldung eines Renderer-Absturzes
- * an den Hauptprozess von 5 auf bis zu 15 s, und die Eigenschaft „Protokoll und Diagnose“ scheiterte (testing/112).
+ * an den Hauptprozess von 5 auf bis zu 15 s, und die Eigenschaft „Protokoll und Diagnose“ scheiterte (testarchitektur/73).
  */
 const withFilm = setting === 'film'
 
@@ -96,7 +96,7 @@ export function suspendCaseTrace(app) {
 /**
  * Für einen Fall, der absichtlich einen Rahmen der Seite hängen lässt (Endlosschleife in der HTML-Vorschau): Vor jeder
  * Aktion hält der Trace das DOM jedes Rahmens fest und wartet dabei auf den hängenden, bis die Aktion ihre Frist
- * verliert (gemessen mit „Fremde Inhalte ansehen“, testing/114). Sichert den bisherigen Abschnitt als Teil des Falls;
+ * verliert (gemessen mit „Fremde Inhalte ansehen“, testarchitektur/75). Sichert den bisherigen Abschnitt als Teil des Falls;
  * den Rest des Falls zeichnet er nicht auf, der nächste Fall wieder.
  * @param {import('@playwright/test').Page} page
  */

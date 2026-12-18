@@ -642,10 +642,10 @@ export const test = base.extend(
           onlyWarn: errorsOnlyWarn
         })
         if (outcome === 'warn') console.warn(errors.join('\n'))
-        // Unerwartete Fehler im Protokoll lassen einen sonst grünen Fall scheitern (testing/114), mit Trace und Bild.
+        // Unerwartete Fehler im Protokoll lassen einen sonst grünen Fall scheitern (testarchitektur/75), mit Trace und Bild.
         const errorFailure = outcome === 'fail'
         const failed = failedBefore || errorFailure
-        // Den Trace (testing/112) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
+        // Den Trace (testarchitektur/73) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
         await finishCaseTrace(session.app, testInfo, failed)
         if (failed) await saveFailureImage(testInfo)
         if (errorFailure) throw new Error(errors.join('\n'))

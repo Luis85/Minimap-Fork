@@ -60,7 +60,7 @@ const BROWSER = [
  * nutzt es auch für Browser und Sessions.
  */
 const STUDIO = [...BROWSER, 'jobs/16-minimap-einstellen/leiste-anpassen']
-// Die Stores von Studio, Browser und Autopilot laden beim Öffnen jeder Umgebung (gemessen in testing/110):
+// Die Stores von Studio, Browser und Autopilot laden beim Öffnen jeder Umgebung (gemessen in testarchitektur/71):
 // Sie bleiben bei der ganzen Stufe.
 const AUTOPILOT = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
 /** Die Leiste der Änderungen dient auch der geführten Prüfung im Backlog und den Bereichen im Rahmen. */
@@ -331,13 +331,13 @@ export const CI_PARTS = 3
 export const CI_PART_SECONDS = 160
 
 /**
- * Die Auswahl eines Entwurfs-Pull-Requests für die Linux-E2E (testing/104): die Spec-Dateien der ersten Stufe, die der
+ * Die Auswahl eines Entwurfs-Pull-Requests für die Linux-E2E (testarchitektur/65): die Spec-Dateien der ersten Stufe, die der
  * Diff berührt, sonst der Kern, und so viele Teile, wie ihre gemessene Zeit braucht. Nie mehr Teile als Dateien: Kein
  * Teil startet leer. `files` ist leer, wenn die ganze Stufe läuft.
  * @param {readonly string[]} changed geänderte Pfade relativ zum Repository
  * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
  * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
- * @param {import('./e2e-impact.mjs').Impact} [impact] gemessene Zuordnung (tests/e2e/impact.json, testing/110)
+ * @param {import('./e2e-impact.mjs').Impact} [impact] gemessene Zuordnung (tests/e2e/impact.json, testarchitektur/71)
  * @returns {{ scope: 'all' | 'core' | 'files', reason?: string, files: string[], parts: number }}
  */
 export function ciSelection(changed, specs, timings, impact) {

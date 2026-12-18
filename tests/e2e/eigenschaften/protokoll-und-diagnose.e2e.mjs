@@ -177,7 +177,7 @@ nordlicht(({ openProject, start }) => {
 
         // Die Session wieder weg, bevor der Rahmen weitermacht: Er wartet sonst in einem Fenster der Umgebung, bis der
         // Hauptprozess sie vergessen hat, doch dieses bleibt für Playwright abgestürzt. Das nächste Fenster läse sie
-        // aus seiner letzten Abfrage, hängte sie an, und er protokollierte „Keine kurze ID“ (testing/114).
+        // aus seiner letzten Abfrage, hängte sie an, und er protokollierte „Keine kurze ID“ (testarchitektur/75).
         await writeFile(agentsFile, agents)
         const listed = `(async () => (await window.minimap.sessions.list()).sessions.some((session) =>
           session.id === '${echo.sessionId}' && session.status !== 'ended') ? 'da' : 'weg')()`

@@ -1,4 +1,4 @@
-// Issues roter Nachtläufe als Ticket (scripts/lib/nachtlauf-tickets.mjs, testing/105): Nummern, Ticket-Text im
+// Issues roter Nachtläufe als Ticket (scripts/lib/nachtlauf-tickets.mjs, testarchitektur/66): Nummern, Ticket-Text im
 // Format von docs/agents/issue-tracker.md, Erkennen vorhandener Tickets und Idempotenz.
 import { describe, expect, it } from 'vitest'
 import { caseKey, commentBody, issueBody, type Finding } from '../../../scripts/lib/nachtlauf.mjs'

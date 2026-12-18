@@ -9,7 +9,7 @@ dist/
 artifacts/
 # Von npm test erzeugt (Vitest-Coverage für fallow)
 coverage/
-# Blob-Berichte der Teile aus npm run test:shard (testing/111)
+# Blob-Berichte der Teile aus npm run test:shard (testarchitektur/72)
 .vitest/
 .DS_Store
 *.tsbuildinfo

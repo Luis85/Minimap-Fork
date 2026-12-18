@@ -1,4 +1,4 @@
-// Meldet neue E2E-Zeiten als GitHub-Issue (testing/109, Job „E2E-Zeiten nachziehen“ in .github/workflows/electron-e2e.yml).
+// Meldet neue E2E-Zeiten als GitHub-Issue (testarchitektur/70, Job „E2E-Zeiten nachziehen“ in .github/workflows/electron-e2e.yml).
 //
 //   node scripts/nachtlauf/zeiten-melden.mjs --run=<id> --before=<s,s,s> --after=<s,s,s> --shift=<prozent>
 //     [--repo=<besitzer/name>] [--dry-run]
@@ -55,7 +55,7 @@ if (plan.action === 'create') {
       '--color',
       'c5def5',
       '--description',
-      'Neue E2E-Zeiten aus dem Nachtlauf (testing/109)'
+      'Neue E2E-Zeiten aus dem Nachtlauf (testarchitektur/70)'
     ])
     gh(
       ['issue', 'create', '--repo', repo, '--title', plan.title, '--label', TIMINGS_LABEL, '--body-file', '-'],

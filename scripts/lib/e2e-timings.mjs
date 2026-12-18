@@ -53,7 +53,7 @@ export function slowestTests(report, count) {
 /**
  * Die Zeiten der ersten Stufe für tests/e2e/timings.json: Pfad der Spec-Datei relativ zu
  * tests/e2e/ (`jobs/…`, `eigenschaften/…`) → Sekunden. Je Datei gilt der Median aus der bisherigen Zeit und allen
- * neuen Messungen (testing/109): Bei einem Lauf ist das die Mitte zwischen alt und neu, ein Ausreißer zählt also nur
+ * neuen Messungen (testarchitektur/70): Bei einem Lauf ist das die Mitte zwischen alt und neu, ein Ausreißer zählt also nur
  * halb; ab zwei Läufen überstimmen sie eine alte Zeit, auch eine von einem anderen Rechner. Dateien ohne neue Messung
  * behalten ihre Zeit, Dateien, die es nicht mehr gibt (`present`), fallen heraus. So frischt auch ein Teillauf
  * (`--files`) nur seine Dateien auf. Die Schlüssel stehen sortiert, damit der Diff klein bleibt.

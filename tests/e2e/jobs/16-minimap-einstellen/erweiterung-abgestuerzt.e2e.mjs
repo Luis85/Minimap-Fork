@@ -40,7 +40,7 @@ nordlicht(({ openProject }) => {
     // 4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
     // 5. „Einstellungen“, „Erweiterungen“ → die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Probe steht als „aus“.
     test('Nach dem zweiten Absturz ist die Probe mit Grund abgeschaltet, das Fenster bleibt bedienbar, der abgesicherte Start lässt sie aus', async () => {
-      // Gewollt: Die Probe bringt den Erweiterungs-Host zum Absturz, er endet mit Code 3 (testing/114).
+      // Gewollt: Die Probe bringt den Erweiterungs-Host zum Absturz, er endet mit Code 3 (testarchitektur/75).
       expectMainError({ operation: 'Erweiterungs-Host beendet', message: 'Code 3' })
       await test.step('Nordlicht öffnen, die Probe kommt dazu', async () => {
         await openProject()

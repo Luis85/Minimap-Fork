@@ -1,4 +1,4 @@
-// Gemessene Zuordnung für `node tests/e2e/run.mjs --affected` (testing/110): welche Quelldateien unter `src/`
+// Gemessene Zuordnung für `node tests/e2e/run.mjs --affected` (testarchitektur/71): welche Quelldateien unter `src/`
 // jede Spec-Datei der ersten Stufe im E2E-Bau ausführt. Die Messung (tests/e2e/support/impact.mjs) nimmt die
 // V8-Coverage von Hauptprozess und Fenstern; hier liegt die reine Logik: Abbilden auf Quellen, Zusammenführen,
 // Auswahl. Unbekanntes bleibt unbekannt: Ohne Eintrag entscheidet die Tabelle (e2e-affected.mjs).

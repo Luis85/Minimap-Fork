@@ -1,8 +1,8 @@
-// Übernimmt die offenen Issues roter Nachtläufe als Tickets (testing/105): `npm run nachtlauf:tickets`.
+// Übernimmt die offenen Issues roter Nachtläufe als Tickets (testarchitektur/66): `npm run nachtlauf:tickets`.
 //
 //   node scripts/nachtlauf/tickets.mjs [--repo=<besitzer/name>] [--dry-run]
 // Liest per `gh` die offenen Issues mit dem Label `nachtlauf` (ohne `--repo` das Repository von `origin`), legt je
-// Issue ohne Ticket eines unter `.scratch/testing/issues/` an und ergänzt vorhandene um neue Kommentare
+// Issue ohne Ticket eines unter `.scratch/testarchitektur/issues/` an und ergänzt vorhandene um neue Kommentare
 // (scripts/lib/nachtlauf-tickets.mjs). Schreibt nur in diesen Ordner; `--dry-run` zeigt nur, was entstünde. Ein
 // zweiter Aufruf ändert nichts. Issues und Text aus Kommentaren übernimmt er nur vom Workflow und von Mitarbeitenden
 // des Repositorys (OWNER, MEMBER, COLLABORATOR); von anderen Kommentaren nur den Link, andere Issues gar nicht.
@@ -16,7 +16,7 @@ import { associationsFrom, issuesFrom, planTickets } from '../lib/nachtlauf-tick
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length)
 const dryRun = process.argv.includes('--dry-run')
 const repo = option('repo')
-const folder = resolve(import.meta.dirname, '../../.scratch/testing/issues')
+const folder = resolve(import.meta.dirname, '../../.scratch/testarchitektur/issues')
 
 // `{owner}/{repo}` setzt `gh api` aus GH_REPO, sonst aus `origin`.
 const env = repo ? { ...process.env, GH_REPO: repo } : process.env

@@ -1,4 +1,4 @@
-// Meldet einen roten Nachtlauf als GitHub-Issue (testing/105, .github/workflows/nachtlauf-melden.yml).
+// Meldet einen roten Nachtlauf als GitHub-Issue (testarchitektur/66, .github/workflows/nachtlauf-melden.yml).
 //
 //   node scripts/nachtlauf/melden.mjs --run=<id> --dir=<artefakte> [--attempt=<n>] [--repo=<besitzer/name>] [--dry-run]
 // Liest die Berichte unter `--dir` (je Artefakt ein Ordner, wie `gh run download` sie anlegt: `*-result.json` und
@@ -94,7 +94,7 @@ if (!dryRun && actions.length)
     '--color',
     'b60205',
     '--description',
-    'Roter Nachtlauf (testing/105)'
+    'Roter Nachtlauf (testarchitektur/66)'
   ])
 for (const action of actions) {
   if (action.action === 'create') {
