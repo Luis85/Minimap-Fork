@@ -92,6 +92,20 @@ describe('Haupt-Teile für den Erweiterungs-Host (erweiterungen/12)', () => {
     expect(extensions.keyOf('fremd', folder)).toBeUndefined()
   })
 
+  it('das Manifest der Instanz, die keyOf wählt: Nutzerdaten vor Ordner, ein fremder Ordner hat keins', async () => {
+    const untrusted = loader()
+    await untrusted.list(folder)
+    expect(untrusted.manifestOf('team', folder)).toBeUndefined()
+
+    const extensions = await trusted()
+    expect(extensions.manifestOf('zaehler', folder)?.id).toBe('zaehler')
+    expect(extensions.manifestOf('zaehler')?.id).toBe('zaehler')
+    expect(extensions.manifestOf('team', folder)?.id).toBe('team')
+    expect(extensions.manifestOf('team')).toBeUndefined()
+    expect(extensions.manifestOf('team', absolutePath(join(temp, 'ungelesen')))).toBeUndefined()
+    expect(extensions.manifestOf('fremd', folder)).toBeUndefined()
+  })
+
   it('ändern sich die Bytes nach der Lesung, startet der Haupt-Teil aus dem Ordner nicht', async () => {
     const extensions = await trusted()
     await writeFile(join(folder, '.minimap', 'extensions', 'team', 'dist', 'main.js'), 'process.exit(9)')

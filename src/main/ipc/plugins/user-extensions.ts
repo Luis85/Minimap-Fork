@@ -127,6 +127,11 @@ export function createUserExtensions(options: Options): UserExtensions {
     return known
   }
 
+  /** Die Kennung einer schon gelesenen Umgebung, ohne eine neue zu vergeben. */
+  const scopeKnown = (environment: AbsolutePath | undefined) => (environment ? scopes.get(environment) : undefined)
+  /** Was der vertraute Ordner mit der Kennung `scope` für `id` ausliefert. */
+  const servedIn = (scope: string | undefined, id: string) => (scope ? folders.get(scope)?.ready.get(id) : undefined)
+
   /** Die Erweiterungen des Ordners nach dem Vertrauen: bereit nur mit vertrautem Hash (Q7). */
   async function withTrust(environment: AbsolutePath, resolved: readonly UserExtension[]): Promise<UserExtension[]> {
     const trusted = trust.trusted(environment)
@@ -234,13 +239,10 @@ export function createUserExtensions(options: Options): UserExtensions {
     },
     keyOf(id, environment) {
       if (ready.has(id)) return id
-      const scope = environment && scopes.get(environment)
-      return scope && folders.get(scope)?.ready.has(id) ? `${id}.${scope}` : undefined
+      const scope = scopeKnown(environment)
+      return scope && servedIn(scope, id) ? `${id}.${scope}` : undefined
     },
-    manifestOf(id, environment) {
-      const scope = environment && scopes.get(environment)
-      return ready.get(id)?.manifest ?? (scope ? folders.get(scope)?.ready.get(id)?.manifest : undefined)
-    },
+    manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     development,
     readyManifests: () =>
       [...ready.values(), ...[...folders.values()].flatMap((folder) => [...folder.ready.values()])].flatMap(

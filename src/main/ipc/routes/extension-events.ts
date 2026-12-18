@@ -6,6 +6,7 @@
  */
 import { extensionEvents } from '../../../shared/contract/extension-events'
 import type { OwnEventSink } from '../../page/event-sink'
+import type { Connection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Settings } from '../../settings'
@@ -32,13 +33,16 @@ export function extensionEventsOf(
   const { userExtensions, extensionHost: host } = parts
   const off = (id: string) =>
     host.safeMode || parts.settings.get('disabledPlugins').includes(id) || host.failures().has(id)
+  const inHost = async (id: string) => (await host.parts()).find((part) => part.id === id)?.manifest
+  const inWindow = (sender: Connection, id: string) =>
+    userExtensions.manifestOf(id, registry.environmentOf(sender)?.path)
+  const forSender = (sender: Connection, id: string) => {
+    if (sender.kind === 'extension-host') return inHost(id)
+    return sender.kind === 'window' ? inWindow(sender, id) : undefined
+  }
   return createExtensionEvents({
     running: () => userExtensions.readyManifests().filter(({ id }) => !off(id)),
-    async runningFor(sender, id) {
-      if (off(id)) return undefined
-      if (sender.kind === 'extension-host') return (await host.parts()).find((part) => part.id === id)?.manifest
-      return sender.kind === 'window' ? userExtensions.manifestOf(id, registry.environmentOf(sender)?.path) : undefined
-    },
+    runningFor: async (sender, id) => (off(id) ? undefined : forSender(sender, id)),
     sink: parts.ownEvents
   })
 }
