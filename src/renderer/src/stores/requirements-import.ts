@@ -29,6 +29,12 @@ import { useSettingsStore } from './settings'
 import { useWorkflowDialogsStore } from './workflow-dialogs'
 import { useWorkflowNavigationStore } from './workflow-navigation'
 
+/** Übersicht und vorgeschlagene Zuordnung einer Quelle. */
+interface Counted {
+  survey: ImportSurvey
+  mapping: ImportMapping
+}
+
 /**
  * „Anforderungen importieren“ (workflow-board/62, Spec anforderungen-importieren): führt den Dialog durch
  * Quelle wählen (`workflow-import.choose`), Zuordnung (bei neuen Feldern `survey`), Vorschau und Import mit
@@ -74,39 +80,52 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     else patch({ refusal: reason, pending: false })
   }
 
-  /** Ordnerdialog des Systems, dann die Übersicht; mit gemerkten anderen Feldern noch einmal gezählt. */
+  /** Schlägt ein Aufruf fehl, meldet er sich und der Dialog zeigt „failed“, wenn er noch gilt. */
+  async function attempt(isLatest: () => boolean, label: string, work: () => Promise<void>, onFail: () => void) {
+    try {
+      await work()
+    } catch (error) {
+      if (!isLatest()) return
+      reportError(`Anforderungen importieren: ${label}`, error)
+      onFail()
+    }
+  }
+
+  /** Mit gemerkten anderen Feldern zählt der Hauptprozess die Übersicht noch einmal. */
+  async function recount(chosen: Counted & { token: string }, stored: ImportMapping | undefined): Promise<Counted> {
+    if (!stored || sameFields(stored.fields, chosen.survey.fields)) return chosen
+    const again = await api.workflowImport.survey({ token: chosen.token, fields: stored.fields })
+    return 'reason' in again ? chosen : again
+  }
+
+  /** Ordnerdialog des Systems, dann die Übersicht und die Zuordnung, vorbelegt mit der gemerkten. */
   async function choose(): Promise<void> {
     const isLatest = next()
     const before = view.value.phase
     patch({ phase: { kind: 'reading' }, refusal: null })
-    try {
-      const chosen = await api.workflowImport.choose()
-      if (!isLatest()) return
-      if ('reason' in chosen) {
-        patch({ phase: before, refusal: chosen.reason === 'cancelled' ? null : chosen.reason })
-        return
-      }
-      token = chosen.token
-      let { survey, mapping } = chosen
-      const stored = remembered()
-      if (stored && !sameFields(stored.fields, survey.fields)) {
-        const again = await api.workflowImport.survey({ token: chosen.token, fields: stored.fields })
+    await attempt(
+      isLatest,
+      'Quelle',
+      async () => {
+        const chosen = await api.workflowImport.choose()
         if (!isLatest()) return
-        if (!('reason' in again)) ({ survey, mapping } = again)
-      }
-      view.value = {
-        ...emptyImportView(),
-        phase: { kind: 'mapping' },
-        source: { name: chosen.name, files: chosen.files, skipped: chosen.skipped },
-        survey,
-        mapping: rememberedMapping(mapping, survey, stored),
-        fieldsOpen: !survey.types.length
-      }
-    } catch (error) {
-      if (!isLatest()) return
-      reportError('Anforderungen importieren: Quelle', error)
-      patch({ phase: before, refusal: 'failed' })
-    }
+        if ('reason' in chosen)
+          return patch({ phase: before, refusal: chosen.reason === 'cancelled' ? null : chosen.reason })
+        token = chosen.token
+        const stored = remembered()
+        const { survey, mapping } = await recount(chosen, stored)
+        if (!isLatest()) return
+        view.value = {
+          ...emptyImportView(),
+          phase: { kind: 'mapping' },
+          source: { name: chosen.name, files: chosen.files, skipped: chosen.skipped },
+          survey,
+          mapping: rememberedMapping(mapping, survey, stored),
+          fieldsOpen: !survey.types.length
+        }
+      },
+      () => patch({ phase: before, refusal: 'failed' })
+    )
   }
 
   /** Jede Änderung an der Zuordnung verwirft die Vorschau. */
@@ -128,26 +147,24 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
   /** Ein anderes Feld: Typen und Status neu gezählt; die Wahl bleibt für Werte, die es noch gibt. */
   async function setField(key: FieldKey, value: string): Promise<void> {
     const current = view.value.mapping
-    const fields = current && withField(current.fields, key, value)
-    if (!current || !fields || !token) return
+    const fields = current ? withField(current.fields, key, value) : undefined
+    const source = token
+    if (!current || !fields || !source) return
     change({ ...current, fields })
     const isLatest = next()
     patch({ pending: true })
-    try {
-      const counted = await api.workflowImport.survey({ token, fields })
-      if (!isLatest()) return
-      if ('reason' in counted) return refuse(counted.reason)
-      const survey: ImportSurvey = counted.survey
-      patch({
-        survey,
-        mapping: rememberedMapping(counted.mapping, survey, view.value.mapping ?? undefined),
-        pending: false
-      })
-    } catch (error) {
-      if (!isLatest()) return
-      reportError('Anforderungen importieren: Übersicht', error)
-      refuse('failed')
-    }
+    await attempt(
+      isLatest,
+      'Übersicht',
+      async () => {
+        const counted = await api.workflowImport.survey({ token: source, fields })
+        if (!isLatest()) return
+        if ('reason' in counted) return refuse(counted.reason)
+        const mapping = rememberedMapping(counted.mapping, counted.survey, view.value.mapping ?? undefined)
+        patch({ survey: counted.survey, mapping, pending: false })
+      },
+      () => refuse('failed')
+    )
   }
 
   /** Rechnet die Vorschau, ohne zu schreiben, und merkt die Zuordnung für den Ordner. */

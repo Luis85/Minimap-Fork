@@ -13,10 +13,9 @@
 }
 
 .import-dialog .import-section {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  min-width: 0;
 }
 
 .import-dialog .import-section h2 {
@@ -47,7 +46,7 @@
   border-radius: var(--radius-m);
 }
 
-.import-dialog .import-source .import-path.empty {
+.import-dialog .import-path.empty {
   color: var(--hidden);
   font-family: inherit;
 }
@@ -93,8 +92,7 @@
   transition: transform 120ms ease;
 }
 
-.import-dialog .import-fold[open] > summary .chev,
-.import-dialog .import-problem[open] > summary .chev {
+.import-dialog [open] > summary .chev {
   transform: rotate(90deg);
 }
 

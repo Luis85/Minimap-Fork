@@ -3,32 +3,18 @@
  * „⋯“ in der Kopfzeile des Feature Backlogs (Spec Entscheidung 12): ein kleines Menü mit „Anforderungen importieren …“.
  * Derselbe Befehl steht im Befehls-Register (`requirements-import`), damit ihn auch die Suche findet (workflow-board/62).
  */
-import { nextTick, ref, useId } from 'vue'
+import { useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { usePopupMenu } from '../../composables/use-popup-menu'
+import { useButtonMenu } from '../../composables/use-popup-menu'
 import { placeWithoutAnchor } from '../../terminal/anchor-placement'
 import AppIcon from '../ui/AppIcon.vue'
 
 const emit = defineEmits<{ import: [] }>()
 const t = useMessages()
 const menuId = useId()
-
-const root = ref<HTMLElement>()
-const toggle = ref<HTMLButtonElement>()
-const items = ref<HTMLButtonElement[]>([])
-const menu = ref<HTMLElement>()
-const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
-  items: () => items.value,
-  show: () => void show(true),
-  letters: false
-})
-
-async function show(focusFirst: boolean): Promise<void> {
-  open.value = true
-  await nextTick()
-  placeWithoutAnchor(menu.value, toggle.value, { align: 'end' })
-  if (focusFirst) items.value[0]?.focus()
-}
+const { root, toggle, items, menu, open, show, hide, onToggleKey, onMenuKey } = useButtonMenu((menu, toggle) =>
+  placeWithoutAnchor(menu, toggle, { align: 'end' })
+)
 
 function pick(): void {
   hide(true)

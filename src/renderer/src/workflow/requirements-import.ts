@@ -54,7 +54,7 @@ export interface ImportResultView {
 }
 
 /** Der Schritt des Dialogs. */
-export type ImportPhase =
+type ImportPhase =
   | { kind: 'choose' }
   | { kind: 'reading' }
   | { kind: 'mapping' }
@@ -62,7 +62,7 @@ export type ImportPhase =
   | { kind: 'done'; result: ImportResultView }
 
 /** Problemzeilen der Vorschau, in dieser Reihenfolge. */
-export const problemKinds = ['parent-not-found', 'duplicate-name', 'without-feature'] as const
+const problemKinds = ['parent-not-found', 'duplicate-name', 'without-feature'] as const
 export type ProblemKind = (typeof problemKinds)[number]
 
 /** Alles, was der Dialog zeigt; die Wahl geht als Ereignis zurück. */
@@ -94,7 +94,7 @@ export function emptyImportView(): ImportDialogView {
   }
 }
 
-export interface ImportTypeRow {
+interface ImportTypeRow {
   /** Schlüssel der Zeile; `''` sind die Dateien ohne Typ. */
   key: string
   /** `null`: ohne Typ, immer „Nicht importieren“. */

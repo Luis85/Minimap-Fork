@@ -41,6 +41,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionsLayout: 'cards',
       backlogCollapsed: {},
       gitBar: {},
+      requirementsImport: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
       worktreeSections: {},

@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { nextTick, ref, type Ref } from 'vue'
 import { useDomEvent } from './use-dom-event'
 import { menuKey, menuToggleKey } from '../menus/menu-keyboard'
 import { useOverlay } from './use-overlay'
@@ -69,4 +69,26 @@ export function usePopupMenu(
   useDomEvent('document', 'pointerdown', outside, { capture: true })
 
   return { open, hide, onToggleKey, onMenuKey }
+}
+
+/**
+ * Ein Knopf mit einem kleinen Menü aus wenigen Einträgen, ohne Buchstabensprung: die Refs für
+ * Vorlage und Menü und `show`, das öffnet, optional neben den Knopf legt und den ersten Eintrag
+ * fokussiert (Tastatur). Für „Neues Ticket ▾“ und „⋯“ im Feature Backlog.
+ */
+export function useButtonMenu(place?: (menu: HTMLElement | undefined, toggle: HTMLButtonElement | undefined) => void) {
+  const root = ref<HTMLElement>()
+  const toggle = ref<HTMLButtonElement>()
+  const items = ref<HTMLButtonElement[]>([])
+  const menu = ref<HTMLElement>()
+  const popup = usePopupMenu(root, toggle, { items: () => items.value, show: () => void show(true), letters: false })
+
+  async function show(focusFirst: boolean): Promise<void> {
+    popup.open.value = true
+    await nextTick()
+    place?.(menu.value, toggle.value)
+    if (focusFirst) items.value[0]?.focus()
+  }
+
+  return { root, toggle, items, menu, show, ...popup }
 }
