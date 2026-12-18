@@ -308,7 +308,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
-  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting }
+  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */

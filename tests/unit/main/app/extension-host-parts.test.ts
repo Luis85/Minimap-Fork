@@ -73,7 +73,9 @@ function built(withParts = true) {
     broadcast,
     events: recordingEvents(),
     log: { error: vi.fn(), info: vi.fn() },
-    quit: () => ({ request: quit })
+    quit: () => ({ request: quit }),
+    mcpEndpoint: { mount: () => ({ dispose() {} }) },
+    registry: { environmentPages: () => [] }
   })
   return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions, slow: () => slow }
 }

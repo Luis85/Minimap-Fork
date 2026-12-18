@@ -4,6 +4,7 @@
  * Dauer und *ok* oder einen Grund aus der geschlossenen Menge. Die Gruppe „MCP-Server“ der Einstellungen (Ticket 07)
  * zeigt das Bild.
  */
+import { EXTENSION_TOOL_REASONS } from '../extension-tools/tools'
 import type { McpServerName } from './endpoint'
 
 /** So viele Aufrufe hält der Ringpuffer je Server; der älteste fällt zuerst weg. */
@@ -13,16 +14,16 @@ export const MCP_CALL_LOG_SIZE = 200
 export const MCP_MONITOR_NAME_LIMIT = 100
 
 /**
- * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-not-open`) und
- * `unknown-tool` stehen hier; jeder andere Fehler eines Werkzeugs ist `tool-failed`, ein Wurf `call-failed`.
- * Server mit eigenen Gründen (Tickets 04, 05) ergänzen die Menge.
+ * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-not-open`) stehen hier; jeder
+ * andere Fehler eines Werkzeugs ist `tool-failed`, ein Wurf `call-failed`. Dazu die Gründe der Server: „extensions“
+ * (mcp-server/04) mit `EXTENSION_TOOL_REASONS`, darunter `unknown-tool`; die Inbox (Ticket 05) ergänzt ihre.
  */
 export const MCP_CALL_REASONS = [
   'folder-missing',
   'folder-not-open',
-  'unknown-tool',
   'tool-failed',
-  'call-failed'
+  'call-failed',
+  ...EXTENSION_TOOL_REASONS
 ] as const
 export type McpCallOutcome = 'ok' | (typeof MCP_CALL_REASONS)[number]
 

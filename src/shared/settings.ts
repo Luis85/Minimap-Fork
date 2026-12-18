@@ -223,7 +223,13 @@ const CORE_SETTINGS = {
   mcpEndpointPort: v.optional(
     v.pipe(v.number(), v.integer(), v.minValue(MCP_ENDPOINT_MIN_PORT), v.maxValue(MCP_ENDPOINT_MAX_PORT)),
     MCP_ENDPOINT_DEFAULT_PORT
-  )
+  ),
+  /**
+   * Der Schalter des Servers „extensions“ am MCP-Endpunkt (mcp-server/04, Q5): an ab Werk, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/extensions` mit `server-disabled`, und seine Verbindungen enden. Sessions, die
+   * Minimap startet, bekommen den Server weiter über stdio (Q6).
+   */
+  mcpServerExtensions: v.optional(v.boolean(), true)
 }
 
 /**

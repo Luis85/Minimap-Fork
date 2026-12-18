@@ -12,6 +12,11 @@
  *   neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`, erweiterungen/13). `events` liefert die eigenen Ereignisse der laufenden
  *   Erweiterungen (`readyManifests`, erweiterungen/16).
  *
+ * - **Am MCP-Endpunkt** (mcp-server/04, Q18): Über HTTP gibt es keinen Grant. Die eine Erweiterung ist die, deren
+ *   Ordner der Nutzer als Entwicklungsordner gewählt hat, und nur, wenn er zur Umgebung aus `X-Minimap-Folder`
+ *   gehört (`<umgebung>/.minimap/extensions/<id>/`) oder in den Nutzerdaten liegt (`atEndpoint`). Gefragt wird dann
+ *   ohne Pipe, mit denselben Regeln wie über das Gateway.
+ *
  * Vertrauen setzt das Gateway nie: Nach einem Bau ändert sich der Hash, und das Fenster fragt neu (Q7, Q36). Es
  * startet keine Session und schreibt in kein Terminal.
  */
@@ -27,7 +32,8 @@ import {
   extensionToolsMcpConfig,
   gatewayRequestSchema,
   type ExtensionToolAnswer,
-  type ExtensionToolsStart
+  type ExtensionToolsStart,
+  type GatewayRequest
 } from '../../../shared/extension-tools/tools'
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
@@ -58,9 +64,17 @@ interface Options {
   token?: () => string
 }
 
+/** Die eine Erweiterung am MCP-Endpunkt: ihr Ordner und wie die Werkzeuge den Kern fragen. */
+export interface EndpointTarget {
+  readonly folder: string
+  ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer>
+}
+
 export interface ExtensionTools extends Disposable, ExtensionToolsStart {
   /** Nach dem Start der App: jeder gespeicherte Grant bekommt die Pipe und ein Token dieses Laufs. */
   resume(): Promise<void>
+  /** Die eine Erweiterung für einen Client am MCP-Endpunkt in `environment` (einer offenen Umgebung). */
+  atEndpoint(environment: AbsolutePath): EndpointTarget | { reason: 'not-development-folder' }
 }
 
 const storedGrant = v.object({ environment, target: extensionTarget })
@@ -71,7 +85,7 @@ const GRANTS = 'grants'
 export function createExtensionTools(options: Options): ExtensionTools {
   const { host, appData, platform } = options
   /** Ordner nach den Regeln von `platform`, wie `containsPath` sie vergleicht, nicht nach denen des Rechners. */
-  const { join } = pathRulesFor(platform)
+  const { join, basename } = pathRulesFor(platform)
   const token = options.token ?? (() => randomBytes(32).toString('hex'))
   /** Token dieses Laufs → Grant. */
   const byToken = new Map<string, StoredGrant>()
@@ -114,11 +128,15 @@ export function createExtensionTools(options: Options): ExtensionTools {
     if (!read.success) return { reason: 'invalid-input' }
     const grant = byToken.get(read.output.token)
     if (!grant) return { reason: 'not-granted' }
-    if (read.output.op === 'events') return { ok: true, result: ownEventCatalog(options.extensions.readyManifests()) }
+    return answerFor(grant, read.output.op)
+  }
+
+  async function answerFor(grant: StoredGrant, op: GatewayRequest['op']): Promise<ExtensionToolAnswer> {
+    if (op === 'events') return { ok: true, result: ownEventCatalog(options.extensions.readyManifests()) }
     const development = options.developmentFolder()
     // Genau der Ordner dieser Erweiterung (erweiterungen/13), nie ein Ordner darüber.
     if (!development || !samePath(development, folderOf(grant), platform)) return { reason: 'not-development-folder' }
-    if (read.output.op === 'reload') {
+    if (op === 'reload') {
       // Neu laden versucht es neu: Ein Fehlschlag von vorher gilt nicht mehr (erweiterungen/13).
       options.supervisor.forget(grant.target.id)
       const status = await statusOf(grant)
@@ -127,6 +145,19 @@ export function createExtensionTools(options: Options): ExtensionTools {
       return status
     }
     return statusOf(grant)
+  }
+
+  /** Der Entwicklungsordner als Grant für `environment`, wenn er genau der Ordner einer Erweiterung dort ist. */
+  function developmentGrant(environment: AbsolutePath): StoredGrant | undefined {
+    const development = options.developmentFolder()
+    if (!development) return undefined
+    const id = basename(development)
+    for (const place of ['folder', 'user'] as const) {
+      const target = v.safeParse(extensionTarget, { id, place })
+      const grant = target.success ? { environment, target: target.output } : undefined
+      if (grant && samePath(development, folderOf(grant), platform)) return grant
+    }
+    return undefined
   }
 
   function listen(): Promise<StudioPipeListener | undefined> {
@@ -164,6 +195,11 @@ export function createExtensionTools(options: Options): ExtensionTools {
       if (!config) return undefined
       appData.setKey(APP_FILES.extensionTools, GRANTS, { ...stored(), [key]: grant })
       return { config }
+    },
+    atEndpoint(environment) {
+      const grant = developmentGrant(environment)
+      if (!grant) return { reason: 'not-development-folder' }
+      return { folder: folderOf(grant), ask: (op) => answerFor(grant, op) }
     },
     async resume() {
       if (!host?.server) return

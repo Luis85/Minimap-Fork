@@ -56,7 +56,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       closeButton: 'tray',
       disabledPlugins: [],
       mcpEndpointAutoStart: false,
-      mcpEndpointPort: 47615
+      mcpEndpointPort: 47615,
+      mcpServerExtensions: true
     })
   })
 
