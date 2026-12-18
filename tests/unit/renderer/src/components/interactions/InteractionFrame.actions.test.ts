@@ -84,6 +84,34 @@ describe('Aktionen im App-Rahmen', () => {
     )
   })
 
+  it('sperrt Hauptaktion, Ablehnen, Eigene Antwort und Bestätigen, solange ein anderes Fenster die Frage zeigt', async () => {
+    const item: FrameItem = { ...base, mainAction: 'Übernehmen', proposal: { action: 'merge', data: {} } }
+    const { wrapper } = mountFrame(item)
+    await flushPromises()
+    await wrapper.setProps({ item: { ...item, shownHere: false } })
+    await flushPromises()
+    const disabled = (name: string) =>
+      wrapper
+        .findAll('button')
+        .find((each) => each.text() === name)!
+        .attributes('disabled')
+    for (const name of ['Übernehmen', 'Ablehnen', 'Eigene Antwort', 'Bestätigen']) expect(disabled(name)).toBeDefined()
+    expect(disabled('Hier öffnen')).toBeUndefined()
+    expect(disabled('Später')).toBeUndefined()
+    await wrapper.setProps({ item: { ...item, shownHere: true } })
+    expect(disabled('Übernehmen')).toBeUndefined()
+  })
+
+  it('setzt den Fokus von einem gesperrten Knopf auf „Hier öffnen“', async () => {
+    const { wrapper } = mountFrame(base)
+    await flushPromises()
+    ;(wrapper.get('[data-test="send"]').element as HTMLButtonElement).focus()
+    await wrapper.setProps({ item: { ...base, shownHere: false } })
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-test="reopen"]').element)
+    wrapper.unmount()
+  })
+
   it('schickt beim Senden die Auswahl der Vorschau mit', async () => {
     const { wrapper, api } = mountFrame(base)
     await flushPromises()

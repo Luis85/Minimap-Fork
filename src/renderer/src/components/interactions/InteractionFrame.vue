@@ -34,6 +34,7 @@ const title = useTemplateRef<HTMLElement>('title')
 const surface = useTemplateRef<HTMLElement>('surface')
 const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
 const ownButton = useTemplateRef<HTMLButtonElement>('ownButton')
+const reopenButton = useTemplateRef<HTMLButtonElement>('reopenButton')
 
 const {
   tabId,
@@ -89,8 +90,10 @@ const preview = computed(() => {
     }
   return { test: 'draft', text: draftLabel.value ?? t.value.interactions.noSelection }
 })
-const canSend = computed(() => !busy.value && Boolean(props.item.draft))
-const canSendOwn = computed(() => !busy.value && Boolean(ownText.value.trim()))
+/** Gesperrt, solange eine Aktion läuft oder ein anderes Fenster die Frage zeigt; „Später“ und „Hier öffnen“ bleiben. */
+const locked = computed(() => busy.value || elsewhere.value)
+const canSend = computed(() => !locked.value && Boolean(props.item.draft))
+const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
 
 useGuestBounds(
   surface,
@@ -101,7 +104,15 @@ useGuestBounds(
   ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
 )
 
-watch(elsewhere, (lost) => lost && loseGuest())
+watch(elsewhere, async (lost) => {
+  if (!lost) return
+  loseGuest()
+  // Lag der Fokus auf einem Knopf, der jetzt gesperrt ist, geht er zu „Hier öffnen“.
+  const active = document.activeElement
+  if (!(active instanceof HTMLButtonElement) || !frame.value?.contains(active)) return
+  await nextTick()
+  if (active.disabled || !active.isConnected) reopenButton.value?.focus()
+})
 // Wieder hier offen (etwa nach einem Wechsel der Frage): Das alte „In anderem Fenster“ gilt nicht mehr.
 watch(tabId, (id) => id && elsewhere.value && store.forget(props.item.interactionId))
 
@@ -169,7 +180,9 @@ async function sendOwn(): Promise<void> {
       </div>
       <div v-else-if="tabId === false" class="surface-notice">
         <p class="notice">{{ elsewhere ? t.interactions.elsewhere : t.interactions.pageUnavailable }}</p>
-        <button type="button" class="button" data-test="reopen" @click="reopen">{{ t.interactions.reopen }}</button>
+        <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen">
+          {{ t.interactions.reopen }}
+        </button>
       </div>
     </div>
 
@@ -182,7 +195,7 @@ async function sendOwn(): Promise<void> {
       <div v-if="request" class="preview" :aria-label="t.interactions.request" role="group">
         <span class="preview-label">{{ t.interactions.request }}</span>
         <span class="preview-value" data-test="request">{{ request }}</span>
-        <button type="button" class="button" :disabled="busy" data-test="confirm" @click="act('confirm', $event)">
+        <button type="button" class="button" :disabled="locked" data-test="confirm" @click="act('confirm', $event)">
           {{ t.interactions.confirm }}
         </button>
       </div>
@@ -206,10 +219,10 @@ async function sendOwn(): Promise<void> {
       </form>
       <div v-else-if="open" class="actions">
         <button type="button" class="button quiet" @click="$emit('later')">{{ t.interactions.later }}</button>
-        <button type="button" class="button quiet" :disabled="busy" @click="act('decline', $event)">
+        <button type="button" class="button quiet" :disabled="locked" @click="act('decline', $event)">
           {{ t.interactions.decline }}
         </button>
-        <button ref="ownButton" type="button" class="button" :disabled="busy" @click="startOwn">
+        <button ref="ownButton" type="button" class="button" :disabled="locked" @click="startOwn">
           {{ t.interactions.own }}
         </button>
         <button type="button" class="button primary" :disabled="!canSend" data-test="send" @click="act('send', $event)">
