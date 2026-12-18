@@ -1,0 +1,62 @@
+<script setup lang="ts">
+/**
+ * Welche Komponente einen Abschnitt der Seite Einstellungen zeigt (app-rahmen/84): je Abschnitt des Registers
+ * (`settings/settings-sections.ts`) genau eine Zeile; `null` zeigt nur den Titel. Jede Komponente lädt erst, wenn ihr
+ * Abschnitt zu sehen ist.
+ *
+ * Bis Welle 2 (app-rahmen/85 bis 90) zeigen die Abschnitte die Gruppen der früheren Seite. Ein Ticket der Welle 2 legt
+ * seine Abschnittskomponente als eigene Datei an und tauscht hier nur die Zeile seines Abschnitts; die Kommentare
+ * zwischen den Zeilen bleiben, damit sich zwei Tickets beim Zusammenführen nicht in die Quere kommen.
+ */
+import { defineAsyncComponent, type Component } from 'vue'
+import type { SectionId } from '../../settings/settings-sections'
+
+const lazy = defineAsyncComponent
+
+const SECTIONS: Record<SectionId, Component | null> = {
+  // Allgemein (app-rahmen/85)
+  general: lazy(() => import('./SettingsGeneral.vue')),
+
+  // Dokumente (app-rahmen/85)
+  documents: lazy(() => import('./SettingsDocuments.vue')),
+
+  // Anbieter › Vorgaben (app-rahmen/86)
+  providers: lazy(() => import('./SettingsProviders.vue')),
+
+  // Anbieter › Verbindungen und Diagnose (app-rahmen/86)
+  connections: null,
+
+  // Inbox › Nachrichten (app-rahmen/87)
+  'inbox-messages': lazy(() => import('../agent-inbox/InboxSettings.vue')),
+
+  // Inbox › Ausführung (app-rahmen/87)
+  'inbox-execution': null,
+
+  // Inbox › Kommunikation (app-rahmen/87)
+  'inbox-communication': null,
+
+  // Inbox › Verbindungen und Diagnose (app-rahmen/87)
+  'inbox-connections': null,
+
+  // Autopilot (app-rahmen/89)
+  autopilot: lazy(() => import('./SettingsFolder.vue')),
+
+  // Workflow › Board (app-rahmen/90)
+  workflow: lazy(() => import('./SettingsFolder.vue')),
+
+  // Workflow › Vorlagen (app-rahmen/90)
+  'workflow-templates': null,
+
+  // Erweiterungen
+  extensions: lazy(() => import('./SettingsExtensionsGroup.vue')),
+
+  // MCP-Server (mcp-server/07 bis 09)
+  'mcp-server': lazy(() => import('./SettingsMcpServerGroup.vue'))
+}
+
+defineProps<{ section: SectionId }>()
+</script>
+
+<template>
+  <component :is="SECTIONS[section]" v-if="SECTIONS[section]" />
+</template>

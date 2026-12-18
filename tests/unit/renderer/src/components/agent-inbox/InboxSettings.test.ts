@@ -37,7 +37,7 @@ describe('Inbox-Einstellungen › MCP und Verbindungen (mcp-server/09)', () => {
     await wrapper.get('[data-link="mcp-server"]').trigger('click')
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
-    expect(useSettingsPageStore().jump).toBe('mcp-server')
+    expect(useSettingsPageStore().section).toBe('mcp-server')
     wrapper.unmount()
   })
 })

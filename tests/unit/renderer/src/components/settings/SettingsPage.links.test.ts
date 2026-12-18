@@ -1,15 +1,16 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountWithApp } from '@tests/unit/mount'
 import { contract } from '@src/shared/contract'
 import { initialMemory } from '@src/shared/agent-inbox/view-memory'
+import type { SectionId } from '@src/renderer/src/settings/settings-sections'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
-import SettingsPage from '@src/renderer/src/components/frame/SettingsPage.vue'
+import SettingsPage from '@src/renderer/src/components/settings/SettingsPage.vue'
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -17,23 +18,39 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function page() {
+async function settled(): Promise<void> {
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await flushPromises()
+}
+
+async function page(section: SectionId = 'autopilot') {
   const result = mountWithApp(SettingsPage, { attach: true })
   mounted = result.wrapper
   result.api.answer(contract.inbox.updateView, () => true)
   await useViewStore().navigate([{ type: 'page', kind: 'settings' }])
-  await flushPromises()
+  useSettingsPageStore().open(section)
+  await settled()
   return result
 }
 
-describe('Seite Einstellungen: Dieser Ordner (app-rahmen/75, Entscheidung 24)', () => {
-  it('drei Verweise in dieser Reihenfolge, Wörter aus dem Katalog', async () => {
-    const { wrapper } = await page()
-    expect(wrapper.findAll('#settings-folder button').map((button) => button.text())).toEqual([
-      'Inbox-Einstellungen',
-      'Autopilot-Einstellungen',
-      'Workflow konfigurieren'
-    ])
+describe('Seite Einstellungen: Autopilot und Workflow › Board bis Welle 2 (app-rahmen/84)', () => {
+  it.each(['autopilot', 'workflow'] as const)(
+    '%s zeigt die drei Verweise der früheren Gruppe „Dieser Ordner“, Wörter aus dem Katalog',
+    async (section) => {
+      const { wrapper } = await page(section)
+      expect(wrapper.findAll('.settings-links button').map((button) => button.text())).toEqual([
+        'Inbox-Einstellungen',
+        'Autopilot-Einstellungen',
+        'Workflow konfigurieren'
+      ])
+    }
+  )
+
+  it('Workflow › Vorlagen zeigt bis app-rahmen/90 nur den Titel', async () => {
+    const { wrapper } = await page('workflow-templates')
+    expect(wrapper.get('h1').text()).toBe('Workflow / Vorlagen')
+    expect(wrapper.find('.settings-page-inner > :not(header)').exists()).toBe(false)
   })
 
   it('„Inbox-Einstellungen“ öffnet die Seite Inbox auf dem Reiter Einstellungen', async () => {
@@ -54,7 +71,7 @@ describe('Seite Einstellungen: Dieser Ordner (app-rahmen/75, Entscheidung 24)', 
   })
 
   it('„Workflow konfigurieren“ öffnet das Feature Backlog und den Dialog, sobald die Konfiguration geladen ist', async () => {
-    const { wrapper } = await page()
+    const { wrapper } = await page('workflow')
     expect(wrapper.get('[data-link="workflow"]').attributes('aria-haspopup')).toBe('dialog')
     await wrapper.get('[data-link="workflow"]').trigger('click')
     await flushPromises()
@@ -66,7 +83,7 @@ describe('Seite Einstellungen: Dieser Ordner (app-rahmen/75, Entscheidung 24)', 
   })
 
   it('mit schon geladener Konfiguration gleich der Dialog', async () => {
-    const { wrapper } = await page()
+    const { wrapper } = await page('workflow')
     useWorkflowStateStore().config = {} as never
     await wrapper.get('[data-link="workflow"]').trigger('click')
     await flushPromises()
@@ -74,40 +91,25 @@ describe('Seite Einstellungen: Dieser Ordner (app-rahmen/75, Entscheidung 24)', 
   })
 })
 
-describe('Seite Einstellungen: Sprung zu einer Gruppe (app-rahmen/75)', () => {
-  it('rollt zur Gruppe und gibt ihrem h2 den Fokus; die Gruppe gilt als sichtbar', async () => {
-    const { wrapper } = await page()
-    const store = useSettingsPageStore()
-    store.jumpTo('documents')
-    await flushPromises()
-    expect(document.activeElement).toBe(wrapper.get('#settings-documents-heading').element)
-    expect(store.jump).toBeUndefined()
-    expect(store.visible).toBe('documents')
-  })
-
-  it('das Rollen, das der Sprung selbst auslöst, lässt die Gruppe markiert; erst eigenes Rollen rechnet neu (app-rahmen/76)', async () => {
-    const { wrapper } = await page()
-    const store = useSettingsPageStore()
-    store.jumpTo('providers')
-    await flushPromises()
-    // Ohne Layout (jsdom) liegen alle Abschnitte bei 0: Gerechnet wäre das die letzte Gruppe, wie ganz unten.
-    await wrapper.get('.body').trigger('scroll')
-    expect(store.visible).toBe('providers')
-    // Rollt man selbst, wandert der Abschnitt des Sprungs; dann gilt wieder die Rechnung.
-    const providers = wrapper.get('#settings-providers').element
-    providers.getBoundingClientRect = () => ({ ...new DOMRect(0, -300, 100, 100), toJSON: () => ({}) })
-    await wrapper.get('.body').trigger('scroll')
-    // Die letzte Gruppe: seit mcp-server/07 die MCP-Server.
-    expect(store.visible).toBe('mcp-server')
-  })
-
-  it('ein Sprung vor dem Erscheinen gilt, sobald die Seite steht', async () => {
+describe('Seite Einstellungen: der gezeigte Abschnitt (app-rahmen/84)', () => {
+  it('ein Abschnitt, gewählt bevor die Seite steht, gilt beim Erscheinen', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    useSettingsPageStore().jumpTo('folder')
+    useSettingsPageStore().open('mcp-server')
     const { wrapper } = mountWithApp(SettingsPage, { attach: true, pinia })
     mounted = wrapper
-    await flushPromises()
-    expect(document.activeElement?.id).toBe('settings-folder-heading')
+    await settled()
+    expect(wrapper.get('h1').text()).toBe('MCP-Server')
+    expect(wrapper.get('.settings-page').attributes('data-section')).toBe('mcp-server')
+  })
+
+  it('der Wechsel des Abschnitts ist kein Schritt für Zurück und Vor', async () => {
+    const { wrapper } = await page('general')
+    const view = useViewStore()
+    const before = view.view
+    useSettingsPageStore().open('documents')
+    await settled()
+    expect(wrapper.get('h1').text()).toBe('Dokumente')
+    expect(view.view).toBe(before)
   })
 })

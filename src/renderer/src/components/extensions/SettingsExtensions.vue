@@ -167,7 +167,7 @@ const sections = computed(() =>
   margin: 16px 0 4px;
 }
 
-/* Der Abstand steht am Kopf; `h3` bringt aus settings.css eigene Ränder mit. */
+/* Der Abstand steht am Kopf; `h3` bringt aus settings-page.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
 }

@@ -1,6 +1,6 @@
 /*
  * Die Gruppe „Anbieter“ der Seite Einstellungen (app-rahmen/76): `SettingsProviders.vue` und
- * `ProviderDefaults.vue` laden die Datei scoped. Überschriften `h3` und Abstände aus `settings.css`.
+ * `ProviderDefaults.vue` laden die Datei scoped. Überschriften `h3` und Abstände aus `settings-page.css`.
  */
 section {
   display: grid;

@@ -1,5 +1,5 @@
 import type { HostInfo } from '../../../shared/host'
-import { menuFunctionKeys, menuLettersWithCtrlShift } from '../../../shared/app-menu-commands'
+import { menuFunctionKeys, menuLettersWithCtrlShift, menuPunctuationWithCtrl } from '../../../shared/app-menu-commands'
 
 /** Was der Handler von einem Tastendruck wissen muss. */
 export interface KeyInput {
@@ -53,6 +53,8 @@ const PASS: TerminalAction = { kind: 'pass' }
 
 /** Strg+Umschalt+Buchstabe für das Menü. Strg+Buchstabe allein bleibt bei `claude`. */
 const MENU_LETTERS = menuLettersWithCtrlShift('win32')
+/** Strg+Satzzeichen für das Menü (Strg+, öffnet die Einstellungen); xterm.js behielte die Taste sonst. */
+const MENU_PUNCTUATION = menuPunctuationWithCtrl('win32')
 /** Funktionstasten des Menüs (F1: die Übersicht der Tastenkürzel); xterm.js schickte sonst eine Escape-Folge. */
 const MENU_FUNCTION_KEYS = menuFunctionKeys('win32')
 
@@ -123,6 +125,7 @@ function ctrlActionOf(event: KeyInput, hasSelection: boolean): TerminalAction {
   // Strg+Umschalt+C schickt nie ^C; ohne Markierung bleibt die Zwischenablage, wie sie ist (T14).
   if (letter === 'c' && event.shiftKey) return { kind: 'ignore' }
   if (event.shiftKey && MENU_LETTERS.has(letter)) return { kind: 'menu' }
+  if (!event.shiftKey && MENU_PUNCTUATION.has(event.key)) return { kind: 'menu' }
   return PASS
 }
 

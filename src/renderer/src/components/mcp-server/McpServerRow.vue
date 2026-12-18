@@ -72,7 +72,7 @@ function toggle(event: Event): void {
 </template>
 
 <style scoped>
-/* Zeile und Spalten setzt `switch-list` in settings.css, wie bei den Erweiterungen. */
+/* Zeile und Spalten setzt `switch-list` in settings-page.css, wie bei den Erweiterungen. */
 .who input {
   margin: 0;
 }

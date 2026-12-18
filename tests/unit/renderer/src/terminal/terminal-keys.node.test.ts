@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menuFunctionKeys } from '@src/shared/app-menu-commands'
+import { menuFunctionKeys, menuPunctuationWithCtrl } from '@src/shared/app-menu-commands'
 import {
   droppedPathsText,
   keepsRightButton,
@@ -130,6 +130,15 @@ describe('Tasten im Terminal unter Windows', () => {
     expect(keyActionOf(key({ type: 'keyup', key: 'F1' }), false)).toEqual({ kind: 'pass' })
     // `?` ist ein Zeichen für claude.
     expect(keyActionOf(key({ key: '?', shiftKey: true }), false)).toEqual({ kind: 'pass' })
+  })
+
+  it('lässt Strg+, für die Einstellungen zum Menü durch; Strg+- und Strg+0 bleiben beim Terminal (app-rahmen/84)', () => {
+    expect([...menuPunctuationWithCtrl('win32')]).toEqual([','])
+    expect([...menuPunctuationWithCtrl('darwin')]).toEqual([])
+    expect(keyActionOf(key({ key: ',', ctrlKey: true }), false)).toEqual({ kind: 'menu' })
+    expect(keyActionOf(key({ key: ',', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: ',' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: '-', ctrlKey: true }), false)).toEqual({ kind: 'pass' })
   })
 
   it('lässt Strg+Umschalt+W und +M für das Menü durch, Strg+W bleibt bei claude', () => {

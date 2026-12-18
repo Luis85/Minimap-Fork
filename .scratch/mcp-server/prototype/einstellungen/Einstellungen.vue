@@ -15,7 +15,6 @@ import { useInboxSidebar } from '@src/renderer/src/composables/use-inbox-sidebar
 import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { receiveNotice } from '@src/renderer/src/frame/window-notices'
-import { settingsGroupId } from '@src/renderer/src/settings/settings-groups'
 import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
 import { useMcpProjectStore } from '@src/renderer/src/stores/mcp-project'
 import { useClickdummy } from '@clickdummy/kit'
@@ -24,7 +23,8 @@ import { clickdummyEndpoint } from './endpunkt'
 import { clickdummyProject } from './projekt'
 import { scenarioOf, sectionOf, type Scenario } from './zustaende'
 
-const GROUP_ID = settingsGroupId('mcp-server')
+/** Die Gruppe „MCP-Server“ als Abschnitt der Seite Einstellungen (seit app-rahmen/84 ein Abschnitt zur Zeit). */
+const GROUP = '.settings-page[data-section="mcp-server"]'
 
 const { state, isOn } = useClickdummy()
 const actions = useSidebarActions()
@@ -45,19 +45,19 @@ async function until(selector: string): Promise<HTMLElement | null> {
 
 /** Rollt die Gruppe (oder einen ihrer Abschnitte) nach oben und gibt der Überschrift den Fokus. */
 async function showGroup(section?: string): Promise<void> {
-  const group = await until(`#${GROUP_ID} .mcp-server`)
-  const at = section ? document.querySelector(`#${GROUP_ID} [data-section="${section}"]`) : group
+  const group = await until(`${GROUP} .mcp-server`)
+  const at = section ? document.querySelector(`${GROUP} [data-section="${section}"]`) : group
   at?.scrollIntoView({ block: 'start' })
-  document.getElementById(`${GROUP_ID}-heading`)?.focus({ preventScroll: true })
+  document.querySelector<HTMLElement>(`${GROUP} h1`)?.focus({ preventScroll: true })
 }
 
 /** Klappt Server oder *stdio* des Zustands auf und öffnet Rückfrage oder Diff, mit Klicks wie ein Nutzer. */
 async function openDetails(next: Scenario): Promise<void> {
-  if (next.stdio) (await until(`#${GROUP_ID} [data-section="stdio"] button[aria-expanded="false"]`))?.click()
-  if (next.expanded) (await until(`#${GROUP_ID} [data-server="${next.expanded}"] .actions button`))?.click()
-  if (next.dialog === 'renew') (await until(`#${GROUP_ID} [aria-haspopup="dialog"]`))?.click()
+  if (next.stdio) (await until(`${GROUP} [data-section="stdio"] button[aria-expanded="false"]`))?.click()
+  if (next.expanded) (await until(`${GROUP} [data-server="${next.expanded}"] .actions button`))?.click()
+  if (next.dialog === 'renew') (await until(`${GROUP} [aria-haspopup="dialog"]`))?.click()
   if (next.dialog === 'setup' || next.dialog === 'remove') {
-    const head = await until(`#${GROUP_ID} [data-section="project"] .file-head`)
+    const head = await until(`${GROUP} [data-section="project"] .file-head`)
     const buttons = head?.querySelectorAll<HTMLButtonElement>('button') ?? []
     ;(next.dialog === 'remove' ? buttons[buttons.length - 1] : buttons[0])?.click()
   }
@@ -73,7 +73,7 @@ async function show(name: string, next: Scenario): Promise<void> {
     inboxView.configure({ section: 'mcp' })
     await inbox.openInboxSettings()
   } else {
-    await actions.settings()
+    await actions.settings('mcp-server')
     await nextTick()
     await showGroup(sectionOf[name])
     await openDetails(next)

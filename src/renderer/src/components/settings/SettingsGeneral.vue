@@ -2,7 +2,8 @@
 /**
  * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
  * Knopf Schließen und Automatisch speichern, beide folgen auch der Wahl im Menü (Entscheidung 21),
- * und welche Bereiche das Ribbon zeigt, in seiner Reihenfolge (app-rahmen/77).
+ * und welche Bereiche das Ribbon zeigt, in seiner Reihenfolge (app-rahmen/77). Seit app-rahmen/84 der Abschnitt
+ * Allgemein bis zu seinem Neubau (app-rahmen/85); `data-setting` nennt die Zeilen, zu denen der Filter springt.
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { followValue } from '../../../../shared/contract/follow-value'
@@ -54,13 +55,13 @@ const languages = computed(() => [
 
 <template>
   <div class="settings-fields">
-    <label
+    <label data-setting="language"
       >{{ t.language.menu }}
       <select v-model="language" name="language">
         <option v-for="option in languages" :key="option.value" :value="option.value">{{ option.label }}</option>
       </select>
     </label>
-    <label
+    <label data-setting="close-button"
       >{{ t.settingsPage.closeButton.label }}
       <select v-model="closeButton" name="close-button" :aria-describedby="trayAvailable ? undefined : unavailableId">
         <option
@@ -76,10 +77,10 @@ const languages = computed(() => [
     <small v-if="!trayAvailable" :id="unavailableId" class="field-hint" role="status">{{
       t.settingsPage.closeButton.unavailable
     }}</small>
-    <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
+    <label class="check" data-setting="auto-save"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
   </div>
   <h3 id="settings-ribbon-areas">{{ t.settingsPage.ribbonAreas }}</h3>
-  <div class="settings-fields" role="group" aria-labelledby="settings-ribbon-areas">
+  <div class="settings-fields" role="group" aria-labelledby="settings-ribbon-areas" data-setting="ribbon">
     <label v-for="area in order" :key="area" class="check"
       ><input
         type="checkbox"
