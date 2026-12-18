@@ -12,5 +12,11 @@
     "tests/support/**/*.ts",
     "tests/web/**/*.ts"
   ],
-  "exclude": ["tests/unit/fake-window.ts", "tests/unit/main/**", "tests/unit/preload/**", "tests/unit/scripts/**"]
+  "exclude": [
+    "tests/unit/fake-window.ts",
+    "tests/unit/shared/interactions/guest-bridge.test.ts",
+    "tests/unit/main/**",
+    "tests/unit/preload/**",
+    "tests/unit/scripts/**"
+  ]
 }
