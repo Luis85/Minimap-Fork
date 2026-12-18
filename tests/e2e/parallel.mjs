@@ -62,7 +62,7 @@ const results = await Promise.all(
 for (const { label, code, seconds } of results)
   console.log(`${label}: ${code === 0 ? 'grün' : `Exit ${code}`} nach ${seconds} s`)
 console.log(
-  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (mit --write nach tests/e2e/timings.json)`
+  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (tests/e2e/timings.json zieht der Nachtlauf nach)`
 )
 if (results.every(({ code }) => code === 0)) process.exit(0)
 
