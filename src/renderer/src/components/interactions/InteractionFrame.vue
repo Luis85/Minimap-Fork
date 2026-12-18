@@ -125,7 +125,9 @@ async function settleFocus(preferred?: HTMLButtonElement | null): Promise<void> 
 
 async function act(action: 'send' | 'decline' | 'confirm', event: Event): Promise<void> {
   // `currentTarget` gilt nur, solange das Ereignis läuft.
-  const button = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : undefined
+  // Über das Kürzel ist der Abschnitt das Ziel; dann bleibt der Fokus auf dem Knopf, der ihn hatte.
+  const target = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : document.activeElement
+  const button = target instanceof HTMLButtonElement ? target : undefined
   await (action === 'confirm' ? store.confirm(props.item) : store.act(props.item, action))
   await settleFocus(button)
 }
@@ -150,7 +152,7 @@ async function sendOwn(): Promise<void> {
 
 /** Strg/Cmd+Enter im Rahmen: beim Schreiben die eigene Antwort, sonst die Hauptaktion; nie während einer Komposition. */
 function mainShortcut(event: KeyboardEvent): void {
-  if (event.isComposing || !event[appShortcut.modifier] || !open.value) return
+  if (event.isComposing || event.repeat || !event[appShortcut.modifier] || !open.value) return
   event.preventDefault()
   if (writing.value) void sendOwn()
   else if (canSend.value) void act('send', event)
@@ -294,11 +296,14 @@ function mainShortcut(event: KeyboardEvent): void {
   color: var(--muted);
 }
 
-/* Eine lange eigene Antwort steht ganz im Feld darunter; die Vorschau nimmt höchstens zwei Zeilen. */
 .preview-value {
+  overflow-wrap: anywhere;
+}
+
+/* Die eigene Antwort steht beim Schreiben ganz im Feld darunter; die Vorschau nimmt höchstens zwei Zeilen. */
+.preview-value[data-test='own'] {
   display: -webkit-box;
   overflow: hidden;
-  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -320,10 +325,12 @@ function mainShortcut(event: KeyboardEvent): void {
   border-radius: var(--radius-m);
 }
 
+/* Die Aktionen stehen rechts, auch wenn sie unter die Vorschau umbrechen. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-inline-start: auto;
 }
 
 .own {
