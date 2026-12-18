@@ -56,7 +56,7 @@ const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
       <p v-if="!terminal">{{ files.join(' · ') }}</p>
       <details v-if="carried" class="carried">
         <summary>{{ t.version(carried.title, carried.revision) }} · {{ t.contextModes.attach }}</summary>
-        <pre>{{ carried.text }}</pre>
+        <div class="context-text">{{ carried.text }}</div>
       </details>
       <p>{{ t.sensitive }}</p>
     </template>
@@ -93,7 +93,8 @@ h2 {
   font-size: var(--text-base);
   margin: 0;
 }
-pre {
+pre,
+.context-text {
   max-height: 22vh;
   overflow: auto;
   background: var(--inset);

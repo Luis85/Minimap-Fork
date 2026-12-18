@@ -116,7 +116,7 @@ it('wählt den Stand der Quelle vor und zeigt Empfänger und Fassung vor der Üb
   await prepare()
   expect(wrapper.text()).toContain('Eigenes Konto')
   expect(wrapper.get('.carried summary').text()).toBe('Git-Leiste · V3 · Anhang · Noch nicht gesendet')
-  expect(wrapper.get('.carried pre').text()).toContain('Git-Leiste bauen')
+  expect(wrapper.get('.carried .context-text').text()).toContain('Git-Leiste bauen')
   // Prüfen allein übergibt und hängt nichts an.
   expect(api.native.transfer).not.toHaveBeenCalled()
   expect(api.workContexts.attachSession).not.toHaveBeenCalled()
