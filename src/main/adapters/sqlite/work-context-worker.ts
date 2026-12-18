@@ -36,6 +36,16 @@ import { bind, projects, relink } from './work-context-binding'
 import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
+import {
+  chooseSource,
+  linkSource,
+  prepareSource,
+  revokeSource,
+  sourcePreview,
+  sources,
+  unlinkSource
+} from './work-context-sources'
+import { reserveSources, settleSources } from './work-context-source-uses'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -102,7 +112,16 @@ const handlers: Handlers = {
   restore,
   assignments,
   assign,
-  unassign
+  unassign,
+  sources,
+  'source-preview': sourcePreview,
+  'link-source': linkSource,
+  'choose-source': chooseSource,
+  'unlink-source': unlinkSource,
+  'revoke-source': revokeSource,
+  'prepare-source': prepareSource,
+  'reserve-sources': reserveSources,
+  'settle-sources': settleSources
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

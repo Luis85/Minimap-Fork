@@ -45,6 +45,7 @@ import type { Comparison, Milestone } from '../../shared/work-contexts/history'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
+import { sourceMethods, type WorkContextSources } from './sources'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -72,7 +73,7 @@ interface WorkContextView {
 }
 
 /** Zuordnung von Ständen und Arbeitskopien (Ticket 75) kommt aus `assignments.ts`. */
-export interface WorkContexts extends WorkContextAssignments {
+export interface WorkContexts extends WorkContextAssignments, WorkContextSources {
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
@@ -178,6 +179,7 @@ export function createWorkContexts(
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
+    ...sourceMethods(store, projectOf),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),
