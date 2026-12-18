@@ -24,6 +24,12 @@ export const studioMenuCommands = {
     enabled: (s) => s.editable,
     reason: (m, s) => (s.editable ? undefined : m.studio.newer)
   },
+  // D6a, D11: auch eine Dev-URL bekommt ihr Designsystem hier, im Dialog „Designsystem wählen“.
+  'studio-choose-design-system': {
+    title: (m) => m.studio.menu.chooseDesignSystem,
+    enabled: (s) => s.editable,
+    reason: (m, s) => (s.editable ? undefined : m.studio.newer)
+  },
   'studio-remove': {
     title: (m) => m.studio.menu.remove,
     enabled: (s) => s.editable,

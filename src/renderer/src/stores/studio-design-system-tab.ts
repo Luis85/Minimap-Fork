@@ -37,7 +37,7 @@ export const useStudioDesignSystemTabStore = defineStore('studio-design-system-t
     tabs.active?.chat ? undefined : openDesignSystem(tabs.active?.prototypeId, studio.prototypes, designSystems.systems)
   )
   const system = computed(() => open.value?.system)
-  /** Ein Prototyp mit Dateiquelle als Tab: Die Leiste zeigt sein Designsystem (design-systems/09). */
+  /** Ein Prototyp als Tab, auch eine Dev-URL: Die Leiste zeigt sein Designsystem (design-systems/09, D11). */
   const prototype = computed(() =>
     tabs.active?.chat ? undefined : openPrototype(tabs.active?.prototypeId, studio.prototypes, designSystems.systems)
   )

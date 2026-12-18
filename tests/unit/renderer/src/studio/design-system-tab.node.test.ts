@@ -129,12 +129,22 @@ describe('Prototyp als Tab (design-systems/09, D11, D17)', () => {
     expect(openPrototype('pr-a', current, systems)?.relation).toBe('current')
   })
 
-  it('ohne Verknüpfung nur der Prototyp; Dev-URLs und Dateien der Designsysteme nicht', () => {
+  it('ohne Verknüpfung nur der Prototyp; die Dateien der Designsysteme nicht', () => {
     expect(openPrototype('pr-a', [prototype('pr-a', { source: file })], systems)).toEqual({
       record: expect.objectContaining({ id: 'pr-a' })
     })
-    const url = { kind: 'url', origin: 'http://localhost:5173', route: '/' } as const
-    expect(openPrototype('pr-a', [prototype('pr-a', { source: url })], systems)).toBeUndefined()
     expect(openPrototype('pr-r', [record('pr-r', portal)], systems)).toBeUndefined()
+  })
+
+  it('auch eine Dev-URL oder ein Prototyp ohne Quelle zeigt „Kein Designsystem“ und lässt sich verknüpfen (D11)', () => {
+    const url = { kind: 'url', origin: 'http://localhost:5173', route: '/' } as const
+    expect(openPrototype('pr-a', [prototype('pr-a', { source: url })], systems)).toEqual({
+      record: expect.objectContaining({ id: 'pr-a' })
+    })
+    const linked = [prototype('pr-a', { source: url, designSystem: { id: portal, guidanceHash: null } })]
+    expect(openPrototype('pr-a', linked, systems)).toMatchObject({ system: { id: portal }, relation: 'changed' })
+    expect(openPrototype('pr-b', [prototype('pr-b')], systems)).toEqual({
+      record: expect.objectContaining({ id: 'pr-b' })
+    })
   })
 })

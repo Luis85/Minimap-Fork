@@ -4,9 +4,15 @@ import { de } from '@src/shared/i18n/de'
 import { designSystemAddCommands, designSystemMenuCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
 
 describe('Menü eines Prototyps im Reiter „Studio“', () => {
-  it('bietet Öffnen, Session, Neue Session und Entfernen', () => {
+  it('bietet Öffnen, Session, Neue Session, Designsystem wählen und Entfernen (D6a)', () => {
     const entries = menuEntries(studioMenuCommands, de, { editable: true, hasSession: false }, 'win32')
-    expect(entries.map(({ label }) => label)).toEqual(['Öffnen', 'Session zuordnen …', 'Neue Session …', 'Entfernen'])
+    expect(entries.map(({ label }) => label)).toEqual([
+      'Öffnen',
+      'Session zuordnen …',
+      'Neue Session …',
+      'Designsystem wählen …',
+      'Entfernen'
+    ])
     expect(entries.at(-1)).toMatchObject({ separated: true, danger: true, enabled: true })
   })
 
@@ -17,7 +23,7 @@ describe('Menü eines Prototyps im Reiter „Studio“', () => {
 
   it('sperrt Ändern und Löschen bei einer neueren Fassung, mit dem Wort dazu', () => {
     const entries = menuEntries(studioMenuCommands, de, { editable: false, hasSession: false }, 'win32')
-    expect(entries.map(({ enabled }) => enabled)).toEqual([true, false, false, false])
+    expect(entries.map(({ enabled }) => enabled)).toEqual([true, false, false, false, false])
     expect(entries.at(-1)?.reason).toBe('Mit neuerer Version gespeichert')
   })
 })

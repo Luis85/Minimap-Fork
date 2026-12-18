@@ -81,7 +81,8 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
     return prototypeBar({
       ignored: ignored.value?.prototype === record.id,
       relation,
-      tokensWaiting: designSystems.snapshot.tokensWaiting.includes(record.id),
+      // Einen Token-Block hat nur eine Datei (D11): eine Dev-URL wartet nie auf Tokens.
+      tokensWaiting: record.source?.kind === 'file' && designSystems.snapshot.tokensWaiting.includes(record.id),
       delivery: deliveryOf(record.id, system?.id),
       hasSession: !!sessionOf(record)
     })

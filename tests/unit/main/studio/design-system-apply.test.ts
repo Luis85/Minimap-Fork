@@ -18,6 +18,7 @@ import { messages } from '@src/shared/i18n/current'
 import { LANGUAGES, messagesFor } from '@src/shared/i18n'
 import type { ListedNow } from '@src/shared/sessions/listed-activity'
 import { prototypeText, readPrototypeText, type DesignSystemLink } from '@src/shared/studio/prototype-file'
+import type { PrototypeSource } from '@src/shared/studio/source'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { sid } from '@tests/fakes/session-id'
 
@@ -49,9 +50,9 @@ describe('Prototyp und Designsystem im Hauptprozess (design-systems/09)', () => 
   let env: AbsolutePath
   const entryFile = () => join(env, '.minimap/studio/prototypes', `${prototype}.json`)
 
-  async function putPrototype(designSystem?: DesignSystemLink): Promise<void> {
+  const fileSource = { kind: 'file' as const, path: 'rechnungen.html' }
+  async function putPrototype(designSystem?: DesignSystemLink, source: PrototypeSource = fileSource): Promise<void> {
     const fields = { id: prototype, name: 'Rechnungen', createdAt: '2026-12-18T09:00:00Z' }
-    const source = { kind: 'file' as const, path: 'rechnungen.html' }
     await mkdir(join(env, '.minimap/studio/prototypes'), { recursive: true })
     await writeFile(entryFile(), prototypeText({ ...fields, source, ...(designSystem && { designSystem }) })!)
   }
@@ -103,6 +104,15 @@ describe('Prototyp und Designsystem im Hauptprozess (design-systems/09)', () => 
         reason: 'gone'
       })
       expect(await link()).toBeUndefined()
+    })
+
+    it('verknüpft auch eine Dev-URL; Ignorieren und „Übernehmen“ gehen dann wie an einer Datei (D11)', async () => {
+      await putPrototype(undefined, { kind: 'url', origin: 'http://localhost:5173', route: '/' })
+      expect(await chooseDesignSystem(files, env, prototype, await version(), portal)).toMatchObject({ ok: true })
+      expect(await link()).toEqual({ id: portal, guidanceHash: null })
+      expect(await applyFor(files, env, prototype)).toEqual({ designSystem: portal, guidanceHash: await currentHash() })
+      expect(await ignoreDesignSystemChange(files, env, prototype, await version(), portal)).toMatchObject({ ok: true })
+      expect(await link()).toEqual({ id: portal, guidanceHash: await currentHash() })
     })
   })
 

@@ -116,6 +116,7 @@ export const studio: StudioMessages = {
     assign: 'Assign session …',
     change: 'Change session …',
     newSession: 'New session …',
+    chooseDesignSystem: 'Choose design system …',
     remove: 'Remove',
     addDevUrl: 'Add dev URL …',
     create: 'Create prototype …'

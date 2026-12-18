@@ -46,14 +46,17 @@ const prototype = (id: string, fields: Partial<Editable> = {}): Editable => ({
   ...fields
 })
 
-const entries = (link: Editable['designSystem'] | null = { id: portal, guidanceHash: 'h1' }): StudioEntry[] => [
+const entries = (
+  link: Editable['designSystem'] | null = { id: portal, guidanceHash: 'h1' },
+  source: Editable['source'] = { kind: 'file', path: `docs/${rechnungen}.html` }
+): StudioEntry[] => [
   prototype(recordId, {
     name: 'Kundenportal',
     source: specimen,
     prototypeKind: 'design-system',
     designSystem: { id: portal, guidanceHash: null }
   }),
-  prototype(rechnungen, { name: 'Rechnungen', session: sid('s-1'), ...(link && { designSystem: link }) }),
+  prototype(rechnungen, { name: 'Rechnungen', source, session: sid('s-1'), ...(link && { designSystem: link }) }),
   prototype(angebote, { name: 'Angebote', designSystem: { id: portal, guidanceHash: null } })
 ]
 
@@ -74,20 +77,24 @@ interface Setup {
   link?: Editable['designSystem'] | null
   status?: 'free' | 'running' | 'ended'
   handoffs?: HandoffRecord[]
+  source?: Editable['source']
+  tokensWaiting?: string[]
 }
 
-async function mountOn(component: Component, { open = rechnungen, link, status = 'free', handoffs = [] }: Setup = {}) {
+async function mountOn(component: Component, setup: Setup = {}) {
+  const { open = rechnungen, link, status = 'free', handoffs = [], source, tokensWaiting = [] } = setup
   const { wrapper, api } = mountWithApp(component, { attach: true })
   mounted = wrapper
   api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
   api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
   useSessionsStore().sessions = [session({ id: 's-1', title: 'Rechnungen bauen', status, location: 'app' })]
-  const all = entries(link)
+  const all = entries(link, source)
   useStudioStore().snapshot = { revision: 2, prototypes: all, problems: [], unset: [] }
   useStudioDesignSystemsStore().snapshot = {
     ...emptyDesignSystems(3),
     default: marketing,
     settingsVersion: 'v7',
+    tokensWaiting,
     systems: [
       {
         id: portal,
@@ -140,6 +147,21 @@ describe('Leiste am Prototyp (design-systems/09, D11, D17)', () => {
     const again = await mountOn(StudioDesignSystemBar, { link: { id: portal, guidanceHash: 'h2' } })
     expect(again.wrapper.find('[data-state="changed"]').exists()).toBe(false)
     expect(again.wrapper.find('[data-choose]').exists()).toBe(true)
+  })
+
+  it('Dev-URL: „Kein Designsystem“ mit „Wählen …“; verknüpft „Übernehmen“, nie „Tokens warten“ (D11)', async () => {
+    const url = { kind: 'url', origin: 'http://localhost:5173', route: '/rechnungen' } as const
+    const { wrapper } = await mountOn(StudioDesignSystemBar, { link: null, source: url })
+    expect(wrapper.find('[data-linked-name]').text()).toBe('Kein Designsystem')
+    expect(wrapper.find('[data-choose]').exists()).toBe(true)
+    mounted!.unmount()
+    const changed = await mountOn(StudioDesignSystemBar, { source: url })
+    expect(changed.wrapper.find('[data-state="changed"]').exists()).toBe(true)
+    expect(changed.wrapper.find('[data-action="apply"]').exists()).toBe(true)
+    mounted!.unmount()
+    const current = { id: portal, guidanceHash: 'h2' }
+    const quiet = await mountOn(StudioDesignSystemBar, { source: url, link: current, tokensWaiting: [rechnungen] })
+    expect(quiet.wrapper.find('[data-state="tokens-waiting"]').exists()).toBe(false)
   })
 
   it('Ignorieren: „Ignoriert · Rückgängig“; Rückgängig schreibt den Hash von vorher gegen den neuen Stand', async () => {

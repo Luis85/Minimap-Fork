@@ -56,8 +56,8 @@ export function openDesignSystem(
 }
 
 /**
- * Ein Prototyp mit Dateiquelle als Tab und sein Designsystem (design-systems/09,
- * D11, D17): `system` fehlt ohne Verknüpfung („Kein Designsystem“) oder wenn
+ * Ein Prototyp als Tab und sein Designsystem (design-systems/09, D11, D17),
+ * mit Datei, Dev-URL oder ohne Quelle: `system` fehlt ohne Verknüpfung („Kein Designsystem“) oder wenn
  * der Stand das verknüpfte nicht kennt; `relation` nur mit beidem. Die Datei
  * eines Designsystems ist kein Prototyp; ihre Leiste ist die der Musterseite.
  */
@@ -73,7 +73,7 @@ export function openPrototype(
   systems: readonly DesignSystemEntry[]
 ): OpenPrototype | undefined {
   const record = entries.filter(isEditable).find(({ id }) => id === prototypeId)
-  if (!record || isDesignSystemRecord(record) || record.source?.kind !== 'file') return undefined
+  if (!record || isDesignSystemRecord(record)) return undefined
   const link = record.designSystem
   const system = link && systems.find(({ id }) => id === link.id)
   if (!link || !system) return { record }

@@ -23,6 +23,7 @@ import StudioOtherFiles from './StudioOtherFiles.vue'
 import StudioIdeas from './StudioIdeas.vue'
 import StudioResearch from './StudioResearch.vue'
 import { useResearchPoolStore } from '../../stores/research-pool'
+import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { useStudioStore } from '../../stores/studio'
 import { prototypeRows } from '../../studio/studio-rows'
@@ -37,6 +38,7 @@ const studio = useStudioStore()
 const ideas = useStudioIdeasStore()
 const pool = useResearchPoolStore()
 const designSystems = useStudioDesignSystemsStore()
+const designSystemApply = useStudioDesignSystemApplyStore()
 const researchEntry = useTemplateRef('researchEntry')
 
 function leaveResearch(): void {
@@ -80,6 +82,7 @@ const menuItems = computed<MenuItem[]>(() => {
       'studio-open': () => studio.open(id),
       'studio-assign': () => studio.showAssign(id),
       'studio-new-session': () => studio.newSessionFor(id),
+      'studio-choose-design-system': () => (designSystemApply.choosing = id),
       'studio-remove': () => void studio.remove(id)
     }
   )

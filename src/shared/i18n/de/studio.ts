@@ -123,6 +123,7 @@ export const studio = {
     assign: 'Session zuordnen …',
     change: 'Session wechseln …',
     newSession: 'Neue Session …',
+    chooseDesignSystem: 'Designsystem wählen …',
     remove: 'Entfernen',
     addDevUrl: 'Dev-URL hinzufügen …',
     create: 'Prototyp erstellen …'
