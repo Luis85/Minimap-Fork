@@ -74,9 +74,9 @@ const readReason = (reason: string): DesignSystemReason =>
   reason === 'missing' ? 'link-missing' : reason === 'outside' ? 'invalid-link' : 'unreadable'
 
 /**
- * Ohne `DESIGN.md` im Ordner des Fensters bleibt es „fehlt“ (D22: der Ordner
- * des Fensters gilt). Legt die Session sie im Worktree an, meldet es den
- * Worktree und beobachtet die Datei dort.
+ * Ein Ordner ohne lesbare Quelle. Ohne `DESIGN.md` im Ordner des Fensters
+ * bleibt es „fehlt“ (D22: der Ordner des Fensters gilt). Legt die Session sie
+ * im Worktree an, meldet es den Worktree und beobachtet die Datei dort.
  */
 async function onlyInWorktree(
   files: EnvironmentFiles,
@@ -84,7 +84,7 @@ async function onlyInWorktree(
   worktreeOf: WorktreeOf,
   entry: DesignSystemEntry & { folder: EntryPath }
 ): Promise<SystemRead> {
-  const worktree = await worktreeOf(environment, entry.id)
+  const worktree = entry.invalid === 'missing-design' ? await worktreeOf(environment, entry.id) : undefined
   if (!worktree) return { entry, watched: [] }
   const design = childEntry(entry.folder, DESIGN_FILE)
   const there = (await files.kind(worktree, design)) === 'file'
@@ -114,10 +114,7 @@ async function readSystem(
   const hasPreview = (await files.kind(environment, childEntry(folder, PREVIEW_FILE))) === 'file'
   const base = { id, folder, hasPreview }
   const source = await designSource(files, environment, folder)
-  if ('invalid' in source) {
-    if (source.invalid !== 'missing-design') return { entry: { ...base, ...source }, watched: [] }
-    return onlyInWorktree(files, environment, worktreeOf, { ...base, ...source })
-  }
+  if ('invalid' in source) return onlyInWorktree(files, environment, worktreeOf, { ...base, ...source })
   const linked = source.linkedFile === undefined ? {} : { linkedFile: source.linkedFile }
   const watched = source.linkedFile === undefined ? [] : [join(environment, source.entry)]
   const read = await files.readText(environment, source.entry, { maxBytes: MAX_DESIGN_BYTES })

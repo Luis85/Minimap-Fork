@@ -132,25 +132,48 @@ async function removeFolder(
   return { reason: 'changed' }
 }
 
+/** Hängt jeden Prototyp um; hält beim ersten abgelehnten an und gibt dessen Grund. */
+async function relinkAll(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  { prototypes, target }: DeleteDesignSystemRequest,
+  steps: DeleteSteps
+): Promise<Refusal | undefined> {
+  for (const { prototype, version } of prototypes) {
+    const written = await chooseDesignSystem(files, environment, prototype, version, target)
+    if ('reason' in written) return written
+    await steps.relinked(prototype)
+  }
+  return undefined
+}
+
+/** Der Ordner des Designsystems, oder warum es sich nicht löschen lässt: es selbst als Ziel, der Standard, schon weg. */
+async function folderToDelete(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  { id, target }: DeleteDesignSystemRequest
+): Promise<{ entry: EntryPath } | Refusal> {
+  if (target === id) return { reason: 'invalid-fields' }
+  if ((await readDesignSettings(files, environment)).default === id) return { reason: 'is-default' }
+  const entry = childEntry(DESIGN_SYSTEMS_FOLDER, id)
+  if (!entry || (await files.kind(environment, entry, { follow: false })) !== 'folder') return { reason: 'gone' }
+  return { entry }
+}
+
 export async function deleteDesignSystem(
   files: EnvironmentFiles,
   environment: AbsolutePath,
   request: DeleteDesignSystemRequest,
   steps: DeleteSteps
 ): Promise<DeleteDesignSystemResult> {
-  const { id, target, record } = request
-  if (target === id) return { reason: 'invalid-fields' }
-  if ((await readDesignSettings(files, environment)).default === id) return { reason: 'is-default' }
-  const folder = childEntry(DESIGN_SYSTEMS_FOLDER, id)
-  if (!folder || (await files.kind(environment, folder, { follow: false })) !== 'folder') return { reason: 'gone' }
+  const { record } = request
+  const folder = await folderToDelete(files, environment, request)
+  if ('reason' in folder) return folder
   const refused = await check(files, environment, request)
   if (refused) return refused
-  for (const { prototype, version } of request.prototypes) {
-    const written = await chooseDesignSystem(files, environment, prototype, version, target)
-    if ('reason' in written) return written
-    await steps.relinked(prototype)
-  }
-  const kept = await removeFolder(files, environment, folder)
+  const relinked = await relinkAll(files, environment, request, steps)
+  if (relinked) return relinked
+  const kept = await removeFolder(files, environment, folder.entry)
   if (kept) return kept
   if (!record) return { ok: true }
   const removed = await removePrototype(files, environment, record.prototype, record.version)

@@ -5,7 +5,7 @@
  */
 import { sessionByAnyId } from '../../../shared/session'
 import { receivesStudioFeedback } from '../../../shared/studio/session-target'
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { studio, type ResolvedSource, type StudioWriteResult } from '../../../shared/contract/studio'
 import { readPrototypeText } from '../../../shared/studio/prototype-file'
 import { sourceUrl } from '../../../shared/studio/source'
@@ -79,14 +79,30 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     }
   }
 
+  /** Nimmt die Session Rückmeldungen an, und zeigt das Fenster noch diese Umgebung? */
+  async function refusedSession(
+    environment: AbsolutePath,
+    session: SessionId,
+    sender: WindowConnection
+  ): Promise<Refused<'unsupported-session' | 'no-environment'> | undefined> {
+    const target = sessionByAnyId(await parts.sessionsOf(environment, { fresh: true }), session)
+    if (!target || !receivesStudioFeedback(target)) return { reason: 'unsupported-session' }
+    return registry.environmentOf(sender)?.path === environment ? undefined : noEnvironment
+  }
+
+  /** Die Quelle aus der Datei des Prototyps; `undefined`, wenn sie fehlt oder sich nicht liest. */
+  async function storedSource(environment: AbsolutePath, id: string) {
+    const entry = prototypeEntry(id)
+    const read = entry && (await files.readText(environment, entry))
+    const parsed = !read || 'reason' in read ? undefined : readPrototypeText(read.text)
+    return parsed && !('reason' in parsed) && parsed.kind === 'ok' ? { source: parsed.prototype.source } : undefined
+  }
+
   async function resolveSource(id: string, sender: WindowConnection): Promise<ResolvedSource | Refused<'gone'>> {
     const environment = registry.environmentOf(sender)?.path
-    const entry = prototypeEntry(id)
-    if (!environment || !entry) return { reason: 'gone' }
-    const read = await files.readText(environment, entry)
-    const parsed = 'reason' in read ? undefined : readPrototypeText(read.text)
-    if (!parsed || 'reason' in parsed || parsed.kind !== 'ok') return { reason: 'gone' }
-    const { source } = parsed.prototype
+    const stored = environment && (await storedSource(environment, id))
+    if (!environment || !stored) return { reason: 'gone' }
+    const { source } = stored
     if (!source) return { kind: 'none' }
     if (source.kind === 'url') return { kind: 'url', url: sourceUrl(source) }
     const { root, where } = await sources.fileRoot(environment, id)
@@ -129,11 +145,8 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     assign: ({ id, session, expected }, sender) =>
       write(sender, async (environment) => {
         try {
-          if (session) {
-            const target = sessionByAnyId(await parts.sessionsOf(environment, { fresh: true }), session)
-            if (!target || !receivesStudioFeedback(target)) return { reason: 'unsupported-session' }
-            if (registry.environmentOf(sender)?.path !== environment) return noEnvironment
-          }
+          const refused = session && (await refusedSession(environment, session, sender))
+          if (refused) return refused
           const outcome = assignments.assign(environment, id, session ?? undefined, expected)
           if (outcome !== 'assigned') return { reason: outcome }
           parts.assignmentChanges.changed(environment)
