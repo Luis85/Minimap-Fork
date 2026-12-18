@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -40,3 +40,4 @@ Nicht gemacht: 3294 (optionaler Banner-Test mit gemocktem xterm; würde großtei
   - Optional 3294 („Neu verbinden“): Journey `tests/e2e/jobs/03-mit-einer-session-arbeiten/wenn-das-anhaengen-scheitert.e2e.mjs`, „„Neu verbinden“ hängt wieder an, nachdem attach mit Code 1 endete“ (gelesen). Ein Unit-Test mit gemocktem xterm bleibt aus, wie das Ticket es wollte.
   - Gekürzte Fälle: 4886 → `tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`; 3239 und 5229 (Windows) sind seit testing/64 Unit-Tests (`components/frame/EnvironmentTerminals.test.ts`, `components/terminal/TerminalPane.paste.test.ts`) und keine Journeys mehr; `real:72` steht in `tests/e2e/real/start.e2e.mjs` (ConPTY, nur Windows, Stufe `real`).
   - Rest: keiner.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen.

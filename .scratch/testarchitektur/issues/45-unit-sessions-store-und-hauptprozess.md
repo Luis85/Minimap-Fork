@@ -72,3 +72,4 @@ Offen:
   - Rest als Verlust (testing/45, Zeile 15-c, „ohne Ersatz“): das ⋯-Menü nennt Strg+Umschalt+D und U, und die englischen Namen der Ansichten („All sessions“, „Switch Workspace“) stehen nur im Katalog. Ob die Vorlagen genau die Kürzel-Aufrufe enthalten, prüft nur `SidePanel.test.ts` für den Reiter „Work“.
   - `sessions/41` („teilt Datei + Session … schwankt auf macOS“, needs-triage): Der Fall ist Unit (`terminals.sessions.test.ts`, testing/47 Zeile 16-c) und Schritt 9 von Journey 1 in `datei-neben-ein-terminal.e2e.mjs`; ob das Ticket zu schließen ist, entscheidet der Nutzer.
   - Verweise auf „Ticket 99“ und „Ticket 56“ in den Kommentaren oben sind veraltet.
+- 2026-12-18, Nutzer (über testing/113): Bleibt offen, bis `sessions/41` (früher; heute `testarchitektur/61`) entschieden ist; erst danach wird es geschlossen. Nur dieser Kommentar, Status und Kriterien unverändert.

@@ -12,7 +12,7 @@ stage: verify
 
 **Blocked by:** 83
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -46,3 +46,4 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. Dateiinhalte und `setup.json`
 - 2026-12-18, Prüfung gegen ADR 0022 (testing/113): Erledigt. Empfehlung: **schließen**.
   - Erledigt: `tests/unit/main/ipc/routes/setup.test.ts`, `tests/unit/renderer/src/components/setup/SetupDialog.test.ts` und `ProjectSetup.test.ts` bestehen (nur auf Vorhandensein geprüft). 6793, 6841, 6879 fehlen in der Suite. 6909 ist die Journey `tests/e2e/jobs/01-projekt-aufnehmen/projekt-einrichten.e2e.mjs` („Die Einrichtung legt die Dateien an und startet die Einrichtungs-Session am Ticket „Einrichtung prüfen““; Schrittliste gelesen: Haken, „Einrichten und Session starten“, Vertrauensfrage, `.minimap/setup.json` auf der Platte).
   - Rest: keiner.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen.

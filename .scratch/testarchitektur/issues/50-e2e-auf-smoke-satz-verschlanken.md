@@ -8,7 +8,7 @@
 
 **Blocked by:** 39, testing/85, 40, 41, 42, 43, 44, 45, 46, 47, 48, testing/96, testing/97, 49
 
-**Status:** needs-triage
+**Status:** wontfix
 
 ## Abnahmekriterien
 
@@ -69,3 +69,4 @@ Nicht entfernt, weil das Ticket-Kriterium „entfernt“ sagt, die Notiz im selb
   - **Aussagen vom 2026-12-12 gegen heute:** 6720 (Umbenennen in Kopf und Kachel): `03-…/session-umbenennen.e2e.mjs`; 4971 (nativer Menüweg mit echter PTY): `05-…/datei-ueber-das-menue-einfuegen.e2e.mjs`; 2206 (Branch): Journey in `08-…/worktree-im-blick.e2e.mjs`, die Lücke bei `showGitBranch` steht in testing/84; 4335 (Speichern in getrennten Feldern) ist laut testing/46 Unit (`FilePreview.test.ts`), nicht E2E; 2368 (Trenner in der Kopfzeile) und die Regressionen aus testing/32, 33, 34 und reliability/13, 14 habe ich nicht verfolgt.
   - **Kriterien, die bei jeder Entscheidung bleiben:** die wackeligen Tickets `sessions/39`, `sessions/41`, `dateien/22`, `workflow-board/45` (alle needs-triage; jeder Fall steht oben in 92, 94, 86 und 91 oder hier: `workflow-board/45` betraf „Feature und Ticket anlegen … schmales Fenster“, heute `07-…/feature-anlegen.e2e.mjs` und `ticket-anlegen.e2e.mjs`); die Liste „Dateiwächter und Fenstergrenzen“ (steht nirgends; zu schreiben); `npm run screenshots` und ein grüner Lauf unter Windows und CI (nicht von mir gelaufen); die Dokumentation (`docs/e2e-teststrategie.md` und `docs/electron-testing.md` beschreiben die neue Aufteilung bereits); die Laufzeitmessung (zu erneuern, siehe testing/109).
   - **Optionen (ohne Wertung):** A) 99 gilt: auf etwa 46 Fälle verdichten; das streicht rund 125 Journeys und Eigenschaften, ändert ADR 0022 (kein Fallziel, Zuordnung nach Job) und braucht eine neue Mindestzahl. B) 99 durch ADR 0022 ersetzt: Ticket schließen mit Verweis; die bleibenden Kriterien (Liste der Wächter und Grenzen, wackelige Tickets, Messung) in kleine Tickets, Zeit über das Budget je Shard steuern. C) Mischform: Zeitbudget und Aufnahmekriterium bleiben, dazu eine Obergrenze je Job oder ein Lauf „Kern“ (`npm run test:e2e:kern` gibt es schon) als der gemeinte Smoke-Satz.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen als `wontfix`: ADR 0022 gilt, ein Smoke-Satz von etwa 46 Fällen wird nicht gebaut (Option B). Geschwindigkeit kommt aus `--affected` im Entwurf und aus Teilen nach Zeit (testing/104 und testing/109); die Zahl der Fälle steuert nur das Zeitbudget je Teil. Offene Reste (Liste der Wächter und Grenzen, wackelige Tickets, Laufzeitmessung) gehören in eigene kleine Tickets.

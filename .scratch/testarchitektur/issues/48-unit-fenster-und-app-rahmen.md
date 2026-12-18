@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -42,3 +42,4 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. Braucht keine Komponententest
   - Erledigt: Die Tests bestehen (u. a. `tests/unit/main/environment/open-environment.test.ts`, `main/quit/stop-from-window.test.ts`, `tests/unit/main/diagnostics/`). 3817, 3842, 6957, 7053, 7077, 7097, 7124 fehlen in der Suite.
   - Gekürzte Fälle als Journeys oder Eigenschaften (Boxen überholt): 6974 und der Hinweis „Dieser Ordner lässt sich nicht öffnen.“ → `tests/e2e/jobs/01-projekt-aufnehmen/ordner-oeffnen.e2e.mjs` (zwei Journeys, „ohne Meldung des Systems“; Schrittlisten gelesen) und `offene-umgebung-nach-vorn.e2e.mjs`; 3714 → `tests/e2e/eigenschaften/protokoll-und-diagnose.e2e.mjs` (Spur von Chromium); 4552 → `tests/e2e/jobs/12-nichts-verlieren/ungespeichertes-beim-schliessen.e2e.mjs`; 3925 → `tests/e2e/sprache/einstellungen.e2e.mjs` und `gemerkt.e2e.mjs`.
   - Rest: `showNotice` in `src/main/page/window-notice.ts` (Hinweis im Fenster oder Dialog des Systems) hat weiter keinen eigenen Test; `open-environment.test.ts` und `stop-from-window.test.ts` mocken die Datei (geprüft per Suche in `tests/`). Die Journey „Ein fehlender Ordner meldet sich im Fenster …“ deckt die Entscheidung über die Grenze. Umgeschrieben: „Unit-Test für `showNotice`: Hinweis im Fenster, solange eines offen ist, sonst Dialog des Systems.“
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen; der optionale Unit-Test für `showNotice` bleibt unbeauftragt.
