@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Abschnitt „Designsysteme“ in der Seitenleiste
 
 **What to build:** Einklappbarer Abschnitt über den Prototypen mit zweizeiligen Einträgen, „Standard“, Session, „n geändert“, Zuständen, „Alle anzeigen (n)“ und „Nicht eingerichtet“ (D13, D14, D31, D36); Entwurf `DesignSystemSection.vue` aus dem Clickdummy.
@@ -26,3 +30,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 3 (df9b9f01d, 61273852b, 064365c64, b3254c450), Prüfung am Ende. Ab sieben Einträgen genau nach D31 (Standard, offen, auffällig), ohne Auffüllen wie im Clickdummy. Bilder bei 1280/700 px stehen noch aus.
