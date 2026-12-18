@@ -15,6 +15,7 @@ export interface BrokenRun {
   run: number
 }
 export declare function firstLine(message: unknown): string
+export declare function specsOf(report: unknown): { file: string; title: string; spec: unknown }[]
 export declare function outcomesOf(report: unknown): { key: string; failed: boolean; error: string }[]
 export declare function flakeList(
   reports: readonly RunReport[],

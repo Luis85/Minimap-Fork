@@ -1,8 +1,16 @@
 // Welche Spec-Dateien der ersten Stufe ein Diff berührt (`node tests/e2e/run.mjs --affected`).
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AREAS, affectedSpecs } from '../../../scripts/lib/e2e-affected.mjs'
-import { stageSpecs } from '../../../scripts/lib/e2e-plan.mjs'
+import {
+  AREAS,
+  CI_PARTS,
+  CI_PART_SECONDS,
+  affectedSpecs,
+  ciSelection,
+  ciSelectionLine,
+  ciSelectionOutput
+} from '../../../scripts/lib/e2e-affected.mjs'
+import { KERN, stageSpecs, timedShard } from '../../../scripts/lib/e2e-plan.mjs'
 
 const specs = stageSpecs(join(import.meta.dirname, '../../e2e'))
 const job07 = 'jobs/07-backlog-steuern/'
@@ -162,5 +170,41 @@ describe('affectedSpecs', () => {
       (prefix) => !specs.some((name) => name.startsWith(prefix))
     )
     expect(missing).toEqual([])
+  })
+})
+
+// Die Auswahl eines Entwurfs in der CI (scripts/quality/e2e-auswahl.mjs, testing/104).
+describe('ciSelection', () => {
+  const timings = Object.fromEntries(specs.map((spec) => [spec, 30]))
+
+  it('fährt bei Unbekanntem die ganze Stufe in drei Teilen, ohne Dateiliste', () => {
+    const selection = ciSelection(['src/shared/x.ts'], specs, timings)
+    expect(selection).toEqual({ scope: 'all', reason: 'src/shared/x.ts', files: [], parts: CI_PARTS })
+    expect(ciSelectionOutput(selection)).toBe('dateien=\nteile=[1,2,3]\n')
+  })
+
+  it('fährt ohne Treffer den Kern als genaue Dateien', () => {
+    const selection = ciSelection(['docs/x.md'], specs, Object.fromEntries(specs.map((spec) => [spec, 5])))
+    expect(selection.scope).toBe('core')
+    expect(selection.files).toEqual(specs.filter((spec) => KERN.some((name) => spec.startsWith(name))))
+    expect(selection.parts).toBe(1)
+    expect(ciSelectionLine(selection)).toMatch(/^Betroffen: keine Spec-Datei, es läuft der Kern, in 1 Teil: /)
+  })
+
+  it('nimmt so viele Teile, wie die gemessene Zeit braucht, höchstens drei', () => {
+    const spec = 'jobs/07-backlog-steuern/ticket-anlegen.e2e.mjs'
+    expect(ciSelection([`tests/e2e/${spec}`], specs, timings)).toEqual({ scope: 'files', files: [spec], parts: 1 })
+    const many = ciSelection(['src/renderer/src/sessions/x.ts'], specs, timings)
+    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 30) / CI_PART_SECONDS)))
+  })
+
+  it('startet keinen leeren Teil: nie mehr Teile als Dateien', () => {
+    const spec = 'eigenschaften/shell-unter-last.e2e.mjs'
+    const selection = ciSelection([`tests/e2e/${spec}`], specs, { [spec]: 900 })
+    expect(selection.parts).toBe(1)
+    const job = ciSelection([`tests/e2e/${job07}ausgangslage.mjs`], specs, timings)
+    expect(job.parts).toBe(CI_PARTS)
+    for (let index = 1; index <= job.parts; index++)
+      expect(timedShard(job.files, timings, index, job.parts), String(index)).not.toEqual([])
   })
 })

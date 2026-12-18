@@ -1,7 +1,8 @@
 // Welche Spec-Dateien der ersten Stufe eine Änderung berührt (`node tests/e2e/run.mjs --affected`).
 // Die Zuordnung ist bewusst grob und lieber zu weit: Was sie nicht kennt, fährt die ganze Stufe.
 import { impactSpecs } from './e2e-impact.mjs'
-import { SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
+import { KERN, SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
+import { secondsFor } from './e2e-timings.mjs'
 
 const RENDERER = 'src/renderer/src/'
 const COMPONENTS = `${RENDERER}components/`
@@ -294,4 +295,49 @@ function areaOf(path) {
 /** @param {string} path */
 function unrelated(path) {
   return UNRELATED.some((prefix) => path.startsWith(prefix)) || (path.endsWith('.md') && !path.startsWith('src/'))
+}
+
+/** So viele Teile hat die erste Stufe in der CI höchstens, wie bei einem bereiten Pull Request. */
+export const CI_PARTS = 3
+/** Gemessene Sekunden je Teil in der CI: Die ganze Stufe (etwa 480 s) füllt drei Teile, der Kern (etwa 140 s) einen. */
+export const CI_PART_SECONDS = 160
+
+/**
+ * Die Auswahl eines Entwurfs-Pull-Requests für die Linux-E2E (testing/104): die Spec-Dateien der ersten Stufe, die der
+ * Diff berührt, sonst der Kern, und so viele Teile, wie ihre gemessene Zeit braucht. Nie mehr Teile als Dateien: Kein
+ * Teil startet leer. `files` ist leer, wenn die ganze Stufe läuft.
+ * @param {readonly string[]} changed geänderte Pfade relativ zum Repository
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
+ * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
+ * @param {import('./e2e-impact.mjs').Impact} [impact] gemessene Zuordnung (tests/e2e/impact.json, testing/110)
+ * @returns {{ scope: 'all' | 'core' | 'files', reason?: string, files: string[], parts: number }}
+ */
+export function ciSelection(changed, specs, timings, impact) {
+  const selection = affectedSpecs(changed, specs, impact)
+  if (selection.scope === 'all') return { scope: 'all', reason: selection.path, files: [], parts: CI_PARTS }
+  const files =
+    selection.scope === 'core' ? specs.filter((spec) => KERN.some((name) => spec.startsWith(name))) : selection.files
+  const seconds = (secondsFor(files, timings) ?? []).reduce((sum, value) => sum + value, 0)
+  const parts = Math.max(1, Math.min(CI_PARTS, files.length, Math.ceil(seconds / CI_PART_SECONDS)))
+  return { scope: selection.scope, files, parts }
+}
+
+/**
+ * Die Ausgabe für GITHUB_OUTPUT: `dateien` (durch Komma getrennt, leer für die ganze Stufe, als `--files` an
+ * run.mjs) und `teile` (JSON-Liste der Teile für die Matrix).
+ * @param {{ files: readonly string[], parts: number }} selection
+ */
+export function ciSelectionOutput({ files, parts }) {
+  const numbers = Array.from({ length: parts }, (_, index) => index + 1)
+  return `dateien=${files.join(',')}\nteile=${JSON.stringify(numbers)}\n`
+}
+
+/**
+ * Die Zeile für das Protokoll: welche Dateien in wie vielen Teilen laufen.
+ * @param {{ scope: 'all' | 'core' | 'files', reason?: string, files: readonly string[], parts: number }} selection
+ */
+export function ciSelectionLine({ scope, reason, files, parts }) {
+  if (scope === 'all') return `Betroffen: die ganze erste Stufe (${reason}), in ${parts} Teilen.`
+  const what = scope === 'core' ? 'keine Spec-Datei, es läuft der Kern' : `${files.length} Dateien`
+  return `Betroffen: ${what}, in ${parts} ${parts === 1 ? 'Teil' : 'Teilen'}: ${files.join(', ')}`
 }

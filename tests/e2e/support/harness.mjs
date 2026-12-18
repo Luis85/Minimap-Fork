@@ -10,6 +10,7 @@ import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
+import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
 
 export { expect }
@@ -68,6 +69,7 @@ async function launch(env = {}) {
   }
   session.app = app
   impactLaunched(app)
+  await startTracing(app)
   await fixWindowSize(app)
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
@@ -95,6 +97,9 @@ async function shutdown() {
   const ended = () => process.exitCode !== null || process.signalCode !== null
   if (ended()) return
   await impactClosing()
+  // Endet die App mitten in einem Fall (`restartApp`), gehört ihr Teil des Traces noch zu ihm. Von einem
+  // abgestürzten Hauptprozess ist nichts mehr zu holen: Dann fehlt der Teil.
+  await suspendCaseTrace(app)
   try {
     await answerQuitQuestion(app)
   } catch (error) {
@@ -631,13 +636,15 @@ export const test = base.extend(
       { scope: 'worker', auto: true, timeout: process.platform === 'win32' ? 100_000 : 60_000 }
     ],
     // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23) und bei einem Fehler
-    // ein Bild. Der Abbau läuft nach den afterEach der Describe-Blöcke, wie früher `afterTest`.
+    // ein Bild und der Trace (support/trace.mjs). Der Abbau läuft nach den afterEach der
+    // Describe-Blöcke, wie früher `afterTest`.
     minimapTest: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, testInfo) => {
         if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
         await impactTestStarted(testInfo.file)
+        await beginCaseTrace(session.app, testInfo)
         try {
           await use()
         } finally {
@@ -646,7 +653,10 @@ export const test = base.extend(
             await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
         }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
-        if (testInfo.status === testInfo.expectedStatus) return
+        const failed = testInfo.status !== testInfo.expectedStatus
+        // Den Trace (testing/112) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
+        await finishCaseTrace(session.app, testInfo, failed)
+        if (!failed) return
         const name = testInfo.title
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')

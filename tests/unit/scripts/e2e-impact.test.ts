@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { affectedSpecs } from '../../../scripts/lib/e2e-affected.mjs'
+import { affectedSpecs, ciSelection } from '../../../scripts/lib/e2e-affected.mjs'
 import {
   buildImpact,
   compareImpact,
@@ -165,6 +165,15 @@ describe('impactSpecs', () => {
       expect(affectedSpecs(['src/main/studio/ids.ts'], specs, impact)).toEqual({
         scope: 'files',
         files: ['eigenschaften/erstes-fenster.e2e.mjs', 'jobs/02-b/y.e2e.mjs', 'jobs/17-c/z.e2e.mjs']
+      })
+    })
+
+    it('wirkt auch in der Auswahl der CI', () => {
+      const timings = Object.fromEntries(specs.map((spec) => [spec, 10]))
+      expect(ciSelection(['src/main/setup/run.ts'], specs, timings, impact)).toEqual({
+        scope: 'files',
+        files: ['eigenschaften/erstes-fenster.e2e.mjs', 'jobs/01-a/x.e2e.mjs', 'jobs/17-c/z.e2e.mjs'],
+        parts: 1
       })
     })
 

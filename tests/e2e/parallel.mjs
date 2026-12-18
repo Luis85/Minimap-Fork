@@ -10,7 +10,8 @@ import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts } from '../../scripts/lib/e2e-plan.mjs'
+import { repeatableFailures } from '../../scripts/lib/e2e-expected.mjs'
 import { timedSpecs } from './timed-specs.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
@@ -61,23 +62,25 @@ const results = await Promise.all(
 for (const { label, code, seconds } of results)
   console.log(`${label}: ${code === 0 ? 'grün' : `Exit ${code}`} nach ${seconds} s`)
 console.log(
-  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (mit --write nach tests/e2e/timings.json)`
+  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (tests/e2e/timings.json zieht der Nachtlauf nach)`
 )
 if (results.every(({ code }) => code === 0)) process.exit(0)
 
 /**
  * Gescheiterte Fälle der ersten Stufe laufen danach einzeln und ohne Last noch einmal, mit
  * echtem Fokus. Einzeln grün heißt: unter Last gescheitert. Der Lauf gilt dann als grün, die
- * Fälle stehen in der Ausgabe. Scheitert ein anderer Teil oder einer einzeln, bleibt er rot.
+ * Fälle stehen in der Ausgabe. Scheitert ein anderer Teil oder einer einzeln, bleibt er rot,
+ * ebenso, wenn in einem Teil ein gelisteter Fall fehlt oder übersprungen ist (das Urteil von
+ * run.mjs, scripts/lib/e2e-expected.mjs): Das macht kein Wiederholen grün.
  */
 const failed = []
 for (const [index, { code, label }] of results.entries()) {
   if (code === 0) continue
-  const name = parts[index]?.report
-  const report = name ? await readFile(join(shared, name), 'utf8').catch(() => '{}') : '{}'
-  const found = failedTests(JSON.parse(report))
-  if (!found.length) {
-    console.log(`${label} scheiterte ohne einzelnen Fall: kein Wiederholen.`)
+  const name = parts[index]?.verdict
+  const verdict = name ? await readFile(join(shared, name), 'utf8').then(JSON.parse, () => undefined) : undefined
+  const found = repeatableFailures(verdict)
+  if (!found) {
+    console.log(`${label} scheiterte nicht nur an einzelnen Fällen: kein Wiederholen.`)
     process.exit(1)
   }
   failed.push(...found)

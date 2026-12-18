@@ -69,3 +69,15 @@ it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () 
   expect(named('Werte die Durchgänge aus')?.run).toContain('node scripts/measure/flakes.mjs')
   expect(named('Lade die Flake-Liste hoch')).toMatchObject({ if: 'always()' })
 })
+
+it('fährt test:web nicht unter Linux, wo der Rauchtest nicht gilt (testing/66, testing/106)', () => {
+  const groups = Object.fromEntries(
+    jobs.flakes.strategy.matrix.include.map(({ platform, groups }) => [platform, groups])
+  )
+  expect(groups).toEqual({ linux: 'fake', windows: 'fake,web', macos: 'fake,web' })
+  const install = jobs.flakes.steps.find(({ run }) => run?.startsWith('npx playwright install'))
+  expect(install?.if).toBe("matrix.browsers != ''")
+  expect(jobs.flakes.steps.find(({ run }) => run?.startsWith('npm run clickdummy:build'))?.if).toContain('web')
+  expect(named('Wiederhole Fake-Stufe und test:web')?.run).toContain('[[ ",$GRUPPEN," == *,web,* ]] || continue')
+  expect(named('Werte die Durchgänge aus')?.run).toContain('--groups=${{ matrix.groups }}')
+})
