@@ -10,6 +10,8 @@ import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
 import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
 import { timedSpecs } from './timed-specs.mjs'
+import { listedCases } from './listed-cases.mjs'
+import { compareCases, verdictLines, verdictPasses } from '../../scripts/lib/e2e-expected.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
@@ -37,7 +39,6 @@ if (shard !== undefined) {
     process.exit(1)
   }
 }
-const shardCount = shardParts ? Number(shardParts[2]) : 1
 // `--part=<i>`: ein Teil aus parallel.mjs, der seine Dateien mit `--files` bekommt. Die Nummer
 // steht wie die von `--shard` im Namen des Berichts (`fake-<i>-result.json`).
 const part = process.argv.find((arg) => arg.startsWith('--part='))?.slice('--part='.length)
@@ -177,25 +178,6 @@ if (process.platform === 'darwin' && !process.env.CI) {
   }
 }
 
-/**
- * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
- * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
- * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (app-rahmen/77: 146 Fälle, davon
- * 131), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
- * prüfen Unit-, Komponenten- und PTY-Tests). Real ~80 % von 31 Fällen, davon drei nur unter Windows.
- */
-const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
-/**
- * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
- * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
- * (nach testing/60 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
- * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
- */
-const minimumFor = (stage) =>
-  process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
-    ? 1
-    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount / (timedFiles ? 2 : 1)))
-
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
   if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
@@ -222,6 +204,8 @@ async function runStage(stage, prepare) {
       ...(playwrightShard ? ['--shard', playwrightShard] : []),
       ...(stage === 'fake' ? (files ?? []) : [])
     ]
+    // Die Fälle derselben Auswahl, gegen die der Lauf danach geprüft wird (scripts/lib/e2e-expected.mjs).
+    const list = await listedCases(process.execPath, command.slice(1), env)
     const [file, ...args] = display ? [...display, ...command] : command
     if (file === undefined) throw new Error('Kein Programm zum Starten der Suite.')
     const worker = spawn(file, args, { stdio: 'inherit', env })
@@ -230,10 +214,13 @@ async function runStage(stage, prepare) {
     // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist. Er bleibt
     // bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest daraus die Zeiten je Datei.
     const report = await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}')
-    await writeFile(join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, reportName(stage, part ?? shardParts?.[1])), report)
-    const { stats } = JSON.parse(report)
-    const passed = stats?.expected ?? 0
-    const failed = (stats?.unexpected ?? 0) + (stats?.flaky ?? 0)
+    const verdict = compareCases(list, JSON.parse(report))
+    const saved = (/** @type {'result' | 'list' | 'verdict'} */ kind) =>
+      join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, reportName(stage, part ?? shardParts?.[1], kind))
+    await writeFile(saved('result'), report)
+    await writeFile(saved('list'), JSON.stringify(list ?? {}))
+    // Das Urteil liest parallel.mjs, bevor es gescheiterte Fälle einzeln wiederholt.
+    await writeFile(saved('verdict'), JSON.stringify(verdict, null, 2))
     const mismatched = (await readFile(mismatches, 'utf8').catch(() => '')).trim()
     if (mismatched) {
       await copyFile(mismatches, join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, `${stage}-contract-mismatches.log`))
@@ -241,12 +228,12 @@ async function runStage(stage, prepare) {
         `E2E (${stage}) fehlgeschlagen: Der Hauptprozess schickte, was nicht zum Vertrag passt:\n${mismatched}`
       )
     }
-    if (exitCode !== 0 || passed < minimumFor(stage) || failed !== 0) {
-      throw new Error(
-        `E2E (${stage}) fehlgeschlagen (${passed} Fälle bestanden, mindestens ${minimumFor(stage)} erwartet, ${failed} fehlgeschlagen, ${signal ?? `Exit-Code ${exitCode}`}).`
-      )
+    // Jeder Fall, den Playwright für die Auswahl listet, ist bestanden; nur `test.fixme` (Quarantäne) zählt nicht.
+    const lines = verdictLines(verdict).join('\n')
+    if (exitCode !== 0 || !verdictPasses(verdict)) {
+      throw new Error(`E2E (${stage}) fehlgeschlagen (${signal ?? `Exit-Code ${exitCode}`}): ${lines}`)
     }
-    console.log(`E2E (${stage}) abgeschlossen: ${passed} Fälle bestanden, ${stats.skipped} übersprungen.`)
+    console.log(`E2E (${stage}) abgeschlossen: ${lines}`)
     await after?.()
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
