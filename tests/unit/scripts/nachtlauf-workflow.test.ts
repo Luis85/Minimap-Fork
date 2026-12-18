@@ -47,7 +47,8 @@ it('darf Issues schreiben, sonst nur lesen, und checkt ohne Zugangsdaten aus', (
   expect(permissions).toEqual({ actions: 'read', contents: 'read', issues: 'write' })
   const checkout = jobs.melden.steps.find((step) => step.uses?.startsWith('actions/checkout'))
   expect(checkout?.with).toEqual({ 'persist-credentials': false })
-  expect(jobs.melden.steps.some((step) => step.run?.includes('npm ci'))).toBe(false)
+  // Valibot braucht node_modules, die Skripte der Pakete (Electron) nicht.
+  expect(jobs.melden.steps.some((step) => step.run === 'npm ci --ignore-scripts')).toBe(true)
 })
 
 it('lädt nur die Berichte und gibt Werte des Ereignisses über die Umgebung weiter', () => {

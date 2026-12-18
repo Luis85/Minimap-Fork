@@ -40,10 +40,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Kein npm ci: Das Skript braucht nur Node und `gh`.
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
+      # Die Skripte lesen Berichte und gh-JSON mit Valibot; ohne Skripte der Pakete, also ohne Electron-Download.
+      - run: npm ci --ignore-scripts
       # Nur die Berichte: Protokolle der E2E-Teile und die Flake-Listen, nicht Testbuilds und Fehlerbilder.
       - name: Lade die Berichte des Laufs
         shell: bash
