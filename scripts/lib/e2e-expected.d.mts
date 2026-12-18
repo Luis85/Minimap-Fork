@@ -16,7 +16,6 @@ export type ReportTest = { status: string; projectName: string; annotations: { t
 export type ReportSpec = { id: string; title: string; file?: string | undefined; tests: ReportTest[] }
 export type ReportSuite = { title: string; file?: string | undefined; specs: ReportSpec[]; suites: ReportSuite[] }
 export type Report = { suites: ReportSuite[]; errors: { message: string }[] }
-export declare function readReport(data: unknown): Report | { reason: 'invalid' }
 export declare function compareCases(list: unknown, result: unknown, extra?: { contract?: readonly string[] }): Verdict
 export declare function verdictPasses(verdict: Verdict): boolean
 export declare function verdictLines(verdict: Verdict): string[]

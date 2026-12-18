@@ -64,7 +64,7 @@ const ReportSchema = v.object({
  * @param {unknown} data
  * @returns {Report | { reason: 'invalid' }}
  */
-export function readReport(data) {
+function readReport(data) {
   const parsed = v.safeParse(ReportSchema, data)
   return parsed.success ? parsed.output : { reason: 'invalid' }
 }
