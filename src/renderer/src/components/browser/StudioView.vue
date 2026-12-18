@@ -31,6 +31,7 @@ import StudioInterview from '../studio/StudioInterview.vue'
 import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
 import StudioDesignSystemColumn from '../studio/StudioDesignSystemColumn.vue'
+import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
 import StudioSpecimenMissing from '../studio/StudioSpecimenMissing.vue'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
@@ -107,6 +108,8 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
       </BrowserNavBar>
       <BrowserModeBar :secondary="secondary" />
       <StudioDesignSystemBar />
+      <!-- „Übernehmen“ am Prototyp: die Vorschau unter der Leiste (design-systems/09); am Designsystem steht sie in „Prototypen“. -->
+      <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
       <div class="body">
         <div class="stage">
           <StudioSpecimenMissing v-if="specimenMissing" />

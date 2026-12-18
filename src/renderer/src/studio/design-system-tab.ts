@@ -6,7 +6,12 @@
  * statt der Seite „Musterseite fehlt“ steht. Reine Regeln, ohne DOM.
  */
 import type { Session } from '../../../shared/session'
-import { designSystemRecordOf, linkedPrototypes } from '../../../shared/studio/design-system-link'
+import {
+  designSystemRecordOf,
+  designSystemRelation,
+  isDesignSystemRecord,
+  linkedPrototypes
+} from '../../../shared/studio/design-system-link'
 import type { DesignSystemEntry } from '../../../shared/studio/design-systems-model'
 import type { StudioEntry } from '../../../shared/studio/model'
 import { m } from '../composables/use-i18n'
@@ -48,6 +53,31 @@ export function openDesignSystem(
   const record = designSystemRecordOf(prototypes, own)
   const system = systems.find(({ id }) => id === own)
   return record?.id === prototypeId && system ? { system, record } : undefined
+}
+
+/**
+ * Ein Prototyp mit Dateiquelle als Tab und sein Designsystem (design-systems/09,
+ * D11, D17): `system` fehlt ohne Verknüpfung („Kein Designsystem“) oder wenn
+ * der Stand das verknüpfte nicht kennt; `relation` nur mit beidem. Die Datei
+ * eines Designsystems ist kein Prototyp; ihre Leiste ist die der Musterseite.
+ */
+export interface OpenPrototype {
+  record: Editable
+  system?: DesignSystemEntry | undefined
+  relation?: 'changed' | 'current' | undefined
+}
+
+export function openPrototype(
+  prototypeId: string | undefined,
+  entries: readonly StudioEntry[],
+  systems: readonly DesignSystemEntry[]
+): OpenPrototype | undefined {
+  const record = entries.filter(isEditable).find(({ id }) => id === prototypeId)
+  if (!record || isDesignSystemRecord(record) || record.source?.kind !== 'file') return undefined
+  const link = record.designSystem
+  const system = link && systems.find(({ id }) => id === link.id)
+  if (!link || !system) return { record }
+  return { record, system, relation: designSystemRelation(link, system) }
 }
 
 const ORDER: Record<LinkedState, number> = { changed: 0, 'tokens-waiting': 1, current: 2 }

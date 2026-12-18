@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { linkedPrototypeRows, openDesignSystem, pendingCount, specimenMissing } from '../studio/design-system-tab'
+import {
+  linkedPrototypeRows,
+  openDesignSystem,
+  openPrototype,
+  pendingCount,
+  specimenMissing
+} from '../studio/design-system-tab'
 import { studioRow } from '../studio/studio-rows'
 import { useBrowserTabsStore } from './browser-tabs'
 import { useSessionsStore } from './sessions'
@@ -31,6 +37,10 @@ export const useStudioDesignSystemTabStore = defineStore('studio-design-system-t
     tabs.active?.chat ? undefined : openDesignSystem(tabs.active?.prototypeId, studio.prototypes, designSystems.systems)
   )
   const system = computed(() => open.value?.system)
+  /** Ein Prototyp mit Dateiquelle als Tab: Die Leiste zeigt sein Designsystem (design-systems/09). */
+  const prototype = computed(() =>
+    tabs.active?.chat ? undefined : openPrototype(tabs.active?.prototypeId, studio.prototypes, designSystems.systems)
+  )
   const rows = computed(() =>
     open.value
       ? linkedPrototypeRows(
@@ -79,6 +89,7 @@ export const useStudioDesignSystemTabStore = defineStore('studio-design-system-t
     column,
     open,
     system,
+    prototype,
     rows,
     pending,
     isDefault,

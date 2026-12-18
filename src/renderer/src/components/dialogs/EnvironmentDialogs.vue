@@ -33,6 +33,8 @@ import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
 import StudioAssignDialog from '../studio/StudioAssignDialog.vue'
 import StudioDevUrlDialog from '../studio/StudioDevUrlDialog.vue'
 import StudioDesignSystemDialog from '../studio/StudioDesignSystemDialog.vue'
+import StudioDesignSystemChooseDialog from '../studio/StudioDesignSystemChooseDialog.vue'
+import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import ExtensionTrustQuestion from '../extensions/ExtensionTrustQuestion.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
@@ -50,6 +52,8 @@ const workflowTemplates = useWorkflowTemplatesStore()
 const worktrees = useWorktreesStore()
 const studio = useStudioStore()
 const designSystems = useStudioDesignSystemsStore()
+/** „Designsystem wählen“ an einem Prototyp (design-systems/09). */
+const designSystemApply = useStudioDesignSystemApplyStore()
 /** Der Dialog eines Designsystems ohne Session (design-systems/06); Löschen zeigt Ticket 12. */
 const designSystemDialog = computed(() => {
   const request = designSystems.dialog
@@ -162,6 +166,12 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :key="JSON.stringify(designSystemDialog)"
     :request="designSystemDialog"
     @close="designSystems.closeDialog()"
+  />
+  <StudioDesignSystemChooseDialog
+    v-if="designSystemApply.choosing"
+    :key="designSystemApply.choosing"
+    :prototype="designSystemApply.choosing"
+    @close="designSystemApply.choosing = undefined"
   />
   <EnvironmentQuestions />
   <ExtensionTrustQuestion />

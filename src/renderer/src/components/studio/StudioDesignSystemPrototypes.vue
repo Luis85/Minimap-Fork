@@ -4,37 +4,87 @@
  * Clickdummy): die verknüpften Prototypen nach Zustand sortiert, je Zeile
  * Name und Zustandswort, darunter die Session mit Statuswort. Ein Klick
  * öffnet den Prototyp. Steht in der Spalte neben der Musterseite oder als
- * Reiter der rechten Leiste.
+ * Reiter der rechten Leiste. Oben „Auf alle übernehmen (n)“ mit Vorschau und
+ * danach der Ergebniszeile, je Zeile „Übernehmen“ oder ohne Session „Neue
+ * Session …“ (design-systems/09, D18, D27).
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { statusClass } from '../../sessions/status'
 import { useStudioStore } from '../../stores/studio'
+import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
+import { offersApply, type ApplyDelivery } from '../../studio/design-system-apply'
+import type { LinkedState } from '../../studio/design-system-tab'
+import StudioDesignSystemApplyPreview from './StudioDesignSystemApplyPreview.vue'
 
 const store = useStudioDesignSystemTabStore()
+const apply = useStudioDesignSystemApplyStore()
 const studio = useStudioStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.designSystems)
+const result = computed(() => (apply.result && apply.result.system === store.system?.id ? apply.result : undefined))
+
+/** Das Wort der Zeile: der Stand des Auftrags, sonst wie der Prototyp zum Designsystem steht. */
+function stateWord(state: LinkedState, delivery: ApplyDelivery | undefined): string {
+  return delivery ? t.value.studio.handoff.state[delivery.state] : words.value.linkedState[state]
+}
+
+function openAll(): void {
+  if (store.system) apply.openPreview(store.system.id, apply.applyAll)
+}
+
+function openOne(id: string): void {
+  if (store.system) apply.openPreview(store.system.id, [id])
+}
 </script>
 
 <template>
   <section class="ds-prototypes" :aria-label="words.column.prototypes(store.rows.length)" data-design-system-prototypes>
-    <!-- Hier kommt „Auf alle übernehmen (n)“ mit Vorschau und Ergebnis hin (design-systems/09). -->
+    <StudioDesignSystemApplyPreview v-if="apply.preview" />
+    <div v-else-if="store.rows.length" class="apply-row">
+      <button type="button" class="button" :disabled="!apply.applyAll.length" data-apply-all @click="openAll">
+        {{ words.apply.applyAll(apply.applyAll.length) }}
+      </button>
+      <p v-if="result" class="result" role="status" data-apply-result>
+        {{ words.apply.result(result.sent, result.waiting, result.skipped, result.failed) }}
+      </p>
+    </div>
     <p v-if="!store.rows.length" class="empty">{{ words.column.noneLinked }}</p>
     <ul v-else class="list">
-      <li v-for="row in store.rows" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
+      <li v-for="row in apply.rows" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
         <button type="button" class="open" @click="studio.open(row.id)">
           <span class="name" :title="row.name">{{ row.name }}</span>
-          <span class="state" :class="{ strong: row.state === 'changed' }" data-state>
-            {{ words.linkedState[row.state] }}
+          <span
+            class="state"
+            :class="{ strong: offersApply(row.state, row.delivery) || row.delivery?.state === 'waiting' }"
+            data-state
+          >
+            {{ stateWord(row.state, row.delivery) }}
           </span>
         </button>
         <span class="session" :class="statusClass(row.status)">
           <span v-if="row.hasSession" class="status-dot" aria-hidden="true"></span>
           <span class="session-title" :title="row.session">{{ row.session }}</span>
           <span v-if="row.statusWord" class="status-word">{{ row.statusWord }}</span>
-          <!-- Hier kommen je Zeile „Übernehmen“ oder „Neue Session …“ hin (design-systems/09), mit `margin-left: auto`. -->
+          <button
+            v-if="offersApply(row.state, row.delivery) && row.hasSession"
+            type="button"
+            class="button quiet row-action"
+            data-row-apply
+            @click="openOne(row.id)"
+          >
+            {{ words.apply.apply }}
+          </button>
+          <button
+            v-else-if="offersApply(row.state, row.delivery)"
+            type="button"
+            class="button quiet row-action"
+            data-row-new-session
+            @click="apply.newSession(row.id)"
+          >
+            {{ t.studio.menu.newSession }}
+          </button>
         </span>
       </li>
     </ul>
@@ -51,6 +101,24 @@ const words = computed(() => t.value.studio.designSystems)
 
 .ds-prototypes.in-sidebar {
   flex: 1;
+}
+
+.apply-row {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.result {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+.row-action {
+  flex: none;
+  margin-left: auto;
 }
 
 .empty {
