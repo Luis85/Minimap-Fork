@@ -123,3 +123,11 @@ export function textLength(items: readonly (WorkContextEntry | EntryChange)[]): 
   }
   return total
 }
+
+/** Mindestens eine und höchstens `ENTRY_LIMITS.entries` Änderungen, zusammen höchstens `ENTRY_LIMITS.text` Zeichen. */
+export const entryChangesSchema = v.pipe(
+  v.array(entryChangeSchema),
+  v.minLength(1),
+  v.maxLength(ENTRY_LIMITS.entries),
+  v.check((items: EntryChange[]) => textLength(items) <= ENTRY_LIMITS.text)
+)

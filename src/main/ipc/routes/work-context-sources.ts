@@ -12,10 +12,9 @@ import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkContexts } from '../../work-contexts'
-import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
 import type { AppRouter } from '../sender'
-import { sessionBinding, type SessionBindings } from './work-contexts'
+import { sessionBinding, windowEnvironment, type SessionBindings } from './work-contexts'
 
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
@@ -25,10 +24,7 @@ export function routeWorkContextSources(
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
   sessions: SessionBindings
 ): Disposable {
-  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
-    const environment = registry.environmentOf(sender)?.path
-    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
-  }
+  const inWindow = windowEnvironment(registry)
   const bindingOf = (root: AbsolutePath, session: string) => sessionBinding(sessions, root, session)
   /** Meldet eine bestätigte Änderung; mit `grants` auch an die Rechteansicht der Quelle. */
   function changed<T>(session: string, contextId: string, grants: boolean, reply: WorkContextAccess<T>) {

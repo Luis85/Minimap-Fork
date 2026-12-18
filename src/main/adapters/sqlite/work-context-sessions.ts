@@ -9,8 +9,14 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { SessionRequest } from '../../ports/work-context-sessions'
-import { allowed, checkAccess, type AgentRecipient, type Grant } from '../../../shared/work-contexts/access'
-import { workContextSchema } from '../../../shared/work-contexts/model'
+import {
+  allowed,
+  checkAccess,
+  type AccessState,
+  type AgentRecipient,
+  type Grant
+} from '../../../shared/work-contexts/access'
+import { workContextSchema, type WorkContext } from '../../../shared/work-contexts/model'
 import { baseContext, baseDigest } from '../../../shared/work-contexts/base-context'
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { contextUseSchema, sessionLinkSchema } from '../../../shared/work-contexts/session-links'
@@ -104,7 +110,7 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
  * Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird; als `source`
  * nur lesend (Fortsetzung, Ticket 70: Der neue Chat liest die Übergabe, sein Schreibziel wählt er selbst).
  */
-export const provisionalGrant = (recipient: AgentRecipient, at: number, use: Grant['use'] = 'target'): Grant => ({
+const provisionalGrant = (recipient: AgentRecipient, at: number, use: Grant['use'] = 'target'): Grant => ({
   id: randomUUID(),
   scope: 'session',
   use,
@@ -117,40 +123,83 @@ export const provisionalGrant = (recipient: AgentRecipient, at: number, use: Gra
 
 const deny = (cause: 'paused' | 'closed' | 'identity-changed' | 'revoked') => ({ reason: 'denied' as const, cause })
 
+/**
+ * Die heutige Freigabe des Empfängers. Nur ohne jede Freigabe bestätigt ein ausdrücklicher Auftrag eine
+ * neue (`grant`, noch nicht geschrieben); Widerruf und Wechsel bleiben als `denied`.
+ */
+export function recipientGrant(
+  db: DatabaseSync,
+  { projectId, id }: { projectId: string; id: string },
+  recipient: AgentRecipient,
+  at: number,
+  use: Grant['use'] = 'target'
+) {
+  const state = accessOf(db, { op: 'access', projectId, id })
+  if ('reason' in state) return state
+  const decision = checkAccess({ recipient, purpose: 'read', at, state })
+  if (!allowed(decision) && decision.cause !== 'no-grant') return { denied: decision }
+  return { state, grant: allowed(decision) ? undefined : provisionalGrant(recipient, at, use) }
+}
+
+type Reservation = Op<'reserve-context'>['reservation']
+
+/** Wiederholter Auftrag, Lebenszyklus, Anhang und Identität: was vor dem Lesen schon entscheidet. */
+function beforeRead(db: DatabaseSync, id: string, reservation: Reservation) {
+  const { session, recipient, revision, digest, commandId } = reservation
+  if (db.prepare('SELECT 1 FROM context_uses WHERE session=? AND commandId=?').get(session, commandId))
+    return { kind: 'repeat' }
+  const blocked = lifecycleBlocks(lifecycleState(db, id), 'other')
+  if (blocked) return deny(blocked)
+  const row = db.prepare('SELECT * FROM session_links WHERE session=? AND contextId=?').get(session, id)
+  const link = row && linkOf(row)
+  if (!link || link.role !== 'target' || link.attached?.revision !== revision || link.attached.digest !== digest)
+    return refuse('stale')
+  if (link.instance !== recipient.instance || link.account !== recipient.account) return deny('identity-changed')
+  return undefined
+}
+
+/** Der Inhalt in genau der angehängten Fassung, sonst warum nicht. */
+function attachedContent(db: DatabaseSync, projectId: string, id: string, revision: number) {
+  const stored = read(db, projectId, id)
+  if ('reason' in stored) return stored
+  const content = rowOf(workContextSchema, stored)
+  return content && content.revision === revision ? { content } : refuse('stale')
+}
+
+/** Der Grundkontext, wie dieser Agent ihn mit den heutigen Rechten (und der vorläufigen Freigabe) liest. */
+function readableBase(
+  db: DatabaseSync,
+  id: string,
+  { recipient, at }: Reservation & { at: number },
+  { state, grant }: { state: AccessState; grant: Grant | undefined },
+  entries: WorkContext['entries']
+) {
+  const as = { ...state, grants: grant ? [...state.grants, grant] : state.grants }
+  const readable = (section: string) => allowed(checkAccess({ recipient, purpose: 'read', at, section, state: as }))
+  return baseContext(
+    entries.filter((entry) => readable(entry.section)),
+    structureOf(db, id),
+    state.sections
+  )
+}
+
 /** Die Prüfung vor dem Versand; liefert den Grundkontext, wie dieser Agent ihn heute lesen darf. */
 export function reserveContext(db: DatabaseSync, { projectId, id, reservation, at }: Op<'reserve-context'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
     const { session, recipient, revision, digest, commandId } = reservation
-    if (db.prepare('SELECT 1 FROM context_uses WHERE session=? AND commandId=?').get(session, commandId))
-      return { kind: 'repeat' }
-    const blocked = lifecycleBlocks(lifecycleState(db, id), 'other')
-    if (blocked) return deny(blocked)
-    const row = db.prepare('SELECT * FROM session_links WHERE session=? AND contextId=?').get(session, id)
-    const link = row && linkOf(row)
-    if (!link || link.role !== 'target' || link.attached?.revision !== revision || link.attached.digest !== digest)
-      return refuse('stale')
-    if (link.instance !== recipient.instance || link.account !== recipient.account) return deny('identity-changed')
-    const stored = read(db, projectId, id)
-    if ('reason' in stored) return stored
-    const content = rowOf(workContextSchema, stored)
-    if (!content || content.revision !== revision) return refuse('stale')
-    const state = accessOf(db, { op: 'access', projectId, id })
-    if ('reason' in state) return state
-    const decision = checkAccess({ recipient, purpose: 'read', at, state })
-    // Nur ohne jede Freigabe bestätigt „Mit Kontext senden“ eine neue; Widerruf und Wechsel bleiben.
-    if (!allowed(decision) && decision.cause !== 'no-grant') return decision
-    const grant = allowed(decision) ? undefined : provisionalGrant(recipient, at)
+    const early = beforeRead(db, id, reservation)
+    if (early) return early
+    const found = attachedContent(db, projectId, id, revision)
+    if ('reason' in found) return found
+    const access = recipientGrant(db, { projectId, id }, recipient, at)
+    if ('reason' in access) return access
+    if ('denied' in access) return access.denied
     // Gelesen wird als dieser Agent mit den heutigen Rechten, geschrieben erst nach allen Prüfungen.
-    const as = { ...state, grants: grant ? [...state.grants, grant] : state.grants }
-    const readable = (section: string) => allowed(checkAccess({ recipient, purpose: 'read', at, section, state: as }))
-    const base = baseContext(
-      content.entries.filter((entry) => readable(entry.section)),
-      structureOf(db, id),
-      state.sections
-    )
+    const base = readableBase(db, id, { ...reservation, at }, access, found.content.entries)
     if (baseDigest(base) !== digest) return refuse('stale')
     nextGeneration(db)
+    const { grant } = access
     if (grant) insertSessionGrant(db, id, grant)
     db.prepare("INSERT INTO context_uses VALUES(?,?,?,?,'pending',?,?)").run(
       session,
@@ -160,7 +209,7 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
       grant?.id ?? null,
       at
     )
-    return { kind: 'ready', title: content.title, revision, base }
+    return { kind: 'ready', title: found.content.title, revision, base }
   })
 }
 

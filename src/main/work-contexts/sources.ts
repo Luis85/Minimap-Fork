@@ -22,9 +22,9 @@ import {
 import type { Reservation } from '../ports/work-context-sources'
 import type { WorkContextStore } from '../ports/work-context-store'
 import {
-  always,
   inProjectOf,
-  noSettle,
+  projectGate,
+  unchanged,
   recipientOf,
   gateRefusal,
   settledAs,
@@ -83,39 +83,33 @@ function attach(
 }
 
 function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce): ContextGate {
-  return {
-    async prepare(item, draft) {
-      const project = await projectOf(item.entry.environment)
-      if ('reason' in project) return { draft, allowed: always, settle: noSettle }
-      const { projectId } = project
-      const recipient = recipientOf(item.snapshot)
-      const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
-      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-      if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: noSettle }
-      const { items } = reserved.value
-      const settle: Settle = async (reply) => {
-        await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))
-        announce({ area: 'sources', session: recipient.session, contexts: items.map((source) => source.contextId) })
-      }
-      const next = attach(draft, items)
-      if (!next) {
-        await settle({ reason: 'invalid' })
-        return { reason: 'invalid' }
-      }
-      return {
-        draft: next,
-        // Ein Widerruf zwischen Prüfung und Übergabe wirkt sofort.
-        allowed: async () => {
-          const at = Date.now()
-          const checks = await Promise.all(
-            items.map((source) => store.check(source.projectId, source.contextId, { recipient, at }, 'read'))
-          )
-          return checks.every((reply) => 'value' in reply)
-        },
-        settle
-      }
+  return projectGate(projectOf, async ({ projectId, recipient }, draft) => {
+    const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
+    if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
+    if (reserved.value.kind !== 'reserved') return unchanged(draft)
+    const { items } = reserved.value
+    const settle: Settle = async (reply) => {
+      await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))
+      announce({ area: 'sources', session: recipient.session, contexts: items.map((source) => source.contextId) })
     }
-  }
+    const next = attach(draft, items)
+    if (!next) {
+      await settle({ reason: 'invalid' })
+      return { reason: 'invalid' }
+    }
+    return {
+      draft: next,
+      // Ein Widerruf zwischen Prüfung und Übergabe wirkt sofort.
+      allowed: async () => {
+        const at = Date.now()
+        const checks = await Promise.all(
+          items.map((source) => store.check(source.projectId, source.contextId, { recipient, at }, 'read'))
+        )
+        return checks.every((reply) => 'value' in reply)
+      },
+      settle
+    }
+  })
 }
 
 export function knowledgeSourceMethods(

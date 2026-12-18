@@ -42,7 +42,7 @@ import {
   fileOf,
   fits,
   keyOf,
-  targetOf,
+  projectTarget,
   type ExchangeFiles,
   type Project,
   type Refusal,
@@ -183,15 +183,13 @@ export function exchangeMethods(
     checkoutId: string,
     selection: ExchangeSelection
   ): Promise<{ value: Computed } | Refusal> {
-    if (!files) return { reason: 'unavailable' }
-    const project = await projectOf(environment)
-    if ('reason' in project) return project
-    const target = await targetOf(store, factFiles, project, id, checkoutId, files)
-    if ('reason' in target) return target
+    const found = await projectTarget({ store, factFiles, files, projectOf }, environment, id, checkoutId)
+    if ('reason' in found) return found
+    const { project, target, io } = found
     const built = await documentOf(project.projectId, id, checkoutId, selection)
     if (!('value' in built)) return built
     const { material, doc, text, refused, heading } = built.value
-    const { file, base } = await fileOf(target, material, files)
+    const { file, base } = await fileOf(target, material, io)
     const names = new Map(
       material.sections.map((section) => [sectionExchangeId(id, section.section), heading(section)])
     )

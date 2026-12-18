@@ -168,59 +168,71 @@ export function settleSources(db: DatabaseSync, { projectId, session, commandId,
  * dem nächsten Auftrag nicht noch einmal hinaus. Ohne Bestätigung gibt es nichts zu laden.
  */
 export function useSource(db: DatabaseSync, request: Op<'use-source'>) {
-  const { projectId, contextId, recipient, commandId, revision, at } = request
-  const { session } = recipient
+  const { contextId, recipient, revision, at } = request
   return transaction(db, () => {
-    const link = rowOf(
-      v.object({ prepared: v.nullable(text) }),
-      db
-        .prepare('SELECT prepared FROM session_sources WHERE owner=? AND session=? AND contextId=?')
-        .get(projectId, session, contextId)
-    )
-    const last = rowOf(
-      useRow,
-      db
-        .prepare(
-          "SELECT contextId,revision,sections,digest,grantId FROM source_uses WHERE owner=? AND session=? AND contextId=? AND outcome IN ('sent','unclear') ORDER BY at DESC,rowid DESC LIMIT 1"
-        )
-        .get(projectId, session, contextId)
-    )
+    const source = confirmedSource(db, request)
     // Ohne Verknüpfung ist der Stand keine Quelle (mehr), auch nicht als früher verwendete.
-    if (!link) return refuse('not-found')
-    const fresh = preparedOf(link.prepared)
-    const confirmed = fresh ?? (last && usedAsPrepared(last))
-    if (!confirmed) {
-      const context = contextOf(db, contextId)
-      const rights = context && accessOf(db, { op: 'access', projectId: context.projectId, id: contextId })
-      if (!rights || 'reason' in rights) return refuse('not-found')
-      const decision = checkAccess({ recipient, at, purpose: 'read', state: rights })
-      return allowed(decision) ? stale : decision
-    }
+    if (!source) return refuse('not-found')
+    const { fresh, confirmed } = source
+    if (!confirmed) return nothingConfirmed(db, contextId, recipient, at)
     if (revision !== undefined && revision !== confirmed.revision) return refuse('invalid')
     const checked = check(db, { recipient, at }, contextId, confirmed)
     // Die zuletzt verwendete Fassung ist schon belegt: nur lesen, nichts neu verbuchen.
     if (!fresh) return 'item' in checked ? checked.item : checked
     nextGeneration(db)
-    const clear = () =>
-      db
-        .prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?')
-        .run(at, session, contextId)
-    if (!('item' in checked)) {
-      clear()
-      return checked
-    }
-    db.prepare("INSERT OR IGNORE INTO source_uses VALUES(?,?,?,?,?,?,?,?,'sent',?)").run(
-      projectId,
-      session,
-      commandId,
-      contextId,
-      confirmed.revision,
-      JSON.stringify(confirmed.sections),
-      confirmed.digest,
-      confirmed.grant,
-      at
+    if ('item' in checked) recordUse(db, request, confirmed)
+    db.prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?').run(
+      at,
+      recipient.session,
+      contextId
     )
-    clear()
-    return checked.item
+    return 'item' in checked ? checked.item : checked
   })
+}
+
+/** Die bestätigte Auswahl der Session, sonst die zuletzt verwendete Fassung; ohne Verknüpfung nichts. */
+function confirmedSource(db: DatabaseSync, { projectId, contextId, recipient }: Op<'use-source'>) {
+  const { session } = recipient
+  const link = rowOf(
+    v.object({ prepared: v.nullable(text) }),
+    db
+      .prepare('SELECT prepared FROM session_sources WHERE owner=? AND session=? AND contextId=?')
+      .get(projectId, session, contextId)
+  )
+  if (!link) return undefined
+  const last = rowOf(
+    useRow,
+    db
+      .prepare(
+        "SELECT contextId,revision,sections,digest,grantId FROM source_uses WHERE owner=? AND session=? AND contextId=? AND outcome IN ('sent','unclear') ORDER BY at DESC,rowid DESC LIMIT 1"
+      )
+      .get(projectId, session, contextId)
+  )
+  const fresh = preparedOf(link.prepared)
+  return { fresh, confirmed: fresh ?? (last && usedAsPrepared(last)) }
+}
+
+/** Ohne bestätigte Fassung gibt es nichts zu laden: abgelehnt nach heutigem Recht, sonst veraltet. */
+function nothingConfirmed(db: DatabaseSync, contextId: string, recipient: AgentRecipient, at: number) {
+  const context = contextOf(db, contextId)
+  const rights = context && accessOf(db, { op: 'access', projectId: context.projectId, id: contextId })
+  if (!rights || 'reason' in rights) return refuse('not-found')
+  const decision = checkAccess({ recipient, at, purpose: 'read', state: rights })
+  return allowed(decision) ? stale : decision
+}
+
+/** Verbucht die bestätigte Fassung als mit diesem Aufruf verwendet. */
+function recordUse(db: DatabaseSync, request: Op<'use-source'>, confirmed: Prepared) {
+  const { projectId, contextId, recipient, commandId, at } = request
+  db.prepare("INSERT OR IGNORE INTO source_uses VALUES(?,?,?,?,?,?,?,?,'sent',?)").run(
+    projectId,
+    recipient.session,
+    commandId,
+    contextId,
+    confirmed.revision,
+    JSON.stringify(confirmed.sections),
+    confirmed.digest,
+    confirmed.grant,
+    at
+  )
 }

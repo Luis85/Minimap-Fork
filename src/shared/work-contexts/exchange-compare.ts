@@ -147,12 +147,12 @@ function threeWay(
 }
 
 /** Die Einträge der Datei je Kennung, ohne zurückgehaltene; sonst der Grund der manuellen Prüfung. */
-function fileEntries(
-  input: CompareInput
-): { entries: Map<string, { section: string; text: string }>; ignored: number } | ManualCause {
+type FileEntry = { section: string; text: string }
+
+function fileEntries(input: CompareInput): { entries: Map<string, FileEntry>; ignored: number } | ManualCause {
   const { contextId, file, withheld } = input
   const keys = new Map([...input.admitted, ...withheld.sections].map((key) => [sectionExchangeId(contextId, key), key]))
-  const entries = new Map<string, { section: string; text: string }>()
+  const entries = new Map<string, FileEntry>()
   let ignored = 0
   for (const section of file.sections) {
     const key = keys.get(section.id)
@@ -171,39 +171,50 @@ function fileEntries(
   return { entries, ignored }
 }
 
+/** Warum sich eine Datei nur von Hand abgleichen lässt; `undefined`, wenn sie vergleichbar ist. */
+function fileProblem({ file, contextId }: CompareInput): ManualCause | undefined {
+  if (file.contextId !== contextId) return 'other-context'
+  if (file.duplicates.length) return 'duplicate'
+  return file.unmarked ? 'unmarked' : undefined
+}
+
+/** Der Text der Basis zu einer Prüfsumme: `null` ohne Eintrag in der Basis, `undefined`, wenn unbekannt. */
+function baseTextOf(input: CompareInput, key: string, digestValue: string | undefined): string | null | undefined {
+  if (input.agreed === undefined) return undefined
+  if (digestValue === undefined) return null
+  const text = input.baseTexts?.get(key)
+  return text !== undefined && textDigest(text) === digestValue ? text : undefined
+}
+
+function titleItem(input: CompareInput): CompareItem | undefined {
+  const { local, file, agreed } = input
+  const change = threeWay(local.title, file.title, agreed?.title, agreed !== undefined)
+  if (!change) return undefined
+  const base = baseTextOf(input, 'title', agreed?.title)
+  return { key: 'title', part: 'title', section: '', change, base, local: local.title, file: file.title }
+}
+
+function entryItem(input: CompareInput, id: string, theirs: FileEntry | undefined): CompareItem | undefined {
+  const mine = input.local.entries.get(id)
+  const agreedText = input.agreed?.entries[id]
+  const sides = { local: mine?.text ?? null, file: theirs?.text ?? null }
+  const change = threeWay(sides.local, sides.file, agreedText, input.agreed !== undefined)
+  if (!change) return undefined
+  const section = mine?.section ?? theirs?.section ?? ''
+  return { key: id, part: 'entry', section, change, base: baseTextOf(input, id, agreedText), ...sides }
+}
+
 /** Vergleicht Basis, lokale Fassung und Datei je Kennung. */
 export function compareExchange(input: CompareInput): ExchangeComparison {
-  const { file, agreed, local } = input
-  if (file.contextId !== input.contextId) return { manual: 'other-context' }
-  if (file.duplicates.length) return { manual: 'duplicate' }
-  if (file.unmarked) return { manual: 'unmarked' }
+  const problem = fileProblem(input)
+  if (problem) return { manual: problem }
   const found = fileEntries(input)
   if (typeof found === 'string') return { manual: found }
-  const known = agreed !== undefined
-  const baseOf = (key: string, digestValue: string | undefined): string | null | undefined => {
-    if (!known) return undefined
-    if (digestValue === undefined) return null
-    const text = input.baseTexts?.get(key)
-    return text !== undefined && textDigest(text) === digestValue ? text : undefined
-  }
-  const items: CompareItem[] = []
-  const title = threeWay(local.title, file.title, agreed?.title, known)
-  if (title) {
-    const base = baseOf('title', agreed?.title)
-    items.push({ key: 'title', part: 'title', section: '', change: title, base, local: local.title, file: file.title })
-  }
-  for (const id of new Set([...local.entries.keys(), ...found.entries.keys()])) {
-    const mine = local.entries.get(id)
-    const theirs = found.entries.get(id)
-    const agreedText = agreed?.entries[id]
-    const change = threeWay(mine?.text ?? null, theirs?.text ?? null, agreedText, known)
-    if (!change) continue
-    const section = mine?.section ?? theirs?.section ?? ''
-    const sides = { local: mine?.text ?? null, file: theirs?.text ?? null }
-    items.push({ key: id, part: 'entry', section, change, base: baseOf(id, agreedText), ...sides })
-  }
-  const agreedNow = agreedOf({ title: file.title, entries: found.entries })
-  return { items, ignored: found.ignored, agreed: agreedNow }
+  const title = titleItem(input)
+  const ids = new Set([...input.local.entries.keys(), ...found.entries.keys()])
+  const entries = [...ids].flatMap((id) => entryItem(input, id, found.entries.get(id)) ?? [])
+  const agreedNow = agreedOf({ title: input.file.title, entries: found.entries })
+  return { items: title ? [title, ...entries] : entries, ignored: found.ignored, agreed: agreedNow }
 }
 
 /** Die Wahl je Teil: lokale Fassung, Dateifassung oder eine Kombination mit eigenem Text. */
@@ -296,31 +307,36 @@ export function decideExport(
   for (const item of items) {
     const text = resultOf(item, decisions, 'export')?.text ?? null
     if (text === item.local) continue
-    if (item.part === 'title') {
-      title = text ?? title
-      continue
-    }
-    const section = sections.find((one) => one.id === sectionExchangeId(doc.contextId, item.section))
-    if (!section) {
-      if (text !== null) keepFromFile(sections, file, item.key, text)
-      continue
-    }
-    const at = section.entries.findIndex((entry) => entry.id === item.key)
-    if (text === null) {
-      if (at >= 0) section.entries.splice(at, 1)
-    } else if (at >= 0) section.entries[at] = { id: item.key, text }
-    else section.entries.push({ id: item.key, text })
+    if (item.part === 'title') title = text ?? title
+    else applyEntry({ sections, file, contextId: doc.contextId }, item.key, item.section, text)
   }
   return { ...doc, title, sections }
 }
 
-/** Ein entschiedener Eintrag eines nicht gewählten Abschnitts bleibt im Abschnitt, der ihn in der Datei führt. */
-function keepFromFile(
-  sections: { id: string; heading: string; entries: { id: string; text: string }[] }[],
-  file: Pick<ReadExchange, 'sections'>,
+type ExportSections = { id: string; heading: string; entries: { id: string; text: string }[] }[]
+
+/** Setzt, ersetzt oder entfernt einen entschiedenen Eintrag in den Abschnitten der neuen Datei. */
+function applyEntry(
+  target: { sections: ExportSections; file: Pick<ReadExchange, 'sections'>; contextId: string },
   key: string,
-  text: string
+  localSection: string,
+  text: string | null
 ) {
+  const { sections, file, contextId } = target
+  const section = sections.find((one) => one.id === sectionExchangeId(contextId, localSection))
+  if (!section) {
+    if (text !== null) keepFromFile(sections, file, key, text)
+    return
+  }
+  const at = section.entries.findIndex((entry) => entry.id === key)
+  if (text === null) {
+    if (at >= 0) section.entries.splice(at, 1)
+  } else if (at >= 0) section.entries[at] = { id: key, text }
+  else section.entries.push({ id: key, text })
+}
+
+/** Ein entschiedener Eintrag eines nicht gewählten Abschnitts bleibt im Abschnitt, der ihn in der Datei führt. */
+function keepFromFile(sections: ExportSections, file: Pick<ReadExchange, 'sections'>, key: string, text: string) {
   const origin = fileSectionOf(file, key)
   if (!origin) return
   let section = sections.find((one) => one.id === origin.id)
