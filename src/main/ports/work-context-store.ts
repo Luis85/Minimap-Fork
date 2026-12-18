@@ -58,6 +58,7 @@ import { structureMethods, type StructureRequest, type WorkContextStructureStore
 import { lifecycleMethods, type LifecycleRequest, type WorkContextLifecycleStore } from './work-context-lifecycle'
 import { templateSchema, type TemplateId } from '../../shared/work-contexts/templates'
 import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
+import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentStore } from './work-context-assignments'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -110,7 +111,12 @@ export type DraftInput = Omit<WorkContextDraftState, 'saved'>
  * Ohne `as` liest und schreibt der Eigentümer (Tests und Wartung); der Dienst setzt es immer.
  */
 export interface WorkContextStore
-  extends WorkContextAccessStore, WorkContextStructureStore, WorkContextLifecycleStore, WorkContextHistoryStore {
+  extends
+    WorkContextAccessStore,
+    WorkContextStructureStore,
+    WorkContextLifecycleStore,
+    WorkContextHistoryStore,
+    WorkContextAssignmentStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -151,6 +157,7 @@ export type WorkContextRequest =
   | StructureRequest
   | LifecycleRequest
   | HistoryRequest
+  | AssignmentRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -307,6 +314,7 @@ export function workContextClient(
     ...structureMethods(inContext, now),
     ...lifecycleMethods(inContext, call, facts, now),
     ...historyMethods(inContext, now),
+    ...assignmentMethods(inContext, call, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

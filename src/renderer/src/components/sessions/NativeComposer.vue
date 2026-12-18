@@ -15,6 +15,7 @@ import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import SessionFolder from './SessionFolder.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
@@ -194,6 +195,7 @@ function removeFromMessage(index: number) {
       </button>
     </div>
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <SessionFolder v-if="cwd" :cwd="cwd" />
     <div class="editor">
       <textarea
         ref="field"

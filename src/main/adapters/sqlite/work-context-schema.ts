@@ -13,7 +13,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
  * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
- * Vorlagen (54), Lebenszyklus und Verknüpfungen (57) hängen weitere Schritte an.
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -75,6 +75,13 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'UPDATE checkouts SET anchor=(SELECT p.anchor FROM projects p WHERE p.projectId=checkouts.projectId),' +
       'anchorPath=(SELECT p.anchorPath FROM projects p WHERE p.projectId=checkouts.projectId)',
     'CREATE TABLE links(linkId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,ref TEXT NOT NULL,checkoutId TEXT,version TEXT,created INTEGER NOT NULL,UNIQUE(contextId,kind,ref)) STRICT'
+  ],
+  // Ticket 75: Zuordnung von Ständen und Arbeitskopien über die Kopie-ID, ohne Fremdschlüssel auf
+  // Arbeitskopien: Eine Wiederverknüpfung löscht die Bindung am wiederbelegten Pfad, die Zuordnung
+  // bleibt als veralteter Verweis. Pfad und Ordner-Identität halten fest, wo sie zuletzt galt.
+  [
+    'CREATE TABLE assignments(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,path TEXT NOT NULL,folder TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT',
+    'CREATE INDEX assignments_by_checkout ON assignments(checkoutId)'
   ]
 ]
 

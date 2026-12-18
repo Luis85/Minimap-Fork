@@ -16,6 +16,8 @@ import AppIcon from '../ui/AppIcon.vue'
 import MainFolderMeta from './MainFolderMeta.vue'
 import WorktreeActions from './WorktreeActions.vue'
 import WorktreeMeta from './WorktreeMeta.vue'
+import CheckoutChoice from './CheckoutChoice.vue'
+import WorktreeContexts from './WorktreeContexts.vue'
 
 const props = defineProps<{
   /** Der Worktree, wie Git ihn nennt; `null` der Hauptordner. */
@@ -30,6 +32,8 @@ const heading = useTemplateRef('heading')
 const actions = useSidebarActions()
 
 const worktree = computed(() => store.worktrees.find(({ path }) => path === props.path))
+/** Ohne Ordner lässt sich die Kopie weder wählen noch zuordnen (Zustand „fehlt“). */
+const missing = computed(() => worktree.value?.state?.kind === 'missing')
 const name = computed(() => (props.path === null ? t.value.sidebar.worktreeList.mainFolder : worktreeName(props.path)))
 
 /** Wie OverviewTop.vue: Der Fokus landet auf der Überschrift, wenn die Ansicht kommt. */
@@ -50,10 +54,12 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
         <AppIcon :name="path === null ? 'folder' : 'branch'" />
         <bdi class="truncate">{{ name }}</bdi>
       </h1>
+      <CheckoutChoice :path="path" :environment-path="environmentPath" :missing="missing" />
     </div>
     <MainFolderMeta v-if="path === null" />
     <WorktreeMeta v-else :worktree="worktree" />
     <WorktreeActions :path="path" :environment-path="environmentPath" :worktree="worktree" />
+    <WorktreeContexts :path="path" :environment-path="environmentPath" :missing="missing" />
   </div>
 </template>
 
@@ -78,6 +84,10 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 }
 
 .overview-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-bottom: 8px;
 }
 
@@ -86,6 +96,10 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
   width: 22px;
   height: 22px;
   color: var(--hidden);
+}
+
+.overview-title h1 {
+  min-width: 0;
 }
 
 .overview-title h1 bdi {

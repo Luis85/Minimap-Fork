@@ -73,7 +73,12 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('h1').text()).toBe('A')
     expect(document.activeElement).toBe(wrapper.get('h1').element)
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 1')
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Verknüpfungen', 'Notizen', 'Versionen'])
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+      'Verknüpfungen',
+      'Worktrees',
+      'Notizen',
+      'Versionen'
+    ])
     expect(textarea(wrapper).element.value).toBe('Text A')
     expect(textarea(wrapper).attributes('aria-label')).toBe('Notizen, Eintrag 1')
   })
