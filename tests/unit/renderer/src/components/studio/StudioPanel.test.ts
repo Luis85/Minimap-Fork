@@ -9,6 +9,8 @@ import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { dialogRequest } from '@src/renderer/src/sessions/dialog-preset'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { useStudioDesignSystemsStore } from '@src/renderer/src/stores/studio-design-systems'
+import { emptyDesignSystems } from '@src/shared/studio/design-systems-model'
 import type { StudioSnapshot } from '@src/shared/studio/model'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
@@ -146,6 +148,29 @@ describe('Tastatur im Reiter „Studio“', () => {
     expect(document.activeElement).toBe(items[2]!.element)
     await items[2]!.trigger('keydown', { key: 'ArrowUp' })
     expect(document.activeElement).toBe(items[1]!.element)
+  })
+
+  it('nimmt Designsysteme und ihre DESIGN.md über den Prototypen in die Pfeiltasten auf (design-systems/05)', async () => {
+    const { wrapper } = await panel()
+    useStudioDesignSystemsStore().snapshot = {
+      ...emptyDesignSystems(2),
+      systems: [
+        {
+          id: 'ds-01m9ka00000000000a',
+          folder: '.minimap/studio/design-systems/ds-01m9ka00000000000a',
+          hasPreview: true
+        }
+      ],
+      unset: [{ path: 'DESIGN.md' }]
+    }
+    await flushPromises()
+    const system = wrapper.get<HTMLElement>('[data-studio-design-system]')
+    const unset = wrapper.get<HTMLElement>('[data-studio-design-unset]')
+    system.element.focus()
+    await system.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(unset.element)
+    await unset.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(wrapper.get('[data-studio-prototype]').element)
   })
 
   it('lässt andere Tasten und einen Fokus außerhalb der Liste in Ruhe', async () => {
