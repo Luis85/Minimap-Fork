@@ -54,6 +54,7 @@ const { menuAt, menuFromButton, keydown } = useRowMenuEvents(emit)
       <span v-if="row.invalid" class="fact problem" :title="row.invalid" data-invalid>
         {{ t.studio.designSystems.invalid }}
       </span>
+      <span v-if="row.calm" class="fact" data-calm>{{ row.calm }}</span>
       <span v-if="row.worktree" class="fact" :title="row.worktree" data-worktree>
         {{ t.studio.designSystems.inWorktree }}
       </span>

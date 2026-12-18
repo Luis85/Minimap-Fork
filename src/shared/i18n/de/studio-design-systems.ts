@@ -11,6 +11,8 @@ export const designSystems = {
   linkedCount: (n: number) => (n === 1 ? '1 Prototyp' : `${n} Prototypen`),
   outdatedCount: (n: number) => `${n} geändert`,
   invalid: 'Tokens ungültig',
+  /** Kein Fehler (D20): Der Ordner wartet auf seine DESIGN.md, oder sie stammt aus einer neueren Fassung. */
+  calm: { 'missing-design': 'DESIGN.md fehlt', 'newer-version': 'Neuere Fassung' },
   /** design-systems/08 (D23, D32): Der Token-Block eines Prototyps wartet auf eine freie Session. */
   tokensWaiting: 'Tokens warten',
   inWorktree: 'Im Worktree geändert',

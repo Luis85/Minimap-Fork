@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DesignSystemEntry } from '@src/shared/studio/design-systems-model'
 import type { StudioEntry } from '@src/shared/studio/model'
 import {
+  designSystemNotice,
   designSystemRows,
   visibleDesignSystems,
   type DesignSystemRow
@@ -138,6 +139,34 @@ const row = (name: string, fields: Partial<DesignSystemRow> = {}): DesignSystemR
   changed: 0,
   tokensWaiting: 0,
   ...fields
+})
+
+describe('„DESIGN.md fehlt“ und „Neuere Fassung“ sind kein Fehler (D20)', () => {
+  it('zeigt sie als ruhiges Wort, nicht als „Tokens ungültig“, und nicht als auffällig', () => {
+    const rows = designSystemRows(
+      {
+        default: null,
+        systems: [
+          system(portal, { name: 'A', invalid: 'missing-design' }),
+          system(marketing, { name: 'B', invalid: 'newer-version' })
+        ]
+      },
+      [],
+      []
+    )
+    expect(rows.map(({ calm, invalid }) => ({ calm, invalid }))).toEqual([
+      { calm: 'DESIGN.md fehlt', invalid: undefined },
+      { calm: 'Neuere Fassung', invalid: undefined }
+    ])
+    const many = [...rows, ...['C', 'D', 'E', 'F', 'G'].map((name) => row(name))]
+    expect(visibleDesignSystems(many, { open: undefined, showAll: false }).rows).toEqual([])
+  })
+
+  it('jeder andere Grund bleibt „Tokens ungültig“ mit Text', () => {
+    expect(designSystemNotice('missing-colors')).toEqual({ invalid: 'DESIGN.md nennt keine Farben' })
+    expect(designSystemNotice('missing-design')).toEqual({ calm: 'DESIGN.md fehlt' })
+    expect(designSystemNotice(undefined)).toEqual({})
+  })
 })
 
 describe('Sichtbare Designsysteme ab sieben (design-systems/05, D31)', () => {

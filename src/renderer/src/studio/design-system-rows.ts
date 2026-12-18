@@ -7,7 +7,7 @@
  */
 import type { Session } from '../../../shared/session'
 import { designSystemRecordOf, linkedPrototypes } from '../../../shared/studio/design-system-link'
-import type { DesignSystemsSnapshot } from '../../../shared/studio/design-systems-model'
+import type { DesignSystemReason, DesignSystemsSnapshot } from '../../../shared/studio/design-systems-model'
 import type { StudioEntry } from '../../../shared/studio/model'
 import { m } from '../composables/use-i18n'
 import { studioRow, type StudioRow } from './studio-rows'
@@ -27,6 +27,8 @@ export interface DesignSystemRow extends Pick<StudioRow, 'session' | 'status' | 
   tokensWaiting: number
   /** „Tokens ungültig“: der Grund als Text. */
   invalid?: string | undefined
+  /** Statt „Tokens ungültig“ ein ruhiges Wort: „DESIGN.md fehlt“ oder „Neuere Fassung“ (D20). */
+  calm?: string | undefined
   worktree?: string | undefined
   linkedFile?: string | undefined
 }
@@ -34,6 +36,18 @@ export interface DesignSystemRow extends Pick<StudioRow, 'session' | 'status' | 
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 const isEditable = (entry: StudioEntry): entry is Editable => entry.kind === 'editable'
+
+/**
+ * Wie ein Grund am Designsystem steht (D20): Ein Ordner, dessen `DESIGN.md`
+ * noch entsteht, und eine Datei aus einer neueren Fassung sind kein Fehler und
+ * stehen als ruhiges Wort; jeder andere Grund ist „Tokens ungültig“ mit Text.
+ */
+export function designSystemNotice(reason: DesignSystemReason | undefined): { invalid?: string; calm?: string } {
+  if (!reason) return {}
+  const words = m().studio.designSystems
+  if (reason === 'missing-design' || reason === 'newer-version') return { calm: words.calm[reason] }
+  return { invalid: words.reasons[reason] }
+}
 
 /** Die Zeilen in ihrer Reihenfolge: Standard zuerst, dann nach Namen (D31). */
 export function designSystemRows(
@@ -59,7 +73,7 @@ export function designSystemRows(
       linked: linked.length,
       changed: linked.filter(({ relation }) => relation === 'changed').length,
       tokensWaiting: linked.filter(({ tokensWaiting }) => tokensWaiting).length,
-      invalid: system.invalid && words.reasons[system.invalid],
+      ...designSystemNotice(system.invalid),
       worktree: system.worktree,
       linkedFile: system.linkedFile
     }
@@ -70,7 +84,7 @@ export function designSystemRows(
 /** Ab so vielen Einträgen zeigt der Abschnitt nur die wichtigen (D31). */
 export const FEW_DESIGN_SYSTEMS = 7
 
-/** Braucht das Designsystem Aufmerksamkeit: geänderte Prototypen, ungültige Tokens, Worktree, Session *braucht dich*. */
+/** Braucht das Designsystem Aufmerksamkeit: geänderte Prototypen, ungültige Tokens (kein ruhiges Wort), Worktree, Session *braucht dich*. */
 function needsAttention(row: DesignSystemRow): boolean {
   return row.changed > 0 || !!row.invalid || !!row.worktree || row.status === 'needs-you'
 }

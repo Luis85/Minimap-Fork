@@ -12,6 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
+import { designSystemNotice } from '../../studio/design-system-rows'
 import { designFileOf } from '../../studio/design-system-tab'
 import AppIcon from '../ui/AppIcon.vue'
 import StudioPrototypeDesignSystemBar from './StudioPrototypeDesignSystemBar.vue'
@@ -24,7 +25,7 @@ const t = useMessages()
 const words = computed(() => t.value.studio.designSystems)
 const system = computed(() => store.system)
 const file = computed(() => (system.value ? designFileOf(system.value) : ''))
-const reason = computed(() => (system.value?.invalid ? words.value.reasons[system.value.invalid] : undefined))
+const notice = computed(() => designSystemNotice(system.value?.invalid))
 
 function openDesign(): void {
   const entry = childEntry(ROOT_ENTRY, ...file.value.split('/'))
@@ -40,7 +41,10 @@ function openDesign(): void {
     <button v-if="store.pending" type="button" class="button quiet strong" data-pending @click="store.showPrototypes()">
       {{ words.bar.pending(store.pending) }}
     </button>
-    <span v-if="reason" class="word problem" :title="reason" data-invalid>{{ words.invalid }} · {{ reason }}</span>
+    <span v-if="notice.invalid" class="word problem" :title="notice.invalid" data-invalid>
+      {{ words.invalid }} · {{ notice.invalid }}
+    </span>
+    <span v-if="notice.calm" class="word" data-calm>{{ notice.calm }}</span>
     <span v-if="system.worktree" class="word" :title="system.worktree" data-worktree>
       {{ words.inWorktree }} · {{ system.worktree }}
     </span>

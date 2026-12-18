@@ -115,6 +115,16 @@ describe('Leiste über der Musterseite (design-systems/07, D22, D33)', () => {
     expect(wrapper.find('[data-make-default]').exists()).toBe(false)
   })
 
+  it('„DESIGN.md fehlt“ und „Neuere Fassung“ als ruhiges Wort, nicht „Tokens ungültig“ (D20)', async () => {
+    const { wrapper } = await mountTab(StudioDesignSystemBar, { system: { invalid: 'missing-design' } })
+    expect(wrapper.find('[data-invalid]').exists()).toBe(false)
+    expect(wrapper.find('[data-calm]').text()).toBe('DESIGN.md fehlt')
+    expect(wrapper.find('[data-calm]').classes()).not.toContain('problem')
+    mounted!.unmount()
+    const again = await mountTab(StudioDesignSystemBar, { system: { invalid: 'newer-version' } })
+    expect(again.wrapper.find('[data-calm]').text()).toBe('Neuere Fassung')
+  })
+
   it('ohne Befund nur Name und Aktionen; „Standard für neue Prototypen“ setzt über den Store', async () => {
     const entries = [record(), linked('pr-01m9k00000000000ba', 'Dashboard', 'h2')]
     const { wrapper, api } = await mountTab(StudioDesignSystemBar, { entries })

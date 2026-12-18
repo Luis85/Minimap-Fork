@@ -98,6 +98,14 @@ describe('Abschnitt „Designsysteme“ (design-systems/05, D14, D31, D36)', () 
     expect(wrapper.text()).toContain('→ DESIGN.md')
   })
 
+  it('ein Ordner ohne DESIGN.md zeigt „DESIGN.md fehlt“, nicht „Tokens ungültig“ (D20)', async () => {
+    const state = snapshot(1)
+    state.systems[0] = { ...state.systems[0]!, invalid: 'missing-design' }
+    const { wrapper } = await section(state)
+    expect(wrapper.find('[data-invalid]').exists()).toBe(false)
+    expect(wrapper.get('[data-calm]').text()).toBe('DESIGN.md fehlt')
+  })
+
   it('klappt ein und merkt es je Ordner in den Einstellungen', async () => {
     const { wrapper, api } = await section(snapshot(2))
     const toggle = wrapper.get('[data-design-systems-toggle]')
