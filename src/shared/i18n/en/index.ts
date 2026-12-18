@@ -61,6 +61,7 @@ import { workContextReviews } from './work-context-reviews'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
+import { contextTransmitted } from './context-transmitted'
 import { systemMonitor } from './system-monitor'
 
 const inboxMessages = {
@@ -139,5 +140,6 @@ export const en: Messages = {
   workContextReviews,
   workContextSources,
   workContextDerivations,
+  contextTransmitted,
   systemMonitor
 }
