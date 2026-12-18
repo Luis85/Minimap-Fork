@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Continuation } from '@src/shared/work-contexts/continuations'
 import { useNativeContinuationStore } from '@src/renderer/src/stores/native-continuation'
+import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import NativeContinuationDraft from '@src/renderer/src/components/sessions/NativeContinuationDraft.vue'
 
 // Die gebundene Übergabe am Eingabefeld (M15, Ticket 70): Zustand als Wort, Text lesbar, Sperre
@@ -69,4 +70,13 @@ it('bietet nach ungewisser Übermittlung neue Prüfung und Entfernen an', async 
   expect(wrapper.find('[role="status"]').text()).toContain('Übermittlung ungewiss')
   expect(wrapper.find('button.recheck').exists()).toBe(true)
   expect(wrapper.find('button.remove').exists()).toBe(true)
+})
+
+it('nennt nach endgültigem Löschen des Stands „Quelle gelöscht“ statt still zu verschwinden (72)', async () => {
+  const { wrapper, pinia } = await setup(bound)
+  useNativeContinuationStore(pinia).items = []
+  useWorkContextSessionsStore(pinia).deleted = [{ session, contextId: bound.contextId, kind: 'continuation' }]
+  await flushPromises()
+  expect(wrapper.find('[role="status"]').text()).toMatch(/Übergabe\s*Quelle gelöscht/)
+  expect(wrapper.find('button.remove').exists()).toBe(false)
 })

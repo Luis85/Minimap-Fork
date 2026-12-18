@@ -56,10 +56,10 @@ export type ExportTarget = v.InferOutput<typeof exportTargetSchema>
 
 /**
  * Wie eine Session mit einem gelöschten Stand verbunden war: `target` als Schreibziel, `base` als
- * früheres Ziel oder Startort, `source` als Wissensquelle. Mit Fassung und Ergebnis der letzten
- * belegten Verwendung, sonst ohne.
+ * früheres Ziel oder Startort, `source` als Wissensquelle, `continuation` als Übergabe an einen neuen
+ * Chat (70). Mit Fassung und Ergebnis der letzten belegten Verwendung, sonst ohne.
  */
-const DELETED_REF_KINDS = ['target', 'base', 'source'] as const
+const DELETED_REF_KINDS = ['target', 'base', 'source', 'continuation'] as const
 
 export const deletedRefSchema = v.object({
   session: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),

@@ -51,7 +51,7 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
     )
     .all(projectId)
     .map((row) => rowOf(contextUseSchema, row))
-  return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base']) }
+  return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base', 'continuation']) }
 }
 
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {
