@@ -33,6 +33,25 @@ export const designSystems = {
     remove: 'Löschen …',
     defaultLocked: 'Erst ein anderes Designsystem als Standard setzen'
   },
+  /** Die Leiste über der Musterseite (design-systems/07, D22, D33). */
+  bar: {
+    openFile: 'DESIGN.md öffnen',
+    pending: (n: number) => `${n} nicht übernommen`
+  },
+  /** Die Spalte neben der Musterseite (design-systems/07, D25). */
+  column: {
+    tabs: 'Spalte',
+    prototypes: (n: number) => `Prototypen (${n})`,
+    noneLinked: 'Keine verknüpften Prototypen'
+  },
+  /** Wie ein verknüpfter Prototyp steht, als Wort. */
+  linkedState: {
+    changed: 'Designsystem geändert',
+    'tokens-waiting': 'Tokens warten',
+    current: 'Aktuell'
+  },
+  /** D29: Ohne `preview.html` steht statt der Seite das. */
+  specimen: { missing: 'Musterseite fehlt', start: 'Session starten …' },
   /** Warum „Tokens ungültig“, als Tooltip am Wort. */
   reasons: {
     conflicted: 'DESIGN.md enthält Konfliktmarken',

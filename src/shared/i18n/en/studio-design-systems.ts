@@ -32,6 +32,21 @@ export const designSystems: DesignSystemsMessages = {
     remove: 'Delete …',
     defaultLocked: 'Make another design system the default first'
   },
+  bar: {
+    openFile: 'Open DESIGN.md',
+    pending: (n) => `${n} not applied`
+  },
+  column: {
+    tabs: 'Column',
+    prototypes: (n) => `Prototypes (${n})`,
+    noneLinked: 'No linked prototypes'
+  },
+  linkedState: {
+    changed: 'Design system changed',
+    'tokens-waiting': 'Tokens waiting',
+    current: 'Current'
+  },
+  specimen: { missing: 'Specimen page missing', start: 'Start session …' },
   reasons: {
     conflicted: 'DESIGN.md contains conflict markers',
     'invalid-format': 'DESIGN.md has no readable front matter',
