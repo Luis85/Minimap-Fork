@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 26: Fragepfade und lokale Entwürfe berechnen
@@ -16,11 +16,13 @@ Plan: [Q20, Q33, E1, Q81](../specs/entscheidungen.md) · [Auftrag 26](../specs/u
 
 ## Abnahmekriterien
 
-- [ ] Bedingungen nutzen stabile IDs. Tests decken mehrere Ebenen, fehlende Ziele, Zyklen und eine leere aktive Menge ab.
-- [ ] Inaktive Antworten bleiben im lokalen Zweig. Sie beeinflussen keine Validierung, Vorschau, Bewertung oder Übermittlung.
-- [ ] Nach Wiederaufnahme oder Rückwechsel sind veraltete Antworten markiert. Geänderte Voraussetzungen erfordern erneute Bestätigung.
+- [x] Bedingungen nutzen stabile IDs. Tests decken mehrere Ebenen, fehlende Ziele, Zyklen und eine leere aktive Menge ab.
+- [x] Inaktive Antworten bleiben im lokalen Zweig. Sie beeinflussen keine Validierung, Vorschau, Bewertung oder Übermittlung.
+- [x] Nach Wiederaufnahme oder Rückwechsel sind veraltete Antworten markiert. Geänderte Voraussetzungen erfordern erneute Bestätigung.
 
 ## Comments
 
 - 2026-12-17: Vom Nutzer zur Umsetzung freigegeben (implement-feature, Lauf bis zur manuellen Prüfung 05). Branch feature/agent-driven-interactions, Ziel: PR-Branch codex/agent-driven-interactions.
 - 2026-12-17: Gebaut in Welle 3, Prüfung am Ende. Commits 73c45a0ed, 1cdc4ae2b, 5f231bc4e (`question-model.ts`, `paths.ts`, optionales Feld `basis` im Checkpoint). Für Aufrufer: `submittableAnswers` prüft `complete` nicht selbst; Freitext auf einer Pflichtfrage zählt für den Abschluss als beantwortet, der Ereignistyp (`custom_answer`) entscheidet der Aufrufer; ein Zyklus wird an einem Mitglied gemeldet.
+
+**2026-12-18, Übergabe (implement-feature):** Kriterien abgehakt, Ticket in der Prüfspalte. Nach den Wellen eine Gesamtreview (Spezifikation, Zusammenspiel, Standards) und eine gebündelte Fix-Runde über alle Funde (P0 bis P2), danach Vereinfachung und Abgleich mit dem Clickdummy (Kopf, Adressat, Vorschau, Strg+Enter, Zählung nur wartender Fragen). Endstand auf `feature/agent-driven-interactions`: `npm run check` grün (15607 Tests), `quality:change --base a7466cfaa` ohne Fund, E2E (fake, parallel) grün bis auf fünf Zwischenablage-Fälle (die Zwischenablage des Rechners war gesperrt, `Get-Clipboard` scheiterte ebenfalls; im Lauf davor grün) und `dateien-loeschen` (unter Last, einzeln grün). Von Hand zu prüfen: die reale Prüfung mit Claude in 05; Strg+Enter wirkt nur mit Fokus im Rahmen, nicht in der Gastseite.
