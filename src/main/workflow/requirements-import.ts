@@ -12,11 +12,10 @@ import { MAX_EPIC_DESCRIPTION } from '../../shared/workflow/config'
 import type { WorkflowEpic } from '../../shared/workflow/model'
 import { ISSUE_FILE } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
-import { importExisting } from '../../shared/workflow/import/existing'
 import { resolveLinkTargets } from '../../shared/workflow/import/link-targets'
 import type { LinkTargets } from '../../shared/workflow/import/rewrite-links'
 import { renumberTickets } from '../../shared/workflow/import/place'
-import type { ImportExisting, ImportPlan, PlannedFeature } from '../../shared/workflow/import/plan-model'
+import type { ImportPlan, PlannedFeature } from '../../shared/workflow/import/plan-model'
 import {
   importedSpecMarkdown,
   importedTicketFile,
@@ -24,7 +23,7 @@ import {
   type ImportFileLabels
 } from '../../shared/workflow/import/render'
 import { queueKey, type BoardWrite } from './board'
-import { namesIn, readEntry } from './entries'
+import { namesIn } from './entries'
 import { ensureRoot } from './write-feature'
 
 /** Was ein Import angelegt hat und was nicht, je Datei relativ zur Umgebung; dazu die IDs der neuen Epics. */
@@ -42,31 +41,6 @@ interface ImportWriteHooks {
   saveEpics(epics: readonly WorkflowEpic[]): Promise<string[] | FileProblem>
   /** Nach jeder Datei (`spec.md`, Ticket): so viele von allen sind erledigt, angelegt oder gescheitert. */
   progress(done: number, total: number): void
-}
-
-/** Was im Basisordner schon steht, für `planImport`. Ohne lesbaren Basisordner: nichts. */
-export async function readImportExisting(write: BoardWrite, withoutFeature: string): Promise<ImportExisting> {
-  const { files, environmentPath, config, state } = write
-  const root = relativePath(config.root)
-  const listed = root === undefined ? [] : await namesIn(files, environmentPath, root)
-  const snapshot = await state.readWorkflow(files, environmentPath, config.root)
-  const specs = await Promise.all(
-    snapshot.features
-      .filter(({ hasSpec }) => hasSpec)
-      .map(async ({ id, path }) => ({
-        folder: id,
-        text: (await readEntry(files, environmentPath, childEntry(path, 'spec.md')))?.text ?? ''
-      }))
-  )
-  return importExisting(
-    {
-      names: Array.isArray(listed) ? listed : [],
-      specs,
-      tickets: snapshot.tickets.map(({ feature, number, markdown, path }) => ({ feature, number, markdown, path })),
-      epics: config.epics
-    },
-    withoutFeature
-  )
 }
 
 /** Zählt erledigte Dateien und sammelt das Ergebnis. */

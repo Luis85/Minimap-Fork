@@ -62,6 +62,7 @@ const ioSuites = [
   'ipc/routes/studio',
   'setup/setup',
   'studio/handoff-results',
+  'workflow/import-existing',
   'workflow/templates'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 

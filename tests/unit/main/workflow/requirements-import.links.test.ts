@@ -7,7 +7,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { readImportExisting, writeImport } from '@src/main/workflow/requirements-import'
+import { writeImport } from '@src/main/workflow/requirements-import'
+import { readExisting } from './import-existing.testutil'
 import { messagesFor } from '@src/shared/i18n'
 import { fileHeadings } from '@src/shared/workflow/prompt'
 import { planImport } from '@src/shared/workflow/import/plan'
@@ -45,7 +46,7 @@ const markdownLinks = (text: string): string[] =>
 
 describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
   it('jeder umgeschriebene Link der Fixture führt zu einer geschriebenen Datei', async () => {
-    const existing = await readImportExisting(write({ config: noSession }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: noSession }), texts.withoutFeature)
     const plan = planImport({ files: fixtureFiles, mapping: mappingOf(fixtureFiles), existing, labels: withoutFeature })
     const result = await writeImport(write({ config: noSession }), plan as ImportPlan, labels, hooks())
     expect(result.failed).toEqual([])
@@ -66,7 +67,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const first = planImport({
       files: fixtureFiles,
       mapping: mappingOf(fixtureFiles),
-      existing: await readImportExisting(write({ config: noSession }), texts.withoutFeature),
+      existing: await readExisting(write({ config: noSession }), texts.withoutFeature),
       labels: withoutFeature
     }) as ImportPlan
     await writeImport(write({ config: noSession }), first, labels, hooks())
@@ -82,7 +83,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const second = planImport({
       files: more,
       mapping: mappingOf(more),
-      existing: await readImportExisting(write({ config: known }), texts.withoutFeature),
+      existing: await readExisting(write({ config: known }), texts.withoutFeature),
       labels: withoutFeature
     }) as ImportPlan
     expect(second.features[0]?.tickets.map(({ number }) => number)).toEqual(['04', '05'])

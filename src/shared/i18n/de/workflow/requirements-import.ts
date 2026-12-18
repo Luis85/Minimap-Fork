@@ -77,7 +77,9 @@ export const requirementsImport = {
     failed: 'Der Ordner ließ sich nicht lesen.',
     'unknown-token': 'Die Quelle ist nicht mehr gewählt.',
     'invalid-mapping': 'Die Zuordnung passt nicht.',
-    busy: 'Der Import läuft schon.'
+    busy: 'Der Import läuft schon.',
+    'too-many-existing': 'Im Basisordner liegen zu viele Features oder Tickets.',
+    'existing-unreadable': 'Der Basisordner ließ sich nicht vollständig lesen.'
   },
   writing: (done: number, total: number) => `${done} von ${files(total)}`,
   result: {

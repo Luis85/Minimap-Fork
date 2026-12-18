@@ -79,8 +79,22 @@ const preview = schemaOf<ImportPreview>()(
   })
 )
 
-/** Das Token ist unbekannt (abgelaufen, anderer Ordner im Fenster), die Zuordnung taugt nicht oder der Planer scheiterte (`failed`). */
-const planRefusal = v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files', 'failed']) })
+/**
+ * Das Token ist unbekannt (abgelaufen, anderer Ordner im Fenster), die Zuordnung
+ * taugt nicht, der Planer scheiterte (`failed`), oder der Bestand im
+ * Basisordner ist zu groß (`too-many-existing`) bzw. nicht ganz lesbar
+ * (`existing-unreadable`): Ohne ihn vollständig legte ein Import doppelt an.
+ */
+const planRefusal = v.object({
+  reason: v.picklist([
+    'unknown-token',
+    'invalid-mapping',
+    'no-files',
+    'failed',
+    'too-many-existing',
+    'existing-unreadable'
+  ])
+})
 
 /**
  * Warum keine Quelle zustande kam: abgebrochen, der Ordner fehlt oder ist
@@ -146,7 +160,18 @@ export const workflowImport = {
         created: v.array(v.string()),
         failed: v.array(v.object(fileProblemFields))
       }),
-      v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files', 'busy', 'overlaps', 'failed']) })
+      v.object({
+        reason: v.picklist([
+          'unknown-token',
+          'invalid-mapping',
+          'no-files',
+          'busy',
+          'overlaps',
+          'failed',
+          'too-many-existing',
+          'existing-unreadable'
+        ])
+      })
     ])
   }),
   /** Fortschritt eines Laufs: `done` von `total` Dateien (`spec.md` und Tickets) erledigt. */

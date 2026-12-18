@@ -74,7 +74,9 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     failed: "The folder couldn't be read.",
     'unknown-token': 'The source is no longer chosen.',
     'invalid-mapping': "The mapping doesn't fit.",
-    busy: 'The import is already running.'
+    busy: 'The import is already running.',
+    'too-many-existing': 'The base folder holds too many features or tickets.',
+    'existing-unreadable': 'The base folder could not be read completely.'
   },
   writing: (done: number, total: number) => `${done} of ${files(total)}`,
   result: {

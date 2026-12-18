@@ -36,7 +36,8 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
-export { readImportExisting, writeImport } from './requirements-import'
+export { writeImport } from './requirements-import'
+export { readImportExisting } from './import-existing'
 export { importOverlap } from './import-overlap'
 export { IMPORT_SOURCE_LIMITS } from './import-limits'
 export { checkReference, existingEntries } from './entries'

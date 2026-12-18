@@ -104,7 +104,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
   const planFor = async (selection: Selection, mapping: ImportMapping) => {
     const write = await boardWrite(selection.environment)
     const existing = await readImportExisting(write, texts().withoutFeature)
-    return { write, args: { mapping, existing, labels: texts() } }
+    return 'reason' in existing ? existing : { write, args: { mapping, existing, labels: texts() } }
   }
 
   /**
@@ -173,8 +173,8 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     preview: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
-      const { args } = await planFor(selection, mapping)
-      return selection.planned.preview(args)
+      const planned = await planFor(selection, mapping)
+      return 'reason' in planned ? planned : selection.planned.preview(planned.args)
     },
     run: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
@@ -184,7 +184,9 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       try {
         const overlap = await overlapReason(selection.environment, selection.source)
         if (overlap) return overlap
-        const { write, args } = await planFor(selection, mapping)
+        const planned = await planFor(selection, mapping)
+        if ('reason' in planned) return planned
+        const { write, args } = planned
         const plan = await selection.planned.plan(args)
         if ('reason' in plan) return plan
         const result = await writeImport(write, plan, texts().file, {

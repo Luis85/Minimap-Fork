@@ -36,6 +36,8 @@ export type ImportReason =
   | 'unknown-token'
   | 'invalid-mapping'
   | 'busy'
+  | 'too-many-existing'
+  | 'existing-unreadable'
 
 /** Die gewählte Quelle: nur ihr Name, nie ein Pfad; dazu die Dateien, die nicht gelesen wurden. */
 export interface ImportSourceView {

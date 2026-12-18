@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { readImportExisting, writeImport } from '@src/main/workflow/requirements-import'
+import { writeImport } from '@src/main/workflow/requirements-import'
+import { readExisting } from './import-existing.testutil'
 import { messagesFor } from '@src/shared/i18n'
 import { fileHeadings } from '@src/shared/workflow/prompt'
 import { planImport } from '@src/shared/workflow/import/plan'
@@ -24,7 +25,7 @@ const mapping = defaultImportMapping(surveyImport(fixtureFiles))
 const noSession = { ...config, featureSession: false }
 
 async function plan(files = fixtureFiles, files2: EnvironmentFiles = environmentFiles): Promise<ImportPlan> {
-  const existing = await readImportExisting(write({ config: noSession, files: files2 }), texts.withoutFeature)
+  const existing = await readExisting(write({ config: noSession, files: files2 }), texts.withoutFeature)
   return planImport({ files, mapping, existing, labels: { withoutFeature: texts.withoutFeature } }) as ImportPlan
 }
 
@@ -78,7 +79,7 @@ describe('Import schreiben', { timeout: 30_000 }, () => {
     await writeImport(write({ config: noSession }), first, labels, hooks())
     const before = await readdir(join(environment, '.scratch'), { recursive: true })
     const known = { ...noSession, epics: first.epics.map(({ id, title }) => ({ id, title, description: '' })) }
-    const existing = await readImportExisting(write({ config: known }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: known }), texts.withoutFeature)
     const second = planImport({
       files: fixtureFiles,
       mapping,
@@ -137,7 +138,7 @@ describe('Import schreiben', { timeout: 30_000 }, () => {
       { path: 'Neu/Mehr.md', text: '---\ntype: PBI\nparent: "[[Vormerkungen]]"\n---\nMehr.' }
     ]
     const known = { ...noSession, epics: first.epics.map(({ id, title }) => ({ id, title, description: '' })) }
-    const existing = await readImportExisting(write({ config: known }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: known }), texts.withoutFeature)
     const second = planImport({ files: more, mapping, existing, labels: { withoutFeature: texts.withoutFeature } })
     expect((second as ImportPlan).features[0]?.tickets[0]?.number).toBe('05')
     // Zwischen Plan und Schreiben legt jemand 05 an: Das neue Ticket rückt nach.
