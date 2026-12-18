@@ -363,7 +363,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
-      workContexts: own(createWorkContexts(parts.workContexts(appFiles.file), gitFiles)),
+      workContexts: own(createWorkContexts(parts.workContexts(appFiles.file), gitFiles, Date.now, files)),
       systemMonitor: createSystemMonitor({
         metrics: parts.processMetrics,
         system: parts.systemProcesses,

@@ -1,0 +1,288 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { AbsolutePath, EntryPath } from '@src/shared/brands'
+import { createWorkContexts, type ExchangeFiles, type WorkContexts } from '@src/main/work-contexts'
+import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
+import type { Resolved } from '@src/main/ports/environment-files'
+import type { ExchangePreview, ExchangeSelection } from '@src/shared/work-contexts/exchange'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { memoryFiles, type MemoryFiles } from '@tests/fakes/memory-files'
+
+const here = '/projekt/a'
+const valueOf = <T>(reply: { value: T } | object): T => {
+  if (!('value' in reply)) throw new Error(JSON.stringify(reply))
+  return reply.value
+}
+
+/**
+ * Dateien der Arbeitskopie: `memoryFiles` mit Ordnern, Auflösen und Verweisen für diesen Test. Ein
+ * Ordner entsteht über eine Platzhalterdatei; `links` macht einen Eintrag zu einem Verweis nach draußen.
+ */
+function exchangeFiles(memory: MemoryFiles, links: Set<string>): ExchangeFiles & { update: MemoryFiles['update'] } {
+  const store = memory.contents() as Map<string, Uint8Array>
+  const isFolder = (path: string) => [...store.keys()].some((key) => key.startsWith(`${path}/`))
+  return {
+    readText: memory.readText,
+    update: memory.update,
+    async makeFolder(_root, entry) {
+      store.set(`${entry}/.ordner`, new Uint8Array())
+      return 'created'
+    },
+    async resolve(root, entry): Promise<Resolved> {
+      const path = `${root}/${String(entry)}` as AbsolutePath
+      if (links.has(String(entry)))
+        return { kind: 'entry', path, target: '/anderswo/datei.md' as AbsolutePath, entry: entry as EntryPath }
+      if (store.has(String(entry))) return { kind: 'entry', path, target: path, entry: entry as EntryPath }
+      const folder = String(entry).split('/').slice(0, -1).join('/')
+      return isFolder(folder) ? { kind: 'absent', path } : { kind: 'unreachable', reason: 'missing' }
+    }
+  }
+}
+
+describe('Export der Austauschfassung (Ticket 67)', () => {
+  let contexts: WorkContexts
+  let memory: MemoryFiles
+  let links: Set<string>
+  let files: ReturnType<typeof exchangeFiles>
+  let folderId: (path: string) => string
+  let id: string
+  let checkout: string
+  const all: ExchangeSelection = { sections: ['requirements', 'decisions', 'notes'], derivations: [] }
+  const file = () => new TextDecoder().decode(memory.contents().get(`.minimap/contexts/${id}.md`))
+  const preview = async (selection = all) => valueOf(await contexts.exportPreview(here, id, checkout, selection))
+  const write = (shown: ExchangePreview, selection = all) =>
+    contexts.exportWrite(here, id, checkout, selection, shown.expect)
+
+  beforeEach(async () => {
+    folderId = (path) => 'id:' + path
+    const facts: FactFiles = {
+      kind: async () => undefined,
+      readText: async () => undefined,
+      realPath: async (path) => path,
+      directoryId: async (path) => folderId(path)
+    }
+    memory = memoryFiles({})
+    links = new Set()
+    files = exchangeFiles(memory, links)
+    contexts = createWorkContexts(memoryWorkContextStore(), facts, Date.now, files)
+    const entries = [
+      { id: crypto.randomUUID(), section: 'requirements', text: 'Export sicher machen\nmit Vorschau' },
+      { id: crypto.randomUUID(), section: 'decisions', text: 'Nur für Agenten lesbar' },
+      { id: crypto.randomUUID(), section: 'notes', text: 'Kundendaten privat' }
+    ]
+    const created = await contexts.as({ kind: 'user' }).create(here, {
+      operationId: crypto.randomUUID(),
+      title: 'Export',
+      entries,
+      provenance: { origin: 'user' }
+    })
+    id = valueOf(created).id
+    valueOf(
+      await contexts.setSectionRight(here, id, { section: 'requirements', role: 'read', confirm: false, export: true })
+    )
+    valueOf(
+      await contexts.setSectionRight(here, id, { section: 'decisions', role: 'read', confirm: false, export: false })
+    )
+    valueOf(await contexts.assign(here, id, here))
+    checkout = valueOf(await contexts.assignments(here))[0]?.checkoutId ?? ''
+  })
+
+  it('zeigt in der Vorschau nur exportierbare Abschnitte und erzeugt keine Datei', async () => {
+    const agent = { kind: 'agent', session: 's1', instance: 'claude', agent: 'claude', account: 'konto' } as const
+    valueOf(await contexts.grant(here, id, { scope: 'session', use: 'target', recipient: agent }))
+    // Verknüpfen erzeugt keine Datei.
+    await contexts.link(here, id, { kind: 'branch', ref: 'main' })
+    const shown = await preview()
+    expect(shown).toMatchObject({
+      path: `.minimap/contexts/${id}.md`,
+      state: 'new',
+      withheld: { private: 1, notExported: 1 }
+    })
+    expect(shown.choices.map((choice) => choice.section)).toEqual(['requirements'])
+    const json = JSON.stringify(shown)
+    expect(json).not.toMatch(/Kundendaten|Nur für Agenten|konto|\/projekt/)
+    expect(memory.contents().size).toBe(0)
+  })
+
+  it('schreibt nur den bestätigten Stand, ohne Pfade, Konten, Rechte oder Sessions', async () => {
+    const agent = { kind: 'agent', session: 's1', instance: 'claude', agent: 'claude', account: 'konto' } as const
+    valueOf(await contexts.grant(here, id, { scope: 'session', use: 'target', recipient: agent }))
+    const shown = await preview()
+    expect(valueOf(await write(shown))).toEqual({ kind: 'written', revision: 1, path: `.minimap/contexts/${id}.md` })
+    const text = file()
+    expect(text).toContain('- Export sicher machen\n  mit Vorschau')
+    expect(text).not.toMatch(/Kundendaten|Nur für Agenten|konto|claude|s1|\/projekt|requirements|role|export/)
+    // Nur die Datei, kein Git: nichts wird gestaged, committet oder gepusht.
+    expect([...memory.contents().keys()].filter((key) => !key.endsWith('.ordner'))).toEqual([
+      `.minimap/contexts/${id}.md`
+    ])
+    expect((await preview()).state).toBe('same')
+  })
+
+  it('nimmt nicht gewählte Abschnitte nicht auf', async () => {
+    const none = { sections: [], derivations: [] }
+    const shown = await preview(none)
+    valueOf(await write(shown, none))
+    expect(file()).not.toContain('Export sicher machen')
+  })
+
+  it('bricht nach Entzug des Exports ab und zeigt den Abschnitt danach nur als Entfernung ohne Inhalt', async () => {
+    valueOf(await write(await preview()))
+    const right = { section: 'requirements', role: 'read' as const, confirm: false, export: true }
+    const old = await preview()
+    valueOf(await contexts.setSectionRight(here, id, { ...right, export: false }))
+    expect(valueOf(await write(old))).toEqual({ kind: 'stopped', cause: 'content' })
+    const fresh = await preview()
+    const removed = fresh.rows.find((row) => row.change === 'removed')
+    expect(removed).toEqual({ id: expect.any(String), part: 'section', name: '', change: 'removed' })
+    expect(JSON.stringify(fresh)).not.toContain('Export sicher machen')
+  })
+
+  it('schützt eine außerhalb geänderte Datei bis zum Abgleich', async () => {
+    valueOf(await write(await preview()))
+    const shown = await preview()
+    await memory.writeText(
+      here as AbsolutePath,
+      `.minimap/contexts/${id}.md` as EntryPath,
+      file() + '\nvon Hand\n',
+      'any'
+    )
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
+    const again = await preview()
+    expect(again).toMatchObject({ state: 'protected', cause: 'changed' })
+    expect(valueOf(await write(again))).toEqual({ kind: 'stopped', cause: 'protected' })
+    expect(file()).toContain('von Hand')
+  })
+
+  it('bricht ab, wenn die Datei nach der Vorschau gelöscht wurde, und legt sie nicht neu an', async () => {
+    valueOf(await write(await preview()))
+    const shown = await preview()
+    ;(memory.contents() as Map<string, Uint8Array>).delete(`.minimap/contexts/${id}.md`)
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
+    expect(memory.contents().has(`.minimap/contexts/${id}.md`)).toBe(false)
+  })
+
+  it('zeigt eine geschriebene Fassung als unverändert, auch mit Leerraum am Ende und neuer Revision', async () => {
+    const user = contexts.as({ kind: 'user' })
+    const current = valueOf(await user.read(here, id))
+    const own = current.entries.find((entry) => entry.section === 'requirements')?.id ?? ''
+    const change = (entry: string, text: string, base: number) => ({
+      operationId: crypto.randomUUID(),
+      base,
+      changes: [{ kind: 'edit' as const, id: entry, text }],
+      provenance: { origin: 'user' as const }
+    })
+    valueOf(await user.update(here, id, change(own, 'Export sicher machen\n\n', current.revision)))
+    valueOf(await write(await preview()))
+    const written = await preview()
+    expect(written.state).toBe('same')
+    expect(written.rows.every((row) => row.change === 'same')).toBe(true)
+    // Eine Änderung nur im privaten Abschnitt hebt die Revision, ändert aber keinen freigegebenen Teil.
+    const notes = current.entries.find((entry) => entry.section === 'notes')?.id ?? ''
+    valueOf(await user.update(here, id, change(notes, 'anders', current.revision + 1)))
+    const after = await preview()
+    expect(after.expect.revision).toBe(current.revision + 2)
+    expect(after.state).toBe('same')
+  })
+
+  it('überschreibt keine fremde Datei ohne bekannte Basis', async () => {
+    await files.makeFolder(here as AbsolutePath, '.minimap/contexts' as EntryPath)
+    await memory.writeText(here as AbsolutePath, `.minimap/contexts/${id}.md` as EntryPath, 'fremd\n', 'absent')
+    const shown = await preview()
+    expect(shown).toMatchObject({ state: 'protected', cause: 'foreign' })
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'protected' })
+    expect(file()).toBe('fremd\n')
+  })
+
+  it('bricht bei Linktausch und Zielwechsel zwischen Vorschau und Bestätigung ab', async () => {
+    valueOf(await write(await preview()))
+    const shown = await preview()
+    links.add(`.minimap/contexts/${id}.md`)
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'target' })
+    expect((await preview()).cause).toBe('link')
+    links.clear()
+    const before = file()
+    // Am Pfad liegt jetzt ein anderer Ordner: Er erbt weder Zuordnung noch Ziel.
+    folderId = (path) => 'neu:' + path
+    expect(await write(shown)).toEqual({ reason: 'relink', cause: 'path-reused' })
+    expect(file()).toBe(before)
+  })
+
+  it('bricht ab, wenn das Ziel erst unmittelbar vor dem Ersetzen getauscht wird', async () => {
+    const shown = await preview()
+    const resolve = files.resolve
+    let calls = 0
+    files.resolve = async (root, entry) =>
+      ++calls > 1 ? { kind: 'link', path: root, to: 'outside' } : resolve(root, entry)
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'target' })
+    expect(memory.contents().has(`.minimap/contexts/${id}.md`)).toBe(false)
+  })
+
+  it('erkennt einen Schreiber genau zwischen Prüfung und Ersetzen', async () => {
+    const shown = await preview()
+    const update = files.update
+    files.update = ((
+      root: AbsolutePath,
+      entry: EntryPath,
+      change: (text: string, version: string) => Promise<string | undefined>,
+      options: object
+    ) =>
+      update(
+        root,
+        entry,
+        async (text, version) => {
+          const next = await change(text, version)
+          await memory.writeText(root, entry, 'dazwischen\n', 'any')
+          return next
+        },
+        options
+      )) as typeof files.update
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
+    expect(file()).toBe('dazwischen\n')
+    expect((await preview()).state).toBe('protected')
+  })
+
+  it('gleicht einen ungewissen Ausgang vor der Wiederholung ab', async () => {
+    const shown = await preview()
+    const update = files.update
+    files.update = (async (...args: Parameters<typeof update>) => {
+      await update(...args)
+      return { reason: 'failed' }
+    }) as typeof files.update
+    expect(valueOf(await write(shown))).toEqual({ kind: 'uncertain' })
+    files.update = update
+    // Die Datei enthält den beabsichtigten Text: Er gilt als geschrieben, nichts ist geschützt.
+    const again = await preview()
+    expect(again.state).toBe('same')
+    expect(valueOf(await write(again))).toMatchObject({ kind: 'written' })
+  })
+
+  it('schützt nach ungewissem Ausgang eine Datei mit anderem Inhalt', async () => {
+    const shown = await preview()
+    const update = files.update
+    files.update = (async (root: AbsolutePath, entry: EntryPath) => {
+      await files.makeFolder(root, '.minimap/contexts' as EntryPath)
+      await memory.writeText(root, entry, 'halb\n', 'any')
+      return { reason: 'failed' }
+    }) as typeof files.update
+    expect(valueOf(await write(shown))).toEqual({ kind: 'uncertain' })
+    files.update = update
+    expect(await preview()).toMatchObject({ state: 'protected', cause: 'uncertain' })
+  })
+
+  it('nimmt eine gewählte Ableitung nur auf, solange ihre Prüfung für den Export sie freigibt', async () => {
+    const overview = valueOf(await contexts.overview(here, id, 'export'))
+    const chosen = { sections: ['requirements'], derivations: [overview.id] }
+    const shown = await preview(chosen)
+    expect(shown.rows.find((row) => row.part === 'derived')).toMatchObject({
+      change: 'added',
+      name: 'Lokaler Überblick'
+    })
+    valueOf(await write(shown, chosen))
+    expect(file()).toContain(`<!-- minimap:derived=${overview.id} -->`)
+    const right = { section: 'requirements', role: 'read' as const, confirm: false, export: false }
+    valueOf(await contexts.setSectionRight(here, id, right))
+    const locked = await preview(chosen)
+    expect(locked.refused).toEqual([{ id: overview.id, cause: 'not-exported' }])
+    expect(JSON.stringify(locked)).not.toContain('Export sicher machen')
+  })
+})

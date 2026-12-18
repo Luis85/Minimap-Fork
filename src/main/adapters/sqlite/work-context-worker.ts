@@ -58,6 +58,7 @@ import {
   releaseDerivation
 } from './work-context-derivations'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
+import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 import { deleteContext, deletionScope } from './work-context-deletion'
 
 const text = v.string()
@@ -157,6 +158,9 @@ const handlers: Handlers = {
   facts,
   'settle-held': settleHeld,
   'answer-closing': answerClosing,
+  'exchange-material': exchangeMaterial,
+  'begin-exchange': beginExchange,
+  'settle-exchange': settleExchange,
   'deletion-scope': deletionScope,
   'delete-context': deleteContext
 }

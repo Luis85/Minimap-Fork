@@ -1,0 +1,88 @@
+<script setup lang="ts">
+/**
+ * Die Vorschau der Austauschfassung (M15, Ticket 67): Zustand als Wort, was ausgeschlossen bleibt, die
+ * Wahl der Abschnitte und Ableitungen und je Teil die Änderung gegenüber der Datei
+ * (`WorkContextExchangeRows.vue`). Schreiben geht nur, wenn die Vorschau weder geschützt noch unverändert ist.
+ */
+import { computed } from 'vue'
+import type { ExchangePreview } from '../../../../shared/work-contexts/exchange'
+import { useMessages } from '../../composables/use-i18n'
+import { useWorkContextDerivationsStore } from '../../stores/work-context-derivations'
+import { useWorkContextExchangeStore } from '../../stores/work-context-exchange'
+import { previewState, writable } from '../../work-contexts/exchange'
+import WorkContextExchangeRows from './WorkContextExchangeRows.vue'
+
+const props = defineProps<{ preview: ExchangePreview }>()
+
+const t = useMessages()
+const words = computed(() => t.value.workContextExchange)
+const store = useWorkContextExchangeStore()
+const derivations = useWorkContextDerivationsStore()
+const withheld = computed(() => props.preview.withheld.private + props.preview.withheld.notExported)
+const chosen = (part: 'sections' | 'derivations', key: string) => store.selection?.[part].includes(key) ?? false
+</script>
+
+<template>
+  <div class="exchange-preview">
+    <p class="state" role="status">{{ previewState(preview, words) }}</p>
+    <p v-if="withheld" class="muted">{{ words.withheld(preview.withheld.private, preview.withheld.notExported) }}</p>
+    <fieldset class="plain choices">
+      <legend>{{ words.sections }}</legend>
+      <label v-for="choice in preview.choices" :key="choice.section">
+        <input
+          type="checkbox"
+          :checked="chosen('sections', choice.section)"
+          @change="store.toggle('sections', choice.section)"
+        />
+        {{ choice.name }}
+      </label>
+    </fieldset>
+    <fieldset class="plain choices">
+      <legend>{{ words.derivations }}</legend>
+      <label v-for="item in derivations.items" :key="item.id">
+        <input
+          type="checkbox"
+          :checked="chosen('derivations', item.id)"
+          @change="store.toggle('derivations', item.id)"
+        />
+        {{ t.workContextDerivations.kinds[item.kind] }}
+      </label>
+    </fieldset>
+    <p v-if="preview.refused.length" class="muted">{{ words.refused(preview.refused.length) }}</p>
+    <WorkContextExchangeRows :rows="preview.rows" />
+    <div class="actions">
+      <button type="button" class="button small" @click="store.cancel()">{{ words.cancel }}</button>
+      <button
+        type="button"
+        class="button small primary"
+        :disabled="!writable(preview) || store.busy"
+        @click="store.write()"
+      >
+        {{ words.write }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.exchange-preview {
+  display: grid;
+  gap: 8px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.muted {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+p {
+  margin: 0;
+}
+</style>

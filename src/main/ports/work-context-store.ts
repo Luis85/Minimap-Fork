@@ -64,6 +64,7 @@ import { sessionMethods, type SessionRequest, type WorkContextSessionStore } fro
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
 import { derivationMethods, type DerivationRequest, type WorkContextDerivationStore } from './work-context-derivations'
 import { factStoreMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
+import { exchangeMethods, type ExchangeRequest, type WorkContextExchangeStore } from './work-context-exchanges'
 import { deletionMethods, type DeletionRequest, type WorkContextDeletionStore } from './work-context-deletion'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
@@ -128,6 +129,7 @@ export interface WorkContextStore
     WorkContextSourceStore,
     WorkContextDerivationStore,
     WorkContextEventStore,
+    WorkContextExchangeStore,
     WorkContextDeletionStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
@@ -175,6 +177,7 @@ export type WorkContextRequest =
   | SourceRequest
   | DerivationRequest
   | EventRequest
+  | ExchangeRequest
   | DeletionRequest
   | { op: 'close' }
 
@@ -338,6 +341,7 @@ export function workContextClient(
     ...sourceMethods(call, now),
     ...derivationMethods(inContext, now),
     ...factStoreMethods(inContext, call, now),
+    ...exchangeMethods(inContext, now),
     ...deletionMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),

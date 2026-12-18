@@ -10,6 +10,7 @@ import { ref, shallowRef } from 'vue'
 import { afterNavigation, returnTarget, type ReviewOrigin, type ReviewRestore } from '../work-contexts/review-return'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
+import { useReviewChatStore } from './review-chat'
 import { useSidebarStore } from './sidebar'
 import { useViewStore } from './view'
 import { useWorkContextsStore } from './work-contexts'
@@ -22,6 +23,7 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
   const drawer = useDrawerStore()
   const contexts = useWorkContextsStore()
   const navigation = useWorkflowNavigationStore()
+  const reviewChat = useReviewChatStore()
 
   const origin = shallowRef<ReviewOrigin>()
   /** Was der Reiter beim Zurückkommen einlöst (`take`). */
@@ -51,16 +53,33 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
     if (!next.restore) return
     restore.value = next.restore
     showArea('workContexts')
+    // Der Prüfchat gehört zur Prüfseite: Rechts kehrt der vorherige Inhalt zurück (Ticket 77).
+    reviewChat.close()
     // Schmal bleibt die Prüfliste frei; der Entwurf rechts bleibt erhalten (D53).
     if (drawer.narrow) drawer.closeRightDrawer()
   })
 
+  /** Merkt den Rückweg zu diesem Arbeitsstand für die Prüfseite von `path`, die als Nächstes kommt. */
+  function arm(contextId: string, path: string, scroll: number): boolean {
+    const folder = environment.environment?.path
+    if (!folder) return false
+    origin.value = { environment: folder, contextId, focus: path, scroll, entered: false }
+    return true
+  }
+
   /** Öffnet die Prüfung eines Tickets mit Rückweg zu diesem Arbeitsstand. */
   function open(contextId: string, path: string, scroll: number): void {
-    const folder = environment.environment?.path
-    if (!folder) return
-    origin.value = { environment: folder, contextId, focus: path, scroll, entered: false }
-    navigation.openReview(path)
+    if (arm(contextId, path, scroll)) navigation.openReview(path)
+  }
+
+  /**
+   * Zurück zum Aufrufer nach einer Einzelentscheidung (Ticket 77, D52): zum Arbeitsstand, wenn die
+   * Prüfung dort geöffnet wurde, sonst zur Prüfliste im Feature Backlog.
+   */
+  function leave(): void {
+    reviewChat.close()
+    if (origin.value?.entered) void back()
+    else navigation.showFeatures()
   }
 
   /** Die ordnerweite Prüfliste im Feature Backlog, mit ihrer Seitenleiste; ohne Ursprung. */
@@ -91,5 +110,5 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
     return found
   }
 
-  return { origin, restore, lost, open, backlog, back, take }
+  return { origin, restore, lost, arm, open, leave, backlog, back, take }
 })

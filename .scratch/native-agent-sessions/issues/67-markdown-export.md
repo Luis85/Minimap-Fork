@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 67: M15 · Markdown mit Vorschau sicher exportieren
 
 **What to build:** Eine ausdrücklich ausgewählte Austauschfassung im richtigen Worktree schreiben.
@@ -24,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 Welle 0 · Die [Dateiprüfung](../research/m15/48-projekt.md) trennt Versionsvergleich und Ersetzen. Einen konkurrierenden Wechsel genau dazwischen als Gegenprobe aufnehmen. Keine stillen Überschreibungen.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 9 (06cdc79ce bis e37f193e9, Merge des Feature-Branchs 2aafc520f, Merge 9da8fc586), Prüfung am Ende. Datei `.minimap/contexts/<id>.md`, Format 1 (`docs/arbeitsstaende-austausch.md`), Schemaschritt 12 (`exchanges`, nur Prüfsummen und Fassungen). Teilweise: Zugangsdaten im Eintragstext werden nicht erkannt; Wettlauf zwischen Prüfung und Umbenennen im echten Dateisystem nicht belegbar. Geschützte Datei ohne Ausweg bis 68.
