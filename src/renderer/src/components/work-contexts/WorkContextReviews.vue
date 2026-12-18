@@ -5,13 +5,16 @@
  * Prüftickets, entschiedene, nicht zugeordnete und ein fehlender Prüfstand stehen getrennt. Hier
  * fällt kein Urteil: Eine Zeile öffnet die vorhandene Prüfseite mit Rückweg hierher.
  */
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import type { Ticket } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
 import { useReviewReturnStore } from '../../stores/work-context-review-return'
 import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { useReviewSeriesStore } from '../../stores/review-series'
 import ReviewRow from '../workflow/ReviewRow.vue'
+import WorkContextSeriesSetup from './WorkContextSeriesSetup.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -28,6 +31,18 @@ const scroller = () => root.value?.closest<HTMLElement>('.body')
 function open(path: string): void {
   returning.open(props.id, path, scroller()?.scrollTop ?? 0)
 }
+// Eine Serie beginnt nur über die ausdrückliche Auswahl; eine laufende wird fortgesetzt, nie ersetzt (Ticket 77).
+const series = useReviewSeriesStore()
+const selecting = ref(false)
+function startSeries(tickets: Ticket[]): void {
+  selecting.value = false
+  const first = tickets[0]
+  if (first && returning.arm(props.id, first.path, scroller()?.scrollTop ?? 0)) series.start(tickets)
+}
+function resumeSeries(): void {
+  const head = series.current
+  if (head && returning.arm(props.id, head.path, scroller()?.scrollTop ?? 0)) series.resume()
+}
 const assign = (path: string) => void lifecycle.link(props.id, { kind: 'ticket', ref: path })
 
 // Zurück von der Prüfseite: dieselbe Zeile mit sichtbarem Fokus und dieselbe Scrollposition.
@@ -41,7 +56,9 @@ watch(
     if (box && restore) box.scrollTop = restore.scroll
     const rowsShown = root.value?.querySelectorAll<HTMLElement>('[data-review-path]') ?? []
     const target = [...rowsShown].find((row) => row.dataset['reviewPath'] === restore?.focus)
-    target?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true, focusVisible: true } as FocusOptions)
+    target
+      ?.querySelector<HTMLElement>('button')
+      ?.focus({ preventScroll: true, focusVisible: true } as Parameters<HTMLElement['focus']>[0])
   },
   { immediate: true, flush: 'post' }
 )
@@ -51,7 +68,14 @@ watch(
   <section ref="root" class="work-context-reviews" :aria-label="words.tab">
     <header>
       <h3>{{ words.heading }} <span class="count">{{ model.open.length }}</span></h3>
+      <button v-if="series.current" type="button" class="button small series-resume" @click="resumeSeries()">
+        {{ t.workflow.reviewSeries.resume }}
+      </button>
+      <button v-else-if="model.open.length" type="button" class="button small series-start" @click="selecting = true">
+        {{ t.workflow.reviewSeries.start }}
+      </button>
     </header>
+    <WorkContextSeriesSetup v-if="selecting" :tickets="model.open" @close="selecting = false" @start="startSeries" />
     <p v-if="model.state === 'unavailable'" class="none" role="status">{{ words.unavailable }}</p>
     <p v-else-if="model.state === 'unlinked'" class="none" role="status">{{ words.unlinked }}</p>
     <p v-else-if="!model.open.length" class="none" role="status">{{ words.nothing }}</p>
@@ -120,6 +144,14 @@ watch(
 <style scoped>
 .work-context-reviews {
   display: grid;
+  gap: 8px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
