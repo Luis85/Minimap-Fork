@@ -109,6 +109,21 @@ const linkWriteResult = schemaOf<LinkWriteResult>()(
 /** Der Prototyp und der gelesene Stand seiner Datei: Geschrieben wird nur gegen ihn (`expect`). */
 const prototypeAt = { prototype: prototypeId, version }
 
+/** So viele verknüpfte Prototypen hängt ein Löschen höchstens um (wie das Studio Dateien je Ordner liest). */
+export const MAX_DELETE_PROTOTYPES = 500
+
+/**
+ * Warum Löschen nicht ging (design-systems/12, D15): die Gründe des Schreibens
+ * und `is-default`, der Standard lässt sich erst nach einem anderen Standard löschen.
+ */
+export const DELETE_DESIGN_SYSTEM_REASONS = [...STUDIO_WRITE_REASONS, 'is-default'] as const
+export type DeleteDesignSystemReason = (typeof DELETE_DESIGN_SYSTEM_REASONS)[number]
+/** Nach dem Löschen: gut, oder der Grund des Schritts, an dem es anhielt. */
+export type DeleteDesignSystemResult = { ok: true } | Refused<DeleteDesignSystemReason>
+const deleteResult = schemaOf<DeleteDesignSystemResult>()(
+  v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(DELETE_DESIGN_SYSTEM_REASONS) })])
+)
+
 export const studioDesignSystems = {
   /** Das Fenster zeigt die Designsysteme; der Stand kommt über `snapshot`. */
   show: request('studio-design-systems.show', { in: none, out: nothing, reads: true }),
@@ -163,6 +178,23 @@ export const studioDesignSystems = {
   restoreHash: request('studio-design-systems.restore-hash', {
     in: v.object({ ...prototypeAt, designSystem: designSystemId, guidanceHash: v.nullable(version) }),
     out: linkWriteResult
+  }),
+  /**
+   * „Löschen“ (design-systems/12, D15, D28, D34): hängt erst jeden Prototyp in
+   * `prototypes` auf `target` um (ohne Hash, `null`: „Keins“), dann entfernt
+   * es die bekannten Dateien des Ordners und die Datei des Designsystems
+   * (`record`), alles gegen den gelesenen Stand. `prototypes` muss genau die
+   * verknüpften nennen, sonst `changed`. Die Session bleibt, nur ihre
+   * Zuordnung fällt weg. Den Standard nie (`is-default`).
+   */
+  delete: request('studio-design-systems.delete', {
+    in: v.object({
+      id: designSystemId,
+      record: v.nullable(v.object(prototypeAt)),
+      target: v.nullable(designSystemId),
+      prototypes: v.pipe(v.array(v.object(prototypeAt)), v.maxLength(MAX_DELETE_PROTOTYPES))
+    }),
+    out: deleteResult
   }),
   /** „Andere Datei …“: die Dateiwahl des Systems; der Pfad und der Name aus dem Frontmatter. */
   chooseFile: request('studio-design-systems.choose-file', { in: none, out: chooseFileResult })

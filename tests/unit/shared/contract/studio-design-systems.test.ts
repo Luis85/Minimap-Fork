@@ -37,3 +37,28 @@ describe('Vertrag: Designsysteme anlegen (design-systems/06)', () => {
     expect(v.is(studioDesignSystems.chooseFile.output, { path: '/a/DESIGN.md', name: 'A' })).toBe(true)
   })
 })
+
+describe('Vertrag: Designsystem löschen (design-systems/12)', () => {
+  const at = { prototype: 'pr-01m9kz00000000000b', version: 'v1' }
+  const valid = { id: ids.id, record: { prototype: ids.record, version: 'v0' }, target: null, prototypes: [at] }
+
+  it('nimmt nur IDs der richtigen Art, „Keins“ als null und höchstens 500 Prototypen', () => {
+    const input = studioDesignSystems.delete.input
+    expect(v.is(input, valid)).toBe(true)
+    expect(v.is(input, { ...valid, record: null, target: 'ds-01m9kz00000000000b' })).toBe(true)
+    expect(v.is(input, { ...valid, id: ids.record })).toBe(false)
+    expect(v.is(input, { ...valid, target: ids.record })).toBe(false)
+    expect(v.is(input, { ...valid, prototypes: [{ ...at, prototype: ids.id }] })).toBe(false)
+    expect(v.is(input, { ...valid, prototypes: [{ ...at, version: 'x'.repeat(201) }] })).toBe(false)
+    expect(v.is(input, { ...valid, prototypes: Array.from({ length: 500 }, () => at) })).toBe(true)
+    expect(v.is(input, { ...valid, prototypes: Array.from({ length: 501 }, () => at) })).toBe(false)
+  })
+
+  it('antwortet gut oder mit einem Grund aus geschlossener Menge, auch `is-default`', () => {
+    const output = studioDesignSystems.delete.output
+    expect(v.is(output, { ok: true })).toBe(true)
+    expect(v.is(output, { reason: 'is-default' })).toBe(true)
+    expect(v.is(output, { reason: 'changed' })).toBe(true)
+    expect(v.is(output, { reason: 'irgendwas' })).toBe(false)
+  })
+})

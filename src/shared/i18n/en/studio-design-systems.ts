@@ -69,6 +69,22 @@ export const designSystems: DesignSystemsMessages = {
     import: 'Import as copy',
     submit: 'Set up'
   },
+  deleteDialog: {
+    title: 'Delete design system',
+    folder: 'Folder',
+    session: 'Session',
+    move: (n) => (n === 1 ? 'Move 1 prototype to' : `Move ${n} prototypes to`),
+    affected: 'Affected prototypes',
+    none: 'None',
+    submit: 'Delete',
+    reasons: {
+      'is-default': 'Make another design system the default first',
+      changed: 'Changed in the meantime; prototypes already moved stay moved',
+      locked: 'A file is locked right now; prototypes already moved stay moved',
+      gone: 'No longer there',
+      other: 'Not deleted; prototypes already moved stay moved'
+    }
+  },
   dialogName: 'Name',
   cancel: 'Cancel',
   createReasons: {
