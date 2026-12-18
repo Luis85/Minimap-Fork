@@ -65,7 +65,10 @@ async function submit(): Promise<void> {
     group: choice.chosenGroup.value
   })
   pending.value = false
-  if (result === 'gone') return choice.forget()
+  if (result === 'gone') {
+    failure.value = undefined
+    return choice.forget()
+  }
   failure.value = result
   if (!failure.value) emit('close')
 }

@@ -149,7 +149,7 @@ describe('Board aus einer Vorlage anlegen', () => {
     const lib = await retro()
     await writeFile(join(project, '.minimap/whiteboards/Neu.canvas'), 'eigen')
 
-    expect(await lib.createFromTemplate(projectPlace(), 'neu', { id: 't1', environment: project })).toMatchObject({
+    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })).toMatchObject({
       reason: 'exists'
     })
     expect(await readFile(join(project, '.minimap/whiteboards/Neu.canvas'), 'utf8')).toBe('eigen')

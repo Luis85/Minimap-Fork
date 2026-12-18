@@ -18,7 +18,7 @@ import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
 import { boardPreview, type BoardPreview, type PreviewProblem } from '../whiteboards/board-preview'
 
 /** Was unter der Auswahl steht: lädt, die Kopie mit der Zahl ihrer Platzhalter, oder ein Grund. */
-export type ChoicePreview =
+type ChoicePreview =
   | { kind: 'loading' }
   | { kind: 'ready'; preview: BoardPreview; neutral: number }
   | { kind: 'problem'; problem: PreviewProblem }
