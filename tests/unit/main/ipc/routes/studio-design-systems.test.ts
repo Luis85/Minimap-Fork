@@ -14,7 +14,7 @@ import { studioDesignSystems } from '@src/shared/contract/studio-design-systems'
 import { designSystemPrototype } from '@src/shared/studio/design-system-link'
 import type { DesignSystemsSnapshot } from '@src/shared/studio/design-systems-model'
 import { prototypeText } from '@src/shared/studio/prototype-file'
-import type { Session } from '@src/shared/session'
+import type { Session, SessionStatus } from '@src/shared/session'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeFileWatcher, type FakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
@@ -33,6 +33,9 @@ describe('Route der Designsysteme (design-systems/03)', () => {
   let watcher: FakeFileWatcher
   const page = fakePage(1)
 
+  /** Was `claude agents` über die Sessions sagt. */
+  let listed: Record<string, SessionStatus> = {}
+
   /** Die Zuordnung Prototyp → Session in den App-Daten und die Sessions der Umgebung. */
   function setUp(assigned: Record<string, string> = {}, sessions: Session[] = []) {
     const scopes = createConnectionScopes(vi.fn())
@@ -45,7 +48,13 @@ describe('Route der Designsysteme (design-systems/03)', () => {
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() },
-        sessionsOf: async () => sessions
+        sessionsOf: async () => sessions,
+        sessions: {
+          listedNow: async (id) => (listed[id] ? { status: listed[id] } : undefined),
+          listedAfresh: async (id) => (listed[id] ? { status: listed[id] } : undefined)
+        },
+        terminals: { isChanging: () => false },
+        pollMs: 10
       })
     )
   }
@@ -71,6 +80,7 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     env = absolutePath(join(directory, 'projekt'))
     await cp(join(fixtures, 'valid'), env, { recursive: true })
     watcher = fakeFileWatcher()
+    listed = {}
     page.send.mockClear()
   })
 
@@ -165,12 +175,39 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     expect(await tokensOf('ds-01m9kc00000000000a')).toContain('--ds-color-brand: #123456;')
   })
 
-  it('beobachtet unter .minimap/studio nur die Dateien der Designsysteme', () => {
+  it('Token-Block: verknüpfter Prototyp mit laufender Session wartet, bei *frei* geschrieben (design-systems/08)', async () => {
+    const prototype = 'pr-01m9ka0000000000pp'
+    const fields = { id: prototype, name: 'Kundenliste', createdAt: '2026-12-18T09:00:00Z' }
+    const linked = { ...fields, source: { kind: 'file' as const, path: 'proto/liste.html' } }
+    await mkdir(join(env, '.minimap', 'studio', 'prototypes'), { recursive: true })
+    await writeFile(
+      join(env, '.minimap', 'studio', 'prototypes', `${prototype}.json`),
+      prototypeText({ ...linked, designSystem: { id: second, guidanceHash: null } })!
+    )
+    await mkdir(join(env, 'proto'))
+    const html = '<html>\n<head>\n<title>Liste</title>\n</head>\n<body></body>\n</html>\n'
+    await writeFile(join(env, 'proto', 'liste.html'), html)
+    const session: Session = { id: sid('s-liste'), cwd: env, lastActivity: 0, archived: false }
+    listed = { 's-liste': 'running' }
+    const route = setUp({ [prototype]: 's-liste' }, [session])
+    await route.call(studioDesignSystems.show, undefined, page)
+    await vi.waitFor(() => expect(last()?.tokensWaiting).toEqual([prototype]), settled)
+    expect(await readFile(join(env, 'proto', 'liste.html'), 'utf8')).toBe(html)
+
+    listed = { 's-liste': 'free' }
+    await vi.waitFor(() => expect(last()?.tokensWaiting).toEqual([]), settled)
+    const written = await readFile(join(env, 'proto', 'liste.html'), 'utf8')
+    expect(written).toContain(`<style data-design-system="${second}">\n${await tokensOf(second)}</style>\n</head>`)
+    expect(written.replace(/<style[\s\S]*<\/style>\n/u, '')).toBe(html)
+  })
+
+  it('beobachtet unter .minimap/studio nur die Dateien der Designsysteme und der Prototypen', () => {
     const keeps = (path: string) => ruleKeeps(DESIGN_SYSTEMS_RULE, path.split('/'))
     expect(keeps(`design-systems/${valid}/DESIGN.md`)).toBe(true)
     expect(keeps(`design-systems/${valid}/tokens.css`)).toBe(true)
     expect(keeps('design-systems.json')).toBe(true)
-    expect(keeps('prototypes/pr-01m9ka00000000000a.json')).toBe(false)
+    expect(keeps('prototypes/pr-01m9ka00000000000a.json')).toBe(true)
+    expect(keeps('notes/an-01m9ka00000000000a.json')).toBe(false)
     expect(keeps(`design-systems/${valid}/notizen.txt`)).toBe(false)
   })
 })

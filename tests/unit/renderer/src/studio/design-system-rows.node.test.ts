@@ -64,6 +64,21 @@ describe('Zeilen des Abschnitts „Designsysteme“ (design-systems/05, D36)', (
     })
   })
 
+  it('zählt „Tokens warten“ aus dem Stand, auch neben „geändert“ (design-systems/08, D23)', () => {
+    const entries = [
+      prototype('pr-01m9k00000000000ab', { designSystem: { id: portal, guidanceHash: null } }),
+      prototype('pr-01m9k00000000000ac', { designSystem: { id: portal, guidanceHash: 'neu' } }),
+      prototype('pr-01m9k00000000000ad', { designSystem: { id: marketing, guidanceHash: null } })
+    ]
+    const snapshot = {
+      default: portal,
+      systems: [system(portal, { guidanceHash: 'neu' })],
+      tokensWaiting: ['pr-01m9k00000000000ab', 'pr-01m9k00000000000ad']
+    }
+    expect(designSystemRows(snapshot, entries, [])[0]).toMatchObject({ linked: 2, changed: 1, tokensWaiting: 1 })
+    expect(designSystemRows({ ...snapshot, tokensWaiting: [] }, entries, [])[0]).toMatchObject({ tokensWaiting: 0 })
+  })
+
   it('ohne Session „Keine Session“, ohne Datei nicht zu öffnen; ein unlesbarer Name zeigt die ID des Ordners', () => {
     const [row] = designSystemRows({ default: null, systems: [system(portal)] }, [], [])
     expect(row).toMatchObject({
@@ -121,6 +136,7 @@ const row = (name: string, fields: Partial<DesignSystemRow> = {}): DesignSystemR
   hasSession: false,
   linked: 0,
   changed: 0,
+  tokensWaiting: 0,
   ...fields
 })
 

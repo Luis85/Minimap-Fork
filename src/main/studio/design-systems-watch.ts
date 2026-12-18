@@ -7,6 +7,11 @@
  * eigene Schreiben löst keine Schleife aus: Gleicher Text schreibt nichts, ein
  * gleicher Stand wird nicht gemeldet. Neue `DESIGN.md` im Projekt bemerkt es
  * nur im Wurzelordner von selbst, tiefere beim nächsten Lesen.
+ *
+ * Nach jedem Lesen bringt es die Token-Blöcke der verknüpften Prototypen auf
+ * die gültigen Tokens (design-systems/08, D16, D23) und meldet, wer auf
+ * „Tokens warten“ steht. Darum beobachtet es auch `prototypes/`: Ein neu
+ * verknüpfter Prototyp bekommt seinen Block gleich (D28).
  */
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
@@ -25,6 +30,7 @@ import { DESIGN_SETTINGS_FILE, readDesignSettings } from './design-systems-defau
 import { findUnsetDesignFiles } from './design-systems-discover'
 import { readDesignSystems, writeTokens, type WorktreeOf } from './design-systems-read'
 import { STUDIO_FOLDER } from './read'
+import { tokensById, type TokenBlocks } from './token-blocks'
 import { switchesEnvironment } from './environment-switch'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
@@ -38,12 +44,16 @@ const same = (a: Shown, b: Shown): boolean => JSON.stringify(a) === JSON.stringi
 const settingsName = DESIGN_SETTINGS_FILE.split('/').at(-1)!
 const folderName = 'design-systems'
 
-/** Unter `.minimap/studio/`: die Einstellung und je Ordner `ds-<id>` seine Dateien, sonst nichts. */
+/**
+ * Unter `.minimap/studio/`: die Einstellung, je Ordner `ds-<id>` seine Dateien
+ * und die Dateien der Prototypen (ihre Verknüpfung, D11), sonst nichts.
+ */
 export const DESIGN_SYSTEMS_RULE: WatchRule = {
   depth: 2,
   keep: [
     { depth: 0, name: folderName },
     { depth: 0, name: settingsName },
+    { depth: 0, name: 'prototypes' },
     ...[DESIGN_FILE, LINK_FILE, PREVIEW_FILE, TOKENS_FILE].map((name) => ({ depth: 2, name }))
   ]
 }
@@ -57,6 +67,8 @@ interface DesignSystemsWatchParts {
   scopeOf: ScopeOf
   /** Der Worktree der Session eines Designsystems (D22); ohne Zuordnung `undefined`. */
   worktreeOf: WorktreeOf
+  /** Die Token-Blöcke der verknüpften Prototypen (design-systems/08). */
+  tokenBlocks: Pick<TokenBlocks, 'sync'>
   log: Pick<Logger, 'error'>
 }
 
@@ -120,16 +132,23 @@ class DesignSystemsOfWindow implements Disposable {
     return this.closed ? Promise.resolve() : this.snapshot.now()
   }
 
+  /** Liest neu, wenn das Fenster diese Umgebung zeigt. `false`: Das Fenster ist zu. */
+  touchIf(environment: AbsolutePath): boolean {
+    if (!this.closed && this.environment === environment) this.snapshot.touch()
+    return !this.closed
+  }
+
   private async read(): Promise<Shown> {
     const environment = this.environment
     if (!environment) return emptyDesignSystems()
     const { files } = this.parts
     const read = await readDesignSystems(this.parts, environment)
     await writeTokens(files, environment, read.tokens)
+    const tokensWaiting = await this.parts.tokenBlocks.sync(environment, tokensById(read.tokens))
     const linked = new Set(read.systems.flatMap(({ linkedFile }) => (linkedFile ? [linkedFile] : [])))
     const unset = await findUnsetDesignFiles(files, environment, linked)
     if (!this.closed && environment === this.environment) this.watchOutside(read.watched)
-    return { ...(await readDesignSettings(files, environment)), systems: read.systems, unset }
+    return { ...(await readDesignSettings(files, environment)), systems: read.systems, unset, tokensWaiting }
   }
 
   dispose(): void {
@@ -144,10 +163,18 @@ class DesignSystemsOfWindow implements Disposable {
 /** Die Wächter der Designsysteme, einer je Fenster. */
 export function createDesignSystemsWatch(parts: DesignSystemsWatchParts) {
   const windows = new WindowPart<DesignSystemsOfWindow>()
+  /** Die Fenster, die schon einmal Designsysteme zeigten; geschlossene fallen beim nächsten `touch` weg. */
+  const shown = new Set<DesignSystemsOfWindow>()
   return {
     /** Das Fenster zeigt die Designsysteme dieser Umgebung; der Stand kommt über `studioDesignSystems.snapshot`. */
     show(environment: AbsolutePath, contents: Connection): void {
-      windows.of(parts.scopeOf(contents), () => new DesignSystemsOfWindow(contents, parts)).show(environment)
+      const window = windows.of(parts.scopeOf(contents), () => new DesignSystemsOfWindow(contents, parts))
+      shown.add(window)
+      window.show(environment)
+    },
+    /** Jedes Fenster dieser Umgebung liest neu, etwa nachdem ein Token-Block geschrieben wurde. */
+    touch(environment: AbsolutePath): void {
+      for (const window of shown) if (!window.touchIf(environment)) shown.delete(window)
     },
     /** Liest für das Fenster gleich neu und wartet, bis der Stand gemeldet ist. */
     refresh(contents: Connection): Promise<void> {

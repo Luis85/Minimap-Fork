@@ -432,7 +432,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeBrowser(router, parts.browser, registry),
       routeStudio(router, studioParts),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
-      routeStudioDesignSystems(router, studioParts),
+      routeStudioDesignSystems(router, { ...studioParts, sessions: list, terminals }),
       routeStudioHandoffs(router, {
         ...studioFiles,
         sessions: list,

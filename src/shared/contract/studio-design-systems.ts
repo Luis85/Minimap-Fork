@@ -44,7 +44,13 @@ const snapshot = schemaOf<DesignSystemsSnapshot>()(
     settingsVersion: v.nullable(version),
     settingsProblem: v.optional(v.picklist(DESIGN_SETTINGS_REASONS)),
     systems: v.array(entry),
-    unset: v.array(v.object({ path: projectPath, name: v.optional(name) }))
+    unset: v.array(v.object({ path: projectPath, name: v.optional(name) })),
+    tokensWaiting: v.array(
+      v.pipe(
+        v.string(),
+        v.check((id) => isStudioId('pr', id))
+      )
+    )
   })
 )
 

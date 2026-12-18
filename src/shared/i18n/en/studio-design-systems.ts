@@ -9,6 +9,8 @@ export const designSystems: DesignSystemsMessages = {
   linkedCount: (n) => (n === 1 ? '1 prototype' : `${n} prototypes`),
   outdatedCount: (n) => `${n} changed`,
   invalid: 'Tokens invalid',
+  /** design-systems/08 (D23, D32): Der Token-Block eines Prototyps wartet auf eine freie Session. */
+  tokensWaiting: 'Tokens waiting',
   inWorktree: 'Changed in worktree',
   noSession: 'No session',
   unset: 'Not set up',
