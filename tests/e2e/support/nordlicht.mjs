@@ -10,6 +10,7 @@ import {
   find,
   inPage,
   page,
+  pause,
   restartApp,
   switchTo,
   test,
@@ -109,9 +110,30 @@ export function nordlicht(define) {
           keptWindow = undefined
         }
       }
+      await settleInProjectWindow()
       await showOnlyStartPage()
       await forgetLayouts()
     })
+
+    /**
+     * Auf dem Weg über die Startseite: Das nächste Fenster der Umgebung liest die Sessions aus der letzten
+     * Abfrage des Hauptprozesses wie ein neu geladenes (testing/114). Darum auch hier warten, wenn noch ein
+     * Fenster von Nordlicht antwortet (es kennt die erste Session der Vorlage); ein abgestürztes oder hängendes
+     * und eines einer anderen Umgebung zählen nicht.
+     */
+    async function settleInProjectWindow() {
+      const [first] = JSON.parse(seededAgentsText()).map(({ sessionId }) => sessionId)
+      for (const handle of windows()) {
+        const listing = handle.evaluate(
+          async (id) => (await window.minimap.sessions.list()).sessions.some((session) => session.id === id),
+          first
+        )
+        if (!(await Promise.race([listing.catch(() => false), pause(2_000).then(() => false)]))) continue
+        await switchTo(handle)
+        await waitForSeededActivity().catch((error) => console.warn(error instanceof Error ? error.message : error))
+        return
+      }
+    }
 
     /** Ohne Fenster der Umgebung: Die nächste beginnt ohne gemerkte Anordnung (app-rahmen/43). */
     function forgetLayouts() {
@@ -122,7 +144,7 @@ export function nordlicht(define) {
      * Wartet, bis der Hauptprozess die Sessions der Vorlage wieder als einzige laufende kennt.
      * Er fragt `claude agents` nur alle 2 s ab. Legt der nächste Fall eine Session mit derselben
      * ID gleich wieder an, sähe er sie sonst nie verschwinden und hielte sie für die von eben,
-     * samt beendetem Terminal. Mit einem neuen Fenster lag immer eine Abfrage dazwischen.
+     * samt beendetem Terminal.
      */
     async function waitForSeededActivity() {
       const seeded = JSON.stringify(
