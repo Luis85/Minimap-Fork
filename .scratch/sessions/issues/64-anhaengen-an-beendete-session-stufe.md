@@ -12,5 +12,8 @@ Gefunden mit [testing/114](../../testing/issues/114-unerwartete-main-fehler-lass
 
 - [ ] Entschieden und umgesetzt: Stufe der Meldung; ein Unit-Test prüft sie.
   - Prüfung: standard · manual
+- [ ] Die Erlaubnis `allowMainError` in `tests/e2e/jobs/12-nichts-verlieren/beenden-waehrend-sessions-laufen.e2e.mjs` ist entfernt, und die Journey bleibt grün.
+  - Prüfung: standard · CI-Lauf der Linux-E2E · manual
 
 ## Comments
+- 2026-12-18: In der CI hängt sich das Fenster beim Abbau von `beenden-waehrend-sessions-laufen` gelegentlich noch an die eben beendete Session (Lauf auf 159876d2f); die Journey erlaubt die Meldung bis hierher.
