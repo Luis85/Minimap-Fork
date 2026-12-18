@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 10: Zustand des Designsystems an Prototypzeilen
 
 **What to build:** `StudioPrototypeRow` zeigt „Designsystem geändert“ und „Tokens warten“ als Wort in der Session-Zeile (D32).
@@ -20,3 +24,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 6 (f0f97dcf8), Prüfung am Ende. Bild bei 252 px steht noch aus.
