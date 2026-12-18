@@ -40,9 +40,10 @@ function withAttachments(provider: NativeAgentProvider) {
 /** Ein Start der App: dieselben App-Daten und derselbe Bestand, neue Sitzungen, neue Anbieter. */
 function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeof createWorkContexts>) {
   const a = page(1)
+  const environment = { name: 'A', path: absolutePath('/root') }
   const registry = {
-    environmentOf: () => ({ name: 'A', path: absolutePath('/root') }),
-    environmentPages: () => [{ page: a as unknown as Page }]
+    environmentOf: () => environment,
+    environmentPages: () => [{ environment, page: a as unknown as Page }]
   }
   const codex = withAttachments(fakeNativeProvider('complete'))
   const claude = withAttachments(fakeNativeProvider('complete', 'claude'))
@@ -52,7 +53,7 @@ function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeo
     routeNative(router, sessions, registry, scopes.scopeOf, ...[undefined, undefined, undefined, undefined], {
       prepare: (item, draft) => contexts.gate.prepare(item, draft)
     })
-    routeWorkContexts(router, contexts, registry as Parameters<typeof routeWorkContexts>[2], sessions)
+    routeWorkContexts(router, contexts, registry, sessions)
   })
   return { a, call, codex, claude }
 }
