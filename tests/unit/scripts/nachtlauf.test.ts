@@ -174,6 +174,16 @@ describe('Rote Jobs ohne Fall', () => {
     const [first, second] = findingsFromJobs(shards, 'Prüfungen', new Set())
     expect(first?.key).toBe(second?.key)
   })
+
+  it.each([
+    ['Unit-Tests (Linux, 1/3)', 'Unit-Tests (Linux, 2/3)', 'Prüfungen › Unit-Tests (Linux)'],
+    ['Plattform-Tests (windows, 1/2)', 'Plattform-Tests (windows, 2/2)', 'Prüfungen › Plattform-Tests (windows)']
+  ])('nimmt die Teilnummer auch innerhalb der Klammer aus dem Schlüssel: %j', (one, other, label) => {
+    const red = [one, other].map((name) => ({ name, conclusion: 'failure', steps: [step('x', 'failure')] }))
+    const [first, second] = findingsFromJobs(red, 'Prüfungen', new Set())
+    expect(first?.label).toBe(label)
+    expect(first?.key).toBe(second?.key)
+  })
 })
 
 describe('Issues planen', () => {

@@ -137,6 +137,13 @@ export function findingsFromFlakes(list, workflow) {
 /** Jobs, deren Fälle die Berichte nennen; ihr roter Job ist dann kein eigener Fall. */
 const REPORTED_JOB = /Electron \(|Weitere Electron-Stufen|^Flakes \(/
 
+/**
+ * Der Jobname ohne Teilnummer: `Linux / Electron (2/3)` → `Linux / Electron`, `Unit-Tests (Linux, 2/3)` →
+ * `Unit-Tests (Linux)`.
+ * @param {string} name
+ */
+const withoutPart = (name) => name.replace(/\s*\(\d+\/\d+\)/, '').replace(/,\s*\d+\/\d+\)/, ')')
+
 /** @param {Job} job */
 const countsAsFailure = (job) => job.conclusion === 'failure' && job.name !== 'CI grün' && listOf(job.steps).length > 0
 
@@ -153,7 +160,7 @@ export function findingsFromJobs(jobs, workflow, covered) {
   return jobs
     .filter((job) => countsAsFailure(job) && !(REPORTED_JOB.test(job.name) && covered.has(systemOf(job.name))))
     .map((job) => {
-      const name = job.name.replace(/\s*\(\d+\/\d+\)/, '')
+      const name = withoutPart(job.name)
       const step = listOf(job.steps).find((one) => one?.conclusion === 'failure')?.name
       return {
         key: caseKey(workflow, name),
