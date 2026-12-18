@@ -58,3 +58,21 @@ export function stillRunning(
 ): boolean {
   return running && !!head && view.kind === 'review' && view.path === head
 }
+
+interface GuideResume {
+  /** Die Pause der Führung hielt eine laufende Serie an. */
+  held: boolean
+  head: string | undefined
+  /** Die Führung, die gerade läuft (`guide.requested`); leer nach „Verlassen“. */
+  requested: string
+  view: { kind: string; path?: string | null }
+}
+
+/**
+ * Ob das Fortsetzen der Führung die Serie wieder laufen lässt (D52, wie PR #68): nur, wenn ihre Pause
+ * eine laufende Serie anhielt und die Führung auf der Prüfseite des vorderen Tickets weitergeht.
+ * Verlassen der Führung, ein Einzelaufruf oder ein anderes Ticket lassen sie angehalten.
+ */
+export function resumedByGuide({ held, head, requested, view }: GuideResume): boolean {
+  return held && !!head && requested === head && view.kind === 'review' && view.path === head
+}

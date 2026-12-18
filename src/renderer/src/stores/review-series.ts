@@ -8,7 +8,7 @@ import { useWorkflowNavigationStore } from './workflow-navigation'
 import { useViewStore } from './view'
 import { useEnvironmentStore } from './environment'
 import { useReviewReturnStore } from './work-context-review-return'
-import { stillRunning, seriesRemainder, settleInSeries } from '../workflow/series-flow'
+import { resumedByGuide, stillRunning, seriesRemainder, settleInSeries } from '../workflow/series-flow'
 
 interface Outcome {
   ticket: Ticket
@@ -39,16 +39,26 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
    * zeigt. Pause, ein anderer Weg und ein Einzelaufruf halten die Serie an.
    */
   const running = ref(false)
+  /** Die Pause der Führung hielt die laufende Serie an; ihr Fortsetzen lässt sie wieder laufen. */
+  let held = false
   watch(
     () => view.view,
     (now) => {
       running.value = stillRunning(running.value, current.value?.path, now)
+      if (!running.value && !(now.kind === 'review' && now.path === current.value?.path)) held = false
     }
   )
   watch(
     () => current.value && guide.lookup(current.value.path)?.paused,
     (paused) => {
-      if (paused) running.value = false
+      if (paused) {
+        held ||= running.value
+        running.value = false
+        return
+      }
+      const head = current.value?.path
+      if (resumedByGuide({ held, head, requested: guide.requested, view: view.view })) running.value = true
+      held = false
     }
   )
   function resume() {
@@ -59,6 +69,7 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
     navigation.openReview(path)
   }
   function reset() {
+    held = false
     order.value = []
     outcomes.value = []
     resultAt.value = ''
