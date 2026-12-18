@@ -45,11 +45,17 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 </script>
 
 <template>
-  <footer class="session-footer" role="group" :aria-label="t.environment.sessionFooter.label">
+  <!-- Ohne Session steht die Zeile leer da, nur für die Höhe: keine Gruppe für Vorleser. -->
+  <footer
+    class="session-footer"
+    :role="session ? 'group' : undefined"
+    :aria-label="session ? t.environment.sessionFooter.label : undefined"
+    :aria-hidden="session ? undefined : 'true'"
+  >
     <template v-if="session">
       <ProviderBadge class="item provider" :provider-id="providerOf(session)" compact />
       <SessionWorktree v-if="worktree" class="item" :worktree="worktree" :path="worktreePath" />
-      <span v-if="session.model" class="item model" :title="t.environment.sessionHeader.model">{{
+      <span v-if="session.model" class="item model" :title="t.environment.sessionFooter.model">{{
         session.model
       }}</span>
       <span v-if="originText" class="item origin" :title="originTitle(session)">{{ originText }}</span>
@@ -85,11 +91,14 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
   min-width: 0;
 }
 
-/* Ein senkrechter Strich trennt, wie in der Statuszeile von Claude Code; vor der ersten Angabe keiner. */
+/*
+ * Ein senkrechter Strich trennt, wie in der Statuszeile von Claude Code; vor der ersten Angabe keiner.
+ * Vorleser lesen ihn nicht (leerer Alternativtext).
+ */
 .item + .item::before {
   margin-inline: 8px;
   color: var(--line-strong);
-  content: '│';
+  content: '│' / '';
 }
 
 .ticket {
@@ -98,18 +107,20 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
   gap: 6px;
 }
 
+/* Der Abstand der Hülle kommt nach dem Strich dazu: So steht er rechts wie links 8 px. */
+.session-footer > .ticket::before {
+  margin-inline-end: 2px;
+}
+
 /* Ohne Ticket und ohne Angebot zum Verknüpfen bleibt kein Strich allein stehen. */
 .ticket:not(:has(> *)) {
   display: none;
 }
 
 /*
- * Wird es eng, kürzen Worktree und Model, damit das Ticket sichtbar bleibt. Das Model gibt
- * zuerst nach; im Worktree kürzen Name und Zustand je für sich (SessionWorktree.vue), statt
- * dass der ganze Worktree von rechts abgeschnitten wird.
- */
-/*
- * So schmal wie die Mindestbreiten von Name und Zustand darin (SessionWorktree.vue), nicht schmaler.
+ * Wird es eng, kürzen Model, Herkunft, Subagents und Worktree mit „…“, damit das Ticket sichtbar
+ * bleibt; das Ticket gibt erst danach nach, am Namen des Features. Im Worktree kürzen Name und
+ * Zustand je für sich (SessionWorktree.vue), so schmal wie deren Mindestbreiten, nicht schmaler.
  * Regeln für Kinder anderer Komponenten beginnen mit `.session-footer`: So gewinnen sie gegen deren
  * eigene Regeln, unabhängig von der Ladefolge.
  */
@@ -128,10 +139,41 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
   flex: 0 1 auto;
 }
 
-.model {
-  flex: 0 6 auto;
+/*
+ * Scheitert das Verknüpfen, bleibt alles in der einen Zeile: Das rote Wort kürzt mit „…“,
+ * „Erneut versuchen“ und ✕ bleiben ganz.
+ */
+.session-footer > .ticket :deep(.link-failed) {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+}
+
+.session-footer > .ticket :deep(.failed-word) {
+  min-width: 4ch;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.session-footer > .ticket :deep(.link-action) {
+  flex: none;
+}
+
+.model,
+.origin,
+.subagent-count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model {
+  flex: 0 6 auto;
+}
+
+/* Vom Strich davor und vom Anfang des Worts bleibt etwas stehen. */
+.origin,
+.subagent-count {
+  flex: 0 4 auto;
+  min-width: calc(17px + 3ch);
 }
 
 /*

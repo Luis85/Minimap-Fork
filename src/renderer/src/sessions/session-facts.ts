@@ -209,7 +209,7 @@ export function pulseDelay(status: SessionStatus | undefined, now: number): stri
 /** „3 Subagents“ für die Fußzeile; leer ohne Subagents. */
 export function subagentCount(subagents: readonly Subagent[] | undefined): string {
   const count = subagents?.length
-  return count ? m().environment.sessionHeader.subagentCount(count) : ''
+  return count ? m().environment.sessionFooter.subagentCount(count) : ''
 }
 
 /**

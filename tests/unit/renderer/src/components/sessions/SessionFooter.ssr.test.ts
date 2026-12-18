@@ -29,9 +29,9 @@ describe('SessionFooter', () => {
     expect(html).not.toContain('status-word')
   })
 
-  it('steht schon da, solange die neue Session startet, leer', async () => {
+  it('steht schon da, solange die neue Session startet, leer und für Vorleser verborgen', async () => {
     const html = await renderHtml(SessionFooter, { sessions: [] })
-    expect(html).toBe('<footer class="session-footer" role="group" aria-label="Angaben zur Session">\n</footer>')
+    expect(html).toBe('<footer class="session-footer" aria-hidden="true">\n</footer>')
   })
 
   it('zeigt in der Leseansicht keine Subagents: Sie stehen dort in eigener Zeile', async () => {

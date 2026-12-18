@@ -97,6 +97,14 @@ describe('SessionFooter', () => {
     expect(useViewStore().view).toEqual({ kind: 'worktree', path })
   })
 
+  it('ein entfernter Worktree steht als Zustand ohne Namen da, der im schmalen Feld bleibt (worktree-management/11)', () => {
+    const wrapper = footer({ sessionId: sid('s1'), sessions: [{ ...finished, worktreeRemoved: true }] })
+    const worktree = wrapper.get('.session-worktree')
+    expect(worktree.classes()).not.toContain('stateless')
+    expect(worktree.get('.worktree-state').text()).toBe('Worktree entfernt')
+    expect(worktree.find('.worktree-name').exists()).toBe(false)
+  })
+
   it('ohne Worktree keine Angaben dazu', () => {
     const wrapper = footer({ sessionId: sid('s1'), sessions: [finished] })
     expect(wrapper.find('.session-worktree').exists()).toBe(false)
@@ -174,7 +182,11 @@ describe('SessionFooter', () => {
 
   it('die neue Session ohne ID: die Fußzeile steht schon da, ohne Angaben (sessions/65)', () => {
     const wrapper = footer({ sessions: [] })
-    expect(wrapper.find('footer.session-footer').exists()).toBe(true)
+    const empty = wrapper.get('footer.session-footer')
     expect(wrapper.findAll('.item')).toHaveLength(0)
+    // Eine leere Gruppe mit Namen sagte Vorlesern nichts.
+    expect(empty.attributes('aria-hidden')).toBe('true')
+    expect(empty.attributes('role')).toBeUndefined()
+    expect(empty.attributes('aria-label')).toBeUndefined()
   })
 })

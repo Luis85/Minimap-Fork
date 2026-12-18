@@ -157,18 +157,18 @@ export const environment = {
   },
   sessionHeader: {
     status: 'Status',
-    model: 'Modell',
     location: 'Ort',
-    subagentCount: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`),
     takeOver: 'Übernehmen',
     stop: 'Beenden',
     closePane: 'Feld schließen'
   },
   /** Die Fußzeile unter dem Terminal einer Session (sessions/65). */
   sessionFooter: {
-    label: 'Angaben zur Session'
+    label: 'Angaben zur Session',
+    model: 'Modell',
+    subagentCount: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`)
   },
-  /** Der Worktree einer Session auf Kachel und Kopfzeile (worktree-management/08), der Zustand als Wort (Q11). */
+  /** Der Worktree einer Session auf Kachel und in der Fußzeile (worktree-management/08), der Zustand als Wort (Q11). */
   worktree: {
     label: 'Worktree',
     states: {
