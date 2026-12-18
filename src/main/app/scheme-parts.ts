@@ -3,7 +3,6 @@
  * Dateien der Nutzer-Erweiterungen (erweiterungen/10, `minimap-extension:`). Hier statt in `compose.ts`, damit der
  * Zusammenbau nur eine Zeile dafür braucht.
  */
-import { homedir } from 'node:os'
 import { EXTENSION_SCHEME } from '../../shared/extension-api/hosting'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { corePlugins } from '../../shared/plugins'
@@ -21,8 +20,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 /**
  * Was die Schemata einlösen: die Tickets der HTML-Vorschau und der Lader der Nutzer-Erweiterungen aus
  * `userData/extensions` und dem Ordner; Kern-IDs sind reserviert (Q16). Das Vertrauen je Ordner steht in den App-Daten
- * (erweiterungen/11), ebenso Entwicklermodus und Entwicklungsordner (erweiterungen/13); der Benutzerordner und alles
- * darüber ist als Entwicklungsordner zu weit.
+ * (erweiterungen/11), ebenso Entwicklermodus und Entwicklungsordner (erweiterungen/13); Entwicklungsordner ist nur
+ * der Ordner einer Erweiterung.
  */
 export function schemeParts(
   files: EnvironmentFiles,
@@ -31,17 +30,18 @@ export function schemeParts(
   parts: Pick<AppParts, 'extensionHost' | 'platform'>
 ): { previewTickets: PreviewTickets; userExtensions: UserExtensions } {
   const platform = pathPlatformFor(parts.platform.id)
+  const userFolder = appFiles.file('extensions')
   return {
     previewTickets: createPreviewTickets(),
     userExtensions: createUserExtensions({
       files,
-      userFolder: appFiles.file('extensions'),
+      userFolder,
       appVersion: appFiles.info().version,
       reserved: corePlugins.map(({ id }) => id),
       data: appData,
       // Abgesicherter Start (erweiterungen/12, Q23): von Nutzern läuft nichts.
       safeMode: parts.extensionHost?.safeMode ?? false,
-      development: createExtensionDevelopment({ data: appData, home: homedir(), platform })
+      development: createExtensionDevelopment({ data: appData, files, userFolder, platform })
     })
   }
 }

@@ -10,7 +10,7 @@ import { none, request } from './define'
 const path = v.pipe(v.string(), v.maxLength(4096))
 
 export const extensionDevelopment = {
-  /** Modus, gewählter Ordner und ob der Ordner dieses Fensters darin liegt (dann gibt es „Neue Erweiterung…“). */
+  /** Modus, gewählter Ordner und ob dieses Fenster einen Ordner zeigt (dann gibt es „Neue Erweiterung…“). */
   state: request('extension-development.state', {
     in: none,
     out: v.object({ on: v.boolean(), folder: v.optional(path), here: v.boolean() }),
@@ -21,9 +21,12 @@ export const extensionDevelopment = {
     in: v.object({ on: v.boolean() }),
     out: v.union([v.object({ saved: v.literal(true) }), v.object({ reason: v.literal('failed') })])
   }),
-  /** Öffnet den Ordnerdialog; die Wahl wird der Entwicklungsordner, wenn sie nicht zu weit ist. */
+  /** Öffnet den Ordnerdialog; die Wahl wird der Entwicklungsordner, wenn sie der Ordner einer Erweiterung ist. */
   chooseFolder: request('extension-development.choose-folder', {
     in: none,
-    out: v.union([v.object({ folder: path }), v.object({ reason: v.picklist(['cancelled', 'too-broad', 'failed']) })])
+    out: v.union([
+      v.object({ folder: path }),
+      v.object({ reason: v.picklist(['cancelled', 'not-extension-folder', 'failed']) })
+    ])
   })
 }

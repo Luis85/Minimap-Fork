@@ -11,6 +11,9 @@ import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 
+/** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
+const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
+
 function built(withParts = true) {
   const serve = vi.fn(() => ({ dispose: vi.fn() }))
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
@@ -25,7 +28,15 @@ function built(withParts = true) {
   }
   const main = { key: 'zaehler', id: 'zaehler', manifest: {} as never, code: '' }
   const appData = memoryAppData().appData
-  const development = createExtensionDevelopment({ data: appData, home: '/home/ada', platform: 'posix' })
+  const development = createExtensionDevelopment({
+    data: appData,
+    files: {
+      readText: async (at, entry) =>
+        at === zaehler && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
+    },
+    userFolder: absolutePath('/daten/extensions'),
+    platform: 'posix'
+  })
   const broadcast = vi.fn()
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const made = extensionHostParts({
@@ -96,7 +107,9 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     const { token } = JSON.parse(grant) as { token: string }
     const reload = () => tools.connect().send({ token, op: 'reload' })
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
-    development.choose('/projekt')
+    // Der Ordner des Repos ist kein Entwicklungsordner, nur der Ordner der einen Erweiterung.
+    expect(await development.choose('/projekt')).toEqual({ reason: 'not-extension-folder' })
+    expect(await development.choose(zaehler)).toEqual({ folder: zaehler })
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
     development.setOn(true)
     expect(await reload()).toMatchObject({ ok: true, result: { id: 'zaehler' } })

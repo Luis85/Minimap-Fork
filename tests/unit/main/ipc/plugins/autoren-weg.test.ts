@@ -36,14 +36,16 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-function loader(on: boolean) {
+async function loader(on: boolean) {
   const { appData } = memoryAppData()
   const development = createExtensionDevelopment({
     data: appData,
-    home: join(root, 'home'),
+    files: environmentFiles,
+    userFolder: absolutePath(join(root, 'nutzerdaten')),
     platform: pathPlatformFor(process.platform)
   })
-  development.choose(environment)
+  // Nach dem Gerüst wählt der Nutzer den Ordner der neuen Erweiterung als Entwicklungsordner.
+  expect(await development.choose(folder)).toEqual({ folder })
   development.setOn(on)
   return createUserExtensions({
     files: environmentFiles,
@@ -57,7 +59,7 @@ function loader(on: boolean) {
 
 describe('Autoren-Weg mit Vorlage und Entwicklermodus (erweiterungen/13)', () => {
   it('gebaut läuft sie im Entwicklungsordner: bereit, Bündel ausgeliefert, Haupt-Teil für den Host', async () => {
-    const extensions = loader(true)
+    const extensions = await loader(true)
     const listed = (await extensions.list(environment)).find(({ id }) => id === 'kosten')
     expect(listed).toMatchObject({ state: { kind: 'ready' }, development: true })
     const served = await extensions.respond(extensionUrl('kosten', 'dist/renderer.js', listed?.scope))
@@ -69,7 +71,7 @@ describe('Autoren-Weg mit Vorlage und Entwicklermodus (erweiterungen/13)', () =>
   })
 
   it('nach einem Neubau gilt der neue Code ohne neue Frage', async () => {
-    const extensions = loader(true)
+    const extensions = await loader(true)
     await extensions.list(environment)
     const source = join(folder, 'src', 'main.ts')
     writeFileSync(source, readFileSync(source, 'utf8').replace("'ticket.moved'", "'ticket.created'"))
@@ -80,7 +82,7 @@ describe('Autoren-Weg mit Vorlage und Entwicklermodus (erweiterungen/13)', () =>
   }, 60_000)
 
   it('ohne Entwicklermodus fragt der Ordner wie jeder andere', async () => {
-    const listed = (await loader(false).list(environment)).find(({ id }) => id === 'kosten')
+    const listed = (await (await loader(false)).list(environment)).find(({ id }) => id === 'kosten')
     expect(listed?.state).toEqual({ kind: 'untrusted' })
   })
 })

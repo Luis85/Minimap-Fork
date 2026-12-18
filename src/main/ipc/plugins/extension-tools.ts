@@ -8,7 +8,7 @@
  *   Grants stehen in `extension-tools.json`; nach einem Start der App schreibt `resume` beide Dateien neu, mit neuem
  *   Token. Ein altes Token gilt nicht mehr.
  * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`. `status` und `reload` wirken nur, wenn der Ordner der
- *   Erweiterung im Entwicklungsordner liegt, den der Nutzer wählte (Q36, erweiterungen/13); `reload` liest die Liste
+ *   Erweiterung der Entwicklungsordner ist, den der Nutzer wählte (Q36, erweiterungen/13); `reload` liest die Liste
  *   neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`, erweiterungen/13). `events` liefert die eigenen Ereignisse der laufenden
  *   Erweiterungen (`readyManifests`, erweiterungen/16).
  *
@@ -29,7 +29,7 @@ import {
   type ExtensionToolAnswer,
   type ExtensionToolsStart
 } from '../../../shared/extension-tools/tools'
-import { containsPath, type PathPlatform } from '../../../shared/path-containment'
+import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { pathRulesFor } from '../../git'
@@ -115,8 +115,8 @@ export function createExtensionTools(options: Options): ExtensionTools {
     if (!grant) return { reason: 'not-granted' }
     if (read.output.op === 'events') return { ok: true, result: ownEventCatalog(options.extensions.readyManifests()) }
     const development = options.developmentFolder()
-    if (!development || !containsPath(development, folderOf(grant), platform))
-      return { reason: 'not-development-folder' }
+    // Genau der Ordner dieser Erweiterung (erweiterungen/13), nie ein Ordner darüber.
+    if (!development || !samePath(development, folderOf(grant), platform)) return { reason: 'not-development-folder' }
     if (read.output.op === 'reload') {
       const status = await statusOf(grant)
       await options.supervisor.refresh()

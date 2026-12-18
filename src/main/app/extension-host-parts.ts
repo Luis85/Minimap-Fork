@@ -7,8 +7,8 @@
  *   Haupt-Teile kennt, und gleicht ab, wenn sich der Schalter `disabledPlugins` ändert. Ohne `AppParts.extensionHost`
  *   (Tests) startet nie einer.
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
- *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten im Entwicklungsordner
- *   des Entwicklermodus (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
+ *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
+ *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */

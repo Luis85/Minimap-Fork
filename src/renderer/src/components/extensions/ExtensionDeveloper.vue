@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * Abschnitt „Entwicklung“ der Liste der Erweiterungen (erweiterungen/06, Q25, Q36; gebaut mit 13): Entwicklermodus
- * und Entwicklungsordner, dazu die Vorlage „Neue Erweiterung…“ mit Kennung. Die gibt es nur, wenn der Ordner des
- * Fensters im Entwicklungsordner liegt (`here`): Nur dort lädt die neue Erweiterung ohne Vertrauensfrage, und nur dort
- * dürfen die Werkzeuge sie neu laden. Aus `SettingsExtensions.vue` herausgelöst, damit deren Vorlage schlicht bleibt.
+ * und Entwicklungsordner, dazu die Vorlage „Neue Erweiterung…“ mit Kennung. Der Entwicklungsordner ist der Ordner
+ * genau einer Erweiterung; nur sie lädt ohne Vertrauensfrage, und nur für sie dürfen die Werkzeuge neu laden. Die
+ * Vorlage gibt es im Fenster eines Ordners (`here`), sobald der Modus an ist: Die Session legt die Erweiterung unter
+ * `.minimap/extensions/<id>/` an, danach wählt der Nutzer diesen Ordner selbst (kein Werkzeug setzt ihn). Aus
+ * `SettingsExtensions.vue` herausgelöst, damit deren Vorlage schlicht bleibt.
  */
 import { computed, ref, useId } from 'vue'
 import { CLI_NAME } from '../../../../shared/plugins/define'
@@ -36,12 +38,9 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
         <span>{{ t.developer.folder }}</span>
         <code class="path">{{ developerFolder ?? t.developer.noFolder }}</code>
         <button type="button" class="button" @click="emit('chooseFolder')">{{ t.developer.choose }}</button>
+        <small class="field-hint">{{ t.developer.folderHint }}</small>
       </div>
-      <form
-        v-if="developer && developerFolder && here"
-        class="new-extension"
-        @submit.prevent="valid && emit('newExtension', id)"
-      >
+      <form v-if="developer && here" class="new-extension" @submit.prevent="valid && emit('newExtension', id)">
         <label
           >{{ t.developer.id }}
           <input
@@ -57,7 +56,7 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
         </button>
         <small :id="hintId" class="field-hint">{{ t.developer.idHint }}</small>
       </form>
-      <p v-else-if="developer && developerFolder" class="not-here">{{ t.developer.notHere }}</p>
+      <p v-else-if="developer" class="not-here">{{ t.developer.notHere }}</p>
     </div>
   </section>
 </template>
@@ -89,6 +88,7 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
   font-family: var(--mono);
 }
 
+.folder .field-hint,
 .new-extension .field-hint {
   flex-basis: 100%;
   margin-top: 0;

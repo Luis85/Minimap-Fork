@@ -18,8 +18,8 @@
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
  *
- * Entwicklermodus (erweiterungen/13, Q36, `./extension-development.ts`): Eine Erweiterung, deren Ordner im
- * Entwicklungsordner liegt, trägt die Marke `development`. Aus einem Ordner der Umgebung ist sie dann ohne
+ * Entwicklermodus (erweiterungen/13, Q36, `./extension-development.ts`): Eine Erweiterung, deren Ordner der
+ * Entwicklungsordner ist (genau dieser, nie einer darunter), trägt die Marke `development`. Aus einem Ordner der Umgebung ist sie dann ohne
  * Vertrauensfrage bereit, denn nach jedem Bau ändert sich ihr Hash. Sonst bleibt alles gleich: Gelesen wird wie
  * sonst, und das Protokoll liefert nur Bytes mit dem Hash der letzten Lesung. Ohne Modus, ohne Ordner oder außerhalb
  * fragt die Vertrauensfrage wie immer.
@@ -105,7 +105,7 @@ const NO_DEVELOPMENT: ExtensionDevelopment = {
   folder: () => undefined,
   covers: () => false,
   setOn: () => ({ reason: 'failed' }),
-  choose: () => ({ reason: 'failed' })
+  choose: async () => ({ reason: 'failed' })
 }
 
 export function createUserExtensions(options: Options): UserExtensions {

@@ -59,11 +59,14 @@ export const extensions = {
     reloadOf: (name: string) => `${name} neu laden`,
     /** Ohne gewählten Ordner (erweiterungen/13). */
     noFolder: 'Kein Ordner gewählt',
-    /** Leiser Hinweis: Wurzel, Benutzerordner oder ein Ordner darüber (Q36). */
-    tooBroad: 'Dieser Ordner ist zu weit. Wähle einen Projektordner.',
+    /** Unter dem Ordner: Die Ausnahme gilt nur für genau diese eine Erweiterung (Q36). */
+    folderHint: 'Nur die Erweiterung in diesem Ordner lädt ohne Vertrauensfrage.',
+    /** Leiser Hinweis: kein Ordner einer Erweiterung, etwa einer mit mehreren Repos (Q36). */
+    notExtensionFolder:
+      'Das ist kein Ordner einer Erweiterung. Wähle einen Ordner mit extension.json, etwa .minimap/extensions/<kennung>.',
     failed: 'Der Entwicklermodus ließ sich nicht speichern',
-    /** Der Ordner dieses Fensters liegt nicht im Entwicklungsordner: keine neue Erweiterung von hier. */
-    notHere: 'Dieser Ordner liegt nicht im Entwicklungsordner.',
+    /** Das Fenster zeigt keinen Ordner: keine neue Erweiterung von hier. */
+    notHere: 'Neue Erweiterungen entstehen im Fenster eines Ordners.',
     /** Die Vorlage „Neue Erweiterung“ (Q25). */
     id: 'Kennung',
     idHint: 'Kleinbuchstaben, Ziffern und Bindestriche, mit einem Buchstaben vorn',
@@ -77,9 +80,10 @@ export const extensions = {
         '1. Lies die API mit describe_api und die Ereignisse mit list_events.',
         '2. Frag mich, was die Erweiterung tun soll.',
         '3. Lege das Gerüst mit scaffold_extension an. Es bringt ein Beispiel mit Befehl, Seite, Einstellung und Haupt-Teil.',
-        '4. Installiere die Abhängigkeiten im Ordner der Erweiterung mit npm install; das Typenpaket @minimap/extension-api liegt dort unter vendor/.',
-        '5. Prüfe das Manifest mit validate_manifest und baue mit build_extension.',
-        '6. Lade sie mit reload_extension neu und lies Zustand und Ladefehler mit extension_status.',
+        `4. Bitte mich dann, den Ordner .minimap/extensions/${id}/ unter Einstellungen › Erweiterungen › Entwicklung als Entwicklungsordner zu wählen. Erst dann lädt sie ohne Vertrauensfrage, und reload_extension wirkt.`,
+        '5. Installiere die Abhängigkeiten im Ordner der Erweiterung mit npm install; das Typenpaket @minimap/extension-api liegt dort unter vendor/.',
+        '6. Prüfe das Manifest mit validate_manifest und baue mit build_extension.',
+        '7. Lade sie mit reload_extension neu und lies Zustand und Ladefehler mit extension_status.',
         '',
         'Ändere nichts an der Konfiguration von Claude Code.'
       ].join('\n')

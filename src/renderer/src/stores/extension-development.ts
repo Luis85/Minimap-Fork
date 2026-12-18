@@ -1,7 +1,7 @@
 /**
  * Der Entwicklermodus der Erweiterungen im Fenster (erweiterungen/13, Q25, Q36): Schalter und Entwicklungsordner aus
- * dem Hauptprozess (`extension-development.*`); ob der Ordner dieses Fensters darin liegt (`here`). Der Ordner kommt
- * nur aus dem Ordnerdialog des Systems. Nach jeder Änderung liest die Liste der Erweiterungen neu, denn im
+ * dem Hauptprozess (`extension-development.*`); ob dieses Fenster einen Ordner zeigt (`here`). Der Entwicklungsordner
+ * ist der Ordner einer Erweiterung und kommt nur aus dem Ordnerdialog des Systems. Nach jeder Änderung liest die Liste der Erweiterungen neu, denn im
  * Entwicklungsordner laden sie ohne Vertrauensfrage.
  *
  * „Neue Erweiterung…“ ist die Session-Vorlage „Neue Erweiterung“: Sie öffnet den Dialog „Neue Session“ mit Name, erster
@@ -48,8 +48,8 @@ export const useExtensionDevelopmentStore = defineStore('extension-development',
     const chosen = await api.extensionDevelopment.chooseFolder()
     if ('reason' in chosen && chosen.reason === 'cancelled') return
     if ('reason' in chosen) {
-      const { tooBroad, failed } = m().extensions.developer
-      useNoticesStore().showNotice(chosen.reason === 'too-broad' ? tooBroad : failed)
+      const { notExtensionFolder, failed } = m().extensions.developer
+      useNoticesStore().showNotice(chosen.reason === 'not-extension-folder' ? notExtensionFolder : failed)
     }
     await changed()
   }

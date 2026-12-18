@@ -61,7 +61,7 @@ function gateway(development: string | undefined) {
 
 describe('Werkzeuge „extensions“ über das Gateway (erweiterungen/17)', () => {
   it('Status und Neuladen gehen an den Kern; der Status steht als Wort', async () => {
-    const { tools, refresh, started } = gateway(environment)
+    const { tools, refresh, started } = gateway(join(environment, '.minimap', 'extensions', 'zaehler'))
     const mcp = await started()
     const status = { id: 'zaehler', place: 'folder', state: { kind: 'untrusted', change: 'new' } }
     expect(await mcp.call('extension_status')).toEqual(status)
@@ -82,7 +82,7 @@ describe('Werkzeuge „extensions“ über das Gateway (erweiterungen/17)', () =
   })
 
   it('endet das Gateway (App beendet), sagen sie app-not-running', async () => {
-    const { tools, started } = gateway(environment)
+    const { tools, started } = gateway(join(environment, '.minimap', 'extensions', 'zaehler'))
     const mcp = await started()
     tools.dispose()
     await vi.waitFor(async () =>

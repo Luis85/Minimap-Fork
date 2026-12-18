@@ -44,9 +44,11 @@ export const extensions: ExtensionMessages = {
     reload: 'Reload',
     reloadOf: (name: string) => `Reload ${name}`,
     noFolder: 'No folder chosen',
-    tooBroad: 'This folder is too broad. Choose a project folder.',
+    folderHint: 'Only the extension in this folder loads without the trust question.',
+    notExtensionFolder:
+      'This is not an extension folder. Choose a folder with extension.json, such as .minimap/extensions/<id>.',
     failed: 'Developer mode could not be saved',
-    notHere: 'This folder is not inside the development folder.',
+    notHere: 'New extensions are made in the window of a folder.',
     id: 'ID',
     idHint: 'Lowercase letters, digits and hyphens, starting with a letter',
     newExtension: 'New extension…',
@@ -58,9 +60,10 @@ export const extensions: ExtensionMessages = {
         '1. Read the API with describe_api and the events with list_events.',
         '2. Ask me what the extension should do.',
         '3. Create the scaffold with scaffold_extension. It comes with an example of a command, a page, a setting and a main part.',
-        '4. Install the dependencies in the extension folder with npm install; the type package @minimap/extension-api is there under vendor/.',
-        '5. Check the manifest with validate_manifest and build with build_extension.',
-        '6. Reload it with reload_extension and read its state and load errors with extension_status.',
+        `4. Then ask me to choose the folder .minimap/extensions/${id}/ as the development folder under Settings › Extensions › Development. Only then does it load without the trust question, and reload_extension works.`,
+        '5. Install the dependencies in the extension folder with npm install; the type package @minimap/extension-api is there under vendor/.',
+        '6. Check the manifest with validate_manifest and build with build_extension.',
+        '7. Reload it with reload_extension and read its state and load errors with extension_status.',
         '',
         'Do not change the Claude Code configuration.'
       ].join('\n')

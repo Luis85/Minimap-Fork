@@ -1,6 +1,7 @@
 /**
- * Die Routen des Entwicklermodus (erweiterungen/13, Q36): Stand mit der Angabe, ob der Ordner des Fensters im
- * Entwicklungsordner liegt; Schalter; Wahl des Ordners nur über den Ordnerdialog des Systems, nie als Pfad.
+ * Die Routen des Entwicklermodus (erweiterungen/13, Q36): Stand mit der Angabe, ob das Fenster einen Ordner zeigt
+ * (dort gibt es „Neue Erweiterung…“); Schalter; Wahl des Ordners einer Erweiterung nur über den Ordnerdialog des
+ * Systems, nie als Pfad.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
@@ -13,6 +14,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
 
 const project = absolutePath('/home/ada/code/kosten')
+const folder = absolutePath('/home/ada/code/kosten/.minimap/extensions/kosten')
 const inProject = fakePage(1)
 const elsewhere = fakePage(2)
 const onStartPage = fakePage(3)
@@ -20,7 +22,11 @@ const onStartPage = fakePage(3)
 function harness(chosen: string | null) {
   const development = createExtensionDevelopment({
     data: memoryAppData().appData,
-    home: '/home/ada',
+    files: {
+      readText: async (at, entry) =>
+        at === folder && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
+    },
+    userFolder: absolutePath('/home/ada/.config/Minimap/extensions'),
     platform: 'posix'
   })
   const registry = {
@@ -37,32 +43,36 @@ function harness(chosen: string | null) {
 }
 
 describe('Entwicklermodus über den Vertrag', () => {
-  it('ohne Wahl aus, ohne Ordner, nirgends „hier“', async () => {
+  it('ohne Wahl aus und ohne Ordner; „hier“ heißt: Das Fenster zeigt einen Ordner', async () => {
     const { routes } = harness(null)
-    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({ on: false, here: false })
+    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({ on: false, here: true })
+    expect(await routes.call(extensionDevelopment.state, undefined, onStartPage)).toEqual({ on: false, here: false })
   })
 
-  it('der Ordner kommt aus dem Dialog des Fensters; „hier“ nur im Fenster eines Ordners darin, solange er an ist', async () => {
-    const { routes, dialog } = harness(project)
-    expect(await routes.call(extensionDevelopment.chooseFolder, undefined, inProject)).toEqual({ folder: project })
+  it('der Ordner einer Erweiterung kommt aus dem Dialog des Fensters', async () => {
+    const { routes, dialog, development } = harness(folder)
+    expect(await routes.call(extensionDevelopment.chooseFolder, undefined, inProject)).toEqual({ folder })
     expect(dialog.chooseFolder).toHaveBeenCalledWith(inProject)
-    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({
-      on: false,
-      folder: project,
-      here: false
-    })
     expect(await routes.call(extensionDevelopment.setOn, { on: true }, inProject)).toEqual({ saved: true })
-    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toMatchObject({ on: true, here: true })
-    expect(await routes.call(extensionDevelopment.state, undefined, elsewhere)).toMatchObject({ here: false })
-    expect(await routes.call(extensionDevelopment.state, undefined, onStartPage)).toMatchObject({ here: false })
+    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({
+      on: true,
+      folder,
+      here: true
+    })
+    expect(await routes.call(extensionDevelopment.state, undefined, elsewhere)).toMatchObject({ here: true })
+    expect(development.covers(project, '.minimap', 'extensions', 'kosten')).toBe(true)
   })
 
-  it('abgebrochen oder zu weit: ein Grund, der alte Ordner bleibt', async () => {
+  it('abgebrochen oder kein Ordner einer Erweiterung (etwa ~/code): ein Grund, nichts gewählt', async () => {
     expect(await harness(null).routes.call(extensionDevelopment.chooseFolder, undefined, inProject)).toEqual({
       reason: 'cancelled'
     })
-    const { routes } = harness('/home/ada')
-    expect(await routes.call(extensionDevelopment.chooseFolder, undefined, inProject)).toEqual({ reason: 'too-broad' })
-    expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({ on: false, here: false })
+    for (const chosen of ['/home/ada/code', project, '/home/ada']) {
+      const { routes } = harness(chosen)
+      expect(await routes.call(extensionDevelopment.chooseFolder, undefined, inProject)).toEqual({
+        reason: 'not-extension-folder'
+      })
+      expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({ on: false, here: true })
+    }
   })
 })

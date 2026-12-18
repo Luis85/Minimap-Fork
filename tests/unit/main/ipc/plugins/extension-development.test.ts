@@ -1,20 +1,31 @@
 /**
  * Der Entwicklermodus der Nutzer-Erweiterungen (erweiterungen/13, Q25, Q36): ein Schalter und ein Entwicklungsordner,
- * den der Nutzer ausdrücklich wählt. Nur solange beides gilt, deckt er die Ordner der Erweiterungen darin; Wurzel und
- * Benutzerordner (oder ein Ordner, der ihn enthält) lassen sich nicht wählen. Gespeichert in den Nutzerdaten.
+ * den der Nutzer ausdrücklich wählt. Der Ordner ist genau der Ordner **einer** Erweiterung, mit `extension.json`:
+ * `<umgebung>/.minimap/extensions/<id>` oder `userData/extensions/<id>`. Nur solange der Modus an ist, deckt er
+ * genau diesen Ordner, nie die Ordner darunter oder daneben. Ein Ordner wie `~/code` mit vielen Repos hebt nichts
+ * auf. Gespeichert in den Nutzerdaten.
  */
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import type { PathPlatform } from '@src/shared/path-containment'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { failingAppData, memoryAppData } from '@tests/fakes/app-data'
 
-const home = absolutePath('/home/ada')
 const project = absolutePath('/home/ada/code/kosten')
+const folder = absolutePath('/home/ada/code/kosten/.minimap/extensions/kosten')
+const userFolder = absolutePath('/home/ada/.config/Minimap/extensions')
 
-function development(initial?: unknown) {
+/** Ordner mit `extension.json`, wie der Port sie liest (der Ordner als Umgebung). */
+const manifests = (...folders: string[]) => ({
+  readText: async (at: string, entry: string) =>
+    folders.includes(at) && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
+})
+
+function development(initial?: unknown, withManifest: string[] = [folder, `${userFolder}/eigen`]) {
   const memory = memoryAppData(initial === undefined ? {} : { [APP_FILES.extensionDevelopment]: initial })
-  return { memory, development: createExtensionDevelopment({ data: memory.appData, home, platform: 'posix' }) }
+  const options = { data: memory.appData, files: manifests(...withManifest), userFolder, platform: 'posix' as const }
+  return { memory, development: createExtensionDevelopment(options) }
 }
 
 describe('Entwicklermodus und Entwicklungsordner', () => {
@@ -24,50 +35,81 @@ describe('Entwicklermodus und Entwicklungsordner', () => {
     expect(one.folder()).toBeUndefined()
   })
 
-  it('deckt nur, solange der Modus an ist und ein Ordner gewählt ist', () => {
+  it('deckt genau den Ordner der Erweiterung, nur solange der Modus an ist', async () => {
     const { development: one, memory } = development()
-    expect(one.choose(project)).toEqual({ folder: project })
-    expect(one.covers(`${project}/.minimap/extensions/kosten`)).toBe(false)
+    expect(await one.choose(folder)).toEqual({ folder })
+    expect(one.covers(project, '.minimap', 'extensions', 'kosten')).toBe(false)
     expect(one.setOn(true)).toEqual({ saved: true })
-    expect(one.folder()).toBe(project)
-    expect(one.covers(`${project}/.minimap/extensions/kosten`)).toBe(true)
-    expect(one.covers('/home/ada/code/andere/.minimap/extensions/kosten')).toBe(false)
-    expect(memory.files.get(APP_FILES.extensionDevelopment)).toEqual({ on: true, folder: project })
+    expect(one.folder()).toBe(folder)
+    expect(one.covers(project, '.minimap', 'extensions', 'kosten')).toBe(true)
+    expect(one.covers(project, '.minimap', 'extensions', 'andere')).toBe(false)
+    expect(one.covers(project, '.minimap', 'extensions')).toBe(false)
+    expect(one.covers(`${folder}/tief`)).toBe(false)
+    expect(memory.files.get(APP_FILES.extensionDevelopment)).toEqual({ on: true, folder })
     one.setOn(false)
-    expect(one.covers(`${project}/.minimap/extensions/kosten`)).toBe(false)
-    expect(one.state()).toEqual({ on: false, folder: project })
+    expect(one.covers(project, '.minimap', 'extensions', 'kosten')).toBe(false)
+    expect(one.state()).toEqual({ on: false, folder })
   })
 
-  it('lässt weder Wurzel noch Benutzerordner noch einen Ordner darüber wählen', () => {
+  it('eine Erweiterung der Nutzerdaten: genau ihr Ordner', async () => {
     const { development: one } = development()
-    expect(one.choose(absolutePath('/'))).toEqual({ reason: 'too-broad' })
-    expect(one.choose(home)).toEqual({ reason: 'too-broad' })
-    expect(one.choose(absolutePath('/home'))).toEqual({ reason: 'too-broad' })
-    expect(one.choose('relativ/ordner')).toEqual({ reason: 'too-broad' })
-    expect(one.state()).toEqual({ on: false })
+    const own = absolutePath(`${userFolder}/eigen`)
+    expect(await one.choose(own)).toEqual({ folder: own })
+    one.setOn(true)
+    expect(one.covers(userFolder, 'eigen')).toBe(true)
+    expect(one.covers(userFolder, 'andere')).toBe(false)
   })
 
-  it('folgt den Pfadregeln von platform, nicht denen des Rechners (Windows)', () => {
-    const memory = memoryAppData()
-    const windows = createExtensionDevelopment({
-      data: memory.appData,
-      home: 'C:\\Users\\ada',
-      platform: 'win32'
+  it('~/code mit vielen Repos hebt nichts auf: kein Ordner einer Erweiterung', async () => {
+    const { development: one } = development()
+    for (const path of [
+      '/home/ada/code',
+      project,
+      `${project}/.minimap/extensions`,
+      '/home/ada',
+      '/',
+      'relativ/ordner',
+      userFolder
+    ])
+      expect(await one.choose(path)).toEqual({ reason: 'not-extension-folder' })
+    one.setOn(true)
+    expect(one.covers(project, '.minimap', 'extensions', 'kosten')).toBe(false)
+    expect(one.state()).toEqual({ on: true })
+  })
+
+  it('ohne extension.json ist es kein Ordner einer Erweiterung, auch an der richtigen Stelle', async () => {
+    const { development: one } = development(undefined, [])
+    expect(await one.choose(folder)).toEqual({ reason: 'not-extension-folder' })
+    expect(await one.choose('/home/ada/code/kosten/.minimap/extensions/Kein Name')).toEqual({
+      reason: 'not-extension-folder'
     })
-    expect(windows.choose(absolutePath('D:\\'))).toEqual({ reason: 'too-broad' })
-    const folder = absolutePath('C:\\Users\\ada\\code')
-    expect(windows.choose(folder)).toEqual({ folder })
-    windows.setOn(true)
-    expect(windows.covers('c:\\users\\ada\\code\\kosten', '.minimap', 'extensions')).toBe(true)
-    expect(windows.covers('C:\\Users\\ada\\andere', '.minimap', 'extensions')).toBe(false)
   })
 
-  it('liest eine fremde oder kaputte Datei als aus', () => {
+  it('folgt den Pfadregeln von platform, nicht denen des Rechners (Windows)', async () => {
+    const windowsFolder = absolutePath('C:\\Users\\ada\\code\\kosten\\.minimap\\extensions\\kosten')
+    const platform: PathPlatform = 'win32'
+    const windows = createExtensionDevelopment({
+      data: memoryAppData().appData,
+      files: manifests(windowsFolder),
+      userFolder: absolutePath('C:\\Users\\ada\\AppData\\Roaming\\Minimap\\extensions'),
+      platform
+    })
+    expect(await windows.choose(absolutePath('D:\\'))).toEqual({ reason: 'not-extension-folder' })
+    expect(await windows.choose(absolutePath('C:\\Users\\ada\\code'))).toEqual({ reason: 'not-extension-folder' })
+    expect(await windows.choose(windowsFolder)).toEqual({ folder: windowsFolder })
+    windows.setOn(true)
+    expect(windows.covers('c:\\users\\ada\\code\\kosten', '.minimap', 'extensions', 'kosten')).toBe(true)
+    expect(windows.covers('C:\\Users\\ada\\code\\andere', '.minimap', 'extensions', 'kosten')).toBe(false)
+  })
+
+  it('liest eine fremde oder kaputte Datei als aus; ein gespeicherter weiter Ordner gilt nicht mehr', () => {
     expect(development({ on: 'ja', folder: 7 }).development.state()).toEqual({ on: false })
     expect(development({ on: true, folder: '/' }).development.folder()).toBeUndefined()
+    expect(development({ on: true, folder: '/home/ada/code' }).development.state()).toEqual({ on: true })
     const unreadable = createExtensionDevelopment({
       data: failingAppData({ read: new Error('EIO'), write: new Error('EIO') }),
-      home,
+      files: manifests(),
+      userFolder,
       platform: 'posix'
     })
     expect(unreadable.state()).toEqual({ on: false })

@@ -1,7 +1,8 @@
 /**
  * Der Entwicklermodus für das Fenster (erweiterungen/13, Q25, Q36): Stand, Schalter und Wahl des Entwicklungsordners.
- * Der Ordner kommt nur aus dem Ordnerdialog des Systems für dieses Fenster; `here` sagt, ob der Ordner des Fensters
- * im Entwicklungsordner liegt (dort entstehen Erweiterungen aus der Vorlage „Neue Erweiterung“).
+ * Der Ordner kommt nur aus dem Ordnerdialog des Systems für dieses Fenster und ist der Ordner einer Erweiterung;
+ * `here` sagt, ob das Fenster einen Ordner zeigt (dort entstehen Erweiterungen aus der Vorlage „Neue Erweiterung“
+ * unter `.minimap/extensions/<id>/`).
  */
 import { extensionDevelopment } from '../../../shared/contract/extension-development'
 import type { Disposable } from '../../ports/disposable'
@@ -20,8 +21,7 @@ export function routeExtensionDevelopment(
   const development = () => extensions.development
   return router.area(extensionDevelopment, {
     state: (_input, sender) => {
-      const environment = registry.environmentOf(sender)?.path
-      const here = !!environment && development().covers(environment, '.minimap', 'extensions')
+      const here = !!registry.environmentOf(sender)
       return { ...development().state(), here }
     },
     setOn: ({ on }) => development().setOn(on),

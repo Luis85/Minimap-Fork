@@ -1,7 +1,7 @@
 /**
  * Abschnitt „Entwicklung“ der Liste der Erweiterungen (erweiterungen/13, Abnahme 06): Schalter, Entwicklungsordner
- * mit „Wählen…“, „Neu laden“ nur an Erweiterungen im Entwicklungsordner (Q36), und „Neue Erweiterung…“ mit Kennung,
- * nur wenn der Ordner des Fensters im Entwicklungsordner liegt.
+ * mit „Wählen…“ (der Ordner einer Erweiterung), „Neu laden“ nur an der Erweiterung im Entwicklungsordner (Q36), und
+ * „Neue Erweiterung…“ mit Kennung im Fenster eines Ordners, auch ohne gewählten Ordner.
  */
 import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
@@ -42,14 +42,25 @@ describe('Entwicklung (erweiterungen/13)', () => {
     wrapper.unmount()
   })
 
-  it('„Neue Erweiterung…“ nur, wenn der Ordner des Fensters im Entwicklungsordner liegt; mit Kennung', async () => {
-    const elsewhere = list({ developer: true, developerFolder: '/home/ada/code/kosten', here: false })
-    expect(elsewhere.get('[data-origin="developer"] .not-here').text()).toBe(
-      'Dieser Ordner liegt nicht im Entwicklungsordner.'
+  it('der Ordner ist der einer Erweiterung: ein leiser Hinweis sagt, dass nur sie ohne Frage lädt', () => {
+    const wrapper = list({ developer: true, developerFolder: '/home/ada/code/kosten/.minimap/extensions/kosten' })
+    expect(wrapper.get('[data-origin="developer"] .folder .field-hint').text()).toBe(
+      'Nur die Erweiterung in diesem Ordner lädt ohne Vertrauensfrage.'
     )
-    expect(elsewhere.find('input[name="extension-id"]').exists()).toBe(false)
-    elsewhere.unmount()
-    const wrapper = list({ developer: true, developerFolder: '/home/ada/code/kosten', here: true })
+    wrapper.unmount()
+  })
+
+  it('„Neue Erweiterung…“ im Fenster eines Ordners, auch ohne Entwicklungsordner; mit Kennung', async () => {
+    const startPage = list({ developer: true, here: false })
+    expect(startPage.get('[data-origin="developer"] .not-here').text()).toBe(
+      'Neue Erweiterungen entstehen im Fenster eines Ordners.'
+    )
+    expect(startPage.find('input[name="extension-id"]').exists()).toBe(false)
+    startPage.unmount()
+    const off = list({ developer: false, here: true })
+    expect(off.find('input[name="extension-id"]').exists()).toBe(false)
+    off.unmount()
+    const wrapper = list({ developer: true, here: true })
     const start = wrapper.get('.new-extension button')
     expect(start.attributes('disabled')).toBeDefined()
     await wrapper.get('input[name="extension-id"]').setValue('Kein Name')

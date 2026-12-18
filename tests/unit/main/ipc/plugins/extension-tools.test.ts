@@ -12,6 +12,8 @@ import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 
 const environment = absolutePath('/projekt')
+/** Der Entwicklungsordner: genau der Ordner der einen Erweiterung (erweiterungen/13). */
+const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
 const extensionFolder = '/projekt/.minimap/extensions/zaehler'
 
 const manifest = {
@@ -132,14 +134,18 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
 
 describe('Fragen an das Gateway (erweiterungen/17)', () => {
   it('ein unbekanntes Token oder eine kaputte Frage bekommt nichts', async () => {
-    const { tools, ask } = setup({ development: environment })
+    const { tools, ask } = setup({ development: zaehler })
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await ask({ token: 'fremd', op: 'status' })).toEqual({ reason: 'not-granted' })
     expect(await ask({ op: 'trust' })).toEqual({ reason: 'invalid-input' })
   })
 
-  it('Status und Neuladen nur im Entwicklungsordner', async () => {
-    const { tools, ask, refresh } = setup({ development: absolutePath('/anderswo') })
+  it.each([
+    ['anderswo', absolutePath('/anderswo')],
+    ['der Ordner der Umgebung', environment],
+    ['der Ordner aller Erweiterungen', absolutePath('/projekt/.minimap/extensions')]
+  ])('Status und Neuladen nur, wenn der Entwicklungsordner genau ihr Ordner ist, nicht %s', async (_, development) => {
+    const { tools, ask, refresh } = setup({ development })
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await ask({ token: 'token-1', op: 'status' })).toEqual({ reason: 'not-development-folder' })
     expect(await ask({ token: 'token-1', op: 'reload' })).toEqual({ reason: 'not-development-folder' })
@@ -148,7 +154,7 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
 
   it('Status als Wort aus der Liste der App, mit Grund der Aufsicht', async () => {
     const { tools, ask, list } = setup({
-      development: environment,
+      development: zaehler,
       listed: [
         { id: 'zaehler', place: 'folder', state: { kind: 'untrusted', change: 'changed' } },
         { id: 'zaehler', place: 'user', state: { kind: 'ready' } }
@@ -164,7 +170,7 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
 
   it('eine abgestürzte Erweiterung steht als fehlgeschlagen mit Grund; eine fehlende als not-found', async () => {
     const crashed = setup({
-      development: absolutePath('/daten'),
+      development: absolutePath('/daten/extensions/kaputt'),
       listed: [{ id: 'kaputt', place: 'user', state: { kind: 'ready' } }]
     })
     await crashed.tools.start(environment, { id: 'kaputt', place: 'user' })
@@ -172,13 +178,13 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
       ok: true,
       result: { id: 'kaputt', place: 'user', state: { kind: 'failed', reason: 'crashed' } }
     })
-    const absent = setup({ development: environment, listed: [] })
+    const absent = setup({ development: zaehler, listed: [] })
     await absent.tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await absent.ask({ token: 'token-1', op: 'status' })).toEqual({ reason: 'not-found' })
   })
 
   it('Neuladen liest die Liste neu, gleicht den Erweiterungs-Host ab und sagt es den Fenstern (erweiterungen/13)', async () => {
-    const { tools, ask, list, refresh, reloaded } = setup({ development: environment })
+    const { tools, ask, list, refresh, reloaded } = setup({ development: zaehler })
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     expect(await ask({ token: 'token-1', op: 'reload' })).toMatchObject({ ok: true, result: { id: 'zaehler' } })
     expect(list).toHaveBeenCalled()

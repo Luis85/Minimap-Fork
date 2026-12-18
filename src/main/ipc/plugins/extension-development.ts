@@ -2,24 +2,30 @@
  * Der Entwicklermodus der Nutzer-Erweiterungen (erweiterungen/13, Q25, Q36): ein Schalter und ein Entwicklungsordner,
  * gespeichert in `userData/extension-development.json`.
  *
- * Der Ordner ist eng gefasst, weil er zwei Dinge freischaltet: Erweiterungen darin laden ohne Vertrauensfrage (der Hash
- * ändert sich nach jedem Bau, `user-extensions.ts`), und die Werkzeuge „extensions“ dürfen für sie `reload` und
- * `status` (erweiterungen/17). Darum:
+ * Der Ordner ist eng gefasst, weil er zwei Dinge freischaltet: Die Erweiterung darin lädt ohne Vertrauensfrage (der
+ * Hash ändert sich nach jedem Bau, `user-extensions.ts`), und die Werkzeuge „extensions“ dürfen für sie `reload` und
+ * `status` (erweiterungen/17). Darum (Nutzerentscheidung „Nur Erweiterungsordner“):
  *
+ * - Er ist genau der Ordner **einer** Erweiterung: `<ordner>/.minimap/extensions/<id>` oder
+ *   `userData/extensions/<id>`, mit `extension.json` darin. Ein Ordner mit mehreren Repos (etwa `~/code`) oder
+ *   mehreren Erweiterungen hebt nichts auf; die Wahl ist dann `not-extension-folder`. `covers` vergleicht auf
+ *   Gleichheit, nie „liegt darin“.
  * - Er gilt nur, solange der Modus an ist (`folder`, `covers`).
- * - Er kommt nur aus der Wahl des Nutzers im Ordnerdialog (Route `user-extensions.choose-development-folder`, nur
- *   für Fenster); kein Pfad kommt über den Vertrag, und Werkzeuge oder der Erweiterungs-Host erreichen ihn nicht.
- * - Wurzel, Benutzerordner und jeder Ordner, der den Benutzerordner enthält, sind zu weit (`too-broad`).
+ * - Er kommt nur aus der Wahl des Nutzers im Ordnerdialog (Route `extension-development.choose-folder`, nur für
+ *   Fenster); kein Pfad kommt über den Vertrag, und Werkzeuge oder der Erweiterungs-Host erreichen ihn nicht.
  *
- * Was nicht lesbar ist, gilt als aus; Scheitern beim Speichern ist ein Grund, kein Wurf.
+ * Was nicht lesbar ist, gilt als aus; ein gespeicherter Ordner anderer Form (etwa von früher `~/code`) gilt nicht.
+ * Scheitern beim Speichern ist ein Grund, kein Wurf.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
 import { environment as folderSchema } from '../../../shared/contract/events/define'
 import type { Refused } from '../../../shared/file-problem'
-import { containsPath, type PathPlatform } from '../../../shared/path-containment'
+import { containsPath, samePath, type PathPlatform } from '../../../shared/path-containment'
+import { CLI_NAME } from '../../../shared/plugins/define'
 import { pathRulesFor } from '../../git'
 import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SaveResult } from './extension-trust'
 
 /** Der Stand: Modus an oder aus, der gewählte Ordner auch, wenn der Modus aus ist. */
@@ -28,37 +34,50 @@ interface DevelopmentState {
   readonly folder?: AbsolutePath
 }
 
-/** Der gewählte Ordner, oder warum nicht: zu weit oder nicht gespeichert. */
-type ChooseFolderResult = { folder: AbsolutePath } | Refused<'too-broad' | 'failed'>
+/** Der gewählte Ordner, oder warum nicht: kein Ordner einer Erweiterung oder nicht gespeichert. */
+type ChooseFolderResult = { folder: AbsolutePath } | Refused<'not-extension-folder' | 'failed'>
 
 export interface ExtensionDevelopment {
   state(): DevelopmentState
   /** Der Entwicklungsordner, nur solange der Modus an ist. */
   folder(): AbsolutePath | undefined
   /**
-   * Ob der Ordner einer Erweiterung im Entwicklungsordner liegt, solange der Modus an ist. Die Teile setzt es mit den
-   * Regeln von `platform` zusammen, nicht mit denen des Rechners.
+   * Ob der Ordner einer Erweiterung der Entwicklungsordner ist, solange der Modus an ist: gleich, nicht darin. Die
+   * Teile setzt es mit den Regeln von `platform` zusammen, nicht mit denen des Rechners.
    */
   covers(folder: string, ...parts: string[]): boolean
   setOn(on: boolean): SaveResult
-  /** Nimmt die Wahl aus dem Ordnerdialog als Entwicklungsordner. */
-  choose(path: string): ChooseFolderResult
+  /** Nimmt die Wahl aus dem Ordnerdialog als Entwicklungsordner, wenn sie der Ordner einer Erweiterung ist. */
+  choose(path: string): Promise<ChooseFolderResult>
 }
 
 interface Options {
   data: Pick<AppData, 'read' | 'setKey'>
-  /** Der Benutzerordner: Er und alles darüber ist zu weit. */
-  home: string
+  /** Liest `extension.json` im gewählten Ordner (wie der Lader, mit dem Ordner als Umgebung). */
+  files: Pick<EnvironmentFiles, 'readText'>
+  /** `userData/extensions`: Ordner der Erweiterungen der Nutzerdaten. */
+  userFolder: AbsolutePath
   platform: PathPlatform
 }
 
 const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(folderSchema) })
 
-export function createExtensionDevelopment({ data, home, platform }: Options): ExtensionDevelopment {
+/** So groß darf `extension.json` sein (wie im Lader). */
+const MANIFEST_BYTES = 256_000
+
+export function createExtensionDevelopment({ data, files, userFolder, platform }: Options): ExtensionDevelopment {
   const rules = pathRulesFor(platform)
-  /** Zu weit: kein absoluter Pfad, die Wurzel eines Laufwerks oder ein Ordner, der den Benutzerordner enthält. */
-  const tooBroad = (path: string): boolean =>
-    !containsPath(path, path, platform) || rules.parse(path).root === path || containsPath(path, home, platform)
+  /**
+   * Hat der Pfad die Form des Ordners einer Erweiterung? Absolut, sein Name eine Kennung, sein Ordner
+   * `.minimap/extensions` eines Ordners oder `userData/extensions`. Ohne Dateisystem.
+   */
+  function extensionShaped(path: string): boolean {
+    if (!containsPath(path, path, platform) || !CLI_NAME.test(rules.basename(path))) return false
+    const parent = rules.dirname(path)
+    if (samePath(parent, userFolder, platform)) return true
+    const named = (at: string, name: string) => rules.basename(at).toLowerCase() === name
+    return named(parent, 'extensions') && named(rules.dirname(parent), '.minimap')
+  }
 
   function state(): DevelopmentState {
     let read: unknown
@@ -71,7 +90,7 @@ export function createExtensionDevelopment({ data, home, platform }: Options): E
     const parsed = v.safeParse(stored, read)
     if (!parsed.success) return { on: false }
     const { on, folder } = parsed.output
-    return folder !== undefined && !tooBroad(folder) ? { on, folder } : { on }
+    return folder !== undefined && extensionShaped(folder) ? { on, folder } : { on }
   }
 
   function save(next: DevelopmentState): SaveResult {
@@ -94,13 +113,17 @@ export function createExtensionDevelopment({ data, home, platform }: Options): E
     folder,
     covers(path, ...parts) {
       const root = folder()
-      return root !== undefined && containsPath(root, rules.join(path, ...parts), platform)
+      return root !== undefined && samePath(root, rules.join(path, ...parts), platform)
     },
     setOn: (on) => save({ ...state(), on }),
-    choose(path) {
+    async choose(path) {
       const read = v.safeParse(folderSchema, path)
-      if (!read.success || tooBroad(read.output)) return { reason: 'too-broad' }
+      if (!read.success || !extensionShaped(read.output)) return { reason: 'not-extension-folder' }
       const chosen = read.output
+      const manifest = await files.readText(chosen, childEntry(ROOT_ENTRY, 'extension.json'), {
+        maxBytes: MANIFEST_BYTES
+      })
+      if ('reason' in manifest) return { reason: 'not-extension-folder' }
       const saved = save({ ...state(), folder: chosen })
       return 'saved' in saved ? { folder: chosen } : saved
     }

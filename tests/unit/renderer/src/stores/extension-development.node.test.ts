@@ -1,6 +1,6 @@
 /**
  * Der Entwicklermodus im Fenster (erweiterungen/13, Q25, Q36): Schalter und Ordnerwahl gehen an den Hauptprozess; ein
- * zu weiter Ordner oder ein Fehler steht als leiser Hinweis. „Neue Erweiterung…“ öffnet den Dialog „Neue Session“ mit
+ * Ordner, der nicht der einer Erweiterung ist, oder ein Fehler steht als leiser Hinweis. „Neue Erweiterung…“ öffnet den Dialog „Neue Session“ mit
  * der Vorlage: Name, erste Nachricht und `extension: { id, place: 'folder' }`, also mit dem Werkzeugsatz „extensions“.
  */
 import { flushPromises } from '@vue/test-utils'
@@ -38,21 +38,21 @@ describe('Entwicklermodus im Fenster (erweiterungen/13)', () => {
     expect(store.state.on).toBe(true)
   })
 
-  it('der gewählte Ordner steht danach da; ein zu weiter ist ein leiser Hinweis, Abbrechen nichts', async () => {
+  it('der gewählte Ordner steht danach da; einer ohne Erweiterung ist ein leiser Hinweis, Abbrechen nichts', async () => {
     const store = useExtensionDevelopmentStore()
     const notices = useNoticesStore()
     api.answer(contract.extensionDevelopment.chooseFolder, () => ({ reason: 'cancelled' }))
     await store.chooseFolder()
     expect(notices.notice).toBeUndefined()
-    api.answer(contract.extensionDevelopment.chooseFolder, () => ({ reason: 'too-broad' }))
+    api.answer(contract.extensionDevelopment.chooseFolder, () => ({ reason: 'not-extension-folder' }))
     await store.chooseFolder()
-    expect(notices.notice?.text).toBe(m().extensions.developer.tooBroad)
+    expect(notices.notice?.text).toBe(m().extensions.developer.notExtensionFolder)
     api.answer(contract.extensionDevelopment.chooseFolder, () => {
-      state = { ...state, folder: '/home/ada/code/kosten' }
-      return { folder: '/home/ada/code/kosten' }
+      state = { ...state, folder: '/home/ada/code/kosten/.minimap/extensions/kosten' }
+      return { folder: '/home/ada/code/kosten/.minimap/extensions/kosten' }
     })
     await store.chooseFolder()
-    expect(store.state.folder).toBe('/home/ada/code/kosten')
+    expect(store.state.folder).toBe('/home/ada/code/kosten/.minimap/extensions/kosten')
   })
 
   it('„Neue Erweiterung…“ öffnet „Neue Session“ mit der Vorlage und dem Werkzeugsatz für genau diese Erweiterung', async () => {
