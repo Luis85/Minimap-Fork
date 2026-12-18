@@ -101,6 +101,13 @@ it('öffnet gespeicherte Stände und behält Feedback nach einem Fehler je Versi
   expect(rows()[1]!.attributes('aria-current')).toBe('true')
 })
 
+it('verknüpft einen älteren Stand ohne Designsystem beim Öffnen mit keinem, nicht mit dem Standard', async () => {
+  const { api, rows } = await setup([first])
+  await rows()[0]!.trigger('click')
+  await flushPromises()
+  expect(api.studio.create).toHaveBeenCalledWith(expect.objectContaining({ designSystem: null }))
+})
+
 it('bricht beide Aufträge ab und verwirft verspätete Ergebnisse', async () => {
   const { api, submit, click, input, wrapper, rows } = await setup()
   let finish!: (result: IdeaVersion) => void
