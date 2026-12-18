@@ -59,13 +59,15 @@ Run each one that applies:
 | What changed | Command |
 | --- | --- |
 | while working | `npx vitest run <path>`, then `npm run check:fast` |
-| before moving a ticket to review | `npm run check` and `npm run quality:change` |
+| before moving a ticket to review | `npm run check:fast`, `npm run quality:change` and `node tests/e2e/run.mjs --affected` (after `npm run build:e2e`; without hits the core), then push to the (draft) pull request: its green `CI grün` counts; `npm run check` locally only on request or without CI |
 | anything under `tests/e2e/` or a journey's path through the app | `MINIMAP_E2E_GREP='<Job> › <Use Case>' npm run test:e2e -- --stage=fake` (whole use case in one profile) |
 | PTY adapter, ConPTY, the packaged app | `npm run test:pty`, `npm run check:full` (only on request) |
 
 Measure free memory and cores before running heavy work side by side. One `check` or E2E run needs about 4 GB and 4 cores (`AGENTS.md`, "Resource budget"; `MINIMAP_TEST_WORKERS` limits Vitest).
 
-Done when: every command that applies passed. A failing run goes into the ticket under `## Comments` with its output.
+Done when: every command that applies passed. A failing run goes into the ticket under `## Comments` with its output (for CI: the link to the run, the failing job and its error lines).
+
+CI per push to a pull request (`checks.yml`, ADR 0023): a draft runs everything on Linux, its E2E only the fake specs the diff touches (`scripts/quality/e2e-auswahl.mjs`, the core without hits); a ready one the whole suite with `real`, `sprache`, `englisch`, the package, macOS and Windows.
 
 Flaky E2E cases: `retries` stays 0. The nightly flake run (`.github/workflows/flakes.yml`) writes a flake list per case. A case that fails at least twice in ten runs on its system gets a cause ticket and goes into `test.fixme` with the ticket number (`<area>/<NN>`) in the comment right above it (ESLint rule `e2e/fixme-with-ticket`). The ticket takes it out again once the cause is fixed. Details: `docs/electron-testing.md`, "Flakes und Quarantäne".
 

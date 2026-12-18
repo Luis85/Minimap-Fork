@@ -98,11 +98,19 @@ const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
 
-/** Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe ohne eigene Auswahl), sonst `undefined`. */
+/**
+ * Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe), sonst `undefined`. Mit `--files`, `--kern` oder
+ * `--affected` teilt er nur deren Dateien (testing/104: Entwürfe in der CI). Ein leerer Teil endet grün, bevor
+ * Playwright listet: Die Fallliste verlangt sonst mindestens einen Fall (scripts/lib/e2e-expected.mjs).
+ */
 async function timedShardFiles() {
-  if (!shardParts || !(only === 'fake' || screenshots) || affected || e2eFiles(process.argv)) return undefined
+  if (!shardParts || !(only === 'fake' || screenshots)) return undefined
   const timed = await timedSpecs()
-  const chosen = timed && timedShard(timed.specs, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
+  const filters = (affected ? affected.filters : e2eFiles(process.argv))?.map((filter) => new RegExp(filter))
+  const pool = filters
+    ? timed?.specs.filter((spec) => filters.some((filter) => filter.test(`/e2e/${spec}`)))
+    : timed?.specs
+  const chosen = timed && pool && timedShard(pool, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
   if (!chosen) return undefined
   if (!chosen.length) {
     console.log(`--shard=${shard}: Weniger Spec-Dateien als Teile, dieser Teil bleibt leer.`)
@@ -112,7 +120,7 @@ async function timedShardFiles() {
   return chosen
 }
 const timedFiles = await timedShardFiles()
-const files = affected ? affected.filters : timedFiles ? fileFilters(timedFiles) : e2eFiles(process.argv)
+const files = timedFiles ? fileFilters(timedFiles) : affected ? affected.filters : e2eFiles(process.argv)
 // Ein Teil nach Zeit hat seine Dateien schon; Playwright teilt dann nicht noch einmal.
 const playwrightShard = timedFiles ? undefined : shard
 const firstStageOnly = files !== undefined || affected !== undefined
