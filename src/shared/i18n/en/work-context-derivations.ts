@@ -23,7 +23,8 @@ export const workContextDerivations: Messages['workContextDerivations'] = {
   },
   creators: { minimap: 'Minimap', user: 'User', agent: (agent: string) => agent },
   purposes: { read: 'Read', export: 'Export' },
-  source: (revision: number, sections: number) => `V${revision} · ${sections === 1 ? '1 section' : `${sections} sections`}`,
+  source: (revision: number, sections: number) =>
+    `V${revision} · ${sections === 1 ? '1 section' : `${sections} sections`}`,
   recreate: 'Recreate',
   redact: 'Redact',
   saveRedacted: 'Save redacted',

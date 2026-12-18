@@ -57,8 +57,9 @@ describe('Quellen vor der Ableitung filtern (D36, ADR 0029)', () => {
   })
 
   it('lässt ohne gültige Freigabe und bei ungeklärter Identität nichts durch', () => {
-    expect(derivationInputs(sections, state([right('goal', 'read')], 3), { recipient: agent, purpose: 'read', at: 5 }))
-      .toMatchObject({ admitted: [] })
+    expect(
+      derivationInputs(sections, state([right('goal', 'read')], 3), { recipient: agent, purpose: 'read', at: 5 })
+    ).toMatchObject({ admitted: [] })
     const unclear = { kind: 'unclear', cause: 'sub-agent' } as const
     expect(derivationInputs(sections, open, { recipient: unclear, purpose: 'read', at: 5 }).admitted).toEqual([])
   })
@@ -99,7 +100,13 @@ const doc = (patch: Partial<Derivation> = {}): Derivation => ({
   contextId,
   kind: 'overview',
   text: 'Überblick',
-  origin: { sources: [basis(['goal', 'decisions'])], creator: { kind: 'minimap' }, recipient: agent, purpose: 'read', at: 4 },
+  origin: {
+    sources: [basis(['goal', 'decisions'])],
+    creator: { kind: 'minimap' },
+    recipient: agent,
+    purpose: 'read',
+    at: 4
+  },
   created: 4,
   ...patch
 })
@@ -150,7 +157,10 @@ describe('Rechteentzug sperrt die Ableitung (D25, D36, D37)', () => {
     const own = facts(open, basis(['notes']).digest)
     expect(derivationStatus(mine, own).state).toBe('current')
     expect(useDerivation(mine, own, { recipient: user, purpose: 'read' })).toMatchObject({ kind: 'usable' })
-    expect(useDerivation(mine, own, { recipient: agent, purpose: 'read' })).toEqual({ kind: 'locked', cause: 'private' })
+    expect(useDerivation(mine, own, { recipient: agent, purpose: 'read' })).toEqual({
+      kind: 'locked',
+      cause: 'private'
+    })
     expect(useDerivation(mine, own, { recipient: user, purpose: 'export' })).toEqual({
       kind: 'locked',
       cause: 'private'

@@ -48,6 +48,15 @@ import {
   unlinkSource
 } from './work-context-sources'
 import { reserveSources, settleSources } from './work-context-source-uses'
+import {
+  derivationMaterial,
+  derivations,
+  derivationUse,
+  discardDerivation,
+  recordDerivation,
+  redact,
+  releaseDerivation
+} from './work-context-derivations'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -133,7 +142,14 @@ const handlers: Handlers = {
   'revoke-source': revokeSource,
   'prepare-source': prepareSource,
   'reserve-sources': reserveSources,
-  'settle-sources': settleSources
+  'settle-sources': settleSources,
+  derivations,
+  'derivation-material': derivationMaterial,
+  'record-derivation': recordDerivation,
+  redact,
+  'release-derivation': releaseDerivation,
+  'use-derivation': derivationUse,
+  'discard-derivation': discardDerivation
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

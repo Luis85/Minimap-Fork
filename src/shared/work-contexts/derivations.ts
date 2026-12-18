@@ -12,10 +12,18 @@
  * genau dieses Texts und ändert kein Quellrecht.
  */
 import * as v from 'valibot'
-import { allowed, checkAccess, recipientSchema, type AccessState, type Denied, type Recipient } from './access'
+import {
+  ACCESS_REASONS,
+  allowed,
+  checkAccess,
+  recipientSchema,
+  type AccessState,
+  type Denied,
+  type Recipient
+} from './access'
 import { textDigest } from './base-context'
 import { idSchema, revisionSchema } from './model'
-import type { SourceSection } from './sources'
+import { sourceSectionSchema, type SourceSection } from './sources'
 import type { SectionKind } from './templates'
 
 const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -84,8 +92,8 @@ export const derivationSchema = v.object({
 export type Derivation = v.InferOutput<typeof derivationSchema>
 
 /** Warum eine Ableitung gesperrt ist: ein Grund der zentralen Prüfung oder eine fehlende Quelle. */
-const LOCK_CAUSES = ['source-missing'] as const
-type LockCause = Denied['cause'] | (typeof LOCK_CAUSES)[number]
+const lockCauseSchema = v.picklist([...ACCESS_REASONS, 'source-missing'])
+type LockCause = Denied['cause'] | 'source-missing'
 
 /** Der Zustand als geschlossene Menge; `stale` kennzeichnet zusätzlich geänderte Quellen. */
 export const DERIVATION_STATES = ['current', 'stale', 'locked', 'unclear', 'released'] as const
@@ -102,10 +110,19 @@ export const derivationViewSchema = v.object({
   status: v.object({
     state: v.picklist(DERIVATION_STATES),
     stale: v.boolean(),
-    cause: v.optional(v.string())
+    cause: v.optional(lockCauseSchema)
   })
 })
 export type DerivationView = v.InferOutput<typeof derivationViewSchema>
+
+/** Was ein Ersteller bekommt: nur die gefilterten Abschnitte einer Fassung und ihre Herkunft. */
+export const derivationMaterialSchema = v.object({
+  title: v.string(),
+  revision: revisionSchema,
+  sections: v.array(sourceSectionSchema),
+  basis: derivationSourceSchema
+})
+export type DerivationMaterial = v.InferOutput<typeof derivationMaterialSchema>
 
 /** Was eine Quelle heute ist: Fassung, Prüfsumme derselben Abschnitte heute und ihre Rechte. */
 export interface SourceToday {
@@ -221,10 +238,12 @@ export function derivationStatus(doc: Derivation, facts: DerivationFacts): Deriv
 }
 
 /** Was eine Verwendung erhält: den Text mit Kennzeichen, eine Sperre mit Grund oder unklare Herkunft. */
-export type DerivationUse =
-  | { kind: 'usable'; text: string; stale: boolean }
-  | { kind: 'locked'; cause: LockCause }
-  | { kind: 'unclear' }
+export const derivationUseSchema = v.variant('kind', [
+  v.object({ kind: v.literal('usable'), text: v.string(), stale: v.boolean() }),
+  v.object({ kind: v.literal('locked'), cause: lockCauseSchema }),
+  v.object({ kind: v.literal('unclear') })
+])
+export type DerivationUse = v.InferOutput<typeof derivationUseSchema>
 
 /**
  * Die Prüfung unmittelbar vor jeder Verwendung. Unklare Herkunft gibt nichts automatisch weiter; nur

@@ -22,7 +22,8 @@ export const workContextDerivations = {
   creators: { minimap: 'Minimap', user: 'Nutzer', agent: (agent: string) => agent },
   purposes: { read: 'Lesen', export: 'Export' },
   /** Quelle, Fassung und Zahl der Abschnitte je Quelle. */
-  source: (revision: number, sections: number) => `V${revision} · ${sections === 1 ? '1 Abschnitt' : `${sections} Abschnitte`}`,
+  source: (revision: number, sections: number) =>
+    `V${revision} · ${sections === 1 ? '1 Abschnitt' : `${sections} Abschnitte`}`,
   recreate: 'Neu erstellen',
   redact: 'Redigieren',
   saveRedacted: 'Redigiert sichern',
