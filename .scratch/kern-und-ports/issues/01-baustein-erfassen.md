@@ -20,3 +20,4 @@
 ## Comments
 
 - 2026-12-18: erfasst auf Stand `6b987b634` (`main`). PR #49 (`feature/erweiterungen`, `45972c53d`) ist nur unter „Laufende Änderungen“ berücksichtigt.
+- 2026-12-18: Karte auf den gemergten Stand `94b02eb4a` nachgeführt: Abschnitt „Was PR #49 gebracht hat“, Zeilenangaben unter „Schulden und Reibung“ geprüft; kein Befund ist durch PR #49 erledigt.

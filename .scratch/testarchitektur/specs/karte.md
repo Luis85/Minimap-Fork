@@ -1,6 +1,6 @@
 # Karte: Testarchitektur und Leitplanken
 
-Stand: `origin/main` 6b987b634, erfasst am 2026-12-18. Beschreibt main; PR #49 steht unter „Laufende Änderungen“.
+Stand: `origin/main` 6b987b634, erfasst am 2026-12-18. Die Teile zu PR #49, „Aufbau“ und die Verweise unter „Schulden und Reibung“ sind auf den gemergten Stand `94b02eb4a` nachgeführt; Kennzahlen und Tickets bleiben beim Stand `6b987b634`.
 
 ## Verantwortung
 
@@ -23,10 +23,10 @@ Nicht hier: was ein Test inhaltlich prüft (das gehört zum Baustein des geprüf
 | Unit-Tests | `tests/unit/` | Spiegel von `src/` (`main/`, `shared/`, `renderer/`, `preload/`) und `scripts/` (flach unter `tests/unit/scripts/`). |
 | Testhilfen der Oberfläche | `tests/unit/*.ts` | `mount.ts`, `fake-api.ts`, `api-module.ts`, `builders.ts`, `fake-window.ts`, `setup-dom.ts`, `setup-renderer-node.ts` und weitere (16 Dateien). |
 | Fakes der Ports | `tests/fakes/` | Ersatzteile je Port (`memory-files.ts`, `pty.ts`, `platform.ts` …) und `sid`/`sids` für Session-IDs. |
-| Gemeinsame Hilfen | `tests/support/` | `route-harness.ts` (Routen auf dem echten Router), `fake-transport.ts`, `contract-manifest.ts`, `skip.ts`. |
-| Konformitätssuiten | `tests/files/`, `tests/file-watcher/`, `tests/pty/`, `tests/agent-providers/` | Eine Suite je Port, die Adapter und Fake gleichermaßen bestehen. |
+| Gemeinsame Hilfen | `tests/support/` | `route-harness.ts` (Routen auf dem echten Router), `fake-transport.ts`, `event-catalog.ts` (Katalog der Ereignisse für `docs/ereignisse.md`), `ribbon-probe.ts`, `extension-tools-server.ts`, `skip.ts`. |
+| Konformitätssuiten | `tests/files/`, `tests/file-watcher/`, `tests/pty/`, `tests/agent-providers/`, `tests/connection/`, `tests/connection-ipc/`, `tests/event-journal/`, `tests/event-sink/` | Eine Suite je Port, die Adapter und Fake gleichermaßen bestehen. |
 | Nachgebautes `claude` | `tests/fake-claude/` | Programm für E2E und Tests, die `claude` starten. |
-| Lint-Tests | `tests/lint/` | 40 Testdateien: jede hält eine Regel aus ESLint, fallow oder dem Quelltext fest; `proben.ts` und `ohne-typen.ts` als Hilfen. |
+| Lint-Tests | `tests/lint/` | 40 Testdateien: jede hält eine Regel aus ESLint, fallow oder dem Quelltext fest; `proben.ts`, `ohne-typen.ts` und `quellen.ts` (liest `src/` einmal je Worker) als Hilfen. |
 | E2E | `tests/e2e/` | Läufer `run.mjs`/`parallel.mjs`, Stufen (`jobs/` als Journeys nach Jobs, `eigenschaften/`, `real/`, `sprache/`, `messen/`), Treiber `support/driver.mjs` und Geschirr `support/harness.mjs`, E2E-Build unter `build/`, Zeiten `timings.json`. |
 | Rauchtest im Browser | `tests/web/` | Oberfläche mit Beispieldaten in Chromium und WebKit (`*.web.mjs`, Playwright). |
 | Fixtures | `fixtures/` | Sprachneutrale Daten je Bereich. |
@@ -137,26 +137,26 @@ npm run test:e2e
 
 ## Regeln und Leitplanken
 
-Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` („Richtung → Werkzeug“, Zeilen 125–170). Die für diesen Baustein eigenen:
+Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` („Richtung → Werkzeug“, Zeilen 139–182). Die für diesen Baustein eigenen:
 
 | Invariante | Werkzeug | Beleg |
 | --- | --- | --- |
-| Jede Regel hat genau ein Werkzeug: fallow für Richtungen, ESLint für Modul- und Aufruflisten | Absprache, `architecture/107` | `docs/architecture.md:127` |
+| Jede Regel hat genau ein Werkzeug: fallow für Richtungen, ESLint für Modul- und Aufruflisten | Absprache, `architecture/107` | `docs/architecture.md:141` |
 | Unit-Tests liegen unter `tests/unit/` und erben die Richtungen ihres Ordners | fallow (Spiegelzonen) | `tests/lint/richtungen.test.ts`, `tests/lint/fixtures-ort.test.ts` |
-| Kein vergessenes `.only` | Vitest `allowOnly: false` | `vitest.config.ts:81` |
-| Unit-Test höchstens 5 s, Hook 10 s; `node-io` 15/20 s | Vitest | `vitest.config.ts:85-86`, `:113-114` |
+| Kein vergessenes `.only` | Vitest `allowOnly: false` | `vitest.config.ts:88` |
+| Unit-Test höchstens 5 s, Hook 10 s; `node-io` 15/20 s | Vitest | `vitest.config.ts:92-93`, `:120-121` |
 | Tests der Oberfläche ersetzen `app/api` nicht mit `vi.mock` | ESLint `allowedCalls.fakeApiMock` | `tests/lint/fake-api-ohne-mock.test.ts` |
 | Keine neue `.ssr.test.ts` (Ratsche 31) | Lint-Test | `tests/lint/ssr-tests-fallen-nur.test.ts` |
 | Journeys finden über Rolle oder sichtbaren Text | ESLint `e2e/named-selectors` | `tests/lint/e2e-selektoren.test.ts` |
 | `test.fixme` nur mit Ticketnummer | ESLint `e2e/fixme-with-ticket` | `tests/lint/e2e-fixme.test.ts` |
 | Journeys und Eigenschaften fragen das System nicht ab | ESLint `e2e/no-platform-checks` | `tests/lint/e2e-plattform.test.ts` |
-| E2E-Fälle greifen nur über den Treiber in den Hauptprozess | ESLint (`harnessRestriction`, `eslint.config.js:616`) | kein Lint-Test (`docs/architecture.md:155`) |
-| Höchstens 400 Codezeilen je Datei unter `src/`, 450 unter `tests/` | ESLint `max-lines` | `eslint.config.js:669-675` |
-| Kein toter Code, kein Zyklus, keine Grenzverletzung, kein Duplikat, keine Funktion über Komplexität 20/15 oder CRAP 30 | fallow, blockierend (`MAX_HEALTH_FINDINGS = 0`) | `scripts/quality/quality.mjs:43`, `.fallowrc.jsonc:110-115` |
-| Coverage `src/shared` ≥ 85 % Anweisungen, 80 % Zweige; `src/main/ports` ≥ 85 % | Vitest `thresholds` | `vitest.config.ts:218-221` |
+| E2E-Fälle greifen nur über den Treiber in den Hauptprozess | ESLint (`harnessRestriction`, `eslint.config.js:628`) | kein Lint-Test (`docs/architecture.md:173`) |
+| Höchstens 400 Codezeilen je Datei unter `src/`, 450 unter `tests/` | ESLint `max-lines` | `eslint.config.js:683-689` |
+| Kein toter Code, kein Zyklus, keine Grenzverletzung, kein Duplikat, keine Funktion über Komplexität 20/15 oder CRAP 30 | fallow, blockierend (`MAX_HEALTH_FINDINGS = 0`) | `scripts/quality/quality.mjs:43`, `.fallowrc.jsonc:113-118` |
+| Coverage `src/shared` ≥ 85 % Anweisungen, 80 % Zweige; `src/main/ports` ≥ 85 % | Vitest `thresholds` | `vitest.config.ts:231-233` |
 | Einstieg der Oberfläche unter dem Budget, ohne `@xyflow/vue` und `shiki` | `npm run budget` | `tests/unit/scripts/entry-budget.test.ts` |
 | Unterdrückungen nur in `eslint-suppressions.json`, zählen je Datei | ESLint-Ratsche | `tests/lint/unterdrueckungen.test.ts` |
-| Was main schickt, passt zum Vertrag | `checkOutgoing` | wirft in Vitest, lässt die E2E-Stufe scheitern (`docs/architecture.md:223`) |
+| Was main schickt, passt zum Vertrag | `checkOutgoing` | wirft in Vitest, lässt die E2E-Stufe scheitern (`docs/architecture.md:241`) |
 | Retries bleiben 0; Flakes gehen in die Quarantäne | Absprache, `flakes.yml` | `docs/electron-testing.md` („Flakes und Quarantäne“) |
 | Workflows sind geprüft | Unit-Tests | `tests/unit/scripts/ci-workflows.test.ts`, `flakes-workflow.test.ts`, `pakete-workflow.test.ts` |
 
@@ -167,7 +167,7 @@ Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` (
 - Neuer Port mit Fake und Konformitätssuite: [docs/howto/port-mit-adapter.md](../../../docs/howto/port-mit-adapter.md).
 - Neue Claude-Version, neue Fixtures: [docs/howto/fixtures-neue-claude-version.md](../../../docs/howto/fixtures-neue-claude-version.md).
 - Neue Leitplanke: Zeile in `allowedModules`/`allowedCalls` (`eslint.config.js`) oder Zone in `.fallowrc.jsonc`, dazu ein Lint-Test unter `tests/lint/` mit Proben (`tests/lint/proben.ts`) und eine Zeile in der Tabelle von `docs/architecture.md`.
-- Neuer Leistungsvertrag: `*.performance.test.ts` neben dem Test des Moduls (`docs/architecture.md:220`).
+- Neuer Leistungsvertrag: `*.performance.test.ts` neben dem Test des Moduls (`docs/architecture.md:238`).
 - Neuer CI-Schritt: im Workflow und im Test `tests/unit/scripts/ci-workflows.test.ts`.
 
 ## Kennzahlen
@@ -193,25 +193,26 @@ Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` (
 
 ## Schulden und Reibung
 
-- `docs/architecture.md:129-164`: Die Tabelle „Richtung → Werkzeug“ nennt 14 der 40 Lint-Tests nicht, etwa `tests/lint/provider-grenzen.test.ts`, `tests/lint/v-html-abgesichert.test.ts`, `tests/lint/csp-der-app.test.ts`, `tests/lint/offene-dialoge.test.ts`; sieben davon nennt keine Datei unter `docs/`. Folge: Wer eine Regel sucht, findet sie nicht über die Tabelle, und die Regel „jede Regel hat genau ein Werkzeug“ ist nicht nachprüfbar.
-- `docs/architecture.md:155`: Die Regel „E2E greift nur über den Treiber“ hat keinen Lint-Test; sie hängt an `harnessRestriction` (`eslint.config.js:616-621`). Folge: Eine Änderung an der Liste der verbotenen Namen fällt keinem Test auf.
-- `tests/unit/renderer/src/components/git-bar/GitBar.test.ts:16` und 27 weitere Dateien: `vi.mock('@src/renderer/src/errors/report-error', …)`, obwohl `sendErrorsTo` (`src/renderer/src/errors/report-error.ts:38`) eine Naht ist. Folge: Der häufigste `vi.mock` im Repository ersetzt ein Modul nur, um die Konsole still zu halten.
-- `vi.mock` wächst ohne Grenze: 218 Aufrufe in 143 Dateien gegenüber 132 in 78 (`docs/review/foundation-review-2.md:196`); nur `app/api` ist gesperrt (`tests/lint/fake-api-ohne-mock.test.ts`). Folge: Tests hängen an inneren Modulpfaden und brechen bei jedem Umzug.
-- Die Liste der Vitest-Projekte ohne `lint` steht viermal: `package.json:32` (`test:watch`), `scripts/lib/parallel-steps.mjs:61-72` (`check:fast`), `tests/unit/scripts/parallel-steps.test.ts:81-104` und als Projekte in `vitest.config.ts:89`; der Kopf von `scripts/quality/check-fast.mjs:1` nennt nur noch vier davon. Folge: Ein neues Projekt läuft in `check` mit, in `check:fast` und `test:watch` still nicht.
-- `vitest.config.ts:49-59`: Die IO-Suites stehen als Liste von Pfaden. Folge: Eine neue Suite mit vielen Dateizugriffen landet im Projekt `node` mit 5 s Frist und schwankt unter Last, bis jemand sie einträgt.
-- `.github/workflows/checks.yml:87-88`: „Kein `--cache`: Die Regeln sind typbasiert“; seit infrastructure/24 prüft oxlint die typbasierten Regeln, ESLint braucht Typen nur noch für `minimap/pty-handle-control` in `src/main` (`eslint.config.js:659-667`). Folge: Der längste Linux-Job verzichtet vielleicht ohne Grund auf den Cache.
-- `.github/workflows/checks.yml:102-104` setzt `NODE_OPTIONS=--max-old-space-size=4096` für ESLint, `package.json:30` startet ESLint selbst mit 6144. Folge: Die Angabe in der CI wirkt nicht, und der Kommentar beschreibt einen alten Stand.
-- `scripts/lib/health-ceiling.mjs:26-35`: Der Zweig „unter dem Deckel“ ist mit `MAX_HEALTH_FINDINGS = 0` (`scripts/quality/quality.mjs:43`) unerreichbar; der Deckel ist seit dem 12. Dezember abgebaut. Folge: Toter Pfad samt Tests in `tests/unit/scripts/health-ceiling.test.ts`.
-- `.fallowrc.jsonc:108`: Duplikate werden in `tests/**` nicht gesucht. Folge: Für rund 256 000 Zeilen Testcode gibt es kein Maß für Wiederholung; gemeinsame Bausteine entstehen nur, wenn ein Review sie findet.
+- `docs/architecture.md:145-182`: Die Tabelle „Richtung → Werkzeug“ nennt 18 der 40 Lint-Tests nicht, etwa `tests/lint/provider-grenzen.test.ts`, `tests/lint/v-html-abgesichert.test.ts`, `tests/lint/csp-der-app.test.ts`, `tests/lint/offene-dialoge.test.ts`, `tests/lint/typenpaket.test.ts` (aus PR #49); zehn davon nennt keine Datei unter `docs/`. Die drei übrigen Lint-Tests aus PR #49 stehen in der Tabelle (`:151`, `:164`, `:170`). Folge: Wer eine Regel sucht, findet sie nicht über die Tabelle, und die Regel „jede Regel hat genau ein Werkzeug“ ist nicht nachprüfbar.
+- `docs/architecture.md:173`: Die Regel „E2E greift nur über den Treiber“ hat keinen Lint-Test; sie hängt an `harnessRestriction` (`eslint.config.js:628-633`). Folge: Eine Änderung an der Liste der verbotenen Namen fällt keinem Test auf.
+- `tests/unit/renderer/src/components/git-bar/GitBar.test.ts:16` und 26 weitere Dateien: `vi.mock('@src/renderer/src/errors/report-error', …)`, obwohl `sendErrorsTo` (`src/renderer/src/errors/report-error.ts:38`) eine Naht ist. Folge: Der häufigste `vi.mock` im Repository ersetzt ein Modul nur, um die Konsole still zu halten.
+- `vi.mock` wächst ohne Grenze: 230 Aufrufe in 154 Dateien (6b987b634: 218 in 143) gegenüber 132 in 78 (`docs/review/foundation-review-2.md:196`); nur `app/api` ist gesperrt (`tests/lint/fake-api-ohne-mock.test.ts`). PR #49 bringt ein neues Muster: `vi.mock('@src/shared/plugins', …)` setzt die Probe-Erweiterung (`tests/support/ribbon-probe.ts`) in die Liste, in 6 Dateien. Folge: Tests hängen an inneren Modulpfaden und brechen bei jedem Umzug.
+- Die Liste der Vitest-Projekte ohne `lint` steht viermal: `package.json:32` (`test:watch`), `scripts/lib/parallel-steps.mjs:61-72` (`check:fast`), `tests/unit/scripts/parallel-steps.test.ts:81-104` und als Projekte in `vitest.config.ts:96`; der Kopf von `scripts/quality/check-fast.mjs:1` nennt nur noch vier davon. Folge: Ein neues Projekt läuft in `check` mit, in `check:fast` und `test:watch` still nicht.
+- `vitest.config.ts:49-66`: Die IO-Suites stehen als Liste von Pfaden; PR #49 und PR #111 haben sie von 10 auf 17 verlängert. Folge: Eine neue Suite mit vielen Dateizugriffen landet im Projekt `node` mit 5 s Frist und schwankt unter Last, bis jemand sie einträgt.
+- `.github/workflows/checks.yml:87-88`: „Kein `--cache`: Die Regeln sind typbasiert“; seit infrastructure/24 prüft oxlint die typbasierten Regeln, ESLint braucht Typen nur noch für `minimap/pty-handle-control` in `src/main` (`eslint.config.js:675-681`). Folge: Der längste Linux-Job verzichtet vielleicht ohne Grund auf den Cache.
+- `.github/workflows/checks.yml:102-105` setzt `NODE_OPTIONS=--max-old-space-size=4096` für ESLint, `package.json:30` startet ESLint selbst mit 6144. Folge: Die Angabe in der CI wirkt nicht, und der Kommentar beschreibt einen alten Stand.
+- `scripts/lib/health-ceiling.mjs:26-33`: Der Zweig „unter dem Deckel“ ist mit `MAX_HEALTH_FINDINGS = 0` (`scripts/quality/quality.mjs:43`) unerreichbar; der Deckel ist seit dem 12. Dezember abgebaut. Folge: Toter Pfad samt Tests in `tests/unit/scripts/health-ceiling.test.ts`.
+- `.fallowrc.jsonc:112`: Duplikate werden in `tests/**` nicht gesucht. Folge: Für rund 270 000 Zeilen Testcode gibt es kein Maß für Wiederholung; gemeinsame Bausteine entstehen nur, wenn ein Review sie findet.
 - `tests/e2e/support/driver.mjs`: 446 von 450 erlaubten Codezeilen. Folge: Der nächste Befehl des Treibers zwingt zum Teilen mitten in einer anderen Aufgabe.
-- Testhilfen liegen an vier Orten: `tests/unit/*.ts` (16 Dateien), `tests/support/`, `tests/fakes/`, Konformitätssuiten in vier Ordnern auf oberster Ebene unter `tests/`. Folge: Wer eine Hilfe sucht, muss die Aufteilung kennen; `docs/architecture.md:221` zählt sie einzeln auf statt einer Regel.
+- Testhilfen liegen an vier Orten: `tests/unit/*.ts` (17 Dateien), `tests/support/`, `tests/fakes/`, Konformitätssuiten in acht Ordnern auf oberster Ebene unter `tests/` (vier davon aus PR #49: `connection/`, `connection-ipc/`, `event-journal/`, `event-sink/`). Folge: Wer eine Hilfe sucht, muss die Aufteilung kennen; `docs/architecture.md:239` zählt sie einzeln auf statt einer Regel.
 - `tests/e2e/tsconfig.e2e.json:9` und `tsconfig.scripts.json`: `noImplicitAny: false`. Folge: E2E und Skripte sind schwächer typgeprüft als `src/`.
-- `scripts/lib/`: 25 handgeschriebene `.d.mts` neben 33 `.mjs`. Folge: Signaturen stehen doppelt und können auseinanderlaufen.
+- `scripts/lib/`: 26 handgeschriebene `.d.mts` neben 34 `.mjs`. Folge: Signaturen stehen doppelt und können auseinanderlaufen.
 - `.github/workflows/electron-e2e.yml:45-49` startet die Schnellprüfung bei einem Pull Request mit Label `alle-systeme` ein zweites Mal neben `checks.yml:56`. Folge: doppelte Runner-Minuten; Thema von `infrastructure/23`.
 
-## Laufende Änderungen
+## Was PR #49 gebracht hat (gemergt in 94b02eb4a)
 
-- PR #49 (Bau-Branch `feature/erweiterungen`) ändert 34 Dateien dieses Bausteins (`git diff --stat origin/main...feature/erweiterungen`): neue Lint-Tests `tests/lint/ereignisse-des-kerns.test.ts`, `erweiterungs-host.test.ts`, `typenpaket.test.ts`, `zone-der-erweiterungen.test.ts`; neue Fakes `tests/fakes/connection.ts`, `connection-ipc.ts`, `event-journal.ts`, `event-sink.ts`; `tests/support/contract-manifest.ts` entfällt zugunsten `event-catalog.ts`; `.fallowrc.jsonc` +178 Zeilen (Zone der Erweiterungen); `tests/e2e/support/harness.mjs` +19; `scripts/lib/extension-api-types.mjs` neu. Die Tabelle in `docs/architecture.md` (Ticket 02) muss die neuen Lint-Tests nach dem Merge mit aufnehmen.
+- **PR #49** (`feature/erweiterungen`) ist in `main`. In diesem Baustein: vier neue Lint-Tests `tests/lint/ereignisse-des-kerns.test.ts`, `erweiterungs-host.test.ts`, `typenpaket.test.ts`, `zone-der-erweiterungen.test.ts`; neue Fakes `tests/fakes/connection.ts`, `connection-ipc.ts`, `event-journal.ts`, `event-sink.ts` (`tests/fakes/page.ts` entfällt); vier neue Konformitätssuiten (`tests/connection/`, `tests/connection-ipc/`, `tests/event-journal/`, `tests/event-sink/`); `tests/support/contract-manifest.ts` entfällt zugunsten `tests/support/event-catalog.ts` (sein Kopf nennt noch `./contract-manifest.ts`), dazu `ribbon-probe.ts` und `extension-tools-server.ts`; `.fallowrc.jsonc` mit den Zonen der Erweiterungen unter `boundaries` (`:147`); `scripts/lib/extension-api-types.mjs` erzeugt das Typenpaket. Die Tabelle in `docs/architecture.md` nennt drei der vier neuen Lint-Tests; `typenpaket` fehlt (Ticket 02).
+- **PR #111** (native Sessions: Post, Untersessions, Rat) ist ebenfalls gemergt. In diesem Baustein: `tests/lint/quellen.ts` (die Wächter lesen `src/` einmal je Worker), das Projekt `lint` läuft ohne Isolation mit einem Worker (`vitest.config.ts:134-137`), dazu der E2E-Anbieter `tests/e2e/build/mail-provider.ts`.
 - Offene Pläne mit Bezug: E2E-Migration auf Journeys (`testing/41` bis `testing/60`, mehrere in `build`), CI schonen (`infrastructure/21` bis `infrastructure/23`), CRAP-Tests (`testarchitektur/26` bis `testarchitektur/38`).
 
 ## Offene Fragen
@@ -219,7 +220,7 @@ Die vollständige Zuordnung Regel → Werkzeug steht in `docs/architecture.md` (
 - Soll `vi.mock` interner Module eine Ratsche bekommen wie `.ssr.test.ts`, oder genügt ein Abbau der häufigsten Fälle? (Ticket 04)
 - Sollen Duplikate in Tests gemessen werden, und mit welcher Schwelle? `fallow dupes` auf `tests/**` ist heute aus.
 - Brauchen die IO-Suites eine Namensregel (`*.io.test.ts`) wie `*.node.test.ts`?
-- Wohin gehören Testhilfen: eine Regel statt der Aufzählung in `docs/architecture.md:221`?
+- Wohin gehören Testhilfen: eine Regel statt der Aufzählung in `docs/architecture.md:239`?
 - Sind die handgeschriebenen `.d.mts` noch nötig, seit `tsconfig.scripts.json` `checkJs` setzt?
 - Viele Tickets aus `testing`, `quality` und `infrastructure` stehen in der Prüfspalte und warten auf Abnahme; ein Abnahme-Durchgang würde die Liste unten stark kürzen.
 
@@ -426,5 +427,5 @@ Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn
 - `testing/57` — E2E Job 14 „Abläufe für Agenten entwerfen“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt. Bleibt: steht in der Spalte „Bauen“.
 - `testing/59` — E2E Job 15 „Tastenkürzel nachschlagen“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt. Bleibt: steht in der Spalte „Bauen“.
 - `testing/60` — E2E Job 16 „Minimap einstellen“ als Journeys — `ready-for-agent` (Spalte `build`) — passt, weil es die Journeys eines Jobs unter `tests/e2e/jobs/` anlegt. Bleibt: steht in der Spalte „Bauen“.
-- `architecture/121` — Budget für Start und Beenden — `ready-for-agent` — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- `architecture/121` — Budget für Start und Beenden — `ready-for-agent` — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt. Bleibt: gehört zu den Plänen „Kern und Client“ und „12-Factor“ unter `architecture`; PR #49 ist gemergt (94b02eb4a), das Ticket kann beginnen.
 - `updates/06` — E2E: Update gegen einen lokalen Feed — `needs-triage` — passt, weil es einen neuen E2E-Fall oder Leistungsvertrag in der E2E verlangt. Bleibt: E2E-Fall einer Fachfunktion.

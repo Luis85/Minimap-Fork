@@ -11,7 +11,7 @@
 - `DESIGN.md:78-84` nennt eine Skala `spacing` (`xs` 4 px, `s` 8 px, `m` 12 px, `l` 14 px, `xl` 24 px, `page`). `src/renderer/src/styles/tokens.css:163-166` hat Variablen für Radien, aber keine für Abstände; nur `--page-inline` (`:174`) entspricht `page`.
 - In `.vue`-Dateien unter `src/renderer/src/components/` stehen 1.577 feste px-Werte bei `padding`, `margin` und `gap`, nur 9 über `var(--…)`; dazu 56 unter `styles/`. Häufig sind 8 px (241), 6 px (185), 4 px (127), 12 px (78), 10 px (70), 2 px (50), 5 px (37). Beispiel: `src/renderer/src/components/workflow/BoardTicketList.vue:91`, `:113`, `:174`, `:193`.
 - 6 px, 10 px, 2 px und 5 px kommen in der Skala nicht vor. Ein Umbau ohne Entscheidung würde entweder Abstände sichtbar ändern oder die Skala aufweichen.
-- `tests/lint/gestaltung.test.ts:31` hält feste Farben und Schriften fern, Abstände nicht. Ohne Leitplanke wächst die Zahl mit jeder Komponente.
+- `tests/lint/gestaltung.test.ts:17-18` hält feste Farben und Schriften fern, Abstände nicht. Ohne Leitplanke wächst die Zahl mit jeder Komponente.
 
 ## Abnahmekriterien
 

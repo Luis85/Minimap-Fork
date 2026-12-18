@@ -8,10 +8,10 @@
 
 ## Befund
 
-- `src/main/sessions/sessions.ts:8` und `src/main/sessions/session-list.ts:25` importieren `pathPlatform` als Wert aus `src/main/adapters/platform/index.ts:22`, der `process.platform` liest. Verwendet in `sessions.ts:145`, `:239`, `:255` und `session-list.ts:47`, `:59`, `:75`, `:77`, `:214`.
-- Daneben machen es `src/main/sessions/actions.ts:55` und `src/main/sessions/new-session.ts:202` richtig: `pathPlatformFor(platform.id)` aus der eingesetzten `HostPlatform`.
+- `src/main/sessions/sessions.ts:8` und `src/main/sessions/session-list.ts:25` importieren `pathPlatform` als Wert aus `src/main/adapters/platform/index.ts:21`, der `process.platform` liest. Verwendet in `sessions.ts:153`, `:256`, `:272` und `session-list.ts:47`, `:59`, `:75`, `:77`, `:214`.
+- Daneben machen es `src/main/sessions/actions.ts:55` und `src/main/sessions/new-session.ts:209` richtig: `pathPlatformFor(platform.id)` aus der eingesetzten `HostPlatform`.
 - `eslint-suppressions.json` führt dafür je einen Eintrag `no-restricted-imports` für beide Dateien (Regel „Funktionen importieren Adapter nur als Typ“).
-- Warum es stört: Ein Test oder der E2E-Einstieg, der eine andere Plattform einsetzt, ändert die Zuordnung der Sessions zu Umgebung und Worktree nicht mit; Windows-Pfade lassen sich unter Linux so nicht prüfen. PR #49 ändert `sessions.ts` und `session-list.ts`; nach seinem Merge beginnen.
+- Warum es stört: Ein Test oder der E2E-Einstieg, der eine andere Plattform einsetzt, ändert die Zuordnung der Sessions zu Umgebung und Worktree nicht mit; Windows-Pfade lassen sich unter Linux so nicht prüfen.
 
 ## Abnahmekriterien
 
@@ -23,3 +23,5 @@
   - Prüfung: standard · bestehende Tests unter `tests/unit/main/sessions/` grün · manual
 
 ## Comments
+
+- 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. Zeilen auf den gemergten Stand nachgeführt; `pathPlatform` steht dort unverändert, die beiden Einträge der Ratsche auch.

@@ -8,8 +8,8 @@
 
 ## Befund
 
-- `electron-builder.yml` führt dieselben Einträge viermal: allgemein (`:7-15`), `mac` (`:54-62`), `win` (`:73-83`), `linux` (`:119-127`). Laut Kommentar (`:42-44`) ersetzt jede Liste je System die allgemeine; die allgemeine gilt also für keinen Bau.
-- Folge: Eine neue Datei im Paket muss an drei Stellen stehen, sonst fehlt sie auf einem System, und das zeigt erst der Paketbau dieses Systems. PR #49 ergänzt `packages/extension-api/**` deshalb an vier Stellen.
+- `electron-builder.yml` führt dieselben Einträge viermal: allgemein (`:7-18`), `mac` (`:57-67`), `win` (`:78-90`), `linux` (`:126-136`). Laut Kommentar (`:45-47`) ersetzt jede Liste je System die allgemeine; die allgemeine gilt also für keinen Bau.
+- Folge: Eine neue Datei im Paket muss an drei Stellen stehen, sonst fehlt sie auf einem System, und das zeigt erst der Paketbau dieses Systems. PR #49 hat `packages/extension-api/**` deshalb an vier Stellen ergänzt (`:12-13`, `:60-61`, `:81-82`, `:129-130`).
 - Mögliche Wege: Konfiguration als Skript, das die Listen aus einem gemeinsamen Teil baut ([ADR 0013](../../../docs/adr/0013-electron-builder-27-alpha-im-paketweg.md) beachten), oder ein Unit-Test unter `tests/unit/scripts/` wie `fuses.test.ts`, der die gemeinsamen Einträge vergleicht.
 
 ## Abnahmekriterien

@@ -1,6 +1,6 @@
 # Karte: Oberflächen-Architektur
 
-Stand: 2026-12-18, `origin/main` auf `6b987b634`. Beschreibt den Ist-Zustand. Grundlage: `docs/architecture.md` (Abschnitte „Oberfläche“, „Ordnerregel der Oberfläche“, „Was wohin gehört“, „Ladeschritte je Fenster“, „Clickdummy-Werkbank“), `.fallowrc.jsonc`, `eslint.config.js` und der Code unter `src/renderer/src/`.
+Stand: 2026-12-18, `origin/main` auf `6b987b634`; die Teile aus PR #49, „Schulden und Reibung“ und die Stellen im Text nachgeführt auf den gemergten Stand `94b02eb4a` (Aufbau und Kennzahlen bleiben auf `6b987b634`). Beschreibt den Ist-Zustand. Grundlage: `docs/architecture.md` (Abschnitte „Oberfläche“, „Ordnerregel der Oberfläche“, „Was wohin gehört“, „Ladeschritte je Fenster“, „Clickdummy-Werkbank“), `.fallowrc.jsonc`, `eslint.config.js` und der Code unter `src/renderer/src/`.
 
 ## Verantwortung
 
@@ -37,6 +37,7 @@ Die Oberfläche tut nicht:
 | `explorer/` | 8 | 1.058 | Dateibaum: Einträge, Symbole, Tasten, Ziehen, Schutz beim Bearbeiten. |
 | `workflows/`, `git-bar/`, `agent-inbox/` | 10, 14, 13 | 963, 932, 906 | Workflow-Bibliothek (BPMN), Git-Leiste, Agent-Inbox. |
 | `autopilot/`, `studio/`, `browser/`, `system-monitor/`, `setup/`, `settings/`, `start/` | 3–5 je | 51–690 | Kleine Bereiche mit je einer Seite oder einem Dialog. |
+| `plugins/`, `extensions/` (seit PR #49) | – | – | Renderer-Teile der Kern-Erweiterungen je Ordner `<id>/` (`canvas`, `inbox`, `system-monitor`, `worktrees`) mit Host `define.ts`; Liste und Seite der Erweiterungen. |
 | `errors/`, `menus/`, `util/` | 2, 7, 7 | 110, 242, 212 | Bereichslose reine Module: Fehler lesbar machen, Menüs und Tastatur, kleine Helfer. |
 | `styles/`, `styles.css` | 11 | 1.874 | Design-System: Tokens, Grundlagen, Knöpfe, Felder, Dialoge, Seiten, Hilfsklassen. |
 | `assets/` | 12 | – | Schriften (Inter, Source Serif 4, Cascadia Mono). |
@@ -102,7 +103,7 @@ index.html
          │  └─ environments.load()           Schritt „environment“ (wiederholbar)
          └─ appView(environment)  →  StartPage | EnvironmentView (defineAsyncComponent)
             └─ EnvironmentView.vue
-               ├─ useEnvironmentFollowers(…)        composables/use-environment-followers.ts:39
+               ├─ useEnvironmentFollowers(…)        composables/use-environment-followers.ts:40
                └─ useEnvironmentLifecycle(…)        composables/use-environment-lifecycle.ts:38
                   └─ useProjectStart(restoreShells)  composables/use-project-start.ts:12
                      view → shells → sessions → workspace → files (je Schritt done | limited)
@@ -113,7 +114,7 @@ index.html
 ```
 Komponente
 └─ useViewStore().open(content)                          stores/view.ts:349
-   └─ navigate([unpark, open])                           frame/view-transitions.ts:59
+   └─ navigate([unpark, open])                           frame/view-transitions.ts:79
       ├─ list.reduce(advance, frameNow())                frame/main-view.ts:516  (reiner Reducer)
       ├─ guards.confirmPage / hasUnsaved / confirm       stores/leave-guards.ts
       └─ commit(planned)                                 stores/view.ts:123
@@ -126,8 +127,8 @@ Komponente
 **3. Ein Ereignis des Hauptprozesses erreicht die Ansicht**
 
 ```
-EnvironmentView → useEnvironmentFollowers → useFollowers(liste)     composables/use-followers.ts:14
-└─ store.follow() = followOnce(() => [ … ])                         composables/use-followers.ts:30
+EnvironmentView → useEnvironmentFollowers → useFollowers(liste)     composables/use-followers.ts:24
+└─ store.follow() = followOnce(() => [ … ])                         composables/use-followers.ts:40
    └─ followValue(api.sessions.onChanged, api.sessions.list, accept) stores/sessions.ts:147
       └─ shallowRef im Store  →  computed in der Komponente  →  Vorlage
 Abbau der Umgebung: Scope endet → jede Anmeldung meldet sich ab (architecture/100)
@@ -137,18 +138,18 @@ Abbau der Umgebung: Scope endet → jede Anmeldung meldet sich ab (architecture/
 
 | Regel | Werkzeug | Beleg |
 |---|---|---|
-| Schichten: Store und Composable ohne Komponente; reines Modul ohne Store, Komponente und Composable außer der Sprache; Komponente nur `.vue`; API-Zugang ohne Store; niemand importiert den Einstieg | fallow-Zonen `renderer-*` (`.fallowrc.jsonc:159-233`) | `tests/lint/richtungen.test.ts` |
+| Schichten: Store und Composable ohne Komponente; reines Modul ohne Store, Komponente und Composable außer der Sprache; Komponente nur `.vue`; API-Zugang ohne Store; niemand importiert den Einstieg | fallow-Zonen `renderer-*` und je Kern-Erweiterung `core-plugin-renderer/<id>` (Zonen `.fallowrc.jsonc:182-209`, Regeln `:253-360`) | `tests/lint/richtungen.test.ts` |
 | Reine Module ohne `vue` und `pinia`; ein `.ts` unter `components/` gilt als reines Modul | ESLint `allowedModules.vue` | `tests/lint/schichten-der-oberflaeche.test.ts` |
-| Komponenten und Composables rufen nur lesende Einträge (`reads: true`) | ESLint `allowedCalls.componentApi` (`eslint.config.js:375`), aus dem Vertrag erzeugt | `tests/lint/komponenten-ohne-schreiben.test.ts` |
+| Komponenten und Composables rufen nur lesende Einträge (`reads: true`) | ESLint `allowedCalls.componentApi` (`eslint.config.js:379`), aus dem Vertrag erzeugt | `tests/lint/komponenten-ohne-schreiben.test.ts` |
 | Keine Host-APIs, kein `localStorage`, Zuhörer an `window`/`document` nur über `useDomEvent`/`useWindowKey`, `target="_blank"` verboten | ESLint `allowedCalls` | `tests/lint/grenzen.test.ts`, `speicher-der-oberflaeche.test.ts`, `fenster-tasten.test.ts` |
-| Kürzel nur über `useKeys` und das Register; eigene Tasten nur in `ownWindowKeys` (`eslint.config.js:51`) | ESLint | `tests/lint/tasten-aus-dem-register.test.ts`, `fenster-tasten.test.ts` |
+| Kürzel nur über `useKeys` und das Register; eigene Tasten nur in `ownWindowKeys` (`eslint.config.js:55`) | ESLint | `tests/lint/tasten-aus-dem-register.test.ts`, `fenster-tasten.test.ts` |
 | Offener Dialog nur aus dem Stapel (`stores/overlays.ts`), nicht aus dem DOM | ESLint `dialogQuery` | `tests/lint/offene-dialoge.test.ts` |
 | Text nur aus dem Katalog | Lint-Test | `tests/lint/feste-texte.test.ts` |
 | Feste Farben und Schriften nur in `styles/tokens.css`; keine Schrift unter 12 px | Lint-Test | `tests/lint/gestaltung.test.ts` |
 | Keine festen Inline-Stile aus Skript | ESLint, Lint-Test | `tests/lint/feste-inline-stile.test.ts` |
 | `v-html` nur für abgesichertes HTML | Lint-Test | `tests/lint/v-html-abgesichert.test.ts` |
-| Logik nicht in `.vue`: kein `switch`, Skriptblock höchstens 150 Zeilen | ESLint `vue/max-lines-per-block` (`eslint.config.js:717`) | `tests/lint/logik-neben-komponenten.test.ts` |
-| Höchstens 400 Codezeilen je Datei unter `src/` | ESLint `max-lines` (`eslint.config.js:674`) | – |
+| Logik nicht in `.vue`: kein `switch`, Skriptblock höchstens 150 Zeilen | ESLint `vue/max-lines-per-block` (`eslint.config.js:731`) | `tests/lint/logik-neben-komponenten.test.ts` |
+| Höchstens 400 Codezeilen je Datei unter `src/` | ESLint `max-lines` (`eslint.config.js:688`) | – |
 | Tests ersetzen `app/api` nicht mit `vi.mock` | ESLint `allowedCalls.fakeApiMock` | `tests/lint/fake-api-ohne-mock.test.ts` |
 | `src/` importiert nie die Werkbank | ESLint `allowedModules.clickdummy` | `tests/lint/grenze-der-werkbank.test.ts` |
 | Größe des Einstiegs (872.912 Bytes, Toleranz 10 %) | `npm run budget` (`scripts/quality/entry-budget.json`) | `tests/unit/scripts/entry-budget.test.ts` |
@@ -156,7 +157,7 @@ Abbau der Umgebung: Scope endet → jede Anmeldung meldet sich ab (architecture/
 
 ## Erweiterungspunkte
 
-- Neue Seite im Hauptbereich: Name in `simplePages` (`frame/pages.ts:13`), Komponente in `components/frame/MainPages.vue`, Auslöser mit `navigate`. Rezept [Ansicht im Hauptbereich](../../../docs/howto/ansicht-im-hauptbereich.md).
+- Neue Seite im Hauptbereich: Name in `simplePages` (`frame/pages.ts:16`), Komponente in `components/frame/MainPages.vue`, Auslöser mit `navigate`; die Seite einer Kern-Erweiterung meldet ihr Teil unter `plugins/<id>/` an (`pagesOf(corePlugins)`). Rezept [Ansicht im Hauptbereich](../../../docs/howto/ansicht-im-hauptbereich.md).
 - Neuer Dialog: über `stores/dialogs.ts` und `ModalDialog.vue`. Rezept [Dialog](../../../docs/howto/dialog.md).
 - Neuer Befehl mit Kürzel: Register in `src/shared/commands.ts`, Handler über `useKeys`. Rezepte [Menübefehl mit Kürzel](../../../docs/howto/menuebefehl-mit-kuerzel.md), [Kürzel in der Übersicht](../../../docs/howto/kuerzel-in-der-uebersicht.md).
 - Neue gemerkte Einstellung: Eintrag in `SETTINGS`, gelesen über `useSettingsStore`. Rezept [Gespeicherte Einstellung](../../../docs/howto/gespeicherte-einstellung.md).
@@ -180,22 +181,28 @@ Abbau der Umgebung: Scope endet → jede Anmeldung meldet sich ab (architecture/
 
 ## Schulden und Reibung
 
-- `src/renderer/src/stores/view.ts:490`: Der Store gibt 72 Mitglieder zurück (Ansicht, Felder, Teiler, Maximieren, Behalten, Sprünge zur Zeile, Datei-Öffnen, Randzonen). Jede Änderung am Rahmen berührt eine Datei, die 83 Dateien und 124 Tests importieren; mit 383 Codezeilen ist kaum Platz. → Ticket 02.
+- `src/renderer/src/stores/view.ts:490`: Der Store gibt 72 Mitglieder zurück (Ansicht, Felder, Teiler, Maximieren, Behalten, Sprünge zur Zeile, Datei-Öffnen, Randzonen). Jede Änderung am Rahmen berührt eine Datei, die 85 Dateien und 128 Tests importieren; mit 383 Codezeilen ist kaum Platz. → Ticket 02.
 - `src/renderer/src/stores/terminals.ts:342-441`: Platzieren von Sessions in Feldern (`open`, `openSessionAt`, `replaceWithSession`, `openSessionInto`, `openSessionBeside`, `closePane`, `switchSession`) steht neben Anhängen, Aufbau und Wiederaufnehmen. Die Datei ist die meistgeänderte der Oberfläche und liegt 4 Zeilen unter der Grenze. → Ticket 03.
 - `src/renderer/src/frame/main-view.ts:548-609`: Elf Abfragen an `Content` und `View` (`terminalOf` bis `fileOf`) stehen hinter dem Reducer. Die Datei steht genau an der Grenze von 400 Codezeilen; der nächste Schritt im Reducer scheitert an `max-lines`. → Ticket 04.
-- `docs/architecture.md:68-84`: Die Tabelle der Bereiche nennt `agent-inbox`, `browser` und `workflows` nicht, obwohl es die Ordner unter `src/renderer/src/` und `components/` gibt. Wer eine Datei einordnet, findet ihren Bereich nicht in der Regel. → Ticket 05.
-- `DESIGN.md:78-84` gegen `src/renderer/src/styles/tokens.css:163-166`: DESIGN.md nennt eine Abstandsskala (`xs` 4 px bis `xl` 24 px), `tokens.css` hat dafür keine Variablen. In `.vue` stehen 1.577 feste px-Werte für `padding`, `margin` und `gap` (häufig 8, 6, 4, 12, 10 px), nur 9 über `var(--…)`; `tests/lint/gestaltung.test.ts:31` prüft nur Farben und Schriften. → Ticket 06.
+- `docs/architecture.md:70-88`: Die Tabelle der Bereiche nennt `agent-inbox`, `browser` und `workflows` nicht, obwohl es die Ordner unter `src/renderer/src/` und `components/` gibt; seit PR #49 fehlt auch `components/worktrees/` (`extensions` steht drin, `plugins/` in der Ordnertabelle `:46`). Wer eine Datei einordnet, findet ihren Bereich nicht in der Regel. → Ticket 05.
+- `DESIGN.md:78-84` gegen `src/renderer/src/styles/tokens.css:163-166`: DESIGN.md nennt eine Abstandsskala (`xs` 4 px bis `xl` 24 px), `tokens.css` hat dafür keine Variablen. In `.vue` stehen 1.577 feste px-Werte für `padding`, `margin` und `gap` (häufig 8, 6, 4, 12, 10 px), nur 9 über `var(--…)`; `tests/lint/gestaltung.test.ts:17-18` prüft nur Farben und Schriften. → Ticket 06.
 - `src/renderer/src/explorer/file-drag.ts:13`, `:65-66`, `:83`, `:95`: Fünf Marken der letzten Züge liegen als `let` auf Modulebene, für Dateien, Sessions, Shells, Felder und neue Karten. Der Bereich `explorer` passt nur zum ersten: Im Explorer nutzt nur `explorer/explorer-pointer.ts:87` das Modul, die übrigen 16 Nutzer sind Ablagen und Quellen des Rahmens (5 Komponenten unter `components/frame/`, `composables/use-pane-handle.ts`, `use-picker-choice.ts`, `use-session-tree-drag.ts` …), und `stores/drag.ts:4` hält den Zustand des Ziehens daneben. → Ticket 07.
-- `src/renderer/src/components/sessions/` (26 Dateien `Worktree*`/`worktree-*.css`) und `src/renderer/src/sessions/worktree-*.ts` (8 Dateien): Die Ansicht der Worktrees hat keinen eigenen Bereich. `components/sessions/` ist mit 177 Einträgen der zweitgrößte Komponentenordner. → Ticket 08 (nach PR #49).
+- `src/renderer/src/components/sessions/` (26 Dateien `Worktree*`/`worktree-*.css`) und `src/renderer/src/sessions/worktree-*.ts` (8 Dateien): Die Ansicht der Worktrees hat keinen eigenen Bereich. `components/sessions/` ist mit 190 Einträgen der größte Komponentenordner. PR #49 hat `components/worktrees/` (4 Komponenten) und `plugins/worktrees/index.ts` angelegt, aber nichts aus `sessions` umgezogen; die Ansicht der Worktrees liegt jetzt in drei Ordnern. → Ticket 08.
 - `src/renderer/src/composables/use-load-plan.ts:16`: Die Datei heißt `use-…`, exportiert aber `loadPlan`, ein reaktives Modell, das nach der Ordnerregel `create…` hieße; der Typ `Step` (`:5`) mischt Fenster, Projekt und `recent` der Startseite (`components/start/StartPage.vue:33`). Kleine Reibung beim Lesen, kein eigenes Ticket.
 - `src/renderer/src/app/api.ts:3-4`: Der Kommentar verweist auf „Arbeitspaket 5.1“ für `provide`/`inject`; im Plan Politur ist 5.1 etwas anderes. Der Verweis führt ins Leere (siehe Offene Fragen).
-- `src/renderer/src/components/preview/FilePreview.vue:82` und `composables/use-canvas-sync.ts:37`: Ein ganzer Bereich der API (`api.preview`, `api.canvas`) geht als Wert in ein Composable; der Typ engt ihn mit `Pick` auf lesende Einträge ein, die Lint-Regel `componentApi` sieht aber nur den Ausdruck `api.x.y`. Heute ohne Schaden, die Regel hat dort eine Lücke.
-- `src/renderer/src/composables/`: 236 Dateien in einem Ordner ohne Unterordner; die Bereiche erkennt man nur am Präfix (`use-session-*` 16, `use-native-*` 16, `use-canvas-*` 12). Siehe Offene Fragen.
-- 26 Beobachter mit `flush: 'sync'`, etwa `stores/git-bar.ts:40`, `stores/personas.ts:46`, `composables/use-overlay.ts:29`. Jeder läuft mitten in der Änderung, die ihn auslöst; die Gründe stehen nicht überall daneben.
+- `src/renderer/src/components/preview/FilePreview.vue:80` und `composables/use-canvas-sync.ts:37`: Ein ganzer Bereich der API (`api.preview`, `api.canvas`) geht als Wert in ein Composable; der Typ engt ihn mit `Pick` auf lesende Einträge ein, die Lint-Regel `componentApi` sieht aber nur den Ausdruck `api.x.y`. Heute ohne Schaden, die Regel hat dort eine Lücke.
+- `src/renderer/src/composables/`: 246 Dateien in einem Ordner ohne Unterordner; die Bereiche erkennt man nur am Präfix (`use-session-*` 16, `use-native-*` 17, `use-canvas-*` 12). Siehe Offene Fragen.
+- 27 Beobachter mit `flush: 'sync'` (einer neu mit PR #49 in `composables/use-native-mail.ts`), etwa `stores/git-bar.ts:40`, `stores/personas.ts:46`, `composables/use-overlay.ts:29`. Jeder läuft mitten in der Änderung, die ihn auslöst; die Gründe stehen nicht überall daneben.
+
+## Was PR #49 gebracht hat (gemergt in `94b02eb4a`)
+
+- Neu: `plugins/` (`define.ts`, `index.ts`, `leaving.ts`, je Kern-Erweiterung `canvas/`, `inbox/`, `system-monitor/`, `worktrees/`), `extensions/`, `components/extensions/`, `components/worktrees/` (4 Komponenten); Stores `user-extensions`, `extension-trust`, `extension-development`, `native-extensions`, `plugin-slots`, `plugin-failures`, `worktree-management`; `frame/plugin-slots.ts`, `composables/use-plugin-scopes.ts`, `use-plugin-states.ts`.
+- Seiten kommen auch aus Kern-Erweiterungen: `simplePages` in `frame/pages.ts:16` nimmt `pagesOf(corePlugins)` auf; Inbox und Systemmonitor stehen nicht mehr fest in der Liste. Die Bereichsordner (`agent-inbox/`, `canvas/`, `system-monitor/`) bleiben, das Teil unter `plugins/<id>/` meldet nur ihre Beiträge an.
+- Die Ordnerregel kennt die Zonen `core-plugin-renderer/<id>` und `renderer-plugins` (`.fallowrc.jsonc:200-206`); `docs/architecture.md` nennt `src/renderer/src/plugins/` in der Ordnertabelle (`:46`) und `extensions` in der Tabelle der Bereiche (`:85`).
+- Geändert: `composables/use-followers.ts`, `use-environment-followers.ts`, `frame/view-transitions.ts`, `components/preview/FilePreview.vue`, `stores/worktree-files.ts`. `stores/view.ts`, `stores/terminals.ts`, `frame/main-view.ts`, `explorer/file-drag.ts` und `styles/` hat PR #49 nicht geändert.
 
 ## Laufende Änderungen
 
-- **PR #49** (Bau-Branch `feature/erweiterungen`, nicht in `main`): 143 Dateien unter `src/renderer/src/`, +3.738/−790 Zeilen. Neu: `plugins/` (`define.ts`, je Kern-Erweiterung `canvas`, `inbox`, `system-monitor`, `worktrees`), `extensions/`, `components/extensions/`, `components/worktrees/` (4 Komponenten), Stores `user-extensions`, `extension-trust`, `extension-development`, `plugin-slots`, `plugin-failures`, `worktree-management`; `frame/plugin-slots.ts`, `composables/use-plugin-scopes.ts`, `use-plugin-states.ts`. Geändert: `frame/pages.ts`, `components/frame/MainPages.vue`, `composables/use-followers.ts`, `use-environment-followers.ts`, `frame/view-transitions.ts`, Suche (`search/app-search.ts`), Seitenleiste. Seiten und Befehle kommen dann aus Erweiterungen; die Tabelle der Bereiche in `docs/architecture.md` bekommt `extensions` und `plugins/`. `stores/view.ts`, `stores/terminals.ts`, `frame/main-view.ts`, `explorer/file-drag.ts` und `styles/` ändert PR #49 nicht.
 - Plan [Clickdummy-Werkbank](../../user-interface/specs/clickdummy-werkbank.md): user-interface/19–21 offen (gleicher Start wie die App, Panel, Aktionen).
 - Viele Umbauten aus dem Plan [Politur](../../architecture/specs/politur.md) stehen in der Prüfspalte (siehe unten): Navigation an einer Stelle, Overlays, Befehle aus dem Register, Besitz über Vues Scope, Ordnerregel.
 
@@ -257,9 +264,10 @@ Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn
 ### Hinweise
 
 Nicht hier, sondern bei `testarchitektur`: die Komponententests `testarchitektur/40` bis `testarchitektur/48`, `testing/89`, `testing/96` und `testing/102`, obwohl sie die Oberfläche prüfen.
+
 ## Offene Fragen
 
 - Bleibt `composables/` flach, oder bekommt es Unterordner je Bereich wie die reinen Module? architecture/76 hat einen Umzug nach `features/` verworfen; über Unterordner in `composables/` und `stores/` sagt die Ordnerregel nichts.
 - Ist `provide`/`inject` für `api` noch geplant (`app/api.ts:3`)? Heute tauscht Vitest das Modul; die Werkbank nutzt einen falschen Transport. Wenn nicht, gehört der Kommentar weg.
-- Wie viele der 26 `flush: 'sync'`-Beobachter sind nötig? Eine Sichtung bräuchte je Fall einen Test, der ohne `sync` scheitert.
-- Nach PR #49: Bleiben Seiten wie Inbox, Canvas und Systemmonitor Bereiche der Oberfläche, oder werden sie zu Ordnern unter `plugins/<id>/`? Davon hängt ab, wie Ticket 05 die Tabelle der Bereiche schreibt.
+- Wie viele der 27 `flush: 'sync'`-Beobachter sind nötig? Eine Sichtung bräuchte je Fall einen Test, der ohne `sync` scheitert.
+- Beantwortet durch PR #49: Inbox, Canvas und Systemmonitor bleiben Bereiche der Oberfläche; `plugins/<id>/` hält nur ihre Anmeldung (Seite, Beiträge zu den Behältern). Offen bleibt, ob die Tabelle der Bereiche (Ticket 05) `plugins/` erwähnt.

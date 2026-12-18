@@ -9,7 +9,7 @@
 ## Befund
 
 - `src/main/workflows/` hat 38 Dateien und 3969 Zeilen (Bibliothek, Läufe, Freigaben, Auslöser, Überwachung, Ausführer, Pakete).
-- `docs/architecture.md` nennt davon nur `src/main/workflows/review-journal.ts` (Zeile 105); die Tabelle der Ordner und „Was wohin gehört“ kennen die Funktion nicht.
+- `docs/architecture.md` nennt davon nur `src/main/workflows/review-journal.ts` (Zeile 109); die Tabelle der Ordner und „Was wohin gehört“ kennen die Funktion nicht.
 - `GLOSSARY.md` hat **Workflow-Board** (Zeile 172), aber keinen Eintrag für einen Workflow als BPMN-Ablauf, Lauf oder Freigabe.
 - `src/main/workflows/index.ts:1` beginnt ohne den Kopfkommentar, den die anderen Einstiegsdateien haben (etwa `src/main/git/index.ts:1`).
 - `workflow` importiert aus `workflows` (`src/main/workflow/return-sources.ts:14`, `src/main/workflow/quick-check.ts:19`); die Namen unterscheiden sich nur im Plural.

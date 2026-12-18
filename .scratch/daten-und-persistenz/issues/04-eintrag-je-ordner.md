@@ -12,7 +12,7 @@
 
 - Das Muster „Datei lesen, Eintrag des Ordners nehmen, mit Schema prüfen, bei Fehler Vorgabe“ steht mindestens sechsmal von Hand: `src/main/agent-inbox/deferrals.ts:12`, `src/main/ipc/routes/inbox.ts:43`, `src/main/agent-inbox/notices.ts:10`, `src/main/environment/recent-items.ts:28`, `src/main/windows/window-state-store.ts:12`, `src/main/autopilot/folder-entries.ts:20`.
 - Die Kopien unterscheiden sich: `notices.ts:11` fängt keinen Lesefehler, `deferrals.ts:17` und `inbox.ts:48` schweigen, `window-state-store.ts:16` und `folder-entries.ts:24` protokollieren. `folder-entries.ts` ist schon fast der Helfer, liegt aber unter `autopilot/` und nimmt kein Schema.
-- Jede neue Datei je Ordner (PR #49 bringt weitere) kopiert das Muster erneut.
+- Jede neue Datei je Ordner kopiert das Muster erneut; PR #49 (gemergt) hat es mit `extension-trust.json` getan (`src/main/ipc/plugins/extension-trust.ts:103`, `:112`, roher Pfad als Schlüssel, Lesefehler gilt als „nicht vertraut“).
 
 ## Abnahmekriterien
 

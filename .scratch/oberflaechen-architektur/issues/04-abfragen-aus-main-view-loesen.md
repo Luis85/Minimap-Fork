@@ -9,7 +9,7 @@
 ## Befund
 
 - `src/renderer/src/frame/main-view.ts:548-609`: `terminalOf`, `readingOf`, `shellOf`, `ticketCopyOf`, `worktreeFileOf`, `gitDiffOf`, `worktreeDiffOf`, `overviewWorktreeOf`, `worktreeHereOf`, `gitRemoteBranchesOf`, `fileOf` und `leftContents`/`leavingOf` (`:534-546`) lesen nur `Content` oder `View`; mit dem Reducer `advance` (`:516`) haben sie nichts zu tun.
-- Die Datei steht mit etwa 400 Codezeilen genau an der Grenze von ESLint (`eslint.config.js:674`). Jeder neue Schritt im Reducer scheitert an `max-lines`.
+- Die Datei steht mit etwa 400 Codezeilen genau an der Grenze von ESLint (`eslint.config.js:688`). Jeder neue Schritt im Reducer scheitert an `max-lines`.
 - Viele Stores und Komponenten importieren die Abfragen aus `main-view.ts` (etwa `stores/terminals.ts:11`, `stores/view.ts:25-41`); sie sollen den Reducer dafür nicht mehr laden müssen.
 
 ## Abnahmekriterien

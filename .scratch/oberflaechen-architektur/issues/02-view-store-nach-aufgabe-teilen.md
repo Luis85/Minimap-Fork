@@ -10,8 +10,8 @@
 
 - `src/renderer/src/stores/view.ts:490`: Das `return` nennt 72 Mitglieder: Ansicht und Navigation (`view`, `navigate`, `switchWorkspace`, `onNavigated`, `park`, `unpark`), Felder und Teiler (`activate`, `activateNeighbour`, `moveDivider`, `takeShares`, `balancePanes`, `toggleMaximized`, `splitPane`, `hover`, `previewEdge`), Abfragen (`paneOfSession`, `paneOfFile`, `contentOf`, `sessionsInPanes`), Dateien und Sprünge (`showFile`, `showFileBeside`, `showFileAt`, `queueJump`, `jumpOf`, `takeJump`).
 - 83 Dateien unter `src/renderer/src/` und 124 Testdateien importieren `stores/view`. Jede Änderung am Rahmen berührt dieselbe Datei.
-- Die Datei hat etwa 383 Codezeilen; die Grenze von ESLint ist 400 (`eslint.config.js:674`). Der nächste Schritt passt kaum noch hinein.
-- Den Reducer (`frame/main-view.ts`) und die Übergänge (`frame/view-transitions.ts:59`) gibt es schon als reine Module; offen ist der Schnitt des Stores. Vorbild für den Schnitt ist oberflaechen-architektur/11 (acht Stores aus einem, Entwurf vor dem Bauen); dessen offenes Kriterium „keine Store-Datei über 500 Zeilen“ hängt auch an dieser Datei.
+- Die Datei hat etwa 383 Codezeilen; die Grenze von ESLint ist 400 (`eslint.config.js:688`). Der nächste Schritt passt kaum noch hinein.
+- Den Reducer (`frame/main-view.ts`) und die Übergänge (`frame/view-transitions.ts:79`) gibt es schon als reine Module; offen ist der Schnitt des Stores. Vorbild für den Schnitt ist oberflaechen-architektur/11 (acht Stores aus einem, Entwurf vor dem Bauen); dessen offenes Kriterium „keine Store-Datei über 500 Zeilen“ hängt auch an dieser Datei.
 
 ## Abnahmekriterien
 

@@ -1,6 +1,6 @@
 # Karte: Kern, Ports und Adapter
 
-Stand: `main` auf `6b987b634`, erfasst am 18. Dezember 2026. Beschreibt den Ist-Zustand. Spec: [../spec.md](../spec.md).
+Stand: `main` auf `6b987b634`, erfasst am 18. Dezember 2026. Beschreibt den Ist-Zustand. Für die Teile aus PR #49, die Ports im Aufbau, „Schulden und Reibung“ und die Stellen im Text nachgeführt auf den gemergten Stand `94b02eb4a`; Kennzahlen und Größte Dateien bleiben auf `6b987b634`. Spec: [../spec.md](../spec.md).
 
 ## Verantwortung
 
@@ -19,7 +19,7 @@ Stand: `main` auf `6b987b634`, erfasst am 18. Dezember 2026. Beschreibt den Ist-
 
 ## Aufbau
 
-### Ports (`src/main/ports/`, 46 Dateien)
+### Ports (`src/main/ports/`, 49 Dateien)
 
 Nur Typen, importieren nur `src/shared`. Gruppen:
 
@@ -27,21 +27,23 @@ Nur Typen, importieren nur `src/shared`. Gruppen:
 |---|---|---|
 | Dateien | `environment-files.ts`, `file-watcher.ts`, `text-search.ts`, `app-data.ts`, `capture-store.ts`, `session-storage.ts` | Lesen und Schreiben in der Umgebung mit `EntryPath`/`AbsolutePath` und `FileReason`; Wächter, ripgrep, App-Daten. |
 | Git | `git-cli.ts`, `git-files.ts`, `git-write.ts`, `checkout-owners.ts`, `setup-shell.ts` | Benannte Git-Befehle statt freiem Aufruf (ADR 0016, 0022), Fakten über Dateien außerhalb der App, wer eine Arbeitskopie hält, Befehle der Worktree-Vorbereitung. |
-| Electron und Host | `app-shell.ts`, `app-windows.ts`, `app-tray.ts`, `window-registry.ts`, `menu-host.ts`, `host-dialog.ts`, `host-shell.ts`, `host-clipboard.ts`, `host-platform.ts`, `browser-host.ts`, `image-network.ts`, `page.ts`, `diagnostics.ts`, `logger.ts`, `disposable.ts` | Fenster, Menüs, Dialoge, Zwischenablage, Plattform, Studio-Browser, Protokoll; `Disposable` einmal definiert. |
+| Electron und Host | `app-shell.ts`, `app-windows.ts`, `app-tray.ts`, `window-registry.ts`, `menu-host.ts`, `host-dialog.ts`, `host-shell.ts`, `host-clipboard.ts`, `host-platform.ts`, `browser-host.ts`, `image-network.ts`, `connection.ts`, `connection-ipc.ts`, `diagnostics.ts`, `logger.ts`, `disposable.ts` | Fenster, Menüs, Dialoge, Zwischenablage, Plattform, Studio-Browser, Protokoll; die Verbindung als Absender jeder Route (ADR 0024); `Disposable` einmal definiert. |
+| Ereignisse | `event-sink.ts`, `event-journal.ts` | Sink der Ereignisse und sein Journal unter `userData/events/` (ADR 0027). |
 | Prozesse | `process-metrics.ts`, `system-processes.ts` | Messwerte für den Systemmonitor. |
 | Agenten (fachlich Nachbar) | `pty.ts`, `claude-cli.ts`, `claude-data.ts`, `agent-provider.ts`, `provider-instance.ts`, `native-*.ts` (5), `agent-session-data.ts`, `account-quota.ts`, `inbox-host.ts`, `inbox-journal.ts`, `autopilot-questions.ts`, `studio-tool.ts`, `workflow-http.ts`, `workflow-cipher.ts` | PTY, Claude CLI und Transkripte, Anbieter, Inbox, Studio-MCP, Workflow-Dienste. |
 
-### Adapter (`src/main/adapters/`, 184 Dateien)
+### Adapter (`src/main/adapters/`, 199 Dateien)
 
 | Ordner | Zeilen | Setzt um |
 |---|---|---|
 | `node-files/` | 1844 | `EnvironmentFiles` (lesen, `update` mit Sperre je Datei und Temp + Umbenennen, `write.ts`, `update.ts`), `GitFiles`/`WorktreeFiles`/`PreparationFiles` (`git-files.ts`) |
 | `git-cli/` | 1282 | `GitCli`, `GitWrite`, Veröffentlichen nach GitHub (`publish-github.ts`) |
-| `electron/` | 3681 | Fenster, Menüs, Tray, Dialog, Zwischenablage, `app://`-Protokoll und CSP, Studio-Gäste mit CDP (`browser-guest.ts`, `guest-*.ts`) |
+| `electron/` | 3681 | Fenster, Menüs, Tray, Dialog, Zwischenablage, `app://`-Protokoll und CSP, Studio-Gäste mit CDP (`browser-guest.ts`, `guest-*.ts`), Verbindung des Fensters (`window-connection.ts`), Erweiterungs-Host (`extension-host-port.ts`), Neustart und Systemhinweise (`relaunch.ts`, `system-notice.ts`) |
 | `platform/` | 2026 | `HostPlatform` je System (`unix.ts`, `win32.ts`), Git-Start, Prozessbaum |
 | `app-data/` | 1201 | `AppData` (JSON-Dateien der App, Sicherung kaputter Dateien), Inbox-Host und Journal |
 | `chokidar/`, `ripgrep/`, `node-https/`, `node-hash/`, `setup-shell/` | 176, 274, 157, 17, 124 | Wächter, Textsuche, Netz, Hash, Vorbereitungsbefehle |
-| Agenten (fachlich Nachbar) | rund 11 500 | `claude-cli/`, `claude-data/`, `claude-native/`, `claude-provider/`, `codex/`, `gemini-provider/`, `node-pty/`, `quota/`, `sqlite/`, `inbox-stdio/`, `studio-tool/`, `extensions/` und die losen Dateien `turn-stream.ts`, `provider-quota.ts`, `process-exit.ts`, `checkout-owners.ts` |
+| `event-journal/` | 313 | `EventJournal`: JSON-Zeilen je Tag unter `userData/events/` (ADR 0027) |
+| Agenten und Erweiterungen (fachlich Nachbar) | rund 12 000 | `claude-cli/`, `claude-data/`, `claude-native/`, `claude-provider/`, `codex/`, `gemini-provider/`, `node-pty/`, `quota/`, `sqlite/`, `inbox-stdio/`, `studio-tool/`, `extensions/`, `extension-tools/` und die losen Dateien `turn-stream.ts`, `provider-quota.ts`, `process-exit.ts`, `process-input.ts`, `checkout-owners.ts`, `mcp-lines.ts`, `mcp-server-process.ts` |
 
 ### Funktionen
 
@@ -50,7 +52,7 @@ Jede Funktion hat eine Einstiegsdatei `index.ts`; andere Ordner importieren nur 
 | Ordner | Dateien / Zeilen | Ein Satz |
 |---|---|---|
 | `src/main/environment/` | 5 / 454 | Öffnen einer Umgebung (`open-environment.ts`, mit `realpath` als Rand der Marken), zuletzt geöffnete Umgebungen und zuletzt verwendete Elemente der Suche, Ordner auflisten. |
-| `src/main/explorer/` | 31 / 2903 | Ordner beobachten (`watch.ts`), Vorschau und Markdown-Index, Speichern, Löschen, Dateisuche und Textsuche, Kontextmenü als Daten, Canvas-Dateien, Rahmen der HTML-Vorschau. |
+| `src/main/explorer/` | 29 / 2568 | Ordner beobachten (`watch.ts`), Vorschau und Markdown-Index, Speichern, Löschen, Dateisuche und Textsuche, Kontextmenü als Daten, Rahmen der HTML-Vorschau. Canvas-Dateien liegen seit PR #49 in der Kern-Erweiterung `src/main/ipc/plugins/canvas/`. |
 | `src/main/git/` | 50 / 6130 | Drei Themen in einem Ordner: Worktrees (`worktree-*.ts`, `new-worktree.ts`, `prepare-worktree.ts`), Git-Leiste und ihre Aktionen (`git-bar.ts`, `git-actions.ts`, `panel-*.ts`, `visible-git.ts`), Prüfen (`review-diff.ts`, `review-head.ts`, `file-review.ts`, `commit-review.ts`). |
 | `src/main/workflow/` | 34 / 4486 | Board lesen (`read.ts`, `watch.ts`, `follow.ts`), Tickets, Specs und Features schreiben (`write-*.ts`, `board.ts` mit `BoardWrite`), Vorlagen (`templates.ts`), Prüfen und Abnehmen (`quick-check.ts`, `return-sources.ts`, `review-*.ts`). |
 | `src/main/workflows/` | 38 / 3969 | Die BPMN-Abläufe: Bibliothek (`library.ts`, `files.ts`), Läufe (`runs/`), Freigaben (`policy/`), Auslöser (`triggers/`), Überwachung (`monitor/`), Ausführer (`interactive/`, `services/`, `external/`, `git/`), Pakete (`packages/`). |
@@ -63,14 +65,14 @@ Jede Funktion hat eine Einstiegsdatei `index.ts`; andere Ordner importieren nur 
 
 ### Teile und Abhängigkeiten
 
-Pfeile zwischen Funktionen sind die erlaubten Richtungen aus `.fallowrc.main.jsonc` (Regeln ab Zeile 81), soweit sie diesen Baustein betreffen. Grau: Nachbarn.
+Pfeile zwischen Funktionen sind die erlaubten Richtungen aus `.fallowrc.main.jsonc` (Regeln ab Zeile 86), soweit sie diesen Baustein betreffen. Grau: Nachbarn.
 
 ```mermaid
 flowchart TB
   subgraph Nachbar["Nachbarn"]
     app["app/compose (Zusammenbau)"]
     ipc["ipc/routes"]
-    page["page (publish, WindowPart)"]
+    page["page (publish, WindowPart, Verbindung)"]
     terminal["terminal"]
     providers["providers"]
     inbox["agent-inbox"]
@@ -127,7 +129,7 @@ flowchart TB
 **Bietet an** (je Einstiegsdatei):
 
 - `src/main/environment/index.ts`: `createEnvironmentOpener`, `listFolders`, `resolveFolder`, `isFolder`, `listRecentItems`, `rememberRecentItem`.
-- `src/main/explorer/index.ts`: `createExplorerWatch`, `createPreviewWatch`, `createFileSearch`, `createTextSearch`, `saveFile`, `deleteEntries`, `showEntryMenu`, `saveCanvas`, `createCanvasWatch`, Markdown-Verlauf und Entwürfe, Rahmen der HTML-Vorschau.
+- `src/main/explorer/index.ts`: `createExplorerWatch`, `createPreviewWatch`, `createFileSearch`, `createTextSearch`, `saveFile`, `deleteEntries`, `showEntryMenu`, Markdown-Verlauf und Entwürfe, Rahmen der HTML-Vorschau.
 - `src/main/git/index.ts`: `createWorktrees` (Typ `Worktrees`), `createCheckoutWatch`, `createBranchWatch`, `createWorktreePreparation`, `createGitActions`, `createCommitSuggest`, die Leser der Git-Leiste (`readBranches`, `readHistory` …), `reviewHead`, `fileReviews`.
 - `src/main/workflow/index.ts`: `createBoard`/`BoardWrite`, `followWorkflow`, `createTicket`/`updateTicket`/`writeTicket`, `createFeature`, Vorlagen, Prüfen und Abnehmen (`verifiedQuick`, `quickAcceptance`, `returnSources`, `createReviewThreads` …), `readRepoConfig`/`writeRepoConfig`.
 - `src/main/workflows/index.ts`: `createWorkflowLibrary`, `createWorkflowRuns`, `createWorkflowPolicy`, `createRunMonitor`, die Ausführer.
@@ -137,7 +139,7 @@ flowchart TB
 **Hängt ab von:**
 
 - `src/shared/` für Entscheidungen, Schemas, Marken (`src/shared/brands.ts`), Gründe (`src/shared/file-problem.ts`, `src/shared/failure.ts`), `follow`/`poll` (`src/shared/util/follow.ts`).
-- `src/main/page/` für `publish`, `WindowPart` und Hinweise im Fenster.
+- `src/main/page/` für `publish`, `WindowPart` (Bereich je Verbindung, `connection-scope.ts`) und Hinweise im Fenster; der Port `Connection` (`src/main/ports/connection.ts`) ist der Empfänger.
 - Nachbarfunktionen nach `.fallowrc.main.jsonc`: `terminal` (git, browser, system-monitor), `providers` (workflows), `agent-inbox` (workflow), `diagnostics`, `host`, `windows` (explorer).
 
 ## Datenfluss und Abläufe
@@ -157,14 +159,14 @@ ipc/routes/workflow.ts:344  updateTicket(boardWriteOf(…), path, hash, change)
 **2. Worktrees eines Fensters beobachten** (ADR 0016, 0017):
 
 ```text
-git/worktree-watch.ts  createWorktrees(…).show(env, page, scopeOf)
+git/worktree-watch.ts:388  createWorktrees(…).show(env, contents, scopeOf)   contents: Connection
 └─ poll (shared/util/follow.ts), alle 5 s, ruhiger ohne Änderung
    └─ readWorktrees
       ├─ files.kind(env)                                  Port WorktreeFiles
       ├─ git/worktree-list.ts:44  cli.listWorktrees(env)  Port GitCli → adapters/git-cli
       │  └─ parseWorktreeList (shared/git/worktree-output.ts)
       ├─ je Worktree: cli.status, cli.countCommits (höchstens 4 zugleich, map-limited.ts)
-      └─ publish(page, git.worktrees, views)              git/worktree-watch.ts:402
+      └─ publish(contents, git.worktrees, views)          git/worktree-watch.ts:402
 ```
 
 **3. Einen Ordner im Explorer zeigen** (Rezept „Neues beobachtetes Ding“):
@@ -176,7 +178,7 @@ explorer/watch.ts:204  createExplorerWatch
       ├─ resolveFolder(files, env, folder)                environment/folders.ts:53
       ├─ readEntries → listWithLinks                      explorer/entries.ts:25
       │  wirft bei einem Grund (entries.ts:31), watch.ts:161 fängt und protokolliert
-      └─ publish(page, explorer.listing, { …, revision }) watch.ts:74
+      └─ publish(contents, explorer.listing, { …, revision }) watch.ts:74
 ```
 
 ## Regeln und Leitplanken
@@ -189,8 +191,8 @@ explorer/watch.ts:204  createExplorerWatch
 | `node:fs`, `node:child_process` nur in Adaptern und `app`; Board und Einrichtung nur über `EnvironmentFiles` | ESLint `allowedModules.fs`, `childProcess` | `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
 | `electron`, `node-pty`, `chokidar`, `@vscode/ripgrep`, Agent SDK nur in ihrem Adapter | ESLint `allowedModules` | `tests/lint/grenzen.test.ts` |
 | Kein Zustand auf Modulebene in Funktionen (Adapter ausgenommen) | ESLint `allowedCalls.moduleState`, `moduleSetter` | `tests/lint/kein-zustand-auf-modulebene.test.ts`, `tests/unit/main/app/compose.test.ts` |
-| `entryPath()`/`absolutePath()` aus Text nur in Adaptern, `open-environment.ts`, `host/app-files.ts` | ESLint `allowedCalls.brandFromString` (`eslint.config.js:451`) | `tests/lint/marken-an-raendern.test.ts` |
-| Neue `*Result`-Typen folgen `Refused<…>` oder `{ ok, failure }`; die Liste alter Formen darf nur schrumpfen | Lint-Test | `tests/lint/ergebnisformen.test.ts` (`OLD_FORMS`, Zeilen 12–34) |
+| `entryPath()`/`absolutePath()` aus Text nur in Adaptern, `open-environment.ts`, `host/app-files.ts` | ESLint `allowedCalls.brandFromString` (`eslint.config.js:455`) | `tests/lint/marken-an-raendern.test.ts` |
+| Neue `*Result`-Typen folgen `Refused<…>` oder `{ ok, failure }`; die Liste alter Formen darf nur schrumpfen | Lint-Test | `tests/lint/ergebnisformen.test.ts` (`OLD_FORMS`, Zeilen 11–33) |
 | Ein Adapter und sein Ersatzteil verhalten sich gleich | Konformitätssuiten | `tests/files/conformance.ts`, `tests/file-watcher/conformance.ts`, `tests/unit/main/adapters/node-pty/conformance.*.test.ts`, `tests/unit/main/providers/conformance.test.ts` |
 | Textdateien der Umgebung nur über `files.update` schreiben (`writeText` ruft nur der Adapter) | Review, `docs/architecture.md` „Was wohin gehört“ | keine eigene Regel |
 | Ein neuer Git-Befehl braucht ein ADR | Kommentar am Port `src/main/ports/git-cli.ts:10` | Review |
@@ -237,11 +239,11 @@ Größte Dateien (Zeilen gesamt, in Klammern Codezeilen ohne Leer- und Kommentar
 1. **Optionale Methoden am Port `GitFiles`.** `src/main/ports/git-files.ts:10-29` macht zehn Methoden optional (`fileStamp?`, `recoveryFolder?`, `secureFile?`, `bareHead?`, `acquireIndex?`, `realPath?`, `directoryId?`, `mtime?`, `readTextLimited?`, `readTextInside?`), obwohl der einzige Adapter sie alle hat (`src/main/adapters/node-files/git-files.ts:90`). Folge: Jeder Aufrufer verzweigt (`src/main/git/panel-commit.ts:61`, `panel-discard.ts:47`, `:84`, `:92`, `panel-delete.ts:29`, `git-bar.ts:213`, `src/main/ipc/routes/git-bar-routes.ts:27`), und `src/main/git/action-resources.ts:23` wählt ohne `realPath`/`directoryId` still einen anderen Schlüssel für die Sperre; ein Ersatzteil kann so ein anderes Verhalten testen als die App hat. Ticket 02.
 2. **Explorer wirft beim Lesen eines Ordners.** `src/main/explorer/entries.ts:31` macht aus einem `Refused` ein `throw new Error(\`${found.reason}: ${folder}\`)`; `src/main/explorer/watch.ts:161-166` fängt und protokolliert nur Text. Folge: Der geschlossene Grund geht verloren, und ein Test hält die Ausnahme als Verhalten fest (`tests/unit/main/explorer/entries.test.ts:96-99`). Ticket 03.
 3. **Öffnen der Umgebung mit `node:fs` und Ausnahme.** `src/main/environment/open-environment.ts:5-6` importiert `node:fs`, gezählt in der Ratsche `eslint-suppressions.json:12-16` (zwei Ausnahmen); `:44-50` und `:186-189` prüfen den Ordner direkt, `:187` wirft einen übersetzten Text als `Error`. Folge: Die einzige Funktion mit Dateisystem am Port vorbei; im Unit-Test nur mit echtem Dateisystem prüfbar. Ticket 04.
-4. **Einrichtung steuert mit Ausnahmen.** `src/main/setup/setup.ts:77-92` definiert `StepFailure` und `FileFailure`, die Schritte werfen sie (`:272`, `:277`, `:293`, `:294`, `:371`, `:385`, `:402`), `runSetup` fängt sie (`:337-341`) und gibt bei allem anderen einen freien Text als `message` zurück (`:341`). Folge: Der Ablauf ist nur über die `catch`-Zweige lesbar, und `SetupResult` steht weiter in `OLD_FORMS` (`tests/lint/ergebnisformen.test.ts:27`). Ticket 05.
+4. **Einrichtung steuert mit Ausnahmen.** `src/main/setup/setup.ts:77-92` definiert `StepFailure` und `FileFailure`, die Schritte werfen sie (`:272`, `:277`, `:293`, `:294`, `:371`, `:385`, `:402`), `runSetup` fängt sie (`:337-341`) und gibt bei allem anderen einen freien Text als `message` zurück (`:341`). Folge: Der Ablauf ist nur über die `catch`-Zweige lesbar, und `SetupResult` steht weiter in `OLD_FORMS` (`tests/lint/ergebnisformen.test.ts:26`). Ticket 05.
 5. **Git-Naht ohne Marken.** Die Ports nehmen Pfade als `string` (`src/main/ports/git-cli.ts:34`, 55 Parameter `repo`/`folder: string`; `src/main/ports/git-files.ts:10-91`); in `src/main/git/` stehen 222 Stellen mit `environmentPath|folder|root|cwd|path: string` gegen 26 mit `AbsolutePath`. Folge: Die Regel „Pfade als Marken“ (architecture/101, 103) endet an der Git-Grenze; ein Eintrag statt eines vollen Pfads fällt dort nicht beim Übersetzen auf. Ticket 06.
-6. **`workflows` ist nicht beschrieben.** Die BPMN-Abläufe (`src/main/workflows/`, 38 Dateien, 3969 Zeilen) kommen in `docs/architecture.md` nur als `review-journal.ts` vor (Zeile 105), `GLOSSARY.md` kennt nur das „Workflow-Board“ (Zeile 172), und `src/main/workflows/index.ts:1` hat als einzige Einstiegsdatei des Bausteins keinen Kopfkommentar. Folge: `workflow` (Board) und `workflows` (Abläufe) sind leicht zu verwechseln, zumal `workflow` aus `workflows` importiert (`src/main/workflow/return-sources.ts:14`, `quick-check.ts:19`). Ticket [geteilte-domaene/07](../../geteilte-domaene/issues/07-workflows-beschreiben.md) (das eigene Ticket 07 war doppelt und ist `wontfix`).
-7. **`git` ist drei Funktionen in einem Ordner.** 50 Dateien, 6130 Zeilen, eine fallow-Zone (`.fallowrc.main.jsonc:50`); die Einstiegsdatei `src/main/git/index.ts:2-26` bedient Worktrees, Git-Leiste und Prüfen. `createWorktrees` gibt rund 36 Glieder zurück (`src/main/git/worktree-watch.ts:486-543`, dazu die Teile aus `worktree-reads.ts` und `worktree-removal.ts`), und `worktree-watch.ts` steht mit 392 Codezeilen knapp unter der Grenze von 400. Folge: Jede neue Worktree-Funktion wächst in dieselbe Datei; die Richtungen zwischen den drei Themen prüft kein Werkzeug. Ticket 08.
-8. **Adapter importieren einander ohne Regel.** Neun Adapterordner importieren aus anderen Adapterordnern, zwei weitere aus losen Dateien darüber (etwa `src/main/adapters/electron/codex-provider.ts:3-8` aus `codex/`, `src/main/adapters/inbox-stdio/launch.ts:8` aus `git-cli/`, `src/main/adapters/quota/` aus `claude-native/` und `codex/`), und vier Dateien liegen lose in `src/main/adapters/` (`turn-stream.ts`, `provider-quota.ts`, `process-exit.ts`, `checkout-owners.ts`). Folge: „Ein Ordner je Bibliothek“ gilt nur nach Absicht; `codex-provider.ts` ist Zusammenbau im Adapter. Kein Ticket, siehe Offene Fragen.
+6. **`workflows` ist nicht beschrieben.** Die BPMN-Abläufe (`src/main/workflows/`, 38 Dateien, 3969 Zeilen) kommen in `docs/architecture.md` nur als `review-journal.ts` vor (Zeile 109), `GLOSSARY.md` kennt nur das „Workflow-Board“ (Zeile 172), und `src/main/workflows/index.ts:1` hat als einzige Einstiegsdatei des Bausteins keinen Kopfkommentar. Folge: `workflow` (Board) und `workflows` (Abläufe) sind leicht zu verwechseln, zumal `workflow` aus `workflows` importiert (`src/main/workflow/return-sources.ts:14`, `quick-check.ts:19`). Ticket [geteilte-domaene/07](../../geteilte-domaene/issues/07-workflows-beschreiben.md) (das eigene Ticket 07 war doppelt und ist `wontfix`).
+7. **`git` ist drei Funktionen in einem Ordner.** 50 Dateien, 6134 Zeilen, eine fallow-Zone (`.fallowrc.main.jsonc:55`); die Einstiegsdatei `src/main/git/index.ts:2-27` bedient Worktrees, Git-Leiste und Prüfen. `createWorktrees` gibt rund 36 Glieder zurück (`src/main/git/worktree-watch.ts:486-543`, dazu die Teile aus `worktree-reads.ts` und `worktree-removal.ts`), und `worktree-watch.ts` steht mit 392 Codezeilen knapp unter der Grenze von 400. Folge: Jede neue Worktree-Funktion wächst in dieselbe Datei; die Richtungen zwischen den drei Themen prüft kein Werkzeug. Ticket 08.
+8. **Adapter importieren einander ohne Regel.** Zehn Adapterordner importieren aus anderen Adapterordnern, drei weitere nur aus losen Dateien darüber (etwa `src/main/adapters/electron/codex-provider.ts:3-8` aus `codex/`, `src/main/adapters/inbox-stdio/launch.ts:8` aus `git-cli/`, `src/main/adapters/quota/` aus `claude-native/` und `codex/`; neu mit PR #49 `src/main/adapters/extension-tools/host.ts:10` aus `studio-tool/`), und sieben Dateien liegen lose in `src/main/adapters/` (`turn-stream.ts`, `provider-quota.ts`, `process-exit.ts`, `process-input.ts`, `checkout-owners.ts`, `mcp-lines.ts`, `mcp-server-process.ts`; die letzten drei aus PR #49). Folge: „Ein Ordner je Bibliothek“ gilt nur nach Absicht; `codex-provider.ts` ist Zusammenbau im Adapter. Kein Ticket, siehe Offene Fragen.
 9. **Rest des BOM-Fehlers.** `src/main/workflow/runbook.ts:23` ruft `JSON.parse(current.text)` ohne `stripBom`; die übrigen Stellen aus daten-und-persistenz/10 haben es inzwischen (`src/main/setup/setup.ts:103`, `src/shared/canvas/parse.ts:75`). Folge: Ein Runbook mit BOM gilt als ungültig. Gehört zu daten-und-persistenz/10, kein neues Ticket.
 
 ## Bestehende Tickets zu diesem Baustein
@@ -289,26 +291,29 @@ Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlo
 
 Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn sie zu einem Plan oder PR #49 gehören, gerade gebaut werden oder nicht eindeutig zu einem Baustein gehören; der Grund steht dahinter.
 
-- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil es die Gleichheit von Adapter und Ersatzteil je Port erzwingt. Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil es die Gleichheit von Adapter und Ersatzteil je Port erzwingt. Bleibt: gehört zum Plan „12-Factor“ in `architecture/` (der Plan „Kern und Client“ wartete auf PR #49, der ist gemergt in `94b02eb4a`).
 - integrationsreview/14 — Unvollständige Browserantworten am Adapter abweisen — needs-triage — passt, weil es Fremddaten im Adapter `electron/` (`browser-guest.ts`, `guest-cdp.ts`) mit Valibot prüft. Bleibt: Befund IR-14 im Plan der Integrationsreview.
 
 ### Hinweise
 
 Grenzfälle, die eher zu Nachbarn gehören: daten-und-persistenz/09 und daten-und-persistenz/10 (Formate und Lesen gespeicherter Dateien, „Daten und Persistenz“; daten-und-persistenz/09 scheint durch die Sicherung in `src/main/adapters/app-data/index.ts:46-51` erledigt, daten-und-persistenz/10 hat den Rest aus Befund 9), architecture/39 (App-Daten-Speicher), testarchitektur/30 und testarchitektur/41 (Explorer, Hauptprozess und Store gemischt), quality/21 (Komplexität in Explorer und Canvas, überwiegend Oberfläche).
+
+## Was PR #49 gebracht hat (gemergt in `94b02eb4a`)
+
+- Port `src/main/ports/page.ts` ist weg; dafür `connection.ts` und `connection-ipc.ts` (Verbindung statt Seite, ADR 0024, architecture/112), `event-sink.ts` und `event-journal.ts` mit Adapter `src/main/adapters/event-journal/` (ADR 0027). Den Bereich je Verbindung hält `src/main/page/connection-scope.ts` (`WindowPart`).
+- Canvas ist aus dem Explorer ausgezogen: `src/main/ipc/plugins/canvas/file.ts` und `watch.ts` statt `src/main/explorer/canvas-file.ts` und `canvas-watch.ts`.
+- Adapter für den Erweiterungs-Host: `src/main/adapters/extension-tools/`, `src/main/adapters/electron/extension-host-port.ts`, `window-connection.ts`, `relaunch.ts`, `system-notice.ts`; lose `mcp-lines.ts`, `mcp-server-process.ts`, `process-input.ts` (Befund 8).
+- Die Beobachter (`explorer/watch.ts`, `git/*-watch.ts`, `workflow/watch.ts`, `workflows/monitor/`) veröffentlichen an eine `Connection` statt an eine Seite.
+- `worktreeDetails` bleibt im Kern `src/main/git/` (`worktree-details.ts`); die Kern-Erweiterung „Worktrees“ (`src/main/ipc/plugins/worktrees/index.ts`) meldet nur die Routen der Verwaltung an, weil Sessions, Autopilot und die Ticket-Prüfung die Worktrees auch ohne sie brauchen.
+- architecture/112 bis 115 (Nachbar „Vertrag und IPC“) sind damit gebaut und stehen in der Prüfspalte.
+
 ## Laufende Änderungen
 
-- **PR #49** (Bau-Branch `feature/erweiterungen`, Stand `45972c53d`) ändert 87 Dateien dieses Bausteins (`git diff --stat origin/main...feature/erweiterungen` über die Pfade des Umfangs, +1697/−701):
-  - Port `src/main/ports/page.ts` fällt weg; neu `connection.ts`, `connection-ipc.ts` (Verbindung statt Seite, ADR 0024), `event-journal.ts`, `event-sink.ts` mit Adapter `src/main/adapters/event-journal/`.
-  - Canvas zieht aus dem Explorer aus: `src/main/explorer/canvas-file.ts` und `canvas-watch.ts` werden `src/main/ipc/plugins/canvas/file.ts` und `watch.ts`.
-  - Neue Adapter für den Erweiterungs-Host: `src/main/adapters/extension-tools/`, `src/main/adapters/electron/extension-host-port.ts`, `window-connection.ts`, `relaunch.ts`, `system-notice.ts`; `mcp-lines.ts`, `mcp-server-process.ts`.
-  - Kleine Anpassungen an fast allen Beobachtern (`explorer/watch.ts`, `git/*-watch.ts`, `workflow/watch.ts`, `workflows/monitor/`) wegen der Verbindung.
-  - Entscheidung im Merge mit `main`: `worktreeDetails` bleibt im Kern `src/main/git/` statt in der Erweiterung „Worktrees“, weil die Ticket-Prüfung von `main` die Daten auch ohne die Erweiterung liest.
-- **Folgetickets aus ADR 0024**, die erst nach PR #49 starten: architecture/112 bis 115 (Nachbar „Vertrag und IPC“).
-- **Laufender Lauf `integrationsreview`**: Tickets 19 bis 27 ändern `src/main/git/` (Stashes, Sperren, Commit, Abbruch, Remote-Schutz); vor Arbeit in `git` deren Stand prüfen.
+- **Lauf `integrationsreview`**: Tickets 19 bis 27 ändern `src/main/git/` (Stashes, Sperren, Commit, Abbruch, Remote-Schutz); 19 bis 25 stehen in der Prüfspalte, 26 und 27 laufen noch. Vor Arbeit in `git` deren Stand prüfen.
 
 ## Offene Fragen
 
 - Sollen Adapter einander importieren dürfen, und wenn ja, nach welcher Regel (Befund 8)? Heute prüft das kein Werkzeug; eine fallow-Zone je Adapterordner wäre möglich.
 - Gehören die Ports und Adapter der Agenten (`pty`, `claude-*`, `codex`, `gemini-provider`, Inbox) zu diesem Baustein oder zu „Agenten-Anbindung“? Diese Karte beschreibt sie dort fachlich und hier nur als Ort.
-- Wie verhält sich der Schnitt von `git` (Ticket 08) zur Erweiterung „Worktrees“ aus PR #49? Die Entscheidung, `worktreeDetails` im Kern zu lassen, spricht für eine eigene Kernfunktion „Worktrees“.
-- `Worktrees` und `ChatPreview` sind als `ReturnType<typeof create…>` typisiert (`src/main/git/worktree-watch.ts:546`, `src/main/browser/chat-preview.ts:226`): Soll eine Funktion ihre Schnittstelle als benannten Typ führen, damit ein Umbau im Innern sie nicht still verändert?
+- Wie verhält sich der Schnitt von `git` (Ticket 08) zur Kern-Erweiterung „Worktrees“? Seit PR #49 meldet sie nur Routen an (`src/main/ipc/plugins/worktrees/index.ts`), die Worktrees selbst sind ein Dienst des Kerns; das spricht für eine eigene Kernfunktion „Worktrees“.
+- `Worktrees` und `ChatPreview` sind als `ReturnType<typeof create…>` typisiert (`src/main/git/worktree-watch.ts:546`, `src/main/browser/chat-preview.ts:231`): Soll eine Funktion ihre Schnittstelle als benannten Typ führen, damit ein Umbau im Innern sie nicht still verändert?

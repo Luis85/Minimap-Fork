@@ -10,8 +10,8 @@
 
 - `src/main/adapters/app-data/index.ts:10`: eine Fassung `VERSION = 1` für alle Dateien. Hebt man sie, sperrt jede ältere App alle Dateien zugleich (`isNewer`, `:12`), nicht nur die geänderte.
 - `src/main/adapters/app-data/index.ts:21`: die einzige Umwandlung (`environments.json` von Liste zu `{ entries }`) ist im Adapter fest verdrahtet; es gibt keinen Ort für die nächste.
-- Daneben führen Stores ein eigenes `format`: `src/main/sessions/native-store.ts:38` (ab 2 „neuer“) und `:97`, `src/main/workflow/assignment.ts:92`. Zwei Mechanismen für dieselbe Frage.
-- PR #49 legt weitere Dateien an (`extension-*.json`, `extension-data/<id>/…`); die Antwort betrifft sie mit.
+- Daneben führen Stores ein eigenes `format`: `src/main/sessions/native-store.ts:41` (ab 2 „neuer“) und `:101`, `src/main/workflow/assignment.ts:92`. Zwei Mechanismen für dieselbe Frage.
+- PR #49 (gemergt) hat weitere Dateien angelegt (`extension-trust.json`, `extension-tools.json`, `extension-development.json`, `extension-data/<id>/…`, `src/main/ports/app-data.ts:62–80`); die Antwort betrifft sie mit.
 
 ## Abnahmekriterien
 

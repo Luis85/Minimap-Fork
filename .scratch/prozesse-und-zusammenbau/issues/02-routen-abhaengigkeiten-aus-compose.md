@@ -8,9 +8,8 @@
 
 ## Befund
 
-- `src/main/app/compose.ts` hat 396 Codezeilen (ESLint `max-lines`, Grenze 400). Jede neue Funktion stößt an die Grenze; `src/main/app/autopilot-parts.ts:5`, `src/main/app/unattended-start-parts.ts:3` und `src/main/app/worktree-parts.ts:5` existieren nur, „damit `compose.ts` nicht wächst“.
-- `src/main/app/compose.ts:299-376`: `handleRequests` baut ein Objekt mit rund 60 Feldern und ruft `routeAll`. Das ist reines Weiterreichen und rund ein Fünftel der Datei.
-- PR #49 ändert `compose.ts` stark (106 Zeilen) und bleibt bei 395 Codezeilen. Das Ticket beginnt nach dem Merge von PR #49 auf dessen Stand.
+- `src/main/app/compose.ts` hat 398 Codezeilen (ESLint `max-lines`, Grenze 400). Jede neue Funktion stößt an die Grenze; `src/main/app/autopilot-parts.ts:5`, `src/main/app/unattended-start-parts.ts:3` und `src/main/app/worktree-parts.ts:5` existieren nur, „damit `compose.ts` nicht wächst“; aus PR #49 kommen `extension-host-parts.ts:4`, `scheme-parts.ts:3-4` und `event-sources.ts:5` mit demselben Grund dazu.
+- `src/main/app/compose.ts:316-392`: `handleRequests` baut ein Objekt mit rund 65 Feldern (dazu `...hostProcess.routes` und `...studio`), ruft `routeAll` und danach `hostProcess.start()`. Das ist fast nur Weiterreichen und rund ein Siebtel der Datei.
 
 ## Abnahmekriterien
 
@@ -24,3 +23,5 @@
   - Prüfung: standard · Text stimmt mit dem Code überein · manual
 
 ## Comments
+
+- 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. Befund auf den gemergten Stand nachgeführt: `compose.ts` hat 398 Codezeilen, `handleRequests` startet jetzt auch den Erweiterungs-Host.

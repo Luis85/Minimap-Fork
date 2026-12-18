@@ -10,7 +10,7 @@
 
 ## Befund
 
-- `src/main/sessions/new-session.ts:432–443`: `startNewSession(dependencies, environmentPath, input, owner, progress, viaTerminal, worktree, output, signal, copyNote)`, zehn Parameter nach Stelle, sieben davon optional.
+- `src/main/sessions/new-session.ts:442–453`: `startNewSession(dependencies, environmentPath, input, owner, progress, viaTerminal, worktree, output, signal, copyNote)`, zehn Parameter nach Stelle, sieben davon optional.
 - Aufrufer: `src/main/ipc/routes/new-session.ts:238`, `src/main/ipc/routes/handoff-terminal.ts:52`, `src/main/autopilot/start-ticket.ts:464`, `src/main/app/workflow-interactive.ts:39` und Tests unter `tests/unit/main/sessions/`.
 - Warum es stört: Wer `copyNote` braucht, muss alle Stellen davor mit `undefined` füllen; gleich typisierte Rückrufe (`progress`, `output`) lassen sich unbemerkt vertauschen.
 

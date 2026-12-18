@@ -8,12 +8,12 @@
 
 ## Befund
 
-- `src/main/ipc/routes/all.ts:326-340`: `routeInbox` mit 13 Argumenten nach Position; die Signatur `src/main/ipc/routes/inbox.ts:62-76` baut im Standardwert sogar einen Schreiber (`:70`).
-- Ebenso nach Position: `routeNative` (`all.ts:250`), `routeProviders` (`all.ts:260`), `routeGit` (`all.ts:283`), `routeCanvas`, `routeSearch` (`all.ts:324-325`), `routeRecent` (`all.ts:373`). Andere Routen nehmen ein Objekt; wer eine Route erweitert, zählt Reihenfolgen.
-- `all.ts:224`, `:370`, `:384`, `:390`: `parts.policy?.…`, `list?.holdBackground`, `sessions?.resume`, obwohl `policy` (`:173`), `list` (`:176`) und `sessions` (`:112`) Pflicht sind. Der Typ und der Code widersprechen sich.
-- `all.ts:201-210`: `setupPolicy` entscheidet über Vertrauen und Provider in der Sammlung der Routen.
-- `all.ts:174`: Typ-Import `import('../../providers')` mitten in `RouteDependencies`.
-- PR #49 baut `all.ts` um (444 Zeilen, Erweiterungen unter `src/main/ipc/plugins/`), löst das aber nicht. Erst nach dem Merge von PR #49 beginnen.
+- `src/main/ipc/plugins/inbox/index.ts:195-208` (bis PR #49 in `all.ts`): `routeInbox` mit 13 Argumenten nach Position; die Signatur `src/main/ipc/routes/inbox.ts:62-76` baut im Standardwert sogar einen Schreiber (`:70`).
+- Ebenso nach Position: `routeNative` (`all.ts:289`), `routeProviders` (`all.ts:299`), `routeGit` (`all.ts:322`), `routeSearch` (`all.ts:364`), `routeRecent` (`all.ts:401`), dazu `routeCanvas` in der Kern-Erweiterung (`src/main/ipc/plugins/canvas/index.ts:32`). Andere Routen nehmen ein Objekt; wer eine Route erweitert, zählt Reihenfolgen.
+- `all.ts:237`, `:239`, `:307`, `:398`, `:411`, `:417`: `list?.holdBackground`, `parts.policy?.…`, `list?.invalidateSessionMetadata`, `sessions?.resume`, obwohl `policy` (`:181`), `list` (`:184`) und `sessions` (`:125`) Pflicht sind. Der Typ und der Code widersprechen sich.
+- `all.ts:216-225`: `setupPolicy` entscheidet über Vertrauen und Provider in der Sammlung der Routen.
+- `all.ts:182`: Typ-Import `import('../../providers')` mitten in `RouteDependencies`.
+- PR #49 (gemergt in 94b02eb4a) hat `all.ts` umgebaut (444 Zeilen, Kern-Erweiterungen unter `src/main/ipc/plugins/`), das aber nicht gelöst.
 
 ## Abnahmekriterien
 
@@ -27,3 +27,5 @@
   - Prüfung: standard · tests/unit/main/ipc/routes bleibt grün · manual
 
 ## Comments
+
+- 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. `routeInbox` und `routeCanvas` werden jetzt in Kern-Erweiterungen unter `src/main/ipc/plugins/` angemeldet, nicht in `routeAll`; das erste Kriterium sollte sie mit umfassen.

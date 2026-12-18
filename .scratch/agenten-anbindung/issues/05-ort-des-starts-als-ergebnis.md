@@ -8,8 +8,8 @@
 
 ## Befund
 
-- `src/main/sessions/new-session.ts` hat 395 von 400 erlaubten Codezeilen; die Datei ist eine der meistgeänderten des Bausteins (39 Commits seit 2026-11-01).
-- Ort und Vorbereitung (`placeOf` Zeile 191, `prepare` 245, `placeWithWorktree` 302) werfen `Failed` für erwartete Ausgänge: Abbruch, halb angelegter Worktree, Zustimmung nötig, Vorbereitung gescheitert (Zeilen 204, 216, 221, 223, 267, 271, 273, 318, 322, 326). Nebenwerte (angelegter Worktree, Befehle, Git-Meldung) gehen über das veränderliche `StartNotes` (Zeile 164, angelegt in 465 und 519); `startNewSession` fängt und baut daraus das Ergebnis (Zeile 487, `startFailure` 492).
+- `src/main/sessions/new-session.ts` hat 399 von 400 erlaubten Codezeilen; die Datei ist eine der meistgeänderten des Bausteins (39 Commits seit 2026-11-01).
+- Ort und Vorbereitung (`placeOf` Zeile 198, `prepare` 252, `placeWithWorktree` 309) werfen `Failed` für erwartete Ausgänge: Abbruch, halb angelegter Worktree, Zustimmung nötig, Vorbereitung gescheitert (Zeilen 211, 223, 228, 230, 274, 278, 280, 325, 329, 333). Nebenwerte (angelegter Worktree, Befehle, Git-Meldung) gehen über das veränderliche `StartNotes` (Zeile 171, angelegt in 475 und 529); `startNewSession` fängt und baut daraus das Ergebnis (Zeile 494, `startFailure` 502).
 - Warum es stört: Das Muster „Ergebnisse statt Ausnahmen“ (`docs/architecture.md`, Abschnitt Ergebnisse) gilt hier nicht; der Weg eines Fehlschlags ist nur über Ausnahme und Seitenkanal zu lesen, und der nächste Zusatz am Start sprengt `max-lines`.
 
 ## Abnahmekriterien

@@ -1,6 +1,6 @@
 # Karte: Geteilte Domänenlogik
 
-Stand: `6b987b634` (origin/main, 2026-12-18). Beschreibt main; PR #49 steht unter „Laufende Änderungen“.
+Stand: `6b987b634` (origin/main, 2026-12-18). Die Teile zu PR #49 und die Verweise unter „Schulden und Reibung“ sind auf den gemergten Stand `94b02eb4a` nachgeführt; „Aufbau“ und Kennzahlen bleiben beim Stand `6b987b634`.
 
 ## Verantwortung
 
@@ -82,7 +82,7 @@ Gestrichelt: Die Domäne importiert aus dem Vertrag, obwohl der Vertrag auf ihr 
 - Register: `SETTINGS` (`src/shared/settings.ts`), Befehle mit `matchesKeys`, `execute` (`src/shared/commands.ts`), `buildKeyOverview` (`src/shared/key-overview.ts`).
 - Grundformen: `EntryPath`, `AbsolutePath`, `SessionId`, `childEntry` (`src/shared/brands.ts`), `Failure`, `FailureKind` (`src/shared/failure.ts`), `Refused`, `FileReason`, `fileProblemText` (`src/shared/file-problem.ts`), `stripBom`, `setupHash` (`src/shared/text-shape.ts`), `containsPath` (`src/shared/path-containment.ts`), `follow`, `poll` (`src/shared/util/follow.ts`), `isRecord` (`src/shared/util/as-object.ts`), `orUndefined` (`src/shared/util/lenient.ts`).
 
-**Hängt ab von:** nur `valibot` und, als einzige Ausnahme der Richtung, `src/shared/contract/` (18 Importe in 17 Dateien, davon 8 Dateien in diesem Baustein; Befund S3). fallow erlaubt der Zone `shared` keinen Import aus anderen Zonen (`.fallowrc.jsonc:146`, `:187`).
+**Hängt ab von:** `valibot`, `src/shared/contract/` (46 Importe in 30 Dateien außerhalb von `contract/`, davon 8 Dateien in diesem Baustein; Befund S3) und seit PR #49 der Liste der Kern-Erweiterungen `src/shared/plugins/index.ts` (die Register und der Katalog bauen daraus). fallow erlaubt der Zone `shared` nur den Import dieser Liste (Zone `.fallowrc.jsonc:159`, Regel `:227`); der Vertrag liegt in derselben Zone.
 
 ## Datenfluss und Abläufe
 
@@ -124,15 +124,15 @@ src/main/autopilot/watcher.ts        hört auf Board, Sessions, Worktrees
 
 | Regel | Werkzeug |
 | --- | --- |
-| `src/shared` importiert nichts aus main, preload und Oberfläche | fallow, Zone `shared` mit `allow: []` (`.fallowrc.jsonc:187`); `tests/lint/richtungen.test.ts` |
-| Keine Node-Module und keine Node-Globals in `src/shared` | ESLint `node` und `nodeGlobals` (`eslint.config.js:169`, `:496`); `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
+| `src/shared` importiert nichts aus main, preload und Oberfläche | fallow, Zone `shared` mit `allow: ["shared-plugin-list"]` (`.fallowrc.jsonc:227`); `tests/lint/richtungen.test.ts` |
+| Keine Node-Module und keine Node-Globals in `src/shared` | ESLint `node` und `nodeGlobals` (`eslint.config.js:168`, `:506`); `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
 | Marken aus einem `string` nur an den Rändern; ein `as` für eine Marke nur in `brands.ts` | ESLint `allowedCalls.brandFromString`; `tests/lint/marken-an-raendern.test.ts` |
 | Text der Oberfläche nur aus dem Katalog; `de` ist Quelle, `en` hat dieselbe Form | Test `tests/lint/feste-texte.test.ts`; Typprüfung (`Messages` aus `de`) |
 | Ergebnisse statt Ausnahmen, keine alten Ergebnisformen | `tests/lint/ergebnisformen.test.ts` |
 | Gespeichertes und Fremdes mit Schema lesen, `isRecord` als einziger Objekt-Wächter | Konvention (`docs/architecture.md` „Fehler und Ergebnisse“); kein Werkzeug prüft Handwächter |
-| Kein Zustand auf Modulebene | ESLint `moduleState`, `moduleSetter`, **nur für `src/main/**`** (`eslint.config.js:351`); für `src/shared` keine Prüfung (Befund S1) |
+| Kein Zustand auf Modulebene | ESLint `moduleState`, `moduleSetter`, **nur für `src/main/**`** (`eslint.config.js:355`); für `src/shared` keine Prüfung (Befund S1) |
 | Höchstens 400 Codezeilen je Datei | ESLint `max-lines` |
-| Abdeckung `src/shared/**` mindestens 85 % Anweisungen, 80 % Zweige | Vitest-Schwelle (`vitest.config.ts:219`), nur in `npm run check` |
+| Abdeckung `src/shared/**` mindestens 85 % Anweisungen, 80 % Zweige | Vitest-Schwelle (`vitest.config.ts:232`), nur in `npm run check` |
 | Keine Import-Kreise, keine toten Exporte, Komplexität und CRAP | fallow (`npm run quality:change`); Kreise nur auf Dateiebene, nicht zwischen Ordnern |
 | Sprachneutrale Fälle für eine zweite Umsetzung unter `fixtures/<bereich>/` | `tests/lint/fixtures-ort.test.ts` |
 
@@ -151,27 +151,27 @@ src/main/autopilot/watcher.ts        hört auf Board, Sessions, Worktrees
 - Größte Dateien: `autopilot/watch.ts` 516, `workflow/markdown.ts` 479, `workflow/builtin-templates.ts` 446, `workflow/board.ts` 430, `workflow/prompt.ts` 428, `commands.ts` 411, `workflow/config.ts` 386, `studio/reanchor.ts` 382, `workflow/templates.ts` 370, `workflow/model.ts` 367. Keine liegt über `max-lines`; `eslint-suppressions.json` nennt keine Datei aus `src/shared`.
 - Tests unter `tests/unit/shared/` (gespiegelt): `workflow` 36 Testdateien zu 41 Modulen, `git` 35/47, `autopilot` 9/8, `studio` 9/20, `workflows` 9/26 (die Engine über `engine/events`, `routing`, `limits`), `canvas` 5/6, `util` 6/9, `setup` 2/4, `i18n` 1, **`agent-inbox` 0/18** (nur indirekt über `tests/unit/main/agent-inbox/`), `explorer` 0/2 (über `explorer-decisions.test.ts`), lose Dateien 34 Testdateien.
 - Ohne eigenen Test gefunden: `markdown-address.ts`, `pane-menu-commands.ts`, `worktree-menu-commands.ts`, `studio/handoff-schema.ts`, `studio/note-schema.ts`, `studio/confirmed-target.ts`, `workflows/bpmn/xml.ts`, `agent-inbox/migration.ts`, `agent-inbox/role-review.ts` (die letzten fünf sind überwiegend Schemas).
-- Abdeckung: Schwelle 85/80 für `src/shared/**`; Stand laut Kommentar in `vitest.config.ts:215` 87,5 % (8.12.).
+- Abdeckung: Schwelle 85/80 für `src/shared/**`; Stand laut Kommentar in `vitest.config.ts:228` 87,5 % (8.12.).
 
 ## Schulden und Reibung
 
 Tickets: S1 → 02, S2 → 03, S3 → 04, S4 → 05, S5 und S6 → 06, S7 → 07, S8 → 08. S9 bis S11 ohne Ticket.
 
-**S1 Zustand auf Modulebene in `src/shared`.** `src/shared/workflow/pending-links.ts:14` hält die gescheiterten Verknüpfungen aller Umgebungen in einer `Map` auf Modulebene; die Route `src/main/ipc/routes/workflow.ts:427-431` liest und schreibt sie direkt. Folge: Zwei Zusammenbauten teilen den Stand, Tests müssen das Modul mocken (`tests/unit/main/ipc/routes/workflow.test.ts:57`), und die Regel `moduleState` (`eslint.config.js:351`, nur `src/main/**`) sieht es nicht, obwohl ADR 0015 (`docs/adr/0015-hauptprozess-als-duenne-schicht.md:9`) „außerhalb der Adapter“ verspricht. Ebenso `src/shared/util/timing.ts:16` mit dem Setter `collectTimings` (`:18`), den `src/main/adapters/electron/diagnostics.ts:116` setzt, und `src/shared/i18n/current.ts:10` (bewusst, kommentiert).
+**S1 Zustand auf Modulebene in `src/shared`.** `src/shared/workflow/pending-links.ts:14` hält die gescheiterten Verknüpfungen aller Umgebungen in einer `Map` auf Modulebene; die Route `src/main/ipc/routes/workflow.ts:427-431` liest und schreibt sie direkt. Folge: Zwei Zusammenbauten teilen den Stand, Tests müssen das Modul mocken (`tests/unit/main/ipc/routes/workflow.test.ts:57`), und die Regel `moduleState` (`eslint.config.js:355`, nur `src/main/**`) sieht es nicht, obwohl ADR 0015 (`docs/adr/0015-hauptprozess-als-duenne-schicht.md:9`) „außerhalb der Adapter“ verspricht. Ebenso `src/shared/util/timing.ts:16` mit dem Setter `collectTimings` (`:18`), den `src/main/adapters/electron/diagnostics.ts:116` setzt, und `src/shared/i18n/current.ts:10` (bewusst, kommentiert).
 
-**S2 JSON aus Dateitext an fünf Stellen von Hand.** Der Helfer `parsedJson` liegt in `src/shared/workflow/repo-config.ts:73`, obwohl `src/shared/sessions/extension-arguments.ts:1`, `src/main/adapters/extensions/protocol.ts:7` und `src/main/adapters/node-files/inventory-settings.ts:5` ihn nutzen. Daneben eigene `try { JSON.parse }`: `src/shared/canvas/parse.ts:75`, `src/shared/studio/prototype-file.ts:84` (eigener BOM-Ausdruck statt `stripBom`), `src/shared/git/worktree-setup.ts:48` (ohne BOM-Entfernung: `.minimap/worktree.json` mit BOM gilt als leer), `src/shared/workflow/repo-config.ts:19`. Handwächter statt `isRecord`: `src/shared/canvas/parse.ts:79`, `src/shared/workflow/repo-config.ts:23`. Folge: Der BOM-Fehler aus `daten-und-persistenz/10` kehrt an jeder neuen Stelle wieder.
+**S2 JSON aus Dateitext an fünf Stellen von Hand.** Der Helfer `parsedJson` liegt in `src/shared/workflow/repo-config.ts:73`, obwohl 29 Dateien ihn importieren, 27 davon im Hauptprozess (etwa `src/main/adapters/extensions/protocol.ts:7`, `src/main/adapters/node-files/inventory-settings.ts:5`, aus PR #49 `src/main/ipc/plugins/user-extensions.ts:42`), dazu `src/shared/sessions/extension-arguments.ts:1` und `src/shared/workflow/templates.ts:16`. Daneben eigene `try { JSON.parse }`: `src/shared/canvas/parse.ts:75`, `src/shared/studio/prototype-file.ts:84` (eigener BOM-Ausdruck statt `stripBom`), `src/shared/git/worktree-setup.ts:48` (ohne BOM-Entfernung: `.minimap/worktree.json` mit BOM gilt als leer), `src/shared/workflow/repo-config.ts:19`. Handwächter statt `isRecord`: `src/shared/canvas/parse.ts:79`, `src/shared/workflow/repo-config.ts:23`. Folge: Der BOM-Fehler aus `daten-und-persistenz/10` kehrt an jeder neuen Stelle wieder.
 
-**S3 Die Domäne importiert aus dem Vertrag.** `src/shared/workflow/return-history.ts:4-5` nimmt die Schemas `details`, `reviewView`, `ticket` aus `contract/git` und `contract/workflow-values`; `src/shared/workflow/pending-links.ts:8` den Typ `PendingLink`, `src/shared/workflows/portable.ts:9` `ImportSummary`; `src/shared/workflow/independent-review.ts:2` und `src/shared/autopilot/config.ts:12` Grenzwerte aus `contract/values`; `src/shared/agent-inbox/delivery.ts:4`, `chat-writes.ts:2`, `profile-edit.ts:4` den Helfer `schemaOf` aus `contract/define`. Folge: Der Vertrag baut auf der Domäne, die Domäne auf dem Vertrag; fallow fasst beide in eine Zone (`.fallowrc.jsonc:146`) und kann die Richtung nicht prüfen.
+**S3 Die Domäne importiert aus dem Vertrag.** `src/shared/workflow/return-history.ts:4-5` nimmt die Schemas `details`, `reviewView`, `ticket` aus `contract/git` und `contract/workflow-values`; `src/shared/workflow/pending-links.ts:8` den Typ `PendingLink`, `src/shared/workflows/portable.ts:9` `ImportSummary`; `src/shared/workflow/independent-review.ts:2` und `src/shared/autopilot/config.ts:12` Grenzwerte aus `contract/values`; `src/shared/agent-inbox/delivery.ts:4`, `chat-writes.ts:2`, `profile-edit.ts:3` den Helfer `schemaOf` aus `contract/define`, seit PR #49 ebenso `src/shared/agent-profiles/files.ts:7`. PR #49 hat die Zahl der Importe aus dem Vertrag außerhalb von `contract/` von 18 auf 46 gebracht, vor allem in `plugins/` (je Erweiterung ihr Bereich, etwa `src/shared/plugins/inbox/index.ts:8-12`), `extension-api/` und `extension-tools/`. Folge: Der Vertrag baut auf der Domäne, die Domäne auf dem Vertrag; fallow fasst beide in eine Zone (`.fallowrc.jsonc:159`) und kann die Richtung nicht prüfen.
 
 **S4 Zwei Arten von Notizen heißen `ReviewNote`.** `src/shared/review-notes.ts:53` (Notizen zu Dokumenten in der Vorschau, Ablage `.minimap/reviews/`) und `src/shared/workflow/review-notes.ts:41` (Prüfnotizen am Ticket, Glossar „Prüfnotiz“, `GLOSSARY.md:378`) exportieren denselben Typnamen mit anderer Form; im Hauptprozess gibt es ebenso `src/main/explorer/review-notes.ts` und `src/main/workflow/review-notes.ts`. Folge: Ein Import über die Autovervollständigung trifft leicht die falsche Datei, und das Glossar nennt nur eine der beiden.
 
 **S5 Ordner ohne Richtung untereinander.** `workflow` → `git` (`src/shared/workflow/review-decision.ts:3-4`) und `git` → `workflow` (`src/shared/git/worktree-preselect.ts:10`); `workflow` → `agent-inbox` (`src/shared/workflow/return-history.ts:2-3`) und `agent-inbox` → `workflow` (`src/shared/agent-inbox/review-thread.ts:2`). Für `src/main` legt `.fallowrc.main.jsonc` eine Ordnung ohne Kreis fest, für `src/shared` gibt es keine. Folge: Die Fachordner wachsen zusammen, ein Ordner lässt sich nicht für sich verstehen oder verschieben.
 
-**S6 Lose Dateien und gemischte Ordner.** 55 Dateien liegen direkt in `src/shared/` (42 davon in diesem Baustein). Der Explorer steht an drei Stellen (`explorer.ts`, `explorer-delete.ts`, `explorer/`), die Umgebung an zwei (`environment.ts`, `environment/recent-cache.ts`), das Befehls-Register in 13 losen Dateien. `workflow/` mischt das Board mit Prüfen und Abnehmen (zehn `review-*.ts`), `git/` hat 47 Dateien flach, davon 15 `worktree-*.ts`. `architecture/106` ließ 23 lose Dateien wegen des Einstiegsbudgets liegen (Kommentar in `.scratch/architecture/issues/106-ordnerstruktur-aufraeumen.md:130`); das Budget ist seither neu gesetzt (`scripts/quality/entry-budget.json:2-3`, 872.912 Bytes, Toleranz 10 %). Folge: Wo eine neue Entscheidung hingehört, sagt keine Regel; die Ordnerregel gilt nur für die Oberfläche.
+**S6 Lose Dateien und gemischte Ordner.** 56 Dateien liegen direkt in `src/shared/` (43 davon in diesem Baustein; PR #49 brachte `search-icon.ts`). Der Explorer steht an drei Stellen (`explorer.ts`, `explorer-delete.ts`, `explorer/`), die Umgebung an zwei (`environment.ts`, `environment/recent-cache.ts`), das Befehls-Register in 13 losen Dateien. `workflow/` mischt das Board mit Prüfen und Abnehmen (zehn `review-*.ts`), `git/` hat 47 Dateien flach, davon 15 `worktree-*.ts`. `architecture/106` ließ 23 lose Dateien wegen des Einstiegsbudgets liegen (Kommentar in `.scratch/architecture/issues/106-ordnerstruktur-aufraeumen.md:130`); das Budget ist seither neu gesetzt (`scripts/quality/entry-budget.json:2-3`, 872.912 Bytes, Toleranz 10 %). Folge: Wo eine neue Entscheidung hingehört, sagt keine Regel; die Ordnerregel gilt nur für die Oberfläche.
 
 **S7 `workflows` ist nicht beschrieben.** `docs/architecture.md` nennt `src/shared/workflows/` nicht, `GLOSSARY.md` hat nur „Workflow-Board“ (`GLOSSARY.md:172`), keinen Eintrag für Workflow (BPMN-Ablauf), Lauf oder Definition, obwohl `docs/workflows.md:3` diese Wörter einführt. Folge: `workflow/` und `workflows/` sind im Code zwei Fachbereiche mit fast gleichem Namen, und ein Agent ohne Vorwissen verwechselt sie.
 
-**S8 Reine Inbox-Entscheidungen nur indirekt getestet.** `openQuestions`, `forwardTargets`, `personalApproval`, `inboxAttention` (`src/shared/agent-inbox/questions.ts:41`, `:60`, `:71`, `:100`) und `changeMemory` (`src/shared/agent-inbox/view-memory.ts:105`) haben keinen Test unter `tests/unit/shared/agent-inbox/`; sie laufen nur in Tests des Hauptprozesses mit Temp-Ordnern mit (`tests/unit/main/agent-inbox/delivery.test.ts:15`). Folge: Ein Fehler in der Entscheidung zeigt sich als Fehler der Zustellung, und die Abdeckung von `src/shared` hängt an Tests anderer Schichten.
+**S8 Reine Inbox-Entscheidungen nur indirekt getestet.** `openQuestions`, `forwardTargets`, `personalApproval`, `inboxAttention` (`src/shared/agent-inbox/questions.ts:41`, `:60`, `:71`, `:100`) und `changeMemory` (`src/shared/agent-inbox/view-memory.ts:106`) haben keinen Test unter `tests/unit/shared/agent-inbox/`; sie laufen nur in Tests des Hauptprozesses mit Temp-Ordnern mit (`tests/unit/main/agent-inbox/delivery.test.ts:15`). Folge: Ein Fehler in der Entscheidung zeigt sich als Fehler der Zustellung, und die Abdeckung von `src/shared` hängt an Tests anderer Schichten.
 
 **S9 Uhr des Prozesses in `util/follow.ts`.** `Date.now()` in `src/shared/util/follow.ts:108`, `:114`, `:216`, `:229`, `:252` und Zeitgeber in `src/shared/util/collect.ts:38`, obwohl die Leitregel Zeit als Parameter verlangt. Bewusst und kommentiert (`src/shared/util/follow.ts:13`); Tests brauchen Fake-Timer. Kein Ticket.
 
@@ -179,17 +179,15 @@ Tickets: S1 → 02, S2 → 03, S3 → 04, S4 → 05, S5 und S6 → 06, S7 → 07
 
 **S11 Keine Notizen je Teilsystem.** Unter `src/shared` hat nur `contract/` eine `CLAUDE.md`. Für `workflow/` (Format der Tickets, Vorrang von `stage` und Status) stehen die Fallen in `docs/agents/issue-tracker.md` und im Code verteilt.
 
-## Laufende Änderungen
+## Was PR #49 gebracht hat (gemergt in 94b02eb4a)
 
-PR #49 (`feature/erweiterungen`) ändert in `src/shared` außerhalb von `contract/` 79 Dateien (+3.858/−442, `git diff --stat origin/main...feature/erweiterungen -- src/shared ':!src/shared/contract'`):
-
-- Neue Ordner: `plugins/` (Register, `define.ts`, Reihenfolge, je Erweiterung ein Ordner für Canvas, Inbox, Systemmonitor, Worktrees), `extension-api/` (API, Client, Hosting, Manifest, Vertrauen), `extension-tools/`, `agent-profiles/` (Profile aus `agent-inbox` herausgelöst), `mcp/` (stdio-Server; `studio/studio-mcp.ts` schrumpft um 70 Zeilen), dazu `search-icon.ts`.
-- Geändert: `ribbon-areas.ts` (+57), `settings.ts` (+28), `commands.ts`, `app-menu-commands.ts`, `key-overview.ts`, `brands.ts` (+25), `failure.ts`, `path-containment.ts`, `agent-inbox/model.ts`, `protocol.ts`, `profile-edit.ts`; im Katalog ziehen die Canvas-Texte aus `files.ts` nach `canvas.ts`, neu ist `extensions.ts`.
-- Nicht berührt: `workflow/pending-links.ts`, `util/`, `workflow/repo-config.ts`, `git/worktree-setup.ts`, `workflows/`.
-
-Folge für die Tickets: 04 berührt `agent-inbox/profile-edit.ts`, 06 die Register und losen Dateien. Beide erst nach dem Merge von PR #49 bauen. Im Gespräch zum Merge wurde entschieden, `worktreeDetails` im Kern `git` zu lassen (nicht in der Erweiterung „Worktrees“), weil die Ticket-Prüfung es auch ohne Erweiterung braucht (`src/shared/git/worktree-details.ts`, genutzt von `src/shared/workflow/review-decision.ts:4`).
-
-Offene Pläne: Das Nachladen der zweiten Sprache aus `performance/04` (Katalog `de` und `en` werden in `src/shared/i18n/index.ts` statisch importiert).
+- **PR #49** (`feature/erweiterungen`) ist in `main`. In `src/shared` außerhalb von `contract/`:
+  - Neue Ordner: `plugins/` (Liste `corePlugins` in `index.ts`, `define.ts`, `registry.ts`, `order.ts`, je Kern-Erweiterung ein Ordner für Canvas, Inbox, Systemmonitor, Worktrees), `extension-api/` (API, Client, Hosting, Manifest, Vertrauen), `extension-tools/`, `agent-profiles/` (Profile aus `agent-inbox` herausgelöst; `profile-edit.ts` und `view-memory.ts` importieren sie), `mcp/` (stdio-Server), dazu die lose Datei `search-icon.ts`. Sie stehen nicht in „Aufbau“ und Kennzahlen (Offene Frage).
+  - Die Register `commands.ts`, `app-menu-commands.ts`, `ribbon-areas.ts`, `settings.ts`, `key-overview.ts` und der Katalog (`src/shared/i18n/de/index.ts:44-45`) bauen jetzt aus `corePlugins` und `plugins/registry.ts`; dafür darf die Zone `shared` die Liste importieren (`.fallowrc.jsonc:227`). Im Katalog ziehen die Canvas-Texte nach `canvas.ts`, neu ist `extensions.ts`.
+  - `worktreeDetails` bleibt im Kern `git` (nicht in der Erweiterung „Worktrees“), weil die Ticket-Prüfung es auch ohne Erweiterung braucht (`src/shared/git/worktree-details.ts`, genutzt von `src/shared/workflow/review-decision.ts:4`).
+  - Nicht berührt: `workflow/pending-links.ts`, `util/`, `workflow/repo-config.ts`, `git/worktree-setup.ts`, `workflows/`. Befund S1, S2, S5, S7 bis S11 gelten unverändert; S3 und S6 sind gewachsen.
+- Folge für die Tickets: 04 und 06 können beginnen; 04 muss die neuen Importe aus dem Vertrag mit bedenken, 06 die neuen Ordner und die Abhängigkeit der Register von der Liste.
+- Offene Pläne: Das Nachladen der zweiten Sprache aus `performance/04` (Katalog `de` und `en` werden in `src/shared/i18n/index.ts` statisch importiert).
 
 ## Bestehende Tickets zu diesem Baustein
 
@@ -234,3 +232,4 @@ Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn
 - Wohin gehören die Grundschemas aus `contract/values.ts` (`filledEntry`, `MAX_PROMPT`, `prompt`) und `schemaOf`: in den Vertrag oder in ein Modul der Domäne, das der Vertrag nutzt? (Ticket 04)
 - Bleibt Prüfen und Abnehmen in `workflow/`, oder wird es ein eigener Fachordner? (Ticket 06)
 - Braucht `workflow/` eine `CLAUDE.md` mit den Fallen des Ticketformats (S11)?
+- Welcher Baustein führt die Ordner aus PR #49 (`plugins/`, `extension-api/`, `extension-tools/`, `mcp/`, `agent-profiles/`): dieser, `vertrag-und-ipc` oder ein eigener für das Erweiterungssystem?

@@ -11,7 +11,7 @@
 - `src/main/providers/index.ts:21–118` enthält `nativeOptions`, `terminalOptions`, `probe`, `bounded` und `createProviderRegistry`.
 - `src/main/agent-inbox/index.ts:22–321` enthält die Klasse `Baseline` (Zeile 49), `readEnvironment` (123) und `createInboxReadModel` (286), dazwischen die Exporte (Zeilen 1, 323–362).
 - architecture/108 legt fest, dass die Einstiegsdatei nur exportiert, was andere Ordner brauchen; für `sessions` wurde das Lesemodell dafür schon nach `sessions.ts` verschoben (`.scratch/architecture/issues/108-ordner-des-hauptprozesses-als-funktionen.md:32`). Die anderen Ordner dieses Bausteins halten es so.
-- Warum es stört: Wer das Register oder das Lesemodell ändert, ändert die öffentliche Fläche des Ordners mit; Tests importieren Inneres über die Fassade. PR #49 ändert `agent-inbox/index.ts`; nach seinem Merge beginnen.
+- Warum es stört: Wer das Register oder das Lesemodell ändert, ändert die öffentliche Fläche des Ordners mit; Tests importieren Inneres über die Fassade.
 
 ## Abnahmekriterien
 
@@ -23,3 +23,5 @@
   - Prüfung: standard · `npm run quality:change` ohne Befund · manual
 
 ## Comments
+
+- 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. Die Zeilen in `providers/index.ts` und `agent-inbox/index.ts` stimmen auf dem gemergten Stand.

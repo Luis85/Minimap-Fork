@@ -1,6 +1,6 @@
 # Karte: Agenten-Anbindung
 
-Stand: 2026-12-18, Commit `6b987b634` (main). Beschreibt den Ist-Zustand.
+Stand: 2026-12-18, Commit `6b987b634` (main). Beschreibt den Ist-Zustand. Die Teile zu PR #49 und die Verweise unter „Schulden und Reibung“ sind auf den gemergten Stand `94b02eb4a` nachgeführt.
 
 ## Verantwortung
 
@@ -165,7 +165,7 @@ createInboxReadModel (agent-inbox/index.ts:286)   folgt den Dateien unter .minim
 |---|---|
 | Höchstens ein schreibender Prozess je Session; jede neue schreibende Aktion ist ein Ereignis in `nextAccess` | Fälle `fixtures/session-access/cases.json`, `tests/unit/shared/sessions/session-access.test.ts`; Notiz `src/main/sessions/CLAUDE.md` |
 | Lebenszyklus jeder PTY nur in `next`; `createTerminals` ist der einzige Ausführer | Fälle `fixtures/terminal-lifecycle/cases.json`, `tests/unit/shared/terminal/terminal-lifecycle.test.ts` |
-| `write`, `resize`, `kill` einer `PtyHandle` nur in `src/main/terminal/` | ESLint `pty-handle-control` (`eslint.config.js:256`), `tests/lint/ein-weg-in-die-terminals.test.ts` |
+| `write`, `resize`, `kill` einer `PtyHandle` nur in `src/main/terminal/` | ESLint `pty-handle-control` (`eslint.config.js:539`), `tests/lint/ein-weg-in-die-terminals.test.ts` |
 | PTY-Zusagen (`spawn` wirft nie, `shutdown` mit `host-lost`, Prozessbaum endet) | `tests/pty/conformance.ts`, ADR 0018 |
 | Andere Ordner nur über `index.ts`, Richtungen ohne Kreis | fallow `.fallowrc.main.jsonc`, `tests/lint/ordner-des-hauptprozesses.test.ts` |
 | Agent SDK nur in `adapters/claude-data/`, TanStack AI nur im Anbieter-Adapter | ESLint `allowedModules.sdk`, `allowedModules.tanstackAi`; `tests/lint/grenzen.test.ts`, `tests/lint/provider-grenzen.test.ts` |
@@ -223,19 +223,20 @@ Am häufigsten geändert seit 2026-11-01: `terminals.ts` (59 Commits), `sessions
 
 ## Schulden und Reibung
 
-- `src/main/sessions/sessions.ts:8` und `src/main/sessions/session-list.ts:25` importieren den Wert `pathPlatform` aus `src/main/adapters/platform` (`process.platform`). Folge: Die Zuordnung der Sessions folgt nicht der eingesetzten Plattform (`HostPlatform`), anders als `actions.ts:55` und `new-session.ts:202`; zwei Einträge der Ratsche in `eslint-suppressions.json`. Ticket 03.
-- `src/main/ports/agent-provider.ts:101` (`AgentProvider`) und `src/main/ports/provider-instance.ts:31` (`ProviderInstance`) beschreiben denselben Anbieter zweimal; `src/main/app/provider-registry.ts:74` wickelt einen `AgentProvider` in eine Instanz, `provider-registry.ts:59` (`backgroundProvider`) wieder zurück. Folge: zwei Wege für jeden neuen Anbieter, 31 Dateien hängen am alten Port. Ticket 02.
+- `src/main/sessions/sessions.ts:8` und `src/main/sessions/session-list.ts:25` importieren den Wert `pathPlatform` aus `src/main/adapters/platform` (`process.platform`). Folge: Die Zuordnung der Sessions folgt nicht der eingesetzten Plattform (`HostPlatform`), anders als `actions.ts:55` und `new-session.ts:209`; zwei Einträge der Ratsche in `eslint-suppressions.json`. Ticket 03.
+- `src/main/ports/agent-provider.ts:105` (`AgentProvider`) und `src/main/ports/provider-instance.ts:31` (`ProviderInstance`) beschreiben denselben Anbieter zweimal; `src/main/app/provider-registry.ts:74` wickelt einen `AgentProvider` in eine Instanz, `provider-registry.ts:59` (`backgroundProvider`) wieder zurück. Folge: zwei Wege für jeden neuen Anbieter, 32 Dateien hängen am alten Port. Ticket 02.
 - Bereitschaft dreifach: `claudeStatusKeeper` (`provider-registry.ts:201`), `providerStatusKeeper` mit Sonderfall für Claude (`claude-check/provider-status.ts:62`) und `availability` im Register (`provider-registry.ts:93`). Folge: Wann Claude „bereit“ ist, steht an drei Stellen. Ticket 02.
-- `src/main/sessions/` trägt zwei Session-Modelle: Terminal-Sessions von Claude und native Chats (19 Dateien `native-*.ts`, 2 915 Zeilen). Die einzigen Nähte sind `migration-plan.ts:9`, `team-evidence.ts:4`, `automation-run.ts:4` und die Exporte `index.ts:15–21`. Folge: 44 Dateien in einem Ordner, eine fallow-Zone für zwei Themen. Ticket 04.
-- `src/main/sessions/new-session.ts` hat 395 von 400 Codezeilen. Ort und Vorbereitung (`placeOf` 191, `prepare` 245, `placeWithWorktree` 302) werfen `Failed` für erwartete Ausgänge (Zeilen 204, 216, 221, 223, 267, 271, 273, 318, 322, 326) und melden Nebenwerte über das veränderliche `StartNotes` (164, 465). Folge: Der nächste Zusatz am Start sprengt die Grenze, und Ergebnisse laufen an zwei Wegen. Ticket 05.
-- `startNewSession` (`new-session.ts:432–443`) nimmt zehn Parameter nach Stelle, sieben davon optional; Aufrufer in `ipc/routes/new-session.ts:238`, `ipc/routes/handoff-terminal.ts:52`, `autopilot/start-ticket.ts:464`, `app/workflow-interactive.ts:39`. Folge: Ein neuer Parameter ändert jeden Aufruf, Verwechslungen fallen nur bei Typen auf. Ticket 06.
+- `src/main/sessions/` trägt zwei Session-Modelle: Terminal-Sessions von Claude und native Chats (20 Dateien `native-*.ts`, 3 126 Zeilen, dazu seit PR #111 `mail-*.ts` mit 647 Zeilen). Die Nähte sind `migration-plan.ts:9`, `team-evidence.ts:4`, `automation-run.ts:4`, die vier `mail-*.ts` und die Exporte `index.ts:15–20`. Folge: 50 Dateien in einem Ordner, eine fallow-Zone für zwei Themen. Ticket 04.
+- `src/main/sessions/new-session.ts` hat 399 von 400 Codezeilen. Ort und Vorbereitung (`placeOf` 198, `prepare` 252, `placeWithWorktree` 309) werfen `Failed` für erwartete Ausgänge (Zeilen 211, 223, 228, 230, 274, 278, 280, 325, 329, 333) und melden Nebenwerte über das veränderliche `StartNotes` (171, 475). Folge: Der nächste Zusatz am Start sprengt die Grenze, und Ergebnisse laufen an zwei Wegen. Ticket 05.
+- `startNewSession` (`new-session.ts:442–453`) nimmt zehn Parameter nach Stelle, sieben davon optional; Aufrufer in `ipc/routes/new-session.ts:238`, `ipc/routes/handoff-terminal.ts:52`, `autopilot/start-ticket.ts:464`, `app/workflow-interactive.ts:39`. Folge: Ein neuer Parameter ändert jeden Aufruf, Verwechslungen fallen nur bei Typen auf. Ticket 06.
 - `src/main/providers/index.ts:21–118` und `src/main/agent-inbox/index.ts:22–321` enthalten eigene Logik (Register, Lesemodell mit Klasse `Baseline`), obwohl die Einstiegsdatei nur exportieren soll (architecture/108; `sessions/index.ts` wurde dafür schon nach `sessions.ts` verschoben). Folge: Änderungen am Register und am Lesemodell berühren die öffentliche Fläche, die Datei ist zugleich Fassade und Modul. Ticket 07.
-- Weitere Dateien nahe der Grenze: `native-conversation.ts` (395), `session-access.ts` (394), `delivery-engine.ts` (394), `thread-writer.ts` (390). Folge: Jede größere Änderung dort muss erst teilen. Kein eigenes Ticket; Ticket 04 schafft Platz für die nativen Dateien nicht, nur Ordnung.
+- Weitere Dateien nahe der Grenze: `native-conversation.ts` (400), `sessions.ts` (398), `delivery-engine.ts` (395), `session-access.ts` (394), `terminals.ts` (392), `thread-writer.ts` (390). Folge: Jede größere Änderung dort muss erst teilen. Kein eigenes Ticket; Ticket 04 schafft Platz für die nativen Dateien nicht, nur Ordnung.
 - `src/main/agent-inbox/index.ts:2` rechnet mit `node:path` (`isAbsolute`, `relative`, `sep`) nach dem System, auf dem die App läuft, ebenso `native-changes.ts`, `native-review.ts`, `inbox-root.ts`, `studio/watch.ts`, `studio/notes-watch.ts`, `studio/handoff-results.ts`. Folge: dieselbe Plattformfrage wie bei `pathPlatform`, nur ohne Ratsche. Offene Frage unten.
 
-## Laufende Änderungen
+## Was PR #49 gebracht hat (gemergt in 94b02eb4a)
 
-- **PR #49** (`feature/erweiterungen`, nicht in main) ändert 42 Dateien dieses Bausteins (+339/−292): `Page` wird `Connection`/`WindowConnection` (`autopilot/watcher.ts`, `sessions/sessions.ts`, `terminal/*`); `knownInboxSessions` wird `pluginSessions` und die Liste blendet Sessions von Erweiterungen aus (`sessions.ts`); Status und Ende der Sessions gehen als Ereignisse an einen `EventSink` (neu `src/shared/sessions/session-changes.ts`); der Werkzeugsatz `extensions` kommt über `--mcp-config` (neu `src/main/sessions/start-tools.ts`); das Lesen der Agentenprofile zieht nach `src/main/agent-profiles` (`agent-inbox/markdown.ts`, `profile-writer.ts`); die Inbox wird eine Erweiterung hinter `src/main/ipc/plugins/inbox`. Tickets 02, 03 und 07 berühren dieselben Dateien; nach dem Merge von PR #49 beginnen.
+- **PR #49** (`feature/erweiterungen`) ist in `main`. In diesem Baustein: `Page` ist `Connection`/`WindowConnection`, Terminals gehören einer `ConnectionId` (`src/shared/brands.ts:63`; `autopilot/watcher.ts`, `sessions/sessions.ts`, `terminal/*`). `knownInboxSessions` heißt `pluginSessions`; die Liste blendet Sessions von Erweiterungen aus (`sessions.ts:72`, verdrahtet in `src/main/app/compose.ts:247`). Status und Ende der Sessions gehen als Ereignisse an einen `EventSink` (`src/shared/sessions/session-changes.ts`, Port `src/main/ports/event-sink.ts`). Der Werkzeugsatz `extensions` kommt über `--mcp-config` (`src/main/sessions/start-tools.ts`). Das Lesen der Agentenprofile liegt in `src/main/agent-profiles/`. Die Inbox ist eine Erweiterung hinter `src/main/ipc/plugins/inbox/`. Tickets 02, 03 und 07 können beginnen und gehen vom gemergten Stand aus.
+- **PR #111** (native Sessions: Post, Untersessions, Rat) ist ebenfalls gemergt; er bringt `src/main/sessions/mail-*.ts` und `native-mail.ts` (siehe Befund zu Ticket 04).
 - **Anbieter-Plan** (`.scratch/agent-providers/specs/architektur.md:74`, Q102): „Übergangscode entfernen“ ist der letzte Schritt des Umbaus; dafür gibt es noch kein Ticket (jetzt Ticket 02).
 - **Native Sessions** (`.scratch/native-agent-sessions/`): M15–M17 offen (Kontext, Pull Requests, Entwicklungsprozesse).
 
@@ -453,7 +454,7 @@ Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn
 
 #### Technische Tickets
 
-- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil Fakes für PTY und Claude CLI (Grenze zu `testarchitektur`) Bleibt: erst nach PR #49 (Pläne „Kern und Client“ und „12-Factor“).
+- architecture/122 — Ersatzteile bestehen die Suite ihres Adapters — ready-for-agent — passt, weil Fakes für PTY und Claude CLI (Grenze zu `testarchitektur`) Bleibt: gehört zu den Plänen „Kern und Client“ und „12-Factor“; PR #49 ist gemergt, das Ticket ist dort offen.
 - terminal/10 — Ein PTY-Prozess für alle, mit Bündeln und Bremse — ready-for-agent — passt, weil PTY-Helfer und Flusskontrolle; vermutlich durch ADR 0008 und terminal/78 überholt, prüfen
 - terminal/68 — Attach-Flusskontrolle bei belegtem Bedarf intern erproben — needs-info — passt, weil Flusskontrolle für `claude attach`
 - terminal/80 — Sichtbares git und Dev-Server als eigene Art im Lebenszyklus? — needs-triage — passt, weil `startProgram` gegen Lebenszyklus der Terminals Bleibt: offene Produktfrage des Terminals.

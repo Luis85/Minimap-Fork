@@ -42,4 +42,4 @@ Ein Ort, an dem man sieht, wer wen baut und wer wann endet. Wer hier arbeitet, �
 
 ## Wie man hier eine Verbesserungs-Session startet
 
-Zuerst `specs/karte.md` lesen, vor allem „Regeln und Leitplanken“ und „Laufende Änderungen“: PR #49 ändert `compose.ts`, `index.ts` und `page/` stark. Dann ein Ticket aus `issues/` wählen und prüfen, ob PR #49 inzwischen in `main` ist. Es gelten `npm run check` und `npm run quality:change`; für Start, Beenden und Fenster zusätzlich die Tests unter `tests/unit/main/app/` und `npm run test:e2e:kern`.
+Zuerst `specs/karte.md` lesen, vor allem „Regeln und Leitplanken“ und „Was PR #49 gebracht hat“: PR #49 (gemergt in 94b02eb4a) hat `compose.ts`, `index.ts` und `page/` stark geändert. Dann ein Ticket aus `issues/` wählen. Es gelten `npm run check` und `npm run quality:change`; für Start, Beenden und Fenster zusätzlich die Tests unter `tests/unit/main/app/` und `npm run test:e2e:kern`.
