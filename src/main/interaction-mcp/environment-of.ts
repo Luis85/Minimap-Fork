@@ -1,9 +1,10 @@
 /**
- * Zu welcher Umgebung ein Lauf gehört (agent-driven-interactions/02, Q75): nach
- * derselben Regel wie die Fragen im Fenster (`ipc/routes/interactions.ts`), also
- * der Ordner der Umgebung, einer ihrer Worktrees oder ein Unterordner davon, in
+ * Zu welcher Umgebung ein Lauf gehört (agent-driven-interactions/02, Q75): der
+ * Ordner der Umgebung, einer ihrer Worktrees oder ein Unterordner davon, in
  * jeder Schreibung, die das System als denselben Ordner liest (`cwdMatches`).
- * Liegt der Arbeitsordner in mehreren, gilt die mit dem nächsten Ordner.
+ * Liegt der Arbeitsordner in mehreren, gilt die mit dem nächsten Ordner. Das
+ * Fenster (`ipc/routes/interactions.ts`) vergleicht danach nur noch die
+ * Umgebung selbst (`sameFolder`).
  */
 import { cwdMatches, sameFolder, type PathPlatform } from '../../shared/path-containment'
 
