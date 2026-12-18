@@ -114,7 +114,7 @@ export interface WorkContextChange {
   reopen?: string[] | undefined
 }
 
-export type DraftInput = Omit<WorkContextDraftState, 'saved'>
+export type DraftInput = Omit<WorkContextDraftState, 'saved'> & { known?: number | undefined }
 
 /**
  * Mit `as` prüft der Bestand jeden Zugriff zentral (Ticket 51) in derselben Transaktion: Liste und
@@ -240,7 +240,12 @@ const draftInput = v.object({
   operationId: idSchema,
   title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))),
   titleBase: v.optional(revisionSchema),
-  changes: changeList
+  changes: changeList,
+  /**
+   * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
+   * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
+   */
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 

@@ -90,7 +90,12 @@ const draft = v.object({
   operationId: idSchema,
   title: v.optional(title),
   titleBase: v.optional(revisionSchema),
-  changes
+  changes,
+  /**
+   * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
+   * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
+   */
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 })
 
 export const workContexts = {

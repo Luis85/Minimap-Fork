@@ -199,6 +199,7 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
 }
 
 const revisionRow = v.object({ revision: v.number() })
+const ownerRow = v.object({ contextId: v.string(), saved: v.number() })
 export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'save-draft'>) {
   return transaction(db, () => {
     const now = rowOf(
@@ -207,8 +208,12 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     )
     if (!now) return refuse('not-found')
     if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
-    const owner = db.prepare('SELECT contextId FROM drafts WHERE draftId=?').get(draft.id)
-    if (owner && owner['contextId'] !== id) return refuse('invalid')
+    const owner = rowOf(ownerRow, db.prepare('SELECT contextId,saved FROM drafts WHERE draftId=?').get(draft.id))
+    if (owner && owner.contextId !== id) return refuse('invalid')
+    // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
+    if (owner?.saved !== draft.known) return refuse('stale')
+    // Streng steigend, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
+    const saved = owner ? Math.max(at, owner.saved + 1) : at
     nextGeneration(db)
     db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?,?)').run(
       draft.id,
@@ -218,9 +223,10 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
       draft.title ?? null,
       draft.titleBase ?? null,
       JSON.stringify(draft.changes),
-      at
+      saved
     )
-    return { ...draft, saved: at }
+    const { known: _known, ...stored } = draft
+    return { ...stored, saved }
   })
 }
 

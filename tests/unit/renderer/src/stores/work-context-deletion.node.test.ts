@@ -57,6 +57,16 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     expect(drafts.drafts).toEqual({})
     expect(sessions.previews.has(gone)).toBe(false)
     expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
+    // Der ungesicherte Entwurf geht mit, aber nie still (S-62): ein Wort, ohne Namen.
+    const notices = useNoticesStore().items
+    expect(notices.map((item) => item.text)).toEqual(['Ungesicherter Entwurf verloren · Arbeitsstand gelöscht'])
+    expect(JSON.stringify(notices)).not.toContain('Geheim')
+  })
+
+  it('meldet nichts, wenn kein offener Entwurf zum gelöschten Stand gehört', () => {
+    useWorkContextsStore().contexts = [summary(gone, 'Geheim')]
+    useWorkContextDeletionStore().follow()
+    api.emit('workContextDeletion.deleted', { id: gone })
     expect(useNoticesStore().items).toEqual([])
   })
 

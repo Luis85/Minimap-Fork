@@ -4,6 +4,7 @@ import type { DeletionScope } from '../../../shared/work-contexts/deletion'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
+import { isEmpty } from '../work-contexts/draft'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useViewStore } from './view'
 import { useWorkContextDraftsStore } from './work-context-drafts'
@@ -48,7 +49,17 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
       lifecycle.links = rest
     }
     if (contexts.current?.id === id) contexts.current = null
-    useWorkContextDraftsStore().forget(id)
+    const drafts = useWorkContextDraftsStore()
+    const open = drafts.drafts[id]
+    // Ein offener Entwurf geht mit dem Stand (ADR 0028), aber nie still (S-62); ohne Namen, nur mit Kennung.
+    if (open && !isEmpty(open))
+      useNoticesStore().show({
+        kind: 'window',
+        tone: 'error',
+        text: m().workContextDeletion.draftLost,
+        ttl: NOTICE_TTL.stays
+      })
+    drafts.forget(id)
     // Die Vorschau des Grundkontexts am Chat enthält Inhalt: Sie geht mit.
     useWorkContextSessionsStore().previews.delete(id)
     if (scope.value?.id === id) cancel()

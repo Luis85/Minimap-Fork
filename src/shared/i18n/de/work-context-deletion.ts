@@ -27,6 +27,8 @@ export const workContextDeletion = {
   changed: 'Inzwischen geändert · Umfang neu geprüft',
   /** Die kurze lokale Erfolgsmeldung; der Name wird nirgends gespeichert (D45). */
   done: (name: string) => `„${name}“ wurde endgültig gelöscht.`,
+  /** Ein offener Entwurf ging mit dem Stand, den ein anderes Fenster löschte (S-62); ohne Namen. */
+  draftLost: 'Ungesicherter Entwurf verloren · Arbeitsstand gelöscht',
   /** Ein Verweis auf einen gelöschten Stand, ohne früheren Namen. */
   removed: 'Quelle gelöscht'
 }
