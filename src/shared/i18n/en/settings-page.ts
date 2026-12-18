@@ -57,17 +57,10 @@ export const settingsPage: SettingsPageMessages = {
   workflowBase: 'Base folder',
   workflowColumns: 'Columns',
   edit: 'Edit',
-  ribbonAreas: 'Areas in the bar',
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
   noImages: 'No permissions',
-  autopilot: 'Autopilot settings',
-  closeButton: {
-    label: 'Close button',
-    tray: 'To the tray',
-    quit: 'Quit',
-    unavailable: 'Not available: this desktop shows no status area. The button quits the app, as with "Quit".'
-  }
+  autopilot: 'Autopilot settings'
 }

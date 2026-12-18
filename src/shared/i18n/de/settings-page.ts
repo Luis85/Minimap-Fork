@@ -74,22 +74,13 @@ export const settingsPage = {
   workflowBase: 'Basisordner',
   workflowColumns: 'Spalten',
   edit: 'Bearbeiten',
-  /** Bis Welle 2 die Wörter der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`, `SettingsFolder`). */
-  ribbonAreas: 'Bereiche in der Leiste',
+  /** Freigaben externer Bilder (Dokumente); bis Welle 2 der Verweis der früheren Gruppe `SettingsFolder`. */
   images: 'Freigaben externer Bilder',
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
-  autopilot: 'Autopilot-Einstellungen',
-  closeButton: {
-    label: 'Knopf Schließen',
-    tray: 'In den Tray',
-    quit: 'Beenden',
-    /** Ohne Symbol im Statusbereich (ADR 0025, app-rahmen/81): ruhig, als Wort. */
-    unavailable:
-      'Nicht verfügbar: Dieser Desktop zeigt keinen Statusbereich. Der Knopf beendet die App, wie bei „Beenden“.'
-  }
+  autopilot: 'Autopilot-Einstellungen'
 }
 
 export type SettingsPageMessages = typeof settingsPage
