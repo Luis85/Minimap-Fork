@@ -91,6 +91,20 @@ describe('Seite „Entscheidungen“', () => {
     )
   })
 
+  it('nennt eine abgelaufene Frage in der Liste „Abgelaufen“, auch mit gespeicherter Antwort', async () => {
+    const expired: FrameItem = {
+      ...open,
+      interactionId: 'i3',
+      title: 'Verfallen',
+      state: 'expired',
+      sent: { kind: 'custom_answer', text: 'Beides', delivery: 'stored' }
+    }
+    const { wrapper } = mountView([open, expired])
+    await flushPromises()
+    const states = wrapper.findAll('nav button').map((entry) => entry.get('.question-state').text())
+    expect(states).toEqual(['Offen', 'Abgelaufen'])
+  })
+
   it('geht mit „Später“ zurück, die Frage bleibt offen', async () => {
     const { wrapper, api } = mountView([open])
     await flushPromises()

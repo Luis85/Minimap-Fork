@@ -91,6 +91,8 @@ useGuestBounds(
 )
 
 watch(elsewhere, (lost) => lost && loseGuest())
+// Wieder hier offen (etwa nach einem Wechsel der Frage): Das alte „In anderem Fenster“ gilt nicht mehr.
+watch(tabId, (id) => id && elsewhere.value && store.forget(props.item.interactionId))
 
 /** Holt den Gast zurück in dieses Fenster. */
 function reopen(): void {
@@ -151,7 +153,9 @@ async function sendOwn(): Promise<void> {
     </header>
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
-      <LoadingNotice v-if="tabId === undefined" class="surface-notice" :label="t.interactions.pageLoading" />
+      <div v-if="tabId === undefined" class="surface-notice">
+        <LoadingNotice :label="t.interactions.pageLoading" />
+      </div>
       <div v-else-if="tabId === false" class="surface-notice">
         <p class="notice">{{ elsewhere ? t.interactions.elsewhere : t.interactions.pageUnavailable }}</p>
         <button type="button" class="button" data-test="reopen" @click="reopen">{{ t.interactions.reopen }}</button>

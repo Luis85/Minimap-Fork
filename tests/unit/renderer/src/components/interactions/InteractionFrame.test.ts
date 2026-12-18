@@ -234,6 +234,19 @@ describe('App-Rahmen einer Custom-Seite', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(word)
   })
 
+  it('vergisst „In anderem Fenster“, sobald der Gast hier wieder offen ist', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useInteractionsStore()
+    store.problems = { i1: 'unauthorized' }
+    const api = createFakeApi()
+    api.answer(interactions.open, () => ({ tabId: 'g1' }))
+    const { wrapper } = mountWithApp(InteractionFrame, { props: { item: base }, attach: true, api, pinia })
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(store.problems).toEqual({})
+  })
+
   it('bietet nach dem Verlust des Gastes an ein anderes Fenster „Hier öffnen“ an', async () => {
     const { wrapper, api } = mountFrame({ ...base, draft: 'top' })
     api.answer(interactions.send, () => ({ reason: 'unauthorized' }))
