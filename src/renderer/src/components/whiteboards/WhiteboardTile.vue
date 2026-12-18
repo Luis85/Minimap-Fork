@@ -3,13 +3,16 @@
  * Eine Kachel der Whiteboard-Übersicht (whiteboards/03, Clickdummy `tile`): Vorschau, Name und
  * darunter die Gruppe. Die Vorschau liest die Kachel erst, wenn sie ins Bild kommt. Kann sie ihr
  * Board nicht lesen, zeigt nur sie den Grund; die anderen Kacheln bleiben, wie sie sind.
- * Anheften und das Kachelmenü folgen in whiteboards/05 und 10.
+ * Oben rechts heftet der Pin das Board in der gezeigten Ansicht an oder löst es (whiteboards/05,
+ * Spec Entscheidung 12); die Kachel lässt sich ziehen, die Übersicht ordnet sie dann um. Das
+ * Kachelmenü folgt in whiteboards/10.
  */
 import { computed, useTemplateRef } from 'vue'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
 import { useFirstSight } from '../../composables/use-first-sight'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardPreviewsStore } from '../../stores/whiteboard-previews'
+import AppIcon from '../ui/AppIcon.vue'
 import WhiteboardPreview from './WhiteboardPreview.vue'
 
 const props = defineProps<{
@@ -17,8 +20,10 @@ const props = defineProps<{
   board: { id: string; path: string; name: string }
   /** Die Gruppe als Wort: ihr Name oder „Ohne Gruppe“. */
   group: string
+  /** In der gezeigten Ansicht angeheftet. */
+  pinned: boolean
 }>()
-const emit = defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: []; pin: [] }>()
 
 const t = useMessages()
 const previews = useWhiteboardPreviewsStore()
@@ -31,15 +36,28 @@ const preview = computed(() => previews.previewOf(source()))
 const problem = computed(() =>
   preview.value?.kind === 'problem' ? t.value.whiteboards.problem[preview.value.problem] : undefined
 )
+const pinLabel = computed(() =>
+  (props.pinned ? t.value.whiteboards.priority.unpinBoard : t.value.whiteboards.priority.pinBoard)(props.board.name)
+)
 const spoken = computed(() => [props.board.name, problem.value, props.group].filter(Boolean).join(' · '))
 </script>
 
 <template>
-  <article ref="tile" class="board-tile" :class="{ broken: problem }" :data-id="board.id">
+  <article ref="tile" class="board-tile" :class="{ broken: problem }" :data-id="board.id" draggable="true">
     <button type="button" class="tile-open" :title="board.name" :aria-label="spoken" @click="emit('open')">
       <WhiteboardPreview :preview="preview" />
       <span class="tile-name cut">{{ board.name }}</span>
       <span class="tile-meta cut">{{ group }}</span>
+    </button>
+    <button
+      type="button"
+      class="icon-button tile-pin"
+      :aria-pressed="pinned"
+      :aria-label="pinLabel"
+      :title="pinned ? t.whiteboards.priority.unpin : t.whiteboards.priority.pin"
+      @click="emit('pin')"
+    >
+      <AppIcon name="pin" class="small" />
     </button>
   </article>
 </template>
@@ -56,6 +74,31 @@ const spoken = computed(() => [props.board.name, problem.value, props.group].fil
 
 .board-tile:hover {
   border-color: var(--muted);
+}
+
+.board-tile.dragging {
+  opacity: 0.5;
+}
+
+.board-tile.drop-target {
+  border-color: var(--accent);
+}
+
+.tile-pin {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.tile-pin[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
+
+.tile-pin[aria-pressed='true'] :deep(path) {
+  fill: currentColor;
 }
 
 .tile-open {

@@ -51,7 +51,8 @@ describe('Seitenleiste Whiteboards', () => {
     const wrapper = mount(WhiteboardsPanel)
     const all = wrapper.get('li[data-key="all"]')
     expect(all.text()).toBe('Alle Whiteboards')
-    expect(wrapper.get('.side-section').text()).toBe('Gruppen')
+    // Darüber die angehefteten Boards der Ansicht (whiteboards/05).
+    expect(wrapper.findAll('.side-section').map((head) => head.text())).toEqual(['Angeheftet', 'Gruppen'])
     // Rechts die Zahl der Boards ohne Gruppe (whiteboards/04).
     expect(wrapper.get('li[data-key="ungrouped"] .title').text()).toBe('Ohne Gruppe')
     await all.trigger('click')

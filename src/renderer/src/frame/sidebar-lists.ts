@@ -15,7 +15,7 @@ import { paneFacts, type PaneFacts } from './pane-announcement'
 type SideListTone = Exclude<SessionStatus, 'ended'>
 
 /** Ein Symbol nach `AppIcon` vor dem Titel. */
-type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel' | 'cards' | 'folder' | 'layers'
+type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel' | 'cards' | 'folder' | 'canvas' | 'layers'
 
 /** Eine Zeile einer Liste der Seitenleiste. */
 export interface SideListRow {
@@ -50,6 +50,8 @@ export interface SideListGroup {
   rows: SideListRow[]
   /** Ein Knopf neben der Überschrift, etwa „Neue Gruppe“ (whiteboards/04); er meldet `action`. */
   action?: { label: string }
+  /** Das Wort unter der Überschrift, solange der Abschnitt keine Zeile hat, etwa „Keine angeheftet“ (whiteboards/05). */
+  empty?: string
 }
 
 /** Was die Liste der Felder über Sessions, Shells und Worktrees wissen muss. */

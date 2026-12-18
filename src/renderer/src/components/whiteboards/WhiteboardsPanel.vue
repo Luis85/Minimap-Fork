@@ -7,7 +7,9 @@
  * der Pfeil klappt einen Zweig; das Plus an „Gruppen“ legt eine Gruppe an, das Kontextmenü einer
  * Gruppe eine Untergruppe oder öffnet „Gruppe bearbeiten“ (Umbenennen, Verschieben, Auflösen).
  * Aus einem offenen Board führen die Einträge zurück, nachdem es geschrieben oder verworfen ist
- * (whiteboard-canvas/07). Anheftungen, Boards im Baum, Suche und Anlegen folgen in whiteboards/05 und 08.
+ * (whiteboard-canvas/07). Zwischen beiden stehen die angehefteten Boards der Ansicht, die die
+ * Übersicht zeigt, in derselben Reihenfolge wie dort (whiteboards/05); ein Eintrag öffnet sein
+ * Board. Boards im Baum, Suche und Anlegen folgen in whiteboards/08.
  */
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
@@ -16,6 +18,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
+import { useWhiteboardPriority } from '../../composables/use-whiteboard-priority'
 import type { SideListGroup } from '../../frame/sidebar-lists'
 import { toMenuItems } from '../../menus/menu-items'
 import { useViewStore } from '../../stores/view'
@@ -56,6 +59,10 @@ watch(
 )
 
 const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
+const priority = useWhiteboardPriority()
+
+/** Vorsilbe der Zeilen angehefteter Boards; dahinter die ID des Boards. */
+const PIN_KEY = 'pin:'
 
 /** Aktuell ist die Ansicht nur, solange die Übersicht und kein Board offen ist (Clickdummy `sidebar`). */
 const currentView = computed<OverviewView | undefined>(() =>
@@ -78,6 +85,17 @@ const groups = computed<SideListGroup[]>(() => {
           current: view.page === 'whiteboards' && !library.opened && templates.shown
         }
       ]
+    },
+    {
+      key: 'pinned',
+      heading: words.priority.pinned,
+      empty: words.priority.noPins,
+      rows: priority.pinnedBoards.value.map((board) => ({
+        key: `${PIN_KEY}${board.id}`,
+        icon: 'canvas' as const,
+        title: board.name,
+        current: library.opened?.scope === scope.scope && library.opened.path === board.path
+      }))
     },
     {
       key: 'groups',
@@ -104,6 +122,17 @@ async function show(next: OverviewView): Promise<void> {
   await actions.whiteboards()
 }
 
+/** Öffnet ein angeheftetes Board im Editor; die Ansicht der Übersicht bleibt. */
+async function openBoard(id: string): Promise<void> {
+  const board = priority.pinnedBoards.value.find((pinned) => pinned.id === id)
+  if (!board) return
+  const already = library.opened?.scope === scope.scope && library.opened.path === board.path
+  if (!already && !(await editor.leave())) return
+  overview.remember(board.id)
+  library.open({ scope: scope.scope, path: board.path, name: board.name })
+  await actions.whiteboards()
+}
+
 async function open(key: string): Promise<void> {
   if (key === TEMPLATES_KEY) {
     if (!(await editor.leave())) return
@@ -112,6 +141,7 @@ async function open(key: string): Promise<void> {
     await actions.whiteboards()
     return
   }
+  if (key.startsWith(PIN_KEY)) return openBoard(key.slice(PIN_KEY.length))
   const next = viewOfKey(key)
   if (next !== undefined) await show(next)
 }

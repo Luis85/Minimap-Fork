@@ -3,7 +3,9 @@
  * Die Gruppe eines Boards aus der Übersicht (whiteboards/04, Spec Entscheidung 14; Clickdummy
  * „Name und Gruppe“): Das Kontextmenü einer Kachel öffnet am Mauszeiger, über die Tastatur an
  * der Kachel, und führt zum Dialog, der das Board einer Gruppe oder „Ohne Gruppe“ zuordnet. Die
- * Datei des Boards bleibt, wie sie ist. Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
+ * Datei des Boards bleibt, wie sie ist. Dazu Anheften oder Loslösen und „Nach vorne“/„Nach hinten“
+ * im eigenen Abschnitt der gezeigten Ansicht: dieselbe Reihenfolge wie beim Ziehen (whiteboards/05).
+ * Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
  */
 import { computed, shallowRef } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
@@ -15,6 +17,7 @@ import WhiteboardTemplateDialog from './WhiteboardTemplateDialog.vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
+import { useWhiteboardPriority } from '../../composables/use-whiteboard-priority'
 import { toMenuItems } from '../../menus/menu-items'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
 import ContextMenu from '../ui/ContextMenu.vue'
@@ -25,6 +28,7 @@ type Board = WhiteboardLibrary['boards'][number]
 const t = useMessages()
 // Zuordnen wechselt keine Ansicht: Die Kachel bleibt, wo sie ist, oder verlässt die Gruppe.
 const grouping = useWhiteboardGroups(() => {})
+const priority = useWhiteboardPriority()
 /** „Als Vorlage sichern …“ (whiteboard-vorlagen/01). */
 const templates = useWhiteboardTemplates()
 const scope = useWhiteboardScopeStore()
@@ -54,15 +58,21 @@ function closeMenu(restoreFocus: boolean): void {
 const menuItems = computed(() => {
   const board = menu.value?.board
   if (!board) return []
+  const state = {
+    pinned: priority.isPinned(board.id),
+    forward: priority.neighbourOf(board.id, -1) !== undefined,
+    backward: priority.neighbourOf(board.id, 1) !== undefined
+  }
   const saving = toMenuItems(menuEntries(whiteboardSaveTemplateCommands, t.value, undefined, api.host.id), {
     'whiteboard-tile-save-template': () => templates.askSave(board)
   }).map((item) => ({ ...item, separated: true }))
-  return [
-    ...toMenuItems(menuEntries(whiteboardTileCommands, t.value, undefined, api.host.id), {
-      'whiteboard-tile-group': () => grouping.askAssign(board)
-    }),
-    ...saving
-  ]
+  const tile = toMenuItems(menuEntries(whiteboardTileCommands, t.value, state, api.host.id), {
+    'whiteboard-tile-pin': () => void priority.toggle(board.id),
+    'whiteboard-tile-group': () => grouping.askAssign(board),
+    'whiteboard-tile-forward': () => priority.step(board.id, -1),
+    'whiteboard-tile-backward': () => priority.step(board.id, 1)
+  })
+  return [...tile, ...saving]
 })
 
 defineExpose({ showMenu })

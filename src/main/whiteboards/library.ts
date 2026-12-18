@@ -19,7 +19,8 @@ import type {
   WhiteboardCreateResult,
   WhiteboardLibrary,
   WhiteboardMetaResult,
-  WhiteboardScope
+  WhiteboardScope,
+  WhiteboardView
 } from '../../shared/contract/whiteboards'
 import { fileProblem, type FileReason, type Refused } from '../../shared/file-problem'
 import { newBoardPath } from '../../shared/whiteboards/board-name'
@@ -32,7 +33,7 @@ import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
 import { whiteboardTemplates } from './library-templates'
 import { boardName, findBoards, isCanvasEntry } from './scan'
-import { viewsOf } from './views'
+import { forgetInViews, setView, viewsOf } from './views'
 
 /** Der Ordner der persönlichen Boards im Profil. */
 export const PERSONAL_FOLDER = childEntry(ROOT_ENTRY, 'whiteboards')
@@ -164,13 +165,26 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     return rootOf(place)
   }
 
+  /** Anheftungen und Reihenfolge einer Ansicht (whiteboards/05): nur im Profil, nie im Projekt. */
+  const setBoardView = (place: WhiteboardPlace, view: string, value: WhiteboardView): WhiteboardMetaResult =>
+    setView(appData, place, view, value)
+
+  const groups = whiteboardGroups(indexStore, newId, {
+    // Spec Entscheidung 14: Im Ziel ohne Pin, aus der alten Ansicht ganz heraus, „Alle“ bleibt.
+    boardMoved: (place, board, from, to) =>
+      void forgetInViews(appData, place, { boards: [board], unorder: [from], unpin: [to] }),
+    groupDissolved: (place, group, boards) =>
+      void forgetInViews(appData, place, { boards, drop: [group], unpin: ['ungrouped'] })
+  })
+
   return {
     library,
     read,
     save,
     create,
     setArchived,
-    ...whiteboardGroups(indexStore, newId),
+    setView: setBoardView,
+    ...groups,
     ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId })
   }
 }

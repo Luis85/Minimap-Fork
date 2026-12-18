@@ -57,6 +57,8 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
       }),
     renameTemplate: ({ scope, id, name }, sender) => library.renameTemplate(placeOf(scope, sender), id, name),
     removeTemplate: ({ scope, id }, sender) => library.removeTemplate(placeOf(scope, sender), id),
+    setView: ({ scope, view, pinned, order }, sender) =>
+      library.setView(placeOf(scope, sender), view, { pinned, order }),
     show: ({ scope, path }, sender) => {
       // Ohne Umgebung gibt es kein Projekt; das persönliche Board liegt immer im Profil.
       const root = scope === 'project' ? registry.environmentOf(sender)?.path : appFiles.file(PERSONAL_FOLDER)

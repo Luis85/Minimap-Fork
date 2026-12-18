@@ -39,6 +39,7 @@ interface PlaceGroupView {
   key: string
   heading: { text: string; id: string; class: string | undefined } | undefined
   action: { label: string } | undefined
+  empty: string | undefined
   list: { 'aria-label': string | undefined; 'aria-labelledby': string | undefined }
   rows: PlaceRowView[]
 }
@@ -81,6 +82,7 @@ function groupView(group: SideListGroup, active: string | undefined, frame: Plac
     key: group.key,
     heading: group.heading ? { text: group.heading, id: headingId, class: toneClass(group.tone) } : undefined,
     action: group.action,
+    empty: group.rows.length ? undefined : group.empty,
     list: group.heading
       ? { 'aria-label': undefined, 'aria-labelledby': headingId }
       : { 'aria-label': frame.label, 'aria-labelledby': undefined },
