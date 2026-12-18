@@ -1,22 +1,23 @@
 /**
  * Die erfundenen Daten des Clickdummys mcp-server/02: das Bild der Überwachung in der Form des Vertrags (seit 07 zeigt
- * die echte Gruppe es über den falschen Transport, siehe `endpunkt.ts`), die Projektdatei `.mcp.json` mit ihren
- * Einträgen und der Diff vor dem Schreiben (Ticket 08). Was die App schreiben würde, steht im Protokoll des Panels.
+ * die echte Gruppe es über den falschen Transport, siehe `endpunkt.ts`) und die Projektdatei `.mcp.json` mit ihren
+ * Einträgen und Diffs in der Form des Vertrags (seit 08 zeigt die echte Gruppe sie, siehe `projekt.ts`). Was die App
+ * schreiben würde, steht im Protokoll des Panels.
  */
 import type { McpServerName } from '@src/shared/mcp/endpoint'
 import type { McpCallEntry, McpClientEntry, McpMonitorSnapshot } from '@src/shared/mcp/monitor'
-import type { DiffView } from '@src/shared/git/diff-lines'
+import type { ProjectEntries, ProjectEntryState, ProjectFileStatus } from '@src/shared/mcp/project-setup'
+import { lineDiff } from '@src/shared/util/line-diff'
 
 /** Die Server, die nach außen gehen und einen Projekteintrag haben (Q2, Q13). */
 export type SharedServer = McpServerName
 export const SHARED_SERVERS: readonly SharedServer[] = ['extensions', 'inbox']
 
-export type EntryState = 'missing' | 'configured' | 'modified'
+export type EntryState = ProjectEntryState
 
 export interface ProjectFile {
-  name: '.mcp.json'
   exists: boolean
-  entries: Record<SharedServer, EntryState>
+  entries: ProjectEntries
 }
 
 export const DEFAULT_PORT = 47615
@@ -99,9 +100,9 @@ export function monitorOf(running: boolean, load: boolean, long: boolean): McpMo
 
 // Die Projektdatei. Vorhanden mit einem fremden Server des Teams; der eigene Eintrag genau wie in Ticket 08.
 
-const entry = (server: SharedServer, port = `\${MINIMAP_MCP_PORT:-${DEFAULT_PORT}}`): object => ({
+const entry = (server: SharedServer): object => ({
   type: 'http',
-  url: `http://127.0.0.1:${port}/mcp/${server}`,
+  url: `http://127.0.0.1:\${MINIMAP_MCP_PORT:-${DEFAULT_PORT}}/mcp/${server}`,
   headers: { Authorization: 'Bearer ${MINIMAP_MCP_TOKEN}', 'X-Minimap-Folder': '${PWD}' }
 })
 
@@ -114,7 +115,7 @@ const modifiedEntry = {
 
 const foreign = { github: { type: 'http', url: 'https://api.githubcopilot.com/mcp/' } }
 
-function fileText(state: Record<SharedServer, EntryState>, team = true): string {
+function fileText(state: ProjectEntries, team = true): string {
   const own: Record<string, object> = {}
   for (const server of SHARED_SERVERS) {
     if (state[server] === 'configured') own[`minimap-${server}`] = entry(server)
@@ -124,39 +125,23 @@ function fileText(state: Record<SharedServer, EntryState>, team = true): string 
 }
 
 /** Nach „Einrichten“: alle eigenen eingerichtet. Nach „Entfernen“: keiner mehr. */
-export const allAs = (state: EntryState): Record<SharedServer, EntryState> => ({ extensions: state, inbox: state })
+export const allAs = (state: EntryState): ProjectEntries => ({ extensions: state, inbox: state })
 
-type Line = DiffView['hunks'][number]['lines'][number]
-
-/** Zeilen-Diff über die längste gemeinsame Folge; die Dateien sind kurz. */
-function lineDiff(before: string[], after: string[]): Line[] {
-  const rows = before.length
-  const cols = after.length
-  const lcs = Array.from({ length: rows + 1 }, () => new Array<number>(cols + 1).fill(0))
-  for (let i = rows - 1; i >= 0; i--)
-    for (let j = cols - 1; j >= 0; j--)
-      lcs[i]![j] = before[i] === after[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!)
-  const lines: Line[] = []
-  let [i, j] = [0, 0]
-  while (i < rows || j < cols) {
-    if (i < rows && j < cols && before[i] === after[j]) {
-      lines.push({ kind: 'context', old: i + 1, new: j + 1, text: before[i]! })
-      i++
-      j++
-    } else if (j < cols && (i === rows || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) {
-      lines.push({ kind: 'added', old: null, new: j + 1, text: after[j++]! })
-    } else {
-      lines.push({ kind: 'removed', old: i + 1, new: null, text: before[i++]! })
-    }
+/**
+ * Der Stand von `.mcp.json` in der Form des Vertrags (`mcp-project.status`), mit den Diffs wie im Hauptprozess
+ * (`lineDiff` aus `src/shared`): Einrichten zu allen eingerichtet, Entfernen zu keinem. Fehlt die Datei, ist jede Zeile
+ * neu.
+ */
+export function projectStatus(file: ProjectFile): ProjectFileStatus {
+  const before = file.exists ? fileText(file.entries) : ''
+  const states = Object.values(file.entries)
+  return {
+    file: '.mcp.json',
+    state: 'ready',
+    exists: file.exists,
+    version: file.exists ? `v${before.length}` : null,
+    entries: file.entries,
+    setUp: states.every((state) => state === 'configured') ? null : lineDiff(before, fileText(allAs('configured'), file.exists)),
+    remove: file.exists && states.some((state) => state !== 'missing') ? lineDiff(before, fileText(allAs('missing'))) : null
   }
-  return lines
-}
-
-const split = (text: string): string[] => (text ? text.replace(/\n$/, '').split('\n') : [])
-
-/** Der Diff von `.mcp.json` vom heutigen Stand zum Ziel; fehlt die Datei, ist jede Zeile neu. */
-export function fileDiff(file: ProjectFile, target: Record<SharedServer, EntryState>): DiffView {
-  const before = file.exists ? split(fileText(file.entries)) : []
-  const after = split(fileText(target, file.exists))
-  return { binary: false, hunks: [{ header: '', lines: lineDiff(before, after) }] }
 }

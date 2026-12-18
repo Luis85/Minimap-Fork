@@ -4,14 +4,17 @@
 import { mountClickdummy } from '@clickdummy/kit'
 import { contract } from '@src/shared/contract'
 import { installEndpoint } from './endpunkt'
+import { installProject } from './projekt'
 import { edgeCases, hint, states } from './zustaende'
 
 await mountClickdummy({
   root: () => import('./Einstellungen.vue'),
   // Die echte Fläche der Inbox (InboxConnections.vue) liest ihre Konfiguration und die Zugriffe über den Transport.
-  // Der Endpunkt antwortet wie der Hauptprozess (endpunkt.ts); die echte Gruppe zeigt ihn mit dem echten Store.
+  // Endpunkt und Einrichtung im Projekt antworten wie der Hauptprozess (endpunkt.ts, projekt.ts); die echte Gruppe
+  // zeigt sie mit den echten Stores.
   data: (sample) => {
     installEndpoint(sample)
+    installProject(sample)
     sample.answer(contract.inboxAccess.configuration, ({ verify }) => ({
       value: {
         configuration: JSON.stringify(

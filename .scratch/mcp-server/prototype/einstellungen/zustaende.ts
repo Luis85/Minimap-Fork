@@ -1,7 +1,7 @@
 /**
  * Zustände und Randfälle des Clickdummys mcp-server/02. Ein Zustand setzt Endpunkt, aufgeklappten Server, Projektdatei
  * und offenen Dialog; danach ändern Klicks sie, bis zum nächsten Wechsel des Zustands. Endpunkt und Server zeigt seit
- * 07 die echte Gruppe (endpunkt.ts), *Im Projekt* und *stdio* die Entwürfe für 08 und 09.
+ * 07 die echte Gruppe (endpunkt.ts), *Im Projekt* seit 08 (projekt.ts), *stdio* der Entwurf für 09.
  */
 import type { EdgeCase } from '@clickdummy/kit'
 import type { McpEndpointState } from '@src/shared/mcp/endpoint'

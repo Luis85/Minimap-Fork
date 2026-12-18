@@ -1,42 +1,40 @@
 <script setup lang="ts">
 /**
  * Der Clickdummy mcp-server/02: das echte Fenster der App (`App.vue`) mit der echten Seite Einstellungen. Seit 07
- * steht die Gruppe „MCP-Server“ mit *Endpunkt* und *Server* in der App (`SettingsMcpServerGroup.vue`); sie liest den
- * Endpunkt über den falschen Transport (endpunkt.ts). Der Rahmen hängt die Entwürfe *Im Projekt* (`McpProject.vue`,
- * Ticket 08) und *Ohne laufende App (stdio)* (Ticket 09) per Teleport an das Ende der echten Gruppe. Was die App
- * schreiben würde, steht im Protokoll des Panels. Der ruhige Hinweis „Port belegt“ geht über den echten Weg der
+ * steht die Gruppe „MCP-Server“ mit *Endpunkt* und *Server* in der App (`SettingsMcpServerGroup.vue`), seit 08 auch
+ * *Im Projekt*; sie liest Endpunkt und Projektdatei über den falschen Transport (endpunkt.ts, projekt.ts). Der Rahmen
+ * hängt nur noch den Entwurf *Ohne laufende App (stdio)* (Ticket 09) per Teleport an das Ende der echten Gruppe. Was
+ * die App schreiben würde, steht im Protokoll des Panels. Der ruhige Hinweis „Port belegt“ geht über den echten Weg der
  * Hinweise des Hauptprozesses (`receiveNotice`) in den Stapel unten rechts.
  */
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
 import InboxConnections from '@src/renderer/src/components/agent-inbox/InboxConnections.vue'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { receiveNotice } from '@src/renderer/src/frame/window-notices'
 import { settingsGroupId } from '@src/renderer/src/settings/settings-groups'
-import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useMcpProjectStore } from '@src/renderer/src/stores/mcp-project'
 import { useClickdummy } from '@clickdummy/kit'
-import { allAs, DEFAULT_PORT, type ProjectFile } from './daten'
+import { allAs, DEFAULT_PORT } from './daten'
 import { clickdummyEndpoint } from './endpunkt'
-import McpProject from './McpProject.vue'
+import { clickdummyProject } from './projekt'
 import { useMcpTexts } from './texte'
 import { scenarioOf, sectionOf, type Scenario } from './zustaende'
 
 const GROUP_ID = settingsGroupId('mcp-server')
 
-const { state, isOn, record } = useClickdummy()
+const { state, isOn } = useClickdummy()
 const t = useMcpTexts()
-const environments = useEnvironmentStore()
 const actions = useSidebarActions()
 const endpoint = clickdummyEndpoint()
+const project = clickdummyProject()
+const projectStore = useMcpProjectStore()
 const headingId = useId()
 const stdioId = useId()
 
-const scenario = shallowRef<Scenario>(scenarioOf(state.value))
-const project = ref<ProjectFile | undefined>()
 const stdio = ref(false)
 const target = shallowRef<HTMLElement | null>(null)
-const folder = computed(() => (scenario.value.project ? environments.environment?.name : undefined))
 
 // Die Seite hängt aus, sobald man sie verlässt: Die Entwürfe kommen mit der Gruppe wieder.
 const observer = new MutationObserver(() => {
@@ -62,25 +60,32 @@ async function showGroup(section?: string): Promise<void> {
   document.getElementById(`${GROUP_ID}-heading`)?.focus({ preventScroll: true })
 }
 
-/** Klappt den Server des Zustands auf und öffnet die Rückfrage, mit Klicks wie ein Nutzer. */
+/** Klappt den Server des Zustands auf und öffnet Rückfrage oder Diff, mit Klicks wie ein Nutzer. */
 async function openDetails(next: Scenario): Promise<void> {
   if (next.expanded) (await until(`#${GROUP_ID} [data-server="${next.expanded}"] .actions button`))?.click()
   if (next.dialog === 'renew') (await until(`#${GROUP_ID} [aria-haspopup="dialog"]`))?.click()
+  if (next.dialog === 'setup' || next.dialog === 'remove') {
+    const head = await until(`#${GROUP_ID} [data-section="project"] .file-head`)
+    const buttons = head?.querySelectorAll<HTMLButtonElement>('button') ?? []
+    ;(next.dialog === 'remove' ? buttons[buttons.length - 1] : buttons[0])?.click()
+  }
 }
 
 watch(
   state,
   async (name) => {
     const next = scenarioOf(name)
-    scenario.value = next
     endpoint.apply({ endpoint: next.endpoint, disabled: next.disabled ?? [] })
     stdio.value = next.stdio ?? false
-    project.value = next.project && {
-      name: '.mcp.json',
-      exists: !isOn('keine-datei'),
-      entries: isOn('keine-datei') ? allAs('missing') : { ...next.project }
-    }
     await until('.environment')
+    project.apply(
+      next.project && {
+        exists: !isOn('keine-datei'),
+        entries: isOn('keine-datei') ? allAs('missing') : { ...next.project }
+      }
+    )
+    // Wie nach einem Wechsel der Umgebung: Der Abschnitt liest die Datei neu.
+    await projectStore.load()
     if (next.notice) await actions.leaveSettings()
     else await actions.settings()
     await nextTick()
@@ -92,27 +97,11 @@ watch(
   },
   { immediate: true }
 )
-
-function write(kind: 'set-up' | 'remove'): void {
-  if (!project.value) return
-  record({ channel: `mcp-project.${kind}`, payload: { folder: folder.value, file: project.value.name } })
-  project.value = { ...project.value, exists: true, entries: allAs(kind === 'set-up' ? 'configured' : 'missing') }
-}
 </script>
 
 <template>
   <App />
   <Teleport v-if="target" :to="target">
-    <section :key="state" class="draft" :aria-labelledby="`${headingId}-project`" data-section="project">
-      <h3 :id="`${headingId}-project`">{{ t.sections.project }}</h3>
-      <McpProject
-        :folder="folder"
-        :file="project"
-        :asking="scenario.dialog === 'setup' || scenario.dialog === 'remove' ? scenario.dialog : undefined"
-        @set-up="write('set-up')"
-        @remove="write('remove')"
-      />
-    </section>
     <section class="draft" :aria-labelledby="`${headingId}-stdio`" data-section="stdio">
       <div class="section-head">
         <h3 :id="`${headingId}-stdio`">{{ t.sections.stdio }}</h3>
