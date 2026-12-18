@@ -168,6 +168,18 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     }
   }
 
+  /** Der Lauf ist zu Ende: offene Aufrufe brechen ab, weitere sind `unauthorized`. */
+  function revoke(id: string): void {
+    const grant = grants.get(id)
+    if (!grant) return
+    grant.state = 'revoked'
+    grants.delete(id)
+    for (const [token, owner] of tokens) if (owner === id) tokens.delete(token)
+    for (const [token, owner] of spent) if (owner === id) spent.delete(token)
+    for (const stop of running.get(id) ?? []) stop.abort()
+    running.delete(id)
+  }
+
   return {
     /** Ein neuer Lauf: ein Token, das bis zur Einlösefrist einmal gilt. */
     issue(grant: Pick<InteractionGrant, 'environmentId' | 'root' | 'principal' | 'sessionId' | 'runId'>) {
@@ -178,16 +190,13 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       tokens.set(token, id)
       return { token, grant: issued }
     },
-    /** Der Lauf ist zu Ende: offene Aufrufe brechen ab, weitere sind `unauthorized`. */
-    revoke(id: string): void {
-      const grant = grants.get(id)
-      if (!grant) return
-      grant.state = 'revoked'
-      grants.delete(id)
-      for (const [token, owner] of tokens) if (owner === id) tokens.delete(token)
-      for (const [token, owner] of spent) if (owner === id) spent.delete(token)
-      for (const stop of running.get(id) ?? []) stop.abort()
-      running.delete(id)
+    revoke,
+    /**
+     * Die Erweiterung endet (Abschalten): Jeder Lauf verliert seinen Grant, offene Aufrufe brechen ab, und eine schon
+     * verbundene Session ruft danach nur noch `unauthorized` (die Pipe nimmt keine neuen Verbindungen mehr an).
+     */
+    dispose(): void {
+      for (const id of [...grants.keys()]) revoke(id)
     },
     connect
   }

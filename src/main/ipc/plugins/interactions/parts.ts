@@ -109,13 +109,16 @@ export function composeInteractions(
   )
   const settings = createInteractionSettings(appData, log, platform)
   const host = parts.interactionsTool?.(appFiles)
-  const gateway = createInteractionGateway({
-    now: Date.now,
-    token: () => randomBytes(32).toString('base64url'),
-    platform,
-    canonical: (path) => parts.canonicalPath(path),
-    controller
-  })
+  // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
+  const gateway = own(
+    createInteractionGateway({
+      now: Date.now,
+      token: () => randomBytes(32).toString('base64url'),
+      platform,
+      canonical: (path) => parts.canonicalPath(path),
+      controller
+    })
+  )
   const launch =
     host &&
     own(

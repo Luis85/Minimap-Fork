@@ -71,6 +71,7 @@ import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
 import type { AppData } from '../ports/app-data'
+import type { BrowserHost } from '../ports/browser-host'
 import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
 import type { AppFiles } from '../host'
@@ -228,15 +229,29 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
 
 /** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
 function interactionPorts(system: PlatformId, mainEntry: string) {
+  type Proposals = (instance: string, proposal: GuestProposal) => void
+  /**
+   * Ein Gast-Host je Prozess, auch wenn die Erweiterung aus- und wieder angeht: Sein Vorrat an Partitionen merkt sich,
+   * welche noch geleert wird, und gibt sie erst danach wieder aus. Vorschläge gehen an den App-Rahmen, der gerade läuft.
+   */
+  let guests: BrowserHost | undefined
+  let current: Proposals = () => {}
   return {
     interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
       createInteractionStore(appData, Date.now, sameEnvironment),
     canonicalPath: (path: string) => realpath(path).catch(() => undefined),
-    interactionGuests: (log: Pick<Logger, 'error'>, proposals: (instance: string, proposal: GuestProposal) => void) =>
-      electronBrowserHost({
+    interactionGuests(log: Pick<Logger, 'error'>, proposals: Proposals): BrowserHost {
+      current = proposals
+      guests ??= electronBrowserHost({
         log,
-        policy: createInteractionPolicy({ files: packageFiles, proxy: createDenyProxy(), proposals })
-      }),
+        policy: createInteractionPolicy({
+          files: packageFiles,
+          proxy: createDenyProxy(),
+          proposals: (instance, proposal) => current(instance, proposal)
+        })
+      })
+      return guests
+    },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionsTool: (appFiles: AppFiles) =>
       interactionsToolHost({
