@@ -95,4 +95,80 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
     settings.set('disabledPlugins', [])
     await expect(route.call(say, 'b', window)).rejects.toThrow(missing('chat.say'))
   })
+
+  it('wirft ein Start, endet sein Bereich: fehlgeschlagen mit Grund, die übrigen starten weiter', async () => {
+    const ended = vi.fn()
+    const broken = definePlugin({ id: 'kaputt', contract: {}, ...base })
+    const brokenMain = defineMainPlugin(broken, {
+      provides: (_parts, _used, scope) => void scope.own({ dispose: ended }),
+      routes: () => {
+        throw new Error('Routen kaputt')
+      }
+    })
+    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    let running: ReturnType<typeof switchMainPlugins> | undefined
+    const route = routeHarness<Page>((router) => {
+      running = switchMainPlugins([brokenMain, storeMain, chatMain], router, {}, log, { settings })
+    })
+
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(running?.failures()).toEqual(new Map([['kaputt', 'load-failed']]))
+    expect(log.error).toHaveBeenCalledWith('Erweiterung kaputt starten', expect.any(Error))
+    expect(await route.call(say, 'b', window)).toBe('store:b')
+  })
+
+  it('wer eine fehlgeschlagene nutzt, startet nicht; aus- und wieder eingeschaltet versucht sie es neu', async () => {
+    let fail = true
+    const store2 = definePlugin({ id: 'store', contract: { store: { get } }, ...base })
+    const flaky = defineMainPlugin(store2, {
+      provides: () => {
+        if (fail) throw new Error('Dienst kaputt')
+        return { value: 'neu:' }
+      },
+      routes: (router, _parts, { provided }) => ({
+        store: router.area(store2.contract.store, { get: (input) => `${provided.value}${input}` })
+      })
+    })
+    const user = defineMainPlugin(chat, {
+      uses: { store: flaky },
+      routes: (router, _parts, { used }) => ({
+        chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
+      })
+    })
+    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    let running: ReturnType<typeof switchMainPlugins> | undefined
+    const route = routeHarness<Page>((router) => {
+      running = switchMainPlugins([flaky, user], router, {}, log, { settings })
+    })
+    await expect(route.call(say, 'b', window)).rejects.toThrow(missing('chat.say'))
+
+    fail = false
+    settings.set('disabledPlugins', ['store'])
+    expect(running?.failures().size).toBe(0)
+    settings.set('disabledPlugins', [])
+    expect(await route.call(say, 'b', window)).toBe('neu:b')
+  })
+
+  it('schnelles Aus und Ein: Sie startet erst wieder, wenn ihr Altes zu Ende geschlossen ist', async () => {
+    built.mockClear()
+    let finish = () => {}
+    const slow = definePlugin({ id: 'langsam', contract: {}, ...base })
+    const slowMain = defineMainPlugin(slow, {
+      provides: (_parts, _used, scope) => {
+        built('langsam')
+        scope.closes({ close: () => new Promise<void>((done) => (finish = done)) })
+      },
+      routes: () => ({})
+    })
+    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    routeHarness<Page>((router) => void switchMainPlugins([slowMain], router, {}, log, { settings }))
+
+    settings.set('disabledPlugins', ['langsam'])
+    settings.set('disabledPlugins', [])
+    await Promise.resolve()
+    expect(built).toHaveBeenCalledTimes(1)
+
+    finish()
+    await vi.waitFor(() => expect(built).toHaveBeenCalledTimes(2))
+  })
 })

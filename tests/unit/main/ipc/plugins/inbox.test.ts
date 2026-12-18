@@ -31,10 +31,13 @@ function start() {
   const added = new Map<string, MainContributions>()
   const sink = { add: (id: string, given: MainContributions) => (added.set(id, given), { dispose: vi.fn() }) }
   let scope: { dispose(): void } | undefined
+  let starter: ReturnType<typeof mainPluginStarter> | undefined
   const route = routeHarness((router) => {
-    scope = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { contributions: sink }).start('inbox')
+    starter = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { contributions: sink })
+    const started = starter.start('inbox')
+    scope = started?.ok ? started.scope : undefined
   })
-  return { added, route, scope: scope! }
+  return { added, route, scope: scope!, starter: starter! }
 }
 
 describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
@@ -73,6 +76,16 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     expect(given?.keepsAlive?.()).toBe(false)
     expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
     expect(given?.tray?.()).toBeUndefined()
+  })
+
+  it('abgeschaltet schließt sie ihre Zustellung; ein neuer Start wartet, bis die Journale zu sind (erweiterungen/08)', async () => {
+    const { scope, starter } = start()
+    expect(starter.closing('inbox')).toBeUndefined()
+    scope.dispose()
+    const closing = starter.closing('inbox')
+    expect(closing).toBeInstanceOf(Promise)
+    await closing
+    expect(starter.closing('inbox')).toBeUndefined()
   })
 
   it('nennt beim Beenden ihre laufenden Turns mit Texten aus ihrem Katalog (erweiterungen/08)', () => {

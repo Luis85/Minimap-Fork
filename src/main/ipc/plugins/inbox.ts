@@ -33,7 +33,7 @@ import { routeInboxArtifacts } from '../routes/inbox-artifacts'
 import { routeInboxExchange } from '../routes/inbox-exchange'
 import { routeInboxJobs } from '../routes/inbox-jobs'
 import type { MainContributions } from './contributions'
-import { defineMainPlugin } from './define'
+import { defineMainPlugin, type PluginScope } from './define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
@@ -112,8 +112,13 @@ export function inboxAgentDelivery(
   }
 }
 
-/** Baut die Dienste der Inbox; was sie besitzen, gehört dem Bereich der Erweiterung (`scope.own`). */
-function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(resource: T) => T) {
+/**
+ * Baut die Dienste der Inbox; was sie besitzen, gehört dem Bereich der Erweiterung (`scope.own`). Die Zustellung
+ * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
+ * Zustellungen in ein Journal (erweiterungen/08).
+ */
+function provideInbox(parts: InboxParts, scope: PluginScope) {
+  const { own } = scope
   const { ports, registry } = parts
   const { file } = parts.appFiles
   let entries: TrayEntries | undefined
@@ -144,7 +149,7 @@ function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(re
   const { inboxCoordinator, inboxDelivery } = services
   if (inboxCoordinator) own(inboxCoordinator)
   own(services.inbox)
-  own(inboxDelivery)
+  scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
   const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
   function environmentOpened(root: AbsolutePath) {
     let active = true
@@ -171,7 +176,7 @@ function provideInbox(parts: InboxParts, own: <T extends { dispose(): void }>(re
 }
 
 export const inboxMain = defineMainPlugin(inboxPlugin, {
-  provides: (parts: InboxParts, _used, scope) => provideInbox(parts, (resource) => scope.own(resource)),
+  provides: (parts: InboxParts, _used, scope) => provideInbox(parts, scope),
   routes: (router, parts: InboxParts, { provided }) => {
     const services = { ...parts, ...provided }
     return {
