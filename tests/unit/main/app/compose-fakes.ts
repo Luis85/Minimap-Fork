@@ -238,6 +238,13 @@ export function parts(id: PlatformId = 'linux') {
   const pty = fakePty()
   const platform = platformFor(id)
   const { data } = fakeClaudeData()
+  // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `satisfies AppParts`: Ohne eine von
+  // ihnen (Probe „Entfernen“, erweiterungen/22) bleibt ihr Port übrig, statt dass der Ersatz nicht übersetzt.
+  const pluginPorts = {
+    processMetrics: fakeProcessMetrics(),
+    systemProcesses: { list: async () => undefined },
+    inboxJournal: () => async () => ({ reason: 'unavailable' as const })
+  }
   return {
     system,
     pty: vi.fn(() => pty),
@@ -258,11 +265,7 @@ export function parts(id: PlatformId = 'linux') {
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
-    pluginPorts: {
-      processMetrics: fakeProcessMetrics(),
-      systemProcesses: { list: async () => undefined },
-      inboxJournal: () => async () => ({ reason: 'unavailable' })
-    },
+    pluginPorts,
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,

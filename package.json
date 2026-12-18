@@ -42,6 +42,7 @@
     "budget": "node scripts/quality/entry-budget.mjs",
     "quality:change": "node scripts/quality/quality.mjs --change",
     "check:fast": "node scripts/quality/check-fast.mjs",
+    "probe:remove": "node scripts/quality/plugin-removal.mjs",
     "check": "node scripts/quality/check.mjs",
     "nachtlauf:tickets": "node scripts/nachtlauf/tickets.mjs",
     "check:full": "npm run check && npm run test:pty && npm run test:web && npm run test:e2e && node scripts/package/check-package.mjs",

@@ -1,0 +1,4 @@
+// Typen für tests/unit/scripts/plugin-removal.test.ts (tsc liest .mjs ohne allowJs nicht).
+export declare const SHARED_LIST: string
+export declare const PLUGIN_LISTS: string[]
+export declare function listedIds(sharedListText: string): string[] | undefined
