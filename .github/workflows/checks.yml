@@ -146,7 +146,7 @@ jobs:
     needs: [schnellpruefung, umfang, unit]
     if: needs.umfang.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TZ: Etc/UTC
     steps:
