@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Mit einer Vorlage beginnen
 
 **What to build:** Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen.
@@ -23,3 +27,5 @@ Plan: [whiteboard-vorlagen/spec.md](../spec.md), Entscheidungen 1, 3, 4, 8.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Statische Kopie ohne Ausführung.
+
+18.12.2026 · Gebaut in Welle 6 des Umsetzungslaufs (`feature/whiteboards`), Commits 593478fc1,568a89e27,ae618b330. Prüfung am Ende.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Zeichnen und strukturieren
 
 **What to build:** Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md).
@@ -29,3 +33,5 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 1, 4, 35, 41.
 [Editor im Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#editor)
 
 15.12.2026 · Übergabe an den Autopilot. Freihand und Haftnotizen im bestehenden Editor.
+
+18.12.2026 · Gebaut in Welle 6 des Umsetzungslaufs (`feature/whiteboards`), Commits 8c6c40822,aa58900e5,fc0d6866e,64c55b441,9c14658b9. Prüfung am Ende.

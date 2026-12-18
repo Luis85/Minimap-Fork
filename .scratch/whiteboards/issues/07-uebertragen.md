@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Whiteboards kopieren und verschieben
 
 **What to build:** Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen.
@@ -24,3 +28,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 7, 8, 15, 16.
 [Projekt nach Persönlich](../prototype/bibliothek/clickdummy.html#copy) · [Persönlich nach Projekt](../prototype/bibliothek/clickdummy.html#personal&move)
 
 15.12.2026 · Übergabe an den Autopilot. Übertragung mit Zielprüfung und Konfliktschutz.
+
+18.12.2026 · Gebaut in Welle 6 des Umsetzungslaufs (`feature/whiteboards`), Commits d2c8e78fe,f13b42266,b791d486b. Prüfung am Ende.

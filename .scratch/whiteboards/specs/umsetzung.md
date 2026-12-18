@@ -60,3 +60,15 @@ Gegenüber der reinen Blockerfolge verschoben, um Merge-Konflikte zu vermeiden: 
 | 3 | C07, B03 gemergt (Konflikt in `WhiteboardsPanel` von C07 gelöst). Kein Zurück-Knopf mehr: `stores/whiteboard-editor.ts` fragt das offene Board. Menügruppe `shared/whiteboard-menu-commands.ts`. |
 | 4 | C04, B04, C02 gemergt. Bezüge unter `minimap.ref` (`shared/canvas/source-ref.ts`), Gruppen über `index-store.ts`/`index-groups.ts`, Erstellen-Dialog `WhiteboardCreateDialog.vue` (schreibt keinen Indexeintrag). check:fast: Lastausfälle (Inbox, Studio, `preview-watch`, `recent-items`), einzeln grün. |
 | 5 | B05, V01 gemergt. Pins und Reihenfolge je Ansicht in `whiteboard-views.json` (`views.ts`, `priority.ts`), Schlüssel ist die Bibliotheks-ID. Vorlagen unter `.minimap/whiteboards/templates/` bzw. `templates/` im Profil, Übertragungsregeln in `shared/whiteboards/references.ts`. „Als Vorlage sichern“ nur im Kachelmenü. |
+| 6 | C03, V02, B08, B07 gemergt (B07 mit Konflikt in `library.ts` und den i18n-Indizes, beide Seiten behalten). Erweiterung `metadata.minimap` versioniert in `shared/canvas/minimap-extension.ts`, Striche in `strokes.ts`. Vorlage verwenden über `library-template-use.ts`. Seitenleiste mit `use-whiteboard-sidebar.ts`/`use-whiteboard-navigation.ts`, Zeilen `board:<id>`. Übertragen über `library-transfer.ts`/`transfer-policy.ts`. Offen fürs Review: Board-Vorschau zeichnet keine Striche (C03), Ziel-Zeile im Erstellen-Dialog (V02), Live-Prüfung der Pin-Höhe (B08), Lint-Regel `ergebnisformen` nennt `WhiteboardCreateResult`/`WhiteboardGroupResult`/`WhiteboardMetaResult`. |
+
+## Pause (18. Dezember 2026)
+
+Auf Wunsch des Nutzers angehalten; der Stand ist nach `codex/whiteboards` gepusht (PR 79 bleibt Entwurf, bis alles gebaut und geprüft ist).
+
+- Gebaut und gemergt: Wellen 1–6 (15 von 45 Tickets, `stage: build`).
+- Begonnen, nicht gemergt: C18 (Welle 7) in `.claude/worktrees/wb-C18` (Branch `feature/whiteboards-C18`) und V05 (Welle 7) in `.claude/worktrees/wb-V05` (Branch `feature/whiteboards-V05`); Zwischenstand dort als WIP-Commit.
+- Weiter so: Writer für C18 und V05 auf ihrem WIP-Stand fortsetzen (vorher `feature/whiteboards` in ihren Branch mergen), dann B10, danach Wellen 8–16 laut Tabelle oben.
+- Ablauf nach Wunsch des Nutzers: zwischen den Wellen nur mergen, keine Reviews und kein `check:fast` je Welle. Erst wenn alle 45 Tickets gemergt sind: `npm run check`, `npm run quality:change -- --base 1f1494f2b`, `npm run build:e2e`, fake-E2E, dann ein Review über das Gesamtergebnis und Iteration darüber, Politur, Haken setzen und `stage: verify`.
+- Danach: `feature/whiteboards` nach `codex/whiteboards`, `main` einmergen (kein Rebase, kein Force-Push), pushen, Entwurf aufheben, CI grün. Nach `main` nur auf Ansage des Nutzers.
+- Bekannte Lastausfälle in `check:fast` (Inbox, Studio, Git-Panel, `preview-watch`, `workflow/templates`): einzeln grün; am Ende gegen den Branch-Start `1f1494f2b` abgleichen.

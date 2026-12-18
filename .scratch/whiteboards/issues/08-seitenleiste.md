@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Whiteboards in der Seitenleiste
 
 **What to build:** Den Bereich Whiteboards mit den Bausteinen des App-Rahmens gestalten. Boards lassen sich direkt über die Seitenleiste finden und öffnen.
@@ -24,3 +28,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 2, 11, 13.
 [Clickdummy](../prototype/bibliothek/clickdummy.html#sidebar) · [Kopfzeile](../../../src/renderer/src/components/frame/SidebarHeading.vue) · [Liste](../../../src/renderer/src/components/frame/SidebarPlaceList.vue) · [Breiten](../../../src/renderer/src/frame/sidebar-width.ts)
 
 15.12.2026 · Übergabe an den Autopilot. Seitenleiste, Tastatur und Scrollposition.
+
+18.12.2026 · Gebaut in Welle 6 des Umsetzungslaufs (`feature/whiteboards`), Commits e20017e8f,e44cb8599,295665bc1. Prüfung am Ende.
