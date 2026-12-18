@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { openOptions, streamAfterOpen, streamAtStart, streamOnChunk } from '@src/renderer/src/terminal/shell-stream'
+import {
+  keptShellLost,
+  openOptions,
+  streamAfterDrawn,
+  streamAfterOpen,
+  streamAtStart,
+  streamOnChunk
+} from '@src/renderer/src/terminal/shell-stream'
 
 describe('Antworten des Terminals an die Shell (terminal/48)', () => {
   it('eine gehaltene oder schon verbundene Shell wartet auf ihren Live-Abschnitt, eine neue nicht', () => {
@@ -21,6 +28,12 @@ describe('Antworten des Terminals an die Shell (terminal/48)', () => {
     expect(streamOnChunk('live', 'live', false)).toBe('live')
   })
 
+  it('ist die Wiedergabe gezeichnet, gehen Antworten wieder an die Shell; ein Live-Stück ändert nichts', () => {
+    expect(streamAfterDrawn('replay', 'replay')).toBe('live')
+    expect(streamAfterDrawn('replay', 'live')).toBe('replay')
+    expect(streamAfterDrawn('waiting', 'live')).toBe('waiting')
+  })
+
   it('nach dem Öffnen wartet nur eine gehaltene Shell weiter', () => {
     expect(streamAfterOpen('waiting', false)).toBe('live')
     expect(streamAfterOpen('waiting', true)).toBe('waiting')
@@ -35,5 +48,13 @@ describe('Antworten des Terminals an die Shell (terminal/48)', () => {
       worktree: '/wt',
       retained: true
     })
+  })
+
+  it('eine gehaltene Shell, deren Öffnen abgebrochen wird, gilt als verloren; eine neue nie', () => {
+    const cancelled = { ok: false, reason: 'cancelled' } as const
+    expect(keptShellLost({ retained: true }, cancelled)).toBe(true)
+    expect(keptShellLost({}, cancelled)).toBe(false)
+    expect(keptShellLost({ retained: true }, { ok: false, reason: 'no-folder' })).toBe(false)
+    expect(keptShellLost({ retained: true }, { ok: true, shell: 'pwsh', folder: '/p' })).toBe(false)
   })
 })

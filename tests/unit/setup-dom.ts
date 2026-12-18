@@ -14,7 +14,7 @@ import { mocksModules } from './mocks-modules'
 const fresh = mocksModules()
 if (fresh) vi.resetModules()
 
-const [{ FakeSearchWorker }, { setLanguage }, { useFakeApi }, { createFakeApi }, { unmountLeftovers }, testUtils] =
+const [{ FakeSearchWorker }, { setLanguage }, { useFakeApi }, { createFakeApi }, { forgetApp }, testUtils] =
   await Promise.all([
     import('./fake-search-worker'),
     import('../../src/renderer/src/composables/use-i18n'),
@@ -38,6 +38,11 @@ if (!('autofocus' in HTMLElement.prototype)) {
   })
 }
 
+// Was eine frühere Datei nach ihrem Aufräumen noch eingehängt, gesetzt oder umgestellt hat (ein Fall nach Ablauf seiner
+// Frist läuft weiter, infrastructure/27), erbt diese Datei nicht.
+forgetApp()
+vi.useRealTimers()
+
 const restoreDom = snapshotDom()
 
 const collectGarbage = garbageCollector()
@@ -56,11 +61,11 @@ beforeEach(() => {
 // dieser nach denen der Testdatei, also auch nach dem Aushängen.
 afterEach(() => vi.dynamicImportSettled())
 
-// Nach der Datei: eingehängt Gebliebenes aushängen (es hinge sonst mit seinen Listenern am geteilten Fenster), echte
-// Uhr, Globals und Umgebungsvariablen zurück, das Dokument wie vorher, dann den Speicher aufräumen (siehe
-// `garbage-collector.ts`).
+// Nach der Datei: eingehängt Gebliebenes aushängen (es hinge sonst mit seinen Listenern am geteilten Fenster) und die
+// aktive Pinia vergessen, echte Uhr, Globals und Umgebungsvariablen zurück, das Dokument wie vorher, dann den Speicher
+// aufräumen (siehe `garbage-collector.ts`).
 afterAll(async () => {
-  unmountLeftovers()
+  forgetApp()
   // `enableAutoUnmount` darf je Modul nur einmal laufen; die nächste Datei ruft es vielleicht wieder.
   testUtils.disableAutoUnmount()
   vi.useRealTimers()

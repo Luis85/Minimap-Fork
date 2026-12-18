@@ -9,9 +9,18 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useOverlaysStore } from '../stores/overlays'
 import { useShellsStore } from '../stores/shells'
 import { useViewStore } from '../stores/view'
-import { openOptions, streamAfterOpen, streamAtStart, streamOnChunk, type ShellStream } from '../terminal/shell-stream'
+import {
+  keptShellLost,
+  openOptions,
+  streamAfterDrawn,
+  streamAfterOpen,
+  streamAtStart,
+  streamOnChunk,
+  type ShellStream
+} from '../terminal/shell-stream'
 import { titlePerFrame } from '../terminal/shell-title'
-import { dialogKeepsKeys, holdsFocus } from '../terminal/terminal-focus'
+import { pasteAllowed } from '../terminal/terminal-actions'
+import { dialogKeepsKeys, focusStep, holdsFocus } from '../terminal/terminal-focus'
 import { terminalKeysFor } from '../terminal/terminal-keys'
 import { fitScheduler } from '../terminal/terminal-sizing'
 import { m } from './use-i18n'
@@ -94,19 +103,23 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
    */
   let stream: ShellStream = 'live'
 
-  /** Die Kopfzeile des Feldes, die Suche, ein Dialog oder das Fenster „Daneben“ hat die Tastatur und behält sie. */
-  function keysHeldElsewhere(): boolean {
-    if (holdsFocus(props.target?.closest('.shell-pane'))) return true
-    return dialogKeepsKeys(dialogs.open?.kind) || drag.pickerOpen
-  }
-
-  /** Die Tastatur nur im aktiven Feld. */
+  /**
+   * Die Tastatur nur im aktiven Feld (`focusStep`). Die Kopfzeile des Feldes, die Suche, ein
+   * Dialog oder das Fenster „Daneben“ hat sie und behält sie.
+   */
   function activate(): void {
     if (unmounted || !terminal.element) return
-    if (!props.fullscreen) return terminal.blur()
-    view.fit()
-    if (!hasKeys.value) return terminal.blur()
-    if (!overlays.covered && !keysHeldElsewhere()) terminal.focus()
+    if (props.fullscreen) view.fit()
+    const step = focusStep({
+      fullscreen: props.fullscreen,
+      hasKeys: hasKeys.value,
+      paneHolds: () => holdsFocus(props.target?.closest('.shell-pane')),
+      dialogHolds: dialogKeepsKeys(dialogs.open?.kind),
+      pickerOpen: drag.pickerOpen,
+      covered: overlays.covered
+    })
+    if (step === 'blur') terminal.blur()
+    else if (step === 'focus') terminal.focus()
   }
 
   /**
@@ -130,7 +143,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
       const done = view.acked(data.length)
       terminal.write(data, () => {
         if (!currentMount()) return
-        if (phase === 'replay') stream = 'live'
+        stream = streamAfterDrawn(stream, phase)
         done()
       })
     }
@@ -177,8 +190,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
       const size = { cols: terminal.cols, rows: terminal.rows }
       const result = await api.shell.open({ shellId, size, connection: view.connection, ...options })
       if (!currentMount()) return
-      if (options.retained && !result.ok && result.reason === 'cancelled')
-        return shells.ended(shellId, { kind: 'lost' })
+      if (keptShellLost(options, result)) return shells.ended(shellId, { kind: 'lost' })
       stream = streamAfterOpen(stream, !!options.retained)
       shells.opened(shellId, result)
     } catch (error) {
@@ -209,7 +221,12 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
         menuAllowed: () => props.fullscreen,
         clipboard: {
           allowed: () =>
-            props.fullscreen && hasKeys.value && !overlays.covered && shells.byId(shellId)?.state === 'open',
+            pasteAllowed({
+              fullscreen: props.fullscreen,
+              hasKeys: hasKeys.value,
+              covered: overlays.covered,
+              running: shells.byId(shellId)?.state === 'open'
+            }),
           intent: () => focus.intent(true, terminal.element),
           insert: (text) => terminal.paste(text)
         }

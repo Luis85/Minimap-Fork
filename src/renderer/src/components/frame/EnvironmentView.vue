@@ -3,20 +3,14 @@ import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef } from 'v
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
 import StartupChecklist from './StartupChecklist.vue'
-import { useProjectStart } from '../../composables/use-project-start'
-import { useEnvironmentScope } from '../../composables/use-environment-scope'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
+import { useEnvironmentLifecycle } from '../../composables/use-environment-lifecycle'
 import { useGoCommands } from '../../composables/use-go-commands'
-import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
-import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
-import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
-import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
 import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
 import { activePaneElement } from '../../frame/pane-element'
@@ -25,12 +19,9 @@ import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
 import { usePickerOpener } from '../../composables/use-picker-opener'
 import { useGitBarStore } from '../../stores/git-bar'
-import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
-import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
-import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
@@ -56,12 +47,10 @@ const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
-const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
-const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
 const t = useMessages()
@@ -112,21 +101,7 @@ const {
   drop: dropInWorkspace
 } = useWorkspaceSidebarDrop()
 
-// Zurück und Vor in der Titelzeile (app-rahmen/30).
-useViewHistory()
-useWorkspaceSwitcherKey()
-useNewTerminalKey(() => shells.openHere())
-useSessionSearchKey()
-
-// Epic, Umschalter und ein hängendes Ziehen enden mit der Umgebung.
-useEnvironmentScope(() => props.environment.path, {
-  withoutEpic: () => navigation.withoutEpic(),
-  closeSwitcher: () => workspaceSwitcher.close(),
-  dragEnded: () => drag.fileDragEnded()
-})
-
-// Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
-useNewSessionStore().onQuickStart(useQuickStartHere())
+const { project, background } = useEnvironmentLifecycle(() => props.environment.path)
 useEnvironmentFollowers({
   'sidebar-toggle': () => void sidebarDrawer.toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),
@@ -139,7 +114,6 @@ useEnvironmentFollowers({
     currentId: () => activeContextSessionId.value
   })
 })
-const { project, background } = useProjectStart()
 </script>
 
 <template>

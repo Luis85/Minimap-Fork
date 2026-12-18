@@ -1,19 +1,27 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { SETTLE_GIVE_UP_MS, settleDetector } from '../../../shared/screen-settle'
 import type { SessionId } from '../../../shared/brands'
-import { exitCodeOfPty } from '../../../shared/terminal'
-import type { PtyExit, TerminalData, TerminalExit } from '../../../shared/terminal'
+import type { TerminalData, TerminalExit } from '../../../shared/terminal'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { terminalNotice } from '../../../shared/terminal-notice'
 import { api } from '../app/api'
 import { errorText } from '../errors/readable-error'
-import { attachFollowUp, exitFollowUp, failureWithScreen } from '../sessions/attach-outcome'
+import {
+  atBottom,
+  attachFollowUp,
+  exitReport,
+  failureWithScreen,
+  outputStep,
+  type AttachState,
+  type ExitReport
+} from '../sessions/attach-outcome'
 import { isShown } from '../sessions/start-steps'
 import { useTerminalsStore } from '../stores/terminals'
 import { useTerminalConnectionsStore } from '../stores/terminal-connections'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useEnvironmentStore } from '../stores/environment'
-import { keepsRightButton, keepsSelection, terminalIsOperable, terminalKeysFor } from '../terminal/terminal-keys'
+import { pasteAllowed } from '../terminal/terminal-actions'
+import { terminalIsOperable, terminalKeysFor } from '../terminal/terminal-keys'
+import { guardTerminalMouse } from '../terminal/terminal-mouse'
 import { screenLines, screenOf } from '../terminal/terminal-screen'
 import type { ResizeThrottle } from '../terminal/terminal-sizing'
 import { m } from './use-i18n'
@@ -82,15 +90,12 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   const drop = useTerminalDrop(() => ({ fullscreen: props.fullscreen, attachState: attachState.value }), keys, paste)
   const cleanups: (() => void)[] = []
 
-  /** Ganz unten in einer neuen Zeile: Die Kachel zeigt nur die unteren Zeilen. */
-  const toBottomLine = '\x1b[0m\x1b[999;1H\r\n'
-
   let unmounted = false
   /**
    * Wie weit `claude attach` ist. Bis zur ersten Ausgabe läuft noch die
    * Login-Shell. `ended`: Es ist zu Ende oder gar nicht erst entstanden.
    */
-  const attachState = ref<'starting' | 'running' | 'ended'>('starting')
+  const attachState = ref<AttachState>('starting')
 
   /**
    * Das Terminal ist erst zu sehen, wenn sein Bild steht. Bis dahin zeigt die
@@ -157,7 +162,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     terminal.write('', () => failBeforeShown(failureWithScreen(screenLines(terminal), message)))
   }
 
-  function setAttachState(state: typeof attachState.value): void {
+  function setAttachState(state: AttachState): void {
     attachState.value = state
     syncInsertable()
   }
@@ -193,26 +198,6 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     return terminalIsOperable({ fullscreen: props.fullscreen, attachState: attachState.value })
   }
 
-  /**
-   * Die rechte Taste gehört dem Rechtsklick oben. Im Mausmodus meldete xterm.js
-   * sie sonst auch an claude, und claude fügte selbst noch einmal ein (T14).
-   */
-  function keepRightButton(event: MouseEvent): void {
-    if (keepsRightButton(event, { fullscreen: props.fullscreen, attachState: attachState.value, hasKeys: !!keys })) {
-      event.stopPropagation()
-    }
-  }
-
-  /**
-   * Claude meldet sich jede Mausbewegung (Mausmodus 1003). xterm.js zählt die
-   * Meldung als Eingabe und hebt die Markierung auf, bevor Strg+C oder der
-   * Rechtsklick sie kopieren. Darum gehen Bewegungen ohne Taste nicht an claude,
-   * solange etwas markiert ist (T14).
-   */
-  function keepSelection(event: MouseEvent): void {
-    if (keepsSelection(event, { hasKeys: !!keys, hasSelection: terminal.hasSelection() })) event.stopPropagation()
-  }
-
   const resized = useSessionTerminalFit(fit, () => props.fullscreen, currentMount, view.sizing)
 
   /** Neue Größen für die PTY, ab dem Anhängen. */
@@ -224,8 +209,9 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     const ours = (event: { connection?: string }) =>
       currentMount() && connections.sessions.current({ ...event, sessionId })
     const data = (event: TerminalData): void => {
-      if (!ours(event) || attachState.value === 'ended') return
-      if (attachState.value === 'starting') {
+      const step = outputStep(attachState.value)
+      if (!ours(event) || step === 'ignore') return
+      if (step === 'first') {
         setAttachState('running')
         store.buildProgress(sessionId, 'output', attempt)
         store.attachDone(turn)
@@ -248,28 +234,25 @@ export function useSessionTerminal(props: SessionTerminalProps) {
       setAttachState('ended')
       screen.dispose()
       store.attachDone(turn)
-      const followUp = exitFollowUp(exit)
-      if (followUp === 'restart-blocked') return store.buildProgress(sessionId, 'restart-blocked', attempt)
-      // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
-      const notice = terminalNotice(exit, m().failures.terminal)
-      if (notice) terminal.write(notice)
-      ended(exit, followUp)
+      ended(sessionId, exitReport(exit))
     }
   }
 
   /** Nach dem Ende der Session: Bei Fehler zeigt das Banner den Weg weiter. */
-  function ended(exit: PtyExit, followUp: 'quiet' | 'connection-lost' | 'failed'): void {
-    if (followUp === 'quiet') return
+  function ended(sessionId: SessionId, report: ExitReport): void {
+    if (report.step === 'restart-blocked') return store.buildProgress(sessionId, 'restart-blocked', attempt)
+    // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
+    if (report.notice) terminal.write(report.notice)
+    if (report.step === 'quiet') return
     // Die Meldung kam schon als Ausgabe. Die Session läuft weiter.
-    if (followUp === 'connection-lost') {
+    if (report.step === 'connection-lost') {
       connectionLost.value = true
-      return failBeforeShown(m().environment.terminal.connectionLost)
+      return failBeforeShown(report.message)
     }
-    const message = m().environment.terminal.attachEnded(exitCodeOfPty(exit))
     // Jedes Ende mit Fehler hat einen Weg weiter: das Banner mit „Neu verbinden“ (T9).
-    endedWith.value = message
-    failWithScreen(message)
-    terminal.write(`${toBottomLine}${message}`)
+    endedWith.value = report.message
+    failWithScreen(report.message)
+    terminal.write(atBottom(report.message))
   }
 
   /** Nach der Antwort des Hauptprozesses: aufräumen, was inzwischen nicht mehr gebraucht wird, dann weiter. */
@@ -324,7 +307,7 @@ export function useSessionTerminal(props: SessionTerminalProps) {
     screen.dispose()
     const message = m().environment.terminal.openFailed(reason)
     failBeforeShown(message)
-    terminal.write(`${toBottomLine}${message}`)
+    terminal.write(atBottom(message))
     store.fail(sessionId)
   }
 
@@ -335,19 +318,27 @@ export function useSessionTerminal(props: SessionTerminalProps) {
       menuAllowed: operable,
       // Strg+V: Text wie eingefügt, ein Bild als Taste für claude, sonst ein kurzer Hinweis.
       clipboard: {
-        allowed: () => props.fullscreen && focus.hasKeys.value && !focus.covered() && attachState.value !== 'ended',
+        allowed: () =>
+          pasteAllowed({
+            fullscreen: props.fullscreen,
+            hasKeys: focus.hasKeys.value,
+            covered: focus.covered(),
+            running: attachState.value !== 'ended'
+          }),
         intent: () => focus.intent(true, terminal.element),
         imageKey: keys.pasteImage,
         insert: paste,
         notice: showPasteNotice
       }
     })
-    for (const type of ['mousedown', 'mouseup'] as const) {
-      element.addEventListener(type, keepRightButton, true)
-      cleanups.push(() => element.removeEventListener(type, keepRightButton, true))
-    }
-    element.addEventListener('mousemove', keepSelection, true)
-    cleanups.push(() => element.removeEventListener('mousemove', keepSelection, true))
+    // Rechtsklick und Mausbewegung mit Markierung gehören nicht claude (T14).
+    cleanups.push(
+      guardTerminalMouse(element, () => ({
+        fullscreen: props.fullscreen,
+        attachState: attachState.value,
+        hasSelection: terminal.hasSelection()
+      }))
+    )
   }
 
   onMounted(async () => {
