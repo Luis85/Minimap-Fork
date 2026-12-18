@@ -94,22 +94,18 @@ export interface BookKeeping {
 function memoryKeeping(): BookKeeping {
   const views = new Map<InteractionId, CheckpointView>()
   return {
-    ...MEMORY_STEPS,
+    refuses: () => undefined,
+    restore: () => [],
+    save: () => undefined,
+    commit: () => undefined,
+    acknowledge: (interaction, through) => acknowledge(interaction, through),
+    offered: () => undefined,
     viewOf: (id) => views.get(id),
     keepView(interaction, view) {
       views.set(interaction.id, view)
       return undefined
     }
   }
-}
-
-const MEMORY_STEPS: Omit<BookKeeping, 'viewOf' | 'keepView'> = {
-  refuses: () => undefined,
-  restore: () => [],
-  save: () => undefined,
-  commit: () => undefined,
-  acknowledge: (interaction, through) => acknowledge(interaction, through),
-  offered: () => undefined
 }
 
 const ownerOf = ({ environmentId, workdir, principal, sessionId }: InteractionCaller): Owner => ({
@@ -341,6 +337,11 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return { value: interactionCapabilities(keeping.scope) }
   }
 
+  /** Ein Schritt am Buch der geladenen Umgebung des Aufrufers, gespeichert wie `write`. */
+  function restoredWrite(caller: InteractionCaller, step: () => Written | Refusal): InteractionAnswer {
+    return synced(caller.environmentId, () => (restore(caller.environmentId) ? write(step()) : refuse('unavailable')))
+  }
+
   async function call(
     caller: InteractionCaller,
     request: InteractionRequest,
@@ -352,11 +353,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'create_interaction':
         return create(caller, request.input, signal)
       case 'update_interaction':
-        return synced(caller.environmentId, () =>
-          restore(caller.environmentId)
-            ? write(reviseInBook(book, ownerOf(caller), request.input, parts.now()))
-            : refuse('unavailable')
-        )
+        return restoredWrite(caller, () => reviseInBook(book, ownerOf(caller), request.input, parts.now()))
       case 'wait_for_response': {
         const { interactionId, afterSequence, waitMs = 0 } = request.input
         return waitFor(caller, interactionId, afterSequence, waitMs, signal)
@@ -368,11 +365,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'list_interactions':
         return list(caller, request.input)
       case 'close_interaction':
-        return synced(caller.environmentId, () =>
-          restore(caller.environmentId)
-            ? write(closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
-            : refuse('unavailable')
-        )
+        return restoredWrite(caller, () => closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
     }
   }
 
