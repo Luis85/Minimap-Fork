@@ -56,12 +56,24 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   }
   /** Mit Vorlage kopiert der Bestand ihre Struktur und Rechte in den neuen Stand (Ticket 54). */
   async function create(title: string, entries: WorkContextEntry[] = [], template?: TemplateId) {
+    const created = await add(title, entries, template)
+    if (created) wanted = created.id
+    return show(created)
+  }
+  /**
+   * Legt einen Stand an, ohne den geöffneten Editor zu wechseln (Ticket 59: aus einem Chat); die
+   * Liste nimmt ihn auf, offene Stände und ihre Entwürfe bleiben, wie sie sind.
+   */
+  async function add(title: string, entries: WorkContextEntry[], template?: TemplateId) {
     const operationId = crypto.randomUUID()
     const created = settle(
       await api.workContexts.create({ operationId, title, entries, ...(template && { template }) })
     )
-    if (created) wanted = created.id
-    return show(created)
+    if (created && !contexts.value.some(({ id }) => id === created.id)) {
+      const { entries: _entries, conflicts: _conflicts, ...summary } = created
+      contexts.value = [...contexts.value, summary]
+    }
+    return created
   }
   /** Öffnet einen Stand; wurde inzwischen ein anderer angefragt (A, B, A), bleibt dessen Antwort außen vor. */
   async function open(id: string) {
@@ -89,5 +101,5 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     })
   ])
 
-  return { contexts, current, problem, loaded, settle, show, load, create, open, exists, follow }
+  return { contexts, current, problem, loaded, settle, show, load, create, add, open, exists, follow }
 })

@@ -25,6 +25,7 @@ import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
+import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
@@ -86,6 +87,7 @@ export const de = {
   nativeDesk,
   browser,
   nativeHandoff,
+  nativeExcerpts,
   nativeFork,
   nativeExecution,
   nativeInventory,
