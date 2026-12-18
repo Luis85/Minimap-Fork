@@ -24,6 +24,8 @@ export const nativeCompaction: Messages['nativeCompaction'] = {
     refused: 'Refused'
   },
   unknown: 'Unknown',
+  estimated: 'Estimated',
+  noRetry: 'No automatic retry',
   failed: 'Compaction not requested',
   notices: { completed: 'Compacted', interrupted: 'Compaction interrupted', failed: 'Compaction failed' }
 }
