@@ -175,6 +175,18 @@ describe('Rote Jobs ohne Fall', () => {
     expect(first?.key).toBe(second?.key)
   })
 
+  it('zählt abgebrochene und zu lange Jobs wie gescheiterte', () => {
+    const red = ['cancelled', 'timed_out', 'skipped'].map((conclusion) => ({
+      name: `Job ${conclusion}`,
+      conclusion,
+      steps: [step('x', conclusion)]
+    }))
+    expect(findingsFromJobs(red, 'Prüfungen', new Set()).map(({ label }) => label)).toEqual([
+      'Prüfungen › Job cancelled',
+      'Prüfungen › Job timed_out'
+    ])
+  })
+
   it.each([
     ['Unit-Tests (Linux, 1/3)', 'Unit-Tests (Linux, 2/3)', 'Prüfungen › Unit-Tests (Linux)'],
     ['Plattform-Tests (windows, 1/2)', 'Plattform-Tests (windows, 2/2)', 'Prüfungen › Plattform-Tests (windows)']

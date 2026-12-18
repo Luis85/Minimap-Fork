@@ -56,12 +56,18 @@ export function chooseRuns(runs) {
 const RED = new Set(['failure', 'cancelled', 'timed_out'])
 
 /**
+ * Ob ein Job oder Schritt rot endete: gescheitert, abgebrochen oder zu lange. Auch für scripts/lib/nachtlauf.mjs.
+ * @param {unknown} conclusion
+ */
+export const isRed = (conclusion) => typeof conclusion === 'string' && RED.has(conclusion)
+
+/**
  * Die roten Jobs eines Laufs. Abgebrochen zählt mit: So endet ein Job, der seine Zeit überschreitet.
  * @param {unknown} jobs
  * @returns {JobEntry[]}
  */
 export function failedJobs(jobs) {
-  return Array.isArray(jobs) ? jobs.filter((job) => RED.has(job?.conclusion)) : []
+  return Array.isArray(jobs) ? jobs.filter((job) => isRed(job?.conclusion)) : []
 }
 
 /** @param {string} name */

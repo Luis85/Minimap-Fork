@@ -3,6 +3,7 @@
 // plant, welches Issue neu entsteht und welches einen Kommentar bekommt. Den Zugriff auf GitHub macht
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
 import { createHash } from 'node:crypto'
+import { isRed } from './ci-failures.mjs'
 import { alwaysFails, firstLine, outcomesOf } from './flakes.mjs'
 
 /** Das Label der Issues; `npm run nachtlauf:tickets` liest nur Issues mit ihm. */
@@ -145,12 +146,12 @@ const REPORTED_JOB = /Electron \(|Weitere Electron-Stufen|^Flakes \(/
 const withoutPart = (name) => name.replace(/\s*\(\d+\/\d+\)/, '').replace(/,\s*\d+\/\d+\)/, ')')
 
 /** @param {Job} job */
-const countsAsFailure = (job) => job.conclusion === 'failure' && job.name !== 'CI grün' && listOf(job.steps).length > 0
+const countsAsFailure = (job) => isRed(job.conclusion) && job.name !== 'CI grün' && listOf(job.steps).length > 0
 
 /**
- * Rote Jobs, für die kein Bericht einen Fall nennt: ein Fall je Workflow und Job; die Teilnummer (`(2/3)`) zählt
- * nicht zum Schlüssel. Das Tor „CI grün“ zählt nicht, ebenso ein Job ohne Schritte (kein Runner;
- * nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein System keinen Fall hat.
+ * Rote Jobs (gescheitert, abgebrochen, zu lange), für die kein Bericht einen Fall nennt: ein Fall je Workflow und
+ * Job; die Teilnummer (`(2/3)`, `, 2/3)`) zählt nicht zum Schlüssel. Das Tor „CI grün“ zählt nicht, ebenso ein Job
+ * ohne Schritte (kein Runner; nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein System keinen Fall hat.
  * @param {readonly Job[]} jobs
  * @param {string} workflow
  * @param {ReadonlySet<string>} covered Systeme mit Fällen aus den Berichten
@@ -161,7 +162,7 @@ export function findingsFromJobs(jobs, workflow, covered) {
     .filter((job) => countsAsFailure(job) && !(REPORTED_JOB.test(job.name) && covered.has(systemOf(job.name))))
     .map((job) => {
       const name = withoutPart(job.name)
-      const step = listOf(job.steps).find((one) => one?.conclusion === 'failure')?.name
+      const step = listOf(job.steps).find((one) => isRed(one?.conclusion))?.name
       return {
         key: caseKey(workflow, name),
         label: `${workflow} › ${name}`,

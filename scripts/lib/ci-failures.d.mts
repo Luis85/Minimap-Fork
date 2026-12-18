@@ -26,6 +26,7 @@ export interface FailedCase {
 }
 export declare function parseTarget(text: string | undefined): Target | { reason: CiReason }
 export declare function chooseRuns(runs: unknown): RunEntry[]
+export declare function isRed(conclusion: unknown): boolean
 export declare function failedJobs(jobs: unknown): JobEntry[]
 export declare function diagnosticsArtifact(name: string): string | undefined
 export declare function artifactsFor(
