@@ -1,6 +1,7 @@
 // Flake-Liste aus wiederholten Läufen (testing/62): je Fall, wie oft er lief, wie oft er scheiterte und mit
 // welcher ersten Meldung. Liest die JSON-Berichte von Playwright (`reporter: json`), wie sie die E2E-Stufe `fake`
 // (tests/e2e/run.mjs) und `test:web` schreiben.
+import * as v from 'valibot'
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const MAX_ERROR = 200
@@ -21,12 +22,14 @@ export function firstLine(message) {
   return line.length > MAX_ERROR ? `${line.slice(0, MAX_ERROR - 1)}…` : line
 }
 
-/** @param {unknown} value @returns {value is Record<string, any>} */
-const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 /** @param {unknown} path */
 const slashes = (path) => String(path ?? '').replace(/\\/g, '/')
 /** @param {unknown} value @returns {any[]} */
 const listOf = (value) => (Array.isArray(value) ? value : [])
+const AnyList = v.fallback(v.array(v.unknown()), [])
+const Name = v.fallback(v.string(), '')
+const SuiteSchema = v.object({ title: Name, file: Name, specs: AnyList, suites: AnyList })
+const SpecNames = v.object({ file: v.fallback(v.optional(v.string()), undefined), title: Name })
 
 /** @param {any} test */
 function errorOf(test) {
@@ -49,22 +52,24 @@ function errorOf(test) {
  * @returns {{ file: string, title: string, spec: any }[]}
  */
 export function specsOf(report) {
-  if (!isObject(report)) return []
-  /** @param {any} suite @param {string[]} path @returns {{ file: string, title: string, spec: any }[]} */
-  const walk = (suite, path) => {
-    if (!isObject(suite)) return []
+  /** @param {unknown} value @param {string[]} path @returns {{ file: string, title: string, spec: any }[]} */
+  const walk = (value, path) => {
+    const read = v.safeParse(SuiteSchema, value)
+    if (!read.success) return []
+    const suite = read.output
     // Die Gruppe einer Datei trägt den Pfad als Titel, unter Windows mit `\\`, im Feld `file` mit `/`.
     const titles = suite.title && slashes(suite.title) !== slashes(suite.file) ? [...path, suite.title] : path
     return [
-      ...listOf(suite.specs).map((spec) => ({
-        file: slashes(spec?.file ?? suite.file),
-        title: [...titles, spec?.title].join(' › '),
-        spec
-      })),
-      ...listOf(suite.suites).flatMap((child) => walk(child, titles))
+      ...suite.specs.map((spec) => {
+        const named = v.safeParse(SpecNames, spec)
+        const { file, title } = named.success ? named.output : { file: undefined, title: '' }
+        return { file: slashes(file ?? suite.file), title: [...titles, title].join(' › '), spec }
+      }),
+      ...suite.suites.flatMap((child) => walk(child, titles))
     ]
   }
-  return listOf(report.suites).flatMap((suite) => walk(suite, []))
+  const read = v.safeParse(v.object({ suites: AnyList }), report)
+  return read.success ? read.output.suites.flatMap((suite) => walk(suite, [])) : []
 }
 
 /**

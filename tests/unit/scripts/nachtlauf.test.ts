@@ -6,15 +6,21 @@ import {
   findingsFromE2E,
   findingsFromFlakes,
   findingsFromJobs,
+  findingsFromReports,
   issueBody,
   issueKey,
+  commentsFrom,
   issueTitle,
+  jobsFrom,
+  openIssuesFrom,
+  runInfoFrom,
   planIssues,
   stageOf,
   systemOf,
   type Finding,
   type RunInfo
 } from '../../../scripts/lib/nachtlauf.mjs'
+import { parseJson } from '../../../scripts/lib/ci-failures.mjs'
 
 const file = 'jobs/16-minimap-einstellen/knopf-schliessen-beendet.e2e.mjs'
 const title = 'Minimap einstellen › Knopf Schließen › beendet die App'
@@ -123,6 +129,42 @@ describe('Fälle aus Berichten', () => {
     ])
   })
 
+  it('überspringt ungültige Einträge im Urteil, statt abzubrechen; der rote Job meldet sich dann selbst', () => {
+    const verdict = {
+      failed: [{ id: 'x', file, path: 'anderer Pfad' }, { id: 'y', title: 'ohne Datei' }, null, 'kaputt'],
+      skipped: 'keine Liste'
+    }
+    expect(() => findingsFromE2E({ verdict }, meta)).not.toThrow()
+    expect(findingsFromE2E({ verdict }, meta)).toEqual([])
+    const { covered } = findingsFromReports(
+      [{ path: 'electron-e2e-diagnostics-macos-2/fake-2-verdict.json', data: verdict }],
+      'Electron E2E'
+    )
+    const job = { name: 'macOS / Electron (2/3)', conclusion: 'failure', steps: [{ name: 'x', conclusion: 'failure' }] }
+    expect(findingsFromJobs([job], 'Electron E2E', covered)).toHaveLength(1)
+  })
+
+  it('übergeht ungültige Einträge der Flake-Liste', () => {
+    const list = { system: 'linux', tests: [null, { file, title, failures: 'viele', runs: 5, group: 'web' }] }
+    expect(findingsFromFlakes(list, 'Flake-Lauf')).toEqual([])
+    expect(findingsFromFlakes({ system: 3, tests: 'kaputt' }, 'Flake-Lauf')).toEqual([])
+  })
+
+  it('liest die Berichte je Artefakt und nennt die Artefakte, deren Berichte Fälle haben', () => {
+    const { findings, covered } = findingsFromReports(
+      [
+        { path: 'electron-e2e-diagnostics-macos-1/fake-1-result.json', data: result('unexpected') },
+        { path: 'electron-e2e-diagnostics-macos-2/fake-2-result.json', data: {} },
+        { path: 'electron-e2e-diagnostics-macos-2/fake-2-verdict.json', data: { failed: [], skipped: [] } },
+        { path: 'flakes-linux/flakes-linux.json', data: { system: 'linux', tests: [] } },
+        { path: 'electron-e2e-diagnostics-macos-1/fake-1-list.json', data: {} }
+      ],
+      'Electron E2E'
+    )
+    expect(findings.map(({ system, detail }) => [system, detail])).toEqual([['macOS', 'Stufe fake']])
+    expect([...covered]).toEqual(['electron-e2e-diagnostics-macos-1'])
+  })
+
   it('trennt in der Flake-Liste „scheitert immer“ von „wackelt“ und übergeht grüne und alte Einträge', () => {
     const entry = (failures: number, project = '') => ({
       group: 'web',
@@ -157,11 +199,23 @@ describe('Rote Jobs ohne Fall', () => {
     { name: 'Linux / Paket', conclusion: 'success', steps: [step('Bau', 'success')] }
   ]
 
-  it('nennt rote Jobs mit Schritten, ohne Tor und ohne E2E-Jobs, deren System schon Fälle hat', () => {
-    const found = findingsFromJobs(jobs, 'Electron E2E', new Set(['macOS']))
+  it('nennt rote Jobs mit Schritten, ohne Tor und ohne E2E-Jobs, deren eigener Bericht Fälle nennt', () => {
+    const found = findingsFromJobs(jobs, 'Electron E2E', new Set(['electron-e2e-diagnostics-macos-3']))
     expect(found.map(({ label, system, message }) => [label, system, message])).toEqual([
       ['Electron E2E › Windows / Electron', 'Windows', 'Schritt „Prüfe Electron“ scheiterte'],
       ['Electron E2E › Unit-Tests, Build und fallow (Linux)', 'Linux', 'Schritt „npm test“ scheiterte']
+    ])
+  })
+
+  it('meldet einen abgebrochenen Teil, auch wenn ein anderer Teil desselben Systems Fälle hat', () => {
+    const shards = [
+      { name: 'macOS / Electron (1/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
+      { name: 'macOS / Electron (2/3)', conclusion: 'cancelled', steps: [step('Prüfe Electron', 'cancelled')] },
+      { name: 'Flakes (linux)', conclusion: 'failure', steps: [step('Durchgänge', 'failure')] }
+    ]
+    const covered = new Set(['electron-e2e-diagnostics-macos-1', 'flakes-linux'])
+    expect(findingsFromJobs(shards, 'Electron E2E', covered).map(({ detail }) => detail)).toEqual([
+      'Job „macOS / Electron (2/3)“'
     ])
   })
 
@@ -172,6 +226,28 @@ describe('Rote Jobs ohne Fall', () => {
       steps: [step('x', 'failure')]
     }))
     const [first, second] = findingsFromJobs(shards, 'Prüfungen', new Set())
+    expect(first?.key).toBe(second?.key)
+  })
+
+  it('zählt abgebrochene und zu lange Jobs wie gescheiterte', () => {
+    const red = ['cancelled', 'timed_out', 'skipped'].map((conclusion) => ({
+      name: `Job ${conclusion}`,
+      conclusion,
+      steps: [step('x', conclusion)]
+    }))
+    expect(findingsFromJobs(red, 'Prüfungen', new Set()).map(({ label }) => label)).toEqual([
+      'Prüfungen › Job cancelled',
+      'Prüfungen › Job timed_out'
+    ])
+  })
+
+  it.each([
+    ['Unit-Tests (Linux, 1/3)', 'Unit-Tests (Linux, 2/3)', 'Prüfungen › Unit-Tests (Linux)'],
+    ['Plattform-Tests (windows, 1/2)', 'Plattform-Tests (windows, 2/2)', 'Prüfungen › Plattform-Tests (windows)']
+  ])('nimmt die Teilnummer auch innerhalb der Klammer aus dem Schlüssel: %j', (one, other, label) => {
+    const red = [one, other].map((name) => ({ name, conclusion: 'failure', steps: [step('x', 'failure')] }))
+    const [first, second] = findingsFromJobs(red, 'Prüfungen', new Set())
+    expect(first?.label).toBe(label)
     expect(first?.key).toBe(second?.key)
   })
 })
@@ -216,5 +292,53 @@ describe('Issues planen', () => {
 
   it('kürzt lange Titel', () => {
     expect(issueTitle({ ...finding('macOS'), short: 'x'.repeat(300) })).toHaveLength(200)
+  })
+})
+
+describe('Ausgabe von gh lesen', () => {
+  it('liest den Lauf, ohne Versuch den letzten, und lehnt eine unbrauchbare Antwort ab', () => {
+    const info = {
+      name: 'Electron E2E',
+      run_attempt: 2,
+      html_url: 'https://github.com/o/r/actions/runs/5',
+      created_at: '2026-12-17T03:00:00Z'
+    }
+    expect(runInfoFrom(info, '5', undefined)).toEqual({
+      id: '5',
+      attempt: '2',
+      url: 'https://github.com/o/r/actions/runs/5',
+      workflow: 'Electron E2E',
+      date: '2026-12-17'
+    })
+    expect(runInfoFrom(info, '5', '1')?.attempt).toBe('1')
+    expect(runInfoFrom({ name: 'x' }, '5', undefined)).toBeUndefined()
+    expect(runInfoFrom(parseJson('{kaputt'), '5', undefined)).toBeUndefined()
+  })
+
+  it('liest Jobs zeilenweise und übergeht unlesbare Zeilen', () => {
+    const text = [
+      JSON.stringify({
+        name: 'Linux / Electron (1/3)',
+        conclusion: 'failure',
+        steps: [{ name: 'x', conclusion: 'failure' }]
+      }),
+      '{kaputt',
+      JSON.stringify({ conclusion: 'failure' }),
+      JSON.stringify({ name: 'Wartet', conclusion: null, steps: null }),
+      ''
+    ].join('\n')
+    expect(jobsFrom(text)).toEqual([
+      { name: 'Linux / Electron (1/3)', conclusion: 'failure', steps: [{ name: 'x', conclusion: 'failure' }] },
+      { name: 'Wartet', conclusion: null, steps: [] }
+    ])
+  })
+
+  it('liest offene Issues mit leerem Text statt null und übergeht Zeilen ohne Nummer', () => {
+    const text = [JSON.stringify({ number: 3, body: null }), JSON.stringify({ body: 'x' }), 'null'].join('\n')
+    expect(openIssuesFrom(text)).toEqual([{ number: 3, body: '' }])
+    expect(commentsFrom([JSON.stringify({ body: 'a' }), JSON.stringify({ body: 7 })].join('\n'))).toEqual([
+      { body: 'a' },
+      { body: '' }
+    ])
   })
 })

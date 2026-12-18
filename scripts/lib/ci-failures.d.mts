@@ -24,9 +24,23 @@ export interface FailedCase {
   contexts: string[]
   traces: string[]
 }
+export interface UnfinishedCase {
+  kind: 'missing' | 'notRun' | 'skipped'
+  path: string
+}
+export interface JobSection {
+  job: JobEntry
+  artifacts: string[]
+  cases: FailedCase[]
+  unfinished?: UnfinishedCase[]
+}
+export declare function parseJson(text: string): unknown
 export declare function parseTarget(text: string | undefined): Target | { reason: CiReason }
 export declare function chooseRuns(runs: unknown): RunEntry[]
+export declare function isRed(conclusion: unknown): boolean
 export declare function failedJobs(jobs: unknown): JobEntry[]
+export declare function runView(json: unknown): (RunEntry & { jobs: JobEntry[] }) | undefined
+export declare function headCommit(json: unknown): string | undefined
 export declare function diagnosticsArtifact(name: string): string | undefined
 export declare function artifactsFor(
   jobs: readonly JobEntry[],
@@ -34,10 +48,8 @@ export declare function artifactsFor(
 ): { downloads: { job: JobEntry; artifacts: string[] }[]; withoutArtifact: JobEntry[] }
 export declare function localPath(ciPath: unknown, root: string): string | undefined
 export declare function failedCases(report: unknown, root: string): FailedCase[]
-export declare function formatRun(section: {
-  run: RunEntry
-  jobs: { job: JobEntry; artifacts: string[]; cases: FailedCase[] }[]
-}): string
+export declare function unfinishedCases(verdict: unknown): UnfinishedCase[]
+export declare function formatRun(section: { run: RunEntry; jobs: JobSection[] }): string
 export declare function ghFailure(outcome: {
   code?: string | undefined
   status: number | null

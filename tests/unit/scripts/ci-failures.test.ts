@@ -10,9 +10,12 @@ import {
   failedJobs,
   formatRun,
   ghFailure,
+  headCommit,
   localPath,
   parseTarget,
-  reasonText
+  reasonText,
+  runView,
+  unfinishedCases
 } from '../../../scripts/lib/ci-failures.mjs'
 
 describe('parseTarget', () => {
@@ -55,6 +58,12 @@ describe('chooseRuns', () => {
     expect(chooseRuns([run(1, 'Prüfungen', 'success'), run(2, 'Pakete', 'skipped')])).toEqual([])
     expect(chooseRuns(undefined)).toEqual([])
   })
+
+  it('übergeht ungültige Einträge statt abzubrechen', () => {
+    expect(chooseRuns([null, 'x', { workflowName: 'ohne ID' }, run(4, 'Prüfungen', 'failure')])).toEqual([
+      run(4, 'Prüfungen', 'failure')
+    ])
+  })
 })
 
 describe('failedJobs', () => {
@@ -67,6 +76,32 @@ describe('failedJobs', () => {
       { name: 'e', conclusion: 'skipped', databaseId: 5 }
     ]
     expect(failedJobs(jobs).map((job) => job.name)).toEqual(['b', 'c', 'd'])
+  })
+
+  it('übergeht Jobs ohne Name oder ID', () => {
+    expect(failedJobs([null, { conclusion: 'failure', databaseId: 1 }, { name: 'x', conclusion: 'failure' }])).toEqual(
+      []
+    )
+  })
+})
+
+describe('Antworten von gh', () => {
+  it('liest den Lauf mit seinen Jobs, sonst undefined', () => {
+    const jobs = [{ name: 'b', conclusion: 'failure', databaseId: 2 }]
+    expect(runView({ databaseId: 42, workflowName: 'Prüfungen', url: 'u', jobs })).toEqual({
+      databaseId: 42,
+      workflowName: 'Prüfungen',
+      url: 'u',
+      jobs
+    })
+    expect(runView({ databaseId: 42 })).toEqual({ databaseId: 42, jobs: [] })
+    expect(runView({ workflowName: 'x' })).toBeUndefined()
+  })
+
+  it('liest den Head-Commit eines Pull Requests, sonst undefined', () => {
+    expect(headCommit({ headRefOid: 'abc123' })).toBe('abc123')
+    expect(headCommit({ headRefOid: 3 })).toBeUndefined()
+    expect(headCommit(undefined)).toBeUndefined()
   })
 })
 
@@ -206,6 +241,50 @@ describe('formatRun', () => {
     expect(text).toContain('a/error-context.md')
     expect(text).toContain('Trace: keiner')
     expect(text).toContain('gh run view 42 --job 8 --log-failed')
+  })
+})
+
+describe('unfinishedCases', () => {
+  const entry = (path: string) => ({ id: path, file: 'a.e2e.mjs', title: path, path: `a.e2e.mjs › ${path}` })
+
+  it('nennt aus dem Urteil fehlende, nicht gelaufene und übersprungene Fälle, ungültige Einträge nicht', () => {
+    const verdict = {
+      listed: 4,
+      passed: 0,
+      missing: [entry('fehlt'), { id: 'x' }],
+      notRun: [entry('nach Abbruch')],
+      skipped: [entry('übersprungen')],
+      failed: [entry('rot')],
+      quarantined: []
+    }
+    expect(unfinishedCases(verdict)).toEqual([
+      { kind: 'missing', path: 'a.e2e.mjs › fehlt' },
+      { kind: 'notRun', path: 'a.e2e.mjs › nach Abbruch' },
+      { kind: 'skipped', path: 'a.e2e.mjs › übersprungen' }
+    ])
+    expect(unfinishedCases(undefined)).toEqual([])
+    expect(unfinishedCases({ missing: 'kaputt' })).toEqual([])
+  })
+
+  it('schreibt die Fälle aus dem Urteil zum Job, mit dem Weg zum Protokoll', () => {
+    const text = formatRun({
+      run: { databaseId: 42 },
+      jobs: [
+        {
+          job: { name: 'macOS / Electron (2/3)', databaseId: 9 },
+          artifacts: ['electron-e2e-diagnostics-macos-2'],
+          cases: [],
+          unfinished: [
+            { kind: 'missing', path: 'a.e2e.mjs › fehlt' },
+            { kind: 'notRun', path: 'a.e2e.mjs › nach Abbruch' }
+          ]
+        }
+      ]
+    })
+    expect(text).toContain('  Fehlt: a.e2e.mjs › fehlt')
+    expect(text).toContain('  Nicht gelaufen: a.e2e.mjs › nach Abbruch')
+    expect(text).toContain('gh run view 42 --job 9 --log-failed')
+    expect(text).not.toContain('Kein gescheiterter Fall')
   })
 })
 

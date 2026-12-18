@@ -3,6 +3,8 @@
 // plant, welches Issue neu entsteht und welches einen Kommentar bekommt. Den Zugriff auf GitHub macht
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
 import { createHash } from 'node:crypto'
+import * as v from 'valibot'
+import { diagnosticsArtifact, isRed, parseJson } from './ci-failures.mjs'
 import { alwaysFails, firstLine, outcomesOf } from './flakes.mjs'
 
 /** Das Label der Issues; `npm run nachtlauf:tickets` liest nur Issues mit ihm. */
@@ -24,8 +26,8 @@ const MAX_TITLE = 200
 
 /** @param {unknown} path */
 const slashes = (path) => String(path ?? '').replace(/\\/g, '/')
-/** @param {unknown} value @returns {any[]} */
-const listOf = (value) => (Array.isArray(value) ? value : [])
+/** Eine Liste aus fremdem JSON; ist sie keine, gilt sie als leer. Die Einträge prüft, wer sie liest. */
+const AnyList = v.fallback(v.array(v.unknown()), [])
 /** @param {string} text */
 const oneLine = (text) => firstLine(text).replace(/\s+/g, ' ')
 /** @param {string} text */
@@ -77,84 +79,148 @@ function caseFinding({ file, title, workflow, system, detail, message }) {
 /** @param {string} detail @param {string} name */
 const withProject = (detail, name) => [detail, name && `Projekt ${name}`].filter(Boolean).join(', ')
 
+const VerdictSchema = v.object({ failed: AnyList, skipped: AnyList })
+const VerdictCase = v.object({ file: v.string(), title: v.optional(v.string()), path: v.optional(v.string()) })
+
 /**
- * Der Titelpfad eines Falls aus dem Urteil (scripts/lib/e2e-expected.mjs): `path` ohne die Datei vorn.
- * @param {{ file: string, title: string, path: string }} entry
+ * Der Titelpfad eines Falls aus dem Urteil (scripts/lib/e2e-expected.mjs): `path` ohne die Datei vorn, sonst
+ * `title`; ohne beides `undefined`.
+ * @param {v.InferOutput<typeof VerdictCase>} entry
  */
-const verdictTitle = (entry) =>
-  String(entry.path).startsWith(`${entry.file} › `) ? entry.path.slice(entry.file.length + 3) : entry.title
+const verdictTitle = ({ file, title, path }) => (path?.startsWith(`${file} › `) ? path.slice(file.length + 3) : title)
 
 /**
  * Die gescheiterten Fälle eines E2E-Teils: aus dem Urteil (`-verdict.json`, testing/108) die gescheiterten und die
- * übersprungenen Fälle, ohne Urteil aus dem Bericht (`-result.json`). Die erste Meldung kommt aus dem Bericht.
- * Fehlende oder nicht gelaufene Fälle (Abbruch) nennt der rote Job (`findingsFromJobs`).
- * @param {{ result?: unknown, verdict?: any }} reports
+ * übersprungenen Fälle, ohne gültiges Urteil aus dem Bericht (`-result.json`). Die erste Meldung kommt aus dem
+ * Bericht. Ungültige Einträge des Urteils fallen weg; fehlende oder nicht gelaufene Fälle (Abbruch) nennt der rote
+ * Job (`findingsFromJobs`).
+ * @param {{ result?: unknown, verdict?: unknown }} reports
  * @param {{ workflow: string, system: string, stage: string }} meta
  * @returns {Finding[]}
  */
 export function findingsFromE2E({ result, verdict }, { workflow, system, stage }) {
   const outcomes = outcomesOf(result).filter((one) => one.failed)
   const detail = stage ? `Stufe ${stage}` : ''
-  if (!verdict || typeof verdict !== 'object')
+  const parsed = v.safeParse(VerdictSchema, verdict)
+  if (!parsed.success)
     return outcomes.map((one) =>
       caseFinding({ ...one, workflow, system, detail: withProject(detail, one.project), message: one.error })
     )
   const messageOf = (/** @type {string} */ file, /** @type {string} */ title) =>
     outcomes.find((one) => one.file === slashes(file) && one.title === title)?.error ?? ''
-  const failed = listOf(verdict.failed).map((entry) => ({ entry, note: '' }))
-  const skipped = listOf(verdict.skipped).map((entry) => ({ entry, note: 'übersprungen (test.skip)' }))
-  return [...failed, ...skipped].map(({ entry, note }) => {
+  const failed = parsed.output.failed.map((entry) => ({ entry, note: '' }))
+  const skipped = parsed.output.skipped.map((entry) => ({ entry, note: 'übersprungen (test.skip)' }))
+  return [...failed, ...skipped].flatMap(({ entry, note }) => {
+    if (!v.is(VerdictCase, entry)) return []
     const title = verdictTitle(entry)
-    return caseFinding({
-      file: entry.file,
-      title,
-      workflow,
-      system,
-      detail,
-      message: note || messageOf(entry.file, title)
-    })
+    if (title === undefined) return []
+    const message = note || messageOf(entry.file, title)
+    return [caseFinding({ file: entry.file, title, workflow, system, detail, message })]
   })
 }
 
+const FlakeList = v.object({ system: v.fallback(v.string(), ''), tests: AnyList })
+const FlakeEntry = v.object({
+  file: v.string(),
+  title: v.string(),
+  group: v.string(),
+  project: v.fallback(v.string(), ''),
+  runs: v.number(),
+  failures: v.number(),
+  firstError: v.fallback(v.string(), '')
+})
+
 /**
  * Die gescheiterten Fälle einer Flake-Liste (`flakes-<system>.json`, scripts/measure/flakes.mjs): „scheitert immer“,
- * wenn jeder Durchgang rot war, sonst „wackelt“.
- * @param {any} list
+ * wenn jeder Durchgang rot war, sonst „wackelt“. Ungültige Einträge fallen weg.
+ * @param {unknown} list
  * @param {string} workflow
  * @returns {Finding[]}
  */
 export function findingsFromFlakes(list, workflow) {
-  const system = systemOf(String(list?.system ?? ''))
-  return listOf(list?.tests)
-    .filter((entry) => entry?.failures > 0 && typeof entry.file === 'string' && typeof entry.title === 'string')
-    .map((entry) => {
-      const kind = alwaysFails(entry) ? 'scheitert immer' : 'wackelt'
-      const detail = withProject(`Gruppe ${entry.group}, ${kind} (${entry.failures} von ${entry.runs})`, entry.project)
-      return caseFinding({ file: entry.file, title: entry.title, workflow, system, detail, message: entry.firstError })
-    })
+  const parsed = v.safeParse(FlakeList, list)
+  if (!parsed.success) return []
+  const system = systemOf(parsed.output.system)
+  return parsed.output.tests.flatMap((raw) => {
+    const read = v.safeParse(FlakeEntry, raw)
+    if (!read.success || read.output.failures <= 0) return []
+    const { file, title, group, project, runs, failures, firstError } = read.output
+    const kind = alwaysFails(read.output) ? 'scheitert immer' : 'wackelt'
+    const detail = withProject(`Gruppe ${group}, ${kind} (${failures} von ${runs})`, project)
+    return [caseFinding({ file, title, workflow, system, detail, message: firstError })]
+  })
 }
 
-/** Jobs, deren Fälle die Berichte nennen; ihr roter Job ist dann kein eigener Fall. */
-const REPORTED_JOB = /Electron \(|Weitere Electron-Stufen|^Flakes \(/
-
-/** @param {Job} job */
-const countsAsFailure = (job) => job.conclusion === 'failure' && job.name !== 'CI grün' && listOf(job.steps).length > 0
+/**
+ * Die Fälle aus den Berichten eines Laufs, wie `gh run download` sie anlegt (je Artefakt ein Ordner): je E2E-Teil
+ * (`fake-3`) Bericht und Urteil zusammen, das System aus dem Namen des Artefakts, dazu die Flake-Listen.
+ * `covered` nennt die Artefakte, deren Berichte Fälle haben: Deren roter Job ist kein eigener Fall.
+ * @param {readonly { path: string, data: unknown }[]} reports `path` relativ zum Ordner der Artefakte, mit `/`
+ * @param {string} workflow
+ * @returns {{ findings: Finding[], covered: Set<string> }}
+ */
+export function findingsFromReports(reports, workflow) {
+  /** @type {Map<string, { artifact: string, stage: string, result?: unknown, verdict?: unknown }>} */
+  const parts = new Map()
+  /** @type {{ artifact: string, found: Finding[] }[]} */
+  const found = []
+  for (const { path, data } of reports) {
+    const name = path.split('/').at(-1) ?? ''
+    const artifact = path.includes('/') ? (path.split('/')[0] ?? '') : ''
+    const stage = stageOf(name)
+    if (stage) {
+      const id = path.replace(/-(?:result|verdict)\.json$/, '')
+      const part = parts.get(id) ?? { artifact, stage }
+      part[name.endsWith('-verdict.json') ? 'verdict' : 'result'] = data
+      parts.set(id, part)
+    } else if (/^flakes-[a-z]+\.json$/.test(name)) found.push({ artifact, found: findingsFromFlakes(data, workflow) })
+  }
+  for (const { artifact, stage, result, verdict } of parts.values())
+    found.push({
+      artifact,
+      found: findingsFromE2E({ result, verdict }, { workflow, system: systemOf(artifact), stage })
+    })
+  return {
+    findings: found.flatMap((one) => one.found),
+    covered: new Set(found.filter((one) => one.found.length).map((one) => one.artifact))
+  }
+}
 
 /**
- * Rote Jobs, für die kein Bericht einen Fall nennt: ein Fall je Workflow und Job; die Teilnummer (`(2/3)`) zählt
- * nicht zum Schlüssel. Das Tor „CI grün“ zählt nicht, ebenso ein Job ohne Schritte (kein Runner;
- * nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein System keinen Fall hat.
+ * Das Artefakt mit den Berichten eines E2E- oder Flake-Jobs (`Flakes (linux)` → `flakes-linux`), sonst `undefined`.
+ * @param {string} name
+ */
+function jobArtifact(name) {
+  const flakes = /^Flakes \((linux|windows|macos)\)/i.exec(name)?.[1]
+  return flakes ? `flakes-${flakes.toLowerCase()}` : diagnosticsArtifact(name)
+}
+
+/**
+ * Der Jobname ohne Teilnummer: `Linux / Electron (2/3)` → `Linux / Electron`, `Unit-Tests (Linux, 2/3)` →
+ * `Unit-Tests (Linux)`.
+ * @param {string} name
+ */
+const withoutPart = (name) => name.replace(/\s*\(\d+\/\d+\)/, '').replace(/,\s*\d+\/\d+\)/, ')')
+
+/** @param {Job} job */
+const countsAsFailure = (job) => isRed(job.conclusion) && job.name !== 'CI grün' && (job.steps ?? []).length > 0
+
+/**
+ * Rote Jobs (gescheitert, abgebrochen, zu lange), für die kein Bericht einen Fall nennt: ein Fall je Workflow und
+ * Job; die Teilnummer (`(2/3)`, `, 2/3)`) zählt nicht zum Schlüssel. Das Tor „CI grün“ zählt nicht, ebenso ein Job
+ * ohne Schritte (kein Runner; nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein eigenes
+ * Artefakt keinen Fall nennt: Hat Teil 1 einen Fall und brach Teil 2 ab, meldet Teil 2 sich als Job.
  * @param {readonly Job[]} jobs
  * @param {string} workflow
- * @param {ReadonlySet<string>} covered Systeme mit Fällen aus den Berichten
+ * @param {ReadonlySet<string>} covered Artefakte mit Fällen aus den Berichten (`findingsFromReports`)
  * @returns {Finding[]}
  */
 export function findingsFromJobs(jobs, workflow, covered) {
   return jobs
-    .filter((job) => countsAsFailure(job) && !(REPORTED_JOB.test(job.name) && covered.has(systemOf(job.name))))
+    .filter((job) => countsAsFailure(job) && !covered.has(jobArtifact(job.name) ?? ''))
     .map((job) => {
-      const name = job.name.replace(/\s*\(\d+\/\d+\)/, '')
-      const step = listOf(job.steps).find((one) => one?.conclusion === 'failure')?.name
+      const name = withoutPart(job.name)
+      const step = (job.steps ?? []).find((one) => isRed(one.conclusion))?.name
       return {
         key: caseKey(workflow, name),
         label: `${workflow} › ${name}`,
@@ -289,3 +355,70 @@ export function planIssues(findings, open, run) {
   }
   return actions
 }
+
+const RunSchema = v.object({
+  name: v.string(),
+  run_attempt: v.fallback(v.number(), 1),
+  html_url: v.string(),
+  created_at: v.string()
+})
+
+/**
+ * Der Lauf aus `gh api repos/<repo>/actions/runs/<id>`; ohne `requested` gilt sein letzter Versuch. Eine
+ * unbrauchbare Antwort ergibt `undefined`.
+ * @param {unknown} json
+ * @param {string} id
+ * @param {string | undefined} requested
+ * @returns {RunInfo | undefined}
+ */
+export function runInfoFrom(json, id, requested) {
+  const parsed = v.safeParse(RunSchema, json)
+  if (!parsed.success) return undefined
+  const { name, run_attempt: attempt, html_url: url, created_at: created } = parsed.output
+  return { id, attempt: requested ?? String(attempt), url, workflow: name, date: created.slice(0, 10) }
+}
+
+/**
+ * Je Zeile ein JSON-Wert (`gh api --jq`), geprüft am Schema; unlesbare und ungültige Zeilen fallen weg. Auch für
+ * scripts/lib/nachtlauf-tickets.mjs.
+ * @template {v.GenericSchema} S
+ * @param {string} text
+ * @param {S} schema
+ * @returns {v.InferOutput<S>[]}
+ */
+export function jsonLines(text, schema) {
+  return text.split('\n').flatMap((line) => {
+    const parsed = v.safeParse(schema, parseJson(line))
+    return parsed.success ? [parsed.output] : []
+  })
+}
+
+const Conclusion = v.fallback(v.nullable(v.string()), null)
+const JobSchema = v.object({
+  name: v.string(),
+  conclusion: Conclusion,
+  steps: v.fallback(v.array(v.object({ name: v.fallback(v.string(), ''), conclusion: Conclusion })), [])
+})
+
+/**
+ * Die Jobs eines Versuchs, je Zeile `{name, conclusion, steps}`.
+ * @param {string} text
+ * @returns {Job[]}
+ */
+export const jobsFrom = (text) => jsonLines(text, JobSchema)
+
+const IssueLine = v.object({ number: v.number(), body: v.fallback(v.string(), '') })
+
+/**
+ * Offene Issues, je Zeile `{number, body}`; ein Issue ohne Text hat `body: null`.
+ * @param {string} text
+ * @returns {{ number: number, body: string }[]}
+ */
+export const openIssuesFrom = (text) => jsonLines(text, IssueLine)
+
+/**
+ * Kommentare eines Issues, je Zeile `{body}`.
+ * @param {string} text
+ * @returns {{ body: string }[]}
+ */
+export const commentsFrom = (text) => jsonLines(text, v.object({ body: v.fallback(v.string(), '') }))
