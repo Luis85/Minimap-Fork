@@ -59,6 +59,8 @@ export interface Interaction {
   mode: WaitMode
   level: Level
   title?: string
+  /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); bleibt über neue Fassungen wie der Titel. */
+  mainAction?: string
   version: number
   revision: number
   state: InteractionState
@@ -101,10 +103,15 @@ export function readContent(raw: unknown): { content: Content } | Refusal<'inval
   return choice.success ? { content: choice.output } : invalidInput(choice.issues, '/content')
 }
 
+/** Die Beschriftung der Hauptaktion höchstens, in Zeichen (Q54). */
+export const MAIN_ACTION_MAX = 40
+const mainActionSchema = filledText(MAIN_ACTION_MAX)
+
 export const createFrameSchema = v.strictObject({
   requestKey: requestKeySchema,
   content: v.unknown(),
   title: v.optional(filledText(200)),
+  mainAction: v.optional(mainActionSchema),
   purpose: v.optional(v.unknown()),
   mode: v.optional(v.unknown()),
   level: v.optional(v.unknown()),
@@ -120,6 +127,7 @@ interface CreateRequest {
   mode: WaitMode
   level: Level
   title?: string
+  mainAction?: string
   content: Content
   schema?: AnswerSchema
   expiresAt?: number
@@ -153,6 +161,7 @@ export function readCreateRequest(raw: unknown): CreateRead {
     requestKey: input.requestKey,
     ...framing,
     ...(input.title !== undefined && { title: input.title }),
+    ...(input.mainAction !== undefined && { mainAction: input.mainAction }),
     content,
     ...(schema && { schema }),
     ...(expiresAt !== undefined && { expiresAt }),
@@ -266,6 +275,7 @@ export const reviseInputSchema = v.strictObject({
   baseVersion: counterSchema,
   content: v.unknown(),
   title: v.optional(filledText(200)),
+  mainAction: v.optional(mainActionSchema),
   schema: v.optional(v.unknown())
 })
 
@@ -275,6 +285,7 @@ interface RevisionRequest {
   interactionId: InteractionId
   baseVersion: number
   title?: string
+  mainAction?: string
   content: Content
   schema?: AnswerSchema
 }
@@ -285,7 +296,7 @@ export function readRevisionRequest(
 ): RevisionRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'> {
   const frame = v.safeParse(reviseInputSchema, raw)
   if (!frame.success) return invalidInput(frame.issues)
-  const { requestKey, interactionId, baseVersion, title } = frame.output
+  const { requestKey, interactionId, baseVersion, title, mainAction } = frame.output
   const read = readContent(frame.output.content)
   if (!('content' in read)) return read
   const { content } = read
@@ -296,6 +307,7 @@ export function readRevisionRequest(
     interactionId,
     baseVersion,
     ...(title !== undefined && { title }),
+    ...(mainAction !== undefined && { mainAction }),
     content,
     ...(schema && { schema })
   }
@@ -305,23 +317,27 @@ export function readRevisionRequest(
  * update_interaction: eine neue, unveränderliche Fassung auf Basis der
  * gezeigten. Eine veraltete `baseVersion` ist `conflict`. Eine schon gegebene
  * Antwort gehört zur alten Fassung: Die Interaktion ist wieder offen und
- * verlangt eine erneute Bestätigung. Ereignisse bleiben, wie sie sind.
+ * verlangt eine erneute Bestätigung. Ereignisse bleiben, wie sie sind. Titel,
+ * Hauptaktion und Nutzschema bleiben, wenn die neue Fassung keine nennt.
  */
 export function reviseInteraction(
   interaction: Interaction,
-  revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'content' | 'schema'>,
+  revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'mainAction' | 'content' | 'schema'>,
   now: number
 ): Interaction | Refusal<'conflict' | 'closed' | 'expired'> {
   const final = finalReason(interaction, now)
   if (final) return final
   if (revision.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
-  const { title: _title, schema: _schema, ...kept } = interaction
+  const { title: _title, schema: _schema, mainAction: _mainAction, ...kept } = interaction
   const title = revision.title ?? interaction.title
+  const mainAction = revision.mainAction ?? interaction.mainAction
+  const schema = revision.schema ?? interaction.schema
   return {
     ...kept,
     ...(title !== undefined && { title }),
+    ...(mainAction !== undefined && { mainAction }),
     content: revision.content,
-    ...(revision.schema && { schema: revision.schema }),
+    ...(schema && { schema }),
     version: interaction.version + 1,
     revision: interaction.revision + 1,
     state: openState(interaction.mode)

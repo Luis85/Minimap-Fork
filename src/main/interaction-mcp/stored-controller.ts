@@ -36,7 +36,7 @@ function outOfScope(interaction: Interaction): Refusal | undefined {
   if (!V1_SCOPE.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
   if (!V1_SCOPE.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
   if (!V1_SCOPE.levels.includes(interaction.level)) return refuse('unsupported', '/level')
-  const page = readCustomPage(interaction.content)
+  const page = readCustomPage(interaction.content, interaction.schema)
   return 'reason' in page ? page : undefined
 }
 

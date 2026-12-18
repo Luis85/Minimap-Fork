@@ -199,7 +199,7 @@ export async function startApp() {
     if ('reason' in opened) throw new Error(opened.reason)
     frame.propose(opened.tabId, { kind: 'selection', questionId: 'layout', optionIds: [optionId] })
     const version = controller.book().interactions[id]!.version
-    return frame.send(window, id, { action: 'send', version, eventId: eventIdFrom(eventId)! })
+    return frame.send(window, id, { action: 'send', version, eventId: eventIdFrom(eventId)!, optionId })
   }
 
   /** Alles, was zu einer Interaktion gespeichert, gemerkt oder angezeigt ist. */

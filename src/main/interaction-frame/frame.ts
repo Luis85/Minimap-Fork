@@ -17,10 +17,17 @@ import { join } from 'node:path'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
-import { frameItemOf, submissionOf, type FrameItem, type FrameSend } from '../../shared/interactions/frame'
+import {
+  frameItemOf,
+  submissionOf,
+  type FrameItem,
+  type FrameSend,
+  type GuestRequest
+} from '../../shared/interactions/frame'
+import { canonicalJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
-import type { InteractionId } from '../../shared/interactions/ids'
-import { isDue, type Interaction } from '../../shared/interactions/interaction'
+import type { EventId, InteractionId } from '../../shared/interactions/ids'
+import { isDue, isFinal, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
@@ -68,6 +75,8 @@ export function createInteractionFrame(parts: FrameParts) {
   const shown = new Map<InteractionId, { owner: BrowserOwner; version: number }>()
   const instances = new Map<string, InteractionId>()
   const drafts = new Map<InteractionId, Draft>()
+  /** Die zuletzt vorgeschlagene Folgeaktion je Frage und Fassung; erst die Bestätigung im Rahmen sendet sie. */
+  const requests = new Map<InteractionId, { version: number; request: GuestRequest }>()
   const listeners = new Set<(environmentId: string) => void>()
   const changed = (environmentId: string) => {
     for (const listener of [...listeners]) listener(environmentId)
@@ -97,13 +106,30 @@ export function createInteractionFrame(parts: FrameParts) {
    * Die Fragen einer Umgebung im Rahmen, ohne geschlossene. Eine abgelaufene
    * bleibt mit ihrem Zustand sichtbar, zählt aber nicht als offen (`shownInFrame`).
    */
-  const listed = (interactions: readonly Interaction[]): FrameItem[] =>
+  const listed = (interactions: readonly Interaction[], viewer?: Pick<BrowserOwner, 'id'>): FrameItem[] =>
     interactions
       .filter((interaction) => interaction.state !== 'closed')
-      .flatMap((interaction) => frameItemOf(interaction, draftOf(interaction)) ?? [])
+      .flatMap((interaction) => itemOf(interaction, viewer) ?? [])
 
-  function items(environmentId: string): FrameItem[] {
-    return listed(controller.interactionsOf(environmentId))
+  /** Die offene Folgeaktion der gezeigten Fassung, solange die Frage offen ist. */
+  function requestOf(interaction: Interaction): GuestRequest | undefined {
+    const pending = requests.get(interaction.id)
+    if (isFinal(interaction.state) || isDue(interaction, now())) return undefined
+    return pending?.version === interaction.version ? pending.request : undefined
+  }
+
+  /** Die Frage für ein Fenster: mit Auswahl, Vorschlag und ob ihr Gast in diesem Fenster liegt. */
+  function itemOf(interaction: Interaction, viewer?: Pick<BrowserOwner, 'id'>): FrameItem | undefined {
+    const proposal = requestOf(interaction)
+    const view = shown.get(interaction.id)
+    return frameItemOf(interaction, draftOf(interaction), {
+      ...(proposal && { proposal }),
+      ...(viewer && view && { shownHere: view.owner.id === viewer.id })
+    })
+  }
+
+  function items(environmentId: string, viewer?: Pick<BrowserOwner, 'id'>): FrameItem[] {
+    return listed(controller.interactionsOf(environmentId), viewer)
   }
 
   /**
@@ -111,10 +137,15 @@ export function createInteractionFrame(parts: FrameParts) {
    * Speicher, dazu zählt jede geladene Frage, deren Arbeitsordner `within`
    * annimmt (ein Unterordner, eine andere Schreibung desselben Ordners).
    */
-  function itemsWithin(roots: readonly string[], within: (environmentId: string) => boolean): FrameItem[] {
+  function itemsWithin(
+    roots: readonly string[],
+    within: (environmentId: string) => boolean,
+    viewer?: Pick<BrowserOwner, 'id'>
+  ): FrameItem[] {
     for (const root of roots) controller.interactionsOf(root)
     return listed(
-      Object.values(controller.book().interactions).filter((interaction) => within(interaction.owner.environmentId))
+      Object.values(controller.book().interactions).filter((interaction) => within(interaction.owner.environmentId)),
+      viewer
     )
   }
 
@@ -127,7 +158,10 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
     if (!interaction || !page) return refuse('unauthorized')
+    const before = shown.get(id)
     shown.set(id, { owner, version: interaction.version })
+    // Ein anderes Fenster übernimmt: Das bisherige erfährt es über `shownHere`.
+    if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
     parts.opened?.(owner)
     if (!host) return refuse('unavailable')
     const current = guests.get(id)
@@ -153,9 +187,11 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = id && guests.get(id)
     const interaction = id && interactionOf(id)
     if (!id || !guest || guest.instance !== instance || interaction?.version !== guest.version) return
+    if (isFinal(interaction.state) || isDue(interaction, now())) return
+    if (proposal.kind === 'request') return proposeRequest(interaction, guest.version, proposal)
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
-    if (!optionId || interaction.state !== 'pending' || isDue(interaction, now())) return
+    if (!optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
     const before = drafts.get(id)
     if (before?.version === guest.version && before.optionId === optionId) return
@@ -163,18 +199,64 @@ export function createInteractionFrame(parts: FrameParts) {
     changed(interaction.owner.environmentId)
   }
 
-  /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
-  function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
+  /** Eine Folgeaktion des Gastes merkt sich der Rahmen; dieselbe noch einmal meldet nichts. */
+  function proposeRequest(interaction: Interaction, version: number, proposal: GuestRequest): void {
+    const request = { action: proposal.action, data: proposal.data }
+    const before = requests.get(interaction.id)
+    if (before?.version === version && canonicalJson(before.request) === canonicalJson(request)) return
+    requests.set(interaction.id, { version, request })
+    changed(interaction.owner.environmentId)
+  }
+
+  /** Die Frage, wenn dieses Fenster sie in dieser Fassung zeigt; sonst der Grund. */
+  function shownTo(owner: BrowserOwner, id: InteractionId, version: number): Interaction | Refusal {
     const interaction = interactionOf(id)
     const view = shown.get(id)
     if (!interaction || view?.owner.id !== owner.id) return refuse('unauthorized')
-    if (view.version !== action.version || interaction.version !== action.version) return refuse('conflict')
-    const raw = submissionOf(interaction, action, draftOf(interaction))
-    if (!('submission' in raw)) return raw
-    const sent = controller.submit(id, raw.submission)
+    if (view.version !== version || interaction.version !== version) return refuse('conflict')
+    return interaction
+  }
+
+  /** Übergibt eine Übermittlung dem Controller und gibt die Frage danach für dieses Fenster zurück. */
+  function submitted(
+    owner: BrowserOwner,
+    id: InteractionId,
+    submission: Record<string, unknown>
+  ): FrameItem | FrameRefusal {
+    const sent = controller.submit(id, submission)
     if ('reason' in sent) return sent
     const after = interactionOf(id)
-    return (after && frameItemOf(after, draftOf(after))) ?? refuse('unavailable')
+    return (after && itemOf(after, owner)) ?? refuse('unavailable')
+  }
+
+  /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
+  function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
+    const interaction = shownTo(owner, id, action.version)
+    if ('reason' in interaction) return interaction
+    const raw = submissionOf(interaction, action, draftOf(interaction))
+    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
+  }
+
+  /**
+   * Der Nutzer bestätigt die vorgeschlagene Folgeaktion: nur genau die, die der
+   * Gast für diese Fassung vorschlug. Erst das ergibt das Ereignis `request`.
+   */
+  function confirmRequest(
+    owner: BrowserOwner,
+    id: InteractionId,
+    confirm: { version: number; eventId: EventId; action: string }
+  ): FrameItem | FrameRefusal {
+    const interaction = shownTo(owner, id, confirm.version)
+    if ('reason' in interaction) return interaction
+    const known = interaction.events.find((event) => event.eventId === confirm.eventId)
+    const pending = requestOf(interaction)
+    if (!known && pending?.action !== confirm.action) return refuse('conflict', '/action')
+    const payload = known?.payload ?? { action: confirm.action, data: pending?.data ?? {} }
+    const sent = controller.submit(id, { eventId: confirm.eventId, version: confirm.version, kind: 'request', payload })
+    if ('reason' in sent) return sent
+    if (requests.get(id)?.request === pending) requests.delete(id)
+    const after = interactionOf(id)
+    return (after && itemOf(after, owner)) ?? refuse('unavailable')
   }
 
   /** Die Fläche des Gastes, nur für das Fenster, dem er gehört. */
@@ -199,6 +281,8 @@ export function createInteractionFrame(parts: FrameParts) {
   const stopChanges = controller.onChange((interaction) => {
     const draft = drafts.get(interaction.id)
     if (draft && draft.version !== interaction.version) drafts.delete(interaction.id)
+    const request = requests.get(interaction.id)
+    if (request && request.version !== interaction.version) requests.delete(interaction.id)
     const guest = guests.get(interaction.id)
     // Eine neue Fassung oder eine geschlossene Frage: Der bisherige Gast zeigt nichts Gültiges mehr.
     if (guest && (guest.version !== interaction.version || interaction.state === 'closed')) void retire(interaction.id)
@@ -217,6 +301,7 @@ export function createInteractionFrame(parts: FrameParts) {
     open,
     propose,
     send,
+    confirmRequest,
     place,
     close,
     closeScope,

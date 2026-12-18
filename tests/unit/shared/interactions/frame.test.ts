@@ -94,16 +94,17 @@ describe('Vorschlag des Gastes', () => {
 })
 
 describe('Aktionen im Rahmen', () => {
-  const send = (action: 'send' | 'decline' | 'own', eventId: string, text?: string) => ({
+  const send = (action: 'send' | 'decline' | 'own', eventId: string, text?: string, optionId?: string) => ({
     action,
     version: 1,
     eventId: eid(eventId),
-    ...(text !== undefined && { text })
+    ...(text !== undefined && { text }),
+    ...(optionId !== undefined && { optionId })
   })
 
   it('ergibt für Senden, Ablehnen und eigene Antwort drei unterscheidbare Ereignisse', () => {
     const kinds = [
-      submissionOf(opened(args), send('send', 'e1'), 'side'),
+      submissionOf(opened(args), send('send', 'e1', undefined, 'side'), 'side'),
       submissionOf(opened(args), send('decline', 'e2'), undefined),
       submissionOf(opened(args), send('own', 'e3', 'Lieber beides'), undefined)
     ].map((raw) => ok(submitResponse(opened(args), ok(raw).submission, T0)).event)
@@ -113,17 +114,33 @@ describe('Aktionen im Rahmen', () => {
   })
 
   it('sendet ohne lokale Auswahl nichts', () => {
-    expect(submissionOf(opened(args), send('send', 'e1'), undefined)).toEqual({
+    expect(submissionOf(opened(args), send('send', 'e1', undefined, 'side'), undefined)).toEqual({
+      reason: 'conflict',
+      path: '/optionId'
+    })
+  })
+
+  it('sendet nur die Auswahl, die der Rahmen zeigte: ohne optionId invalid_input, eine andere conflict', () => {
+    expect(submissionOf(opened(args), send('send', 'e1'), 'side')).toEqual({
       reason: 'invalid_input',
-      path: '/draft'
+      path: '/optionId'
+    })
+    // Der Gast wechselt die Auswahl zwischen Anzeige und Klick: nicht die neue senden.
+    expect(submissionOf(opened(args), send('send', 'e1', undefined, 'side'), 'top')).toEqual({
+      reason: 'conflict',
+      path: '/optionId'
     })
   })
 
   it('erkennt den zweiten Klick mit derselben eventId als Wiederholung, auch nach geänderter Auswahl', () => {
     const first = ok(
-      submitResponse(opened(args), ok(submissionOf(opened(args), send('send', 'e1'), 'side')).submission, T0)
+      submitResponse(
+        opened(args),
+        ok(submissionOf(opened(args), send('send', 'e1', undefined, 'side'), 'side')).submission,
+        T0
+      )
     )
-    const raw = ok(submissionOf(first.interaction, send('send', 'e1'), 'top')).submission
+    const raw = ok(submissionOf(first.interaction, send('send', 'e1', undefined, 'top'), 'top')).submission
     const again = ok(submitResponse(first.interaction, raw, T0))
     expect(again.repeated).toBe(true)
     expect(again.interaction.events).toHaveLength(1)
@@ -131,14 +148,16 @@ describe('Aktionen im Rahmen', () => {
 
   it('verlangt die gezeigte Fassung: eine Antwort zur alten Fassung ist conflict', () => {
     const revised = reviseInteraction(opened(args), { baseVersion: 1, content: content as Content }, T0)
-    const raw = ok(submissionOf(ok(revised), send('send', 'e1'), 'side')).submission
+    const raw = ok(submissionOf(ok(revised), send('send', 'e1', undefined, 'side'), 'side')).submission
     expect(submitResponse(ok(revised), raw, T0)).toEqual({ reason: 'conflict', path: '/version' })
   })
 })
 
 describe('Gesendete Antwort und Statuswort', () => {
   it('bleibt gespeichert bis zur Bestätigung und ist danach zugestellt', () => {
-    const raw = ok(submissionOf(opened(args), { action: 'send', version: 1, eventId: eid('e1') }, 'top')).submission
+    const raw = ok(
+      submissionOf(opened(args), { action: 'send', version: 1, eventId: eid('e1'), optionId: 'top' }, 'top')
+    ).submission
     const answered = ok(submitResponse(opened(args), raw, T0)).interaction
     expect(sentAnswerOf(answered)).toEqual({ kind: 'answer', optionId: 'top', delivery: 'stored' })
     const item = frameItemOf(answered)

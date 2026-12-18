@@ -26,10 +26,25 @@ export interface FrameItem {
   /** Die Option der lokalen Auswahl im Gast, nur für die gezeigte Fassung. */
   draft?: string
   sent?: SentAnswer
+  /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
+  mainAction?: string
+  /** Die Folgeaktion, die der Gast vorschlägt; erst eine Bestätigung im Rahmen sendet sie. */
+  proposal?: GuestRequest
+  /** Ob der Gast dieser Frage gerade in diesem Fenster liegt; fehlt, wenn ihn kein Fenster zeigt. */
+  shownHere?: boolean
 }
 
+/** Eine vorgeschlagene Folgeaktion des Gastes. */
+export interface GuestRequest {
+  action: string
+  data: Record<string, string | number | boolean | null>
+}
+
+/** Was nur der Rahmen weiß: Vorschlag des Gastes und ob dieses Fenster den Gast hat. */
+type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere'>
+
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion keine Custom-Seite ist. */
-export function frameItemOf(interaction: Interaction, draft?: string): FrameItem | undefined {
+export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
   const page = pageOf(interaction)
   if (!page) return undefined
   const sent = sentAnswerOf(interaction)
@@ -41,7 +56,9 @@ export function frameItemOf(interaction: Interaction, draft?: string): FrameItem
     state: interaction.state,
     question: page.question,
     ...(draft !== undefined && { draft }),
-    ...(sent && { sent })
+    ...(sent && { sent }),
+    ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
+    ...local
   }
 }
 
@@ -56,6 +73,8 @@ export interface FrameSend {
   action: FrameAction
   version: number
   eventId: EventId
+  /** Bei `send`: die Auswahl, die der Rahmen zeigte. */
+  optionId?: string
   /** Nur bei `own`: der eigene Text. */
   text?: string
 }
@@ -70,7 +89,7 @@ export function submissionOf(
   interaction: Interaction,
   send: FrameSend,
   draft: string | undefined
-): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'closed' | 'expired'> {
+): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'closed' | 'expired' | 'conflict'> {
   const known = interaction.events.find((event) => event.eventId === send.eventId)
   // Derselbe Klick noch einmal: dieselbe Übermittlung, `submitResponse` erkennt die Wiederholung.
   if (known)
@@ -81,6 +100,9 @@ export function submissionOf(
   if (send.action === 'decline') return { submission: { ...base, kind: 'declined', payload: {} } }
   if (send.action === 'own')
     return { submission: { ...base, kind: 'custom_answer', payload: { text: send.text ?? '' } } }
-  const payload = draft === undefined ? undefined : answerOf(interaction, draft)
+  // Gesendet wird nur, was der Rahmen zeigte: Eine inzwischen andere Auswahl im Gast ist `conflict`.
+  if (send.optionId === undefined) return refuse('invalid_input', '/optionId')
+  if (send.optionId !== draft) return refuse('conflict', '/optionId')
+  const payload = answerOf(interaction, draft)
   return payload ? { submission: { ...base, kind: 'answer', payload } } : refuse('invalid_input', '/draft')
 }

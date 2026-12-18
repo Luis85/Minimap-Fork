@@ -132,11 +132,12 @@ describe('update_interaction und close_interaction', () => {
     expect(ok(reviseInBook(book, owner, update, T0)).repeated).toBe(false)
   })
 
-  it('übernimmt Titel und Nutzschema der neuen Fassung', () => {
-    const { book } = ok(create(EMPTY_BOOK, { ...choiceArgs, title: 'Erst' }))
+  it('übernimmt Titel, Hauptaktion und Nutzschema der neuen Fassung; ohne Angabe bleiben die bisherigen', () => {
+    const created = ok(create(EMPTY_BOOK, { ...choiceArgs, title: 'Erst', mainAction: 'Übernehmen' }))
+    const { book } = created
     const kept = ok(reviseInBook(book, owner, update, T0)).interaction
-    expect(kept).toMatchObject({ title: 'Erst' })
-    expect(kept).not.toHaveProperty('schema')
+    expect(kept).toMatchObject({ title: 'Erst', mainAction: 'Übernehmen' })
+    expect(kept.schema).toEqual(created.interaction.schema)
     const schema = { type: 'object', properties: { optionId: { enum: ['pilot'] } } }
     const renamed = ok(reviseInBook(book, owner, { ...update, requestKey: 'u2', title: 'Dann', schema }, T0))
     expect(renamed.interaction).toMatchObject({ title: 'Dann', schema })

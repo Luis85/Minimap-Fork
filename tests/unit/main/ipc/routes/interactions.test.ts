@@ -82,7 +82,7 @@ describe('Routen des App-Rahmens', () => {
     )
     expect(host.placements('g1')).toHaveLength(1)
     frame.propose('g1', { kind: 'selection', questionId: 'layout', optionIds: ['top'] })
-    const action = { interactionId: 'i1', action: 'send', version: 1, eventId: 'k-1' } as const
+    const action = { interactionId: 'i1', action: 'send', version: 1, eventId: 'k-1', optionId: 'top' } as const
     expect(await route.call(interactions.send, action, elsewhere)).toEqual({ reason: 'unauthorized' })
     expect(await route.call(interactions.send, action, here)).toMatchObject({
       sent: { kind: 'answer', optionId: 'top', delivery: 'stored' }

@@ -14,7 +14,7 @@ import { readAnswerSchema } from './answer-schema'
 import { jsonLength } from './canonical-json'
 import { readEvent, type InteractionEvent } from './events'
 import { counterSchema, cursorSchema, interactionIdSchema, localIdSchema } from './ids'
-import { INTERACTION_STATES, readContent, type Interaction } from './interaction'
+import { INTERACTION_STATES, MAIN_ACTION_MAX, readContent, type Interaction } from './interaction'
 import { LEVELS, PURPOSES, WAIT_MODES } from './purposes'
 
 /** Größter JSON-Text einer Ansicht. */
@@ -99,6 +99,7 @@ const frameSchema = v.strictObject({
   mode: v.picklist(WAIT_MODES),
   level: v.picklist(LEVELS),
   title: v.optional(v.pipe(text(200), v.regex(/\S/))),
+  mainAction: v.optional(v.pipe(text(MAIN_ACTION_MAX), v.regex(/\S/))),
   version: counterSchema,
   revision: counterSchema,
   state: v.picklist(INTERACTION_STATES),
@@ -125,7 +126,15 @@ function readEvents(raw: readonly unknown[], id: string, version: number): Inter
 export function readStoredInteraction(raw: unknown): Interaction | undefined {
   const frame = v.safeParse(frameSchema, raw)
   if (!frame.success) return undefined
-  const { title, schema: rawSchema, expiresAt, content: rawContent, events: rawEvents, ...rest } = frame.output
+  const {
+    title,
+    mainAction,
+    schema: rawSchema,
+    expiresAt,
+    content: rawContent,
+    events: rawEvents,
+    ...rest
+  } = frame.output
   const read = readContent(rawContent)
   if (!('content' in read)) return undefined
   const schema = rawSchema === undefined ? undefined : readAnswerSchema(rawSchema)
@@ -135,6 +144,7 @@ export function readStoredInteraction(raw: unknown): Interaction | undefined {
   return {
     ...rest,
     ...(title !== undefined && { title }),
+    ...(mainAction !== undefined && { mainAction }),
     content: read.content,
     ...(schema && { schema }),
     ...(expiresAt !== undefined && { expiresAt }),

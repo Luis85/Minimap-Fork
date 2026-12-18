@@ -11,7 +11,7 @@
  */
 import * as v from 'valibot'
 import type { InteractionEvent } from './events'
-import { checkAnswer } from './answer-schema'
+import { checkAnswer, type AnswerSchema } from './answer-schema'
 import type { GuestProposal } from './guest-bridge'
 import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
@@ -64,11 +64,22 @@ const customPageSchema = v.strictObject({
 export type CustomPage = v.InferOutput<typeof customPageSchema>
 export type PageQuestion = CustomPage['question']
 
-/** Der Inhalt als Custom-Seite; ein anderer Typ ist `unsupported`, eine falsche Form `invalid_input`. */
-export function readCustomPage(content: Content): CustomPage | Refusal<'unsupported' | 'invalid_input'> {
+/**
+ * Der Inhalt als Custom-Seite; ein anderer Typ ist `unsupported`, eine falsche
+ * Form `invalid_input`. Mit Nutzschema muss jede Option der Seite eine gültige
+ * Antwort `{ <Frage>: <Option> }` ergeben (Q24), sonst `invalid_input` an
+ * `/schema`: Eine Option, die das Schema ablehnt, könnte nie gesendet werden.
+ */
+export function readCustomPage(
+  content: Content,
+  schema?: AnswerSchema
+): CustomPage | Refusal<'unsupported' | 'invalid_input'> {
   if (content.type !== 'custom') return refuse('unsupported', '/content/type')
   const read = v.safeParse(customPageSchema, content)
-  return read.success ? read.output : invalidInput(read.issues, '/content')
+  if (!read.success) return invalidInput(read.issues, '/content')
+  const { question } = read.output
+  const rejected = schema && question.options.some((option) => checkAnswer(schema, { [question.id]: option.id }))
+  return rejected ? refuse('invalid_input', '/schema') : read.output
 }
 
 /** Die Seite einer gespeicherten Interaktion oder `undefined`, wenn sie keine ist. */

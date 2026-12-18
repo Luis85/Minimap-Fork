@@ -68,10 +68,10 @@ describe('Gast der Frage', () => {
     frame.propose(first, pick('top'))
     expect(frame.items(ENV)[0]?.draft).toBeUndefined()
     frame.propose(second, pick('side'))
-    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('x') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('x'), optionId: 'side' })).toEqual({
       reason: 'unauthorized'
     })
-    expect(frame.send(win(2), id, { action: 'send', version: 1, eventId: eid('x') })).toMatchObject({
+    expect(frame.send(win(2), id, { action: 'send', version: 1, eventId: eid('x'), optionId: 'side' })).toMatchObject({
       sent: { kind: 'answer', optionId: 'side' }
     })
   })
@@ -136,7 +136,7 @@ describe('Aktionen', () => {
       const { frame, id, controller } = await setup()
       const tabId = await openIn(frame, 1, id)
       frame.propose(tabId, pick('top'))
-      frame.send(win(1), id, { action, version: 1, eventId: eid('e1'), text: 'Beides' })
+      frame.send(win(1), id, { action, version: 1, eventId: eid('e1'), text: 'Beides', optionId: 'top' })
       answers.push(controller.book().interactions['i1']?.events.map((event) => event.kind))
     }
     expect(answers).toEqual([['answer'], ['declined'], ['custom_answer']])
@@ -150,7 +150,7 @@ describe('Aktionen', () => {
     })
     frame.propose(tabId, pick('top'))
     memory.fail(true)
-    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('e1') })).toEqual({
+    expect(frame.send(win(1), id, { action: 'send', version: 1, eventId: eid('e1'), optionId: 'top' })).toEqual({
       reason: 'unavailable'
     })
     expect(frame.items(ENV)[0]).toMatchObject({ state: 'pending', draft: 'top' })

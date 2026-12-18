@@ -35,7 +35,7 @@ export function routeInteractions(
     const environment = registry.environmentOf(sender)?.path
     if (!environment) return []
     const roots = [environment, ...(worktrees?.rootsOf(environment) ?? [])]
-    return frame.itemsWithin(roots, (cwd) => roots.some((root) => cwdMatches(root, cwd, pathPlatform)))
+    return frame.itemsWithin(roots, (cwd) => roots.some((root) => cwdMatches(root, cwd, pathPlatform)), sender)
   }
   /** Gehört die Frage zur Umgebung des Fensters? */
   const mine = (sender: Page, id: string): boolean => itemsOf(sender).some((item) => item.interactionId === id)
@@ -50,6 +50,8 @@ export function routeInteractions(
     },
     close: ({ interactionId }, sender) => void frame.close(sender, interactionId),
     send: ({ interactionId, ...action }, sender) =>
-      mine(sender, interactionId) ? frame.send(sender, interactionId, action) : refuse('unauthorized')
+      mine(sender, interactionId) ? frame.send(sender, interactionId, action) : refuse('unauthorized'),
+    confirmRequest: ({ interactionId, ...confirm }, sender) =>
+      mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized')
   })
 }

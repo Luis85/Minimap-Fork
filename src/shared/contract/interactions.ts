@@ -2,8 +2,10 @@
  * Vertrag des App-Rahmens der Interaktionsseiten (agent-driven-interactions/04):
  * die Fragen der Umgebung des Fensters, der Gast einer Frage (Öffnen, Fläche,
  * Schließen) und die Aktionen des Nutzers. Die Antwort baut der Hauptprozess
- * aus der lokalen Auswahl; die Oberfläche schickt nur Aktion, gezeigte Fassung
- * und die `eventId`, die sie einmal je Aktion erzeugt.
+ * aus der lokalen Auswahl; die Oberfläche schickt nur Aktion, gezeigte Fassung,
+ * die gezeigte Auswahl (`optionId`, bei `send` Pflicht) und die `eventId`, die
+ * sie einmal je Aktion erzeugt. Eine Folgeaktion, die der Gast vorschlägt
+ * (`proposal`), wird erst mit `confirmRequest` zum Ereignis `request`.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
@@ -11,7 +13,7 @@ import { browserReasonSchema } from '../browser'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import type { FrameItem } from '../interactions/frame'
 import { counterSchema, eventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
-import { INTERACTION_STATES } from '../interactions/interaction'
+import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
@@ -43,7 +45,15 @@ const item = schemaOf<FrameItem>()(
       options: v.array(v.object({ id: localIdSchema, label: text(200) }))
     }),
     draft: v.exactOptional(localIdSchema),
-    sent: v.exactOptional(sent)
+    sent: v.exactOptional(sent),
+    mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
+    proposal: v.exactOptional(
+      v.object({
+        action: localIdSchema,
+        data: v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
+      })
+    ),
+    shownHere: v.exactOptional(v.boolean())
   })
 )
 
@@ -53,7 +63,7 @@ export type InteractionRefusalReason = v.InferOutput<typeof refused>['reason']
 const target = v.object({ interactionId: interactionIdSchema })
 
 export const interactions = {
-  /** Die Fragen der Umgebung dieses Fensters im Rahmen, ohne geschlossene und abgelaufene. */
+  /** Die Fragen der Umgebung dieses Fensters im Rahmen, ohne geschlossene; abgelaufene mit ihrem Zustand. */
   items: request('interactions.items', { in: none, out: v.array(item), reads: true }),
   /** Öffnet den Gast der aktiven Fassung in diesem Fenster; ein Gast eines anderen Fensters endet. */
   open: request('interactions.open', {
@@ -78,7 +88,22 @@ export const interactions = {
       action: v.picklist(FRAME_ACTIONS),
       version: counterSchema,
       eventId: eventIdSchema,
+      /** Bei `send` Pflicht: die Auswahl, die der Rahmen zeigte; weicht sie von der aktuellen ab, `conflict`. */
+      optionId: v.exactOptional(localIdSchema),
       text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/)))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * Der Nutzer bestätigt die Folgeaktion, die der Gast vorschlug (`proposal.action` der gezeigten Fassung):
+   * Erst das ergibt das Ereignis `request`. Eine andere oder keine vorgeschlagene Aktion ist `conflict`.
+   */
+  confirmRequest: request('interactions.confirm-request', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: eventIdSchema,
+      action: localIdSchema
     }),
     out: v.union([item, refused])
   }),

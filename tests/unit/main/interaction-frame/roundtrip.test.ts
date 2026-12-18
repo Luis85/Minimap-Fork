@@ -74,7 +74,7 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     expect(before.structured['event']).toBeUndefined()
     expect(frame.items(environment)[0]).toMatchObject({ draft: 'top', state: 'pending' })
 
-    const send = { action: 'send' as const, version: 1, eventId: eid('klick-1') }
+    const send = { action: 'send' as const, version: 1, eventId: eid('klick-1'), optionId: 'top' }
     expect(frame.send(window, interactionId, send)).toMatchObject({ sent: { delivery: 'stored' } })
     // Doppelklick: dieselbe eventId, kein zweites Ereignis und kein zweiter Auftrag.
     frame.send(window, interactionId, send)
