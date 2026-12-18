@@ -54,6 +54,7 @@ import { eventMethods, type WorkContextEventApi } from './events'
 import { continuationMethods, type WorkContextContinuations } from './continuations'
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { importMethods, type WorkContextImport } from './exchange-import'
+import { createExchangeQueue } from './exchange-queue'
 import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -147,6 +148,8 @@ export function createWorkContexts(
   /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
   exchangeFiles?: ExchangeFiles
 ): WorkContexts {
+  // Export und Import einer Datei laufen nacheinander, über alle Fenster (S-69).
+  const exchangeQueue = createExchangeQueue()
   /** Das Projekt des Ordners mit Arbeitskopie und Fakten, oder warum es keines gibt. */
   async function projectOf(environment: string): Promise<Bound | Refusal> {
     const facts = await checkoutFacts(environment, files)
@@ -232,8 +235,8 @@ export function createWorkContexts(
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),
-    ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
-    ...importMethods(store, files, exchangeFiles, projectOf, now),
+    ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
+    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
     ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.

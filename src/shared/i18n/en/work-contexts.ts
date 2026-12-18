@@ -23,6 +23,7 @@ export const workContexts = {
   states: { active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' },
   links: (count: number) => (count === 1 ? '1 link' : `${count} links`),
   noLinks: 'No links',
+  damaged: 'Damaged',
   changed: (when: string) => `Changed ${when}`,
   problems: {
     invalid: 'Invalid input',

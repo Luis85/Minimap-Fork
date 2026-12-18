@@ -23,6 +23,11 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   const loaded = ref(false)
   /** Der zuletzt angefragte Stand: Eine spätere Antwort zu einem anderen ersetzt ihn nicht im Editor. */
   let wanted: string | undefined
+  /** Archivierte Stände dieses Projekts, soweit bekannt: Zurück und Vor öffnen sie lesend (P1-10). */
+  const archivedIds = ref<string[]>([])
+  function knowArchived(ids: readonly string[]) {
+    archivedIds.value = [...ids]
+  }
 
   function settle<T>(reply: WorkContextAccess<T>): T | undefined {
     if ('reason' in reply) {
@@ -39,6 +44,8 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     if (!open || open.id !== context.id || open.revision <= context.revision) current.value = context
     const { entries: _entries, conflicts: _conflicts, ...summary } = context
     const at = contexts.value.findIndex(({ id }) => id === context.id)
+    const others = archivedIds.value.filter((id) => id !== context.id)
+    archivedIds.value = summary.state === 'archived' ? [...others, context.id] : others
     // Archivierte stehen nur im Archiv (Ticket 57), auch wenn der Editor sie zeigt.
     if (summary.state === 'archived') contexts.value = contexts.value.filter(({ id }) => id !== context.id)
     else if (at < 0) contexts.value = [...contexts.value, summary]
@@ -85,8 +92,9 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     if (wanted !== undefined && wanted !== id) return context
     return show(context)
   }
-  /** Ob es den Stand im Projekt dieses Fensters gibt; solange die Liste fehlt, ja. */
-  const exists = (id: string): boolean => !loaded.value || contexts.value.some((entry) => entry.id === id)
+  /** Ob es den Stand im Projekt dieses Fensters gibt, auch archiviert; solange die Liste fehlt, ja. */
+  const exists = (id: string): boolean =>
+    !loaded.value || contexts.value.some((entry) => entry.id === id) || archivedIds.value.includes(id)
 
   /**
    * Ein anderes Fenster oder ein Agent hat geschrieben: neu lesen, Entwürfe bleiben unberührt. Die
@@ -101,5 +109,20 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     })
   ])
 
-  return { contexts, current, problem, loaded, settle, show, load, create, add, open, exists, follow }
+  return {
+    contexts,
+    current,
+    problem,
+    loaded,
+    archivedIds,
+    knowArchived,
+    settle,
+    show,
+    load,
+    create,
+    add,
+    open,
+    exists,
+    follow
+  }
 })

@@ -29,6 +29,7 @@ export function useWorkContextRows() {
     const filter = { query: query.value, state: archive.value ? ('all' as const) : state.value }
     return workContextRows(source.value, filter, plainFacts(current.value), {
       states: texts.states,
+      damaged: texts.damaged,
       links: texts.links,
       noLinks: texts.noLinks,
       changed: texts.changed,

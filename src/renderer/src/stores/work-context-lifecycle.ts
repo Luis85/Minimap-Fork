@@ -30,8 +30,14 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
     if (listed) {
       archived.value = listed
       archiveLoaded.value = true
+      contexts.knowArchived(listed.map(({ id }) => id))
     }
     return listed
+  }
+  /** Ohne geladenes Archiv nur die Kennungen: Zurück und Vor erreichen archivierte Stände (P1-10). */
+  async function noteArchive() {
+    const reply = await safe(api.workContexts.archive())
+    if ('value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id))
   }
 
   /** Nach einem Wechsel stehen Liste und Archiv richtig: Archivierte nur im Archiv. */
@@ -81,13 +87,13 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   const follow = followOnce(() => [
     api.workContexts.onLifecycleChanged(({ id }) => {
       void contexts.load()
-      if (archiveLoaded.value) void loadArchive()
+      void (archiveLoaded.value ? loadArchive() : noteArchive())
       if (contexts.current?.id === id) void contexts.open(id)
       if (links.value[id]) void loadLinks(id)
     }),
     api.workContexts.onRelinked(() => {
       void contexts.load()
-      if (archiveLoaded.value) void loadArchive()
+      void (archiveLoaded.value ? loadArchive() : noteArchive())
     })
   ])
 

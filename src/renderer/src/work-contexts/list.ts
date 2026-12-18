@@ -32,6 +32,8 @@ export interface RowFacts {
 /** Die Wörter einer Zeile aus dem Katalog. */
 interface RowTexts {
   states: Record<WorkContextState, string>
+  /** Eine beschädigte Zeile des Bestands (S-03). */
+  damaged: string
   links(count: number): string
   noLinks: string
   changed(when: string): string
@@ -83,7 +85,7 @@ export function workContextRows(
         id: summary.id,
         title: summary.title,
         state,
-        stateWord: texts.states[state],
+        stateWord: summary.damaged ? texts.damaged : texts.states[state],
         links,
         changed,
         detail: `${links} · ${changed}`,

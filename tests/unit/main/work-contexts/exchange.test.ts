@@ -130,6 +130,28 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(file()).toContain('von Hand')
   })
 
+  it('behält die gewählte Dateifassung eines abgewählten Abschnitts in der Datei', async () => {
+    const right = { section: 'decisions', role: 'read' as const, confirm: false, export: true }
+    valueOf(await contexts.setSectionRight(here, id, right))
+    valueOf(await write(await preview()))
+    // Eine Kollegin ändert einen Eintrag im Abschnitt, den der nächste Export abwählt.
+    const edited = file().replace('Nur für Agenten lesbar', 'Von Kollegin geändert')
+    await memory.writeText(here as AbsolutePath, `.minimap/contexts/${id}.md` as EntryPath, edited, 'any')
+    const only = { sections: ['requirements'], derivations: [] }
+    const shown = await preview(only)
+    expect(shown.reconcile).toHaveLength(1)
+    const key = shown.reconcile?.[0]?.key ?? ''
+    const decisions = [{ key, choice: 'file' as const }]
+    const done = await contexts.exportWrite(here, id, checkout, only, shown.expect, { decisions })
+    expect(valueOf(done)).toMatchObject({ kind: 'written' })
+    expect(file()).toContain('Von Kollegin geändert')
+    expect(file()).toContain('Export sicher machen')
+    // Die geschriebene Datei ist die neue Basis: Die nächste Vorschau sieht keine fremde Änderung mehr.
+    const next = await preview(only)
+    expect(next.state).toBe('update')
+    expect(next.reconcile).toBeUndefined()
+  })
+
   it('bricht ab, wenn die Datei nach der Vorschau gelöscht wurde, und legt sie nicht neu an', async () => {
     valueOf(await write(await preview()))
     const shown = await preview()
@@ -216,6 +238,33 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
     expect(file()).toBe('dazwischen\n')
     expect((await preview()).state).toBe('protected')
+  })
+
+  it('lässt von zwei gleichzeitigen Exporten nur den ersten schreiben und hält den zweiten an', async () => {
+    valueOf(await write(await preview()))
+    const none = { sections: [], derivations: [] }
+    const [first, second] = [await preview(none), await preview()]
+    const update = files.update
+    let entered!: () => void
+    let release!: () => void
+    const inside = new Promise<void>((resolve) => (entered = resolve))
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    files.update = (async (...args: Parameters<typeof update>) => {
+      entered()
+      await gate
+      return update(...args)
+    }) as typeof files.update
+    const one = write(first, none)
+    await inside
+    const two = write(second)
+    // Der zweite Versuch hat Zeit, Vorschau und Bestand zu lesen, während der erste die Datei ersetzt.
+    for (let tick = 0; tick < 20; tick++) await new Promise((resolve) => setTimeout(resolve, 0))
+    release()
+    expect(valueOf(await one)).toMatchObject({ kind: 'written' })
+    expect(valueOf(await two)).toEqual({ kind: 'stopped', cause: 'file' })
+    files.update = update
+    expect(file()).not.toContain('Export sicher machen')
+    expect((await preview(none)).state).toBe('same')
   })
 
   it('gleicht einen ungewissen Ausgang vor der Wiederholung ab', async () => {

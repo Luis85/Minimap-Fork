@@ -41,8 +41,15 @@ export const useWorkContextAssignmentsStore = defineStore('work-context-assignme
   const at = (path: string) => assignedAt(rows.value, path, platform)
   const of = (contextId: string) => assignedTo(rows.value, contextId)
 
-  /** Andere Fenster, Titel, Zustand und Wiederverknüpfung ändern, was hier steht. */
+  /** Ein endgültig gelöschter Stand verschwindet sofort samt Namen, vor jedem Neulesen (Ticket 72). */
+  function forget(contextId: string) {
+    rows.value = rows.value.filter((row) => row.contextId !== contextId)
+    void load()
+  }
+
+  /** Andere Fenster, Titel, Zustand, Wiederverknüpfung und Löschen ändern, was hier steht. */
   const follow = followOnce(() => [
+    api.workContextDeletion.onDeleted(({ id }) => forget(id)),
     api.workContexts.onAssignmentsChanged(() => void load()),
     api.workContexts.onLifecycleChanged(() => void load()),
     api.workContexts.onChanged(() => void load()),
