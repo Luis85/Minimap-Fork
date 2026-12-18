@@ -13,12 +13,15 @@ const parts = v.strictObject({
   files: v.optional(count),
   conversation: v.optional(count)
 })
+/** Wann der Adapter die Messung erhielt (ms seit 1970); ältere Stände haben keinen Zeitpunkt. */
+const measuredAt = v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 /** Eine Messung, wie der Adapter sie meldet: Belegung und Grenze desselben Modellaufrufs. */
 export const contextReading = v.strictObject({
   used: count,
   limit: capacity,
   origin: contextOrigin,
-  parts: v.optional(parts)
+  parts: v.optional(parts),
+  measuredAt
 })
 export type ContextReading = v.InferOutput<typeof contextReading>
 
@@ -33,7 +36,8 @@ export const contextUsage = v.strictObject({
   origin: v.optional(contextOrigin),
   parts: v.optional(parts),
   model: v.optional(identifier),
-  current: v.optional(v.boolean())
+  current: v.optional(v.boolean()),
+  measuredAt
 })
 type ContextUsage = v.InferOutput<typeof contextUsage>
 
@@ -77,9 +81,11 @@ interface ContextView {
   state: ContextState
   used?: number
   limit?: number
-  /** Nur bei aktueller Messung des gewählten Modells. */
+  /** Nur bei aktueller, gemeldeter Messung des gewählten Modells, nie aus einer Schätzung. */
   fraction?: number
   free?: number
+  /** Zeitpunkt der Messung, auch für einen zuletzt bekannten Wert. */
+  measuredAt?: number
   /** 0 ohne Hinweis, 1 dezent, 2 Übergabe anbieten, 3 deutlich warnen. */
   level: 0 | 1 | 2 | 3
   parts: Record<ContextPart, number | undefined>
@@ -90,9 +96,10 @@ function partsOf(usage: ContextUsage | undefined) {
 }
 
 /**
- * Was die Anzeige zeigen darf. Prozent, freie Kapazität und Hinweise nur, wenn die
- * Messung aktuell ist und zum gewählten Modell gehört; eine Messung eines anderen
- * Modells ist entwertet. Hinweise lösen nichts aus und sperren nichts.
+ * Was die Anzeige zeigen darf (D40, Sollfall S-47). Hinweise nur, wenn die Messung aktuell ist
+ * und zum gewählten Modell gehört; eine Messung eines anderen Modells ist entwertet. Prozent
+ * und freie Kapazität nur bei einem gemeldeten Wert: Eine Schätzung zeigt Belegung und Grenze,
+ * aber keinen Prozentbalken. Hinweise lösen nichts aus und sperren nichts (D41).
  */
 export function contextView(
   usage: ContextUsage | undefined,
@@ -102,17 +109,18 @@ export function contextView(
   const unknown: ContextView = { state: 'unknown', level: 0, parts: partsOf(undefined) }
   if (!usage || (usage.model && model && usage.model !== model)) return unknown
   const { used, limit } = usage
+  const stamp = usage.measuredAt === undefined ? {} : { measuredAt: usage.measuredAt }
   if (!usage.current || !usage.origin || !usage.model || !model)
-    return { state: 'last-known', used, limit, level: 0, parts: partsOf(usage) }
-  const fraction = used / limit
+    return { state: 'last-known', used, limit, level: 0, parts: partsOf(usage), ...stamp }
   const level = thresholds.filter((value) => value * limit <= used * 100).length
+  const measured = usage.origin === 'reported' && { fraction: used / limit, free: Math.max(0, limit - used) }
   return {
     state: usage.origin,
     used,
     limit,
-    fraction,
-    free: Math.max(0, limit - used),
+    ...measured,
     level: Math.min(level, 3) as ContextView['level'],
-    parts: partsOf(usage)
+    parts: partsOf(usage),
+    ...stamp
   }
 }

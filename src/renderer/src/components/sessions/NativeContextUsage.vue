@@ -4,6 +4,7 @@ import { contextParts, selectedModel } from '../../../../shared/sessions/native-
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useContextView } from '../../composables/use-context-view'
 import { useMessages } from '../../composables/use-i18n'
+import { formatTime } from '../../util/format'
 import type { Draft } from '../../stores/native-chat'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Pick<Draft, 'options'> }>()
@@ -53,6 +54,10 @@ const parts = computed(() =>
       <dd class="origin">{{ m.states[view.state] }}</dd>
       <dt>{{ t.model }}</dt>
       <dd dir="auto">{{ model ?? t.unknown }}</dd>
+      <template v-if="view.state !== 'unknown'">
+        <dt>{{ m.measuredAt }}</dt>
+        <dd class="measured-at">{{ view.measuredAt === undefined ? m.states.unknown : formatTime(view.measuredAt) }}</dd>
+      </template>
     </dl>
     <dl class="parts" :aria-label="m.parts">
       <template v-for="item in parts" :key="item.part">
