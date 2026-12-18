@@ -39,30 +39,55 @@ afterAll(async () => {
 const ANSWER_LIMIT_MS = 20_000
 
 /**
+ * Electron schreibt unter Windows im Hauptprozess beim Start, vor jedem Code der App, eine Leerzeile auf stdout
+ * (`std::wcout << std::endl` in `ElectronMainDelegate::BasicStartupComplete`,
+ * https://github.com/electron/electron/blob/v45.7.0/shell/app/electron_main_delegate.cc#L183-L186, gemeldet in
+ * https://github.com/electron/electron/issues/28072). Kein Schalter und kein `ELECTRON_NO_ATTACH_CONSOLE` verhindert
+ * sie; nur `ELECTRON_RUN_AS_NODE` ließe sie aus, und das verbietet im Paket die Fuse `runAsNode`. Ein Client mit dem
+ * SDK von MCP (`ReadBuffer`) meldet die Zeile als Fehler beim Lesen und liest weiter. Deshalb, und nur unter Windows,
+ * darf die erste Zeile leer sein; jede weitere fremde Zeile bleibt ein Fehler.
+ */
+const startupBlankLine = process.platform === 'win32'
+
+/** Wo eine fremde Zeile kam, damit ein Lauf der CI den Zeitpunkt nennt. */
+type StrayPlace = 'vor der ersten Antwort' | 'zwischen den Antworten' | 'nach dem Ende der Eingabe'
+
+/**
  * Liest stdout wie `claude`: eine JSON-RPC-Nachricht je Zeile. Der stdio-Transport von MCP verbietet auf stdout alles,
  * was keine gültige Nachricht ist, also auch Leerzeilen; nur das `\r` eines CRLF am Zeilenende gilt als Trenner (so
- * liest es auch das SDK von MCP). Jede andere Zeile ist ein Fehler des Servers und kommt mit ihrem Inhalt an `stray`.
+ * liest es auch das SDK von MCP). Jede andere Zeile ist ein Fehler des Servers und kommt mit ihrem Inhalt und ihrem
+ * Ort an `stray`; `inputEnded` sagt, ob die Eingabe des Servers schon zu ist.
  */
 function readMessages(
   stdout: NodeJS.ReadableStream,
+  inputEnded: () => boolean,
   message: (answer: Record<string, unknown>) => void,
-  stray: (line: string) => void
+  stray: (line: string, place: StrayPlace) => void
 ) {
   let buffer = ''
+  let answers = 0
+  let first = true
+  const placeNow = (): StrayPlace =>
+    inputEnded() ? 'nach dem Ende der Eingabe' : answers === 0 ? 'vor der ersten Antwort' : 'zwischen den Antworten'
   stdout.setEncoding('utf8')
   stdout.on('data', (chunk: string) => {
     buffer += chunk
     for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
       const line = buffer.slice(0, at).replace(/\r$/, '')
       buffer = buffer.slice(at + 1)
+      const startup = first && startupBlankLine && line === ''
+      first = false
+      if (startup) continue
       let parsed: unknown
       try {
         parsed = JSON.parse(line)
       } catch {
         parsed = undefined
       }
-      if (isRecord(parsed) && parsed['jsonrpc'] === '2.0') message(parsed)
-      else stray(line)
+      if (isRecord(parsed) && parsed['jsonrpc'] === '2.0') {
+        answers += 1
+        message(parsed)
+      } else stray(line, placeNow())
     }
   })
 }
@@ -98,10 +123,13 @@ function started(folder: string) {
     broken ??= error
     for (const fail of failed) fail(broken)
   }
+  let inputEnded = false
   readMessages(
     child.stdout,
+    () => inputEnded,
     (answer) => waiting.get(answer['id'] as number)?.(answer),
-    (line) => breakWith(failure(`Zeile auf stdout ist keine JSON-RPC-Nachricht: ${JSON.stringify(line)}`))
+    (line, place) =>
+      breakWith(failure(`Zeile auf stdout ist keine JSON-RPC-Nachricht (${place}): ${JSON.stringify(line)}`))
   )
   child.once('close', (code, signal) => breakWith(failure(`Server endete (Code ${code}, Signal ${signal})`)))
   let next = 1
@@ -122,9 +150,14 @@ function started(folder: string) {
       waiting.set(id, (answer) => (settle(), answered(answer)))
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
     })
+  /** Schließt die Eingabe; danach endet der Server. */
+  const endInput = () => {
+    inputEnded = true
+    child.stdin.end()
+  }
   /** Fremde Zeilen nach der letzten Antwort, etwa beim Beenden, zeigt erst dieser Blick. */
   const strayAfterwards = () => (broken?.message.startsWith('Zeile auf stdout') ? broken.message : undefined)
-  return { child, request, errors: () => errors, strayAfterwards }
+  return { child, request, endInput, errors: () => errors, strayAfterwards }
 }
 
 describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () => {
@@ -133,7 +166,7 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
     const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
     projects.push(project)
     const folder = join(project, '.minimap', 'extensions', 'zaehler')
-    const { child, request, errors, strayAfterwards } = started(folder)
+    const { child, request, endInput, errors, strayAfterwards } = started(folder)
     const exited = once(child, 'close')
 
     const hello = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
@@ -146,7 +179,7 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
     expect(made.result.isError, made.result.content[0]?.text).toBeFalsy()
     expect(JSON.parse(await readFile(join(folder, 'extension.json'), 'utf8'))).toMatchObject({ id: 'zaehler' })
 
-    child.stdin.end()
+    endInput()
     const [code] = await exited
     expect(code, errors()).toBe(0)
     expect(strayAfterwards()).toBeUndefined()
