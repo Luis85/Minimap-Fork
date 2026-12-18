@@ -100,4 +100,39 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     )
     expect(files.has('vormerkungen/issues/03-story-warteliste.md')).toBe(true)
   })
+  it('erst ein Unterordner, dann der ganze Vault: source_id erkennt das Feature, nichts doppelt, Tickets in seinen Ordner', async () => {
+    const featuresOnly = fixtureFiles
+      .filter(({ path }) => path.startsWith('Features/'))
+      .map((file) => ({ ...file, path: file.path.slice('Features/'.length) }))
+    const first = planImport({
+      files: featuresOnly,
+      mapping: mappingOf(featuresOnly),
+      existing: await readExisting(write({ config: noSession }), texts.withoutFeature),
+      labels: withoutFeature
+    }) as ImportPlan
+    await writeImport(write({ config: noSession }), first, labels, hooks())
+    expect((await written()).get('vormerkungen/spec.md')).toContain('source_id: "F-12"')
+    const known = { ...noSession, epics: first.epics.map(({ id, title }) => ({ id, title, description: '' })) }
+    const whole = planImport({
+      files: fixtureFiles,
+      mapping: mappingOf(fixtureFiles),
+      existing: await readExisting(write({ config: known }), texts.withoutFeature),
+      labels: withoutFeature
+    }) as ImportPlan
+    expect(whole.outcomes.find(({ path }) => path === 'Features/Vormerkungen.md')?.outcome).toBe('already-imported')
+    expect(whole.features.map(({ folder }) => folder)).not.toContain('vormerkungen-2')
+    const result = await writeImport(write({ config: known }), whole, labels, hooks())
+    expect(result.failed).toEqual([])
+    const files = await written()
+    expect([...files.keys()].filter((name) => name.startsWith('vormerkungen/issues/'))).toHaveLength(3)
+    expect([...files.keys()].some((name) => name.startsWith('ohne-feature/') && name.includes('vormerkung'))).toBe(
+      false
+    )
+    for (const [name, text] of files) {
+      for (const link of markdownLinks(text)) {
+        const target = resolve(base(), dirname(name), link)
+        expect(files.has(target.slice(base().length + 1).replace(/\\/g, '/')), `${name} -> ${link}`).toBe(true)
+      }
+    }
+  })
 })

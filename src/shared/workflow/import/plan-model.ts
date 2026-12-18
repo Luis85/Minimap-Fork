@@ -11,7 +11,8 @@ import type { ImportOriginField, ImportSourceFile } from './source'
 
 /**
  * Was mit einer Datei geschieht, in dieser Reihenfolge geprüft:
- * `already-imported` (Pfad steht schon in `imported_from`), `skipped` (ohne Typ
+ * `already-imported` (Pfad steht schon in `imported_from`, oder die `source_id`
+ * steht schon an einem Ticket bzw. Feature derselben Stufe), `skipped` (ohne Typ
  * oder Typ „Nicht importieren“), `duplicate-name` (ein zweiter Eintrag trägt
  * denselben Namen), `parent-not-found` (Elternfeld ohne eindeutiges Ziel),
  * sonst die Stufe; ein Ticket ohne Feature ist `without-feature`. Die Ausgänge
@@ -43,6 +44,8 @@ export interface PlannedEpic {
 export interface PlannedSource {
   /** Relativ zur Quelle; geht als `imported_from` in die Datei. */
   sourcePath: string
+  /** Aus dem ersten Feld in `fields.sourceId` mit Wert; geht als `source_id` in die Datei. */
+  sourceId?: string | undefined
   /** Der Text der Quelle ohne Frontmatter. */
   body: string
   /** Die übrige Frontmatter für `## Herkunft`, ohne Titel und Beschreibung. */
@@ -56,8 +59,6 @@ export interface PlannedTicket extends PlannedSource {
   description: string
   ticketType: ImportTicketType
   status: TriageStatus
-  /** Aus dem ersten Feld in `fields.sourceId` mit Wert. */
-  sourceId?: string | undefined
   /** Nummer des obersten Ticket-Vorfahren im selben Feature (vierte Stufe): „Teil von #NN“. */
   partOf?: string | undefined
 }
@@ -107,6 +108,12 @@ export interface ImportExisting {
    * importiertes Ticket desselben Ordners.
    */
   places?: Readonly<Record<string, ImportedPlace>> | undefined
+  /**
+   * Wo frühere Importe liegen, je `source_id`, getrennt nach Stufe: So erkennt
+   * ein Import eine Datei auch unter anderem Pfad wieder (erst ein Unterordner,
+   * dann der ganze Vault).
+   */
+  sourceIds?: Readonly<Record<'feature' | 'ticket', Readonly<Record<string, ImportedPlace>>>> | undefined
   /** Je vorhandenem Feature-Ordner die höchste Ticketnummer: Neue Tickets dort zählen danach weiter. */
   lastNumbers?: Readonly<Record<string, number>> | undefined
   /** Der Ordner „Ohne Feature“ eines früheren Imports; ein weiterer Import legt keinen zweiten an. */

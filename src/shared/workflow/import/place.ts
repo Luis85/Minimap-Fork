@@ -37,13 +37,11 @@ function numbered(tickets: readonly Unnumbered[], sources: Sources, after: numbe
 function unnumbered(sources: Sources, entry: ImportEntry): Omit<PlannedTicket, 'number'> {
   const { fields } = sources.mapping
   const type = sources.text(entry, fields.type)
-  const sourceId = fields.sourceId.map((key) => sources.text(entry, key)).find(Boolean)
   return {
     title: sources.title(entry),
     description: sources.text(entry, fields.description),
     ticketType: typeTarget(sources.mapping, type).ticketType ?? 'task',
     status: statusTarget(sources.mapping, sources.text(entry, fields.status)),
-    ...(sourceId ? { sourceId } : {}),
     ...sources.source(entry)
   }
 }
@@ -79,7 +77,7 @@ export function placeTickets(
     return { feature, tickets }
   })
   const earlier = (top: ImportEntry, folder: string): string | undefined => {
-    const place = existing.places?.[top.path]
+    const place = sources.place(top)
     return place?.folder === folder ? place.number : undefined
   }
   for (const { feature, tickets } of sorted) {

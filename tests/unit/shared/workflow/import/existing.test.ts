@@ -98,13 +98,13 @@ describe('Stand im Basisordner', () => {
       {
         names: ['a', 'ohne-feature', 'eigen'],
         specs: [
-          { folder: 'a', text: '---\ntitle: "A"\nimported_from: "Q/A.md"\n---\n# A\n' },
+          { folder: 'a', text: '---\ntitle: "A"\nimported_from: "Q/A.md"\nsource_id: "F-1"\n---\n# A\n' },
           { folder: 'ohne-feature', text: '---\ntitle: "Ohne Feature"\n---\n' },
           { folder: 'eigen', text: '---\ntitle: "Ohne Feature"\n---\n' }
         ],
         tickets: [
           { feature: 'a', number: '07', markdown: '# 07: x\n' },
-          { feature: 'a', number: '02', markdown: '---\nimported_from: Q/T.md\n---\n# 02: t\n' },
+          { feature: 'a', number: '02', markdown: '---\nimported_from: Q/T.md\nsource_id: "007"\n---\n# 02: t\n' },
           { feature: 'ohne-feature', number: '01', markdown: "---\nimported_from: 'Q/W.md'\n---\n" },
           { feature: 'eigen', number: '01', markdown: '# 01: eigen\n' }
         ],
@@ -121,6 +121,7 @@ describe('Stand im Basisordner', () => {
         'Q/T.md': { folder: 'a', number: '02' },
         'Q/W.md': { folder: 'ohne-feature', number: '01' }
       },
+      sourceIds: { feature: { 'F-1': { folder: 'a' } }, ticket: { '007': { folder: 'a', number: '02' } } },
       lastNumbers: { a: 7, 'ohne-feature': 1, eigen: 1 },
       withoutFeatureFolder: 'ohne-feature'
     })

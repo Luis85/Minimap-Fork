@@ -3,12 +3,14 @@
  * bildet (`plan.ts`): Stufe, Elternteil und, wo er schon feststeht, der Ausgang.
  * Eine schon importierte Datei behält ihre Stufe für die Hierarchie (ihre
  * Kinder finden über sie Feature und Epic), entsteht aber nicht noch einmal.
+ * Schon importiert ist sie, wenn ihr Pfad in `imported_from` steht oder ihre
+ * `source_id` an einem Ticket bzw. Feature derselben Stufe (`place`).
  */
 import { nameIndex, nameKey, parentLink, type ParentLink } from './links'
 import type { ImportMapping } from './mapping'
 import { typeTarget } from './mapping'
-import type { ImportOutcome, PlannedSource } from './plan-model'
-import { fieldValue, originFields, type ImportEntry } from './source'
+import type { ImportExisting, ImportOutcome, ImportedPlace, PlannedSource } from './plan-model'
+import { fieldValue, importPath, originFields, type ImportEntry } from './source'
 
 type Level = 'epic' | 'feature' | 'ticket'
 
@@ -35,10 +37,13 @@ export class Sources {
   readonly link = new Map<ImportEntry, ParentLink>()
   readonly entries: readonly ImportEntry[]
   readonly mapping: ImportMapping
+  private readonly existing: ImportExisting
 
-  constructor(entries: readonly ImportEntry[], mapping: ImportMapping, importedFrom: ReadonlySet<string>) {
+  constructor(entries: readonly ImportEntry[], mapping: ImportMapping, existing: ImportExisting) {
     this.entries = entries
     this.mapping = mapping
+    this.existing = existing
+    const importedFrom = new Set(existing.importedFrom.map(importPath))
     const index = nameIndex(entries)
     for (const entry of entries) {
       const { level } = typeTarget(mapping, fieldValue(entry, mapping.fields.type))
@@ -48,7 +53,7 @@ export class Sources {
       const outcome = early(
         level,
         link,
-        importedFrom.has(entry.path),
+        importedFrom.has(entry.path) || this.place(entry) !== undefined,
         (index.get(nameKey(entry.name))?.length ?? 0) > 1
       )
       if (outcome) this.outcome.set(entry, outcome)
@@ -61,6 +66,25 @@ export class Sources {
   }
 
   levelOf = (entry: ImportEntry): Level | undefined => this.level.get(entry)
+
+  /** Die Kennung der Quelldatei: das erste Feld in `fields.sourceId` mit Wert. */
+  sourceId(entry: ImportEntry): string | undefined {
+    return this.mapping.fields.sourceId.map((key) => fieldValue(entry, key)).find(Boolean)
+  }
+
+  /**
+   * Wo ein früherer Import diese Datei abgelegt hat: nach ihrem Pfad, sonst nach
+   * ihrer `source_id` unter den Features bzw. Tickets (je nach ihrer Stufe).
+   */
+  place(entry: ImportEntry): ImportedPlace | undefined {
+    const byPath = this.existing.places?.[entry.path]
+    if (byPath) return byPath
+    const level = this.level.get(entry)
+    const id = this.sourceId(entry)
+    if (!id || (level !== 'feature' && level !== 'ticket')) return undefined
+    const byId = this.existing.sourceIds?.[level]
+    return byId && Object.hasOwn(byId, id) ? byId[id] : undefined
+  }
 
   /** Schon importiert: Die Datei entsteht nicht noch einmal. */
   imported(entry: ImportEntry): boolean {
@@ -87,6 +111,12 @@ export class Sources {
 
   source(entry: ImportEntry): PlannedSource {
     const { title, description } = this.mapping.fields
-    return { sourcePath: entry.path, body: entry.body, origin: originFields(entry, [title, description]) }
+    const sourceId = this.sourceId(entry)
+    return {
+      sourcePath: entry.path,
+      ...(sourceId ? { sourceId } : {}),
+      body: entry.body,
+      origin: originFields(entry, [title, description])
+    }
   }
 }

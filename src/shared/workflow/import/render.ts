@@ -9,7 +9,7 @@
 import { folderSlug, headingText } from '../new-markdown'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
 import type { ImportOriginField } from './source'
-import { IMPORTED_FROM } from './existing'
+import { IMPORTED_FROM, SOURCE_ID } from './existing'
 import { rewriteLinks, type LinkTargets } from './rewrite-links'
 
 /** Texte der Dateien in der Sprache der App. */
@@ -65,6 +65,7 @@ export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFile
     yaml('description', oneLine(feature.description)),
     ...(feature.epic ? [yaml('epic', feature.epic)] : []),
     ...(feature.sourcePath ? [yaml(IMPORTED_FROM, feature.sourcePath)] : []),
+    ...(feature.sourceId ? [yaml(SOURCE_ID, oneLine(feature.sourceId))] : []),
     '---',
     '',
     `# ${headingText(title)}`,
@@ -85,7 +86,7 @@ export function importedTicketMarkdown(
   return [
     '---',
     yaml(IMPORTED_FROM, ticket.sourcePath),
-    ...(ticket.sourceId ? [yaml('source_id', oneLine(ticket.sourceId))] : []),
+    ...(ticket.sourceId ? [yaml(SOURCE_ID, oneLine(ticket.sourceId))] : []),
     '---',
     '',
     `# ${ticket.number}: ${headingText(ticket.title)}`,

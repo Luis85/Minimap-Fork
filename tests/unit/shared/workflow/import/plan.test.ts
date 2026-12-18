@@ -366,4 +366,32 @@ describe('Import-Plan', () => {
     ]
     expect(plan([...files].reverse())).toEqual(plan(files))
   })
+
+  it('source_id erkennt eine Datei unter anderem Pfad, je Stufe getrennt; ohne Kennung zählt nur der Pfad', () => {
+    const earlier = {
+      ...noExisting,
+      featureFolders: ['konto'],
+      importedFrom: ['Konto.md', 'Verlängern.md'],
+      places: { 'Konto.md': { folder: 'konto' }, 'Verlängern.md': { folder: 'konto', number: '01', file: '01-v.md' } },
+      sourceIds: { feature: { 'F-1': { folder: 'konto' } }, ticket: { 'PBI-1': { folder: 'konto', number: '01' } } },
+      lastNumbers: { konto: 1 }
+    }
+    const result = plan(
+      [
+        sourceFile('Vault/Features/Konto.md', { type: 'Feature', 'pbl-id': 'F-1' }),
+        sourceFile('Vault/Backlog/Verlängern.md', { type: 'PBI', parent: '"[[Konto]]"', 'pbl-id': 'PBI-1' }),
+        sourceFile('Vault/Backlog/Neu.md', { type: 'PBI', parent: '"[[Konto]]"', id: 'F-1' }),
+        sourceFile('Vault/Backlog/Ohne.md', { type: 'PBI', parent: '"[[Konto]]"' })
+      ],
+      earlier
+    )
+    expect(outcome(result, 'Vault/Features/Konto.md')).toBe('already-imported')
+    expect(outcome(result, 'Vault/Backlog/Verlängern.md')).toBe('already-imported')
+    // Dieselbe Kennung an einem Feature macht kein Ticket zu einem schon importierten.
+    expect(outcome(result, 'Vault/Backlog/Neu.md')).toBe('ticket')
+    expect(outcome(result, 'Vault/Backlog/Ohne.md')).toBe('ticket')
+    expect(
+      result.features.map(({ folder, existing, tickets }) => ({ folder, existing, n: tickets.map((t) => t.number) }))
+    ).toEqual([{ folder: 'konto', existing: true, n: ['02', '03'] }])
+  })
 })

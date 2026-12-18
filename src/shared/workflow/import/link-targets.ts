@@ -6,7 +6,7 @@
  */
 import { nameIndex } from './links'
 import type { LinkTarget, LinkTargets } from './rewrite-links'
-import type { ImportExisting, ImportPlan } from './plan-model'
+import type { ImportPlan, ImportedPlace } from './plan-model'
 import type { Sources } from './plan-sources'
 import { importedTicketFile } from './render'
 
@@ -18,8 +18,7 @@ export interface PlannedLinkTarget {
 }
 
 /** Wo ein schon importierter Eintrag liegt, soweit der Bestand es hergibt. */
-function earlierPlace(existing: ImportExisting, sourcePath: string): PlannedLinkTarget['place'] {
-  const place = existing.places?.[sourcePath]
+function earlierPlace(place: ImportedPlace | undefined): PlannedLinkTarget['place'] {
   if (!place) return undefined
   if (place.number === undefined) return { folder: place.folder, file: 'spec.md' }
   return place.file ? { folder: place.folder, file: `issues/${place.file}` } : undefined
@@ -30,14 +29,14 @@ function earlierPlace(existing: ImportExisting, sourcePath: string): PlannedLink
  * die neu entstehen oder schon importiert sind und deren Datei bekannt ist.
  * Epics sind keine Dateien; übersprungene und doppelte Namen haben kein Ziel.
  */
-export function planLinkTargets(sources: Sources, existing: ImportExisting): Map<string, PlannedLinkTarget> {
+export function planLinkTargets(sources: Sources): Map<string, PlannedLinkTarget> {
   const targets = new Map<string, PlannedLinkTarget>()
   for (const [key, same] of nameIndex(sources.entries)) {
     const [entry] = same
     const level = entry && sources.levelOf(entry)
     if (!entry || same.length !== 1 || (level !== 'feature' && level !== 'ticket')) continue
     const target: PlannedLinkTarget = { sourcePath: entry.path, title: sources.title(entry) }
-    const place = sources.imported(entry) ? earlierPlace(existing, entry.path) : undefined
+    const place = sources.imported(entry) ? earlierPlace(sources.place(entry)) : undefined
     if (sources.imported(entry) && !place) continue
     targets.set(key, place ? { ...target, place } : target)
   }

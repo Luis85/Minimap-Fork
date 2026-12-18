@@ -110,7 +110,7 @@ function planFeatures(sources: Sources, existing: ImportExisting, idOf: Readonly
   for (const entry of sources.ofLevel('feature', true)) {
     const title = sources.title(entry)
     if (sources.imported(entry)) {
-      const place = existing.places?.[entry.path]
+      const place = sources.place(entry)
       if (place?.number !== undefined || !place) continue
       const feature = earlier.get(place.folder) ?? existingFeature(place.folder, title)
       earlier.set(place.folder, feature)
@@ -161,7 +161,7 @@ export function planEntries(entries: readonly ImportEntry[], input: ImportPlanAr
   if (!checked.success) return { reason: 'invalid-mapping' }
   if (!entries.length) return { reason: 'no-files' }
   const { existing } = input
-  const sources = new Sources(entries, checked.output, new Set(existing.importedFrom.map(importPath)))
+  const sources = new Sources(entries, checked.output, existing)
   const { epics, idOf } = planEpics(sources, existing)
   const { features, earlier, featureOf, used } = planFeatures(sources, existing, idOf)
   const earlierRest = existing.withoutFeatureFolder
@@ -179,5 +179,5 @@ export function planEntries(entries: readonly ImportEntry[], input: ImportPlanAr
     path: entry.path,
     outcome: sources.outcome.get(entry) ?? 'skipped'
   }))
-  return { epics, features, counts: countOutcomes(outcomes), outcomes, links: planLinkTargets(sources, existing) }
+  return { epics, features, counts: countOutcomes(outcomes), outcomes, links: planLinkTargets(sources) }
 }

@@ -22,10 +22,19 @@ export interface ExistingBoard {
   epics: readonly Pick<WorkflowEpic, 'id' | 'title'>[]
 }
 
+/** Das Feld mit der Kennung der Quelldatei (`fields.sourceId`). */
+export const SOURCE_ID = 'source_id'
+
+/** Ein Feld der Frontmatter als Text, leer ohne. */
+function headField(markdown: string, key: string): string {
+  const value = frontmatterField(splitMarkdown(normalize(markdown)).frontmatter, key)
+  return typeof value === 'string' ? scalar(value).trim() : ''
+}
+
 /** Der Wert von `imported_from`, leer ohne. */
 export function importedFrom(markdown: string): string {
-  const value = frontmatterField(splitMarkdown(normalize(markdown)).frontmatter, IMPORTED_FROM)
-  return typeof value === 'string' ? importPath(scalar(value)) : ''
+  const value = headField(markdown, IMPORTED_FROM)
+  return value ? importPath(value) : ''
 }
 
 /**
@@ -35,17 +44,24 @@ export function importedFrom(markdown: string): string {
  */
 export function importExisting(board: ExistingBoard, withoutFeature: string): ImportExisting {
   const places: Record<string, ImportedPlace> = {}
+  const sourceIds = { feature: {} as Record<string, ImportedPlace>, ticket: {} as Record<string, ImportedPlace> }
   const lastNumbers: Record<string, number> = {}
   const foldersWithImports = new Set<string>()
   for (const { folder, text } of board.specs) {
     const path = importedFrom(text)
-    if (path) places[path] = { folder }
+    if (!path) continue
+    places[path] = { folder }
+    const id = headField(text, SOURCE_ID)
+    if (id) sourceIds.feature[id] = { folder }
   }
   for (const { feature, number, markdown, path: file } of board.tickets) {
     lastNumbers[feature] = Math.max(lastNumbers[feature] ?? 0, Number(number))
     const path = importedFrom(markdown)
     if (!path) continue
-    places[path] = { folder: feature, number, ...(file ? { file: file.split('/').at(-1) } : {}) }
+    const place = { folder: feature, number, ...(file ? { file: file.split('/').at(-1) } : {}) }
+    places[path] = place
+    const id = headField(markdown, SOURCE_ID)
+    if (id) sourceIds.ticket[id] = place
     foldersWithImports.add(feature)
   }
   const rest = board.specs.find(
@@ -57,6 +73,7 @@ export function importExisting(board: ExistingBoard, withoutFeature: string): Im
     epics: board.epics,
     importedFrom: Object.keys(places),
     places,
+    sourceIds,
     lastNumbers,
     withoutFeatureFolder: rest?.folder
   }
