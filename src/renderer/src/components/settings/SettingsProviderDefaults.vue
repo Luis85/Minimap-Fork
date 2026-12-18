@@ -19,7 +19,8 @@ import { useProviderAutosave } from '../../composables/use-provider-autosave'
 import { useProviderDraft } from '../../composables/use-provider-draft'
 import { providerName } from '../../sessions/session-identity'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import ProviderDisableQuestion from './ProviderDisableQuestion.vue'
+import ProviderInstallationRows from './ProviderInstallationRows.vue'
+import ProviderPolicyRows from './ProviderPolicyRows.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
@@ -33,23 +34,6 @@ const question = useDisableQuestion(entry, useProviderAutosave(entry))
 const label = (target: ProviderTarget): string =>
   `${providerName(target.instanceId, p.value)} · ${p.value[target.kind]}`
 const choices = computed(() => store.choices.filter((item) => draft.value?.direct || !sameTarget(item, targets.direct)))
-const instances = computed(() => [...new Set(store.choices.map((item) => item.instanceId))])
-
-function stateOf(id: ProviderTarget['instanceId']): string {
-  if (question.isWaiting(id)) return s.value.pending
-  return draft.value?.disabled.includes(id) ? p.value.inactive : p.value.active
-}
-
-/** An mit vorsichtigen Rechten, aus ohne Regeln. */
-function manage(): void {
-  if (!draft.value) return
-  draft.value.policy = draft.value.policy
-    ? null
-    : { trusted: false, autonomous: false, handoffs: false, readOnly: true }
-}
-const policyRows = ['trusted', 'readOnly', 'autonomous', 'handoffs'] as const
-const policyLabel = (key: (typeof policyRows)[number]): string =>
-  key === 'autonomous' ? p.value.automation : p.value[key]
 </script>
 
 <template>
@@ -84,42 +68,8 @@ const policyLabel = (key: (typeof policyRows)[number]): string =>
       </select>
     </SettingsRow>
 
-    <h2 class="with-action" data-setting="installations">
-      {{ p.installations }}<span class="scope">{{ s.allFolders }}</span>
-    </h2>
-    <template v-for="id in instances" :key="id">
-      <SettingsRow :label="providerName(id, p)" :setting="`instance-${id}`">
-        <span class="state">{{ stateOf(id) }}</span>
-        <input type="checkbox" :checked="!draft.disabled.includes(id)" @change="question.toggle(id)" />
-      </SettingsRow>
-      <ProviderDisableQuestion
-        v-if="question.asking.value === id"
-        :question="s.disableQuestion(providerName(id, p))"
-        :saving="saving"
-        @cancel="question.cancel"
-        @confirm="question.confirm"
-      />
-    </template>
-    <SettingsRow v-if="store.supportsDirect" :label="p.direct" setting="direct">
-      <input v-model="draft.direct" type="checkbox" />
-    </SettingsRow>
-    <ProviderDisableQuestion
-      v-if="confirming && !question.asking.value"
-      :question="p.confirmation"
-      :saving="saving"
-      @cancel="question.cancel"
-      @confirm="question.confirm"
-    />
-
-    <h2 class="with-action" data-setting="policy">{{ s.rules }}<span class="scope">{{ s.folderScope }}</span></h2>
-    <SettingsRow :label="p.managed" setting="managed">
-      <input type="checkbox" :checked="!!draft.policy" @change="manage" />
-    </SettingsRow>
-    <template v-if="draft.policy">
-      <SettingsRow v-for="key in policyRows" :key="key" :label="policyLabel(key)" :setting="`policy-${key}`">
-        <input v-model="draft.policy[key]" type="checkbox" />
-      </SettingsRow>
-    </template>
+    <ProviderInstallationRows v-model="draft" :question="question" :confirming="confirming" :saving="saving" />
+    <ProviderPolicyRows v-model="draft" />
   </template>
   <p v-else-if="!problem" role="status">{{ p.waiting }}</p>
   <p v-if="problem" class="provider-problem">

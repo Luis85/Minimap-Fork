@@ -51,7 +51,8 @@ export function useProviderDraft() {
   })
   /** Der Stand von `content`, der gespeichert ist. */
   const baseline = ref('')
-  const changed = computed(() => content.value !== baseline.value)
+  /** Ohne Entwurf gibt es nichts zu schreiben. */
+  const changed = computed(() => !!draft.value && content.value !== baseline.value)
   /** Kam während des Schreibens ein `save`, schreibt der Entwurf danach noch einmal. */
   let again = false
 
@@ -96,17 +97,7 @@ export function useProviderDraft() {
     baseline.value = sent
   }
 
-  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage. */
-  async function save(confirmed = false): Promise<void> {
-    if (!draft.value || !changed.value) return
-    if (saving.value) {
-      again = true
-      return
-    }
-    if (!confirmed && disables(draft.value, store.current)) {
-      confirming.value = true
-      return
-    }
+  async function attempt(confirmed: boolean): Promise<void> {
     saving.value = true
     problem.value = undefined
     try {
@@ -116,9 +107,22 @@ export function useProviderDraft() {
     } finally {
       saving.value = false
     }
+  }
+
+  /** Ob nach dem Schreiben noch einmal geschrieben wird: nur ohne Problem und ohne offene Rückfrage. */
+  function takeAgain(): boolean {
     const rerun = again && !problem.value && !confirming.value
     again = false
-    if (rerun) await save()
+    return rerun
+  }
+
+  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage. */
+  async function save(confirmed = false): Promise<void> {
+    if (!changed.value) return
+    if (saving.value) return void (again = true)
+    if (!confirmed && disables(draft.value!, store.current)) return void (confirming.value = true)
+    await attempt(confirmed)
+    if (takeAgain()) await save()
   }
 
   onMounted(load)

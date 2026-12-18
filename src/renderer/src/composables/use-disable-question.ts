@@ -42,3 +42,5 @@ export function useDisableQuestion(entry: ProviderDraft, saver: SaveSoon) {
 
   return { asking, toggle, isWaiting, cancel, confirm }
 }
+
+export type DisableQuestion = ReturnType<typeof useDisableQuestion>
