@@ -7,8 +7,11 @@ import {
   pendingCount,
   specimenMissing
 } from '../studio/design-system-tab'
+import { specimenRequest } from '../studio/design-system-start'
 import { studioRow } from '../studio/studio-rows'
+import { m } from '../composables/use-i18n'
 import { useBrowserTabsStore } from './browser-tabs'
+import { useNewSessionStore } from './new-session'
 import { useSessionsStore } from './sessions'
 import { useStudioStore } from './studio'
 import { useStudioDesignSystemsStore } from './studio-design-systems'
@@ -80,9 +83,20 @@ export const useStudioDesignSystemTabStore = defineStore('studio-design-system-t
     if (notes.inSidebar) notes.sidebarTab = 'prototypes'
   }
 
-  /** „Session starten …“ an „Musterseite fehlt“: der Dialog „Neue Session“ für die Datei des Designsystems. */
+  /**
+   * „Session starten …“ an „Musterseite fehlt“ (D21, D29): der Dialog „Neue
+   * Session“ mit dem Startauftrag des Designsystems; die Session gehört danach
+   * zu seiner Datei, kein neuer Ordner, keine neue Datei.
+   */
   function startSession(): void {
-    if (open.value) studio.newSessionFor(open.value.record.id)
+    const here = open.value
+    if (!here) return
+    useNewSessionStore().openDialog({
+      name: here.system.name ?? here.record.name,
+      prompt: specimenRequest(here.system, m().studio.designSystems.start),
+      prototype: here.record.id,
+      expectedSession: here.record.session ?? null
+    })
   }
 
   return {

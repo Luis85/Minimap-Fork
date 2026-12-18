@@ -249,7 +249,23 @@ describe('Musterseite fehlt (design-systems/07, D29)', () => {
     expect(store.missing(true)).toBe(true)
     expect(wrapper.find('h2').text()).toBe('Musterseite fehlt')
     await wrapper.find('[data-start-session]').trigger('click')
-    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { prototype: recordId } })
+    const folder = `.minimap/studio/design-systems/${portal}`
+    expect(useDialogsStore().open).toMatchObject({
+      kind: 'new-session',
+      preset: { name: 'Kundenportal', prototype: recordId, expectedSession: null }
+    })
+    const preset = (useDialogsStore().open as { preset: { prompt: string; createPrototype?: boolean } }).preset
+    expect(preset.prompt).toContain(`${folder}/preview.html aus ${folder}/DESIGN.md`)
+    expect(preset.prompt).toContain('nur mit --ds-*-Variablen')
+    expect(preset.createPrototype).toBeUndefined()
+  })
+
+  it('ohne DESIGN.md bittet der Startauftrag, sie zuerst zu schreiben (D21)', async () => {
+    const system = { hasPreview: false, invalid: 'missing-design' as const }
+    const { wrapper } = await mountTab(StudioSpecimenMissing, { system })
+    await wrapper.find('[data-start-session]').trigger('click')
+    const preset = (useDialogsStore().open as { preset: { prompt: string } }).preset
+    expect(preset.prompt).toContain(`zuerst .minimap/studio/design-systems/${portal}/DESIGN.md`)
   })
 
   it('mit Session kein Knopf; die Seite zeigt sich, sobald sie im Worktree lädt (S12)', async () => {

@@ -59,7 +59,11 @@ export const designSystems: DesignSystemsMessages = {
     prompt: (name, path, extra) =>
       `Create the design system “${name}”: ${path}/DESIGN.md in DESIGN.md format (tokens in the frontmatter: name, colors, typography, spacing, rounded, components; guidance as prose). Write ${path}/preview.html: colours, type scale, spacing and every component in components with its states, using only --ds-* variables. ${extra}`,
     deriveExtra: 'Derive everything from the project’s styles and components and name the sources in the guidance.',
-    describeExtra: 'Base it on the description below.'
+    describeExtra: 'Base it on the description below.',
+    specimenPrompt: (name, design, preview) =>
+      `Build the specimen page of the design system “${name}”: ${preview} from ${design}. It shows colours, type scale, spacing and every component in components with its states, using only --ds-* variables.`,
+    designFirstPrompt: (name, design, preview) =>
+      `For the design system “${name}”, first write ${design} in DESIGN.md format (tokens in the frontmatter: name, colors, typography, spacing, rounded, components; guidance as prose). Then build the specimen page ${preview}: colours, type scale, spacing and every component in components with its states, using only --ds-* variables.`
   },
   importDialog: { title: 'Import DESIGN.md', file: 'File', other: 'Other file …', submit: 'Import' },
   duplicateDialog: { title: 'Duplicate design system', submit: 'Duplicate', copy: (name) => `${name} (copy)` },

@@ -68,7 +68,13 @@ export const designSystems = {
     prompt: (name: string, path: string, extra: string) =>
       `Lege das Designsystem „${name}“ an: ${path}/DESIGN.md im DESIGN.md-Format (Tokens im Frontmatter: name, colors, typography, spacing, rounded, components; Leitlinien als Text). Schreibe ${path}/preview.html: Farben, Schriftskala, Abstände und jede Komponente aus components mit ihren Zuständen, nur mit --ds-*-Variablen. ${extra}`,
     deriveExtra: 'Leite alles aus den Stilen und Komponenten des Projekts ab und nenne die Quellen in den Leitlinien.',
-    describeExtra: 'Grundlage ist die Beschreibung unten.'
+    describeExtra: 'Grundlage ist die Beschreibung unten.',
+    /** „Session starten …“ an „Musterseite fehlt“ (D29): die DESIGN.md gibt es. */
+    specimenPrompt: (name: string, design: string, preview: string) =>
+      `Baue die Musterseite des Designsystems „${name}“: ${preview} aus ${design}. Sie zeigt Farben, Schriftskala, Abstände und jede Komponente aus components mit ihren Zuständen, nur mit --ds-*-Variablen.`,
+    /** Dasselbe, solange die DESIGN.md fehlt. */
+    designFirstPrompt: (name: string, design: string, preview: string) =>
+      `Schreibe für das Designsystem „${name}“ zuerst ${design} im DESIGN.md-Format (Tokens im Frontmatter: name, colors, typography, spacing, rounded, components; Leitlinien als Text). Baue dann die Musterseite ${preview}: Farben, Schriftskala, Abstände und jede Komponente aus components mit ihren Zuständen, nur mit --ds-*-Variablen.`
   },
   /** Die Dialoge ohne Session (design-systems/06, D8, D13, D29). */
   importDialog: { title: 'DESIGN.md importieren', file: 'Datei', other: 'Andere Datei …', submit: 'Importieren' },
