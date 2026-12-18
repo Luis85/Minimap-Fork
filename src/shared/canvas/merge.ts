@@ -2,6 +2,8 @@
  * Drei-Wege-Zusammenführung zweier Canvas-Stände pro `id`:
  * `base` (zuletzt gelesen), `mine` (eigene Änderungen), `theirs` (neu von der Platte).
  */
+import { isRecord } from '../util/as-object'
+import { BOARD_LISTS } from './minimap-extension'
 import type { CanvasDoc, CanvasEdge, CanvasNode } from './model'
 
 export interface MergeConflict {
@@ -127,7 +129,30 @@ export function mergeCanvas(
   const doc: CanvasDoc = { ...merged, nodes, edges }
   // metadata immer je Feld: löscht theirs es und ändert mine es, gewinnt die Änderung.
   const meta = mergeRecord(base.metadata, mine.metadata, theirs.metadata).value
-  if (meta) doc.metadata = meta
+  if (meta) doc.metadata = mergeExtension(meta, base.metadata, mine.metadata, theirs.metadata)
   else delete doc.metadata
   return { doc, conflicts }
+}
+
+type Meta = CanvasDoc['metadata']
+const extensionOf = (meta: Meta): Rec | undefined => (isRecord(meta?.['minimap']) ? meta['minimap'] : undefined)
+const withIds = (list: unknown): { id: string }[] =>
+  Array.isArray(list) ? list.filter((x): x is { id: string } => isRecord(x) && typeof x['id'] === 'string') : []
+
+/**
+ * `metadata.minimap` (whiteboard-canvas/03, Entscheidung 35): Haben beide Seiten die Erweiterung
+ * geändert, je Eintrag statt im Ganzen, und Listen wie `strokes` je Element über ihre `id`. So bleibt
+ * ein Strich, den die andere Seite inzwischen gezeichnet hat. Konflikte darin gewinnt still `theirs`.
+ */
+function mergeExtension(meta: NonNullable<Meta>, base: Meta, mine: Meta, theirs: Meta): NonNullable<Meta> {
+  const [b, m, t] = [extensionOf(base), extensionOf(mine), extensionOf(theirs)]
+  if (!m || !t || sameValue(m, b) || sameValue(t, b) || sameValue(m, t)) return meta
+  const merged = { ...mergeRecord<Rec>(b, m, t).value }
+  for (const key of BOARD_LISTS) {
+    if (!Array.isArray(m[key]) && !Array.isArray(t[key])) continue
+    const list = mergeList(withIds(b?.[key]), withIds(m[key]), withIds(t[key]), 'node', [])
+    if (list.length > 0) merged[key] = list
+    else delete merged[key]
+  }
+  return { ...meta, minimap: merged }
 }
