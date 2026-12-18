@@ -162,7 +162,7 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     expect(calls[1]).toMatchObject({ known: 5, changes: [edit('c')] })
   })
 
-    it('hängt am Schließen des Fensters: sichert vor der Antwort an den Hauptprozess', async () => {
+  it('hängt am Schließen des Fensters: sichert vor der Antwort an den Hauptprozess', async () => {
     const drafts = useWorkContextDraftsStore()
     const editing = useEditingStore()
     editing.follow()

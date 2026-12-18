@@ -82,7 +82,7 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     expect(shown.mock.calls.map(([notice]) => notice.text)).toEqual(['„Geheim“ wurde endgültig gelöscht.'])
   })
 
-    it('meldet nichts, wenn kein offener Entwurf zum gelöschten Stand gehört', () => {
+  it('meldet nichts, wenn kein offener Entwurf zum gelöschten Stand gehört', () => {
     useWorkContextsStore().contexts = [summary(gone, 'Geheim')]
     useWorkContextDeletionStore().follow()
     api.emit('workContextDeletion.deleted', { id: gone })
