@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StudioEntry } from '@src/shared/studio/model'
-import { sessionPresetFor, studioRow, suggestedSession } from '@src/renderer/src/studio/studio-rows'
+import { prototypeRows, sessionPresetFor, studioRow, suggestedSession } from '@src/renderer/src/studio/studio-rows'
 import { feature, session, ticket } from '../../../builders'
 import { sid } from '@tests/fakes/session-id'
 
@@ -45,9 +45,28 @@ describe('Zeilen des Reiters „Studio“ (design-studio/08, Q17)', () => {
     expect(url.source).toBe('http://localhost:5173/kunden')
   })
 
+  it('zeigt die Dateien der Designsysteme nicht unter den Prototypen (D9, D14); verknüpfte Prototypen bleiben', () => {
+    const ds = 'ds-01m9ka00000000000a'
+    const rows = prototypeRows(
+      [
+        entry({ id: 'pr-01m9k00000000000aa', designSystem: { id: ds, guidanceHash: null } }),
+        entry({
+          id: 'pr-01m9k00000000000ab',
+          name: 'Kundenportal',
+          source: { kind: 'file', path: `.minimap/studio/design-systems/${ds}/preview.html` },
+          prototypeKind: 'design-system',
+          designSystem: { id: ds, guidanceHash: null }
+        }),
+        { kind: 'newer', file: 'f', version: 'v', id: 'pr-x', name: 'Neu', schemaVersion: 3, openNotes: 0 }
+      ],
+      []
+    )
+    expect(rows.map(({ id }) => id)).toEqual(['pr-01m9k00000000000aa', 'pr-x'])
+  })
+
   it('zeigt eine neuere Fassung nur lesbar, mit dem Wort statt der Quelle', () => {
     const row = studioRow(
-      { kind: 'newer', file: 'f', version: 'v', id: 'pr-x', name: 'Neu', schemaVersion: 2, openNotes: 0 },
+      { kind: 'newer', file: 'f', version: 'v', id: 'pr-x', name: 'Neu', schemaVersion: 3, openNotes: 0 },
       []
     )
     expect(row).toMatchObject({ name: 'Neu', source: 'Mit neuerer Version gespeichert', readOnly: true })

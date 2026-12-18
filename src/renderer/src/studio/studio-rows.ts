@@ -7,6 +7,7 @@
 import type { SessionId } from '../../../shared/brands'
 import { sessionByAnyId, type Session, type SessionStatus } from '../../../shared/session'
 import { areaOfSource } from '../../../shared/studio/clickdummy'
+import { isDesignSystemRecord } from '../../../shared/studio/design-system-link'
 import type { StudioEntry } from '../../../shared/studio/model'
 import { sourceUrl, type PrototypeSource } from '../../../shared/studio/source'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
@@ -51,6 +52,17 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
     readOnly,
     hasSession: !!session
   }
+}
+
+/**
+ * Die Zeilen der Prototypen in der Liste des Reiters „Studio“. Die Dateien
+ * der Designsysteme (D9) stehen nicht darunter; sie zeigt ihr eigener
+ * Abschnitt (D14).
+ */
+export function prototypeRows(entries: readonly StudioEntry[], sessions: readonly Session[]): StudioRow[] {
+  return entries
+    .filter((entry) => entry.kind !== 'editable' || !isDesignSystemRecord(entry))
+    .map((entry) => studioRow(entry, sessions))
 }
 
 /** Name und Startauftrag einer neuen Session für einen Prototyp. */
