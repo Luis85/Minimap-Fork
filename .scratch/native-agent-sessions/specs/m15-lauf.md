@@ -30,3 +30,7 @@
 ## Stand
 
 Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits `native-agent-sessions/<NN>: …`.
+
+18.12.2026 · Nutzerentscheid: Nach grüner Gesamtprüfung (`npm run check`, `quality:change`, E2E) `feature/m15-arbeitsstaende` in den Branch von PR #100 bringen, `main` mergen (kein Rebase, kein Force-Push), pushen, Draft aufheben und CI grün bekommen. Nach `main` merged nur der Nutzer.
+
+18.12.2026 · Präzisierung des Nutzers: Den Draft erst aufheben, wenn das ganze Inkrement umgesetzt ist, also auch 76, 77, 39 und 73, die am Prüffluss aus PR #68 hängen. Reviewt wird das Inkrement als Ganzes.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 56: M15 · Versionen vergleichen und wiederherstellen
 
 **What to build:** Historie, benannte Meilensteine und selektive Wiederherstellung bereitstellen.
@@ -21,3 +25,5 @@ Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 6 (81acda016, 88ba69bc2, 0aae36246), Prüfung am Ende. Wiederherstellen läuft als normale Änderung mit Basis und Vorgangs-ID. In der Route ist es dem Nutzer vorbehalten. Klickweg und Neustart der App sind nur per E2E belegbar.

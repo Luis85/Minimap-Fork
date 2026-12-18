@@ -52,6 +52,7 @@ import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
 import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
+import { workContextVersions } from './work-context-versions'
 
 const inboxMessages = {
   inbox,
@@ -120,7 +121,8 @@ export const de = {
   workContexts,
   workContextConflicts,
   workContextStructure,
-  workContextLifecycle
+  workContextLifecycle,
+  workContextVersions
 }
 
 export type Messages = typeof de

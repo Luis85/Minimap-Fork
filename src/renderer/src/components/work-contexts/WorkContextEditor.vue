@@ -25,6 +25,7 @@ import WorkContextLifecycle from './WorkContextLifecycle.vue'
 import WorkContextLinks from './WorkContextLinks.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
+import WorkContextVersions from './WorkContextVersions.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -144,6 +145,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       <fieldset v-else class="plain" :disabled="locked">
         <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       </fieldset>
+      <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>

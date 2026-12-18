@@ -34,6 +34,7 @@ import {
 import { addSection, moveSection, setSection, structure } from './work-context-structure'
 import { bind, projects, relink } from './work-context-binding'
 import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
+import { compare, mark, milestones, restore } from './work-context-history'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -93,7 +94,11 @@ const handlers: Handlers = {
   unlink,
   'confirm-link': confirmLink,
   projects,
-  relink
+  relink,
+  milestones,
+  mark,
+  compare,
+  restore
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
