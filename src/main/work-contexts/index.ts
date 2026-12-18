@@ -6,3 +6,5 @@ export type { BoardFacts } from './events'
 export { createAgentTools } from './agent-tools'
 // Optionaler lokaler MCP-Zugang (69): ausdrücklich aktiviert, an eine Terminal-Session gebunden.
 export { createMcpAccess, type McpAccess } from './mcp-access'
+// Export der Austauschfassung (67): Dateien der Arbeitskopien über den Port `environmentFiles`.
+export type { ExchangeFiles } from './exchange'

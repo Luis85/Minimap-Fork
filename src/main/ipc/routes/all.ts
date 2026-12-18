@@ -74,10 +74,7 @@ import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
-import { routeWorkContexts, routeWorkContextMcp } from './work-contexts'
-import { routeWorkContextSources } from './work-context-sources'
-import { routeWorkContextDerivations } from './work-context-derivations'
-import { boardFeed, routeWorkContextEvents } from './work-context-events'
+import { routeWorkContextAreas } from './work-context-areas'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
@@ -382,11 +379,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
-      routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
-      routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
-      routeWorkContextDerivations(router, parts.workContexts, registry),
-      routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions, boardFeed(parts)),
-      routeWorkContextMcp(router, parts.workContextMcp, registry),
+      ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {

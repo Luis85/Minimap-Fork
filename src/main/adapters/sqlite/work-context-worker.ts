@@ -58,6 +58,8 @@ import {
   releaseDerivation
 } from './work-context-derivations'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
+import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
+import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -155,7 +157,13 @@ const handlers: Handlers = {
   'record-fact': recordFact,
   facts,
   'settle-held': settleHeld,
-  'answer-closing': answerClosing
+  'answer-closing': answerClosing,
+  'exchange-material': exchangeMaterial,
+  'begin-exchange': beginExchange,
+  'settle-exchange': settleExchange,
+  'deletion-scope': deletionScope,
+  'export-targets': exportTargets,
+  'delete-context': deleteContext
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
@@ -175,6 +183,8 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
         connection = opened.db
+        // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
+        connection.exec('PRAGMA secure_delete=ON')
       }
       return execute(connection, request)
     } catch (error) {

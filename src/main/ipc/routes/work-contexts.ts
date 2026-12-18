@@ -213,6 +213,3 @@ export function routeWorkContexts(
       )
   })
 }
-
-// Der optionale lokale MCP-Zugang (Ticket 69) meldet sich mit den übrigen Routen der Arbeitsstände an.
-export { routeWorkContextMcp } from './work-context-mcp'

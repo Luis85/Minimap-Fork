@@ -51,7 +51,15 @@ watch(
         {{ backLabel }}
       </button></template
     ><template #series="{ guide }">
-      <template v-if="series.current?.path === ticket.path">
+      <button
+        type="button"
+        class="series-resume"
+        v-if="series.current?.path === ticket.path && !series.running"
+        @click="series.resume()"
+      >
+        {{ t.workflow.reviewSeries.resume }}
+      </button>
+      <template v-else-if="series.current?.path === ticket.path">
         <span class="series-position">{{
           t.workflow.reviewSeries.position(series.outcomes.length + 1, series.count)
         }}</span>

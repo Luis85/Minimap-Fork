@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 77: M15 · Prüfserie, Prüfchat und Nacharbeit im Arbeitsstand fortführen
 
 **What to build:** Die bestehenden Abläufe für geführte Prüfung, Serien, Notizen und Einzelentscheidungen aus dem neuen Einstieg verwenden.
@@ -26,3 +30,5 @@ Welle 3 · [Abstimmung zu PR #68](../specs/m15-reviews.md) · [Prüfplan](../spe
 17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).
 
 18.12.2026 · Nicht mehr zurückgestellt: PR #68 ist in `main` (6b987b634), `main` ist in `feature/m15-arbeitsstaende` gemergt. Freigegeben im Lauf.
+
+18.12.2026 · Gebaut in Welle 9 (b00de45c7, 4cd1663eb, Merge 9c074abf5), Prüfung am Ende. Offen: Kontowechsel nirgends modelliert (Kriterium 3); native Chatseite von Kriterium 4 ohne Test. Geändertes Backlog-Verhalten aus #68: Pause/Fortsetzen der Führung setzt die Serie nicht mehr fort, „Serie schließen“ führt zum Aufrufer – in der Gesamtprüfung bewerten. Prüfchat-Threads nur je Ticketpfad, nicht je Projekt.

@@ -321,8 +321,10 @@ export function createMcpAccess(parts: McpAccessParts) {
     bindingOf,
     connect,
     /** Beim Beenden: Bindungen enden, ihre Freigaben werden widerrufen, solange der Bestand offen ist. */
-    async shutdown() {
-      await Promise.all([...bindings.values()].map((binding) => end(binding, 'ended')))
+    shutdown(): Promise<void> | void {
+      // Ohne offene Bindung hält der Zugang das Beenden nicht auf.
+      const open = [...bindings.values()].filter((binding) => !FINAL.includes(binding.state))
+      if (open.length) return Promise.all(open.map((binding) => end(binding, 'ended'))).then(() => undefined)
     },
     dispose() {
       void listening?.then((listener) => listener?.dispose())

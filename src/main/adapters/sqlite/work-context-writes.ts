@@ -85,6 +85,9 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
   return transaction(db, () => {
     const replay = known(db, request)
     if (replay) return replay
+    // Der Vorgang legte einen inzwischen endgültig gelöschten Stand an: keine Wiederanlage (72).
+    if (db.prepare('SELECT 1 FROM deleted_operations WHERE operationId=?').get(request.operationId))
+      return refuse('not-found')
     const { projectId, title, entries, at } = request
     if (!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)) return refuse('not-found')
     if (new Set(entries.map((entry) => entry.id)).size !== entries.length) return refuse('invalid')

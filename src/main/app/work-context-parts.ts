@@ -21,6 +21,8 @@ interface WorkContextSources {
   parts: Pick<AppParts, 'workContexts' | 'workContextMcp'>
   appFiles: AppFiles
   gitFiles: AppParts['gitFiles']
+  /** Die Dateien der Umgebungen, für den Export der Austauschfassung (Ticket 67). */
+  files: Parameters<typeof createWorkContexts>[3]
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
   sessions: Pick<Sessions, 'cwdInEnvironment'>
@@ -30,7 +32,9 @@ interface WorkContextSources {
 
 export function workContextParts(sources: WorkContextSources) {
   const { own, parts, appFiles, cli, sessions, nativeSessions, broadcast } = sources
-  const workContexts = own(createWorkContexts(parts.workContexts(appFiles.file), sources.gitFiles))
+  const workContexts = own(
+    createWorkContexts(parts.workContexts(appFiles.file), sources.gitFiles, Date.now, sources.files)
+  )
   async function terminalOf(environment: AbsolutePath, session: string) {
     const id = sessionIdFrom(session)
     if (!id || 'value' in nativeSessions.find(environment, id)) return undefined

@@ -58,11 +58,13 @@ import { workContextAssignments } from './work-context-assignments'
 import { workContextSessions } from './work-context-sessions'
 import { workContextReviews } from './work-context-reviews'
 import { workContextEvents } from './work-context-events'
+import { workContextDeletion } from './work-context-deletion'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
 import { workContextMcp } from './work-context-mcp'
 import { workContextDerivations } from './work-context-derivations'
 import { contextTransmitted } from './context-transmitted'
+import { workContextExchange } from './work-context-exchange'
 import { systemMonitor } from './system-monitor'
 
 const inboxMessages = {
@@ -144,6 +146,8 @@ export const de = {
   contextTransmitted,
   workContextEvents,
   workContextMcp,
+  workContextExchange,
+  workContextDeletion,
   systemMonitor
 }
 

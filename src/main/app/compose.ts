@@ -364,7 +364,18 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       tray,
       autopilot,
       // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
-      ...workContextParts({ own, parts, appFiles, gitFiles, platform, cli, sessions, nativeSessions, broadcast }),
+      ...workContextParts({
+        own,
+        parts,
+        appFiles,
+        gitFiles,
+        platform,
+        cli,
+        sessions,
+        nativeSessions,
+        broadcast,
+        files
+      }),
       systemMonitor: createSystemMonitor({
         metrics: parts.processMetrics,
         system: parts.systemProcesses,
