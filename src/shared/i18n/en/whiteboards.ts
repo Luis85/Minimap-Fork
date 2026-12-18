@@ -10,6 +10,8 @@ export const whiteboards: WhiteboardsMessages = {
   ungrouped: 'Ungrouped',
   search: 'Search whiteboards',
   noMatch: 'No matches',
+  sideSearch: 'Search whiteboards and groups',
+  hits: 'Results',
   /** Why a tile has no preview (whiteboards/03). */
   problem: {
     missing: 'File missing',

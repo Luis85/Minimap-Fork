@@ -1,53 +1,40 @@
 <script setup lang="ts">
 /**
- * Der Bereich Whiteboards der Seitenleiste (whiteboards/02, Spec Entscheidung 11; Clickdummy
- * `sidebar`): unter der Kopfzeile der Speicherbereich, darunter „Alle Whiteboards“ als Weg
- * zur Übersicht und der Abschnitt Gruppen mit dem Gruppenbaum und „Ohne Gruppe“ (whiteboards/04,
- * Entscheidungen 6, 13 und 14): Der Name wählt die Ansicht der Übersicht (whiteboards/03), nur
- * der Pfeil klappt einen Zweig; das Plus an „Gruppen“ legt eine Gruppe an, das Kontextmenü einer
- * Gruppe eine Untergruppe oder öffnet „Gruppe bearbeiten“ (Umbenennen, Verschieben, Auflösen).
- * Aus einem offenen Board führen die Einträge zurück, nachdem es geschrieben oder verworfen ist
- * (whiteboard-canvas/07). Zwischen beiden stehen die angehefteten Boards der Ansicht, die die
- * Übersicht zeigt, in derselben Reihenfolge wie dort (whiteboards/05); ein Eintrag öffnet sein
- * Board. Boards im Baum, Suche und Anlegen folgen in whiteboards/08.
+ * Der Bereich Whiteboards der Seitenleiste (whiteboards/02 und 08, Spec Entscheidungen 2, 11 und
+ * 13; Clickdummy `sidebar`): unter der Kopfzeile der Speicherbereich, bei offener Suche ihr Feld,
+ * darunter eine Liste mit „Alle Whiteboards“ und „Vorlagen“, „Angeheftet“ in fester Höhe und dem
+ * Gruppenbaum mit den Boards; Zeilen und Wege in `use-whiteboard-sidebar.ts`. Nur der Pfeil
+ * klappt einen Zweig, der Gruppenname wählt die Ansicht der Übersicht, der Boardname öffnet den
+ * Editor. Das Plus an „Gruppen“ legt eine Gruppe an, das Kontextmenü einer Gruppe eine
+ * Untergruppe oder öffnet „Gruppe bearbeiten“ (whiteboards/04). Aus einem offenen Board führen
+ * die Einträge erst weiter, nachdem es geschrieben oder verworfen ist (whiteboard-canvas/07).
  */
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { whiteboardGroupCommands } from '../../../../shared/whiteboard-group-commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
-import { useWhiteboardPriority } from '../../composables/use-whiteboard-priority'
-import type { SideListGroup } from '../../frame/sidebar-lists'
+import { useWhiteboardSidebar } from '../../composables/use-whiteboard-sidebar'
 import { toMenuItems } from '../../menus/menu-items'
-import { useViewStore } from '../../stores/view'
-import { useWhiteboardEditorStore } from '../../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
-import { useWhiteboardTemplatesStore } from '../../stores/whiteboard-templates'
-import { groupRows, viewOfKey } from '../../whiteboards/group-rows'
-import { shownView, type OverviewView } from '../../whiteboards/overview-filter'
+import { useWhiteboardSideSearchStore } from '../../stores/whiteboard-side-search'
+import { viewOfKey } from '../../whiteboards/group-rows'
 import SidebarPlaceList from '../frame/SidebarPlaceList.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import WhiteboardGroupDialog from './WhiteboardGroupDialog.vue'
 import WhiteboardScopeSwitch from './WhiteboardScopeSwitch.vue'
 
-/** Die Zeile der Vorlagen (whiteboard-vorlagen/01); keine Ansicht der Boards. */
-const TEMPLATES_KEY = 'templates'
-
 const t = useMessages()
-const view = useViewStore()
-const actions = useSidebarActions()
-
 const overview = useWhiteboardOverviewStore()
-const list = useTemplateRef('list')
-
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
-const editor = useWhiteboardEditorStore()
-const templates = useWhiteboardTemplatesStore()
+const search = useWhiteboardSideSearchStore()
+const list = useTemplateRef('list')
+const field = useTemplateRef('field')
+const root = useTemplateRef('root')
 
 /** Ohne die Übersicht lädt die Seitenleiste die Bibliothek selbst, damit der Gruppenbaum da ist. */
 watch(
@@ -58,95 +45,40 @@ watch(
   { immediate: true }
 )
 
-const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
-const priority = useWhiteboardPriority()
+const sidebar = useWhiteboardSidebar()
+const grouping = useWhiteboardGroups(sidebar.showView)
 
-/** Vorsilbe der Zeilen angehefteter Boards; dahinter die ID des Boards. */
-const PIN_KEY = 'pin:'
-
-/** Aktuell ist die Ansicht nur, solange die Übersicht und kein Board offen ist (Clickdummy `sidebar`). */
-const currentView = computed<OverviewView | undefined>(() =>
-  view.page === 'whiteboards' && !library.opened && !templates.shown
-    ? shownView(overview.view, current.value?.groups ?? [])
-    : undefined
+/** Öffnet die Lupe die Suche, geht der Fokus ins Feld. */
+watch(
+  () => search.open,
+  async (open) => {
+    if (!open) return
+    await nextTick()
+    field.value?.focus()
+  }
 )
 
-const groups = computed<SideListGroup[]>(() => {
-  const words = t.value.whiteboards
-  return [
-    {
-      key: 'library',
-      rows: [
-        { key: 'all', icon: 'cards', title: words.all, current: currentView.value === 'all' },
-        {
-          key: TEMPLATES_KEY,
-          icon: 'layers',
-          title: t.value.whiteboardTemplates.title,
-          current: view.page === 'whiteboards' && !library.opened && templates.shown
-        }
-      ]
-    },
-    {
-      key: 'pinned',
-      heading: words.priority.pinned,
-      empty: words.priority.noPins,
-      rows: priority.pinnedBoards.value.map((board) => ({
-        key: `${PIN_KEY}${board.id}`,
-        icon: 'canvas' as const,
-        title: board.name,
-        current: library.opened?.scope === scope.scope && library.opened.path === board.path
-      }))
-    },
-    {
-      key: 'groups',
-      heading: words.groups,
-      action: { label: words.grouping.newGroup },
-      rows: groupRows(
-        {
-          groups: current.value?.groups ?? [],
-          boards: current.value?.boards ?? [],
-          collapsed: overview.collapsed,
-          current: currentView.value
-        },
-        { ungrouped: words.ungrouped, ...words.grouping }
-      )
-    }
-  ]
-})
-
-async function show(next: OverviewView): Promise<void> {
-  if (!(await editor.leave())) return
-  library.close()
-  templates.hide()
-  overview.show(next)
-  await actions.whiteboards()
+/** Escape schließt die Suche, der Fokus geht zurück an die Lupe der Kopfzeile. */
+function closeSearch(): void {
+  search.close()
+  root.value?.closest('.area-panel')?.querySelector<HTMLElement>('[data-action="search"]')?.focus()
 }
 
-/** Öffnet ein angeheftetes Board im Editor; die Ansicht der Übersicht bleibt. */
-async function openBoard(id: string): Promise<void> {
-  const board = priority.pinnedBoards.value.find((pinned) => pinned.id === id)
-  if (!board) return
-  const already = library.opened?.scope === scope.scope && library.opened.path === board.path
-  if (!already && !(await editor.leave())) return
-  overview.remember(board.id)
-  library.open({ scope: scope.scope, path: board.path, name: board.name })
-  await actions.whiteboards()
-}
-
-async function open(key: string): Promise<void> {
-  if (key === TEMPLATES_KEY) {
-    if (!(await editor.leave())) return
-    library.close()
-    templates.show()
-    await actions.whiteboards()
-    return
+/** Enter öffnet den ersten Treffer, ↓ geht in die Liste. */
+function onSearchKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeSearch()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    const first = sidebar.groups.value[0]?.rows[0]
+    if (first && search.query.trim()) void sidebar.open(first.key)
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    list.value?.focusList()
   }
-  if (key.startsWith(PIN_KEY)) return openBoard(key.slice(PIN_KEY.length))
-  const next = viewOfKey(key)
-  if (next !== undefined) await show(next)
 }
-
-const grouping = useWhiteboardGroups(show)
 
 interface Menu {
   id: string
@@ -157,7 +89,7 @@ interface Menu {
 }
 const menu = shallowRef<Menu>()
 
-/** Nur eine Gruppe hat ein Menü; „Alle Whiteboards“ und „Ohne Gruppe“ nicht. */
+/** Nur eine Gruppe hat ein Menü; „Alle Whiteboards“, „Ohne Gruppe“ und Boards nicht. */
 function showMenu(key: string, opener: HTMLElement): void {
   const id = viewOfKey(key)
   const group = id === undefined ? undefined : grouping.tree.value.group(id)
@@ -181,25 +113,37 @@ const menuItems = computed(() => {
   })
 })
 
+/** Der Pfeil einer Gruppe oder von „Ohne Gruppe“. */
 function toggle(key: string): void {
   const id = viewOfKey(key)
-  if (id !== undefined) overview.toggle(id)
+  if (id !== undefined && id !== 'all') overview.toggle(id)
 }
 
 defineExpose({ focusList: () => list.value?.focusList() })
 </script>
 
 <template>
-  <div class="scope">
+  <div ref="root" class="scope">
     <WhiteboardScopeSwitch />
+  </div>
+  <div v-if="search.open" class="side-search">
+    <input
+      ref="field"
+      v-model="search.query"
+      type="search"
+      autocomplete="off"
+      :aria-label="t.whiteboards.sideSearch"
+      :placeholder="t.whiteboards.sideSearch"
+      @keydown="onSearchKey"
+    />
   </div>
   <div class="contents">
     <SidebarPlaceList
       ref="list"
-      :groups="groups"
+      :groups="sidebar.groups.value"
       :label="t.whiteboards.title"
-      :empty="t.whiteboards.empty"
-      @open="(key) => void open(key)"
+      :empty="sidebar.empty.value"
+      @open="(key) => void sidebar.open(key)"
       @toggle="toggle"
       @menu="showMenu"
       @action="() => grouping.askCreate()"
@@ -226,13 +170,20 @@ defineExpose({ focusList: () => list.value?.focusList() })
 </template>
 
 <style scoped>
-.scope {
+.scope,
+.side-search {
   padding: 0 16px 8px;
 }
 
+.side-search input {
+  width: 100%;
+}
+
+/* Nur der Baum rollt; Kopfzeile, Speicherbereich und Suche bleiben stehen. */
 .contents {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
-  overflow: auto;
 }
 </style>

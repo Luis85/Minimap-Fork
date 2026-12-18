@@ -13,10 +13,19 @@
  */
 import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
-import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
+import {
+  headingActionAttrs,
+  headingLink,
+  headingLinkAttrs,
+  searchToggle,
+  type HeadingAction,
+  type HeadingArea
+} from '../../frame/sidebar-heading'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
+import { useWhiteboardNavigation } from '../../composables/use-whiteboard-navigation'
+import { useWhiteboardSideSearchStore } from '../../stores/whiteboard-side-search'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
@@ -40,6 +49,8 @@ const mainView = useViewStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const newWhiteboard = useNewWhiteboard()
+const boards = useWhiteboardNavigation()
+const boardSearch = useWhiteboardSideSearchStore()
 const switcher = useWorkspaceSwitcherStore()
 const library = useWorkspaceLibraryStore()
 
@@ -55,21 +66,6 @@ const activeWorkspace = computed(() => {
   if (props.area !== 'workspace') return undefined
   return library.activeName ?? t.value.workspace.current
 })
-
-/** Eine Aktion rechts in der Kopfzeile, als `icon-button square`. */
-interface HeadingAction {
-  key: 'plus' | 'collapse'
-  icon: 'plus' | 'collapseAll'
-  label: string
-  title?: string
-  run(opener: HTMLElement): void
-  /** Öffnet ein Menü oder den Umschalter der Workspaces. */
-  popup?: 'menu' | 'dialog'
-  /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
-  switcher?: true
-  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
-  disabled?: boolean
-}
 
 /** „Filtern“ in Sessions: Knopf mit eigenem Menü (`SessionFilterMenu.vue`, app-rahmen/72). */
 type HeadingSlot = HeadingAction | { key: 'filter' }
@@ -112,8 +108,11 @@ const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
   features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
   inbox: () => [],
   workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
-  // „Neues Whiteboard …“ (whiteboard-canvas/02); die Suche kommt mit whiteboards/08.
-  whiteboards: () => [plus(t.value.whiteboardCreate.openMore, () => void newWhiteboard(), { popup: 'dialog' })],
+  // Suche über Boards und Gruppen (whiteboards/08), „Neues Whiteboard …“ (whiteboard-canvas/02).
+  whiteboards: () => [
+    searchToggle(t.value.whiteboards.sideSearch, boardSearch.open, boardSearch.toggle),
+    plus(t.value.whiteboardCreate.openMore, () => void newWhiteboard(), { popup: 'dialog' })
+  ],
   explorer: () => [collapse()],
   // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
   worktrees: () => [],
@@ -132,7 +131,8 @@ const link = computed(() => {
     kind: view.kind,
     epic: mainView.epic,
     ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
-    sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session')
+    sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session'),
+    whiteboardItem: boards.item.value
   })
 })
 
@@ -153,7 +153,7 @@ const popupAttrs = (action: HeadingAction) =>
 async function openOverview(): Promise<void> {
   if (link.value?.current) return
   drawer.close({ focusWorkspace: true })
-  await actions.overview(props.area as OverviewArea)
+  await (props.area === 'whiteboards' ? boards.showView('all') : actions.overview(props.area as OverviewArea))
 }
 </script>
 
@@ -193,6 +193,7 @@ async function openOverview(): Promise<void> {
         :aria-label="action.label"
         :title="action.title ?? action.label"
         :disabled="action.disabled"
+        :aria-pressed="action.pressed"
         v-bind="popupAttrs(action)"
         @click="action.run($event.currentTarget as HTMLElement)"
       >

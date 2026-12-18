@@ -82,6 +82,7 @@ describe('Gruppenbaum in der Seitenleiste', () => {
     const { wrapper } = mount(WhiteboardsPanel)
     await flushPromises()
 
+    // Die Boards stehen unter ihrer Gruppe (whiteboards/08).
     expect(keys(wrapper)).toEqual([
       'all',
       'templates',
@@ -89,7 +90,9 @@ describe('Gruppenbaum in der Seitenleiste', () => {
       'group:g-produkt',
       'group:g-konzept',
       'group:g-recherche',
-      'ungrouped'
+      'board:plan',
+      'ungrouped',
+      'board:frei'
     ])
     const counts = wrapper.findAll('li[data-key] .meta').map((meta) => meta.text())
     expect(counts).toEqual(['0', '0', '1', '0', '1'])

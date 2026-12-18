@@ -61,4 +61,10 @@ describe('Whiteboards im Ribbon (whiteboards/02)', () => {
     expect(headingLink('whiteboards', at('whiteboards'))).toEqual({ current: true, back: false })
     expect(headingLink('whiteboards', at('grid'))).toEqual({ current: false, back: false })
   })
+
+  it('aus Editor, Gruppe oder Vorlagen führt der Name zurück zu „Alle Whiteboards“ (whiteboards/08)', () => {
+    const inside = { ...at('whiteboards'), whiteboardItem: true }
+    expect(headingLink('whiteboards', inside)).toEqual({ current: false, back: true })
+    expect(headingLink('whiteboards', { ...at('grid'), whiteboardItem: true })).toEqual({ current: false, back: false })
+  })
 })
