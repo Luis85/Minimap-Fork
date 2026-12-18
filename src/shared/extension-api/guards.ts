@@ -14,6 +14,7 @@
  * Einstellungen je Ordner (`.minimap/extension-settings/`, Q18). Der Vergleich ignoriert Groß- und Kleinschreibung,
  * weil macOS und Windows es auch tun.
  */
+
 import * as v from 'valibot'
 
 /** Ordnernamen, unter denen nichts geschrieben wird, in jeder Tiefe. */
