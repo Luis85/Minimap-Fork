@@ -25,8 +25,9 @@ function kindOf(field: JsonSchema | boolean | undefined): string {
 
 function fieldsOf(payload: JsonSchema | boolean | undefined): string {
   if (typeof payload !== 'object') return ''
+  const required = new Set(payload.required ?? [])
   return Object.entries(payload.properties ?? {})
-    .map(([name, field]) => `\`${name}\`: ${kindOf(field)}`)
+    .map(([name, field]) => `\`${name}\`: ${kindOf(field)}${required.has(name) ? '' : ' (kann fehlen)'}`)
     .join('<br>')
 }
 

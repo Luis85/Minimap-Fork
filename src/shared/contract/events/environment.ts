@@ -2,6 +2,6 @@
 import { coreEvent, environment } from './define'
 
 export const environmentEvents = [
-  coreEvent('environment.opened', 'Ein Fenster zeigt jetzt diese Umgebung.', { environment }),
-  coreEvent('environment.closed', 'Das Fenster der Umgebung ist geschlossen.', { environment })
+  coreEvent('environment.opened', 'A window now shows this environment.', { environment }),
+  coreEvent('environment.closed', 'The window of the environment is closed.', { environment })
 ] as const

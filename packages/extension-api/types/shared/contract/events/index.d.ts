@@ -20,6 +20,9 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
     to: string & v.Brand<"ColumnId">;
+}>, CoreEventEntry<"ticket.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
 }>, CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"environment.closed", {
@@ -31,6 +34,14 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
 }>, CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     folder: string & v.Brand<"EntryPath">;
+}>, CoreEventEntry<"extension.enabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+}>, CoreEventEntry<"extension.disabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */

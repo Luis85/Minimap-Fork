@@ -25,13 +25,23 @@ import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
 const ORIGINS: Record<CoreEventName, string> = {
   'session.status-changed': 'src/main/sessions/activity.ts',
   'session.ended': 'src/main/sessions/activity.ts',
-  'ticket.created': 'src/main/workflow/write-ticket.ts',
-  'ticket.moved': 'src/main/workflow/write-ticket.ts',
+  'ticket.created': 'src/main/workflow/ticket-events.ts',
+  'ticket.moved': 'src/main/workflow/ticket-events.ts',
+  'ticket.changed': 'src/main/workflow/ticket-events.ts',
   'environment.opened': 'src/main/windows/windows.ts',
   'environment.closed': 'src/main/windows/windows.ts',
   'terminal.ended': 'src/main/terminal/terminals.ts',
-  'files.changed': 'src/main/explorer/watch.ts'
+  'files.changed': 'src/main/environment/environment-watch.ts',
+  'extension.enabled': 'src/main/ipc/plugins/extension-switch-events.ts',
+  'extension.disabled': 'src/main/ipc/plugins/extension-switch-events.ts'
 }
+
+/**
+ * Ein Satz des Katalogs ist englisch (erweiterungen/20), wie die Beschreibungen der MCP-Werkzeuge: nur druckbare
+ * ASCII-Zeichen, ein Punkt am Ende, keine häufigen deutschen Wörter.
+ */
+const GERMAN = /\b(der|die|das|ein|eine|ist|hat|nicht|und|oder|jetzt|mehr|einem|einer)\b/i
+const englishSentence = (text: string): boolean => /^[A-Z][\x20-\x7e]+\.$/.test(text) && !GERMAN.test(text)
 
 /** Was hochfrequent wäre (Q34): Ausgabe, Eingabe, Tasten, Fortschritt. */
 const FREQUENT = /(data|output|input|key|keys|typed|progress|scroll|resize)$/
@@ -83,13 +93,14 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
     expect(name).toMatch(CORE_EVENT_NAME)
     expect(name.split('.')[1]).not.toMatch(FREQUENT)
     expect(entry.summary.length).toBeGreaterThan(10)
+    expect(englishSentence(entry.summary), entry.summary).toBe(true)
     expect(violations(entry.payload as unknown as Inspectable)).toEqual([])
     const envelope = (entry.value as unknown as { pipe: Inspectable[] }).pipe[0]!
     expect(Object.keys(envelope.entries ?? {})).toEqual(['name', 'id', 'at', 'payload'])
   })
 
   it('die Regel erkennt freien Text, Zahlen und Inhalte', () => {
-    const probe = coreEvent('probe.done', 'Eine Probe ist fertig.', {
+    const probe = coreEvent('probe.done', 'A probe is done.', {
       text: v.string(),
       count: v.number(),
       nested: v.object({ list: v.array(v.unknown()) })
@@ -99,6 +110,13 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
       'payload.count: number',
       'payload.nested.list[]: unknown'
     ])
+  })
+
+  it('die Regel der Sprache erkennt deutsche Sätze', () => {
+    expect(englishSentence('A running session has a different status.')).toBe(true)
+    expect(englishSentence('Eine laufende Session hat einen anderen Status.')).toBe(false)
+    expect(englishSentence('Ein Ordner wurde geändert.')).toBe(false)
+    expect(englishSentence('no capital letter.')).toBe(false)
   })
 
   it('Terminal-Ausgabe und Tasten stehen nicht im Katalog (Q34)', () => {
@@ -118,7 +136,7 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
 
   it('die Einträge des Katalogs nimmt im Hauptprozess nur der Sink', () => {
     const catalog =
-      /\b(coreEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents)\b/
+      /\b(coreEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents)\b/
     const users = mainFiles.filter(({ path, text }) => path !== SINK && catalog.test(text)).map(({ path }) => path)
     expect(users).toEqual([])
   })

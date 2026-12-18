@@ -36,7 +36,8 @@ export declare const CORE_EVENT_NAME: RegExp;
 export declare const eventTime: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.SafeIntegerAction<number, undefined>, v.MinValueAction<number, 0, undefined>]>;
 /**
  * Ein Ereignis des Kerns. Der Kanal ist sein Name; alle Arten von Verbindungen
- * dürfen es abonnieren (Q30). `summary` ist ein deutscher Satz im Perfekt.
+ * dürfen es abonnieren (Q30). `summary` ist ein englischer Satz (erweiterungen/20): Er steht im Manifest, in `list_events`
+ * und im Katalog der Doku, wie die Beschreibungen der MCP-Werkzeuge.
  */
 export declare function coreEvent<const Name extends string, const Entries extends v.ObjectEntries>(name: Name, summary: string, entries: Entries): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>>;
 /** Die Umgebung, in der es geschah: ihr Ordner, wie der Kern ihn beim Öffnen auflöste. */

@@ -225,22 +225,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/contract/manifest.ts',
     text: 'Manifest für',
     why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
-  },
-  // Der Satz eines Ereignisses des Kerns steht im Manifest und daraus im Katalog der Doku und in `list_events` für
-  // `claude` (erweiterungen/14, 17); `summary` ist ein deutscher Satz (`coreEvent`), kein Text der Oberfläche.
-  ...[
-    'Das Fenster der Umgebung ist geschlossen.',
-    'In einem Ordner, den ein Fenster zeigt',
-    'Eine laufende Session hat einen anderen Status.',
-    'Eine Session läuft nicht mehr',
-    'Der Prozess eines Terminals ist zu Ende.',
-    'Die App hat ein Ticket angelegt.',
-    'Die App hat ein Ticket geändert'
-  ].map((text) => ({
-    file: '**/contract/events/*.ts',
-    text,
-    why: 'Satz des Ereigniskatalogs (Doku und MCP-Werkzeug `list_events`), nicht der Oberfläche'
-  }))
+  }
 ]
 
 function files(directory: string): string[] {

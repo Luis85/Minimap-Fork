@@ -14,20 +14,23 @@ Ein neues Ereignis: [Rezept](howto/anfrage-oder-ereignis.md#ereignis-des-katalog
 
 ## Katalog
 
-Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/shared/contract/event-catalog-doc.test.ts`.
+Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkzeuge (erweiterungen/20): Derselbe Satz steht im Manifest, in `list_events` und hier. Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/shared/contract/event-catalog-doc.test.ts`.
 
 <!-- Katalog: erzeugt aus dem Manifest, nicht von Hand ändern -->
 
 | Ereignis | Was geschah | Nutzlast | Verbindungen |
 | --- | --- | --- | --- |
-| `session.status-changed` | Eine laufende Session hat einen anderen Status. | `sessionId`: Kennung<br>`status`: `needs-you`, `free`, `running` | window, extension-host, local |
-| `session.ended` | Eine Session läuft nicht mehr: Claude Code listet sie nicht mehr. | `sessionId`: Kennung | window, extension-host, local |
-| `ticket.created` | Die App hat ein Ticket angelegt. | `environment`: Kennung<br>`ticket`: Kennung | window, extension-host, local |
-| `ticket.moved` | Die App hat ein Ticket geändert, und es steht jetzt in einer anderen Spalte. | `environment`: Kennung<br>`ticket`: Kennung<br>`from`: Kennung (`^[a-z0-9][a-z0-9_-]{0,39}$`)<br>`to`: Kennung (`^[a-z0-9][a-z0-9_-]{0,39}$`) | window, extension-host, local |
-| `environment.opened` | Ein Fenster zeigt jetzt diese Umgebung. | `environment`: Kennung | window, extension-host, local |
-| `environment.closed` | Das Fenster der Umgebung ist geschlossen. | `environment`: Kennung | window, extension-host, local |
-| `terminal.ended` | Der Prozess eines Terminals ist zu Ende. | `terminalId`: Kennung<br>`kind`: `attach`, `start`, `direct`, `shell`<br>`end`: `exited`, `killed`, `open-failed`, `start-timeout`, `host-lost` | window, extension-host, local |
-| `files.changed` | In einem Ordner, den ein Fenster zeigt, hat sich der Inhalt geändert. | `environment`: Kennung<br>`folder`: Kennung | window, extension-host, local |
+| `session.status-changed` | A running session has a different status. | `sessionId`: Kennung<br>`status`: `needs-you`, `free`, `running` | window, extension-host, local |
+| `session.ended` | A session no longer runs: Claude Code no longer lists it. | `sessionId`: Kennung | window, extension-host, local |
+| `ticket.created` | A ticket file appeared on the board, written by the app or by anyone else. | `environment`: Kennung<br>`ticket`: Kennung | window, extension-host, local |
+| `ticket.moved` | A ticket changed and now stands in a different board column. | `environment`: Kennung<br>`ticket`: Kennung<br>`from`: Kennung (`^[a-z0-9][a-z0-9_-]{0,39}$`)<br>`to`: Kennung (`^[a-z0-9][a-z0-9_-]{0,39}$`) | window, extension-host, local |
+| `ticket.changed` | A ticket file changed and the ticket stays in its column. | `environment`: Kennung<br>`ticket`: Kennung | window, extension-host, local |
+| `environment.opened` | A window now shows this environment. | `environment`: Kennung | window, extension-host, local |
+| `environment.closed` | The window of the environment is closed. | `environment`: Kennung | window, extension-host, local |
+| `terminal.ended` | The process of a terminal has ended. | `terminalId`: Kennung<br>`kind`: `attach`, `start`, `direct`, `shell`<br>`end`: `exited`, `killed`, `open-failed`, `start-timeout`, `host-lost` | window, extension-host, local |
+| `files.changed` | Content changed in a folder of an open environment; an empty folder means: read everything again. | `environment`: Kennung<br>`folder`: Kennung | window, extension-host, local |
+| `extension.enabled` | An extension was switched on in the list of extensions. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user` | window, extension-host, local |
+| `extension.disabled` | An extension is off: switched off in the list, or disabled after failures. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user`<br>`reason`: `switched-off`, `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`<br>`environment`: Kennung (kann fehlen) | window, extension-host, local |
 
 <!-- Ende des Katalogs -->
 
@@ -37,14 +40,17 @@ Jedes Ereignis entsteht an genau einer Stelle im Kern, über den Port `EventSink
 
 | Ereignis | Stelle im Kern | Wann |
 | --- | --- | --- |
-| `session.status-changed` | `src/main/sessions/activity.ts` (`report`) | Eine Abfrage von `claude agents` nennt einen anderen Status als die vorige. Nicht bei der ersten Abfrage und nicht nach einer Pause. |
+| `session.status-changed` | `src/main/sessions/activity.ts` (`report`) | Eine Abfrage von `claude agents` nennt einen anderen Status als die vorige. Nicht bei der ersten Abfrage und nicht nach einer Pause. Die Abfrage beginnt mit dem ersten Fenster einer Umgebung (`sessions.watchStatus`), nicht erst, wenn ein Fenster nach Sessions fragt, und ruht nur ohne offenes Fenster. |
 | `session.ended` | `src/main/sessions/activity.ts` (`report`) | Eine gelistete Session fehlt in der nächsten Abfrage. |
-| `ticket.created` | `src/main/workflow/write-ticket.ts` (`createTicket`) | Die App hat ein Ticket angelegt („Neues Ticket“). Tickets, die Agenten oder andere Programme schreiben, meldet nur `files.changed`. |
-| `ticket.moved` | `src/main/workflow/write-ticket.ts` (`writeTicket`) | Die App hat ein Ticket geschrieben, und seine Spalte (`columnOf`) ist danach eine andere. |
+| `ticket.created` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Ein neuer Stand des Boards einer offenen Umgebung (`board.watch.onSnapshot`) nennt einen Pfad, den der vorige nicht nannte. Gleich, wer schrieb: die App („Neues Ticket“, „Erstes Konzept“), ein Agent oder ein Editor. Nicht beim ersten Stand, nach einem neuen Basisordner oder bei einem unlesbaren Stand. |
+| `ticket.moved` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad steht danach in einer anderen Spalte (`columnOf`, beide Stände mit der aktuellen Konfiguration). |
+| `ticket.changed` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash): Status ohne Spaltenwechsel, Kriterien, Kommentare. Einzelheiten liest man über die API. |
 | `environment.opened` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Ein neues Fenster zeigt die Umgebung; nicht, wenn es nur nach vorn kommt. |
 | `environment.closed` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Das Fenster der Umgebung ist geschlossen. |
 | `terminal.ended` | `src/main/terminal/terminals.ts` (`dispatch`) | Der Prozess einer PTY jeder Art ist zu Ende (Ereignis `exit` des Lebenszyklus). |
-| `files.changed` | `src/main/explorer/watch.ts` (`createExplorerWatch`) | Der Inhalt eines Ordners, den ein Fenster im Explorer zeigt, hat sich geändert, gebündelt wie der Wächter. Nicht der erste Stand. |
+| `files.changed` | `src/main/environment/environment-watch.ts` (`createEnvironmentWatch`) | Im Ordner einer offenen Umgebung hat sich etwas geändert, bis zur Tiefe 7 (`ENVIRONMENT_DEPTH`), ohne `.git`, `node_modules`, `.claude` und `.minimap`. Gebündelt: Die erste Meldung startet 250 ms Sammelzeit, dann ein Ereignis je Ordner. Mehr als 20 Ordner (`FOLDERS_PER_BATCH`) oder ein Rescan des Wächters ergeben eines mit `folder: ''`: Es kann sich überall etwas geändert haben, alles neu lesen. Der Wächter endet mit dem letzten Fenster der Umgebung. |
+| `extension.enabled` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID fiel aus der Einstellung `disabledPlugins` (der Schalter in der Liste der Erweiterungen). Nicht beim Start. |
+| `extension.disabled` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID kam in `disabledPlugins` (`reason: 'switched-off'`, ohne `environment`: gilt überall), oder die Aufsicht des Erweiterungs-Hosts schaltete eine Instanz nach Fehlschlägen ab (`crashed`, `load-failed`, `too-slow`; mit `environment`, wenn die Instanz aus dem Ordner einer Umgebung stammt). |
 
 ## Eigene Ereignisse der Erweiterungen
 

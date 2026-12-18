@@ -7,11 +7,11 @@ import { coreEvent } from './define'
 export const LIVE_STATUSES = ['needs-you', 'free', 'running'] as const
 
 export const sessionEvents = [
-  coreEvent('session.status-changed', 'Eine laufende Session hat einen anderen Status.', {
+  coreEvent('session.status-changed', 'A running session has a different status.', {
     sessionId: sessionIdSchema,
     status: v.picklist(LIVE_STATUSES)
   }),
-  coreEvent('session.ended', 'Eine Session läuft nicht mehr: Claude Code listet sie nicht mehr.', {
+  coreEvent('session.ended', 'A session no longer runs: Claude Code no longer lists it.', {
     sessionId: sessionIdSchema
   })
 ] as const

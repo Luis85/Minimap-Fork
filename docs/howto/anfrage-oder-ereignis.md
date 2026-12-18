@@ -30,7 +30,7 @@ Gezählt: 3 Dateien (Vertrag, Sender, Verbraucher), auch je Session. Vor archite
 
 Ein Ereignis, das Fenster, Erweiterungen und später die CLI abonnieren (erweiterungen/14, ADR 0027), kein Ereignis nur für die eigene Fläche eines Fensters. Name `<bereich>.<was-geschah>` im Perfekt, Nutzlast nur Kennungen, Marken und Picklisten.
 
-1. Eintrag `coreEvent('bereich.was-geschah', 'Satz, was geschah.', { feld: schema })` in der Datei des Bereichs unter `src/shared/contract/events/` (neuer Bereich: neue Datei, in `coreEvents` in `events/index.ts` eintragen). Text nur als Marke (`v.brand`), keine Zahl, kein Inhalt.
+1. Eintrag `coreEvent('bereich.was-geschah', 'An English sentence on what happened.', { feld: schema })` in der Datei des Bereichs unter `src/shared/contract/events/` (neuer Bereich: neue Datei, in `coreEvents` in `events/index.ts` eintragen). Der Satz ist englisch (erweiterungen/20, Lint-Test `ereignisse-des-kerns`), wie die Beschreibungen der MCP-Werkzeuge. Text nur als Marke (`v.brand`), keine Zahl, kein Inhalt.
 2. Eine Stelle im Kern, dort, wo der Zustand wechselt: Das Teil bekommt `events?: Pick<EventSink, 'publish'> | undefined` aus dem Zusammenbau (`createEvents` in `src/main/app/compose.ts`) und ruft `events?.publish('bereich.was-geschah', nutzlast)`. Nie `publish` oder `broadcast` mit dem Eintrag.
 3. Die Stelle in `ORIGINS` in `tests/lint/ereignisse-des-kerns.test.ts` und in der Tabelle in `docs/ereignisse.md`; den Katalog dort neu schreiben (`MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/main/ipc/event-catalog-doc.test.ts`); einen Eintrag in `docs/breaking-changes.md`.
 4. Hören: `api.events.on('bereich.was-geschah', (event) => …)` im Store; `event.payload` hat den Typ aus dem Schema.
