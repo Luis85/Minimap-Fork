@@ -24,7 +24,7 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const own = { scope: { own: vi.fn() } }
+  const own = { scope: { own: vi.fn(<T>(resource: T) => resource) } }
   const provided = canvasMain.provides!(parts, {} as never, own.scope as never)
   const route = routeHarness((router) => canvasMain.routes(router, parts, { provided, used: {} as never }))
   return { files, route }

@@ -202,7 +202,7 @@ export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchPa
   ): void {
     const part = canvases.of(scopeOf(contents), () => new CanvasesOfWindow())
     part.stop(slot)
-    if (entry === undefined) return
+    if (entry === undefined || !canvases.alive) return
     part.slots.set(slot, {
       path: entry,
       closeCanvas: watchCanvas(
@@ -230,7 +230,7 @@ export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchPa
     contents: Connection
   ): void {
     const shown = canvases.of(scopeOf(contents), () => new CanvasesOfWindow()).slots.get(slot)
-    if (shown?.path !== canvasPath) return
+    if (shown?.path !== canvasPath || !canvases.alive) return
     shown.files ??= watchCanvasFiles(
       environmentPath,
       canvasPath,
@@ -242,7 +242,8 @@ export function createCanvasWatch({ files, images, scopeOf, log }: CanvasWatchPa
     shown.files.set(paths)
   }
 
-  return { showCanvas, watchFilesOf }
+  /** Abgeschaltet (erweiterungen/07, Q11): Die Wächter aller Fenster enden, neue entstehen keine. */
+  return { showCanvas, watchFilesOf, dispose: () => canvases.dispose() }
 }
 
 export type CanvasWatch = ReturnType<typeof createCanvasWatch>

@@ -109,8 +109,8 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
   function watch(page: WindowConnection): void {
     const scope = scopeOf(page)
     const watcher = watchers.of(scope, () => new MonitorOfWindow())
-    // Eine Seite, die schon weg ist, bekommt kein Abo mehr.
-    if (watcher.close || !scope.alive) return
+    // Eine Seite, die schon weg ist, bekommt kein Abo mehr, ebenso keine nach dem Abschalten.
+    if (watcher.close || !scope.alive || !watchers.alive) return
     const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
       // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
       // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
@@ -147,7 +147,8 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
   }
 
   // Das Messen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (architecture/120).
-  return outsideRequests({ watch, unwatch, show }, ['watch'])
+  // `dispose`: Abgeschaltet endet das Messen in allen Fenstern (erweiterungen/07, Q11).
+  return { ...outsideRequests({ watch, unwatch, show }, ['watch']), dispose: () => watchers.dispose() }
 }
 
 export type SystemMonitor = ReturnType<typeof createSystemMonitor>

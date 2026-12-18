@@ -2,7 +2,7 @@ import { absolutePath, type AbsolutePath, entryPath } from '@src/shared/brands'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { WindowConnection } from '@src/main/ports/connection'
+import { windowConnectionId, type WindowConnection } from '@src/main/ports/connection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CanvasState } from '@src/shared/canvas/model'
 import type { CanvasFilePreview } from '@src/shared/contract/canvas'
@@ -30,12 +30,13 @@ const images = createImageResources({
   registry: { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
 })
 const pageForFiles = createFakeWebContents()
-const { showCanvas, watchFilesOf } = createCanvasWatch({
+const canvasWatch = createCanvasWatch({
   images,
   files: environmentFiles,
   scopeOf: scopes.scopeOf,
   log
 })
+const { showCanvas, watchFilesOf } = canvasWatch
 
 let environment: AbsolutePath
 let states: CanvasState[]
@@ -246,9 +247,12 @@ describe('showCanvas', () => {
     expect(await images.respond(preview.url)).toEqual({ status: 404 })
   })
 
+  let pages = 0
   function page(): { contents: WindowConnection; send: ReturnType<typeof vi.fn> } {
     const send = vi.fn()
-    return { contents: { isClosed: () => false, send } as unknown as WindowConnection, send }
+    // Je Seite ihre Kennung: Zwei Seiten haben zwei Bereiche.
+    const id = windowConnectionId(1000 + ++pages)
+    return { contents: { id, kind: 'window', isClosed: () => false, send } as unknown as WindowConnection, send }
   }
 
   it('sieht nach dem Ende des Fenster-Bereichs nicht mehr nach', async () => {
@@ -307,5 +311,23 @@ describe('showCanvas', () => {
     await new Promise((done) => setTimeout(done, 700))
     expect(slotsOf('b.canvas')).toEqual(['p7'])
     scopes.endScopeOf(contents)
+  })
+
+  it('abgeschaltet sieht keine Canvas eines Fensters mehr nach, und neu entsteht keine (erweiterungen/07)', async () => {
+    const own = createCanvasWatch({ images, files: environmentFiles, scopeOf: scopes.scopeOf, log })
+    await writeFile(join(environment, 'a.canvas'), 'eins')
+    const [first, second] = [page(), page()]
+    own.showCanvas(environment, 'p1', entryPath('a.canvas'), first.contents)
+    own.showCanvas(environment, 'p1', entryPath('a.canvas'), second.contents)
+    await vi.waitFor(() => expect(first.send.mock.calls.length + second.send.mock.calls.length).toBe(2))
+
+    own.dispose()
+    own.showCanvas(environment, 'p2', entryPath('a.canvas'), first.contents)
+    await writeFile(join(environment, 'a.canvas'), 'zwei, länger')
+    await new Promise((done) => setTimeout(done, 700))
+    expect(first.send).toHaveBeenCalledTimes(1)
+    expect(second.send).toHaveBeenCalledTimes(1)
+    scopes.endScopeOf(first.contents)
+    scopes.endScopeOf(second.contents)
   })
 })

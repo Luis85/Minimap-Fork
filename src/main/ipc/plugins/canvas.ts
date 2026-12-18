@@ -23,8 +23,11 @@ interface CanvasParts {
 }
 
 export const canvasMain = defineMainPlugin(canvasPlugin, {
-  provides: (parts: CanvasParts) =>
-    createCanvasWatch({ files: parts.files, images: parts.images, scopeOf: parts.scopes.scopeOf, log: parts.log }),
+  // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
+  provides: (parts: CanvasParts, _used, scope) =>
+    scope.own(
+      createCanvasWatch({ files: parts.files, images: parts.images, scopeOf: parts.scopes.scopeOf, log: parts.log })
+    ),
   routes: (router, parts: CanvasParts, { provided }) => ({
     canvas: routeCanvas(router, parts.files, parts.registry, parts.scopes.scopeOf, parts.log, provided)
   })

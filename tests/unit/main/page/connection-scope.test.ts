@@ -73,6 +73,34 @@ describe('WindowPart', () => {
     expect(first.dispose).toHaveBeenCalled()
     expect(part.find(scope)).toBeUndefined()
   })
+
+  it('endet als Ganzes vor den Fenstern: jeder Teil einmal, danach entsteht keiner mehr (erweiterungen/07)', () => {
+    const part = new WindowPart<{ dispose(): void }>()
+    const [one, two] = [new ConnectionScope(vi.fn()), new ConnectionScope(vi.fn())]
+    const first = part.of(one, () => resource('eins'))
+    const second = part.of(two, () => resource('zwei'))
+
+    part.dispose()
+    one.dispose()
+    two.dispose()
+    const late = part.of(new ConnectionScope(vi.fn()), () => resource('spät'))
+
+    expect(first.dispose).toHaveBeenCalledTimes(1)
+    expect(second.dispose).toHaveBeenCalledTimes(1)
+    expect(late.dispose).toHaveBeenCalledTimes(1)
+    expect(part.alive).toBe(false)
+  })
+
+  it('ein Teil, der mit seinem Fenster endete, endet mit dem Ganzen nicht noch einmal', () => {
+    const part = new WindowPart<{ dispose(): void }>()
+    const scope = new ConnectionScope(vi.fn())
+    const first = part.of(scope, () => resource('eins'))
+
+    scope.dispose()
+    part.dispose()
+
+    expect(first.dispose).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('Grenze je Seite', () => {

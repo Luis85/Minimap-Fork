@@ -1,7 +1,8 @@
 /**
  * Haupt-Teil des Systemmonitors (erweiterungen/04): Er baut seinen Dienst selbst aus den Ports `processMetrics` und
  * `systemProcesses` und aus Teilen des Kerns; der Zusammenbau kennt den Systemmonitor nicht. Der Dienst misst erst,
- * wenn eine Seite das Abo beginnt (Q17), und mit dem Fenster endet sein Abo.
+ * wenn eine Seite das Abo beginnt (Q17), und mit dem Fenster endet sein Abo. Der Dienst gehört dem Bereich der
+ * Erweiterung: Abgeschaltet endet jedes Messen, eingeschaltet entsteht ein neuer Dienst (Q11).
  */
 import { systemMonitorPlugin } from '../../../shared/plugins/system-monitor'
 import type { ConnectionScopes } from '../../page/connection-scope'
@@ -25,9 +26,8 @@ interface MonitorParts {
 }
 
 export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
-  routes: (router, parts: MonitorParts) => ({
-    monitor: routeMonitor(
-      router,
+  provides: (parts: MonitorParts, _used, scope) =>
+    scope.own(
       createSystemMonitor({
         metrics: parts.ports.processMetrics,
         system: parts.ports.systemProcesses,
@@ -36,6 +36,6 @@ export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
         scopeOf: parts.scopes.scopeOf,
         log: parts.log
       })
-    )
-  })
+    ),
+  routes: (router, _parts: MonitorParts, { provided }) => ({ monitor: routeMonitor(router, provided) })
 })

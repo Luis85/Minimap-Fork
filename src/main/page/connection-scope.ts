@@ -45,20 +45,52 @@ export class ConnectionScope extends Scope {
   }
 }
 
-/** Ein Zustand, den jede Verbindung höchstens einmal hat, etwa ihre Datei-Wächter. */
-export class WindowPart<D extends Disposable> {
+/**
+ * Ein Zustand, den jede Verbindung höchstens einmal hat, etwa ihre Datei-Wächter. Er endet mit seiner Verbindung
+ * oder für alle zugleich mit `dispose`, etwa wenn die Erweiterung abgeschaltet wird, der er gehört (erweiterungen/07).
+ */
+export class WindowPart<D extends Disposable> implements Disposable {
   private readonly values = new WeakMap<ConnectionScope, D>()
+  /** Je Teil, der gerade lebt, sein Bereich und wie er dort endet. */
+  private readonly live = new Map<Disposable, ConnectionScope>()
+  private ended = false
+
+  get alive(): boolean {
+    return !this.ended
+  }
 
   of(scope: ConnectionScope, create: () => D): D {
     const existing = this.find(scope)
     if (existing) return existing
-    const value = scope.own(create())
-    if (scope.alive) this.values.set(scope, value)
+    const value = create()
+    if (this.ended) {
+      value.dispose()
+      return value
+    }
+    const entry: Disposable = {
+      dispose: () => {
+        this.live.delete(entry)
+        this.values.delete(scope)
+        value.dispose()
+      }
+    }
+    scope.own(entry)
+    if (!scope.alive) return value
+    this.values.set(scope, value)
+    this.live.set(entry, scope)
     return value
   }
 
   find(scope: ConnectionScope): D | undefined {
-    return scope.alive ? this.values.get(scope) : undefined
+    return scope.alive && !this.ended ? this.values.get(scope) : undefined
+  }
+
+  dispose(): void {
+    this.ended = true
+    for (const [entry, scope] of [...this.live]) {
+      scope.disown(entry)
+      entry.dispose()
+    }
   }
 }
 
