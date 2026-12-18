@@ -9,7 +9,9 @@
  * `custom_answer`. Die `eventId` entsteht einmal je Aktion im Rahmen; ein
  * zweiter Klick mit derselben ID ergibt kein zweites Ereignis.
  */
+import * as v from 'valibot'
 import type { SessionId } from '../brands'
+import type { CheckpointView } from './checkpoint'
 import { answerOf, pageOf, sentAnswerOf, type FrameAction, type PageQuestion, type SentAnswer } from './custom-page'
 import type { EventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
@@ -32,6 +34,8 @@ export interface FrameItem {
   proposal?: GuestRequest
   /** Ob der Gast dieser Frage gerade in diesem Fenster liegt; fehlt, wenn ihn kein Fenster zeigt. */
   shownHere?: boolean
+  /** Ob das Dokument des Gastes fertig geladen ist; fehlt ohne Gast. */
+  guestReady?: boolean
 }
 
 /** Eine vorgeschlagene Folgeaktion des Gastes. */
@@ -41,7 +45,7 @@ export interface GuestRequest {
 }
 
 /** Was nur der Rahmen weiß: Vorschlag des Gastes und ob dieses Fenster den Gast hat. */
-type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere'>
+type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere' | 'guestReady'>
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion keine Custom-Seite ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
@@ -60,6 +64,32 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
     ...local
   }
+}
+
+/** Die lokale Auswahl einer Fassung, wie sie im Checkpoint steht (Q33); nie an den Agenten. */
+export interface LocalDraft {
+  version: number
+  optionId: string
+}
+
+const draftAnswersSchema = v.strictObject({
+  option: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/)),
+  version: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+})
+
+/** Die Ansicht mit der lokalen Auswahl als aktiver, unbestätigter Zweig der Frage. */
+export const draftView = (questionId: string, draft: LocalDraft): CheckpointView => ({
+  branches: {
+    active: { [questionId]: { answers: { option: draft.optionId, version: draft.version }, confirmed: false } },
+    inactive: {}
+  }
+})
+
+/** Die lokale Auswahl aus einer gespeicherten Ansicht; `undefined`, wenn keine passt. */
+export function draftOfView(view: CheckpointView | undefined, questionId: string): LocalDraft | undefined {
+  const branch = view?.branches.active[questionId]
+  const read = v.safeParse(draftAnswersSchema, branch?.answers)
+  return read.success && !branch?.confirmed ? { version: read.output.version, optionId: read.output.option } : undefined
 }
 
 /** Ob der Rahmen die Frage zeigt: offen oder mit einer Antwort, deren Zustellung noch aussteht. */

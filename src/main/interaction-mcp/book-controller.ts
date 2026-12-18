@@ -33,6 +33,7 @@ import {
   type InteractionView
 } from '../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../shared/interactions/events'
+import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
 import { expireIfDue, isDue, isFinal, type Interaction, type Owner } from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
@@ -73,10 +74,26 @@ export interface BookKeeping {
   acknowledge(interaction: Interaction, through: number): Interaction | Refusal
   /** Ein Ereignis ging an den Agenten (Zustellversuch, noch keine Bestätigung). */
   offered(interaction: Interaction, event: InteractionEvent): void
+  /** Die gespeicherte Ansicht (lokale Auswahl, Q33); nach einem Neustart aus dem Speicher. */
+  viewOf(id: InteractionId): CheckpointView | undefined
+  /** Speichert nur die Ansicht zum aktuellen Stand; Anlage, Fassung und Antwort behalten sie. */
+  keepView(interaction: Interaction, view: CheckpointView): Refusal | undefined
 }
 
 /** Nur im Speicher: alles erlaubt, nichts zu schreiben. */
-const MEMORY: BookKeeping = {
+function memoryKeeping(): BookKeeping {
+  const views = new Map<InteractionId, CheckpointView>()
+  return {
+    ...MEMORY_STEPS,
+    viewOf: (id) => views.get(id),
+    keepView(interaction, view) {
+      views.set(interaction.id, view)
+      return undefined
+    }
+  }
+}
+
+const MEMORY_STEPS: Omit<BookKeeping, 'viewOf' | 'keepView'> = {
   refuses: () => undefined,
   restore: () => [],
   save: () => undefined,
@@ -109,7 +126,7 @@ function nextChange(watchers: Set<() => void>, ms: number, signal: AbortSignal):
   })
 }
 
-export function createBookController(parts: BookControllerParts, keeping: BookKeeping = MEMORY) {
+export function createBookController(parts: BookControllerParts, keeping: BookKeeping = memoryKeeping()) {
   let book = EMPTY_BOOK
   const restored = new Set<string>()
   const watchers = new Set<() => void>()
@@ -332,6 +349,10 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     onChange(listener: (interaction: Interaction) => void): () => void
     /** Hält den Zeitgeber des Ablaufs an. */
     dispose(): void
+    /** Die gespeicherte Ansicht einer Interaktion. */
+    viewOf(id: InteractionId): CheckpointView | undefined
+    /** Speichert die Ansicht zum aktuellen Stand der Interaktion. */
+    keepView(id: InteractionId, view: CheckpointView): Refusal | undefined
   } = {
     call,
     submit,
@@ -345,6 +366,11 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     dispose() {
       clearTimeout(timer)
       timer = undefined
+    },
+    viewOf: (id) => keeping.viewOf(id),
+    keepView(id, view) {
+      const interaction = book.interactions[id]
+      return interaction ? keeping.keepView(interaction, view) : refuse('unauthorized', '/interactionId')
     },
     onChange(listener) {
       listeners.add(listener)

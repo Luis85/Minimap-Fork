@@ -84,8 +84,10 @@ describe('Ablauf einer Frage', () => {
         return Date.now()
       }
     }
-    const { tool, controller } = setup(clock)
+    const { tool, controller, frame } = setup(clock)
     await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content, expiresAt } })
+    const changes: string[] = []
+    frame.onChange((environment) => changes.push(environment))
     const waiting = tool({
       tool: 'wait_for_response',
       input: { interactionId: 'i1', afterSequence: 0, waitMs: 30_000 }
@@ -100,6 +102,8 @@ describe('Ablauf einer Frage', () => {
     )
     await vi.advanceTimersByTimeAsync(20_000)
     expect(answered).toMatchObject({ value: { event: { kind: 'expired' } } })
+    // Die Frist meldet sich auch dem Rahmen, ohne dass jemand liest: Die Listen der Fenster folgen.
+    expect(changes).toEqual([ENV])
     controller.dispose()
   })
 

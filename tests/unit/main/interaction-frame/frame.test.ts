@@ -162,6 +162,9 @@ describe('Aktionen', () => {
     const seen: string[] = []
     frame.onChange((environment) => seen.push(environment))
     const tabId = await openIn(frame, 1, id)
+    // Das Öffnen meldet das fertig geladene Dokument des Gastes.
+    expect(seen).toEqual([ENV])
+    seen.length = 0
     frame.propose(tabId, pick('top'))
     // Dieselbe Auswahl noch einmal (ein Gast, der sie ständig meldet): keine weitere Meldung.
     frame.propose(tabId, pick('top'))

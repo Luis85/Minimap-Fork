@@ -18,11 +18,14 @@ import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
 import {
+  draftOfView,
+  draftView,
   frameItemOf,
   submissionOf,
   type FrameItem,
   type FrameSend,
-  type GuestRequest
+  type GuestRequest,
+  type LocalDraft
 } from '../../shared/interactions/frame'
 import { canonicalJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
@@ -38,7 +41,7 @@ import type { Page } from '../ports/page'
 type BrowserOwner = Pick<Page, 'id' | 'isDestroyed'>
 
 interface FrameParts {
-  controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange'>
+  controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'>
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
   /** Eine neue Instanz: eine Kennung nach `ID_PATTERN`, die auch als Tab-ID taugt. */
@@ -54,12 +57,8 @@ interface Guest {
   instance: string
   version: number
   owner: BrowserOwner
-}
-
-/** Die lokale Auswahl zu einer Fassung; sie geht nie an den Agenten, bis der Nutzer sendet. */
-interface Draft {
-  version: number
-  optionId: string
+  /** Hat das Dokument fertig geladen (`loading: false` des Hosts)? Bis dahin zeigt der Rahmen „Wird geladen“. */
+  ready: boolean
 }
 
 /** Ein Grund des Vertrags oder, beim Öffnen des Gastes, des Browser-Hosts. */
@@ -74,7 +73,8 @@ export function createInteractionFrame(parts: FrameParts) {
    */
   const shown = new Map<InteractionId, { owner: BrowserOwner; version: number }>()
   const instances = new Map<string, InteractionId>()
-  const drafts = new Map<InteractionId, Draft>()
+  /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet. */
+  const drafts = new Map<InteractionId, LocalDraft>()
   /** Die zuletzt vorgeschlagene Folgeaktion je Frage und Fassung; erst die Bestätigung im Rahmen sendet sie. */
   const requests = new Map<InteractionId, { version: number; request: GuestRequest }>()
   const listeners = new Set<(environmentId: string) => void>()
@@ -88,8 +88,11 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Die Auswahl der gezeigten Fassung; eine beantwortete, geschlossene oder fällige Frage hat keine mehr. */
   function draftOf(interaction: Interaction): string | undefined {
-    const draft = drafts.get(interaction.id)
     if (interaction.state !== 'pending' || isDue(interaction, now())) return undefined
+    const page = pageOf(interaction)
+    // Nach einem Neustart steht die Auswahl nur im Speicher (Q33).
+    const draft =
+      drafts.get(interaction.id) ?? (page && draftOfView(controller.viewOf(interaction.id), page.question.id))
     return draft?.version === interaction.version ? draft.optionId : undefined
   }
 
@@ -122,9 +125,11 @@ export function createInteractionFrame(parts: FrameParts) {
   function itemOf(interaction: Interaction, viewer?: Pick<BrowserOwner, 'id'>): FrameItem | undefined {
     const proposal = requestOf(interaction)
     const view = shown.get(interaction.id)
+    const guest = guests.get(interaction.id)
     return frameItemOf(interaction, draftOf(interaction), {
       ...(proposal && { proposal }),
-      ...(viewer && view && { shownHere: view.owner.id === viewer.id })
+      ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
+      ...(guest && { guestReady: guest.ready })
     })
   }
 
@@ -168,7 +173,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
     await retire(id)
     const instance = parts.newInstance()
-    const guest: Guest = { instance, version: interaction.version, owner }
+    const guest: Guest = { instance, version: interaction.version, owner, ready: false }
     guests.set(id, guest)
     instances.set(instance, id)
     const { workdir = interaction.owner.environmentId } = interaction.owner
@@ -193,9 +198,12 @@ export function createInteractionFrame(parts: FrameParts) {
     const optionId = page && optionOfProposal(page, proposal)
     if (!optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
-    const before = drafts.get(id)
+    const before = drafts.get(id) ?? draftOfView(controller.viewOf(id), page.question.id)
     if (before?.version === guest.version && before.optionId === optionId) return
-    drafts.set(id, { version: guest.version, optionId })
+    const draft = { version: guest.version, optionId }
+    drafts.set(id, draft)
+    // Gemerkt auch über einen Neustart; scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
+    controller.keepView(id, draftView(page.question.id, draft))
     changed(interaction.owner.environmentId)
   }
 
@@ -289,11 +297,22 @@ export function createInteractionFrame(parts: FrameParts) {
     changed(interaction.owner.environmentId)
   })
   const hostEvents = host?.on((event) => {
+    if (event.kind === 'loading') return loaded(event.tabId, !event.loading)
     if (event.kind !== 'closed') return
     const id = instances.get(event.tabId)
     if (id && guests.get(id)?.instance === event.tabId) guests.delete(id)
     instances.delete(event.tabId)
   })
+
+  /** Der Gast meldet, ob sein Dokument steht; eine Änderung erfährt die Oberfläche über `guestReady`. */
+  function loaded(tabId: string, ready: boolean): void {
+    const id = instances.get(tabId)
+    const guest = id && guests.get(id)
+    const interaction = id && interactionOf(id)
+    if (!guest || guest.instance !== tabId || guest.ready === ready || !interaction) return
+    guest.ready = ready
+    changed(interaction.owner.environmentId)
+  }
 
   return {
     items,

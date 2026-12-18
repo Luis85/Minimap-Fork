@@ -9,10 +9,10 @@
  *
  * Umgesetzt ist genau eine Custom-Seite mit einer Auswahl für eine Entscheidung
  * (`custom-page.ts`); alles andere ist `unsupported` und fehlt in
- * get_capabilities. Die gemerkten requestKeys leben im Speicher des Prozesses:
- * Nach einem Neustart legt derselbe Schlüssel eine neue Interaktion an.
+ * get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
+ * den Speicher und überlebt einen Neustart.
  */
-import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
+import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
 import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
@@ -45,20 +45,34 @@ const recipientOf = (interaction: Interaction): string =>
   `${interaction.owner.principal}:${interaction.owner.sessionId}`
 
 function storeKeeping(store: InteractionStore): BookKeeping {
+  /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
+  const views = new Map<string, CheckpointView>()
+  const viewOf = (id: string): CheckpointView => views.get(id) ?? EMPTY_VIEW
   return {
     scope: V1_SCOPE,
     refuses: outOfScope,
     restore(environmentId) {
       const loaded = store.load(environmentId)
-      return 'reason' in loaded ? undefined : loaded.interactions.map((restored) => restored.interaction)
+      if ('reason' in loaded) return undefined
+      for (const { interaction, view } of loaded.interactions) views.set(interaction.id, view)
+      return loaded.interactions.map((restored) => restored.interaction)
     },
     save(before, after) {
       const base = before?.revision ?? 0
-      const saved = store.save(after.owner.environmentId, { interaction: after, view: EMPTY_VIEW, base })
+      const saved = store.save(after.owner.environmentId, { interaction: after, view: viewOf(after.id), base })
       return 'reason' in saved ? reasonOf(saved) : undefined
     },
+    viewOf: (id) => views.get(id),
+    keepView(interaction, view) {
+      const write = { interaction, view, base: interaction.revision }
+      const saved = store.save(interaction.owner.environmentId, write)
+      if ('reason' in saved) return reasonOf(saved)
+      views.set(interaction.id, view)
+      return undefined
+    },
     commit(before, { interaction, event }) {
-      const write = { interaction, event, view: EMPTY_VIEW, base: before.revision, recipient: recipientOf(interaction) }
+      const view = viewOf(interaction.id)
+      const write = { interaction, event, view, base: before.revision, recipient: recipientOf(interaction) }
       const committed = store.commit(interaction.owner.environmentId, write)
       return 'reason' in committed ? reasonOf(committed) : undefined
     },

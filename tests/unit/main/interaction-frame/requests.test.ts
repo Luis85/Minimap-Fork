@@ -87,11 +87,20 @@ describe('Fenster und Hauptaktion', () => {
     frame.onChange((environment) => seen.push(environment))
     await frame.open(win(1), id)
     expect(frame.items(ENV, win(1))[0]?.shownHere).toBe(true)
+    seen.length = 0
     await frame.open(win(2), id)
-    expect(seen).toEqual([ENV])
+    expect(seen.length).toBeGreaterThan(0)
     expect(frame.items(ENV, win(1))[0]?.shownHere).toBe(false)
     expect(frame.items(ENV, win(2))[0]?.shownHere).toBe(true)
     expect(frame.items(ENV)[0]).not.toHaveProperty('shownHere')
+  })
+
+  it('meldet, wann das Dokument des Gastes fertig geladen ist', async () => {
+    const { frame, id } = await setup()
+    expect(frame.items(ENV)[0]).not.toHaveProperty('guestReady')
+    await frame.open(win(1), id)
+    // Der Ersatz-Host lädt sofort fertig.
+    expect(frame.items(ENV)[0]?.guestReady).toBe(true)
   })
 
   it('zeigt die Hauptaktion des Agenten; eine neue Fassung ohne Angabe behält sie', async () => {

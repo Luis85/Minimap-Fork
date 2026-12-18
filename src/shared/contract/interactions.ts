@@ -53,7 +53,8 @@ const item = schemaOf<FrameItem>()(
         data: v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
       })
     ),
-    shownHere: v.exactOptional(v.boolean())
+    shownHere: v.exactOptional(v.boolean()),
+    guestReady: v.exactOptional(v.boolean())
   })
 )
 
