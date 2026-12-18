@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Anheften und manuell sortieren
 
 **What to build:** Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen.
@@ -24,3 +28,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 3, 5, 9, 12, 14.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Lokale Reihenfolge und Pins je Ansicht.
+
+18.12.2026 · Gebaut in Welle 5 des Umsetzungslaufs (`feature/whiteboards`), Commits b02bde2a3,d7db25541,456d8a501,32ae3a485. Prüfung am Ende.

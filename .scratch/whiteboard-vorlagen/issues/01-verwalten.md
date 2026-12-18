@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Vorlagen verwalten
 
 **What to build:** Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen.
@@ -23,3 +27,5 @@ Plan: [whiteboard-vorlagen/spec.md](../spec.md), Entscheidungen 1–3, 8.
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
 
 15.12.2026 · Übergabe an den Autopilot. Unabhängige Layouts je Speicherbereich.
+
+18.12.2026 · Gebaut in Welle 5 des Umsetzungslaufs (`feature/whiteboards`), Commits 042d06c71,bae5a56e4,4e4d81716,ad31023c6,ab5bf423c. Prüfung am Ende.
