@@ -7,13 +7,13 @@ stage: backlog
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q15, Q23, Q27), [Architektur](../specs/architektur.md) §4, `docs/breaking-changes.md` §Erweiterungs-API.
 
 ## Entscheidungen
 
-Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nutzer; nichts davon ist schon entschieden. Befunde am Code tragen Pfad und Zeile.
+Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. **`startMainPlugins`** (`src/main/ipc/plugins/define.ts:210`) rufen nur Tests: `tests/unit/main/ipc/plugins/define.test.ts`, `probe.test.ts` und `uses.test.ts:6, 49, 60`. Die App startet über `switchMainPlugins` (`src/main/ipc/routes/all.ts:268`). Die Funktion fällt weg; die Tests nutzen den Schalter mit leerem `disabledPlugins`. Kommentare, die sie nennen (`define.ts:88`), zeigen danach auf `switchMainPlugins`.
 2. **Gründe des Abschaltens:** Architektur §4 nennt `crashed`, `load-failed`, `needs-dependency`, `untrusted`, `incompatible-version`. Der Code hat `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` (`src/shared/plugins/failure.ts:9-16`). „braucht X“ ist ein Zustand (`needs` in `src/shared/plugins/order.ts`), „nicht vertraut“ einer der Vertrauensfrage. Der Plan folgt dem Code. (Die Gründe stehen in `src/shared/plugins/failure.ts`, nicht in `src/shared/failure.ts`; das ist der `FailureKind` der Session-Aktionen.)

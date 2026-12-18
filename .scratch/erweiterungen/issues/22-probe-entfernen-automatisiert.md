@@ -7,27 +7,19 @@ stage: backlog
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q2, Q11), [Architektur](../specs/architektur.md) §3 (letzte Zeile der Tabelle: „Probe: Eintrag entfernen ohne fremde Datei“), `docs/howto/neue-kern-erweiterung.md` §„Probe ‚Entfernen‘“, die drei Listen `src/shared/plugins/index.ts`, `src/main/ipc/plugins/index.ts`, `src/renderer/src/plugins/index.ts`.
 
 ## Entscheidungen
 
-Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nutzer; nichts davon ist schon entschieden. Befunde am Code tragen Pfad und Zeile.
+Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. Die Namen der Typprüfungen stimmen: `tsconfig.node.json`, `tsconfig.web.json` (mit `vue-tsc`) und `tests/e2e/tsconfig.e2e.json` (`scripts/lib/parallel-steps.mjs`, `typecheckSteps`). Die vierte Prüfung von `npm run typecheck`, `tsconfig.scripts.json`, läuft nicht mit: Unter `scripts/` importiert keine Datei `src/shared/plugins/` (Grep am 18. Dezember 2026).
 2. Die Probe läuft nacheinander, je Prüfung ein eigener Prozess, nicht über `npm run typecheck`: Nebeneinander scheitern die Prüfungen bei wenig Speicher ohne Exit-Code (Howto, Zeile 43).
 3. Was „eigene Dateien“ sind, steht heute nur als Prosa im Howto, mit Ausnahmen je Erweiterung (Systemmonitor: `shared/system-monitor/snapshot.ts` gehört dem Kern; Inbox: `shared/agent-profiles/`; Worktrees: `stores/worktrees.ts` u. a.). Die Probe braucht eine Liste, die eine Maschine lesen kann.
-4. Frage: Wo steht die Liste der eigenen Dateien?
-   - (a) eine Datei je Erweiterung neben ihren Daten, `src/shared/plugins/<id>/files.json` (Muster, Ausnahmen);
-   - (b) eine Datei für alle unter `scripts/quality/plugin-removal.json`;
-   - (c) aus den fallow-Zonen ableiten (`core-plugin-*/<id>`) und nur die Dateien außerhalb der drei Ordner nennen.
-   Empfehlung: (b). Die Liste ist ein Prüfmittel, kein Laufzeitwissen, und gehört nicht unter `src/`. Ein Lint-Test hält sie ehrlich (Kriterium 2).
-5. Frage: Wo läuft die Probe?
-   - (a) in `npm run check`;
-   - (b) als eigener CI-Job in `.github/workflows/checks.yml`, dazu lokal `npm run probe:remove -- <id>`;
-   - (c) nur lokal vor der Prüfspalte.
-   Empfehlung: (b). Drei Prüfungen mal vier Erweiterungen kosten lokal 10 bis 20 Minuten; `check` bliebe zu langsam. Der Job läuft für Änderungen unter `src/` und als Matrix je Erweiterung.
+4. Wo steht die Liste der eigenen Dateien? **Entschieden (Nutzer, 2026-12-18):** (b) eine Datei für alle unter `scripts/quality/plugin-removal.json` (Muster, Ausnahmen je Erweiterung). Die Liste ist ein Prüfmittel, kein Laufzeitwissen, und gehört nicht unter `src/`; ein Lint-Test hält sie ehrlich (Kriterium 2). Verworfen: (a) eine Datei je Erweiterung unter `src/shared/plugins/<id>/files.json`, (c) die Ableitung aus den fallow-Zonen.
+5. Wo läuft die Probe? **Entschieden (Nutzer, 2026-12-18):** (b) als eigener CI-Job in `.github/workflows/checks.yml`, als Matrix je Erweiterung und für Änderungen unter `src/`, dazu lokal `npm run probe:remove -- <id>`. Drei Prüfungen mal vier Erweiterungen kosten lokal 10 bis 20 Minuten. Verworfen: (a) in `npm run check` (zu langsam), (c) nur lokal vor der Prüfspalte.
 6. Die Probe arbeitet in einer Wegwerf-Kopie (`git worktree add` in ein temporäres Verzeichnis, danach entfernt), nie im Arbeitsbaum. Unter Windows wird eine `node_modules`-Junction vor dem Entfernen gelöst, sonst löscht git das Ziel.
 
 ## Abnahmekriterien

@@ -9,30 +9,21 @@ stage: backlog
 
 **Blocked by:** 25
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q8, Q13, Q14, Q17, Q18), [Architektur](../specs/architektur.md) §5, Ticket [18](18-behaelter-fuer-ribbon-und-seitenleiste.md) (Behälter für Kern-Erweiterungen), `src/shared/plugins/define.ts:66-88` (`PluginRibbonArea`), `src/renderer/src/plugins/define.ts:54-68` (`folderSettings`, `sidebarLists`, `ribbonCount`), `src/shared/extension-api/api.ts:240-259` (`ExtensionModule`), `src/renderer/src/extensions/user-entries.ts:166-178`.
 
 ## Entscheidungen
 
-Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nutzer; nichts davon ist schon entschieden. Befunde am Code tragen Pfad und Zeile.
+Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. Befund am Code: Ribbon-Bereiche, Listen und Zähler gibt es seit 18, aber nur in `definePlugin` und `defineRendererPlugin`. Einstellungen einer Nutzer-Erweiterung stehen schon in der Liste der Erweiterungen, als Felder aus dem Schema des Manifests (`user-entries.ts:166-178`, Q18). Es fehlt der eigene Abschnitt mit eigener Komponente (Q13, Architektur §5). Der Kern hat dafür `folderSettings` (`src/renderer/src/plugins/define.ts:58`).
 2. Abweichung vom Schnitt des Reviews: 29 wartet nur auf 25, nicht auf 26. Ribbon, Liste und Abschnitt sind Beiträge, die sich addieren, keine Fähigkeiten.
 3. Das Manifest erklärt `contributes.ribbonAreas.<bereich>` mit den Daten von `PluginRibbonArea`: `title`, `icon`, `before`, `overview`, `page`, `focus`. Das Bündel bringt `sidebarLists.<bereich>` (Komponente mit `focusList()`), optional `ribbonCount.<bereich>` und `settingsSection` (Komponente). Komponenten bekommen das Kontextobjekt als Prop `context` wie Seiten (`ExtensionModule.pages`).
-4. Frage: Woher kommt das Symbol eines Ribbon-Bereichs?
-   - (a) aus der geschlossenen Menge `RibbonIcon` (`src/shared/search-icon.ts:34`);
-   - (b) eine eigene SVG-Datei im Ordner der Erweiterung.
-   Empfehlung: (a). Das hält das Ribbon ruhig und einheitlich; (b) braucht Regeln für Größe, Farbe und CSP.
-5. Frage: Lädt ein Zähler im Ribbon das Bündel beim Start der App?
-   - (a) nein: Bis zum ersten Gebrauch zeigt der Bereich keinen Zähler (Q17);
-   - (b) ja, wenn `ribbonCount` im Manifest angekündigt ist.
-   Empfehlung: (a), wie bei Statuswort und Aktivierung in 28 und 19.
+4. Woher kommt das Symbol eines Ribbon-Bereichs? **Entschieden (Nutzer, 2026-12-18):** (a) aus der geschlossenen Menge `RibbonIcon` (`src/shared/search-icon.ts:34`). Das hält das Ribbon ruhig und einheitlich. Verworfen: (b) eine eigene SVG-Datei, weil sie Regeln für Größe, Farbe und CSP bräuchte.
+5. Lädt ein Zähler im Ribbon das Bündel beim Start der App? **Entschieden (Nutzer, 2026-12-18):** (a) nein: Bis zum ersten Gebrauch zeigt der Bereich keinen Zähler (Q17), wie bei Statuswort und Aktivierung in 28 und 19. Verworfen: (b) Laden beim Start, wenn `ribbonCount` im Manifest angekündigt ist.
 6. Gespeicherte Bereiche einer entfernten Nutzer-Erweiterung (`sidebarTabs`, `ribbonOrder`) fallen still auf die Vorgabe zurück, wie in 18 für Kern-Erweiterungen.
-7. Frage: Wie heißt der Befehl „Gehe zu“ eines Ribbon-Bereichs einer Nutzer-Erweiterung? Heute baut der Kern `go-${nameIn(plugin, id)}` (`src/shared/plugins/registry.ts:199`), für Nutzer also `go-<id>.<bereich>`.
-   - (a) `<id>.go-<bereich>`: Wie jeder Befehl einer Nutzer-Erweiterung beginnt er mit `<id>.` (Q24), die CLI findet ihn im Namensraum der Erweiterung;
-   - (b) `go-<id>.<bereich>` wie heute, als bewusste Abweichung von Q24.
-   Empfehlung: (a). Ein Namensraum je Erweiterung ist die Regel aus Q24; Kern-Bereiche behalten `go-<bereich>`. `stoppedCommands` und `iconsOf` bilden den Namen dann für Nutzer über `nameIn(plugin, 'go-' + bereich)`.
+7. Wie heißt der Befehl „Gehe zu“ eines Ribbon-Bereichs einer Nutzer-Erweiterung? Heute baut der Kern `go-${nameIn(plugin, id)}` (`src/shared/plugins/registry.ts:199`), für Nutzer also `go-<id>.<bereich>`. **Entschieden (Nutzer, 2026-12-18):** (a) `<id>.go-<bereich>`: Wie jeder Befehl einer Nutzer-Erweiterung beginnt er mit `<id>.` (Q24), die CLI findet ihn im Namensraum der Erweiterung. Kern-Bereiche behalten `go-<bereich>`. `stoppedCommands` und `iconsOf` bilden den Namen für Nutzer über `nameIn(plugin, 'go-' + bereich)`. Verworfen: (b) `go-<id>.<bereich>` als Abweichung von Q24.
 
 ## Abnahmekriterien
 

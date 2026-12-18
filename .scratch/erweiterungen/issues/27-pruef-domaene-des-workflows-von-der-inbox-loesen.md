@@ -9,13 +9,13 @@ stage: backlog
 
 **Blocked by:** 22, 26
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q2, Q11), [Architektur](../specs/architektur.md) §3 (Zeile „Verdrahtung in `compose.ts`“), `.fallowrc.main.jsonc:106`, `src/main/workflow/`, `src/shared/workflow/`, `src/shared/agent-inbox/`.
 
 ## Entscheidungen
 
-Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nutzer; nichts davon ist schon entschieden. Befunde am Code tragen Pfad und Zeile.
+Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. Befund am Code. Der Workflow importiert die Domäne der Inbox an mehr Stellen, als das Review nannte:
    - `src/main/workflow/review-threads.ts:6-8` (`review-thread`, `chat-writes`, `reviewLinks`, `InboxCoordinator`), `review-parts.ts:4` (`InboxCoordinator`, `InboxReadModel`), `quick-check.ts:7` (`openQuestions`);
@@ -26,10 +26,7 @@ Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nu
    - fallow erlaubt es ausdrücklich: `{ "from": "workflow", "allow": ["agent-inbox", …] }` (`.fallowrc.main.jsonc:106`).
    Die Agenten-Vorgaben (`profile-presets` in `NewAgentOptions.vue:3`, `DefaultAgentChoice.vue:2`, `use-native-team.ts:11`) sind Auswahl von Agenten, keine Prüfung; sie löst 26 über `agent-directory`.
 2. Das Modell gehört dem Workflow: `src/shared/workflow/review-thread.ts` (Gespräch, Nachricht, offene Frage, Verweis) mit Valibot-Schemas. Die Fähigkeit `review-threads` (Haupt und Renderer) entsteht hier in `src/shared/capabilities/` mit diesem Modell als Schnittstelle. Die Inbox bildet ihre `InboxMessage` darauf ab und bietet sie an. Der Workflow kennt keinen Anbieter.
-3. Frage: Was zeigt der Workflow beim Lesen der Prüfung, wenn kein Anbieter läuft (Inbox aus)?
-   - (a) wie heute ohne Koordinator: Rückgabe und Abnahme ohne Gespräch, keine Fehlermeldung;
-   - (b) ein Wort „Gespräche aus“ (_English_: conversations off) im Bereich der Prüfung.
-   Empfehlung: (a). Das ist das Verhalten, das Ticket 18 für den Fall ohne Beitrag festlegt; (b) wäre eine neue Oberfläche und gehört in ein eigenes Ticket.
+3. Was zeigt der Workflow beim Lesen der Prüfung, wenn kein Anbieter läuft (Inbox aus)? **Entschieden (Nutzer, 2026-12-18):** (a) wie heute ohne Koordinator: Rückgabe und Abnahme ohne Gespräch, keine Fehlermeldung. Das ist das Verhalten, das Ticket 18 für den Fall ohne Beitrag festlegt. Verworfen: (b) ein Wort „Gespräche aus“ im Bereich der Prüfung; das wäre eine neue Oberfläche und gehört in ein eigenes Ticket.
 4. Die Zustellung an `human:local` (`src/main/app/workflow-actors.ts:25-27`) zieht in 26 auf `message-delivery` um und ist nicht Teil dieses Tickets.
 
 ## Abnahmekriterien

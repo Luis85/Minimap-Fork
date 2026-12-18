@@ -9,25 +9,23 @@ stage: backlog
 
 **Blocked by:** 26
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q8, Q12, Q20, Q23), [Architektur](../specs/architektur.md) §1 und §4, Ticket [12](12-erweiterungs-host-prozess.md), `src/shared/extension-api/own-contract.ts`, `src/shared/capabilities/`.
 
 ## Entscheidungen
 
-Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nutzer; nichts davon ist schon entschieden.
+Vom Nutzer am 2026-12-18 abgenommen.
 
 1. Der Weg ist derselbe wie für den eigenen Vertrag `ext.<id>.*` (erweiterungen/12): Der Kern ruft, der Host leitet an den Haupt-Teil, beide Seiten prüfen mit denselben Schemas.
-2. Frage: Was gilt, wenn der Anbieter im Host nicht rechtzeitig antwortet oder der Host abstürzt?
-   - (a) ein Ergebnis mit Grund aus der geschlossenen Menge der Fähigkeit (`unavailable`), der Kern verhält sich wie ohne Anbieter;
-   - (b) der Kern wartet bis zum Neustart des Hosts.
-   Empfehlung: (a), mit derselben Frist wie `activate`.
+2. Was gilt, wenn der Anbieter im Host nicht rechtzeitig antwortet oder der Host abstürzt? **Entschieden (Nutzer, 2026-12-18):** (a) ein Ergebnis mit Grund aus der geschlossenen Menge der Fähigkeit (`unavailable`), mit derselben Frist wie `activate`; der Kern verhält sich wie ohne Anbieter. Verworfen: (b) Warten bis zum Neustart des Hosts.
 
 ## Abnahmekriterien
 
+- [ ] Das Manifest nimmt Haupt-Fähigkeiten unter `capabilities` an (bis hier `invalid-manifest`, [26](26-faehigkeiten-statt-einzel-haken.md)). Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
 - [ ] Eine Probe-Nutzer-Erweiterung bietet `message-delivery` aus ihrem Haupt-Teil an, und der Workflow stellt darüber zu. Prüfweg: Unit-Test mit Fake-Host unter `tests/unit/main/ipc/plugins/`.
 - [ ] Eingabe und Antwort werden auf beiden Seiten mit den Schemas der Fähigkeit geprüft; eine ungültige Antwort ist ein Ergebnis mit Grund, kein Wurf. Prüfweg: Unit-Test.
-- [ ] Absturz oder Zeitüberschreitung folgen Entscheidung 2. Prüfweg: Unit-Test mit einem Host, der nicht antwortet.
+- [ ] Absturz oder Zeitüberschreitung liefern `unavailable` mit der Frist von `activate`, und der Kern verhält sich wie ohne Anbieter (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet.
 - [ ] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
 
 ## Comments

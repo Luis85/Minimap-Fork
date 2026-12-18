@@ -79,10 +79,10 @@ Vom Nutzer entschieden: typisierte Ereignisse nur zum Lesen, live plus Journal m
 | 5b | Ereigniskatalog im Vertrag; Journal mit Cursor | 14, 15 |
 | 6 | API v1 mit `events` und Typenpaket; Lader für Nutzer-Erweiterungen; Vertrauensfrage; Erweiterungs-Host-Prozess; eigene Ereignisse der Erweiterungen; Ereignisse vollständig | 09, 10, 11, 12, 16, 20 |
 | 7 | Autoren-Weg für Agenten mit MCP-Werkzeugsatz „extensions“; „Neue Erweiterung…“ in der Befehlspalette | 13, 17, 21 |
-| 8 | Nach dem Review vom 18. Dezember 2026: Probe „Entfernen“ automatisiert; eine Prüfung je Erweiterung und kein `provides` im Manifest; übriges Aufräumen; Inhaltsarten streichen (nur bei Variante b von 24) | 22, 23, 34, 24 (bedingt) |
+| 8 | Nach dem Review vom 18. Dezember 2026: Probe „Entfernen“ automatisiert; eine Prüfung je Erweiterung und kein `provides` im Manifest; übriges Aufräumen | 22, 23, 34 |
 | 9 | Ein Beschreiber für Kern und Nutzer; Kern-Erweiterungen auf API v1; Fähigkeiten statt Einzel-Haken; Prüf-Domäne des Workflows ohne Inbox mit `review-threads`; Fähigkeiten im Hauptprozess über den Erweiterungs-Host | 25, 19, 26, 27, 35 |
-| 10 | Behälter für Nutzer-Erweiterungen: Menü, Kürzel, Statuswort; Ribbon, Seitenleiste, Einstellungsabschnitt; Inhaltsarten verdrahten (nur bei Variante a von 24) | 28, 29, 24 (bedingt) |
-| 11 | Weitere Kern-Erweiterungen: Design-Studio, Assistenten des Studios, Erweiterungs-Entwicklung (aus); Klärung Autopilot | 30, 31, 32, 33 |
+| 10 | Behälter für Nutzer-Erweiterungen: Menü, Kürzel, Statuswort; Ribbon, Seitenleiste, Einstellungsabschnitt; Inhaltsarten der Felder verdrahten | 28, 29, 24 |
+| 11 | Weitere Kern-Erweiterungen in dieser Folge: Erweiterungs-Entwicklung (standardmäßig aus), dann Design-Studio, dann Assistenten des Studios; unabhängig davon nach 26 die Klärung Autopilot | 32, 30, 31, 33 |
 
 **Nachtrag 2026-12-17 (nach Spike 02):** Der Plan hält ([spike-02.md](research/spike-02.md)). Die Inbox ließ sich nicht sauber herausnehmen (12 fremde Dateien unter `src/`, 13 Tests); darum wird der Systemmonitor die erste Kern-Erweiterung (04), und die Inbox zieht in 08 um, nachdem 05 die Behälter (Ribbon, Seitenleiste, Statusleiste, Suchquellen, Tray, `uiCommands`, Beispieldaten, `uses`/`provides`) geschaffen hat. Q11 nennt die Inbox weiter als klar optional. Die Abweichungen gehen in 03 bis 05 ein.
 
@@ -99,7 +99,13 @@ Nach dem Lauf PR #49 wurde die Architektur der Erweiterungen am Code geprüft (R
 7. **Kleinkram:** `checkPlugin` in vier Ableitungen; `startMainPlugins` nur in Tests; `provides` im Manifest ohne Leser; Gründe in Architektur §4 anders als `FAILURE_REASONS`; das Typenpaket trägt Typen des Kerns weiter; drei Listen nach Reihenfolge statt nach `id`. → [23](issues/23-aufraeumen-nach-dem-review.md) (`checkPlugin`, `provides`; blockiert 25), [34](issues/34-aufraeumen-startfunktion-gruende-typenpaket.md) (der Rest), die Listen nach [19](issues/19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md).
 8. **Kandidaten für Kern-Erweiterungen aus `routeAll`:** Design-Studio, die Assistenten des Studios (Interviews, Personas, Ideen, Recherche; sie liegen schon im Studio) und die Erweiterungs-Entwicklung, diese standardmäßig aus. Der Autopilot nur als Klärung, weil er Sessions ohne Klick startet und die API v1 das nicht kann (Q21). → [30](issues/30-design-studio-als-kern-erweiterung.md), [31](issues/31-studio-assistenten-als-kern-erweiterung.md), [32](issues/32-erweiterungs-entwicklung-als-kern-erweiterung.md), [33](issues/33-klaerung-autopilot-als-erweiterung.md).
 
-Offen zur Abnahme durch den Nutzer: die Fragen in den Abschnitten „Entscheidungen“ der Tickets 22–35, vor allem 24 (verdrahten oder streichen), 26 (Namen und Regeln der Fähigkeiten), 31 (Workflow-Assistent) und 32 (wie eine Kern-Erweiterung standardmäßig aus ist).
+Tickets 22–35 am 2026-12-18 vom Nutzer abgenommen, alle Empfehlungen übernommen. Was die Antworten oben ergänzt:
+
+- **Fähigkeiten (zu Q1, Q8, Q22):** Neben Beiträgen (viele, addiert) gibt es *Fähigkeiten* des Kerns: `message-delivery`, `agent-directory`, `worktree-view` (26), `review-threads` (27), `trust-exemption` (32). Bei einer Fähigkeit mit einem Anbieter gilt der erste der Liste, die übrigen stehen mit dem Wort „steht zurück“. Nutzer-Erweiterungen bieten zuerst die Renderer-Fähigkeiten an (26), die im Hauptprozess über den Erweiterungs-Host (35); antwortet der Host nicht, ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter.
+- **Manifest (zu Q15, Q22):** `provides` ist kein Feld des Manifests mehr (23); `provides`/`uses` in Q22 meint Dienst und Nutzung. Fähigkeiten stehen in einem eigenen Feld `capabilities` (26). `contributes.paneKinds` wird verdrahtet, nicht gestrichen (24, nach 25).
+- **Ausnahme nur für den Kern (zu Q7, Q8):** Die Ausnahme von der Vertrauensfrage für den Entwicklungsordner darf nur eine Erweiterung mit `origin: 'core'` anbieten (`trust-exemption`, 32); bietet eine Nutzer-Erweiterung sie an, weist der Host sie ab. Benannte Ausnahme von Q8.
+- **Namen (zu Q1, Q24):** Kollidiert der Name einer Nutzer-Erweiterung mit einem im Register, steht nur sie mit dem neuen Grund `name-conflict`, die übrigen laufen (25). Befehle aus dem Manifest werden `uiCommands`, mit `menu` zu `menuCommands` (25, 28); „Gehe zu“ eines Ribbon-Bereichs heißt `<id>.go-<bereich>` (29). Bei Kürzeln und Endungen gewinnt der Kern, dann die frühere in der Folge Nutzerdaten → Ordner (24, 28).
+- **Schalter (zu Q11):** Der Zustand je Kern-Erweiterung heißt `pluginSwitches` und überschreibt eine Vorgabe aus den Daten; `disabledPlugins` wird übernommen (32). Design-Studio ist standardmäßig an (30), Erweiterungs-Entwicklung aus (32). Der Workflow-Assistent bleibt im Kern (31).
 
 ## Getragene Risiken
 
