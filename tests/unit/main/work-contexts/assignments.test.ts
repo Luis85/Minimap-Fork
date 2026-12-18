@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import type { WorkContextStore } from '@src/main/ports/work-context-store'
@@ -81,7 +81,12 @@ describe('Zuordnung an echten Arbeitskopien (Ticket 75)', { timeout: 30_000 }, (
   it('lehnt einen Ordner eines anderen Repositorys ab, ohne ihn zu binden', async () => {
     await repo('fremd')
     const { id } = valueOf(await contexts.as({ kind: 'user' }).create(at('main'), draft('A')))
+    const bind = vi.spyOn(store, 'bind')
     expect(await contexts.assign(at('main'), id, at('fremd'))).toEqual({ reason: 'invalid' })
+    // Nur der Ordner des Fensters wird gebunden, der fremde nie.
+    expect(bind.mock.calls.map(([facts]) => 'path' in facts && facts.path)).not.toContain(
+      expect.stringContaining('fremd')
+    )
     expect(await contexts.assign(at('main'), id, at('fehlt'))).toEqual({ reason: 'unavailable' })
     expect(valueOf(await contexts.assignments(at('main')))).toEqual([])
   })

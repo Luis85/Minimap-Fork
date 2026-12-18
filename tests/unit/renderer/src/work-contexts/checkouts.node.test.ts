@@ -5,8 +5,11 @@ import {
   assignedAt,
   assignedTo,
   checkoutName,
+  checkoutOf,
   checkoutPath,
-  sessionFolder
+  currentCheckout,
+  sessionFolder,
+  viewPathOf
 } from '@src/renderer/src/work-contexts/checkouts'
 
 const a = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -68,11 +71,35 @@ describe('Arbeitsstände und Arbeitskopien in beiden Richtungen (Ticket 75)', ()
   })
 
   it('D51: nennt am Eingabefeld das Schreibziel und nur bei Abweichung die aktuelle Arbeitskopie', () => {
-    expect(sessionFolder('/repo', '/repo.worktrees/git-panel', 'posix')).toEqual({
+    const roots = ['/repo.worktrees/git-panel', '/repo']
+    expect(sessionFolder('/repo', '/repo.worktrees/git-panel', roots, 'posix')).toEqual({
       target: '/repo',
       current: '/repo.worktrees/git-panel'
     })
-    expect(sessionFolder('C:\\Repo', 'c:/repo', 'win32')).toEqual({ target: 'C:\\Repo' })
-    expect(sessionFolder('/repo', undefined, 'posix')).toEqual({ target: '/repo' })
+    expect(sessionFolder('C:\\Repo', 'c:/repo', ['C:/repo'], 'win32')).toEqual({ target: 'C:/repo' })
+    expect(sessionFolder('/repo', undefined, roots, 'posix')).toEqual({ target: '/repo' })
+    // Ein Unterordner als Arbeitsordner nennt seine Arbeitskopie, ohne falsche Abweichung.
+    expect(sessionFolder('/repo.worktrees/git-panel/src/api', '/repo.worktrees/git-panel', roots, 'posix')).toEqual({
+      target: '/repo.worktrees/git-panel'
+    })
+    expect(checkoutOf('/anderswo', roots, 'posix')).toBe('/anderswo')
+  })
+
+  it('fällt ohne den gewählten Ordner auf den Hauptordner zurück, ohne die Wahl zu raten', () => {
+    const trees = [
+      { path: 'C:/repo.worktrees/a', state: { kind: 'clean' as const } },
+      { path: 'C:/repo.worktrees/b', state: { kind: 'missing' as const } }
+    ]
+    expect(currentCheckout(undefined, 'C:\\repo', trees, 'win32')).toBe('C:\\repo')
+    expect(currentCheckout('C:\\Repo.worktrees\\a', 'C:\\repo', trees, 'win32')).toBe('C:/repo.worktrees/a')
+    expect(currentCheckout('C:/repo.worktrees/b', 'C:\\repo', trees, 'win32')).toBe('C:\\repo')
+    expect(currentCheckout('C:/repo.worktrees/weg', 'C:\\repo', trees, 'win32')).toBe('C:\\repo')
+  })
+
+  it('öffnet die Ansicht mit dem Pfad, wie Git ihn nennt, auch bei anderer Schreibung', () => {
+    const trees = [{ path: 'C:/repo.worktrees/a' }]
+    expect(viewPathOf('C:\\Repo.worktrees\\a', 'C:\\repo', trees, 'win32')).toBe('C:/repo.worktrees/a')
+    expect(viewPathOf('c:\\REPO', 'C:\\repo', trees, 'win32')).toBeNull()
+    expect(viewPathOf('C:\\repo.worktrees\\weg', 'C:\\repo', trees, 'win32')).toBeUndefined()
   })
 })

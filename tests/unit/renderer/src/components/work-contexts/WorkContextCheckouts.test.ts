@@ -46,15 +46,20 @@ const tree = (path: string, branch: string) => ({
   since: 1
 })
 
-async function checkouts(rows: Assignment[]) {
+async function checkouts(
+  rows: Assignment[],
+  host = 'linux',
+  root = ROOT,
+  trees = [tree(TREE, 'feature/git-panel'), tree(OTHER, 'fix/kontext')]
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useEnvironmentStore().environment = { name: 'repo', path: ROOT }
+  useEnvironmentStore().environment = { name: 'repo', path: root }
   const { wrapper, api } = mountWithApp(WorkContextCheckouts, {
     pinia,
     props: { id },
     api: {
-      host: { id: 'linux' },
+      host: { id: host },
       workContexts: {
         assignments: () => Promise.resolve({ value: rows }),
         assign: () => Promise.resolve({ value: true as const }),
@@ -63,7 +68,7 @@ async function checkouts(rows: Assignment[]) {
     }
   })
   mounted = wrapper
-  useWorktreesStore().worktrees = [tree(TREE, 'feature/git-panel'), tree(OTHER, 'fix/kontext')]
+  useWorktreesStore().worktrees = trees
   useGitBranchStore().branch = 'main'
   await flushPromises()
   return { wrapper, api }
@@ -127,5 +132,18 @@ describe('Editor: Arbeitskopien eines Arbeitsstands (Ticket 75)', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toBe('Ordner neu zuordnen')
+  })
+
+  it('öffnet unter Windows die Ansicht mit Gits Schreibweise, auch wenn der Bestand anders schreibt', async () => {
+    const { wrapper } = await checkouts(
+      [pair(ids[1]!, 'C:\\Repo.worktrees\\git-panel'), pair(ids[2]!, 'C:\\repo.worktrees\\weg')],
+      'win32',
+      'C:\\repo',
+      [tree('C:/repo.worktrees/git-panel', 'feature/git-panel')]
+    )
+    expect(wrapper.findAll('.item button.name').map((one) => one.text())).toEqual(['feature/git-panel'])
+    await wrapper.get('.item button.name').trigger('click')
+    await flushPromises()
+    expect(useViewStore().worktree).toEqual({ path: 'C:/repo.worktrees/git-panel' })
   })
 })

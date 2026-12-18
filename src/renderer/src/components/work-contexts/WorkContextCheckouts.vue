@@ -15,6 +15,8 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useCheckoutSelectionStore } from '../../stores/checkout-selection'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useWorkContextAssignmentsStore } from '../../stores/work-context-assignments'
+import { useWorktreesStore } from '../../stores/worktrees'
+import { viewPathOf } from '../../work-contexts/checkouts'
 import AssignmentAdd from './AssignmentAdd.vue'
 import './assignment-list.css'
 
@@ -25,6 +27,7 @@ const words = computed(() => t.value.workContextAssignments)
 const assignments = useWorkContextAssignmentsStore()
 const selection = useCheckoutSelectionStore()
 const environment = useEnvironmentStore()
+const worktrees = useWorktreesStore()
 const actions = useSidebarActions()
 const { nameOf, choices } = useCheckoutNames()
 const platform = pathPlatformFor(api.host.id)
@@ -45,10 +48,15 @@ function statusOf(row: Assignment): string {
   return row.status === 'present' && selection.isCurrent(row.path) ? `${words.value.currentShort} · ${status}` : status
 }
 
-/** Die Ansicht der Arbeitskopie; der Hauptordner heißt dort `null`. */
-function show(row: Assignment): void {
+/** Der Pfad für die Ansicht, wie Git ihn nennt; ohne bekannten Worktree keiner. */
+function viewPath(row: Assignment): string | null | undefined {
   const root = environment.environment?.path
-  void actions.openWorktree(root !== undefined && sameFolder(row.path, root, platform) ? null : row.path)
+  if (row.status !== 'present' || root === undefined) return undefined
+  return viewPathOf(row.path, root, worktrees.worktrees, platform)
+}
+function show(row: Assignment): void {
+  const path = viewPath(row)
+  if (path !== undefined) void actions.openWorktree(path)
 }
 
 const assign = (path: string) => assignments.assign(props.id, path)
@@ -60,7 +68,7 @@ const assign = (path: string) => assignments.assign(props.id, path)
     <p v-if="!rows.length" class="empty">{{ words.noCheckouts }}</p>
     <ul v-else>
       <li v-for="row in rows" :key="row.checkoutId" class="item">
-        <button v-if="row.status === 'present'" type="button" class="text-button name" @click="show(row)">
+        <button v-if="viewPath(row) !== undefined" type="button" class="text-button name" @click="show(row)">
           {{ nameOf(row.path) }}
         </button>
         <span v-else class="name">{{ nameOf(row.path) }}</span>

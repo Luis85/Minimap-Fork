@@ -10,7 +10,7 @@
  * Namen; den Zustand hält `stores/checkout-selection.ts`.
  */
 import { worktreeName, type WorktreeView } from '../../../shared/git/worktrees'
-import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
+import { containsPath, sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import type { Assignment } from '../../../shared/work-contexts/assignments'
 
 /** Die Stände, die der Arbeitskopie unter `path` zugeordnet sind; ersetzte Verweise nicht. */
@@ -46,13 +46,50 @@ export function checkoutName(path: string, naming: CheckoutNaming): string {
 export const checkoutPath = (path: string | null, environment: string): string => path ?? environment
 
 /**
+ * Die Arbeitskopie, in der `path` liegt: der Worktree oder Hauptordner mit dem längsten passenden
+ * Pfad, sonst `path` selbst. So nennt ein Unterordner als Arbeitsordner seine Arbeitskopie.
+ */
+export function checkoutOf(path: string, roots: readonly string[], platform: PathPlatform): string {
+  const containing = roots.filter((root) => containsPath(root, path, platform))
+  return containing.sort((a, b) => b.length - a.length)[0] ?? path
+}
+
+/**
  * Was am Eingabefeld steht: das Schreibziel der Session und, nur wenn sie abweicht, die aktuelle
  * Arbeitskopie. Weder Start noch Versand ändern eine von beiden.
  */
 export function sessionFolder(
-  target: string,
+  cwd: string,
   current: string | undefined,
+  roots: readonly string[],
   platform: PathPlatform
 ): { target: string; current?: string } {
+  const target = checkoutOf(cwd, roots, platform)
   return current === undefined || sameFolder(target, current, platform) ? { target } : { target, current }
+}
+
+/**
+ * Die gewählte Arbeitskopie, solange es sie gibt; fehlt ihr Ordner oder steht sie nicht mehr in der
+ * Liste, gilt der Hauptordner. Die Wahl selbst bleibt, bis der Nutzer neu wählt.
+ */
+export function currentCheckout(
+  chosen: string | undefined,
+  environment: string,
+  worktrees: readonly Pick<WorktreeView, 'path' | 'state'>[],
+  platform: PathPlatform
+): string {
+  if (chosen === undefined) return environment
+  const tree = worktrees.find((one) => sameFolder(one.path, chosen, platform))
+  return tree && tree.state?.kind !== 'missing' ? tree.path : environment
+}
+
+/** Der Pfad, wie Git den Worktree nennt (für seine Ansicht); `null` der Hauptordner, `undefined` unbekannt. */
+export function viewPathOf(
+  path: string,
+  environment: string,
+  worktrees: readonly Pick<WorktreeView, 'path'>[],
+  platform: PathPlatform
+): string | null | undefined {
+  if (sameFolder(path, environment, platform)) return null
+  return worktrees.find((one) => sameFolder(one.path, path, platform))?.path
 }

@@ -149,4 +149,15 @@ describe('Vorschau und aktuelle Arbeitskopie getrennt (Ticket 75, D51)', () => {
     useEnvironmentStore().environment = { name: 'repo', path: ROOT }
     expect(selection.current).toBe(TREE)
   })
+
+  it('fällt auf den Hauptordner zurück, wenn der gewählte Worktree fehlt', async () => {
+    await top([])
+    const selection = useCheckoutSelectionStore()
+    selection.choose(TREE)
+    expect(selection.current).toBe(TREE)
+    useWorktreesStore().worktrees = [worktree({ state: { kind: 'missing' } })]
+    expect(selection.current).toBe(ROOT)
+    useWorktreesStore().worktrees = []
+    expect(selection.current).toBe(ROOT)
+  })
 })
