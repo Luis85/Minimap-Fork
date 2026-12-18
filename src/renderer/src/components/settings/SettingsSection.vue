@@ -39,7 +39,7 @@ const SECTIONS: Record<SectionId, Component | null> = {
   'inbox-connections': null,
 
   // Autopilot (app-rahmen/89)
-  autopilot: lazy(() => import('./SettingsFolder.vue')),
+  autopilot: lazy(() => import('./SettingsAutopilot.vue')),
 
   // Workflow › Board (app-rahmen/90)
   workflow: lazy(() => import('./SettingsFolder.vue')),

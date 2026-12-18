@@ -11,7 +11,6 @@ import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { SearchTab } from '../search/app-search'
-import type { AutopilotTab } from '../autopilot/autopilot-dialog'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -48,10 +47,10 @@ type OpenDialog =
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
   /**
-   * Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08); mit `tab` auf
-   * diesem Reiter, etwa `settings` von der Seite Einstellungen (app-rahmen/75), sonst `tickets`.
+   * Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08); seine Einstellungen stehen seit
+   * app-rahmen/89 auf der Seite Einstellungen.
    */
-  | { kind: 'autopilot'; tab?: AutopilotTab | undefined }
+  | { kind: 'autopilot' }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
 

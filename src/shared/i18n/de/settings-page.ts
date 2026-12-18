@@ -66,6 +66,10 @@ export const settingsPage = {
   background: 'Weiter ausführen, wenn der Ordner geschlossen ist',
   backgroundTitle: 'Hintergrundbetrieb',
   backgroundMissing: 'Nicht verfügbar',
+  /** Autopilot (app-rahmen/89): das Zustandswort des Abschnitts. */
+  notSaved: 'Nicht gespeichert',
+  saveFailed: (error: string) => `Nicht gespeichert: ${error}`,
+  notLoaded: 'Nicht geladen',
   /** Workflow (app-rahmen/90). */
   workflowBase: 'Basisordner',
   workflowColumns: 'Spalten',

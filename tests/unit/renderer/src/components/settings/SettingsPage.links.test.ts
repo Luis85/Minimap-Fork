@@ -24,7 +24,7 @@ async function settled(): Promise<void> {
   await flushPromises()
 }
 
-async function page(section: SectionId = 'autopilot') {
+async function page(section: SectionId = 'workflow') {
   const result = mountWithApp(SettingsPage, { attach: true })
   mounted = result.wrapper
   result.api.answer(contract.inbox.updateView, () => true)
@@ -34,18 +34,21 @@ async function page(section: SectionId = 'autopilot') {
   return result
 }
 
-describe('Seite Einstellungen: Autopilot und Workflow › Board bis Welle 2 (app-rahmen/84)', () => {
-  it.each(['autopilot', 'workflow'] as const)(
-    '%s zeigt die drei Verweise der früheren Gruppe „Dieser Ordner“, Wörter aus dem Katalog',
-    async (section) => {
-      const { wrapper } = await page(section)
-      expect(wrapper.findAll('.settings-links button').map((button) => button.text())).toEqual([
-        'Inbox-Einstellungen',
-        'Autopilot-Einstellungen',
-        'Workflow konfigurieren'
-      ])
-    }
-  )
+describe('Seite Einstellungen: Workflow › Board bis Welle 2 (app-rahmen/84)', () => {
+  it('Workflow › Board zeigt die drei Verweise der früheren Gruppe „Dieser Ordner“, Wörter aus dem Katalog', async () => {
+    const { wrapper } = await page('workflow')
+    expect(wrapper.findAll('.settings-links button').map((button) => button.text())).toEqual([
+      'Inbox-Einstellungen',
+      'Autopilot-Einstellungen',
+      'Workflow konfigurieren'
+    ])
+  })
+
+  it('Autopilot zeigt seit app-rahmen/89 seinen Abschnitt statt der Verweise', async () => {
+    const { wrapper } = await page('autopilot')
+    expect(wrapper.find('.settings-links').exists()).toBe(false)
+    expect(wrapper.find('.settings-autopilot').exists()).toBe(true)
+  })
 
   it('Workflow › Vorlagen zeigt bis app-rahmen/90 nur den Titel', async () => {
     const { wrapper } = await page('workflow-templates')
@@ -64,10 +67,12 @@ describe('Seite Einstellungen: Autopilot und Workflow › Board bis Welle 2 (app
     })
   })
 
-  it('der Autopilot öffnet seinen Dialog auf dem Reiter settings', async () => {
+  it('„Autopilot-Einstellungen“ zeigt den Abschnitt Autopilot, ohne Dialog (app-rahmen/89)', async () => {
     const { wrapper } = await page()
     await wrapper.get('[data-link="autopilot"]').trigger('click')
-    expect(useDialogsStore().open).toEqual({ kind: 'autopilot', tab: 'settings' })
+    await settled()
+    expect(useSettingsPageStore().section).toBe('autopilot')
+    expect(useDialogsStore().open).toBeUndefined()
   })
 
   it('„Workflow konfigurieren“ öffnet das Feature Backlog und den Dialog, sobald die Konfiguration geladen ist', async () => {
