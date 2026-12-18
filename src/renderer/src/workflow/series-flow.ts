@@ -16,7 +16,7 @@ interface Settled {
   /** Die Prüfseite zeigt dieses Ticket. */
   viewing: boolean
   /** Die Quittung der Entscheidung; fehlt sie, hat jemand anderes das Ticket aus der Prüfliste genommen. */
-  receipt?: { session: ReworkStart } | undefined
+  receipt?: { session: ReworkStart; handedOff: boolean; quick?: boolean | undefined } | undefined
 }
 
 /** `advance`: weiter zum nächsten Ticket; `drop`: nur aus der Serie nehmen, `leave` kehrt zum Aufrufer zurück. */
@@ -25,9 +25,16 @@ export type SeriesStep = { kind: 'advance' } | { kind: 'drop'; leave: boolean }
 /** Was eine abgeschlossene Entscheidung oder ein fremder Abschluss für die Serie bedeutet. */
 export function settleInSeries({ head, running, viewing, receipt }: Settled): SeriesStep {
   if (head && running) return { kind: 'advance' }
-  // Ein gescheiterter Start der Nacharbeit bleibt sichtbar, statt mit dem Rückweg zu verschwinden.
-  const failed = receipt?.session === 'failed' || receipt?.session === 'statusFailed'
-  return { kind: 'drop', leave: viewing && !!receipt && !failed }
+  return { kind: 'drop', leave: viewing && !!receipt && settledQuietly(receipt) }
+}
+
+/**
+ * Ob die Quittung nichts mehr verlangt: Ein gescheiterter Start der Nacharbeit, eine nicht
+ * übergebene Notiz und das Rückgängigmachen einer Schnellabnahme bleiben auf der Prüfseite sichtbar.
+ */
+function settledQuietly(receipt: NonNullable<Settled['receipt']>): boolean {
+  const failed = receipt.session === 'failed' || receipt.session === 'statusFailed'
+  return !failed && receipt.handedOff && !receipt.quick
 }
 
 /**

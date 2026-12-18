@@ -103,3 +103,50 @@ it('schließt den Prüfchat beim Rückweg zum Arbeitsstand; der Entwurf der Sess
   expect(drawer.rightDraft).toBe(true)
   expect(store.drafts.get(git)?.body).toBe('Prüffrage')
 })
+
+it('kontaktiert erst beim Senden einen Agenten und sendet nur den Text, keinen Arbeitsstand', async () => {
+  const { api } = setup()
+  api.inbox.askReview.mockResolvedValue({ reason: 'failed' } as never)
+  const { wrapper } = mountWithApp(ReviewChat, { api, attach: true })
+  close = () => wrapper.unmount()
+  const store = useReviewChatStore()
+  store.open(git)
+  store.drafts.set(git, { body: 'Prüffrage', recipient: 'agent:umsetzung' })
+  await flushPromises()
+  expect(api.inbox.askReview).not.toHaveBeenCalled()
+  await store.send(git, 'agent:umsetzung', 'Prüffrage')
+  expect(api.inbox.askReview).toHaveBeenCalledOnce()
+  const sent = api.inbox.askReview.mock.calls[0]![0]
+  expect(Object.keys(sent).sort()).toEqual(['body', 'recipient', 'reference', 'requestId', 'path'].sort())
+  expect(sent).toMatchObject({ path: git, body: 'Prüffrage', recipient: 'agent:umsetzung' })
+  expect(api.workContexts.read).not.toHaveBeenCalled()
+})
+
+it('schmal: schließt Prüfchat und Schublade beim Rückweg; der Schalter öffnet wieder den bisherigen Inhalt', async () => {
+  const { api } = setup()
+  const { wrapper } = mountWithApp(ReviewChat, { api, attach: true })
+  close = () => wrapper.unmount()
+  useEnvironmentStore().environment = { name: 'repo', path: '/repo' }
+  openBoard({ tickets: [ticket('84', { path: git as EntryPath, stage: 'verify' })] })
+  const contexts = useWorkContextsStore()
+  contexts.loaded = true
+  contexts.contexts = [{ id, title: 'Git-Leiste' } as never]
+  const view = useViewStore()
+  await view.navigate({ type: 'workContext', id })
+  const drawer = useDrawerStore()
+  drawer.narrow = true
+  const returning = useReviewReturnStore()
+  returning.open(id, git, 0)
+  await vi.waitFor(() => expect(view.view).toEqual({ kind: 'review', path: git }))
+  const store = useReviewChatStore()
+  store.open(git)
+  store.drafts.set(git, { body: 'Prüffrage', recipient: '' })
+  expect(drawer.rightDrawerVisible).toBe(true)
+  await returning.back()
+  expect(drawer.rightDrawerVisible).toBe(false)
+  expect(store.selected).toBeUndefined()
+  drawer.toggleRight()
+  expect(drawer.rightDrawerVisible).toBe(true)
+  expect(store.selected).toBeUndefined()
+  expect(store.drafts.get(git)?.body).toBe('Prüffrage')
+})

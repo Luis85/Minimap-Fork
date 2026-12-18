@@ -9,7 +9,7 @@ const review = (path: string) => ({ kind: 'review', path })
 
 describe('settleInSeries', () => {
   it('springt nur im laufenden Serienablauf zum nächsten Ticket', () => {
-    const receipt = { session: 'none' } as const
+    const receipt = { session: 'none', handedOff: true } as const
     expect(settleInSeries({ head: true, running: true, viewing: true, receipt })).toEqual({ kind: 'advance' })
     expect(settleInSeries({ head: true, running: false, viewing: true, receipt })).toEqual({
       kind: 'drop',
@@ -18,7 +18,7 @@ describe('settleInSeries', () => {
   })
 
   it('nimmt ein einzeln entschiedenes Ticket aus der Serie und kehrt nur von dessen Seite zurück', () => {
-    const receipt = { session: 'started' } as const
+    const receipt = { session: 'started', handedOff: true } as const
     expect(settleInSeries({ head: false, running: true, viewing: false, receipt })).toEqual({
       kind: 'drop',
       leave: false
@@ -29,12 +29,13 @@ describe('settleInSeries', () => {
     })
   })
 
-  it('bleibt bei gescheitertem Start der Nacharbeit auf der Seite, damit die Quittung sichtbar bleibt', () => {
+  it('bleibt auf der Seite, solange die Quittung etwas verlangt', () => {
+    const stays = (receipt: { session: 'none' | 'failed' | 'statusFailed'; handedOff: boolean; quick?: boolean }) =>
+      settleInSeries({ head: false, running: false, viewing: true, receipt })
     for (const session of ['failed', 'statusFailed'] as const)
-      expect(settleInSeries({ head: false, running: false, viewing: true, receipt: { session } })).toEqual({
-        kind: 'drop',
-        leave: false
-      })
+      expect(stays({ session, handedOff: true })).toEqual({ kind: 'drop', leave: false })
+    expect(stays({ session: 'none', handedOff: false })).toEqual({ kind: 'drop', leave: false })
+    expect(stays({ session: 'none', handedOff: true, quick: true })).toEqual({ kind: 'drop', leave: false })
   })
 
   it('verlässt die Seite nicht, wenn das Ticket ohne eigene Entscheidung aus der Prüfliste fällt', () => {

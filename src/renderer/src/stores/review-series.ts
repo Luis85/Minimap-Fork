@@ -22,7 +22,6 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
   const navigation = useWorkflowNavigationStore()
   const view = useViewStore()
   const environment = useEnvironmentStore()
-  const returning = useReviewReturnStore()
   const order = shallowRef<Ticket[]>([])
   const outcomes = shallowRef<Outcome[]>([])
   const current = computed(() => order.value[0])
@@ -109,7 +108,8 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
     const rest = seriesRemainder(order.value.length, outcomes.value.length)
     if (rest === 'none') reset()
     else if (rest === 'result' && !resultAt.value) resultAt.value = ticket.path
-    if (leave) returning.leave()
+    // Erst hier geholt: Die Prüfliste rendert auch ohne Fenster (SSR), der Rückweg braucht eines.
+    if (leave) useReviewReturnStore().leave()
   }
   watch(settled, (found) => {
     if (!found) return
@@ -155,7 +155,7 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
   }
   function close() {
     reset()
-    returning.leave()
+    useReviewReturnStore().leave()
   }
   return { start, resume, defer, current, outcomes, count, running, finished, done, inspect, showResult, close }
 })

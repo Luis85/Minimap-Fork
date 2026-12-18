@@ -29,7 +29,7 @@ const decided = (session: Receipt['session'] = 'none'): Receipt => ({
   time: 1,
   stand: '',
   warnings: [],
-  handedOff: false,
+  handedOff: true,
   session
 })
 
@@ -150,7 +150,7 @@ describe('Prüfserie aus dem Arbeitsstand', () => {
     const api = fakeApi()
     api.answer(workflow.decide, () => ({
       write: { kind: 'saved', ticket: { ...second, status: 'resolved' } },
-      handedOff: false
+      handedOff: true
     }))
     const { view } = await startFromTab()
     pauseAtSecondPoint()
@@ -168,5 +168,16 @@ describe('Prüfserie aus dem Arbeitsstand', () => {
     await vi.waitFor(() => expect(view.view).toEqual({ kind: 'workContext', id }))
     const after = Object.entries(api.workContexts).map(([key, fn]) => [key, fn.mock.calls.length])
     expect(after.filter(([key, count], index) => count !== before[index]![1] && key !== 'list')).toEqual([])
+  })
+
+  it('kehrt nach der Einzelentscheidung zur Übersicht zurück, wenn der Arbeitsstand fehlt', async () => {
+    const { view, returning } = await startFromTab()
+    pauseAtSecondPoint()
+    useWorkflowNavigationStore().openReview(second.path)
+    await vi.waitFor(() => expect(view.view).toEqual({ kind: 'review', path: second.path }))
+    useWorkContextsStore().contexts = []
+    useReviewActionsStore().receipts.set(second.path, decided())
+    await vi.waitFor(() => expect(view.view).toEqual({ kind: 'workContext' }))
+    expect(returning.lost).toBe(true)
   })
 })
