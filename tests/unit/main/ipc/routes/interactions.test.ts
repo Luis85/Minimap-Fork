@@ -20,7 +20,13 @@ const page = (id: number) => ({ id, isDestroyed: () => false }) as Page
 const here = page(1)
 const elsewhere = page(2)
 
-async function setup(cwd = ENV) {
+interface Places {
+  /** Die Umgebung je Fenster; ohne: `here` in ENV, `elsewhere` in /anders. */
+  windows?: Record<number, string>
+  pathPlatform?: 'posix' | 'win32'
+}
+
+async function setup(cwd = ENV, { windows, pathPlatform = 'posix' }: Places = {}) {
   const controller = createStoredController(
     {
       now: () => 0,
@@ -58,11 +64,13 @@ async function setup(cwd = ENV) {
     routeInteractions(router, {
       frame,
       registry: {
-        environmentOf: (sender: Pick<Page, 'id'>) =>
-          sender.id === here.id ? { path: absolutePath(ENV), id: 'e' } : { path: absolutePath('/anders'), id: 'f' }
+        environmentOf: (sender: Pick<Page, 'id'>) => {
+          const path = windows?.[sender.id] ?? (sender.id === here.id ? ENV : '/anders')
+          return { path: absolutePath(path), id: String(sender.id) }
+        }
       } as never,
       worktrees: { rootsOf: (path) => (path === ENV ? ['/wt/feature-a'] : []) },
-      pathPlatform: 'posix'
+      pathPlatform
     })
   )
   return { route, frame, host }
@@ -98,12 +106,23 @@ describe('Routen des App-Rahmens', () => {
     expect(host.tabs()).toEqual([])
   })
 
-  it('zählt Fragen aus einem Worktree der Umgebung und aus Unterordnern dazu', async () => {
-    for (const cwd of ['/wt/feature-a', '/wt/feature-a/app', '/projekt/pakete/web']) {
-      const { route } = await setup(cwd)
-      expect(await route.call(interactions.items, undefined, here)).toMatchObject([{ interactionId: 'i1' }])
-      expect(await route.call(interactions.open, { interactionId: 'i1' }, here)).toEqual({ tabId: 'g1' })
-      expect(await route.call(interactions.items, undefined, elsewhere)).toEqual([])
-    }
+  it('zählt Fragen aus einem Worktree der Umgebung dazu', async () => {
+    const { route } = await setup('/wt/feature-a')
+    expect(await route.call(interactions.items, undefined, here)).toMatchObject([{ interactionId: 'i1' }])
+    expect(await route.call(interactions.open, { interactionId: 'i1' }, here)).toEqual({ tabId: 'g1' })
+    expect(await route.call(interactions.items, undefined, elsewhere)).toEqual([])
+  })
+
+  it('trennt verschachtelte Umgebungen: Fragen von C:/x/sub erscheinen nicht im Fenster von C:/x', async () => {
+    const outer = await setup('/projekt/sub')
+    expect(await outer.route.call(interactions.items, undefined, here)).toEqual([])
+    expect(await outer.route.call(interactions.open, { interactionId: 'i1' }, here)).toEqual({ reason: 'unauthorized' })
+    const windows = { [here.id]: 'C:/x', [elsewhere.id]: 'C:/x/sub' }
+    const nested = await setup('C:/x/sub', { windows, pathPlatform: 'win32' })
+    expect(await nested.route.call(interactions.items, undefined, here)).toEqual([])
+    expect(await nested.route.call(interactions.items, undefined, elsewhere)).toMatchObject([{ interactionId: 'i1' }])
+    const spelled = await setup('c:\\X', { windows, pathPlatform: 'win32' })
+    expect(await spelled.route.call(interactions.items, undefined, here)).toMatchObject([{ interactionId: 'i1' }])
+    expect(await spelled.route.call(interactions.items, undefined, elsewhere)).toEqual([])
   })
 })

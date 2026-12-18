@@ -80,7 +80,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
     // Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe.
-    interactionStore: (appData) => createInteractionStore(appData, Date.now),
+    interactionStore: (appData, sameEnvironment) => createInteractionStore(appData, Date.now, sameEnvironment),
     interactionGuests: (log, proposals) =>
       electronBrowserHost({
         log,

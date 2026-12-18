@@ -54,7 +54,8 @@ function storeKeeping(store: InteractionStore): BookKeeping {
     refuses: outOfScope,
     restore(environmentId) {
       const loaded = store.load(environmentId)
-      if ('reason' in loaded) return undefined
+      // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
+      if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
       for (const { interaction, view } of loaded.interactions) views.set(interaction.id, view)
       return loaded.interactions.map((restored) => restored.interaction)
     },

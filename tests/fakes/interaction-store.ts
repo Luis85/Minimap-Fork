@@ -3,7 +3,8 @@
  * ohne Datei und ohne Quarantäne. Er besteht dieselbe Konformitätssuite wie der
  * Adapter (`tests/interaction-store/conformance.ts`). `memory` überlebt `restart`
  * wie die Datei das Beenden der App; `fail(true)` lässt jedes Schreiben mit
- * `unavailable` scheitern, ohne etwas zu ändern.
+ * `unavailable` scheitern, ohne etwas zu ändern. Längst erledigte Einträge
+ * fallen wie im Adapter nach `RETENTION_MS` weg.
  */
 import type {
   AnswerWrite,
@@ -13,6 +14,7 @@ import type {
   PendingDelivery,
   Restored
 } from '@src/main/ports/interaction-store'
+import { settledLongAgo } from '@src/main/ports/interaction-store'
 import { sameJson } from '@src/shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { acknowledge } from '@src/shared/interactions/delivery'
@@ -59,9 +61,13 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
   const memory = new Map<string, Map<string, Entry>>()
   let failing = false
 
+  /** Die Einträge der Umgebung ohne die längst erledigten, wie der Adapter sie liest. */
   const entries = (environment: string): Map<string, Entry> => {
     const found = memory.get(environment)
-    if (found) return found
+    if (found) {
+      for (const [id, { restored, jobs }] of found) if (settledLongAgo(restored, jobs, now())) found.delete(id)
+      return found
+    }
     const made = new Map<string, Entry>()
     memory.set(environment, made)
     return made

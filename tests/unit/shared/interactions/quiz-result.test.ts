@@ -202,6 +202,20 @@ describe('Fassung', () => {
     expect(scoreAttempt(first, attempt)).toMatchObject({ state: 'final', quizVersion: 1, score: 100 })
   })
 
+  it('bindet einen Versuch auch an den Schlüssel: ein geänderter Schlüssel unter derselben Fassung bewertet ihn nicht neu', () => {
+    const first = quizOf([single])
+    const attempt = attemptOf(first, { warten: 'frist' })
+    const before = scoreAttempt(first, attempt)
+    const changedKey = quizOf([{ ...single, correct: 'abbruch' }])
+    expect(changedKey.version).toBe(first.version)
+    expect(scoreAttempt(changedKey, attempt)).toEqual({ reason: 'conflict', path: '/keyFingerprint' })
+    expect(scoreAttempt(quizOf([{ ...single, points: 2 }]), attempt)).toEqual({
+      reason: 'conflict',
+      path: '/keyFingerprint'
+    })
+    expect(scoreAttempt(first, attempt)).toEqual(before)
+  })
+
   it('lässt das Ergebnis eines abgeschlossenen Versuchs bei neuer Fassung unverändert', () => {
     const first = quizOf([single])
     const attempt = attemptOf(first, { warten: 'frist' })

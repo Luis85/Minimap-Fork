@@ -8,6 +8,10 @@
  * Eine ganz unlesbare Datei sichert `AppData.update` vor dem Schreiben als
  * `.corrupt-<Zeit>`; der neue Inhalt nennt dann den Verlust (`fileLosses`).
  * Lesen ändert nichts: Isoliert wird erst beim nächsten Schreiben.
+ *
+ * Eine Umgebung findet ihren Eintrag auch in anderer Schreibung desselben
+ * Ordners (`sameEnvironment`, im Zusammenbau `sameFolder` wie im Fenster);
+ * geschrieben wird dann unter dem vorhandenen Schlüssel, nie unter einem zweiten.
  */
 import * as v from 'valibot'
 import type { Refused } from '../../../shared/file-problem'
@@ -148,8 +152,18 @@ function acknowledgeStep(
   return { result: { delivered, interaction: acked }, next: withRecord(state, id, { revisions, outbox }) }
 }
 
-export function createInteractionStore(appData: AppData, now: () => number = Date.now): InteractionStore {
+export function createInteractionStore(
+  appData: AppData,
+  now: () => number = Date.now,
+  sameEnvironment: (stored: string, asked: string) => boolean = (stored, asked) => stored === asked
+): InteractionStore {
   const file = APP_FILES.interactions
+
+  /** Der Schlüssel der Umgebung in der Datei: genau, sonst derselbe Ordner in anderer Schreibung, sonst neu. */
+  const keyIn = (document: StoreDocument, environment: string): string =>
+    Object.hasOwn(document.environments, environment)
+      ? environment
+      : (Object.keys(document.environments).find((key) => sameEnvironment(key, environment)) ?? environment)
 
   function read(environment: string): { document: StoreDocument; state: EnvironmentState } | Refused<ReadReason> {
     try {
@@ -157,7 +171,7 @@ export function createInteractionStore(appData: AppData, now: () => number = Dat
       if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
       const document = readDocument(checked.value)
       if (document === 'newer') return refuse('unsupported-version')
-      return { document, state: readEnvironment(document, environment, now()) }
+      return { document, state: readEnvironment(document, keyIn(document, environment), now()) }
     } catch {
       return refuse('unavailable')
     }
@@ -178,14 +192,15 @@ export function createInteractionStore(appData: AppData, now: () => number = Dat
         const document = readDocument(current)
         if (document === 'newer') return undefined
         const at = now()
-        const state = readEnvironment(document, environment, at)
+        const key = keyIn(document, environment)
+        const state = readEnvironment(document, key, at)
         const done = step(state, at)
         outcome = 'reason' in done ? done : done.result
         const next = 'reason' in done ? undefined : done.next
         // Eine gesicherte, unlesbare Datei ist schon fort: Dann wird geschrieben, um den Verlust zu nennen.
         if (!next && !fileLost) return undefined
         const fileLosses = boundedFileLosses(fileLost ? [...document.fileLosses, at] : document.fileLosses)
-        const environments = { ...document.environments, [environment]: writeEnvironment(next ?? state) }
+        const environments = { ...document.environments, [key]: writeEnvironment(next ?? state) }
         return { format: FORMAT, ...(fileLosses.length > 0 && { fileLosses }), environments }
       })
       return outcome

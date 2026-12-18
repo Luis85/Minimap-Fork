@@ -6,17 +6,17 @@
  * Datei für `--mcp-config` mit einem Token nur für diesen Lauf; `release`
  * entzieht es und löscht die Datei, sobald der Lauf endet.
  */
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 
 export interface InteractionRun {
   /** Der Arbeitsordner des Laufs; er bestimmt die Umgebung. */
-  cwd: string
+  cwd: AbsolutePath
   sessionId: SessionId
   runId: string
 }
 
 export interface PreparedInteractions {
-  configPath: string
+  configPath: AbsolutePath
   release(): Promise<void>
 }
 

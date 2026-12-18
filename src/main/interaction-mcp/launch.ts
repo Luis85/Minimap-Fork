@@ -10,6 +10,7 @@
  * versucht der nächste Lauf es wieder. Reste früherer Programmläufe (etwa nach
  * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { interactionsMcpConfig } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
@@ -18,9 +19,9 @@ import type { InteractionGateway } from './gateway'
 
 interface InteractionLaunchParts {
   /** Die Umgebung des Arbeitsordners, mit dem Pfad, unter dem die App sie kennt. */
-  environmentOf(cwd: string): string | undefined
+  environmentOf(cwd: AbsolutePath): AbsolutePath | undefined
   /** Ist diese Umgebung aktiviert? */
-  enabled(environmentPath: string): boolean
+  enabled(environmentPath: AbsolutePath): boolean
   host: LocalToolHost
   gateway: InteractionGateway
   /** Wer aufruft; für native Claude-Läufe `claude`. */

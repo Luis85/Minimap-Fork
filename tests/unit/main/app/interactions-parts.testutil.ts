@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import * as v from 'valibot'
-import type { SessionId } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import { INTERACTIONS_SERVER } from '@src/shared/interactions/mcp'
 import { pathPlatformFor } from '@src/shared/path-containment'
@@ -125,7 +125,7 @@ function recordCalls(controller: InteractionController) {
 export async function startApp() {
   const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-zwei-sessions-')))
   const userData = join(base, 'daten')
-  const projects = { eins: join(base, 'eins'), zwei: join(base, 'zwei') }
+  const projects = { eins: absolutePath(join(base, 'eins')), zwei: absolutePath(join(base, 'zwei')) }
   for (const folder of [userData, projects.eins, projects.zwei]) mkdirSync(folder)
   const errors: unknown[] = []
   const log = { error: (_operation: string, error: unknown) => void errors.push(error), info: () => undefined }
@@ -176,7 +176,7 @@ export async function startApp() {
   const sessions: { close(): Promise<void> }[] = []
 
   /** Startet eine Session: Lauf vorbereiten, MCP-Prozess aus der Konfigurationsdatei, MCP über stdio. */
-  async function session(cwd: string, sessionId: SessionId, runId: string) {
+  async function session(cwd: AbsolutePath, sessionId: SessionId, runId: string) {
     const run = await launch!.prepare({ cwd, sessionId, runId })
     if (!run) throw new Error('Lauf ohne Interaktionen')
     const config = v.parse(mcpConfigSchema, JSON.parse(readFileSync(run.configPath, 'utf8')))

@@ -1,26 +1,32 @@
 /**
- * Zu welcher Umgebung ein Lauf gehört (agent-driven-interactions/02, Q75): nach
- * derselben Regel wie die Fragen im Fenster (`ipc/routes/interactions.ts`), also
- * der Ordner der Umgebung, einer ihrer Worktrees oder ein Unterordner davon, in
+ * Zu welcher Umgebung ein Lauf gehört (agent-driven-interactions/02, Q75): der
+ * Ordner der Umgebung, einer ihrer Worktrees oder ein Unterordner davon, in
  * jeder Schreibung, die das System als denselben Ordner liest (`cwdMatches`).
- * Liegt der Arbeitsordner in mehreren, gilt die mit dem nächsten Ordner.
+ * Liegt der Arbeitsordner in mehreren, gilt die mit dem nächsten Ordner. Das
+ * Fenster (`ipc/routes/interactions.ts`) vergleicht danach nur noch die
+ * Umgebung selbst (`sameFolder`).
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { cwdMatches, sameFolder, type PathPlatform } from '../../shared/path-containment'
 
 export interface RunPlaces {
   /** Die Umgebungen, die die App kennt, mit dem Pfad, unter dem sie sie öffnet. */
-  environments: readonly string[]
+  environments: readonly AbsolutePath[]
   /** Die Worktrees einer Umgebung. */
-  rootsOf(environmentPath: string): readonly string[]
+  rootsOf(environmentPath: AbsolutePath): readonly string[]
 }
 
 /** Wie weit ein Ordner unten liegt: Zahl seiner Namen, ohne leere. */
 const depthOf = (path: string): number => path.split(/[\\/]/).filter(Boolean).length
 
 /** Der Pfad der Umgebung, wie die App sie kennt; `undefined`, wenn der Ordner zu keiner gehört. */
-export function environmentOfRun(cwd: string, places: RunPlaces, platform: PathPlatform): string | undefined {
-  let best: { environment: string; depth: number } | undefined
-  const seen: string[] = []
+export function environmentOfRun(
+  cwd: AbsolutePath,
+  places: RunPlaces,
+  platform: PathPlatform
+): AbsolutePath | undefined {
+  let best: { environment: AbsolutePath; depth: number } | undefined
+  const seen: AbsolutePath[] = []
   for (const environment of places.environments) {
     if (seen.some((known) => sameFolder(known, environment, platform))) continue
     seen.push(environment)
