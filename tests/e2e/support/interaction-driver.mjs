@@ -19,7 +19,7 @@ export function interactionDriver(main) {
           if (!window) return { reason: 'gone' }
           const tabId = `interaktion-${instance}`
           const address = { kind: 'file', root, entry: 'index.html', isolation: instance }
-          const opened = await host.open({ id: window.webContents.id }, { tabId, slot: 0, address })
+          const opened = await host.open({ pageId: window.webContents.id }, { tabId, slot: 0, address })
           if ('documentEpoch' in opened)
             host.place(tabId, { generation: 1, rect: { x: 0, y: 0, width: 480, height: 320 } })
           return opened
