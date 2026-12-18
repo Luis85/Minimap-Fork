@@ -107,6 +107,7 @@ async function hosted(seen: CoreEvent[]) {
   routeExtensionHost(router, {
     parts: async () =>
       Object.values(manifests).map((one) => ({ key: one.id, id: one.id, manifest: one, code: one.id })),
+    cursor: () => undefined,
     enter: () => {},
     failed: () => {},
     reply: () => {},

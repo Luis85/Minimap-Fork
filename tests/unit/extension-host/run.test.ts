@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { extensionHost } from '@src/shared/contract/extension-host'
+import { events } from '@src/shared/contract/events/subscribe'
 import { connectFrames } from '@src/shared/contract/frame-transport'
 import { portStream } from '@src/shared/contract/message-port'
 import { runHost } from '@src/extension-host/run'
@@ -30,7 +31,11 @@ const manifest = (id: string, uses: string[] = []) => ({
 const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
 
 /** Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt; `nutzer>basis` nutzt `basis`. */
-async function hosted(modules: Record<string, unknown>, parts = Object.keys(modules)) {
+async function hosted(
+  modules: Record<string, unknown>,
+  parts = Object.keys(modules),
+  answers: Readonly<Record<string, (input: unknown) => unknown>> = {}
+) {
   const { port1, port2 } = channelMain()
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
@@ -38,7 +43,8 @@ async function hosted(modules: Record<string, unknown>, parts = Object.keys(modu
       parts.map((spec) => {
         const [key = spec, uses = ''] = spec.split('>')
         return { key, manifest: manifest(key.split('.')[0] ?? key, uses ? uses.split(',') : []), code: key }
-      })
+      }),
+    ...answers
   })
   const connected = await connectFrames(portStream(port2), { build: 'build-1' })
   if ('reason' in connected) throw new Error(connected.reason)
@@ -140,6 +146,27 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     core.send('environment.opened', event)
     await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce())
     await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere', 'enter hoerer']))
+  })
+
+  it('nach slow-consumer liest er ab dem Cursor des Kerns nach, ohne Doppel mit dem, was live kommt (ADR 0027)', async () => {
+    const opened = (n: number) => ({ name: 'environment.opened', id: `b:${n}`, at: n, payload: { environment: '/p' } })
+    const heard: string[] = []
+    const since = vi.fn(() => ({ events: [opened(4), opened(5)] }))
+    const { core } = await hosted(
+      {
+        hoerer: {
+          activate: ({ api }: { api: { events: { on(n: string, h: (e: { id: string }) => void): void } } }) =>
+            api.events.on('environment.opened', ({ id }) => void heard.push(id))
+        }
+      },
+      ['hoerer'],
+      { [extensionHost.cursor.channel]: () => ({ cursor: 'b:3' }), [events.since.channel]: since }
+    )
+    await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5']))
+    expect(since).toHaveBeenCalledWith({ cursor: 'b:3' })
+    core.send('environment.opened', opened(5))
+    core.send('environment.opened', opened(6))
+    await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5', 'b:6']))
   })
 
   it('auf ping antwortet er mit alive', async () => {

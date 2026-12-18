@@ -27,7 +27,8 @@ export const extensions = {
     'load-failed': 'lädt nicht',
     'incompatible-version': 'zu neu für diese Version',
     'invalid-manifest': 'Manifest ungültig',
-    'reserved-id': 'Kennung vergeben'
+    'reserved-id': 'Kennung vergeben',
+    'too-slow': 'kommt nicht nach'
   } satisfies Record<FailureReason, string>,
   /** Der Schalter, für Screenreader mit dem Namen. */
   enable: (name: string) => `${name} einschalten`,

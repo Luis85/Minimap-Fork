@@ -1,7 +1,7 @@
 /**
  * Vertrag zwischen Kern und Erweiterungs-Host-Prozess (erweiterungen/12, Q12, Q20, Q23, ADR 0024): nur die
  * Verbindung der Art `extension-host` darf rufen, nie ein Fenster. Der Host holt die Haupt-Teile mit ihrem geprüften
- * Code (`parts`), sagt vor dem Code einer Erweiterung, wem ein Absturz gilt (`enter`), meldet ein Bündel, das nicht
+ * Code (`parts`) und den Cursor zum Nachlesen (`cursor`), sagt vor dem Code einer Erweiterung, wem ein Absturz gilt (`enter`), meldet ein Bündel, das nicht
  * lädt (`failed`), beantwortet Aufrufe des eigenen Vertrags `ext.<id>.*` (`reply`) und Lebenszeichen (`alive`).
  * Vom Kern kommen die Aufrufe (`called`) und die Frage nach einem Lebenszeichen (`ping`).
  *
@@ -9,6 +9,7 @@
  * Ordner (erweiterungen/11).
  */
 import * as v from 'valibot'
+import { eventIdSchema } from '../brands'
 import { CALL_REASONS } from '../extension-api/own-contract'
 import { CLI_NAME } from '../plugins/define'
 import { event, message, none, request } from './define'
@@ -34,6 +35,16 @@ export const extensionHost = {
     out: v.array(
       v.object({ key: instanceKey, manifest: v.unknown(), code: v.pipe(v.string(), v.maxLength(MAIN_PART_CHARS)) })
     ),
+    reads: true,
+    ...host
+  }),
+  /**
+   * Ab welchem Ereignis der Host nachliest (ADR 0027): nach einer Trennung wegen `slow-consumer` die letzte Quittung
+   * des vorigen Hosts, einmal; sonst `null`.
+   */
+  cursor: request('extension-host.cursor', {
+    in: none,
+    out: v.object({ cursor: v.nullable(eventIdSchema) }),
     reads: true,
     ...host
   }),

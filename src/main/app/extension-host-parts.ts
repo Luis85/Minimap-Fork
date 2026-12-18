@@ -28,6 +28,7 @@ import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extens
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
+import type { LiveEvents } from '../page/event-sink'
 import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
@@ -62,6 +63,8 @@ interface Options {
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
   userExtensions: Pick<UserExtensions, 'list' | 'mainParts' | 'readyManifests' | 'release' | 'development'>
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
+  liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
   /** Beendet die App über den Ablauf zum Beenden (`quitFlow.request`); bricht die Rückfrage ab, `cancelled`. */
@@ -107,6 +110,9 @@ export function extensionHostParts(options: Options): Disposable &
   const unsubscribe = settings.onSet((key) => {
     if (key === 'disabledPlugins') void host.refresh()
   })
+  const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
+    if (connection.kind === 'extension-host') host.slowConsumer(cursor)
+  })
   let relaunch: boolean | undefined
   const routed: ExtensionHost & HostRoutes = {
     ...host,
@@ -138,6 +144,7 @@ export function extensionHostParts(options: Options): Disposable &
     dispose() {
       tools.dispose()
       unsubscribe()
+      unwatchSlow()
       served?.dispose()
       host.dispose()
     }

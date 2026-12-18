@@ -88,6 +88,11 @@ export interface LiveEvents extends EventOutlet {
   ack(connection: Pick<Connection, 'id'>, id: EventId): void
   /** Wie viele Verbindungen gerade etwas abonniert haben. */
   count(): number
+  /**
+   * Meldet jede Trennung wegen `slow-consumer` mit dem Cursor zum Nachlesen (ADR 0027): die letzte Quittung der
+   * Verbindung, ohne eine das letzte Ereignis vor ihrem Abo; ohne Ereignis seit dem Start keiner.
+   */
+  onSlowConsumer(listener: (connection: Connection, cursor: EventId | undefined) => void): () => void
 }
 
 /**
@@ -102,6 +107,8 @@ interface Subscriber {
   readonly names: Set<string>
   /** Was die Verbindung bekam und noch nicht quittiert hat, in der Reihenfolge. */
   readonly unacked: EventId[]
+  /** Bis hierher hat sie alles: ihre letzte Quittung, vorher das letzte Ereignis vor dem Abo. */
+  acked: EventId | undefined
 }
 
 /**
@@ -119,6 +126,9 @@ interface Subscriber {
  */
 export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEvents {
   const subscribers = new Map<ConnectionId, Subscriber>()
+  const slowListeners = new Set<(connection: Connection, cursor: EventId | undefined) => void>()
+  /** Das letzte Ereignis, das der Ausgang sah. */
+  let last: EventId | undefined
 
   /** Schickt `event` an `subscriber`, oder trennt die Verbindung, wenn ihre Warteschlange voll ist. */
   function offer(subscriber: Subscriber, entry: EventEntry<unknown>, event: CoreEvent): void {
@@ -126,6 +136,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
     if (!connection.disconnect) return publish(connection, entry, event)
     if (unacked.length >= limit) {
       subscribers.delete(connection.id)
+      for (const listener of slowListeners) listener(connection, subscriber.acked)
       return connection.disconnect('slow-consumer')
     }
     unacked.push(event.id)
@@ -138,7 +149,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
       if (!scope.alive) return
       let known = subscribers.get(connection.id)
       if (!known) {
-        const created: Subscriber = { connection, names: new Set<string>(), unacked: [] }
+        const created: Subscriber = { connection, names: new Set<string>(), unacked: [], acked: last }
         known = created
         subscribers.set(connection.id, created)
         scope.own({
@@ -150,13 +161,20 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
       for (const name of names) known.names.add(name)
     },
     ack(connection, id) {
-      const unacked = subscribers.get(connection.id)?.unacked
-      const index = unacked?.indexOf(id) ?? -1
-      if (index >= 0) unacked?.splice(0, index + 1)
+      const subscriber = subscribers.get(connection.id)
+      const index = subscriber?.unacked.indexOf(id) ?? -1
+      if (!subscriber || index < 0) return
+      subscriber.unacked.splice(0, index + 1)
+      subscriber.acked = id
     },
     count: () => subscribers.size,
+    onSlowConsumer(listener) {
+      slowListeners.add(listener)
+      return () => void slowListeners.delete(listener)
+    },
     deliver(event) {
       const { name } = event
+      last = event.id
       const entry = entryOf(name)
       for (const subscriber of [...subscribers.values()]) {
         if (subscriber.names.has(name) && entry.clients.includes(subscriber.connection.kind)) {

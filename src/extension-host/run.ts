@@ -4,8 +4,12 @@
  * (`createExtensionApi`, nichts sonst erreicht den Kern) und startet sie in der Folge des Kerns (`activate`, nach
  * `uses`, `hostOrder`). Vor jedem Code einer Erweiterung, auch vor ihren Ereignis-Handlern, sagt er dem Kern, wem ein
  * Absturz gälte (`enter`); ein Bündel, das nicht lädt oder dessen `activate` länger als `HOST_ACTIVATE_MS` braucht,
- * meldet er (`failed`), und wer es nutzt, startet nicht (Q22); die übrigen starten weiter. Aufrufe des eigenen Vertrags (`called`) beantwortet er mit `reply`, nach den Schemas der Erweiterung
- * (`lazyExtension.handle`); auf `ping` antwortet er mit `alive`, solange keine Endlosschleife ihn hält.
+ * meldet er (`failed`), und wer es nutzt, startet nicht (Q22); die übrigen starten weiter. Aufrufe des eigenen
+ * Vertrags (`called`) beantwortet er mit `reply`, nach den Schemas der Erweiterung (`lazyExtension.handle`); auf
+ * `ping` antwortet er mit `alive`, solange keine Endlosschleife ihn hält.
+ *
+ * Nach einer Trennung wegen `slow-consumer` (ADR 0027) gibt der Kern einen Cursor (`extension-host.cursor`): Sind alle
+ * gestartet, liest der Host damit nach (`./events.ts`), und ihre Handler bekommen, was dazwischen kam.
  *
  * Ohne Node und Electron: Den Code lädt `load` (im Prozess ein `import()`, `./index.ts`), den Transport gibt
  * `connectToCore`. Endet die Verbindung, gibt er alle Erweiterungen frei und nennt den Grund.
@@ -18,7 +22,8 @@ import type { CloseReason } from '../shared/contract/frames'
 import { createExtensionApi, type Repeat } from '../shared/extension-api/client'
 import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
-import { readManifest } from '../shared/extension-api/manifest'
+import { readManifest, type ExtensionManifest } from '../shared/extension-api/manifest'
+import { hostEvents, type HostEvents } from './events'
 
 /** Eine begrüßte Verbindung, wie `connectToCore` sie gibt. */
 interface HostSession {
@@ -31,6 +36,8 @@ interface MainPart {
   readonly key: string
   readonly code: string
 }
+
+type CoreApi = ReturnType<typeof createApi>
 
 interface Running {
   readonly extension: ReturnType<typeof lazyExtension>
@@ -56,6 +63,54 @@ async function within<T>(activating: Promise<T>): Promise<T | { readonly reason:
   }
 }
 
+/** Was nicht startete, je Ordner (`<scope>`, leer für die Nutzerdaten) und `id`: Wer es nutzt, startet nicht (Q22). */
+function failedSet() {
+  const failed = new Set<string>()
+  const scopeOf = (key: string, id: string) => key.slice(id.length + 1)
+  return {
+    add: (key: string, id: string) => void failed.add(`${scopeOf(key, id)}\0${id}`),
+    blocks: (key: string, { id, uses }: ExtensionManifest) =>
+      uses.some((used) => failed.has(`\0${used}`) || failed.has(`${scopeOf(key, id)}\0${used}`))
+  }
+}
+
+/** Startet die Haupt-Teile in der Folge des Kerns; wer nicht lädt oder hängt, ist `load-failed`. */
+async function startAll(
+  core: CoreApi,
+  events: HostEvents,
+  load: (part: MainPart) => Promise<unknown>,
+  running: Map<string, Running>
+): Promise<void> {
+  const area = core.extensionHost
+  const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events }
+  const failed = failedSet()
+  const fail = (key: string, id: string) => {
+    failed.add(key, id)
+    area.failed({ key, reason: 'load-failed' })
+  }
+  for (const part of await area.parts().catch(() => [])) {
+    const read = readManifest(part.manifest)
+    if ('reason' in read) {
+      fail(part.key, part.key.split('.')[0] ?? part.key)
+      continue
+    }
+    const { manifest } = read
+    if (failed.blocks(part.key, manifest)) continue
+    const enter = () => area.enter({ key: part.key })
+    const made = createExtensionApi(client, { ...manifest, enter }, repeat)
+    const extension = lazyExtension(() => load(part), made.api)
+    const one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
+    running.set(part.key, one)
+    enter()
+    const started = await within(extension.activate())
+    if ('ready' in started || started.reason === 'disposed') continue
+    // Lädt nicht oder hängt: Was sie anmeldete, endet mit ihr.
+    running.delete(part.key)
+    one.dispose()
+    fail(part.key, manifest.id)
+  }
+}
+
 /** Startet die Haupt-Teile und dient ihnen, bis die Verbindung endet; dann der Grund. */
 export async function runHost(session: HostSession, load: (part: MainPart) => Promise<unknown>): Promise<CloseReason> {
   const core = createApi(session.transport)
@@ -76,43 +131,10 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     })
   })
 
-  /** Was nicht startete, je Ordner (`<scope>`, leer für die Nutzerdaten) und `id`: Wer es nutzt, startet nicht. */
-  const failed = new Set<string>()
-  const fail = (key: string, id: string) => {
-    failed.add(`${key.slice(id.length + 1)}\0${id}`)
-    area.failed({ key, reason: 'load-failed' })
-  }
-  const blocked = (key: string, id: string, uses: readonly string[]) =>
-    uses.some((used) => failed.has(`\0${used}`) || failed.has(`${key.slice(id.length + 1)}\0${used}`))
-
-  for (const part of await area.parts().catch(() => [])) {
-    const read = readManifest(part.manifest)
-    if ('reason' in read) {
-      fail(part.key, part.key.split('.')[0] ?? part.key)
-      continue
-    }
-    if (blocked(part.key, read.manifest.id, read.manifest.uses)) continue
-    const made = createExtensionApi(
-      core,
-      {
-        id: read.manifest.id,
-        settings: read.manifest.settings,
-        uses: read.manifest.uses,
-        enter: () => area.enter({ key: part.key })
-      },
-      repeat
-    )
-    const extension = lazyExtension(() => load(part), made.api)
-    const one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
-    running.set(part.key, one)
-    area.enter({ key: part.key })
-    const started = await within(extension.activate())
-    if ('ready' in started || started.reason === 'disposed') continue
-    // Lädt nicht oder hängt: Sie endet, was sie anmeldete, endet mit ihr.
-    running.delete(part.key)
-    one.dispose()
-    fail(part.key, read.manifest.id)
-  }
+  const events = hostEvents(core.events)
+  await startAll(core, events, load, running)
+  const resume = await area.cursor().catch(() => undefined)
+  if (resume?.cursor) await events.catchUp(resume.cursor)
 
   const reason = await session.closed
   for (const one of running.values()) one.dispose()

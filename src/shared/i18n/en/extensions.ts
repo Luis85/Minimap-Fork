@@ -19,7 +19,8 @@ export const extensions: ExtensionMessages = {
     'load-failed': 'does not load',
     'incompatible-version': 'too new for this version',
     'invalid-manifest': 'invalid manifest',
-    'reserved-id': 'ID taken'
+    'reserved-id': 'ID taken',
+    'too-slow': 'cannot keep up'
   },
   enable: (name: string) => `Turn on ${name}`,
   settings: 'Settings',

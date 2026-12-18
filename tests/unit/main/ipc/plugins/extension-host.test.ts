@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { extensionHost as contract, MAIN_PART_CHARS } from '@src/shared/contract/extension-host'
 import { SLOW_CONSUMER_EXIT } from '@src/shared/extension-api/host-process'
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
-import { createExtensionHost, CRASH_LIMIT, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
+import { createExtensionHost, CRASH_LIMIT, HOST_TIMING, SLOW_LIMIT } from '@src/main/ipc/plugins/extension-host'
+import { eventIdOf } from '@src/shared/brands'
 import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
 
 /** Ein Haupt-Teil; `nutzer>basis` nutzt `basis` (Manifest `uses`). */
@@ -172,14 +173,42 @@ describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)
     expect([...host.failures().keys()]).toEqual(['a', 'b'])
   })
 
-  it('getrennt wegen slow-consumer ist kein Absturz: neu starten, nichts zählen', async () => {
+  it('getrennt wegen slow-consumer ist kein Absturz: neu starten, selten nichts abschalten', async () => {
     const { host, hosts, notify } = supervised(['zaehler'])
     await host.refresh()
     for (const index of [0, 1, 2]) {
+      host.enter('zaehler')
+      hosts.started[index]?.exit(SLOW_CONSUMER_EXIT)
+      await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(index + 2))
+      await vi.advanceTimersByTimeAsync(SLOW_LIMIT.withinMs)
+    }
+    // Ein Absturz danach ist der erste, nicht der vierte.
+    hosts.started[3]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(5))
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it(`slow-consumer ${SLOW_LIMIT.disconnects}-mal in ${SLOW_LIMIT.withinMs} ms: die zuletzt aktive ist too-slow`, async () => {
+    const { host, hosts, notify } = supervised(['zaehler', 'langsam'])
+    await host.refresh()
+    for (const index of [0, 1]) {
+      host.enter('langsam')
       hosts.started[index]?.exit(SLOW_CONSUMER_EXIT)
       await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(index + 2))
     }
-    expect(notify).not.toHaveBeenCalled()
+    expect(notify.mock.calls).toEqual([['langsam', 'too-slow']])
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['zaehler'])
+  })
+
+  it('nach slow-consumer bekommt der neue Host einmal den Cursor zum Nachlesen (ADR 0027)', async () => {
+    const { host, hosts } = supervised(['zaehler'])
+    await host.refresh()
+    expect(host.cursor()).toBeUndefined()
+    host.slowConsumer(eventIdOf('q', 7))
+    hosts.started[0]?.exit(SLOW_CONSUMER_EXIT)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(2))
+    expect(host.cursor()).toBe('q:7')
+    expect(host.cursor()).toBeUndefined()
   })
 
   it('ein Haupt-Teil über der Größengrenze ist load-failed, die übrigen laufen (statt still keiner)', async () => {

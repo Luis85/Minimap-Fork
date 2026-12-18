@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { extensionHostParts, type ExtensionHostAppParts } from '@src/main/app/extension-host-parts'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, eventIdOf } from '@src/shared/brands'
+import { fakeConnection } from '@tests/fakes/connection'
 import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
@@ -46,6 +47,7 @@ function built(withParts = true) {
     release: vi.fn(),
     development
   }
+  let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     router: { serve } as unknown as AppRouter,
@@ -60,11 +62,17 @@ function built(withParts = true) {
     scopes: { endScopeOf: vi.fn() },
     userExtensions,
     settings: { get: () => [] as never, onSet: () => () => {} },
+    liveEvents: {
+      onSlowConsumer: (listener) => {
+        slow = listener
+        return () => {}
+      }
+    },
     broadcast,
     log: { error: vi.fn(), info: vi.fn() },
     quit
   })
-  return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions }
+  return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions, slow: () => slow }
 }
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
@@ -104,6 +112,14 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     made.closed(absolutePath('/projekt'))
     expect(userExtensions.release).toHaveBeenCalledWith('/projekt')
     await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
+  })
+
+  it('trennt der Kern den Host wegen slow-consumer, bekommt der nächste den Cursor (ADR 0027)', () => {
+    const { made, slow } = built()
+    slow()(fakeConnection('lokal', 'local'), eventIdOf('q', 3))
+    expect(made.host.cursor()).toBeUndefined()
+    slow()(fakeConnection('host', 'extension-host'), eventIdOf('q', 4))
+    expect(made.host.cursor()).toBe('q:4')
   })
 
   it('ohne Adapter startet nie ein Host', async () => {

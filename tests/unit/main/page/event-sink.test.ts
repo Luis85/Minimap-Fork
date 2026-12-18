@@ -118,6 +118,24 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     expect(subscriptions.count()).toBe(0)
   })
 
+  it('beim Trennen erfährt der Kern den Cursor zum Nachlesen: die letzte Quittung, ohne eine das Ereignis vor dem Abo', () => {
+    const { subscriptions, sink } = limited(1)
+    const slow = vi.fn()
+    subscriptions.onSlowConsumer(slow)
+    sink.publish('environment.opened', { environment: '/repo' as never })
+    const first = fakeConnection('extension-host-1', 'extension-host')
+    subscriptions.subscribe(first, ['session.ended'])
+    for (const n of [1, 2]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    expect(slow).toHaveBeenCalledWith(first, eventIdOf('q', 1))
+
+    const second = fakeConnection('extension-host-2', 'extension-host')
+    subscriptions.subscribe(second, ['session.ended'])
+    sink.publish('session.ended', { sessionId: sid('s3') })
+    subscriptions.ack(second, eventIdOf('q', 4))
+    for (const n of [4, 5]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    expect(slow).toHaveBeenLastCalledWith(second, eventIdOf('q', 4))
+  })
+
   it('eine Quittung gibt die Plätze bis zu ihrem Ereignis frei', () => {
     const { subscriptions, sink } = limited(2)
     const host = fakeConnection('extension-host-1', 'extension-host')

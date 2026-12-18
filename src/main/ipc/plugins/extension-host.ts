@@ -4,17 +4,23 @@
  * sobald es Haupt-Teile gibt, die laufen sollen (bereit, nicht abgeschaltet, nicht fehlgeschlagen), und neu, wenn
  * sich diese Menge ändert (`refresh`). Der Host holt genau diese Menge (`parts`).
  *
- * Fehler (Q23): Endet der Host von selbst, startet sie ihn einmal neu. Endet er wieder, schaltet sie die Erweiterung
- * ab, deren Code zuletzt lief (`enter`; ohne Angabe alle dieses Hosts), mit Grund `crashed`, meldet es leise im
- * Fenster (`notify`) und startet die übrigen neu. Ein Bündel, das nicht lädt, ist `load-failed`. Abgeschaltet heißt
- * hier: für diesen Lauf der App aus der Menge genommen; Einstellungen und Daten bleiben. Antwortet der Host auf
- * `ping` nicht in der Frist (Endlosschleife), beendet sie ihn, und es zählt wie ein Absturz. Getrennt wegen
- * `slow-consumer` (`SLOW_CONSUMER_EXIT`) ist kein Absturz: Er startet neu, ohne zu zählen. Das Fenster bleibt in
- * jedem Fall bedienbar: Der Host ist ein eigener Prozess, und jeder Aufruf hat eine Frist.
+ * Fehler (Q23): Endet der Host von selbst, startet sie ihn neu. Endet er wieder innerhalb von `CRASH_LIMIT`,
+ * schaltet sie die Instanz ab, deren Code zuletzt lief (`enter`, auch vor Ereignis-Handlern; ohne Angabe alle dieses
+ * Hosts), mit Grund `crashed`, meldet es leise im Fenster (`notify`) und startet die übrigen neu. Ein Bündel, das
+ * nicht lädt, ist `load-failed`, und wer es braucht, fällt aus der Menge (`hostOrder`, Q22). Abgeschaltet heißt hier:
+ * für diesen Lauf der App aus der Menge genommen, je Instanz (`<id>.<scope>`); Einstellungen und Daten bleiben. Aus
+ * und wieder ein, neuer Code oder Neuladen (`forget`) versuchen es neu. Antwortet der Host auf `ping` nicht in der
+ * Frist (Endlosschleife), beendet sie ihn, und es zählt wie ein Absturz. Das Fenster bleibt in jedem Fall bedienbar:
+ * Der Host ist ein eigener Prozess, und jeder Aufruf hat eine Frist.
+ *
+ * Getrennt wegen `slow-consumer` (`SLOW_CONSUMER_EXIT`, ADR 0027) ist kein Absturz: Der Kern meldet den Cursor
+ * (`slowConsumer`), der neue Host holt ihn einmal (`cursor`) und liest damit nach. Wiederholt es sich innerhalb von
+ * `SLOW_LIMIT`, schaltet sie die zuletzt aktive Instanz mit `too-slow` ab, statt endlos neu zu starten.
  *
  * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`. Im
  * abgesicherten Start (`safeMode`) startet sie nichts.
  */
+import type { EventId } from '../../../shared/brands'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
 import { SLOW_CONSUMER_EXIT } from '../../../shared/extension-api/host-process'
 import { extensionHost, MAIN_PART_CHARS } from '../../../shared/contract/extension-host'
@@ -33,6 +39,9 @@ export const HOST_TIMING = { pingMs: 5_000, aliveMs: 10_000, callMs: 30_000 } as
  * weiter auseinander, startet der Host jedes Mal neu: Ein seltener Absturz nach Stunden ist kein kaputter Code.
  */
 export const CRASH_LIMIT = { crashes: 2, withinMs: 60_000 } as const
+
+/** So oft innerhalb dieser Zeit getrennt wegen `slow-consumer` schaltet die zuletzt aktive Instanz ab (`too-slow`). */
+export const SLOW_LIMIT = { disconnects: 2, withinMs: 60_000 } as const
 
 type Answer = { readonly output: unknown } | { readonly reason: CallReason }
 
@@ -65,6 +74,10 @@ export interface ExtensionHost extends Disposable {
   opened(connection: Connection): void
   /** Die Instanzen (`<id>` oder `<id>.<scope>`), die die Aufsicht in diesem Lauf abschaltete, mit Grund. */
   failures(): ReadonlyMap<string, FailureReason>
+  /** Der Kern trennte den Host wegen `slow-consumer`; ab `cursor` liest der nächste nach (ADR 0027). */
+  slowConsumer(cursor: EventId | undefined): void
+  /** Der Cursor zum Nachlesen für den Host, der gerade startet; einmal, danach keiner. */
+  cursor(): EventId | undefined
   /** Vergisst die Fehlschläge jeder Instanz von `id`: Neu laden im Entwicklermodus versucht es neu (erweiterungen/13). */
   forget(id: string): void
   /** Was der Host startet. */
@@ -94,8 +107,10 @@ export function createExtensionHost(options: Options): ExtensionHost {
   /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
   let current: { readonly handle: Disposable; parts: readonly MainPart[] } | undefined
   let connection: Connection | undefined
-  /** Wann der Host zuletzt abstürzte, nur die innerhalb von `CRASH_LIMIT.withinMs`. */
-  let crashes: number[] = []
+  /** Wann der Host zuletzt abstürzte bzw. wegen `slow-consumer` getrennt wurde, nur die jüngsten. */
+  const crashes = recentTimes(CRASH_LIMIT.crashes, CRASH_LIMIT.withinMs)
+  const slow = recentTimes(SLOW_LIMIT.disconnects, SLOW_LIMIT.withinMs)
+  let resume: EventId | undefined
   let lastEntered: string | undefined
   let nextCall = 0
   let pinger: ReturnType<typeof setInterval> | undefined
@@ -147,15 +162,6 @@ export function createExtensionHost(options: Options): ExtensionHost {
     return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
   }
 
-  /** Zählt einen Absturz; `true`, wenn es `CRASH_LIMIT.crashes` innerhalb von `CRASH_LIMIT.withinMs` sind. */
-  function tooOften(): boolean {
-    const now = Date.now()
-    crashes = [...crashes.filter((at) => now - at < CRASH_LIMIT.withinMs), now]
-    if (crashes.length < CRASH_LIMIT.crashes) return false
-    crashes = []
-    return true
-  }
-
   function start(parts: readonly MainPart[]): void {
     lastEntered = undefined
     const handle = options.start()
@@ -168,15 +174,16 @@ export function createExtensionHost(options: Options): ExtensionHost {
     })
   }
 
-  /** Der Host endete von selbst oder hing: neu starten, beim zweiten Mal abschalten, wem es galt. */
-  async function lost(harmless: boolean): Promise<void> {
+  /** Der Host endete von selbst, hing oder kam nicht nach: neu starten; zu oft, dann abschalten, wem es galt. */
+  async function lost(slowConsumer: boolean): Promise<void> {
     const parts = current?.parts ?? []
     const blamed = lastEntered
     stop()
-    if (!harmless && tooOften()) {
+    const reason = slowConsumer ? 'too-slow' : 'crashed'
+    if ((slowConsumer ? slow : crashes).tooOften()) {
       for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) {
-        failures.set(key, { reason: 'crashed', code })
-        options.notify(key, 'crashed')
+        failures.set(key, { reason, code })
+        options.notify(key, reason)
       }
     }
     await refresh()
@@ -229,6 +236,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
       connection = opened
       watch()
     },
+    slowConsumer(cursor) {
+      resume = cursor
+    },
+    cursor() {
+      const once = resume
+      resume = undefined
+      return once
+    },
     failures: () => new Map([...failures].map(([key, { reason }]) => [key, reason])),
     forget(id) {
       for (const key of [...failures.keys()]) if (idOf(key) === id) failures.delete(key)
@@ -264,6 +279,20 @@ export function createExtensionHost(options: Options): ExtensionHost {
     dispose() {
       disposed = true
       stop()
+    }
+  }
+}
+
+/** Zählt Zeitpunkte; `tooOften` ist `true`, wenn es `limit` innerhalb von `withinMs` sind (dann von vorn). */
+function recentTimes(limit: number, withinMs: number): { tooOften(): boolean } {
+  let times: number[] = []
+  return {
+    tooOften() {
+      const now = Date.now()
+      times = [...times.filter((at) => now - at < withinMs), now]
+      if (times.length < limit) return false
+      times = []
+      return true
     }
   }
 }
