@@ -7,6 +7,7 @@ import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/nat
 import { parentLink } from '../../shared/sessions/native-team'
 import { lastKnown } from '../../shared/sessions/native-context-usage'
 import { conversation } from '../../shared/contract/native'
+import { compactionLog, restoredCompactions } from '../../shared/sessions/native-compaction'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
 import { APP_FILES, type AppData } from '../ports/app-data'
@@ -32,7 +33,10 @@ const entry = v.strictObject({
   lastActivity: v.optional(v.number()),
   folder: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
   cwd,
-  conversation
+  conversation,
+  /** Verdichtungen dieser Session mit Herkunft und Werten davor und danach (M15, Ticket 71). */
+  // Ein unlesbares Protokoll fällt weg, statt das ganze Register unlesbar zu machen.
+  compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
 export type NativeEntry = v.InferOutput<typeof entry>
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })
@@ -85,9 +89,13 @@ export function nativeStore(data: Pick<AppData, 'readChecked'>): NativeReply<Nat
     const parsed = v.safeParse(file, read.value)
     if (!parsed.success || !consistent(parsed.output.entries)) return { reason: 'corrupt' }
     // Nach dem Neustart ist keine gespeicherte Messung mehr aktuell.
-    for (const { conversation } of parsed.output.entries)
+    for (const item of parsed.output.entries) {
+      const { conversation } = item
       if (conversation.snapshot.contextUsage)
         conversation.snapshot.contextUsage = lastKnown(conversation.snapshot.contextUsage)
+      // Einen offenen Auftrag zur Verdichtung bestätigt nach dem Neustart niemand mehr.
+      if (item.compactions) item.compactions = restoredCompactions(item.compactions, Date.now())
+    }
     return { value: parsed.output.entries }
   } catch {
     return { reason: 'storage' }

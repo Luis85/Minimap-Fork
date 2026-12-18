@@ -8,7 +8,7 @@ import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/na
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn } from './native-commands'
+import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -19,6 +19,7 @@ import { nativeEvents } from './native-events'
 import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 import { observeCommits, type NativeObserver } from './native-observer'
+import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
@@ -56,6 +57,13 @@ export function createNativeConversation(
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
   const writer = nativeWriter(ownership, current())
+  const compactions = nativeCompactions(entry, provider, {
+    current,
+    attached: () => attached,
+    resume,
+    idle: () => !running() && !binding && !closing && !changes.modifying,
+    save: () => save()
+  })
   const approvalAllowed = (state: NativeSnapshot) =>
     state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
   const answers = nativeAnswers({
@@ -68,6 +76,7 @@ export function createNativeConversation(
   })
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
+    const compacted = compactions.note(event, current(), next)
     entry.conversation.snapshot = next
     const transient = events.record(event)
     inspection.note(event)
@@ -84,6 +93,7 @@ export function createNativeConversation(
     if (!transient) changed(entry.environment)
     events.publish(event)
     observe?.(entry, event)
+    if (compacted) observe?.(entry, compacted)
   }
 
   function end(kind: 'closed' | 'connection-lost') {
@@ -326,19 +336,7 @@ export function createNativeConversation(
     }
     return persist()
   }
-  async function interrupt(input: NativeInterrupt): Promise<NativeReply<true>> {
-    const state = current()
-    if (state.phase !== 'active' || input.runId !== state.runId) return { reason: 'wrong-run' }
-    if (state.control) return { reason: 'busy' }
-    refresh({ ...state, control: 'interrupting' })
-    const result = await provider.interrupt(input)
-    const latest = current()
-    if ('reason' in result && latest.phase === 'active' && latest.runId === state.runId) {
-      if (result.reason === 'connection-lost') lost()
-      else refresh({ ...latest, control: undefined })
-    }
-    return result
-  }
+  const interrupt = (input: NativeInterrupt) => interruptRun(provider, current, refresh, lost, input)
 
   async function close(): Promise<NativeReply<true>> {
     if (running() || binding || changes.modifying) return { reason: 'busy' }
@@ -404,6 +402,8 @@ export function createNativeConversation(
     steer: (input: NativeSteer) =>
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
+    compact: compactions.request,
+    compactions: compactions.list,
     close,
     canDelete: () => idle() && !events.observed() && current().phase === 'ended',
     dispose,

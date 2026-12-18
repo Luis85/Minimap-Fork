@@ -118,6 +118,9 @@ async function run(
     usage(usage) {
       session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })
     },
+    compacted() {
+      session.emit({ kind: 'compacted', outcome: 'completed', runId, sessionId, sequence: ++session.state.sequence })
+    },
     settled: answers.settled,
     denied: answers.denied,
     result: answers.end

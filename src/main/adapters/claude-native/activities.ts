@@ -12,6 +12,8 @@ export interface OutputHooks {
   control(data: unknown): void
   activity(item: Tool): void
   usage?(value: ContextReading | null): void
+  /** Der Hauptlauf meldet eine Verdichtung (compact_boundary); vor dem Zurücksetzen der Messung. */
+  compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
   result?(): void

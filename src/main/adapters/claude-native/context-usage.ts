@@ -62,7 +62,7 @@ function completed(start: Response, data: unknown): Response | undefined {
 }
 
 /** Der letzte Hauptaufruf bestimmt die Belegung, das Ergebnis liefert nur das Limit dieses Modells. */
-export function contextUsage(notify: OutputHooks['usage']) {
+export function contextUsage(notify: OutputHooks['usage'], compacted?: OutputHooks['compacted']) {
   let pending: Response | undefined
   let final: Response | undefined
   function reset() {
@@ -72,6 +72,7 @@ export function contextUsage(notify: OutputHooks['usage']) {
   function compact(data: unknown) {
     if (!v.is(main, data)) return
     reset()
+    compacted?.()
     notify?.(null)
   }
   function assistant(data: unknown) {

@@ -58,3 +58,6 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 - 72: zurückgespielte Datenbankkopie bringt Gelöschtes zurück (dokumentiert, nicht gesichert); Knopf neben Lebenszyklus statt hinter dem Zustandswort (Clickdummy).
 - 70: gelöschter Arbeitsstand lässt den Übergabe-Chip ohne Hinweis verschwinden (kein `deleted_refs`-Eintrag) – mit 72 abstimmen.
 - 68: Löschen leert Austausch-/Abgleich-Stores im Renderer nicht; Komplexität `compute` in exchange-import.ts ungeprüft.
+- 69: nur Claude-Terminals; paketierte Builds ohne MCP-Zugang (runAsNode-Fuse aus).
+- 71: unklares Ergebnis sperrt bis zum nächsten normal beendeten Lauf; Doppelerkennung heuristisch; „nachher“-Wert aus späterem Lauf.
+- oxlint-Befund in `tests/unit/main/work-contexts/exchange-import.test.ts` (aus 68).

@@ -5,6 +5,7 @@ import {
   accountId,
   actionId,
   config,
+  identifier,
   nativeReason,
   providerId,
   nativeRequestId as requestId,
@@ -83,6 +84,15 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...runEvent, kind: v.literal('completed') }),
   v.strictObject({ ...runEvent, kind: v.literal('interrupted') }),
   v.strictObject({ ...runEvent, kind: v.literal('failed'), reason: nativeReason, reusable: v.boolean() }),
+  // Der Anbieter meldet eine Verdichtung (M15, Ticket 71): im Lauf oder für sich, mit `requestId` nur als
+  // Abschluss eines Auftrags von Minimap. Sie entfernt keinen lokalen Verlauf.
+  v.strictObject({
+    ...event,
+    kind: v.literal('compacted'),
+    runId: v.optional(runId),
+    requestId: v.optional(identifier),
+    outcome: v.picklist(['completed', 'interrupted', 'failed'])
+  }),
   v.strictObject({ ...event, kind: v.literal('connection-lost') }),
   v.strictObject({ ...event, kind: v.literal('closed') })
 ])
@@ -140,6 +150,7 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
       next.lastRun = { runId: state.runId, config: state.config, result: { kind: 'unknown' } }
     return { ...next, phase: 'ended', contextUsage: lastKnown(next.contextUsage) }
   }
+  if (update.kind === 'compacted') return compacted(state, update)
   if (update.kind === 'started') {
     if (state.phase !== 'free' || lastRun?.runId === update.runId) return { reason: 'invalid-transition' }
     return { ...next, phase: 'active', runId: update.runId, config: update.config, pending: [] }
@@ -148,7 +159,15 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
   return applyRunEvent(state, update, next)
 }
 
-type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'started' }>
+/** Eine Verdichtung im Lauf gehört zu ihm; danach ist die Belegung unbekannt, keine Null (D40). */
+function compacted(state: NativeSnapshot, update: Extract<NativeEvent, { kind: 'compacted' }>): Change {
+  if (update.runId !== undefined && (state.phase !== 'active' || state.runId !== update.runId))
+    return { reason: 'wrong-run' }
+  const contextUsage = update.outcome === 'completed' ? undefined : state.contextUsage
+  return { ...state, sequence: update.sequence, contextUsage }
+}
+
+type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'started' | 'compacted' }>
 function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapshot, 'phase'>): Change {
   if (update.kind === 'context-usage')
     return { ...state, sequence: update.sequence, contextUsage: measured(state, update) }

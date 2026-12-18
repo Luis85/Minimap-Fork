@@ -37,6 +37,7 @@ import { filledEntry } from './values'
 import { event, message, none, request } from './define'
 import { attachedSchema } from '../work-contexts/session-links'
 import { idSchema } from '../work-contexts/model'
+import { compactionLog } from '../sessions/native-compaction'
 
 function reply<S extends v.GenericSchema>(value: S) {
   return v.union([v.strictObject({ value }), v.strictObject({ reason: nativeReason })])
@@ -155,6 +156,9 @@ export const native = {
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
+  // Native Verdichtung (M15, Ticket 71): nur ausdrücklich, mit Protokoll als Antwort.
+  compact: request('native.compact', { in: sessionId, out: reply(compactionLog) }),
+  compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),

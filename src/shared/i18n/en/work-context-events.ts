@@ -12,7 +12,8 @@ export const workContextEvents: Messages['workContextEvents'] = {
     ticket: 'Ticket',
     'feature-done': 'Feature completed',
     blocker: 'Blocker',
-    session: 'Session'
+    session: 'Session',
+    compaction: 'Compaction'
   },
   outcomes: {
     passed: 'passed',

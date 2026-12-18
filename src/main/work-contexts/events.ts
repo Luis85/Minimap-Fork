@@ -25,6 +25,7 @@ import {
 } from '../../shared/work-contexts/events'
 import type { WorkContext, WorkContextAccess } from '../../shared/work-contexts/model'
 import { factual, nativeFacts, type FactDraft, type NativeHappening } from '../../shared/work-contexts/native-facts'
+import type { CompactionDone } from '../../shared/sessions/native-compaction'
 import { boardFacts } from '../../shared/work-contexts/board-facts'
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Disposable } from '../ports/disposable'
@@ -128,6 +129,33 @@ export function eventMethods(
       await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
     })
   }
+  /**
+   * Eine abgeschlossene Verdichtung (Ticket 71): als Fakt beim Stand ihres Laufs, sonst beim heutigen
+   * Schreibziel der Session; danach wird dieser bisherige Stand nach derselben Regel wie „Arbeitsstand
+   * aktualisieren“ geprüft. Was der Anbieter zusammenfasste, kommt nie in den Inhalt.
+   */
+  function compaction(session: ObservedSession, done: CompactionDone) {
+    const at = now()
+    enqueue(async () => {
+      const project = await projectOf(session.cwd)
+      if ('reason' in project) return
+      const draft: FactDraft = {
+        key: factKey(done.sessionId, 'compaction', done.compactionId),
+        kind: 'compaction',
+        outcome: 'completed',
+        subject: '',
+        source: done.trigger === 'requested' ? 'minimap' : 'provider',
+        session: done.sessionId,
+        ...(done.runId !== undefined && { runId: done.runId }),
+        at
+      }
+      const reply = await store.recordFact(project.projectId, withText(draft), { checkoutId: project.checkoutId })
+      if (!('value' in reply) || reply.value.kind !== 'recorded') return
+      const { contextId } = reply.value
+      notify({ id: contextId, revision: reply.value.revision })
+      await recordAll(project, contextId, await headFact(project, contextId))
+    })
+  }
   /** Der Commit an `HEAD` der Arbeitskopie, falls lesbar. */
   async function headFact(project: Bound, id: string): Promise<FactDraft[]> {
     const head = await readHeadCommit(project.facts.path, files)
@@ -194,6 +222,7 @@ export function eventMethods(
   return {
     observe(session, event) {
       if (event.kind === 'git-commit') return commit(session, event.sessionId, event.hash)
+      if (event.kind === 'compaction') return compaction(session, event)
       if (!factual(event)) return
       const at = now()
       enqueue(async () => {
