@@ -112,7 +112,12 @@ export function continuationMethods(
     })
     const keys = sections.map((section) => section.section)
     return {
-      value: { title, revision, text, basis: { contextId: id, revision, sections: keys, digest: sectionsDigest(sections) } }
+      value: {
+        title,
+        revision,
+        text,
+        basis: { contextId: id, revision, sections: keys, digest: sectionsDigest(sections) }
+      }
     }
   }
   return {
@@ -123,7 +128,13 @@ export function continuationMethods(
         const doc = await store.recordDerivation(projectId, id, input, { recipient: user, at: now() })
         if (!('value' in doc)) return doc
         const { sessionId, providerId, accountId } = session
-        const binding = { session: sessionId, source, instance: providerId, account: accountId, derivationId: doc.value.id }
+        const binding = {
+          session: sessionId,
+          source,
+          instance: providerId,
+          account: accountId,
+          derivationId: doc.value.id
+        }
         return store.bindContinuation(projectId, id, binding)
       }),
     continuations: (environment) => inProject(environment, (projectId) => store.continuations(projectId)),

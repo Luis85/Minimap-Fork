@@ -21,7 +21,13 @@ const known = 'a6b1c0de-0000-4000-8000-000000000001'
 function harness() {
   const sent: { channel: string; value: unknown }[] = []
   const environmentPages = () => [
-    { page: { id: 1, isDestroyed: () => false, send: (channel: string, value: unknown) => sent.push({ channel, value }) } }
+    {
+      page: {
+        id: 1,
+        isDestroyed: () => false,
+        send: (channel: string, value: unknown) => sent.push({ channel, value })
+      }
+    }
   ]
   const registry = {
     environmentOf: () => ({ name: 'x', path: '/projekt/a' }),
@@ -54,7 +60,12 @@ describe('Route der Fortsetzung in einem neuen Chat (Ticket 70)', () => {
     )
     if (!('value' in made)) throw new Error('nicht angelegt')
     const id = made.value.id
-    await route.contexts.setSectionRight('/projekt/a', id, { section: 'goal', role: 'read', confirm: false, export: true })
+    await route.contexts.setSectionRight('/projekt/a', id, {
+      section: 'goal',
+      role: 'read',
+      confirm: false,
+      export: true
+    })
     const material = await route.call(workContextContinuations.material, { id }, page)
     if (!('value' in material)) throw new Error('kein Material')
     expect(material.value.text).toContain('Export sicher machen')

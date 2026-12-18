@@ -28,7 +28,8 @@ export function routeWorkContextContinuations(
     return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
   }
   function changed<T>(session: string, reply: WorkContextAccess<T>) {
-    if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.changed, { session })
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.changed, { session })
     return reply
   }
   return router.area(entries, {

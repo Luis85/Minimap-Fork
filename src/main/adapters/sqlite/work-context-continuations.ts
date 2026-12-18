@@ -51,8 +51,7 @@ const SELECT = `SELECT ${columns} FROM continuations c LEFT JOIN derivations d O
 function rowFrom(value: Record<string, unknown> | undefined): Row | undefined {
   return value ? rowOf(row, present(value as Parameters<typeof present>[0])) : undefined
 }
-const bindingOf = (db: DatabaseSync, session: string) =>
-  rowFrom(db.prepare(`${SELECT} WHERE c.session=?`).get(session))
+const bindingOf = (db: DatabaseSync, session: string) => rowFrom(db.prepare(`${SELECT} WHERE c.session=?`).get(session))
 
 /** Alle Bindungen des Projekts; eine verworfene Ableitung lässt den Text leer. */
 export function continuations(db: DatabaseSync, { projectId }: Op<'continuations'>) {
@@ -82,9 +81,7 @@ export function bindContinuation(db: DatabaseSync, { projectId, id, binding, at 
     const previous = bindingOf(db, binding.session)
     if (previous && (previous.owner !== projectId || previous.outcome)) return refuse('invalid')
     nextGeneration(db)
-    db.prepare(
-      'INSERT OR REPLACE INTO continuations VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL)'
-    ).run(
+    db.prepare('INSERT OR REPLACE INTO continuations VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL)').run(
       binding.session,
       projectId,
       id,
@@ -195,9 +192,10 @@ export function settleContinuation(
     if (outcome === 'refused') {
       // Ein inzwischen erklärter Widerruf bleibt stehen: Er geht jeder späteren Bestätigung vor (D54).
       if (found.grantId) db.prepare('DELETE FROM grants WHERE grantId=? AND revoked IS NULL').run(found.grantId)
-      db.prepare(
-        'UPDATE continuations SET commandId=NULL,grantId=NULL,outcome=NULL,at=? WHERE session=?'
-      ).run(at, session)
+      db.prepare('UPDATE continuations SET commandId=NULL,grantId=NULL,outcome=NULL,at=? WHERE session=?').run(
+        at,
+        session
+      )
       return true
     }
     // Einmalig: Nach Versand oder ungewissem Ausgang ist die Übergabe verbraucht.

@@ -44,7 +44,12 @@ async function prepared(store: WorkContextStore, projectId: string) {
   valueOf(await store.setSectionRight(projectId, context.id, right('goal', 'read')))
   valueOf(await store.setSectionRight(projectId, context.id, right('decisions', 'read')))
   const material = valueOf(await store.derivationMaterial(projectId, context.id, 'read', { recipient: user, at: 2000 }))
-  const input = { kind: 'summary' as const, text: 'Weiter mit dem Export', basis: material.basis, purpose: 'read' as const }
+  const input = {
+    kind: 'summary' as const,
+    text: 'Weiter mit dem Export',
+    basis: material.basis,
+    purpose: 'read' as const
+  }
   const doc = valueOf(await store.recordDerivation(projectId, context.id, input, { recipient: user, at: 2001 }))
   const binding = { session: 'neu', source: 'alt', instance: 'claude', account: 'konto', derivationId: doc.id }
   valueOf(await store.bindContinuation(projectId, context.id, binding))
@@ -75,7 +80,13 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     const again = storeAt(path)
     const list = valueOf(await again.continuations(await projectOf(again)))
     expect(list).toEqual([
-      expect.objectContaining({ session: 'neu', source: 'alt', contextId: id, derivationId: doc.id, digest: doc.digest })
+      expect.objectContaining({
+        session: 'neu',
+        source: 'alt',
+        contextId: id,
+        derivationId: doc.id,
+        digest: doc.digest
+      })
     ])
     expect(list[0]?.text).toBe('Weiter mit dem Export')
     expect(list[0]).not.toHaveProperty('outcome')
@@ -129,7 +140,10 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     const doc = valueOf(await store.recordDerivation(a, id, input, { recipient: user, at: 3001 }))
     valueOf(await store.bindContinuation(a, id, { ...binding, derivationId: doc.id }))
     expect(valueOf(await store.continuations(a))[0]).not.toHaveProperty('blocked')
-    expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toMatchObject({ kind: 'ready', text: 'Nur das Ziel' })
+    expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toMatchObject({
+      kind: 'ready',
+      text: 'Nur das Ziel'
+    })
     await store.close()
   })
 

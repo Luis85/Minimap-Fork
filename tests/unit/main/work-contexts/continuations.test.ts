@@ -45,9 +45,15 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
       { id: crypto.randomUUID(), section: 'requirements', text: 'Lesbar, kein Grundkontext' },
       { id: crypto.randomUUID(), section: 'notes', text: 'Kundendaten' }
     ]
-    const draft = { operationId: crypto.randomUUID(), title: 'Export', entries, provenance: { origin: 'user' } as const }
+    const draft = {
+      operationId: crypto.randomUUID(),
+      title: 'Export',
+      entries,
+      provenance: { origin: 'user' } as const
+    }
     id = valueOf(await user.create(root, { ...draft, template: 'feature' })).id
-    for (const section of ['goal', 'decisions', 'requirements']) valueOf(await contexts.setSectionRight(root, id, read(section)))
+    for (const section of ['goal', 'decisions', 'requirements'])
+      valueOf(await contexts.setSectionRight(root, id, read(section)))
   })
   afterEach(async () => {
     await store.close()
@@ -125,6 +131,13 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
     const list = valueOf(await contexts.continuations(root))
     expect(list[0]).not.toHaveProperty('outcome')
     expect(valueOf(await contexts.access(root, id)).grants).toEqual([])
+  })
+
+  it('läuft beim Versand hinter dem Grundkontext im gemeinsamen Anschluss', async () => {
+    await bound('Kurz')
+    const prepared = await contexts.gate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    expect(prepared.draft.attachments).toEqual([{ name: CONTINUATION_ATTACHMENT, text: 'Kurz' }])
   })
 
   it('sichert die Übergabe als Ableitung des Nutzers mit Herkunft', async () => {
