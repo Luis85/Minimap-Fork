@@ -15,6 +15,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { createSettings } from '@src/main/settings'
 import { absolutePath as at } from '@src/shared/brands'
+import { messages } from '@src/shared/i18n/current'
 import { interactions } from '@src/shared/contract/interactions'
 import { INTERACTIONS_SERVER, INTERACTIONS_TOKEN_VARIABLE } from '@src/shared/interactions/mcp'
 import { contractOf } from '@src/shared/plugins/registry'
@@ -144,5 +145,20 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     const items = await given.route.call(interactions.items, undefined, fakePage(1))
     expect(items.map((item) => item.state)).toEqual(['pending'])
     expect(await given.contributions.interactionLaunch(run)).toBeDefined()
+  })
+
+  it('fragt vor dem Abschalten, solange eine Session verbunden ist; ohne Lauf und beim Beenden nicht', async () => {
+    const given = setUp()
+    const { contributions } = given
+    expect(contributions.runningWorkOf('interactions')).toEqual([])
+
+    const { prepared } = await connectedRun(given)
+    expect(contributions.runningWorkOf('interactions')).toEqual([messages().interactions.closing(1)])
+    // Beim Beenden fragt der Kern schon nach der Session selbst: keine zweite Zeile, kein Anhalten.
+    expect(contributions.runningWork()).toEqual([])
+    expect(contributions.running()).toBe(0)
+
+    await prepared?.release()
+    expect(contributions.runningWorkOf('interactions')).toEqual([])
   })
 })

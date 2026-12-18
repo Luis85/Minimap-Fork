@@ -6,6 +6,7 @@
  * das mit dem Bereich der Erweiterung: Kein Lauf bekommt den Server, kein Gast bleibt offen; der Speicher in den
  * App-Daten bleibt, wie er ist.
  */
+import { messages } from '../../../../shared/i18n/current'
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -48,8 +49,12 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
   routes: (router, parts: InteractionParts, { provided }) => ({
     interactions: routeInteractions(router, { ...parts, interactionFrame: provided.frame })
   }),
-  contributes: ({ provided: { launch, frame } }) => ({
+  contributes: ({ provided: { launch, frame, gateway } }) => ({
     ...(launch && { interactionLaunch: (run) => launch.prepare(run) }),
-    isGuest: (page) => frame.isGuest(page)
+    isGuest: (page) => frame.isGuest(page),
+    // Vor dem Abschalten fragen, solange eine Session über das Gateway verbunden ist (wie die Inbox mit ihren Turns);
+    // nicht beim Beenden: Dort fragt der Kern schon nach den laufenden Sessions selbst.
+    switchOffWork: () => gateway.live(),
+    closing: (count) => messages().interactions.closing(count)
   })
 })

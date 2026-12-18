@@ -6,6 +6,11 @@ export const interactions = {
   heading: 'Entscheidungen',
   /** Der Knopf über dem Raster: die Zahl der offenen Fragen mit ihrem Wort, ohne offene nur der Name. */
   open: (count: number) => (count ? `Entscheidungen · ${count} offen` : 'Entscheidungen'),
+  /** Vor dem Abschalten: verbundene Sessions, die getrennt werden (Satz der Rückfrage wie bei der Inbox). */
+  closing: (count: number) =>
+    count === 1
+      ? '1 Session wird von Entscheidungen getrennt.'
+      : `${count} Sessions werden von Entscheidungen getrennt.`,
   empty: 'Keine Entscheidungen',
   list: 'Fragen',
   origin: 'Herkunft',

@@ -3,6 +3,11 @@ import type { InteractionMessages } from '../de/interactions'
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
   open: (count) => (count ? `Decisions · ${count} open` : 'Decisions'),
+  /** Vor dem Abschalten: verbundene Sessions, die getrennt werden (Satz der Rückfrage wie bei der Inbox). */
+  closing: (count) =>
+    count === 1
+      ? '1 session will be disconnected from Decisions.'
+      : `${count} sessions will be disconnected from Decisions.`,
   empty: 'No decisions',
   list: 'Questions',
   origin: 'Origin',

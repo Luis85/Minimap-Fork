@@ -136,7 +136,7 @@ export function composeInteractions(
     const packages = parts.interactionPackages?.(appFiles)
     return composeInteractionFrame({ parts, controller, log, own, packages, scopeOf, broadcast })
   }
-  return { controller, launch, frame }
+  return { controller, gateway, launch, frame }
 }
 
 interface FrameSources {

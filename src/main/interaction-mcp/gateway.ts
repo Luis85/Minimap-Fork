@@ -191,6 +191,8 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       return { token, grant: issued }
     },
     revoke,
+    /** Die Läufe, die gerade einen Grant halten: ausgegeben oder eingelöst, bis zum Widerruf. */
+    live: (): number => grants.size,
     /**
      * Die Erweiterung endet (Abschalten): Jeder Lauf verliert seinen Grant, offene Aufrufe brechen ab, und eine schon
      * verbundene Session ruft danach nur noch `unauthorized` (die Pipe nimmt keine neuen Verbindungen mehr an).
