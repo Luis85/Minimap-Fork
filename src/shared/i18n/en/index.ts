@@ -61,6 +61,7 @@ import { workContextReviews } from './work-context-reviews'
 import { workContextEvents } from './work-context-events'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
+import { workContextMcp } from './work-context-mcp'
 import { workContextDerivations } from './work-context-derivations'
 import { contextTransmitted } from './context-transmitted'
 import { systemMonitor } from './system-monitor'
@@ -143,5 +144,6 @@ export const en: Messages = {
   workContextDerivations,
   contextTransmitted,
   workContextEvents,
+  workContextMcp,
   systemMonitor
 }

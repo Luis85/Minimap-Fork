@@ -12,6 +12,7 @@ import { allSections, rightControls, rightOf, sectionName } from '../../work-con
 import type { SectionRight } from '../../../../shared/work-contexts/access'
 import type { SectionLayout } from '../../../../shared/work-contexts/structure'
 import WorkContextGrants from './WorkContextGrants.vue'
+import WorkContextMcp from './WorkContextMcp.vue'
 
 const props = defineProps<{ id: string; keys: string[] }>()
 
@@ -82,6 +83,7 @@ function base(item: SectionLayout, event: Event): void {
     </div>
   </section>
   <WorkContextGrants v-if="loaded" :id="id" />
+  <WorkContextMcp v-if="loaded" :id="id" />
 </template>
 
 <style scoped>
