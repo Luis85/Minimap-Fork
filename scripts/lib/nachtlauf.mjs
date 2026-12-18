@@ -379,13 +379,14 @@ export function runInfoFrom(json, id, requested) {
 }
 
 /**
- * Je Zeile ein JSON-Wert (`gh api --jq`), geprüft am Schema; unlesbare und ungültige Zeilen fallen weg.
+ * Je Zeile ein JSON-Wert (`gh api --jq`), geprüft am Schema; unlesbare und ungültige Zeilen fallen weg. Auch für
+ * scripts/lib/nachtlauf-tickets.mjs.
  * @template {v.GenericSchema} S
  * @param {string} text
  * @param {S} schema
  * @returns {v.InferOutput<S>[]}
  */
-function jsonLines(text, schema) {
+export function jsonLines(text, schema) {
   return text.split('\n').flatMap((line) => {
     const parsed = v.safeParse(schema, parseJson(line))
     return parsed.success ? [parsed.output] : []

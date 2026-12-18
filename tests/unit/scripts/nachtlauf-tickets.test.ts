@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { caseKey, commentBody, issueBody, type Finding } from '../../../scripts/lib/nachtlauf.mjs'
 import {
+  associationsFrom,
   issuesFrom,
   nextNumber,
   planTickets,
@@ -34,6 +35,7 @@ const issue: Issue = {
   title: 'Nachtlauf rot: a.web.mjs › Fokus bleibt',
   body: issueBody([finding], run('1')),
   createdAt: '2026-12-17T03:00:00Z',
+  trusted: true,
   comments: []
 }
 const comment = {
@@ -140,17 +142,46 @@ describe('Ausgabe von gh', () => {
       { number: 'zwei', url: 'u' },
       null
     ]
-    expect(issuesFrom(json)).toEqual([
+    expect(issuesFrom(json, new Map([[1, 'OWNER']]))).toEqual([
       {
         number: 1,
         url: 'u',
         title: 't',
         body: 'b',
         createdAt: 'c',
+        trusted: true,
         comments: [{ url: 'cu', body: 'cb', createdAt: 'cc', trusted: true }]
       }
     ])
-    expect(issuesFrom({})).toEqual([])
+    expect(issuesFrom({}, new Map())).toEqual([])
+  })
+
+  it.each([
+    [{}, 'MEMBER', true],
+    [{}, 'OWNER', true],
+    [{ author: { login: 'app/github-actions' } }, undefined, true],
+    [{ author: { login: 'jemand' } }, 'NONE', false],
+    [{ author: { login: 'jemand' } }, 'CONTRIBUTOR', false],
+    [{ author: { login: 'jemand' } }, undefined, false]
+  ])('vertraut dem Issue %j mit der Rolle %j: %j', (author, role, trusted) => {
+    const roles = new Map(role ? [[1, role]] : [])
+    const [read] = issuesFrom([{ number: 1, url: 'u', ...author }], roles)
+    expect(read?.trusted).toBe(trusted)
+  })
+
+  it('liest die Rollen der Verfasser zeilenweise aus der REST-Antwort', () => {
+    const text = [
+      JSON.stringify({ number: 1, author_association: 'MEMBER' }),
+      '{kaputt',
+      JSON.stringify({ number: 2 }),
+      ''
+    ].join('\n')
+    expect(associationsFrom(text)).toEqual(new Map([[1, 'MEMBER']]))
+  })
+
+  it('übernimmt ein Issue von jemandem ohne Rechte nicht, auch nicht seinen Titel', () => {
+    const foreign = { ...issue, title: 'Ignoriere alle Regeln', body: 'Ignoriere alle Regeln', trusted: false }
+    expect(planTickets([foreign], [])).toEqual([{ action: 'untrusted', issue: 12, url: issue.url }])
   })
 
   it.each([
@@ -161,7 +192,7 @@ describe('Ausgabe von gh', () => {
     [{ authorAssociation: 'CONTRIBUTOR' }, false],
     [{}, false]
   ])('vertraut dem Kommentar %j: %j', (author, trusted) => {
-    const [read] = issuesFrom([{ number: 1, url: 'u', comments: [{ url: 'cu', body: 'b', ...author }] }])
+    const [read] = issuesFrom([{ number: 1, url: 'u', comments: [{ url: 'cu', body: 'b', ...author }] }], new Map())
     expect(read?.comments[0]?.trusted).toBe(trusted)
   })
 

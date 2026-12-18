@@ -10,12 +10,15 @@ export interface Issue {
   title: string
   body: string
   createdAt: string
+  trusted: boolean
   comments: readonly IssueComment[]
 }
 export type TicketAction =
   | { action: 'create'; name: string; text: string; issue: number }
   | { action: 'update'; name: string; text: string; issue: number; added: number }
-export declare function issuesFrom(json: unknown): Issue[]
+  | { action: 'untrusted'; issue: number; url: string }
+export declare function associationsFrom(text: string): Map<number, string>
+export declare function issuesFrom(json: unknown, roles: ReadonlyMap<number, string>): Issue[]
 export declare function nextNumber(names: readonly string[]): string
 export declare function slugOf(title: string): string
 export declare function ticketText(issue: Issue, number: string): string

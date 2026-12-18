@@ -54,6 +54,10 @@ export declare function planIssues(
   open: readonly OpenIssue[],
   run: RunInfo
 ): IssueAction[]
+export declare function jsonLines<S extends import('valibot').GenericSchema>(
+  text: string,
+  schema: S
+): import('valibot').InferOutput<S>[]
 export declare function runInfoFrom(json: unknown, id: string, requested: string | undefined): RunInfo | undefined
 export declare function jobsFrom(text: string): Job[]
 export declare function openIssuesFrom(text: string): { number: number; body: string }[]

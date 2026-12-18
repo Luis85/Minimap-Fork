@@ -3,12 +3,15 @@
 // `.scratch/testing/issues/` an, im Format von docs/agents/issue-tracker.md (Typ `bug`, Status `needs-triage`).
 // Ein Ticket, das die Adresse des Issues nennt, bekommt neue Kommentare des Issues unter `## Comments`.
 import * as v from 'valibot'
+import { jsonLines } from './nachtlauf.mjs'
 
 /**
  * @typedef {{ url: string, body: string, createdAt: string, trusted: boolean }} IssueComment
  * `trusted`: vom Workflow (GitHub Actions) oder von jemandem mit Rechten im Repository; nur dann kommt der Text
  * ins Ticket, sonst nur der Link.
- * @typedef {{ number: number, url: string, title: string, body: string, createdAt: string, comments: readonly IssueComment[] }} Issue
+ * @typedef {{ number: number, url: string, title: string, body: string, createdAt: string, trusted: boolean, comments: readonly IssueComment[] }} Issue
+ * `trusted` wie beim Kommentar: Ein Issue von jemandem ohne Rechte im Repository wird kein Ticket, auch wenn jemand
+ * mit Rechten ihm das Label gab; sonst läse ein Agent fremden Text als Auftrag.
  */
 
 /** Wer im Repository mitarbeitet; der Text anderer Kommentare kommt nicht ins Ticket, das Agenten lesen. */
@@ -31,29 +34,44 @@ const IssueSchema = v.object({
 })
 
 /**
- * Ob ein Kommentar vom Workflow oder von jemandem mit Rechten im Repository stammt.
- * @param {unknown} entry Kommentar aus `gh issue list --json comments`
+ * Ob ein Kommentar oder Issue vom Workflow oder von jemandem mit Rechten im Repository stammt.
+ * @param {unknown} entry Issue oder Kommentar aus `gh issue list --json author,comments`
+ * @param {string} [role] die Rolle, wenn sie nicht im Eintrag steht (Issues: aus `associationsFrom`)
  */
-const trustedComment = (entry) => {
+const trusted = (entry, role) => {
   const read = v.safeParse(Author, entry)
-  return read.success && (TRUSTED_ROLES.has(read.output.authorAssociation) || BOTS.has(read.output.author.login))
+  if (!read.success) return false
+  return TRUSTED_ROLES.has(role ?? read.output.authorAssociation) || BOTS.has(read.output.author.login)
 }
 
 /**
- * Liest die Ausgabe von `gh issue list --json number,url,title,body,createdAt,comments`; ungültige Einträge fallen weg.
+ * Die Rolle der Verfasser je Issue aus `gh api repos/<repo>/issues --jq '.[] | {number, author_association}'`:
+ * `gh issue list` nennt sie nur für Kommentare.
+ * @param {string} text
+ * @returns {Map<number, string>}
+ */
+export function associationsFrom(text) {
+  const lines = jsonLines(text, v.object({ number: v.number(), author_association: v.string() }))
+  return new Map(lines.map((line) => [line.number, line.author_association]))
+}
+
+/**
+ * Liest die Ausgabe von `gh issue list --json number,url,title,body,createdAt,author,comments`; ungültige Einträge
+ * fallen weg. `roles` nennt die Rolle des Verfassers je Issue; fehlt sie, gilt nur der Workflow als vertraut.
  * @param {unknown} json
+ * @param {ReadonlyMap<number, string>} roles
  * @returns {Issue[]}
  */
-export function issuesFrom(json) {
+export function issuesFrom(json, roles) {
   if (!Array.isArray(json)) return []
   return json.flatMap((entry) => {
     const issue = v.safeParse(IssueSchema, entry)
     if (!issue.success) return []
     const comments = issue.output.comments.flatMap((one) => {
       const comment = v.safeParse(CommentSchema, one)
-      return comment.success ? [{ ...comment.output, trusted: trustedComment(one) }] : []
+      return comment.success ? [{ ...comment.output, trusted: trusted(one) }] : []
     })
-    return [{ ...issue.output, comments }]
+    return [{ ...issue.output, trusted: trusted(entry, roles.get(issue.output.number) ?? ''), comments }]
   })
 }
 
@@ -194,11 +212,14 @@ function appendLines(text, lines) {
 
 /**
  * @typedef {{ action: 'create', name: string, text: string, issue: number }
- *   | { action: 'update', name: string, text: string, issue: number, added: number }} TicketAction
+ *   | { action: 'update', name: string, text: string, issue: number, added: number }
+ *   | { action: 'untrusted', issue: number, url: string }} TicketAction
+ * `untrusted`: ein Issue von jemandem ohne Rechte im Repository, ohne Ticket; es wird keines.
  */
 
 /**
- * Plant die Änderungen: ein neues Ticket je Issue ohne Ticket (Nummern fortlaufend), sonst die fehlenden Kommentare.
+ * Plant die Änderungen: ein neues Ticket je vertrautem Issue ohne Ticket (Nummern fortlaufend), sonst die fehlenden
+ * Kommentare. Ein fremdes Issue ohne Ticket nennt der Plan nur (`untrusted`).
  * Ohne Änderung keine Aktion: Ein zweiter Aufruf ändert nichts.
  * @param {readonly Issue[]} issues
  * @param {readonly { name: string, text: string }[]} tickets die Dateien unter `.scratch/testing/issues/`
@@ -220,6 +241,10 @@ export function planTickets(issues, tickets) {
           issue: issue.number,
           added: lines.length
         })
+      continue
+    }
+    if (!issue.trusted) {
+      actions.push({ action: 'untrusted', issue: issue.number, url: issue.url })
       continue
     }
     const number = nextNumber(names)
