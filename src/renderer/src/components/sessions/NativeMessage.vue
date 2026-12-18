@@ -175,7 +175,6 @@ textarea {
 }
 .user {
   align-self: flex-end;
-  align-items: flex-end;
   min-width: 0;
   max-width: min(91%, 57ch);
 }
@@ -214,7 +213,19 @@ textarea {
 .answer-host {
   min-width: 0;
 }
-/* Codeblöcke der Antwort: Rahmen aus NativeCodeCopy.vue, der Knopf oben rechts erst unter der Maus. */
+/* Codeblöcke der Antwort: eingelassen, ruhig, ohne Umbruch. Rahmen aus NativeCodeCopy.vue, der Knopf oben rechts erst unter der Maus. */
+.answer-host :deep(.chat-code pre) {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  font-size: var(--text-s);
+  line-height: 1.55;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.answer-host :deep(.chat-code pre code) {
+  font-size: inherit;
+}
 .answer-host :deep(.chat-code) {
   position: relative;
   margin-block: 12px;
@@ -235,9 +246,6 @@ textarea {
   height: 26px;
   background: var(--inset);
   border-color: var(--line);
-}
-.answer-host :deep(.chat-code-copy .icon-button[data-state='copied']) {
-  color: var(--green);
 }
 .answer-host :deep(.chat-code-copy svg) {
   width: 14px;

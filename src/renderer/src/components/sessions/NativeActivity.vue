@@ -117,7 +117,7 @@ const notice = computed(() =>
     <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
   </details>
   <p v-else-if="quiet" class="done" role="status" :title="notice">
-    <Check aria-hidden="true" /><span class="visually-hidden" data-find-text>{{ notice }}</span>
+    <Check aria-hidden="true" /><span class="visually-hidden">{{ notice }}</span>
   </p>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
   <button

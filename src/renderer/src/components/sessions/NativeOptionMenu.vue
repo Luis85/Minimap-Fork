@@ -123,7 +123,7 @@ p {
   outline-offset: -2px;
 }
 .button[aria-checked='true'] {
-  background: var(--composer-control);
+  background: var(--selected);
 }
 .button[aria-disabled='false']:hover {
   background: var(--hover);
