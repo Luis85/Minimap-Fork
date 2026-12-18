@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 113: Alte E2E-Tickets gegen ADR 0022 prüfen
 
 **What to build:** testing/84 bis testing/99 sind gegen die Suite nach Jobs (ADR 0022) geprüft: Was erledigt ist, ist geschlossen, was bleibt, ist auf die heutigen Dateien unter `tests/e2e/jobs/` umgeschrieben.
@@ -45,3 +49,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   Zum Schließen vorgelegt (Kriterium 2): 84, 85, 86, 87, 89, 90, 92, 94, 95, 96, 97, 98. Umzuschreiben: 88, 91, 93. Offen beim Nutzer: 99 sowie `sessions/39`, `sessions/41`, `dateien/22`, `workflow-board/45` (alle needs-triage, nicht angefasst).
 - 2026-12-18, abgehakt: Kriterien 1, 2 von 3. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
 - 2026-12-18, Nutzer: Empfehlungen umsetzen (schließen, 42/44/46 auf ihren Rest umschreiben, 40 mit den Verlusten schließen, 45 bis sessions/41 offen); testarchitektur/50 (früher 99) wird nicht umgesetzt, ADR 0022 gilt.
+- 2026-12-18, alle Kriterien erfüllt (die Entscheidungen des Nutzers sind in den alten Tickets umgesetzt, Merge 15da5eb4a), in die Prüfspalte.
