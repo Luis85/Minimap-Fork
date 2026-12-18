@@ -24,8 +24,7 @@ const MCP_SERVER_PATHS: Readonly<Record<McpServerName, string>> = {
 }
 
 /** Die Zustände des Endpunkts als geschlossene Menge; `bind-failed` deckt jeden anderen Fehler beim Binden ab. */
-const MCP_ENDPOINT_STATES = ['off', 'starting', 'running', 'port-in-use', 'bind-failed', 'stopped'] as const
-export type McpEndpointStateName = (typeof MCP_ENDPOINT_STATES)[number]
+export type McpEndpointStateName = 'off' | 'starting' | 'running' | 'port-in-use' | 'bind-failed' | 'stopped'
 
 /**
  * Der Zustand: `off` ab Werk, `stopped` nach einem Stopp in diesem Lauf. Wo ein Port dazugehört, steht er dabei.
