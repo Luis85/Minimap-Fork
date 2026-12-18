@@ -9,6 +9,7 @@ import { host } from '../../support/driver.mjs'
 import { closeOtherFields, coloredCode, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { expectRendererError } from '../../support/logged-errors.mjs'
+import { endCaseTraceBeforeHang } from '../../support/trace.mjs'
 import { useStartState, fileRow, inProject, previewHeading, showFiles } from './ausgangslage.mjs'
 
 /**
@@ -307,6 +308,8 @@ nordlicht(({ openProject }) => {
         await make('Schleife.html', '<!doctype html><h1>Schleife</h1><script>while (true) {}</script>')
         await openProject()
         await showFiles()
+        // Der Trace wartete vor jedem Klick auf das DOM des hängenden Rahmens, bis der Klick seine Frist verliert.
+        await endCaseTraceBeforeHang(page())
         await fileRow('Schleife.html').click()
         await expect(find('iframe', preview())).toBeAttached()
       })
