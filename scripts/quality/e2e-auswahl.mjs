@@ -2,7 +2,7 @@
 // Dateien von stdin, eine je Zeile, schreibt `dateien=…` und `teile=…` für GITHUB_OUTPUT nach stdout und die gewählten
 // Dateien ins Protokoll (stderr).
 //
-// git diff --name-only <Basis>...HEAD | node scripts/quality/e2e-auswahl.mjs
+// git diff --name-only --no-renames <Basis>...HEAD | node scripts/quality/e2e-auswahl.mjs
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ciSelection, ciSelectionLine, ciSelectionOutput } from '../lib/e2e-affected.mjs'

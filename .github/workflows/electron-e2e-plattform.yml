@@ -84,7 +84,7 @@ jobs:
         shell: bash
         env:
           BASIS: ${{ inputs.basis }}
-        run: git diff --name-only "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"
+        run: git diff --name-only --no-renames "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"
       - run: npm run build:e2e
         timeout-minutes: 3
       - uses: actions/upload-artifact@v7

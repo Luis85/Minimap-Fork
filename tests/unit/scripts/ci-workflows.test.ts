@@ -437,7 +437,7 @@ describe('Entwürfe mit der Linux-E2E der betroffenen Specs (testing/104)', () =
     const choice = steps.find(({ run }) => run?.includes('e2e-auswahl.mjs'))
     expect(choice).toMatchObject({ if: affected, env: { BASIS: '${{ inputs.basis }}' } })
     expect(choice?.run).toBe(
-      'git diff --name-only "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"'
+      'git diff --name-only --no-renames "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"'
     )
   })
 
