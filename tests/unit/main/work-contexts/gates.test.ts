@@ -68,6 +68,8 @@ describe('Abrechnung nach der Antwort des Anbieters (Tickets 58, 63, 70; D22)', 
 
   it('rechnet einen nicht gesicherten Auftrag als ungewiss ab: Er kann beim Anbieter angekommen sein', () => {
     expect(settledAs({ reason: 'storage' })).toBe('unclear')
+    // Auch `saveNative` meldet nach dem Anbieter `unsupported-version`, wenn es nicht schreiben durfte.
+    expect(settledAs({ reason: 'unsupported-version' })).toBe('unclear')
     expect(settledAs({ reason: 'unclear' })).toBe('unclear')
   })
 

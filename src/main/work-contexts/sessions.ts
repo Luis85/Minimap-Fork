@@ -116,15 +116,16 @@ export function refusal(reply: Refusal): NativeReason {
   return reply.reason === 'busy' ? 'busy' : 'storage'
 }
 
+const UNCERTAIN: ReadonlySet<NativeReason> = new Set(['unclear', 'storage', 'unsupported-version'])
 /**
  * Wie ein Auftrag nach der Antwort abgerechnet wird. Ungewiss ist auch ein Auftrag, den die Session
- * nicht sichern konnte (`storage`): Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`.
+ * nicht sichern konnte (`storage`, `unsupported-version` aus `saveNative`): Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`.
  * Das gilt auch für ein Scheitern des Sicherns vor dem Anbieter; ungewiss ist dort die sichere
  * Richtung, denn nichts wird wiederholt (D22). `invalid` bleibt die Rückgabe der Gates selbst.
  */
 export function settledAs(reply: { value: unknown } | { reason: NativeReason }): 'sent' | 'unclear' | 'refused' {
   if ('value' in reply) return 'sent'
-  return reply.reason === 'unclear' || reply.reason === 'storage' ? 'unclear' : 'refused'
+  return UNCERTAIN.has(reply.reason) ? 'unclear' : 'refused'
 }
 
 /**
