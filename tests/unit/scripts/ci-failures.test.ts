@@ -14,6 +14,7 @@ import {
   localPath,
   parseTarget,
   reasonText,
+  repeatedCases,
   runView,
   unfinishedCases
 } from '../../../scripts/lib/ci-failures.mjs'
@@ -285,6 +286,65 @@ describe('unfinishedCases', () => {
     expect(text).toContain('  Nicht gelaufen: a.e2e.mjs › nach Abbruch')
     expect(text).toContain('gh run view 42 --job 9 --log-failed')
     expect(text).not.toContain('Kein gescheiterter Fall')
+  })
+})
+
+describe('repeatedCases', () => {
+  const dir = join('artifacts', 'ci', '1', 'electron-e2e-diagnostics-linux-2', 'run-abc')
+  const summary = {
+    cases: [
+      { path: 'a.e2e.mjs › rot', outcome: 'red', output: 'playwright-fake-2-wiederholung-1' },
+      { path: 'a.e2e.mjs › wackelt', outcome: 'flaky', output: 'playwright-fake-2-wiederholung-2' },
+      { path: 'kaputt' }
+    ]
+  }
+
+  it('nennt je wiederholten Fall Ergebnis, Kontext und Trace aus seinem Ordner', () => {
+    const files = [
+      'playwright-fake-2-wiederholung-1/a-rot/error-context.md',
+      'playwright-fake-2-wiederholung-1/a-rot/trace.zip',
+      'playwright-fake-2/a-rot/error-context.md',
+      'fake-2-wiederholung.json'
+    ]
+    expect(repeatedCases(summary, dir, files)).toEqual([
+      {
+        path: 'a.e2e.mjs › rot',
+        outcome: 'red',
+        contexts: [join(dir, 'playwright-fake-2-wiederholung-1/a-rot/error-context.md')],
+        traces: [join(dir, 'playwright-fake-2-wiederholung-1/a-rot/trace.zip')]
+      },
+      { path: 'a.e2e.mjs › wackelt', outcome: 'flaky', contexts: [], traces: [] }
+    ])
+  })
+
+  it('liest Pfade mit Rückstrichen und ergibt für eine kaputte Zusammenfassung nichts', () => {
+    const files = ['playwright-fake-2-wiederholung-1\\a-rot\\trace-1.zip']
+    expect(repeatedCases(summary, dir, files)[0]?.traces).toEqual([
+      join(dir, 'playwright-fake-2-wiederholung-1\\a-rot\\trace-1.zip')
+    ])
+    expect(repeatedCases('{', dir, files)).toEqual([])
+  })
+
+  it('schreibt die Wiederholung zum Job', () => {
+    const text = formatRun({
+      run: { databaseId: 42 },
+      jobs: [
+        {
+          job: { name: 'Linux / Electron (2/3)', databaseId: 9 },
+          artifacts: ['electron-e2e-diagnostics-linux-2'],
+          cases: [{ file: 'a.e2e.mjs', line: 3, title: 'rot', message: 'Error: x', contexts: [], traces: [] }],
+          repeats: [
+            { path: 'a.e2e.mjs › rot', outcome: 'red', contexts: ['w/error-context.md'], traces: ['w/trace.zip'] },
+            { path: 'a.e2e.mjs › wackelt', outcome: 'flaky', contexts: [], traces: [] }
+          ]
+        }
+      ]
+    })
+    expect(text).toContain('  Einzeln mit Trace wiederholt (nur zur Diagnose):')
+    expect(text).toContain('    Auch einzeln rot: a.e2e.mjs › rot')
+    expect(text).toContain('      Kontext: w/error-context.md')
+    expect(text).toContain('      Trace: w/trace.zip (npx playwright show-trace <pfad>)')
+    expect(text).toContain('    Wackelt (einzeln grün, ohne Trace): a.e2e.mjs › wackelt')
   })
 })
 

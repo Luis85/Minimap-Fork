@@ -9,7 +9,8 @@ import { rm } from 'node:fs/promises'
 
 /**
  * Ob aufgezeichnet wird. Vorgabe an; `MINIMAP_E2E_TRACE=0` schaltet ab. Die Messungen (Stufe `latenz`,
- * MINIMAP_E2E_INBOX_BENCH) zeichnen nur auf Verlangen auf: Der Trace verfälscht die Zeiten.
+ * MINIMAP_E2E_INBOX_BENCH) zeichnen nur auf Verlangen auf: Der Trace verfälscht die Zeiten. `wiederholung` (CI) löst
+ * run.mjs auf: `0` im ersten Durchgang, `1` beim Wiederholen roter Fälle (scripts/lib/e2e-repeat.mjs).
  */
 const setting = process.env.MINIMAP_E2E_TRACE ?? ''
 export const traceEnabled =

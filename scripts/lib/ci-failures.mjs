@@ -6,6 +6,7 @@
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { firstLine, specsOf } from './flakes.mjs'
+import { OUTCOME_LABEL, readRepeats } from './e2e-repeat.mjs'
 
 /**
  * @typedef {'missing-target' | 'invalid-target' | 'gh-missing' | 'not-logged-in' | 'not-found' | 'gh-failed'} CiReason
@@ -16,7 +17,10 @@ import { firstLine, specsOf } from './flakes.mjs'
  * @typedef {{ kind: 'missing' | 'notRun' | 'skipped', path: string }} UnfinishedCase
  * Ein Fall, den das Urteil (`<stufe>-<teil>-verdict.json`, testing/108) als fehlend, nicht gelaufen oder
  * übersprungen führt; der Bericht nennt ihn nicht als gescheitert.
- * @typedef {{ job: JobEntry, artifacts: string[], cases: FailedCase[], unfinished?: UnfinishedCase[] }} JobSection
+ * @typedef {{ path: string, outcome: import('./e2e-repeat.mjs').RepeatOutcome, contexts: string[], traces: string[] }} RepeatedSection
+ * Ein Fall, den run.mjs nach dem roten ersten Durchgang einzeln mit Trace wiederholte (scripts/lib/e2e-repeat.mjs).
+ * @typedef {{ job: JobEntry, artifacts: string[], cases: FailedCase[], unfinished?: UnfinishedCase[],
+ *   repeats?: RepeatedSection[] }} JobSection
  */
 
 /**
@@ -286,6 +290,25 @@ export function unfinishedCases(verdict) {
 }
 
 /**
+ * Die einzeln mit Trace wiederholten Fälle aus der Zusammenfassung `<stufe>[-<teil>]-wiederholung.json`, mit Kontext
+ * und Trace aus dem Ordner ihrer Wiederholung. Die Berichte der Wiederholung enden nicht auf `-result.json`; ihre Fälle
+ * stehen nur hier, nicht doppelt bei den gescheiterten.
+ * @param {unknown} summary
+ * @param {string} dir der Ordner der Zusammenfassung im heruntergeladenen Artefakt
+ * @param {readonly string[]} files die Dateien darunter, relativ zu `dir`
+ * @returns {RepeatedSection[]}
+ */
+export function repeatedCases(summary, dir, files) {
+  const entries = files.map((file) => ({ file, slashed: file.replace(/\\/g, '/') }))
+  return readRepeats(summary).map(({ path, outcome, output }) => {
+    const inside = output ? entries.filter(({ slashed }) => slashed.startsWith(`${output}/`)) : []
+    /** @param {RegExp} pattern */
+    const pick = (pattern) => inside.filter(({ slashed }) => pattern.test(slashed)).map(({ file }) => join(dir, file))
+    return { path, outcome, contexts: pick(/(?:^|\/)error-context\.md$/), traces: pick(/(?:^|\/)trace(?:-\d+)?\.zip$/) }
+  })
+}
+
+/**
  * Die Ausgabe eines Laufs: je roter Job seine Fälle, sonst der Weg zum Protokoll.
  * @param {{ run: RunEntry, jobs: JobSection[] }} section
  * @returns {string}
@@ -302,12 +325,13 @@ export function formatRun({ run, jobs }) {
  * @param {JobSection} section
  * @returns {string[]}
  */
-function formatJob(run, { job, artifacts, cases, unfinished = [] }) {
+function formatJob(run, { job, artifacts, cases, unfinished = [], repeats = [] }) {
   const lines = [
     '',
     `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`,
     ...cases.flatMap(formatCase),
-    ...unfinished.map(({ kind, path }) => `  ${UNFINISHED_LABEL[kind]}: ${path}`)
+    ...unfinished.map(({ kind, path }) => `  ${UNFINISHED_LABEL[kind]}: ${path}`),
+    ...(repeats.length ? ['  Einzeln mit Trace wiederholt (nur zur Diagnose):', ...repeats.flatMap(formatRepeat)] : [])
   ]
   if (cases.length) return lines
   const log = `Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`
@@ -329,6 +353,14 @@ function formatCase(entry) {
     `    Kontext: ${entry.contexts.join(', ') || 'keiner'}`,
     `    Trace: ${traces}`
   ]
+}
+
+/** @param {RepeatedSection} entry @returns {string[]} */
+function formatRepeat({ path, outcome, contexts, traces }) {
+  const head = `    ${OUTCOME_LABEL[outcome]}: ${path}`
+  if (outcome !== 'red' && outcome !== 'not-run') return [head]
+  const trace = traces.length ? `${traces.join(', ')} (npx playwright show-trace <pfad>)` : 'keiner'
+  return [head, `      Kontext: ${contexts.join(', ') || 'keiner'}`, `      Trace: ${trace}`]
 }
 
 /**

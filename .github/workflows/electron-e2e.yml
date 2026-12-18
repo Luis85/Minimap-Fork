@@ -28,18 +28,19 @@ on:
         type: choice
         options: [linux, alle]
         default: linux
-      # Messung der Mehrzeit des Trace (testing/112): `aus` setzt MINIMAP_E2E_TRACE=0 in den Teilen der Fake-Stufe.
+      # Playwright-Trace je Fall (testing/112): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
+      # rote Fälle einzeln mit Trace), `an` schon im ersten Durchgang, `aus` nie, etwa zum Messen der Mehrzeit.
       trace:
-        description: an oder aus (Playwright-Trace je Fall in der Fake-Stufe)
+        description: wiederholung, an oder aus (Playwright-Trace je Fall)
         type: choice
-        options: [an, aus]
-        default: an
+        options: [wiederholung, an, aus]
+        default: wiederholung
 
 permissions:
   contents: read
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
-# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts. Von Hand mit und ohne Trace
+# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts. Von Hand mit verschiedenem Trace
 # gestartete Läufe haben je eine eigene Gruppe: Sie laufen zum Vergleich nebeneinander (testing/112).
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}${{ inputs.trace && format('-{0}', inputs.trace) || '' }}
@@ -66,7 +67,7 @@ jobs:
       timeout: 20
       package: linux
       package-timeout: 20
-      trace: ${{ inputs.trace == 'aus' && 'aus' || 'an' }}
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
   windows:
     name: Windows
@@ -84,7 +85,7 @@ jobs:
       timeout: 15
       package: win
       package-timeout: 20
-      trace: ${{ inputs.trace == 'aus' && 'aus' || 'an' }}
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
   macos:
     name: macOS
@@ -103,7 +104,7 @@ jobs:
       package: mac
       package-timeout: 35
       screenshots: ${{ github.event_name == 'schedule' }}
-      trace: ${{ inputs.trace == 'aus' && 'aus' || 'an' }}
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
   # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (testarchitektur/23), darum
   # unter macOS. 170 Fälle mit einem Worker brauchen gut 10 Minuten; im Pull Request nur mit dem Label.

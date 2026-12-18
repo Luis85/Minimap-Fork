@@ -81,7 +81,7 @@ describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () =>
   it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml, ohne die Messeingabe trace', () => {
     const nightly = v.parse(workflow, { ...read('electron-e2e.yml'), permissions: {} }).jobs
     for (const system of ['windows', 'linux']) {
-      // `trace` gibt es nur von Hand (testing/112); ohne sie gilt die Vorgabe an.
+      // `trace` gibt es nur von Hand (testing/112); ohne sie gilt die Vorgabe wiederholung.
       const { trace, ...inputs } = nightly[system]?.with ?? {}
       expect(trace, system).toBeDefined()
       expect(jobs[`e2e-${system}`]?.with, system).toEqual(inputs)

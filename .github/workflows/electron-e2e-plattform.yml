@@ -49,9 +49,11 @@ on:
         type: string
         default: ''
       trace:
-        description: an (Vorgabe) oder aus; aus setzt MINIMAP_E2E_TRACE=0 in den Teilen der Fake-Stufe (testing/112)
+        description: >-
+          Playwright-Trace der E2E-Jobs (testing/112): wiederholung (Vorgabe; erster Durchgang ohne, jeder rote Fall
+          danach einzeln mit Trace, nur zur Diagnose), an (schon im ersten Durchgang) oder aus (nie)
         type: string
-        default: an
+        default: wiederholung
 
 permissions:
   contents: read
@@ -112,8 +114,10 @@ jobs:
     timeout-minutes: ${{ inputs.timeout }}
     env:
       TZ: Etc/UTC
-      # Leer heißt an (tests/e2e/support/trace.mjs); nur `aus` schaltet den Trace ab, zum Messen seiner Mehrzeit.
-      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'aus' && '0' || '' }}
+      # Der Trace kostete in der Fake-Stufe 12 % Fallzeit (testing/112): Vorgabe ist `wiederholung`, der erste
+      # Durchgang läuft ohne, jeder rote Fall danach einzeln mit Trace (scripts/lib/e2e-repeat.mjs). Die Wiederholung
+      # macht den Job nie grün. `an` zeichnet schon im ersten Durchgang auf, `aus` nie.
+      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'an' && '1' || inputs.trace == 'aus' && '0' || 'wiederholung' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -171,6 +175,8 @@ jobs:
     timeout-minutes: ${{ inputs.timeout }}
     env:
       TZ: Etc/UTC
+      # Wie in den Teilen der Fake-Stufe (Job electron).
+      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'an' && '1' || inputs.trace == 'aus' && '0' || 'wiederholung' }}
     steps:
       - uses: actions/checkout@v7
         with:

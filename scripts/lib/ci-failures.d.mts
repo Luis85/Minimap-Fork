@@ -1,3 +1,5 @@
+import type { RepeatOutcome } from './e2e-repeat.mjs'
+
 export type CiReason = 'missing-target' | 'invalid-target' | 'gh-missing' | 'not-logged-in' | 'not-found' | 'gh-failed'
 export interface Target {
   kind: 'pr' | 'run'
@@ -28,11 +30,18 @@ export interface UnfinishedCase {
   kind: 'missing' | 'notRun' | 'skipped'
   path: string
 }
+export interface RepeatedSection {
+  path: string
+  outcome: RepeatOutcome
+  contexts: string[]
+  traces: string[]
+}
 export interface JobSection {
   job: JobEntry
   artifacts: string[]
   cases: FailedCase[]
   unfinished?: UnfinishedCase[]
+  repeats?: RepeatedSection[]
 }
 export declare function parseJson(text: string): unknown
 export declare function parseTarget(text: string | undefined): Target | { reason: CiReason }
@@ -49,6 +58,7 @@ export declare function artifactsFor(
 export declare function localPath(ciPath: unknown, root: string): string | undefined
 export declare function failedCases(report: unknown, root: string): FailedCase[]
 export declare function unfinishedCases(verdict: unknown): UnfinishedCase[]
+export declare function repeatedCases(summary: unknown, dir: string, files: readonly string[]): RepeatedSection[]
 export declare function formatRun(section: { run: RunEntry; jobs: JobSection[] }): string
 export declare function ghFailure(outcome: {
   code?: string | undefined

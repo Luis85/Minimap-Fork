@@ -3,10 +3,11 @@
 // Bei einem Pull Request zählen die letzten Läufe seines Head-Commits je Workflow, davon die roten. Das Skript lädt
 // die Diagnose-Artefakte der roten Jobs nach artifacts/ci/<lauf>/<artefakt>/ und nennt je gescheitertem Fall Datei,
 // Titel, erste Meldung und die Pfade zu `error-context.md` und Trace, dazu die Fälle, die laut Urteil fehlen oder
-// nicht liefen. Die Logik steht in scripts/lib/ci-failures.mjs.
+// nicht liefen, und was die Wiederholung mit Trace einzeln ergab (scripts/lib/e2e-repeat.mjs). Die Logik steht in
+// scripts/lib/ci-failures.mjs.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import {
   artifactsFor,
   chooseRuns,
@@ -18,6 +19,7 @@ import {
   parseJson,
   parseTarget,
   reasonText,
+  repeatedCases,
   runView,
   unfinishedCases
 } from '../lib/ci-failures.mjs'
@@ -106,7 +108,18 @@ function casesOf(runId, artifacts) {
   const unfinished = dirs.flatMap((dir) =>
     filesIn(dir, 'verdict.json').flatMap((file) => unfinishedCases(readReport(file)))
   )
-  return { cases, unfinished }
+  const repeats = dirs.flatMap((dir) =>
+    filesIn(dir, '-wiederholung.json').flatMap((file) => {
+      const folder = dirname(file)
+      const inside = readdirSync(folder, { recursive: true, encoding: 'utf8' })
+      return repeatedCases(readReport(file), folder, inside).map((entry) => ({
+        ...entry,
+        contexts: entry.contexts.map(shown),
+        traces: entry.traces.map(shown)
+      }))
+    })
+  )
+  return { cases, unfinished, repeats }
 }
 
 /** @param {import('../lib/ci-failures.mjs').RunEntry} entry */

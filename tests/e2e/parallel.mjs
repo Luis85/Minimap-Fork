@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts } from '../../scripts/lib/e2e-plan.mjs'
 import { repeatableFailures } from '../../scripts/lib/e2e-expected.mjs'
+import { tracePasses } from '../../scripts/lib/e2e-repeat.mjs'
 import { timedSpecs } from './timed-specs.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
@@ -49,12 +50,21 @@ if (chunks)
     console.log(`fake ${index + 1}/${chunks.length}: ${files.length} Dateien, gemessen ${seconds} s in Fällen`)
 else console.log('Keine Zeiten in tests/e2e/timings.json: Teilung nach Fällen (--shard).')
 
+/**
+ * Mit MINIMAP_E2E_TRACE=wiederholung laufen die Teile ohne Trace und das einzelne Wiederholen unten mit; run.mjs
+ * wiederholt dann nicht selbst noch einmal (scripts/lib/e2e-repeat.mjs).
+ */
+const traces = tracePasses(process.env.MINIMAP_E2E_TRACE)
+const firstTrace = traces.repeat ? { MINIMAP_E2E_TRACE: traces.first ?? '' } : {}
+const repeatTrace = traces.repeat ? { MINIMAP_E2E_TRACE: traces.repeat } : {}
+
 const started = Date.now()
 const parts = e2eParts(jobs, chunks)
 const results = await Promise.all(
   parts.map(async ({ label, args }) => {
     // Die Apps teilen sich einen Bildschirm: Fokus emulieren, sonst nehmen sie ihn sich gegenseitig.
-    const code = await runPart(label, args, { MINIMAP_E2E_ARTIFACTS: shared, MINIMAP_E2E_FOCUS_EMULATION: '1' })
+    const env = { MINIMAP_E2E_ARTIFACTS: shared, MINIMAP_E2E_FOCUS_EMULATION: '1', ...firstTrace }
+    const code = await runPart(label, args, env)
     return { label, code, seconds: Math.round((Date.now() - started) / 1000) }
   })
 )
@@ -94,7 +104,8 @@ const again = join(shared, 'wiederholt')
 await mkdir(again, { recursive: true })
 for (const { title } of failed) {
   console.log(`Einzeln wiederholt: ${title}`)
-  const code = await runPart('einzeln', ['--stage=fake'], { MINIMAP_E2E_ARTIFACTS: again, MINIMAP_E2E_GREP: title })
+  const env = { MINIMAP_E2E_ARTIFACTS: again, MINIMAP_E2E_GREP: title, ...repeatTrace }
+  const code = await runPart('einzeln', ['--stage=fake'], env)
   if (code !== 0) {
     console.log(`Auch einzeln rot: ${title}`)
     process.exit(1)
