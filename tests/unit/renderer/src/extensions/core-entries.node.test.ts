@@ -72,6 +72,16 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
     expect(entries[1]?.name).toEqual({ en: 'user-probe' })
   })
 
+  it('schlug ihr Start im Hauptprozess fehl: fehlgeschlagen mit Grund; wer sie nutzt, braucht sie (erweiterungen/07)', () => {
+    const failures = new Map([['probe', 'load-failed' as const]])
+    const states = switchedOrder([probe, user], ['probe']).states
+    const entries = coreEntries([probe, user], states, {}, 'de', failures)
+    expect(entries.map(({ state }) => state)).toEqual([
+      { kind: 'failed', reason: 'load-failed' },
+      { kind: 'needs', dependency: 'Probe' }
+    ])
+  })
+
   it('Einstellungen aus dem Schema: Auswahl, Zahl mit Grenzen, Text, Häkchen; der Wert aus den Einstellungen', () => {
     const states = switchedOrder([probe], []).states
     const [entry] = coreEntries([probe], states, { probeTheme: 'light', probeLimit: 5 }, 'de')

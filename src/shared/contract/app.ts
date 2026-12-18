@@ -14,6 +14,7 @@ import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { MAX_STORED_PANES, storedLayout } from './stored-layout'
 import { CLI_NAME } from '../plugins/define'
+import { FAILURE_REASONS } from '../plugins/failure'
 import { entry, MAX_PATH, requestId } from './values'
 import { workspaceChange, workspaceLibraryRead, workspaceWrite } from './workspace-library'
 
@@ -240,6 +241,15 @@ export const app = {
   mayDisablePlugin: request('app.may-disable-plugin', {
     in: v.object({ id: v.pipe(v.string(), v.maxLength(200), v.regex(CLI_NAME)) }),
     out: v.boolean(),
+    reads: true
+  }),
+  /**
+   * Die Kern-Erweiterungen, deren Start im Hauptprozess fehlschlug, mit Grund (erweiterungen/07, `switchMainPlugins`):
+   * Die Liste zeigt sie als „fehlgeschlagen“; wer sie nutzt, als „braucht X“. Aus und wieder ein versucht es neu.
+   */
+  pluginFailures: request('app.plugin-failures', {
+    in: none,
+    out: v.array(v.object({ id: v.pipe(v.string(), v.maxLength(200)), reason: v.picklist(FAILURE_REASONS) })),
     reads: true
   }),
   /** Das Fenster soll die Felder der Erweiterung `plugin` abschließen; Antwort mit `answerPluginLeaving`. */

@@ -31,6 +31,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn() },
   switchOff: { mayDisable: vi.fn(async () => true), panesAnswered: vi.fn() },
+  plugins: { failures: () => new Map([['inbox', 'load-failed' as const]]) },
   language: { chosenLanguage: vi.fn(), setLanguageSetting: vi.fn() },
   layouts: { remembered: vi.fn(), writer: vi.fn() },
   workspaceLibrary: { read: vi.fn(), change: vi.fn() },
@@ -63,6 +64,13 @@ it('Abschalten einer Kern-Erweiterung: Frage und Antwort der Felder gehen an die
   await route.send(app.answerPluginLeaving, { requestId: 4, allowed: false }, sender)
   expect(deps.switchOff.panesAnswered).toHaveBeenCalledWith(4, false, sender)
   await expect(route.call(app.mayDisablePlugin, { id: 'Keine Kennung' }, sender)).rejects.toThrow()
+})
+
+it('nennt die Kern-Erweiterungen, deren Start fehlschlug, mit Grund (erweiterungen/07)', async () => {
+  const route = routes({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  await expect(route.call(app.pluginFailures, undefined, page())).resolves.toEqual([
+    { id: 'inbox', reason: 'load-failed' }
+  ])
 })
 
 it.each([true, false])('meldet, ob ein Tray steht: %s (app-rahmen/81)', async (available) => {

@@ -16,6 +16,7 @@ import {
 import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagnostics'
 import type { Quit } from '../../quit'
 import type { SwitchOff } from '../plugins/switch-off'
+import type { FailureReason } from '../../../shared/plugins/failure'
 import type { WindowConnection } from '../../ports/connection'
 import type { ShellHost } from '../../ports/host-shell'
 import type { AppCommands } from '../../ports/menu-host'
@@ -51,6 +52,8 @@ export interface AppRouteDependencies {
   quit: Pick<Quit, 'quitAnswerReceived'>
   /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
   switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
+  /** Die Kern-Erweiterungen, deren Start fehlschlug (`switchMainPlugins`, erweiterungen/07). */
+  plugins: { failures(): ReadonlyMap<string, FailureReason> }
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
@@ -127,6 +130,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
         () => linksOf(sender).take(Date.now()).allowed
       ),
     mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),
+    pluginFailures: () => [...dependencies.plugins.failures()].map(([id, reason]) => ({ id, reason })),
     answerPluginLeaving: ({ requestId, allowed }, sender) =>
       dependencies.switchOff.panesAnswered(requestId, allowed, sender),
     focusWindow: (_input, sender) => registry.focusPage(sender.pageId),

@@ -15,6 +15,7 @@ import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
 import { EXTENSION_ORIGINS, type ExtensionEntry, type ExtensionOrigin } from '../extensions/extension-view'
 import { useExtensionTrustStore } from '../stores/extension-trust'
+import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
 import { currentLanguage } from './use-i18n'
@@ -46,18 +47,21 @@ interface ExtensionList {
 
 export function useExtensionList(): ExtensionList {
   const settings = useSettingsStore()
-  const { states, running, setEnabled } = usePluginStates()
+  const { states, failures, running, setEnabled } = usePluginStates()
   const users = useUserExtensionsStore()
   const trusts = useExtensionTrustStore()
+  void usePluginFailuresStore().load()
   void users.load()
   void users.loadMode()
   return {
     entries: computed(() => [
-      ...coreEntries(corePlugins, states.value, settings.values, currentLanguage()),
+      ...coreEntries(corePlugins, states.value, settings.values, currentLanguage(), failures.value),
       ...users.entries(currentLanguage())
     ]),
     origins: EXTENSION_ORIGINS,
     async toggle(id, on) {
+      // Schlug ihr Start fehl, versucht es erst Aus, dann Ein im Hauptprozess neu (`switchMainPlugins`).
+      if (on && failures.value.has(id)) setEnabled(id, false)
       if (on) return setEnabled(id, true)
       // Erst nach den Antworten aller Fenster und nur, solange sie noch läuft.
       if ((await api.app.mayDisablePlugin({ id })) && running.value.has(id)) setEnabled(id, false)

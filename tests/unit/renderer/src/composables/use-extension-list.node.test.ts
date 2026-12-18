@@ -55,6 +55,18 @@ describe('useExtensionList: Einstellungen einer Erweiterung speichern (erweiteru
     expect(readSettings({ probeLimit: 7 }).values).toMatchObject({ probeLimit: 7 })
   })
 
+  it('eine Kern-Erweiterung, deren Start fehlschlug: fehlgeschlagen mit Grund; Einschalten versucht es neu (Aus, dann Ein)', async () => {
+    api.answer(contract.app.pluginFailures, () => [{ id: 'probe', reason: 'load-failed' }])
+    const list = useExtensionList()
+    await vi.waitFor(() => expect(list.entries.value[0]?.state).toEqual({ kind: 'failed', reason: 'load-failed' }))
+    await list.toggle('probe', true)
+    expect(api.settings.set.mock.calls.map(([change]) => change)).toEqual([
+      { key: 'disabledPlugins', value: ['probe'] },
+      { key: 'disabledPlugins', value: [] }
+    ])
+    api.answer(contract.app.pluginFailures, () => [])
+  })
+
   it('mit dem Lader (10) alle drei Orte: eingebaut, für alle Ordner, aus diesem Ordner (Q16)', () => {
     expect(useExtensionList().origins).toEqual(['core', 'user', 'folder'])
   })

@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import { nameIn, type CatalogPart, type Plugin, type SettingLabel } from '../../../shared/plugins/define'
+import type { FailureReason } from '../../../shared/plugins/failure'
 import type { PluginState } from '../../../shared/plugins/order'
 import {
   localized,
@@ -129,11 +130,16 @@ function stateOf(state: PluginState | undefined, name: (id: string) => string): 
   }
 }
 
+const failedState = (reason: FailureReason | undefined): ExtensionState | undefined =>
+  reason ? { kind: 'failed', reason } : undefined
+
 export function coreEntries(
   list: readonly Plugin[],
   states: ReadonlyMap<string, PluginState>,
   values: Readonly<Record<string, unknown>>,
-  language: Language
+  language: Language,
+  /** Deren Start im Hauptprozess fehlschlug, mit Grund (`app.pluginFailures`): „fehlgeschlagen“ statt des Schalters. */
+  failures: ReadonlyMap<string, FailureReason> = new Map()
 ): ExtensionEntry[] {
   const name = (id: string): string => {
     const plugin = list.find((one) => one.id === id)
@@ -148,7 +154,7 @@ export function coreEntries(
       id: plugin.id,
       name: nameOf(plugin),
       origin: 'core',
-      state: stateOf(states.get(plugin.id), name),
+      state: failedState(failures.get(plugin.id)) ?? stateOf(states.get(plugin.id), name),
       parts: 'main',
       ...(settings.length > 0 && { settings })
     }
