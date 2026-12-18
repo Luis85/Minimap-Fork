@@ -213,7 +213,7 @@ Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ i
 - `architecture/76` — Entscheidung: Ordnerumzug nach `features/` — ready-for-agent (entschieden: kein Umzug), verify — passt, weil es die Ordnung der Oberfläche festlegt.
 - `architecture/106` — Ordnerstruktur aufräumen — ready-for-agent, verify — passt, weil es `components/` nach Bereichen geteilt hat.
 - `user-interface/10` — Navigation an einer Stelle; Ansichten aus einem Register — ready-for-agent, verify — passt, weil es `navigate` und `frame/pages.ts` gebaut hat.
-- `user-interface/11` — Tote CSS-Klasse `.top` in EnvironmentView — needs-triage — passt, weil es das Design-System und `EnvironmentView.vue` betrifft.
+- `oberflaechen-architektur/10` — Tote CSS-Klasse `.top` in EnvironmentView — needs-triage — passt, weil es das Design-System und `EnvironmentView.vue` betrifft.
 - `user-interface/13` — Keine festen Inline-Stile in der Oberfläche — ready-for-agent, verify — passt, weil es eine Leitplanke der Gestaltung ist.
 - `user-interface/14` bis `user-interface/18` — Clickdummy-Werkbank: Gerüst, Panel, statischer Build, Pilot, Skill — needs-triage, verify — passen, weil die Werkbank Teil des Bausteins ist.
 - `user-interface/19` — Clickdummy-Werkbank: Knopf „Prototyp“ verdeckt nichts — needs-triage — passt, weil es die Werkbank betrifft.

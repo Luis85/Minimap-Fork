@@ -9,7 +9,7 @@
 ## Befund
 
 - `src/main/adapters/app-data/json-file.ts:49`: `writeFileSync(draft, JSON.stringify(value, null, 2))` ohne `flush`. Der Datei-Port (`src/main/adapters/node-files/write.ts:255`) und die Inbox (`src/main/adapters/app-data/inbox-host.ts:61`) schreiben mit `flush: true`. Nach einem Stromausfall kann die umbenannte Datei leer sein; der Adapter hält sie dann für kaputt und sichert sie weg, die Einstellungen sind auf Vorgabe.
-- `src/main/adapters/app-data/json-file.ts:27`: `JSON.parse(text)` ohne `stripBom` (`src/shared/text-shape.ts:37`). Wer `settings.json` von Hand mit BOM speichert, verliert beim nächsten Setzen alle Schlüssel in die Sicherung `.corrupt-…` (`src/main/adapters/app-data/index.ts:47`). Für Projektdateien ist das gelöst (reliability/07).
+- `src/main/adapters/app-data/json-file.ts:27`: `JSON.parse(text)` ohne `stripBom` (`src/shared/text-shape.ts:37`). Wer `settings.json` von Hand mit BOM speichert, verliert beim nächsten Setzen alle Schlüssel in die Sicherung `.corrupt-…` (`src/main/adapters/app-data/index.ts:47`). Für Projektdateien ist das gelöst (daten-und-persistenz/10).
 
 ## Abnahmekriterien
 

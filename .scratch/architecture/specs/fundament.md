@@ -19,10 +19,10 @@ Fehler und Lücken bei der Datensicherheit, die heute unter Electron bestehen. K
 |---|---|---|---|
 | [reliability/03](../../reliability/issues/03-textschreiber-bedingung-sperre-haltbar.md) | Textschreiber: Bedingung vor jedem Umbenennen, Sperre je Ziel, haltbar | task | – |
 | [dateien/25](../../dateien/issues/25-speichern-im-editor-ohne-halbe-datei.md) | Speichern im Editor kann eine leere oder halbe Datei hinterlassen | bug | `reliability/03` |
-| [reliability/04](../../reliability/issues/04-kaputte-einstellungsdatei-wird-ohne-spur-ersetzt.md) | Eine kaputte Einstellungsdatei wird ohne Spur ersetzt | bug | – |
+| [daten-und-persistenz/09](../../daten-und-persistenz/issues/09-kaputte-einstellungsdatei-wird-ohne-spur-ersetzt.md) | Eine kaputte Einstellungsdatei wird ohne Spur ersetzt | bug | – |
 | [reliability/05](../../reliability/issues/05-beenden-haengt-wenn-die-oberflaeche-nicht-antwortet.md) | Beenden hängt, wenn die Oberfläche nicht antwortet | bug | – |
 | [reliability/06](../../reliability/issues/06-nachrichten-handler-fangen-fehler-ab.md) | Nachrichten-Handler fangen Fehler ab; Kopieren meldet sein Ergebnis | task | – |
-| [reliability/07](../../reliability/issues/07-bom-macht-json-dateien-unlesbar.md) | Eine JSON-Datei mit BOM gilt als ungültig | bug | – |
+| [daten-und-persistenz/10](../../daten-und-persistenz/issues/10-bom-macht-json-dateien-unlesbar.md) | Eine JSON-Datei mit BOM gilt als ungültig | bug | – |
 | [infrastructure/13](../../infrastructure/issues/13-dev-web-haengt-auf-claude-wird-geprueft.md) | `dev:web` bleibt bei „Claude Code wird geprüft“ stehen | bug | – |
 | [testarchitektur/19](../../testarchitektur/issues/19-waechter-test-scheitert-unter-last.md) | Test „nimmt eine gemeldete Datei auf, nur wenn sie sich geändert hat“ scheitert unter Last | bug | – |
 | [app-rahmen/33](../../app-rahmen/issues/33-link-zur-installationshilfe-oeffnet-nichts.md) | Der Link zur Installationshilfe öffnet nichts | bug | – |

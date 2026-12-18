@@ -1,6 +1,6 @@
-# 07: Eine JSON-Datei mit BOM gilt als ungültig
+# 10: Eine JSON-Datei mit BOM gilt als ungültig
 
-**Früher:** `technik/99`
+**Früher:** `reliability/07`, davor `technik/99`
 
 **What to build:** `readText` lässt ein BOM am Anfang im Text. `.minimap/workflow.json`, `.minimap/setup.json` und Canvas-Dateien gehen danach ohne Entfernen an `JSON.parse` und gelten als ungültig, wenn ein Editor sie mit BOM gespeichert hat.
 

@@ -258,7 +258,7 @@ Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wont
 - app-rahmen/27 — Rückfrage beim Beenden der App in der Oberfläche — ready-for-agent, Prüfspalte — passt, weil `src/main/quit/quit-question.ts`.
 - app-rahmen/32 — Start ohne Warten auf Claude Code — ready-for-agent, Prüfspalte — passt, weil Reihenfolge des Starts in `compose.ts`.
 - app-rahmen/53 — Eigenes Menü „Diagnose“ — ready-for-agent, Prüfspalte — passt, weil `src/main/menu/menu.ts`.
-- reliability/02 — Hauptprozess robuster — ready-for-human — passt, weil Verhalten des Hauptprozesses über die Zeit und abgestürzte Seiten (`page-health.ts`).
+- prozesse-und-zusammenbau/11 — Hauptprozess robuster — ready-for-human — passt, weil Verhalten des Hauptprozesses über die Zeit und abgestürzte Seiten (`page-health.ts`).
 - reliability/11 — Absturzberichte, nur lokal — ready-for-agent, Prüfspalte — passt, weil Crashpad im Start.
 - reliability/12 — Absturzberichte unter Windows und macOS in der CI prüfen — ready-for-agent, Prüfspalte — passt, weil Crashpad.
 - reliability/14 — Abschluss des Diagnoseexports prüfen — ready-for-agent, Prüfspalte — passt, weil `diagnostics.stop` als Schritt beim Beenden.

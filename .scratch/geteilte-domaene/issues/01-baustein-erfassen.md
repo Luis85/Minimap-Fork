@@ -15,7 +15,7 @@
 - [x] Verbesserungstickets sind angelegt, nach Nutzen geordnet, je eins für eine Session.
   - Beleg: manuell · Tickets 02 bis 08 unter `issues/`
 - [x] Keine Doppelung mit bestehenden Tickets; verwandte sind in der Karte genannt.
-  - Beleg: manuell · grep über `.scratch/*/issues/`; Abschnitt „Bestehende Tickets zu diesem Baustein“, Bezüge zu `architecture/94`, `architecture/106`, `reliability/07` in den Tickets
+  - Beleg: manuell · grep über `.scratch/*/issues/`; Abschnitt „Bestehende Tickets zu diesem Baustein“, Bezüge zu `architecture/94`, `architecture/106`, `daten-und-persistenz/10` in den Tickets
 
 ## Comments
 

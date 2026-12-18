@@ -21,7 +21,7 @@ Error: expect(locator).toBeVisible() failed
 Locator:  locator('xpath=.//h1[normalize-space(.)="Sessions"]').first()
 Expected: visible
 Received: hidden
-24 × locator resolved to <../../testing/issues/h1 tabindex="-1" class="page-title">Sessions</h1>
+24 × locator resolved to <h1 tabindex="-1" class="page-title">Sessions</h1>
 ```
 
 Die Überschrift ist also im DOM, aber verdeckt oder ausgeblendet. Auf jenen Ständen hieß das Kürzel zurück ins Raster noch Strg+Umschalt+G (Zeile 94 des Falls), auf `main` heute Strg+Umschalt+R. Im selben Teil scheiterten auch `16-popup-ziehen` („teilt zwei Sessions …“, „teilt Datei + Session …“) und `19-umbenennen`; im Log steht mehrfach `[main:error] Session anhängen: Error: Keine kurze ID für 00000000-0000-4000-8000-00000000000x`. Ob der Fall allein wackelt oder einem Zustand der vorigen Fälle folgt, ist offen.

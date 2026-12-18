@@ -31,7 +31,7 @@ Läuft CI ([testarchitektur/52](52-ci-bei-push-und-pull-request.md)) auf `macos-
 ### `claude` finden
 
 - [ ] [architecture/10](../../architecture/issues/10-umgebung-einmal-aufloesen.md): Entscheidung E-2 ist gefallen und steht als ADR unter `docs/adr/`, mit den Messwerten (`time zsh -l -i -c true` mehrmals, CPU-Last mit offener Umgebung, in ADR 0007)
-- [ ] [reliability/02](../../reliability/issues/02-hauptprozess-robuster.md): Unter macOS: Verhalten beim Auflösen unverändert, Test hält es fest
+- [ ] [prozesse-und-zusammenbau/11](../../prozesse-und-zusammenbau/issues/11-hauptprozess-robuster.md): Unter macOS: Verhalten beim Auflösen unverändert, Test hält es fest
 
 ### Paket
 

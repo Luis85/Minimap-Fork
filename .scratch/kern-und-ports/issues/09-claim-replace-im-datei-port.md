@@ -1,6 +1,6 @@
-# 13: `claimReplace` im Datei-Port schließt das Fenster zwischen Prüfen und Ersetzen
+# 09: `claimReplace` im Datei-Port schließt das Fenster zwischen Prüfen und Ersetzen
 
-**Früher:** `technik/193`
+**Früher:** `reliability/13`, davor `technik/193`
 
 **What to build:** `update` mit `expect` im Port `EnvironmentFiles` so ersetzen, dass die App nie einen Stand überschreibt, den sie nicht gesehen hat: Zieldatei zur Seite umbenennen, den beiseitegelegten Stand prüfen, den neuen Text mit `link` anlegen. Gilt für alle Aufrufer: Tickets, `.minimap/workflow.json` und das Design Studio.
 

@@ -196,8 +196,8 @@ windows/layout-store.ts:44 remembered(environmentPath)
 
 Viele stehen mit `stage: verify` in der Prüfspalte, alle Kriterien abgehakt; sie warten nur auf die Abnahme.
 
-- `reliability/04` — Eine kaputte Einstellungsdatei wird ohne Spur ersetzt — ready-for-agent, ein Kriterium offen (Nachstellen) — passt, weil es die Sicherung kaputter App-Daten betrifft (`adapters/app-data/index.ts:47`).
-- `reliability/07` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent, ein Kriterium offen — passt, weil es Lesen von `.minimap/*.json` betrifft; Befund 2 ist dieselbe Lücke für die App-Daten.
+- `daten-und-persistenz/09` — Eine kaputte Einstellungsdatei wird ohne Spur ersetzt — ready-for-agent, ein Kriterium offen (Nachstellen) — passt, weil es die Sicherung kaputter App-Daten betrifft (`adapters/app-data/index.ts:47`).
+- `daten-und-persistenz/10` — Eine JSON-Datei mit BOM gilt als ungültig — ready-for-agent, ein Kriterium offen — passt, weil es Lesen von `.minimap/*.json` betrifft; Befund 2 ist dieselbe Lücke für die App-Daten.
 - `kosten/05` — Lokales Kostenbuch — needs-triage — passt, weil es eine neue lokale Ablage plant; sie sollte den Regeln dieser Karte folgen.
 - `dateien/21` — Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last — needs-triage — passt, weil es den Dateiwächter des Canvas betrifft (Grenzfall zu `testarchitektur`).
 - `architecture/39` — App-Daten-Speicher — ready-for-agent, stage verify — passt, weil es Port und Adapter `AppData` eingeführt hat.

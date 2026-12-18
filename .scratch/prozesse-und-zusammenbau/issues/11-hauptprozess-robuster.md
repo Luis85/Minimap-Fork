@@ -1,6 +1,6 @@
-# 02: Hauptprozess robuster
+# 11: Hauptprozess robuster
 
-**Früher:** `technik/26`, davor `feinschliff/19`
+**Früher:** `reliability/02`, davor `technik/26`, davor `feinschliff/19`
 
 **What to build:** Der Hauptprozess tut nichts alle zwei Sekunden, was einmal reicht, wächst nicht mit der Zeit, und eine abgestürzte Oberfläche bleibt nicht als weißes Fenster stehen. Befunde A7, A10, A14, A15.
 

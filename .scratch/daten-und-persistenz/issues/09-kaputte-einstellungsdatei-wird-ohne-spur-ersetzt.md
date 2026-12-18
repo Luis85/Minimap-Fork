@@ -1,6 +1,6 @@
-# 04: Eine kaputte Einstellungsdatei wird ohne Spur ersetzt
+# 09: Eine kaputte Einstellungsdatei wird ohne Spur ersetzt
 
-**Früher:** `technik/96`
+**Früher:** `reliability/04`, davor `technik/96`
 
 **What to build:** Ist `settings.json` (oder eine andere Datei der App-Daten) kein gültiges JSON, liest die App sie als leer. Die nächste Änderung einer Einstellung schreibt eine Datei, die nur diesen einen Schlüssel enthält: Alle anderen Einstellungen sind weg, ohne Sicherung und ohne Zeile im Protokoll.
 

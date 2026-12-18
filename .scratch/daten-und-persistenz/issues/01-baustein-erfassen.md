@@ -15,7 +15,7 @@
 - [x] Die Verbesserungstickets sind angelegt, nach Nutzen geordnet.
   - Beleg: manuell · Tickets 02 bis 08
 - [x] Keine Doppelung mit bestehenden Tickets; verwandte stehen unter „Bestehende Tickets zu diesem Baustein“.
-  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet, reliability/04 und 07 sowie die Pläne agent-providers/08 und 09 verwiesen statt doppelt angelegt
+  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet, daten-und-persistenz/09 und daten-und-persistenz/10 sowie die Pläne agent-providers/08 und 09 verwiesen statt doppelt angelegt
 
 ## Comments
 

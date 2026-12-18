@@ -15,7 +15,7 @@
 - [x] Verbesserungstickets sind angelegt.
   - Beleg: manuell · Tickets 02 bis 08, nach Nutzen geordnet
 - [x] Keine Doppelung mit bestehenden Tickets.
-  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet; verwandte stehen in der Karte unter „Bestehende Tickets zu diesem Baustein“, der Rest des BOM-Fehlers bleibt bei reliability/07
+  - Beleg: manuell · offene Tickets aller Bereiche per grep gesichtet; verwandte stehen in der Karte unter „Bestehende Tickets zu diesem Baustein“, der Rest des BOM-Fehlers bleibt bei daten-und-persistenz/10
 
 ## Comments
 

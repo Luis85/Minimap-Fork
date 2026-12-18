@@ -3,9 +3,9 @@ references:
   - .scratch/app-rahmen/specs/felder.md
 ---
 
-# 11: Tote CSS-Klasse `.top` in EnvironmentView
+# 10: Tote CSS-Klasse `.top` in EnvironmentView
 
-**Früher:** `codebase-quality/78`
+**Früher:** `user-interface/11`, davor `codebase-quality/78`
 
 **What to build:** Den Hinweis von fallow `css-dead-surface` für `.top` in `src/renderer/src/components/frame/EnvironmentView.vue` auflösen.
 

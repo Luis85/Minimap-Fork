@@ -32,7 +32,7 @@ Astra steht für GPT-6.3 Astra, Sol für GPT-6.2 Sol. Die kleineren Arbeitszweig
 | 3 | terminal/31 | Sol | `245f135ef`. Unter Linux zeichnen Kacheln im DOM. Echte 20-PTY-Prüfung unter Linux ausstehend. |
 | 3 | terminal/19–21, 40, 67, 68, sessions/47, performance/04, performance/05, testarchitektur/51, performance/06, agent-inbox/15 | Koordination und Bestandsaufnahme | `1846ff1a5`, `13d1d33cb`. Messungen und offene Entscheidungen unten. |
 | 4 | infrastructure/11, infrastructure/12, infrastructure/17 | Astra, Sol | `d8b8bfcc4`, `e3a73833c`, `be4229d23`, `e4da4793b`, `9281bc68e`, `c219a25d2`, `a010ba8ef`, `a72322a1c`. Getrennte Prozesszuordnung und Fristen. CI ergänzt real, sprache und englisch je System. |
-| 4 | testing/16, testing/32, testarchitektur/20, reliability/13, reliability/14, testing/34, infrastructure/16, testing/35, agent-inbox/13 | Astra, Sol | `bd7a1fd7c`, `7695971e1`, `be3e46693`, `ed4f17cee`, `2f66c8bee`, `ab94b5a7a`, `48313632c`, `76ad328d7`, `f9c174b00`. Die Tests warten auf tatsächliche Bereitschaft. Zwei Neustartfälle haben je 75 s Testfrist. |
+| 4 | testing/16, testing/32, testarchitektur/20, kern-und-ports/09, reliability/14, testing/34, infrastructure/16, testing/35, agent-inbox/13 | Astra, Sol | `bd7a1fd7c`, `7695971e1`, `be3e46693`, `ed4f17cee`, `2f66c8bee`, `ab94b5a7a`, `48313632c`, `76ad328d7`, `f9c174b00`. Die Tests warten auf tatsächliche Bereitschaft. Zwei Neustartfälle haben je 75 s Testfrist. |
 | 5 | Übergreifende Prüfung und Politur | Astra, Sol | `c84cb8f0d`, `ddacd2803`, `eb47cf13e`, `df9d1d553`, `352bf877f`, `46a3b850a` sowie die oben aufgeführten Review-Korrekturen. Keine höhere Qualitätsgrenze. |
 
 ## Messungen und Grenzen

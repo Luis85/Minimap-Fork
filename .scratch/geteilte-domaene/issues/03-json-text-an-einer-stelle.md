@@ -11,7 +11,7 @@
 - `parsedJson` liegt in `src/shared/workflow/repo-config.ts:73`, wird aber auch von `src/shared/sessions/extension-arguments.ts:1`, `src/main/adapters/extensions/protocol.ts:7` und `src/main/adapters/node-files/inventory-settings.ts:5` genutzt. Wer ihn sucht, findet ihn nicht im Board-Modul.
 - Eigene Varianten: `src/shared/workflow/repo-config.ts:19`, `src/shared/canvas/parse.ts:75`, `src/shared/studio/prototype-file.ts:84` (eigener Ausdruck `/^﻿/` statt `stripBom`), `src/shared/git/worktree-setup.ts:48` (ohne BOM-Entfernung: Eine mit BOM gespeicherte `.minimap/worktree.json` gilt als leer, die Befehle fehlen still).
 - Handwächter statt `isRecord`: `src/shared/canvas/parse.ts:79`, `src/shared/workflow/repo-config.ts:23`.
-- `reliability/07` behob den BOM-Fehler für `workflow.json`, `setup.json` und Canvas; `worktree.json` und Prototyp-Dateien gehören nicht dazu. Dieses Ticket verhindert die nächste Stelle.
+- `daten-und-persistenz/10` behob den BOM-Fehler für `workflow.json`, `setup.json` und Canvas; `worktree.json` und Prototyp-Dateien gehören nicht dazu. Dieses Ticket verhindert die nächste Stelle.
 
 ## Abnahmekriterien
 
