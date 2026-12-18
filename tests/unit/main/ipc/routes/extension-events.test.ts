@@ -10,6 +10,8 @@ import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { extensionEventsOf } from '@src/main/ipc/routes/extension-events'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
+import { createSettings } from '@src/main/settings'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 
 function manifest(id: string): ExtensionManifest {
@@ -39,6 +41,12 @@ function setup({ disabled = [], failed = [], safeMode = false }: Setup = {}) {
   const manifestOf = vi.fn((id: string, environment?: string) =>
     id === 'team' && environment === folder ? team : undefined
   )
+  const settings = createSettings({
+    appData: fakeAppData(),
+    broadcast: vi.fn(),
+    log: { error: vi.fn(), info: vi.fn() }
+  })
+  settings.set('disabledPlugins', disabled)
   const part: MainPart = { key: 'zaehler', id: 'zaehler', manifest: zaehler, code: '' }
   const catalog = extensionEventsOf(
     {
@@ -48,7 +56,7 @@ function setup({ disabled = [], failed = [], safeMode = false }: Setup = {}) {
         failures: () => new Map(failed.map((id) => [id, 'crashed' as const])),
         safeMode
       },
-      settings: { get: () => disabled },
+      settings,
       ownEvents: { publishOwn: () => ({ id: eventIdOf('b', 1) }) }
     },
     { environmentOf: (page) => (page.id === window.id ? ({ path: folder } as OpenEnvironment) : null) }
