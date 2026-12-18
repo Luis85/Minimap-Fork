@@ -92,8 +92,8 @@ Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in de
 Datei: `erweiterung-abschalten.e2e.mjs` (erweiterungen/07)
 
 - **Auslöser:** Der Schalter einer Kern-Erweiterung in der Gruppe „Erweiterungen“ am Ende der Seite Einstellungen.
-- **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück.
-- **Grenzen:** Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart.
+- **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück. Hat sie laufende Arbeit (Inbox: Turns), fragt das Fenster vorher wie beim Beenden; „Abbrechen“ lässt sie an (erweiterungen/08).
+- **Grenzen:** Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart; für die laufende Arbeit die Zustellung der Inbox mit der Ersatz-CLI (`INBOX_WAIT`, Profil und Chat wie in Job 09).
 
 Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`, `tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts`), Einstellungen aus dem Schema (`tests/unit/renderer/src/extensions/core-entries.node.test.ts`, `tests/unit/renderer/src/composables/use-extension-list.node.test.ts`), Bereiche im Hauptprozess (`tests/unit/main/ipc/plugins/switch.test.ts`), Menü und Suche (`tests/unit/main/menu/menu.test.ts`, `tests/unit/renderer/src/search/sources/actions.node.test.ts`), offene Seite und Effekt-Bereiche im Fenster (`tests/unit/renderer/src/plugins/switch.node.test.ts`).
 
@@ -104,6 +104,15 @@ Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tes
 3. Minimap neu starten, Nordlicht öffnen → der Eintrag im Menü ist weiter aus; in den Einstellungen steht der Systemmonitor als „aus“.
 4. Den Systemmonitor anhaken → „an“, der Eintrag im Menü ist wieder wählbar.
 5. „Diagnose › Systemmonitor“ → die Seite Systemmonitor.
+
+### Journey: Laufen Turns der Inbox, fragt das Abschalten wie das Beenden; „Abbrechen“ lässt sie an
+
+1. Umgebung Nordlicht öffnen, Inbox, Rolle „E2E Abschalten“ freigeben, „Neue Unterhaltung“ mit „INBOX_WAIT“ → die Zustellung ist in Arbeit.
+2. „Einstellungen“, „Erweiterungen“, die Inbox abhaken → die Rückfrage „1 Inbox-Turn wird beendet. Inbox abschalten?“.
+3. „Abbrechen“ → die Inbox bleibt „an“.
+4. Die Inbox abhaken, „Inbox abschalten“ → „aus“.
+
+Rückfragen in allen Fenstern und die Felder der Canvas prüfen `tests/unit/main/ipc/plugins/switch-off.test.ts` und `tests/unit/renderer/src/plugins/leaving.node.test.ts`.
 
 ## 6. Erweiterungen eines Ordners vertrauen
 
