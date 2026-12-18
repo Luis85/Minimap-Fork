@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 64: M15 · Zusammenfassungen und redigierte Texte schützen
 
 **What to build:** Zusammenfassungen vor dem Erstellen filtern und als abgeleitete Dokumente behandeln.
@@ -21,3 +25,5 @@ Welle 3 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 8 (851f57e05 bis d2401b122, Merge f25640b9c), Prüfung am Ende. Schemaschritt 10 (`derivations`). Reiter „Ableitungen“ ist eine Entwurfsentscheidung (kein Clickdummy-Bildschirm). `summaryMaterial`, `summarize`, `useDerivation` sind Nahtstellen für 66, 67, 70, 72 und haben noch keinen Aufrufer. Keine eigenen Ereignisse.
