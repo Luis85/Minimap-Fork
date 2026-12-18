@@ -36,3 +36,5 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 18.12.2026 · Präzisierung des Nutzers: Den Draft erst aufheben, wenn das ganze Inkrement umgesetzt ist, also auch 76, 77, 39 und 73, die am Prüffluss aus PR #68 hängen. Reviewt wird das Inkrement als Ganzes.
 
 18.12.2026 · PR #68 ist in `main` (6b987b634) und per Merge im Feature-Branch (bcfa18f2b). Damit sind 76, 77, 39 und 73 wieder im Lauf: 76 nach 60 (Welle 9), 77 nach 62 und 76, 39 als Dach nach 68, 69, 72 und 77, 73 als unabhängige Gesamtprüfung zuletzt. `check:fast` auf dem Branch vor dem Merge: grün (14.986 Tests).
+
+18.12.2026 · Nutzerentscheid: Kein Zwischenreview. Review 60 entfällt als Sperre vor Welle 3 und wird mit der Gesamtprüfung am Ende zusammen ausgeführt, über das ganze Ergebnis (60 und 73 gemeinsam, Sollfälle aus `m15-pruefung-60-sollfaelle.md` gelten weiter). Nachbesserungen sammeln und am Gesamtstand iterieren statt je Ticket.
