@@ -105,37 +105,152 @@
       },
       {
         "pattern": "tests/unit/main/app/workflow-actors.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Ersatz-Port der Inbox für die Zustellung des Workflows",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/main/ipc/routes/review-inbox.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Prüf-Chats des Workflows über die Routen der Inbox",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/renderer/src/components/workflow/ReviewChat.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Prüf-Chat des Workflows mit Dateien der Inbox",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/renderer/src/components/search/AppSearch.chat-text.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Suchquelle der Inbox als Beispiel",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/renderer/src/components/search/AppSearch.sources.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Suchquelle der Inbox als Beispiel",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/renderer/src/components/frame/SidePanel.activity.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "Liste der Inbox in der Seitenleiste als Beispiel",
         "followUp": "39"
       },
       {
         "pattern": "tests/unit/renderer/src/composables/use-recent-opens.test.ts",
-        "why": "Test des Kerns, der die Inbox als Beispiel oder über ihre Dateien nutzt",
+        "why": "zuletzt geöffnete Chats der Inbox als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/main/adapters/electron/app-tray.test.ts",
+        "why": "liest Texte aus dem Katalog der Inbox (`inboxBackground`)",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/main/app/compose.test.ts",
+        "why": "Ersatz-Port der Inbox (`inboxHost`) und ihr Katalog",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.counts.test.ts",
+        "why": "nutzt den Bereich `inbox` und ihre Antworten im Ersatz der API als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/EnvironmentView.keys.test.ts",
+        "why": "nutzt die Übersicht `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts",
+        "why": "nutzt den Vertrag der Inbox im Ersatz der API",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SidePanel.heading.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SidePanel.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/workflow/ReviewHandoff.test.ts",
+        "why": "nutzt den Vertrag der Inbox im Ersatz der API",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/composables/use-ribbon-areas.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/composables/use-view-history.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/go-commands.node.test.ts",
+        "why": "nutzt den Befehl `go-inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/pages.node.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-counts.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-entries.node.test.ts",
+        "why": "nutzt den Bereich `inbox` und ihren Katalog als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-order.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/sidebar-heading-actions.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/sidebar-heading.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/stores/settings.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/stores/sidebar.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
         "followUp": "39"
       }
     ]
@@ -243,6 +358,7 @@
       "src/renderer/src/composables/use-worktree-actions.ts",
       "src/renderer/src/composables/use-worktree-search-sources.ts",
       "src/renderer/src/composables/use-worktree-view.ts",
+      "src/renderer/src/composables/use-step-announcer.ts",
       "src/renderer/src/components/worktrees/**",
       "src/renderer/src/components/workflow/BoardWorktreeHint.vue",
       "src/renderer/src/components/sessions/MainFolderMeta.vue",
@@ -275,6 +391,8 @@
       "tests/unit/renderer/src/sessions/worktree-cleanup.node.test.ts",
       "tests/unit/renderer/src/sessions/worktree-offers.node.test.ts",
       "tests/unit/renderer/src/search/sources/worktrees.node.test.ts",
+      "tests/unit/renderer/src/composables/use-step-announcer.test.ts",
+      "tests/unit/renderer/src/components/frame/EnvironmentView.worktree*.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeCommitList.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeList.step.test.ts",

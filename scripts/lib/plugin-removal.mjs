@@ -93,13 +93,14 @@ function importRange(text, node) {
 
 const keyOf = (name) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined)
 
-/** Ist das Element eines Arrays oder die Eigenschaft eines Objekt-Literals der Eintrag der Erweiterung `id`? */
-function isEntry(node, id, names) {
+/**
+ * Ist das Element eines Arrays oder die Eigenschaft eines Objekt-Literals der Eintrag einer Bindung aus `names`? Bei
+ * einer Eigenschaft zählt der Wert, nicht der Schlüssel: Ein Schlüssel gleich der `id` mit fremdem Wert bleibt.
+ */
+function isEntry(node, names) {
   if (ts.isIdentifier(node)) return names.has(node.text)
-  if (ts.isShorthandPropertyAssignment(node)) return node.name.text === id || names.has(node.name.text)
-  if (ts.isPropertyAssignment(node))
-    return keyOf(node.name) === id || (ts.isIdentifier(node.initializer) && names.has(node.initializer.text))
-  return false
+  if (ts.isShorthandPropertyAssignment(node)) return names.has(node.name.text)
+  return ts.isPropertyAssignment(node) && ts.isIdentifier(node.initializer) && names.has(node.initializer.text)
 }
 
 /**
@@ -131,7 +132,7 @@ export function withoutPlugin(text, id) {
         ? node.properties
         : undefined
     for (const [index, item] of (list ?? []).entries())
-      if (isEntry(item, id, names)) {
+      if (isEntry(item, names)) {
         entries += 1
         ranges.push(itemRange(text, list, index))
       }

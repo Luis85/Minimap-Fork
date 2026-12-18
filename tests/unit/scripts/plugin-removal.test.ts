@@ -119,6 +119,11 @@ describe('withoutPlugin', () => {
     expect(after).toContain('  nutzer: nutzerRenderer\n} as const')
   })
 
+  it('Objekt-Literal: ein Schlüssel gleich der id mit fremdem Wert bleibt', () => {
+    const text = "import { aPart } from './a'\nexport const parts = { a: aPart, b: { a: 1 } }\n"
+    expect(textOf(withoutPlugin(text, 'a'))).toBe('export const parts = { b: { a: 1 } }\n')
+  })
+
   it('ohne Import oder ohne Eintrag: list-entry-missing', () => {
     expect(withoutPlugin('export const corePlugins = [a]', 'a')).toEqual({ reason: 'list-entry-missing' })
     expect(withoutPlugin("import { a } from './a'\nexport const corePlugins = []", 'a')).toEqual({

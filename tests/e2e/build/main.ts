@@ -28,6 +28,9 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
   ...claudeTurnSettings(platform),
   managedMcpCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
 })
+// Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `compose`: Ohne die Inbox (Probe
+// „Entfernen“, erweiterungen/22) bleibt ihr Ersatz übrig, statt dass der Testbuild nicht übersetzt.
+const pluginPorts = { ...parts.pluginPorts, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
 compose(
   {
     ...parts,
@@ -61,7 +64,7 @@ compose(
       }
     },
     pty: (log, appFiles) => withEarlyAttachFailures(parts.pty(log, appFiles), terminalFixture),
-    pluginPorts: { ...parts.pluginPorts, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) },
+    pluginPorts,
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
