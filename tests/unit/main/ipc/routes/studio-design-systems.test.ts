@@ -202,6 +202,41 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     expect(written.replace(/<style[\s\S]*<\/style>\n/u, '')).toBe(html)
   })
 
+  it('„Wählen …“: Verknüpfung ohne Hash, Token-Block gleich ersetzt; „Keins“ lässt den Block stehen (design-systems/09, D28)', async () => {
+    const prototype = 'pr-01m9ka0000000000pq'
+    const entry = join(env, '.minimap', 'studio', 'prototypes', `${prototype}.json`)
+    const fields = { id: prototype, name: 'Rechnungen', createdAt: '2026-12-18T09:00:00Z' }
+    await mkdir(join(env, '.minimap', 'studio', 'prototypes'), { recursive: true })
+    await writeFile(entry, prototypeText({ ...fields, source: { kind: 'file', path: 'proto/rechnung.html' } })!)
+    await mkdir(join(env, 'proto'))
+    const html = '<html>\n<head>\n</head>\n<body></body>\n</html>\n'
+    await writeFile(join(env, 'proto', 'rechnung.html'), html)
+    const route = setUp()
+    const version = async () => {
+      const read = await environmentFiles.readText(env, `.minimap/studio/prototypes/${prototype}.json` as never)
+      return 'reason' in read ? '' : read.version
+    }
+    const holds = (text: string) =>
+      readFile(join(env, 'proto', 'rechnung.html'), 'utf8').then((now) => now.includes(text))
+
+    const chosen = await route.call(
+      studioDesignSystems.choose,
+      { prototype, version: await version(), designSystem: valid },
+      page
+    )
+    expect(chosen).toMatchObject({ ok: true })
+    expect(JSON.parse(await readFile(entry, 'utf8')).design_system).toEqual({ id: valid, guidance_hash: null })
+    expect(await holds(`<style data-design-system="${valid}">`)).toBe(true)
+
+    await route.call(studioDesignSystems.choose, { prototype, version: await version(), designSystem: second }, page)
+    expect(await holds(`<style data-design-system="${second}">`)).toBe(true)
+    expect(await holds(`data-design-system="${valid}"`)).toBe(false)
+
+    await route.call(studioDesignSystems.choose, { prototype, version: await version(), designSystem: null }, page)
+    expect(JSON.parse(await readFile(entry, 'utf8'))).not.toHaveProperty('design_system')
+    expect(await holds(`<style data-design-system="${second}">`)).toBe(true)
+  })
+
   it('beobachtet unter .minimap/studio nur die Dateien der Designsysteme und der Prototypen', () => {
     const keeps = (path: string) => ruleKeeps(DESIGN_SYSTEMS_RULE, path.split('/'))
     expect(keeps(`design-systems/${valid}/DESIGN.md`)).toBe(true)

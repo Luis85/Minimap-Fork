@@ -155,6 +155,22 @@ export async function readDesignSystems(
 }
 
 /**
+ * Ein Designsystem im Ordner des Fensters, ohne seinen Worktree (D22, D33):
+ * Ordner, Datei und `guidanceHash`, wenn es den Ordner `ds-<id>` gibt.
+ */
+export async function readDesignSystem(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  id: string
+): Promise<DesignSystemEntry | undefined> {
+  if (!isStudioId('ds', id)) return undefined
+  const folder = childEntry(DESIGN_SYSTEMS_FOLDER, id)
+  if (!folder || (await files.kind(environment, folder)) !== 'folder') return undefined
+  const read = await readSystem(files, environment, files.hash.sha256OfText, async () => undefined, id)
+  return read.entry
+}
+
+/**
  * Schreibt jede `tokens.css`, deren Text sich ändert, gegen den gelesenen
  * Stand (`expect`). Gleicher Text schreibt nichts, darum löst das eigene
  * Schreiben keine Schleife aus. Ungültige Tokens kommen hier nicht an: Ihre

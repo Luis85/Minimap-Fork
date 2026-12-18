@@ -17,6 +17,7 @@
  * zeigt sich als „Zurückgehalten“; nur ein schon gesendeter Verweis bleibt für
  * diesen Lauf „Gesendet“ (nach einem Neustart „Zurückgehalten“).
  */
+import { relative, sep } from 'node:path'
 import { gitFolder } from '../../shared/git/worktrees'
 import { entryInside, type PathPlatform } from '../../shared/path-containment'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -88,6 +89,9 @@ const LOOK_EVERY_MS = 150
 const POLL_MS = 1_000
 
 type Typed = 'sent' | 'wait' | 'stuck'
+
+/** Der Ordner des Fensters relativ zum Arbeitsordner einer Session im Worktree, mit `/` (D33). */
+const windowFrom = (cwd: string, environment: AbsolutePath): string => relative(cwd, environment).split(sep).join('/')
 
 export function createHandoffQueue(parts: HandoffQueueParts) {
   const { journal, log } = parts
@@ -295,14 +299,17 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     // Der Arbeitsordner der Session: ihr Worktree, sonst der Ordner des Fensters (Spike 07 §5).
     const { root, where } = fileSourceRoot(environment, session)
     const workFolder = where === 'session' ? gitFolder(root) : environment
-    const path = handoffPath(request.id, entryInside(root, session.cwd, parts.platform) ?? '')
+    const cwdEntry = entryInside(root, session.cwd, parts.platform) ?? ''
+    const path = handoffPath(request.id, cwdEntry)
     const earlier = unjournaled.get(request.id)
     const createdAt = earlier?.createdAt ?? parts.now().toISOString()
-    const via = parts.resultWay?.(session.id)
+    // Ein „Übernehmen“ hat keine Rückmeldung, die `report_result` melden könnte: Sein Ergebnis kommt über die Datei.
+    const via = request.apply ? undefined : parts.resultWay?.(session.id)
     const written = await freezeHandoff(parts.files, environment, workFolder, request, {
       createdAt,
       words: deliveryWords(via),
-      adopt: earlier?.workFolder === workFolder
+      adopt: earlier?.workFolder === workFolder,
+      place: { cwdEntry, ...(where === 'session' && { windowFromCwd: windowFrom(session.cwd, environment) }) }
     })
     if ('reason' in written) return written
     return { path, where, via, createdAt, workFolder }
@@ -328,7 +335,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       path,
       where,
       updatedAt: createdAt,
-      ...(via && { via })
+      ...(via && { via }),
+      ...(request.apply && { apply: { ...request.apply } })
     }
     const saved = save(environment, record, 'waiting')
     if ('reason' in saved) {
