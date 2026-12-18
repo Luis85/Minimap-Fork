@@ -15,6 +15,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       pty: {},
       preview: { studio: {} },
       sessions: {},
+      nativeSessions: { mailProviders: [], overview: { onChanged: () => ({ dispose() {} }) } },
       windows: {},
       files: {},
       scopes: createWindowScopes(() => {}),

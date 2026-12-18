@@ -20,7 +20,8 @@ export function setup(
   inventory?: Parameters<typeof createNativeSessions>[8],
   index?: Parameters<typeof createNativeSessions>[7],
   folders = fakeNativeFolders(),
-  transfer?: Parameters<typeof routeNative>[4]
+  transfer?: Parameters<typeof routeNative>[4],
+  provider = fakeNativeProvider(mode)
 ) {
   const a = page(1),
     b = page(2),
@@ -30,7 +31,6 @@ export function setup(
       id === 0 ? null : { name: 'A', path: absolutePath(id === 3 ? '/other' : '/root') }
   }
   const scopes = createWindowScopes(vi.fn())
-  const provider = fakeNativeProvider(mode)
   const claude = fakeNativeProvider(mode, 'claude')
   const sessions = createNativeSessions(
     data,
