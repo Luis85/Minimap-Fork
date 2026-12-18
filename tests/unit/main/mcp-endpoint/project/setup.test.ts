@@ -1,0 +1,171 @@
+/**
+ * Der Kern der Einrichtung im Projekt (mcp-server/08, ADR 0028) gegen den Fake des Ports der Umgebungsdateien: Zustand
+ * und Diffs je Datei, Schreiben nur nach Bestätigung und nur gegen den Stand des gezeigten Diffs. Gründe als
+ * geschlossene Menge: `entry-modified`, `file-changed`, `file-invalid`, `write-failed`.
+ */
+import { describe, expect, it } from 'vitest'
+import { absolutePath, childEntry, ROOT_ENTRY } from '@src/shared/brands'
+import type { ProjectFileStatus, ProjectSetupCommand } from '@src/shared/mcp/project-setup'
+import { createProjectSetup } from '@src/main/mcp-endpoint/project/setup'
+import { mcpJsonEntry } from '@src/main/mcp-endpoint/project/mcp-json'
+import { memoryFiles } from '@tests/fakes/memory-files'
+
+const ROOT = absolutePath('/projekt')
+const ENTRY = childEntry(ROOT_ENTRY, '.mcp.json')
+const TEAM = '{\n  "mcpServers": {\n    "github": { "url": "https://x" }\n  }\n}\n'
+const MODIFIED = '{\n  "mcpServers": {\n    "minimap-inbox": { "url": "alt" }\n  }\n}\n'
+
+function setup(entries: Record<string, string>, readOnly: string[] = []) {
+  const files = memoryFiles(entries, readOnly)
+  const project = createProjectSetup({ files, context: () => ({ port: 47615 }) })
+  const text = (): string | undefined => {
+    const bytes = files.contents().get('.mcp.json')
+    return bytes && new TextDecoder().decode(bytes)
+  }
+  return { files, project, text }
+}
+
+async function statusOf(project: ReturnType<typeof setup>['project']) {
+  const [file] = await project.status(ROOT)
+  if (file?.state !== 'ready') throw new Error('Datei sollte lesbar sein')
+  return file
+}
+
+const command = (
+  file: Extract<ProjectFileStatus, { state: 'ready' }>,
+  action: ProjectSetupCommand['action'],
+  replace = false
+): ProjectSetupCommand => ({ file: '.mcp.json', action, version: file.version, replace })
+
+describe('Zustand der Einrichtung', () => {
+  it('ohne Datei: nicht eingerichtet, Einrichten legt an (jede Zeile neu), nichts zu entfernen', async () => {
+    const { project } = setup({})
+    const file = await statusOf(project)
+    expect(file).toMatchObject({ exists: false, version: null, entries: { extensions: 'missing', inbox: 'missing' } })
+    expect(file.remove).toBeNull()
+    expect(file.setUp?.hunks[0]?.lines.every((line) => line.kind === 'added')).toBe(true)
+  })
+
+  it('mit fremden Servern: der Diff zeigt nur die neuen Zeilen als hinzugefügt', async () => {
+    const { project } = setup({ '.mcp.json': TEAM })
+    const file = await statusOf(project)
+    const lines = file.setUp!.hunks[0]!.lines
+    expect(lines.filter((line) => line.kind === 'removed').map((line) => line.text)).toEqual([
+      '    "github": { "url": "https://x" }'
+    ])
+    expect(lines.find((line) => line.kind === 'added')?.text).toBe('    "github": { "url": "https://x" },')
+    expect(lines.some((line) => line.text.includes('"minimap-inbox"'))).toBe(true)
+  })
+
+  it('eingerichtet: kein Diff zum Einrichten, einer zum Entfernen', async () => {
+    const { project, text } = setup({})
+    await project.apply(ROOT, command(await statusOf(project), 'set-up'))
+    const file = await statusOf(project)
+    expect(file.entries).toEqual({ extensions: 'configured', inbox: 'configured' })
+    expect(file.setUp).toBeNull()
+    expect(file.remove).not.toBeNull()
+    expect(text()).toContain('"minimap-extensions"')
+  })
+
+  it('abweichend: der Diff zeigt den vorhandenen und den erzeugten Eintrag', async () => {
+    const { project } = setup({ '.mcp.json': MODIFIED })
+    const file = await statusOf(project)
+    expect(file.entries).toEqual({ extensions: 'missing', inbox: 'modified' })
+    const lines = file.setUp!.hunks[0]!.lines
+    const removed = lines.findIndex((line) => line.kind === 'removed')
+    const added = lines.findIndex((line) => line.kind === 'added')
+    expect(lines[removed]?.text).toBe('    "minimap-inbox": { "url": "alt" }')
+    // Die alte Zeile steht über der neuen.
+    expect(removed).toBeLessThan(added)
+  })
+
+  it('kaputtes JSON oder keine Textdatei: ungültig, ohne Diff', async () => {
+    expect(await setup({ '.mcp.json': '{ kaputt' }).project.status(ROOT)).toEqual([
+      { file: '.mcp.json', state: 'invalid' }
+    ])
+    expect(await setup({ '.mcp.json/innen': 'x' }).project.status(ROOT)).toEqual([
+      { file: '.mcp.json', state: 'invalid' }
+    ])
+  })
+})
+
+describe('Schreiben nach Bestätigung', () => {
+  it('Einrichten schreibt beide Einträge; fremde bleiben Byte für Byte', async () => {
+    const { project, text } = setup({ '.mcp.json': TEAM })
+    expect(await project.apply(ROOT, command(await statusOf(project), 'set-up'))).toEqual({ ok: true })
+    const written = text()!
+    expect(written.startsWith('{\n  "mcpServers": {\n    "github": { "url": "https://x" },\n')).toBe(true)
+    expect(JSON.parse(written).mcpServers['minimap-inbox']).toEqual(mcpJsonEntry('inbox'))
+  })
+
+  it('Einrichten legt eine fehlende Datei an', async () => {
+    const { project, text } = setup({})
+    expect(await project.apply(ROOT, command(await statusOf(project), 'set-up'))).toEqual({ ok: true })
+    expect(Object.keys(JSON.parse(text()!).mcpServers)).toEqual(['minimap-extensions', 'minimap-inbox'])
+  })
+
+  it('abweichend ohne Bestätigung des Ersetzens: entry-modified, der geänderte Eintrag bleibt', async () => {
+    const { project, text } = setup({ '.mcp.json': MODIFIED })
+    const file = await statusOf(project)
+    expect(await project.apply(ROOT, command(file, 'set-up'))).toEqual({ reason: 'entry-modified' })
+    expect(text()).toBe(MODIFIED)
+    expect(await project.apply(ROOT, command(file, 'set-up', true))).toEqual({ ok: true })
+    expect(JSON.parse(text()!).mcpServers['minimap-inbox']).toEqual(mcpJsonEntry('inbox'))
+  })
+
+  it('geändert zwischen Diff und Bestätigung: file-changed, nichts geschrieben; der neue Stand hat einen neuen Diff', async () => {
+    const { project, files, text } = setup({ '.mcp.json': TEAM })
+    const seen = await statusOf(project)
+    const changed = TEAM.replace('https://x', 'https://y')
+    await files.writeText(ROOT, ENTRY, changed, 'any')
+    expect(await project.apply(ROOT, command(seen, 'set-up'))).toEqual({ reason: 'file-changed' })
+    expect(text()).toBe(changed)
+    const fresh = await statusOf(project)
+    expect(fresh.version).not.toBe(seen.version)
+    expect(fresh.setUp?.hunks[0]?.lines.some((line) => line.text.includes('https://y'))).toBe(true)
+  })
+
+  it('angelegt zwischen Diff und Bestätigung: file-changed', async () => {
+    const { project, files, text } = setup({})
+    const seen = await statusOf(project)
+    await files.writeText(ROOT, ENTRY, TEAM, 'any')
+    expect(await project.apply(ROOT, command(seen, 'set-up'))).toEqual({ reason: 'file-changed' })
+    expect(text()).toBe(TEAM)
+  })
+
+  it('kaputtes JSON: file-invalid, nichts geschrieben', async () => {
+    const { project, files, text } = setup({ '.mcp.json': TEAM })
+    const seen = await statusOf(project)
+    await files.writeText(ROOT, ENTRY, '{ kaputt', 'any')
+    const broken = { ...command(seen, 'set-up'), version: files.hash.sha256OfText('{ kaputt') }
+    expect(await project.apply(ROOT, broken)).toEqual({ reason: 'file-invalid' })
+    expect(text()).toBe('{ kaputt')
+  })
+
+  it('schreibgeschützt: write-failed, die Datei bleibt', async () => {
+    const { project, text } = setup({ '.mcp.json': TEAM }, ['.mcp.json'])
+    expect(await project.apply(ROOT, command(await statusOf(project), 'set-up'))).toEqual({ reason: 'write-failed' })
+    expect(text()).toBe(TEAM)
+  })
+
+  it('Entfernen löscht nur die eigenen Einträge; leeres mcpServers bleibt, die Datei bleibt', async () => {
+    const { project, text } = setup({})
+    await project.apply(ROOT, command(await statusOf(project), 'set-up'))
+    expect(await project.apply(ROOT, command(await statusOf(project), 'remove'))).toEqual({ ok: true })
+    expect(text()).toBe('{\n  "mcpServers": {}\n}\n')
+    expect((await statusOf(project)).entries).toEqual({ extensions: 'missing', inbox: 'missing' })
+  })
+
+  it('Entfernen ohne Datei ändert nichts und legt nichts an', async () => {
+    const { project, text } = setup({})
+    expect(await project.apply(ROOT, command(await statusOf(project), 'remove'))).toEqual({ ok: true })
+    expect(text()).toBeUndefined()
+  })
+
+  it('der Zustand allein schreibt nie', async () => {
+    const { project, text } = setup({ '.mcp.json': TEAM })
+    await project.status(ROOT)
+    await project.status(ROOT)
+    expect(text()).toBe(TEAM)
+  })
+})
