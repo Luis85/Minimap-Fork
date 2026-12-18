@@ -30,6 +30,7 @@ export interface NativeAgentProvider {
     allowed: () => boolean
     signal: AbortSignal
   }): Promise<NativeReply<string>>
+  quota?(): import('../../shared/provider-quota').QuotaWindow[]
   /** Ausschließlich über eine vorhandene Verbindung im isolierten Profil. */
   discover?(sessionId: SessionId, query: HistoryQuery, known: ReadonlySet<string>): Promise<NativeReply<HistoryPage>>
   readonly id: NativeSnapshot['providerId']
