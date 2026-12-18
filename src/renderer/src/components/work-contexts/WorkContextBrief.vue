@@ -4,7 +4,8 @@
  * `mini`): Aufgaben mit Kurzfortschritt aus dem bestätigten Inhalt, nie aus einem Entwurf. Ohne
  * Aufgaben steht „Noch keine Aufgaben“ ohne Balken. Im bearbeitbaren Stand legt der Nutzer hier
  * Aufgaben mit optionaler Priorität an und erledigt sie; das ändert den bestätigten Inhalt sofort
- * und verschiebt kein Board-Ticket. Bis zum Lebenszyklus (Ticket 57) ist jeder Stand bearbeitbar.
+ * und verschiebt kein Board-Ticket. Ein abgeschlossener oder archivierter Stand ist nur lesbar
+ * (Ticket 57, D42) und sagt das als Wort; eine Ablehnung des Bestands steht als Grund da.
  * Prüfergebnisse, die nur ein Agent angibt, stehen als solche da, nie als Messung (Ticket 61).
  */
 import { computed, ref, watch } from 'vue'
@@ -15,6 +16,7 @@ import { useWorkContextSuggestionsStore } from '../../stores/work-context-sugges
 import { claimedTests } from '../../../../shared/work-contexts/suggestions'
 import { ENTRY_LIMITS, type WorkContextEntry } from '../../../../shared/work-contexts/entries'
 import { addTask, parseTask, PRIORITIES, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
+import { lifecycleBlocks } from '../../../../shared/work-contexts/lifecycle'
 import SessionSourcesButton from './SessionSourcesButton.vue'
 
 const props = defineProps<{ id: string }>()
@@ -35,7 +37,10 @@ const claims = computed(() =>
   claimedTests(context.value?.entries ?? [], suggestions.contributions[props.id]?.origins ?? [])
 )
 const total = computed(() => progress.value.done + progress.value.open)
-const editable = computed(() => !!context.value)
+const state = computed(() => context.value?.state ?? 'active')
+/** Der Nutzer schreibt auch in einen pausierten Stand; abgeschlossen und archiviert sperren alle. */
+const editable = computed(() => !!context.value && !lifecycleBlocks(state.value, 'user'))
+const locked = computed(() => (state.value === 'completed' || state.value === 'archived' ? state.value : undefined))
 const openTasks = computed(() =>
   (context.value?.entries ?? [])
     .filter((entry) => entry.section === 'open-tasks' && entry.text.trim())
@@ -46,13 +51,25 @@ const adding = ref(false)
 const description = ref('')
 const priority = ref('')
 const busy = ref(false)
+const refused = ref<string>()
+watch(editable, (now) => {
+  if (!now) adding.value = false
+})
+/** Ändert den bestätigten Inhalt; eine Ablehnung bleibt als Grund stehen, bis die nächste gelingt. */
+async function change(changes: Parameters<typeof structure.apply>[1]): Promise<boolean> {
+  if (!editable.value) return false
+  const done = await structure.apply(props.id, changes)
+  const problem = contexts.problem
+  refused.value = done || !problem ? undefined : t.value.workContexts.problems[problem.reason]
+  return done
+}
 
 async function add(): Promise<void> {
   const text = description.value.trim()
   if (!text || busy.value) return
   busy.value = true
   const chosen = priority.value === '' ? undefined : PRIORITIES[Number(priority.value)]
-  const done = await structure.apply(props.id, [addTask({ text, priority: chosen })])
+  const done = await change([addTask({ text, priority: chosen })])
   busy.value = false
   if (!done) return
   description.value = ''
@@ -60,13 +77,14 @@ async function add(): Promise<void> {
   adding.value = false
 }
 function complete(entry: WorkContextEntry): void {
-  void structure.apply(props.id, toggleTask(entry))
+  void change(toggleTask(entry))
 }
 </script>
 
 <template>
   <section v-if="context" class="work-context-brief" :aria-label="context.title">
     <h2>{{ context.title }}</h2>
+    <small v-if="locked" class="locked" role="status">{{ t.workContextLifecycle.notices[locked] }}</small>
     <div class="head">
       <b>{{ words.title }}</b>
       <small v-if="total" role="status">{{ words.progress(progress.done, total) }}</small>
@@ -114,6 +132,7 @@ function complete(entry: WorkContextEntry): void {
     <button v-else-if="editable" type="button" class="button small add-task" @click="adding = true">
       {{ words.add }}
     </button>
+    <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
     <p v-if="progress.blockers || progress.tests" class="facts">
       <span v-if="progress.blockers">{{ words.blockers(progress.blockers) }}</span>
       <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
@@ -145,7 +164,9 @@ function complete(entry: WorkContextEntry): void {
 }
 
 .head small,
+.locked,
 .none,
+.refused,
 .facts {
   margin: 0;
   color: var(--muted);
