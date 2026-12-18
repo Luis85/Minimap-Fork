@@ -173,3 +173,60 @@ describe('Sessions und Verwendungen im Bestand (Ticket 58)', () => {
     })
   })
 })
+
+describe('Genau ein Schreibziel je Session, auch in den Freigaben (D12, S-21)', () => {
+  /** Ein zweiter Stand im selben Projekt. */
+  async function second(store: WorkContextStore, projectId: string) {
+    const made = await store.create(projectId, {
+      operationId: crypto.randomUUID(),
+      title: 'Zweiter',
+      entries: [],
+      provenance: { origin: 'user' }
+    })
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    return made.value.id
+  }
+  const writable = async (store: WorkContextStore, projectId: string, id: string) =>
+    'value' in (await store.check(projectId, id, { recipient: agent, at: Date.now() + 1 }, 'write', 'goal'))
+  const live = async (store: WorkContextStore, projectId: string, id: string) => {
+    const access = await store.access(projectId, id)
+    if (!('value' in access)) throw new Error('nicht lesbar')
+    return access.value.grants.filter((grant) => grant.revoked === undefined && grant.use === 'target')
+  }
+
+  it('widerruft beim Wechsel des Schreibziels die Zielfreigabe des bisherigen Stands', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    await store.attachSession(projectId, id, link(attached))
+    await store.reserveContext(projectId, id, reservation(attached))
+    await store.settleContext(projectId, id, 's1', 'c1', 'sent')
+    expect(await live(store, projectId, id)).toHaveLength(1)
+    const other = await second(store, projectId)
+    await store.attachSession(projectId, other, { ...link(), origin: false })
+    expect(await live(store, projectId, id)).toEqual([])
+    expect(await writable(store, projectId, id)).toBe(false)
+  })
+
+  it('widerruft beim Lösen der Session ihre Zielfreigabe', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    await store.attachSession(projectId, id, link(attached))
+    await store.reserveContext(projectId, id, reservation(attached))
+    await store.settleContext(projectId, id, 's1', 'c1', 'sent')
+    await store.detachSession(projectId, 's1')
+    expect(await live(store, projectId, id)).toEqual([])
+  })
+
+  it('lässt bei einer neuen Zielfreigabe (auch über MCP) nur sie als Schreibziel der Session stehen', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id } = await seeded(store)
+    const other = await second(store, projectId)
+    await store.grant(projectId, id, { scope: 'session', use: 'target', recipient: agent })
+    await store.grant(projectId, other, { scope: 'session', use: 'target', recipient: agent })
+    expect(await live(store, projectId, id)).toEqual([])
+    expect(await live(store, projectId, other)).toHaveLength(1)
+    // Eine schreibgeschützte Quelle bleibt daneben bestehen.
+    await store.grant(projectId, id, { scope: 'session', use: 'source', recipient: agent })
+    expect(await live(store, projectId, other)).toHaveLength(1)
+  })
+})
