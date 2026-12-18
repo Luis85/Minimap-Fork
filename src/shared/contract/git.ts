@@ -65,9 +65,9 @@ const worktrees = schemaOf<WorktreeView[]>()(
   )
 )
 
-export const lines = v.nullable(count)
+const lines = v.nullable(count)
 /** Pfad und, bei Umbenennung und Kopie, der alte Pfad einer Datei in der Ansicht eines Worktrees. */
-export const filePaths = { path: v.string(), from: v.nullable(v.string()) }
+const filePaths = { path: v.string(), from: v.nullable(v.string()) }
 
 export const committedFiles = v.array(
   v.object({

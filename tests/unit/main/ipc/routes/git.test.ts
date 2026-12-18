@@ -17,7 +17,7 @@ import type { PrepareResult } from '@src/shared/git/worktree-preparation'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
 import { aid, sid } from '@tests/fakes/session-id'
-import { fakePage, fakePage as pageWith } from '@tests/fakes/connection'
+import { fakePage as pageWith } from '@tests/fakes/connection'
 
 const scopes = createConnectionScopes(vi.fn())
 /** Die Umgebung `/repo` mit Git-Ordner; das System darf `\` nehmen. */

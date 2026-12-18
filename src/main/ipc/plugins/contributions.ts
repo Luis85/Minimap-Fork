@@ -13,7 +13,7 @@ import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
-import type { ReviewParts, ReturnSources } from '../../workflow/review-parts'
+import type { ReviewParts, ReturnSources } from '../../workflow'
 
 /** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
 interface AgentMessage {
