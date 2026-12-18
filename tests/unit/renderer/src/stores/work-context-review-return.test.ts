@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import { defaultConfig } from '@src/shared/workflow/config'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -57,6 +58,35 @@ describe('Rückweg von der Prüfseite zum Arbeitsstand', () => {
     expect(returning.take('anderer')).toBeUndefined()
     expect(returning.take(id)).toEqual({ contextId: id, focus: first.path, scroll: 140 })
     expect(returning.restore).toBeUndefined()
+  })
+
+  it('schließt im schmalen Fenster die rechte Schublade beim Rückweg, der Entwurf bleibt gemeldet (D53)', async () => {
+    const { returning } = await openFromTab()
+    const drawer = useDrawerStore()
+    drawer.narrow = true
+    drawer.rightDraft = true
+    drawer.revealRight()
+    expect(drawer.rightDrawerVisible).toBe(true)
+    await returning.back()
+    expect(drawer.rightDrawerVisible).toBe(false)
+    expect(drawer.rightDraft).toBe(true)
+  })
+
+  it('verwirft eine nicht eingelöste Wiederherstellung beim nächsten Wechsel', async () => {
+    const { view, returning } = await openFromTab()
+    await returning.back()
+    expect(returning.restore).toBeDefined()
+    await view.navigate({ type: 'grid' })
+    expect(returning.restore).toBeUndefined()
+  })
+
+  it('wählt die Seitenleiste nicht, wenn die Prüfseite nicht erreicht wird', async () => {
+    const view = useViewStore()
+    await view.navigate({ type: 'workContext', id })
+    useReviewReturnStore().open(id, '.scratch/git/issues/99-weg.md', 0)
+    await Promise.resolve()
+    expect(view.view).toEqual({ kind: 'workContext', id })
+    expect(useSidebarStore().areaOf('/repo')).not.toBe('features')
   })
 
   it('behält den Ursprung beim Wechsel zum nächsten Ticket auf der Prüfseite', async () => {

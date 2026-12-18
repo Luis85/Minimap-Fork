@@ -13,9 +13,9 @@ import type { LinkView } from '../../../shared/work-contexts/links'
 export type ReviewLink = Pick<LinkView, 'kind' | 'ref' | 'status' | 'here'>
 
 /** Das Urteil eines entschiedenen Tickets. */
-export type ReviewOutcome = 'accepted' | 'returned'
+type ReviewOutcome = 'accepted' | 'returned'
 
-export interface ReviewInput {
+interface ReviewInput {
   links: readonly ReviewLink[]
   /** Alle Tickets des Boards dieses Fensters. */
   tickets: readonly Ticket[]
@@ -28,7 +28,7 @@ export interface ReviewInput {
   receipt: (path: string) => 'accept' | 'return' | undefined
 }
 
-export interface WorkContextReviews {
+interface WorkContextReviews {
   /** `unavailable`: kein Prüfstand; `unlinked`: kein Ticketverweis; sonst `linked`. */
   state: 'unavailable' | 'unlinked' | 'linked'
   open: Ticket[]

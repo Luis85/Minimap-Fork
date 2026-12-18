@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorkContextReviews from '@src/renderer/src/components/work-contexts/WorkContextReviews.vue'
+import WorkContextPage from '@src/renderer/src/components/work-contexts/WorkContextPage.vue'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { LinkView } from '@src/shared/work-contexts/links'
 import { useCheckoutSelectionStore } from '@src/renderer/src/stores/checkout-selection'
@@ -43,6 +44,16 @@ const done = ticket({
   title: 'Fertig',
   status: 'resolved'
 })
+const context = {
+  id,
+  projectId: 'p',
+  title: 'Git-Leiste',
+  revision: 1,
+  created: 1,
+  updated: 1,
+  entries: [],
+  conflicts: []
+}
 const titles = { inbox: '', clarify: '', ready: '', build: '', verify: '', closed: '' }
 const link = (ref: string, extra: Partial<LinkView> = {}): LinkView => ({
   id: crypto.randomUUID(),
@@ -54,7 +65,12 @@ const link = (ref: string, extra: Partial<LinkView> = {}): LinkView => ({
   ...extra
 })
 
-async function mountTab(links: LinkView[], available = true, prepare = () => {}) {
+async function mountTab(
+  links: LinkView[],
+  available = true,
+  prepare = () => {},
+  component: typeof WorkContextReviews | typeof WorkContextPage = WorkContextReviews
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
   prepare()
@@ -69,11 +85,19 @@ async function mountTab(links: LinkView[], available = true, prepare = () => {})
     ],
     tickets: [waiting, sameNumber, done]
   })
-  const { wrapper, api } = mountWithApp(WorkContextReviews, {
+  const { wrapper, api } = mountWithApp(component, {
     pinia,
     attach: true,
     props: { id },
-    api: { workContexts: { links: () => Promise.resolve({ value: links }) } }
+    api: {
+      workContexts: {
+        links: () => Promise.resolve({ value: links }),
+        read: () => Promise.resolve({ value: context }),
+        drafts: () => Promise.resolve({ value: [] }),
+        structure: () => Promise.resolve({ value: [] }),
+        access: () => Promise.resolve({ value: { sections: [], grants: [] } })
+      }
+    }
   })
   mounted = wrapper
   await flushPromises()
@@ -128,6 +152,22 @@ describe('Reiter Reviews', () => {
     })
     await flushPromises()
     expect(document.activeElement).toBe(wrapper.get('.review-row').element)
+  })
+
+  it('öffnet den Editor beim Zurückkommen im Reiter Reviews, Fokus auf der Zeile statt der Überschrift', async () => {
+    const { wrapper } = await mountTab(
+      [link(waiting.path)],
+      true,
+      () => {
+        useReviewReturnStore().restore = { contextId: id, focus: waiting.path, scroll: 0 }
+      },
+      WorkContextPage
+    )
+    await flushPromises()
+    const pressed = wrapper.findAll('.views button').filter((button) => button.attributes('aria-pressed') === 'true')
+    expect(pressed.map((button) => button.text())).toEqual(['Reviews 1'])
+    expect(document.activeElement).toBe(wrapper.get('.review-row').element)
+    expect(useReviewReturnStore().restore).toBeUndefined()
   })
 
   it('ordnet einen Vorschlag aus einem verknüpften Feature nur auf ausdrücklichen Klick zu', async () => {

@@ -2,7 +2,6 @@
 export const workContextReviews = {
   tab: 'Reviews',
   heading: 'Zu prüfen',
-  count: (n: number) => `${n} zu prüfen`,
   nothing: 'Nichts zu prüfen',
   unlinked: 'Keine Tickets zugeordnet',
   unavailable: 'Kein Prüfstand in diesem Ordner',

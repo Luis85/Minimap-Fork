@@ -32,9 +32,9 @@ const assign = (path: string) => void lifecycle.link(props.id, { kind: 'ticket',
 
 // Zurück von der Prüfseite: dieselbe Zeile mit sichtbarem Fokus und dieselbe Scrollposition.
 watch(
-  () => model.value.open.length + model.value.decided.length,
-  async (rows) => {
-    if (!rows || returning.restore?.contextId !== props.id) return
+  [() => model.value.open.length + model.value.decided.length, () => returning.restore] as const,
+  async ([rows, wanted]) => {
+    if (!rows || wanted?.contextId !== props.id) return
     const restore = returning.take(props.id)
     await nextTick()
     const box = scroller()

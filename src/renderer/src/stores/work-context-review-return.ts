@@ -29,14 +29,28 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
   /** Der Ursprung war verschwunden: Die Übersicht zeigt es als Hinweis. */
   const lost = ref(false)
 
+  /** Das Feature Backlog wurde aus dem Reiter gewählt: Seine Seitenleiste kommt erst, wenn es steht. */
+  let toBacklog = false
+
+  /** Den Bereich der Seitenleiste erst wählen, wenn der Hauptbereich gewechselt hat (wie `use-ribbon-areas.ts`). */
+  function showArea(area: 'features' | 'workContexts'): void {
+    const folder = environment.environment?.path
+    if (folder) sidebar.setArea(folder, area)
+  }
+
   mainView.onNavigated(({ before, after }) => {
     if (after.kind !== 'review') lost.value = false
+    // Eine nicht eingelöste Wiederherstellung gilt nur für den nächsten Wechsel.
+    restore.value = undefined
+    if (toBacklog && after.kind === 'features') showArea('features')
+    toBacklog = false
+    const entering = origin.value?.entered === false
     const next = afterNavigation(origin.value, before, after)
     origin.value = next.origin
+    if (entering && next.origin?.entered) showArea('features')
     if (!next.restore) return
     restore.value = next.restore
-    const folder = environment.environment?.path
-    if (folder) sidebar.setArea(folder, 'workContexts')
+    showArea('workContexts')
     // Schmal bleibt die Prüfliste frei; der Entwurf rechts bleibt erhalten (D53).
     if (drawer.narrow) drawer.closeRightDrawer()
   })
@@ -46,14 +60,12 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
     const folder = environment.environment?.path
     if (!folder) return
     origin.value = { environment: folder, contextId, focus: path, scroll, entered: false }
-    sidebar.setArea(folder, 'features')
     navigation.openReview(path)
   }
 
   /** Die ordnerweite Prüfliste im Feature Backlog, mit ihrer Seitenleiste; ohne Ursprung. */
   function backlog(): void {
-    const folder = environment.environment?.path
-    if (folder) sidebar.setArea(folder, 'features')
+    toBacklog = true
     navigation.showFeatures()
   }
 
@@ -66,7 +78,7 @@ export const useReviewReturnStore = defineStore('work-context-review-return', ()
       return mainView.navigate([{ type: 'park' }, { type: 'workContext', id: from.contextId }])
     origin.value = undefined
     const shown = await mainView.navigate([{ type: 'park' }, { type: 'workContext' }])
-    if (shown && folder) sidebar.setArea(folder, 'workContexts')
+    if (shown) showArea('workContexts')
     lost.value = shown
     return shown
   }
