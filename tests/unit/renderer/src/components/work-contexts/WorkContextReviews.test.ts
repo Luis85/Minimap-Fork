@@ -93,7 +93,7 @@ async function mountTab(
     api: {
       workContexts: {
         links: () => Promise.resolve({ value: links }),
-        read: () => Promise.resolve({ value: context }),
+        read: (input: { id: string }) => Promise.resolve({ value: { ...context, id: input.id } }),
         drafts: () => Promise.resolve({ value: [] }),
         structure: () => Promise.resolve({ value: [] }),
         access: () => Promise.resolve({ value: { sections: [], grants: [] } })
@@ -153,6 +153,19 @@ describe('Reiter Reviews', () => {
     })
     await flushPromises()
     expect(document.activeElement).toBe(wrapper.get('.review-row').element)
+  })
+
+  it('öffnet beim Wechsel zu einem anderen Stand dessen Standardreiter, nicht den offenen des vorigen', async () => {
+    const { wrapper } = await mountTab([], true, () => {}, WorkContextPage)
+    await flushPromises()
+    const views = () => wrapper.findAll('.views button')
+    expect(views().length).toBeGreaterThan(1)
+    await views()[1]!.trigger('click')
+    expect(views()[1]!.attributes('aria-pressed')).toBe('true')
+    await wrapper.setProps({ id: crypto.randomUUID() })
+    await flushPromises()
+    expect(views()[0]!.attributes('aria-pressed')).toBe('true')
+    expect(views()[1]!.attributes('aria-pressed')).toBe('false')
   })
 
   it('öffnet den Editor beim Zurückkommen im Reiter Reviews, Fokus auf der Zeile statt der Überschrift', async () => {
