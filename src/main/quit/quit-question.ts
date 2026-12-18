@@ -10,13 +10,8 @@ import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
 import type { WindowRegistry } from '../ports/window-registry'
-import { windowQuestions } from '../page/window-question'
+import { readyToAsk, windowQuestions } from '../page/window-question'
 import type { ScopeOf } from '../page/connection-scope'
-
-/** Eine Oberfläche, die eine Frage zeigen und beantworten kann. */
-function ready(page: WindowConnection): boolean {
-  return !page.isClosed() && !page.isCrashed() && !page.isLoading()
-}
 
 /**
  * Wo gefragt wird: im Fenster mit dem Fokus, sonst in einem Umgebungs-Fenster
@@ -29,7 +24,7 @@ export function questionPage(
   isEnvironment: (page: WindowConnection) => boolean
 ): WindowConnection | undefined {
   const order = [focused, ...all.filter(isEnvironment), ...all]
-  return order.find((page): page is WindowConnection => !!page && ready(page))
+  return order.find((page): page is WindowConnection => !!page && readyToAsk(page))
 }
 
 /**
@@ -174,7 +169,7 @@ export function createQuitQuestion() {
     question: Omit<QuitQuestion, 'requestId'>,
     { dialog, windows, scopeOf }: WindowHost
   ): Promise<boolean> {
-    if (!ready(page)) return (await askNatively(question, dialog, page.isClosed() ? null : page)) === 'keep'
+    if (!readyToAsk(page)) return (await askNatively(question, dialog, page.isClosed() ? null : page)) === 'keep'
     windows.focusPage(page.pageId)
     const choice = await questions.ask(
       page,

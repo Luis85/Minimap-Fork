@@ -10,7 +10,7 @@ import { messages } from '../../../shared/i18n/current'
 import { corePlugins } from '../../../shared/plugins'
 import type { ScopeOf } from '../../page/connection-scope'
 import { publish } from '../../page/publish'
-import { windowQuestions } from '../../page/window-question'
+import { readyToAsk, windowQuestions } from '../../page/window-question'
 import type { WindowConnection } from '../../ports/connection'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -30,7 +30,7 @@ export function createSwitchOff({ registry, scopes, dialog, contributions, quit 
   const panes = windowQuestions<boolean>(true)
 
   function panesFinished(id: string, page: WindowConnection): Promise<boolean> {
-    if (page.isClosed() || page.isCrashed() || page.isLoading()) return Promise.resolve(true)
+    if (!readyToAsk(page)) return Promise.resolve(true)
     return panes.ask(page, scopes.scopeOf, (requestId) => publish(page, app.pluginLeaving, { requestId, plugin: id }))
   }
 

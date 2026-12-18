@@ -11,6 +11,11 @@ import type { ScopeOf } from './connection-scope'
 /** Wie lange die Oberfläche Zeit hat, bevor die App anders fragt. */
 export const QUESTION_TIMEOUT_MS = 10_000
 
+/** Eine Oberfläche, die eine Frage zeigen und beantworten kann. */
+export function readyToAsk(page: WindowConnection): boolean {
+  return !page.isClosed() && !page.isCrashed() && !page.isLoading()
+}
+
 interface WindowQuestions<T> {
   /**
    * Stellt die Frage; `send` schickt sie mit ihrer Nummer ans Fenster. Bleibt die
