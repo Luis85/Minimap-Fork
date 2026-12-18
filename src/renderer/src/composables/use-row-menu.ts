@@ -5,21 +5,23 @@
  * `useAnchoredMenu` gehört in die Liste: welches Menü offen ist, wo, und
  * wohin der Fokus beim Schließen zurückgeht.
  */
-import { ref, type Ref } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { focusMenuOpener } from './use-menu-focus'
 
-/** Meldet, dass das Menü an `x`/`y` aufgehen soll; `opener` bekommt danach den Fokus zurück. */
-type MenuAt = (x: number, y: number, opener: HTMLElement) => void
+/** Was eine Zeile mit Menü meldet: `open` beim Öffnen, `menu` mit der Stelle des Menüs; `opener` bekommt danach den Fokus zurück. */
+interface RowMenuEmit {
+  (event: 'open'): void
+  (event: 'menu', x: number, y: number, opener: HTMLElement): void
+}
 
-/** Die Ereignisse einer Zeile mit Menü: `open` beim Öffnen, `menu` mit der Stelle des Menüs. */
-export function useRowMenuEvents(
-  open: () => void,
-  menu: MenuAt
-): {
+/** Die Ereignisse einer Zeile mit Menü, gemeldet über ihr `emit`. */
+export function useRowMenuEvents(emit: RowMenuEmit): {
   menuAt: (event: MouseEvent) => void
   menuFromButton: (event: MouseEvent) => void
   keydown: (event: KeyboardEvent) => void
 } {
+  const menu = (x: number, y: number, opener: HTMLElement): void => emit('menu', x, y, opener)
+
   function menuAt(event: MouseEvent): void {
     menu(event.clientX, event.clientY, event.currentTarget as HTMLElement)
   }
@@ -34,7 +36,7 @@ export function useRowMenuEvents(
     const item = event.currentTarget as HTMLElement
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      open()
+      emit('open')
     } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
       event.preventDefault()
       const box = item.getBoundingClientRect()
@@ -53,9 +55,16 @@ interface AnchoredMenu {
   y: number
 }
 
-/** Das eine Kontextmenü einer Liste: öffnen an einer Stelle oder unter einem Knopf, schließen mit Fokus zurück. */
-export function useAnchoredMenu(): {
+/**
+ * Das eine Kontextmenü einer Liste: öffnen an einer Stelle oder unter einem
+ * Knopf, schließen mit Fokus zurück; `menuRow` ist die Zeile aus `rows`, an
+ * der es offen ist.
+ */
+export function useAnchoredMenu<Row extends { id: string }>(
+  rows: () => readonly Row[]
+): {
   menu: Ref<AnchoredMenu | undefined>
+  menuRow: ComputedRef<Row | undefined>
   showMenu: (target: string | null, x: number, y: number, opener: HTMLElement) => void
   showMenuBelow: (target: string | null, button: HTMLElement) => void
   closeMenu: (restoreFocus: boolean) => void
@@ -79,5 +88,7 @@ export function useAnchoredMenu(): {
     if (restoreFocus) focusMenuOpener(() => menuOpener)
   }
 
-  return { menu, showMenu, showMenuBelow, closeMenu }
+  const menuRow = computed(() => rows().find(({ id }) => id === menu.value?.target))
+
+  return { menu, menuRow, showMenu, showMenuBelow, closeMenu }
 }

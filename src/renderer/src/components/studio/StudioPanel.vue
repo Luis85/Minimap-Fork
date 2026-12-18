@@ -50,7 +50,7 @@ const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?
 const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
 const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
-const { menu, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu()
+const { menu, menuRow, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu(() => rows.value)
 
 /** Das Menü des Plus in der Kopfzeile, unter dem Knopf. */
 function showAddMenu(button: HTMLElement): void {
@@ -61,7 +61,6 @@ function showAddMenu(button: HTMLElement): void {
 const addMenuId = useId()
 const addMenu = computed(() => ({ open: menu.value?.target === null, id: addMenuId }))
 
-const menuRow = computed(() => rows.value.find(({ id }) => id === menu.value?.target))
 const menuLabel = computed(() =>
   menuRow.value ? t.value.studio.menu.label(menuRow.value.name) : t.value.studio.menu.plusLabel
 )

@@ -16,10 +16,7 @@ defineProps<{ row: DesignSystemRow; current: boolean }>()
 const emit = defineEmits<{ open: []; menu: [x: number, y: number, opener: HTMLElement] }>()
 const t = useMessages()
 
-const { menuAt, menuFromButton, keydown } = useRowMenuEvents(
-  () => emit('open'),
-  (x, y, opener) => emit('menu', x, y, opener)
-)
+const { menuAt, menuFromButton, keydown } = useRowMenuEvents(emit)
 </script>
 
 <template>
