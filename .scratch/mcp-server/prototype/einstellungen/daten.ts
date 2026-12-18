@@ -97,7 +97,7 @@ function clients(server: SharedServer, count: number, first: number, long: boole
 export function monitorOf(running: boolean, load: boolean, long: boolean): McpMonitorSnapshot {
   const count = load ? 12 : 2
   const activity = (id: SharedServer, callCount: number) => ({
-    mounted: running,
+    mounted: true,
     tools: [...TOOLS[id]],
     callCount: running ? callCount : 0,
     calls: running ? calls(id, Math.min(callCount, 200)) : []

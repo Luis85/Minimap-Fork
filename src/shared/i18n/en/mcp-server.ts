@@ -77,6 +77,7 @@ export const mcpServer: McpServerMessages = {
     on: 'on',
     off: 'off',
     internal: 'internal only',
+    unavailable: 'unavailable',
     clients: (count: number) => (count === 1 ? '1 client' : `${count} clients`),
     calls: (count: number) => (count === 1 ? '1 call' : `${count} calls`),
     details: 'Details',

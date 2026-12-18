@@ -104,6 +104,7 @@ export const mcpServer = {
     on: 'an',
     off: 'aus',
     internal: 'nur intern',
+    unavailable: 'nicht verfügbar',
     clients: (count: number) => (count === 1 ? '1 Client' : `${count} Clients`),
     calls: (count: number) => (count === 1 ? '1 Aufruf' : `${count} Aufrufe`),
     details: 'Details',

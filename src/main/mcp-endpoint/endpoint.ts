@@ -223,6 +223,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
         dispose() {
           if (servers.get(name) !== observed) return
           servers.delete(name)
+          monitor.touch()
           void disconnect(name)
         }
       }

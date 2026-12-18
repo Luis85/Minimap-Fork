@@ -56,6 +56,13 @@ describe('Zeilen der Gruppe „MCP-Server“ (mcp-server/07)', () => {
     ])
   })
 
+  it('an, aber nicht eingehängt (etwa die Inbox aus): nicht verfügbar statt an, ohne Zahlen', () => {
+    const [, inbox] = serverRows(monitor, { extensions: true, inbox: true })
+    expect(inbox!.mounted).toBe(false)
+    expect(statusParts(inbox!, true)).toEqual([{ kind: 'unavailable' }])
+    expect(statusParts(inbox!, false)).toEqual([{ kind: 'unavailable' }])
+  })
+
   it('Zeile zum Kopieren: export oder unter Windows die Form für PowerShell; gezeigt gekürzt (Q9, Q24)', () => {
     expect(tokenLine(TOKEN, false)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN}`)
     expect(tokenLine(TOKEN, true)).toBe(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"`)

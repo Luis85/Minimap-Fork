@@ -160,6 +160,27 @@ describe('Protokoll der Aufrufe', () => {
   })
 })
 
+describe('Aushängen', () => {
+  it('meldet sich, und das Bild zeigt den Server nicht mehr eingehängt', async () => {
+    const http = fakeMcpHttpHost()
+    const endpoint = createMcpEndpoint({
+      http,
+      tokenFile: memoryTokenFile(VALID),
+      log: { info: vi.fn(), error: vi.fn() },
+      port: () => 47615,
+      autoStart: () => false
+    })
+    const mounted = endpoint.mount('inbox', server)
+    await vi.advanceTimersByTimeAsync(1000)
+    const changes = vi.fn()
+    endpoint.onMonitorChange(changes)
+    mounted.dispose()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(endpoint.monitor().servers.inbox.mounted).toBe(false)
+  })
+})
+
 describe('Gebündelte Meldungen', () => {
   it('100 Aufrufe in kurzer Zeit ergeben eine Meldung', async () => {
     const { endpoint, handler } = await setup()

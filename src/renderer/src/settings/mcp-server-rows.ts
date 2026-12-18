@@ -24,6 +24,8 @@ export interface McpServerRowView {
   /** Der Pfad am Endpunkt; `studio` hat keinen und auch keinen Schalter. */
   path: string | undefined
   enabled: boolean
+  /** Der Server hängt am Endpunkt (die Inbox etwa nur, solange sie läuft); `studio` immer. */
+  mounted: boolean
   tools: readonly string[]
   clients: readonly McpClientEntry[]
   /** Alle Aufrufe seit dem Start der App. */
@@ -43,6 +45,7 @@ export function serverRows(
     id,
     path: mcpServerPath(id),
     enabled: switches[id],
+    mounted: monitor.servers[id].mounted,
     tools: monitor.servers[id].tools,
     clients: monitor.clients.filter((client) => client.server === id),
     callCount: monitor.servers[id].callCount,
@@ -52,6 +55,7 @@ export function serverRows(
     id: 'studio',
     path: undefined,
     enabled: true,
+    mounted: true,
     tools: STUDIO_TOOLS,
     clients: [],
     callCount: 0,
@@ -61,14 +65,18 @@ export function serverRows(
 }
 
 type StatusPart =
-  | { kind: 'internal' | 'off' | 'on' }
+  | { kind: 'internal' | 'off' | 'on' | 'unavailable' }
   | { kind: 'clients'; count: number }
   | { kind: 'calls'; count: number }
 
-/** Der Zustand einer Zeile; die Zahlen nur, solange der Endpunkt läuft und der Server an ist. */
+/**
+ * Der Zustand einer Zeile; die Zahlen nur, solange der Endpunkt läuft und der Server an ist. An, aber nicht
+ * eingehängt (die Inbox ist aus), heißt *nicht verfügbar*: Anfragen bekämen `server-disabled`.
+ */
 export function statusParts(row: McpServerRowView, endpointRunning: boolean): StatusPart[] {
   if (row.path === undefined) return [{ kind: 'internal' }]
   if (!row.enabled) return [{ kind: 'off' }]
+  if (!row.mounted) return [{ kind: 'unavailable' }]
   if (!endpointRunning) return [{ kind: 'on' }]
   return [{ kind: 'on' }, { kind: 'clients', count: row.clients.length }, { kind: 'calls', count: row.callCount }]
 }
