@@ -1,7 +1,8 @@
 /**
  * Der Behälter für die Beiträge der Erweiterungen und der Tray der App im Zusammenbau (erweiterungen/05): Beenden,
  * Hintergrund, Sessions, offene Ordner und Tray fragen nur den Behälter. Die Haupt-Teile melden sich mit ihren
- * Routen an (`startMainPlugins`), auch die Inbox (erweiterungen/08).
+ * Routen an (`startMainPlugins`), auch die Inbox (erweiterungen/08). Schließt ein Ordner, sagt `environmentOpened` es
+ * auch dem Erweiterungs-Host (`folders`), damit Erweiterungen aus diesem Ordner enden (erweiterungen/12).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { app } from '../../shared/contract/app'
@@ -15,7 +16,8 @@ import { createAppTray, type TrayParts } from './tray-parts'
 export function composeContributions(
   log: Pick<Logger, 'error'>,
   port: AppTray | undefined,
-  parts: Omit<TrayParts, 'sections' | 'arrived'>,
+  /** Mit `folders`: Schließt ein Ordner, enden auch die Erweiterungen aus ihm (erweiterungen/12, `extensionHostParts`). */
+  parts: Omit<TrayParts, 'sections' | 'arrived'> & { folders?: () => { closed(root: AbsolutePath): void } },
   broadcast: Broadcast
 ) {
   const container = createPluginContributions(log)
@@ -52,6 +54,7 @@ export function composeContributions(
       dispose() {
         opened.dispose()
         tray.refresh()
+        parts.folders?.().closed(root)
       }
     }
   }

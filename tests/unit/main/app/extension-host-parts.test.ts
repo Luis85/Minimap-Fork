@@ -70,7 +70,7 @@ function built(withParts = true) {
     },
     broadcast,
     log: { error: vi.fn(), info: vi.fn() },
-    quit
+    quit: () => ({ request: quit })
   })
   return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions, slow: () => slow }
 }

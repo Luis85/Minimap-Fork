@@ -67,8 +67,8 @@ interface Options {
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
-  /** Beendet die App über den Ablauf zum Beenden (`quitFlow.request`); bricht die Rückfrage ab, `cancelled`. */
-  quit(cancelled: () => void): void
+  /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
+  quit(): { request(cancelled: () => void): void }
 }
 
 /** Die Aufsicht mit den Routen dazu, der Start nach den Routen und der Neustart als Schritt beim Beenden. */
@@ -119,7 +119,7 @@ export function extensionHostParts(options: Options): Disposable &
     restart(safeMode) {
       relaunch = safeMode
       // Bricht der Nutzer das Beenden ab, gilt der Neustart nicht mehr: Ein späteres Beenden endet einfach.
-      options.quit(() => (relaunch = undefined))
+      options.quit().request(() => (relaunch = undefined))
     }
   }
   return {

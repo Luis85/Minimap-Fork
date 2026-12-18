@@ -157,7 +157,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { contributions, tray, environmentOpened } = composeContributions(
     log,
     parts.appTray,
-    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot },
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
     (entry, value) => broadcast(entry, value)
   )
   const startReport = createStartReport(log, startClock)
@@ -199,11 +199,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    // Beim Schließen enden auch die Erweiterungen ihres Ordners (erweiterungen/12); der Host steht erst weiter unten.
-    onEnvironmentOpen: (root) => {
-      const opened = environmentOpened(root)
-      return { dispose: () => (opened.dispose(), hostProcess.closed(root)) }
-    },
+    onEnvironmentOpen: environmentOpened,
     events,
     log,
     workAreas: () => shell.workAreas(),
@@ -314,14 +310,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, broadcast, log, appFiles, appData, platform }
-  const hostProcess = own(
-    extensionHostParts({
-      ...needs,
-      language,
-      parts: parts.extensionHost,
-      quit: (cancelled) => quitting.request(cancelled)
-    })
-  )
+  const hostProcess = own(extensionHostParts({ ...needs, language, parts: parts.extensionHost, quit: () => quitting }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined

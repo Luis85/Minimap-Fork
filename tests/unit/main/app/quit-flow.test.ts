@@ -209,20 +209,6 @@ describe('Der Ablauf beim Beenden: wer ihn verlangt, erfährt den Abbruch (erwei
     expect(later).not.toHaveBeenCalled()
     expect(cancelled).toHaveBeenCalledOnce()
   })
-
-  it('bleibt will-quit nach dem Beschluss aus, gilt es ebenfalls als abgebrochen', async () => {
-    vi.useFakeTimers()
-    try {
-      const { flow, abort } = setup(() => [])
-      abort(true)
-      const cancelled = vi.fn()
-      flow.request(cancelled)
-      await vi.advanceTimersByTimeAsync(10_000)
-      expect(cancelled).toHaveBeenCalledOnce()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })
 
 describe('Der Ablauf beim Beenden: die Schritte nach der Frage', () => {
@@ -393,17 +379,19 @@ describe('Der Ablauf beim Beenden: will-quit bleibt aus (app-rahmen/37)', () => 
     vi.useFakeTimers()
     try {
       const { log, requestQuit, abort, flow, options } = setup(() => [])
-      // Ein Fenster geht nicht zu, Electron bricht nach `before-quit` ab.
+      // Ein Fenster geht nicht zu, Electron bricht nach `before-quit` ab; wer das Beenden verlangte, erfährt es.
       abort(true)
-      requestQuit()
+      const cancelled = vi.fn()
+      flow.request(cancelled)
       await vi.advanceTimersByTimeAsync(0)
-      expect(log).toEqual(['before-quit angehalten', 'app.quit', 'abgebrochen'])
+      expect(log).toEqual(['app.quit', 'before-quit angehalten', 'app.quit', 'abgebrochen'])
       expect(flow.isQuitting()).toBe(true)
 
       await vi.advanceTimersByTimeAsync(9_999)
       expect(flow.isQuitting()).toBe(true)
       await vi.advanceTimersByTimeAsync(1)
       expect(flow.isQuitting()).toBe(false)
+      expect(cancelled).toHaveBeenCalledOnce()
 
       abort(false)
       requestQuit()
