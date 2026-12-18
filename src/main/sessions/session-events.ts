@@ -6,6 +6,9 @@
  * mit denselben Bausteinen `status` und `ended`. So kommt dieselbe Session nie zweimal mit verschiedener Nutzlast:
  * Kennungen aus dem Register der nativen Sessions übergeht die CLI-Seite (`cliIgnores`, Q11).
  *
+ * `session.run-finished` (session-ereignisse/03) kommt nur von der nativen Seite: Die CLI kennt kein Ergebnis eines
+ * Laufs. Den Grund eines Fehlschlags trägt es nicht; er bleibt im Stand der Session.
+ *
  * Die Nutzlast trägt nur Kennungen und Wörter aus geschlossenen Mengen: `kind`, `provider`, wo bekannt
  * `environment`, bei Subsessions `parent`.
  */
@@ -41,7 +44,10 @@ export interface SessionEventSource {
 type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'>
 
 interface NativeWatch {
-  /** Der Stand hat sich geändert (`advance` oder `refresh`): meldet, wenn `nativeStatus` jetzt ein anderer ist. */
+  /**
+   * Der Stand hat sich geändert (`advance` oder `refresh`): meldet einen neu abgeschlossenen Lauf und danach, wenn
+   * `nativeStatus` jetzt ein anderer ist, den Status.
+   */
   changed(): void
   /** Eine neu geöffnete Session meldet ihren ersten Status, auch ohne Wechsel. */
   announce(): void
@@ -69,16 +75,26 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
     sink?.publish('session.ended', payload)
   }
 
+  function finished(payload: PayloadOf<'session.run-finished'>): void {
+    sink?.publish('session.run-finished', payload)
+  }
+
   function watchNative(entry: NativeOrigin): NativeWatch {
     const current = () => entry.conversation.snapshot
     let last: SessionStatus = nativeStatus(current())
+    let run = current().lastRun?.runId
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
     function report(always: boolean) {
       const state = current()
       const now = nativeStatus(state)
+      const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
+      // Ein neuer `lastRun` heißt: ein Lauf ging zu Ende. Das kommt vor dem Status, den er hinterlässt (03).
+      const { lastRun } = state
+      if (lastRun && lastRun.runId !== run)
+        finished({ ...origin, environment: entry.environment, result: lastRun.result.kind })
+      run = lastRun?.runId
       if (now === last && !always) return
       last = now
-      const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
       if (now === 'ended') return ended(origin)
       const parent = entry.parentLink?.sessionId
       status({ ...origin, status: now, environment: entry.environment, ...(parent !== undefined && { parent }) })

@@ -90,6 +90,18 @@ describe('CLI-Seite: Änderungen aus der Abfrage', () => {
     expect(payloads()).toEqual([['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]])
   })
 
+  it('meldet nie session.run-finished: die CLI kennt kein Ergebnis eines Laufs (session-ereignisse/03)', () => {
+    const { source, payloads } = setup()
+    source.cliChanged({ kind: 'status', sessionId: sid('s1'), status: 'running' }, inside)
+    source.cliChanged({ kind: 'status', sessionId: sid('s1'), status: 'free' }, inside)
+    source.cliChanged({ kind: 'ended', sessionId: sid('s1') }, inside)
+    expect(payloads().map(([name]) => name)).toEqual([
+      'session.status-changed',
+      'session.status-changed',
+      'session.ended'
+    ])
+  })
+
   it('ohne Sink meldet sie nichts und wirft nicht', () => {
     const source = createSessionEvents({ sink: undefined, environments: () => open })
     expect(() => source.cliChanged({ kind: 'ended', sessionId: sid('s1') }, undefined)).not.toThrow()

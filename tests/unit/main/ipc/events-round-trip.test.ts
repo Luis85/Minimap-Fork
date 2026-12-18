@@ -25,6 +25,8 @@ import { sid } from '@tests/fakes/session-id'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { createSessionEvents } from '@src/main/sessions/session-events'
 import { nativeEntry } from '@tests/fakes/native-entry'
+import * as v from 'valibot'
+import { config as configSchema, runId as runIdSchema } from '@src/shared/sessions/native-values'
 
 const PARENT = sid('33333333-3333-4333-8333-333333333333')
 
@@ -150,6 +152,44 @@ describe('events.on über den echten Router', () => {
         { sessionId, status: 'free', kind: 'native', provider: 'codex', environment: '/repo', parent: PARENT }
       ],
       ['session.ended', { sessionId, kind: 'native', provider: 'codex' }]
+    ])
+  })
+
+  it('session.run-finished kommt über den echten Router vor dem Status, den der Lauf hinterlässt (session-ereignisse/03)', async () => {
+    const { api, live, sink } = await connected()
+    const seen: CoreEvent[] = []
+    api.events.on('session.status-changed', (event) => seen.push(event))
+    api.events.on('session.run-finished', (event) => seen.push(event))
+    await vi.waitFor(() => expect(live.count()).toBe(1))
+    const entry = nativeEntry({
+      sessionId: sid('55555555-5555-4555-8555-555555555555'),
+      environment: absolutePath('/repo')
+    })
+    const watch = createSessionEvents({ sink, environments: () => [] }).watchNative(entry)
+    const free = entry.conversation.snapshot
+    const config = v.parse(configSchema, { model: 'm', effort: null, profile: 'read-only', cwd: '/repo' })
+    const runId = v.parse(runIdSchema, 'r1')
+
+    entry.conversation.snapshot = { ...free, sequence: 1, phase: 'active', runId, config, pending: [] }
+    watch.changed()
+    entry.conversation.snapshot = { ...free, sequence: 2, lastRun: { runId, config, result: { kind: 'completed' } } }
+    watch.changed()
+
+    await vi.waitFor(() => expect(seen).toHaveLength(3))
+    const { sessionId } = free
+    expect(seen.map(({ name, payload }) => [name, payload])).toEqual([
+      [
+        'session.status-changed',
+        { sessionId, status: 'running', kind: 'native', provider: 'claude', environment: '/repo' }
+      ],
+      [
+        'session.run-finished',
+        { sessionId, kind: 'native', provider: 'claude', environment: '/repo', result: 'completed' }
+      ],
+      [
+        'session.status-changed',
+        { sessionId, status: 'free', kind: 'native', provider: 'claude', environment: '/repo' }
+      ]
     ])
   })
 

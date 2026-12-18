@@ -24,6 +24,7 @@ import { sources } from './quellen'
 const ORIGINS: Record<CoreEventName, string> = {
   'session.status-changed': 'src/main/sessions/session-events.ts',
   'session.ended': 'src/main/sessions/session-events.ts',
+  'session.run-finished': 'src/main/sessions/session-events.ts',
   'ticket.created': 'src/main/workflow/ticket-events.ts',
   'ticket.moved': 'src/main/workflow/ticket-events.ts',
   'ticket.changed': 'src/main/workflow/ticket-events.ts',

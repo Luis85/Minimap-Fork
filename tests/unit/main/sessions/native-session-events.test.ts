@@ -2,7 +2,7 @@
  * Native Sessions melden Status und Ende über die eine Quelle `session-events.ts` (session-ereignisse/02): jeder
  * Wechsel von `nativeStatus` sofort, gleiche Werte nicht doppelt, nichts beim Laden des Registers.
  */
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { createNativeSessions } from '@src/main/sessions'
@@ -13,6 +13,7 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { asObject } from '@src/shared/util/as-object'
 
 const root = absolutePath('/a')
@@ -50,14 +51,22 @@ function registryWith(
   return { registry, provider, sink, reported, data }
 }
 
+/** Öffnet eine Session; `emit` ist der Weg des Anbieters in die Konversation, wie ihn `open` bekam. */
 async function opened(mode: 'question' | 'complete' | 'wait') {
   const parts = registryWith(mode)
+  let source: ((event: NativeEvent) => void) | undefined
+  const open = parts.provider.open.bind(parts.provider)
+  parts.provider.open = (input, emit) => {
+    source = emit
+    return open(input, emit)
+  }
+  const emit = (event: NativeEvent) => source?.(event)
   const reply = await parts.registry.open(root)
   if ('reason' in reply) throw Error(reply.reason)
   const { sessionId } = reply.value.snapshot
   const found = parts.registry.find(root, sessionId)
   if ('reason' in found) throw Error(found.reason)
-  return { ...parts, item: found.value, sessionId }
+  return { ...parts, item: found.value, sessionId, emit }
 }
 
 it('eine neue Session meldet ihren ersten Status mit kind native, Anbieter und Umgebung', async () => {
@@ -79,7 +88,7 @@ it('started, requested, resolved, completed: genau eine Meldung je Wechsel, kein
   await item.answer({ sessionId, runId: state.runId, ...request, decision: 'deny' })
 
   // `text-delta` zwischen `started` und `requested` ändert den Status nicht.
-  expect(reported()).toEqual(['free', 'running', 'needs-you', 'running', 'free'])
+  expect(reported()).toEqual(['free', 'running', 'needs-you', 'running', 'run-finished', 'free'])
 })
 
 it('Unterbrechen meldet nichts für interrupting, nur das Ende des Laufs', async () => {
@@ -90,31 +99,19 @@ it('Unterbrechen meldet nichts für interrupting, nur das Ende des Laufs', async
 
   await item.interrupt({ sessionId, runId: state.runId })
 
-  expect(reported()).toEqual(['free', 'running', 'free'])
+  expect(reported()).toEqual(['free', 'running', 'run-finished', 'free'])
 })
 
 it('Wiederverbinden: running, reconnecting, running meldet nichts', async () => {
-  const parts = registryWith('wait')
-  const emits: ((event: never) => void)[] = []
-  const open = parts.provider.open.bind(parts.provider)
-  parts.provider.open = (input, emit) => {
-    emits.push(emit as never)
-    return open(input, emit)
-  }
-  const reply = await parts.registry.open(root)
-  if ('reason' in reply) throw Error(reply.reason)
-  const { sessionId } = reply.value.snapshot
-  const found = parts.registry.find(root, sessionId)
-  if ('reason' in found) throw Error(found.reason)
-  const item = found.value
+  const { item, provider, sessionId, emit, reported } = await opened('wait')
   await item.start(draftOf(sessionId))
-  parts.provider.recover = async (snapshot) => ({ value: snapshot })
+  provider.recover = async (snapshot) => ({ value: snapshot })
 
-  emits[0]?.({ kind: 'connection-lost', sessionId, sequence: item.snapshot.sequence + 1 } as never)
+  emit({ kind: 'connection-lost', sessionId, sequence: item.snapshot.sequence + 1 })
   expect(item.snapshot).toMatchObject({ phase: 'active', control: 'reconnecting' })
   await vi.waitFor(() => expect(item.snapshot).not.toHaveProperty('control'))
 
-  expect(parts.reported()).toEqual(['free', 'running'])
+  expect(reported()).toEqual(['free', 'running'])
 })
 
 it('Schließen meldet genau einmal session.ended, Fortsetzen meldet den Status zurück', async () => {
@@ -130,26 +127,15 @@ it('Schließen meldet genau einmal session.ended, Fortsetzen meldet den Status z
 })
 
 it('Verbindung verloren ohne Wiederanbindung meldet einmal session.ended', async () => {
-  const parts = registryWith('wait')
-  let emit: ((event: never) => void) | undefined
-  const open = parts.provider.open.bind(parts.provider)
-  parts.provider.open = (input, source) => {
-    emit = source as never
-    return open(input, source)
-  }
-  const reply = await parts.registry.open(root)
-  if ('reason' in reply) throw Error(reply.reason)
-  const { sessionId } = reply.value.snapshot
-  const found = parts.registry.find(root, sessionId)
-  if ('reason' in found) throw Error(found.reason)
-  await found.value.start(draftOf(sessionId))
+  const { item, sessionId, emit, reported } = await opened('wait')
+  await item.start(draftOf(sessionId))
 
-  const sequence = found.value.snapshot.sequence
-  emit?.({ kind: 'connection-lost', sessionId, sequence: sequence + 1 } as never)
-  emit?.({ kind: 'connection-lost', sessionId, sequence: sequence + 2 } as never)
+  const { sequence } = item.snapshot
+  emit({ kind: 'connection-lost', sessionId, sequence: sequence + 1 })
+  emit({ kind: 'connection-lost', sessionId, sequence: sequence + 2 })
 
-  expect(parts.reported().filter((name) => name === 'ended')).toHaveLength(1)
-  expect(parts.reported().at(-1)).toBe('ended')
+  expect(reported().filter((name) => name === 'ended')).toHaveLength(1)
+  expect(reported().at(-1)).toBe('ended')
 })
 
 it('eine Subsession trägt parent aus parentLink.sessionId', async () => {
@@ -182,6 +168,13 @@ it('das Register mit drei gespeicherten Sessions laden meldet nichts, erst ein W
     if ('reason' in reply) throw Error(reply.reason)
     ids.push(reply.value.snapshot.sessionId)
   }
+  // Die zweite hat einen abgeschlossenen Lauf: Ihr gespeicherter `lastRun` meldet beim Laden nichts.
+  const done = before.registry.find(root, ids[1]!)
+  if ('reason' in done) throw Error(done.reason)
+  await done.value.start(draftOf(ids[1]!))
+  const run = done.value.snapshot
+  if (run.phase !== 'active') throw Error('Lauf fehlt')
+  await done.value.interrupt({ sessionId: ids[1]!, runId: run.runId })
   // Die dritte läuft beim Speichern noch: Beim Laden wird sie als unklar beendet, ohne Meldung.
   const running = before.registry.find(root, ids[2]!)
   if ('reason' in running) throw Error(running.reason)
@@ -199,4 +192,65 @@ it('das Register mit drei gespeicherten Sessions laden meldet nichts, erst ein W
 
   await free.value.start(draftOf(ids[0]!))
   expect(after.reported()).toEqual(['running'])
+})
+
+describe('session.run-finished (session-ereignisse/03)', () => {
+  const finished = (sink: ReturnType<typeof recordingEvents>) =>
+    sink.events.filter(({ name }) => name === 'session.run-finished').map(({ payload }) => payload)
+
+  async function running() {
+    const parts = await opened('wait')
+    await parts.item.start(draftOf(parts.sessionId))
+    const state = parts.item.snapshot
+    if (state.phase !== 'active') throw Error('Lauf fehlt')
+    return { ...parts, runId: state.runId, sequence: state.sequence }
+  }
+
+  it('completed: zuerst run-finished, dann der neue Status, mit Kennung, Art, Anbieter und Umgebung', async () => {
+    const { item, sessionId, sink, reported } = await opened('complete')
+    await item.start(draftOf(sessionId))
+
+    expect(reported()).toEqual(['free', 'running', 'run-finished', 'free'])
+    expect(finished(sink)).toEqual([
+      { sessionId, kind: 'native', provider: 'fake', environment: root, result: 'completed' }
+    ])
+  })
+
+  it('interrupted nach dem Unterbrechen', async () => {
+    const { item, sessionId, runId, sink } = await running()
+    await item.interrupt({ sessionId, runId })
+    expect(finished(sink)).toMatchObject([{ result: 'interrupted' }])
+  })
+
+  it('failed ohne den Grund; er bleibt im Stand lesbar', async () => {
+    const { item, sessionId, runId, sequence, sink, emit, reported } = await running()
+    emit({ kind: 'failed', sessionId, runId, sequence: sequence + 1, reason: 'rate-limited', reusable: true })
+
+    expect(finished(sink)).toEqual([
+      { sessionId, kind: 'native', provider: 'fake', environment: root, result: 'failed' }
+    ])
+    expect(item.snapshot.lastRun?.result).toEqual({ kind: 'failed', reason: 'rate-limited' })
+    expect(reported().slice(-2)).toEqual(['run-finished', 'free'])
+  })
+
+  it('ein Fehlschlag, der die Session beendet, meldet run-finished vor session.ended', async () => {
+    const { sessionId, runId, sequence, emit, reported } = await running()
+    emit({ kind: 'failed', sessionId, runId, sequence: sequence + 1, reason: 'rate-limited', reusable: false })
+    expect(reported().slice(-2)).toEqual(['run-finished', 'ended'])
+  })
+
+  it('connection-lost während eines Laufs: unknown, dann session.ended', async () => {
+    const { sessionId, sequence, emit, sink, reported } = await running()
+    emit({ kind: 'connection-lost', sessionId, sequence: sequence + 1 })
+
+    expect(reported().slice(-2)).toEqual(['run-finished', 'ended'])
+    expect(finished(sink)).toMatchObject([{ result: 'unknown' }])
+  })
+
+  it('jeder Lauf meldet genau einmal, auch zwei Läufe nacheinander', async () => {
+    const { item, sessionId, sink } = await opened('complete')
+    await item.start(draftOf(sessionId))
+    await item.start({ ...draftOf(sessionId), commandId: 'two' })
+    expect(finished(sink)).toHaveLength(2)
+  })
 })
