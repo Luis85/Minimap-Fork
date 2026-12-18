@@ -1,0 +1,31 @@
+---
+references:
+  - .scratch/app-rahmen/specs/einstellungen-neu.md
+  - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
+---
+
+# 87: Einstellungen: Inbox als Gruppe mit vier Abschnitten
+
+**What to build:** Die Inbox-Einstellungen ziehen auf die Seite: Gruppe Inbox mit Nachrichten (Dichte, Rückkehr, Desktop-Benachrichtigungen, Hintergrundbetrieb als Zeile), Ausführung (Grenzen als Zahlenfelder, gelten beim Verlassen, „Ohne Grenze“ für freie), Kommunikation, Verbindungen und Diagnose. Der Reiter „Einstellungen“ der Inbox führt zu Inbox › Nachrichten. Aufgeräumt: keine doppelten Abschnitte (Zugriffe nur unter Kommunikation), keine Breitenregler, „Unbekannt“ gedämpft statt bernsteinfarben, „Ordner“ statt „Umgebung“, keine Hinweissätze.
+
+**Type:** task
+
+**Blocked by:** 84
+
+**Status:** ready-for-agent
+
+## Ausgangslage
+
+Plan: Entscheidungen 1, 6, 8, 13, 15. Entwurf: `AbschnittInbox.vue`. Pausieren, Notstopp, Projekt einrichten und Migration verlassen die Einstellungen; ihre neue Stelle baut 88. Die Desktop-Benachrichtigungen bleiben als Ausnahme (PRODUCT.md, Entscheidung 15).
+
+## Abnahmekriterien
+
+- [ ] Gruppe Inbox mit genau vier Unterpunkten in dieser Reihenfolge; jede bisherige Einstellung der Inbox steht in einem davon oder in Allgemein (85) (Unit-Test)
+- [ ] Grenzen: gültige Werte gelten beim Verlassen, ein leeres freies Feld heißt „Ohne Grenze“ und löscht den Schlüssel, ein ungültiger Wert nennt den Bereich und schreibt nicht (Unit-Test)
+- [ ] Hintergrundbetrieb als Zeile „Weiter ausführen, wenn der Ordner geschlossen ist“; nicht verfügbar als Wort, Haken gesperrt (Unit-Test)
+- [ ] Zugriffe stehen nur unter Kommunikation; keine Breitenregler; „Unbekannt“ ohne Bernstein; kein „Umgebung“ in den Texten der Inbox-Einstellungen (Unit-Tests, Katalog)
+- [ ] Der Reiter „Einstellungen“ der Inbox öffnet die Seite bei Inbox › Nachrichten (Unit-Test)
+- [ ] Texte aus dem Katalog de und en
+- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+
+## Comments

@@ -1,0 +1,32 @@
+---
+references:
+  - .scratch/app-rahmen/specs/einstellungen-neu.md
+  - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
+---
+
+# 85: Einstellungen: Allgemein und Dokumente in Zeilen
+
+**What to build:** Die Abschnitte Allgemein und Dokumente in der Zeilenform. Allgemein: Sprache, Fenster schließen, Automatisch speichern, Unterüberschrift „Ribbon“ mit Reihenfolge (nach oben, nach unten) und Sichtbarkeit je Bereich, „Ausgeblendet“ als Wort, und „Austausch und globale Vorlagen“ der Inbox mit „Alle Ordner“. Dokumente: Lesedarstellung mit „Zurücksetzen“ und danach einige Sekunden „Zurückgesetzt · Rückgängig“, Lokale Historie ohne „Übernehmen“ (Zahlen gelten beim Verlassen, wenn gültig), Freigaben externer Bilder natürlich sortiert; Geltung an den Unterüberschriften.
+
+**Type:** task
+
+**Blocked by:** 84
+
+**Status:** ready-for-agent
+
+## Ausgangslage
+
+Plan: Entscheidungen 2, 4, 10, 14, 16. Entwürfe: `AbschnittAllgemein.vue`, `AbschnittDokumente.vue`. Ribbon-Reihenfolge über `placeArea` (`frame/ribbon-order.ts`) und die Sichtbarkeit wie heute; die Zustände „Fenster schließen“ und „Kein Tray“ wie im Entwurf.
+
+## Abnahmekriterien
+
+- [ ] Allgemein zeigt Sprache, Fenster schließen (ohne Tray „Kein Tray“, Option gesperrt), Automatisch speichern; jede Änderung gilt sofort und folgt dem Menü (Unit-Test)
+- [ ] Ribbon: nach oben und nach unten setzen `ribbonOrder` wie Ziehen im Ribbon; der Haken blendet aus, ein ausgeblendeter Bereich sagt „Ausgeblendet“ und hat gesperrte Pfeile (Unit-Test)
+- [ ] „Austausch und globale Vorlagen“ steht in Allgemein mit „Alle Ordner“ und ist aus der Inbox entfernt (Unit-Test)
+- [ ] Dokumente: „Lesedarstellung zurücksetzen“ setzt die Vorgaben, danach „Zurückgesetzt“ und „Rückgängig“ für einige Sekunden; Rückgängig stellt den Stand davor her (Unit-Test)
+- [ ] Lokale Historie ohne „Übernehmen“; ein ungültiger Wert wird nicht geschrieben und nennt den Bereich (Unit-Test)
+- [ ] Bildfreigaben des geöffneten Ordners natürlich sortiert (bilder-2 vor bilder-10); „Dieser Ordner“ an ihrer Unterüberschrift, „Alle Ordner“ an Lesedarstellung und Historie (Unit-Test)
+- [ ] Texte aus dem Katalog de und en
+- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+
+## Comments
