@@ -29,11 +29,12 @@ interface McpToolDescriptor {
   readonly inputSchema: Readonly<Record<string, unknown>>
 }
 
-/** Ein verbundener Client: seine MCP-Sitzung und sein Name aus `clientInfo`, sobald er sich vorgestellt hat. */
+/** Ein verbundener Client: seine MCP-Sitzung, Name und Version aus `clientInfo`, sobald er sich vorgestellt hat. */
 export interface McpClient {
   readonly session: string
   readonly server: McpServerName
   readonly name: string | undefined
+  readonly version: string | undefined
 }
 
 /** Ein Werkzeugaufruf über den Endpunkt; `folder` aus der Kopfzeile `X-Minimap-Folder` (Q18), roh. */

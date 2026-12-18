@@ -1,6 +1,6 @@
 /**
  * Der MCP-Endpunkt im Zusammenbau (mcp-server/03): Port und Token-Datei aus den Teilen der App, Port und „Mit der
- * App starten“ aus den Einstellungen, jeder Wechsel des Zustands an alle Fenster. Er endet als Schritt beim Beenden
+ * App starten“ aus den Einstellungen, jeder Wechsel des Zustands und, gebündelt, der Überwachung an alle Fenster. Er endet als Schritt beim Beenden
  * und beim Abbau (ADR 0024: kein Dienst über das Beenden hinaus). Den Token liest er gleich beim Zusammenbau, damit
  * das erste Terminal die Variablen schon bekommt.
  *
@@ -44,12 +44,14 @@ export function createAppMcpEndpoint({ host, log, settings, broadcast, own }: Mc
     autoStart: () => settings().get('mcpEndpointAutoStart')
   })
   const unfollow = endpoint.onChange((state) => broadcast(contract.stateChanged, state))
+  const unwatch = endpoint.onMonitorChange(() => broadcast(contract.monitorChanged, endpoint.monitor()))
   own({
     name: 'mcp-endpoint.stop',
     // Nur ein gebundener Endpunkt hält das Beenden an; sonst endet die App sofort (`quit-flow.ts`).
     shutdown: () => (bound(endpoint.state()) ? endpoint.shutdown() : undefined),
     dispose: () => {
       unfollow()
+      unwatch()
       void endpoint.shutdown()
     }
   })

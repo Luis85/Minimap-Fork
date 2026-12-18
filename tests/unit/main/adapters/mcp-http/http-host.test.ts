@@ -178,9 +178,11 @@ describe('Eingehängter Server über Streamable HTTP', () => {
     expect(calls[0]).toMatchObject({
       tool: 'echo',
       folder: '/work/projekt',
-      client: { server: 'inbox', name: 'test-client' }
+      client: { server: 'inbox', name: 'test-client', version: '1.0.0' }
     })
-    expect(sessions.opened).toEqual([expect.objectContaining({ server: 'inbox', name: 'test-client' })])
+    expect(sessions.opened).toEqual([
+      expect.objectContaining({ server: 'inbox', name: 'test-client', version: '1.0.0' })
+    ])
     await client.close()
   })
 
@@ -191,6 +193,17 @@ describe('Eingehängter Server über Streamable HTTP', () => {
     expect(sessions.closed).toHaveLength(1)
     await expect(client.listTools()).rejects.toThrow()
     await client.close()
+  })
+
+  it('nach dem Trennen verbindet sich ein Client neu', async () => {
+    const { listening, sessions } = await listen()
+    const first = await connect(listening.port)
+    await listening.disconnect()
+    await first.close()
+    const again = await connect(listening.port, 'wieder')
+    expect((await again.listTools()).tools.map((tool) => tool.name)).toEqual(['echo'])
+    expect(sessions.opened.map((client) => client.name)).toEqual(['test-client', 'wieder'])
+    await again.close()
   })
 
   it('trennt nur die Sitzungen eines Servers', async () => {

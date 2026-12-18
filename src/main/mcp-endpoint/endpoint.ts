@@ -1,7 +1,8 @@
 /**
  * Der MCP-Endpunkt im Kern (mcp-server/03, Spec Q3, Q9, Q10, Q20, ADR 0024): ab Werk aus, Start und Stopp von Hand
  * oder mit der App, endet immer mit ihr. Hält den Zustand als geschlossene Menge, den Token des Rechners und die
- * Server hinter den Pfaden (`mount`, die Naht der Tickets 04 und 05). Was eine Anfrage darf, prüft `guard.ts`.
+ * Server hinter den Pfaden (`mount`, die Naht der Tickets 04 und 05). Was eine Anfrage darf, prüft `guard.ts`; wer
+ * verbunden ist und was aufgerufen wurde, hält `monitor.ts` (Ticket 06).
  *
  * Starten und Stoppen laufen nacheinander: Ein Stopp während des Startens wartet den Start ab, zwei Starts binden
  * einmal. Ein belegter Port ist `port-in-use`, ohne zweiten Versuch und ohne anderen Port (Q10).
@@ -14,10 +15,12 @@ import {
   type McpEndpointState,
   type McpServerName
 } from '../../shared/mcp/endpoint'
+import type { McpMonitorSnapshot } from '../../shared/mcp/monitor'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { McpHttpHost, McpListening, McpTokenFile, McpToolServer } from '../ports/mcp-endpoint'
 import { admitRequest } from './guard'
+import { createMcpMonitor } from './monitor'
 
 /** `mm_` und 32 Zufallsbytes in base64url (Q9); auf dem Bildschirm gekürzt (Q24). */
 const tokenSchema = v.pipe(v.string(), v.trim(), v.regex(/^mm_[A-Za-z0-9_-]{43}$/))
@@ -57,6 +60,12 @@ export interface McpEndpoint {
   environment(): Record<string, string>
   /** Hängt einen Server an seinen Pfad (Tickets 04, 05); das Aushängen trennt seine Clients. */
   mount(name: McpServerName, server: McpToolServer): Disposable
+  /** „Verbindungen trennen“ (Q5, Q25): die eines Servers oder alle; der Endpunkt bleibt gebunden. */
+  disconnect(server?: McpServerName): Promise<void>
+  /** Verbundene Clients und die letzten Aufrufe je Server (Ticket 06); das Protokoll überdauert jeden Stopp. */
+  monitor(): McpMonitorSnapshot
+  /** Änderungen an Clients und Aufrufen, gebündelt; gibt das Abmelden zurück. */
+  onMonitorChange(listener: () => void): () => void
   /** Beim Beenden der App. */
   shutdown(): Promise<void>
 }
@@ -71,6 +80,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
   let withApp: Promise<void> = Promise.resolve()
   let hint: McpStartupHint | undefined
   const servers = new Map<McpServerName, McpToolServer>()
+  const monitor = createMcpMonitor()
   const listeners = new Set<(state: McpEndpointState) => void>()
 
   function change(next: McpEndpointState): McpEndpointState {
@@ -107,7 +117,9 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const port = parts.port()
     change({ state: 'starting', port })
     const bound = await http.listen(port, {
-      admit: (request) => admitRequest(request, { port, token, server: (name) => servers.get(name) })
+      admit: (request) => admitRequest(request, { port, token, server: (name) => servers.get(name) }),
+      sessionOpened: monitor.opened,
+      sessionClosed: monitor.closed
     })
     if ('reason' in bound) {
       log.info('mcp-endpoint.bind', { port, reason: bound.reason })
@@ -123,6 +135,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const open = listening
     listening = undefined
     if (open) await open.close()
+    monitor.forget()
     log.info('mcp-endpoint.stopped', {})
     return change({ state: 'stopped' })
   }
@@ -133,8 +146,24 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const written = await tokenFile.write(fresh)
     if ('reason' in written) return written
     token = fresh
-    await listening?.disconnect()
+    await disconnect()
     return { ok: true }
+  }
+
+  async function disconnect(server?: McpServerName): Promise<void> {
+    const open = listening
+    if (!open) return
+    await open.disconnect(server)
+    monitor.forget(server)
+  }
+
+  function snapshot(): McpMonitorSnapshot {
+    const activity = (name: McpServerName) => {
+      const server = servers.get(name)
+      const tools = server ? server.tools().map((tool) => tool.name) : []
+      return { mounted: server !== undefined, tools, ...monitor.activity(name) }
+    }
+    return { clients: monitor.clients(), servers: { extensions: activity('extensions'), inbox: activity('inbox') } }
   }
 
   async function autoStart(): Promise<void> {
@@ -166,15 +195,23 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     environment: () =>
       token === undefined ? {} : { [MCP_TOKEN_VARIABLE]: token, [MCP_PORT_VARIABLE]: String(parts.port()) },
     mount(name, server) {
-      servers.set(name, server)
+      const observed = monitor.observe(name, server)
+      servers.set(name, observed)
+      monitor.touch()
       return {
         dispose() {
-          if (servers.get(name) !== server) return
+          if (servers.get(name) !== observed) return
           servers.delete(name)
-          void listening?.disconnect(name)
+          void disconnect(name)
         }
       }
     },
-    shutdown: async () => void (await serial(unbind))
+    disconnect,
+    monitor: snapshot,
+    onMonitorChange: monitor.onChange,
+    async shutdown() {
+      await serial(unbind)
+      monitor.dispose()
+    }
   }
 }

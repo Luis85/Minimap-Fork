@@ -16,7 +16,7 @@ export const MCP_TOKEN_VARIABLE = 'MINIMAP_MCP_TOKEN'
 export const MCP_PORT_VARIABLE = 'MINIMAP_MCP_PORT'
 
 /** Die Server, die über den Endpunkt nach außen gehen können (Q2), mit ihrem Pfad (Q1). */
-const MCP_SERVER_NAMES = ['extensions', 'inbox'] as const
+export const MCP_SERVER_NAMES = ['extensions', 'inbox'] as const
 export type McpServerName = (typeof MCP_SERVER_NAMES)[number]
 const MCP_SERVER_PATHS: Readonly<Record<McpServerName, string>> = {
   extensions: '/mcp/extensions',

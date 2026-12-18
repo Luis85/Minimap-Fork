@@ -100,7 +100,10 @@ async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListe
 
   async function open(server: McpServerName, handler: McpToolServer): Promise<StreamableHTTPServerTransport> {
     let id: string | undefined
-    const client = (): McpClient => ({ session: id ?? '', server, name: sdk.getClientVersion()?.name })
+    const client = (): McpClient => {
+      const info = sdk.getClientVersion()
+      return { session: id ?? '', server, name: info?.name, version: info?.version }
+    }
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (sessionId) => {

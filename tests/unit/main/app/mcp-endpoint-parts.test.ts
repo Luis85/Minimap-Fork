@@ -46,6 +46,21 @@ describe('MCP-Endpunkt im Zusammenbau', () => {
     expect(broadcast).toHaveBeenLastCalledWith(contract.stateChanged, { state: 'running', port: 47615 })
   })
 
+  it('meldet Änderungen der Überwachung gebündelt allen Fenstern, mit dem Bild', async () => {
+    vi.useFakeTimers()
+    try {
+      const { endpoint, http, broadcast } = setup()
+      await endpoint.start()
+      http.handlers()!.sessionOpened?.({ session: 's', server: 'inbox', name: 'codex', version: '1' })
+      http.handlers()!.sessionClosed?.({ session: 's', server: 'inbox', name: 'codex', version: '1' })
+      await vi.advanceTimersByTimeAsync(1000)
+      const sent = broadcast.mock.calls.filter(([entry]) => entry === contract.monitorChanged)
+      expect(sent).toEqual([[contract.monitorChanged, endpoint.monitor()]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('hält das Beenden nur an, solange er gebunden ist, und gibt dann den Port frei', async () => {
     const { endpoint, http, owned } = setup()
     const [step] = owned

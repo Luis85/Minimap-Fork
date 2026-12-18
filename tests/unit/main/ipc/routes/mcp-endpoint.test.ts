@@ -1,6 +1,6 @@
 /**
  * Die Route des MCP-Endpunkts (mcp-server/03): Zustand lesen, Start und Stopp, „Token erneuern“ und der Hinweis beim
- * Start, auf dem echten Router gegen den Vertrag.
+ * Start, dazu Überwachung und „Verbindungen trennen“ (mcp-server/06), auf dem echten Router gegen den Vertrag.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { mcpEndpoint as contract } from '@src/shared/contract/mcp-endpoint'
@@ -8,7 +8,7 @@ import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import { routeMcpEndpoint } from '@src/main/ipc/routes/mcp-endpoint'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
-import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { emptyToolServer, fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 
 function setup(autoStart = false) {
   const http = fakeMcpHttpHost()
@@ -47,5 +47,25 @@ describe('Route des MCP-Endpunkts', () => {
     await endpoint.startWithApp()
     expect(await route.call(contract.startupHint, undefined, page)).toEqual({ port: 47615 })
     expect(await route.call(contract.startupHint, undefined, fakePage(2))).toBeNull()
+  })
+
+  it('liefert die Überwachung in der Form des Vertrags, auch ohne gebundenen Endpunkt', async () => {
+    const { route, page, endpoint } = setup()
+    endpoint.mount('inbox', emptyToolServer())
+    expect(await route.call(contract.monitor, undefined, page)).toEqual({
+      clients: [],
+      servers: {
+        extensions: { mounted: false, tools: [], callCount: 0, calls: [] },
+        inbox: { mounted: true, tools: [], callCount: 0, calls: [] }
+      }
+    })
+  })
+
+  it('trennt die Verbindungen eines Servers oder alle', async () => {
+    const { route, page, http } = setup()
+    await route.call(contract.start, undefined, page)
+    expect(await route.call(contract.disconnect, { server: 'inbox' }, page)).toEqual({ ok: true })
+    expect(await route.call(contract.disconnect, {}, page)).toEqual({ ok: true })
+    expect(http.disconnects).toEqual(['inbox', 'all'])
   })
 })
