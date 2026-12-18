@@ -61,6 +61,7 @@ import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } fro
 import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentStore } from './work-context-assignments'
 import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 import { sessionMethods, type SessionRequest, type WorkContextSessionStore } from './work-context-sessions'
+import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
 import { eventMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
@@ -122,6 +123,7 @@ export interface WorkContextStore
     WorkContextAssignmentStore,
     WorkContextSuggestionStore,
     WorkContextSessionStore,
+    WorkContextSourceStore,
     WorkContextEventStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
@@ -166,6 +168,7 @@ export type WorkContextRequest =
   | AssignmentRequest
   | SuggestionRequest
   | SessionRequest
+  | SourceRequest
   | EventRequest
   | { op: 'close' }
 
@@ -326,6 +329,7 @@ export function workContextClient(
     ...assignmentMethods(inContext, call, now),
     ...suggestionMethods(inContext, now),
     ...sessionMethods(inContext, call, now),
+    ...sourceMethods(call, now),
     ...eventMethods(inContext, call, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),

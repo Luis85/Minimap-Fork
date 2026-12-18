@@ -43,6 +43,7 @@ import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflows } from './workflows'
 import { workContexts } from './work-contexts'
+import { workContextSources } from './work-context-sources'
 import { workContextEvents } from './work-context-events'
 
 export const contract = {
@@ -86,6 +87,7 @@ export const contract = {
   autopilot,
   recent,
   workContexts,
+  workContextSources,
   workContextEvents,
   monitor
 }

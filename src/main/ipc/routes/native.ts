@@ -18,7 +18,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import { withoutContext, type ContextGate } from '../../work-contexts/sessions'
+import { chainGates, withoutContext, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -48,8 +48,10 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  gate?: ContextGate
+  // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
+  ...gates: ContextGate[]
 ) {
+  const gate = gates.length > 0 ? chainGates(gates) : undefined
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)

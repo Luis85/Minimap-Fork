@@ -38,6 +38,16 @@ import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
 import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
+import {
+  chooseSource,
+  linkSource,
+  prepareSource,
+  revokeSource,
+  sourcePreview,
+  sources,
+  unlinkSource
+} from './work-context-sources'
+import { reserveSources, settleSources } from './work-context-source-uses'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 
 const text = v.string()
@@ -116,6 +126,15 @@ const handlers: Handlers = {
   'detach-session': detachSession,
   'reserve-context': reserveContext,
   'settle-context': settleContext,
+  sources,
+  'source-preview': sourcePreview,
+  'link-source': linkSource,
+  'choose-source': chooseSource,
+  'unlink-source': unlinkSource,
+  'revoke-source': revokeSource,
+  'prepare-source': prepareSource,
+  'reserve-sources': reserveSources,
+  'settle-sources': settleSources,
   'note-run': noteRun,
   'record-fact': recordFact,
   facts,

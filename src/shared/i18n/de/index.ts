@@ -25,6 +25,7 @@ import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
+import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
@@ -55,8 +56,10 @@ import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
 import { workContextSessions } from './work-context-sessions'
+import { workContextReviews } from './work-context-reviews'
 import { workContextEvents } from './work-context-events'
 import { workContextVersions } from './work-context-versions'
+import { workContextSources } from './work-context-sources'
 import { systemMonitor } from './system-monitor'
 
 const inboxMessages = {
@@ -86,6 +89,7 @@ export const de = {
   nativeDesk,
   browser,
   nativeHandoff,
+  nativeExcerpts,
   nativeFork,
   nativeExecution,
   nativeInventory,
@@ -131,6 +135,8 @@ export const de = {
   workContextVersions,
   workContextAssignments,
   workContextSessions,
+  workContextReviews,
+  workContextSources,
   workContextEvents,
   systemMonitor
 }

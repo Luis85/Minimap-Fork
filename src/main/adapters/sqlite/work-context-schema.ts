@@ -98,10 +98,20 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE INDEX suggestions_by_context ON suggestions(contextId,state)',
     'CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT'
   ],
+  // Ticket 63: Wissensquellen je Session mit gespeicherter Versionswahl und bestätigter Auswahl, dazu
+  // die tatsächlichen Verwendungen je Auftrag. `owner` ist das Projekt der Session; die Quelle kann
+  // einem anderen gehören. Die Session ist eine Kennung, kein Fremdschlüssel. Steht an Stelle 9,
+  // hinter 58 (7) und 61 (8).
+  [
+    'CREATE TABLE session_sources(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,mode TEXT NOT NULL,fixed INTEGER,prepared TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
+    'CREATE INDEX session_sources_by_owner ON session_sources(owner,session)',
+    'CREATE TABLE source_uses(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,sections TEXT NOT NULL,digest TEXT NOT NULL,grantId TEXT NOT NULL,outcome TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(session,commandId,contextId)) STRICT'
+  ],
   // Ticket 62: technische Fakten außerhalb der Revisionen. `run_targets` hält das Schreibziel einer
   // Session zu Beginn eines Laufs fest (`contextId` NULL: ohne Ziel); `factKey` macht jeden Fakt
   // einmalig. `state`: applied, held, recorded oder discarded; `revision` nennt, wo er in den Inhalt
-  // kam. `closing_answers` merkt sich je Anlass die Antwort auf einen Abschlussvorschlag.
+  // kam. `closing_answers` merkt sich je Anlass die Antwort auf einen Abschlussvorschlag. Steht an
+  // Stelle 10, hinter 63 (9).
   [
     'CREATE TABLE run_targets(session TEXT NOT NULL,runId TEXT NOT NULL,contextId TEXT REFERENCES contexts,at INTEGER NOT NULL,PRIMARY KEY(session,runId)) STRICT',
     'CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT',

@@ -15,6 +15,7 @@ import { useWorkContextSuggestionsStore } from '../../stores/work-context-sugges
 import { claimedTests } from '../../../../shared/work-contexts/suggestions'
 import { ENTRY_LIMITS, type WorkContextEntry } from '../../../../shared/work-contexts/entries'
 import { addTask, parseTask, PRIORITIES, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
+import SessionSourcesButton from './SessionSourcesButton.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -118,6 +119,7 @@ function complete(entry: WorkContextEntry): void {
       <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
       <span v-if="claims">{{ t.workContextSuggestions.claimedTests(claims) }}</span>
     </p>
+    <SessionSourcesButton />
   </section>
 </template>
 
