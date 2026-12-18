@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: „Designsystem geändert“, Übernehmen und Ignorieren
 
 **What to build:** Prototypen zeigen „Designsystem geändert“; „Übernehmen“ und „Auf alle übernehmen“ gehen als Auftrag mit Vorschau an die Sessions, „Ignorieren“ mit Rückgängig, „Wählen …“ wechselt das Designsystem (D11, D12, D17, D18, D27, D28, D30, D33).
@@ -28,3 +32,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 5 (d3c659a28, ea8e4ea6c, 9f0102a15, 623a037b2, f8f3392a8), Prüfung am Ende. Entscheidungen des Schreibers: Ergebnis = Text unter „## Ergebnis“ oder Lauf `done`; Verweiszeile aus einem Worktree als relativer Pfad (S5 verbietet Maschinenpfade); Entfernen der Verknüpfung lässt den Token-Block in der Datei.
