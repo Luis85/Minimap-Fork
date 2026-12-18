@@ -4,7 +4,7 @@
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
-import { diagnosticsArtifact, isRed } from './ci-failures.mjs'
+import { diagnosticsArtifact, isRed, parseJson } from './ci-failures.mjs'
 import { alwaysFails, firstLine, outcomesOf } from './flakes.mjs'
 
 /** Das Label der Issues; `npm run nachtlauf:tickets` liest nur Issues mit ihm. */
@@ -376,19 +376,6 @@ export function runInfoFrom(json, id, requested) {
   if (!parsed.success) return undefined
   const { name, run_attempt: attempt, html_url: url, created_at: created } = parsed.output
   return { id, attempt: requested ?? String(attempt), url, workflow: name, date: created.slice(0, 10) }
-}
-
-/**
- * JSON aus einem Text; unlesbarer Text ergibt `undefined`, keinen Fehler.
- * @param {string} text
- * @returns {unknown}
- */
-export function parseJson(text) {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
 }
 
 /**

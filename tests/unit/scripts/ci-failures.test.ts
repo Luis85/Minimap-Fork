@@ -10,9 +10,11 @@ import {
   failedJobs,
   formatRun,
   ghFailure,
+  headCommit,
   localPath,
   parseTarget,
   reasonText,
+  runView,
   unfinishedCases
 } from '../../../scripts/lib/ci-failures.mjs'
 
@@ -56,6 +58,12 @@ describe('chooseRuns', () => {
     expect(chooseRuns([run(1, 'Prüfungen', 'success'), run(2, 'Pakete', 'skipped')])).toEqual([])
     expect(chooseRuns(undefined)).toEqual([])
   })
+
+  it('übergeht ungültige Einträge statt abzubrechen', () => {
+    expect(chooseRuns([null, 'x', { workflowName: 'ohne ID' }, run(4, 'Prüfungen', 'failure')])).toEqual([
+      run(4, 'Prüfungen', 'failure')
+    ])
+  })
 })
 
 describe('failedJobs', () => {
@@ -68,6 +76,32 @@ describe('failedJobs', () => {
       { name: 'e', conclusion: 'skipped', databaseId: 5 }
     ]
     expect(failedJobs(jobs).map((job) => job.name)).toEqual(['b', 'c', 'd'])
+  })
+
+  it('übergeht Jobs ohne Name oder ID', () => {
+    expect(failedJobs([null, { conclusion: 'failure', databaseId: 1 }, { name: 'x', conclusion: 'failure' }])).toEqual(
+      []
+    )
+  })
+})
+
+describe('Antworten von gh', () => {
+  it('liest den Lauf mit seinen Jobs, sonst undefined', () => {
+    const jobs = [{ name: 'b', conclusion: 'failure', databaseId: 2 }]
+    expect(runView({ databaseId: 42, workflowName: 'Prüfungen', url: 'u', jobs })).toEqual({
+      databaseId: 42,
+      workflowName: 'Prüfungen',
+      url: 'u',
+      jobs
+    })
+    expect(runView({ databaseId: 42 })).toEqual({ databaseId: 42, jobs: [] })
+    expect(runView({ workflowName: 'x' })).toBeUndefined()
+  })
+
+  it('liest den Head-Commit eines Pull Requests, sonst undefined', () => {
+    expect(headCommit({ headRefOid: 'abc123' })).toBe('abc123')
+    expect(headCommit({ headRefOid: 3 })).toBeUndefined()
+    expect(headCommit(undefined)).toBeUndefined()
   })
 })
 

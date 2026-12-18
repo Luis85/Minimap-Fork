@@ -54,7 +54,6 @@ export declare function planIssues(
   open: readonly OpenIssue[],
   run: RunInfo
 ): IssueAction[]
-export declare function parseJson(text: string): unknown
 export declare function runInfoFrom(json: unknown, id: string, requested: string | undefined): RunInfo | undefined
 export declare function jobsFrom(text: string): Job[]
 export declare function openIssuesFrom(text: string): { number: number; body: string }[]

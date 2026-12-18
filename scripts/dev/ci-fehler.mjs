@@ -14,8 +14,11 @@ import {
   failedJobs,
   formatRun,
   ghFailure,
+  headCommit,
+  parseJson,
   parseTarget,
   reasonText,
+  runView,
   unfinishedCases
 } from '../lib/ci-failures.mjs'
 
@@ -24,7 +27,12 @@ const args = process.argv.slice(2)
 const repo = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length)
 const env = repo ? { ...process.env, GH_REPO: repo } : process.env
 
-/** Beendet mit Meldung, ohne Stacktrace. @param {import('../lib/ci-failures.mjs').CiReason} reason @param {string} [detail] */
+/**
+ * Beendet mit Meldung, ohne Stacktrace.
+ * @param {import('../lib/ci-failures.mjs').CiReason} reason
+ * @param {string} [detail]
+ * @returns {never}
+ */
 function refuse(reason, detail) {
   console.error(reasonText(reason))
   if (detail) console.error(detail.trim().split('\n').slice(0, 3).join('\n'))
@@ -50,7 +58,7 @@ function refuseCall(outcome) {
 }
 
 /** @param {string[]} command */
-const ghJson = (command) => JSON.parse(gh(command))
+const ghJson = (command) => parseJson(gh(command))
 
 /**
  * Die Dateien in einem heruntergeladenen Artefakt, deren Name so endet (`result.json`, `verdict.json`).
@@ -64,13 +72,9 @@ function filesIn(dir, suffix) {
     .map((name) => join(dir, name))
 }
 
-/** @param {string} file */
+/** Ein Bericht oder Urteil; unlesbar ergibt `undefined`. @param {string} file */
 function readReport(file) {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return undefined
-  }
+  return existsSync(file) ? parseJson(readFileSync(file, 'utf8')) : undefined
 }
 
 /** @param {string} path */
@@ -107,7 +111,8 @@ function casesOf(runId, artifacts) {
 
 /** @param {import('../lib/ci-failures.mjs').RunEntry} entry */
 function inspect(entry) {
-  const run = ghJson(['run', 'view', String(entry.databaseId), '--json', 'databaseId,workflowName,url,jobs'])
+  const run = runView(ghJson(['run', 'view', String(entry.databaseId), '--json', 'databaseId,workflowName,url,jobs']))
+  if (!run) return refuse('gh-failed', `gh run view ${entry.databaseId}: Antwort ohne Lauf.`)
   const red = failedJobs(run.jobs)
   if (!red.length) return undefined
   const available = gh([
@@ -136,7 +141,8 @@ else {
   /** @type {import('../lib/ci-failures.mjs').RunEntry[]} */
   let runs = [{ databaseId: target.id }]
   if (target.kind === 'pr') {
-    const sha = ghJson(['pr', 'view', String(target.id), '--json', 'headRefOid']).headRefOid
+    const sha = headCommit(ghJson(['pr', 'view', String(target.id), '--json', 'headRefOid']))
+    if (!sha) refuse('gh-failed', `gh pr view ${target.id}: Antwort ohne Head-Commit.`)
     runs = chooseRuns(
       ghJson([
         'run',

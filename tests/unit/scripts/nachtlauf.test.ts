@@ -13,7 +13,6 @@ import {
   issueTitle,
   jobsFrom,
   openIssuesFrom,
-  parseJson,
   runInfoFrom,
   planIssues,
   stageOf,
@@ -21,6 +20,7 @@ import {
   type Finding,
   type RunInfo
 } from '../../../scripts/lib/nachtlauf.mjs'
+import { parseJson } from '../../../scripts/lib/ci-failures.mjs'
 
 const file = 'jobs/16-minimap-einstellen/knopf-schliessen-beendet.e2e.mjs'
 const title = 'Minimap einstellen › Knopf Schließen › beendet die App'

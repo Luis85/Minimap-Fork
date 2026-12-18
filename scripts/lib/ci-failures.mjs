@@ -19,6 +19,19 @@ import { firstLine, specsOf } from './flakes.mjs'
  * @typedef {{ job: JobEntry, artifacts: string[], cases: FailedCase[], unfinished?: UnfinishedCase[] }} JobSection
  */
 
+/**
+ * JSON aus einem Text; unlesbarer Text ergibt `undefined`, keinen Fehler.
+ * @param {string} text
+ * @returns {unknown}
+ */
+export function parseJson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 /** Ab dieser Größe ist eine bloße Zahl die ID eines Laufs, darunter die Nummer eines Pull Requests. */
 const RUN_ID_FROM = 1_000_000
 
@@ -41,19 +54,43 @@ export function parseTarget(text) {
   return { kind: id >= RUN_ID_FROM ? 'run' : 'pr', id }
 }
 
+const RunSchema = v.object({
+  databaseId: v.number(),
+  workflowName: v.exactOptional(v.string()),
+  status: v.exactOptional(v.string()),
+  conclusion: v.exactOptional(v.string()),
+  createdAt: v.exactOptional(v.string()),
+  url: v.exactOptional(v.string())
+})
+const JobSchema = v.object({ name: v.string(), databaseId: v.number(), conclusion: v.exactOptional(v.string()) })
+
+/**
+ * Die gültigen Einträge einer Liste aus fremdem JSON; ist es keine Liste, keine.
+ * @template {v.GenericSchema} S
+ * @param {unknown} list
+ * @param {S} schema
+ * @returns {v.InferOutput<S>[]}
+ */
+function validEntries(list, schema) {
+  if (!Array.isArray(list)) return []
+  return list.flatMap((entry) => {
+    const parsed = v.safeParse(schema, entry)
+    return parsed.success ? [parsed.output] : []
+  })
+}
+
 /**
  * Die Läufe eines Commits, die zählen: je Workflow der letzte, davon die roten und die noch laufenden.
- * @param {unknown} runs
+ * @param {unknown} runs `gh run list --json databaseId,workflowName,status,conclusion,createdAt`
  * @returns {RunEntry[]}
  */
 export function chooseRuns(runs) {
-  if (!Array.isArray(runs)) return []
   /** @type {Map<string, RunEntry>} */
   const latest = new Map()
-  for (const run of runs) {
-    const name = run?.workflowName ?? ''
+  for (const run of validEntries(runs, RunSchema)) {
+    const name = run.workflowName ?? ''
     const known = latest.get(name)
-    if (!known || String(run.createdAt ?? '') > String(known.createdAt ?? '')) latest.set(name, run)
+    if (!known || (run.createdAt ?? '') > (known.createdAt ?? '')) latest.set(name, run)
   }
   return [...latest.values()].filter((run) => run.status !== 'completed' || run.conclusion === 'failure')
 }
@@ -72,7 +109,34 @@ export const isRed = (conclusion) => typeof conclusion === 'string' && RED.has(c
  * @returns {JobEntry[]}
  */
 export function failedJobs(jobs) {
-  return Array.isArray(jobs) ? jobs.filter((job) => isRed(job?.conclusion)) : []
+  return validEntries(jobs, JobSchema).filter((job) => isRed(job.conclusion))
+}
+
+const RunViewSchema = v.object({
+  databaseId: v.number(),
+  workflowName: v.exactOptional(v.string()),
+  url: v.exactOptional(v.string()),
+  jobs: v.fallback(v.array(v.unknown()), [])
+})
+
+/**
+ * Ein Lauf aus `gh run view --json databaseId,workflowName,url,jobs`, die Jobs geprüft; sonst `undefined`.
+ * @param {unknown} json
+ * @returns {(RunEntry & { jobs: JobEntry[] }) | undefined}
+ */
+export function runView(json) {
+  const parsed = v.safeParse(RunViewSchema, json)
+  return parsed.success ? { ...parsed.output, jobs: validEntries(parsed.output.jobs, JobSchema) } : undefined
+}
+
+/**
+ * Der Head-Commit aus `gh pr view --json headRefOid`, sonst `undefined`.
+ * @param {unknown} json
+ * @returns {string | undefined}
+ */
+export function headCommit(json) {
+  const parsed = v.safeParse(v.object({ headRefOid: v.string() }), json)
+  return parsed.success ? parsed.output.headRefOid : undefined
 }
 
 /** @param {string} name */
@@ -143,40 +207,59 @@ export function localPath(ciPath, root) {
   )
 }
 
+const Message = v.object({ message: v.string() })
+const AttachmentSchema = v.object({ name: v.string(), path: v.string() })
+const AnyList = v.fallback(v.array(v.unknown()), [])
+const ResultSchema = v.object({
+  error: v.fallback(v.optional(Message), undefined),
+  errors: AnyList,
+  attachments: AnyList
+})
+const TestSchema = v.object({ status: v.string(), results: AnyList })
+const SpecSchema = v.object({ line: v.fallback(v.optional(v.number()), undefined), tests: AnyList })
+
 /**
- * @param {any[]} results
+ * Die Pfade der Anhänge eines Namens (`error-context`, `trace`) im heruntergeladenen Artefakt, ohne doppelte.
+ * @param {readonly v.InferOutput<typeof ResultSchema>[]} results
  * @param {string} name
  * @param {string} root
  */
 function attachments(results, name, root) {
   const paths = results
-    .flatMap((result) => (Array.isArray(result?.attachments) ? result.attachments : []))
-    .filter((attachment) => attachment?.name === name)
+    .flatMap((result) => validEntries(result.attachments, AttachmentSchema))
+    .filter((attachment) => attachment.name === name)
     .map((attachment) => localPath(attachment.path, root))
     .filter((path) => path !== undefined)
   return [...new Set(paths)]
 }
 
 /**
- * Die gescheiterten Fälle eines Berichts mit Pfaden im heruntergeladenen Artefakt `root`.
+ * Die erste Meldung eines Durchgangs: `error.message`, sonst die erste aus `errors`.
+ * @param {v.InferOutput<typeof ResultSchema>} result
+ */
+const messageOf = (result) => result.error?.message ?? validEntries(result.errors, Message)[0]?.message
+
+/**
+ * Die gescheiterten Fälle eines Berichts mit Pfaden im heruntergeladenen Artefakt `root`. Ungültige Teile des
+ * Berichts fallen weg.
  * @param {unknown} report
  * @param {string} root
  * @returns {FailedCase[]}
  */
 export function failedCases(report, root) {
   return specsOf(report).flatMap(({ file, title, spec: entry }) => {
-    // Ein Spec aus dem Bericht: Jedes Feld kann fehlen, darum `?.` und die Prüfungen auf Liste und Zahl.
-    const spec = /** @type {any} */ (entry)
-    return (Array.isArray(spec?.tests) ? spec.tests : [])
-      .filter((/** @type {any} */ test) => test?.status === 'unexpected' || test?.status === 'flaky')
-      .map((/** @type {any} */ test) => {
-        const results = Array.isArray(test.results) ? test.results : []
-        const failed = results.find((/** @type {any} */ result) => result?.error || result?.errors?.length) ?? {}
+    const spec = v.safeParse(SpecSchema, entry)
+    if (!spec.success) return []
+    return validEntries(spec.output.tests, TestSchema)
+      .filter((test) => test.status === 'unexpected' || test.status === 'flaky')
+      .map((test) => {
+        const results = validEntries(test.results, ResultSchema)
+        const failed = results.find((result) => messageOf(result) !== undefined)
         return {
           file,
-          line: typeof spec.line === 'number' ? spec.line : undefined,
+          line: spec.output.line,
           title,
-          message: firstLine(failed.error?.message ?? failed.errors?.[0]?.message),
+          message: firstLine(failed && messageOf(failed)),
           contexts: attachments(results, 'error-context', root),
           traces: attachments(results, 'trace', root)
         }
@@ -185,8 +268,7 @@ export function failedCases(report, root) {
 }
 
 const UNFINISHED = /** @type {const} */ (['missing', 'notRun', 'skipped'])
-const CaseList = v.fallback(v.array(v.unknown()), [])
-const VerdictSchema = v.object({ missing: CaseList, notRun: CaseList, skipped: CaseList })
+const VerdictSchema = v.object({ missing: AnyList, notRun: AnyList, skipped: AnyList })
 const CasePath = v.object({ path: v.string() })
 
 /**

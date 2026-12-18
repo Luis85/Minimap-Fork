@@ -34,10 +34,13 @@ export interface JobSection {
   cases: FailedCase[]
   unfinished?: UnfinishedCase[]
 }
+export declare function parseJson(text: string): unknown
 export declare function parseTarget(text: string | undefined): Target | { reason: CiReason }
 export declare function chooseRuns(runs: unknown): RunEntry[]
 export declare function isRed(conclusion: unknown): boolean
 export declare function failedJobs(jobs: unknown): JobEntry[]
+export declare function runView(json: unknown): (RunEntry & { jobs: JobEntry[] }) | undefined
+export declare function headCommit(json: unknown): string | undefined
 export declare function diagnosticsArtifact(name: string): string | undefined
 export declare function artifactsFor(
   jobs: readonly JobEntry[],

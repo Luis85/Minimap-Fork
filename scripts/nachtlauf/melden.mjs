@@ -16,10 +16,10 @@ import {
   issueKey,
   jobsFrom,
   openIssuesFrom,
-  parseJson,
   planIssues,
   runInfoFrom
 } from '../lib/nachtlauf.mjs'
+import { parseJson } from '../lib/ci-failures.mjs'
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length)
 const dryRun = process.argv.includes('--dry-run')
