@@ -3,7 +3,6 @@ import type { Worktrees } from '../git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
-import type { EventSink } from '../ports/event-sink'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import { publish } from '../page/publish'
 import type { AppData } from '../ports/app-data'
@@ -39,15 +38,7 @@ interface Parts {
 /** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
 export function createReviewBoard(
   { files, watcher, gitCli }: Pick<AppParts, 'files' | 'watcher' | 'gitCli'>,
-  {
-    appData,
-    scopeOf,
-    log,
-    events
-  }: Pick<Parts, 'appData' | 'log'> & {
-    scopeOf: ScopeOf
-    events?: Pick<EventSink, 'publish'>
-  },
+  { appData, scopeOf, log }: Pick<Parts, 'appData' | 'log'> & { scopeOf: ScopeOf },
   worktreesOf: Worktrees['viewsOf']
 ): Board {
   return createBoard({
@@ -57,7 +48,6 @@ export function createReviewBoard(
     scopeOf,
     log,
     worktreesOf,
-    events,
     assignments: createAssignments(files, appData, gitCli)
   })
 }

@@ -2,9 +2,6 @@
  * Schreibt Tickets des Boards: ändern und anlegen (mit Bildern). Die
  * Warteschlange der Nummern steht in `board.ts`, das Lesen eines Eintrags in `entries.ts`.
  */
-import * as v from 'valibot'
-import { columnOf } from '../../shared/workflow/board'
-import { columnId } from '../../shared/contract/events/ticket'
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
 import { fileProblem, type FileProblem } from '../../shared/file-problem'
 import type { Language } from '../../shared/i18n'
@@ -33,13 +30,6 @@ import { checkRoot } from './read'
 import { queueKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
 import { readBoard, ticketCopy } from './worktree-board'
-
-/** Von welcher in welche Spalte ein Ticket ging; `undefined`, wenn es in seiner blieb. */
-function movedColumns(before: Ticket, after: Ticket, config: WorkflowConfig) {
-  const from = v.safeParse(columnId, columnOf(before, config))
-  const to = v.safeParse(columnId, columnOf(after, config))
-  return from.success && to.success && from.output !== to.output ? { from: from.output, to: to.output } : undefined
-}
 
 /** So oft sucht die App eine freie Nummer, wenn gleichzeitig jemand anlegt. */
 const CREATE_TRIES = 20
@@ -127,8 +117,6 @@ export async function writeTicket(
 ): Promise<TicketWriteResult> {
   const { files, environmentPath, config, language } = write
   let refused: TicketRefusal | undefined
-  /** Das Ticket vor dem Schreiben, aus dem letzten Lauf von `update`: für `ticket.moved`. */
-  let before: Ticket | undefined
   const base = copy ?? environmentPath
   const marked = (ticket: Ticket | undefined): Ticket | undefined =>
     ticket && copy !== undefined ? { ...ticket, worktree: copy } : ticket
@@ -137,7 +125,6 @@ export async function writeTicket(
     path,
     async (text, version) => {
       const ticket = readTicket(path, text, version)
-      before = ticket
       if (!ticket) {
         refused = 'outside'
         return undefined
@@ -156,12 +143,8 @@ export async function writeTicket(
   if (refused) return { kind: 'refused', reason: refused }
   const outcome = writeOutcome(result, path)
   switch (outcome.kind) {
-    case 'saved': {
-      const ticket = readTicket(path, outcome.text, outcome.version)!
-      const moved = before && movedColumns(before, ticket, config)
-      if (moved) write.state.events?.publish('ticket.moved', { environment: environmentPath, ticket: path, ...moved })
-      return { kind: 'saved', ticket: marked(ticket)! }
-    }
+    case 'saved':
+      return { kind: 'saved', ticket: marked(readTicket(path, outcome.text, outcome.version))! }
     case 'changed':
     case 'exists': {
       const current = await readEntry(files, base, path)
@@ -204,12 +187,9 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if (made === 'created') created.push(issues)
   const roots = (state.worktreesOf?.(write.environmentPath) ?? []).map(({ path }) => gitFolder(path))
   const worktrees = [write.environmentPath, ...roots].filter((path) => path !== environmentPath)
-  const result = await state.serially(queueKey(write.environmentPath, issues), () =>
+  return state.serially(queueKey(write.environmentPath, issues), () =>
     writeNewTicket(files, { environmentPath, worktrees, review }, input, issues, created, language)
   )
-  const ticket = result.kind === 'created' ? relativePath(result.path) : undefined
-  if (ticket !== undefined) state.events?.publish('ticket.created', { environment: environmentPath, ticket })
-  return result
 }
 
 /** Legt `issues/assets` an, wenn es fehlt. Warum nicht, wenn es nicht geht oder dort kein Ordner ist. */
