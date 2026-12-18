@@ -75,7 +75,6 @@ export function useSidebarActions() {
   const attention = useInboxAttentionStore()
   const chatOpen = useInboxChatOpenStore()
   const settingsPage = useSettingsPageStore()
-  const worktreeGroup = useWorktreeGroupStore()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
   /** Ein Ticket aus dem Baum im Board, auch aus dem Vollbild. */
@@ -175,7 +174,7 @@ export function useSidebarActions() {
     async showWorktree(path: string): Promise<void> {
       const shown = await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
       drag.closePicker()
-      if (shown) worktreeGroup.focusRow(path)
+      if (shown) useWorktreeGroupStore().focusRow(path)
     },
     /**
      * Eine Datei aus dem Explorer ist in der Vorschau offen. Die Schublade schließt

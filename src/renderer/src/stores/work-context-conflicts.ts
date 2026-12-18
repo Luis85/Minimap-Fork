@@ -12,6 +12,7 @@ import {
   type DecisionChange,
   type Seen
 } from '../work-contexts/conflicts'
+import { combineDrafts, operationOf } from '../work-contexts/store-parts'
 import { useWorkContextsStore } from './work-contexts'
 
 /** Ausgang offen: Die Entscheidung kann geschrieben sein, die Antwort fehlt. Dann mit derselben ID. */
@@ -52,6 +53,7 @@ export const useWorkContextConflictsStore = defineStore('work-context-conflicts'
   /** Vom Bestand als veraltet abgewiesen, noch nicht neu verglichen. */
   const refused = ref<string[]>([])
   const combining = shallowRef<Record<string, string>>({})
+  const { startCombine, setCombine, endCombine } = combineDrafts(combining)
   const rejected = ref<Rejected | null>(null)
   const sources = shallowRef<Record<string, Sources>>({})
   /** Gerade unterwegs: Konflikt-IDs, deren Entscheidung noch keine Antwort hat. */
@@ -91,19 +93,12 @@ export const useWorkContextConflictsStore = defineStore('work-context-conflicts'
     void compare(context)
   }
 
-  function operationFor(key: string) {
-    const known = operations.get(key)
-    if (known) return known
-    const operationId = crypto.randomUUID()
-    operations.set(key, operationId)
-    return operationId
-  }
   /** Schickt eine Entscheidung; bei offenem Ausgang bleibt die Vorgangs-ID für die Wiederholung. */
   async function send(id: string, conflict: string, change: Decision): Promise<Outcome> {
     const key = JSON.stringify([id, change])
     pending.value = [...pending.value, conflict]
     const reply = await api.workContexts
-      .update({ id, operationId: operationFor(key), ...change })
+      .update({ id, operationId: operationOf(operations, key), ...change })
       .catch(() => ({ reason: 'storage' as const }))
     pending.value = pending.value.filter((item) => item !== conflict)
     if ('reason' in reply && UNCERTAIN.includes(reply.reason)) {
@@ -143,18 +138,6 @@ export const useWorkContextConflictsStore = defineStore('work-context-conflicts'
     const reopened = contexts.current?.conflicts.find(({ id }) => id === last.conflict)
     if (outcome === 'done' && contexts.current && reopened) snapshot(contexts.current, reopened)
     return outcome
-  }
-
-  function startCombine(id: string, text: string): void {
-    combining.value = { ...combining.value, [id]: combining.value[id] ?? text }
-  }
-  function setCombine(id: string, text: string): void {
-    combining.value = { ...combining.value, [id]: text }
-  }
-  /** Abbrechen: Der Entwurf entfällt, beide Fassungen bleiben unberührt. */
-  function endCombine(id: string): void {
-    const { [id]: _gone, ...rest } = combining.value
-    combining.value = rest
   }
 
   return {

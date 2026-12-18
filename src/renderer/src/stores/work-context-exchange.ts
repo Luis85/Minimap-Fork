@@ -1,12 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { ExchangeOutcome, ExchangePreview, ExchangeSelection } from '../../../shared/work-contexts/exchange'
-import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import {
+  expirePreview,
+  onContextChanges,
+  showReply,
+  type ContextProblem as Problem
+} from '../work-contexts/store-parts'
 import { useWorkContextExchangeReconcileStore } from './work-context-exchange-reconcile'
 
-type Problem = Exclude<WorkContextAccess<never>, { value: never }>
 /** Ein gescheiterter Aufruf gilt wie ein nicht nutzbarer Bestand. */
 const unusable = { reason: 'storage' } as const
 
@@ -103,9 +107,7 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
       }
       const reply = await api.workContextExchange.write(input).catch(() => unusable)
       if (id.value !== context) return
-      preview.value = null
-      outcome.value = 'value' in reply ? reply.value : null
-      problem.value = 'value' in reply ? null : reply
+      showReply({ preview, outcome, problem }, reply)
       if ('value' in reply && reply.value.kind === 'written') reconcile.exported()
     } finally {
       busy.value = false
@@ -116,17 +118,7 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     preview.value = null
   }
 
-  const drop = (changed: string) => {
-    if (changed !== id.value || !preview.value) return
-    preview.value = null
-    stale.value = true
-  }
-  const follow = followOnce(() => [
-    api.workContexts.onChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onAccessChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onStructureChanged(({ id: changed }) => drop(changed)),
-    api.workContexts.onLifecycleChanged(({ id: changed }) => drop(changed))
-  ])
+  const follow = followOnce(() => onContextChanges(expirePreview({ id, preview, stale })))
 
   return {
     id,
