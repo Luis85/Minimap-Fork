@@ -141,12 +141,12 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
     const plan = applyPlan(session)
     const sent = await run(
       () => api.studioHandoffs.apply({ id: request, prototype: id, session: session.id }),
-      'Übernehmen'
+      'Übernehmen-Auftrag anlegen'
     )
     if (!sent || 'reason' in sent) return 'failed'
     if (plan !== 'resume') return outcomeOf(sent.state)
     await useTerminalsStore().resume(session.id)
-    const delivered = await run(() => api.studioHandoffs.deliver({ id: request }), 'Übernehmen')
+    const delivered = await run(() => api.studioHandoffs.deliver({ id: request }), 'Übernehmen-Auftrag zustellen')
     return delivered && !('reason' in delivered) ? outcomeOf(delivered.state) : 'failed'
   }
 
@@ -196,7 +196,7 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
     if (!before) return
     const { prototype, version, designSystem, previous } = before
     const request = { prototype, version, designSystem, guidanceHash: previous }
-    const written = await write(() => api.studioDesignSystems.restoreHash(request), 'Rückgängig')
+    const written = await write(() => api.studioDesignSystems.restoreHash(request), 'Hash zurücksetzen')
     if (written) ignored.value = undefined
   }
 
@@ -205,7 +205,7 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
     const entry = editable(id)
     if (!entry || (entry.designSystem?.id ?? null) === designSystem) return false
     const request = { prototype: id, version: entry.version, designSystem }
-    const written = await write(() => api.studioDesignSystems.choose(request), 'Designsystem wählen')
+    const written = await write(() => api.studioDesignSystems.choose(request), 'Verknüpfung ändern')
     if (written && 'ok' in written) ignored.value = undefined
     return !!written && 'ok' in written
   }
