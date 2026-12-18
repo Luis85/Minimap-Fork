@@ -57,6 +57,7 @@ import {
   redact,
   releaseDerivation
 } from './work-context-derivations'
+import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -149,7 +150,10 @@ const handlers: Handlers = {
   redact,
   'release-derivation': releaseDerivation,
   'use-derivation': derivationUse,
-  'discard-derivation': discardDerivation
+  'discard-derivation': discardDerivation,
+  'exchange-material': exchangeMaterial,
+  'begin-exchange': beginExchange,
+  'settle-exchange': settleExchange
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

@@ -113,6 +113,12 @@ export const SCHEMA_STEPS: SchemaSteps = [
   [
     'CREATE TABLE derivations(derivationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,text TEXT NOT NULL,origin TEXT,parent TEXT,released TEXT,created INTEGER NOT NULL) STRICT',
     'CREATE INDEX derivations_by_context ON derivations(contextId)'
+  ],
+  // Ticket 67: Austauschfassungen je Stand und Arbeitskopie. `base` ist die letzte bestätigte Fassung,
+  // `pending` ein Versuch vor dem Schreiben, beide als JSON ohne Text. Die Arbeitskopie ist eine Kennung
+  // ohne Fremdschlüssel. Gehört an Stelle 13, als letzter Schritt hinter 62, 65 und 66.
+  [
+    'CREATE TABLE exchanges(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,base TEXT,pending TEXT,updated INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT'
   ]
 ]
 
