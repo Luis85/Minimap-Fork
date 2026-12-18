@@ -27,7 +27,7 @@ interface FakeWorktrees {
 export function sessionsWithFakes(
   environmentPages: () => EnvironmentPage[] = () => [],
   listSessions: () => Promise<LocatedSession[]> = async () => [],
-  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events, ...hidden }: FakeWorktrees = {}
+  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events, ...ownedElsewhere }: FakeWorktrees = {}
 ) {
   const transcripts = fakeTranscriptIndex()
   const archive = fakeDesktopArchive()
@@ -54,7 +54,7 @@ export function sessionsWithFakes(
     worktreeRootsOf: () => roots,
     removedWorktreesOf: () => removed,
     ...(sessionCwdsChanged && { sessionCwdsChanged }),
-    ...hidden,
+    ...ownedElsewhere,
     events,
     log: { error: vi.fn(), info: vi.fn() }
   })
