@@ -17,6 +17,9 @@ import { sectionName as nameOf } from '../../work-contexts/sections'
 import { released } from '../../../../shared/work-contexts/base-context'
 import type { EntryDifference, RestoreSelection } from '../../../../shared/work-contexts/history'
 import type { WorkContextRevision } from '../../../../shared/work-contexts/model'
+import WorkContextComparePair from './WorkContextComparePair.vue'
+import WorkContextCompareSection from './WorkContextCompareSection.vue'
+import WorkContextCompareRestore from './WorkContextCompareRestore.vue'
 
 const props = defineProps<{ id: string; revisions: readonly number[] }>()
 const emit = defineEmits<{ close: [] }>()
@@ -63,10 +66,19 @@ function origin(revision: WorkContextRevision | undefined): string {
   const who = revision.author ?? (revision.origin === 'user' ? words.you : words.origins[revision.origin])
   return [who, formatWhen(revision.created), revision.sourceSession].filter(Boolean).join(' · ')
 }
-function shown(value: string | null): string {
-  if (value === null) return text.value.missing
-  return value === '' ? text.value.empty : value
-}
+/** Die Beschriftungen der beiden gewählten Fassungen. */
+const captions = computed(() => [version(from.value?.revision), version(to.value?.revision)] as const)
+/** Die Abschnitte, die sich einzeln wiederherstellen lassen. */
+const scopes = computed(() => view.value?.sections.map(({ key }) => ({ key, name: sectionName(key) })) ?? [])
+/** Der Name beider Fassungen nebeneinander. */
+const titleSides = computed(() => {
+  const title = view.value?.title
+  if (!title) return []
+  return [
+    { caption: captions.value[0], text: title.from },
+    { caption: captions.value[1], text: title.to }
+  ]
+})
 const status = computed(() => {
   if (!view.value) return text.value.loading
   return view.value.count ? text.value.differences(view.value.count) : text.value.identical
@@ -113,64 +125,27 @@ const restoreEntry = (entry: EntryDifference) => restore({ entries: [entry.id] }
       </div>
       <article v-if="view.title" class="difference">
         <h4>{{ text.name }} <span class="kind">{{ text.kinds.changed }}</span></h4>
-        <div class="pair">
-          <div class="side">
-            <span class="caption">{{ version(from.revision) }}</span>
-            <p class="copy">{{ view.title.from }}</p>
-          </div>
-          <div class="side">
-            <span class="caption">{{ version(to.revision) }}</span>
-            <p class="copy">{{ view.title.to }}</p>
-          </div>
-        </div>
+        <WorkContextComparePair :sides="titleSides" />
       </article>
-      <section v-for="section in view.sections" :key="section.key" class="section">
-        <h4>
-          {{ sectionName(section.key)
-          }}<template v-if="hidden(section.key)"> · {{ t.workContextStructure.rights.roles.private }}</template>
-        </h4>
-        <article
-          v-for="entry in hidden(section.key) ? [] : section.entries"
-          :key="entry.id"
-          class="difference"
-          :data-entry-id="entry.id"
-        >
-          <span class="kind">{{ text.kinds[entry.kind] }}</span>
-          <div class="pair">
-            <div class="side">
-              <span class="caption">{{ version(from.revision) }}</span>
-              <p class="copy" :class="{ none: entry.from === null }">{{ shown(entry.from) }}</p>
-            </div>
-            <div class="side">
-              <span class="caption">{{ version(to.revision) }}</span>
-              <p class="copy" :class="{ none: entry.to === null }">{{ shown(entry.to) }}</p>
-            </div>
-          </div>
-          <button
-            v-if="restorable"
-            type="button"
-            class="button small restore-entry"
-            :disabled="store.restoring"
-            @click="restoreEntry(entry)"
-          >
-            {{ text.restoreEntry }}
-          </button>
-        </article>
-      </section>
-      <div v-if="restorable && view.count" class="restore">
-        <label class="scope">
-          <span class="caption">{{ text.scope }}</span>
-          <select v-model="scope">
-            <option value="">{{ text.whole }}</option>
-            <option v-for="section in view.sections" :key="section.key" :value="section.key">
-              {{ sectionName(section.key) }}
-            </option>
-          </select>
-        </label>
-        <button type="button" class="button primary restore-scope" :disabled="store.restoring" @click="restoreScope">
-          {{ store.restoring ? text.restoring : text.restoreVersion(version(from.revision)) }}
-        </button>
-      </div>
+      <WorkContextCompareSection
+        v-for="section in view.sections"
+        :key="section.key"
+        :name="sectionName(section.key)"
+        :hidden="hidden(section.key)"
+        :entries="section.entries"
+        :captions="captions"
+        :restorable="restorable"
+        :restoring="store.restoring"
+        @restore="restoreEntry"
+      />
+      <WorkContextCompareRestore
+        v-if="restorable && view.count"
+        v-model="scope"
+        :sections="scopes"
+        :version="captions[0]"
+        :restoring="store.restoring"
+        @restore="restoreScope"
+      />
     </div>
   </section>
 </template>
@@ -198,19 +173,12 @@ const restoreEntry = (entry: EntryDifference) => restore({ entries: [entry.id] }
 }
 
 .body,
-.section,
 .difference,
 .side {
   display: grid;
   gap: 6px;
 }
 
-.difference .side {
-  align-content: start;
-  gap: 2px;
-}
-
-.section h4,
 .difference h4 {
   margin: 0;
   font-size: var(--text-s);
@@ -229,35 +197,6 @@ const restoreEntry = (entry: EntryDifference) => restore({ entries: [entry.id] }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.copy {
-  margin: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.copy.none {
-  color: var(--muted);
-}
-
-.restore-entry {
-  justify-self: start;
-}
-
-.restore {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: end;
-}
-
-.scope {
-  display: grid;
-  gap: 4px;
 }
 
 /* Im schmalen Feld stehen die Fassungen untereinander. */

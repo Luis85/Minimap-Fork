@@ -14,10 +14,14 @@ import { useWorkContextStructureStore } from '../../stores/work-context-structur
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { useWorkContextSuggestionsStore } from '../../stores/work-context-suggestions'
 import { claimedTests } from '../../../../shared/work-contexts/suggestions'
-import { ENTRY_LIMITS, type WorkContextEntry } from '../../../../shared/work-contexts/entries'
-import { addTask, parseTask, PRIORITIES, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
+import type { WorkContextEntry } from '../../../../shared/work-contexts/entries'
+import { addTask, parseTask, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
 import { lifecycleBlocks } from '../../../../shared/work-contexts/lifecycle'
 import SessionSourcesButton from './SessionSourcesButton.vue'
+import WorkContextTaskForm from './WorkContextTaskForm.vue'
+import WorkContextTaskList from './WorkContextTaskList.vue'
+import WorkContextBriefFacts from './WorkContextBriefFacts.vue'
+import WorkContextBriefProgress from './WorkContextBriefProgress.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -26,30 +30,27 @@ const contexts = useWorkContextsStore()
 const structure = useWorkContextStructureStore()
 const words = computed(() => t.value.workContextStructure.tasks)
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
-const progress = computed(() => shortProgress(context.value?.entries ?? []))
+const entries = computed(() => context.value?.entries ?? [])
+const progress = computed(() => shortProgress(entries.value))
 const suggestions = useWorkContextSuggestionsStore()
 watch(
   () => props.id,
   (id) => void suggestions.load(id),
   { immediate: true }
 )
-const claims = computed(() =>
-  claimedTests(context.value?.entries ?? [], suggestions.contributions[props.id]?.origins ?? [])
-)
-const total = computed(() => progress.value.done + progress.value.open)
+const origins = computed(() => suggestions.contributions[props.id]?.origins ?? [])
+const claims = computed(() => claimedTests(entries.value, origins.value))
 const state = computed(() => context.value?.state ?? 'active')
 /** Der Nutzer schreibt auch in einen pausierten Stand; abgeschlossen und archiviert sperren alle. */
 const editable = computed(() => !!context.value && !lifecycleBlocks(state.value, 'user'))
 const locked = computed(() => (state.value === 'completed' || state.value === 'archived' ? state.value : undefined))
 const openTasks = computed(() =>
-  (context.value?.entries ?? [])
+  entries.value
     .filter((entry) => entry.section === 'open-tasks' && entry.text.trim())
     .map((entry) => ({ entry, ...parseTask(entry.text) }))
 )
 
 const adding = ref(false)
-const description = ref('')
-const priority = ref('')
 const busy = ref(false)
 const refused = ref<string>()
 watch(editable, (now) => {
@@ -64,17 +65,12 @@ async function change(changes: Parameters<typeof structure.apply>[1]): Promise<b
   return done
 }
 
-async function add(): Promise<void> {
-  const text = description.value.trim()
-  if (!text || busy.value) return
+async function add(text: string, priority: Parameters<typeof addTask>[0]['priority']): Promise<void> {
+  if (busy.value) return
   busy.value = true
-  const chosen = priority.value === '' ? undefined : PRIORITIES[Number(priority.value)]
-  const done = await change([addTask({ text, priority: chosen })])
+  const done = await change([addTask({ text, priority })])
   busy.value = false
-  if (!done) return
-  description.value = ''
-  priority.value = ''
-  adding.value = false
+  if (done) adding.value = false
 }
 function complete(entry: WorkContextEntry): void {
   void change(toggleTask(entry))
@@ -85,59 +81,14 @@ function complete(entry: WorkContextEntry): void {
   <section v-if="context" class="work-context-brief" :aria-label="context.title">
     <h2>{{ context.title }}</h2>
     <small v-if="locked" class="locked" role="status">{{ t.workContextLifecycle.notices[locked] }}</small>
-    <div class="head">
-      <b>{{ words.title }}</b>
-      <small v-if="total" role="status">{{ words.progress(progress.done, total) }}</small>
-    </div>
-    <progress v-if="total" :value="progress.done" :max="total" :aria-label="words.progress(progress.done, total)" />
-    <p v-else class="none" role="status">{{ words.none }}</p>
-    <ul v-if="openTasks.length" class="tasks">
-      <li v-for="task in openTasks" :key="task.entry.id">
-        <label>
-          <input
-            type="checkbox"
-            :aria-label="words.done(task.text)"
-            :disabled="!editable"
-            @change="complete(task.entry)"
-          />
-          <span v-if="task.priority !== undefined" class="priority">{{ words.priorityName(task.priority) }}</span>
-          <span>{{ task.text }}</span>
-        </label>
-      </li>
-    </ul>
-    <form v-if="adding" class="add" @submit.prevent="add" @keydown.esc.stop.prevent="adding = false">
-      <input
-        v-model="description"
-        type="text"
-        :aria-label="words.description"
-        :placeholder="words.description"
-        :maxlength="ENTRY_LIMITS.label"
-      />
-      <label>
-        <span>{{ words.priority }}</span>
-        <select v-model="priority">
-          <option value="">{{ words.noPriority }}</option>
-          <option v-for="value in PRIORITIES" :key="value" :value="String(value)">
-            {{ words.priorityName(value) }}
-          </option>
-        </select>
-      </label>
-      <div class="actions">
-        <button type="submit" class="button primary small" :disabled="!description.trim() || busy">
-          {{ words.add }}
-        </button>
-        <button type="button" class="button quiet small" @click="adding = false">{{ words.cancel }}</button>
-      </div>
-    </form>
+    <WorkContextBriefProgress :done="progress.done" :open="progress.open" />
+    <WorkContextTaskList v-if="openTasks.length" :tasks="openTasks" :editable="editable" @complete="complete" />
+    <WorkContextTaskForm v-if="adding" :busy="busy" @add="add" @cancel="adding = false" />
     <button v-else-if="editable" type="button" class="button small add-task" @click="adding = true">
       {{ words.add }}
     </button>
     <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
-    <p v-if="progress.blockers || progress.tests" class="facts">
-      <span v-if="progress.blockers">{{ words.blockers(progress.blockers) }}</span>
-      <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
-      <span v-if="claims">{{ t.workContextSuggestions.claimedTests(claims) }}</span>
-    </p>
+    <WorkContextBriefFacts :blockers="progress.blockers" :tests="progress.tests" :claims="claims" />
     <SessionSourcesButton />
   </section>
 </template>
@@ -156,66 +107,11 @@ function complete(entry: WorkContextEntry): void {
   font-size: var(--text-l);
 }
 
-.head {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.head small,
 .locked,
-.none,
-.refused,
-.facts {
+.refused {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-progress {
-  width: 100%;
-}
-
-.tasks {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tasks label {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-}
-
-.priority {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--text-s);
-}
-
-.add {
-  display: grid;
-  gap: 6px;
-}
-
-.add label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.actions,
-.facts {
-  display: flex;
-  gap: 6px;
-}
-
-.facts {
-  gap: 12px;
 }
 
 .add-task {
