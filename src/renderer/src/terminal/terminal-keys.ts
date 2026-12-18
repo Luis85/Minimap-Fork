@@ -124,9 +124,13 @@ function ctrlActionOf(event: KeyInput, hasSelection: boolean): TerminalAction {
   if (letter === 'c' && hasSelection) return { kind: 'copy' }
   // Strg+Umschalt+C schickt nie ^C; ohne Markierung bleibt die Zwischenablage, wie sie ist (T14).
   if (letter === 'c' && event.shiftKey) return { kind: 'ignore' }
-  if (event.shiftKey && MENU_LETTERS.has(letter)) return { kind: 'menu' }
-  if (!event.shiftKey && MENU_PUNCTUATION.has(event.key)) return { kind: 'menu' }
+  if (isMenuKey(event, letter)) return { kind: 'menu' }
   return PASS
+}
+
+/** Ein Kürzel des Menüs: Strg+Umschalt+Buchstabe oder Strg+Satzzeichen (Strg+, öffnet die Einstellungen, app-rahmen/84). */
+function isMenuKey(event: KeyInput, letter: string): boolean {
+  return event.shiftKey ? MENU_LETTERS.has(letter) : MENU_PUNCTUATION.has(event.key)
 }
 
 /**

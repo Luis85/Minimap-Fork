@@ -40,15 +40,6 @@ export const outlineEntry = (name) => byRole('button', name, byRole('navigation'
 export const outlineFilter = () => byRole('searchbox', 'Einstellungen filtern', byRole('navigation', 'Einstellungen'))
 
 /**
- * „Einstellungen“ im Ribbon, dann die Einträge der Gliederung der Reihe nach. Die Seite merkt sich den Abschnitt
- * fürs nächste Öffnen; wer einen bestimmten braucht, nennt ihn.
- */
-export async function openSettings(...entries) {
-  await settingsButton().click()
-  for (const entry of entries) await outlineEntry(entry).click()
-}
-
-/**
  * Ein Auswahlfeld, dessen Beschriftung mit `caption` beginnt: Das Feld steht in seinem `label`, darum
  * hängt an seinem Namen der gewählte Eintrag.
  */

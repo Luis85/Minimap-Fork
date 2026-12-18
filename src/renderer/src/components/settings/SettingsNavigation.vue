@@ -18,7 +18,7 @@ import {
   hasChildren,
   sectionTitle,
   SETTINGS_GROUPS,
-  type SettingsGroupId
+  type SectionId
 } from '../../settings/settings-sections'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import { useViewStore } from '../../stores/view'
@@ -39,7 +39,28 @@ const entries = computed(() =>
 const hits = computed(() => matches(entries.value, words.value, page.query))
 const filtering = computed(() => page.query.trim() !== '')
 const currentGroup = computed(() => groupOf(page.section))
-const isOpen = (group: SettingsGroupId): boolean => currentGroup.value === group && hasChildren(group)
+
+/** Je Gruppe, was ihr Eintrag zeigt; die des gezeigten Abschnitts mit ihren Unterpunkten. */
+const outline = computed(() =>
+  navigation.groups.value.map((group) => {
+    const shown = currentGroup.value === group
+    const children = hasChildren(group)
+    const sections: readonly SectionId[] = shown && children ? SETTINGS_GROUPS[group] : []
+    return {
+      group,
+      open: shown && children,
+      current: shown && !children ? ('page' as const) : undefined,
+      expanded: children ? shown : undefined,
+      sections: sections.map((section) => ({
+        section,
+        current: page.section === section ? ('page' as const) : undefined
+      }))
+    }
+  })
+)
+/** Ohne `filterOnly` ist die Gliederung eine benannte Navigation. */
+const rootTag = computed(() => (props.filterOnly ? 'div' : 'nav'))
+const rootLabel = computed(() => (props.filterOnly ? undefined : t.value.sidebar.ribbon.settings))
 
 function pick(hit: SettingEntry): void {
   page.query = ''
@@ -94,11 +115,11 @@ defineExpose({
 
 <template>
   <component
-    :is="filterOnly ? 'div' : 'nav'"
+    :is="rootTag"
     ref="root"
     class="settings-outline"
     :class="{ 'filter-only': filterOnly }"
-    :aria-label="filterOnly ? undefined : t.sidebar.ribbon.settings"
+    :aria-label="rootLabel"
   >
     <input
       ref="field"
@@ -121,26 +142,26 @@ defineExpose({
       <p v-else class="no-hits" role="status">{{ words.noHits }}</p>
     </template>
     <ul v-else-if="!filterOnly">
-      <li v-for="group in navigation.groups.value" :key="group">
+      <li v-for="item in outline" :key="item.group">
         <button
           type="button"
-          :data-group="group"
-          :class="{ open: isOpen(group) }"
-          :aria-current="currentGroup === group && !hasChildren(group) ? 'page' : undefined"
-          :aria-expanded="hasChildren(group) ? currentGroup === group : undefined"
-          @click="page.open(firstSection(group))"
+          :data-group="item.group"
+          :class="{ open: item.open }"
+          :aria-current="item.current"
+          :aria-expanded="item.expanded"
+          @click="page.open(firstSection(item.group))"
         >
-          {{ words.groups[group] }}
+          {{ words.groups[item.group] }}
         </button>
-        <ul v-if="isOpen(group)">
-          <li v-for="section in SETTINGS_GROUPS[group]" :key="section">
+        <ul v-if="item.open">
+          <li v-for="entry in item.sections" :key="entry.section">
             <button
               type="button"
-              :data-section="section"
-              :aria-current="page.section === section ? 'page' : undefined"
-              @click="page.open(section)"
+              :data-section="entry.section"
+              :aria-current="entry.current"
+              @click="page.open(entry.section)"
             >
-              {{ words.sections[section] }}
+              {{ words.sections[entry.section] }}
             </button>
           </li>
         </ul>

@@ -6,7 +6,7 @@
 import type { SettingsPageMessages } from '../../../shared/i18n/de/settings-page'
 
 /** Ein gelesener Wert oder der Grund, warum er nicht gilt. */
-export type SettingNumber = { value: number } | { reason: 'range' }
+type SettingNumber = { value: number } | { reason: 'range' }
 
 export function readSettingNumber(text: string, min: number, max: number): SettingNumber {
   const trimmed = text.trim()

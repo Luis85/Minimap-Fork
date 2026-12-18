@@ -10,7 +10,7 @@ import { useDrawerStore } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { usePluginStates } from './use-plugin-states'
 
-export interface SettingsNavigation {
+interface SettingsNavigation {
   /** Die Gliederung steht in der Seitenleiste. */
   outline: ComputedRef<boolean>
   groups: ComputedRef<SettingsGroupId[]>

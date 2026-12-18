@@ -95,6 +95,13 @@ const pageProps = computed(() => {
   return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
+/** Hat die Seite den Fokus schon oder setzt sie ihn selbst? */
+function keepsFocus(root: HTMLElement): boolean {
+  return (
+    root.contains(document.activeElement) || !!(current.value as { ownsFocus?: () => boolean } | null)?.ownsFocus?.()
+  )
+}
+
 /**
  * Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den
  * Fokus. Hat die Seite ihn schon selbst gesetzt oder setzt sie ihn selbst (`ownsFocus`: Einstellungen
@@ -107,9 +114,8 @@ watch(
     await nextTick()
     if (mainView.page !== kind || props.hidden) return
     const root: unknown = current.value?.$el
-    if (root instanceof HTMLElement && root.contains(document.activeElement)) return
-    if ((current.value as { ownsFocus?: () => boolean } | null)?.ownsFocus?.()) return
-    const heading = root instanceof HTMLElement ? root.querySelector<HTMLHeadingElement>('h1') : undefined
+    if (!(root instanceof HTMLElement) || keepsFocus(root)) return
+    const heading = root.querySelector<HTMLHeadingElement>('h1')
     if (heading) {
       heading.tabIndex = -1
       heading.focus({ preventScroll: true })

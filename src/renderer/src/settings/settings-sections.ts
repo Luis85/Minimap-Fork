@@ -21,13 +21,11 @@ export const SETTINGS_GROUPS = {
 export type SettingsGroupId = keyof typeof SETTINGS_GROUPS
 export type SectionId = (typeof SETTINGS_GROUPS)[SettingsGroupId][number]
 
-export const groupIds = Object.keys(SETTINGS_GROUPS) as SettingsGroupId[]
+const groupIds = Object.keys(SETTINGS_GROUPS) as SettingsGroupId[]
 export const sectionIds: readonly SectionId[] = groupIds.flatMap((group) => [...SETTINGS_GROUPS[group]])
 
 /** Gruppen, die eine Kern-Erweiterung mitbringt: Läuft sie nicht, fehlt die Gruppe. */
 const GROUP_PLUGINS: Partial<Record<SettingsGroupId, string>> = { inbox: 'inbox' }
-
-export const isSectionId = (value: string): value is SectionId => (sectionIds as readonly string[]).includes(value)
 
 export function groupOf(section: SectionId): SettingsGroupId {
   return groupIds.find((group) => (SETTINGS_GROUPS[group] as readonly string[]).includes(section)) ?? 'general'
@@ -80,7 +78,7 @@ export const sectionFor = (target: SettingsTarget): SectionId =>
   target in LEGACY_GROUPS ? LEGACY_GROUPS[target as keyof typeof LEGACY_GROUPS] : (target as SectionId)
 
 /** Was über die Seitenleiste entscheidet. */
-export interface OutlineState {
+interface OutlineState {
   /** Schmales Fenster: Die Seitenleiste ist eine Schublade. */
   narrow: boolean
   /** Die Schublade ist offen. */

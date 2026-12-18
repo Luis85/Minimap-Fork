@@ -26,7 +26,7 @@ export function matches(entries: readonly SettingEntry[], words: SettingsPageMes
 }
 
 /** Was eine Taste im Filterfeld tut; `undefined` lässt sie durch. */
-export type FilterKeyAction = 'pick-first' | 'into-hits' | 'clear'
+type FilterKeyAction = 'pick-first' | 'into-hits' | 'clear'
 
 export function filterKey(key: string, query: string, hits: number): FilterKeyAction | undefined {
   if (key === 'Escape') return query ? 'clear' : undefined
