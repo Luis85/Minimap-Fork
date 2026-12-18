@@ -12,7 +12,6 @@ import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import * as v from 'valibot'
 import { eventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import type { AppFiles } from '../host'
 import { createInteractionFrame, type InteractionFrame } from '../interaction-frame'
 import {
@@ -29,15 +28,18 @@ import type { AppData } from '../ports/app-data'
 import type { BrowserHost } from '../ports/browser-host'
 import type { HostPlatform } from '../ports/host-platform'
 import type { InteractionPackages } from '../ports/interaction-packages'
+import type { InteractionStore } from '../ports/interaction-store'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
-import type { StudioToolHost } from '../ports/studio-tool'
+import type { LocalToolHost } from '../ports/studio-tool'
 import type { createLifecycle } from './lifecycle'
 
 /** Was die Hülle für die Interaktionsseiten beisteuert. */
 export interface InteractionAppParts {
+  /** Der Speicher der Interaktionen in den App-Daten (`APP_FILES.interactions`). */
+  interactionStore(appData: AppData): InteractionStore
   /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
-  interactionsTool?(appFiles: AppFiles): StudioToolHost
+  interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt. */
   interactionGuests?(
     log: Pick<Logger, 'error'>,
@@ -93,7 +95,7 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(eventIdSchema, fresh('e'))
       },
-      createInteractionStore(appData, Date.now)
+      parts.interactionStore(appData)
     )
   )
   const platform = pathPlatformFor(parts.platform.id)

@@ -13,7 +13,7 @@
 import { interactionsMcpConfig } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
-import type { StudioPipeListener, StudioToolHost } from '../ports/studio-tool'
+import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
 import type { InteractionGateway } from './gateway'
 
 interface InteractionLaunchParts {
@@ -21,7 +21,7 @@ interface InteractionLaunchParts {
   environmentOf(cwd: string): string | undefined
   /** Ist diese Umgebung aktiviert? */
   enabled(environmentPath: string): boolean
-  host: StudioToolHost
+  host: LocalToolHost
   gateway: InteractionGateway
   /** Wer aufruft; für native Claude-Läufe `claude`. */
   principal: string

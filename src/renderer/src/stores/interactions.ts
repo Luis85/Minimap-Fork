@@ -4,26 +4,12 @@ import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
-import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
+import type { Failure } from '../../../shared/failure'
 import { api } from '../app/api'
-
-/** Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag oder `failed`, wenn die Anfrage selbst scheiterte. */
-type SendProblem = InteractionRefusalReason | 'failed'
-
-/** Das Statuswort einer Frage: die Zustellung einer gesendeten Antwort, sonst (und immer bei Ablauf) der Zustand. */
-export const statusWordOf = (item: FrameItem, words: InteractionMessages): string =>
-  item.sent && item.state !== 'expired' ? words.delivery[item.sent.delivery] : words.state[item.state]
-
-/** Das Wort zu einem gescheiterten Versand; Gründe ohne eigenes Wort heißen nur „Nicht gesendet“. */
-export function problemWordOf(problem: SendProblem, words: InteractionMessages): string {
-  const reasons: Partial<Record<SendProblem, string>> = {
-    expired: words.state.expired,
-    conflict: words.outdated,
-    unauthorized: words.elsewhere
-  }
-  const reason = reasons[problem]
-  return reason ? words.notSentBecause(reason) : words.notSent
-}
+import { followOnce } from '../composables/use-followers'
+import { readableFailure } from '../errors/readable-error'
+import { reportError } from '../errors/report-error'
+import type { SendProblem } from '../interactions/frame-words'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -41,37 +27,34 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const problems = ref<Record<string, SendProblem>>({})
   /** Die ID je Frage, Fassung, Aktion und Text, bis die Aktion angekommen ist. */
   const pendingIds = new Map<string, string>()
-  let users = 0
-  let stop: (() => void) | undefined
 
   /** Wie viele Fragen auf den Nutzer warten oder noch nicht zugestellt sind. */
   const open = computed(() => items.value.filter(shownInFrame).length)
 
-  /** Liest neu; scheitert das, bleibt der letzte Stand stehen. */
+  /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
     try {
       items.value = await api.interactions.items()
-    } catch {
-      // Der nächste `interactions.changed` liest wieder.
+    } catch (error) {
+      reportError('Entscheidungen lesen', error)
     }
   }
 
-  /** Beginnt zu folgen; gibt zurück, was wieder loslässt. */
-  function follow(): () => void {
-    if (users++ === 0) {
-      stop = api.interactions.onChanged(() => void refresh())
-      void refresh()
-    }
-    let released = false
-    return () => {
-      if (released) return
-      released = true
-      if (--users === 0) {
-        stop?.()
-        stop = undefined
-      }
-    }
-  }
+  /** Folgt den Fragen der Umgebung, solange die Umgebung steht (`useEnvironmentFollowers`). */
+  const follow = followOnce(() => {
+    const stop = api.interactions.onChanged(() => void refresh())
+    void refresh()
+    return [stop]
+  })
+
+  /** Öffnet den Gast einer Frage in diesem Fenster; scheitert die Anfrage, kommt der Fehler mit seiner Art. */
+  const openGuest = (
+    interactionId: string
+  ): Promise<{ tabId: string } | { reason: InteractionRefusalReason } | Failure> =>
+    api.interactions.open({ interactionId }).catch((error: unknown) => readableFailure(error))
+
+  /** Der Rahmen schließt: Der Gast endet, die lokale Auswahl bleibt. */
+  const closeGuest = (interactionId: string): void => api.interactions.close({ interactionId })
 
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
   function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
@@ -133,8 +116,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
       pendingIds.delete(key)
       items.value = items.value.map((each) => (each.interactionId === result.interactionId ? result : each))
       return true
-    } catch {
-      problems.value = { ...problems.value, [item.interactionId]: 'failed' }
+    } catch (error) {
+      problems.value = { ...problems.value, [item.interactionId]: readableFailure(error) }
       return false
     } finally {
       sending.value = undefined
@@ -147,5 +130,5 @@ export const useInteractionsStore = defineStore('interactions', () => {
     problems.value = rest
   }
 
-  return { items, open, sending, problems, follow, refresh, act, confirm, forget }
+  return { items, open, sending, problems, follow, refresh, openGuest, closeGuest, act, confirm, forget }
 })

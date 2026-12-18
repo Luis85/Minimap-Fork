@@ -27,6 +27,7 @@ import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
+import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
 import { interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionsToolHost } from '../adapters/interactions-mcp/host'
@@ -78,7 +79,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
-    // Die Interaktionsseiten (agent-driven-interactions/02–04): eigener Gast-Host, eigene Pipe.
+    // Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe.
+    interactionStore: (appData) => createInteractionStore(appData, Date.now),
     interactionGuests: (log, proposals) =>
       electronBrowserHost({
         log,

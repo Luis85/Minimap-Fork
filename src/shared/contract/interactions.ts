@@ -67,8 +67,7 @@ export const interactions = {
   /** Öffnet den Gast der aktiven Fassung in diesem Fenster; ein Gast eines anderen Fensters endet. */
   open: request('interactions.open', {
     in: target,
-    out: v.union([v.object({ tabId: text(64) }), refused]),
-    reads: true
+    out: v.union([v.object({ tabId: text(64) }), refused])
   }),
   /** Die Fläche des Gastes in CSS-Pixeln des Fensters; verborgen mit `shown: false`. */
   reportBounds: message('interactions.report-bounds', {
@@ -79,7 +78,7 @@ export const interactions = {
     reads: true
   }),
   /** Der Rahmen schließt: Der Gast endet, die lokale Auswahl bleibt. */
-  close: message('interactions.close', { in: target, reads: true }),
+  close: message('interactions.close', { in: target }),
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; dieselbe `eventId` sendet einmal. */
   send: request('interactions.send', {
     in: v.object({
@@ -108,9 +107,6 @@ export const interactions = {
     }),
     out: v.union([item, refused])
   }),
-  /**
-   * Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster
-   * liest seine Fragen neu; das Feld bleibt nur, damit ältere Empfänger und Tests weiter passen.
-   */
-  changed: event('interactions.changed', v.object({ environmentPath: v.exactOptional(text(4_096)) }))
+  /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
+  changed: event('interactions.changed', v.object({}))
 }

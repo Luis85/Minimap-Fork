@@ -179,8 +179,41 @@ function readChildren(raw: Record<string, unknown>, path: string, depth: number,
   return v.is(checkedNode, node) ? node : refuse('invalid_input', path)
 }
 
-/** Ein geprüfter Knoten: Form und Kinder sind durch `shapes` und den Gang belegt. */
-const checkedNode = v.custom<AnswerSchema>(isRecord)
+/**
+ * Die Form eines ganzen Knotens mit seinen Kindern als Typ `AnswerSchema`. Grenzen,
+ * Feldnamen und unbekannte Schlüsselwörter prüfen schon `shapes` und der Gang; das
+ * hier bindet das Ergebnis an den Typ, ohne Cast.
+ */
+const checkedNode: v.GenericSchema<AnswerSchema> = v.lazy(() => {
+  const shared = {
+    title: v.exactOptional(v.string()),
+    description: v.exactOptional(v.string()),
+    enum: v.exactOptional(v.array(scalar)),
+    const: v.exactOptional(scalar)
+  }
+  const count = v.exactOptional(v.number())
+  return v.union([
+    v.object({
+      ...shared,
+      type: v.literal('object'),
+      properties: v.exactOptional(v.record(v.string(), checkedNode)),
+      required: v.exactOptional(v.array(v.string())),
+      additionalProperties: v.exactOptional(v.boolean())
+    }),
+    v.object({
+      ...shared,
+      type: v.literal('array'),
+      items: v.exactOptional(checkedNode),
+      minItems: count,
+      maxItems: count,
+      uniqueItems: v.exactOptional(v.boolean())
+    }),
+    v.object({ ...shared, type: v.literal('string'), minLength: count, maxLength: count }),
+    v.object({ ...shared, type: v.picklist(['integer', 'number']), minimum: count, maximum: count }),
+    v.object({ ...shared, type: v.literal('boolean') }),
+    v.object({ ...shared, type: v.exactOptional(v.undefined()) })
+  ])
+})
 
 /** Das Nutzschema aus einer Eingabe; `base` ist der Pfad des Felds (etwa `/schema`). */
 export function readAnswerSchema(raw: unknown, base = '/schema'): Read {

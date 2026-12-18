@@ -2,6 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DecisionsView from '@src/renderer/src/components/interactions/DecisionsView.vue'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -50,7 +51,10 @@ function mountView(items: FrameItem[]) {
   const api = createFakeApi()
   api.answer(interactions.items, () => items)
   api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
-  return mountWithApp(DecisionsView, { api })
+  const mounted = mountWithApp(DecisionsView, { api })
+  // Dem Hauptprozess folgt der Store mit der Umgebung (`useEnvironmentFollowers`).
+  useInteractionsStore().follow()
+  return mounted
 }
 
 describe('Seite „Entscheidungen“', () => {
@@ -83,6 +87,7 @@ describe('Seite „Entscheidungen“', () => {
     api.answer(interactions.items, () => [open])
     api.answer(interactions.open, () => ({ tabId: 'g1' }))
     const { wrapper } = mountWithApp(DecisionsView, { api, props: { hidden: false } })
+    useInteractionsStore().follow()
     await flushPromises()
     await wrapper.setProps({ hidden: true })
     await flushPromises()
