@@ -23,7 +23,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { interactionsToolHost } from '@src/main/adapters/interactions-mcp/host'
 import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
-import { createLifecycle } from '@src/main/app/lifecycle'
+import { Scope } from '@src/main/lifecycle'
 import { createAppFiles } from '@src/main/host/app-files'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createInteractionSettings } from '@src/main/interaction-mcp'
@@ -149,7 +149,7 @@ export async function startApp() {
     packaged: false,
     runtime: 'test'
   })
-  const lifecycle = createLifecycle(log)
+  const lifecycle = new Scope(log)
   // Wie `host-parts.ts`, nur mit Node statt dem Programm der App als Node.
   const { controller, launch } = composeInteractions(
     {

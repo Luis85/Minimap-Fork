@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
-import { createLifecycle } from '@src/main/app/lifecycle'
+import { Scope } from '@src/main/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -13,7 +13,7 @@ describe('interactions.changed', () => {
   it('sammelt Änderungen und sendet sie ohne Pfad, höchstens einmal je Sammelzeit', async () => {
     vi.useFakeTimers()
     const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
-    const lifecycle = createLifecycle(log)
+    const lifecycle = new Scope(log)
     const { appData } = memoryAppData()
     const core = composeInteractions(
       {
@@ -58,6 +58,6 @@ describe('interactions.changed', () => {
     expect(sent).toEqual([])
     await vi.advanceTimersByTimeAsync(CHANGE_BATCH_MS)
     expect(sent).toEqual([{}])
-    await lifecycle.dispose()
+    lifecycle.dispose()
   })
 })
