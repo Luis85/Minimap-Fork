@@ -7,7 +7,7 @@
  * Enter öffnen, ⋯, Rechtsklick und Umschalt+F10 zeigen das Menü.
  */
 import { useMessages } from '../../composables/use-i18n'
-import { useRowMenuEvents } from '../../composables/use-row-menu'
+import { rowMenuEvents } from '../../menus/row-menu-keys'
 import { statusClass } from '../../sessions/status'
 import type { DesignSystemRow } from '../../studio/design-system-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -16,7 +16,7 @@ defineProps<{ row: DesignSystemRow; current: boolean }>()
 const emit = defineEmits<{ open: []; menu: [x: number, y: number, opener: HTMLElement] }>()
 const t = useMessages()
 
-const { menuAt, menuFromButton, keydown } = useRowMenuEvents(emit)
+const { menuAt, menuFromButton, keydown } = rowMenuEvents(emit)
 </script>
 
 <template>

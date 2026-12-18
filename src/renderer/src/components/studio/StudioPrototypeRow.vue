@@ -6,7 +6,7 @@
  * Fassung steht mit „Mit neuerer Version gespeichert“ statt der Quelle.
  */
 import { useMessages } from '../../composables/use-i18n'
-import { useRowMenuEvents } from '../../composables/use-row-menu'
+import { rowMenuEvents } from '../../menus/row-menu-keys'
 import { statusClass } from '../../sessions/status'
 import type { StudioRow } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -15,7 +15,7 @@ defineProps<{ row: StudioRow; current: boolean }>()
 const emit = defineEmits<{ open: []; menu: [x: number, y: number, opener: HTMLElement] }>()
 const t = useMessages()
 
-const { menuAt, menuFromButton, keydown } = useRowMenuEvents(emit)
+const { menuAt, menuFromButton, keydown } = rowMenuEvents(emit)
 </script>
 
 <template>

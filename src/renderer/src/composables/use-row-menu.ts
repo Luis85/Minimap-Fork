@@ -1,51 +1,11 @@
 /**
  * Das Kontextmenü an den Zeilen einer Seitenleiste (Studio: Prototypen und
- * Designsysteme). `useRowMenuEvents` gehört in die Zeile: Klick und Enter
- * öffnen, ⋯, Rechtsklick und Umschalt+F10 melden die Stelle des Menüs.
- * `useAnchoredMenu` gehört in die Liste: welches Menü offen ist, wo, und
- * wohin der Fokus beim Schließen zurückgeht.
+ * Designsysteme). `useAnchoredMenu` gehört in die Liste: welches Menü offen
+ * ist, wo, und wohin der Fokus beim Schließen zurückgeht. Was die Zeile meldet,
+ * entscheidet das reine Modul `src/renderer/src/menus/row-menu-keys.ts`.
  */
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { focusMenuOpener } from './use-menu-focus'
-
-/** Was eine Zeile mit Menü meldet: `open` beim Öffnen, `menu` mit der Stelle des Menüs; `opener` bekommt danach den Fokus zurück. */
-interface RowMenuEmit {
-  (event: 'open'): void
-  (event: 'menu', x: number, y: number, opener: HTMLElement): void
-}
-
-/** Die Ereignisse einer Zeile mit Menü, gemeldet über ihr `emit`. */
-export function useRowMenuEvents(emit: RowMenuEmit): {
-  menuAt: (event: MouseEvent) => void
-  menuFromButton: (event: MouseEvent) => void
-  keydown: (event: KeyboardEvent) => void
-} {
-  const menu = (x: number, y: number, opener: HTMLElement): void => emit('menu', x, y, opener)
-
-  function menuAt(event: MouseEvent): void {
-    menu(event.clientX, event.clientY, event.currentTarget as HTMLElement)
-  }
-
-  function menuFromButton(event: MouseEvent): void {
-    const button = event.currentTarget as HTMLElement
-    const box = button.getBoundingClientRect()
-    menu(box.left, box.bottom + 4, button)
-  }
-
-  function keydown(event: KeyboardEvent): void {
-    const item = event.currentTarget as HTMLElement
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      emit('open')
-    } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
-      event.preventDefault()
-      const box = item.getBoundingClientRect()
-      menu(box.left + 24, box.bottom, item)
-    }
-  }
-
-  return { menuAt, menuFromButton, keydown }
-}
 
 /** Ein offenes Menü: `target` ist die Zeile, `null` das Menü am Plus; `id` erneuert das Menü bei jedem Öffnen. */
 interface AnchoredMenu {
