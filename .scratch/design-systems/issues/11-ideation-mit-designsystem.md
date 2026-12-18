@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Ideation mit Designsystem
 
 **What to build:** Der Ideenschritt bekommt die Auswahl „Designsystem“ (Standard vorbelegt, „Keins“); das gewählte geht gedeckelt in den Prompt, die Fassung ist verknüpft und trägt den Token-Block (D12, D19).
@@ -22,3 +26,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 4 (f35a7afe3, b5c4653bc, f32493748), Prüfung am Ende. Designsysteme mit ungültigen Tokens stehen in der Auswahl, sind aber gesperrt (D20).
