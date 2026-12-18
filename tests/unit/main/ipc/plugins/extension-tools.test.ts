@@ -22,7 +22,6 @@ const manifest = {
   version: '0.1.0',
   minAppVersion: '0.1.0',
   contributes: { commands: {}, pages: {}, paneKinds: {} },
-  provides: [],
   uses: [],
   settings: {},
   events: { gezaehlt: { title: 'counted', payload: { art: { type: 'choice', options: ['ticket'] } } } },

@@ -39,7 +39,7 @@ export const inbox = definePlugin({
   settings: { autopilot: v.optional(v.boolean(), false) },   // gespeichert als 'inbox.autopilot'
   commands: [{ id: 'inbox.open', title: 'inbox.open', keys: 'Mod+Shift+I' }],
   messages: { de: inboxDe, en: inboxEn },        // beide Sprachen Pflicht für Kern (Q19)
-  provides: [], uses: [],                        // Abhängigkeiten (Q22)
+  uses: [],  // genutzte Erweiterungen (Q22); was sie bietet, baut der Haupt-Teil (provides), den Dienst nennt die id
   contributes: { pages: ['inbox'], sidebarTabs: [], paneKinds: [], statusItems: ['inbox.delivery'] }
 })
 
@@ -65,7 +65,7 @@ export const corePlugins = [systemMonitor, inbox, canvas, worktrees /* … */] a
 
 Abweichungen nach [Spike 02](../research/spike-02.md): `routes(router, parts)` liefert je Bereich ein `Disposable` statt `start(api, scope) → { handlers }` (die vorhandenen `route…`-Funktionen bleiben; die Form mit Handler-Objekt kommt mit API v1); Kern-Erweiterungen behalten ihre Bereiche, Kanäle, Befehls-IDs und Einstellungsschlüssel (`ext.<id>.*` und `<id>.<key>` nur für Nutzer-Erweiterungen); Befehlstitel lesen den eigenen Katalog; Seiten tragen `filter`, `hidden` und `component` oder `load`; ein Befehl nennt seinen Platz in Menü und Übersicht mit `before`; neue fallow-Zone `renderer-plugins`. Erste Kern-Erweiterung ist der Systemmonitor (04), die Inbox folgt in 08.
 
-Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin`, die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
+Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin` (ohne `provides`; Q22 meint Dienst im Haupt-Teil und Nutzung in `uses`), die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
 
 ## 3. Was der Host aus der Liste ableitet
 

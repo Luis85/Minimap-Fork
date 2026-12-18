@@ -91,10 +91,12 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `contributes.commands` | nein | je Befehl `{ title }`, ein Schlüssel des Katalogs; die ID wird `<id>.<befehl>` |
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
 | `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
-| `provides`, `uses` | nein | Dienste und genutzte Erweiterungen (Q22); sich selbst nutzen ist ungültig |
+| `uses` | nein | Erweiterungen, deren Dienst diese nutzt (Q22); den Dienst nennt die `id`; sich selbst nutzen ist ungültig |
 | `events` | nein | eigene Ereignisse, je Name `<was-geschah>` (wie ein Befehl) `{ title, payload? }`; `payload` je Feld (`sessionId`-Form, höchstens 20) `{ type: 'id' }` (eine Kennung: eine Zeile ohne Steuerzeichen, bis 4096 Zeichen) oder `{ type: 'choice', options }`. Der volle Name ist `ext.<id>.<was-geschah>` |
 | `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
 | `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
+
+Ein Feld `provides` gibt es nicht (erweiterungen/23): `provides`/`uses` in Q22 meint Dienst und Nutzung, nicht zwei Felder; ein Manifest mit `provides` ist ungültig (`invalid-manifest`, Stelle `provides`).
 
 ## Eigene Ereignisse (erweiterungen/16, Q32)
 
