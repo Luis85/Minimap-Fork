@@ -41,12 +41,14 @@ it('kopiert einen Codeblock der Antwort über seinen eigenen Knopf, ohne den Res
     api: { clipboard: { writeText } }
   })
   await flushPromises()
-  const button = wrapper.get('.chat-code .chat-code-copy button')
+  // Der Rahmen um den Block nimmt den Knopf auf; die Tests ersetzen Teleport durch einen Stub.
+  expect(wrapper.find('.chat-code > pre + .chat-code-copy').exists()).toBe(true)
+  const button = wrapper.get('.answer-host teleport-stub button')
   expect(button.attributes('aria-label')).toBe('Kopieren')
   await button.trigger('click')
   await flushPromises()
   expect(writeText).toHaveBeenCalledWith('npm test\n')
-  expect(button.attributes('aria-label')).toBe('Kopiert')
+  expect(wrapper.get('.answer-host teleport-stub button').attributes('aria-label')).toBe('Kopiert')
   wrapper.unmount()
 })
 

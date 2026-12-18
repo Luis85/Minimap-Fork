@@ -131,4 +131,9 @@ p {
 small {
   margin-top: 2px;
 }
+.button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
 </style>

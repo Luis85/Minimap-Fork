@@ -133,8 +133,7 @@ function created(path: string) {
 article {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 4px;
   min-width: 0;
   overflow-wrap: anywhere;
   max-width: 72ch;
