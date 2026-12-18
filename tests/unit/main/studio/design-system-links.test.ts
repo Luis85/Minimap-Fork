@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createDesignSystemWorktrees,
+  defaultLinkFor,
+  findDesignSystemRecord
+} from '@src/main/studio/design-system-links'
+import type { AbsolutePath } from '@src/shared/brands'
+import { designSystemPrototype } from '@src/shared/studio/design-system-link'
+import { prototypeText, type Prototype } from '@src/shared/studio/prototype-file'
+import { memoryFiles } from '@tests/fakes/memory-files'
+
+const env = '/projekt' as AbsolutePath
+const kunden = 'ds-01m9ka00000000000a'
+const marketing = 'ds-01m9ka00000000000b'
+const prototypes = '.minimap/studio/prototypes'
+const settings = (fields: object) => JSON.stringify({ schema_version: 1, ...fields })
+const system = (id: string) => ({ [`.minimap/studio/design-systems/${id}/DESIGN.md`]: '---\nname: x\n---\n' })
+const at = '2026-12-18T09:00:00Z'
+const file = (prototype: Prototype) => ({ [`${prototypes}/${prototype.id}.json`]: prototypeText(prototype)! })
+const record = (id: string, designSystem: string) =>
+  file(designSystemPrototype({ id, name: id, createdAt: at }, designSystem))
+
+describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
+  const withDefault = memoryFiles({
+    '.minimap/studio/design-systems.json': settings({ default: kunden }),
+    ...system(kunden)
+  })
+
+  it('eine Datei oder ein Prototyp ohne Quelle bekommt den Standard, ohne Hash', async () => {
+    const link = { id: kunden, guidanceHash: null }
+    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'a/clickdummy.html' })).toEqual(link)
+    expect(await defaultLinkFor(withDefault, env, null)).toEqual(link)
+  })
+
+  it('eine Dev-URL bleibt ohne Designsystem, nie still der Standard', async () => {
+    const source = { kind: 'url' as const, origin: 'http://localhost:5173', route: '/' }
+    expect(await defaultLinkFor(withDefault, env, source)).toBeUndefined()
+  })
+
+  it('ohne Standard, ohne Datei oder mit fehlendem Ordner keine Verknüpfung', async () => {
+    const source = { kind: 'file' as const, path: 'a.html' }
+    expect(await defaultLinkFor(memoryFiles({}), env, source)).toBeUndefined()
+    const unset = memoryFiles({ '.minimap/studio/design-systems.json': settings({ default: null }), ...system(kunden) })
+    expect(await defaultLinkFor(unset, env, source)).toBeUndefined()
+    const gone = memoryFiles({
+      '.minimap/studio/design-systems.json': settings({ default: marketing }),
+      ...system(kunden)
+    })
+    expect(await defaultLinkFor(gone, env, source)).toBeUndefined()
+    const broken = memoryFiles({ '.minimap/studio/design-systems.json': '{ kaputt', ...system(kunden) })
+    expect(await defaultLinkFor(broken, env, source)).toBeUndefined()
+  })
+})
+
+describe('Datei und Worktree eines Designsystems (D9, D22, S12)', () => {
+  const files = memoryFiles({
+    ...file({
+      id: 'pr-01m9kf00000000000a',
+      name: 'Liste',
+      createdAt: at,
+      source: null,
+      designSystem: { id: kunden, guidanceHash: null }
+    }),
+    ...record('pr-01m9kf00000000000b', kunden),
+    ...record('pr-01m9kf00000000000c', marketing),
+    [`${prototypes}/pr-01m9kf00000000000d.json`]: '<<<<<<< HEAD\n{}\n>>>>>>> x\n'
+  })
+
+  it('findet die Datei des Designsystems, nicht die eines verknüpften Prototyps', async () => {
+    expect((await findDesignSystemRecord(files, env, kunden))?.id).toBe('pr-01m9kf00000000000b')
+    expect((await findDesignSystemRecord(files, env, marketing))?.id).toBe('pr-01m9kf00000000000c')
+    expect(await findDesignSystemRecord(files, env, 'ds-01m9ka00000000000z')).toBeUndefined()
+    expect(await findDesignSystemRecord(memoryFiles({}), env, kunden)).toBeUndefined()
+  })
+
+  it('der Worktree ist der Arbeitsordner der Session, die der Datei des Designsystems zugeordnet ist', async () => {
+    const fileRoot = vi.fn(async (_environment: AbsolutePath, prototype: string | undefined) =>
+      prototype === 'pr-01m9kf00000000000b'
+        ? { root: '/projekt-wt/kunden', where: 'session' as const }
+        : { root: env, where: 'window' as const }
+    )
+    const worktreeOf = createDesignSystemWorktrees({ files, sources: { fileRoot } })
+    expect(await worktreeOf(env, kunden)).toBe('/projekt-wt/kunden')
+    expect(fileRoot).toHaveBeenCalledWith(env, 'pr-01m9kf00000000000b')
+    // Ohne Session oder ohne Worktree gilt der Ordner des Fensters: kein Worktree.
+    expect(await worktreeOf(env, marketing)).toBeUndefined()
+    // Ohne Datei fragt niemand nach einer Session.
+    fileRoot.mockClear()
+    expect(await worktreeOf(env, 'ds-01m9ka00000000000z')).toBeUndefined()
+    expect(fileRoot).not.toHaveBeenCalled()
+  })
+})

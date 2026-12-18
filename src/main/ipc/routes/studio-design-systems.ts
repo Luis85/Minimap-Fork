@@ -4,7 +4,15 @@
  * (S2). Nach dem Schreiben liest der Wächter des Fensters gleich neu.
  */
 import { studioDesignSystems } from '../../../shared/contract/studio-design-systems'
-import { createDesignSystemsWatch, setDefaultDesignSystem } from '../../studio'
+import {
+  createDesignSystemWorktrees,
+  createDesignSystemsWatch,
+  createStudioAssignments,
+  createStudioSources,
+  setDefaultDesignSystem
+} from '../../studio'
+import type { Sessions } from '../../sessions'
+import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -19,22 +27,26 @@ interface StudioDesignSystemsParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
-  /**
-   * Der Worktree der Session eines Designsystems (D22). Die Zuordnung
-   * Designsystem → Session kommt mit Ticket 04 (Prototyp der Art
-   * `design-system`); bis dahin hat keines eine Session.
-   */
-  worktreeOf?: Parameters<typeof createDesignSystemsWatch>[0]['worktreeOf']
+  /** Die Zuordnung Prototyp → Session (N14): Die Session eines Designsystems ist die seiner Datei (D9). */
+  appData: AppData
+  /** Die Sessions der Umgebung, für den Worktree der Session eines Designsystems (D22, S12). */
+  sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
 }
 
 export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignSystemsParts): Disposable {
   const { files, registry } = parts
+  const assignments = createStudioAssignments(parts.appData)
+  const sources = createStudioSources({
+    files,
+    assignments,
+    sessionsOf: (environment) => parts.sessionsOf(environment)
+  })
   const watch = createDesignSystemsWatch({
     files,
     watcher: parts.watcher,
     scopeOf: parts.scopeOf,
     log: parts.log,
-    worktreeOf: parts.worktreeOf ?? (async () => undefined)
+    worktreeOf: createDesignSystemWorktrees({ files, sources })
   })
   return router.area(studioDesignSystems, {
     show: (_input, sender) => {

@@ -21,7 +21,10 @@ export const DESIGN_SETTINGS_FILE = childEntry(STUDIO_FOLDER, 'design-systems.js
 type SettingsShown = Pick<DesignSystemsSnapshot, 'default' | 'settingsVersion' | 'settingsProblem'>
 
 /** Der Standard und der Stand der Datei; fällt sie aus, gilt keiner als gesetzt. */
-export async function readDesignSettings(files: EnvironmentFiles, environment: AbsolutePath): Promise<SettingsShown> {
+export async function readDesignSettings(
+  files: Pick<EnvironmentFiles, 'readText'>,
+  environment: AbsolutePath
+): Promise<SettingsShown> {
   const read = await files.readText(environment, DESIGN_SETTINGS_FILE, { maxBytes: 64_000 })
   if ('reason' in read) {
     return read.reason === 'missing'

@@ -231,6 +231,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const studioFiles = { files, watcher, appData, registry, log }
+  const studioParts = {
+    ...studioFiles,
+    scopeOf,
+    sessionsOf: (...args: Parameters<typeof list.environmentSessions>) => list.environmentSessions(...args)
+  }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
@@ -425,13 +430,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeBrowser(router, parts.browser, registry),
-      routeStudio(router, {
-        ...studioFiles,
-        scopeOf,
-        sessionsOf: (environment, options) => list.environmentSessions(environment, options)
-      }),
+      routeStudio(router, studioParts),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
-      routeStudioDesignSystems(router, { files, watcher, registry, scopeOf, log }),
+      routeStudioDesignSystems(router, studioParts),
       routeStudioHandoffs(router, {
         ...studioFiles,
         sessions: list,

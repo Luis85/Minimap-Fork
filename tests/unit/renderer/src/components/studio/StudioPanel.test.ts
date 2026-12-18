@@ -40,7 +40,7 @@ const studioSnapshot: StudioSnapshot = {
       version: 'v2',
       id: 'pr-01m9k00000000000ab',
       name: 'Zukunft',
-      schemaVersion: 2,
+      schemaVersion: 3,
       openNotes: 0
     }
   ],

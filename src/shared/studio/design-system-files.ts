@@ -9,10 +9,9 @@
  */
 import * as v from 'valibot'
 import type { Refused } from '../file-problem'
-import { isRecord } from '../util/as-object'
 import { DESIGN_FILE } from './design-system'
 import { isStudioId } from './ids'
-import { hasConflictMarkers, loose, type PatchReason, type StudioFileReason } from './prototype-file'
+import { loose, studioObjectOf, type PatchReason, type StudioFileReason } from './prototype-file'
 
 /** Die Fassung, die diese App schreibt. */
 export const DESIGN_SYSTEMS_SCHEMA_VERSION = 1
@@ -39,18 +38,7 @@ const designSystemId = v.pipe(
   v.check((id) => isStudioId('ds', id))
 )
 
-/** Der Inhalt als Objekt mit Fassung, oder warum nicht. */
-function objectOf(text: string): { raw: Record<string, unknown> } | Refused<StudioFileReason> {
-  if (hasConflictMarkers(text)) return { reason: 'conflicted' }
-  let raw: unknown
-  try {
-    raw = JSON.parse(text.replace(/^\uFEFF/u, ''))
-  } catch {
-    return { reason: 'invalid-format' }
-  }
-  if (!isRecord(raw)) return { reason: 'invalid-format' }
-  return { raw: { schema_version: DESIGN_SYSTEMS_SCHEMA_VERSION, ...raw } }
-}
+const objectOf = (text: string) => studioObjectOf(text, DESIGN_SYSTEMS_SCHEMA_VERSION)
 
 const isNewer = (raw: Record<string, unknown>): boolean =>
   typeof raw['schema_version'] === 'number' && raw['schema_version'] > DESIGN_SYSTEMS_SCHEMA_VERSION

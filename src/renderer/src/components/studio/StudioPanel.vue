@@ -23,7 +23,7 @@ import StudioIdeas from './StudioIdeas.vue'
 import StudioResearch from './StudioResearch.vue'
 import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioStore } from '../../stores/studio'
-import { studioRow } from '../../studio/studio-rows'
+import { prototypeRows } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
@@ -42,7 +42,7 @@ function leaveResearch(): void {
 const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
-const rows = computed(() => studio.prototypes.map((entry) => studioRow(entry, sessions.sessions ?? [])))
+const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?? []))
 const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
 const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
