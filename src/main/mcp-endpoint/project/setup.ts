@@ -67,6 +67,14 @@ function readFile(
   }
 }
 
+/** Was ein Grund des Ports nach `update` heißt. */
+function refusedWrite(reason: FileReason, command: ProjectSetupCommand): ProjectSetupResult {
+  // Ohne Datei gibt es nichts zu entfernen: Wer das bei fehlender Datei bestätigt, sah sie schon fehlen. Einrichten
+  // ohne geschriebene Datei ist dagegen kein Erfolg.
+  if (reason === 'missing' && command.action === 'remove' && command.version === null) return { ok: true }
+  return { reason: reasonOf(reason) }
+}
+
 export function createProjectSetup({
   files,
   context,
@@ -91,14 +99,22 @@ export function createProjectSetup({
     return { file: format.file, state: 'ready', exists: text !== undefined, version: versionOf(text), ...read }
   }
 
+  /** Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an. */
+  async function folderFor(
+    environment: AbsolutePath,
+    format: ProjectFileFormat,
+    command: ProjectSetupCommand
+  ): Promise<ProjectSetupReason | undefined> {
+    if (!format.folder || command.action !== 'set-up' || command.version !== null) return undefined
+    const made = await files.makeFolder(environment, format.folder, { parents: true })
+    return typeof made === 'string' ? undefined : reasonOf(made.reason)
+  }
+
   async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {
     const format = formats.find(({ file }) => file === command.file)
     if (!format) return { reason: 'file-invalid' }
-    // Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an.
-    if (format.folder && command.action === 'set-up' && command.version === null) {
-      const folder = await files.makeFolder(environment, format.folder, { parents: true })
-      if (typeof folder !== 'string') return { reason: reasonOf(folder.reason) }
-    }
+    const folder = await folderFor(environment, format, command)
+    if (folder) return { reason: folder }
     let refused: ProjectSetupReason | undefined
     const refuse = (reason: ProjectSetupReason): undefined => {
       refused = reason
@@ -121,12 +137,7 @@ export function createProjectSetup({
       { create: command.action === 'set-up', maxBytes: MAX_PROJECT_FILE_BYTES }
     )
     if (refused) return { reason: refused }
-    if ('reason' in result) {
-      // Ohne Datei gibt es nichts zu entfernen: Wer das bei fehlender Datei bestätigt, sah sie schon fehlen.
-      if (result.reason === 'missing' && command.action === 'remove' && command.version === null) return { ok: true }
-      return { reason: reasonOf(result.reason) }
-    }
-    return { ok: true }
+    return 'reason' in result ? refusedWrite(result.reason, command) : { ok: true }
   }
 
   return {

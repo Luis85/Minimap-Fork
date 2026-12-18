@@ -57,9 +57,11 @@ function parsedToml(text: string): Record<string, unknown> | undefined {
   }
 }
 
+type OwnTable = { value: unknown; table: TomlTable }
+
 interface CodexDocument {
   /** Je eigenem Server sein Wert und seine Tabelle im Text, wenn er da ist. */
-  own: Map<McpServerName, { value: unknown; table: TomlTable }>
+  own: Map<McpServerName, OwnTable>
 }
 
 const samePath = (path: readonly string[] | undefined, server: McpServerName): boolean =>
@@ -69,24 +71,33 @@ const samePath = (path: readonly string[] | undefined, server: McpServerName): b
 const touches = (table: TomlTable, server: McpServerName): boolean =>
   table.path === undefined || (table.path[0] === SERVERS_KEY && table.path[1] === projectEntryName(server))
 
+/** Der eigene Server im Dokument: seine eine Tabelle, `null` ohne ihn, `undefined`, wenn er keine eigene Tabelle ist. */
+function ownTable(
+  servers: Record<string, unknown> | undefined,
+  tables: readonly TomlTable[],
+  server: McpServerName
+): OwnTable | null | undefined {
+  const found = tables.filter((table) => touches(table, server))
+  const name = projectEntryName(server)
+  if (!servers || !Object.hasOwn(servers, name))
+    return found.some((table) => table.path !== undefined) ? undefined : null
+  const [table] = found
+  return found.length === 1 && table && !table.array && samePath(table.path, server)
+    ? { value: servers[name], table }
+    : undefined
+}
+
 /** Der Text als Dokument; ungültig auch, wenn ein eigener Name nicht genau eine eigene Tabelle ist. */
 function documentOf(text: string): CodexDocument | undefined {
   const parsed = parsedToml(text)
-  if (!parsed) return undefined
-  const servers = parsed[SERVERS_KEY]
-  if (servers !== undefined && !isRecord(servers)) return undefined
+  const servers = parsed?.[SERVERS_KEY]
+  if (!parsed || (servers !== undefined && !isRecord(servers))) return undefined
   const tables = tomlTables(text)
   const own: CodexDocument['own'] = new Map()
   for (const server of PROJECT_SERVERS) {
-    const name = projectEntryName(server)
-    const found = tables.filter((table) => touches(table, server))
-    if (!servers || !Object.hasOwn(servers, name)) {
-      if (found.some((table) => table.path !== undefined)) return undefined
-      continue
-    }
-    const [table] = found
-    if (found.length !== 1 || !table || table.array || !samePath(table.path, server)) return undefined
-    own.set(server, { value: servers[name], table })
+    const found = ownTable(servers, tables, server)
+    if (found === undefined) return undefined
+    if (found) own.set(server, found)
   }
   return { own }
 }
