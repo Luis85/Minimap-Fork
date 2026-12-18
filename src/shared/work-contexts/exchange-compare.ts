@@ -273,15 +273,22 @@ export function importChanges(
   return { changes, ...(title !== undefined && { title }) }
 }
 
+/** Der Abschnitt der Datei, der einen Eintrag führt; `undefined`, wenn die Datei ihn nicht hat. */
+const fileSectionOf = (file: Pick<ReadExchange, 'sections'>, key: string) =>
+  file.sections.find((section) => section.entries.some((entry) => entry.id === key))
+
 /**
  * Die Datei eines bestätigten Exports mit Entscheidungen: Gewählte Dateifassungen und Kombinationen
- * ersetzen die lokale Fassung nur in der Datei. Teile nicht gewählter Abschnitte bleiben außen vor.
- * `undefined`, solange eine Entscheidung fehlt.
+ * ersetzen die lokale Fassung nur in der Datei. Steht ein entschiedener Eintrag in einem nicht gewählten
+ * Abschnitt, bleibt er mit der Überschrift der Datei in ihr, sobald die Wahl nicht die lokale Fassung ist:
+ * Eine gewählte Fassung der Datei verschwindet nie aus ihr. Lokaler Text nicht gewählter Abschnitte geht
+ * nie hinaus. `undefined`, solange eine Entscheidung fehlt.
  */
 export function decideExport(
   doc: ExchangeDocument,
   items: readonly CompareItem[],
-  decisions: readonly ExchangeDecision[]
+  decisions: readonly ExchangeDecision[],
+  file: Pick<ReadExchange, 'sections'>
 ): ExchangeDocument | undefined {
   if (openDecisions(items, decisions, 'export')) return undefined
   let title = doc.title
@@ -294,7 +301,10 @@ export function decideExport(
       continue
     }
     const section = sections.find((one) => one.id === sectionExchangeId(doc.contextId, item.section))
-    if (!section) continue
+    if (!section) {
+      if (text !== null) keepFromFile(sections, file, item.key, text)
+      continue
+    }
     const at = section.entries.findIndex((entry) => entry.id === item.key)
     if (text === null) {
       if (at >= 0) section.entries.splice(at, 1)
@@ -302,4 +312,21 @@ export function decideExport(
     else section.entries.push({ id: item.key, text })
   }
   return { ...doc, title, sections }
+}
+
+/** Ein entschiedener Eintrag eines nicht gewählten Abschnitts bleibt im Abschnitt, der ihn in der Datei führt. */
+function keepFromFile(
+  sections: { id: string; heading: string; entries: { id: string; text: string }[] }[],
+  file: Pick<ReadExchange, 'sections'>,
+  key: string,
+  text: string
+) {
+  const origin = fileSectionOf(file, key)
+  if (!origin) return
+  let section = sections.find((one) => one.id === origin.id)
+  if (!section) {
+    section = { id: origin.id, heading: origin.heading, entries: [] }
+    sections.push(section)
+  }
+  section.entries.push({ id: key, text })
 }

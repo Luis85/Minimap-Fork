@@ -130,6 +130,28 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(file()).toContain('von Hand')
   })
 
+  it('behält die gewählte Dateifassung eines abgewählten Abschnitts in der Datei', async () => {
+    const right = { section: 'decisions', role: 'read' as const, confirm: false, export: true }
+    valueOf(await contexts.setSectionRight(here, id, right))
+    valueOf(await write(await preview()))
+    // Eine Kollegin ändert einen Eintrag im Abschnitt, den der nächste Export abwählt.
+    const edited = file().replace('Nur für Agenten lesbar', 'Von Kollegin geändert')
+    await memory.writeText(here as AbsolutePath, `.minimap/contexts/${id}.md` as EntryPath, edited, 'any')
+    const only = { sections: ['requirements'], derivations: [] }
+    const shown = await preview(only)
+    expect(shown.reconcile).toHaveLength(1)
+    const key = shown.reconcile?.[0]?.key ?? ''
+    const decisions = [{ key, choice: 'file' as const }]
+    const done = await contexts.exportWrite(here, id, checkout, only, shown.expect, { decisions })
+    expect(valueOf(done)).toMatchObject({ kind: 'written' })
+    expect(file()).toContain('Von Kollegin geändert')
+    expect(file()).toContain('Export sicher machen')
+    // Die geschriebene Datei ist die neue Basis: Die nächste Vorschau sieht keine fremde Änderung mehr.
+    const next = await preview(only)
+    expect(next.state).toBe('update')
+    expect(next.reconcile).toBeUndefined()
+  })
+
   it('bricht ab, wenn die Datei nach der Vorschau gelöscht wurde, und legt sie nicht neu an', async () => {
     valueOf(await write(await preview()))
     const shown = await preview()

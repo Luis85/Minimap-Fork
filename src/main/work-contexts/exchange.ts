@@ -248,6 +248,10 @@ export function exchangeMethods(
       const decided = decidedWrite(computed.value, confirm.decisions ?? [])
       if ('stop' in decided) return stopped(decided.stop)
       const { text, base } = decided
+      // Behaltene Abschnitte der Datei gehören mit zur neuen Basis.
+      const kept = preview.choices
+        .map((choice) => choice.section)
+        .filter((key) => decided.sections.includes(sectionExchangeId(id, key)))
       return writeConfirmed(
         store,
         files,
@@ -260,7 +264,7 @@ export function exchangeMethods(
           text,
           file,
           base,
-          included,
+          included: { ...included, sections: kept },
           expect,
           sameTarget: (resolved) => fits(target.key, keyOf(resolved)),
           async sameContent() {

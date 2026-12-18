@@ -150,20 +150,26 @@ interface DecidedInput {
   text: string
   base: BaseState
   doc: ExchangeDocument
+  file: TextVersion | undefined
   items: readonly CompareItem[]
 }
 
-/** Der Text, den der Export schreibt: unverändert, oder nach dem Abgleich mit den Entscheidungen. */
+/**
+ * Der Text, den der Export schreibt: unverändert, oder nach dem Abgleich mit den Entscheidungen.
+ * `sections` nennt die Kennungen der Abschnitte, die danach in der Datei stehen, auch behaltene.
+ */
 export function decidedWrite(
   computed: DecidedInput,
   decisions: readonly ExchangeDecision[]
-): { text: string; base: BaseState } | { stop: ExchangeStop } {
+): { text: string; base: BaseState; sections: string[] } | { stop: ExchangeStop } {
   const { base, preview } = computed
-  if (base.kind !== 'protected') return { text: computed.text, base }
-  if (preview.state !== 'reconcile') return { stop: 'protected' }
-  const decided = decideExport(computed.doc, computed.items, decisions)
+  const sections = computed.doc.sections.map((section) => section.id)
+  if (base.kind !== 'protected') return { text: computed.text, base, sections }
+  const parsed = computed.file && readExchange(computed.file.text)
+  if (preview.state !== 'reconcile' || !parsed || 'problem' in parsed) return { stop: 'protected' }
+  const decided = decideExport(computed.doc, computed.items, decisions, parsed)
   if (!decided) return { stop: 'undecided' }
   // Ein ungewisser früherer Versuch ist mit diesem Abgleich erledigt; er wird verworfen.
   const ready: BaseState = base.cause === 'uncertain' ? { kind: 'ready', settle: 'drop' } : { kind: 'ready' }
-  return { text: writeExchange(decided), base: ready }
+  return { text: writeExchange(decided), base: ready, sections: decided.sections.map((section) => section.id) }
 }
