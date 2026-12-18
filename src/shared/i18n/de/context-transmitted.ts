@@ -6,6 +6,8 @@ export const contextTransmitted = {
   sections: (count: number) => (count === 1 ? '1 Abschnitt' : `${count} Abschnitte`),
   newer: (revision: number) => `Neuere Fassung V${revision}`,
   revoked: 'Freigabe widerrufen',
+  /** Ein übermittelter Abschnitt ist heute privat (S-37). */
+  withdrawn: 'Zugriff widerrufen',
   untitled: 'Arbeitsstand',
   estimated: (tokens: string) => `ca. ${tokens} Tokens · Geschätzt`,
   unknown: 'Umfang unbekannt'

@@ -135,6 +135,22 @@ describe('Übermittelte Fassungen einer Session (Ticket 65)', () => {
     expect(JSON.stringify(result)).not.toContain('geheim')
   })
 
+  it('nennt einen nachgeladenen Abschnitt, der heute privat ist, „Zugriff widerrufen“ (S-37)', () => {
+    const result = transmitted(
+      input({
+        sources: view({
+          sources: [source({ withdrawn: ['ziel'] })],
+          uses: [sourceUse(1, 'sent', 20, ['ziel'])]
+        })
+      })
+    )
+    expect(result.loaded).toMatchObject([{ revision: 1, revoked: false, withdrawn: true }])
+    expect(transmittedLine(result.loaded[0]!, words)).toBe(
+      'V1 · Übermittelt · 1 Abschnitt · Neuere Fassung V2 · Zugriff widerrufen'
+    )
+    expect(JSON.stringify(result)).not.toContain('"ziel"')
+  })
+
   it('nennt entfernte Quellen nach dem Bestand und gelöschte ohne Titel', () => {
     const other = id(3)
     const result = transmitted(

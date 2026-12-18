@@ -25,6 +25,7 @@ import {
 } from '../../../shared/work-contexts/sources'
 import { transaction } from './work-context-schema'
 import { nextGeneration, refuse, revisionOf, rowOf } from './work-context-rows'
+import { released } from '../../../shared/work-contexts/base-context'
 import { accessOf, visibleContent } from './work-context-access'
 import { structureOf } from './work-context-structure'
 import { deletedRefsOf } from './work-context-deleted-refs'
@@ -125,6 +126,22 @@ const listRow = v.object({
   created: number,
   updated: number
 })
+const usedSections = v.object({ sections: text })
+/** Abschnitte, die diese Session übermittelt hat und die heute privat sind; ohne solche nichts. */
+function withdrawnOf(db: DatabaseSync, owner: string, session: string, contextId: string) {
+  const access = accessOf(db, { op: 'access', projectId: contextOf(db, contextId)?.projectId ?? '', id: contextId })
+  if ('reason' in access) return {}
+  const sent = db
+    .prepare("SELECT sections FROM source_uses WHERE owner=? AND session=? AND contextId=? AND outcome<>'pending'")
+    .all(owner, session, contextId)
+    .flatMap((row) => {
+      const parsed = v.safeParse(v.array(v.string()), JSON.parse(rowOf(usedSections, row)?.sections ?? '[]'))
+      return parsed.success ? parsed.output : []
+    })
+  const withdrawn = [...new Set(sent)].filter((section) => !released(access.sections, section))
+  return withdrawn.length ? { withdrawn } : {}
+}
+
 function sourcesOf(db: DatabaseSync, owner: string, session: string): SessionSource[] {
   return db
     .prepare(
@@ -149,6 +166,7 @@ function sourcesOf(db: DatabaseSync, owner: string, session: string): SessionSou
         ...(link.fixed === null ? {} : { fixed: link.fixed }),
         ...(prepared && { prepared }),
         grant: grantState(db, session, link.contextId),
+        ...withdrawnOf(db, owner, session, link.contextId),
         created: link.created,
         updated: link.updated
       })

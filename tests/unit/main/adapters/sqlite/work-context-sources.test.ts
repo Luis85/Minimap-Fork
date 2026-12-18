@@ -186,6 +186,20 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
     await store.close()
   })
 
+  it('nennt einen übermittelten Abschnitt, der heute privat ist, als widerrufen (S-37)', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store, here)
+    const b = await created(store, a, 'B')
+    valueOf(await store.linkSource(a, 's1', b.id))
+    await load(store, a, b.id, ['requirements', 'files'])
+    valueOf(await store.reserveSources(a, agent, 'c1'))
+    valueOf(await store.settleSources(a, 's1', 'c1', 'sent'))
+    expect((await view(store, a)).sources[0]).not.toHaveProperty('withdrawn')
+    valueOf(await store.setSectionRight(a, b.id, { section: 'files', role: 'private', confirm: false, export: false }))
+    expect((await view(store, a)).sources[0]).toMatchObject({ withdrawn: ['files'] })
+    await store.close()
+  })
+
   it('sperrt nach Widerruf die alte Auswahl und verlangt für die feste Fassung eine neue Bestätigung', async () => {
     const store = storeAt(path)
     const a = await projectOf(store, here)

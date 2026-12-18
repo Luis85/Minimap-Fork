@@ -8,6 +8,7 @@ export const contextTransmitted: Messages['contextTransmitted'] = {
   sections: (count: number) => (count === 1 ? '1 section' : `${count} sections`),
   newer: (revision: number) => `Newer version V${revision}`,
   revoked: 'Access revoked',
+  withdrawn: 'Access withdrawn',
   untitled: 'Work context',
   estimated: (tokens: string) => `approx. ${tokens} tokens · Estimated`,
   unknown: 'Size unknown'

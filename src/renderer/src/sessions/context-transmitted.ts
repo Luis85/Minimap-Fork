@@ -31,6 +31,8 @@ interface TransmittedItem {
   /** Die heutige Fassung, wenn sie neuer ist als die zuletzt übermittelte. */
   newer?: number | undefined
   revoked: boolean
+  /** Ein übermittelter Abschnitt ist heute privat; Gesendetes gilt nicht als zurückgeholt (S-37). */
+  withdrawn?: true
   amount: Amount
   at?: number
 }
@@ -77,7 +79,12 @@ interface Use {
 function collapse(
   role: TransmittedItem['role'],
   uses: readonly Use[],
-  facts: (contextId: string) => { title?: string | undefined; current?: number | undefined; revoked: boolean }
+  facts: (contextId: string) => {
+    title?: string | undefined
+    current?: number | undefined
+    revoked: boolean
+    withdrawn?: boolean
+  }
 ): TransmittedItem[] {
   const groups = new Map<string, Use[]>()
   for (const use of uses) {
@@ -89,7 +96,7 @@ function collapse(
     const sent = group.some((use) => use.outcome === 'sent')
     const counted = group.filter((use) => !sent || use.outcome === 'sent')
     const { contextId, revision } = group[0]!
-    const { title, revoked } = facts(contextId)
+    const { title, revoked, withdrawn } = facts(contextId)
     const sections = role === 'loaded' ? new Set(counted.flatMap((use) => use.sections ?? [])).size : undefined
     return {
       key: `${role}:${key}`,
@@ -100,6 +107,7 @@ function collapse(
       revision,
       ...(sections === undefined ? {} : { sections }),
       revoked,
+      ...(withdrawn && !revoked && { withdrawn: true as const }),
       amount: { kind: 'unknown' },
       at: Math.max(...counted.map((use) => use.at))
     }
@@ -135,7 +143,8 @@ export function transmitted(input: TransmittedInput): Transmitted {
     return {
       title: linked?.title ?? candidate?.title,
       current: linked?.current ?? candidate?.revision,
-      revoked: linked?.grant === 'revoked'
+      revoked: linked?.grant === 'revoked',
+      withdrawn: !!linked?.withdrawn?.length
     }
   }
   // Auch entfernte Quellen behalten ihre Verwendungen; unbekannte bleiben ohne Titel.
@@ -185,6 +194,7 @@ export function transmittedLine(item: TransmittedItem, words: Words): string {
   if (item.sections !== undefined) parts.push(words.sections(item.sections))
   if (item.newer !== undefined) parts.push(words.newer(item.newer))
   if (item.revoked) parts.push(words.revoked)
+  else if (item.withdrawn) parts.push(words.withdrawn)
   return parts.join(' · ')
 }
 

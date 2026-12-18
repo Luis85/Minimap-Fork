@@ -25,6 +25,7 @@ export const workContextSources: Messages['workContextSources'] = {
     revoked: 'Access revoked'
   },
   lastUsed: (revision) => `Last used · V${revision}`,
+  withdrawn: 'Access withdrawn',
   newer: 'New version available',
   earlier: 'Earlier knowledge sources',
   earlierUsed: (revision) => `Earlier knowledge source · V${revision} used`,

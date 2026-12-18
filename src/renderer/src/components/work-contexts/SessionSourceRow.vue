@@ -69,6 +69,7 @@ function setVersion(event: Event): void {
         {{ words.revoke }}
       </button>
       <small role="status">{{ statusLine(row.status, words) }}</small>
+      <small v-if="row.source.withdrawn?.length" class="withdrawn" role="status">{{ words.withdrawn }}</small>
     </div>
   </div>
 </template>

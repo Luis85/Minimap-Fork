@@ -62,7 +62,7 @@ const preview: SourcePreview = {
   ]
 }
 
-async function sources() {
+async function sources(listed: SourcesView = view) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const done = () => Promise.resolve({ value: true as const })
@@ -71,7 +71,7 @@ async function sources() {
     attach: true,
     api: {
       workContextSources: {
-        list: () => Promise.resolve({ value: view }),
+        list: () => Promise.resolve({ value: listed }),
         preview: () => Promise.resolve({ value: preview }),
         link: done,
         choose: done,
@@ -118,6 +118,16 @@ describe('Wissensquellen einer Session (Ticket 63)', () => {
       contextId: b,
       choice: { mode: 'fixed', revision: 4 }
     })
+  })
+
+  it('sagt an der Quelle „Zugriff widerrufen“, wenn ein übermittelter Abschnitt heute privat ist (S-37)', async () => {
+    const { wrapper } = await sources({ ...view, sources: [{ ...view.sources[0]!, withdrawn: ['requirements'] }] })
+    await wrapper.get('button.full').trigger('click')
+    await flushPromises()
+    const [linked, free] = wrapper.findAll('.row')
+    expect(linked!.get('.withdrawn').text()).toBe('Zugriff widerrufen')
+    expect(free!.find('.withdrawn').exists()).toBe(false)
+    expect(linked!.text()).not.toContain('Anforderung')
   })
 
   it('lädt nur ausdrücklich gewählte Abschnitte nach und bindet die Bestätigung an die Vorschau', async () => {
