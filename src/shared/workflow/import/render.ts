@@ -1,0 +1,103 @@
+/**
+ * Der Text der Dateien, die ein Import anlegt (Spec anforderungen-importieren,
+ * Entscheidung 8; Format `docs/agents/issue-tracker.md`): `spec.md` je Feature
+ * und ein Ticket je Eintrag. Die Frontmatter trägt nur, was das Board nicht aus
+ * den Trackerzeilen liest; die übrige Frontmatter der Quelle steht als Liste
+ * unter „Herkunft“. Zeilen im Quelltext, die das Board als Angabe des Tickets
+ * lesen würde, werden entschärft, damit sie die Trackerzeilen nicht überstimmen.
+ */
+import { folderSlug, headingText } from '../new-markdown'
+import type { PlannedFeature, PlannedTicket } from './plan-model'
+import type { ImportOriginField } from './source'
+import { IMPORTED_FROM } from './existing'
+
+/** Texte der Dateien in der Sprache der App. */
+export interface ImportFileLabels {
+  /** Die Überschrift der Kriterien, wie das Board sie schreibt (`fileHeadings`). */
+  criteria: string
+  /** Die Überschrift des Abschnitts mit der übrigen Frontmatter. */
+  origin: string
+  /** Der Satz oben im Text eines Tickets der vierten Stufe. */
+  partOf: (number: string) => string
+}
+
+const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
+
+/** Ein Wert der Frontmatter in doppelten Anführungszeichen (JSON ist gültiges YAML). */
+const yaml = (key: string, value: string): string => `${key}: ${JSON.stringify(value)}`
+
+const FENCE = /^[ \t]*(?:```|~~~)/
+const TRACKER_LINE = /^(\s*)(\*\*)?(Status|Type|Blocked by|What to build|Sunset reason):/i
+const CRITERIA_HEADING = /^(#{1,6})[ \t]+(?:Akzeptanzkriterien|Acceptance criteria)[ \t]*:?[ \t]*$/i
+
+/**
+ * Der Text der Quelle: Trackerzeilen entschärft, die Überschrift der
+ * Akzeptanzkriterien in der des Boards, ein offener Code-Block geschlossen
+ * (sonst verbärge er alles danach). In Code-Blöcken bleibt alles, wie es ist.
+ */
+export function importedBody(body: string, criteria: string): string {
+  let fenced = false
+  const lines = body.split('\n').map((line) => {
+    if (FENCE.test(line)) fenced = !fenced
+    else if (!fenced) return line.replace(TRACKER_LINE, '$1\\$2$3:').replace(CRITERIA_HEADING, `$1 ${criteria}`)
+    return line
+  })
+  return [...lines, ...(fenced ? ['```'] : [])].join('\n').trim()
+}
+
+function originSection(origin: readonly ImportOriginField[], heading: string): string[] {
+  if (!origin.length) return []
+  return [`## ${heading}`, '', ...origin.map(({ key, value }) => oneLine(`- ${key}: ${value}`)), '']
+}
+
+const bodySection = (body: string | undefined, criteria: string): string[] => {
+  const text = importedBody(body ?? '', criteria)
+  return text ? [text, ''] : []
+}
+
+/** `spec.md` eines neuen Features. */
+export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFileLabels): string {
+  const title = oneLine(feature.title)
+  return [
+    '---',
+    yaml('title', title),
+    yaml('description', oneLine(feature.description)),
+    ...(feature.epic ? [yaml('epic', feature.epic)] : []),
+    ...(feature.sourcePath ? [yaml(IMPORTED_FROM, feature.sourcePath)] : []),
+    '---',
+    '',
+    `# ${headingText(title)}`,
+    '',
+    ...(feature.sunset ? ['**Status:** sunset', ''] : []),
+    ...bodySection(feature.body, labels.criteria),
+    ...originSection(feature.origin ?? [], labels.origin)
+  ].join('\n')
+}
+
+/** Ein neues Ticket im Format des Trackers. */
+export function importedTicketMarkdown(ticket: PlannedTicket, labels: ImportFileLabels): string {
+  const description = oneLine(ticket.description)
+  return [
+    '---',
+    yaml(IMPORTED_FROM, ticket.sourcePath),
+    ...(ticket.sourceId ? [yaml('source_id', oneLine(ticket.sourceId))] : []),
+    '---',
+    '',
+    `# ${ticket.number}: ${headingText(ticket.title)}`,
+    '',
+    ...(description ? [`**What to build:** ${description}`, ''] : []),
+    `**Type:** ${ticket.ticketType}`,
+    '',
+    `**Status:** ${ticket.status}`,
+    '',
+    ...(ticket.partOf ? [labels.partOf(ticket.partOf), ''] : []),
+    ...bodySection(ticket.body, labels.criteria),
+    ...originSection(ticket.origin, labels.origin),
+    '## Comments',
+    ''
+  ].join('\n')
+}
+
+/** Der Dateiname eines Tickets in `issues/`. */
+export const importedTicketFile = (ticket: Pick<PlannedTicket, 'number' | 'title'>): string =>
+  `${ticket.number}-${folderSlug(ticket.title) || 'ticket'}.md`

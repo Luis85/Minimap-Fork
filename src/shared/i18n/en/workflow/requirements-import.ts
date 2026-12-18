@@ -67,5 +67,9 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     failed: (count: number) => `${files(count)} failed`,
     toBacklog: 'Go to Feature Backlog'
   },
+  file: {
+    origin: 'Origin',
+    partOf: (number: string) => `Part of #${number}`
+  },
   withoutFeature: 'Without feature'
 }

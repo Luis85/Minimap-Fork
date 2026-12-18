@@ -68,6 +68,11 @@ export const requirementsImport = {
     failed: (count: number) => `${files(count)} gescheitert`,
     toBacklog: 'Zum Feature Backlog'
   },
+  /** Texte in den angelegten Dateien (Spec Entscheidungen 5 und 8): Überschrift der übrigen Frontmatter, Verweis auf das oberste Ticket. */
+  file: {
+    origin: 'Herkunft',
+    partOf: (number: string) => `Teil von #${number}`
+  },
   /** Das Feature für Tickets ohne auffindbares Feature (Spec Entscheidung 6). */
   withoutFeature: 'Ohne Feature'
 }

@@ -90,3 +90,20 @@ export function placeTickets(
     })
   }
 }
+
+/**
+ * Die Tickets eines Features neu nummeriert, wenn beim Schreiben eine ihrer
+ * Nummern schon vergeben ist (jemand legte inzwischen an): in derselben
+ * Reihenfolge nach der höchsten vergebenen Nummer, „Teil von“ mit. Sonst bleiben sie.
+ */
+export function renumberTickets(tickets: readonly PlannedTicket[], used: readonly number[]): PlannedTicket[] {
+  const taken = new Set(used)
+  if (!tickets.some(({ number }) => taken.has(Number(number)))) return [...tickets]
+  const after = Math.max(...used)
+  const moved = new Map(tickets.map(({ number }, index) => [number, ticketNumber(after + index + 1)]))
+  return tickets.map((ticket) => ({
+    ...ticket,
+    number: moved.get(ticket.number) ?? ticket.number,
+    ...(ticket.partOf ? { partOf: moved.get(ticket.partOf) ?? ticket.partOf } : {})
+  }))
+}
