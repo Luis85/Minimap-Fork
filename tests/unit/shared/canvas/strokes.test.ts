@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeCanvas } from '@src/shared/canvas/merge'
 import type { CanvasDoc } from '@src/shared/canvas/model'
-import {
-  addStroke,
-  moveStrokes,
-  readStroke,
-  removeStrokes,
-  strokeBounds,
-  strokesOf,
-  type StrokeInput
-} from '@src/shared/canvas/strokes'
+import { addStroke, moveStrokes, removeStrokes, strokesOf, type StrokeInput } from '@src/shared/canvas/strokes'
 
 const pen: StrokeInput = { points: [0, 0, 10, 10], tool: 'pen', color: '#97baff', width: 4, opacity: 100, tip: 'round' }
 const empty: CanvasDoc = { nodes: [], edges: [] }
@@ -76,11 +68,6 @@ describe('Freihandstriche (whiteboard-canvas/03, Entscheidung 41)', () => {
     ])
     expect(moveStrokes(doc, ['zz'], 1, 1)).toBe(doc)
   })
-
-  it('misst das Rechteck samt halber Dicke', () => {
-    const stroke = readStroke({ id: 'a', points: [0, 0, 10, 20], width: 4 })
-    expect(stroke && strokeBounds(stroke)).toEqual({ x: -2, y: -2, width: 14, height: 24 })
-  })
 })
 
 describe('Zusammenführen und Rückgängig mit Strichen', () => {
@@ -115,6 +102,15 @@ describe('Zusammenführen und Rückgängig mit Strichen', () => {
       { id: 'c', points: [2, 2] }
     ])
     expect(strokesOf(mergeCanvas(after, before, now).doc).map((s) => s.id)).toEqual(['a', 'c'])
+  })
+
+  it('behält beim Rückgängig des ersten Strichs einen Strich von außen', () => {
+    const before = empty
+    const after = withStrokes([{ id: 'a', points: [0, 0] }])
+    const now = withStrokes([{ id: 'a', points: [0, 0] }, { id: 'c', points: [2, 2] }, 'roh'])
+    const undone = mergeCanvas(after, before, now).doc
+    expect(strokesOf(undone).map((s) => s.id)).toEqual(['c'])
+    expect(undone.metadata?.['minimap']).toMatchObject({ strokes: [{ id: 'c' }, 'roh'] })
   })
 
   it('stellt entfernte Striche mit ihrem Stil wieder her', () => {

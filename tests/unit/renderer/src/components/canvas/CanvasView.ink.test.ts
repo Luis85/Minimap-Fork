@@ -147,7 +147,7 @@ describe('Zeichnen auf einem Board', () => {
   it('sperrt Zeichnen in einer neueren Erweiterung und zeigt den Grund', async () => {
     const { wrapper, button } = await openBoard(board({ version: 7, strokes: [] }))
     expect(button('Zeichnen').attributes('disabled')).toBeDefined()
-    expect(wrapper.text()).toContain('neuere Minimap-Erweiterung')
+    expect(wrapper.text()).toContain('unbekannte Minimap-Erweiterung')
     press('p')
     await flushPromises()
     expect(wrapper.find('[role="toolbar"][aria-label="Zeichnen"]').exists()).toBe(false)

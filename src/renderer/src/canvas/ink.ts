@@ -34,7 +34,7 @@ export const PEN_PRESETS: Readonly<Record<StrokeTool, PenStyle>> = {
 }
 
 /** Was die Ebene für einen Strich zeichnet: einen Pfad mit Linie oder Fläche oder einen Punkt. */
-export type InkShape =
+type InkShape =
   | { kind: 'line'; d: string; width: number; cap: 'round' | 'butt' }
   | { kind: 'area'; d: string }
   | { kind: 'dot'; cx: number; cy: number; r: number }

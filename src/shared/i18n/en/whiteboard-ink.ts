@@ -21,5 +21,5 @@ export const whiteboardInk: WhiteboardInkMessages = {
   tips: { round: 'Round', flat: 'Flat', taper: 'Tapered', chisel: 'Chisel' },
   reset: 'Reset',
   done: 'Done',
-  newerFormat: 'This board uses a newer Minimap extension. It stays unchanged and can only be viewed here.'
+  newerFormat: 'This board uses a newer or unknown Minimap extension. It stays unchanged and can only be viewed here.'
 }

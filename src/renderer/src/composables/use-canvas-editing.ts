@@ -10,7 +10,7 @@ import {
   type Patch
 } from '../../../shared/canvas/edit'
 import type { CanvasEdge, CanvasNode } from '../../../shared/canvas/model'
-import { STICKY_KIND } from '../../../shared/canvas/minimap-extension'
+import { STICKY_KIND, withItemEntry } from '../../../shared/canvas/minimap-extension'
 import { hasEditableText, ticketExtension } from '../../../shared/canvas/source-ref'
 import type { CanvasFilePreview } from '../../../shared/contract/canvas'
 import { createPendingFileFixes } from '../canvas/file-fix'
@@ -112,7 +112,7 @@ export function useCanvasEditing({ canvas, flow, selected, clearSelection, surfa
    */
   async function addSticky(): Promise<void> {
     const box = centeredBox(STICKY_NODE_SIZE, centerOfSurface())
-    const id = await insert({ type: 'text', text: '', ...box, color: STICKY_COLOR, minimap: { kind: STICKY_KIND } })
+    const id = await insert(withItemEntry({ type: 'text', text: '', ...box, color: STICKY_COLOR }, 'kind', STICKY_KIND))
     if (id !== undefined) edit.begin(id)
   }
 

@@ -19,11 +19,12 @@ const t = useMessages()
 const ink = computed(() => t.value.whiteboardInk)
 const pens = useCanvasPensStore()
 
-const TOOLS: { id: InkTool; icon: 'rename' | 'brush' | 'highlighter' | 'eraser' }[] = [
+const TOOLS: { id: InkTool; icon: 'rename' | 'brush' | 'highlighter' | 'eraser' | 'move' }[] = [
   { id: 'pen', icon: 'rename' },
   { id: 'brush', icon: 'brush' },
   { id: 'marker', icon: 'highlighter' },
-  { id: 'eraser', icon: 'eraser' }
+  { id: 'eraser', icon: 'eraser' },
+  { id: 'move', icon: 'move' }
 ]
 
 /** Das Statuswort der Leiste: Werkzeug und Dicke, beim Radierer und Verschieben nur der Name. */
@@ -171,7 +172,9 @@ watch(
       </template>
       <div class="ink-bottom">
         <button v-if="pens.style" type="button" @click="pens.reset()">{{ ink.reset }}</button>
-        <button type="button" class="finish" @click="emit('close')">{{ ink.draw }}</button>
+        <button type="button" class="finish" @click="emit('close')">
+          {{ pens.style ? ink.draw : ink.tools[pens.tool] }}
+        </button>
       </div>
     </div>
   </div>
@@ -278,6 +281,11 @@ watch(
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 3px;
+}
+
+/* Fünf Werkzeuge: das Verschieben steht in der zweiten Reihe. */
+.ink-tools {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 }
 
 .ink-tools button,

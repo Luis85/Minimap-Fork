@@ -11,7 +11,7 @@ import { newId } from './edit'
 import { boardEntry, extensionWritable, withBoardEntry } from './minimap-extension'
 import type { CanvasDoc } from './model'
 
-export const STROKE_TOOLS = ['pen', 'brush', 'marker'] as const
+const STROKE_TOOLS = ['pen', 'brush', 'marker'] as const
 export type StrokeTool = (typeof STROKE_TOOLS)[number]
 /** Rund, flach, auslaufend, schräg. */
 export const STROKE_TIPS = ['round', 'flat', 'taper', 'chisel'] as const
@@ -65,7 +65,7 @@ function rawStrokes(doc: CanvasDoc): unknown[] {
 }
 
 /** Ein roher Eintrag als Strich, sonst `undefined`; fehlende oder fremde Stilwerte werden Standard. */
-export function readStroke(entry: unknown): Stroke | undefined {
+function readStroke(entry: unknown): Stroke | undefined {
   const read = v.safeParse(raw, entry)
   if (!read.success) return undefined
   const { id, points, tool, color, width, opacity, tip } = read.output
@@ -129,14 +129,4 @@ export function moveStrokes(doc: CanvasDoc, ids: readonly string[], dx: number, 
     return { ...entry, points }
   })
   return moved ? withBoardEntry(doc, 'strokes', list) : doc
-}
-
-/** Das umschließende Rechteck eines Strichs samt seiner halben Dicke. */
-export function strokeBounds(stroke: Stroke): { x: number; y: number; width: number; height: number } {
-  const xs = stroke.points.filter((_, index) => index % 2 === 0)
-  const ys = stroke.points.filter((_, index) => index % 2 === 1)
-  const half = stroke.width / 2
-  const x = Math.min(...xs) - half
-  const y = Math.min(...ys) - half
-  return { x, y, width: Math.max(...xs) + half - x, height: Math.max(...ys) + half - y }
 }

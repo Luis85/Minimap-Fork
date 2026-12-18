@@ -20,7 +20,7 @@ export const whiteboardInk = {
   reset: 'Zurücksetzen',
   done: 'Fertig',
   newerFormat:
-    'Dieses Board nutzt eine neuere Minimap-Erweiterung. Es bleibt unverändert und lässt sich hier nur ansehen.'
+    'Dieses Board nutzt eine neuere oder unbekannte Minimap-Erweiterung. Es bleibt unverändert und lässt sich hier nur ansehen.'
 }
 
 export type WhiteboardInkMessages = typeof whiteboardInk

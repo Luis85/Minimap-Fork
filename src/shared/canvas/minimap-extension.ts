@@ -40,9 +40,9 @@ const board = v.looseObject({
 const item = v.looseObject(ITEM_ENTRIES)
 
 /** Warum die Erweiterung des Boards geschützt ist: neuere Version oder unlesbare Form. */
-export type ExtensionReason = 'newerVersion' | 'invalid'
+type ExtensionReason = 'newerVersion' | 'invalid'
 
-export type BoardExtensionRead = { extension: Record<string, unknown> | undefined } | { reason: ExtensionReason }
+type BoardExtensionRead = { extension: Record<string, unknown> | undefined } | { reason: ExtensionReason }
 
 /** Die rohe Erweiterung des Boards (`undefined`: keine) oder warum sie nicht beschrieben werden darf. */
 export function boardExtension(doc: CanvasDoc): BoardExtensionRead {
