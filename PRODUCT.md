@@ -35,7 +35,7 @@ What a terminal or VS Code with Claude Code beside it does not give you:
 - **One picture of the project.** Files, documentation, backlog and all sessions of a folder are one view, not several tools to switch between.
 - **Agent-first, not editor-first.** The agents move the project forward. The developer steers, decides and reviews. Minimap is deliberately not a full code editor.
 - **The workflow from ticket to session is built in.** Clarify, specify, cut into tickets, build in one session per ticket, review and close: the tracker files, their statuses and the session prompts follow this flow instead of leaving it to convention (`docs/ai-workflow.md`, `docs/agents/`).
-- **A calm overview of many sessions.** Many parallel sessions stay legible: status by word and color, what needs you first, no notifications and no sound.
+- **A calm overview of many sessions.** Many parallel sessions stay legible: status by word and color, what needs you first, no notifications and no sound. One deliberate exception: the Inbox can send desktop notifications for messages that wait for you; they are off by default and switched in Settings › Inbox › Messages.
 
 ## Operating Context
 

@@ -3,7 +3,9 @@
  * Die Abschnitte der Gruppe „Inbox“ (app-rahmen/83, Entscheidungen 1 und 6): die echten Teile der Inbox-Einstellungen,
  * je Abschnitt ein Zuhause. Neu sind die Dichte als Zeile ohne die Breitenregler und die Grenzen als Zahlenfelder, die
  * beim Verlassen gelten; Pausieren und Notstopp stehen hier nicht. In „Verbindungen“ blendet der Clickdummy die
- * Zugriffe aus, die schon unter „Kommunikation“ stehen; beim Bau verliert `InboxConnections.vue` sie.
+ * Zugriffe aus, die schon unter „Kommunikation“ stehen; beim Bau verliert `InboxConnections.vue` sie. Vier Abschnitte
+ * (Entscheidung 13): Benachrichtigungen stehen unter Nachrichten, Diagnose unter Verbindungen; Projekt einrichten und
+ * Migration gehören zur Inbox selbst, Austausch und globale Vorlagen zu Allgemein.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
@@ -14,10 +16,7 @@ import InboxAlerts from '@src/renderer/src/components/agent-inbox/InboxAlerts.vu
 import InboxCommunicationSettings from '@src/renderer/src/components/agent-inbox/InboxCommunicationSettings.vue'
 import InboxConnections from '@src/renderer/src/components/agent-inbox/InboxConnections.vue'
 import InboxDiagnosis from '@src/renderer/src/components/agent-inbox/InboxDiagnosis.vue'
-import InboxExchange from '@src/renderer/src/components/agent-inbox/InboxExchange.vue'
-import InboxMigration from '@src/renderer/src/components/agent-inbox/InboxMigration.vue'
 import InboxOrganization from '@src/renderer/src/components/agent-inbox/InboxOrganization.vue'
-import InboxProjectSetup from '@src/renderer/src/components/agent-inbox/InboxProjectSetup.vue'
 import '@src/renderer/src/components/agent-inbox/inbox-view.css'
 import type { SectionId } from './abschnitte'
 import SettingsRow from './SettingsRow.vue'
@@ -87,6 +86,7 @@ function setLimit(key: LimitKey, event: Event): void {
       </span>
     </SettingsRow>
     <InboxOrganization />
+    <div data-setting="alerts"><InboxAlerts /></div>
     <h2>{{ w.backgroundTitle }}</h2>
     <SettingsRow :label="w.background" setting="background">
       <span v-if="background === 'unavailable'" class="state">{{ w.backgroundMissing }}</span>
@@ -122,20 +122,9 @@ function setLimit(key: LimitKey, event: Event): void {
   <div v-else-if="section === 'inbox-rights'" data-setting="trust">
     <InboxCommunicationSettings />
   </div>
-  <div v-else-if="section === 'inbox-alerts'" data-setting="alerts">
-    <InboxAlerts />
-  </div>
-  <div v-else-if="section === 'inbox-mcp'" class="inbox-mcp">
+  <div v-else-if="section === 'inbox-mcp'" class="inbox-mcp inbox-diagnosis-draft">
     <InboxConnections />
-  </div>
-  <template v-else-if="section === 'inbox-files'">
-    <InboxProjectSetup />
-    <h2 data-setting="migration">{{ t.inbox.view.migration }}</h2>
-    <InboxMigration />
-    <InboxExchange />
-  </template>
-  <div v-else-if="section === 'inbox-diagnosis'" class="inbox-diagnosis-draft">
-    <InboxDiagnosis />
+    <div data-setting="diagnosis"><InboxDiagnosis /></div>
   </div>
 </template>
 

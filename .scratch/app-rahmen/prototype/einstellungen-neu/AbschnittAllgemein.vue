@@ -3,6 +3,8 @@
  * Abschnitt „Allgemein“ (app-rahmen/83): Sprache, Fenster schließen, Automatisch speichern, dazu das Ribbon mit
  * Sichtbarkeit und Reihenfolge je Bereich (Schalter und Nach oben/Nach unten). Alles gilt für alle Ordner und sofort.
  */
+import InboxExchange from '@src/renderer/src/components/agent-inbox/InboxExchange.vue'
+import '@src/renderer/src/components/agent-inbox/inbox-view.css'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { followValue } from '@src/shared/contract/follow-value'
 import { CLOSE_BUTTONS, type CloseButton } from '@src/shared/settings'
@@ -99,4 +101,9 @@ const slotOf = (area: RibbonArea): number => visible.value.indexOf(area)
       @change="setHidden(area, !($event.target as HTMLInputElement).checked)"
     />
   </SettingsRow>
+
+  <h2 class="with-action" data-setting="inbox-exchange">
+    {{ t.inboxExchange.heading }}<span class="scope">{{ w.allFolders }}</span>
+  </h2>
+  <div class="settings-exchange"><InboxExchange /></div>
 </template>

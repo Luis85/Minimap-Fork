@@ -25,7 +25,7 @@ npm run clickdummy:build -- app-rahmen/einstellungen-neu  # dist/clickdummy.html
 | `#anbieter` | Anbieter › Vorgaben, ohne „Speichern“ |
 | `#abschalten` | Eine Installation abgeschaltet: Rückfrage in der Zeile |
 | `#verbindungen` | Anbieter › Verbindungen und Diagnose |
-| `#inbox-nachrichten` … `#inbox-diagnose` | Die sieben Abschnitte der Inbox |
+| `#inbox-nachrichten`, `#inbox-ausfuehrung`, `#inbox-kommunikation`, `#inbox-verbindungen` | Die vier Abschnitte der Inbox |
 | `#autopilot`, `#erweiterungen` | Autopilot, Erweiterungen |
 | `#workflow`, `#vorlagen` | Workflow › Board, Workflow › Vorlagen (Editor auf der Seite) |
 | `#filter`, `#keine-treffer` | Filter „anbieter“ und „zzz“ |
@@ -70,4 +70,9 @@ Critique mit zwei Agenten: 23/40, 29 Befunde (`../../research/einstellungen-neu/
 - **Beispieldaten:** Die ausgeblendete echte Seite bekam eine Antwort für den Entwicklungsmodus der Erweiterungen; ihr Fehler hielt die Aktualisierung der ganzen Seite an.
 
 Offen, weil Teil des Plans oder der echten Komponenten: Inbox mit sieben Unterpunkten, drei fast leer (F10); globale Vorlagen in Inbox › Dateien (F9); Desktop-Benachrichtigungen gegen PRODUCT.md (F25); Wörter Vorgabe/Standard (F15), Fachwörter (F24), Pfeile ‹ › der Spalten (F21), Erweiterungen-Zeilen (F23), deaktivierte Knöpfe ohne Grund (F11), Fehlersatz der Kommunikation (F12), doppelt markiertes Ribbon (F29).
+
+## Runde 4 (2026-12-18)
+
+- Die Inbox hat vier Abschnitte: Nachrichten (mit Benachrichtigungen), Ausführung, Kommunikation, Verbindungen und Diagnose (Entscheidung 13). Projekt einrichten und Migration stehen nicht mehr in den Einstellungen; sie gehören in die Inbox selbst, die der Clickdummy nicht zeigt.
+- „Austausch und globale Vorlagen“ steht in Allgemein mit „Alle Ordner“ (Entscheidung 14).
 

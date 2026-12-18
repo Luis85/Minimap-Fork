@@ -38,7 +38,7 @@ export function settingEntries(t: Messages, w: Words): SettingEntry[] {
       setting: `limit-${key}`
     })),
     { label: w.background, section: 'inbox-messages', setting: 'background' },
-    { label: t.inbox.view.migration, section: 'inbox-files', setting: 'migration' },
+    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange' },
     { label: config.session, section: 'workflow', setting: 'session' },
     { label: config.target, section: 'workflow', setting: 'session' },
     { label: config.ticketSession, section: 'workflow', setting: 'session' },
@@ -62,7 +62,7 @@ export function settingEntries(t: Messages, w: Words): SettingEntry[] {
     { label: w.density, section: 'inbox-messages', setting: 'density' },
     { label: t.inbox.delivery.settings.limits, section: 'inbox-limits', setting: 'limits' },
     { label: t.inboxAccess.trust, section: 'inbox-rights', setting: 'trust' },
-    { label: t.inboxAlerts.enabled, section: 'inbox-alerts', setting: 'alerts' },
+    { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
     { label: config.root, section: 'workflow', setting: 'base' },
     { label: config.columns, section: 'workflow', setting: 'columns' },
     { label: t.workflow.config.mapping, section: 'workflow', setting: 'mapping' },

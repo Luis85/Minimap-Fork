@@ -22,3 +22,4 @@
 - 2026-12-18: Runde 1 nachgeschärft und durchgeklickt (README, Abschnitt „Geprüft“). Entscheidungen 9 bis 12 im Plan: Anbieter geteilt, Ribbon in Allgemein, Workflow-Editor auf der Seite, Pausieren und Notstopp in der Kopfzeile der Inbox. Runde 2 zeigt den Workflow-Editor.
 - 2026-12-18: Runde 2: Workflow › Board und Workflow › Vorlagen als Editor auf der Seite, sofort gespeichert; „Workflow konfigurieren“ führt dorthin.
 - 2026-12-18: Runde 3: Impeccable-Critique (23/40, 29 Befunde) und Feinschliff; Stand im README, Abschnitt „Runde 3“. Offen: F10, F9 (Inbox › Dateien), F25.
+- 2026-12-18: Runde 4: Entscheidungen 13 bis 16 (Inbox in vier Abschnitten, globale Vorlagen in Allgemein, Desktop-Benachrichtigungen als Ausnahme in PRODUCT.md, Geltung an der Unterüberschrift).

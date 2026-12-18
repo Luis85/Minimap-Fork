@@ -535,3 +535,8 @@
     max-width: none;
   }
 }
+
+/* Austausch und globale Vorlagen der Inbox in Allgemein (Entscheidung 14): die Überschrift steht auf der Seite. */
+.settings-exchange .inbox-settings-heading {
+  display: none;
+}

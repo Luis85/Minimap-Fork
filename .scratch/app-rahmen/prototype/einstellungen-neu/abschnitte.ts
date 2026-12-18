@@ -10,15 +10,7 @@ export const GROUPS = {
   general: ['general'],
   documents: ['documents'],
   providers: ['providers', 'connections'],
-  inbox: [
-    'inbox-messages',
-    'inbox-limits',
-    'inbox-rights',
-    'inbox-alerts',
-    'inbox-mcp',
-    'inbox-files',
-    'inbox-diagnosis'
-  ],
+  inbox: ['inbox-messages', 'inbox-limits', 'inbox-rights', 'inbox-mcp'],
   autopilot: ['autopilot'],
   workflow: ['workflow', 'workflow-templates'],
   extensions: ['extensions']
@@ -41,10 +33,7 @@ export const folderSections: ReadonlySet<SectionId> = new Set([
   'inbox-messages',
   'inbox-limits',
   'inbox-rights',
-  'inbox-alerts',
   'inbox-mcp',
-  'inbox-files',
-  'inbox-diagnosis',
   'autopilot',
   'workflow',
   'workflow-templates'

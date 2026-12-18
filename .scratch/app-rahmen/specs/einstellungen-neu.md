@@ -21,6 +21,10 @@ Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die I
 11. **Workflow-Editor auf der Seite** (2026-12-18, Produktverantwortlicher): Basisordner, Spalten und ihre Status werden im Abschnitt Workflow in Zeilen bearbeitet und sofort gespeichert. Der Dialog „Workflow konfigurieren“ entfällt; seine Einstiege führen zum Abschnitt.
 12. **Pausieren und Notstopp in der Kopfzeile der Inbox** (2026-12-18, Produktverantwortlicher): Beide stehen als Aktionen in der Kopfzeile der Inbox. Ist die Inbox pausiert, steht dort das Statuswort.
 
+13. **Inbox in vier Abschnitten** (2026-12-18, Produktverantwortlicher, Critique Runde 2 F10): Nachrichten (mit Benachrichtigungen), Ausführung, Kommunikation, Verbindungen und Diagnose. Projekt einrichten und Migration sind Aktionen und ziehen in die Inbox selbst. Ersetzt die sieben Unterpunkte aus Entscheidung 1.
+14. **Globale Vorlagen der Inbox in Allgemein** (2026-12-18, Produktverantwortlicher, F9): „Austausch und globale Vorlagen“ steht als Unterüberschrift in Allgemein mit „Alle Ordner“.
+15. **Desktop-Benachrichtigungen der Inbox als Ausnahme** (2026-12-18, Produktverantwortlicher, F25): Sie bleiben, abschaltbar unter Inbox › Nachrichten; PRODUCT.md nennt sie als bewusste Ausnahme von „keine Benachrichtigungen“.
+16. **Geltung an der Unterüberschrift** (2026-12-18, Critique Runde 2 F9): In gemischten Abschnitten steht „Alle Ordner“ oder „Dieser Ordner“ an jeder Unterüberschrift, an einer Zeile nur, wo zwei gleich beschriftete Zeilen sich nur in der Geltung unterscheiden. Präzisiert Entscheidung 2.
+
 ## Offen
 
-- **Geltung in Inbox › Dateien:** Der Abschnitt gilt für diesen Ordner, „Austausch und globale Vorlagen“ darin aber für alle. Ob die globalen Vorlagen nach Allgemein ziehen oder an ihrer Zeile „Alle Ordner“ tragen, ist offen.
