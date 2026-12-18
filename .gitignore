@@ -2,10 +2,13 @@ node_modules
 out/
 out-e2e/
 out-e2e-real/
+out-e2e-impact/
 dist/
 artifacts/
 # Von npm test erzeugt (Vitest-Coverage für fallow)
 coverage/
+# Blob-Berichte der Teile aus npm run test:shard (testing/111)
+.vitest/
 .DS_Store
 *.tsbuildinfo
 

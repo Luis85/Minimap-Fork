@@ -124,6 +124,38 @@ export function timedShard(specs, timings, index, total) {
   return chunks[index - 1]?.files ?? []
 }
 
+/** Ab dieser Verschiebung eines Teils schlägt der Nachtlauf neue Zeiten vor (testing/109). */
+export const SHIFT_LIMIT = 0.1
+
+/**
+ * Wie weit sich die Teile verschieben, wenn die CI nach `next` statt nach `known` teilt. Beide Teilungen werden mit
+ * den neuen Zeiten gerechnet: Ein Lauf auf einem schnelleren Rechner verschiebt so nichts, nur ein anderes Verhältnis
+ * der Dateien zueinander. `shift` ist die größte Änderung eines Teils, bezogen auf seine bisherige Länge.
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
+ * @param {Readonly<Record<string, number>>} known bisherige Zeiten (tests/e2e/timings.json)
+ * @param {Readonly<Record<string, number>>} next neue Zeiten
+ * @param {number} parts
+ * @returns {{ before: number[], after: number[], shift: number }}
+ */
+export function timingShift(specs, known, next, parts) {
+  const ordered = [...specs].sort()
+  const measured = secondsFor(ordered, next) ?? []
+  const seconds = new Map(ordered.map((file, index) => [file, measured[index] ?? 0]))
+  /** @param {Readonly<Record<string, number>>} timings */
+  const lengths = (timings) =>
+    (e2eChunks(ordered, timings, parts) ?? []).map(({ files }) =>
+      Math.round(files.reduce((sum, file) => sum + (seconds.get(file) ?? 0), 0))
+    )
+  const before = lengths(known)
+  const after = lengths(next)
+  // Ohne bisherige Teilung (keine timings.json) ist jede neue eine volle Verschiebung.
+  const shift =
+    before.length < after.length
+      ? 1
+      : Math.max(0, ...before.map((length, index) => Math.abs((after[index] ?? 0) - length) / Math.max(length, 1)))
+  return { before, after, shift }
+}
+
 /**
  * Die Grenzen der besten zusammenhängenden Teilung (kleinste größte Summe), als `[von, bis)`.
  * `best[k][i]`: der längste Teil, wenn die ersten `i` Dateien in `k` Teile gehen; `start[k][i]`:

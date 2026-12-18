@@ -129,3 +129,47 @@ jobs:
           path: artifacts/web/**/trace.zip
           if-no-files-found: ignore
           retention-days: 7
+
+  # Zeiten je Spec-Datei nachziehen (testing/109): Nachts, nach dem grünen Linux-Strang, bildet der Job aus den Berichten
+  # der drei Teile (`fake-<i>-result.json` in ihren Diagnose-Artefakten) eine neue tests/e2e/timings.json, je Datei der
+  # Median aus alter Zeit und neuer Messung. Verschiebt sich ein Teil der CI um mehr als 10 % (SHIFT_LIMIT in
+  # scripts/lib/e2e-plan.mjs), schlägt er sie auf dem festen Branch `bot/e2e-timings` als Pull Request vor; ein offener
+  # Pull Request bekommt den neuen Stand, statt dass ein zweiter entsteht. Nur dieser Job darf schreiben.
+  timings:
+    name: E2E-Zeiten nachziehen
+    needs: linux
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Mit Zugangsdaten: Der Job schiebt den Branch `bot/e2e-timings`.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Nur die drei Teile, nicht `-stages`: Deren Berichte gehören zu anderen Stufen.
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: electron-e2e-diagnostics-linux-[0-9]
+          path: ${{ runner.temp }}/e2e-zeiten
+      - id: timings
+        run: node scripts/measure/e2e-timings.mjs "$RUNNER_TEMP/e2e-zeiten" --write --top=0
+      - name: Schlage die neuen Zeiten als Pull Request vor
+        if: steps.timings.outputs.propose == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHIFT: ${{ steps.timings.outputs.shift }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C bot/e2e-timings
+          git add tests/e2e/timings.json
+          git commit -m "E2E-Zeiten aus dem Nachtlauf (ein Teil verschiebt sich um $SHIFT %)"
+          git push --force origin bot/e2e-timings
+          if [ -z "$(gh pr list --head bot/e2e-timings --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head bot/e2e-timings --title 'E2E-Zeiten aus dem Nachtlauf' \
+              --body "Neue Zeiten je Spec-Datei aus dem Nachtlauf unter Linux (testing/109). Mit ihnen verschiebt sich ein Teil der CI um $SHIFT %. Lauf: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi

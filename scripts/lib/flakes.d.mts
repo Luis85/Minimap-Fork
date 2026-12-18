@@ -26,6 +26,7 @@ export interface BrokenRun {
   run: number
 }
 export declare function firstLine(message: unknown): string
+export declare function specsOf(report: unknown): { file: string; title: string; spec: unknown }[]
 export declare function outcomesOf(report: unknown): Outcome[]
 export declare function alwaysFails(entry: Pick<FlakeEntry, 'runs' | 'failures'>): boolean
 export declare function splitFailures(tests: readonly FlakeEntry[]): { failing: FlakeEntry[]; flaky: FlakeEntry[] }

@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "live": "node scripts/dev/live.mjs",
+    "ci:fehler": "node scripts/dev/ci-fehler.mjs",
     "dev:web": "vite --config vite.config.web.ts",
     "clickdummy": "node scripts/clickdummy/serve.mjs",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",
@@ -29,6 +30,8 @@
     "lint": "oxlint && npm run lint:eslint",
     "lint:eslint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js .",
     "test": "vitest run --passWithNoTests --coverage",
+    "test:shard": "vitest run --passWithNoTests --coverage --reporter=default --reporter=blob --shard",
+    "test:merge": "vitest run --passWithNoTests --coverage --merge-reports",
     "test:watch": "vitest --project node --project node-io --project dom --project renderer-node --project ssr --project clickdummy",
     "test:pty": "vitest run -c vitest.pty.config.ts",
     "native:job-object": "node scripts/native/build-job-object.mjs",
