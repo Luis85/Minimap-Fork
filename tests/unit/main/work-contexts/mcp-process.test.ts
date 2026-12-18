@@ -131,7 +131,7 @@ describe('MCP-Prozess der Arbeitsstände (Ticket 69)', () => {
     const mcp = serve(variables)
     await mcp.init
     const listed = (await mcp.ask('tools/list')) as {
-      result: { tools: { name: string; inputSchema: { properties: object } }[] }
+      result: { tools: { name: string; inputSchema: { properties: object; required: string[] } }[] }
     }
     expect(listed.result.tools.map((tool) => tool.name)).toEqual([
       'list_work_contexts',
@@ -142,6 +142,14 @@ describe('MCP-Prozess der Arbeitsstände (Ticket 69)', () => {
       'work_context_history'
     ])
     for (const tool of listed.result.tools) expect(tool.inputSchema.properties).not.toHaveProperty('op')
+    const schemas = Object.fromEntries(listed.result.tools.map((tool) => [tool.name, tool.inputSchema])) as Record<
+      string,
+      { properties: Record<string, unknown>; required: string[] }
+    >
+    for (const name of Object.keys(schemas).filter((key) => key !== 'list_work_contexts'))
+      expect(schemas[name]!.required).toContain('id')
+    expect(schemas['suggest_work_context_change']!.required).toEqual(expect.arrayContaining(['base', 'changes']))
+    expect(schemas['load_work_context']!.properties).toHaveProperty('revision')
     // Verbunden, aber ohne Freigabe: die zentrale Prüfung lehnt ab.
     expect(await mcp.call('read_work_context', { id: contextId })).toEqual({
       isError: true,

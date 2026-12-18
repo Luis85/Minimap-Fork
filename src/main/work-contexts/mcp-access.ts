@@ -4,11 +4,14 @@
  *
  * Ohne ausdrückliche Aktivierung geschieht nichts: keine Pipe, keine Datei, kein Zugriff. Der
  * Nutzer aktiviert den Zugang für genau eine Terminal-Session seines Ordners; das ergibt ein
- * einmaliges Token in einer Datei für `--mcp-config` in den App-Daten. Konfiguration von Claude Code
- * oder einem anderen Anbieter ändert Minimap dabei nicht. Verbunden ist die Bindung erst, wenn ein
- * MCP-Prozess das Token über eine Verbindung der Pipe einlöst, sein Arbeitsordner in dem der Session
- * liegt und seine Herkunft zum Prozess der Session passt (`verify`). Danach ist diese Verbindung die
- * Autorität. Eine zweite Verbindung, ein anderes Terminal oder eine andere Session erben nichts.
+ * einmaliges Token in einer Datei für `--mcp-config` in den App-Daten, mit festem Pfad je Session
+ * (wie beim Studio-Werkzeug: Eine Session nimmt den Pfad ihres ersten Starts mit). Konfiguration von
+ * Claude Code oder einem anderen Anbieter ändert Minimap dabei nicht. Verbunden ist die Bindung erst,
+ * wenn ein MCP-Prozess das Token über eine Verbindung der Pipe einlöst. Der Nachweis ist der Besitz
+ * dieses Tokens, das nur in der privaten Datei steht; Arbeitsordner und Elternprozess (`verify`, PID
+ * laut `claude agents`) meldet der Prozess selbst, sie sind nur eine Plausibilitätsprüfung (D29: Grenze
+ * gegenüber fremden lokalen Prozessen). Danach ist diese Verbindung die Autorität; die Datei verliert
+ * ihr Token. Eine zweite Verbindung, ein anderes Terminal oder eine andere Session erben nichts.
  *
  * Wer der Agent ist, bestimmt allein die Bindung. Das Konto ist für Terminals nicht bestätigt
  * (Forschung 46); die Identität trägt darum ein Konto je Bindung (`mcp:<id>`), das keiner nativen
@@ -72,6 +75,8 @@ interface Binding {
   /** Schon in Prüfung: Ein zweites Einlösen zählt als Wiederholung. */
   claimed: boolean
   config?: string | undefined
+  /** Der Inhalt der Datei ohne Token: Er bleibt stehen, damit eine Session mit diesem Pfad weiterläuft. */
+  disarmed: string
   /** Die Sessionfreigaben, die über diese Bindung erteilt wurden. */
   grants: { context: string; grant: string }[]
 }
@@ -83,6 +88,8 @@ const noEnvironment = { reason: 'no-environment' } as const
 
 const FINAL: readonly McpBindingState[] = ['ended', 'revoked', 'expired']
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
+/** Ein fester Pfad je Session; eine Session-ID ist eine UUID und passt in den Schlüssel. */
+const keyOf = (session: string) => `wc-${session}`
 
 /** Die Identität einer verbundenen Bindung; Instanz und Konto gleichen keiner nativen Bindung. */
 const identityOf = (binding: Binding): Identity => ({
@@ -120,11 +127,14 @@ export function createMcpAccess(parts: McpAccessParts) {
     broadcast: parts.broadcast
   })
 
-  /** Beendet eine Bindung: Datei weg, Freigaben widerrufen, Ordner benachrichtigen. */
+  /** Nimmt das Token aus der Datei der Session; Pfad und Server bleiben. */
+  const disarm = (binding: Binding) => host?.writeConfig(keyOf(binding.session), binding.disarmed)
+
+  /** Beendet eine Bindung: Token aus der Datei, Freigaben widerrufen, Ordner benachrichtigen. */
   async function end(binding: Binding, state: 'ended' | 'revoked' | 'expired'): Promise<void> {
     if (FINAL.includes(binding.state)) return
     binding.state = state
-    await host?.removeConfig(`wc-${binding.id}`)
+    await disarm(binding)
     const granted = binding.grants.splice(0)
     // Ein Fehler des Bestands hält das Ende nicht auf: Ohne Bindung ist die Identität ohnehin ungeklärt.
     const revoke = ({ context, grant }: Binding['grants'][number]) =>
@@ -173,7 +183,7 @@ export function createMcpAccess(parts: McpAccessParts) {
     const id = parts.id()
     const token = parts.token()
     const now = parts.now()
-    const config = await configs.writeConfig(`wc-${id}`, workContextMcpConfig(server, address, token))
+    const config = await configs.writeConfig(keyOf(session), workContextMcpConfig(server, address, token))
     if (typeof config !== 'string') return { reason: 'unavailable' }
     const binding: Binding = {
       id,
@@ -186,6 +196,7 @@ export function createMcpAccess(parts: McpAccessParts) {
       expiresAt: now + MCP_REDEEM_WINDOW_MS,
       claimed: false,
       config,
+      disarmed: workContextMcpConfig(server, address, ''),
       grants: []
     }
     bindings.set(id, binding)
@@ -207,8 +218,8 @@ export function createMcpAccess(parts: McpAccessParts) {
     // Ein Widerruf während der Prüfung gewinnt.
     if (binding.state !== 'waiting') return 'revoked'
     binding.state = 'connected'
-    // Das Token steht nicht länger in einer Datei.
-    await host?.removeConfig(`wc-${binding.id}`)
+    // Das Token steht nicht länger in der Datei.
+    await disarm(binding)
     parts.changed?.(binding.environment)
     return binding
   }
@@ -293,6 +304,9 @@ export function createMcpAccess(parts: McpAccessParts) {
       if (!environment) return noEnvironment
       const binding = bindings.get(id)
       if (binding?.environment !== environment || binding.state !== 'connected') return unclear
+      // Je Stand eine Freigabe: Ein zweiter Klick erteilt keine weitere.
+      const known = binding.grants.find((item) => item.context === context)
+      if (known) return { value: { grant: known.grant } }
       const recipient = recipientOf(identityOf(binding))
       const granted = await contexts.grant(environment, context, { scope: 'session', use, recipient })
       if (!('value' in granted)) return granted
@@ -306,9 +320,12 @@ export function createMcpAccess(parts: McpAccessParts) {
     },
     bindingOf,
     connect,
+    /** Beim Beenden: Bindungen enden, ihre Freigaben werden widerrufen, solange der Bestand offen ist. */
+    async shutdown() {
+      await Promise.all([...bindings.values()].map((binding) => end(binding, 'ended')))
+    },
     dispose() {
       void listening?.then((listener) => listener?.dispose())
-      for (const binding of bindings.values()) void end(binding, 'ended')
     }
   }
 }

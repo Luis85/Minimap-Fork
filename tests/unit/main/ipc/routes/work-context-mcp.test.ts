@@ -54,7 +54,7 @@ function harness(environment: typeof env | null = env) {
   })
   /** Ein MCP-Prozess der Session löst das Token aus der Datei ein. */
   const redeem = (binding: string) => {
-    const config = JSON.parse(host.configs.get(`wc-${binding}`)!) as {
+    const config = JSON.parse(host.configs.get('wc-t1')!) as {
       mcpServers: Record<string, { env: Record<string, string> }>
     }
     const token = config.mcpServers['minimap-work-contexts']!.env[MCP_TOKEN_VARIABLE]!

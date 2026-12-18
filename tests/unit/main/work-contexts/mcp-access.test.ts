@@ -66,9 +66,9 @@ async function setup() {
     verify: async (session, ppid) => TERMINALS[session]?.pid === ppid,
     changed
   })
-  /** Das Token aus der Datei für `--mcp-config` der Bindung. */
-  const tokenOf = (binding: string): string => {
-    const text = host.configs.get(`wc-${binding}`)
+  /** Das Token aus der Datei für `--mcp-config` der Session; leer, wenn keines wartet. */
+  const tokenOf = (binding: { session: string }): string => {
+    const text = host.configs.get(`wc-${binding.session}`)
     if (text === undefined) throw new Error('keine Datei')
     const config = JSON.parse(text) as { mcpServers: Record<string, { env: Record<string, string> }> }
     return config.mcpServers['minimap-work-contexts']!.env[MCP_TOKEN_VARIABLE]!
@@ -87,7 +87,7 @@ async function setup() {
   /** Aktiviert, löst ein und erteilt eine Sessionfreigabe am Stand. */
   const bound = async (session: 't1' | 't2', use: 'target' | 'source' = 'target') => {
     const binding = valueOf(await access.activate(env, session))
-    const token = tokenOf(binding.id)
+    const token = tokenOf(binding)
     const mcp = process(TERMINALS[session]!.pid)
     expect(await mcp.redeem(token)).toMatchObject({ reply: { bound: true } })
     valueOf(await access.grant(env, made.id, binding.id, use))
@@ -146,12 +146,8 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   it('verbindet erst nach Einlösen mit passender Herkunft und nimmt das Token aus der Datei', async () => {
     const { access, host, tokenOf, process, changed } = await setup()
     const binding = valueOf(await access.activate(env, 't1'))
-    expect(binding).toMatchObject({
-      session: 't1',
-      state: 'waiting',
-      config: `/daten/studio-tool/wc-${binding.id}.json`
-    })
-    const token = tokenOf(binding.id)
+    expect(binding).toMatchObject({ session: 't1', state: 'waiting', config: '/daten/studio-tool/wc-t1.json' })
+    const token = tokenOf(binding)
     expect(access.bindingOf(env, 't1')).toBeUndefined()
     expect(await process(41).redeem(token)).toMatchObject({ reply: { bound: true } })
     expect(access.bindingOf(env, 't1')).toEqual({
@@ -159,7 +155,9 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
       providerId: 'mcp:claude',
       accountId: `mcp:${binding.id}`
     })
-    expect(host.configs.has(`wc-${binding.id}`)).toBe(false)
+    // Der Pfad bleibt, damit die Session weiterläuft; das Token ist aus der Datei.
+    expect(tokenOf(binding)).toBe('')
+    expect(host.removed).toEqual([])
     expect(await access.list(env)).toEqual([{ id: binding.id, session: 't1', state: 'connected', created: 1000 }])
     expect(changed).toHaveBeenCalledWith(env)
   })
@@ -167,7 +165,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   it('führt eine ungeklärte Herkunft nicht zur Bindung: kein Werkzeug, das Token ist verbraucht', async () => {
     const { access, id, tokenOf, process } = await setup()
     const binding = valueOf(await access.activate(env, 't1'))
-    const token = tokenOf(binding.id)
+    const token = tokenOf(binding)
     const stranger = process(42)
     expect(await stranger.redeem(token)).toMatchObject({ reason: 'unverified' })
     expect(await stranger.call('read_work_context', { id })).toMatchObject({ reason: 'not-bound' })
@@ -181,9 +179,9 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   it('weist einen fremden Arbeitsordner und ein abgelaufenes Token ab', async () => {
     const { access, tokenOf, process, tick } = await setup()
     const first = valueOf(await access.activate(env, 't1'))
-    expect(await process(41, '/projekt/b').redeem(tokenOf(first.id))).toMatchObject({ reason: 'wrong-environment' })
+    expect(await process(41, '/projekt/b').redeem(tokenOf(first))).toMatchObject({ reason: 'wrong-environment' })
     const second = valueOf(await access.activate(env, 't1'))
-    const token = tokenOf(second.id)
+    const token = tokenOf(second)
     for (let i = 0; i * 10 <= MCP_REDEEM_WINDOW_MS; i += 1) tick()
     expect(await process(41).redeem(token)).toMatchObject({ reason: 'expired' })
     expect(await access.list(env)).toMatchObject([{ state: 'revoked' }, { state: 'expired' }])
@@ -201,7 +199,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
     expect(access.bindingOf(env, 't2')).toBeUndefined()
     const other = valueOf(await access.activate(env, 't2'))
     const second = process(42)
-    expect(await second.redeem(tokenOf(other.id))).toMatchObject({ reply: { bound: true } })
+    expect(await second.redeem(tokenOf(other))).toMatchObject({ reply: { bound: true } })
     expect(await second.call('read_work_context', { id })).toMatchObject({ reply: denied('no-grant') })
     expect(await second.call('list_work_contexts')).toMatchObject({ reply: { value: [] } })
   })
@@ -224,13 +222,27 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
     expect(valueOf(await contexts.access(env, id)).grants).toMatchObject([{ revoked: expect.any(Number) }])
     const again = valueOf(await access.activate(env, 't1'))
     const fresh = process(41)
-    expect(await fresh.redeem(tokenOf(again.id))).toMatchObject({ reply: { bound: true } })
+    expect(await fresh.redeem(tokenOf(again))).toMatchObject({ reply: { bound: true } })
     for (const input of [
       { id, sections: ['goal'], revision: 1 },
       { id, sections: ['goal'] }
     ])
       expect(await fresh.call('load_work_context', input)).toMatchObject({ reply: denied('identity-changed') })
     expect(await fresh.call('work_context_history', { id })).toMatchObject({ reply: denied('identity-changed') })
+  })
+
+  it('lässt nach Widerruf der Freigabe im Bestand den nächsten Zugriff bei offener Verbindung scheitern', async () => {
+    const { contexts, id, bound, tick } = await setup()
+    const { mcp } = await bound('t1', 'source')
+    const [grant] = valueOf(await contexts.access(env, id)).grants
+    valueOf(await contexts.revoke(env, id, grant!.id))
+    tick()
+    for (const [tool, input] of [
+      ['load_work_context', { id, sections: ['goal'], revision: 1 }],
+      ['work_context_history', { id }],
+      ['read_work_context', { id }]
+    ] as const)
+      expect(await mcp.call(tool, input)).toMatchObject({ reply: denied('revoked') })
   })
 
   it('beendet die Bindung samt Freigaben, wenn die Verbindung abbricht', async () => {
@@ -245,7 +257,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   it('ersetzt eine frühere Aktivierung derselben Session', async () => {
     const { access, tokenOf, process } = await setup()
     const first = valueOf(await access.activate(env, 't1'))
-    const old = tokenOf(first.id)
+    const old = tokenOf(first)
     valueOf(await access.activate(env, 't1'))
     expect(await process(41).redeem(old)).toMatchObject({ reason: 'revoked' })
   })
@@ -257,7 +269,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
     for (const round of [1, 2]) {
       const binding = valueOf(await access.activate(env, 't1'))
       const mcp = process(41)
-      expect(await mcp.redeem(tokenOf(binding.id))).toMatchObject({ reply: { bound: true } })
+      expect(await mcp.redeem(tokenOf(binding))).toMatchObject({ reply: { bound: true } })
       valueOf(await access.grant(env, id, binding.id, 'target'))
       await new Promise((done) => setTimeout(done, 0))
       const reply = (await mcp.call('report_work_context_progress', {
@@ -324,6 +336,9 @@ describe('Gleiche Rechte, gleiche Ergebnisse: nativ und MCP (Ticket 69)', () => 
     const native = await viaNative({ op: 'suggest', ...change })
     const viaTerminal = await viaMcp('suggest_work_context_change', change)
     expect(shape(viaTerminal)).toEqual(shape(native))
+    expect(viaTerminal).toMatchObject({
+      value: { revision: 1, applied: 0, suggestions: [{ section: 'goal', base: 1 }] }
+    })
     // Der Nutzer ändert den Stand; beide reichen gegen die alte Fassung ein.
     valueOf(
       await contexts.as(user).update(env, id, {
@@ -334,13 +349,13 @@ describe('Gleiche Rechte, gleiche Ergebnisse: nativ und MCP (Ticket 69)', () => 
       })
     )
     const stale = { id, base: 1, changes: [{ kind: 'edit', id: goal.id, text: 'veraltet' }], propose: true }
-    expect(shape(await viaMcp('suggest_work_context_change', stale))).toEqual(
-      shape(await viaNative({ op: 'suggest', ...stale }))
-    )
+    const staleMcp = await viaMcp('suggest_work_context_change', stale)
+    // Gegen die alte Fassung: kein stilles Überschreiben, sondern ein Vorschlag auf Basis 1 an Revision 2.
+    expect(staleMcp).toMatchObject({ value: { revision: 2, applied: 0, suggestions: [{ section: 'goal', base: 1 }] } })
+    expect(shape(staleMcp)).toEqual(shape(await viaNative({ op: 'suggest', ...stale })))
     // Privat bleibt privat, auf beiden Wegen.
     const privateNote = { id, base: 2, changes: [{ kind: 'edit', id: note.id, text: 'x' }] }
-    expect(await viaMcp('suggest_work_context_change', privateNote)).toEqual(
-      await viaNative({ op: 'suggest', ...privateNote })
-    )
+    expect(await viaMcp('suggest_work_context_change', privateNote)).toEqual(denied('private'))
+    expect(await viaNative({ op: 'suggest', ...privateNote })).toEqual(denied('private'))
   })
 })
