@@ -28,4 +28,305 @@ Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/arc
 - [ ] Startzeit der App mit allen Kern-Erweiterungen an ist nicht schlechter als vorher: Median aus 5 Läufen der Zeile `start` im Protokoll (performance/03) vorher und nachher, höchstens +5 %. Werte im Kommentar.
 - [ ] Drei Listen in gleicher Folge (`corePlugins`, `mainPlugins`, `rendererPlugins`; `MainPartsOf` und `RendererPartsOf` bilden heute nach Index ab, `src/main/ipc/plugins/define.ts:88-90`, `src/renderer/src/plugins/define.ts:163`): Das Kriterium entfällt, wenn es nach dem Ende von `parts` keine getrennten Listen der Teile mehr gibt. Sonst passen die Teile nach `id`: Fehlt einer oder steht einer doppelt, scheitert die Typprüfung, und eine andere Folge ändert nichts. Prüfweg: Typtest mit `@ts-expect-error` in `tests/unit/shared/plugins/parts-by-id.test.ts`, oder Grep, dass `MainPartsOf` und `RendererPartsOf` nicht mehr existieren.
 
+## Plan
+
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 23 (`checkedPlugins` um `corePlugins`), 25 (`manifestToPlugin`, `registerPlugins`, Store `plugin-register.ts`) und 34 (`startMainPlugins` ist weg, Tests über `startSwitched` aus `tests/support/switched-plugins.ts`) auf. 26 (Fähigkeiten) kommt danach und ist von 19 blockiert.
+
+### Befunde am Code, die den Plan tragen
+
+- **Die API v1 allein reicht keiner Kern-Erweiterung.**
+  - Systemmonitor braucht `processMetrics`, `systemProcesses`, `terminals.processTrees` und `registry`.
+  - Canvas braucht `images` und `scopeOf`; Worktrees braucht `worktrees`, `worktreeHeld` und `shell`.
+  - Die Inbox braucht Provider, Terminals, Git, Journale und Sessions (`inbox/index.ts:49-72`).
+  - Q21 schließt PTY, Provider-Port und rohes Git aus. `parts` bleibt also, aber nur noch intern (Kriterium 2: „nur noch intern im Plugin-Host“), siehe Offen 1.
+- **Was beim Start heute läuft.**
+  - `routeAll` ruft `switchMainPlugins` in `handleRequests()`, nach `ready` und vor dem ersten Fenster (`compose.ts:390, 446, 479`). Jeder `provides` läuft dort.
+  - Teuer ist nur die Inbox (`provideInbox`: Journale, Koordinator, Zustellung, Hintergrund). `createSystemMonitor` misst erst mit einem Abo, `createCanvasWatch` ist leicht, und Worktrees hat kein `provides`.
+- **Renderer.**
+  - Nur der Systemmonitor hat eine Fabrik (`commands['system-monitor']` mit `useSidebarActions().openPage('monitor')`); Inbox, Canvas und Worktrees haben `commands: {}`.
+  - Seiten mit `load` laden schon beim Öffnen. Die Behälter (Status, Dialoge, Listen) hängen erst mit `EnvironmentView` ein, also beim Gebrauch eines Ordners.
+- **Erweiterungs-Host.** `runHost` → `startAll` ruft für jeden Teil sofort `extension.activate()` (`src/extension-host/run.ts:84-117`). `called` geht schon über `lazyExtension.handle` und lädt beim ersten Aufruf, aber ohne die Frist `HOST_ACTIVATE_MS`. Einen Befehl eines Haupt-Teils kann niemand auslösen (`commands.run` im Host ist `no-window`); ein „Befehl“ erreicht den Haupt-Teil nur über `ext.call`.
+- **Beiträge** (`contributions.ts`). `running`, `keepsAlive` und `tray` fragt der Kern synchron, `reviewInbox` ist ein Objekt. Was davon vor dem Start was gilt, steht in der Tabelle unter Schritt 5.
+- **Bausteine für die Verbindung im Prozess.** `extensionHostIpc(spawn)` baut schon ein Kanalpaar (`spawn.channel()`, `MessageChannelMain`) und meldet `OpenedStream` an. Der Host verbindet sich mit `connectFrames(portStream(port))`. Die Verbindung eines Kern-Haupt-Teils ist dasselbe ohne `fork`.
+
+### Dateien
+
+Neu:
+- `src/shared/plugins/parts-by-id.ts`: `PartsById<L, Part>` (Satz nach `id`, Typ) und `inPluginOrder(list, byId)`, das die Teile in der Folge von `corePlugins` liefert.
+- `src/main/ipc/plugins/core-context.ts`: Kontextobjekt eines Kern-Haupt-Teils, also `{ api, own, closes, used, core }` mit `api` aus `createExtensionApi` über die Verbindung im Prozess.
+- `src/main/ipc/plugins/core-activation.ts`: Start beim ersten Gebrauch, mit Stellvertreter-Routen aus `plugin.contract`, dem Router, der Handler nur aufzeichnet, und der Fassade der Beiträge.
+- `src/main/adapters/electron/core-connection.ts`: Kanalpaar ohne Prozess (`coreConnectionIpc(channel)`), die Kernseite als `OpenedStream` (Art `extension-host`), die Clientseite als `Transport` über `connectFrames`.
+- `src/extension-host/activation.ts`: Aktivieren im Host beim ersten Gebrauch, mit Auslösern, Kette nach `uses`, Frist und Puffer des auslösenden Ereignisses. `run.ts` hat schon 200 Zeilen.
+- `scripts/measure/measure-start.mjs`: Messhülle für Kriterium 5, siehe „Messweg“.
+- `fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json` und `ungueltig/aktivierung-unbekannt.json`.
+
+Geändert:
+- `src/main/ipc/plugins/define.ts`:
+  - `defineMainPlugin` in neuer Form (Schritt 4); `MainPartsOf` fällt weg, dafür `MainPartsById`.
+  - `@unstable` fällt weg, `core` wird `@internal`.
+  - `mainPluginStarter` startet über `core-activation.ts`.
+- `src/main/ipc/plugins/switch.ts`: Ein später Fehlschlag (`onFailed(id, reason)` aus dem Starter) setzt `failures` und gleicht ab (`apply`).
+- `src/main/ipc/plugins/contributions.ts`: `addLazy(id, facade)` neben `add`. Die neutralen Fragen überspringen nicht gestartete Teile, die auslösenden starten sie.
+- `src/main/ipc/plugins/index.ts`: `mainPlugins` als Satz nach `id`, `satisfies MainPartsById<CorePlugins>`.
+- `src/main/ipc/plugins/{system-monitor,inbox,canvas,worktrees}/index.ts`: auf die neue Form.
+- `src/main/ipc/routes/all.ts`: `switchMainPlugins(inPluginOrder(corePlugins, mainPlugins), …, { …, coreApi: parts.coreApi })`, zwei Zeilen.
+- `src/main/app/host-parts.ts`: baut `coreApi` aus `coreConnectionIpc(new MessageChannelMain)`.
+- `src/main/app/extension-host-parts.ts`: `router.serve` auch für die Verbindung des Kerns.
+- `src/main/app/app-parts.ts`: neues Feld `coreApi`.
+- `tests/unit/main/app/compose-fakes.ts`: Fake mit `channelMain` aus `tests/connection-ipc/node-port`.
+- `src/main/ipc/frame-server.ts`: Die Verbindung des Kerns wird nicht wegen `slow-consumer` getrennt (Offen 3).
+- `src/shared/plugins/define.ts`: `PluginMenuCommand.opens?: <Seite der eigenen pages>` (Schritt 2), `checkPlugin` prüft, dass die Seite existiert.
+- `src/renderer/src/plugins/define.ts`: `commands` aus `RendererPlugin` gestrichen; `RendererPartsOf` fällt weg, dafür `RendererPartsById`.
+- `src/renderer/src/plugins/index.ts`:
+  - `rendererPlugins` als Satz nach `id`.
+  - `pluginPages`, `slotsByPlugin` und `usePluginScopes` lesen über `inPluginOrder`.
+  - `pluginWindowCommands` baut die Handler aus `opens`.
+- `src/renderer/src/plugins/system-monitor/index.ts`: ohne Fabrik.
+- `src/shared/plugins/system-monitor/index.ts`: `opens: 'monitor'`.
+- `src/renderer/src/composables/use-plugin-scopes.ts`: ohne Fabriken. Die Bereiche bleiben für Behälter und Abschalten; die Handler entstehen aus `opens` über `useSidebarActions` im Rahmen.
+- `src/renderer/src/components/frame/MainPages.vue`: nur der Import, falls `pluginPages` die Form ändert.
+- `src/shared/extension-api/manifest.ts`: Feld `activation` (Schritt 7) und `crossIssues` für unbekannte Ereignisse.
+- `src/extension-host/run.ts`: `startAll` aktiviert nicht mehr, `called` geht über `activation.ts`.
+- `src/extension-host/events.ts`: Abo der Auslöser vor dem Aktivieren.
+- `src/main/ipc/plugins/host-order.ts` und `app/extension-host-parts.ts`: `name-conflict` aus `registerPlugins` (Übernahme aus 25, Offen 1 dort, siehe Offen 4).
+- `src/main/ipc/plugins/extension-tools.ts`: `reload_extension` im Entwicklungsordner aktiviert sofort. Nur so erscheinen Ladefehler gleich als Wort (Q25).
+- Tests, Doku, Erzeugtes (`packages/extension-api/types/**`, falls `ExtensionManifest` dort steht): siehe unten.
+
+Gelöscht: keine Datei. Weg sind die Typen `MainPartsOf` und `RendererPartsOf`, `RendererPlugin.commands` und die beiden `@unstable`.
+
+### Schritte
+
+1. **Teile nach `id`** (Kriterium 6).
+   - `PartsById<L extends readonly Plugin[], Part extends (p: Plugin) => unknown>` geht als Satz `{ readonly [P in L[number] as P['id']]: Part<P> }` in `parts-by-id.ts`. Weil TS keine höherstufigen Typen hat, je Prozess ein eigener Alias:
+     ```ts
+     type MainPartsById<L> = { readonly [P in L[number] as P['id']]: MainPlugin<P, never, unknown, unknown> }
+     ```
+     Dasselbe für `RendererPlugin<P>`. In `shared` liegt nur `inPluginOrder` und ein generischer Kern, den der Test mit eigenen Teil-Typen prüft.
+   - Fehlt ein Schlüssel, scheitert `satisfies`; ein überzähliger scheitert ebenso. Doppelt geschrieben gibt TS1117. Eine andere Folge im Literal ändert nichts, weil `inPluginOrder(corePlugins, byId)` die Folge von `corePlugins` nimmt.
+   - Alle Leser der Folge gehen darüber: `switchMainPlugins`, `pluginPages`, `slotsByPlugin` („die erste gewinnt“ bei `agentProfiles` und `worktreeView`), `usePluginScopes` und `closePages`.
+   - `MainPartsOf`/`RendererPartsOf` fallen weg; der Grep im Prüfweg ist dann leer.
+2. **Befehl, der eine Seite öffnet, als Daten** (Kriterien 1 und 2, Renderer).
+   - `PluginMenuCommand` bekommt `opens?: keyof pages` (nur mit `window: true`).
+   - `pluginWindowCommands` macht daraus `() => openPage(nameIn(plugin, opens))` mit `useSidebarActions()` einmal im Rahmen.
+   - Der Systemmonitor verliert seine Fabrik, und `RendererPlugin.commands` mitsamt Fabriken entfällt. So läuft im Fenster vor dem Gebrauch kein Code einer Kern-Erweiterung außer ihrer Beschreibung.
+   - Die Behälter bleiben Komponenten. Sie hängen erst mit `EnvironmentView` ein, und das gilt als Gebrauch (Beitrag).
+3. **Verbindung im Prozess und Kontextobjekt** (Kriterien 1 und 4).
+   - `coreConnectionIpc` meldet beim ersten `connect()` eine Verbindung der Art `extension-host` am Router an. Diese Art gilt, weil der Kern-Haupt-Teil der API gegenübersteht wie ein Haupt-Teil im Host (Q12: „kann später hinausziehen“), ohne neue `clients` im Vertrag.
+   - Sie wird erst bei der ersten Aktivierung verbunden, also nach `router.serve`. Bis dahin kostet sie nichts.
+   - Alle Kern-Haupt-Teile teilen eine Verbindung, wie im Host.
+   - `core-context.ts` baut je Erweiterung `createExtensionApi(client, { id, uses, settings: {} }, repeat)`, mit `repeat` über `setInterval` wie im Host.
+   - Daraus `{ api, own, closes, used, core }`:
+     - `own` und `closes` aus `PluginScope`.
+     - `core` sind die bisherigen `parts`, `@internal`, nie im Typenpaket.
+     - `api.events.on/since` laufen über denselben Strom `evt` und dasselbe Journal wie bei Nutzer-Erweiterungen. Das erfüllt Kriterium 4 und Kriterium 1 von 16 für den Kern.
+   - `dispose` der API hängt am Kind-`Scope`, damit Abos beim Abschalten enden.
+4. **Neue Form des Haupt-Teils** (Kriterien 1 und 2).
+   ```ts
+   defineMainPlugin(plugin, {
+     uses?,                                    // wie bisher (Q22)
+     provides?(context): Provided,             // statt (parts, used, scope); Name bleibt (23, Entscheidung 2)
+     routes(router, context, own): { [A in keyof P['contract']]: Disposable },
+     contributes?: { [K in keyof MainContributions]?: (own, ...args) => … }   // statisch, Schlüssel ohne Code
+   })
+   ```
+   - `contributes` wird ein Satz von Funktionen mit `own` als erstem Argument. So kennt der Host die angebotenen Beiträge, ohne Code auszuführen (Q17); bei `reviewInbox` gibt die Funktion das Objekt.
+   - `Parts` heißt im Typ `Core`; `PartsOf`/`PortsOf` bleiben für `routeAll` und `host-parts`.
+5. **Start beim ersten Gebrauch im Hauptprozess** (Kriterium 1).
+   - `mainPluginStarter.start(id)` legt den Kind-`Scope` an und meldet nur Stellvertreter an:
+     - je Bereich aus `plugin.contract` (Daten) `router.area(bereich, stellvertreter)`;
+     - jeder Handler ruft `activate()` (synchron) und gibt an den aufgezeichneten echten Handler weiter;
+     - dazu die Fassade der Beiträge (`addLazy`).
+   - `activate()`:
+     - erst die Teile aus `uses` aktivieren, in Folge;
+     - dann `provides(context)` und `routes(recordingRouter, context, own)`. `recordingRouter.area/handle/on` zeichnet auf statt anzumelden; ein Kanal außerhalb des Vertrags ist ein Fehlschlag;
+     - dann die echten Beiträge (`contributions.add`, holt offene Ordner nach).
+   - Wirft das, endet der Bereich. Die auslösende Anfrage bekommt `Failed('not-running')` (bestehende Art in `FAILURE_KINDS`, über `ipcError` ins Fenster), und `switch.ts` setzt `load-failed` und gleicht ab. `extension.disabled` mit `load-failed` meldet `extension-switch-events` wie heute.
+   - Beiträge vor dem Start:
+
+     | Beitrag | vor dem Start | Grund |
+     |---|---|---|
+     | `running`, `closing`, `keepsAlive`, `tray`, `trayArrived` | neutral: 0, nichts, `false`, kein Abschnitt, nichts | Ohne Start läuft nichts; der Hintergrund der Inbox beginnt erst je Ordner (`retain`). |
+     | `environmentOpened` | löst aus | Zustellung im Hintergrund und Hinweise je Ordner (Inbox) |
+     | `ownSessions` (async) | löst aus, wartet | Züge der Inbox aus einem früheren Lauf blieben sonst in der Liste der Sessions sichtbar |
+     | `agentDelivery` (async), `reviewInbox` | lösen aus | Der Workflow fragt danach, auch ohne Fenster (Start ohne Klick) |
+
+   - Gespeicherter Zustand der Inbox (`APP_FILES.inboxBackground`) wird nur je offenem Ordner wieder aufgenommen (`background.ts` `retain`). Es gibt also keinen Grund, sie beim Start zu bauen.
+6. **Die vier Haupt-Teile umziehen** (Kriterien 1, 2 und 4). Jeder Teil folgt der Form aus Schritt 4.
+   - Systemmonitor: `provides({ core, own })`.
+   - Canvas: ebenso.
+   - Worktrees: nur `routes`.
+   - Inbox: `provideInbox(core, own, closes)`; `contributes` gibt die Beiträge aus `provided.contributions` weiter.
+   - Die `route…`-Funktionen bleiben unverändert.
+7. **Erweiterungs-Host: Aktivieren beim ersten Gebrauch** (Kriterium 3). Nach Offen 2 (a):
+   - Das Manifest bekommt `activation: { events?: string[] }`. Zulässig sind Namen aus dem Katalog des Kerns oder `ext.<id>.*` aus `uses` bzw. die eigenen; `crossIssues` meldet den Pfad `activation.events.<n>`.
+   - `startAll` holt die Teile und legt je Teil `lazyExtension` an, aktiviert aber nicht.
+   - Für jedes Ereignis aus `activation.events` meldet `hostEvents` ein Abo des Hosts an.
+   - Erstes passendes Ereignis:
+     - mit `activate(key)` aktivieren;
+     - den Puffer an die Handler ausliefern, die `activate` angemeldet hat (nur dieses Ereignis);
+     - danach läuft der Strom normal. `catchUp` nach `slow-consumer` aktiviert ebenso.
+   - Erster `called` → `activate(key)`, dann `handle`.
+   - `activate(key)`:
+     - erst die Teile aus `uses` derselben Gruppe (Nutzerdaten oder Ordner), in der Folge von `hostOrder`;
+     - `enter` vor dem Code, `within(HOST_ACTIVATE_MS)`;
+     - schlägt es fehl, `area.failed({ key, reason: 'load-failed' })`, und wer sie nutzt, ist blockiert (`failedSet`).
+   - `hostOrder` bleibt, wer starten *darf*.
+   - Ohne `activation` aktiviert ein Teil nur beim ersten `ext.call`.
+   - `reload_extension` im Entwicklungsordner aktiviert sofort.
+   - Dazu nach 25 (Offen 4): Der Hauptprozess trägt Nutzer-Erweiterungen mit `registerPlugins(corePlugins, …manifestToPlugin)` ein und gibt `hostOrder` nur die eingetragenen; `name-conflict` geht als Fehlschlag in `user-extensions.list` und `extension.disabled`.
+8. **Messung** (Kriterium 5), siehe Messweg. Werte unter `## Comments`.
+9. **Doku** (Kriterium 2), siehe unten. Danach `packages/extension-api/types/**` neu schreiben (`MINIMAP_API_TYPES=write`).
+
+### Messweg Startzeit (Kriterium 5)
+
+Wie performance/03 misst:
+- `createStartReport` (`src/main/diagnostics/start-report.ts`) schreibt beim ersten Fenster eine JSON-Zeile `operation: 'start'` mit `ready`, `window`, `first-paint` und `usable` in `main.log`, in Millisekunden ab `performance.timeOrigin` des Hauptprozesses.
+- `main.log` liegt unter `app.getPath('logs')`: unter Windows und Linux `<user-data-dir>/logs/main.log`, unter macOS `~/Library/Logs/Minimap/main.log` (dort nach `at` filtern).
+- „Bedienbar“ heißt auf der Startseite: die Liste der Umgebungen ist geladen und gezeichnet.
+- Ein Skript liegt nicht im Repo: Das von 03 lag in `/tmp`, das von 05 unter `artifacts/`.
+
+Festgelegt:
+1. **Zwei Bauten derselben Art** (`electron-vite build`, wie `npm run build`, nicht der E2E-Bau mit Fakes):
+   - Vorher: `git worktree add ../mm-19-vorher <merge-base mit main vor dem ersten Commit von 19>`, `node_modules` als Junction, dort `npx electron-vite build --outDir <abs>/out-19-vorher`.
+   - Nachher: im Worktree `npx electron-vite build --outDir out-19-nachher`.
+   - Beim Aufräumen die Junction zuerst mit `rmdir` lösen, dann `git worktree remove` (Memory „Junction vor worktree remove“).
+2. **Ein Lauf:** `npx electron <out>/main/index.js --user-data-dir=<tmp>/start-<bau>-<n>`, jedes Mal ein frisches Profil, alle Kern-Erweiterungen an (Vorgabe ohne `disabledPlugins`).
+   - Warten, bis `main.log` eine Zeile `start` hat (höchstens 60 s), dann den Prozessbaum beenden (Windows `taskkill /T /F`).
+   - Ein Lauf ohne Zeile zählt als gescheitert und wird wiederholt, nicht gewertet.
+3. **Folge:** Je Bau ein Aufwärmlauf, der verworfen wird (kalter Dateicache, 03: 790 statt etwa 400 ms). Danach abwechselnd V, N, V, N … je 5 gewertete Läufe.
+4. **Wertung:** Median je Abschnitt und Bau. Maßgeblich ist `usable` (Ende der Zeile, bedienbar); bestanden mit `Median(nachher) ≤ 1,05 × Median(vorher)`. Alle vier Abschnitte und die Rohwerte kommen in den Kommentar, dazu Rechner, System, Commit beider Bauten und die freie Last.
+5. **Ruhe:** keine anderen schweren Läufe nebenher (kein `check`, keine E2E, keine Schreiber). Vorher freien Speicher und Kerne messen (AGENTS.md). Ist die Spanne der fünf Vorher-Werte größer als 10 % ihres Medians (05: Sekunden unter Last unter Windows), gibt es 10 statt 5 Paare; streut es dann noch, steht das im Kommentar, und das Kriterium bleibt offen. Es wird nicht umgedeutet.
+6. **Szenario:** die Startseite, wie 03. Das erste Fenster ist immer sie; ein Fenster mit Ordner stellt die App beim Start nicht wieder her. Die Haupt-Teile liegen auf diesem Weg (`routeAll` zwischen `ready` und `window`). Die Startseite fragt `sessions.overviews` und damit `ownSessions`, startet die Inbox also womöglich noch vor `usable` (siehe Risiken).
+7. `scripts/measure/measure-start.mjs --out=<vorher> --out=<nachher> [--runs=5]` macht 2 bis 5 und schreibt JSONL nach `artifacts/start-19/`. Es ist reine Messhülle wie die übrigen unter `scripts/measure/` und gehört nicht zur Suite.
+
+### Tests
+
+| Datei | Projekt | Was |
+|---|---|---|
+| `tests/unit/shared/plugins/parts-by-id.test.ts` (neu) | node | Typtests mit `@ts-expect-error`: fehlender Schlüssel, überzähliger, doppelter (TS1117). `inPluginOrder` liefert für einen umgestellten Satz die Folge von `corePlugins`. |
+| `tests/unit/main/ipc/plugins/core-activation.test.ts` (neu) | node | Probe mit `provides`-Zähler: Nach `start` ist `provides` 0-mal gelaufen, und der Kanal ist angemeldet (`routeHarness`). Die erste Anfrage aktiviert genau einmal, zuerst die Teile aus `uses`. `routes` mit einem fremden Kanal → `load-failed`, die Anfrage bekommt `not-running`, `switch` gleicht ab. Fassade: `running`/`keepsAlive`/`tray` neutral ohne Start; `environmentOpened`, `ownSessions`, `agentDelivery` und `reviewInbox` starten. Abschalten vor dem Start baut nichts. |
+| `tests/unit/main/ipc/plugins/core-context.test.ts` (neu) | node | Kriterium 4: Eine Kern-Probe hört in `provides` mit `api.events.on('ticket.moved')` und liest mit `since`; dieselbe Folge wie die Nutzer-Probe in `extension-events-round-trip.test.ts`. Abschalten beendet das Abo. |
+| `tests/unit/main/adapters/electron/core-connection.test.ts` (neu) | node | Kanalpaar mit `channelMain`, Art `extension-host`, `hello`/Build, wird nicht getrennt (Offen 3). |
+| `tests/unit/main/ipc/plugins/{define,probe,uses,switch,contributions}.test.ts` | node | auf die neue Form; `uses` startet in Folge bei Gebrauch statt beim Start |
+| `tests/unit/main/ipc/plugins/{system-monitor,inbox,canvas,worktrees}.test.ts` | node | auf die neue Form; je ein Fall „vor dem ersten Aufruf kein Dienst“ (Inbox: kein Journal geöffnet) |
+| `tests/unit/main/ipc/routes/coverage.test.ts` | node | unverändert grün: Jeder Kanal hat einen Handler (den Stellvertreter) |
+| `tests/unit/renderer/src/plugins/{define,switch,system-monitor,inbox,worktrees,slots}.node.test.ts` | renderer-node | ohne `commands`; `opens` öffnet `monitor`; Folge der Behälter aus `corePlugins` |
+| `tests/unit/shared/plugins/registry.test.ts` | node | `opens` auf unbekannte Seite → `checkedPlugins` wirft `plugin-opens:` |
+| `tests/unit/shared/extension-api/manifest.test.ts` | node | `mit-aktivierung.json` gültig; `aktivierung-unbekannt.json` → Pfad `activation.events.0` |
+| `tests/unit/extension-host/run.test.ts` und neu `activation.test.ts` | node | Ohne Auslöser keine Aktivierung; erster `called` aktiviert (mit `uses` zuerst, Frist → `load-failed`); Ereignis aus `activation.events` aktiviert, und der Handler bekommt genau dieses Ereignis; `catchUp` aktiviert ebenso |
+| `tests/unit/main/ipc/extension-events-round-trip.test.ts` | node | Proben mit `activation.events: ['ticket.moved']` bzw. `['ext.<id>.…']`; dieselben Erwartungen |
+| `tests/unit/main/ipc/plugins/{extension-host,user-extensions-host,extension-tools}.test.ts` | node | `name-conflict` im Hauptprozess (Offen 4); `reload_extension` aktiviert sofort |
+| `tests/lint/zone-der-erweiterungen.test.ts` | lint | Listen als Satz erkannt; neue Dateien in der Zone `plugin-host-main` |
+| `tests/lint/typenpaket.test.ts` | lint | neu geschrieben, falls `ExtensionManifest` im Paket steht; Erlaubnisliste aus 34 ohne neue Datei |
+
+Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
+
+### Prüfbefehle für den Umsetzer
+
+- Typprüfungen, inkrementell wie `npm run typecheck`:
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/node.tsbuildinfo -p tsconfig.node.json`
+  - `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/web.tsbuildinfo -p tsconfig.web.json`
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/e2e.tsbuildinfo -p tests/e2e/tsconfig.e2e.json`
+- Tests:
+  - `npx vitest run --project node tests/unit/shared/plugins tests/unit/shared/extension-api tests/unit/main/ipc/plugins tests/unit/main/ipc/routes/coverage.test.ts tests/unit/main/ipc/extension-events-round-trip.test.ts tests/unit/extension-host tests/unit/main/adapters/electron tests/unit/main/app`
+  - `npx vitest run --project renderer-node tests/unit/renderer/src/plugins tests/unit/renderer/src/composables`
+  - `npx vitest run --project dom tests/unit/renderer/src/components/frame`
+- Lint: `npx vitest run --project lint tests/lint/zone-der-erweiterungen.test.ts tests/lint/typenpaket.test.ts`, `npx oxlint`, `npm run quality:change` (tote Exporte, Grenzen, Kreise).
+- Greps:
+  - `@unstable` in `src/` (leer)
+  - `MainPartsOf|RendererPartsOf` in `src/` und `tests/` (leer)
+  - `useSidebarActions` in `src/renderer/src/plugins/` (leer)
+  - `parts` als Wort in `docs/howto/neue-kern-erweiterung.md` (nur noch „`core` intern“)
+- E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --affected` (zieht wegen `src/main` die ganze erste Stufe, etwa 7 min parallel).
+- Messung nach dem Messweg, allein auf dem Rechner.
+
+### Doku
+
+- `docs/breaking-changes.md`, §Erweiterungs-API, neuer Absatz, Skizze:
+  > **Kern-Erweiterungen auf API v1, Start beim ersten Gebrauch** (erweiterungen/19, Stand <Datum>):
+  > - Kern-Erweiterungen bekommen im Haupt-Teil ein Kontextobjekt `{ api, own, closes, used, core }`. `api` ist die API v1 (`createExtensionApi`) über eine Verbindung im Prozess der Art `extension-host`, mit `events.on/since` wie bei Nutzer-Erweiterungen. `core` sind die Teile des Kerns, `@internal`, nicht im Typenpaket.
+  > - `parts`/`@unstable` und die Fabriken der Fensterbefehle entfallen. Ein Befehl, der eine eigene Seite öffnet, nennt sie mit `opens`.
+  > - `provides(context)`, `routes(router, context, own)`; `contributes` ist ein Satz von Funktionen mit `own` als erstem Argument.
+  > - Haupt-Teile starten beim ersten Aufruf ihres Bereichs oder bei einem auslösenden Beitrag (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), nicht mehr mit `routeAll`.
+  > - `mainPlugins` und `rendererPlugins` sind Sätze nach `id`; die Folge gibt `corePlugins`.
+  > - Nutzer-Erweiterungen: Ein Haupt-Teil aktiviert im Host erst beim ersten `ext.call` oder beim ersten Ereignis aus dem neuen Feld `activation.events` des Manifests. Weg für bestehende Erweiterungen: Wer in `activate` Ereignisse abonniert oder `files.poll` startet, nennt die Ereignisse unter `activation.events` (etwa `environment.opened`), sonst läuft er erst beim ersten Aufruf.
+  > - Ein Name, der schon im Register steht, schaltet nun auch den Haupt-Teil im Host ab (`name-conflict`, 25).
+- `docs/howto/neue-kern-erweiterung.md`:
+  - Absatz 2: „drei Listen derselben Folge“ wird „`corePlugins` und zwei Sätze nach `id`“.
+  - Schritt 3: neue Form; `core` statt `parts`, Ports unter `core.ports`.
+  - Schritte 4 und 6: Satz nach `id`.
+  - Schritt 5: ohne Fabriken, `opens`.
+  - Abschnitt „API v1 und Nutzer-Erweiterungen“: erster Satz neu, Kern und Nutzer haben dieselbe `api`.
+  - Regeln „Erst erklären, dann starten“: Auslöser und neutrale Beiträge.
+  - „Grenzen“: `parts` → `core`.
+- `docs/erweiterungs-api.md`:
+  - Z. 137: Der Satz „Haupt-Teile aktivieren beim Start des Hosts, nicht erst beim ersten Gebrauch (eigenes Ticket)“ wird ersetzt durch die Auslöser `ext.call` und `activation.events`; Frist und `uses` bleiben.
+  - Die Tabelle des Manifests bekommt eine Zeile `activation`.
+  - Z. 77: auch für Haupt-Teile.
+- `.scratch/erweiterungen/specs/architektur.md`:
+  - §2: Haupt-Teil mit `provides(context)` und `core`; der Kommentar zu den drei Listen wird zu „Sätze nach `id`“.
+  - §4 „Erst erklären, dann starten“: Stellvertreter-Routen, Auslöser, `activation.events`.
+- `GLOSSARY.md` **Kern-Erweiterung**: Der Satz „nutzt heute noch `parts` … statt der API v1“ wird zu „nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`); ihr Haupt-Teil läuft im Hauptprozess und startet beim ersten Gebrauch“.
+- `docs/architecture.md`, Zeile `src/main/ipc/`: „gestartet von `routeAll`“ wird zu „angemeldet von `routeAll`, gestartet beim ersten Gebrauch (`core-activation.ts`)“.
+
+### Gemeinsame Dateien
+
+- Angefasst:
+  - `src/main/ipc/routes/all.ts`: zwei Zeilen (`inPluginOrder`, `coreApi`).
+  - `src/main/ipc/plugins/contributions.ts`: `addLazy` und das Überspringen nicht gestarteter Teile.
+  - `mainPlugins` und `rendererPlugins`: Umbau zu Sätzen. Konflikt mit 30–32, die Einträge hinzufügen; 19 vor ihnen mergen.
+- Nicht angefasst:
+  - `compose.ts`: die Verbindung kommt über `AppParts.coreApi` aus `host-parts.ts`.
+  - `src/renderer/src/frame/plugin-slots.ts`
+  - `corePlugins`: bleibt Tupel mit `checkedPlugins` aus 23.
+- Weiter geteilt:
+  - `src/main/ipc/plugins/define.ts`, `switch.ts` und die Tests aus 34 (nach 34).
+  - `contributions.ts` mit 26 (Fähigkeiten ersetzen `agentDelivery`/`reviewInbox`; 26 ist von 19 blockiert und übernimmt die Fassade).
+  - `host-order.ts` und `app/extension-host-parts.ts` mit 25 (`registerPlugins`) und 35.
+  - `src/extension-host/run.ts` mit 35.
+  - `docs/breaking-changes.md`, `docs/erweiterungs-api.md`, `architektur.md` §2/§4, `GLOSSARY.md` und `packages/extension-api/types/**` mit 23, 25 und 34.
+
+### Risiken
+
+- **Die Inbox startet womöglich doch beim Start.** Die Startseite fragt `sessions.overviews`, und damit `ownSessions`, was die Inbox auslöst. Dann verschiebt sich ihre Arbeit von vor `window` nach vor `usable`, und das Kriterium 5 entscheidet die Messung. Rückfall: `ownSessions` liest vor dem Start nur die Kennungen aus dem Journal (leicht, ohne Koordinator). Nur mit Rückmeldung, weil es die Inbox teilt.
+- **Synchrone Aktivierung im Hauptprozess.** Ein Stellvertreter, der `provides` synchron baut, blockiert die erste Anfrage so lange wie heute der Start. Ein asynchroner Import der Teile (eigene Chunks) bleibt aus: `reviewInbox` und das Nachholen offener Ordner bräuchten sonst Warten.
+- **Verbindung im Prozess:** Der Strom wird serialisiert (Kosten je Aufruf, klein). Die Aufsicht des Hosts darf die Kern-Verbindung nicht für den Host halten (Cursor, `slow-consumer`-Zählung); darum eigene `ConnectionIpc` und eigenes `serve`.
+- **Späte Fehlschläge:** Ein Fehler, der heute beim Start im Protokoll stand, steht jetzt beim ersten Gebrauch. Der Schalter zeigt „fehlgeschlagen“ erst dann. E2E, die einen Fehlschlag beim Start erwarten, gibt es nicht (Grep `load-failed` in `tests/e2e`: prüfen).
+- **Bruch für Nutzer-Erweiterungen**, die in `activate` hören oder pollen, ohne `activation.events` zu nennen. Eingetragen in `breaking-changes.md`; die Vorlage `packages/extension-api/template/extension.json` bekommt kein Feld (eine Seite braucht es nicht).
+- **Messung unter Windows:** Die Streuung unter Last (05) kann +5 % überdecken; siehe Messweg Punkt 5.
+- **Zeilen:** `define.ts` (Main) hat 232 Zeilen, die Aktivierung zieht nach `core-activation.ts`. `run.ts` hat 200 Zeilen, nach `activation.ts`. Unter 400.
+
+### Offen (Nutzer)
+
+1. **Was heißt „intern“ für `parts`?**
+   - (a) Kontext `{ api, own, closes, used, core }`. `core` ist intern (`@internal`, nie im Typenpaket, nur `origin: 'core'`), eine benannte Ausnahme von Q8 wie `trust-exemption` (32).
+   - (b) Die API v1 so erweitern, dass die vier Erweiterungen ohne `core` laufen. Das widerspricht Q21 (PTY, Provider, Git) und sprengt das Ticket.
+   - (c) Systemmonitor, Canvas und Worktrees auf reine API v1, nur die Inbox mit `core`. Am Code geht das nicht: Alle drei brauchen Teile außerhalb von Q21.
+   - **Empfehlung (a).** Die Spannung zu Q8 steht im Nachtrag von `spec.md`.
+2. **Wie erfährt der Host das „erste abonnierte Ereignis“, bevor `activate` lief?**
+   - (a) Neues Feld `activation.events` im Manifest; ohne Feld nur beim ersten `ext.call`. Bruch mit Weg in `breaking-changes.md`.
+   - (b) Wie (a), aber ohne Feld wie bisher sofort beim Start des Hosts. Kein Bruch, doch Q17 gälte nur für Erweiterungen mit Feld.
+   - (c) Aktivieren beim ersten Ereignis, das sie sehen dürfte. Das ist praktisch sofort.
+   - **Empfehlung (a).** Q17 gilt dann für alle. Q27 erlaubt den Bruch vor der Veröffentlichung, und es gibt außer den Fixtures noch keine geteilten Erweiterungen.
+3. **Darf die Verbindung des Kerns wegen `slow-consumer` getrennt werden?**
+   - (a) Nein, wie ein Fenster: Sie liegt im selben Prozess, Trennen und Nachlesen hülfe nichts.
+   - (b) Ja, wie der Host, mit neuem Verbinden und `catchUp`.
+   - **Empfehlung (a).** Ein langsamer Handler eines Kern-Haupt-Teils ist ein Programmierfehler, den Tests finden.
+4. **`name-conflict` im Hauptprozess (aus 25, Offen 1 dort: „mit 19/35“).**
+   - (a) Hier, Schritt 7: `registerPlugins` vor `hostOrder`, Grund auch in `user-extensions.list` und `extension.disabled`.
+   - (b) In 35.
+   - **Empfehlung (a).** 19 ändert `hostOrder` und den Lader ohnehin; 35 handelt von Fähigkeiten.
+5. **Kontext für Renderer-Teile des Kerns.**
+   - (a) Erst, wenn ein Renderer-Teil ihn braucht. Heute nutzt keiner die API; die Fabrik fällt mit `opens` weg, und ein ungenutztes Kontextobjekt meldet fallow als toten Code.
+   - (b) Schon jetzt `{ api, own }` je Erweiterung über `usePluginScopes`.
+   - **Empfehlung (a).** Kriterium 1 gilt im Renderer dann so: vor dem Gebrauch läuft kein Code außer der Beschreibung (Seiten mit `load`, Behälter erst mit dem Ordner, keine Fabriken). Siehe Abweichungen.
+
+### Abweichungen vom Ticket
+
+- Kriterium 1 nennt `lazyExtension`: Der Kern nutzt `createExtensionApi` wörtlich, `lazyExtension` aber nicht. Dessen Form (`activate`/`commands`/`pages`/`handlers` eines Bündels mit Standard-Schemas) passt nicht zu `router.area` mit Verbindung je Aufruf. Dasselbe Prinzip (einmal starten, Fehler als `load-failed`, `own` endet mit dem Abschalten) liegt in `core-activation.ts`.
+- Kriterium 1, Renderer: kein Kontextobjekt, solange niemand es nutzt (Offen 5).
+- Kriterium 6 entfällt nicht. Die drei Listen bleiben (Prozessgrenze), zwei davon werden Sätze nach `id`. Prüfweg ist der Typtest *und* der Grep.
+- `name-conflict` im Host (aus 25) kommt dazu (Offen 4).
+- `scripts/measure/measure-start.mjs` ist neu, damit die Messung wiederholbar ist; es gehört nicht zur Suite.
+
 ## Comments
