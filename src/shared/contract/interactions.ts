@@ -108,9 +108,6 @@ export const interactions = {
     }),
     out: v.union([item, refused])
   }),
-  /**
-   * Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster
-   * liest seine Fragen neu; das Feld bleibt nur, damit ältere Empfänger und Tests weiter passen.
-   */
-  changed: event('interactions.changed', v.object({ environmentPath: v.exactOptional(text(4_096)) }))
+  /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
+  changed: event('interactions.changed', v.object({}))
 }
