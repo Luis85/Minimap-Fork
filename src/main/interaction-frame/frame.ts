@@ -128,7 +128,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest: Guest = { instance, version: interaction.version, owner }
     guests.set(id, guest)
     instances.set(instance, id)
-    const root = join(interaction.owner.environmentId, ...page.package.split('/'))
+    const { workdir = interaction.owner.environmentId } = interaction.owner
+    const root = join(workdir, ...page.package.split('/'))
     const address = { kind: 'file' as const, root, entry: page.entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')

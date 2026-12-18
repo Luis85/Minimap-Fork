@@ -80,8 +80,9 @@ const MEMORY: BookKeeping = {
   offered: () => undefined
 }
 
-const ownerOf = ({ environmentId, principal, sessionId }: InteractionCaller): Owner => ({
+const ownerOf = ({ environmentId, workdir, principal, sessionId }: InteractionCaller): Owner => ({
   environmentId,
+  ...(workdir !== undefined && { workdir }),
   principal,
   sessionId
 })

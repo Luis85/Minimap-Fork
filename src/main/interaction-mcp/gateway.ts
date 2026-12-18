@@ -4,7 +4,10 @@
  * mit Grant (Umgebung, Arbeitsordner, Principal, Session, Lauf, Einlösefrist),
  * einmal eingelöst über eine Verbindung der Pipe; danach ist diese Verbindung
  * die Autorität. Endet der Lauf (`revoke`), enden seine offenen Aufrufe und
- * jeder weitere ist `unauthorized`.
+ * jeder weitere ist `unauthorized`. Startet `claude` den MCP-Prozess mitten im
+ * Lauf neu, löst der neue dasselbe Token nicht noch einmal ein (geschlossen
+ * bei Fehlern), bekommt aber `unavailable` statt `unauthorized`: Der Zugang
+ * dieses Laufs ist verbraucht, erst ein neuer Lauf bekommt wieder einen.
  *
  * Aufrufe einer Verbindung laufen nebeneinander: Ein Warten von bis zu 30 s
  * hält weder andere Aufrufe noch `cancel` auf. `cancel`, das Ende der
@@ -48,8 +51,9 @@ interface InteractionGatewayParts {
   controller: InteractionController
 }
 
-const callerOf = ({ environmentId, principal, sessionId, runId }: InteractionGrant): InteractionCaller => ({
+const callerOf = ({ environmentId, root, principal, sessionId, runId }: InteractionGrant): InteractionCaller => ({
   environmentId,
+  workdir: root,
   principal,
   sessionId,
   runId
@@ -72,17 +76,20 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
   const grants = new Map<string, InteractionGrant>()
   /** Token → Grant, bis zum Einlösen oder Widerruf. */
   const tokens = new Map<string, string>()
+  /** Eingelöste Token → Grant, solange der Lauf gilt: Ein zweites Einlösen ist dann `unavailable`. */
+  const spent = new Map<string, string>()
   /** Offene Aufrufe je Grant, damit `revoke` sie beendet. */
   const running = new Map<string, Set<AbortController>>()
   let counter = 0
 
-  function redeem(message: { token: string; cwd: string }): InteractionGrant | undefined {
+  function redeem(message: { token: string; cwd: string }): InteractionGrant | Refusal<'unauthorized' | 'unavailable'> {
+    if (grants.has(spent.get(message.token) ?? '')) return refuse('unavailable')
     const grant = grants.get(tokens.get(message.token) ?? '')
     tokens.delete(message.token)
-    if (!grant) return undefined
-    if (grant.state !== 'issued' || parts.now() > grant.expiresAt) return undefined
-    if (!containsPath(grant.root, message.cwd, parts.platform)) return undefined
+    if (!grant || grant.state !== 'issued' || parts.now() > grant.expiresAt) return refuse('unauthorized')
+    if (!containsPath(grant.root, message.cwd, parts.platform)) return refuse('unauthorized')
     grant.state = 'bound'
+    spent.set(message.token, grant.id)
     return grant
   }
 
@@ -105,8 +112,9 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     const open = new Map<number, AbortController>()
     async function answerOf(message: v.InferOutput<typeof interactionPipeRequestSchema>): Promise<InteractionAnswer> {
       if (message.op === 'redeem') {
-        const grant = bound ? undefined : redeem(message)
-        if (!grant) return refuse('unauthorized')
+        if (bound) return refuse('unauthorized')
+        const grant = redeem(message)
+        if ('reason' in grant) return grant
         bound = grant
         return { value: { bound: true } }
       }
@@ -155,6 +163,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       grant.state = 'revoked'
       grants.delete(id)
       for (const [token, owner] of tokens) if (owner === id) tokens.delete(token)
+      for (const [token, owner] of spent) if (owner === id) spent.delete(token)
       for (const stop of running.get(id) ?? []) stop.abort()
       running.delete(id)
     },

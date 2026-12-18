@@ -62,6 +62,7 @@ describe('Werkzeuge über stdio', () => {
       new Set([
         JSON.stringify({
           environmentId: harness.root,
+          workdir: harness.root,
           principal: 'claude',
           sessionId: agent.grant.sessionId,
           runId: 'run-1'
@@ -128,8 +129,9 @@ describe('Fremde Principals', () => {
     })
     const first = await harness.agentWith(token, grant)
     expect((await first.call('get_capabilities')).isError).toBe(false)
+    // Ein neu gestarteter Prozess desselben Laufs: verbraucht, nicht fremd.
     const replay = await harness.agentWith(token, grant)
-    expect((await replay.call('get_capabilities')).structured).toEqual({ reason: 'unauthorized' })
+    expect((await replay.call('get_capabilities')).structured).toEqual({ reason: 'unavailable' })
     const elsewhere = harness.gateway.issue({ ...grant, runId: 'run-4' })
     const outside = await harness.agentWith(elsewhere.token, elsewhere.grant, process.cwd())
     expect((await outside.call('get_capabilities')).structured).toEqual({ reason: 'unauthorized' })

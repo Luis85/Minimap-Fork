@@ -87,6 +87,7 @@ export function readCheckpointView(raw: unknown): CheckpointView | undefined {
 
 const ownerSchema = v.strictObject({
   environmentId: text(4_096),
+  workdir: v.exactOptional(text(4_096)),
   principal: text(200),
   sessionId: sessionIdSchema
 })

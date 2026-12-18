@@ -111,7 +111,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const interactionCore = composeInteractions(parts, { appData, appFiles, log, own })
+  // Die Umgebungen eines Laufs: offene Fenster und die Liste der letzten, dazu ihre Worktrees (beide entstehen weiter unten).
+  const interactionCore = composeInteractions(parts, {
+    appData,
+    appFiles,
+    log,
+    own,
+    places: () => ({
+      environments: [
+        ...registry.environmentPages().map(({ environment }) => environment.path),
+        ...opener.recentEnvironments().map(({ path }) => path)
+      ],
+      rootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
+    })
+  })
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,

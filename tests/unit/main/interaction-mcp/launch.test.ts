@@ -11,8 +11,11 @@ import {
   createBookController,
   createInteractionGateway,
   createInteractionLaunch,
-  createInteractionSettings
+  createInteractionSettings,
+  environmentOfRun,
+  type RunPlaces
 } from '@src/main/interaction-mcp'
+import type { PathPlatform } from '@src/shared/path-containment'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeStudioToolHost } from '../../../fakes/studio-tool-host'
 import { sid } from '../../../fakes/session-id'
@@ -35,19 +38,37 @@ describe('Aktivierung je Umgebung', () => {
   })
 })
 
-function launchWith(enabled: boolean, server = true) {
+interface LaunchOptions {
+  server?: boolean
+  places?: RunPlaces
+  platform?: PathPlatform
+  /** Die aktivierten Umgebungen; ohne Angabe jede. */
+  enabledPaths?: readonly string[]
+}
+
+function launchWith(enabled: boolean, options: LaunchOptions = {}) {
+  const { server = true, places = { environments: ['/test'], rootsOf: () => [] }, platform = 'posix' } = options
   const host = fakeStudioToolHost()
   if (!server) host.server = undefined
   let tokens = 0
   const gateway = createInteractionGateway({
     now: () => 0,
     token: () => `token-${++tokens}`,
-    platform: 'posix',
+    platform,
     controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
   })
   const listen = vi.spyOn(host, 'listen')
-  const launch = createInteractionLaunch({ enabled: () => enabled, host, gateway, principal: 'claude' })
-  return { host, launch, listen }
+  const issue = vi.spyOn(gateway, 'issue')
+  const log = { error: vi.fn() }
+  const launch = createInteractionLaunch({
+    environmentOf: (cwd) => environmentOfRun(cwd, places, platform),
+    enabled: (path) => enabled && (options.enabledPaths?.includes(path) ?? true),
+    host,
+    gateway,
+    principal: 'claude',
+    log
+  })
+  return { host, launch, listen, issue, log }
 }
 
 describe('Vorbereitung eines Laufs', () => {
@@ -61,7 +82,7 @@ describe('Vorbereitung eines Laufs', () => {
   })
 
   it('ausgeliefertes Paket ohne MCP-Prozess: aus, auch wenn aktiviert', async () => {
-    const { host, launch, listen } = launchWith(true, false)
+    const { host, launch, listen } = launchWith(true, { server: false })
     expect(await launch.prepare(run)).toBeUndefined()
     expect(listen).not.toHaveBeenCalled()
     expect(host.configs.size).toBe(0)
@@ -86,6 +107,120 @@ describe('Vorbereitung eines Laufs', () => {
     const redeemed = await pipe.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })
     expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
     await second?.release()
+    launch.dispose()
+  })
+})
+
+describe('Umgebung eines Laufs', () => {
+  const places: RunPlaces = {
+    environments: ['/projekt', '/projekt/innen'],
+    rootsOf: (path) => (path === '/projekt' ? ['/baeume/projekt-feature'] : [])
+  }
+
+  it('ein Lauf im Worktree bekommt den Server unter dem Pfad der Umgebung, Pakete relativ zu seinem Ordner', async () => {
+    const { launch, issue } = launchWith(true, { places, enabledPaths: ['/projekt'] })
+    expect(await launch.prepare({ cwd: '/baeume/projekt-feature/app', sessionId, runId: 'L1' })).toBeDefined()
+    expect(issue).toHaveBeenCalledWith(
+      expect.objectContaining({ environmentId: '/projekt', root: '/baeume/projekt-feature/app' })
+    )
+    launch.dispose()
+  })
+
+  it('ein Unterordner gehört zur Umgebung mit dem nächsten Ordner', async () => {
+    const { launch, issue } = launchWith(true, { places })
+    await launch.prepare({ cwd: '/projekt/innen/src', sessionId, runId: 'L1' })
+    await launch.prepare({ cwd: '/projekt/src', sessionId, runId: 'L2' })
+    expect(issue.mock.calls.map(([grant]) => grant.environmentId)).toEqual(['/projekt/innen', '/projekt'])
+    launch.dispose()
+  })
+
+  it('eine andere Schreibung desselben Ordners ergibt denselben Schlüssel', async () => {
+    const windows: RunPlaces = { environments: ['C:\\Projekte\\App'], rootsOf: () => [] }
+    const { launch, issue } = launchWith(true, { places: windows, platform: 'win32' })
+    await launch.prepare({ cwd: 'c:/projekte/app/', sessionId, runId: 'L1' })
+    expect(issue.mock.calls[0]?.[0].environmentId).toBe('C:\\Projekte\\App')
+    launch.dispose()
+  })
+
+  it('außerhalb jeder Umgebung oder in einer nicht aktivierten: kein Server', async () => {
+    const { launch, issue } = launchWith(true, { places, enabledPaths: ['/projekt/innen'] })
+    expect(await launch.prepare({ cwd: '/anders', sessionId, runId: 'L1' })).toBeUndefined()
+    expect(await launch.prepare({ cwd: '/projekt/src', sessionId, runId: 'L2' })).toBeUndefined()
+    expect(issue).not.toHaveBeenCalled()
+    launch.dispose()
+  })
+})
+
+describe('Pipe und Reste', () => {
+  const run = { cwd: '/test', sessionId, runId: 'Lauf_1' }
+
+  it('eine gescheiterte Pipe steht im Protokoll, der nächste Lauf versucht es wieder', async () => {
+    const { launch, listen, log } = launchWith(true)
+    listen.mockResolvedValueOnce({ reason: 'failed' })
+    expect(await launch.prepare(run)).toBeUndefined()
+    expect(log.error).toHaveBeenCalledWith('Pipe des Servers minimap-interactions öffnen', 'failed')
+    expect(await launch.prepare(run)).toBeDefined()
+    expect(listen).toHaveBeenCalledTimes(2)
+    launch.dispose()
+  })
+
+  it('ein Fehler beim Vorbereiten steht im Protokoll, der Lauf startet ohne Server', async () => {
+    const { launch, host, log } = launchWith(true)
+    vi.spyOn(host, 'writeConfig').mockRejectedValueOnce(new Error('voll'))
+    expect(await launch.prepare(run)).toBeUndefined()
+    expect(log.error).toHaveBeenCalledWith('Lauf für minimap-interactions vorbereiten', expect.any(Error))
+    launch.dispose()
+  })
+
+  it('Dateien eines früheren Programmlaufs verschwinden vor der ersten neuen', async () => {
+    const host = fakeStudioToolHost()
+    host.configs.set('interactions-g7', 'altes Token')
+    const gateway = createInteractionGateway({
+      now: () => 0,
+      token: () => 'neu',
+      platform: 'posix',
+      controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
+    })
+    const launch = createInteractionLaunch({
+      environmentOf: () => '/test',
+      enabled: () => true,
+      host,
+      gateway,
+      principal: 'claude',
+      log: { error: vi.fn() }
+    })
+    await launch.prepare(run)
+    expect([...host.configs.keys()]).toEqual(['interactions-g1'])
+    launch.dispose()
+  })
+
+  it('ein neu gestarteter MCP-Prozess desselben Laufs bekommt unavailable, ein fremdes Token unauthorized', async () => {
+    const { launch, host } = launchWith(true)
+    const prepared = await launch.prepare(run)
+    const config = JSON.parse(host.configs.get('interactions-g1')!) as {
+      mcpServers: Record<string, { env: Record<string, string> }>
+    }
+    const token = config.mcpServers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
+    const first = host.connect()
+    expect(await first.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })).toEqual({
+      id: 1,
+      value: { bound: true }
+    })
+    first.close()
+    const again = host.connect()
+    expect(await again.send({ id: 1, op: 'redeem', token, pid: 3, ppid: 2, cwd: '/test' })).toEqual({
+      id: 1,
+      reason: 'unavailable'
+    })
+    expect(await host.connect().send({ id: 1, op: 'redeem', token: 'falsch', pid: 3, ppid: 2, cwd: '/test' })).toEqual({
+      id: 1,
+      reason: 'unauthorized'
+    })
+    await prepared?.release()
+    expect(await host.connect().send({ id: 1, op: 'redeem', token, pid: 3, ppid: 2, cwd: '/test' })).toEqual({
+      id: 1,
+      reason: 'unauthorized'
+    })
     launch.dispose()
   })
 })

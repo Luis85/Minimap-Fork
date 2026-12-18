@@ -41,6 +41,10 @@ export function fakeStudioToolHost(server: StudioServerCommand | undefined = fak
       configs.delete(key)
       removed.push(key)
     },
+    async clearConfigs() {
+      removed.push(...configs.keys())
+      configs.clear()
+    },
     connect() {
       if (!accept) throw new Error('Niemand lauscht an der Pipe')
       const peer = accept()

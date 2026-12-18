@@ -5,6 +5,7 @@
  */
 export { createBookController } from './book-controller'
 export { createInteractionGateway, type InteractionGrant } from './gateway'
+export { environmentOfRun, type RunPlaces } from './environment-of'
 export { createInteractionLaunch } from './launch'
 export { createInteractionSettings } from './settings'
 export { createStoredController, type StoredController } from './stored-controller'

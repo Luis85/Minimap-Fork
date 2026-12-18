@@ -38,6 +38,11 @@ interface ServerIo {
   cwd: string
 }
 
+/** Für den Agenten: was ein `unavailable` bei jedem Aufruf heißt (Neustart dieses Prozesses mitten im Lauf). */
+export const SERVER_INSTRUCTIONS =
+  'Minimap interactive pages. If every tool returns unavailable after this server restarted, ' +
+  "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
+
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
 
@@ -119,7 +124,10 @@ async function redeemAt(io: ServerIo): Promise<{ gateway?: Gateway; bound: Reply
 /** Bedient MCP über `io.transport`, bis der Agent die Verbindung schließt. */
 export async function runInteractionsServer(io: ServerIo): Promise<void> {
   const redeemed = redeemAt(io)
-  const server = new Server({ name: INTERACTIONS_SERVER, version: '1.0.0' }, { capabilities: { tools: {} } })
+  const server = new Server(
+    { name: INTERACTIONS_SERVER, version: '1.0.0' },
+    { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS }
+  )
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: interactionToolDescriptors.map((tool) => ({
       ...tool,

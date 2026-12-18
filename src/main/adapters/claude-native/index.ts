@@ -257,7 +257,8 @@ export function nativeClaudeProvider(
   function prepare(input: NativeStart, supported: boolean | undefined) {
     if (!supported || !interactions) return Promise.resolve(undefined)
     const { runId, sessionId, config } = input
-    return interactions.prepare({ cwd: config.cwd, sessionId, runId: String(runId) }).catch(() => undefined)
+    // Ein Fehler beim Vorbereiten steht schon im Protokoll (`interaction-mcp/launch.ts`).
+    return interactions.prepare({ cwd: config.cwd, sessionId, runId: String(runId) })
   }
   async function start(input: NativeStart): Promise<Result> {
     const session = sessions.get(input.sessionId)

@@ -41,7 +41,10 @@ const MAX_CONTENT_LENGTH = 256_000
 
 /** Wer eine Interaktion angelegt hat; nur diese Verbindung darf sie lesen und ändern. */
 export interface Owner {
+  /** Der Pfad der Umgebung, wie die App sie kennt; auch für Läufe in ihren Worktrees. */
   environmentId: string
+  /** Der Arbeitsordner des Laufs, der die Frage anlegte; Pakete liegen relativ zu ihm. Fehlt er, gilt die Umgebung. */
+  workdir?: string
   principal: string
   sessionId: SessionId
 }

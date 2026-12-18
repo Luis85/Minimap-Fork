@@ -21,5 +21,6 @@ export interface PreparedInteractions {
 }
 
 export interface InteractionLaunch {
+  /** Wirft nie: Ein Fehler steht im Protokoll der App, der Lauf startet dann ohne den Server. */
   prepare(run: InteractionRun): Promise<PreparedInteractions | undefined>
 }

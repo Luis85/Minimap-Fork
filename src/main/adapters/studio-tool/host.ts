@@ -20,7 +20,7 @@
  * bleibt auf dem Dateiweg.
  */
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -32,6 +32,8 @@ import serverPath from './server?modulePath'
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
 const KEY = /^[a-z0-9-]{1,64}$/
+/** Eine Datei dieses Ordners, auch eine halb geschriebene. */
+const CONFIG_FILE = /^[a-z0-9-]{1,64}\.json(\.part)?$/
 
 interface HostOptions {
   /** Der Ordner der Konfigurationsdateien in den App-Daten. */
@@ -161,6 +163,11 @@ export function localToolHost({
     },
     async removeConfig(key) {
       if (KEY.test(key)) await rm(configPath(key), { force: true }).catch(() => undefined)
+    },
+    async clearConfigs() {
+      const names = await readdir(folder).catch(() => [])
+      const stale = names.filter((name) => CONFIG_FILE.test(name))
+      await Promise.all(stale.map((name) => rm(join(folder, name), { force: true }).catch(() => undefined)))
     }
   }
 }

@@ -20,6 +20,8 @@ import {
   createInteractionLaunch,
   createInteractionSettings,
   createStoredController,
+  environmentOfRun,
+  type RunPlaces,
   type StoredController
 } from '../interaction-mcp'
 import type { ScopeOf } from '../page/window-scope'
@@ -50,7 +52,20 @@ const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-
 /** Controller, Gateway und Vorbereitung je Lauf; vor den Anbietern gebaut, weil der native Claude-Adapter sie braucht. */
 export function composeInteractions(
   parts: InteractionAppParts & { platform: Pick<HostPlatform, 'id'> },
-  { appData, appFiles, log, own }: { appData: AppData; appFiles: AppFiles; log: Logger; own: Own }
+  {
+    appData,
+    appFiles,
+    log,
+    own,
+    places
+  }: {
+    appData: AppData
+    appFiles: AppFiles
+    log: Logger
+    own: Own
+    /** Die Umgebungen und ihre Worktrees; erst beim Start eines Laufs gefragt, sie entstehen später im Zusammenbau. */
+    places: () => RunPlaces
+  }
 ) {
   const controller = createStoredController(
     {
@@ -69,7 +84,18 @@ export function composeInteractions(
     platform,
     controller
   })
-  const launch = host && own(createInteractionLaunch({ enabled: settings.enabled, host, gateway, principal: 'claude' }))
+  const launch =
+    host &&
+    own(
+      createInteractionLaunch({
+        environmentOf: (cwd) => environmentOfRun(cwd, places(), platform),
+        enabled: settings.enabled,
+        host,
+        gateway,
+        principal: 'claude',
+        log
+      })
+    )
   /** Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau. */
   const frame = (later: Pick<FrameSources, 'scopeOf' | 'broadcast'>) =>
     composeInteractionFrame({ parts, controller, log, own, ...later })

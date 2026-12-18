@@ -153,7 +153,13 @@ export async function startApp() {
           execPath: process.execPath
         })
     },
-    { appData, appFiles, log, own: lifecycle.own }
+    {
+      appData,
+      appFiles,
+      log,
+      own: lifecycle.own,
+      places: () => ({ environments: [projects.eins, projects.zwei], rootsOf: () => [] })
+    }
   )
   if (!launch) throw new Error('Kein MCP-Prozess in diesem Build')
   const calls = recordCalls(controller)
