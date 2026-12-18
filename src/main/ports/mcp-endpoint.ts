@@ -44,8 +44,8 @@ export interface McpToolCall {
   readonly folder: string | undefined
 }
 
-/** Das Ergebnis eines Aufrufs: strukturiert und als kurzer Text für den Agenten. */
-export interface McpToolResult {
+/** Die Antwort auf einen Aufruf in der Form von MCP (`isError`): strukturiert und als kurzer Text für den Agenten. */
+export interface McpToolReply {
   readonly isError: boolean
   readonly structured: Readonly<Record<string, unknown>>
   readonly text: string
@@ -56,7 +56,7 @@ export interface McpToolServer {
   readonly name: string
   readonly version: string
   tools(): readonly McpToolDescriptor[]
-  call(call: McpToolCall): Promise<McpToolResult>
+  call(call: McpToolCall): Promise<McpToolReply>
 }
 
 /** Zugelassen mit dem Server dahinter, oder abgewiesen mit Grund. */

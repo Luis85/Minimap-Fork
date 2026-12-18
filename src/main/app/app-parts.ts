@@ -16,6 +16,7 @@ import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
+import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
@@ -63,6 +64,8 @@ export interface AppParts extends StudioAppParts {
   appData(file: AppFiles['file'], log: Logger): AppData
   /** Das Journal der Ereignisse im Ordner `userData/events` (erweiterungen/15). */
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
+  /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
+  mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

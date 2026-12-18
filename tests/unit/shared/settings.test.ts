@@ -54,8 +54,20 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupAutoOffer: true,
       closeHintShown: false,
       closeButton: 'tray',
-      disabledPlugins: []
+      disabledPlugins: [],
+      mcpEndpointAutoStart: false,
+      mcpEndpointPort: 47615
     })
+  })
+
+  it('Port des MCP-Endpunkts (mcp-server/03): außerhalb von 1024 bis 65535 gilt die Vorgabe', () => {
+    expect(readSettings({ mcpEndpointPort: 50000 }).values.mcpEndpointPort).toBe(50000)
+    expect(readSettings({ mcpEndpointPort: 80 })).toMatchObject({
+      values: { mcpEndpointPort: 47615 },
+      invalid: ['mcpEndpointPort']
+    })
+    expect(settingChange('mcpEndpointPort', 70000)).toBeUndefined()
+    expect(settingChange('mcpEndpointPort', 1024)).toEqual({ key: 'mcpEndpointPort', value: 1024 })
   })
 
   it('eine Änderung aus einem Feld ohne Typ gilt nur mit bekanntem Schlüssel und Wert nach dem Schema (erweiterungen/07)', () => {

@@ -60,6 +60,9 @@ import { platform as systemPlatform } from '../adapters/platform'
 import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
+import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
+import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
+import { mcpTokenPath } from './mcp-endpoint-parts'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -109,6 +112,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     pty: ptyOn(platform.id, processList),
     appData: createAppData,
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
+    // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
+    mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),

@@ -1,0 +1,90 @@
+/**
+ * Der MCP-Endpunkt im Zusammenbau (mcp-server/03): Port und Token-Datei aus den Teilen der App, Port und „Mit der
+ * App starten“ aus den Einstellungen, jeder Wechsel des Zustands an alle Fenster. Er endet als Schritt beim Beenden
+ * und beim Abbau (ADR 0024: kein Dienst über das Beenden hinaus). Den Token liest er gleich beim Zusammenbau, damit
+ * das erste Terminal die Variablen schon bekommt.
+ *
+ * `composeMcpEndpoint` baut dazu den PTY-Port, dessen Terminals die Variablen bekommen (Q9), und startet nach dem
+ * Zusammenbau mit der App, wenn „Mit der App starten“ an ist.
+ */
+import { mcpEndpoint as contract } from '../../shared/contract/mcp-endpoint'
+import type { McpEndpointState } from '../../shared/mcp/endpoint'
+import type { AppFiles } from '../host'
+import { outsideRequests } from '../diagnostics'
+import { createMcpEndpoint, withEnvironment, type McpEndpoint } from '../mcp-endpoint'
+import type { Broadcast } from '../page/publish'
+import type { Logger } from '../ports/logger'
+import type { McpHttpHost, McpTokenFile } from '../ports/mcp-endpoint'
+import type { PtyPort } from '../ports/pty'
+import type { Settings } from '../settings'
+import type { Shutdown } from './lifecycle'
+
+/** Was `AppParts.mcpEndpoint` liefert: der HTTP-Host und die Token-Datei unter den Nutzerdaten. */
+export interface McpEndpointHostParts {
+  http: McpHttpHost
+  tokenFile: McpTokenFile
+}
+
+interface McpEndpointSources {
+  host: McpEndpointHostParts
+  log: Pick<Logger, 'info' | 'error'>
+  /** Erst beim ersten Start gefragt; die Einstellungen entstehen im Zusammenbau später. */
+  settings: () => Pick<Settings, 'get'>
+  broadcast: Broadcast
+  own: (resource: Shutdown) => unknown
+}
+
+const bound = ({ state }: McpEndpointState): boolean => state === 'starting' || state === 'running'
+
+export function createAppMcpEndpoint({ host, log, settings, broadcast, own }: McpEndpointSources): McpEndpoint {
+  const endpoint = createMcpEndpoint({
+    ...host,
+    log,
+    port: () => settings().get('mcpEndpointPort'),
+    autoStart: () => settings().get('mcpEndpointAutoStart')
+  })
+  const unfollow = endpoint.onChange((state) => broadcast(contract.stateChanged, state))
+  own({
+    name: 'mcp-endpoint.stop',
+    // Nur ein gebundener Endpunkt hält das Beenden an; sonst endet die App sofort (`quit-flow.ts`).
+    shutdown: () => (bound(endpoint.state()) ? endpoint.shutdown() : undefined),
+    dispose: () => {
+      unfollow()
+      void endpoint.shutdown()
+    }
+  })
+  void endpoint.prepare()
+  return endpoint
+}
+
+/** Der Ort der Token-Datei: unter den Nutzerdaten, nie im Ordner einer Umgebung (Q9). */
+export const mcpTokenPath = (appFiles: Pick<AppFiles, 'file'>) => appFiles.file('mcp-endpoint', 'token')
+
+/** Was `composeMcpEndpoint` aus `AppParts` nimmt. */
+interface EndpointAppParts {
+  pty(log: Logger, appFiles: AppFiles): PtyPort
+  mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
+}
+
+/**
+ * Endpunkt und PTY-Port für `compose.ts`. `later` fragt Einstellungen und Fenster erst, wenn sie gebraucht werden: Sie
+ * entstehen im Zusammenbau weiter unten. Der Start mit der App kommt nach dem Zusammenbau; ein Fenster, das früher nach
+ * dem Hinweis fragt, wartet auf ihn (`takeStartupHint`).
+ */
+export function composeMcpEndpoint(
+  parts: EndpointAppParts,
+  { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: McpEndpointSources['own'] },
+  later: () => { settings: Pick<Settings, 'get'>; broadcast: Broadcast }
+): { mcpEndpoint: McpEndpoint; pty: PtyPort } {
+  const mcpEndpoint = createAppMcpEndpoint({
+    host: parts.mcpEndpoint(appFiles),
+    log,
+    settings: () => later().settings,
+    broadcast: (entry, value) => later().broadcast(entry, value),
+    own
+  })
+  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
+  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
+  queueMicrotask(() => void mcpEndpoint.startWithApp())
+  return { mcpEndpoint, pty: withEnvironment(pty, mcpEndpoint.environment) }
+}
