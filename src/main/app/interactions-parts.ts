@@ -7,6 +7,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
+import type { AbsolutePath } from '../../shared/brands'
 import type { EventEntry, ValueOf } from '../../shared/contract/define'
 import { interactions } from '../../shared/contract/interactions'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
@@ -52,8 +53,8 @@ const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-
 
 /** Woher die Umgebungen eines Laufs kommen: offene Fenster, die Liste der letzten und ihre Worktrees. */
 interface PlaceSources {
-  registry: { environmentPages(): readonly { environment: { path: string } }[] }
-  opener: { recentEnvironments(): readonly { path: string }[] }
+  registry: { environmentPages(): readonly { environment: { path: AbsolutePath } }[] }
+  opener: { recentEnvironments(): readonly { path: AbsolutePath }[] }
   worktrees: { rootsOf(environmentPath: string): readonly string[] }
 }
 

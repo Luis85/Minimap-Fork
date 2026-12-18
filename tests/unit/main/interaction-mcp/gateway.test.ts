@@ -3,6 +3,7 @@
 // das Token nicht; zwei gleichzeitige Einlösungen binden es nur einmal.
 import { describe, expect, it, vi } from 'vitest'
 import { createBookController, createInteractionGateway } from '@src/main/interaction-mcp'
+import { absolutePath } from '@src/shared/brands'
 import { sessionA } from './harness'
 
 /** Kanonische Formen wie von realpath: ein Link zeigt auf den echten Ordner, Unbekanntes gibt es nicht. */
@@ -23,8 +24,8 @@ function gatewayWith(canonical = async (path: string) => REAL[path]) {
     controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
   })
   const { token } = gateway.issue({
-    environmentId: '/link/projekt',
-    root: '/link/projekt',
+    environmentId: absolutePath('/link/projekt'),
+    root: absolutePath('/link/projekt'),
     principal: 'claude',
     sessionId: sessionA,
     runId: 'run-1'

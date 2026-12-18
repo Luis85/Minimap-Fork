@@ -19,7 +19,7 @@
  * Verbindung und `revoke` brechen über das `AbortSignal` des Controllers ab.
  */
 import * as v from 'valibot'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import {
   interactionPipeRequestSchema,
   interactionRequestSchema,
@@ -38,9 +38,9 @@ const REDEEM_WINDOW_MS = 5 * 60_000
 /** Ein Lauf: wem das Token gehört und wie weit es ist. */
 export interface InteractionGrant {
   id: string
-  environmentId: string
+  environmentId: AbsolutePath
   /** Der Arbeitsordner des Laufs; dort muss der MCP-Prozess laufen. */
-  root: string
+  root: AbsolutePath
   principal: string
   sessionId: SessionId
   runId: string
