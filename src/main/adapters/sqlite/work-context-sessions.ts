@@ -9,13 +9,14 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { SessionRequest } from '../../ports/work-context-sessions'
-import { allowed, checkAccess } from '../../../shared/work-contexts/access'
+import { allowed, checkAccess, type AgentRecipient, type Grant } from '../../../shared/work-contexts/access'
+import { workContextSchema } from '../../../shared/work-contexts/model'
 import { baseContext, baseDigest } from '../../../shared/work-contexts/base-context'
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { contextUseSchema, sessionLinkSchema } from '../../../shared/work-contexts/session-links'
 import { transaction } from './work-context-schema'
 import { nextGeneration, present, read, refuse, rowOf } from './work-context-rows'
-import { accessOf, exists, visibleContent } from './work-context-access'
+import { accessOf, exists } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
 
@@ -91,6 +92,18 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
   })
 }
 
+/** Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird. */
+const provisionalGrant = (recipient: AgentRecipient, at: number): Grant => ({
+  id: randomUUID(),
+  scope: 'session',
+  use: 'target',
+  session: recipient.session,
+  instance: recipient.instance,
+  agent: recipient.agent,
+  account: recipient.account,
+  created: at
+})
+
 const deny = (cause: 'paused' | 'closed' | 'identity-changed' | 'revoked') => ({ reason: 'denied' as const, cause })
 
 /** Die Prüfung vor dem Versand; liefert den Grundkontext, wie dieser Agent ihn heute lesen darf. */
@@ -107,19 +120,29 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
     if (!link || link.role !== 'target' || link.attached?.revision !== revision || link.attached.digest !== digest)
       return refuse('stale')
     if (link.instance !== recipient.instance || link.account !== recipient.account) return deny('identity-changed')
-    const content = read(db, projectId, id)
-    if ('reason' in content) return content
-    if (content.revision !== revision) return refuse('stale')
-    let grantId: string | null = null
+    const stored = read(db, projectId, id)
+    if ('reason' in stored) return stored
+    const content = rowOf(workContextSchema, stored)
+    if (!content || content.revision !== revision) return refuse('stale')
     const state = accessOf(db, { op: 'access', projectId, id })
     if ('reason' in state) return state
     const decision = checkAccess({ recipient, purpose: 'read', at, state })
-    if (!allowed(decision)) {
-      // Nur ohne jede Freigabe bestätigt „Mit Kontext senden“ eine neue; Widerruf und Wechsel bleiben.
-      if (decision.cause !== 'no-grant') return decision
-      grantId = randomUUID()
+    // Nur ohne jede Freigabe bestätigt „Mit Kontext senden“ eine neue; Widerruf und Wechsel bleiben.
+    if (!allowed(decision) && decision.cause !== 'no-grant') return decision
+    const grant = allowed(decision) ? undefined : provisionalGrant(recipient, at)
+    // Gelesen wird als dieser Agent mit den heutigen Rechten, geschrieben erst nach allen Prüfungen.
+    const as = { ...state, grants: grant ? [...state.grants, grant] : state.grants }
+    const readable = (section: string) => allowed(checkAccess({ recipient, purpose: 'read', at, section, state: as }))
+    const base = baseContext(
+      content.entries.filter((entry) => readable(entry.section)),
+      structureOf(db, id),
+      state.sections
+    )
+    if (baseDigest(base) !== digest) return refuse('stale')
+    nextGeneration(db)
+    if (grant)
       db.prepare("INSERT INTO grants VALUES(?,?,'session','target',?,?,?,?,?,NULL)").run(
-        grantId,
+        grant.id,
         id,
         recipient.session,
         recipient.instance,
@@ -127,20 +150,12 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
         recipient.account,
         at
       )
-    }
-    const as = { recipient, at }
-    const visible = visibleContent(db, id, as, content)
-    const rights = accessOf(db, { op: 'access', projectId, id })
-    if ('reason' in rights) return rights
-    const base = baseContext(visible.entries, structureOf(db, id), rights.sections)
-    if (baseDigest(base) !== digest) return refuse('stale')
-    nextGeneration(db)
     db.prepare("INSERT INTO context_uses VALUES(?,?,?,?,'pending',?,?)").run(
       session,
       commandId,
       id,
       revision,
-      grantId,
+      grant?.id ?? null,
       at
     )
     return { kind: 'ready', title: content.title, revision, base }
@@ -163,7 +178,8 @@ export function settleContext(
       // Nichts ging hinaus: Vormerkung und die eben erteilte Freigabe entfallen, der Anhang bleibt.
       const grantId = rowOf(useRow, present(row))?.grantId
       db.prepare('DELETE FROM context_uses WHERE session=? AND commandId=?').run(session, commandId)
-      if (grantId) db.prepare('DELETE FROM grants WHERE grantId=?').run(grantId)
+      // Ein inzwischen erklärter Widerruf bleibt stehen: Er geht jeder späteren Bestätigung vor (D54).
+      if (grantId) db.prepare('DELETE FROM grants WHERE grantId=? AND revoked IS NULL').run(grantId)
       return true
     }
     db.prepare('UPDATE context_uses SET outcome=?,at=? WHERE session=? AND commandId=?').run(
