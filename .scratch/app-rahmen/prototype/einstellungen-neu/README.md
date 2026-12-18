@@ -26,7 +26,8 @@ npm run clickdummy:build -- app-rahmen/einstellungen-neu  # dist/clickdummy.html
 | `#abschalten` | Eine Installation abgeschaltet: Rückfrage in der Zeile |
 | `#verbindungen` | Anbieter › Verbindungen und Diagnose |
 | `#inbox-nachrichten` … `#inbox-diagnose` | Die sieben Abschnitte der Inbox |
-| `#autopilot`, `#workflow`, `#erweiterungen` | Die übrigen Gruppen |
+| `#autopilot`, `#erweiterungen` | Autopilot, Erweiterungen |
+| `#workflow`, `#vorlagen` | Workflow › Board, Workflow › Vorlagen (Editor auf der Seite) |
 | `#filter`, `#keine-treffer` | Filter „anbieter“ und „zzz“ |
 | `#eingeklappt` | Seitenleiste eingeklappt: Auswahlfeld |
 | `#raster` | Fenster ohne Einstellungen, zum Ausprobieren von Strg/Cmd+, |
