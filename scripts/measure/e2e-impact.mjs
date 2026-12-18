@@ -78,7 +78,14 @@ if (merging) {
 }
 
 /** @type {Record<string, string | undefined>} */
-const env = { ...process.env, MINIMAP_E2E_IMPACT: '1', MINIMAP_E2E_OUT: join(repo, 'out-e2e-impact') }
+// Ohne Trace (testing/112): Mit ihm fehlte im Messlauf der Code des Session-Terminals (`session-suchen`: 769 statt
+// 792 Dateien, mit MINIMAP_E2E_TRACE=0 wieder 792).
+const env = {
+  ...process.env,
+  MINIMAP_E2E_IMPACT: '1',
+  MINIMAP_E2E_TRACE: '0',
+  MINIMAP_E2E_OUT: join(repo, 'out-e2e-impact')
+}
 const shell = process.platform === 'win32'
 if (!process.argv.includes('--no-build')) {
   const config = 'tests/e2e/build/electron.vite.config.ts'
