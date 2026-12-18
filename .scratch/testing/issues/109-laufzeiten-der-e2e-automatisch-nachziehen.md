@@ -12,7 +12,7 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 
 - [x] Ein Skript bildet `timings.json` aus den `result.json` der Teile eines Laufs (Median über die letzten Läufe, soweit vorhanden).
   - Prüfung: standard · Unit-Test mit zwei Berichten · manual
-- [ ] Der Nachtlauf auf `main` schlägt die neuen Zeiten als Pull Request vor, wenn sich ein Teil um mehr als 10 % verschiebt.
+- [ ] Der Nachtlauf auf `main` meldet die neuen Zeiten als GitHub-Issue (Label `e2e-zeiten`), wenn sich ein Teil um mehr als 10 % verschiebt; `npm run e2e:zeiten -- <lauf>` übernimmt sie (Entscheidung des Nutzers 2026-12-18: Issue statt Pull Request).
   - Prüfung: standard · Pull Request nach einem Nachtlauf · manual
 - [x] Eine Datei ohne Zeit zählt bei der Aufteilung mit dem Median aller Dateien.
   - Prüfung: standard · Unit-Test der Aufteilung · manual
@@ -25,3 +25,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Offen: Kriterium 1 nimmt den Median aus alter Zeit und dem aktuellen Lauf, nicht über mehrere Läufe. Kriterium 2 braucht die Repo-Einstellung „Allow GitHub Actions to create and approve pull requests“; ein so geöffneter PR löst keine Prüfungen aus (Entscheidung des Nutzers offen). Kriterium 4: Im PR-Lauf 50276793787 brauchten die Teile 234/259/289 s Jobzeit (mit Aufbau, Trace und den neuen Journeys aus `main`), 23 % auseinander; nach dem nächsten Nachziehen der Zeiten neu messen.
 - 2026-12-18, abgehakt: Kriterien 3 von 4. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
 - 2026-12-18, Nutzer: Der Median aus alter Zeit und neuem Lauf genügt (glättet Ausreißer), Kriterium 1 erfüllt. Statt eines Bot-PRs legt der Nachtlauf ein Issue an, wie bei testing/105; ein lokaler Befehl übernimmt die Zeiten.
+- 2026-12-18, Umbau nach der Entscheidung: Job „E2E-Zeiten nachziehen“ nur mit `issues: write`, Issue oder Kommentar über `scripts/nachtlauf/zeiten-melden.mjs`; `npm run e2e:zeiten -- <lauf-id> [<lauf-id> …]` lädt die Artefakte und schreibt `timings.json`, mehrere Läufe ergeben den Median über die Läufe (Commits 8a636e900, 56a96ca20; Probe gegen Lauf 50296411133: Teile 180/176/181 s, 3 % auseinander). Kriterium 2 ist erfüllt, sobald ein echter Nachtlauf mit mehr als 10 % Verschiebung ein Issue anlegt.
