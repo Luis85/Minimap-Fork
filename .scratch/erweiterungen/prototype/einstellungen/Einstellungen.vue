@@ -126,7 +126,7 @@ function restart(): void {
       :entries="developer ? inDevelopment(entries) : entries"
       :safe-mode="state === 'abgesichert'"
       with-developer
-      developer-folder="~/code/minimap-kosten"
+      developer-folder="~/code/minimap/.minimap/extensions/kosten"
       here
       :initially-open="state === 'einstellungen' ? 'kosten' : undefined"
       @toggle="toggle"

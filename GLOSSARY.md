@@ -389,7 +389,7 @@ _Avoid_: Plugin-Host, Sandbox (er ist keine)
 _English_: Extension host
 
 **Entwicklermodus** (der Erweiterungen):
-Ein Schalter unter Einstellungen › Erweiterungen › Entwicklung mit einem **Entwicklungsordner**, den der Nutzer im Ordnerdialog wählt (nie Wurzel oder Benutzerordner). Solange er an ist, laden Erweiterungen, deren Ordner darin liegt, ohne Vertrauensfrage, tragen „Neu laden“, und die Werkzeuge „extensions“ dürfen sie neu laden und ihren Zustand lesen. Von dort startet die Session-Vorlage „Neue Erweiterung“. Im Code `ExtensionDevelopment` (`src/main/ipc/plugins/extension-development.ts`), Doku in `docs/erweiterungs-api.md`.
+Ein Schalter unter Einstellungen › Erweiterungen › Entwicklung mit einem **Entwicklungsordner**, den der Nutzer im Ordnerdialog wählt: genau der Ordner einer Erweiterung (`.minimap/extensions/<id>` oder `userData/extensions/<id>`, mit `extension.json`), nie ein Ordner mit mehreren Repos oder Erweiterungen. Solange er an ist, lädt diese eine Erweiterung ohne Vertrauensfrage, trägt „Neu laden“, und die Werkzeuge „extensions“ dürfen sie neu laden und ihren Zustand lesen. Im Fenster eines Ordners startet von dort die Session-Vorlage „Neue Erweiterung“; ihren Ordner wählt der Nutzer danach selbst. Im Code `ExtensionDevelopment` (`src/main/ipc/plugins/extension-development.ts`), Doku in `docs/erweiterungs-api.md`.
 _Avoid_: Debug-Modus, Entwickleroptionen
 _English_: Developer mode, development folder
 
