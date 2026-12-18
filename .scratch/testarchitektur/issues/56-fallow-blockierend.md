@@ -32,3 +32,5 @@ Triage am 2026-12-08 mit dem Nutzer: blockiert lokal in `npm run check` und in C
 - 2026-12-12, Gegenprobe mit Archiv von `8c9ba442`. Ein zusätzliches `export const deliberateUnusedForQualityProbe = 1` in `src/main/sessions/session-inventory.ts` ließ `npm run quality` beim ersten Schritt mit Exit 1 abbrechen (`Unused exports (1)`, `artifacts/next/probe.log`). Export im Archiv wieder entfernt. Auf dem unveränderten Zweig meldet die Prüfung mit Coverage null Befunde.
 
 - 2026-12-12, `npm run check` auf `8c9ba442` mit vier Vitest-Workern bestanden. 719 Dateien, 8.469 Tests bestanden, 34 übersprungen. Build, Einstiegsbudget und Qualität grün. `npm run quality:change -- --base 324d9e2c` ohne neuen Befund.
+
+- 2026-12-18, Konsolidierung: Das Entfernen des Deckels `MAX_HEALTH_FINDINGS` (erstes Kriterium) beschreibt [07](07-deckel-reste-entfernen.md) genauer; beide zusammen umsetzen.

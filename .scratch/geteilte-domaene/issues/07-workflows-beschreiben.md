@@ -19,5 +19,11 @@
   - Prüfung: standard · Jeder genannte Pfad existiert · manual
 - [ ] `GLOSSARY.md` hat Einträge für Workflow, Workflow-Definition und Lauf mit „Im Code …“ und einer Abgrenzung zum Workflow-Board.
   - Prüfung: standard · Begriffe stimmen mit `docs/workflows.md` und den Typen in `src/shared/workflows/model.ts` überein · manual
+- [ ] Der Eintrag für `src/main/workflows/` nennt seine Unterordner, die erlaubte Richtung `workflow → workflows → providers` und verweist auf `docs/workflows.md`.
+  - Prüfung: standard · Abgleich mit `.fallowrc.main.jsonc` und dem Ordner · manual
+- [ ] `src/main/workflows/index.ts` beginnt mit einem Kommentar wie die anderen Einstiegsdateien.
+  - Prüfung: standard · Kommentar vorhanden · manual
 
 ## Comments
+
+- 2026-12-18, Konsolidierung ins Epic „Software Design“: [kern-und-ports/07](../../kern-und-ports/issues/07-workflows-beschreiben.md) war doppelt und ist `wontfix`; seine zwei zusätzlichen Kriterien (Richtung im Hauptprozess, Kopfkommentar) stehen oben.

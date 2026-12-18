@@ -21,3 +21,5 @@
   - Prüfung: standard · Inhalt verglichen · manual
 
 ## Comments
+
+- 2026-12-18, Konsolidierung: überschneidet sich mit dem ersten offenen Kriterium von [56](56-fallow-blockierend.md) (früher `quality/13`: „der Deckel `MAX_HEALTH_FINDINGS` fällt als Konstante weg“). Wer dieses Ticket umsetzt, hakt dort mit ab.

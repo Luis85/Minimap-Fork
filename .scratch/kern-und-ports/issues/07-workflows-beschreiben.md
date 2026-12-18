@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** wontfix — doppelt zu geteilte-domaene/07
 
 ## Befund
 
@@ -24,3 +24,5 @@
   - Prüfung: standard · Kommentar vorhanden · manual
 
 ## Comments
+
+- 2026-12-18, Konsolidierung ins Epic „Software Design“: doppelt zu [geteilte-domaene/07](../../geteilte-domaene/issues/07-workflows-beschreiben.md), das alle drei Schichten von `workflows` beschreibt. Die Kriterien zur Richtung `workflow → workflows → providers` und zum Kopfkommentar von `src/main/workflows/index.ts` stehen jetzt dort.
