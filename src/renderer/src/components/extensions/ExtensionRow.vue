@@ -24,8 +24,11 @@ const statusId = useId()
 const settingsId = useId()
 const name = computed(() => localized(props.entry.name, currentLanguage()))
 
-/** Der Status als Wort, bei einem Fehlschlag mit seinem Grund. */
-const status = computed(() => stateWord(props.entry.state))
+/**
+ * Der Status als Wort, bei einem Fehlschlag mit seinem Grund. Die Teile um „·“ brechen je für sich um, damit „zu neu
+ * für diese Version“ beisammen unter „fehlgeschlagen ·“ steht.
+ */
+const status = computed(() => stateWord(props.entry.state).split(' · '))
 
 /**
  * Der Schalter zeigt, was gilt, nicht den Klick: Ändert sich der Zustand, folgt er ihm; bleibt er (etwa nach
@@ -56,7 +59,12 @@ function toggle(event: Event): void {
           <span class="meta">{{ entry.version ? `${entry.id} · ${entry.version}` : entry.id }}</span>
         </span>
       </label>
-      <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }">{{ status }}</span>
+      <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }"
+        ><template v-for="(part, index) in status" :key="index"
+          >{{ index ? ' ' : ''
+          }}<span class="state-part">{{ part }}{{ index < status.length - 1 ? ' ·' : '' }}</span></template
+        ></span
+      >
       <span class="actions">
         <button
           v-if="developer && entry.development"
@@ -131,6 +139,10 @@ function toggle(event: Event): void {
   color: var(--muted);
   text-align: right;
   overflow-wrap: anywhere;
+}
+
+.state-part {
+  display: inline-block;
 }
 
 .state.failed {
