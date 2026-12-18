@@ -5,7 +5,8 @@
  * - Die Umgebung einer nativen Session ist die ihres Eintrags im Register, wie `environment` in `session.*` (Q12).
  * - Der Status folgt der Zusammenfassung der App (`nativeOverview`); ohne festgestellten Status `unknown` (Q13).
  * - Eine native Kennung steht einmal da, als native, auch wenn `claude agents` sie listet (Q11).
- * - Sessions einer Erweiterung (`ownSessions`) und archivierte fehlen (Q16, Q17).
+ * - Sessions einer Erweiterung (`ownSessions`) fehlen (Q16), ebenso archivierte native (Q17; heute archiviert die
+ *   Zusammenfassung keine native Session, der Filter ist eine Vorsorge). CLI-Einträge führen archivierte wie bisher.
  * - `lastRun` trägt nur das Ergebnis und bei `failed` das Wort aus `nativeReason`, keinen Inhalt (Q15, ADR 0027).
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
