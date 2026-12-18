@@ -18,6 +18,7 @@ import { placeTickets } from './place'
 import type {
   ImportExisting,
   ImportOutcome,
+  ImportPlanArgs,
   ImportPlanInput,
   PlannedEpic,
   PlannedFeature,
@@ -150,16 +151,17 @@ function countOutcomes(outcomes: readonly { outcome: ImportOutcome }[]): Record<
 
 /** Rechnet den Plan, ohne zu schreiben. Ein Ergebnis mit `reason`, nie eine Ausnahme. */
 export function planImport(input: ImportPlanInput): PlannedImport {
+  return planEntries(readImportEntries(input.files), input)
+}
+
+/** Der Plan auf schon gelesenen Dateien (`importSession`), nach Pfad sortiert. */
+export function planEntries(entries: readonly ImportEntry[], input: ImportPlanArgs): PlannedImport {
   // Weiter mit der geprüften Zuordnung: Feldnamen ohne Leerraum außen.
   const checked = v.safeParse(importMappingSchema, input.mapping)
   if (!checked.success) return { reason: 'invalid-mapping' }
-  if (!input.files.length) return { reason: 'no-files' }
+  if (!entries.length) return { reason: 'no-files' }
   const { existing } = input
-  const sources = new Sources(
-    readImportEntries(input.files),
-    checked.output,
-    new Set(existing.importedFrom.map(importPath))
-  )
+  const sources = new Sources(entries, checked.output, new Set(existing.importedFrom.map(importPath)))
   const { epics, idOf } = planEpics(sources, existing)
   const { features, earlier, featureOf, used } = planFeatures(sources, existing, idOf)
   const earlierRest = existing.withoutFeatureFolder

@@ -1,9 +1,9 @@
 /**
  * „Anforderungen importieren“ (workflow-board/60): Quelle wählen, Übersicht,
- * Vorschau und Import. Die Quelle bleibt hier im Hauptprozess, je Fenster eine,
- * mit ihren gelesenen Dateien (so rechnen Übersicht, Vorschau und Plan auf
- * denselben Objekten, und `readImportEntries` liest jede Datei nur einmal). Das
- * Fenster kennt nur das Token. Geschrieben wird nur über den Datei-Port der
+ * Vorschau und Import. Die Quelle bleibt hier im Hauptprozess, je Fenster eine;
+ * ihre gelesenen Dateien hält der Import-Planer in seinem Worker (so rechnen
+ * Übersicht, Vorschau und Plan auf denselben Einträgen, ohne die
+ * Ereignisschleife zu blockieren). Das Fenster kennt nur das Token. Geschrieben wird nur über den Datei-Port der
  * Umgebung in deren Basisordner, nie in die Quelle.
  */
 import { randomUUID } from 'node:crypto'
@@ -18,10 +18,7 @@ import { MAX_EPICS } from '../../../shared/workflow/config'
 import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
 import { fileHeadings } from '../../../shared/workflow/prompt'
 import type { ImportMapping } from '../../../shared/workflow/import/mapping'
-import { planImport } from '../../../shared/workflow/import/plan'
-import { importPreview } from '../../../shared/workflow/import/preview'
-import type { ImportSourceFile } from '../../../shared/workflow/import/source'
-import { defaultImportMapping, surveyImport } from '../../../shared/workflow/import/survey'
+import { defaultImportMapping } from '../../../shared/workflow/import/survey'
 import { disposeAll } from '../../lifecycle'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
@@ -29,8 +26,10 @@ import type { Connection } from '../../ports/connection'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Disposable } from '../../ports/disposable'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { MarkdownSource, MarkdownSourceLimits } from '../../ports/markdown-source'
+import type { ImportPlanner, PlannerSource } from '../../ports/import-planner'
+import type { MarkdownSource } from '../../ports/markdown-source'
 import {
+  IMPORT_SOURCE_LIMITS,
   importOverlap,
   readImportExisting,
   saveConfigState,
@@ -48,13 +47,11 @@ interface WorkflowImportParts extends Pick<
   'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'
 > {
   markdownSource: MarkdownSource
+  importPlanner: ImportPlanner
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
   scopes: { scopeOf: ScopeOf }
   platform: Pick<HostPlatform, 'id'>
 }
-
-/** Grenzen der Quelle: genug für große Vaults, nicht genug, um den Hauptprozess zu fluten. */
-const LIMITS: MarkdownSourceLimits = { maxFiles: 5_000, maxFileBytes: 1_000_000, maxTotalBytes: 50_000_000 }
 
 /** So oft versucht der Import, die Epics in eine sich ändernde Konfiguration zu schreiben. */
 const SAVE_TRIES = 3
@@ -65,7 +62,8 @@ interface Selection {
   environment: AbsolutePath
   /** Der volle Pfad der Quelle; bleibt im Hauptprozess, für die Prüfung vor dem Schreiben. */
   source: string
-  files: ImportSourceFile[]
+  /** Die gelesenen Dateien im Worker des Planers. */
+  planned: PlannerSource
   running: boolean
 }
 
@@ -86,6 +84,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     selections.of(scopeOf(sender), () => ({
       current: undefined as Selection | undefined,
       dispose() {
+        this.current?.planned.release()
         this.current = undefined
       }
     }))
@@ -105,8 +104,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
   const planFor = async (selection: Selection, mapping: ImportMapping) => {
     const write = await boardWrite(selection.environment)
     const existing = await readImportExisting(write, texts().withoutFeature)
-    const plan = planImport({ files: selection.files, mapping, existing, labels: texts() })
-    return { write, plan }
+    return { write, args: { mapping, existing, labels: texts() } }
   }
 
   /**
@@ -143,18 +141,20 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       if (chosen === null) return { reason: 'cancelled' as const }
       const overlap = await overlapReason(environment, chosen)
       if (overlap) return overlap
-      const read = await parts.markdownSource.readMarkdown(chosen, LIMITS)
+      const read = await parts.markdownSource.readMarkdown(chosen, IMPORT_SOURCE_LIMITS)
       if ('reason' in read) return read
       if (!read.files.length) return { reason: 'no-files' as const }
-      const survey = surveyImport(read.files)
-      const selection: Selection = {
-        token: randomUUID(),
-        environment,
-        source: chosen,
-        files: read.files,
-        running: false
+      const planned = await parts.importPlanner.open(read.files)
+      if ('reason' in planned) return planned
+      const survey = await planned.survey()
+      if ('reason' in survey) {
+        planned.release()
+        return survey
       }
-      holder(sender).current = selection
+      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned, running: false }
+      const window = holder(sender)
+      window.current?.planned.release()
+      window.current = selection
       return {
         token: selection.token,
         name: basename(chosen),
@@ -164,17 +164,17 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
         mapping: defaultImportMapping(survey)
       }
     },
-    survey: ({ token, fields }, sender) => {
+    survey: async ({ token, fields }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
-      const survey = surveyImport(selection.files, fields)
-      return { survey, mapping: defaultImportMapping(survey) }
+      const survey = await selection.planned.survey(fields)
+      return 'reason' in survey ? survey : { survey, mapping: defaultImportMapping(survey) }
     },
     preview: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
-      const { plan } = await planFor(selection, mapping)
-      return 'reason' in plan ? plan : importPreview(plan)
+      const { args } = await planFor(selection, mapping)
+      return selection.planned.preview(args)
     },
     run: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
@@ -184,7 +184,8 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       try {
         const overlap = await overlapReason(selection.environment, selection.source)
         if (overlap) return overlap
-        const { write, plan } = await planFor(selection, mapping)
+        const { write, args } = await planFor(selection, mapping)
+        const plan = await selection.planned.plan(args)
         if ('reason' in plan) return plan
         const result = await writeImport(write, plan, texts().file, {
           saveEpics: (epics) => saveEpics(selection.environment, epics),

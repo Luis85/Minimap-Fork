@@ -87,24 +87,9 @@ export function readImportEntry(file: ImportSourceFile): ImportEntry {
   }
 }
 
-/**
- * Schon gelesene Dateien je Objekt: Übersicht und Plan (und jeder neue Plan
- * nach einer Änderung der Zuordnung) lesen dieselben Dateien, das YAML wird
- * nur einmal geparst. Ein geänderter Text oder Pfad liest neu.
- */
-const cache = new WeakMap<ImportSourceFile, { path: string; text: string; entry: ImportEntry }>()
-
-function cachedEntry(file: ImportSourceFile): ImportEntry {
-  const known = cache.get(file)
-  if (known && known.path === file.path && known.text === file.text) return known.entry
-  const entry = readImportEntry(file)
-  cache.set(file, { path: file.path, text: file.text, entry })
-  return entry
-}
-
 /** Liest alle Quelldateien, sortiert nach Pfad: Der Plan hängt nicht von der Reihenfolge der Eingabe ab. */
 export function readImportEntries(files: readonly ImportSourceFile[]): ImportEntry[] {
-  return files.map(cachedEntry).sort((a, b) => compareText(a.path, b.path))
+  return files.map(readImportEntry).sort((a, b) => compareText(a.path, b.path))
 }
 
 /**

@@ -79,8 +79,8 @@ const preview = schemaOf<ImportPreview>()(
   })
 )
 
-/** Das Token ist unbekannt (abgelaufen, anderer Ordner im Fenster) oder die Zuordnung taugt nicht. */
-const planRefusal = v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files']) })
+/** Das Token ist unbekannt (abgelaufen, anderer Ordner im Fenster), die Zuordnung taugt nicht oder der Planer scheiterte (`failed`). */
+const planRefusal = v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files', 'failed']) })
 
 /**
  * Warum keine Quelle zustande kam: abgebrochen, der Ordner fehlt oder ist
@@ -124,7 +124,7 @@ export const workflowImport = {
   /** Zählt Typen und Status neu, wenn der Nutzer andere Felder wählt; mit Vorbelegung dazu. */
   survey: request('workflow-import.survey', {
     in: v.object({ token, fields }),
-    out: v.union([v.object({ survey, mapping }), v.object({ reason: v.literal('unknown-token') })]),
+    out: v.union([v.object({ survey, mapping }), v.object({ reason: v.picklist(['unknown-token', 'failed']) })]),
     reads: true
   }),
   /** Rechnet den Plan ohne zu schreiben und gibt seine Zahlen und die ersten Pfade je Liste. */

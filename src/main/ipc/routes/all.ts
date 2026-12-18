@@ -18,6 +18,7 @@ import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { ImportPlanner } from '../../ports/import-planner'
 import type { MarkdownSource } from '../../ports/markdown-source'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitCli } from '../../ports/git-cli'
@@ -152,6 +153,8 @@ export interface RouteDependencies {
   files: EnvironmentFiles
   /** Die Quelle eines Imports von Anforderungen (workflow-board/60). */
   markdownSource: MarkdownSource
+  /** Übersicht und Plan eines Imports außerhalb der Ereignisschleife (workflow-board/60). */
+  importPlanner: ImportPlanner
   /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */

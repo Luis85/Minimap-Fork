@@ -367,6 +367,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       workflowCipher: parts.workflowCipher,
       texts: createTextSearch(parts.textSearch),
       markdownSource: parts.markdownSource,
+      importPlanner: parts.importPlanner,
       branches: createBranchWatch(checkouts),
       checkouts,
       system,

@@ -21,6 +21,7 @@ import { workflowImport } from '@src/shared/contract/workflow-import'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
+import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { routeHarness } from '@tests/support/route-harness'
 import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
 import { environment, temp, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
@@ -31,7 +32,8 @@ const tree = Object.fromEntries(fixtureFiles.map(({ path, text }) => [`/quelle/$
 
 function setup(
   chosen: () => string | null = () => '/quelle',
-  markdownSource: MarkdownSource = memoryMarkdownSource(tree)
+  markdownSource: MarkdownSource = memoryMarkdownSource(tree),
+  importPlanner = memoryImportPlanner()
 ) {
   const { appData } = memoryAppData()
   const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
@@ -40,6 +42,7 @@ function setup(
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
       markdownSource,
+      importPlanner,
       system: { dialog: { chooseFolder: async () => chosen() } },
       files: environmentFiles,
       board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
@@ -57,6 +60,7 @@ function setup(
     source: markdownSource as ReturnType<typeof memoryMarkdownSource>,
     appData,
     watch,
+    importPlanner,
     moveTo: (next: AbsolutePath) => void (path = next)
   }
 }

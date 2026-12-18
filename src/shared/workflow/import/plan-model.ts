@@ -113,12 +113,16 @@ export interface ImportExisting {
   withoutFeatureFolder?: string | undefined
 }
 
-export interface ImportPlanInput {
-  files: readonly ImportSourceFile[]
+/** Was der Plan neben den Quelldateien braucht. */
+export interface ImportPlanArgs {
   mapping: ImportMapping
   existing: ImportExisting
   /** Texte aus dem Katalog: der Titel des Features für Tickets ohne Feature. */
   labels: { withoutFeature: string }
+}
+
+export interface ImportPlanInput extends ImportPlanArgs {
+  files: readonly ImportSourceFile[]
 }
 
 /** `no-files`: Die Quelle hat keine Datei. `invalid-mapping`: Die Zuordnung besteht das Schema nicht. */

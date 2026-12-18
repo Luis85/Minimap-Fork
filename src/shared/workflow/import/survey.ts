@@ -51,8 +51,13 @@ function counted(values: Iterable<string>): ImportCount[] {
   return [...counts].map(([value, count]) => ({ value, count })).sort(byCount)
 }
 
-/** Zählt Typen und Status in schon gelesenen Dateien. */
-function surveyEntries(entries: readonly ImportEntry[], fields: ImportFields = defaultImportFields): ImportSurvey {
+/** Zählt Typen und Status in schon gelesenen Dateien (`importSession`). Ungültige Feldnamen fallen auf die Vorgabe zurück, gültige ohne Leerraum außen. */
+export function surveyEntries(
+  entries: readonly ImportEntry[],
+  wanted: ImportFields = defaultImportFields
+): ImportSurvey {
+  const checked = v.safeParse(importFieldsSchema, wanted)
+  const fields = checked.success ? checked.output : defaultImportFields
   const byType = new Map<string, string[]>()
   let withoutType = 0
   for (const entry of entries) {
@@ -76,9 +81,7 @@ export function surveyImport(
   files: readonly ImportSourceFile[],
   fields: ImportFields = defaultImportFields
 ): ImportSurvey {
-  // Ungültige Feldnamen fallen auf die Vorgabe zurück, gültige ohne Leerraum außen.
-  const checked = v.safeParse(importFieldsSchema, fields)
-  return surveyEntries(readImportEntries(files), checked.success ? checked.output : defaultImportFields)
+  return surveyEntries(readImportEntries(files), fields)
 }
 
 /** Die Status der Dateien, deren Typ nach `mapping` auf Ticket fällt, mit Anzahl. */

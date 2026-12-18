@@ -38,6 +38,7 @@ export {
 export { createFeature } from './write-feature'
 export { readImportExisting, writeImport } from './requirements-import'
 export { importOverlap } from './import-overlap'
+export { IMPORT_SOURCE_LIMITS } from './import-limits'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'
