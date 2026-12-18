@@ -13,7 +13,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
  * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
- * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58) hängen weitere Schritte an.
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58), technische Fakten (62) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -97,6 +97,16 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE suggestions(suggestionId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,operationId TEXT NOT NULL,entryId TEXT NOT NULL,section TEXT NOT NULL,change TEXT NOT NULL,base INTEGER NOT NULL,session TEXT NOT NULL,instance TEXT NOT NULL,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,state TEXT NOT NULL,decided INTEGER,decidedBy TEXT) STRICT',
     'CREATE INDEX suggestions_by_context ON suggestions(contextId,state)',
     'CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT'
+  ],
+  // Ticket 62: technische Fakten außerhalb der Revisionen. `run_targets` hält das Schreibziel einer
+  // Session zu Beginn eines Laufs fest (`contextId` NULL: ohne Ziel); `factKey` macht jeden Fakt
+  // einmalig. `state`: applied, held, recorded oder discarded; `revision` nennt, wo er in den Inhalt
+  // kam. `closing_answers` merkt sich je Anlass die Antwort auf einen Abschlussvorschlag.
+  [
+    'CREATE TABLE run_targets(session TEXT NOT NULL,runId TEXT NOT NULL,contextId TEXT REFERENCES contexts,at INTEGER NOT NULL,PRIMARY KEY(session,runId)) STRICT',
+    'CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT',
+    'CREATE INDEX context_facts_by_context ON context_facts(contextId,state)',
+    'CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT'
   ]
 ]
 

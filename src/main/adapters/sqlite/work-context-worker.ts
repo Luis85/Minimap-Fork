@@ -38,6 +38,7 @@ import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
 import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
+import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -114,7 +115,12 @@ const handlers: Handlers = {
   'attach-session': attachSession,
   'detach-session': detachSession,
   'reserve-context': reserveContext,
-  'settle-context': settleContext
+  'settle-context': settleContext,
+  'note-run': noteRun,
+  'record-fact': recordFact,
+  facts,
+  'settle-held': settleHeld,
+  'answer-closing': answerClosing
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
