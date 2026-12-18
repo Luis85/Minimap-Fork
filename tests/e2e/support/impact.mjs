@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { SourceMap } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { executedOffsets, lineStarts, positionAt, repoSource } from '../../../scripts/lib/e2e-impact.mjs'
+import { START, executedOffsets, lineStarts, positionAt, repoSource } from '../../../scripts/lib/e2e-impact.mjs'
 
 const enabled = process.env.MINIMAP_E2E_IMPACT === '1'
 const repo = resolve(import.meta.dirname, '../../..')
@@ -22,7 +22,11 @@ const state = {
   /** @type {string | undefined} */
   current: undefined,
   /** @type {import('@playwright/test').ElectronApplication | undefined} */
-  app: undefined
+  app: undefined,
+  /** Spec-Dateien (oder `START`), bei denen Zahlen verloren gingen. */
+  lost: new Set(),
+  /** Wie lange das Abholen bisher dauerte, in Millisekunden. */
+  takeMs: 0
 }
 
 /** Der Name der Datei dieses Workers; die Prozessnummer allein kann sich über getrennte Läufe wiederholen. */
@@ -72,23 +76,32 @@ function sourcesOf(coverage) {
   return files
 }
 
-/** Holt die Zählung von Hauptprozess und offenen Fenstern ab und rechnet sie `bucket` zu. */
+/** Was der Hauptprozess liefert, oder `undefined`, wenn er nicht antwortet (abgestürzt, hängt). */
+async function collect(app) {
+  try {
+    const taken = app.evaluate(() => /** @type {any} */ (globalThis).__minimapImpact?.())
+    const late = new Promise((done) => setTimeout(() => done(undefined), 8_000))
+    return /** @type {{ coverage: any[], lost: number } | undefined} */ (await Promise.race([taken, late]))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Holt die Zählung von Hauptprozess und Fenstern ab und rechnet sie `bucket` zu (`undefined`: der Start).
+ * Ging dabei etwas verloren, gilt die Spec-Datei als ungemessen (`lost`), beim Start alle dieses Workers.
+ */
 async function take(bucket) {
   const app = state.app
   if (!app) return
-  /** @type {any[]} */
-  let coverage = []
-  try {
-    const taken = app.evaluate(() => globalThis.__minimapImpact?.())
-    const late = new Promise((done) => setTimeout(() => done(undefined), 15_000))
-    coverage = (await Promise.race([taken, late])) ?? []
-  } catch {
-    // Ein abgestürzter Hauptprozess liefert nichts mehr.
-  }
-  const files = sourcesOf(coverage)
+  const started = Date.now()
+  const taken = await collect(app)
+  const files = sourcesOf(taken?.coverage ?? [])
   const target = bucket === undefined ? state.startup : (state.specs.get(bucket) ?? new Set())
   files.forEach((file) => target.add(file))
   if (bucket !== undefined) state.specs.set(bucket, target)
+  if (!taken || taken.lost > 0) state.lost.add(bucket ?? START)
+  state.takeMs += Date.now() - started
   save()
 }
 
@@ -96,20 +109,22 @@ function save() {
   const dir = join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(repo, 'artifacts/e2e'), 'impact')
   mkdirSync(dir, { recursive: true })
   const specs = Object.fromEntries([...state.specs].map(([spec, files]) => [spec, [...files].sort()]))
-  writeFileSync(join(dir, `worker-${worker}.json`), JSON.stringify({ startup: [...state.startup].sort(), specs }))
+  const record = { startup: [...state.startup].sort(), specs, lost: [...state.lost].sort(), takeMs: state.takeMs }
+  writeFileSync(join(dir, `worker-${worker}.json`), JSON.stringify(record))
 }
 
 /** Nach jedem Start der App: von ihr wird abgeholt. */
 export function impactLaunched(app) {
-  if (enabled) state.app = app
+  if (!enabled) return
+  // Die vorige App endete ohne Abholen (Absturz): Ihre letzten Zahlen fehlen.
+  if (state.app) state.lost.add(state.current ?? START)
+  state.app = app
 }
 
 /** Vor dem Beenden der App: Was seit dem letzten Abholen lief, gehört der laufenden Spec-Datei. */
 export async function impactClosing() {
   if (!enabled) return
-  const started = Date.now()
   await take(state.current)
-  if (process.env.MINIMAP_E2E_IMPACT_DEBUG) console.log(`[impact] Abholen vor dem Ende: ${Date.now() - started} ms`)
   state.app = undefined
 }
 

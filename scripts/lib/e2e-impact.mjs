@@ -12,6 +12,9 @@ import * as v from 'valibot'
  */
 export const GLOBAL_SHARE = 0.5
 
+/** In `lost` einer Messung: Beim Start eines Workers gingen Zahlen verloren. */
+export const START = '(start)'
+
 /**
  * Die Anfänge der Zeilen eines Skripts (Versatz je Zeile).
  * @param {string} text
@@ -77,7 +80,7 @@ const ImpactSchema = v.pipe(
 /**
  * @typedef {{ version: 1, commit: string, specs: readonly string[], global: readonly string[],
  *   files: Readonly<Record<string, readonly number[]>> }} Impact
- * @typedef {{ startup: readonly string[], specs: Readonly<Record<string, readonly string[]>> }} ImpactRecord
+ * @typedef {{ startup: readonly string[], specs: Readonly<Record<string, readonly string[]>>, lost?: readonly string[] }} ImpactRecord
  */
 
 /**
@@ -107,7 +110,9 @@ export function loadImpact(file) {
 /**
  * Führt die Messungen der Worker eines oder mehrerer Läufe zusammen. `global`: was beim ersten Start eines
  * Workers lief oder mindestens `share` der gemessenen Spec-Dateien ausführten; diese Dateien stehen nicht
- * mehr unter `files`. Spec-Dateien stehen in `files` als Index in `specs`.
+ * mehr unter `files`. Spec-Dateien stehen in `files` als Index in `specs`. Eine Spec-Datei, bei der in irgendeiner
+ * Messung Zahlen verloren gingen (`lost`, beim Start alle des Workers), fehlt in `specs` und gilt damit als
+ * ungemessen: `--affected` nimmt sie zu jeder gemessenen Auswahl.
  * @param {readonly ImpactRecord[]} records
  * @param {{ commit: string, share?: number }} options
  * @returns {Impact}
@@ -116,6 +121,11 @@ export function buildImpact(records, { commit, share = GLOBAL_SHARE }) {
   /** @type {Map<string, Set<string>>} */
   const bySpec = new Map()
   const startup = new Set()
+  const lost = new Set()
+  for (const record of records) {
+    const all = record.lost?.includes(START)
+    for (const spec of all ? Object.keys(record.specs) : (record.lost ?? [])) lost.add(spec)
+  }
   for (const record of records) {
     record.startup.forEach((file) => startup.add(file))
     for (const [spec, files] of Object.entries(record.specs)) {
@@ -124,7 +134,7 @@ export function buildImpact(records, { commit, share = GLOBAL_SHARE }) {
       bySpec.set(spec, known)
     }
   }
-  const specs = [...bySpec.keys()].sort()
+  const specs = [...bySpec.keys()].filter((spec) => !lost.has(spec)).sort()
   /** @type {Map<string, number[]>} */
   const bySource = new Map()
   specs.forEach((spec, index) => {

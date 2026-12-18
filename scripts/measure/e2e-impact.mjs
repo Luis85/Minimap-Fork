@@ -50,6 +50,9 @@ function merge(dirs) {
       .filter((name) => name.startsWith('worker-') && name.endsWith('.json'))
       .map((name) => JSON.parse(readFileSync(join(folder, name), 'utf8')))
   })
+  const lost = [...new Set(records.flatMap((record) => record.lost ?? []))]
+  const seconds = records.reduce((sum, record) => sum + (record.takeMs ?? 0), 0) / 1000
+  console.log(`Abholen: ${seconds.toFixed(1)} s in ${records.length} Workern; verloren: ${lost.join(', ') || 'nichts'}`)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()
   const impact = buildImpact(records, { commit })
   const text = format(impact)

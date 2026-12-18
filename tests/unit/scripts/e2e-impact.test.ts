@@ -13,7 +13,8 @@ import {
   loadImpact,
   positionAt,
   readImpact,
-  repoSource
+  repoSource,
+  START
 } from '../../../scripts/lib/e2e-impact.mjs'
 
 const specs = [
@@ -92,6 +93,23 @@ describe('buildImpact', () => {
     })
   })
 
+  it('behandelt eine Spec-Datei mit verlorenen Zahlen als ungemessen, beim Start alle des Workers', () => {
+    const lossy = [
+      ...records,
+      {
+        startup: [],
+        specs: { 'jobs/02-b/y.e2e.mjs': ['src/main/b.ts'], 'jobs/17-c/z.e2e.mjs': ['src/main/c.ts'] },
+        lost: ['jobs/17-c/z.e2e.mjs']
+      },
+      { startup: [], specs: { 'jobs/16-d/w.e2e.mjs': ['src/main/d.ts'] }, lost: [START] }
+    ]
+    const impact = buildImpact(lossy, { commit: 'abc', share: 0.8 })
+    expect(impact.specs).toEqual(['eigenschaften/erstes-fenster.e2e.mjs', 'jobs/01-a/x.e2e.mjs', 'jobs/02-b/y.e2e.mjs'])
+    expect(impact.files['src/main/b.ts']).toEqual([2])
+    expect(impact.files['src/main/c.ts']).toBeUndefined()
+    expect(impact.files['src/main/d.ts']).toBeUndefined()
+  })
+
   it('liest die Datei wieder und weist Fremdes ab', () => {
     const impact = buildImpact(records, { commit: 'abc', share: 0.8 })
     expect(readImpact(JSON.parse(JSON.stringify(impact)))).toEqual(impact)
@@ -147,6 +165,14 @@ describe('impactSpecs', () => {
       expect(affectedSpecs(['src/main/studio/ids.ts'], specs, impact)).toEqual({
         scope: 'files',
         files: ['eigenschaften/erstes-fenster.e2e.mjs', 'jobs/02-b/y.e2e.mjs', 'jobs/17-c/z.e2e.mjs']
+      })
+    })
+
+    it('was jede Spec trägt, fährt alles, auch wenn die Tabelle einen Bereich kennt', () => {
+      const studio = { ...impact, global: ['src/main/studio/watch.ts'] }
+      expect(affectedSpecs(['src/main/studio/watch.ts'], specs, studio)).toEqual({
+        scope: 'all',
+        path: 'src/main/studio/watch.ts'
       })
     })
 
