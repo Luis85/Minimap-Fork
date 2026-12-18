@@ -60,7 +60,7 @@ nordlicht(({ openProject }) => {
     })
 
     test('Aus „Datei suchen …“ im Menü gewählt, steht die Datei in der Vorschau', async () => {
-      // Selten (macOS, 1 von 5 im Flake-Lauf 50009872152): Der Ordner verschwindet, während der Explorer ihn liest (Befund testing/114).
+      // Selten (macOS, 1 von 5 im Flake-Lauf 50009872152): Der Ordner verschwindet, während der Explorer ihn liest (dateien/91).
       allowMainError({ operation: /^Lesen von /, message: 'missing', reason: 'Ordner verschwindet beim Lesen' })
       test.setTimeout(120_000)
       await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {

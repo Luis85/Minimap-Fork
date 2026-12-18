@@ -74,7 +74,7 @@ nordlicht(({ openProject }) => {
     test.afterEach(() => external.restore())
 
     test('Lange Ausgabe bleibt in der Shell beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
-      // Unter Windows (3 von 5 im Flake-Lauf 50009872152) verschluckt der ConPTY-Helfer eine Größenänderung (Befund testing/114).
+      // Unter Windows (3 von 5 im Flake-Lauf 50009872152) verschluckt der ConPTY-Helfer eine Größenänderung (terminal/81).
       allowMainError({
         operation: 'ConPTY-Helfer: verschluckte Fehler',
         message: 'resize',
