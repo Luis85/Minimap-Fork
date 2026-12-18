@@ -3,9 +3,9 @@
  * Prozess an der echten Pipe des Adapters, Gateway und Bestand mit fester Uhr. Der Prozess kennt
  * nur Pipe und Token, keinen Bestand.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -177,5 +177,30 @@ describe('MCP-Prozess der Arbeitsstände (Ticket 69)', () => {
       structuredContent: { reason: 'unverified' }
     })
     expect(await access.list(env)).toMatchObject([{ state: 'revoked' }])
+  })
+})
+
+/** Alle Dateien unter `src/`, die ein Einstieg über relative Importe erreicht. */
+function reached(entry: string): string[] {
+  const seen = new Set<string>()
+  const visit = (file: string) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    for (const [, target] of readFileSync(file, 'utf8').matchAll(/from '(\.[^'?]+)/g)) {
+      const base = resolve(dirname(file), target!)
+      const next = [`${base}.ts`, join(base, 'index.ts')].find((candidate) => existsSync(candidate))
+      if (next) visit(next)
+    }
+  }
+  visit(resolve(entry))
+  return [...seen].map((file) => relative(resolve('src'), file).replaceAll('\\', '/'))
+}
+
+describe('Grenze des MCP-Prozesses (Ticket 69)', () => {
+  it('erreicht weder Bestand noch Dienst der Arbeitsstände, nur Pipe, Protokoll und Schemas', () => {
+    const files = reached('src/main/adapters/work-context-mcp/server.ts')
+    expect(files).toContain('main/adapters/studio-tool/pipe-client.ts')
+    expect(files.filter((file) => file.startsWith('main/') && !file.startsWith('main/adapters/'))).toEqual([])
+    expect(files.filter((file) => /sqlite|work-context-store/.test(file))).toEqual([])
   })
 })
