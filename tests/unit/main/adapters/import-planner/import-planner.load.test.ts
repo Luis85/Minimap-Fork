@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { IMPORT_SOURCE_LIMITS } from '@src/main/workflow/import-limits'
 import { importSession } from '@src/shared/workflow/import/session'
 import { chunked, joinPlan, splitPlan } from '@src/main/adapters/import-planner/protocol'
-import { defaultImportMapping } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 
 const FILLER = 'Im Leserkonto steht neben jedem Medium „Verlängern“. Ein längerer Absatz mit Text. '.repeat(30)
 

@@ -12,7 +12,7 @@ import * as v from 'valibot'
 import { ticketTypes, triageStatuses } from '../workflow/model'
 import { importLevels, type ImportMapping } from '../workflow/import/mapping'
 import type { ImportPreview } from '../workflow/import/preview'
-import type { ImportSurvey } from '../workflow/import/survey'
+import type { ImportSurvey } from '../workflow/import/survey-model'
 import { event, none, request, schemaOf } from './define'
 import { fileProblemFields } from './values'
 

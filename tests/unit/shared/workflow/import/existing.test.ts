@@ -13,7 +13,8 @@ import { importPreview, MAX_PREVIEW_PATHS } from '@src/shared/workflow/import/pr
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan, PlannedTicket } from '@src/shared/workflow/import/plan-model'
 import { importedSpecMarkdown, importedTicketFile, importedTicketMarkdown } from '@src/shared/workflow/import/render'
-import { defaultImportMapping, surveyImport } from '@src/shared/workflow/import/survey'
+import { surveyImport } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 

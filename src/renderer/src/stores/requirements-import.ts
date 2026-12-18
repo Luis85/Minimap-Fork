@@ -4,7 +4,7 @@ import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { latest } from '../util/latest'
 import type { ImportMapping, ImportTicketType } from '../../../shared/workflow/import/mapping'
-import type { ImportSurvey } from '../../../shared/workflow/import/survey'
+import type { ImportSurvey } from '../../../shared/workflow/import/survey-model'
 import type { TriageStatus } from '../../../shared/workflow/model'
 import {
   canImport,

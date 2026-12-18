@@ -11,7 +11,7 @@ import type { PlannerReply, PlannerRequest } from '@src/main/adapters/import-pla
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { importPlannerConformance } from '@tests/import-planner/conformance'
 import { planImport } from '@src/shared/workflow/import/plan'
-import { defaultImportMapping } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 
 vi.mock('@src/main/adapters/import-planner/worker?modulePath', () => ({ default: '' }))
 

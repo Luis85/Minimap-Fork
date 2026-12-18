@@ -14,7 +14,7 @@ import {
   type ImportTicketType
 } from '../../../shared/workflow/import/mapping'
 import type { ImportPreview } from '../../../shared/workflow/import/preview'
-import { ticketStatusCounts, type ImportSurvey } from '../../../shared/workflow/import/survey'
+import { ticketStatusCounts, type ImportSurvey } from '../../../shared/workflow/import/survey-model'
 import type { TriageStatus } from '../../../shared/workflow/model'
 
 export type ImportLevel = (typeof importLevels)[number]

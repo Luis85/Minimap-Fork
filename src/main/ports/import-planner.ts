@@ -13,7 +13,7 @@ import type { ImportFields } from '../../shared/workflow/import/mapping'
 import type { ImportPlanArgs, PlannedImport } from '../../shared/workflow/import/plan-model'
 import type { ImportSession } from '../../shared/workflow/import/session'
 import type { ImportSourceFile } from '../../shared/workflow/import/source'
-import type { ImportSurvey } from '../../shared/workflow/import/survey'
+import type { ImportSurvey } from '../../shared/workflow/import/survey-model'
 
 /** `failed`: Der Worker ließ sich nicht starten, brach ab oder kennt die Quelle nicht mehr. */
 export type ImportPlannerReason = 'failed'

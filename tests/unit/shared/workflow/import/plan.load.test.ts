@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { planImport } from '@src/shared/workflow/import/plan'
-import { defaultImportMapping, surveyImport } from '@src/shared/workflow/import/survey'
+import { surveyImport } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 import { labels, noExisting, sourceFile } from './files.testutil'
 
 /** 10 Epics, je 6 Features, je 10 Tickets, davon jedes dritte unter einem Ticket: 10 + 60 + 600 = 670, dazu 30 Notizen. */

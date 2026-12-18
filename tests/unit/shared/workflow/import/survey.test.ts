@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultImportStatus, defaultTypeTarget, defaultImportFields } from '@src/shared/workflow/import/mapping'
-import { defaultImportMapping, surveyImport, ticketStatusCounts } from '@src/shared/workflow/import/survey'
+import { surveyImport } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping, ticketStatusCounts } from '@src/shared/workflow/import/survey-model'
 import { sourceFile } from './files.testutil'
 
 describe('Typen und Status zählen', () => {

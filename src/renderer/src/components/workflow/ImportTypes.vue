@@ -5,7 +5,7 @@
  */
 import { computed, useId } from 'vue'
 import { importLevels, type ImportMapping, type ImportTicketType } from '../../../../shared/workflow/import/mapping'
-import type { ImportSurvey } from '../../../../shared/workflow/import/survey'
+import type { ImportSurvey } from '../../../../shared/workflow/import/survey-model'
 import { ticketTypes } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { importTypeRows, type ImportLevel } from '../../workflow/requirements-import'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
 import type { ImportPreview } from '@src/shared/workflow/import/preview'
-import type { ImportSurvey } from '@src/shared/workflow/import/survey'
+import type { ImportSurvey } from '@src/shared/workflow/import/survey-model'
 import {
   canImport,
   canPreview,

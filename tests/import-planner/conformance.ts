@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import type { ImportPlanner } from '../../src/main/ports/import-planner'
 import { planImport } from '../../src/shared/workflow/import/plan'
 import { importPreview } from '../../src/shared/workflow/import/preview'
-import { defaultImportMapping, surveyImport } from '../../src/shared/workflow/import/survey'
+import { surveyImport } from '../../src/shared/workflow/import/survey'
+import { defaultImportMapping } from '../../src/shared/workflow/import/survey-model'
 
 const files = [
   { path: 'Epic.md', text: '---\ntype: Epic\n---\nE' },

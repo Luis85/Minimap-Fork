@@ -8,7 +8,8 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { planImport } from '@src/shared/workflow/import/plan'
 import { importOutcomes } from '@src/shared/workflow/import/plan-model'
-import { defaultImportMapping, surveyImport } from '@src/shared/workflow/import/survey'
+import { surveyImport } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 import { labels } from './files.testutil'
 
 const params = { seed: 59, numRuns: 200 }

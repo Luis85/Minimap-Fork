@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan } from '@src/shared/workflow/import/plan-model'
-import { defaultImportMapping, surveyImport, ticketStatusCounts } from '@src/shared/workflow/import/survey'
+import { surveyImport } from '@src/shared/workflow/import/survey'
+import { defaultImportMapping, ticketStatusCounts } from '@src/shared/workflow/import/survey-model'
 import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 

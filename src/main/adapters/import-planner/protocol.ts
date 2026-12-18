@@ -16,7 +16,7 @@ import type {
 } from '../../../shared/workflow/import/plan-model'
 import type { ImportSession } from '../../../shared/workflow/import/session'
 import type { ImportSourceFile } from '../../../shared/workflow/import/source'
-import type { ImportSurvey } from '../../../shared/workflow/import/survey'
+import type { ImportSurvey } from '../../../shared/workflow/import/survey-model'
 
 export type PlannerRequest =
   | { id: number; op: 'add'; source: number; files: readonly ImportSourceFile[] }

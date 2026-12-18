@@ -5,7 +5,7 @@
  */
 import { computed, useId } from 'vue'
 import type { ImportMapping } from '../../../../shared/workflow/import/mapping'
-import type { ImportSurvey } from '../../../../shared/workflow/import/survey'
+import type { ImportSurvey } from '../../../../shared/workflow/import/survey-model'
 import { triageStatuses, type TriageStatus } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { importStatusRows } from '../../workflow/requirements-import'
