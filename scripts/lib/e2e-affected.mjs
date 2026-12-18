@@ -43,12 +43,31 @@ const SESSION_PAGE = [J02]
 /** Die Seiten im Hauptbereich: Sessions, Feature Backlog, Inbox, Workflows, Einstellungen. */
 const PAGES = [J02, J06, 'jobs/07-', 'jobs/09-', 'jobs/14-', 'jobs/16-']
 const SETTINGS = ['jobs/16-']
+/** Der eingebaute Browser (Prüfseiten, Links aus der Ausgabe, fremde Inhalte) und die Studio-Ansicht darin. */
+const BROWSER = [
+  `${J02}beendete-nachlesen`,
+  `${J03}links-aus-der-ausgabe`,
+  `${J04}fremde-inhalte`,
+  'jobs/07-backlog-steuern/studio-vergleich',
+  'jobs/11-eine-shell-nutzen/ausgabe-der-shell-nutzen',
+  'jobs/17-'
+]
+/**
+ * Studio (Job 17): Der Browser bindet Studio-Teile ein (`StudioView`, `browser/tabs.ts`), die Leiste zeigt
+ * den Bereich (`leiste-anpassen`). `src/shared/studio/` bleibt bei der ganzen Stufe: Der Hauptprozess
+ * nutzt es auch für Browser und Sessions.
+ */
+const STUDIO = [...BROWSER, 'jobs/16-minimap-einstellen/leiste-anpassen']
+const AUTOPILOT = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
+/** Die Leiste der Änderungen dient auch der geführten Prüfung im Backlog und den Bereichen im Rahmen. */
+const GIT_BAR = [J06, 'jobs/07-', J13]
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
  * Eigenschaften), abgelesen an Namen und Kopfkommentaren der Specs. Der längste passende Pfad gilt.
- * Was unter `src/` hier fehlt (Hauptprozess, `shared`, Stores und Composables ohne eigenen Bereich,
- * Stile, `ui`, Dialoge), wirkt quer durch die App und fährt die ganze Stufe.
+ * Was unter `src/` hier fehlt (Hauptprozess außer Studio, `shared`, Preload, Stores und Composables ohne
+ * eigenen Bereich, Stile, `ui`, `util`, `app`, `errors`, Dialoge), wirkt quer durch die App und fährt die
+ * ganze Stufe.
  * @type {readonly (readonly [string, readonly string[]])[]}
  */
 export const AREAS = [
@@ -133,7 +152,27 @@ export const AREAS = [
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
   [`${RENDERER}stores/view-history`, FRAME],
-  [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]]
+  [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]],
+  ['src/main/studio/', STUDIO],
+  [`${RENDERER}studio/`, STUDIO],
+  [`${COMPONENTS}studio/`, STUDIO],
+  [`${RENDERER}stores/studio`, STUDIO],
+  [`${RENDERER}stores/personas`, STUDIO],
+  [`${RENDERER}stores/interviews`, STUDIO],
+  [`${RENDERER}stores/research-pool`, STUDIO],
+  [`${RENDERER}composables/use-studio-`, STUDIO],
+  [`${RENDERER}browser/`, BROWSER],
+  [`${COMPONENTS}browser/`, BROWSER],
+  [`${RENDERER}stores/browser-`, BROWSER],
+  [`${RENDERER}git-bar/`, GIT_BAR],
+  [`${RENDERER}autopilot/`, AUTOPILOT],
+  [`${COMPONENTS}autopilot/`, AUTOPILOT],
+  [`${COMPONENTS}dialogs/Autopilot`, AUTOPILOT],
+  [`${RENDERER}stores/autopilot`, AUTOPILOT],
+  // Kein Fall prüft die Auslastung; sie hängt in den Seiten des Hauptbereichs.
+  [`${RENDERER}system-monitor/`, PAGES],
+  [`${COMPONENTS}system-monitor/`, PAGES],
+  [`${RENDERER}composables/use-system-monitor`, PAGES]
 ]
 
 /** Was die ganze erste Stufe trägt: Harness, Fixtures, nachgebaute Plattform und Build der Tests. */
