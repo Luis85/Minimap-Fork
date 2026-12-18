@@ -1,13 +1,18 @@
 // Testdaten für den Interaktionsvertrag: IDs entstehen über die Schemas, nie mit `as`; die Uhr ist eine Zahl.
 import * as v from 'valibot'
-import { eventIdSchema, interactionIdSchema, type EventId, type InteractionId } from '@src/shared/interactions/ids'
+import {
+  interactionEventIdSchema,
+  interactionIdSchema,
+  type InteractionEventId,
+  type InteractionId
+} from '@src/shared/interactions/ids'
 import { openInteraction, readCreateRequest, type Interaction, type Owner } from '@src/shared/interactions/interaction'
 import type { Refusal } from '@src/shared/interactions/reasons'
 import { isRecord } from '@src/shared/util/as-object'
 import { sid } from '../../../fakes/session-id'
 
 export const iid = (text: string): InteractionId => v.parse(interactionIdSchema, text)
-export const eid = (text: string): EventId => v.parse(eventIdSchema, text)
+export const eid = (text: string): InteractionEventId => v.parse(interactionEventIdSchema, text)
 
 export const owner: Owner = { environmentId: 'env-1', principal: 'claude:run-1', sessionId: sid('session-a') }
 export const otherSession: Owner = { ...owner, sessionId: sid('session-b') }

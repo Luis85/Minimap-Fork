@@ -21,8 +21,8 @@ const stableId = v.pipe(v.string(), v.regex(ID_PATTERN))
 export const interactionIdSchema = v.pipe(stableId, v.brand('InteractionId'))
 export type InteractionId = v.InferOutput<typeof interactionIdSchema>
 
-export const eventIdSchema = v.pipe(stableId, v.brand('InteractionEventId'))
-export type EventId = v.InferOutput<typeof eventIdSchema>
+export const interactionEventIdSchema = v.pipe(stableId, v.brand('InteractionEventId'))
+export type InteractionEventId = v.InferOutput<typeof interactionEventIdSchema>
 
 /** Die fachliche Absicht eines Schreibaufrufs; Idempotenz gilt je Umgebung, Principal, Session und Werkzeug. */
 export const requestKeySchema = v.pipe(stableId, v.brand('RequestKey'))
@@ -44,7 +44,7 @@ export const cursorSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v
 export const interactionIdFrom = (value: unknown): InteractionId | undefined => parsedOr(interactionIdSchema, value)
 
 /** Eine Ereignis-ID aus fremden Daten, geprüft; `undefined`, wenn sie keine ist. */
-export const eventIdFrom = (value: unknown): EventId | undefined => parsedOr(eventIdSchema, value)
+export const eventIdFrom = (value: unknown): InteractionEventId | undefined => parsedOr(interactionEventIdSchema, value)
 
 /** Ein requestKey aus fremden Daten, geprüft; `undefined`, wenn er keiner ist. */
 export const requestKeyFrom = (value: unknown): RequestKey | undefined => parsedOr(requestKeySchema, value)

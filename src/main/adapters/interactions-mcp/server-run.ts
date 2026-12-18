@@ -3,7 +3,8 @@
  * selbst keine Rechte und speichert nichts. Beim Start verbindet er sich mit
  * der Pipe des Gateways, löst das Token einmal ein (mit `pid`, `ppid`, `cwd`)
  * und löscht es aus seiner Umgebung; danach reicht er jeden Werkzeugaufruf über
- * diese Verbindung weiter. Nur diese Datei kennt das MCP-SDK.
+ * diese Verbindung weiter. Nur diese Datei kennt den Server des MCP-SDK; den Transport über
+ * stdio baut der Server-Modus der App (`../mcp-server-process.ts`).
  *
  * Ergebnisse stehen in `structuredContent` und inhaltsgleich als JSON-Text;
  * fachliche Abweisungen sind Werkzeugfehler mit Grund aus dem Vertrag, ein

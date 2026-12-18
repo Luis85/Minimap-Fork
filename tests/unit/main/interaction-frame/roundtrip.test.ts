@@ -7,7 +7,12 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import type { InteractionStore } from '@src/main/ports/interaction-store'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
-import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
+import {
+  eventIdFrom,
+  interactionIdFrom,
+  type InteractionEventId,
+  type InteractionId
+} from '@src/shared/interactions/ids'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
 import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
@@ -17,7 +22,7 @@ import { sessionA, startHarness, type Harness } from '../interaction-mcp/harness
 const T0 = Date.parse('2026-12-17T10:00:00Z')
 const win = (pageId: number) => fakePage(pageId)
 const iid = (text: string): InteractionId => interactionIdFrom(text)!
-const eid = (text: string): EventId => eventIdFrom(text)!
+const eid = (text: string): InteractionEventId => eventIdFrom(text)!
 
 const customQuestion = (requestKey: string) => ({
   requestKey,

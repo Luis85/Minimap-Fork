@@ -36,7 +36,7 @@ import {
 } from '../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
-import type { EventId, InteractionId } from '../../shared/interactions/ids'
+import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import {
   expireIfDue,
   isDue,
@@ -62,7 +62,7 @@ import { createExpiryTimer } from './expiry-timer'
 interface BookControllerParts {
   now(): number
   newId(): InteractionId
-  newEventId(): EventId
+  newEventId(): InteractionEventId
 }
 
 /**

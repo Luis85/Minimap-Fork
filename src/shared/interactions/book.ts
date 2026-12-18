@@ -8,7 +8,7 @@
  * ihn. Eine Interaktions-ID gibt kein Recht: Eine fremde oder unbekannte ID
  * ist `unauthorized`, ohne zu verraten, ob es sie gibt.
  */
-import type { EventId, InteractionId, RequestKey } from './ids'
+import type { InteractionEventId, InteractionId, RequestKey } from './ids'
 import {
   closeInteraction,
   openInteraction,
@@ -153,7 +153,12 @@ export function reviseInBook(book: InteractionBook, caller: Owner, raw: unknown,
 }
 
 /** close_interaction mit festem Grund und Idempotenz; `eventId` gehört zum Ereignis `closed`. */
-export function closeInBook(book: InteractionBook, caller: Owner, raw: unknown, eventId: EventId): Written | Refusal {
+export function closeInBook(
+  book: InteractionBook,
+  caller: Owner,
+  raw: unknown,
+  eventId: InteractionEventId
+): Written | Refusal {
   const read = readCloseRequest(raw)
   if (!('close' in read)) return read
   const request = read.close

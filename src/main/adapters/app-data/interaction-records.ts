@@ -16,7 +16,7 @@
  */
 import * as v from 'valibot'
 import { readCheckpointView, readStoredInteraction } from '../../../shared/interactions/checkpoint'
-import { counterSchema, eventIdSchema, interactionIdSchema } from '../../../shared/interactions/ids'
+import { counterSchema, interactionEventIdSchema, interactionIdSchema } from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import { isRecord } from '../../../shared/util/as-object'
 import {
@@ -40,7 +40,7 @@ export const recipientSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)
 
 const jobSchema = v.strictObject({
   interactionId: interactionIdSchema,
-  eventId: eventIdSchema,
+  eventId: interactionEventIdSchema,
   sequence: counterSchema,
   recipient: recipientSchema,
   state: v.picklist(['stored', 'delivered']),

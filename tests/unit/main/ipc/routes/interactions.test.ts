@@ -7,7 +7,7 @@ import { routeInteractions } from '@src/main/ipc/routes/interactions'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { interactions } from '@src/shared/contract/interactions'
-import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
+import { interactionEventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
@@ -31,7 +31,7 @@ async function setup(cwd = ENV, { windows, system = 'linux' }: Places = {}) {
     {
       now: () => 0,
       newId: () => v.parse(interactionIdSchema, 'i1'),
-      newEventId: () => v.parse(eventIdSchema, 'c1')
+      newEventId: () => v.parse(interactionEventIdSchema, 'c1')
     },
     memoryInteractionStore(() => 0).store
   )

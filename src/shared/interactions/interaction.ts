@@ -20,7 +20,7 @@ import {
   interactionIdSchema,
   localIdSchema,
   requestKeySchema,
-  type EventId,
+  type InteractionEventId,
   type InteractionId,
   type RequestKey
 } from './ids'
@@ -211,7 +211,7 @@ export function withEvent(
 }
 
 /** Die Felder, die jedes neue Ereignis dieser Interaktion trägt. */
-const nextEnvelope = (interaction: Interaction, eventId: EventId): Envelope => ({
+const nextEnvelope = (interaction: Interaction, eventId: InteractionEventId): Envelope => ({
   contract: CONTRACT_VERSION,
   interactionId: interaction.id,
   version: interaction.version,
@@ -232,7 +232,7 @@ interface Transition<K extends InteractionEvent['kind'] = InteractionEvent['kind
 export function expireIfDue(
   interaction: Interaction,
   now: number,
-  eventId: EventId
+  eventId: InteractionEventId
 ): Transition<'expired'> | undefined {
   if (!isOpen(interaction.state) || !isDue(interaction, now)) return undefined
   const event: EventOf<'expired'> = { ...nextEnvelope(interaction, eventId), kind: 'expired', payload: {} }
@@ -261,7 +261,7 @@ export function readCloseRequest(raw: unknown): { close: CloseRequest } | Refusa
 export function closeInteraction(
   interaction: Interaction,
   close: Pick<CloseRequest, 'revision' | 'reason'>,
-  eventId: EventId
+  eventId: InteractionEventId
 ): Transition<'closed'> | Refusal<'conflict' | 'closed' | 'expired'> {
   if (interaction.state === 'expired') return refuse('expired')
   if (isFinal(interaction.state)) return refuse('closed')

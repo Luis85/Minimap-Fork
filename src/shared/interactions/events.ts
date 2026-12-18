@@ -9,7 +9,7 @@
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
 import { jsonLength } from './canonical-json'
-import { counterSchema, eventIdSchema, interactionIdSchema, localIdSchema } from './ids'
+import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from './ids'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
 
 export const CONTRACT_VERSION = 1
@@ -42,7 +42,7 @@ const envelope = {
   interactionId: interactionIdSchema,
   version: counterSchema,
   sequence: counterSchema,
-  eventId: eventIdSchema
+  eventId: interactionEventIdSchema
 }
 
 const quizBase = { quizId: localIdSchema, quizVersion: counterSchema, attemptId: localIdSchema }
@@ -91,7 +91,7 @@ const eventSchema = v.variant('kind', [
   v.strictObject({
     ...envelope,
     kind: v.literal('correction'),
-    supersedes: eventIdSchema,
+    supersedes: interactionEventIdSchema,
     payload: v.union([v.strictObject({ answer: answerPayloadSchema }), v.strictObject({ text: customTextSchema })])
   }),
   v.strictObject({ ...envelope, kind: v.literal('declined'), payload: empty }),

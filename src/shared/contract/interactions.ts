@@ -12,7 +12,7 @@ import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import type { FrameItem } from '../interactions/frame'
-import { counterSchema, eventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
+import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
@@ -85,7 +85,7 @@ export const interactions = {
       interactionId: interactionIdSchema,
       action: v.picklist(FRAME_ACTIONS),
       version: counterSchema,
-      eventId: eventIdSchema,
+      eventId: interactionEventIdSchema,
       /** Bei `send` Pflicht: die Auswahl, die der Rahmen zeigte; weicht sie von der aktuellen ab, `conflict`. */
       optionId: v.exactOptional(localIdSchema),
       text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/)))
@@ -101,7 +101,7 @@ export const interactions = {
     in: v.object({
       interactionId: interactionIdSchema,
       version: counterSchema,
-      eventId: eventIdSchema,
+      eventId: interactionEventIdSchema,
       action: localIdSchema,
       data: proposalData
     }),

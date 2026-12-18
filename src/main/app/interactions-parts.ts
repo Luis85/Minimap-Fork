@@ -12,7 +12,7 @@ import type { EventEntry, ValueOf } from '../../shared/contract/define'
 import { interactions } from '../../shared/contract/interactions'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import * as v from 'valibot'
-import { eventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
+import { interactionEventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import { createInteractionFrame, type InteractionFrame } from '../interaction-frame'
@@ -99,7 +99,7 @@ export function composeInteractions(
       {
         now: Date.now,
         newId: () => v.parse(interactionIdSchema, fresh('i')),
-        newEventId: () => v.parse(eventIdSchema, fresh('e'))
+        newEventId: () => v.parse(interactionEventIdSchema, fresh('e'))
       },
       parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, platform))
     )

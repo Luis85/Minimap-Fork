@@ -23,7 +23,7 @@
 import type { Refused } from '../../shared/file-problem'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
-import type { EventId, InteractionId } from '../../shared/interactions/ids'
+import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { isFinal, type Interaction } from '../../shared/interactions/interaction'
 
 /**
@@ -47,7 +47,7 @@ type ReadReason = 'unavailable' | 'corrupt' | 'unsupported-version'
 /** Ein Zustellauftrag (Outbox: eventId, Empfänger); der Inhalt steht im Ereignis der Interaktion. */
 export interface DeliveryJob {
   interactionId: InteractionId
-  eventId: EventId
+  eventId: InteractionEventId
   sequence: number
   recipient: string
   state: 'stored' | 'delivered'
@@ -140,7 +140,11 @@ export interface InteractionStore {
     write: AnswerWrite
   ): { job: DeliveryJob; repeated: boolean } | Refused<InteractionStoreReason>
   /** Zählt einen Zustellversuch; ein zugestellter Auftrag bleibt unverändert. */
-  markAttempt(environment: string, id: InteractionId, eventId: EventId): DeliveryJob | Refused<InteractionStoreReason>
+  markAttempt(
+    environment: string,
+    id: InteractionId,
+    eventId: InteractionEventId
+  ): DeliveryJob | Refused<InteractionStoreReason>
   /**
    * Die Empfangsbestätigung bis zur Sequenz `through` (lückenlos, wie `ackThrough`):
    * setzt `acknowledged` der Interaktion und die Aufträge bis dahin auf `delivered`, in einem Zug.

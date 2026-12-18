@@ -77,6 +77,12 @@ describe('printArgs', () => {
     ])
   })
 
+  it('die werkzeuglose Review bekommt den Server nie, auch mit Interaktionen', () => {
+    expect(printArgs(request, false, true, { configPath: '/daten/run-lauf-1.json' })).toEqual(
+      printArgs(request, false, true)
+    )
+  })
+
   it('mit Interaktionen die Datei und genau die acht Werkzeuge, sonst nichts anders', () => {
     const plain = printArgs(request, true)
     const args = printArgs(request, true, false, { configPath: '/daten/run-lauf-1.json' })

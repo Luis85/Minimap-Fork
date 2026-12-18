@@ -8,7 +8,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { RETENTION_MS, type InteractionStore } from '@src/main/ports/interaction-store'
 import { EMPTY_VIEW, type CheckpointView } from '@src/shared/interactions/checkpoint'
-import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
+import { interactionEventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
 import { openInteraction, readCreateRequest, type Interaction } from '@src/shared/interactions/interaction'
 import { submitResponse, type Submitted } from '@src/shared/interactions/responses'
 import { sid } from '../fakes/session-id'
@@ -24,7 +24,7 @@ export interface StoreHarness {
 export const ENV = '/projekte/alpha'
 export const T0 = Date.parse('2026-12-17T10:00:00Z')
 export const iid = (text: string) => v.parse(interactionIdSchema, text)
-export const eid = (text: string) => v.parse(eventIdSchema, text)
+export const eid = (text: string) => v.parse(interactionEventIdSchema, text)
 
 const owner = { environmentId: ENV, principal: 'claude:run-1', sessionId: sid('session-a') }
 

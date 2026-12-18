@@ -13,7 +13,7 @@ import * as v from 'valibot'
 import type { SessionId } from '../brands'
 import type { CheckpointView } from './checkpoint'
 import { answerOf, pageOf, sentAnswerOf, type FrameAction, type PageQuestion, type SentAnswer } from './custom-page'
-import type { EventId } from './ids'
+import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import { refuse, type Refusal } from './reasons'
 
@@ -102,7 +102,7 @@ export function shownInFrame(item: FrameItem): boolean {
 export interface FrameSend {
   action: FrameAction
   version: number
-  eventId: EventId
+  eventId: InteractionEventId
   /** Bei `send`: die Auswahl, die der Rahmen zeigte. */
   optionId?: string
   /** Nur bei `own`: der eigene Text. */

@@ -28,7 +28,7 @@ import {
 } from '../../shared/interactions/frame'
 import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
-import type { EventId, InteractionId } from '../../shared/interactions/ids'
+import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { finalReason, isDue, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
@@ -311,7 +311,7 @@ export function createInteractionFrame(parts: FrameParts) {
   function confirmRequest(
     owner: BrowserOwner,
     id: InteractionId,
-    confirm: { version: number; eventId: EventId; action: string; data: GuestRequest['data'] }
+    confirm: { version: number; eventId: InteractionEventId; action: string; data: GuestRequest['data'] }
   ): FrameItem | FrameRefusal {
     const interaction = shownTo(owner, id, confirm.version)
     if ('reason' in interaction) return interaction
