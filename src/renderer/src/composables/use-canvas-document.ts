@@ -5,6 +5,7 @@
  */
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { mergeCanvas } from '../../../shared/canvas/merge'
+import { extensionWritable } from '../../../shared/canvas/minimap-extension'
 import {
   CANVAS_EDIT_BYTES,
   type CanvasDoc,
@@ -179,9 +180,17 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     }
     base = baseFrom(parsed.file.doc, parsed.file.layout, state.hash)
     if (held) held.old = recordOf(base.doc, held.id)
-    mode.value = 'edit'
     notice.value = undefined
+    editMode(parsed.file.doc)
     setMine(parsed.file.doc)
+  }
+
+  /** Eine neuere Erweiterung unter `metadata.minimap` bleibt unberührt: nur ansehen (whiteboard-canvas/03). */
+  function editMode(d: CanvasDoc): void {
+    const writable = extensionWritable(d)
+    mode.value = writable ? 'edit' : 'readOnly'
+    if (!writable) notice.value = { kind: 'newerFormat' }
+    else if (notice.value?.kind === 'newerFormat') notice.value = undefined
   }
 
   /** Führt einen gültigen Stand von außen mit dem eigenen zusammen; der gehaltene Knoten wartet. */
@@ -226,7 +235,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     // Wieder da und gültig: Es geht normal weiter.
     if (halt.value) notice.value = undefined
     halt.value = undefined
-    mode.value = 'edit'
+    editMode(parsed?.file.doc ?? base.doc)
     if (parsed) mergeIn(parsed.file.doc, parsed.file.layout, state.hash)
     if (dirty.value) schedule()
   }

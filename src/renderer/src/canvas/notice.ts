@@ -9,6 +9,8 @@ export type CanvasNotice =
   | { kind: 'invalid' }
   | { kind: 'deleted' }
   | { kind: 'saveFailed'; message: string }
+  /** Das Board nutzt eine neuere Erweiterung unter `metadata.minimap`: nur ansehen (whiteboard-canvas/03). */
+  | { kind: 'newerFormat' }
 
 export type CanvasMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable'
 
@@ -17,6 +19,7 @@ export interface NoticeTexts {
   saveFailed(message: string): string
   invalid: string
   deleted: string
+  newerFormat: string
 }
 
 interface NoticeView {
@@ -32,7 +35,7 @@ export function noticeView(notice: CanvasNotice | undefined, texts: NoticeTexts)
     return { kind: notice.kind, text: texts.overwritten(what, notice.conflicts.length - 1) }
   }
   if (notice.kind === 'saveFailed') return { kind: notice.kind, text: texts.saveFailed(notice.message) }
-  return { kind: notice.kind, text: notice.kind === 'invalid' ? texts.invalid : texts.deleted }
+  return { kind: notice.kind, text: texts[notice.kind] }
 }
 
 /** Die Knöpfe im Hinweis, je Art; die Komponente weiß, was jeder tut. */
@@ -42,7 +45,8 @@ const ACTIONS: Record<CanvasNotice['kind'], NoticeAction[]> = {
   overwritten: ['undoOverwritten', 'dismiss'],
   deleted: ['restore', 'close'],
   saveFailed: ['retry'],
-  invalid: []
+  invalid: [],
+  newerFormat: []
 }
 
 export function noticeActions(kind: CanvasNotice['kind'] | undefined): NoticeAction[] {
