@@ -36,7 +36,8 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
       >
       <div v-if="developer" class="folder">
         <span>{{ t.developer.folder }}</span>
-        <code class="path">{{ developerFolder ?? t.developer.noFolder }}</code>
+        <code v-if="developerFolder" class="path">{{ developerFolder }}</code>
+        <span v-else class="path">{{ t.developer.noFolder }}</span>
         <button type="button" class="button" @click="emit('chooseFolder')">{{ t.developer.choose }}</button>
         <small class="field-hint">{{ t.developer.folderHint }}</small>
       </div>
@@ -62,6 +63,11 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
 </template>
 
 <style scoped>
+/* Schalter und Name auf den Kanten der Liste darüber (ExtensionRow.vue): ohne Rand des Browsers, so weit vom Namen wie dort. */
+.check input {
+  margin: 0 4px 0 0;
+}
+
 .folder,
 .new-extension {
   display: flex;
@@ -70,12 +76,16 @@ const valid = computed(() => id.value.length <= 64 && CLI_NAME.test(id.value))
   gap: 6px 12px;
 }
 
-.folder .path {
+.path {
   flex: 1;
   min-width: 0;
   color: var(--muted);
-  font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
+}
+
+/* Nur ein gewählter Ordner steht als Pfad; „Kein Ordner gewählt“ ist Text. */
+code.path {
+  font: var(--text-s) var(--mono);
 }
 
 .new-extension label {
