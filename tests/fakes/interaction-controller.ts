@@ -111,6 +111,19 @@ export function fakeInteractionController(): FakeInteractionController {
     return found ? { value: stateView(found.value) } : refuse('unauthorized', '/interactionId')
   }
 
+  function responseOf(caller: InteractionCaller, interactionId: string, afterSequence: number) {
+    const found = own(caller, interactionId)
+    if (!found) return refuse('unauthorized', '/interactionId')
+    const events = found.value.events.slice(afterSequence)
+    const cursor = events.at(-1)?.sequence ?? afterSequence
+    return { value: { interactionId: found.value.id, events, cursor, acknowledged: found.value.acknowledged } }
+  }
+
+  function listOf(caller: InteractionCaller) {
+    const mine = [...interactions.values()].filter((entry) => entry.owner === ownerKey(caller))
+    return { value: { interactions: mine.map((entry) => stateView(entry.value)) } }
+  }
+
   async function call(caller: InteractionCaller, request: InteractionRequest, signal: AbortSignal) {
     fake.calls.push({ caller, request })
     switch (request.tool) {
@@ -122,21 +135,10 @@ export function fakeInteractionController(): FakeInteractionController {
         const { interactionId, afterSequence, waitMs = 0 } = request.input
         return wait(caller, interactionId, afterSequence, waitMs, signal)
       }
-      case 'get_response': {
-        const found = own(caller, request.input.interactionId)
-        if (!found) return refuse('unauthorized', '/interactionId')
-        const events = found.value.events.slice(request.input.afterSequence)
-        const cursor = events.at(-1)?.sequence ?? request.input.afterSequence
-        return { value: { interactionId: found.value.id, events, cursor, acknowledged: found.value.acknowledged } }
-      }
+      case 'get_response':
+        return responseOf(caller, request.input.interactionId, request.input.afterSequence)
       case 'list_interactions':
-        return {
-          value: {
-            interactions: [...interactions.values()]
-              .filter((entry) => entry.owner === ownerKey(caller))
-              .map((entry) => stateView(entry.value))
-          }
-        }
+        return listOf(caller)
       case 'get_state':
       case 'update_interaction':
       case 'close_interaction':

@@ -16,6 +16,31 @@ import type {
 import { sameJson } from '@src/shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { acknowledge } from '@src/shared/interactions/delivery'
+import type { Interaction } from '@src/shared/interactions/interaction'
+
+type Committed = ReturnType<InteractionStore['commit']>
+
+/** Der bekannte Stand vor dem ersten Schreiben. */
+const NOTHING_KNOWN = { revision: 0, acknowledged: 0, events: [] }
+
+/** Ein neuer Stand folgt dem bekannten: auf der Basis, Ereignisse nur angehängt, Bestätigung unverändert. */
+function follows(
+  known: Pick<Interaction, 'revision' | 'acknowledged' | 'events'>,
+  interaction: Interaction,
+  base: number
+): boolean {
+  if (known.revision !== base || interaction.revision < base) return false
+  if (interaction.acknowledged !== known.acknowledged) return false
+  return known.events.every((event, index) => sameJson(event, interaction.events[index]))
+}
+
+/** Der Zustellauftrag einer Antwort; `undefined`, wenn das Ereignis nicht das letzte ist oder der Empfänger nicht passt. */
+function answerJob(write: AnswerWrite, storedAt: number): DeliveryJob | undefined {
+  const recipient = write.recipient.length > 0 && write.recipient.length <= 200
+  if (!recipient || !sameJson(write.interaction.events.at(-1), write.event)) return undefined
+  const { interactionId, eventId, sequence } = write.event
+  return { interactionId, eventId, sequence, recipient: write.recipient, state: 'stored', attempts: 0, storedAt }
+}
 
 interface Entry {
   restored: Restored
@@ -54,16 +79,21 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
     )
   }
 
-  /** Prüft einen Stand wie der Adapter: gültig, auf der Basis, Ereignisse nur angehängt, Bestätigung unverändert. */
+  /** Prüft einen Stand wie der Adapter: gültig und dem bekannten folgend (`follows`). */
   function check(environment: string, write: CheckpointWrite): 'invalid' | 'conflict' | Entry | undefined {
     const interaction = readStoredInteraction(copy(write.interaction))
     if (!interaction || !readCheckpointView(copy(write.view))) return 'invalid'
     const entry = entries(environment).get(interaction.id)
-    const known = entry?.restored.interaction
-    if ((known?.revision ?? 0) !== write.base || interaction.revision < write.base) return 'conflict'
-    if (interaction.acknowledged !== (known?.acknowledged ?? 0)) return 'conflict'
-    const kept = (known?.events ?? []).every((event, index) => sameJson(event, interaction.events[index]))
-    return kept ? entry : 'conflict'
+    return follows(entry?.restored.interaction ?? NOTHING_KNOWN, interaction, write.base) ? entry : 'conflict'
+  }
+
+  /** Eine schon gespeicherte Antwort mit derselben eventId: Wiederholung oder Konflikt; sonst `undefined`. */
+  function repeatOf(environment: string, write: AnswerWrite): Committed | undefined {
+    const known = entries(environment).get(write.interaction.id)
+    const earlier = known?.restored.interaction.events.find((event) => event.eventId === write.event.eventId)
+    const job = known?.jobs.find((item) => item.eventId === write.event.eventId)
+    if (!earlier || !job) return undefined
+    return sameJson(earlier, write.event) ? { job: copy(job), repeated: true } : { reason: 'conflict' }
   }
 
   function put(environment: string, write: CheckpointWrite, jobs: DeliveryJob[]): number {
@@ -92,25 +122,12 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
     },
     commit(environment, write: AnswerWrite) {
       if (failing) return { reason: 'unavailable' }
-      const known = entries(environment).get(write.interaction.id)
-      const earlier = known?.restored.interaction.events.find((event) => event.eventId === write.event.eventId)
-      const job = known?.jobs.find((item) => item.eventId === write.event.eventId)
-      if (earlier && job)
-        return sameJson(earlier, write.event) ? { job: copy(job), repeated: true } : { reason: 'conflict' }
+      const repeated = repeatOf(environment, write)
+      if (repeated) return repeated
       const entry = check(environment, write)
       if (typeof entry === 'string') return { reason: entry }
-      const recipient = write.recipient.length > 0 && write.recipient.length <= 200
-      if (!sameJson(write.interaction.events.at(-1), write.event) || !recipient) return { reason: 'invalid' }
-      const { interactionId, eventId, sequence } = write.event
-      const made: DeliveryJob = {
-        interactionId,
-        eventId,
-        sequence,
-        recipient: write.recipient,
-        state: 'stored',
-        attempts: 0,
-        storedAt: now()
-      }
+      const made = answerJob(write, now())
+      if (!made) return { reason: 'invalid' }
       put(environment, write, [...(entry?.jobs ?? []), made])
       return { job: copy(made), repeated: false }
     },

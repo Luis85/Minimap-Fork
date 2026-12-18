@@ -25,27 +25,50 @@ const states = new WeakMap<WebContents, BridgeState>()
 const frameOf = (value: unknown): { id: string; parentId?: unknown } | undefined =>
   isRecord(value) && typeof value['id'] === 'string' ? { id: value['id'], parentId: value['parentId'] } : undefined
 
-/** Ein Ereignis des Debuggers für den Rückweg; anderes bleibt unbeachtet. */
-function observe(state: BridgeState, method: string, params: unknown): void {
-  if (!isRecord(params)) return
-  if (method === 'Page.frameNavigated') {
+/** Ein Standardkontext mit seinem Rahmen aus `Runtime.executionContextCreated`; andere Kontexte fallen weg. */
+function defaultContextOf(value: unknown): { id: number; frameId: string } | undefined {
+  if (!isRecord(value) || typeof value['id'] !== 'number') return undefined
+  const aux = value['auxData']
+  if (!isRecord(aux) || aux['isDefault'] !== true || typeof aux['frameId'] !== 'string') return undefined
+  return { id: value['id'], frameId: aux['frameId'] }
+}
+
+const contextIdOf = (params: Record<string, unknown>): number | undefined =>
+  typeof params['executionContextId'] === 'number' ? params['executionContextId'] : undefined
+
+/** Eine Nachricht des Gasts zählt nur aus dem Standardkontext des bekannten Hauptrahmens. */
+function bindingCalled(state: BridgeState, params: Record<string, unknown>): void {
+  if (params['name'] !== BRIDGE_BINDING || state.main === undefined) return
+  const context = contextIdOf(params)
+  if (context === undefined || state.contexts.get(context) !== state.main) return
+  const proposal = readGuestMessage(params['payload'])
+  if (proposal) state.deliver(proposal)
+}
+
+/** Die Ereignisse des Debuggers, die der Rückweg beachtet. */
+const handlers: Record<string, (state: BridgeState, params: Record<string, unknown>) => void> = {
+  'Page.frameNavigated'(state, params) {
     const frame = frameOf(params['frame'])
     if (frame && frame.parentId === undefined) state.main = frame.id
-  } else if (method === 'Runtime.executionContextCreated') {
-    const context = params['context']
-    const aux = isRecord(context) ? context['auxData'] : undefined
-    if (isRecord(context) && typeof context['id'] === 'number' && isRecord(aux) && aux['isDefault'] === true)
-      if (typeof aux['frameId'] === 'string') state.contexts.set(context['id'], aux['frameId'])
-  } else if (method === 'Runtime.executionContextDestroyed') {
-    if (typeof params['executionContextId'] === 'number') state.contexts.delete(params['executionContextId'])
-  } else if (method === 'Runtime.executionContextsCleared') {
+  },
+  'Runtime.executionContextCreated'(state, params) {
+    const context = defaultContextOf(params['context'])
+    if (context) state.contexts.set(context.id, context.frameId)
+  },
+  'Runtime.executionContextDestroyed'(state, params) {
+    const context = contextIdOf(params)
+    if (context !== undefined) state.contexts.delete(context)
+  },
+  'Runtime.executionContextsCleared'(state) {
     state.contexts.clear()
-  } else if (method === 'Runtime.bindingCalled' && params['name'] === BRIDGE_BINDING) {
-    const context = typeof params['executionContextId'] === 'number' ? params['executionContextId'] : undefined
-    if (state.main === undefined || context === undefined || state.contexts.get(context) !== state.main) return
-    const proposal = readGuestMessage(params['payload'])
-    if (proposal) state.deliver(proposal)
-  }
+  },
+  'Runtime.bindingCalled': bindingCalled
+}
+
+/** Ein Ereignis des Debuggers für den Rückweg; anderes bleibt unbeachtet. */
+function observe(state: BridgeState, method: string, params: unknown): void {
+  const handler = Object.hasOwn(handlers, method) ? handlers[method] : undefined
+  if (handler && isRecord(params)) handler(state, params)
 }
 
 /**
