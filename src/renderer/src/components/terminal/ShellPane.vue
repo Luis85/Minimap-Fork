@@ -84,12 +84,13 @@ defineExpose({ stage })
   flex: 0 0 var(--header-height);
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 12px;
   min-width: 0;
   padding: 0 12px;
   overflow: hidden;
   background: var(--sidebar);
   border-bottom: 1px solid var(--line);
+  container-type: inline-size;
 }
 
 .bar.active-pane {
@@ -104,17 +105,26 @@ defineExpose({ stage })
   gap: 6px;
 }
 
-.identity,
+/* Titel und Angaben in einer Zeile: Ordner und Anbieter kürzen zuerst, das Zustandswort bleibt. */
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .title bdi {
   min-width: 0;
 }
 
 .title {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   margin: 0;
-  font-size: var(--text-l);
+  font-size: var(--text-base);
   font-weight: 670;
   line-height: 1.3;
 }
@@ -128,16 +138,19 @@ defineExpose({ stage })
 
 .facts {
   display: flex;
+  flex: 0 1000 auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin: 3px 0 0;
+  margin: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-s);
   white-space: nowrap;
 }
 
 .state-word {
+  flex: none;
   color: var(--text);
   font-weight: 600;
 }
@@ -152,7 +165,25 @@ defineExpose({ stage })
 }
 
 .folder {
+  min-width: 0;
   font-family: var(--mono);
+}
+
+/* Im schmalen Feld fallen Ordner, dann Anbieter weg; das Zustandswort bleibt ganz stehen. */
+@container (max-width: 420px) {
+  .folder {
+    display: none;
+  }
+
+  .facts {
+    flex-shrink: 0;
+  }
+}
+
+@container (max-width: 300px) {
+  .fact {
+    display: none;
+  }
 }
 
 /* Wie der Rahmen des Terminals einer Session (PaneTerminal.vue). */
