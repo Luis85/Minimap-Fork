@@ -11,6 +11,9 @@ import { factKey, type FactInput, type FactOutcome, type FactSource } from './ev
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 export type FactDraft = Omit<FactInput, 'text'>
 
+/** Was die Erfassung von einer nativen Session hört: ein Ereignis oder ein Commit aus Minimaps Git-Aktion. */
+export type NativeHappening = NativeEvent | { kind: 'git-commit'; sessionId: string; hash: string }
+
 /** Befehle, die Tests ausführen; am Anfang des Befehls oder nach `&&`, `;` oder `|`. */
 const TEST_COMMAND =
   /(?:^|&&|;|\|\|?)\s*(?:npx\s+|pnpm\s+(?:exec\s+)?|yarn\s+|bunx?\s+)?(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::\S+)?\b|vitest\b|jest\b|playwright\s+test\b|pytest\b|python\d?\s+-m\s+(?:pytest|unittest)\b|go\s+test\b|cargo\s+test\b|dotnet\s+test\b|mvn\s+(?:\S+\s+)*test\b|gradlew?\s+(?:\S+\s+)*test\b|mix\s+test\b|rspec\b|phpunit\b)/

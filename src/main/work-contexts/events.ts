@@ -14,7 +14,6 @@
  * (`boardFacts`): bei „Arbeitsstand aktualisieren“ und bei jedem neuen Stand des Boards
  * (`boardChanged`). Es gibt keine eigene Abfrage; CI hat keine Quelle.
  */
-import type { NativeHappening } from '../sessions/native-observer'
 import { messages } from '../../shared/i18n/current'
 import {
   factKey,
@@ -25,7 +24,7 @@ import {
   type HeldDecision
 } from '../../shared/work-contexts/events'
 import type { WorkContext, WorkContextAccess } from '../../shared/work-contexts/model'
-import { factual, nativeFacts, type FactDraft } from '../../shared/work-contexts/native-facts'
+import { factual, nativeFacts, type FactDraft, type NativeHappening } from '../../shared/work-contexts/native-facts'
 import { boardFacts } from '../../shared/work-contexts/board-facts'
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Disposable } from '../ports/disposable'

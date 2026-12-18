@@ -59,7 +59,7 @@ const recent = computed(() => facts.value.slice(-SHOWN).reverse())
       </button>
     </div>
     <p v-if="!recent.length" class="notice">{{ words.none }}</p>
-    <ul v-else class="facts">
+    <ul v-else class="compact-list facts">
       <li v-for="fact in recent" :key="fact.key">
         <span class="text">{{ fact.text }}</span>
         <span class="state">{{ words.states[fact.state] }}</span>
@@ -80,11 +80,7 @@ const recent = computed(() => facts.value.slice(-SHOWN).reverse())
 }
 
 .facts {
-  display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .facts li {

@@ -4,14 +4,13 @@
  * Hörer ändert nichts an der Session, hält sie nicht als „beobachtet“ (anders als `subscribe`, das
  * das Löschen des Verlaufs sperrt) und muss sofort zurückkehren.
  */
-import type { NativeEvent } from '../../shared/sessions/native-session'
+import type { NativeHappening } from '../../shared/work-contexts/native-facts'
 import type { GitPublishOutcome, GitPublishRequest } from '../../shared/sessions/native-git'
 import type { Disposable } from '../ports/disposable'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 
 /** Ein Ereignis der Session oder ein Commit, den Minimap für sie ausführte. */
-export type NativeHappening = NativeEvent | { kind: 'git-commit'; sessionId: string; hash: string }
 export type NativeObserver = (entry: Pick<NativeEntry, 'environment' | 'cwd'>, happening: NativeHappening) => void
 
 export function nativeObservers() {
