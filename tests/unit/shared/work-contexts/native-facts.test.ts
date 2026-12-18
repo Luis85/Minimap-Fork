@@ -3,7 +3,7 @@ import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { commandOutcome, factual, isTestCommand, nativeFacts } from '@src/shared/work-contexts/native-facts'
 
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
-const tool = (overrides: Partial<Tool>): NativeEvent =>
+const tool = (overrides: Partial<Record<keyof Tool, unknown>>): NativeEvent =>
   ({
     kind: 'tool',
     sessionId: 's1',

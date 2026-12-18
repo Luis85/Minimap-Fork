@@ -56,6 +56,7 @@ import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
 import { workContextSessions } from './work-context-sessions'
+import { workContextEvents } from './work-context-events'
 import { workContextVersions } from './work-context-versions'
 import { systemMonitor } from './system-monitor'
 
@@ -131,5 +132,6 @@ export const en: Messages = {
   workContextVersions,
   workContextAssignments,
   workContextSessions,
+  workContextEvents,
   systemMonitor
 }

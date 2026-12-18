@@ -1,0 +1,63 @@
+/**
+ * Anfragen und Mithören der technischen Ereignisse (M15, Ticket 62). Die Route meldet die Erfassung
+ * bei den nativen Sessions an: Jedes angenommene Ereignis und jeder Commit aus Minimaps Git-Aktion
+ * geht an die Arbeitsstände, ohne dass die Session darauf wartet. Nach einem neuen Fakt erfahren alle
+ * Umgebungs-Fenster es; hat sich der Inhalt geändert, auch die neue Revision. Ein Fenster handelt als
+ * Nutzer; den Ordner bestimmt der Hauptprozess.
+ */
+import type { AbsolutePath } from '../../../shared/brands'
+import { workContextEvents as entries } from '../../../shared/contract/work-context-events'
+import { workContexts } from '../../../shared/contract/work-contexts'
+import type { Disposable } from '../../ports/disposable'
+import type { Page } from '../../ports/page'
+import type { WindowRegistry } from '../../ports/window-registry'
+import { publish } from '../../page/publish'
+import type { NativeObserver } from '../../sessions/native-observer'
+import type { WorkContexts } from '../../work-contexts'
+import type { AppRouter } from '../sender'
+
+export interface ObservedSessions {
+  observe(observer: NativeObserver): Disposable
+}
+
+export function routeWorkContextEvents(
+  router: AppRouter,
+  contexts: Pick<WorkContexts, 'observe' | 'onFacts' | 'facts' | 'refresh' | 'settleHeld' | 'answerClosing'>,
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
+  sessions: ObservedSessions
+): Disposable {
+  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
+    const environment = registry.environmentOf(sender)?.path
+    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
+  }
+  const observing = sessions.observe((entry, happening) => contexts.observe(entry, happening))
+  const announcing = contexts.onFacts(({ id, revision }) => {
+    for (const { page } of registry.environmentPages()) {
+      publish(page, entries.changed, { id })
+      if (revision) publish(page, workContexts.changed, { id, revision })
+    }
+  })
+  /** Fortsetzen und Abschließen ändern den Zustand: Listen und Editoren lesen ihn neu. */
+  function lifecycleChanged<T extends object>(id: string, reply: T) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, workContexts.lifecycleChanged, { id })
+    return reply
+  }
+  const route = router.area(entries, {
+    facts: ({ id }, sender) => inWindow(sender, (environment) => contexts.facts(environment, id)),
+    refresh: ({ id }, sender) => inWindow(sender, (environment) => contexts.refresh(environment, id)),
+    settleHeld: ({ id, decision }, sender) =>
+      inWindow(sender, async (environment) => lifecycleChanged(id, await contexts.settleHeld(environment, id, decision))),
+    answerClosing: ({ id, cause, decision }, sender) =>
+      inWindow(sender, async (environment) =>
+        lifecycleChanged(id, await contexts.answerClosing(environment, id, cause, decision))
+      )
+  })
+  return {
+    dispose() {
+      observing.dispose()
+      announcing.dispose()
+      route.dispose()
+    }
+  }
+}

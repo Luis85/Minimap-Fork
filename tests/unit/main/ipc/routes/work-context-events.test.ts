@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { workContextEvents } from '@src/shared/contract/work-context-events'
+import type { Page } from '@src/main/ports/page'
+import { routeWorkContextEvents } from '@src/main/ipc/routes/work-context-events'
+import type { NativeObserver } from '@src/main/sessions/native-observer'
+import { createWorkContexts } from '@src/main/work-contexts'
+import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
+import type { NativeEvent } from '@src/shared/sessions/native-session'
+import { routeHarness } from '@tests/support/route-harness'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+
+/** Ein Ordner ohne Repository. */
+const files: FactFiles = {
+  kind: async () => undefined,
+  readText: async () => undefined,
+  realPath: async (path) => path,
+  directoryId: async (path) => 'id:' + path
+}
+const page = (id: number) => ({ id }) as Page
+const session = '6a1f0b52-35a1-4d5e-9a3b-2f4f0b0c1a09'
+
+function harness() {
+  const contexts = createWorkContexts(memoryWorkContextStore(), files)
+  const sent: { page: number; channel: string; value: unknown }[] = []
+  const observers: NativeObserver[] = []
+  const environmentPages = () =>
+    [1].map((id) => ({
+      page: {
+        id,
+        isDestroyed: () => false,
+        send: (channel: string, value: unknown) => sent.push({ page: id, channel, value })
+      } as unknown as Page
+    }))
+  const route = routeHarness<Page>((router) =>
+    routeWorkContextEvents(
+      router,
+      contexts,
+      {
+        environmentOf: (sender) => (sender.id === 1 ? { name: 'x', path: '/projekt/a' } : undefined),
+        environmentPages
+      } as Parameters<typeof routeWorkContextEvents>[2],
+      {
+        observe: (observer) => {
+          observers.push(observer)
+          return { dispose: () => observers.splice(observers.indexOf(observer), 1) }
+        }
+      }
+    )
+  )
+  const hear = (event: object) => {
+    for (const observer of observers) observer({ environment: '/projekt/a', cwd: '/projekt/a' }, event as NativeEvent)
+  }
+  return Object.assign(route, { sent, contexts, hear })
+}
+
+async function seeded() {
+  const route = harness()
+  const made = await route.contexts.as({ kind: 'user' }).create('/projekt/a', {
+    operationId: crypto.randomUUID(),
+    title: 'Stand',
+    entries: [],
+    provenance: { origin: 'user' },
+    template: 'feature'
+  })
+  if (!('value' in made)) throw new Error('nicht angelegt')
+  const id = made.value.id
+  await route.contexts.attachSession(
+    '/projekt/a',
+    id,
+    { sessionId: session, providerId: 'codex', accountId: 'konto' },
+    undefined,
+    true
+  )
+  return { route, id }
+}
+
+const passed = {
+  kind: 'tool',
+  sessionId: session,
+  runId: 'r1',
+  sequence: 2,
+  tool: { actionId: 'a1', action: 'command', target: 'npm test', status: 'completed', exitCode: 0, provenance: 'observed' }
+}
+
+describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {
+  it('hört native Sessions mit und meldet Fakt und neue Revision allen Fenstern der Umgebung', async () => {
+    const { route, id } = await seeded()
+    route.hear(passed)
+    await route.contexts.settled()
+    expect(route.sent).toEqual([
+      { page: 1, channel: 'work-context-events.changed', value: { id } },
+      { page: 1, channel: 'work-contexts.changed', value: { id, revision: 2 } }
+    ])
+    expect(await route.call(workContextEvents.facts, { id }, page(1))).toMatchObject({
+      value: { facts: [{ kind: 'test', outcome: 'passed', state: 'applied', revision: 2 }], decisions: [] }
+    })
+    expect(await route.call(workContextEvents.facts, { id }, page(2))).toEqual({ reason: 'no-environment' })
+  })
+
+  it('setzt mit Übernahme fort und meldet den geänderten Zustand', async () => {
+    const { route, id } = await seeded()
+    await route.contexts.setState('/projekt/a', id, 'pause')
+    route.hear(passed)
+    await route.contexts.settled()
+    expect(await route.call(workContextEvents.facts, { id }, page(1))).toMatchObject({
+      value: { facts: [{ state: 'held' }] }
+    })
+    expect(await route.call(workContextEvents.settleHeld, { id, decision: 'take' }, page(1))).toMatchObject({
+      value: { state: 'active', revision: 2 }
+    })
+    expect(route.sent).toContainEqual({ page: 1, channel: 'work-contexts.lifecycle-changed', value: { id } })
+  })
+
+  it('beantwortet nur bekannte Anlässe', async () => {
+    const { route, id } = await seeded()
+    expect(
+      await route.call(workContextEvents.answerClosing, { id, cause: 'erfunden', decision: 'complete' }, page(1))
+    ).toEqual({ reason: 'not-found' })
+  })
+})

@@ -66,7 +66,7 @@ import {
 } from '../work-contexts/session-links'
 import { event, none, request, schemaOf } from './define'
 
-function access<T>(value: v.GenericSchema<unknown, T>) {
+export function access<T>(value: v.GenericSchema<unknown, T>) {
   return schemaOf<WorkContextAccess<T>>()(
     v.union([
       v.object({ value }),

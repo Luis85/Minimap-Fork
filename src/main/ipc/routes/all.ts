@@ -76,6 +76,7 @@ import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeWorkContexts } from './work-contexts'
+import { routeWorkContextEvents } from './work-context-events'
 import type { WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
@@ -378,6 +379,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
       routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
+      routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {
