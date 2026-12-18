@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
-import { useAnswerPluginLeaving } from '@src/renderer/src/composables/use-plugin-leaving'
+import { useAnswerPluginLeaving } from '@src/renderer/src/plugins/leaving'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useViewStore } from '@src/renderer/src/stores/view'
 

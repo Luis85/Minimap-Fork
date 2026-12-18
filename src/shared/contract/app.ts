@@ -234,11 +234,13 @@ export const app = {
   /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
    * ihre Felder, wie beim Schließen einer geänderten Datei, eines nach dem anderen; dann fragt das schaltende Fenster
-   * nach ihrer laufenden Arbeit wie beim Beenden (`quitQuestion`). `true`: Sie darf aus.
+   * nach ihrer laufenden Arbeit wie beim Beenden (`quitQuestion`). `true`: Sie darf aus. Ändert selbst nichts
+   * (`reads`): Abgeschaltet wird danach über `settings.set`, gespeichert in den Fenstern über ihre eigenen Anfragen.
    */
   mayDisablePlugin: request('app.may-disable-plugin', {
     in: v.object({ id: v.pipe(v.string(), v.maxLength(200), v.regex(CLI_NAME)) }),
-    out: v.boolean()
+    out: v.boolean(),
+    reads: true
   }),
   /** Das Fenster soll die Felder der Erweiterung `plugin` abschließen; Antwort mit `answerPluginLeaving`. */
   pluginLeaving: event('app.plugin-leaving', v.object({ requestId: v.number(), plugin: v.string() })),

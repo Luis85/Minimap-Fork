@@ -11,17 +11,17 @@ import { api } from '../app/api'
 import { finishPanes } from '../frame/view-transitions'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { useViewStore } from '../stores/view'
-import { followOnce, useFollowers } from './use-followers'
-import { usePluginStates } from './use-plugin-states'
+import { followOnce, useFollowers } from '../composables/use-followers'
+import { usePluginStates } from '../composables/use-plugin-states'
 
-/** Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `plugins/index.ts`). */
-export function panesOfPlugin(view: Pick<ReturnType<typeof useViewStore>, 'panes'>, id: string): PaneId[] {
+/** Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `./index.ts`). */
+function panesOfPlugin(view: Pick<ReturnType<typeof useViewStore>, 'panes'>, id: string): PaneId[] {
   return view.panes
     .filter(({ content }) => content?.kind === 'file' && paneKindOf(corePlugins, content.path)?.plugin === id)
     .map((pane) => pane.id)
 }
 
-/** Im Setup der Umgebung zu rufen (`pluginWindowCommands`); die Anmeldung endet mit ihr. */
+/** Im Setup der Umgebung zu rufen (`pluginWindowCommands`). Hier, nicht unter `composables/`: Die Antwort an den Hauptprozess ist kein Lesen; die Anmeldung endet mit ihr. */
 export function useAnswerPluginLeaving(): void {
   const view = useViewStore()
   const guards = useNavigationGuards()

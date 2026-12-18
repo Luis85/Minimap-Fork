@@ -269,6 +269,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const pluginParts = { ...parts, worktreeHeld: holds.held }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
+  // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
+  const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   return disposeAll(
     [
       // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
@@ -276,13 +278,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         contributions: parts.contributions,
         settings: parts.settings
       }),
-      routeApp(router, {
-        ...parts,
-        claude: claudeStatus,
-        shell: system.shell,
-        // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
-        switchOff: createSwitchOff({ ...parts, dialog: system.dialog })
-      }),
+      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),

@@ -72,7 +72,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
   function close(entry: Entry, root: OpenRoot): void {
     const opened = entry.opened.get(root)
     entry.opened.delete(root)
-    if (opened) disposeAll([opened], log, 'Beitrag zum Ordner beenden').dispose()
+    if (opened) disposeAll([opened], log).dispose()
   }
   const workOf = (one: MainContributions): string[] => {
     const count = one.running?.() ?? 0

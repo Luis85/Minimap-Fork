@@ -123,7 +123,7 @@ export interface StartOptions {
 }
 
 /** Gestartet mit seinem Bereich, oder fehlgeschlagen mit Grund: Ein Start, der wirft, gibt seinen Bereich frei. */
-export type StartResult = { ok: true; scope: Scope } | { ok: false; failure: FailureReason }
+type StartResult = { ok: true; scope: Scope } | { ok: false; failure: FailureReason }
 
 /**
  * Startet einzelne Haupt-Teile der Liste, jeden in einem eigenen Kind-`Scope`: erst seine Dienste (`provides`), dann
