@@ -33,3 +33,4 @@ export declare function compareImpact(
   first: Impact,
   second: Impact
 ): { files: number; same: number; differing: string[]; globalOnlyFirst: string[]; globalOnlySecond: string[] }
+export declare function impactRunArgs(args: readonly string[]): string[]

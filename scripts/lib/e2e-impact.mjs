@@ -66,6 +66,15 @@ export function executedOffsets(functions) {
   )
 }
 
+/**
+ * Die Argumente für tests/e2e/run.mjs in einem Messlauf: Gemessen wird die erste Stufe. Ohne `--stage` führe run.mjs
+ * alle Stufen auf dem Messbau, auch `real`, `sprache` und `englisch`, die nichts zur Zuordnung beitragen.
+ * @param {readonly string[]} args
+ */
+export function impactRunArgs(args) {
+  return args.some((arg) => arg.startsWith('--stage=')) ? [...args] : ['--stage=fake', ...args]
+}
+
 const ImpactSchema = v.pipe(
   v.object({
     version: v.literal(1),

@@ -15,7 +15,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { buildImpact, compareImpact, readImpact } from '../lib/e2e-impact.mjs'
+import { buildImpact, compareImpact, impactRunArgs, readImpact } from '../lib/e2e-impact.mjs'
 import { e2eFiles, stageSpecs } from '../lib/e2e-plan.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
@@ -100,8 +100,13 @@ if (!process.argv.includes('--no-build')) {
 mkdirSync(join(repo, 'artifacts/e2e'), { recursive: true })
 env.MINIMAP_E2E_ARTIFACTS = mkdtempSync(join(repo, 'artifacts/e2e/impact-'))
 const started = Date.now()
+// Nur die erste Stufe (`impactRunArgs`): Ohne `--stage` führe run.mjs auch die übrigen Stufen auf dem Messbau.
 const runE2e = (/** @type {string[]} */ args) =>
-  spawnSync(process.execPath, [join(repo, 'tests/e2e/run.mjs'), ...args], { cwd: repo, env, stdio: 'inherit' }).status
+  spawnSync(process.execPath, [join(repo, 'tests/e2e/run.mjs'), ...impactRunArgs(args)], {
+    cwd: repo,
+    env,
+    stdio: 'inherit'
+  }).status
 
 /** Die Spec-Dateien der Auswahl (`--files`, `--kern`), ohne Auswahl alle der ersten Stufe. */
 function chosenSpecs() {

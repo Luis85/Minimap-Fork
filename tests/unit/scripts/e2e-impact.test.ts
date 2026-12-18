@@ -8,6 +8,7 @@ import {
   buildImpact,
   compareImpact,
   executedOffsets,
+  impactRunArgs,
   impactSpecs,
   lineStarts,
   loadImpact,
@@ -224,5 +225,16 @@ describe('compareImpact', () => {
       globalOnlyFirst: [],
       globalOnlySecond: []
     })
+  })
+})
+
+describe('impactRunArgs', () => {
+  it('misst nur die erste Stufe: ohne Angabe kommt --stage=fake dazu, sonst führe run.mjs alle Stufen auf dem Messbau', () => {
+    expect(impactRunArgs([])).toEqual(['--stage=fake'])
+    expect(impactRunArgs(['--files=01,02'])).toEqual(['--stage=fake', '--files=01,02'])
+  })
+
+  it('lässt eine angegebene Stufe stehen', () => {
+    expect(impactRunArgs(['--stage=fake', '--kern'])).toEqual(['--stage=fake', '--kern'])
   })
 })
