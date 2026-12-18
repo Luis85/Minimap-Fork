@@ -27,7 +27,6 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
     expect(contract.worktrees).toBe(worktrees)
     expect(Object.fromEntries(Object.entries(worktrees).map(([name, entry]) => [name, entry.channel]))).toEqual({
       openFolder: 'git.open-folder',
-      worktreeDetails: 'git.worktree-details',
       worktreeCommit: 'git.worktree-commit',
       cleanUpPreview: 'git.clean-up-preview',
       cleanUp: 'git.clean-up',
@@ -39,9 +38,17 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
     for (const name of Object.keys(worktrees)) expect(git).not.toHaveProperty(name)
   })
 
-  it('Anlegen, Vorbereiten, Diff und die Liste der Worktrees bleiben im Kern (Bereich Git)', () => {
-    for (const name of ['watchWorktrees', 'worktrees', 'worktreeDiff', 'prepareWorktree', 'discardIncomplete'])
-      expect(git).toHaveProperty(name)
+  it('Anlegen, Vorbereiten, Diff, Ansicht und die Liste der Worktrees bleiben im Kern (Bereich Git)', () => {
+    // Die Ansicht (`worktreeDetails`) liest auch die Prüfung eines Tickets, auch ohne die Erweiterung.
+    const core = [
+      'watchWorktrees',
+      'worktrees',
+      'worktreeDiff',
+      'worktreeDetails',
+      'prepareWorktree',
+      'discardIncomplete'
+    ]
+    for (const name of core) expect(git).toHaveProperty(name)
   })
 
   it('der Ribbon-Bereich kommt aus ihrem Eintrag und steht wie bisher zwischen Dateien und Studio', () => {
