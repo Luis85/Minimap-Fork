@@ -1,6 +1,6 @@
-# 09: Linux-Paket prüfen und in den Desktop einbinden
+# 10: Linux-Paket prüfen und in den Desktop einbinden
 
-**Früher:** `technik/40`
+**Früher:** `infrastructure/09`, davor `technik/40`
 
 **What to build:** Das Paket aus `npm run build:linux` enthält nur, was es braucht, ein Skript startet es einmal wirklich, und der Desktop ordnet das Fenster dem Starter zu.
 

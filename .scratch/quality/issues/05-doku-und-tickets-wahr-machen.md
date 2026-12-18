@@ -16,7 +16,7 @@
 10. **Screenshots:** `npm run screenshots`, die vier Bilder in `docs/screenshots/` sind neu.
 11. **PR 7:** Titel und Beschreibung nennen, was der Branch enthält, mit Verweis auf die drei Pläne. Der Hinweis, dass CI nicht läuft und was stattdessen lief, steht oben.
 
-**Blocked by:** 04, terminal/13, app-rahmen/15, sessions/29, sessions/30, sessions/31, terminal/14, terminal/15, terminal/16, sessions/32, app-rahmen/16, sessions/33, app-rahmen/17, sessions/34, app-rahmen/18, sessions/35, app-rahmen/19, security/01, reliability/02, architecture/14, testing/03, infrastructure/05
+**Blocked by:** 04, terminal/13, app-rahmen/15, sessions/29, sessions/30, sessions/31, terminal/14, terminal/15, terminal/16, sessions/32, app-rahmen/16, sessions/33, app-rahmen/17, sessions/34, app-rahmen/18, sessions/35, app-rahmen/19, security/01, reliability/02, architecture/14, testing/03, prozesse-und-zusammenbau/08
 
 **Status:** resolved
 

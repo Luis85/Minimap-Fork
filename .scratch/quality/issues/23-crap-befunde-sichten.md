@@ -7,7 +7,7 @@ description: "Die CRAP-Befunde mit echter Coverage nach fester Regel einordnen u
 
 **Früher:** `codebase-quality/17`
 
-**What to build:** Jeder CRAP-Befund aus dem Bericht von Ticket 19 ist nach der Regel unten eingeordnet und in Aufräum-Tickets ab 18 aufgeteilt; Ticket 13 wartet auf diese Tickets.
+**What to build:** Jeder CRAP-Befund aus dem Bericht von Ticket 19 ist nach der Regel unten eingeordnet und in Aufräum-Tickets ab 18 aufgeteilt; Ticket testarchitektur/56 wartet auf diese Tickets.
 
 **Type:** task
 
@@ -27,7 +27,7 @@ Gezählt wird mit echter Coverage aus Vitest (Ticket 19) und der Schwelle **CRAP
 
 - [x] Ein Bericht `../research/fallow/crap-sichtung-<datum>.md` listet jeden CRAP-Befund über 30 mit Datei, Funktion, CRAP-Wert, Coverage, Komplexität und Einordnung nach der Regel.
 - [x] Die Befunde sind in Tickets ab 18 aufgeteilt, nach Bereich wie 14–16 (Workflow-Board, Explorer und Canvas, übriger Code) und getrennt nach „Test ergänzen“ und „Code vereinfachen“; je Ticket höchstens etwa 15 Funktionen, jede als eigenes Kriterium mit Zielwert „CRAP ≤ 30“. Die Tickets stehen auf `ready-for-agent`.
-- [x] Ticket 13 listet die neuen Tickets unter `**Blocked by:**`.
+- [x] Ticket testarchitektur/56 listet die neuen Tickets unter `**Blocked by:**`.
 - [x] Die Schwelle 30 steht in `.fallowrc.jsonc` (falls fallow sie dort verlangt, sonst als Standard vermerkt) und in `../spec.md`.
 - [x] Funktionen, für die keine der beiden Einordnungen passt, stehen unter `## Comments` und sind dem Nutzer gemeldet.
 

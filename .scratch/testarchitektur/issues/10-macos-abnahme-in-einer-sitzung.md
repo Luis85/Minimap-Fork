@@ -12,7 +12,7 @@
 
 Alles nach Version 1 wurde unter Windows gebaut und geprüft; unter macOS belegen es nur Unit-Tests. Die offenen macOS-Punkte standen verteilt in zehn Tickets. Jedes Kriterium unten ist das offene Kriterium seines Tickets, wo nötig auf dieses System eingegrenzt oder um den Weg ergänzt; dort wird es abgehakt und das Ergebnis unter „Comments“ eingetragen.
 
-Läuft CI ([infrastructure/03](../../infrastructure/issues/03-ci-bei-push-und-pull-request.md)) auf `macos-15`, sind die automatischen Prüfungen schon damit belegt; dann bleiben die Punkte von Hand.
+Läuft CI ([testarchitektur/52](52-ci-bei-push-und-pull-request.md)) auf `macos-15`, sind die automatischen Prüfungen schon damit belegt; dann bleiben die Punkte von Hand.
 
 ## Vorbereitung
 
@@ -35,9 +35,9 @@ Läuft CI ([infrastructure/03](../../infrastructure/issues/03-ci-bei-push-und-pu
 
 ### Paket
 
-- [ ] [infrastructure/06](../../infrastructure/issues/06-macos-paket-und-dev-start.md): Inhalt des macOS-Pakets unter „Comments“, `mac.files` falls nötig angepasst
-- [ ] [infrastructure/06](../../infrastructure/issues/06-macos-paket-und-dev-start.md): Entscheidung zu `npm run dev` unter „Comments“, umgesetzt
-- [ ] [infrastructure/06](../../infrastructure/issues/06-macos-paket-und-dev-start.md): Lizenzen im macOS-Paket
+- [ ] [prozesse-und-zusammenbau/09](../../prozesse-und-zusammenbau/issues/09-macos-paket-und-dev-start.md): Inhalt des macOS-Pakets unter „Comments“, `mac.files` falls nötig angepasst
+- [ ] [prozesse-und-zusammenbau/09](../../prozesse-und-zusammenbau/issues/09-macos-paket-und-dev-start.md): Entscheidung zu `npm run dev` unter „Comments“, umgesetzt
+- [ ] [prozesse-und-zusammenbau/09](../../prozesse-und-zusammenbau/issues/09-macos-paket-und-dev-start.md): Lizenzen im macOS-Paket
 
 ### Von Hand
 

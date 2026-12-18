@@ -21,7 +21,7 @@ Die Prüfungen standen verteilt in zwölf Tickets. Jede braucht einen Menschen a
 
 ### Paket und Aussehen
 
-- [ ] [infrastructure/05](../../infrastructure/issues/05-paket-schlanker-und-vollstaendig.md): `npm run build:win` grün, die App startet aus dem Explorer und zeigt eine Session mit echtem `claude`
+- [ ] [prozesse-und-zusammenbau/08](../../prozesse-und-zusammenbau/issues/08-paket-schlanker-und-vollstaendig.md): `npm run build:win` grün, die App startet aus dem Explorer und zeigt eine Session mit echtem `claude`
 - [ ] [terminal/03](../../terminal/issues/03-terminal-farben-unter-windows.md): Eine Session sieht in Minimap unter Windows so aus wie in Windows Terminal (auf Maschine 2)
 
 ### Tastatur, Zwischenablage, Ziehen

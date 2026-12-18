@@ -1,12 +1,12 @@
-# 08: CI unter Linux
+# 53: CI unter Linux
 
-**Früher:** `technik/39`
+**Früher:** `infrastructure/08`, davor `technik/39`
 
 **What to build:** Typprüfung, ESLint und Unit-Tests laufen bei jedem Push auch auf einem Linux-Runner, und die E2E-Stufen laufen dort bei Pull Requests mit Xvfb.
 
 **Type:** task
 
-**Blocked by:** 03, testarchitektur/11
+**Blocked by:** 52, 11
 
 **Status:** ready-for-agent
 

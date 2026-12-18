@@ -22,7 +22,7 @@ Bezug: [Review](../../../docs/review/foundation-review.md), Abschnitt 6.1. Plan:
 ## Abnahmekriterien
 
 - [x] Die Entscheidung steht in `.scratch/quality/spec.md` unter „Einführung“.
-- [x] Ticket `13` ist an die Entscheidung angepasst.
+- [x] Ticket testarchitektur/56 ist an die Entscheidung angepasst.
 - [x] Der Deckel für Komplexität und CRAP steht als Zahl in der Konfiguration, mit Datum im Ticket; ein neuer Befund lässt `npm run quality` scheitern (Probe; Plan Politur 4.12).
 - [x] `docs/architecture.md` und `CLAUDE.md` nennen die neue Blockade.
 

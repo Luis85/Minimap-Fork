@@ -232,8 +232,8 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `architecture/31` — Lint-Ratsche: `electron` nur in `app/` und `adapters/electron/` — `ready-for-agent` (Spalte `verify`) — passt, weil es eine Regel der Leitplanken (ESLint, Lint-Test) einführt oder prüft.
 - `app-rahmen/14` — Wächter gegen festen Text, e2e auf Englisch, Abnahme — `ready-for-human` — passt, weil es eine Regel der Leitplanken (ESLint, Lint-Test) einführt oder prüft.
 - `architecture/107` — Ein Besitzer je Grenze: fallow für Richtungen, ESLint für Modul-Listen — `ready-for-agent` (Spalte `verify`) — passt, weil es festlegt, welches Werkzeug welche Grenze besitzt (fallow gegen ESLint).
-- `quality/01` — ESLint und geprüfte Grenzen (Arbeitspaket 0.3) — `ready-for-human` — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
-- `quality/13` — fallow blockierend schalten — `ready-for-agent` — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
+- `testarchitektur/55` — ESLint und geprüfte Grenzen (Arbeitspaket 0.3) — `ready-for-human` — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
+- `testarchitektur/56` — fallow blockierend schalten — `ready-for-agent` — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
 - `quality/14` — fallow-Konfiguration nach der Sichtung — `ready-for-agent` (Spalte `verify`) — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
 - `quality/33` — Lint-Tests entschlacken: Deckel als Zahl, keine festen Pfade, Budget am gebauten Paket — `ready-for-agent` (Spalte `verify`) — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
 - `quality/36` — `eslint.config.js` aus einer Tabelle, unter 450 Zeilen — `ready-for-agent` (Spalte `verify`) — passt, weil es ESLint, fallow oder die Lint-Tests einrichtet oder schärft.
@@ -257,8 +257,8 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `quality/11` — Regel: KI-Sessions führen `npm run check` vor dem Abhaken aus — `ready-for-agent` (Spalte `verify`) — passt, weil es die Regel „check vor dem Abhaken“ betrifft.
 
 ### Prüfschleife und CI
-- `infrastructure/03` — CI bei Push und Pull Request (Arbeitspaket 0.1) — `ready-for-human` — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
-- `infrastructure/08` — CI unter Linux — `ready-for-agent` — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
+- `testarchitektur/52` — CI bei Push und Pull Request (Arbeitspaket 0.1) — `ready-for-human` — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
+- `testarchitektur/53` — CI unter Linux — `ready-for-agent` — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
 - `infrastructure/12` — CI: auch die E2E-Stufen `real`, `sprache` und `englisch` — `ready-for-agent` (Spalte `build`) — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
 - `infrastructure/18` — Schnellprüfung als erstes Tor der CI — `ready-for-agent` (Spalte `build`) — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
 - `infrastructure/19` — Keine doppelten Unit-Jobs, CI bricht früh ab — `ready-for-agent` (Spalte `verify`) — passt, weil es die CI-Workflows unter `.github/workflows` betrifft.
@@ -271,7 +271,7 @@ Offene Tickets (Status nicht `resolved`, `archived`, `wontfix`) aus allen Bereic
 - `infrastructure/26` — Schnelle Schleife: `check:fast`, `test:watch`, Lint-Tests als eigenes Projekt — `ready-for-agent` (Spalte `verify`) — passt, weil es die lokale Prüfschleife (`check`, `check:fast`, Vitest-Worker) betrifft.
 - `infrastructure/10` — `check:full` prüft das Linux-Paket — `ready-for-agent` (Spalte `verify`) — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
 - `infrastructure/11` — `check:full` prüft das macOS-Paket — `ready-for-agent` (Spalte `verify`) — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
-- `infrastructure/14` — `test:pty` und `test:web` laufen in `check:full` und in CI — `ready-for-agent` — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
+- `testarchitektur/54` — `test:pty` und `test:web` laufen in `check:full` und in CI — `ready-for-agent` — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
 - `infrastructure/17` — Windows-Pakettest auf seine eigene Instanz begrenzen — `ready-for-agent` (Spalte `verify`) — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
 - `release-workflow/02` — Test-Build für drei Plattformen — `ready-for-agent` (Spalte `verify`) — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.
 - `terminal/58` — Addon des Job-Objekts im CI bauen statt als Datei im Repository — `ready-for-agent` (Spalte `verify`) — passt, weil es `check:full` oder die Paketprüfung in der CI betrifft.

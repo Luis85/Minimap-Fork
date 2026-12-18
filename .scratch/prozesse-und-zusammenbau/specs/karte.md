@@ -236,7 +236,7 @@ Die Tickets 02 und 03 dieses Bereichs fassen `compose.ts` an und sollten nach de
 Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wontfix`). Viele stehen in der Prüfspalte (`stage: verify`) mit allen Kriterien abgehakt; offen ist dort nur die Abnahme.
 
 - architecture/121 — Budget für Start und Beenden — ready-for-agent — passt, weil es Start- und Beendenzeit des Zusammenbaus als Vertrag misst.
-- architecture/50 — Entscheidung: Funktionen, die es nur in Electron gibt — ready-for-human — passt, weil es die Bindung des Prozessmodells an Electron betrifft.
+- prozesse-und-zusammenbau/07 — Entscheidung: Funktionen, die es nur in Electron gibt — ready-for-human — passt, weil es die Bindung des Prozessmodells an Electron betrifft.
 - architecture/120 — Logs als Strom — ready-for-agent, Prüfspalte, ein Kriterium offen (Windows-Paket ohne Konsole) — passt, weil `src/main/diagnostics/logger.ts`.
 - architecture/89 — Ein Abbau: Beenden und `dispose` aus einer Liste — ready-for-agent, Prüfspalte — passt, weil `src/main/app/lifecycle.ts`.
 - architecture/92 — `compose` importiert keinen Adapter — ready-for-agent, Prüfspalte — passt, weil `compose.ts`/`host-parts.ts`.
@@ -264,9 +264,9 @@ Offene Tickets aus anderen Bereichen (Status nicht `resolved`, `archived`, `wont
 - reliability/14 — Abschluss des Diagnoseexports prüfen — ready-for-agent, Prüfspalte — passt, weil `diagnostics.stop` als Schritt beim Beenden.
 - security/06 — Die Oberfläche über `app://` statt `file://` — ready-for-agent, Prüfspalte — passt, weil Laden der Fenster.
 - security/08 — Regel für Electron-Upgrades; Fuses auch im macOS-Paket prüfen — ready-for-agent, Prüfspalte — passt, weil Fuses und Paket.
-- infrastructure/05 — Paket schlanker und vollständig — ready-for-human — passt, weil `electron-builder.yml`.
-- infrastructure/06 — macOS: Inhalt des Pakets, Entwicklung neben der installierten App — ready-for-human — passt, weil Paket und Einzelinstanz je Profil.
-- infrastructure/09 — Linux-Paket prüfen und in den Desktop einbinden — ready-for-agent — passt, weil Paket unter Linux.
+- prozesse-und-zusammenbau/08 — Paket schlanker und vollständig — ready-for-human — passt, weil `electron-builder.yml`.
+- prozesse-und-zusammenbau/09 — macOS: Inhalt des Pakets, Entwicklung neben der installierten App — ready-for-human — passt, weil Paket und Einzelinstanz je Profil.
+- prozesse-und-zusammenbau/10 — Linux-Paket prüfen und in den Desktop einbinden — ready-for-agent — passt, weil Paket unter Linux.
 - infrastructure/10 — `check:full` prüft das Linux-Paket — ready-for-agent, Prüfspalte — passt, weil Paketprüfung.
 - infrastructure/11 — `check:full` prüft das macOS-Paket — ready-for-agent, Prüfspalte — passt, weil Paketprüfung.
 - infrastructure/17 — Windows-Pakettest auf seine eigene Instanz begrenzen — ready-for-agent, Prüfspalte — passt, weil Einzelinstanz im Paket.

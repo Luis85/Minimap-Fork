@@ -209,7 +209,7 @@ Offen heißt: Status nicht `resolved`, `archived` oder `wontfix`. „verify“ i
 - `architecture/18` — Lint: keine Host-APIs in der Oberfläche — ready-for-agent, verify — passt, weil es eine Leitplanke der Oberfläche ist.
 - `architecture/17` — Rückfrage in der App statt `window.confirm` beim Verlassen einer Canvas — ready-for-agent, verify — passt, weil es die Wächter beim Verlassen (`stores/leave-guards.ts`) betrifft.
 - `architecture/97` — `terminals.ts` teilen; `followWorkflow` nach `workflow/`; `write-queue.ts` umbenennen — ready-for-agent, verify — passt, weil es den ersten Schnitt des Terminals-Stores gemacht hat; Ticket 03 setzt dort an.
-- `architecture/104` — Canvas-Logik aus den Komponenten herausziehen und prüfen — ready-for-agent, 1 Kriterium offen (E2E kürzen) — passt, weil es Logik aus `.vue` in reine Module zieht.
+- `oberflaechen-architektur/09` — Canvas-Logik aus den Komponenten herausziehen und prüfen — ready-for-agent, 1 Kriterium offen (E2E kürzen) — passt, weil es Logik aus `.vue` in reine Module zieht.
 - `architecture/76` — Entscheidung: Ordnerumzug nach `features/` — ready-for-agent (entschieden: kein Umzug), verify — passt, weil es die Ordnung der Oberfläche festlegt.
 - `architecture/106` — Ordnerstruktur aufräumen — ready-for-agent, verify — passt, weil es `components/` nach Bereichen geteilt hat.
 - `user-interface/10` — Navigation an einer Stelle; Ansichten aus einem Register — ready-for-agent, verify — passt, weil es `navigate` und `frame/pages.ts` gebaut hat.

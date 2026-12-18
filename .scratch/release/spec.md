@@ -20,9 +20,9 @@ Herkunft: Produktrecherche vom 2026-12-10 („Minimap – Product Research & Com
 
 | Research-ID | Kriterium | Tickets |
 |---|---|---|
-| R01 | Release-Stand: SHA, Version, Changelog, Plattformen, bekannte Einschränkungen; beide Workflows am selben SHA grün | [01](issues/01-release-stand-festlegen.md); CI: `infrastructure/03`, `testing/27`, `infrastructure/12` |
+| R01 | Release-Stand: SHA, Version, Changelog, Plattformen, bekannte Einschränkungen; beide Workflows am selben SHA grün | [01](issues/01-release-stand-festlegen.md); CI: `testarchitektur/52`, `testing/27`, `infrastructure/12` |
 | R02 | Abnahme mit echtem Claude am gebauten Paket: DE-Tastatur, DPI, Zwischenablage, Ziehen, parallele Sessions | `testarchitektur/09`, `testarchitektur/10`, `terminal/12`, `testing/10`, `testarchitektur/16` |
-| R03 | Pakete verlässlich beziehbar: Artefakte, SHA256, Installieren und Deinstallieren, Signierstrategie | [02](issues/02-pakete-veroeffentlichen.md); `security/05`, `infrastructure/05`, `infrastructure/06`, `infrastructure/11` |
+| R03 | Pakete verlässlich beziehbar: Artefakte, SHA256, Installieren und Deinstallieren, Signierstrategie | [02](issues/02-pakete-veroeffentlichen.md); `security/05`, `prozesse-und-zusammenbau/08`, `prozesse-und-zusammenbau/09`, `infrastructure/11` |
 | R04 | Erstnutzung auf einem sauberen Rechner; unterstützte Versionen von Claude Code dokumentiert | [03](issues/03-erstnutzung-auf-sauberem-rechner.md); `setup-onboarding/01`, `setup-onboarding/02`, `app-rahmen/32`, `app-rahmen/33` |
 | R05 | Einrichtung überschreibt keine vorhandenen Regeln, ist wiederholbar | `setup-onboarding/03`, `setup-onboarding/05` |
 | R06 | Kein Verlust von Dateien oder Sessions | u. a. `dateien/24`, `dateien/28`, `dateien/31`, `reliability/04`, `terminal/25`, `terminal/54`, `sessions/46` |

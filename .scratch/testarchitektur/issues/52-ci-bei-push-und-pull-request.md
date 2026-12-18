@@ -1,6 +1,6 @@
-# 03: CI bei Push und Pull Request (Arbeitspaket 0.1)
+# 52: CI bei Push und Pull Request (Arbeitspaket 0.1)
 
-**Früher:** `technik/06`, davor `architektur/02`
+**Früher:** `infrastructure/03`, davor `technik/06`, davor `architektur/02`
 
 **What to build:** Typprüfung und Unit-Tests laufen auf `macos-15` und `windows-2025` bei jedem Push. E2E läuft bei Pull Requests gegen `main` und weiter von Hand. Heute startet CI nur über `workflow_dispatch` (Befund E1 im [Review](../../../docs/review/review.md)). Bezug: [Plan](../../../docs/review/spec.md), Phase 0, Arbeitspaket 0.1.
 

@@ -31,7 +31,7 @@ Seit dem letzten Lauf auf einem Mac hat sich dort viel geändert, geprüft ist d
 1. `npm ci`, danach `npm ls node-pty` ohne Fehler.
 2. `npm run check` grün. Am Ende nennt es die übersprungenen Tests mit Grund.
 3. `npm run test:e2e` grün, alle Stufen (`fake`, `real`, `sprache`, `englisch`). Die Stufe `real` nutzt die echte Plattform mit nachgebautem `claude` vorn im `PATH`; unter macOS hängt sie davon ab, dass die Login-Shell diesen Ordner vorn behält (`testarchitektur/08`).
-4. `npm run install-app`, dann Minimap aus dem Finder starten (Programme, nicht aus dem Terminal). Dabei ansehen, was im Paket liegt: `mac.files` in `electron-builder.yml` ersetzt die allgemeine Liste und besteht nur aus einem Ausschluss, bringt also vermutlich das ganze Repository mit (`infrastructure/05`).
+4. `npm run install-app`, dann Minimap aus dem Finder starten (Programme, nicht aus dem Terminal). Dabei ansehen, was im Paket liegt: `mac.files` in `electron-builder.yml` ersetzt die allgemeine Liste und besteht nur aus einem Ausschluss, bringt also vermutlich das ganze Repository mit (`prozesse-und-zusammenbau/08`).
 5. Mit echtem `claude`: neue Session per Schnellstart und über den Dialog, eine vorhandene öffnen, Kachel und Vollbild, geteilte Ansicht, Teiler ziehen, Session beenden, App mit offenen Sessions beenden. Die Start-Ansicht zeigt einen Rahmen ohne Sprung.
 6. Tastatur im Terminal: Cmd+V mit Text, mit mehreren Zeilen, mit Bild. Cmd+C kopiert. Wahltaste-Zeichen wie `@ { } [ ] | ~ €` kommen an. Die Kürzel aus `docs/user-flows.md` (Cmd+Shift+G, S, A, D, Cmd+O) erreichen das Menü.
 7. Minimap einmal aus einer Shell von Claude Code starten (`open -a Minimap` oder die App direkt). Die Session ist farbig, `claude` verhält sich wie nach dem Start aus dem Finder (A6).

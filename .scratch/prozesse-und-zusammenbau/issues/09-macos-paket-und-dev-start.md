@@ -1,6 +1,6 @@
-# 06: macOS: Inhalt des Pakets, Entwicklung neben der installierten App
+# 09: macOS: Inhalt des Pakets, Entwicklung neben der installierten App
 
-**Früher:** `technik/34`, davor `nachlauf/03`
+**Früher:** `infrastructure/06`, davor `technik/34`, davor `nachlauf/03`
 
 **What to build:** Zwei Fragen aus der Review „Grenze zu macOS“, die nur auf einem Mac zu klären sind.
 

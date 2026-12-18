@@ -1,6 +1,6 @@
-# 50: Entscheidung: Funktionen, die es nur in Electron gibt
+# 07: Entscheidung: Funktionen, die es nur in Electron gibt
 
-**Früher:** `technik/90`
+**Früher:** `architecture/50`, davor `technik/90`
 
 **What to build:** Vier Funktionen haben unter Tauri keinen oder nur einen teilweisen Ersatz. Je Funktion ist zu entscheiden: behalten (über einen nativen Haken der Webview), vereinfachen oder streichen.
 
@@ -8,7 +8,7 @@
 
 **Status:** ready-for-human — Entscheidung
 
-Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt B4. Plan: [Tauri-Bereitschaft](../specs/tauri-readiness.md).
+Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt B4. Plan: [Tauri-Bereitschaft](../../architecture/specs/tauri-readiness.md).
 
 ## Entwurf
 

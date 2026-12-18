@@ -1,12 +1,12 @@
-# 14: `test:pty` und `test:web` laufen in `check:full` und in CI
+# 54: `test:pty` und `test:web` laufen in `check:full` und in CI
 
-**Früher:** `technik/103`
+**Früher:** `infrastructure/14`, davor `technik/103`
 
 **What to build:** Die Konformität des echten PTY (`npm run test:pty`) und der Rauchtest im Browser (`npm run test:web`) laufen in keiner Prüfung. So blieb unbemerkt, dass `dev:web` hängt.
 
 **Type:** task
 
-**Blocked by:** 13
+**Blocked by:** infrastructure/13
 
 **Status:** ready-for-agent
 
@@ -35,4 +35,4 @@ Bezug: [Review](../../../docs/review/foundation-review.md), Abschnitt 6.3. Plan:
   `tests/e2e/minimap.e2e.mjs:736 › springt im Baum per Tippen, mit „Datei suchen“ über dem Baum und ohne Fußleiste (dateien/23)`, `Error: Der Cursor steht nicht auf plan.canvas.` (`support/harness.mjs:223`, aufgerufen aus `minimap.e2e.mjs:764`). Die Pakettests danach (`scripts/check-package.mjs`) liefen deshalb nicht.
 - `npm run check` grün auf dem rebasierten Stand (4523 Tests bestanden, 15 übersprungen), `npm run quality:change -- --base feature/fundament` ohne Befund.
 - 2026-12-09, Review: Die beiden angehakten Kriterien halten. `checks.yml` enthält `test:pty`, `npx playwright install chromium webkit` und `test:web` (der Entwurf nennt nur `checks.yml`); `npm run check` grün im Wellenlauf (4525 bestanden, 15 übersprungen). `check:full` in `package.json` ruft nach `check` `test:pty`, `test:web`, dann `test:e2e` und `check-package.mjs` auf. Einzeln unter Linux nachgeprüft: `npm run test:pty` grün (15 bestanden, 1 übersprungen), `npm run test:web` grün (8 bestanden, Chromium und WebKit). Keine Änderung außerhalb des Umfangs, keine neuen `eslint-disable`, `fallow-ignore` oder Unterdrückungen. Offen: (1) `check:full` unter Linux grün: blockiert nur durch den E2E-Fall „springt im Baum per Tippen“ (Stufe `fake`), erfasst als `dateien/26` (Zeitrennen nach dem Neuladen, scheitert auch auf älteren Commits); danach `check:full` einmal ganz laufen lassen, auch die Pakettests. (2) Grüner Lauf in CI: wartet auf `03`, dabei prüfen, ob WebKit unter Windows läuft und die 15 Minuten `timeout-minutes` mit der Browser-Installation reichen. Nebenbei: Der Jobname in `checks.yml` nennt die beiden neuen Schritte noch nicht.
-- 2026-12-09, Review: `check:full` unter Linux grün, Kriterium angehakt. Beleg: Lauf `VITEST_MAX_WORKERS=1 npm run check:full` auf `2e9bb9d` (enthält `5cf316d` und die Korrektur aus `dateien/26`), Exit 0. Laut Protokoll in dieser Reihenfolge: `check` (443 Testdateien, 4859 bestanden, 15 übersprungen; fallow ohne Abbruch), `test:pty` (28 bestanden, 1 übersprungen), `test:web` (10 bestanden), `test:e2e` (fake 101 bestanden, 6 übersprungen; real 3 bestanden, 1 übersprungen; sprache 1; englisch 1), dann `scripts/check-package.mjs` (AppImage gebaut, gestartet, Terminal angehängt, App beendet, kein Prozess übrig). Nur Linux; macOS und Windows nicht geprüft. Offen bleibt allein das CI-Kriterium: es braucht einen grünen Lauf von `.github/workflows/checks.yml` in CI, der erst mit `quality/13` wieder möglich ist; dabei prüfen, ob WebKit unter Windows läuft und `timeout-minutes: 15` mit der Browser-Installation reicht. Status bleibt, bis dahin nicht resolved.
+- 2026-12-09, Review: `check:full` unter Linux grün, Kriterium angehakt. Beleg: Lauf `VITEST_MAX_WORKERS=1 npm run check:full` auf `2e9bb9d` (enthält `5cf316d` und die Korrektur aus `dateien/26`), Exit 0. Laut Protokoll in dieser Reihenfolge: `check` (443 Testdateien, 4859 bestanden, 15 übersprungen; fallow ohne Abbruch), `test:pty` (28 bestanden, 1 übersprungen), `test:web` (10 bestanden), `test:e2e` (fake 101 bestanden, 6 übersprungen; real 3 bestanden, 1 übersprungen; sprache 1; englisch 1), dann `scripts/check-package.mjs` (AppImage gebaut, gestartet, Terminal angehängt, App beendet, kein Prozess übrig). Nur Linux; macOS und Windows nicht geprüft. Offen bleibt allein das CI-Kriterium: es braucht einen grünen Lauf von `.github/workflows/checks.yml` in CI, der erst mit `testarchitektur/56` wieder möglich ist; dabei prüfen, ob WebKit unter Windows läuft und `timeout-minutes: 15` mit der Browser-Installation reicht. Status bleibt, bis dahin nicht resolved.

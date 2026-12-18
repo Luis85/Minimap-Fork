@@ -1,6 +1,6 @@
-# 104: Canvas-Logik aus den Komponenten herausziehen und prüfen
+# 09: Canvas-Logik aus den Komponenten herausziehen und prüfen
 
-**Früher:** `codebase-quality/58`
+**Früher:** `architecture/104`, davor `codebase-quality/58`
 
 **What to build:** Die Canvas-Komponenten (`components/canvas/*.vue`) behalten nur die Darstellung; Entscheidungen, Regeln und abgeleitete Zustände liegen in `src/renderer/src/canvas/**`, jeweils mit Unit-Tests, und Komponententests prüfen nur noch die Verdrahtung.
 
@@ -31,4 +31,4 @@ E2E: 3520 „Canvas: öffnen, verschieben, von außen ändern“ und 3550 „Dop
 Offen: Das Kriterium „Verhalten, Texte, Klassen und DOM-Struktur unverändert“ ist nur durch die vorhandenen und neuen Vitest-Tests belegt, E2E lief nicht; es bleibt offen, ebenso das Kürzen der E2E-Fälle und `npm run check`. Ticket quality/21 (Komplexitätsschwellen) ist nicht neu gemessen: `npm run quality -- health` listet `CanvasView.vue`, `CanvasNode.vue`, `CanvasStyleBar.vue` weiter.
 
 
-**Koordinator (2026-12-08):** E2E nach den Wellen grün (Stufe `fake` 133 bestanden, danach verschlankt 90 bestanden; `real` 3, `sprache` 1), die beiden Canvas-Fälle eingeschlossen. Kein Canvas-Fall ist ganz gedeckt; Kürzen gehört zu Ticket 56.
+**Koordinator (2026-12-08):** E2E nach den Wellen grün (Stufe `fake` 133 bestanden, danach verschlankt 90 bestanden; `real` 3, `sprache` 1), die beiden Canvas-Fälle eingeschlossen. Kein Canvas-Fall ist ganz gedeckt; Kürzen gehört zu Ticket architecture/56.
