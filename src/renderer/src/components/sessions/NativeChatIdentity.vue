@@ -37,20 +37,22 @@ const sessionKind = computed(() =>
   </div>
 </template>
 <style scoped>
+/* Titel und Angaben in einer Zeile: Art und Ticket kürzen zuerst, dann der Titel; der Status bleibt als Wort. */
 .identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   flex: 1;
 }
-h1,
-.facts {
+h1 {
   display: flex;
   gap: 6px;
   align-items: center;
   margin: 0;
   min-width: 0;
-}
-h1 {
-  font-size: var(--text-l);
+  flex: 0 1 auto;
+  font-size: var(--text-base);
   font-weight: 670;
   line-height: 1.3;
 }
@@ -59,8 +61,9 @@ h1 :deep(svg) {
   height: 16px;
   color: var(--muted);
 }
+/* Die Angaben stehen als eigene Glieder in der Zeile, damit der Status nie mit ihnen abgeschnitten wird. */
 .facts {
-  margin-top: 3px;
+  display: contents;
   font-size: var(--text-s);
   white-space: nowrap;
   color: var(--muted);
@@ -68,6 +71,11 @@ h1 :deep(svg) {
 h1 :deep(svg),
 .status-label {
   flex: none;
+}
+.kind,
+.identity :deep(.ticket-link) {
+  flex: 0 1000 auto;
+  min-width: 0;
 }
 @container (max-width:420px) {
   .kind,
