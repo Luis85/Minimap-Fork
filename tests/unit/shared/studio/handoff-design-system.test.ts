@@ -39,13 +39,27 @@ describe('Verweiszeile auf die DESIGN.md (design-systems/09, D12)', () => {
     expect(text).toContain('## Rückmeldungen')
   })
 
+  it('verlangt daneben nur die `--ds-*`-Variablen (D16), auch an einer Dev-URL', () => {
+    const text = handoffText({ ...base, designFile }, words())
+    const head = text.slice(text.indexOf('Designsystem:'), text.indexOf('## Anweisung'))
+    expect(head).toContain(words().designRule)
+    expect(words().designRule).toContain('--ds-*')
+    const url = { ...base.prototype, source: { kind: 'url', origin: 'http://localhost:5173', route: '/' } } as const
+    expect(handoffText({ ...base, prototype: url, designFile }, words())).toContain(words().designRule)
+  })
+
   it('fehlt ohne Verknüpfung', () => {
-    expect(handoffText(base, words())).not.toContain('Designsystem:')
+    const text = handoffText(base, words())
+    expect(text).not.toContain('Designsystem:')
+    expect(text).not.toContain(words().designRule)
   })
 
   it('kommt in der Sprache der Oberfläche', () => {
-    const text = handoffText({ ...base, designFile }, messagesFor('en').studio.handoff.document)
+    const en = messagesFor('en').studio.handoff.document
+    const text = handoffText({ ...base, designFile }, en)
     expect(text).toContain(`Design system: \`${designFile}\`, binding`)
+    expect(text).toContain(en.designRule)
+    expect(en.designRule).toContain('--ds-*')
   })
 })
 
@@ -62,6 +76,10 @@ describe('Text eines „Übernehmen“-Auftrags (D17, D21)', () => {
     expect(instruction).toContain(designFile)
     expect(instruction).toContain('--ds-*')
     expect(instruction).toContain('Leitlinien und Komponenten')
+  })
+
+  it('nennt die Regel nur in der Anweisung, nicht ein zweites Mal neben der Verweiszeile', () => {
+    expect(handoffText(apply, words())).not.toContain(words().designRule)
   })
 
   it('bittet unter „Ergebnis“ um einen kurzen Bericht statt um Zeilen je Rückmeldung', () => {

@@ -29,6 +29,7 @@ export const designSystemApply: typeof de = {
 
 export const designSystemHandoffWords: typeof deWords = {
   designSystem: (path) => `Design system: \`${path}\`, binding`,
+  designRule: 'Use only the design system’s `--ds-*` variables for colours, type, spacing and radii.',
   applyInstruction: (path) =>
     `Apply the guidance and components of the design system \`${path}\` to this prototype: adapt structure, components and states to the guidance. Use only the \`--ds-*\` variables from the \`<style data-design-system>\` block for colours, type, spacing and radii; do not change that block, Minimap sets it.`,
   applyHint: 'Briefly write here what you applied and what remains open.'

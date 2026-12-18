@@ -164,6 +164,8 @@ export interface HandoffWords {
   prompt: (path: string) => string
   /** Die Verweiszeile auf die `DESIGN.md` eines verknüpften Prototyps (design-systems/09, D12). */
   designSystem: (path: string) => string
+  /** Neben der Verweiszeile eines gewöhnlichen Auftrags (D16): nur die `--ds-*`-Variablen. */
+  designRule: string
   /** Die Anweisung eines „Übernehmen“-Auftrags (D21): Datei und Regeln, keine Kopie der `DESIGN.md`. */
   applyInstruction: (path: string) => string
   /** Statt `resultHint` an einem „Übernehmen“-Auftrag: Er hat keine Rückmeldungen. */
@@ -226,7 +228,8 @@ export function handoffText(content: HandoffContent, words: HandoffWords): strin
     '',
     source ? words.prototype(name, source) : words.prototypeWithout(name),
     '',
-    ...(designFile ? [words.designSystem(designFile), ''] : []),
+    // D16: Ein „Übernehmen“ nennt die Regel in seiner Anweisung, ein gewöhnlicher Auftrag neben dem Verweis.
+    ...(designFile ? [words.designSystem(designFile), ...(apply ? [] : [words.designRule]), ''] : []),
     `## ${words.instruction}`,
     '',
     instruction,
