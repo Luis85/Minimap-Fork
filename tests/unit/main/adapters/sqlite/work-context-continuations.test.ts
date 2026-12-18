@@ -1,0 +1,183 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
+import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
+import type { AgentRecipient } from '@src/shared/work-contexts/access'
+
+type Known = Exclude<CheckoutFacts, { kind: 'unreadable' }>
+const here: Known = { kind: 'git', path: '/a', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/.git' }
+/** Der neue Chat: noch ohne jede Freigabe am Stand. */
+const fresh: AgentRecipient = { kind: 'agent', session: 'neu', instance: 'claude', agent: 'claude', account: 'konto' }
+const user = { kind: 'user' } as const
+const uuid = () => crypto.randomUUID()
+
+function storeAt(path: string): WorkContextStore {
+  const execute = workContextDatabase(path)
+  let now = 1000
+  return workContextClient(
+    async (request) => execute(structuredClone(request)),
+    () => now++
+  )
+}
+const valueOf = <T>(reply: { value: T } | object): T => {
+  if (!('value' in reply)) throw new Error(JSON.stringify(reply))
+  return reply.value
+}
+async function projectOf(store: WorkContextStore) {
+  const reply = valueOf(await store.bind(here))
+  if (reply.kind !== 'bound') throw new Error('nicht gebunden')
+  return reply.projectId
+}
+const right = (section: string, role: 'private' | 'read') => ({ section, role, confirm: false, export: true })
+
+/** Ein Stand mit lesbarem Ziel und Entscheidungen, dazu die bestätigte Übergabe als Ableitung des Nutzers. */
+async function prepared(store: WorkContextStore, projectId: string) {
+  const entries = [
+    { id: uuid(), section: 'goal', text: 'Export sicher machen' },
+    { id: uuid(), section: 'decisions', text: 'Nur geprüfte Fassungen' }
+  ]
+  const draft = { operationId: uuid(), title: 'Export', entries, provenance: { origin: 'user' } as const }
+  const context = valueOf(await store.create(projectId, draft))
+  valueOf(await store.setSectionRight(projectId, context.id, right('goal', 'read')))
+  valueOf(await store.setSectionRight(projectId, context.id, right('decisions', 'read')))
+  const material = valueOf(await store.derivationMaterial(projectId, context.id, 'read', { recipient: user, at: 2000 }))
+  const input = { kind: 'summary' as const, text: 'Weiter mit dem Export', basis: material.basis, purpose: 'read' as const }
+  const doc = valueOf(await store.recordDerivation(projectId, context.id, input, { recipient: user, at: 2001 }))
+  const binding = { session: 'neu', source: 'alt', instance: 'claude', account: 'konto', derivationId: doc.id }
+  valueOf(await store.bindContinuation(projectId, context.id, binding))
+  return { id: context.id, doc, binding }
+}
+const reservation = (commandId: string, recipient: AgentRecipient = fresh) => ({
+  session: 'neu',
+  recipient,
+  commandId
+})
+
+describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
+  let directory: string
+  let path: string
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'minimap-work-context-continuations-'))
+    path = join(directory, 'work-contexts.sqlite')
+  })
+  afterEach(async () => {
+    await rm(directory, { force: true, recursive: true })
+  })
+
+  it('hält Bindung und Text über einen Neustart lesbar, bereit und ohne Übermittlung', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, doc } = await prepared(store, a)
+    await store.close()
+    const again = storeAt(path)
+    const list = valueOf(await again.continuations(await projectOf(again)))
+    expect(list).toEqual([
+      expect.objectContaining({ session: 'neu', source: 'alt', contextId: id, derivationId: doc.id, digest: doc.digest })
+    ])
+    expect(list[0]?.text).toBe('Weiter mit dem Export')
+    expect(list[0]).not.toHaveProperty('outcome')
+    await again.close()
+  })
+
+  it('übergibt einem neuen Chat ohne Freigabe genau einmal den bestätigten Text', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await prepared(store, a)
+    expect(valueOf(await store.reserveContinuation(a, reservation('c1')))).toEqual({
+      kind: 'ready',
+      text: 'Weiter mit dem Export',
+      contextId: id,
+      derivationId: expect.any(String)
+    })
+    // Der ausdrückliche Auftrag bestätigt eine Sessionfreigabe.
+    const grants = valueOf(await store.access(a, id)).grants
+    expect(grants).toEqual([expect.objectContaining({ session: 'neu', scope: 'session', use: 'target' })])
+    expect(valueOf(await store.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'repeat' })
+    valueOf(await store.settleContinuation(a, 'neu', 'c1', 'sent'))
+    expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toEqual({ kind: 'none' })
+    expect(valueOf(await store.continuations(a))[0]?.outcome).toBe('sent')
+    expect(await store.dropContinuation(a, 'neu')).toEqual({ reason: 'invalid' })
+    await store.close()
+  })
+
+  it('gibt bei abgelehntem Versand Vormerkung und Freigabe frei, die Übergabe bleibt bereit', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await prepared(store, a)
+    valueOf(await store.reserveContinuation(a, reservation('c1')))
+    valueOf(await store.settleContinuation(a, 'neu', 'c1', 'refused'))
+    expect(valueOf(await store.access(a, id)).grants).toEqual([])
+    expect(valueOf(await store.continuations(a))[0]).not.toHaveProperty('outcome')
+    expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toMatchObject({ kind: 'ready' })
+    await store.close()
+  })
+
+  it('sperrt nach zwischenzeitlichem Entzug, bis der Nutzer neu prüft', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, binding } = await prepared(store, a)
+    valueOf(await store.setSectionRight(a, id, right('decisions', 'private')))
+    expect(await store.reserveContinuation(a, reservation('c1'))).toEqual({ reason: 'denied', cause: 'private' })
+    expect(valueOf(await store.continuations(a))[0]?.blocked).toBe('private')
+    expect(valueOf(await store.access(a, id)).grants).toEqual([])
+    // Neu prüfen: eine neue Ableitung aus dem heutigen Material, an denselben Chat gebunden.
+    const material = valueOf(await store.derivationMaterial(a, id, 'read', { recipient: user, at: 3000 }))
+    const input = { kind: 'summary' as const, text: 'Nur das Ziel', basis: material.basis, purpose: 'read' as const }
+    const doc = valueOf(await store.recordDerivation(a, id, input, { recipient: user, at: 3001 }))
+    valueOf(await store.bindContinuation(a, id, { ...binding, derivationId: doc.id }))
+    expect(valueOf(await store.continuations(a))[0]).not.toHaveProperty('blocked')
+    expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toMatchObject({ kind: 'ready', text: 'Nur das Ziel' })
+    await store.close()
+  })
+
+  it('lehnt nach Widerruf der Sessionfreigabe, Kontowechsel und geändertem Inhalt ab', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await prepared(store, a)
+    const other = { ...fresh, account: 'anderes' }
+    expect(await store.reserveContinuation(a, reservation('c0', other))).toEqual({
+      reason: 'denied',
+      cause: 'identity-changed'
+    })
+    const grant = valueOf(await store.grant(a, id, { scope: 'session', use: 'target', recipient: fresh }))
+    valueOf(await store.revoke(a, id, grant.id))
+    expect(await store.reserveContinuation(a, reservation('c1'))).toEqual({ reason: 'denied', cause: 'revoked' })
+    expect(valueOf(await store.continuations(a))[0]?.blocked).toBe('revoked')
+    await store.close()
+  })
+
+  it('verlangt nach geändertem Inhalt der Quelle eine neue Prüfung', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await prepared(store, a)
+    const context = valueOf(await store.read(a, id))
+    const goal = context.entries.find((entry) => entry.section === 'goal')!
+    const change = {
+      operationId: uuid(),
+      base: context.revision,
+      changes: [{ kind: 'edit' as const, id: goal.id, base: context.revision, text: 'Export anders' }],
+      provenance: { origin: 'user' as const }
+    }
+    valueOf(await store.update(a, id, change))
+    expect(await store.reserveContinuation(a, reservation('c1'))).toEqual({ reason: 'stale' })
+    expect(valueOf(await store.continuations(a))[0]?.blocked).toBe('changed')
+    await store.close()
+  })
+
+  it('entfernt nur eine unverwendete Bindung und bindet einen fremden Chat nicht um', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, doc } = await prepared(store, a)
+    valueOf(await store.dropContinuation(a, 'neu'))
+    expect(valueOf(await store.continuations(a))).toEqual([])
+    expect(valueOf(await store.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'none' })
+    const missing = { session: 'neu', source: 'alt', instance: 'claude', account: 'konto', derivationId: uuid() }
+    expect(await store.bindContinuation(a, id, missing)).toEqual({ reason: 'not-found' })
+    valueOf(await store.bindContinuation(a, id, { ...missing, derivationId: doc.id }))
+    expect(valueOf(await store.continuations(a))).toHaveLength(1)
+    await store.close()
+  })
+})

@@ -124,6 +124,15 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT',
     'CREATE INDEX context_facts_by_context ON context_facts(contextId,state)',
     'CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT'
+  ],
+  // Ticket 70: bestätigte Übergaben in einen neuen Chat. Je neuem Chat höchstens eine Bindung an eine
+  // Ableitung des Nutzers (64) mit der Prüfsumme des bestätigten Texts und der Identität des Chats.
+  // `commandId`, `grantId` und `outcome` (pending, sent, unclear) halten die Verwendung fest;
+  // `blocked` den Grund der letzten Ablehnung vor dem Versand. Die Session ist eine Kennung, kein
+  // Fremdschlüssel. Steht an Stelle 14, hinter 66 (12) und 67 (13).
+  [
+    'CREATE TABLE continuations(session TEXT PRIMARY KEY,owner TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,derivationId TEXT NOT NULL,digest TEXT NOT NULL,source TEXT NOT NULL,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,commandId TEXT,grantId TEXT,outcome TEXT,blocked TEXT,at INTEGER) STRICT',
+    'CREATE INDEX continuations_by_owner ON continuations(owner)'
   ]
 ]
 

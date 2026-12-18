@@ -45,6 +45,7 @@ import { workflows } from './workflows'
 import { workContexts } from './work-contexts'
 import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
+import { workContextContinuations } from './work-context-continuations'
 import { workContextEvents } from './work-context-events'
 
 export const contract = {
@@ -90,6 +91,7 @@ export const contract = {
   workContexts,
   workContextSources,
   workContextDerivations,
+  workContextContinuations,
   workContextEvents,
   monitor
 }

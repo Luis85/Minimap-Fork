@@ -64,6 +64,11 @@ import { sessionMethods, type SessionRequest, type WorkContextSessionStore } fro
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
 import { derivationMethods, type DerivationRequest, type WorkContextDerivationStore } from './work-context-derivations'
 import { factStoreMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
+import {
+  continuationMethods,
+  type ContinuationRequest,
+  type WorkContextContinuationStore
+} from './work-context-continuations'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -126,7 +131,8 @@ export interface WorkContextStore
     WorkContextSessionStore,
     WorkContextSourceStore,
     WorkContextDerivationStore,
-    WorkContextEventStore {
+    WorkContextEventStore,
+    WorkContextContinuationStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -173,6 +179,7 @@ export type WorkContextRequest =
   | SourceRequest
   | DerivationRequest
   | EventRequest
+  | ContinuationRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -334,6 +341,7 @@ export function workContextClient(
     ...sessionMethods(inContext, call, now),
     ...sourceMethods(call, now),
     ...derivationMethods(inContext, now),
+    ...continuationMethods(inContext, call, now),
     ...factStoreMethods(inContext, call, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),

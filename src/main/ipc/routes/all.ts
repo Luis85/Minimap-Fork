@@ -78,6 +78,7 @@ import { routeRecent } from './recent'
 import { routeWorkContexts } from './work-contexts'
 import { routeWorkContextSources } from './work-context-sources'
 import { routeWorkContextDerivations } from './work-context-derivations'
+import { routeWorkContextContinuations } from './work-context-continuations'
 import { boardFeed, routeWorkContextEvents } from './work-context-events'
 import type { WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
@@ -265,7 +266,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.extensions,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
-        { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
+        { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) },
+        // Bestätigte Fortsetzung in einem neuen Chat (Ticket 70), einmalig mit dem ersten Auftrag.
+        { prepare: (item, draft) => parts.workContexts.continuationGate.prepare(item, draft) }
       ),
       routeProviders(
         router,
@@ -384,6 +387,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextDerivations(router, parts.workContexts, registry),
+      routeWorkContextContinuations(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions, boardFeed(parts)),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
