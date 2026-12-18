@@ -1,0 +1,128 @@
+/**
+ * Der Filterindex der Seite „Einstellungen“ (app-rahmen/84, Entscheidung 7): jede Einstellung, die das Filterfeld
+ * findet, mit derselben Beschriftung wie ihre Zeile, ihrem Abschnitt und ihrer Zeile (`data-setting`). Die Abschnitte
+ * der Welle 2 (app-rahmen/85 bis 90) tragen die Zeilen; bis dahin springt ein Treffer ohne Zeile zum Titel des
+ * Abschnitts. Eine neue Zeile ergänzt hier ihren Eintrag.
+ */
+import type { Messages } from '../../../shared/i18n'
+import type { SettingEntry } from './settings-filter'
+
+const each = <K extends string>(
+  keys: readonly K[],
+  entry: (key: K) => SettingEntry
+): SettingEntry[] => keys.map(entry)
+
+function generalEntries(t: Messages): SettingEntry[] {
+  const w = t.settingsPage
+  return [
+    { label: t.language.menu, section: 'general', setting: 'language' },
+    { label: w.closeWindow, section: 'general', setting: 'close-button' },
+    { label: w.closeChoices.tray, section: 'general', setting: 'close-button' },
+    { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
+    { label: w.ribbon, section: 'general', setting: 'ribbon' },
+    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange' }
+  ]
+}
+
+function documentEntries(t: Messages): SettingEntry[] {
+  const reader = t.files.reader
+  const history = t.files.history
+  return [
+    { label: reader.title, section: 'documents', setting: 'reader-fields' },
+    ...each(['theme', 'font', 'width', 'leading', 'metadata'] as const, (key) => ({
+      label: reader[key],
+      section: 'documents',
+      setting: 'reader-fields'
+    })),
+    { label: t.codeBlocks.shorten, section: 'documents', setting: 'reader-fields' },
+    { label: t.documentLinks.enable, section: 'documents', setting: 'reader-fields' },
+    { label: history.title, section: 'documents', setting: 'history' },
+    { label: history.enabled, section: 'documents', setting: 'history-enabled' },
+    ...each(['days', 'perFile', 'mib'] as const, (key) => ({
+      label: history[key],
+      section: 'documents',
+      setting: `history-${key.toLowerCase()}`
+    })),
+    { label: t.settingsPage.images, section: 'documents', setting: 'images' }
+  ]
+}
+
+function providerEntries(t: Messages): SettingEntry[] {
+  const p = t.providerSettings
+  return [
+    { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },
+    { label: p.remember, section: 'providers', setting: 'remember' },
+    { label: p.direct, section: 'providers', setting: 'direct' },
+    { label: p.shortcuts, section: 'providers', setting: 'shortcuts' },
+    { label: p.installations, section: 'providers', setting: 'installations' },
+    { label: p.managed, section: 'providers', setting: 'managed' },
+    { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
+    { label: p.cliOverview, section: 'connections', setting: 'cli' }
+  ]
+}
+
+function inboxEntries(t: Messages): SettingEntry[] {
+  const fields = t.inbox.delivery.settings.fields
+  return [
+    { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
+    { label: t.settingsPage.density, section: 'inbox-messages', setting: 'density' },
+    { label: t.settingsPage.background, section: 'inbox-messages', setting: 'background' },
+    { label: t.inbox.delivery.settings.limits, section: 'inbox-execution', setting: 'limits' },
+    ...each(Object.keys(fields) as (keyof typeof fields)[], (key) => ({
+      label: fields[key],
+      section: 'inbox-execution',
+      setting: `limit-${key.toLowerCase()}`
+    })),
+    { label: t.inboxAccess.trust, section: 'inbox-communication', setting: 'trust' }
+  ]
+}
+
+function folderEntries(t: Messages): SettingEntry[] {
+  const config = t.workflow.config
+  const autopilot = t.autopilot.settings
+  return [
+    { label: t.settingsPage.groups.autopilot, section: 'autopilot', setting: 'autopilot' },
+    ...each(['column', 'concurrency', 'model', 'templates'] as const, (key) => ({
+      label: autopilot[key],
+      section: 'autopilot',
+      setting: 'autopilot'
+    })),
+    { label: config.root, section: 'workflow', setting: 'base' },
+    { label: config.columns, section: 'workflow', setting: 'columns' },
+    { label: config.mapping, section: 'workflow', setting: 'mapping' },
+    ...each(['session', 'target', 'ticketSession'] as const, (key) => ({
+      label: config[key],
+      section: 'workflow',
+      setting: 'session'
+    })),
+    ...each(['worktrees', 'worktreeLocation'] as const, (key) => ({
+      label: config[key],
+      section: 'workflow',
+      setting: 'worktrees'
+    })),
+    { label: t.settingsPage.sections['workflow-templates'], section: 'workflow-templates', setting: 'templates' }
+  ]
+}
+
+function appEntries(t: Messages): SettingEntry[] {
+  const endpoint = t.mcpServer.endpoint
+  return [
+    { label: t.settingsPage.groups.extensions, section: 'extensions', setting: 'extensions' },
+    { label: t.settingsPage.groups['mcp-server'], section: 'mcp-server', setting: 'mcp-endpoint' },
+    { label: endpoint.withApp, section: 'mcp-server', setting: 'mcp-endpoint' },
+    { label: endpoint.port, section: 'mcp-server', setting: 'mcp-endpoint' },
+    { label: endpoint.token, section: 'mcp-server', setting: 'mcp-endpoint' }
+  ]
+}
+
+/** Alle Einträge in der Folge der Seite. */
+export function settingEntries(t: Messages): SettingEntry[] {
+  return [
+    ...generalEntries(t),
+    ...documentEntries(t),
+    ...providerEntries(t),
+    ...inboxEntries(t),
+    ...folderEntries(t),
+    ...appEntries(t)
+  ]
+}
