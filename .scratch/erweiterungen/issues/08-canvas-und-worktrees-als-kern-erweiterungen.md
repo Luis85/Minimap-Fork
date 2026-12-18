@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 08: Inbox, Canvas und Worktrees als Kern-Erweiterungen
 
@@ -15,11 +15,18 @@ Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
 
 ## Abnahmekriterien
 
-- [ ] Alle drei sind über die Liste registriert und in der Einstellungsseite abschaltbar; abgeschaltet erscheinen keine ihrer Seiten, Felder, Befehle oder Texte, und Board und Sessions laufen weiter.
-- [ ] Inbox: Bereiche `inbox.*` und `inbox-access.*`, Seite (lazy, mit Filter), Befehle (auch `inbox-search`), Ribbon, Seitenleiste, Statusleiste, Suchquellen, Tray, Einstellungen und Texte kommen aus ihrem Eintrag; Kanäle, IDs und Einstellungsschlüssel bleiben; bestehende Unit- und E2E-Tests grün.
-- [ ] Entfernen des Inbox-Eintrags (und ihrer eigenen Dateien) entfernt Bereich, Routen, Seite, Befehle, Einstellungen, Texte, Ribbon, Seitenleiste, Statusleiste, Suchquellen und Tray, ohne eine fremde Datei unter `src/` zu ändern; Autopilot, Sessions und Beenden laufen weiter und bauen die Inbox nicht mehr auf (Probe im Test oder dokumentierter Lauf; Kriterium aus 02, dort bei der Inbox nicht erfüllt).
-- [ ] Inhaltsarten der Felder kommen aus `contributes.paneKinds` statt aus festen Schaltern; offene Felder einer abgeschalteten Erweiterung schließen mit einem Hinweis als Wort.
-- [ ] Bestehende Tests grün; `npm run quality:change` ohne neuen Befund.
+- [x] Alle drei sind über die Liste registriert und in der Einstellungsseite abschaltbar; abgeschaltet erscheinen keine ihrer Seiten, Felder, Befehle oder Texte, und Board und Sessions laufen weiter.
+  - Beleg: test · tests/unit/renderer/src/plugins/switched-slots.node.test.ts (Inbox, Worktrees, Canvas ab und an ohne Neustart) grün im Endlauf · 723171939
+  - Beleg: test · E2E 16-minimap-einstellen/erweiterung-abschalten (Fake) grün · 6be2c25db
+- [x] Inbox: Bereiche `inbox.*` und `inbox-access.*`, Seite (lazy, mit Filter), Befehle (auch `inbox-search`), Ribbon, Seitenleiste, Statusleiste, Suchquellen, Tray, Einstellungen und Texte kommen aus ihrem Eintrag; Kanäle, IDs und Einstellungsschlüssel bleiben; bestehende Unit- und E2E-Tests grün.
+  - Beleg: test · tests/unit/main/ipc/plugins/inbox.test.ts, tests/unit/shared/plugins/inbox.test.ts, tests/unit/renderer/src/plugins/inbox.node.test.ts grün im Endlauf · 1a78c9f7d
+  - Beleg: test · E2E (Fake) 176/176 · 6be2c25db
+- [x] Entfernen des Inbox-Eintrags (und ihrer eigenen Dateien) entfernt Bereich, Routen, Seite, Befehle, Einstellungen, Texte, Ribbon, Seitenleiste, Statusleiste, Suchquellen und Tray, ohne eine fremde Datei unter `src/` zu ändern; Autopilot, Sessions und Beenden laufen weiter und bauen die Inbox nicht mehr auf (Probe im Test oder dokumentierter Lauf; Kriterium aus 02, dort bei der Inbox nicht erfüllt).
+  - Beleg: befehl · Probe „Entfernen“ der Inbox: 0 fremde Dateien unter src/; außerhalb scripts/package/inbox-entry.mjs, tests/e2e/build/main.ts und 28 Tests mit Ersatz-Ports der Inbox (Lauf des Schreibers) · fac89da27
+- [x] Inhaltsarten der Felder kommen aus `contributes.paneKinds` statt aus festen Schaltern; offene Felder einer abgeschalteten Erweiterung schließen mit einem Hinweis als Wort.
+  - Beleg: test · tests/unit/renderer/src/plugins/leaving.node.test.ts; `paneKinds` der Canvas, Felder schließen mit Hinweis `extensions.panesClosed` (src/renderer/src/plugins/index.ts) grün im Endlauf · a85828d3e
+- [x] Bestehende Tests grün; `npm run quality:change` ohne neuen Befund.
+  - Beleg: befehl · Vitest aller Projekte grün, quality:change --base origin/main ohne Befund · 6be2c25db
 
 ## Comments
 
@@ -55,3 +62,5 @@ Bau: Teil 3 (Profile in den Kern, Inbox-Namen im Kern allgemein, Rückfrage der 
 2026-12-17 (Orchestrator): Teil 3 gebaut in Welle 12, Commits 3314e5428, 6c48f005e, 915090c01, 07fbcb3fe, f21e2cd84, 57b083cd1, 6305ec705, 02b51f5d7, fac89da27, 62423958e. Agentenprofile in `src/shared/agent-profiles/` und `src/main/agent-profiles/`; Inbox-Namen im Kern allgemein (`closing`-Beitrag, `pluginSessions`/`isHiddenSession`, `showPluginAttention`, `backgroundTurns`, `managedMcpCommand`, `readSettledCheckout`, Port `systemNotice`); Rückfrage beim Abschalten der Canvas (nur im schaltenden Fenster); e2e-affected nachgezogen. **Probe „Entfernen“ der Inbox: 0 fremde Dateien unter src/**; außerhalb: `scripts/package/inbox-entry.mjs`, `tests/e2e/build/main.ts`; 28 fremde Tests mit Fake-Ports/Texten der Inbox. check:fast: Vitest 9758 grün; tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. Reste: verwaltete MCP-Konfiguration im claude-provider bleibt inbox-spezifisch (Server `inbox`, `MINIMAP_INBOX_TURN`).
 
 2026-12-17 (Orchestrator): Teil 4 (Worktrees, nur Verwaltung) gebaut in Welle 13, Commits 328bca8fe, 1d9ed1d76, 3bfab155e, 83e669599, ef925554a, 66e4b0921. Neue Behälter `dialogs`, `ticketHints`, `worktreeView`; Vertragsbereich `worktrees` mit unveränderten Kanälen `git.*`; Anlegen, Vorbereiten, Liste und Diff bleiben Kern; `MenuItem.id` auf `CommandId | string` geweitet. Probe „Entfernen“ der Worktrees: 0 fremde Dateien unter src/. check:fast: Vitest grün nach Fix (9917 + 2648 gezielt); tsc, vue-tsc, oxlint einzeln grün; quality:change und fallow-Grenzen ohne Befund. **Damit ist 08 gebaut (Teile 1–4), Prüfung am Ende.**
+
+2026-12-18 (Orchestrator): Übergabe in die Prüfspalte, 5 von 5 Kriterien abgehakt. Endergebnisse (lokal, Linux, seriell, HEAD 6be2c25db): format, typecheck (mit vue-tsc), oxlint und ESLint (in Teilen) sauber; quality:static sauber; quality:change --base origin/main ohne Befund; Vitest node 10042 (26 übersprungen), node-io 159, dom 4004, renderer-node 2927, ssr 167, clickdummy 44, lint 453; build mit Budget, build:e2e grün; E2E (Fake) 176/176. CI (Hilfszweig ci/erweiterungen-bau): Linux, macOS und ESLint grün; Windows grün, der Test des MCP-Server-Modus nach d705df8a7; letzter CI-Lauf ausstehend. Nicht gelaufen (Speicher): `npm run check` mit Coverage in einem Zug und `check:full` (gepackte Fuses). Flakes: preview-watch unter Windows (unverändert), Zeitpunkt der Zustellung der Inbox unter Windows (`delivery.test.ts`, im zweiten Lauf grün). Der Hinweis beim Schließen von Feldern einer abgeschalteten Erweiterung hat keinen eigenen Unit-Test (nur `leaving.node.test.ts` für die Rückfrage). Von Hand prüfen: Canvas mit offenem Feld abschalten (Rückfrage, Hinweis als Wort); Inbox abschalten bei laufendem Turn. Offene P2: Ein hängendes Fenster hält die Rückfrage der Canvas ohne Frist auf. Rest: verwaltete MCP-Konfiguration im claude-provider bleibt inbox-spezifisch.
