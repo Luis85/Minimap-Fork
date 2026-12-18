@@ -19,7 +19,13 @@ const page = { id: 1 } as Page
 function harness() {
   const sent: { channel: string; value: unknown }[] = []
   const environmentPages = () => [
-    { page: { id: 1, isDestroyed: () => false, send: (channel: string, value: unknown) => sent.push({ channel, value }) } }
+    {
+      page: {
+        id: 1,
+        isDestroyed: () => false,
+        send: (channel: string, value: unknown) => sent.push({ channel, value })
+      }
+    }
   ]
   const route = routeHarness<Page>((router) =>
     routeWorkContexts(
@@ -37,7 +43,11 @@ function harness() {
 describe('Route der Arbeitsstände: Lebenszyklus und Verknüpfungen (Ticket 57)', () => {
   it('wechselt den Zustand, trennt das Archiv und meldet jede Änderung allen Fenstern', async () => {
     const route = harness()
-    const made = await route.call(workContexts.create, { operationId: crypto.randomUUID(), title: 'Stand', entries: [] }, page)
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [] },
+      page
+    )
     if (!('value' in made)) throw new Error('nicht angelegt')
     const { id } = made.value
     expect(await route.call(workContexts.setState, { id, action: 'archive' }, page)).toMatchObject({

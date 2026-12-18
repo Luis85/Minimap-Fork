@@ -9,6 +9,7 @@ import { computed, ref, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import type { ProjectChoice } from '../../../../shared/work-contexts/relink'
 
 const t = useMessages()
 const contexts = useWorkContextsStore()
@@ -23,6 +24,8 @@ const cause = computed(() =>
 /** Die gewählte Projekt-ID oder `new`. */
 const chosen = ref<string>()
 const busy = ref(false)
+const labelOf = (item: ProjectChoice): string =>
+  [words.value.project(item.path, item.contexts), ...(item.suggested ? [words.value.previous] : [])].join(' · ')
 
 async function start(): Promise<void> {
   const choices = await lifecycle.loadChoices()
@@ -56,10 +59,7 @@ async function confirm(): Promise<void> {
       <legend>{{ words.choices }}</legend>
       <label v-for="item in lifecycle.choices.projects" :key="item.projectId" class="choice">
         <input v-model="chosen" type="radio" :name="id" :value="item.projectId" />
-        <span>
-          {{ words.project(item.path, item.contexts) }}
-          <template v-if="item.suggested"> · {{ words.previous }}</template>
-        </span>
+        <span>{{ labelOf(item) }}</span>
       </label>
       <label class="choice">
         <input v-model="chosen" type="radio" :name="id" value="new" />
