@@ -32,6 +32,7 @@ import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } f
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
 import { whiteboardTemplates } from './library-templates'
+import { whiteboardTransfer } from './library-transfer'
 import { boardName, findBoards, isCanvasEntry } from './scan'
 import { forgetInViews, setView, viewsOf } from './views'
 
@@ -185,6 +186,7 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     setArchived,
     setView: setBoardView,
     ...groups,
-    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId })
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId }),
+    ...whiteboardTransfer({ files, appData, store: indexStore, rootOf, folderOf: boardFolder, rawIndexOf: rawIndex })
   }
 }
