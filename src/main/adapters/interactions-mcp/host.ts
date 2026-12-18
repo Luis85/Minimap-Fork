@@ -9,7 +9,7 @@
  * security/03): `server` ist dort `undefined`, die Fähigkeit bleibt aus.
  */
 import type { AbsolutePath } from '../../../shared/brands'
-import type { StudioToolHost } from '../../ports/studio-tool'
+import type { LocalToolHost } from '../../ports/studio-tool'
 import { localToolHost } from '../studio-tool/host'
 import serverPath from './server?modulePath'
 
@@ -18,6 +18,6 @@ export function interactionsToolHost(options: {
   packaged: boolean
   system: string
   execPath: string
-}): StudioToolHost {
+}): LocalToolHost {
   return localToolHost({ ...options, prefix: 'minimap-interactions-', script: serverPath, ordered: false })
 }

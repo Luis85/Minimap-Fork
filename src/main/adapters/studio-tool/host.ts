@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
-import type { StudioPipeListener, StudioPipePeer, StudioToolHost } from '../../ports/studio-tool'
+import type { StudioPipeListener, StudioPipePeer, LocalToolHost } from '../../ports/studio-tool'
 import serverPath from './server?modulePath'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
@@ -107,7 +107,7 @@ interface LocalToolOptions extends HostOptions {
   ordered: boolean
 }
 
-export function studioToolHost(options: HostOptions): StudioToolHost {
+export function studioToolHost(options: HostOptions): LocalToolHost {
   return localToolHost({ ...options, prefix: 'minimap-studio-', script: serverPath, ordered: true })
 }
 
@@ -119,7 +119,7 @@ export function localToolHost({
   prefix,
   script,
   ordered
-}: LocalToolOptions): StudioToolHost {
+}: LocalToolOptions): LocalToolHost {
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {

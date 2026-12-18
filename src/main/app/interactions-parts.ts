@@ -30,13 +30,13 @@ import type { BrowserHost } from '../ports/browser-host'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
-import type { StudioToolHost } from '../ports/studio-tool'
+import type { LocalToolHost } from '../ports/studio-tool'
 import type { createLifecycle } from './lifecycle'
 
 /** Was die Hülle für die Interaktionsseiten beisteuert. */
 export interface InteractionAppParts {
   /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
-  interactionsTool?(appFiles: AppFiles): StudioToolHost
+  interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt. */
   interactionGuests?(
     log: Pick<Logger, 'error'>,
