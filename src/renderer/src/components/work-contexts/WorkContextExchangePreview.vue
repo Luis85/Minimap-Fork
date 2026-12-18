@@ -68,12 +68,7 @@ const chosen = (part: 'sections' | 'derivations', key: string) => store.selectio
         {{ open ? words.reconcile.open(open) : words.reconcile.decided }}
       </span>
       <button type="button" class="button small" @click="store.cancel()">{{ words.cancel }}</button>
-      <button
-        type="button"
-        class="button small primary"
-        :disabled="!ready || store.busy"
-        @click="store.write()"
-      >
+      <button type="button" class="button small primary" :disabled="!ready || store.busy" @click="store.write()">
         {{ words.write }}
       </button>
     </div>

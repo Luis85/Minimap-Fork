@@ -92,7 +92,9 @@ export const workContextExchange = {
         : `${count} nicht mehr freigegebene Abschnitte aus der Datei entfernen`,
     outcomes: {
       imported: (conflicts: number) =>
-        conflicts === 0 ? 'Übernommen' : `Übernommen · ${conflicts} ${conflicts === 1 ? 'Konflikt' : 'Konflikte'} im Inhalt`,
+        conflicts === 0
+          ? 'Übernommen'
+          : `Übernommen · ${conflicts} ${conflicts === 1 ? 'Konflikt' : 'Konflikte'} im Inhalt`,
       stopped: {
         target: 'Abgebrochen · Ziel geändert',
         file: 'Abgebrochen · Datei geändert',

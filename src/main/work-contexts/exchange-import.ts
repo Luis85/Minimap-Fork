@@ -128,7 +128,12 @@ export function importMethods(
     const pending = material.record?.pending
     if (pending) {
       const landed = textDigest(file.text) === pending.digest
-      await store.settleExchange(projectId, id, checkoutId, landed ? { kind: 'written', version: file.version } : { kind: 'dropped' })
+      await store.settleExchange(
+        projectId,
+        id,
+        checkoutId,
+        landed ? { kind: 'written', version: file.version } : { kind: 'dropped' }
+      )
     }
     const sections = sectionsIn(id, material, file.text)
     const attempt = {
@@ -140,7 +145,8 @@ export function importMethods(
       previous: file.version
     }
     const begun = await store.beginExchange(projectId, id, checkoutId, attempt)
-    if ('value' in begun) await store.settleExchange(projectId, id, checkoutId, { kind: 'written', version: file.version })
+    if ('value' in begun)
+      await store.settleExchange(projectId, id, checkoutId, { kind: 'written', version: file.version })
   }
 
   return {

@@ -9,7 +9,13 @@
  */
 import { messages } from '../../shared/i18n/current'
 import { textDigest } from '../../shared/work-contexts/base-context'
-import type { BaseState, ExchangeMaterial, ExchangePreview, ExchangeRecord, ExchangeStop } from '../../shared/work-contexts/exchange'
+import type {
+  BaseState,
+  ExchangeMaterial,
+  ExchangePreview,
+  ExchangeRecord,
+  ExchangeStop
+} from '../../shared/work-contexts/exchange'
 import {
   agreedOf,
   compareExchange,
@@ -19,7 +25,12 @@ import {
   type CompareResult,
   type ExchangeDecision
 } from '../../shared/work-contexts/exchange-compare'
-import { readExchange, sectionExchangeId, writeExchange, type ExchangeDocument } from '../../shared/work-contexts/exchange-format'
+import {
+  readExchange,
+  sectionExchangeId,
+  writeExchange,
+  type ExchangeDocument
+} from '../../shared/work-contexts/exchange-format'
 import type { CompareRow } from '../../shared/work-contexts/exchange-import'
 import type { TextVersion } from '../ports/environment-files'
 import type { AccessScope } from '../ports/work-context-access'
@@ -77,7 +88,8 @@ export async function reconcileOf(
     admitted: [...material.sections.map((section) => section.section), ...(material.empty ?? [])],
     withheld: { sections: withheldKeys, entries: new Set(withheldIds) },
     agreed,
-    baseTexts: texts && new Map([['title', texts.title], ...[...texts.entries].map(([id, entry]) => [id, entry.text] as const)]),
+    baseTexts:
+      texts && new Map([['title', texts.title], ...[...texts.entries].map(([id, entry]) => [id, entry.text] as const)]),
     file: parsed
   })
 }

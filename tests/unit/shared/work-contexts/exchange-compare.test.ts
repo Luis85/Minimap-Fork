@@ -71,7 +71,13 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
 
   it('ordnet umbenannte Überschriften und verschobene Einträge über die Kennung zu', () => {
     const moved: Sections = [
-      { section: 'decisions', entries: [{ id: entry(2), text: 'Vorschau zeigen' }, { id: entry(3), text: 'Markdown als Austausch' }] },
+      {
+        section: 'decisions',
+        entries: [
+          { id: entry(2), text: 'Vorschau zeigen' },
+          { id: entry(3), text: 'Markdown als Austausch' }
+        ]
+      },
       { section: 'requirements', entries: [{ id: entry(1), text: 'Export sicher' }] }
     ]
     expect(items(compareExchange(input(baseSections, moved)))).toEqual([])
@@ -79,11 +85,23 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
 
   it('übernimmt Änderungen nur aus der Datei ohne Konflikt und lässt lokale Änderungen stehen', () => {
     const local: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Export sicher machen' }, { id: entry(2), text: 'Vorschau zeigen' }] },
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Export sicher machen' },
+          { id: entry(2), text: 'Vorschau zeigen' }
+        ]
+      },
       { section: 'decisions', entries: [{ id: entry(3), text: 'Markdown als Austausch' }] }
     ]
     const file: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Export sicher' }, { id: entry(4), text: 'Neu von außen' }] },
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Export sicher' },
+          { id: entry(4), text: 'Neu von außen' }
+        ]
+      },
       { section: 'decisions', entries: [{ id: entry(3), text: 'Markdown bleibt Austausch' }] }
     ]
     const found = items(compareExchange(input(local, file)))
@@ -104,10 +122,22 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
 
   it('zeigt zwei Konflikte zugleich und sperrt den Import bis zur vollständigen Entscheidung', () => {
     const local: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Lokal 1' }, { id: entry(2), text: 'Lokal 2' }] }
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Lokal 1' },
+          { id: entry(2), text: 'Lokal 2' }
+        ]
+      }
     ]
     const file: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Datei 1' }, { id: entry(2), text: 'Datei 2' }] },
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Datei 1' },
+          { id: entry(2), text: 'Datei 2' }
+        ]
+      },
       { section: 'decisions', entries: [{ id: entry(3), text: 'Markdown als Austausch' }] }
     ]
     const found = items(compareExchange(input(local, file)))
@@ -125,13 +155,22 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
       { kind: 'edit', id: entry(2), text: 'Lokal 2\nDatei 2', base: 5 }
     ])
     // Lokal gewählt: nichts ändert sich am Bestand.
-    const local2 = [{ key: entry(1), choice: 'local' as const }, { key: entry(2), choice: 'local' as const }]
+    const local2 = [
+      { key: entry(1), choice: 'local' as const },
+      { key: entry(2), choice: 'local' as const }
+    ]
     expect(importChanges(found, local2, 5, () => 'x')?.changes).toEqual([])
   })
 
   it('verlangt ohne Basis für jeden Unterschied eine Entscheidung und folgert keine Löschung', () => {
     const file: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Anders' }, { id: entry(5), text: 'Nur in der Datei' }] }
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Anders' },
+          { id: entry(5), text: 'Nur in der Datei' }
+        ]
+      }
     ]
     const found = items(compareExchange(input(baseSections, file, { agreed: undefined })))
     expect(found.map(({ key, change, base }) => [key, change, base])).toEqual([
@@ -142,7 +181,13 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
 
   it('verlangt beim Export für jede Änderung der Datei eine Entscheidung und schreibt nur die Datei', () => {
     const file: Sections = [
-      { section: 'requirements', entries: [{ id: entry(1), text: 'Export sicher' }, { id: entry(2), text: 'Vorschau außen' }] },
+      {
+        section: 'requirements',
+        entries: [
+          { id: entry(1), text: 'Export sicher' },
+          { id: entry(2), text: 'Vorschau außen' }
+        ]
+      },
       { section: 'decisions', entries: [{ id: entry(3), text: 'Markdown als Austausch' }] }
     ]
     const found = items(compareExchange(input(baseSections, file)))
@@ -167,7 +212,13 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
   it('übergeht Einträge zurückgehaltener Abschnitte ohne Inhalt', () => {
     const file: Sections = [
       ...baseSections,
-      { section: 'notes', entries: [{ id: entry(9), text: 'außen geändert' }, { id: entry(8), text: 'neu privat' }] }
+      {
+        section: 'notes',
+        entries: [
+          { id: entry(9), text: 'außen geändert' },
+          { id: entry(8), text: 'neu privat' }
+        ]
+      }
     ]
     const result = compareExchange(input(baseSections, file))
     expect(result).toMatchObject({ items: [], ignored: 2 })
@@ -183,7 +234,9 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
       contextId: context,
       revision: 1,
       title: 'Stand',
-      sections: [{ id: sectionExchangeId(context, 'requirements'), heading: 'A', entries: [{ id: entry(1), text: 'x' }] }],
+      sections: [
+        { id: sectionExchangeId(context, 'requirements'), heading: 'A', entries: [{ id: entry(1), text: 'x' }] }
+      ],
       derived: []
     })
     const twice = text + `\n<!-- minimap:entry=${entry(1)} -->\n- noch einmal\n`

@@ -5,7 +5,13 @@ import type { CompareRow, ImportOutcome, ImportPreview } from '../../../shared/w
 import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-import { choose, decisionsFor, emptyDecisions, type Choice, type DecisionState } from '../work-contexts/exchange-decisions'
+import {
+  choose,
+  decisionsFor,
+  emptyDecisions,
+  type Choice,
+  type DecisionState
+} from '../work-contexts/exchange-decisions'
 
 type Problem = Exclude<WorkContextAccess<never>, { value: never }>
 const unusable = { reason: 'storage' } as const

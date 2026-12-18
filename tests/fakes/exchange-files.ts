@@ -7,7 +7,10 @@ import type { MemoryFiles } from './memory-files'
  * Dateien der Arbeitskopie: `memoryFiles` mit Ordnern, Auflösen und Verweisen für diesen Test. Ein
  * Ordner entsteht über eine Platzhalterdatei; `links` macht einen Eintrag zu einem Verweis nach draußen.
  */
-export function exchangeFiles(memory: MemoryFiles, links: Set<string>): ExchangeFiles & { update: MemoryFiles['update'] } {
+export function exchangeFiles(
+  memory: MemoryFiles,
+  links: Set<string>
+): ExchangeFiles & { update: MemoryFiles['update'] } {
   const store = memory.contents() as Map<string, Uint8Array>
   const isFolder = (path: string) => [...store.keys()].some((key) => key.startsWith(`${path}/`))
   return {
@@ -27,4 +30,3 @@ export function exchangeFiles(memory: MemoryFiles, links: Set<string>): Exchange
     }
   }
 }
-

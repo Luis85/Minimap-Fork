@@ -15,7 +15,13 @@
 import * as v from 'valibot'
 import { textDigest } from './base-context'
 import type { EntryChange } from './entries'
-import { readExchange, sectionExchangeId, writeExchange, type ExchangeDocument, type ReadExchange } from './exchange-format'
+import {
+  readExchange,
+  sectionExchangeId,
+  writeExchange,
+  type ExchangeDocument,
+  type ReadExchange
+} from './exchange-format'
 
 const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/))
 const uuid = v.pipe(v.string(), v.uuid())
@@ -52,9 +58,7 @@ export interface CompareItem {
   file: string | null
 }
 
-export type CompareResult =
-  | { manual: ManualCause }
-  | { items: CompareItem[]; ignored: number; agreed: Agreed }
+export type CompareResult = { manual: ManualCause } | { items: CompareItem[]; ignored: number; agreed: Agreed }
 
 /** Eine geglättete Fassung: Titel und je Eintrag Abschnitt und Text. */
 export interface Normalized {
@@ -88,7 +92,8 @@ export function normalize(contextId: string, title: string, sections: readonly S
   const entries = new Map<string, { section: string; text: string }>()
   if ('problem' in read) return { title, entries }
   for (const section of read.sections)
-    for (const entry of section.entries) entries.set(entry.id, { section: keys.get(section.id) ?? '', text: entry.text })
+    for (const entry of section.entries)
+      entries.set(entry.id, { section: keys.get(section.id) ?? '', text: entry.text })
   return { title: read.title, entries }
 }
 
@@ -104,7 +109,8 @@ export function agreedOfText(text: string): Agreed | undefined {
   const read = readExchange(text)
   if ('problem' in read) return undefined
   const entries = new Map<string, { section: string; text: string }>()
-  for (const section of read.sections) for (const entry of section.entries) entries.set(entry.id, { section: '', text: entry.text })
+  for (const section of read.sections)
+    for (const entry of section.entries) entries.set(entry.id, { section: '', text: entry.text })
   return agreedOf({ title: read.title, entries })
 }
 
@@ -141,11 +147,11 @@ function threeWay(
 }
 
 /** Die Einträge der Datei je Kennung, ohne zurückgehaltene; sonst der Grund der manuellen Prüfung. */
-function fileEntries(input: CompareInput): { entries: Map<string, { section: string; text: string }>; ignored: number } | ManualCause {
+function fileEntries(
+  input: CompareInput
+): { entries: Map<string, { section: string; text: string }>; ignored: number } | ManualCause {
   const { contextId, file, withheld } = input
-  const keys = new Map(
-    [...input.admitted, ...withheld.sections].map((key) => [sectionExchangeId(contextId, key), key])
-  )
+  const keys = new Map([...input.admitted, ...withheld.sections].map((key) => [sectionExchangeId(contextId, key), key]))
   const entries = new Map<string, { section: string; text: string }>()
   let ignored = 0
   for (const section of file.sections) {

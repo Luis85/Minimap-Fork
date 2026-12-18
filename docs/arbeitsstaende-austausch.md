@@ -1,6 +1,6 @@
 # Austauschfassung eines Arbeitsstands (Markdown)
 
-Stand: 18. Dezember 2026 · M15, Ticket 67 · Entscheidungen D05, D15, D17, D26, D27, D29 · [ADR 0030](adr/0030-markdown-abgleich.md)
+Stand: 18. Dezember 2026 · M15, Tickets 67 und 68 · Entscheidungen D05, D15, D17, D26, D27, D29 · [ADR 0030](adr/0030-markdown-abgleich.md)
 
 Eine Austauschfassung ist eine Markdown-Datei, die der Nutzer aus einem privaten Arbeitsstand ausdrücklich in eine Arbeitskopie schreibt. Sie bleibt außerhalb von Minimap lesbar und bearbeitbar. Diese Seite legt Formatversion, Ablagepfad und Kennungen fest. Den Code dazu enthalten `src/shared/work-contexts/exchange-format.ts` (Schreiben und Lesen der Datei) und `src/main/work-contexts/exchange.ts` (Vorschau und Schreiben).
 
@@ -47,12 +47,25 @@ Für jeden Abschnitt prüft die zentrale Zugriffsprüfung den Zweck `export` mit
 
 1. Die Vorschau bindet Arbeitskopie (ID und Ordneridentität), aufgelöstes Ziel, Dateiversion oder erwartetes Fehlen, lokale Revision und die Prüfsumme des Texts. Sie erzeugt keine Datei und keinen Ordner.
 2. Bei der Bestätigung rechnet der Hauptprozess die Vorschau neu. Bei geänderter Arbeitskopie, getauschtem Verweis, geänderter Datei, geändertem Inhalt oder entzogenem Recht bricht der Schreibversuch ab. Der Nutzer prüft dann erneut.
-3. Eine vorhandene Datei, die Minimap nicht als letzte bestätigte Fassung kennt, bleibt geschützt, bis sie abgeglichen ist (Ticket 68).
+3. Eine vorhandene Datei, die Minimap nicht als letzte bestätigte Fassung kennt, schreibt der Export erst nach einem Abgleich: Jede Änderung der Datei gegenüber der Basis braucht eine Entscheidung (siehe unten). Gleicher Text unter neuer Dateiversion gilt nicht als fremd.
 4. Vor dem Schreiben vermerkt der Bestand den Versuch. Danach liest Minimap die Datei erneut. Erst bei gleichem Text gilt die Fassung als neue gemeinsame Basis. Bei ungewissem Ausgang gleicht Minimap die Datei vor jeder Wiederholung ab. Unverändert hebt den Vermerk auf. Der beabsichtigte Text wird zur Basis. Jeder andere Stand bleibt geschützt.
 
 ## Gemeinsame Basis für den Abgleich (Ticket 68)
 
-Je Stand und Arbeitskopie hält der Bestand die letzte bestätigte Fassung fest: lokale Revision, gewählte Abschnitte und Ableitungen, Prüfsumme des geschriebenen Texts und Dateiversion. Den Inhalt der Basis erhält Minimap aus der Revision, gefiltert nach den heutigen Rechten. Den Text speichert der Bestand nicht. Auch eine ältere Vergleichsseite zeigt deshalb nach einem Entzug keinen Inhalt mehr.
+Je Stand und Arbeitskopie hält der Bestand die letzte bestätigte Fassung fest: lokale Revision, gewählte Abschnitte und Ableitungen, Prüfsumme des Texts, Dateiversion und seit Ticket 68 je Eintrag und Titel die Prüfsumme des Texts in der Datei (`agreed`). Die Basis ist also immer die Datei, wie sie zuletzt bestätigt wurde: nach einem Export der geschriebene Text, nach einem Import die gelesene Datei, auch wenn der Nutzer dort die lokale Fassung behielt. Den Text speichert der Bestand nicht. Zur Anzeige liest Minimap ihn aus der Revision der Basis, gefiltert nach den heutigen Rechten, und nur, wenn die Prüfsumme passt. Fassungen aus Ticket 67 ohne `agreed` erhalten die Prüfsummen aus dieser Revision. Auch eine ältere Vergleichsseite zeigt nach einem Entzug keinen Inhalt mehr.
+
+## Abgleich (Ticket 68)
+
+Minimap vergleicht je Kennung drei Fassungen: Basis, lokal für den Export freigegebene Inhalte und Datei. Beide Seiten sind gleich geglättet (geschrieben und wieder gelesen).
+
+- **Zuordnung:** allein über die Kennungen. Umbenannte Überschriften und verschobene Einträge bleiben dieselben. Ein Eintrag behält seinen lokalen Abschnitt, auch wenn die Datei ihn unter einem anderen führt; die Platzierung in der Datei übernimmt Minimap nicht, ebenso wenig umbenannte Abschnittsüberschriften. Der Titel wird abgeglichen.
+- **Manuelle Prüfung:** Kopfzeile eines anderen Stands, unbekanntes Format, doppelte Kennungen, Inhalt ohne Kennung (Text vor dem ersten Abschnitt außer dem Titel, ein Eintrag vor jedem Abschnitt, Text zwischen Überschrift und erstem Eintrag, ein Listenpunkt oder eine Überschrift am Zeilenanfang mitten in einem Eintrag) und unbekannte Abschnitts- oder Eintragskennungen. Dann gibt es weder Import noch Export, bis die Datei von Hand bereinigt ist; nichts wird überschrieben.
+- **Zurückgehaltene Abschnitte:** Einträge privater und nicht exportierter Abschnitte berührt die Datei nie, auch keine neuen Einträge dort. Die Vorschau nennt nur ihre Zahl.
+- **Import:** Änderungen nur der Datei übernimmt Minimap nach Bestätigung; haben beide Seiten denselben Teil geändert oder gibt es keine Basis, entscheidet der Nutzer je Teil zwischen lokaler Fassung, Kombination und Dateifassung, ohne Vorauswahl. Ohne Basis folgert Minimap keine Löschung. Übernommen wird über den normalen Weg je Eintrag gegen die Revision der Vorschau; eine späte fremde Änderung wird zum Konflikt im Inhalt, offene Entwürfe bleiben. Ein neuer Eintrag aus der Datei erhält eine eigene ID. Die Datei bleibt unverändert.
+- **Export:** Hat die Datei sich seit der Basis geändert, braucht jede Änderung der Datei eine Entscheidung, denn der Export würde sie sonst zurücknehmen. Die Wahl wirkt nur auf die Datei; der lokale Stand bleibt.
+- **Entzogene Abschnitte:** Steht ein inzwischen zurückgehaltener Abschnitt noch in der Datei, entfernt der Export ihn nur nach gesonderter Bestätigung und ohne Namen oder Inhalt zu zeigen.
+- **Bindung:** Beide Richtungen binden Ziel, Dateiversion, lokale Revision und eine Prüfsumme des Vergleichs. Weicht etwas ab, bricht die Bestätigung ab; Entscheidungen und Kombinationstexte bleiben in der Oberfläche erhalten, eine geänderte Fassung öffnet ihre Entscheidung wieder.
+- **Nur Inhalte:** Aus der Datei stammen ausschließlich Texte. Rechte, Freigaben, Verknüpfungen, Zuordnungen, Sessionbindungen und Werkzeugaufrufe entstehen nicht.
 
 ## Grenzen
 

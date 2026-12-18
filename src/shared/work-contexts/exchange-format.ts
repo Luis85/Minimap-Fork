@@ -134,7 +134,10 @@ function headed(lines: string[]): { heading: string; rest: string[] } {
 
 /** Listenpunkte und Überschriften am Zeilenanfang nach der ersten Zeile eines Eintrags: Inhalt ohne Marke. */
 const UNMARKED_LINE = /^(?:[-*+] |#)/
-const looseLines = (lines: readonly string[]): number => trimBlank([...lines]).slice(1).filter((line) => UNMARKED_LINE.test(line)).length
+const looseLines = (lines: readonly string[]): number =>
+  trimBlank([...lines])
+    .slice(1)
+    .filter((line) => UNMARKED_LINE.test(line)).length
 
 /** Liest eine Austauschfassung; Zeilenenden `\r\n` gelten wie `\n`. */
 export function readExchange(text: string): ReadExchange | ExchangeProblem {

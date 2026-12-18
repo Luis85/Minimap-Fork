@@ -37,7 +37,17 @@ import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { TextVersion } from '../ports/environment-files'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { FactFiles } from './checkout-facts'
-import { FOLDER, fileOf, fits, keyOf, targetOf, type ExchangeFiles, type Project, type Refusal, type Target } from './exchange-target'
+import {
+  FOLDER,
+  fileOf,
+  fits,
+  keyOf,
+  targetOf,
+  type ExchangeFiles,
+  type Project,
+  type Refusal,
+  type Target
+} from './exchange-target'
 import { decidedWrite, reconcileExport, sectionHeading } from './exchange-reconcile'
 import { writeConfirmed } from './exchange-write'
 
@@ -75,7 +85,6 @@ export interface ExportConfirm {
 }
 
 const user = { kind: 'user' } as const
-
 
 interface Computed {
   preview: ExchangePreview

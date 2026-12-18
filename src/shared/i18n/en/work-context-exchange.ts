@@ -86,10 +86,14 @@ export const workContextExchange: Messages['workContextExchange'] = {
     decided: 'All decided',
     stale: 'Preview outdated · review again',
     withdraw: (count: number) =>
-      count === 1 ? 'Remove 1 section no longer cleared from the file' : `Remove ${count} sections no longer cleared from the file`,
+      count === 1
+        ? 'Remove 1 section no longer cleared from the file'
+        : `Remove ${count} sections no longer cleared from the file`,
     outcomes: {
       imported: (conflicts: number) =>
-        conflicts === 0 ? 'Taken over' : `Taken over · ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} in the content`,
+        conflicts === 0
+          ? 'Taken over'
+          : `Taken over · ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} in the content`,
       stopped: {
         target: 'Stopped · target changed',
         file: 'Stopped · file changed',

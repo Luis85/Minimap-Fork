@@ -225,9 +225,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
     })
     const shown = await preview()
     expect(shown.unknownBase).toBe(true)
-    expect(shown.items).toEqual([
-      expect.objectContaining({ key: ids.second, change: 'conflict', base: undefined })
-    ])
+    expect(shown.items).toEqual([expect.objectContaining({ key: ids.second, change: 'conflict', base: undefined })])
     expect(await apply(shown)).toEqual({ kind: 'stopped', cause: 'undecided' })
     expect(await apply(shown, [{ key: ids.second, choice: 'local' }])).toMatchObject({ kind: 'imported' })
     expect(await textOf(ids.second)).toBe('Zweite Anforderung')
@@ -259,7 +257,12 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
   it('entfernt einen inzwischen privaten Abschnitt nur nach gesonderter Bestätigung und ohne Inhalt', async () => {
     await exportNow()
     valueOf(
-      await contexts.setSectionRight(here, id, { section: 'requirements', role: 'private', confirm: false, export: false })
+      await contexts.setSectionRight(here, id, {
+        section: 'requirements',
+        role: 'private',
+        confirm: false,
+        export: false
+      })
     )
     const shown = valueOf(await contexts.exportPreview(here, id, checkout, all))
     expect(shown.withdrawn).toBe(1)
