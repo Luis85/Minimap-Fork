@@ -138,6 +138,19 @@ it('Verbindung verloren ohne Wiederanbindung meldet einmal session.ended', async
   expect(reported().at(-1)).toBe('ended')
 })
 
+it('scheitert das Speichern einer neuen Session, kommt gar kein Ereignis, auch kein session.ended', async () => {
+  const data = nativeAppData()
+  vi.spyOn(data, 'update').mockImplementation(() => {
+    throw Error('voll')
+  })
+  const { registry, reported } = registryWith('wait', data)
+
+  expect(await registry.open(root)).toEqual({ reason: 'storage' })
+
+  expect(reported()).toEqual([])
+  registry.dispose()
+})
+
 it('nach dem Abbau meldet eine späte Antwort des Anbieters nichts mehr', async () => {
   const { registry, item, provider, sessionId, reported } = await opened('wait')
   await item.start(draftOf(sessionId))

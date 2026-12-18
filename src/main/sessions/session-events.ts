@@ -35,9 +35,11 @@ export interface SessionEventSource {
   cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void
   /**
    * Beobachtet eine native Session. Ihr Stand beim Aufruf ist der Ausgangspunkt und meldet nichts: Beim Laden des
-   * Registers und beim erneuten Anhängen kommt so keine Meldung, nur ein echter Wechsel danach.
+   * Registers und beim erneuten Anhängen kommt so keine Meldung, nur ein echter Wechsel danach. Mit `from:
+   * 'announce'` (eine neu geöffnete Session) meldet sie bis `announce` gar nichts: Scheitert ihr Speichern, schließt
+   * `open` sie wieder, ohne dass je ein Ereignis zu ihr kam.
    */
-  watchNative(entry: NativeOrigin): NativeWatch
+  watchNative(entry: NativeOrigin, from?: 'now' | 'announce'): NativeWatch
 }
 
 /** Was die Quelle von einer nativen Session liest; der Stand wird bei jedem Wechsel neu gelesen. */
@@ -79,12 +81,15 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
     sink?.publish('session.run-finished', payload)
   }
 
-  function watchNative(entry: NativeOrigin): NativeWatch {
+  function watchNative(entry: NativeOrigin, from: 'now' | 'announce' = 'now'): NativeWatch {
     const current = () => entry.conversation.snapshot
     let last: SessionStatus = nativeStatus(current())
     let run = current().lastRun?.runId
+    let silent = from === 'announce'
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
     function report(always: boolean) {
+      if (silent && !always) return
+      silent = false
       const state = current()
       const now = nativeStatus(state)
       const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const

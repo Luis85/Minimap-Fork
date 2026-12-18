@@ -303,7 +303,8 @@ export function createNativeSessions(
       files,
       index,
       accessFor(provider.id),
-      sessions
+      // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)
