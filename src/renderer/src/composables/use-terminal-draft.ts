@@ -54,7 +54,8 @@ export function useTerminalDraft(
   preset: DialogPreset | undefined,
   offer: Ref<ProviderOffer | undefined>,
   direct: Ref<boolean>,
-  selected: Ref<ProviderTarget | undefined>
+  selected: Ref<ProviderTarget | undefined>,
+  native: Ref<boolean>
 ) {
   const t = useMessages()
   const environmentName = ref('')
@@ -199,6 +200,13 @@ export function useTerminalDraft(
     })
   )
 
+  /** Hinweis, Fehler, ungültige Wahl und „Zurücksetzen“ gelten nur für eine Session im Terminal. */
+  const background = computed(() => !native.value && !direct.value)
+  const startHint = computed(() => (background.value ? providerStartHint.value : undefined))
+  const invalidTerminal = computed(() => background.value && invalidChoice.value)
+  const terminalFailure = computed(() => (background.value ? failure.value : undefined))
+  const showReset = computed(() => background.value && changed.value)
+
   /** Zurück auf „Standard“, auch für den Schnellstart: Die gemerkte Wahl ist vergessen. */
   async function reset(): Promise<void> {
     input.folder = ''
@@ -216,16 +224,18 @@ export function useTerminalDraft(
     folders,
     environmentName,
     ready,
-    failure,
     optionSummary,
     pickedMode,
     pickedGeminiMode,
     selectedProviderBlocked,
-    providerStartHint,
     invalidChoice,
     bypass,
-    changed,
     reset,
+    background,
+    startHint,
+    invalidTerminal,
+    terminalFailure,
+    showReset,
     optionsOpen
   }
 }

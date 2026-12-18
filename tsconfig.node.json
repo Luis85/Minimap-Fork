@@ -8,6 +8,7 @@
   "include": [
     "electron.vite.config.ts",
     "vite.config.web.ts",
+    "scripts/clickdummy/vite.config.ts",
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
@@ -27,5 +28,6 @@
     "tests/file-watcher/**/*.ts",
     "tests/files/**/*.ts",
     "tests/skipped-reporter.ts"
-  ]
+  ],
+  "exclude": ["tests/unit/scripts/clickdummy/**"]
 }

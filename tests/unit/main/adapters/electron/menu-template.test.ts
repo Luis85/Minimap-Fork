@@ -93,6 +93,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Feld rechts', `${mod}+Alt+Right`],
       ['Feld darüber', `${mod}+Alt+Up`],
       ['Feld darunter', `${mod}+Alt+Down`],
+      ['Systemmonitor', `${mod}+Shift+J`],
       ['Performance-Aufzeichnung starten', undefined],
       ['Aufzeichnung speichern', undefined],
       ['Diagnoseordner öffnen', undefined],
@@ -135,6 +136,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Feld rechts',
       'Feld darüber',
       'Feld darunter',
+      'Systemmonitor',
       'Aufzeichnung speichern'
     ])
     expect(start.find((item) => item.label === 'Ordner öffnen …')?.enabled).not.toBe(false)
@@ -313,12 +315,14 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
   )
 
   it.each(['darwin', 'win32', 'linux'] as const)(
-    'hat ein Menü „Diagnose“ mit fünf Einträgen, die in „Hilfe“ fehlen (%s)',
+    'hat ein Menü „Diagnose“ mit dem Systemmonitor und fünf Einträgen, die in „Hilfe“ fehlen (%s)',
     (host) => {
       const menus = menuTemplate(host, actions, state('de'), pageOf)
       const submenu = (label: string) =>
         menus.find((item) => item.label === label)!.submenu as MenuItemConstructorOptions[]
       expect(submenu('Diagnose').map((item) => item.label ?? '—')).toEqual([
+        'Systemmonitor',
+        '—',
         'Performance-Aufzeichnung starten',
         'Aufzeichnung speichern',
         'Diagnoseordner öffnen',

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { siblingPlaces, treeMove, type TreeRow } from '@src/renderer/src/explorer/explorer-keys'
+import {
+  entryAt,
+  isModified,
+  selectedEntries,
+  siblingPlaces,
+  treeMove,
+  type TreeRow
+} from '@src/renderer/src/explorer/explorer-keys'
 import { isMoveKey } from '@src/renderer/src/explorer/explorer-navigation'
 
 /** a/ (offen) mit a/b.md und einem Hinweis, c/ (zu), d.md */
@@ -82,5 +89,31 @@ describe('siblingPlaces', () => {
       '1/2',
       '2/2'
     ])
+  })
+})
+
+describe('Zeilen und Tasten des Baums (infrastructure/27)', () => {
+  const entries = [
+    { kind: 'folder' as const, name: 'a', path: 'a', depth: 0, expandable: true, expanded: true },
+    { kind: 'note' as const, path: 'a/leer', depth: 1 },
+    { kind: 'file' as const, name: 'd.md', path: 'd.md', depth: 0, expandable: false, expanded: false }
+  ]
+
+  it('mit Alt, Strg, Cmd oder beim Zusammensetzen gehört die Taste jemand anderem, Umschalt nicht', () => {
+    const plain = { altKey: false, ctrlKey: false, metaKey: false, isComposing: false }
+    expect(isModified(plain)).toBe(false)
+    for (const field of ['altKey', 'ctrlKey', 'metaKey', 'isComposing'] as const)
+      expect(isModified({ ...plain, [field]: true })).toBe(true)
+  })
+
+  it('eine Zeile mit Eintrag an der Stelle; ein Hinweis, keine Stelle oder eine fehlende Zeile zählen nicht', () => {
+    expect(entryAt(entries, 0)?.path).toBe('a')
+    expect(entryAt(entries, 1)).toBeUndefined()
+    expect(entryAt(entries, undefined)).toBeUndefined()
+    expect(entryAt(entries, 9)).toBeUndefined()
+  })
+
+  it('die ausgewählten Einträge in der Reihenfolge des Baums, ohne Hinweise', () => {
+    expect(selectedEntries(entries, new Set(['d.md', 'a/leer', 'a'])).map(({ path }) => path)).toEqual(['a', 'd.md'])
   })
 })

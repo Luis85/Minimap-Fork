@@ -65,5 +65,9 @@ describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
     expect(pageFilterTakesKey({ page: 'inbox', filterShown: true, inSidebar: true })).toBe(false)
     expect(pageFilterTakesKey({ page: 'archive', filterShown: true, inSidebar: false })).toBe(false)
     expect(pageFilterTakesKey({ page: undefined, filterShown: true, inSidebar: false })).toBe(false)
+    // Feature Backlog und Inbox wie das Board; ohne geladenen Filter öffnet sich die Suche.
+    expect(pageFilterTakesKey({ page: 'features', filterShown: true, inSidebar: false })).toBe(true)
+    expect(pageFilterTakesKey({ page: 'inbox', filterShown: true, inSidebar: false })).toBe(true)
+    expect(pageFilterTakesKey({ page: 'inbox', filterShown: false, inSidebar: false })).toBe(false)
   })
 })

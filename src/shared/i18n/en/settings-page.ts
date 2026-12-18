@@ -9,5 +9,11 @@ export const settingsPage: SettingsPageMessages = {
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
   noImages: 'No permissions',
-  autopilot: 'Autopilot settings'
+  autopilot: 'Autopilot settings',
+  closeButton: {
+    label: 'Close button',
+    tray: 'To the tray',
+    quit: 'Quit',
+    unavailable: 'Not available: this desktop shows no status area. The button quits the app, as with "Quit".'
+  }
 }

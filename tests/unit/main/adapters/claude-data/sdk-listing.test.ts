@@ -113,10 +113,7 @@ beforeEach(async () => {
   const { claudeData } = await import('@src/main/adapters/claude-data')
   data = claudeData(
     { claudeDir: () => home, desktopSessionsDirs: () => [] } as unknown as Parameters<typeof claudeData>[0],
-    {
-      error: () => {},
-      info: () => {}
-    },
+    { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
     fakeFileWatcher()
   )
 })
@@ -225,22 +222,27 @@ describe('Agent SDK gegen das Fixture-Home', () => {
 
   // Der Projektordner der Fixture kodiert einen POSIX-Pfad. Unter Windows
   // kodierte das SDK den Arbeitsordner mit Laufwerk und fände ihn nicht.
-  it.skipIf(process.platform === 'win32')('Umbenennen hängt genau eine Zeile ans Transkript', async () => {
+  const WINDOWS_PATH = 'nicht unter Windows: Die Fixture kodiert einen POSIX-Pfad, das SDK dort einen mit Laufwerk'
+  it('Umbenennen hängt genau eine Zeile ans Transkript', async ({ skip }) => {
+    skip(process.platform === 'win32', WINDOWS_PATH)
     await expectRenamed(readJson<RenameCase>('expected', 'rename.json'))
   })
 
-  it.skipIf(process.platform === 'win32')('Archivieren legt nur die Marke neben das Transkript', async () => {
+  it('Archivieren legt nur die Marke neben das Transkript', async ({ skip }) => {
+    skip(process.platform === 'win32', WINDOWS_PATH)
     await expectArchived(readJson<ArchiveCase>('expected', 'archive.json'))
   })
 
   // Verlegter Ordner (sessions/45): Der `cwd` der Sessions in `D--demo` passt
   // nicht zum Ordnernamen. Mit `dir` findet das SDK sie nicht; der Adapter
   // fragt dann ohne `dir`, und das SDK durchsucht alle Projektordner.
-  it.skipIf(process.platform === 'win32')('Umbenennen findet eine Session in einem verlegten Ordner', async () => {
+  it('Umbenennen findet eine Session in einem verlegten Ordner', async ({ skip }) => {
+    skip(process.platform === 'win32', WINDOWS_PATH)
     await expectRenamed(readJson<RelocatedCases>('expected', 'relocated.json').rename)
   })
 
-  it.skipIf(process.platform === 'win32')('Archivieren findet eine Session in einem verlegten Ordner', async () => {
+  it('Archivieren findet eine Session in einem verlegten Ordner', async ({ skip }) => {
+    skip(process.platform === 'win32', WINDOWS_PATH)
     await expectArchived(readJson<RelocatedCases>('expected', 'relocated.json').archive)
   })
 })

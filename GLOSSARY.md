@@ -64,6 +64,11 @@ Ein Terminal ohne Claude: eine Kachel im Raster, in der nur die Shell des System
 _Avoid_: Terminal (allein; das ist auch die Ansicht einer Session), Konsole, Shell-Session
 _English_: Shell; die Oberfläche sagt *terminal* („New terminal“, Gruppe „Terminals“), Zustände *open*, *exited (code n)*, *exited (signal n)*, *ended by Minimap*, *connection lost*, *failed to start*
 
+**Terminal-Kennung**:
+Die eine Kennung eines laufenden Terminals jeder Art (Session mit `claude attach` oder direkt, Shell, Start-Terminal), mit der das Fenster schreibt, die Größe ändert, bestätigt und schließt und unter der Ausgabe und Ende kommen (`terminal.*`). Nur der Kern vergibt sie, beim Öffnen, und meldet sie dem Fenster mit `terminal.opened` für die Verbindung, die es dabei nannte; sie bleibt, solange das Terminal lebt, auch über ein Neuladen. Die Nummer einer Shell (`shellId`) und die `requestId` eines Starts nennt nur das Fenster; sie gelten nur für das Öffnen und für das Verwerfen, bevor die Kennung da ist. Im Code `TerminalId` (`src/shared/brands.ts`), terminal/77, ADR 0026.
+_Avoid_: PTY-Nummer, Terminal-ID der Session
+_English_: terminal id
+
 **Herkunft** (_English_: Origin):
 Aus welcher Oberfläche eine Session gestartet wurde: *App* (Claude Desktop), *VS Code* oder *CLI*. Sie steht im Transkript (`entrypoint`) und ist darum auch bei beendeten Sessions bekannt. Die Herkunft ist unabhängig von Ort und Status. Bei Hintergrund-Sessions kommt der Ort als Zusatz dazu („CLI · Hintergrund“). Die Oberfläche nennt die Herkunft; Anhängen, Umbenennen und Übernehmen hängen weiter vom Ort ab.
 _Avoid_: Quelle, Client
@@ -204,10 +209,74 @@ Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das wede
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
-**Agent** (Agent Inbox):
-Eine benannte Rolle, an die man in der Inbox schreibt: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
-_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+**Akteur** (Produktstudio):
+Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
+_English_: Actor
+
+**KI-Teammitglied** (Produktstudio):
+Ein **Agent**, der als **Akteur** an einer Aufgabe mitarbeitet. Alex bleibt derselbe Agent, wenn er vom Interview in einen Workshop wechselt. Seine Rolle und die erlaubten Handlungen gelten im jeweiligen Zusammenhang.
+_English_: AI team member
+
+**Agent** (Agents):
+Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unterschiedlichen Rollen auftreten. Gleichnamige Profile begründen keine gemeinsame Identität.
 _English_: Agent
+
+**Agentenauftrag** (Agents):
+Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
+_English_: Agent run
+
+**Konsultation** (Agents):
+Ein Agent holt zu einer bestimmten Frage einen zweiten Agenten hinzu und bleibt für die ursprüngliche Aufgabe verantwortlich. Der hinzugezogene Agent erhält den dafür freigegebenen Ausschnitt.
+_English_: Consultation
+
+**Rolle** (Produktstudio):
+Die Aufgabe oder Verantwortung eines **Akteurs** in einem bestimmten Zusammenhang. Mehrere Akteure können dieselbe Rolle übernehmen, ein Akteur kann je nach Ablauf mehrere Rollen haben.
+_English_: Role
+
+**Persona** (Produktstudio):
+Ein Modell einer Nutzerperspektive mit Zielen, Arbeitsbedingungen und Bedürfnissen. Dieselbe **Persona** kann in unterschiedlichen **Rollen** auftreten.
+_English_: Persona
+
+**Forschungsnotiz** (Produktstudio):
+Eine einzelne Aussage oder Beobachtung mit ihrer Herkunft. Sie kann keiner, einer oder mehreren **Personas** zugeordnet sein.
+_English_: Research note
+
+**Feature-Refinement** (Produktstudio):
+Ein Interview zur Klärung einer Idee, in dem eine bearbeitbare **Feature-Definition** entsteht. Die erste gesendete Nachricht beginnt das Interview.
+_English_: Feature refinement
+
+**Feature-Definition** (Produktstudio):
+Der bearbeitbare Entwurf aus dem **Feature-Refinement** mit Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen. Die bestätigte Fassung ist die Grundlage einer Runde **Feature Research**.
+_English_: Feature definition
+
+**Feature Research** (Produktstudio):
+Die ausdrücklich gestartete Untersuchung einer **Feature-Definition**. Mit der ersten Runde beginnt der Lebenszyklus eines neuen **Features** oder die Arbeit an einem gewählten bestehenden Feature wird fortgesetzt.
+_English_: Feature research
+
+**Research-Pool** (Produktstudio):
+Die gemeinsame Sammlung der **Forschungsnotizen**, einschließlich der noch keiner **Persona** zugeordneten Notizen.
+_English_: Research pool
+
+**Perspektivwechsel** (Produktstudio):
+Ein **Akteur** betrachtet eine Aufgabe für eine begrenzte Zeit aus der Sicht einer **Persona**. Er bleibt als Urheber seines Beitrags erkennbar.
+_English_: Perspective switch
+
+**Simulierte Persona** (Produktstudio):
+Eine **Persona**, die in einer Sitzung als eigenständig ansprechbarer **Akteur** auftritt. Ihre Beiträge sind Simulationen.
+_English_: Simulated persona
+
+**Gruppe** (Produktstudio):
+Eine Zusammenfassung von **Akteuren** nach einem gemeinsamen Merkmal. Ein Akteur kann mehreren Gruppen angehören.
+_English_: Group
+
+**Team** (Produktstudio):
+Ein Zusammenschluss von **Akteuren**, die mit verteilten **Rollen** an einem gemeinsamen Ziel arbeiten. Ein Akteur kann in verschiedenen Teams unterschiedliche Rollen übernehmen.
+_English_: Team
+
+**Agentenprofil** (Agent Inbox):
+Die im Projekt adressierbare Beschreibung eines **Agenten** in der Inbox: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
+_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+_English_: Agent profile
 
 **Chat** (Agent Inbox):
 Ein dauerhaftes Gespräch in der Inbox zwischen dem Nutzer und *Agenten*: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*. Ein Chat ist keine Session. Im Code `Thread`.
@@ -323,6 +392,10 @@ _Avoid_: Berechtigung, Zugriff, Permission
 **Das Bild steht**:
 Die Regel, ab wann das Terminal statt der Schritte gezeigt wird: nach der ersten echten Ausgabe von `claude` 150 ms lang nichts Neues, oder 50 ms nach dem Ende einer synchronisierten Ausgabe (`ESC[?2026l`), spätestens 2 s nach der ersten Ausgabe. Platzhalter wie „Attaching…“, „Session is starting“ und „Starting background service…“ zählen nicht als Ausgabe; kommt 20 s lang nichts anderes, wird gezeigt, was da ist. Im Code `src/shared/screen-settle.ts`, in der Aufzeichnung `terminal:settled`.
 _Avoid_: erstes Bild (zählt schon die Platzhalter), fertig geladen
+
+**Clickdummy-Werkbank**:
+Das Werkzeug unter `scripts/clickdummy/`, mit dem Clickdummies aus den echten Vue-Komponenten, Stores, Texten und Stilen der App entstehen, mit dem falschen Transport und den Beispieldaten von `npm run dev:web`. Ein Clickdummy ist ein Einstieg `.scratch/<bereich>/prototype/<thema>/main.ts` mit `mountClickdummy` aus dem Kit; das Panel „Prototyp“ zeigt Zustände, Randfälle, Lastdaten und das Protokoll der Schreibzugriffe. `npm run clickdummy -- <bereich>/<thema>` öffnet ihn mit Neuladen, `npm run clickdummy:build -- <bereich>/<thema>` baut ihn als eine HTML-Datei. Kein Produktfeature: `src/` importiert nie daraus. Ein Entwurf als `.vue` zieht beim Bau des Tickets nach `src/` um. Rezept `docs/howto/clickdummy.md`, Plan `.scratch/user-interface/specs/clickdummy-werkbank.md`.
+_Avoid_: Storybook, Komponentenkatalog, Prototyp-Feature
 
 **PTY-Helfer**:
 Unter Windows der eine Hilfsprozess, in dem alle Terminals der App laufen (`utilityProcess` „Minimap ConPTY“, `src/main/adapters/node-pty/win32/`). Er startet mit der App, bündelt die Ausgabe und beantwortet die DA1-Abfrage des ConPTY. Endet er unerwartet, verlieren alle Terminals ihre Verbindung, und die App verbindet sie einmal von selbst neu. Unter macOS gibt es ihn nicht. Siehe ADR 0008.

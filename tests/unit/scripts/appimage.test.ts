@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import { extractAppImage, isAppImage } from '../../../scripts/lib/appimage.mjs'
 
 describe('isAppImage', () => {
@@ -12,7 +13,8 @@ describe('isAppImage', () => {
   })
 })
 
-describe.skipIf(process.platform === 'win32')('extractAppImage', () => {
+describe('extractAppImage', () => {
+  skipAllIf(process.platform === 'win32', 'nicht unter Windows: Das Skript braucht sh und Ausführrechte')
   const fake = (body: string): string => {
     const dir = mkdtempSync(join(tmpdir(), 'minimap-fake-appimage-'))
     const file = join(dir, 'Minimap.AppImage')

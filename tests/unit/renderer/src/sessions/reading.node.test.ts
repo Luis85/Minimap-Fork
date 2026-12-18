@@ -3,6 +3,7 @@ import type { HistoryEntry } from '@src/shared/session'
 import {
   canTakeOver,
   groupHistory,
+  awayFromEnd,
   isAtEnd,
   liveLine,
   mergeRendered,
@@ -25,6 +26,14 @@ describe('isAtEnd', () => {
     expect(isAtEnd({ scrollHeight: 1000, scrollTop: 561, clientHeight: 400 })).toBe(true)
     expect(isAtEnd({ scrollHeight: 1000, scrollTop: 560, clientHeight: 400 })).toBe(false)
     expect(isAtEnd({ scrollHeight: 300, scrollTop: 0, clientHeight: 400 })).toBe(true)
+  })
+})
+
+describe('awayFromEnd: die Inbox liest weiter oben (infrastructure/27)', () => {
+  it('erst mehr als 40 Pixel vor dem Ende; genau 40 zählt noch als am Ende', () => {
+    expect(awayFromEnd({ scrollHeight: 1000, scrollTop: 559, clientHeight: 400 })).toBe(true)
+    expect(awayFromEnd({ scrollHeight: 1000, scrollTop: 560, clientHeight: 400 })).toBe(false)
+    expect(awayFromEnd({ scrollHeight: 300, scrollTop: 0, clientHeight: 400 })).toBe(false)
   })
 })
 

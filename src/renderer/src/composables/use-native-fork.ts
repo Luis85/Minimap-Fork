@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
-import { MAX_PROMPT } from '../../../shared/contract/values'
 import type { ChangeFile } from '../../../shared/sessions/native-changes'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { api } from '../app/api'
+import { forkAction, forkDisabled, forkName, forkTooLong, pendingRestores } from '../sessions/native-fork'
 import type { useNativeReviews } from '../stores/native-reviews'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
@@ -53,17 +53,17 @@ export function useNativeFork(inputs: ForkInputs, services: ForkServices) {
   const folders = ref<{ key: string; path: string }[]>([])
   const choice = ref('')
   const destination = computed(() => folders.value.find((item) => item.key === choice.value))
-  const tooLong = computed(() => text.value.length > MAX_PROMPT)
-  const disabled = computed(
-    () =>
-      busy.value ||
-      inputs.snapshot().sequence !== sequence ||
-      (branch.value ? tooLong.value || !text.value.trim() : !selected.value.length)
+  const tooLong = computed(() => forkTooLong(text.value))
+  const disabled = computed(() =>
+    forkDisabled({
+      busy: busy.value,
+      stale: inputs.snapshot().sequence !== sequence,
+      branch: branch.value,
+      text: text.value,
+      selected: selected.value.length
+    })
   )
-  const action = computed(() => {
-    if (!branch.value) return t.value.confirm
-    return selected.value.length ? t.value.both : t.value.start
-  })
+  const action = computed(() => forkAction(branch.value, selected.value.length, t.value))
 
   async function loadFolders(): Promise<void> {
     const result = await services.folders().catch(() => undefined)
@@ -103,15 +103,14 @@ export function useNativeFork(inputs: ForkInputs, services: ForkServices) {
       sequence,
       text: text.value,
       ...(destination.value ? { folder: { ...destination.value } } : {}),
-      name: (t.value.prefix + ' · ' + inputs.title()).slice(0, 1000)
+      name: forkName(t.value.prefix, inputs.title())
     })
     if ('reason' in reply) return false
     created.value = reply.value.snapshot.sessionId
     return true
   }
   async function restore(): Promise<boolean> {
-    for (const file of files.value) {
-      if (!selected.value.includes(file.version) || restored.value.includes(file.version)) continue
+    for (const file of pendingRestores(files.value, selected.value, restored.value)) {
       const result = await services.apply({ ...query, entry: file.entry, version: file.version, action: 'revert' })
       if ('reason' in result) return false
       restored.value.push(file.version)

@@ -196,7 +196,7 @@ describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
   it('schließt beim Bereichsende das Ergebnis des wartenden Fortsetzens ab', async () => {
     const app = world()
     await app.attach()
-    app.terminals.detachTerminal(sessionId, app.a)
+    app.terminals.close({ kind: 'session', sessionId }, app.a)
     const run = vi.fn(async () => ({}))
     const result = app.terminals.beginResume(sessionId, app.b, run)
     app.scopes.endScopeOf(app.b)
@@ -225,7 +225,7 @@ describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
   it('gibt einem Beenden vor einem wartenden Fortsetzen Vorrang', async () => {
     const app = world()
     await app.attach()
-    app.terminals.detachTerminal(sessionId, app.a)
+    app.terminals.close({ kind: 'session', sessionId }, app.a)
     const run = vi.fn(async () => ({}))
     const waiting = app.terminals.beginResume(sessionId, app.b, run)
     const held = deferred<typeof stopped>()

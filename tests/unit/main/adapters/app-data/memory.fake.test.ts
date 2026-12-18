@@ -15,7 +15,7 @@ afterEach(() => {
 function onDisk(): AppData {
   const folder = mkdtempSync(join(tmpdir(), 'minimap-app-data-fake-'))
   folders.push(folder)
-  return createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
+  return createAppData((file) => join(folder, file), { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() })
 }
 
 // Dieselben Fälle für den Fake und den Adapter: Der Fake verhält sich, wie die Aufrufer den Adapter sehen.

@@ -37,6 +37,8 @@ interface AutopilotParts {
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
+  /** Ein Stand ging an die Fenster; der Tray der App liest den Autopilot neu (app-rahmen/78). */
+  changed?(): void
 }
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
@@ -50,7 +52,8 @@ function autopilotOf({
   sessions,
   activity,
   scopeOf,
-  log
+  log,
+  changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
@@ -64,7 +67,10 @@ function autopilotOf({
     sessionsOf: activity.sessionsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
-    publish: (page, state) => publish(page, contract.changed, state),
+    publish: (page, state) => {
+      publish(page, contract.changed, state)
+      changed?.()
+    },
     whenClosed: (page, closed) => void scopeOf(page).own({ dispose: closed }),
     now: Date.now,
     platform: pathPlatform,

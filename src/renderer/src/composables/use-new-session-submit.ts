@@ -4,6 +4,7 @@ import type { Session } from '../../../shared/session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { startRequest, ticketLinkFor, type NewSessionInput } from '../sessions/new-session-form'
+import { startMode } from '../sessions/new-session-target'
 import { createBusy } from './use-busy'
 
 /** Was der Dialog vom Teil „Agent“ (`NewAgentOptions`) braucht, um im Chat zu starten. */
@@ -100,8 +101,9 @@ export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServic
 
   function submit(): void {
     if (securing.value || inputs.startBlocked()) return
-    if (inputs.direct()) return void startDirect()
-    if (inputs.native()) return void startAgent()
+    const mode = startMode({ native: inputs.native(), direct: inputs.direct() })
+    if (mode === 'direct') return void startDirect()
+    if (mode === 'native') return void startAgent()
     if (!inputs.terminalReady() || !inputs.settleFolder() || inputs.settleLink() === false) return
     const worktree = inputs.requestedWorktree()
     services.start({ ...startRequest(input), ...(worktree && { worktree }) }, ticketLink())

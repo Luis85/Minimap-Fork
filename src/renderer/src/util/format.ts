@@ -94,3 +94,14 @@ export function formatSpan(start: number, end: number, now = Date.now()): { star
   const to = new Date(end)
   return { start: at(from), end: sameDay(from, to) ? clock.format(to) : at(to) }
 }
+
+/**
+ * Wie voll der Kontext einer nativen Session ist, als Prozent in der Sprache der App; unter einem
+ * Prozent „<1%“ statt „0 %“. Ohne Messung `undefined`.
+ */
+export function contextPercent(usage: { used: number; limit: number } | undefined): string | undefined {
+  if (!usage) return undefined
+  const fraction = usage.used / usage.limit
+  if (fraction > 0 && fraction < 0.01) return '<1%'
+  return new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
+}

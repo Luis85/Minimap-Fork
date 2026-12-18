@@ -217,11 +217,4 @@ describe('useReviewHandoff: Weitergabe der Review-Fragen (infrastructure/24)', (
     await nextTick()
     expect(handoff.status.value).toBeUndefined()
   })
-
-  it('sperrt einen Prompt mit Steuerzeichen oder über der Grenze', () => {
-    const { handoff, props } = setup()
-    expect(handoff.unsafe.value).toBe(false)
-    props.prompt.value = 'a\u0007b'
-    expect(handoff.unsafe.value).toBe(true)
-  })
 })

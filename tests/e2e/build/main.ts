@@ -3,12 +3,14 @@
 // Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import { observableBrowserHost } from './browser-host'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
+import { exposedAppTray } from '../../fakes/app-tray'
 import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
@@ -26,6 +28,7 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
 compose(
   {
     ...parts,
+    browserHost: observableBrowserHost(parts.browserHost),
     files,
     directTerminal(settings) {
       // Dieselbe Argumentaufbereitung wie in der App, ohne Suche nach einer echten Installation.
@@ -47,6 +50,9 @@ compose(
     },
     pty: (log, appFiles) => withEarlyAttachFailures(parts.pty(log, appFiles), terminalFixture),
     autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot),
+    // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
+    // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
+    appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
     logged: (log) => {
       const services = parts.logged(log)
       const system = replaceableSystemHost(log, files)

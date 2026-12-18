@@ -5,10 +5,10 @@ import { useMessages } from '../../composables/use-i18n'
 import { useReadingHistory } from '../../composables/use-reading-history'
 import { handlesEscape } from '../../preview/escape'
 import { canTakeOver as canTakeOverSession, groupHistory, isAtEnd, liveLine } from '../../sessions/reading'
-import { useSessionOf } from '../../composables/use-session-of'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { statusClass } from '../../sessions/status'
+import { sessionOf } from '../../sessions/session-facts'
 import SessionHeader from './SessionHeader.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -36,7 +36,7 @@ const emit = defineEmits<{ back: [] }>()
 const terminals = useTerminalsStore()
 const t = useMessages()
 const mainView = useViewStore()
-const session = useSessionOf(props)
+const session = computed(() => sessionOf(props.sessions, props.sessionId))
 const scroller = ref<HTMLElement>()
 const { history, failure, rendered } = useReadingHistory(
   { id: () => props.sessionId, activity: () => session.value?.lastActivity },

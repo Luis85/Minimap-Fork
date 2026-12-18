@@ -5,7 +5,10 @@ import {
   CODE_PADDING_TOP,
   caretLeft,
   lineTop,
+  jumpDue,
   jumpScroll,
+  jumpStillDue,
+  jumpViewChange,
   placementOf,
   scrollFor
 } from '@src/renderer/src/preview/line-target'
@@ -96,5 +99,52 @@ describe('jumpScroll', () => {
     const { left } = jumpScroll({ top: 0, left: 1200 }, field, scroller)
     expect(50 + 1200).toBeGreaterThanOrEqual(left + 50)
     expect(50 + 1200).toBeLessThan(left + 600)
+  })
+})
+
+describe('Sprung zur Zeile oder Überschrift: was er umschaltet und wann er dran ist (infrastructure/27)', () => {
+  const read = { isMarkdown: true, isHtml: false, asMarkdown: true, markdownSource: false, paged: undefined }
+  const source = { ...read, asMarkdown: false, markdownSource: true }
+
+  it('eine Zeile zeigt gelesenes Markdown als Quelltext; ein Link in derselben Datei zählt dann im Verlauf', () => {
+    expect(jumpViewChange({ line: 3, endLine: 3 }, read)).toEqual({ mode: 'source', remember: false })
+    expect(jumpViewChange({ line: 3, endLine: 3, withinDocument: true }, read)).toEqual({
+      mode: 'source',
+      remember: true
+    })
+    expect(jumpViewChange({ line: 3, endLine: 3, withinDocument: true }, source)).toEqual({ remember: false })
+  })
+
+  it('ohne Zeilenbereich oder in einem großen Dokument schaltet eine Zeile nichts um', () => {
+    expect(jumpViewChange({ line: 3 }, read)).toEqual({ remember: false })
+    expect(jumpViewChange({ line: 3, endLine: 3 }, { ...read, paged: 'large' })).toEqual({ remember: false })
+  })
+
+  it('eine Zeile zeigt HTML als Code', () => {
+    const html = { isMarkdown: false, isHtml: true, asMarkdown: false, markdownSource: false, paged: undefined }
+    expect(jumpViewChange({ line: 2, endLine: 2 }, html)).toEqual({ showSource: true, remember: false })
+  })
+
+  it('eine Überschrift zeigt Markdown gelesen; mit Zeilenbereich gilt die Zeile, wie vorher nacheinander', () => {
+    expect(jumpViewChange({ line: 1, heading: 'plan' }, source)).toEqual({ mode: 'read', remember: false })
+    expect(jumpViewChange({ line: 1, heading: 'plan' }, read)).toEqual({ remember: false })
+    expect(jumpViewChange({ line: 1, endLine: 1, heading: 'plan', withinDocument: true }, source)).toEqual({
+      mode: 'source',
+      remember: true
+    })
+    expect(jumpViewChange({ line: 1, endLine: 1, heading: 'plan' }, read)).toEqual({ mode: 'source', remember: false })
+  })
+
+  it('dran ist ein Sprung zu dieser Datei mit Vorschau; nach dem Umschalten nur, solange er gilt', () => {
+    const target = { path: 'Plan.md', line: 1 }
+    expect(jumpDue(target, 'Plan.md', true)).toBe(true)
+    expect(jumpDue(target, 'Plan.md', false)).toBe(false)
+    expect(jumpDue(target, 'Anders.md', true)).toBe(false)
+    expect(jumpDue(undefined, 'Plan.md', true)).toBe(false)
+    expect(jumpStillDue(target, target, { asMarkdown: true, pending: true })).toBe(true)
+    expect(jumpStillDue(target, { ...target }, { asMarkdown: true, pending: false })).toBe(false)
+    const heading = { line: 1, heading: 'plan' }
+    expect(jumpStillDue(heading, heading, { asMarkdown: true, pending: true })).toBe(false)
+    expect(jumpStillDue(heading, heading, { asMarkdown: false, pending: true })).toBe(true)
   })
 })

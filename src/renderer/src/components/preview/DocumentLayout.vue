@@ -2,6 +2,7 @@
 import { linkOverview } from '../../composables/use-wiki-links'
 import { provide, defineAsyncComponent, computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentReviews } from '../../composables/use-document-reviews'
+import { useDocumentRail } from '../../composables/use-document-rail'
 import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import DocumentFind from './DocumentFind.vue'
@@ -36,7 +37,6 @@ const reviews = useDocumentReviews(props)
 const reviewActions = useTemplateRef('reviewActions')
 const linkIssues = shallowRef<{ count: number; show(): void }>()
 provide(linkOverview, linkIssues)
-const review = ref(false)
 const openCount = computed(() => reviews.notes.value.filter((item) => item.note.status === 'open').length)
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
@@ -47,37 +47,20 @@ const { count, next } = useChangeMarks(props, reveal)
 const indexes = computed(() => new Map(entries.value.map((entry, index) => [entry, index])))
 const current = ref(0)
 const progress = ref(0)
-const wide = ref(false)
-const long = ref(false)
-const pinned = ref<boolean>()
-const overlay = ref(false)
 const available = computed(() => entries.value.length > 0)
-const railOpen = computed(
-  () =>
-    props.html !== undefined &&
-    (review.value || available.value) &&
-    (wide.value ? (pinned.value ?? long.value) : overlay.value)
-)
-const expanded = computed(() => railOpen.value && !review.value)
-const reviewOpen = computed(() => railOpen.value && review.value)
+const { review, wide, overlay, railOpen, expanded, reviewOpen, measured, ...rail } = useDocumentRail({
+  reading: () => props.html !== undefined,
+  available: () => available.value
+})
+/** Misst vorher neu: Nach einem Größenwechsel kann die Taste vor dem nächsten ResizeObserver-Bild eintreffen. */
+function toggle(showReviews = false): void {
+  measure()
+  rail.toggle(showReviews)
+}
 const trail = computed(() => {
   const item = entries.value[current.value]
   return item ? [...item.parents.map((parent) => entries.value[parent]!), item] : []
 })
-
-function toggle(showReviews = false): void {
-  // Nach einem Größenwechsel kann die Taste vor dem nächsten ResizeObserver-Bild eintreffen.
-  measure()
-  const opening = !railOpen.value || review.value !== showReviews
-  review.value = showReviews
-  if (wide.value) pinned.value = opening
-  else overlay.value = opening
-}
-
-function closeRail() {
-  if (wide.value) pinned.value = false
-  else overlay.value = false
-}
 
 async function jumpReview(id: string) {
   overlay.value = false
@@ -100,9 +83,7 @@ function readPosition(): void {
 function measure(): void {
   const view = props.body
   if (!view || !layout.value || !view.clientHeight) return
-  wide.value = layout.value.clientWidth >= 900
-  if (wide.value) overlay.value = false
-  long.value = entries.value.length >= 3 && view.scrollHeight >= view.clientHeight * 2
+  measured(layout.value.clientWidth >= 900, entries.value.length >= 3 && view.scrollHeight >= view.clientHeight * 2)
   readPosition()
 }
 
@@ -245,7 +226,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       :reviews="reviews"
       @jump="jump"
       @jump-review="jumpReview"
-      @close="closeRail"
+      @close="rail.closeRail"
     />
   </div>
 </template>

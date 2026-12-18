@@ -49,6 +49,10 @@ export const APP_FILES = {
   browserTabs: 'browser-tabs.json',
   /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
   studio: 'studio.json',
+  personaEvidence: 'persona-evidence.json',
+  personaDrafts: 'persona-drafts.json',
+  interviews: 'studio-interviews.json',
+  researchPool: 'research-pool.json',
   /** Das Zustelljournal der Aufträge je Umgebung (design-studio/17, S5, N5). */
   studioHandoffs: 'studio-handoffs.json',
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
@@ -104,7 +108,8 @@ export interface AppData {
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
    * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt. Eine Datei mit neuerer
-   * `version` bleibt unverändert; `change` läuft dann nicht.
+   * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
+   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
    */
-  update(file: AppFile, change: (current: unknown) => unknown): void
+  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): void
 }

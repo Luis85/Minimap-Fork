@@ -9,6 +9,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { countTickets } from '../../../../shared/workflow/board'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
+import { useBoardFilter } from '../../composables/use-board-filter'
 import { useBoardKeyMove } from '../../composables/use-board-key-move'
 import { useKeys, type KeyContext } from '../../composables/use-keys'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -26,14 +27,7 @@ import BoardNotice from './BoardNotice.vue'
 import BoardSummary from './BoardSummary.vue'
 import BoardSunset from './BoardSunset.vue'
 import BoardTicketList from './BoardTicketList.vue'
-import {
-  boardColumns,
-  boardTakesShortcut,
-  filterTickets,
-  filtersActive as filtersActiveOf,
-  listRows,
-  type Attention
-} from '../../workflow/board-view'
+import { boardColumns, boardTakesShortcut, listRows } from '../../workflow/board-view'
 
 const board = useWorkflowStateStore()
 const boardSessions = useWorkflowSessionsStore()
@@ -53,32 +47,16 @@ const sunset = computed(() => !!board.feature?.sunset)
 const canAdd = computed(() => !!board.feature && !sunset.value)
 const hasTickets = computed(() => !!board.feature && all.value.length > 0)
 
-/** Die Zähler „braucht dich“ und „läuft“ filtern die Karten, wie im Raster. */
-const attention = ref<Attention>()
-watch(
-  () => board.featureId,
-  () => (attention.value = undefined)
+const { attention, toggleAttention, filtersActive, shown, resetFilters } = useBoardFilter(
+  {
+    feature: () => board.featureId,
+    tickets: () => all.value,
+    sessionState: (ticket) => boardSessions.sessionState(ticket),
+    typeName: (type) => board.typeName(type)
+  },
+  navigation
 )
-function toggleAttention(status: Attention): void {
-  attention.value = attention.value === status ? undefined : status
-}
-
-const filter = computed(() => ({
-  query: navigation.query,
-  openOnly: navigation.openOnly,
-  attention: attention.value,
-  showArchived: navigation.showArchived
-}))
-const filtersActive = computed(() => filtersActiveOf(filter.value))
-/** Archivierte nur mit „Archiv zeigen“, dann in ihrer eigenen Spalte. */
-const shown = computed(() => filterTickets(all.value, filter.value, boardSessions.sessionState, board.typeName).shown)
 const counts = computed(() => countTickets(all.value, board.tickets, board.doneInMain))
-
-function resetFilters(): void {
-  navigation.query = ''
-  attention.value = undefined
-  if (navigation.openOnly) navigation.setOpenOnly(false)
-}
 
 const columns = computed(() =>
   board.config

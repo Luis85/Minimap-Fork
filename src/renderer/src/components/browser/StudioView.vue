@@ -7,10 +7,13 @@
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { addressOf } from '../../../../shared/browser'
 import { surfaceOf } from '../../browser/tabs'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useResearchPoolStore } from '../../stores/research-pool'
+import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import NoteMarkers from './NoteMarkers.vue'
@@ -24,6 +27,7 @@ import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
 import GuestProblem from './GuestProblem.vue'
 import GuestSurface from './GuestSurface.vue'
+import StudioInterview from '../studio/StudioInterview.vue'
 import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
@@ -32,6 +36,15 @@ const store = useBrowserTabsStore()
 const comparison = useVisualReviewStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
+const ideas = useStudioIdeasStore()
+const pool = useResearchPoolStore()
+
+function showPrototypes(): void {
+  pool.visible = false
+  ideas.visible = false
+  studio.showList()
+}
+
 const notes = useStudioNotesStore()
 const handoffs = useStudioHandoffsStore()
 const reopenNotes = computed(() => notes.columnClosed && notes.placement === 'column' && !!store.active?.prototypeId)
@@ -40,9 +53,11 @@ const secondary = computed(() => !!notes.draftNote || !!handoffs.preview)
 const showColumn = computed(
   () => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId && !store.active.chat
 )
+const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
+const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
 const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
 const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
 
@@ -64,17 +79,20 @@ async function changeAddress(): Promise<void> {
 
 // Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`):
 // zuerst die Auswahl leeren, dann den Markiermodus verlassen (design-studio/13).
-useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
+useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking.escape() })
 </script>
 
 <template>
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
-    <BrowserTabBar @new-tab="newTab" />
-    <StudioDraftActions />
-    <CompareBar />
-    <StudioComparison v-if="comparison.pair && comparison.here" />
-    <template v-else-if="store.active">
+    <StudioInterview v-if="interviews.visible" />
+    <template v-else>
+      <BrowserTabBar @new-tab="newTab" />
+      <StudioDraftActions />
+      <CompareBar />
+    </template>
+    <StudioComparison v-if="!interviews.visible && comparison.pair && comparison.here" />
+    <template v-else-if="visibleTab">
       <BrowserNavBar ref="nav">
         <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
           {{ t.studio.notes.heading(notes.count) }}
@@ -85,9 +103,9 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
         <div class="stage">
           <GuestSurface
             v-if="surface === 'guest'"
-            :tab-id="store.active.id"
+            :tab-id="visibleTab.id"
             :hidden="props.hidden"
-            :viewport="store.active.viewport"
+            :viewport="visibleTab.viewport"
             ><template #markers="{ page }"><NoteMarkers :page="page" /></template
           ></GuestSurface>
           <GuestProblem
@@ -95,7 +113,7 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
             :surface="surface"
             :address="address"
             @reload="store.reload()"
-            @close="store.closeTab(store.active.id)"
+            @close="store.closeTab(visibleTab.id)"
             @change-address="changeAddress"
           />
         </div>
@@ -103,11 +121,22 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
         <StudioNotesColumn v-if="showColumn" class="notes" />
       </div>
     </template>
-    <div v-else class="stage-state">
+    <div v-else-if="!interviews.visible" class="stage-state">
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
         <div class="row-buttons">
-          <button type="button" class="button primary open-prototype" @click="studio.showList()">
+          <button
+            type="button"
+            class="button primary"
+            data-idea-open
+            @click="
+              showPrototypes();
+              ideas.show()
+            "
+          >
+            {{ t.studio.ideas.heading }}
+          </button>
+          <button type="button" class="button open-prototype" @click="showPrototypes()">
             {{ t.browser.empty.open }}
           </button>
           <button type="button" class="button create-prototype" @click="studio.createWithSession()">

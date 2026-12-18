@@ -150,7 +150,8 @@ describe('visiblePaths', () => {
 })
 
 describe('Leistung', () => {
-  it.skipIf(!!import.meta.env['CI'])('toFlow für 1.000 Knoten und 1.500 Kanten unter 50 ms', () => {
+  it('toFlow für 1.000 Knoten und 1.500 Kanten unter 50 ms', ({ skip }) => {
+    skip(!!import.meta.env['CI'], 'nicht in der CI: Zeitgrenzen schwanken auf geteilten Runnern')
     const nodes = Array.from({ length: 1000 }, (_, i) => node(`n${i}`, (i % 40) * 200, Math.floor(i / 40) * 120))
     const edges = Array.from({ length: 1500 }, (_, i) => ({
       id: `e${i}`,

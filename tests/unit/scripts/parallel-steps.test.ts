@@ -1,7 +1,14 @@
 // Schritte nebeneinander (infrastructure/24): Typprüfung und check:fast starten ihre Teile zugleich, melden jeden Teil, wenn er
 // fertig ist, und scheitern, wenn einer scheitert.
 import { describe, expect, it } from 'vitest'
-import { checkFastSteps, runSteps, typecheckSteps } from '../../../scripts/lib/parallel-steps.mjs'
+import {
+  checkFastSteps,
+  checkPhases,
+  runLane,
+  runPhases,
+  runSteps,
+  typecheckSteps
+} from '../../../scripts/lib/parallel-steps.mjs'
 
 type Result = { code: number | null; out: string }
 const later = (ms: number, result: Result) => new Promise<Result>((done) => setTimeout(() => done(result), ms))
@@ -71,7 +78,7 @@ describe('typecheckSteps', () => {
 })
 
 describe('checkFastSteps', () => {
-  it('nimmt Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node und ssr', () => {
+  it('nimmt Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und clickdummy', () => {
     const steps = checkFastSteps('node', '/r', ['--changed', 'main'])
     expect(steps.map(({ name }) => name)).toEqual([
       ...typecheckSteps('node', '/r').map(({ name }) => name),
@@ -92,7 +99,58 @@ describe('checkFastSteps', () => {
       '--project',
       'renderer-node',
       '--project',
-      'ssr'
+      'ssr',
+      '--project',
+      'clickdummy'
     ])
+  })
+})
+
+describe('checkPhases', () => {
+  it('prüft erst Abhängigkeiten und Format, dann Tests neben Typen, Lint, Build und Budget, zuletzt fallow', () => {
+    const phases = checkPhases('node', '/npm-cli.js')
+    expect(phases.map((lanes) => lanes.map((lane) => lane.map(({ name }) => name)))).toEqual([
+      [['npm ls --depth=0', 'npm run format:check']],
+      [['npm test'], ['npm run typecheck', 'npm run lint', 'npm run build', 'npm run budget']],
+      [['npm run quality']]
+    ])
+    expect(phases.flat(2).every(({ file, args }) => file === 'node' && args[0] === '/npm-cli.js')).toBe(true)
+  })
+})
+
+describe('runLane und runPhases', () => {
+  const step = (name: string) => ({ name, file: 'node', args: [] })
+  const codes: Record<string, number> = { rot: 1 }
+  const run = (ran: string[]) => async (s: { name: string }) => {
+    ran.push(s.name)
+    return { code: codes[s.name] ?? 0, out: `${s.name}\n` }
+  }
+
+  it('hält eine Bahn beim ersten roten Schritt an und gibt dessen Code und alle Ausgaben bis dahin zurück', async () => {
+    const ran: string[] = []
+    const result = await runLane([step('a'), step('rot'), step('b')], run(ran), () => 0)
+    expect(ran).toEqual(['a', 'rot'])
+    expect(result.code).toBe(1)
+    expect(result.out).toMatch(/^─ a \(0,0 s\)\na\n─ rot \(0,0 s\)\nrot\n$/)
+  })
+
+  it('startet nach einer roten Phase keine weitere und nennt die rote Bahn', async () => {
+    const ran: string[] = []
+    const outcome = await runPhases([[[step('a')], [step('rot'), step('b')]], [[step('c')]]], run(ran), {
+      log: () => {},
+      now: () => 0
+    })
+    expect(outcome).toEqual({ ok: false, failed: ['rot → b'] })
+    expect(ran).not.toContain('c')
+  })
+
+  it('läuft alle Phasen durch, wenn alles grün ist', async () => {
+    const ran: string[] = []
+    const outcome = await runPhases([[[step('a')], [step('b')]], [[step('c')]]], run(ran), {
+      log: () => {},
+      now: () => 0
+    })
+    expect(outcome).toEqual({ ok: true, failed: [] })
+    expect(ran.sort()).toEqual(['a', 'b', 'c'])
   })
 })

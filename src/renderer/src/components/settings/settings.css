@@ -48,6 +48,11 @@
   gap: 6px;
 }
 
+/* Ein Hinweis zur Auswahl darüber (aria-describedby), dicht an ihr. */
+.settings-page .field-hint {
+  margin-top: -6px;
+}
+
 .settings-page .settings-fields > label.check {
   justify-content: flex-start;
 }

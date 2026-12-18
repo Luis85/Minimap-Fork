@@ -24,6 +24,7 @@ import {
 } from '../browser/tabs'
 import { sameViewport, type GuestFrame } from '../browser/viewport'
 import { createDraftPersistence } from '../composables/use-studio-draft'
+import { useInterviewsStore } from './interviews'
 import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
 
@@ -156,6 +157,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
    */
   async function openTab(source: TabSource, options: OpenOptions = {}): Promise<Opened | undefined> {
     await restore()
+    useInterviewsStore().visible = false
     await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     const existing = tabs.value.find((tab) => {
       if (options.resume) return showsOrigin(tab, options.resume)

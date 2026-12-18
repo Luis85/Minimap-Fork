@@ -1,8 +1,15 @@
 import { computed, ref } from 'vue'
 import type { ChatDraft, ChatWriteResult, SendChatMessage } from '../../../shared/agent-inbox/chat-writes'
 import type { AgentProfile, InboxMessage } from '../../../shared/agent-inbox/model'
-import { activeRecipients, initialRecipients, insertMention } from '../agent-inbox/composer'
-import { INBOX_OWNER, type InboxThread } from '../agent-inbox/threads'
+import {
+  activeRecipients,
+  emptyDraft,
+  insertMention,
+  receiversOf,
+  recipientOptions,
+  replyPatch
+} from '../agent-inbox/composer'
+import type { InboxThread } from '../agent-inbox/threads'
 import { createBusy } from './use-busy'
 
 /** Die Entwürfe je Chat (Store `inbox-drafts`) und das Senden; die Komponente reicht sie herein. */
@@ -28,23 +35,9 @@ export function useInboxComposer(
   const { busy, run } = createBusy()
   const failed = ref(false)
   const all = computed(() => activeRecipients(thread(), profiles()))
-  const options = computed(() => [
-    ...all.value,
-    ...thread().participants.filter((id) => id.startsWith('human:') && id !== INBOX_OWNER)
-  ])
-  const draft = computed<ChatDraft>(
-    () =>
-      services.get(thread().id) ?? {
-        body: '',
-        to: initialRecipients(thread(), all.value),
-        kind: 'message',
-        expectsResponse: false,
-        references: []
-      }
-  )
-  const receivers = computed(() =>
-    draft.value.round ? all.value : draft.value.to.filter((id) => options.value.includes(id))
-  )
+  const options = computed(() => recipientOptions(thread(), all.value))
+  const draft = computed<ChatDraft>(() => services.get(thread().id) ?? emptyDraft(thread(), all.value))
+  const receivers = computed(() => receiversOf(draft.value, all.value, options.value))
   const canSend = computed(() => !busy.value && !!draft.value.body.trim() && receivers.value.length > 0)
 
   function patch(change: Partial<ChatDraft>): void {
@@ -64,16 +57,7 @@ export function useInboxComposer(
 
   /** Antwortet auf `message` oder leitet sie weiter (ohne Empfänger, ihr Text unter dem Entwurf). */
   function reply(message: InboxMessage, forward = false): void {
-    const target = options.value.includes(message.from) ? [message.from] : []
-    patch({
-      replyTo: message.id,
-      expectsResponse: false,
-      continuation: 'none',
-      kind: 'message',
-      to: forward ? [] : target,
-      round: false,
-      body: forward ? [draft.value.body, message.body].filter(Boolean).join('\n\n') : draft.value.body
-    })
+    patch(replyPatch(draft.value, message, options.value, forward))
   }
 
   function startRound(): void {
