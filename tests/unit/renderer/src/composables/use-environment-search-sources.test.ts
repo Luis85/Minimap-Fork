@@ -75,7 +75,7 @@ describe('useEnvironmentSearchSources: Chats (suche/03, suche/08)', () => {
 })
 
 describe('useEnvironmentSearchSources: Worktrees (suche/03, M15 Ticket 74)', () => {
-  it('ein Treffer öffnet die Ansicht und die aufgeklappte Gruppe unter Arbeitsstände', async () => {
+  it('ein Treffer öffnet die Ansicht und die aufgeklappte Gruppe unter Arbeitsstände mit Fokus auf seiner Zeile (S-05)', async () => {
     setActivePinia(createPinia())
     const api = fakeApi()
     api.app.environment.mockResolvedValue({ path: '/projekte/demo', name: 'demo' } as Environment)
@@ -94,5 +94,7 @@ describe('useEnvironmentSearchSources: Worktrees (suche/03, M15 Ticket 74)', () 
     expect(useSidebarStore().areaOf('/projekte/demo')).toBe('workContexts')
     expect(useWorktreeGroupStore().open).toBe(true)
     expect(useViewStore().worktree).toEqual({ path: '/projekte/demo.worktrees/karte' })
+    // Die Gruppe nimmt den Wunsch an, die Zeile dieses Worktrees zu fokussieren (`WorktreeGroup.vue`).
+    expect(useWorktreeGroupStore().focusRequest).toEqual({ path: '/projekte/demo.worktrees/karte' })
   })
 })
