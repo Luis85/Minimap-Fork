@@ -51,6 +51,8 @@ export interface GuestPolicy {
    * steht. Ein Grund heißt: Der Gast lädt nicht (Interaktionsgast, Auftrag 03).
    */
   checkGuest?(contents: WebContents): Promise<Refused<BrowserReason> | undefined>
+  /** Der letzte Tab der Partition ist zu und sie ist geleert: Die Policy darf sie wieder vergeben. */
+  released?(partition: string): Promise<void>
 }
 
 /** Die Partition je Fenster und Quelle, flüchtig. */

@@ -38,6 +38,7 @@ function fakeSession(port = 47_000) {
       isProtocolHandled: (scheme: string) => handled.has(scheme)
     },
     setProxy: vi.fn(async (_config: object) => undefined),
+    clearCache: vi.fn(async () => undefined),
     isPersistent: vi.fn(() => false),
     getPreloadScripts: vi.fn((): unknown[] => []),
     resolveProxy: vi.fn(async (_url: string) => `PROXY 127.0.0.1:${port}`)
@@ -94,16 +95,44 @@ async function opened() {
 }
 
 describe('Partition und Adresse der Interaktionsseite (Q31)', () => {
-  it('gibt jeder Instanz ihre Partition und lädt nur eine HTML-Datei des Pakets mit Instanz', () => {
+  it('gibt jeder offenen Instanz eine eigene Partition und lädt nur eine HTML-Datei des Pakets mit Instanz', () => {
     const { policy } = setup()
-    expect(policy.partitionOf(owner, page)).toBe('interaction:int-1')
-    expect(policy.partitionOf(owner, { ...page, isolation: 'int-2' })).toBe('interaction:int-2')
+    expect(policy.partitionOf(owner, page)).toBe('interaction:p1')
+    expect(policy.partitionOf(owner, page)).toBe('interaction:p1')
+    expect(policy.partitionOf(owner, { ...page, isolation: 'int-2' })).toBe('interaction:p2')
     expect(policy.urlOf(owner, page)).toBe(ENTRY_URL)
     expect(policy.urlOf(owner, { ...page, isolation: undefined })).toEqual({ reason: 'invalid-address' })
     expect(policy.urlOf(owner, { kind: 'url', origin: 'http://127.0.0.1:1', route: '/', isolation: 'x' })).toEqual({
       reason: 'invalid-address'
     })
     expect(policy.network).toBeUndefined()
+  })
+})
+
+describe('Partitionen wiederverwendet, nie gleichzeitig', () => {
+  it('eine freigegebene Partition bekommt die nächste Instanz erst geleert, mit ihrer eigenen Wurzel', async () => {
+    const { policy, session, files, handlers } = setup()
+    expect(policy.partitionOf(owner, page)).toBe('interaction:p1')
+    await policy.prepareSession(session as never, page)
+    await policy.released?.('interaction:p1')
+    expect(session.clearCache).toHaveBeenCalledOnce()
+    const next = { ...page, root: 'C:/pakete/p2', isolation: 'int-2' }
+    expect(policy.partitionOf(owner, next)).toBe('interaction:p1')
+    // Der Host bereitet die Partition nicht noch einmal vor: Das Schema liefert jetzt aus der neuen Wurzel.
+    const contents = fakeContents(session)
+    policy.prepareGuest(contents as never, next, vi.fn())
+    expect(await policy.checkGuest?.(contents as never)).toBeUndefined()
+    await (handlers['minimap-interaction'] as (request: { url: string }) => Promise<Response>)({ url: ENTRY_URL })
+    expect(files.kind).toHaveBeenLastCalledWith('C:/pakete/p2', 'index.html', { follow: false })
+  })
+
+  it('eine alte Instanz nach der Freigabe bekommt keine Partition ihrer Nachfolgerin', async () => {
+    const { policy, session } = setup()
+    policy.partitionOf(owner, page)
+    await policy.prepareSession(session as never, page)
+    await policy.released?.('interaction:p1')
+    policy.partitionOf(owner, { ...page, isolation: 'int-2' })
+    expect(policy.partitionOf(owner, page)).toBe('interaction:p2')
   })
 })
 

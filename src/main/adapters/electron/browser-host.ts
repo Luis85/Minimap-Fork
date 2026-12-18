@@ -86,14 +86,20 @@ export function electronBrowserHost({
   async function ended(tabId: TabId, tab: Tab): Promise<void> {
     if (tabs.get(tabId) !== tab) return
     tabs.delete(tabId)
-    await partitions.release(tab.partition)
+    await free(tab.partition)
     emit({ kind: 'closed', tabId })
   }
 
   /** Abbau in fester Reihenfolge, dann die Partition freigeben (der letzte Tab leert sie). */
   async function retire(tab: Tab): Promise<void> {
     await tab.guest.close()
-    await partitions.release(tab.partition)
+    await free(tab.partition)
+  }
+
+  /** Gibt die Partition frei; ist sie leer, erfährt es die Policy. */
+  async function free(partition: string): Promise<void> {
+    await partitions.release(partition)
+    if (![...tabs.values()].some((tab) => tab.partition === partition)) await policy.released?.(partition)
   }
 
   async function load(tabId: TabId, tab: Tab, url: string): Promise<DocumentRef | Refused<BrowserReason>> {

@@ -1,7 +1,10 @@
 /**
  * Die Gast-Policy der Interaktionsseiten (Auftrag 03, Q1, Q31, sicherheit.md):
  * ein eigener `BrowserHost` mit dieser Policy statt der Quellpolicy des
- * Studios. Je Instanz eine flüchtige Partition (`interaction:<Instanz>`), an
+ * Studios. Je offener Instanz eine eigene flüchtige Partition aus einem Vorrat
+ * (`interaction:p<n>`): Electron gibt eine Session nie frei, darum wird eine
+ * Partition wiederverwendet, aber nie von zwei Instanzen zugleich und erst,
+ * nachdem der Host sie geleert hat und hier ihr Cache geleert ist. An
  * ihrer Session dieselben Ablehnungen wie im Studio (`denyEverything`), jede
  * Anfrage gegen das eigene Paket geprüft, Dateien des Pakets über das eigene
  * Schema (`minimap-interaction://package/…`) mit der Rahmen-CSP und alles
@@ -93,20 +96,38 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
   const guarded = new Set<number>()
   /** Instanz und Paketwurzel je Gast, gesetzt in `prepareGuest`. */
   const instances = new WeakMap<WebContents, { instance: string; root: string }>()
-  /**
-   * Die nachgelesene Session je Instanz mit der Wurzel, die ihr Schema liefert. Das
-   * Schema bleibt an der Session: Eine Instanz gehört zu genau einer Paketwurzel.
-   */
-  const sessions = new Map<string, { session: Session; root: string }>()
+  /** Der Vorrat: alle je angelegten Partitionen, die belegten mit ihrer Instanz und deren Paketwurzel. */
+  const pool: string[] = []
+  const taken = new Map<string, { instance: string; root: string }>()
+  const assigned = new Map<string, string>()
+  /** Die nachgelesene Session je Partition; der Host bereitet jede nur einmal vor. */
+  const sessions = new Map<string, Session>()
 
-  async function prepare(session: Session, root: string): Promise<boolean> {
+  /** Die Partition der Instanz: die schon belegte oder eine freie aus dem Vorrat. */
+  function partitionFor(instance: string, root: string): string {
+    const known = assigned.get(instance)
+    if (known) return known
+    const free = pool.find((partition) => !taken.has(partition)) ?? interactionPartitionOf(`p${pool.length + 1}`)
+    if (!pool.includes(free)) pool.push(free)
+    taken.set(free, { instance, root })
+    assigned.set(instance, free)
+    return free
+  }
+
+  /** Die Paketwurzel, die das Schema dieser Partition gerade liefert; frei: keine. */
+  const rootOf = (partition: string): string | undefined => taken.get(partition)?.root
+
+  async function prepare(session: Session, partition: string): Promise<boolean> {
     denyEverything(session)
     // Ohne Filter: alle Schemata, auch ohne `webContentsId` (Service Worker), die abgewiesen bleiben.
     session.webRequest.onBeforeRequest(({ url, webContentsId }, decide) => {
       const allowed = webContentsId !== undefined && guarded.has(webContentsId) && allowsPackageRequest(url)
       decide({ cancel: !allowed })
     })
-    session.protocol.handle(INTERACTION_SCHEME, (request) => packageResponse(files, root, request.url))
+    session.protocol.handle(INTERACTION_SCHEME, (request) => {
+      const root = rootOf(partition)
+      return root === undefined ? new Response(null, { status: 404 }) : packageResponse(files, root, request.url)
+    })
     const port = await proxy.port()
     if (port === undefined) return false
     await session.setProxy({
@@ -134,7 +155,10 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
   }
 
   return {
-    partitionOf: (_owner, address) => interactionPartitionOf(interactionInstanceOf(address) ?? ''),
+    partitionOf(_owner, address) {
+      const instance = interactionInstanceOf(address)
+      return instance && address.kind === 'file' ? partitionFor(instance, address.root) : interactionPartitionOf('')
+    },
     urlOf(_owner, address) {
       if (!interactionInstanceOf(address) || address.kind !== 'file') return { reason: 'invalid-address' }
       return packageUrlOf(address.entry)
@@ -142,13 +166,24 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
     async prepareSession(session, address) {
       const instance = interactionInstanceOf(address)
       if (!instance || address.kind !== 'file') return { reason: 'invalid-address' }
+      const partition = partitionFor(instance, address.root)
       try {
-        if (!(await prepare(session, address.root))) return unavailable
+        if (!(await prepare(session, partition))) return unavailable
       } catch {
         return unavailable
       }
-      sessions.set(instance, { session, root: address.root })
+      sessions.set(partition, session)
       return undefined
+    },
+    async released(partition) {
+      const owner = taken.get(partition)
+      if (!owner) return
+      await sessions
+        .get(partition)
+        ?.clearCache()
+        .catch(() => undefined)
+      taken.delete(partition)
+      assigned.delete(owner.instance)
     },
     prepareGuest(contents, address, blocked) {
       const instance = interactionInstanceOf(address)
@@ -162,10 +197,11 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
     },
     async checkGuest(contents) {
       const guest = instances.get(contents)
-      const prepared = guest && sessions.get(guest.instance)
-      if (!guest || !prepared || !guarded.has(contents.id)) return unavailable
+      const partition = guest && assigned.get(guest.instance)
+      const prepared = partition && sessions.get(partition)
+      if (!guest || !partition || !prepared || !guarded.has(contents.id)) return unavailable
       // Eine andere Wurzel unter derselben Instanz bekäme die Dateien der ersten: nicht laden.
-      if (contents.session !== prepared.session || guest.root !== prepared.root) return unavailable
+      if (contents.session !== prepared || guest.root !== rootOf(partition)) return unavailable
       return contents.getWebRTCIPHandlingPolicy() === WEBRTC_POLICY ? undefined : unavailable
     },
     async debuggerAttached(contents) {
