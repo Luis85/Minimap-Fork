@@ -211,4 +211,26 @@ describe('Bewusst redigierter Text (D37)', () => {
       cause: 'revoked'
     })
   })
+
+  it('gilt freigegeben auch bei unklarer Herkunft oder gelöschter Quelle', () => {
+    const unclear = { ...released, origin: undefined }
+    expect(derivationStatus(unclear, facts(privateNow))).toEqual({ state: 'released', stale: false })
+    const gone: DerivationFacts = { ...facts(open), source: () => undefined }
+    expect(derivationStatus(released, gone)).toEqual({ state: 'released', stale: false })
+    expect(useDerivation(unclear, facts(open), { recipient: agent, purpose: 'read' })).toMatchObject({ kind: 'usable' })
+  })
+})
+
+describe('Zweck Export (D17)', () => {
+  it('sperrt die Weitergabe in den Export für einen lesbaren, nicht exportierbaren Abschnitt', () => {
+    const mine = doc({
+      origin: { sources: [basis(['decisions'])], creator: { kind: 'minimap' }, recipient: user, purpose: 'read', at: 4 }
+    })
+    const own = facts(open, basis(['decisions']).digest)
+    expect(useDerivation(mine, own, { recipient: user, purpose: 'export' })).toEqual({
+      kind: 'locked',
+      cause: 'not-exported'
+    })
+    expect(useDerivation(mine, own, { recipient: agent, purpose: 'read' })).toMatchObject({ kind: 'usable' })
+  })
 })

@@ -219,18 +219,18 @@ const staleOf = (origin: DerivationOrigin, facts: DerivationFacts): boolean =>
   })
 
 /**
- * Der Zustand aus Sicht der Herkunft: unklar ohne lesbare Herkunft oder bei ungeklärtem Empfänger;
- * gesperrt, wenn eine Quelle fehlt oder der damalige Empfänger einen Abschnitt heute nicht mehr für
- * den damaligen Zweck bekäme; freigegeben mit eigener, noch gültiger Freigabe; sonst aktuell oder
- * veraltet.
+ * Der Zustand aus Sicht der Herkunft. Eine noch gültige ausdrückliche Freigabe geht vor: Der Nutzer
+ * hat genau diesen Text geprüft, auch bei unklarer Herkunft oder gelöschter Quelle. Sonst unklar ohne
+ * lesbare Herkunft oder bei ungeklärtem Empfänger; gesperrt, wenn eine Quelle fehlt oder der damalige
+ * Empfänger einen Abschnitt heute nicht mehr für den damaligen Zweck bekäme; sonst aktuell oder veraltet.
  */
 export function derivationStatus(doc: Derivation, facts: DerivationFacts): DerivationStatus {
   const origin = doc.origin
+  const stale = !!origin && staleOf(origin, facts)
+  if (releasedText(doc)) return { state: 'released', stale }
   if (!origin || origin.recipient.kind === 'unclear') return { state: 'unclear', stale: false }
   const missing = origin.sources.some((source) => !facts.source(source))
   if (missing) return { state: 'locked', stale: false, cause: 'source-missing' }
-  const stale = staleOf(origin, facts)
-  if (releasedText(doc)) return { state: 'released', stale }
   const cause = lockOf(origin, facts, { recipient: origin.recipient, purpose: origin.purpose, at: facts.at })
   if (cause) return { state: 'locked', stale, cause }
   return { state: stale ? 'stale' : 'current', stale }

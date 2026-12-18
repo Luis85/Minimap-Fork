@@ -8,6 +8,7 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
+import { selected, sourceDigest } from '@src/shared/work-contexts/sources'
 import { legacyStore } from './legacy-store'
 
 type Known = Exclude<CheckoutFacts, { kind: 'unreadable' }>
@@ -33,8 +34,8 @@ async function projectOf(store: WorkContextStore) {
   if (reply.kind !== 'bound') throw new Error('nicht gebunden')
   return reply.projectId
 }
-/** Ein Stand mit lesbaren Anforderungen und Tests, privaten Notizen und einer Freigabe für den Agenten. */
-async function created(store: WorkContextStore, projectId: string) {
+/** Ein Stand mit lesbaren Anforderungen und Tests, privaten Notizen und, als Schreibziel, einer Freigabe für den Agenten. */
+async function created(store: WorkContextStore, projectId: string, target = true) {
   const entries = [
     { id: uuid(), section: 'requirements', text: 'Export sicher machen' },
     { id: uuid(), section: 'tests', text: 'Rechteentzug geprüft' },
@@ -44,7 +45,7 @@ async function created(store: WorkContextStore, projectId: string) {
   const context = valueOf(await store.create(projectId, draft))
   valueOf(await store.setSectionRight(projectId, context.id, rightOf('requirements', 'read', true)))
   valueOf(await store.setSectionRight(projectId, context.id, rightOf('tests', 'read', false)))
-  valueOf(await store.grant(projectId, context.id, { scope: 'session', use: 'target', recipient: agent }))
+  if (target) valueOf(await store.grant(projectId, context.id, { scope: 'session', use: 'target', recipient: agent }))
   return context
 }
 const rightOf = (section: string, role: 'private' | 'read', exported: boolean) => ({
@@ -170,7 +171,8 @@ describe('Ableitungen im Bestand (Ticket 64)', () => {
     expect(await store.releaseDerivation(a, id, redacted.id, summary.digest)).toEqual({ reason: 'stale' })
     expect(await store.releaseDerivation(a, id, summary.id, summary.digest)).toEqual({ reason: 'invalid' })
     const released = valueOf(await store.releaseDerivation(a, id, redacted.id, redacted.digest))
-    expect(released.status.state).toBe('released')
+    // Ein Rechtewechsel allein lässt nichts veralten.
+    expect(released.status).toEqual({ state: 'released', stale: false })
     expect(valueOf(await store.access(a, id))).toEqual(before)
     expect(valueOf(await store.useDerivation(a, id, redacted.id, 'read', scope(agent)))).toMatchObject({
       kind: 'usable',
@@ -216,5 +218,55 @@ describe('Ableitungen im Bestand (Ticket 64)', () => {
     const check = new DatabaseSync(path, { readOnly: true })
     expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_STEPS.length })
     check.close()
+  })
+
+  it('lässt Agenten nur mit Sessionfreigabe als Schreibziel und nicht in pausierten Ständen sichern', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await created(store, a)
+    const material = valueOf(await store.derivationMaterial(a, id, 'read', scope(agent)))
+    const input = { kind: 'summary' as const, text: 'Kurz', purpose: 'read' as const, basis: material.basis }
+    const reader = { ...agent, session: 's2' }
+    valueOf(await store.grant(a, id, { scope: 'durable', use: 'source', recipient: reader }))
+    expect(await store.recordDerivation(a, id, input, scope(reader))).toEqual({
+      reason: 'denied',
+      cause: 'durable-read-only'
+    })
+    valueOf(await store.setState(a, id, 'pause'))
+    expect(await store.recordDerivation(a, id, input, scope(agent))).toEqual({ reason: 'denied', cause: 'paused' })
+    valueOf(await store.setState(a, id, 'resume'))
+    const summary = valueOf(await store.recordDerivation(a, id, input, scope(agent)))
+    valueOf(await store.setState(a, id, 'complete'))
+    expect(await store.redact(a, id, summary.id, 'Geprüft')).toEqual({ reason: 'denied', cause: 'closed' })
+    expect(await store.discardDerivation(a, id, summary.id)).toEqual({ reason: 'denied', cause: 'closed' })
+    await store.close()
+  })
+
+  it('nimmt verwendete Wissensquellen der Session in die Herkunft auf und sperrt nach deren Widerruf', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const target = await created(store, a)
+    const source = await created(store, a, false)
+    valueOf(await store.linkSource(a, 's1', source.id))
+    const preview = valueOf(await store.sourcePreview(a, 's1', source.id))
+    const keys = ['requirements']
+    const digest = sourceDigest(preview.revision, selected(preview.sections, keys))
+    valueOf(await store.prepareSource(a, source.id, agent, { revision: preview.revision, sections: keys, digest }))
+    valueOf(await store.reserveSources(a, agent, 'c1'))
+    valueOf(await store.settleSources(a, 's1', 'c1', 'sent'))
+    const material = valueOf(await store.derivationMaterial(a, target.id, 'read', scope(agent)))
+    const input = { kind: 'summary' as const, text: 'Kurz', purpose: 'read' as const, basis: material.basis }
+    const summary = valueOf(await store.recordDerivation(a, target.id, input, scope(agent)))
+    expect(summary.origin?.sources.map((item) => [item.contextId, item.sections])).toEqual([
+      [target.id, ['requirements', 'tests']],
+      [source.id, ['requirements']]
+    ])
+    expect(summary.status.state).toBe('current')
+    valueOf(await store.revokeSource(a, 's1', source.id))
+    expect(valueOf(await store.useDerivation(a, target.id, summary.id, 'read', scope(agent)))).toEqual({
+      kind: 'locked',
+      cause: 'revoked'
+    })
+    await store.close()
   })
 })

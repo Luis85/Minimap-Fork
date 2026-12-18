@@ -4,7 +4,7 @@
  * gelten. Private Abschnitte gehen in keine Ableitung ein (`sectionsAt`, wie bei Wissensquellen);
  * die übrigen filtert `derivationInputs` je Empfänger und Zweck. Zustand und Sperre entstehen bei jedem
  * Lesen aus den heutigen Rechten, nie aus einer gespeicherten Markierung. Eine unlesbare Herkunft
- * bleibt gespeichert und gilt als unklar.
+ * bleibt gespeichert und gilt als unklar. Tatsachen und Schreibrecht: `work-context-derivation-facts.ts`.
  */
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -29,6 +29,7 @@ import { transaction } from './work-context-schema'
 import { nextGeneration, refuse, rowOf } from './work-context-rows'
 import { accessOf, exists, guardContext } from './work-context-access'
 import { contextOf, sectionsAt } from './work-context-sources'
+import { factsOf, usedSources, writeDenied } from './work-context-derivation-facts'
 
 type Op<K> = Extract<DerivationRequest, { op: K }>
 
@@ -81,23 +82,6 @@ const derivationsOf = (db: DatabaseSync, id: string) =>
     .flatMap((item) => derivationOf(item) ?? [])
 const oneOf = (db: DatabaseSync, id: string, derivationId: string) =>
   derivationOf(db.prepare(`${SELECT} WHERE contextId=? AND derivationId=?`).get(id, derivationId))
-
-/** Die heutigen Tatsachen: Fassung, Prüfsumme derselben Abschnitte und Rechte je Quelle. */
-function factsOf(db: DatabaseSync, projectId: string, id: string, at: number): DerivationFacts {
-  const home = accessOf(db, { op: 'access', projectId, id })
-  return {
-    at,
-    home: 'reason' in home ? { sections: [], grants: [] } : home,
-    source: (source) => {
-      const context = contextOf(db, source.contextId)
-      if (!context) return undefined
-      const sections = sectionsAt(db, context.projectId, source.contextId, context.revision)
-      const access = accessOf(db, { op: 'access', projectId: context.projectId, id: source.contextId })
-      if (!sections || 'reason' in access) return undefined
-      return { revision: context.revision, digest: sectionsDigest(selected(sections, source.sections)), access }
-    }
-  }
-}
 
 const viewOf = (doc: Derivation, facts: DerivationFacts): DerivationView => ({
   ...doc,
@@ -165,7 +149,7 @@ export function recordDerivation(db: DatabaseSync, request: Op<'record-derivatio
   const { projectId, id, kind, basis, purpose, replace, as } = request
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
-    const denied = guardContext(db, id, as, purpose)
+    const denied = guardContext(db, id, as, purpose) ?? writeDenied(db, id, as)
     if (denied) return denied
     const creator = creatorOf(kind, as)
     if (!creator || basis.contextId !== id) return refuse('invalid')
@@ -176,7 +160,15 @@ export function recordDerivation(db: DatabaseSync, request: Op<'record-derivatio
       return refuse('stale')
     nextGeneration(db)
     if (replace !== undefined) db.prepare('DELETE FROM derivations WHERE derivationId=?').run(replace)
-    const origin: DerivationOrigin = { sources: [basis], creator, recipient: as.recipient, purpose, at: as.at }
+    // Ein Agent kann aus den Wissensquellen seiner Session geschöpft haben: Sie gehören zur Herkunft.
+    const used = creator.kind === 'agent' ? usedSources(db, projectId, creator.session, id) : []
+    const origin: DerivationOrigin = {
+      sources: [basis, ...used],
+      creator,
+      recipient: as.recipient,
+      purpose,
+      at: as.at
+    }
     const derivationId = randomUUID()
     db.prepare(insert).run(derivationId, id, kind, request.text, JSON.stringify(origin), null, null, as.at)
     const stored = oneOf(db, id, derivationId)
@@ -189,6 +181,8 @@ export function redact(db: DatabaseSync, { projectId, id, derivationId, text: va
   return transaction(db, () => {
     const parent = exists(db, projectId, id) && oneOf(db, id, derivationId)
     if (!parent) return refuse('not-found')
+    const denied = writeDenied(db, id)
+    if (denied) return denied
     nextGeneration(db)
     const redactedId = randomUUID()
     const origin = parent.origin ? JSON.stringify(parent.origin) : null
@@ -206,6 +200,8 @@ export function releaseDerivation(db: DatabaseSync, request: Op<'release-derivat
     if (!doc) return refuse('not-found')
     if (doc.kind !== 'redacted') return refuse('invalid')
     if (textDigest(doc.text) !== digest) return refuse('stale')
+    const denied = writeDenied(db, id)
+    if (denied) return denied
     nextGeneration(db)
     db.prepare('UPDATE derivations SET released=? WHERE derivationId=?').run(JSON.stringify({ at, digest }), doc.id)
     const stored = oneOf(db, id, derivationId)
@@ -223,6 +219,8 @@ export function discardDerivation(db: DatabaseSync, { projectId, id, derivationI
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
     if (!oneOf(db, id, derivationId)) return true
+    const denied = writeDenied(db, id)
+    if (denied) return denied
     nextGeneration(db)
     db.prepare('DELETE FROM derivations WHERE contextId=? AND derivationId=?').run(id, derivationId)
     return true
