@@ -35,9 +35,7 @@ async function open(id: string) {
         <legend>{{ t.choose }} · {{ t.selected(chosen.length) }}</legend>
         <label v-for="item in excerpts" :key="item.id" class="excerpt">
           <input v-model="chosen" type="checkbox" :value="item.id" />
-          <span
-            ><b>{{ t[item.kind] }}</b> {{ item.text }}</span
-          >
+          <span><b>{{ t[item.kind] }}</b> {{ item.text }}</span>
         </label>
       </fieldset>
       <p v-else role="status">{{ t.none }}</p>
@@ -53,7 +51,8 @@ async function open(id: string) {
         >{{ t.name }}<input v-model="name" class="name" type="text" :maxlength="WORK_CONTEXT_LIMITS.title"
       /></label>
       <label
-        >{{ messages.workContextStructure.template }}<select v-model="template">
+        >{{ messages.workContextStructure.template
+        }}<select v-model="template">
           <option v-for="id in TEMPLATES" :key="id" :value="id">{{ templates[id] }}</option>
         </select></label
       >

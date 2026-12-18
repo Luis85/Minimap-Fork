@@ -107,7 +107,11 @@ async function before(data: ReturnType<typeof nativeAppData>, contexts: ReturnTy
   const attached = await version(first, id)
   await call(workContexts.attachSession, { contextId: id, session: source, attached, origin: true }, a)
   vi.spyOn(first.codex, 'start')
-  const sent = await call(native.start, { sessionId: source, commandId: 'q', options, references: [], prompt: 'Los', workContext: { id, ...attached } }, a)
+  const sent = await call(
+    native.start,
+    { sessionId: source, commandId: 'q', options, references: [], prompt: 'Los', workContext: { id, ...attached } },
+    a
+  )
   if ('reason' in sent) throw Error(sent.reason)
   expect(attachedRefs(first.codex)).toHaveLength(1)
   const draft = {
@@ -180,9 +184,9 @@ describe('Übergabe an einen anderen Agenten mit Arbeitsstand (Ticket 59)', () =
     expect(vi.mocked(claude.start).mock.calls[0]![0].contents?.[0]?.text).toContain(goal)
     // Derselbe Auftrag oder ein weiterer mit dem verbrauchten Anhang liefert ihn nicht erneut.
     await call(native.start, { ...first, workContext: draft.workContext }, a).catch(() => undefined)
-    expect(
-      await call(native.start, { ...first, commandId: 'c2', workContext: draft.workContext }, a)
-    ).toMatchObject({ reason: 'wrong-request' })
+    expect(await call(native.start, { ...first, commandId: 'c2', workContext: draft.workContext }, a)).toMatchObject({
+      reason: 'wrong-request'
+    })
     expect(attachedRefs(claude)).toHaveLength(1)
     expect(await call(workContexts.sessions, undefined, a)).toMatchObject({
       value: { uses: expect.arrayContaining([expect.objectContaining({ session: target, outcome: 'sent' })]) }

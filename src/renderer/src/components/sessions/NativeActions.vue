@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { inject, computed, defineAsyncComponent, nextTick, ref, useTemplateRef } from 'vue'
-import { Ellipsis, Monitor, Files, ListChecks, SquareTerminal, ArrowRightLeft, Users, CalendarClock, Layers } from '@lucide/vue'
+import {
+  Ellipsis,
+  Monitor,
+  Files,
+  ListChecks,
+  SquareTerminal,
+  ArrowRightLeft,
+  Users,
+  CalendarClock,
+  Layers
+} from '@lucide/vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { Draft } from '../../stores/native-chat'
