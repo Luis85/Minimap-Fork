@@ -253,14 +253,39 @@ function specsOf(path, specs, impact) {
   const job = jobFolder(path)
   if (job !== undefined) return specs.filter((name) => name.startsWith(job))
   if (WHOLE_STAGE.some((prefix) => path.startsWith(prefix))) return 'all'
-  const area = areaOf(path)
-  const table = area ? specs.filter((name) => area.some((prefix) => name.startsWith(prefix))) : undefined
-  /** @type {ReturnType<typeof impactSpecs>} */
-  const measured = impact && path.startsWith('src/') ? impactSpecs(impact, path, specs) : { kind: 'none' }
+  return sourceSpecs(path, specs, impact)
+}
+
+/**
+ * Die Spec-Dateien zu einer Quelle: gemessen (`impact`) und nach Tabelle, sonst alle oder keine.
+ * @param {string} path
+ * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
+ * @returns {'all' | readonly string[]}
+ */
+function sourceSpecs(path, specs, impact) {
+  const table = tableSpecs(path, specs)
+  const measured = measuredSpecs(path, specs, impact)
   if (measured.kind === 'all') return 'all'
   if (measured.kind === 'files') return [...measured.files, ...(table ?? [])]
   if (table) return table
   return unrelated(path) ? [] : 'all'
+}
+
+/** Die Spec-Dateien des Bereichs nach Tabelle, ohne Bereich `undefined`. @param {string} path @param {readonly string[]} specs */
+function tableSpecs(path, specs) {
+  const area = areaOf(path)
+  return area ? specs.filter((name) => area.some((prefix) => name.startsWith(prefix))) : undefined
+}
+
+/**
+ * @param {string} path
+ * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
+ * @returns {ReturnType<typeof impactSpecs>}
+ */
+function measuredSpecs(path, specs, impact) {
+  return impact && path.startsWith('src/') ? impactSpecs(impact, path, specs) : { kind: 'none' }
 }
 
 /**

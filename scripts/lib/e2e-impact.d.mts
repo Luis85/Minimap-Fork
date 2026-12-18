@@ -11,7 +11,6 @@ export type ImpactRecord = {
   specs: Readonly<Record<string, readonly string[]>>
   lost?: readonly string[]
 }
-export declare const GLOBAL_SHARE: number
 export declare const START: string
 export declare function lineStarts(text: string): number[]
 export declare function positionAt(starts: readonly number[], offset: number): { line: number; column: number }

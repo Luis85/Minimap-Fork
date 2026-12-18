@@ -10,7 +10,7 @@ import * as v from 'valibot'
  * Was beim Start der App läuft oder mindestens so viele der gemessenen Spec-Dateien ausführen, ist kein
  * Signal: Eine Änderung daran fährt die ganze Stufe.
  */
-export const GLOBAL_SHARE = 0.5
+const GLOBAL_SHARE = 0.5
 
 /** In `lost` einer Messung: Beim Start eines Workers gingen Zahlen verloren. */
 export const START = '(start)'
