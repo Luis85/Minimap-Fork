@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeTop from '@src/renderer/src/components/sessions/WorktreeTop.vue'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { Assignment } from '@src/shared/work-contexts/assignments'
@@ -65,6 +65,9 @@ async function top(rows: Assignment[], path: string | null = TREE, view = worktr
   })
   mounted = wrapper
   useWorktreesStore().worktrees = [view]
+  // Unter Last kommen die Zuordnungen später: erst wenn sie gelesen sind, prüfen.
+  await vi.waitFor(() => expect(api.workContexts.assignments).toHaveBeenCalled())
+  await flushPromises()
   await flushPromises()
   return { wrapper, api }
 }
@@ -156,7 +159,7 @@ describe('Vorschau und aktuelle Arbeitskopie getrennt (Ticket 75, D51)', () => {
     selection.choose(TREE)
     expect(selection.current).toBe(TREE)
     useWorktreesStore().worktrees = [worktree({ state: { kind: 'missing' } })]
-    expect(selection.current).toBe(ROOT)
+    await vi.waitFor(() => expect(selection.current).toBe(ROOT))
     useWorktreesStore().worktrees = []
     expect(selection.current).toBe(ROOT)
   })

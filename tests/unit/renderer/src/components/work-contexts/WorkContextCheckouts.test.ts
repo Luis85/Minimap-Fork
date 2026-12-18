@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorkContextCheckouts from '@src/renderer/src/components/work-contexts/WorkContextCheckouts.vue'
 import type { Assignment } from '@src/shared/work-contexts/assignments'
 import { useCheckoutSelectionStore } from '@src/renderer/src/stores/checkout-selection'
@@ -48,7 +48,7 @@ const tree = (path: string, branch: string) => ({
 
 async function checkouts(
   rows: Assignment[],
-  host = 'linux',
+  host: 'linux' | 'win32' = 'linux',
   root = ROOT,
   trees = [tree(TREE, 'feature/git-panel'), tree(OTHER, 'fix/kontext')]
 ) {
@@ -70,6 +70,8 @@ async function checkouts(
   mounted = wrapper
   useWorktreesStore().worktrees = trees
   useGitBranchStore().branch = 'main'
+  // Unter Last kommt die Liste später: erst wenn sie steht, prüfen.
+  await vi.waitFor(() => expect(wrapper.findAll('.item').length || wrapper.findAll('.empty').length).toBeGreaterThan(0))
   await flushPromises()
   return { wrapper, api }
 }
