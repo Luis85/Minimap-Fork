@@ -15,6 +15,7 @@
  * Eine Rücksicherung gibt es hier nicht.
  */
 import * as v from 'valibot'
+import { withoutUndefined } from '../../shared/util/as-object'
 import type { Refused } from '../../shared/file-problem'
 import { deniedSchema, type Denied } from '../../shared/work-contexts/access'
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
@@ -252,11 +253,6 @@ function answer<T>(reply: unknown, schema: v.GenericSchema<unknown, T>): StoreRe
   return read.success ? { value: read.output } : { reason: 'corrupt' }
 }
 
-/** Ohne `undefined`-Felder: Der Vorgang vergleicht seinen Inhalt Feld für Feld. */
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
-}
-
 /** Gemeinsame Prüfung an der Portgrenze: Eingaben vor dem Senden, Antworten mit Schema. */
 export function workContextClient(
   send: (request: WorkContextRequest) => Promise<unknown>,
@@ -290,21 +286,21 @@ export function workContextClient(
     list: async (projectId, as, archived) =>
       v.is(idSchema, projectId) && v.is(v.optional(accessScopeSchema), as)
         ? call(
-            { op: 'list', projectId, ...defined({ as, archived: archived || undefined }) },
+            { op: 'list', projectId, ...withoutUndefined({ as, archived: archived || undefined }) },
             v.array(workContextSummarySchema)
           )
         : invalid,
     async create(projectId, input) {
       const read = v.safeParse(newContext, input)
       if (!read.success || !v.is(idSchema, projectId)) return invalid
-      return call({ op: 'create', projectId, at: now(), ...defined(read.output) }, workContextSchema)
+      return call({ op: 'create', projectId, at: now(), ...withoutUndefined(read.output) }, workContextSchema)
     },
     read: (projectId, id, as) =>
       inContext(
         projectId,
         id,
         [plain, { as }],
-        (input) => ({ op: 'read', projectId, id, ...defined({ as: input.as }) }),
+        (input) => ({ op: 'read', projectId, id, ...withoutUndefined({ as: input.as }) }),
         workContextSchema
       ),
     revision: (projectId, id, revision, as) =>
@@ -312,7 +308,7 @@ export function workContextClient(
         projectId,
         id,
         [guarded(revisionSchema), { value: revision, as }],
-        (input) => ({ op: 'revision', projectId, id, revision: input.value, ...defined({ as: input.as }) }),
+        (input) => ({ op: 'revision', projectId, id, revision: input.value, ...withoutUndefined({ as: input.as }) }),
         workContextRevisionSchema
       ),
     history: (projectId, id, as) =>
@@ -320,7 +316,7 @@ export function workContextClient(
         projectId,
         id,
         [plain, { as }],
-        (input) => ({ op: 'history', projectId, id, ...defined({ as: input.as }) }),
+        (input) => ({ op: 'history', projectId, id, ...withoutUndefined({ as: input.as }) }),
         v.array(historyItemSchema)
       ),
     update: (projectId, id, input, as) =>
@@ -333,8 +329,8 @@ export function workContextClient(
           projectId,
           id,
           at: now(),
-          ...defined(output.value),
-          ...defined({ as: output.as })
+          ...withoutUndefined(output.value),
+          ...withoutUndefined({ as: output.as })
         }),
         workContextSchema
       ),
@@ -358,7 +354,7 @@ export function workContextClient(
         projectId,
         id,
         [draftInput, input],
-        (draft) => ({ op: 'save-draft', projectId, id, draft: defined(draft), at: now() }),
+        (draft) => ({ op: 'save-draft', projectId, id, draft: withoutUndefined(draft), at: now() }),
         draftSchema
       ),
     discardDraft: (projectId, id, draftId) =>

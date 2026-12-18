@@ -6,14 +6,15 @@
  * Methoden nehmen deshalb kein `as`.
  */
 import * as v from 'valibot'
+import { withoutUndefined } from '../../shared/util/as-object'
 import {
   acceptInputSchema,
   contributionInputSchema,
-  contributionResultSchema,
+  contributionOutcomeSchema,
   contributionsSchema,
   type AcceptInput,
   type ContributionInput,
-  type ContributionResult,
+  type ContributionOutcome,
   type Contributions
 } from '../../shared/work-contexts/suggestions'
 import { idSchema, workContextSchema, type WorkContext } from '../../shared/work-contexts/model'
@@ -32,7 +33,7 @@ type Reply<T> = Promise<StoreReply<T>>
 
 export interface WorkContextSuggestionStore {
   /** Ein Beitrag eines Agenten; dieselbe Vorgangs-ID mit gleichem Inhalt wirkt einmal. */
-  contribute(projectId: string, id: string, input: ContributionInput, as: AccessScope): Reply<ContributionResult>
+  contribute(projectId: string, id: string, input: ContributionInput, as: AccessScope): Reply<ContributionOutcome>
   /** Offene Vorschläge und die Herkunft der heutigen Fassungen. */
   contributions(projectId: string, id: string): Reply<Contributions>
   /** Nimmt einen offenen Vorschlag an, nach erneuter Prüfung von Basis, Zustand und Rechten. */
@@ -51,11 +52,6 @@ type InContext = <I, T>(
   schema: v.GenericSchema<unknown, T>
 ) => Reply<T>
 
-/** Ohne `undefined`-Felder: Der Vorgang vergleicht seinen Inhalt Feld für Feld. */
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
-}
-
 /** Die Methoden des Beitragsteils über die gemeinsame Prüfung des Hauptteils an der Portgrenze. */
 export function suggestionMethods(inContext: InContext, now: () => number): WorkContextSuggestionStore {
   const contribution = v.object({ value: contributionInputSchema, as: accessScopeSchema })
@@ -66,8 +62,8 @@ export function suggestionMethods(inContext: InContext, now: () => number): Work
         projectId,
         id,
         [contribution, { value: input, as }],
-        (read) => ({ op: 'contribute', projectId, id, ...defined(read.value), as: read.as }),
-        contributionResultSchema
+        (read) => ({ op: 'contribute', projectId, id, ...withoutUndefined(read.value), as: read.as }),
+        contributionOutcomeSchema
       ),
     contributions: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'contributions', projectId, id }), contributionsSchema),
@@ -81,7 +77,7 @@ export function suggestionMethods(inContext: InContext, now: () => number): Work
           projectId,
           id,
           suggestionId: read.suggestionId,
-          ...defined(read.value),
+          ...withoutUndefined(read.value),
           at: now()
         }),
         workContextSchema
