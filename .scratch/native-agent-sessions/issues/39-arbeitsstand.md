@@ -6,7 +6,7 @@
 
 **Blocked by:** 68, 69, 72, 77
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -94,3 +94,5 @@ Fachliche Abnahme für M15 gemäß [Umsetzungsplan](../specs/m15-plan.md). Die 5
 16.12.2026 · Sessionbezogene Freigaben mit optionalen dauerhaften Leserechten für ausgewählte Agenten bestätigt. Alle Freigaben sind einzeln widerrufbar.
 
 17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Nicht mehr zurückgestellt: PR #68 ist in `main` (6b987b634), `main` ist in `feature/m15-arbeitsstaende` gemergt. Freigegeben im Lauf.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 37, 38, 39
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -24,3 +24,5 @@ Welle 5 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Prüfbericht mit unverändertem Prüfstand und offenen Befunden verlinken. Korrekturen und erneute Prüfung getrennt halten.
 
 17.12.2026 · Im Umsetzungslauf `feature/m15-arbeitsstaende` zurückgestellt: braucht den Prüffluss aus PR #68, der noch offen ist. [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Nicht mehr zurückgestellt: PR #68 ist in `main` (6b987b634), `main` ist in `feature/m15-arbeitsstaende` gemergt. Freigegeben im Lauf.
