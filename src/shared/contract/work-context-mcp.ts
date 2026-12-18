@@ -5,7 +5,7 @@
  * Rechte und übermittelt nichts; Rechte gibt erst eine Sessionfreigabe an eine verbundene Bindung.
  */
 import * as v from 'valibot'
-import { mcpBindingSchema, type McpBinding } from '../work-contexts/mcp-access'
+import { mcpBindingSchema } from '../work-contexts/mcp-access'
 import { idSchema } from '../work-contexts/model'
 import { event, none, request } from './define'
 import { access } from './work-contexts'
@@ -35,5 +35,3 @@ export const workContextMcp = {
   /** Die Bindungen eines Ordners haben sich geändert. */
   changed: event('work-context-mcp.changed', v.object({}))
 }
-
-export type { McpBinding }

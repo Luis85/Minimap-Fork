@@ -6,7 +6,7 @@
 import type { Session } from '../../../shared/session'
 import type { McpBinding } from '../../../shared/work-contexts/mcp-access'
 
-export interface McpRow {
+interface McpRow {
   binding: McpBinding
   /** Die Session der Bindung, falls sie noch in der Liste steht. */
   session: Session | undefined

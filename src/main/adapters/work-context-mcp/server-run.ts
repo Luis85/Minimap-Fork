@@ -16,7 +16,7 @@ import {
   mcpPipeReplySchema,
   type McpRefusal
 } from '../../../shared/work-contexts/mcp-access'
-import { pipeClient, type PipeSend } from '../studio-tool/pipe-client'
+import { pipeClient, redeemingClient, type PipeSend } from '../studio-tool/pipe-client'
 import { workContextTools } from './tools'
 
 type Answer = { reply: unknown } | { reason: McpRefusal }
@@ -58,22 +58,17 @@ function result(answer: Answer) {
 
 /** Bedient MCP über `stdin` und `stdout`, bis die Eingabe endet. */
 export async function runWorkContextServer(io: ServerIo): Promise<void> {
-  const address = io.env[MCP_PIPE_VARIABLE]
-  const token = io.env[MCP_TOKEN_VARIABLE]
-  delete io.env[MCP_TOKEN_VARIABLE]
-  const send = address ? await gatewayAt(address) : undefined
-  const redeemed: Promise<Answer> = !token
-    ? Promise.resolve({ reason: 'no-token' })
-    : !send
-      ? Promise.resolve({ reason: 'gateway-unreachable' })
-      : send({ op: 'redeem', token, pid: io.pid, ppid: io.ppid, cwd: io.cwd })
+  const { send, call } = await redeemingClient<Answer>(
+    io,
+    { pipe: MCP_PIPE_VARIABLE, token: MCP_TOKEN_VARIABLE },
+    gatewayAt,
+    { noToken: { reason: 'no-token' }, unreachable: { reason: 'gateway-unreachable' } }
+  )
   const server = new Server({ name: 'minimap-work-contexts', version: '1.0.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: workContextTools }))
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-    const bound = await redeemed
-    if ('reason' in bound) return result(bound)
-    return result(await send!({ op: 'call', tool: params.name, input: params.arguments ?? {} }))
-  })
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }) =>
+    result(await call(params.name, params.arguments ?? {}))
+  )
   const closed = new Promise<void>((resolve) => {
     server.onclose = resolve
   })

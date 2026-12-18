@@ -42,7 +42,7 @@ export type McpToolName = keyof typeof MCP_TOOL_OPERATIONS
  * (die Herkunft passt nicht zur Session), `not-bound`, `already-bound`, `unknown-tool`, `invalid`;
  * im MCP-Prozess `gateway-unreachable` und `gateway-gone`.
  */
-export const MCP_REFUSALS = [
+const MCP_REFUSALS = [
   'no-token',
   'unknown-token',
   'replay',
@@ -81,7 +81,6 @@ export const mcpPipeReplySchema = v.union([
   v.object({ id: v.nullable(count), reply: v.unknown() }),
   v.object({ id: v.nullable(count), reason: v.picklist(MCP_REFUSALS) })
 ])
-export type McpPipeReply = v.InferOutput<typeof mcpPipeReplySchema>
 
 /** Die Eingabe eines MCP-Werkzeugs als Aufruf der gemeinsamen Werkzeuge; `undefined` bei fremdem Namen. */
 export function mcpCallOf(tool: string, input: unknown): { op: AgentCall['op'] } | undefined {
@@ -96,7 +95,7 @@ export function mcpCallOf(tool: string, input: unknown): { op: AgentCall['op'] }
  * `connected` (eingelöst, Herkunft geprüft, Verbindung offen), `ended` (Verbindung abgebrochen),
  * `revoked` (widerrufen oder ersetzt), `expired` (nie eingelöst).
  */
-export const MCP_BINDING_STATES = ['waiting', 'connected', 'ended', 'revoked', 'expired'] as const
+const MCP_BINDING_STATES = ['waiting', 'connected', 'ended', 'revoked', 'expired'] as const
 export type McpBindingState = (typeof MCP_BINDING_STATES)[number]
 
 export const mcpBindingSchema = v.object({

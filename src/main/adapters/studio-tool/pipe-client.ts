@@ -55,3 +55,41 @@ export function pipeClient<A>(address: string, read: ReadReply<A>, gone: A): Pro
     })
   })
 }
+
+/** Was der MCP-Prozess über sich meldet; das Token liest er aus `env` und löscht es dort. */
+interface ProcessFacts {
+  env: Record<string, string | undefined>
+  pid: number
+  ppid: number
+  cwd: string
+}
+
+/**
+ * Verbindet mit der Pipe aus `variables.pipe` und löst das Token aus `variables.token` einmal ein
+ * (mit `pid`, `ppid`, `cwd`). `call` wartet auf das Einlösen und reicht danach jeden Aufruf über
+ * dieselbe Verbindung weiter; ohne Token oder Pipe bleibt es beim Grund.
+ */
+export async function redeemingClient<A extends object>(
+  io: ProcessFacts,
+  variables: { pipe: string; token: string },
+  connectTo: (address: string) => Promise<PipeSend<A> | undefined>,
+  refusals: { noToken: A; unreachable: A }
+): Promise<{ send: PipeSend<A> | undefined; call(tool: string, input: unknown): Promise<A> }> {
+  const address = io.env[variables.pipe]
+  const token = io.env[variables.token]
+  delete io.env[variables.token]
+  const send = address ? await connectTo(address) : undefined
+  const redeemed: Promise<A> = !token
+    ? Promise.resolve(refusals.noToken)
+    : !send
+      ? Promise.resolve(refusals.unreachable)
+      : send({ op: 'redeem', token, pid: io.pid, ppid: io.ppid, cwd: io.cwd })
+  return {
+    send,
+    async call(tool, input) {
+      const bound = await redeemed
+      if ('reason' in bound) return bound
+      return send!({ op: 'call', tool, input })
+    }
+  }
+}

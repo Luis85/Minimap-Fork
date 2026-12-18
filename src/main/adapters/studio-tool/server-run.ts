@@ -15,7 +15,7 @@ import {
   type PipeReply
 } from '../../../shared/studio/studio-tool'
 import type { StudioRefusal } from '../../../shared/studio/studio-refusal'
-import { pipeClient, type PipeSend } from './pipe-client'
+import { pipeClient, redeemingClient, type PipeSend } from './pipe-client'
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
@@ -45,20 +45,12 @@ function gatewayAt(address: string): Promise<PipeSend<Answer> | undefined> {
 
 /** Liest JSON-RPC je Zeile von `stdin` und antwortet; endet mit `stdin`. */
 export async function runStudioServer(io: ServerIo): Promise<void> {
-  const address = io.env[STUDIO_PIPE_VARIABLE]
-  const token = io.env[STUDIO_TOKEN_VARIABLE]
-  delete io.env[STUDIO_TOKEN_VARIABLE]
-  const send = address ? await gatewayAt(address) : undefined
-  const redeemed: Promise<Answer> = !token
-    ? Promise.resolve({ reason: 'no-token' })
-    : !send
-      ? Promise.resolve({ reason: 'gateway-unreachable' })
-      : send({ op: 'redeem', token, pid: io.pid, ppid: io.ppid, cwd: io.cwd })
-  const call: StudioCall = async (tool, input) => {
-    const bound = await redeemed
-    if ('reason' in bound) return bound
-    return send!({ op: 'call', tool, input })
-  }
+  const { send, call }: { send: PipeSend<Answer> | undefined; call: StudioCall } = await redeemingClient<Answer>(
+    io,
+    { pipe: STUDIO_PIPE_VARIABLE, token: STUDIO_TOKEN_VARIABLE },
+    gatewayAt,
+    { noToken: { reason: 'no-token' }, unreachable: { reason: 'gateway-unreachable' } }
+  )
   let buffer = ''
   const pending: Promise<void>[] = []
   io.stdin.setEncoding('utf8')

@@ -11,6 +11,7 @@ import { useWorkContextMcpStore } from '../../stores/work-context-mcp'
 import { mcpCandidates, mcpRows } from '../../work-contexts/mcp'
 import { sessionTitle } from '../../../../shared/session-title'
 import type { Session } from '../../../../shared/session'
+import WorkContextMcpRow from './WorkContextMcpRow.vue'
 
 defineProps<{ id: string }>()
 
@@ -22,7 +23,6 @@ const all = computed(() => sessions.sessions ?? [])
 const rows = computed(() => mcpRows(mcp.bindings, all.value))
 const candidates = computed(() => mcpCandidates(mcp.bindings, all.value))
 const chosen = ref('')
-const copied = ref<string>()
 
 const title = (session: Session | undefined, id: string) =>
   session ? sessionTitle(session, words.value.untitled) : `${words.value.untitled} · ${id.slice(0, 8)}`
@@ -30,9 +30,6 @@ const title = (session: Session | undefined, id: string) =>
 async function activate(): Promise<void> {
   const session = chosen.value || candidates.value[0]?.id
   if (session && (await mcp.activate(session))) chosen.value = ''
-}
-async function copy(binding: string, path: string): Promise<void> {
-  copied.value = (await mcp.copy(path)) ? binding : undefined
 }
 
 onMounted(() => {
@@ -57,34 +54,13 @@ onMounted(() => {
     </div>
     <p v-if="mcp.failure" class="notice" role="status">{{ words.failures[mcp.failure] }}</p>
     <ul v-if="rows.length">
-      <li v-for="row in rows" :key="row.binding.id" :data-state="row.binding.state">
-        <span>
-          {{ title(row.session, row.binding.session) }} ·
-          <strong>{{ words.states[row.binding.state] }}</strong>
-        </span>
-        <button v-if="row.copy" type="button" class="button small" @click="copy(row.binding.id, row.copy)">
-          {{ copied === row.binding.id ? words.copied : words.copy }}
-        </button>
-        <button
-          v-if="row.grant"
-          type="button"
-          class="button small"
-          :disabled="mcp.busy"
-          @click="mcp.grant(id, row.binding.id)"
-        >
-          {{ words.grant }}
-        </button>
-        <button
-          v-if="row.revoke"
-          type="button"
-          class="button small"
-          :disabled="mcp.busy"
-          :aria-label="words.revokeFor(title(row.session, row.binding.session))"
-          @click="mcp.revoke(row.binding.id)"
-        >
-          {{ words.revoke }}
-        </button>
-      </li>
+      <WorkContextMcpRow
+        v-for="row in rows"
+        :id="id"
+        :key="row.binding.id"
+        :row="row"
+        :name="title(row.session, row.binding.session)"
+      />
     </ul>
   </section>
 </template>
@@ -112,18 +88,5 @@ onMounted(() => {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.mcp li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.mcp strong {
-  color: var(--text);
-  font-weight: inherit;
 }
 </style>

@@ -29,10 +29,10 @@ import {
   workContextMcpConfig,
   type McpBinding,
   type McpBindingState,
-  type McpRefusal
+  type McpRefusal,
+  type McpServerCommand
 } from '../../shared/work-contexts/mcp-access'
 import * as v from 'valibot'
-import type { Broadcast } from '../page/publish'
 import type { StudioPipeListener, StudioPipePeer } from '../ports/studio-tool'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import { createAgentTools } from './agent-tools'
@@ -43,7 +43,8 @@ interface McpAccessParts {
   contexts: Pick<WorkContexts, 'as' | 'loadSource' | 'grant' | 'revoke'>
   /** Pipe und Dateien; fehlt er oder kann der Build keinen MCP-Prozess starten, bleibt der Textweg. */
   host: WorkContextMcpHost | undefined
-  broadcast?: Broadcast | undefined
+  /** Wie bei den nativen Werkzeugen: meldet offenen Fenstern neue Revisionen und Vorschläge. */
+  broadcast?: Parameters<typeof createAgentTools>[0]['broadcast']
   now(): number
   /** Ein neues Token: 32 zufällige Bytes. */
   token(): string
@@ -76,7 +77,9 @@ interface Binding {
 }
 
 type Answer = { reply: unknown } | { reason: McpRefusal }
-type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' }
+type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' | 'no-environment' }
+/** Ohne Ordner des Fensters gibt es nichts zu binden. */
+const noEnvironment = { reason: 'no-environment' } as const
 
 const FINAL: readonly McpBindingState[] = ['ended', 'revoked', 'expired']
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
@@ -139,20 +142,35 @@ export function createMcpAccess(parts: McpAccessParts) {
     return listening
   }
 
-  async function activate(environment: AbsolutePath, session: string): Promise<Activation> {
+  async function activate(environment: AbsolutePath | undefined, session: string): Promise<Activation> {
+    if (!environment) return noEnvironment
     const server = host?.server
     if (!host || !server) return { reason: 'unavailable' }
     const terminal = await parts.terminalOf(environment, session)
     if (!terminal) return { reason: 'not-terminal' }
     // Eine neue Aktivierung ersetzt die bisherige derselben Session; deren Token gilt nicht mehr.
-    for (const binding of bindings.values())
-      if (binding.environment === environment && binding.session === session) await end(binding, 'revoked')
+    await Promise.all(
+      [...bindings.values()]
+        .filter((binding) => binding.environment === environment && binding.session === session)
+        .map((binding) => end(binding, 'revoked'))
+    )
     const listener = await listen()
-    if (!listener) return { reason: 'unavailable' }
+    return listener ? issue(environment, session, terminal, host, server, listener.address) : { reason: 'unavailable' }
+  }
+
+  /** Ein neues Token in einer neuen Datei; die Bindung wartet auf das Einlösen. */
+  async function issue(
+    environment: AbsolutePath,
+    session: string,
+    terminal: { instance: string; cwd: string },
+    configs: WorkContextMcpHost,
+    server: McpServerCommand,
+    address: string
+  ): Promise<Activation> {
     const id = parts.id()
     const token = parts.token()
     const now = parts.now()
-    const config = await host.writeConfig(`wc-${id}`, workContextMcpConfig(server, listener.address, token))
+    const config = await configs.writeConfig(`wc-${id}`, workContextMcpConfig(server, address, token))
     if (typeof config !== 'string') return { reason: 'unavailable' }
     const binding: Binding = {
       id,
@@ -178,11 +196,11 @@ export function createMcpAccess(parts: McpAccessParts) {
     const binding = [...bindings.values()].find((candidate) => candidate.token === message.token)
     if (!binding) return 'unknown-token'
     await expire(binding)
-    if (binding.state === 'revoked' || binding.state === 'expired') return binding.state
-    if (binding.claimed || binding.state !== 'waiting') return 'replay'
+    const early = stateRefusal(binding)
+    if (early) return early
     binding.claimed = true
-    if (!containsPath(binding.cwd, message.cwd, parts.platform)) return refuse(binding, 'wrong-environment')
-    if (!(await parts.verify(binding.session, message.ppid).catch(() => false))) return refuse(binding, 'unverified')
+    const proof = await origin(binding, message)
+    if (proof) return refuse(binding, proof)
     // Ein Widerruf während der Prüfung gewinnt.
     if (binding.state !== 'waiting') return 'revoked'
     binding.state = 'connected'
@@ -190,6 +208,18 @@ export function createMcpAccess(parts: McpAccessParts) {
     await host?.removeConfig(`wc-${binding.id}`)
     parts.changed?.(binding.environment)
     return binding
+  }
+
+  /** Was der Zustand zu einem Einlösen sagt: nichts, solange das Token wartet und frei ist. */
+  function stateRefusal(binding: Binding): McpRefusal | undefined {
+    if (binding.state === 'revoked' || binding.state === 'expired') return binding.state
+    return binding.claimed || binding.state !== 'waiting' ? 'replay' : undefined
+  }
+
+  /** Arbeitsordner und Elternprozess des MCP-Prozesses gegen die Session; nichts, wenn beide passen. */
+  async function origin(binding: Binding, message: { ppid: number; cwd: string }): Promise<McpRefusal | undefined> {
+    if (!containsPath(binding.cwd, message.cwd, parts.platform)) return 'wrong-environment'
+    return (await parts.verify(binding.session, message.ppid).catch(() => false)) ? undefined : 'unverified'
   }
 
   /** Ein gescheiterter Nachweis verbraucht das Token: Wer es kennt, ist nicht die Session. */
@@ -235,24 +265,29 @@ export function createMcpAccess(parts: McpAccessParts) {
 
   return {
     activate,
-    async revoke(environment: string, id: string): Promise<{ value: McpBinding } | { reason: 'not-found' }> {
+    async revoke(
+      environment: AbsolutePath | undefined,
+      id: string
+    ): Promise<{ value: McpBinding } | { reason: 'not-found' | 'no-environment' }> {
+      if (!environment) return noEnvironment
       const binding = bindings.get(id)
       if (binding?.environment !== environment) return { reason: 'not-found' }
       await end(binding, 'revoked')
       return { value: view(binding) }
     },
-    async list(environment: string): Promise<McpBinding[]> {
+    async list(environment: AbsolutePath | undefined): Promise<McpBinding[]> {
       const own = [...bindings.values()].filter((binding) => binding.environment === environment)
       await Promise.all(own.map(expire))
       return own.map(view)
     },
     /** Eine Sessionfreigabe für die verbundene Bindung; ohne Verbindung bleibt die Identität ungeklärt. */
     async grant(
-      environment: string,
+      environment: AbsolutePath | undefined,
       context: string,
       id: string,
       use: NewGrant['use']
     ): Promise<WorkContextAccess<{ grant: string }>> {
+      if (!environment) return noEnvironment
       const binding = bindings.get(id)
       if (binding?.environment !== environment || binding.state !== 'connected') return unclear
       const recipient = recipientOf(identityOf(binding))
