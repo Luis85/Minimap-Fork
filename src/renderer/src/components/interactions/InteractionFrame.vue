@@ -9,8 +9,7 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
-import type { FrameItem } from '../../../../shared/interactions/frame'
-import { shownInFrame } from '../../../../shared/interactions/frame'
+import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
@@ -55,21 +54,23 @@ const sessionName = computed(() => (session.value ? titleOf(session.value) : t.v
 const environmentName = computed(() => environment.environment?.name ?? '')
 const busy = computed(() => store.sending === props.item.interactionId)
 const open = computed(() => props.item.state === 'pending')
-const draftLabel = computed(() => props.item.question.options.find((option) => option.id === props.item.draft)?.label)
+const labelOf = (optionId: string | undefined) =>
+  props.item.question.options.find((option) => option.id === optionId)?.label
+const draftLabel = computed(() => labelOf(props.item.draft))
 const sentLabel = computed(() => {
   const sent = props.item.sent
   if (!sent) return undefined
   if (sent.kind === 'declined') return t.value.interactions.state.declined
   if (sent.kind === 'custom_answer') return sent.text
-  return props.item.question.options.find((option) => option.id === sent.optionId)?.label
+  return labelOf(sent.optionId)
 })
 const statusWord = computed(() => statusWordOf(props.item, t.value.interactions))
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
-/** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
 /** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
 const loading = computed(() => tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
+/** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
 const mainLabel = computed(() => props.item.mainAction || t.value.interactions.send)
 /** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder. */
 const request = computed(() => {
