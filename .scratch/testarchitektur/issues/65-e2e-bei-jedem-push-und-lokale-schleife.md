@@ -12,7 +12,7 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 
 - [x] Ein Push auf einen Entwurfs-Pull-Request startet die Linux-E2E mit `--affected` gegen die Basis; ohne Treffer läuft `--kern`.
   - Prüfung: standard · Lauf auf einem Entwurf zeigt den Job und die gewählten Dateien · manual
-- [ ] Ein bereiter Pull Request fährt weiter die ganze Stufe `fake`, `real`, `sprache` und `englisch`.
+- [x] Ein bereiter Pull Request fährt weiter die ganze Stufe `fake`, `real`, `sprache` und `englisch`.
   - Prüfung: standard · Lauf nach `ready_for_review` zeigt alle Stufen · manual
 - [x] AGENTS.md und der Skill `testing` nennen als lokale Schleife `check:fast` und `run.mjs --affected`; vor der Prüfspalte zählt der grüne CI-Lauf des Commits, `npm run check` lokal nur auf Verlangen oder ohne CI.
   - Prüfung: review · Text widerspricht nicht `docs/agents/issue-tracker.md` („Closing implementation tickets“) · manual
@@ -28,3 +28,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Offen: Kriterium 2 zeigt erst der bereite PR; Kriterium 4 verlangt gemessene Kosten an drei PRs, der Nachtrag schätzt nur.
 - 2026-12-18, abgehakt: Kriterien 1, 3 von 4. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
 - 2026-12-18, Nutzer: Die Kosten werden später an drei Entwurfs-PRs gemessen; Kriterium 4 bleibt bis dahin offen (testarchitektur/79).
+- 2026-12-18: Kriterium 2 erfüllt: Der bereite PR #108 fuhr auf 1baa9611b die Fake-Teile, „Weitere Electron-Stufen“ (real, sprache, englisch) und das Paket, alles grün (Lauf 50309191837). Kriterium 4 bleibt bis testarchitektur/79 offen.
