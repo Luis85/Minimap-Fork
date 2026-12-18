@@ -85,6 +85,15 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     expect(relaunch).toHaveBeenCalledWith(true)
   })
 
+  it('bricht die Rückfrage das Beenden ab, ist der Neustart nicht mehr vorgemerkt', async () => {
+    const { made, relaunch, quit } = built()
+    made.host.restart(true)
+    const [cancelled] = quit.mock.calls[0] as unknown as [() => void]
+    cancelled()
+    await made.shutdown()
+    expect(relaunch).not.toHaveBeenCalled()
+  })
+
   it('ohne Adapter startet nie ein Host', async () => {
     const { made, serve, start } = built(false)
     made.start()

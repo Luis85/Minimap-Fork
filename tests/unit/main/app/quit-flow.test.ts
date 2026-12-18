@@ -193,6 +193,38 @@ describe('Der Ablauf beim Beenden: die Rückfrage', () => {
   })
 })
 
+describe('Der Ablauf beim Beenden: wer ihn verlangt, erfährt den Abbruch (erweiterungen/12)', () => {
+  it('nach „Abbrechen“ in der Frage ruft request seinen Rückruf, nach dem Beenden nicht', async () => {
+    const { flow, options, quitted } = setup(
+      () => [],
+      async () => false
+    )
+    const cancelled = vi.fn()
+    flow.request(cancelled)
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce())
+    options.ask.mockImplementation(async () => true)
+    const later = vi.fn()
+    flow.request(later)
+    await vi.waitFor(() => expect(quitted()).toBe(true))
+    expect(later).not.toHaveBeenCalled()
+    expect(cancelled).toHaveBeenCalledOnce()
+  })
+
+  it('bleibt will-quit nach dem Beschluss aus, gilt es ebenfalls als abgebrochen', async () => {
+    vi.useFakeTimers()
+    try {
+      const { flow, abort } = setup(() => [])
+      abort(true)
+      const cancelled = vi.fn()
+      flow.request(cancelled)
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(cancelled).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('Der Ablauf beim Beenden: die Schritte nach der Frage', () => {
   it('mit zwei wartenden Schritten: Reihenfolge eingehalten, quit genau einmal, auch bei einem zweiten Beenden während des Abbaus', async () => {
     let first!: ReturnType<typeof waitingStep>
