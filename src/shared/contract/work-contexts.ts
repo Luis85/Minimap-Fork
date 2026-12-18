@@ -66,7 +66,8 @@ import {
 } from '../work-contexts/session-links'
 import { event, none, request, schemaOf } from './define'
 
-function access<T>(value: v.GenericSchema<unknown, T>) {
+/** Ein Ergebnis für ein Fenster mit den Gründen des Bestands und der Prüfung; auch für Quellen (63). */
+export function access<T>(value: v.GenericSchema<unknown, T>) {
   return schemaOf<WorkContextAccess<T>>()(
     v.union([
       v.object({ value }),

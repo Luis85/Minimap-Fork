@@ -28,8 +28,8 @@ export interface BaseContext {
   progress: ReturnType<typeof shortProgress>
 }
 
-/** Die Rolle eines Abschnitts für Agenten; ohne Zeile privat (D34). */
-const released = (rights: readonly SectionRight[], section: string) =>
+/** Die Rolle eines Abschnitts für Agenten; ohne Zeile privat (D34). Auch für Wissensquellen (63). */
+export const released = (rights: readonly SectionRight[], section: string) =>
   (rights.find((right) => right.section === section)?.role ?? 'private') !== 'private'
 
 /** Der Grundkontext aus bestätigtem Inhalt, Struktur und heutigen Rechten; nie aus einem Entwurf. */
@@ -66,7 +66,11 @@ function fnv(text: string, seed: number): string {
 
 /** Die Prüfsumme eines Grundkontexts; gleich in Oberfläche und Hauptprozess. */
 export function baseDigest(base: BaseContext): string {
-  const text = JSON.stringify(base)
+  return textDigest(JSON.stringify(base))
+}
+
+/** Zweimal FNV über einen Text, 16 Hexziffern; auch für die Auswahl einer Wissensquelle (63). */
+export function textDigest(text: string): string {
   return fnv(text, 0x811c9dc5) + fnv(text, 0x01000193)
 }
 

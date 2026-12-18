@@ -76,6 +76,7 @@ import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeWorkContexts } from './work-contexts'
+import { routeWorkContextSources } from './work-context-sources'
 import type { WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
@@ -261,7 +262,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.preview,
         parts.extensions,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
-        { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) }
+        { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
+        { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
       routeProviders(
         router,
@@ -378,6 +380,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
       routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
+      routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {

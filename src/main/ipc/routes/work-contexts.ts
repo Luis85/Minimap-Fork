@@ -17,10 +17,9 @@ import type { WorkContextAccess, WorkContext } from '../../../shared/work-contex
 import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { WorkContexts } from '../../work-contexts'
+import { recipientOf, type WorkContexts } from '../../work-contexts'
 import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
-import { recipientOf } from '../../work-contexts/sessions'
 import type { AppRouter } from '../sender'
 
 /** Eine native Session des Ordners mit ihrer Bindung, falls es sie gibt. */
@@ -29,6 +28,13 @@ export interface SessionBindings {
     root: AbsolutePath,
     id: SessionId
   ): { value: { snapshot: { sessionId: string; providerId: string; accountId: string } } } | { reason: string }
+}
+
+/** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine (auch für Ticket 63). */
+export function sessionBinding(sessions: SessionBindings, root: AbsolutePath, session: string) {
+  const id = v.safeParse(sessionIdSchema, session)
+  const found = id.success ? sessions.find(root, id.output) : undefined
+  return found && 'value' in found ? found.value.snapshot : undefined
 }
 
 const user = { origin: 'user' } as const
@@ -96,12 +102,7 @@ export function routeWorkContexts(
     if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.sessionsChanged, {})
     return reply
   }
-  /** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine. */
-  function bindingOf(root: AbsolutePath, session: string) {
-    const id = v.safeParse(sessionIdSchema, session)
-    const found = id.success ? sessions.find(root, id.output) : undefined
-    return found && 'value' in found ? found.value.snapshot : undefined
-  }
+  const bindingOf = (root: AbsolutePath, session: string) => sessionBinding(sessions, root, session)
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>
