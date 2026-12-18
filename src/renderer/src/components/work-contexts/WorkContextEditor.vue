@@ -23,6 +23,7 @@ import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
 import WorkContextLifecycle from './WorkContextLifecycle.vue'
 import WorkContextLinks from './WorkContextLinks.vue'
+import WorkContextCheckouts from './WorkContextCheckouts.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
@@ -126,6 +127,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
         <WorkContextConflicts :context="context" />
       </fieldset>
       <WorkContextLinks :id="id" />
+      <WorkContextCheckouts :id="id" />
       <div class="views" role="group" :aria-label="words.views.label">
         <button
           v-for="item in VIEWS"
