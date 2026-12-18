@@ -69,7 +69,7 @@ const place = v.object({ contextId: v.optional(idSchema), checkoutId: v.optional
 const invalid = Promise.resolve({ reason: 'invalid' as const })
 
 /** Die Methoden dieses Teils über die gemeinsame Prüfung des Hauptteils an der Portgrenze. */
-export function eventMethods(inContext: InContext, call: Call, now: () => number): WorkContextEventStore {
+export function factStoreMethods(inContext: InContext, call: Call, now: () => number): WorkContextEventStore {
   return {
     noteRun: (projectId, session, runId) =>
       v.is(idSchema, projectId) && v.is(key, session) && v.is(key, runId)

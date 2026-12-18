@@ -40,13 +40,13 @@ type Bound = { projectId: string; checkoutId: string; facts: { path: string } }
 type ProjectOf = (folder: string) => Promise<Bound | Refusal>
 
 /** Eine native Session, wie die Erfassung sie sieht: Ordner des Fensters und Arbeitsordner. */
-export interface ObservedSession {
+interface ObservedSession {
   environment: string
   cwd: string
 }
 
 /** Ein Stand hat neue Fakten; mit `revision`, wenn sich sein Inhalt änderte. */
-export interface FactChange {
+interface FactChange {
   id: string
   revision?: number | undefined
 }

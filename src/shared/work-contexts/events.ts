@@ -20,7 +20,7 @@ const key = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const noNul = (value: string) => !value.includes('\0')
 
 /** Die Arten technischer Fakten, als geschlossene Menge. */
-export const FACT_KINDS = [
+const FACT_KINDS = [
   'test',
   'files',
   'run',
@@ -39,18 +39,18 @@ export type FactKind = (typeof FACT_KINDS)[number]
  * ungewiss (`unknown`), aus Minimaps eigener Aktion (`minimap`), aus der Arbeitskopie (`git`) oder
  * vom Board (`board`). Ein Vorschlag des Agenten ist kein Fakt.
  */
-export const FACT_SOURCES = ['provider', 'observed', 'unknown', 'minimap', 'git', 'board'] as const
+const FACT_SOURCES = ['provider', 'observed', 'unknown', 'minimap', 'git', 'board'] as const
 export type FactSource = (typeof FACT_SOURCES)[number]
 
 /** Ein Ergebnis, soweit die Quelle es nennt; sonst `unknown`, nie geraten. */
-export const FACT_OUTCOMES = ['passed', 'failed', 'completed', 'interrupted', 'unknown'] as const
+const FACT_OUTCOMES = ['passed', 'failed', 'completed', 'interrupted', 'unknown'] as const
 export type FactOutcome = (typeof FACT_OUTCOMES)[number]
 
 /**
  * Was mit einem Fakt geschah: `applied` steht im Inhalt, `held` ist vorgemerkt (Pause oder Abschluss),
  * `recorded` ist nur als Fakt festgehalten, `discarded` hat der Nutzer bei der Rückkehr verworfen.
  */
-export const FACT_STATES = ['applied', 'held', 'recorded', 'discarded'] as const
+const FACT_STATES = ['applied', 'held', 'recorded', 'discarded'] as const
 export type FactState = (typeof FACT_STATES)[number]
 
 /** Ein Fakt, wie eine Quelle ihn meldet. `key` macht ihn eindeutig; `text` ist seine Zeile im Inhalt. */
@@ -98,7 +98,7 @@ const FACT_SECTIONS: Partial<Record<FactKind, string>> = { test: 'tests', files:
 export const sectionOfFact = (kind: FactKind): string | undefined => FACT_SECTIONS[kind]
 
 /** Wie ein Fakt wirkt: in den Inhalt, vorgemerkt oder nur festgehalten. */
-export type FactRoute = 'apply' | 'hold' | 'record'
+type FactRoute = 'apply' | 'hold' | 'record'
 
 /**
  * Die eine Regel für jeden Anlass. Nur ein aktiver Stand wird automatisch fortgeschrieben; pausiert,
@@ -161,7 +161,7 @@ export type HeldDecision = (typeof HELD_DECISIONS)[number]
 export const factKey = (...parts: readonly string[]): string => JSON.stringify(parts)
 
 /** Die Wörter für die Zeile eines Fakts im Inhalt, aus dem Katalog. */
-export interface FactWords {
+interface FactWords {
   kinds: Record<FactKind, string>
   outcomes: Record<FactOutcome, string>
 }

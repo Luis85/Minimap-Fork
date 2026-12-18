@@ -17,14 +17,14 @@ import type { BoardFacts } from '../../work-contexts'
 import { workContextEvents as entries } from '../../../shared/contract/work-context-events'
 import { workContexts } from '../../../shared/contract/work-contexts'
 import type { Disposable } from '../../ports/disposable'
-import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
 import type { NativeObserver } from '../../sessions/native-observer'
 import type { WorkContexts } from '../../work-contexts'
 import type { AppRouter } from '../sender'
+import { windowEnvironment } from './work-contexts'
 
-export interface ObservedSessions {
+interface ObservedSessions {
   observe(observer: NativeObserver): Disposable
 }
 
@@ -60,10 +60,7 @@ export function routeWorkContextEvents(
   sessions: ObservedSessions,
   board?: BoardFeed
 ): Disposable {
-  function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
-    const environment = registry.environmentOf(sender)?.path
-    return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
-  }
+  const inWindow = windowEnvironment(registry)
   const observing = sessions.observe((entry, happening) => contexts.observe(entry, happening))
   const following = board?.onSnapshot((environment, snapshot) => contexts.boardChanged(environment, snapshot))
   /** Ein unlesbares Board lässt die übrigen Fakten bestehen. */

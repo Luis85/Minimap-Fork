@@ -62,7 +62,7 @@ import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentSt
 import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 import { sessionMethods, type SessionRequest, type WorkContextSessionStore } from './work-context-sessions'
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
-import { eventMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
+import { factStoreMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -330,7 +330,7 @@ export function workContextClient(
     ...suggestionMethods(inContext, now),
     ...sessionMethods(inContext, call, now),
     ...sourceMethods(call, now),
-    ...eventMethods(inContext, call, now),
+    ...factStoreMethods(inContext, call, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

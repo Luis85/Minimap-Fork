@@ -1,61 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
-import { absolutePath } from '@src/shared/brands'
-import { native } from '@src/shared/contract/native'
-import { routeNative } from '@src/main/ipc/routes/native'
-import { createWindowScopes } from '@src/main/page/window-scope'
-import { createNativeSessions } from '@src/main/sessions'
-import type { Page } from '@src/main/ports/page'
 import type { WorkContextStore } from '@src/main/ports/work-context-store'
-import { eventMethods } from '@src/main/work-contexts/events'
 import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
-import { fakeNativeFolders } from '@tests/fakes/native-folders'
-import { nativeAppData } from '@tests/fakes/native-app-data'
-import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-import { routeHarness } from '@tests/support/route-harness'
-import { page } from '../ipc/routes/native-harness'
+import { hash, S1, seeded, session } from './event-seed'
 import { closingCause } from '@src/shared/work-contexts/events'
 import { snapshot, ticket } from '../../builders'
-
-const checkout = { kind: 'git', path: '/root', folder: 'f', anchor: 'g', anchorPath: '/root/.git' } as const
-const session = { environment: '/root', cwd: '/root' }
-const hash = 'a'.repeat(40)
-const S1 = '6a1f0b52-35a1-4d5e-9a3b-2f4f0b0c1a09'
-
-/** Ein Ordner mit Git, dessen Branch `main` auf `hash` zeigt. */
-const gitFiles = {
-  kind: async (path: string) => (path.replace(/\\/g, '/') === '/root/.git' ? ('directory' as const) : undefined),
-  readText: async (path: string) =>
-    ({ '/root/.git/HEAD': 'ref: refs/heads/main\n', '/root/.git/refs/heads/main': hash + '\n' })[
-      path.replace(/\\/g, '/')
-    ]
-}
-
-async function made(store: WorkContextStore, projectId: string, title: string) {
-  const reply = await store.create(projectId, {
-    operationId: crypto.randomUUID(),
-    title,
-    entries: [],
-    provenance: { origin: 'user' },
-    template: 'feature'
-  })
-  if (!('value' in reply)) throw new Error('nicht angelegt')
-  return reply.value.id
-}
-
-async function seeded(sessionId = S1) {
-  const store = memoryWorkContextStore()
-  const bound = await store.bind(checkout)
-  if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
-  const { projectId, checkoutId } = bound.value
-  const a = await made(store, projectId, 'A')
-  const b = await made(store, projectId, 'B')
-  const link = { session: sessionId, instance: 'fake', account: 'local', origin: true }
-  await store.attachSession(projectId, a, link)
-  const events = eventMethods(store, gitFiles, async () => ({ projectId, checkoutId, facts: checkout }), Date.now)
-  return { store, projectId, a, b, events, link }
-}
 
 const event = (fields: object): NativeEvent => v.parse(nativeEvent, { sessionId: S1, runId: 'r1', ...fields })
 const failedTest = event({
@@ -177,42 +126,26 @@ describe('Fakten aus dem Board (Ticket 62)', () => {
     expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [] } })
     const facts = await store.facts(projectId, a)
     if (!('value' in facts)) throw new Error('keine Fakten')
-    expect(facts.value.facts.map((fact) => [fact.kind, fact.text])).toEqual([
-      ['ticket', 'Ticket · alpha #01 Ticket · ready-for-agent'],
-      ['blocker', 'Blocker · alpha #01 Ticket ← #02 Basis']
+    // Blocker sind in der Vorlage `suggest` mit Bestätigung: festgehalten, nicht in den Inhalt.
+    expect(facts.value.facts.map((fact) => [fact.kind, fact.text, fact.state])).toEqual([
+      ['ticket', 'Ticket · alpha #01 Ticket · ready-for-agent', 'recorded'],
+      ['blocker', 'Blocker · alpha #01 Ticket ← #02 Basis', 'recorded']
     ])
     const seen = changes.mock.calls.length
     events.boardChanged('/root', blocked)
     await events.settled()
     expect(changes).toHaveBeenCalledTimes(seen)
   })
-})
 
-describe('Mithören an einer nativen Session (Ticket 62)', () => {
-  it('erfasst das Ende eines Laufs, ohne einen weiteren Modellauftrag zu starten', async () => {
-    const provider = fakeNativeProvider('complete')
-    const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders())
-    const registry = { environmentOf: () => ({ name: 'A', path: absolutePath('/root') }) }
-    const scopes = createWindowScopes(vi.fn())
-    const { call } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
-    const a = page(1)
-    const opened = await call(native.open, 'fake', a)
-    if ('reason' in opened) throw Error(opened.reason)
-    const { sessionId } = opened.value.snapshot
-    const { store, projectId, a: target, events } = await seeded(sessionId)
-    sessions.observe((entry, happening) => events.observe(entry, happening))
-    const start = vi.spyOn(provider, 'start')
-    const draft = {
-      sessionId,
-      commandId: 'one',
-      options: { model: 'm', effort: null, profile: 'read-only' as const },
-      references: [],
-      prompt: 'Los'
-    }
-    expect(await call(native.start, draft, a)).toMatchObject({ value: {} })
+  it('ein Blocker kommt nur mit dem Recht „bearbeiten ohne Bestätigung“ in den Inhalt', async () => {
+    const { store, projectId, a, events } = await seeded()
+    await store.link(projectId, a, { kind: 'ticket', ref: T1 })
+    await store.setSectionRight(projectId, a, { section: 'blockers', role: 'edit', confirm: false, export: false })
+    events.boardChanged('/root', blocked)
     await events.settled()
-    expect(start).toHaveBeenCalledOnce()
-    const facts = await store.facts(projectId, target)
-    expect(facts).toMatchObject({ value: { facts: [{ kind: 'run', outcome: 'completed', session: sessionId }] } })
+    const read = await store.read(projectId, a)
+    if (!('value' in read)) throw new Error('nicht lesbar')
+    const blockers = read.value.entries.filter((entry) => entry.section === 'blockers').map((entry) => entry.text)
+    expect(blockers).toEqual(['Blocker · alpha #01 Ticket ← #02 Basis'])
   })
 })

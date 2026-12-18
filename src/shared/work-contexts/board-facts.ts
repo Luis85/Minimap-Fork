@@ -38,6 +38,36 @@ function featureDone(feature: Feature, tickets: readonly Ticket[], done: (ticket
   return open.length === 0 && own.some(done)
 }
 
+type Done = (ticket: Ticket) => boolean
+const base = (at: number) => ({ source: 'board' as const, at })
+
+/** Status und offene Abhängigkeiten eines verknüpften Tickets. */
+function ticketFacts(contextId: string, ticket: Ticket, board: Board, done: Done, at: number): FactDraft[] {
+  const status = ticket.status || 'unknown'
+  const state: FactDraft = {
+    ...base(at),
+    key: factKey(contextId, 'ticket', ticket.path, status),
+    kind: 'ticket',
+    ...(done(ticket) ? { outcome: 'completed' as const } : {}),
+    subject: `${label(ticket)} · ${status}`
+  }
+  const blockers = openBlockers(ticket, board.tickets, board.doneInMain ?? []).map((blocker): FactDraft => ({
+    ...base(at),
+    key: factKey(contextId, 'blocker', ticket.path, blocker.id),
+    kind: 'blocker',
+    subject: [`${label(ticket)} ← ${blockerLabel(blocker)}`, blocker.ticket?.title].filter(Boolean).join(' ')
+  }))
+  return [state, ...blockers]
+}
+
+/** Die Features eines Stands: verknüpfte und die seiner verknüpften Tickets. */
+function featuresOf(links: readonly Pick<WorkContextLink, 'kind' | 'ref'>[], tickets: readonly Ticket[], board: Board) {
+  const paths = links.filter((link) => link.kind === 'feature').map((link) => trimmed(link.ref))
+  const homes = tickets.map((ticket) => board.features.find((feature) => feature.id === ticket.feature)?.path)
+  const known = new Set([...paths, ...homes.filter((path) => path !== undefined).map(trimmed)])
+  return board.features.filter((feature) => known.has(trimmed(feature.path)))
+}
+
 /** Die Fakten zu den Verknüpfungen eines Stands; Schlüssel je Stand, damit jeder einmal wirkt. */
 export function boardFacts(
   contextId: string,
@@ -46,41 +76,17 @@ export function boardFacts(
   at: number
 ): FactDraft[] {
   const done = doneIn(board)
-  const facts: FactDraft[] = []
-  const features = new Set<string>()
-  const base = { source: 'board' as const, at }
-  for (const link of links) {
-    const ref = trimmed(link.ref)
-    if (link.kind === 'feature') features.add(ref)
-    if (link.kind !== 'ticket') continue
-    const ticket = board.tickets.find((item) => item.path === ref)
-    if (!ticket) continue
-    const home = board.features.find((feature) => feature.id === ticket.feature)
-    if (home) features.add(trimmed(home.path))
-    const status = ticket.status || 'unknown'
-    facts.push({
-      ...base,
-      key: factKey(contextId, 'ticket', ticket.path, status),
-      kind: 'ticket',
-      ...(done(ticket) ? { outcome: 'completed' as const } : {}),
-      subject: `${label(ticket)} · ${status}`
-    })
-    for (const blocker of openBlockers(ticket, board.tickets, board.doneInMain ?? []))
-      facts.push({
-        ...base,
-        key: factKey(contextId, 'blocker', ticket.path, blocker.id),
-        kind: 'blocker',
-        subject: `${label(ticket)} ← ${blockerLabel(blocker)}${blocker.ticket ? ` ${blocker.ticket.title}` : ''}`
-      })
-  }
-  for (const feature of board.features)
-    if (features.has(trimmed(feature.path)) && featureDone(feature, board.tickets, done))
-      facts.push({
-        ...base,
-        key: factKey(contextId, 'feature-done', feature.path),
-        kind: 'feature-done',
-        outcome: 'completed',
-        subject: feature.title || feature.id
-      })
-  return facts
+  const refs = links.filter((link) => link.kind === 'ticket').map((link) => trimmed(link.ref))
+  const tickets = board.tickets.filter((ticket) => refs.includes(ticket.path))
+  const finished = featuresOf(links, tickets, board).filter((feature) => featureDone(feature, board.tickets, done))
+  return [
+    ...tickets.flatMap((ticket) => ticketFacts(contextId, ticket, board, done, at)),
+    ...finished.map((feature): FactDraft => ({
+      ...base(at),
+      key: factKey(contextId, 'feature-done', feature.path),
+      kind: 'feature-done',
+      outcome: 'completed',
+      subject: feature.title || feature.id
+    }))
+  ]
 }

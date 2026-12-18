@@ -12,7 +12,7 @@ type GitRead = Pick<GitFiles, 'kind' | 'readText'>
 
 const HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
-export interface HeadCommit {
+interface HeadCommit {
   hash: string
   branch?: string | undefined
 }
