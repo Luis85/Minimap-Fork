@@ -13,7 +13,7 @@ import { idSchema } from '../../shared/work-contexts/model'
 import type { StoreReply } from './work-context-store'
 
 /** Die Arbeitskopie einer Zuordnung, wie der Dienst sie gebunden und beobachtet hat. */
-export interface AssignedCheckout {
+interface AssignedCheckout {
   checkoutId: string
   path: string
   folder: string

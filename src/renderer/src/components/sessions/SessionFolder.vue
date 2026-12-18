@@ -42,7 +42,7 @@ const folder = computed(() => selection.folderOf(props.cwd))
   font-size: var(--text-s);
 }
 
-.session-folder .ui-icon {
+.session-folder :deep(svg) {
   flex: none;
   width: 12px;
   height: 12px;

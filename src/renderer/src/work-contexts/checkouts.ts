@@ -24,7 +24,7 @@ export function assignedTo(rows: readonly Assignment[], contextId: string): Assi
 }
 
 /** Was es braucht, um eine Arbeitskopie zu benennen. */
-export interface CheckoutNaming {
+interface CheckoutNaming {
   /** Der Hauptordner, der Ordner der Umgebung. */
   environment: string
   /** Sein Branch, wenn bekannt. */

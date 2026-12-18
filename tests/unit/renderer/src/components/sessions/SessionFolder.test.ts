@@ -9,6 +9,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useGitBranchStore } from '@src/renderer/src/stores/git-branch'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { mountWithApp } from '@tests/unit/mount'
+import { sid } from '@tests/fakes/session-id'
 
 // D51 (Ticket 75): Am Eingabefeld steht die Arbeitskopie der Session, bei Abweichung zusätzlich die aktuelle.
 
@@ -45,7 +46,7 @@ async function chat(cwd: string) {
   const { wrapper, api } = mountWithApp(NativeChat, {
     pinia,
     attach: true,
-    props: { sessionId, title: 'Test', cwd },
+    props: { sessionId: sid(sessionId), title: 'Test', cwd },
     api: {
       host: { id: 'linux' },
       native: {

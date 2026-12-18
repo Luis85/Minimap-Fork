@@ -24,8 +24,8 @@ const path = v.pipe(v.string(), v.nonEmpty(), v.maxLength(ASSIGNMENT_LIMITS.path
  * `missing` der Ordner fehlt (entfernter Worktree), `replaced` am Pfad liegt ein anderer Ordner
  * (neue Kopie am alten Ort; sie erbt nichts), `unknown` nicht prüfbar.
  */
-export const ASSIGNMENT_STATUSES = ['present', 'missing', 'replaced', 'unknown'] as const
-export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number]
+const ASSIGNMENT_STATUSES = ['present', 'missing', 'replaced', 'unknown'] as const
+type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number]
 
 /** Ein gespeichertes Paar mit Titel und Zustand des Stands und dem zuletzt bekannten Ort der Kopie. */
 export const storedAssignmentSchema = v.object({
