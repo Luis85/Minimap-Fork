@@ -17,7 +17,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { Quit } from '../../quit'
 import type { PluginContributions } from './contributions'
 
-export interface SwitchOffParts {
+interface SwitchOffParts {
   registry: Pick<WindowRegistry, 'environmentPages' | 'focusPage'>
   scopes: { scopeOf: ScopeOf }
   dialog: Pick<DialogHost, 'message'>

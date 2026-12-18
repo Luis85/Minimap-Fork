@@ -97,7 +97,7 @@ export function closeWindowText(shells: number, native = 0): Omit<QuitQuestion, 
  * Die Texte der Rückfrage vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08): wie beim
  * Beenden ohne Session, nur endet die Erweiterung statt der App.
  */
-export function switchOffText(name: string, work: readonly string[]): Omit<QuitQuestion, 'requestId'> {
+function switchOffText(name: string, work: readonly string[]): Omit<QuitQuestion, 'requestId'> {
   const button = messages().dialogs.switchOff(name)
   return {
     message: [...work, button + '?'].join(' '),

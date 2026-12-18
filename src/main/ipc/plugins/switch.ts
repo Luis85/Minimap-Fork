@@ -49,26 +49,33 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
     for (const id of disabled) failures.delete(id)
     const { start, states } = switchedOrder(starter.plugins, [...disabled, ...failures.keys()])
     for (const [id, scope] of [...running].reverse()) if (states.get(id)?.state !== 'ready') stop(id, scope)
-    // Schließt noch etwas vom letzten Mal, kommt sie danach dran; bis dahin, was sie nutzt, auch nicht.
-    const waiting = new Set<string>()
-    for (const id of start) {
-      if (running.has(id) || failures.has(id)) continue
-      const closing = starter.closing(id)
-      if (closing || usesOf(id).some((used) => waiting.has(used))) {
-        waiting.add(id)
-        if (closing) void closing.then(apply)
-        continue
-      }
-      const started = starter.start(id)
-      if (started?.ok) running.set(id, started.scope)
-      else if (started) return fail(id, started.failure)
+    const failed = startAll(start.filter((id) => !running.has(id) && !failures.has(id)))
+    // Fehlgeschlagen: ab jetzt wie aus für die, die sie nutzen; die übrigen starten weiter.
+    if (failed) {
+      failures.set(failed.id, failed.failure)
+      apply()
     }
   }
 
-  /** Fehlgeschlagen: ab jetzt wie aus für die, die sie nutzen; die übrigen starten weiter. */
-  function fail(id: string, reason: FailureReason): void {
-    failures.set(id, reason)
-    apply()
+  /** Startet in Abhängigkeitsfolge bis zur ersten, die fehlschlägt. */
+  function startAll(ids: readonly string[]): { id: string; failure: FailureReason } | undefined {
+    const waiting = new Set<string>()
+    for (const id of ids) {
+      if (waits(id, waiting)) continue
+      const started = starter.start(id)
+      if (started && !started.ok) return { id, failure: started.failure }
+      if (started) running.set(id, started.scope)
+    }
+    return undefined
+  }
+
+  /** Schließt noch etwas vom letzten Mal, kommt sie danach dran; bis dahin, was sie nutzt, auch nicht. */
+  function waits(id: string, waiting: Set<string>): boolean {
+    const closing = starter.closing(id)
+    if (!closing && !usesOf(id).some((used) => waiting.has(used))) return false
+    waiting.add(id)
+    if (closing) void closing.then(apply)
+    return true
   }
 
   apply()
