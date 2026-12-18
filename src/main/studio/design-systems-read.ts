@@ -32,10 +32,17 @@ export const MAX_DESIGN_BYTES = 512_000
  */
 export type WorktreeOf = (environment: AbsolutePath, designSystemId: string) => Promise<AbsolutePath | undefined>
 
+/** Die erzeugte `tokens.css` eines Designsystems (`id`) mit gültigen Tokens. */
+interface GeneratedTokens {
+  id: string
+  entry: EntryPath
+  text: string
+}
+
 /** Ein gelesenes Designsystem samt der erzeugten `tokens.css`, wenn seine Tokens gelten. */
 interface SystemRead {
   entry: DesignSystemEntry
-  tokens?: { entry: EntryPath; text: string }
+  tokens?: GeneratedTokens
   /** Dateien außerhalb seines Ordners, die das Studio beobachtet: die verknüpfte und die im Worktree. */
   watched: string[]
 }
@@ -96,7 +103,7 @@ async function readSystem(
   }
   return {
     entry: { ...shared, name: design.tokens.name, guidanceHash: hash(design.guidance) },
-    tokens: { entry: childEntry(folder, TOKENS_FILE), text: tokensCss(design.tokens) },
+    tokens: { id, entry: childEntry(folder, TOKENS_FILE), text: tokensCss(design.tokens) },
     watched
   }
 }
@@ -114,8 +121,8 @@ async function systemIds(files: EnvironmentFiles, environment: AbsolutePath): Pr
 
 export interface DesignSystemsRead {
   systems: DesignSystemEntry[]
-  /** Die `tokens.css`, wie sie aus gültigen Tokens entsteht (D10). */
-  tokens: { entry: EntryPath; text: string }[]
+  /** Die `tokens.css`, wie sie aus gültigen Tokens entsteht (D10); derselbe Text steht im Token-Block (D16). */
+  tokens: GeneratedTokens[]
   /** Volle Pfade außerhalb der Ordner, die das Studio beobachtet. */
   watched: string[]
 }

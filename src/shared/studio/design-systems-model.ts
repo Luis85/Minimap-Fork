@@ -69,6 +69,12 @@ export interface DesignSystemsSnapshot {
   /** Nach ID sortiert; die Oberfläche ordnet (D31). */
   systems: DesignSystemEntry[]
   unset: UnsetDesignFile[]
+  /**
+   * „Tokens warten“ (design-systems/08, D23): die IDs der verknüpften
+   * Prototypen, deren Token-Block nicht den gültigen Tokens gleicht, weil ihre
+   * Session nicht *frei* ist oder das Schreiben abgelehnt wurde.
+   */
+  tokensWaiting: string[]
 }
 
 export const emptyDesignSystems = (revision = 0): DesignSystemsSnapshot => ({
@@ -76,5 +82,6 @@ export const emptyDesignSystems = (revision = 0): DesignSystemsSnapshot => ({
   default: null,
   settingsVersion: null,
   systems: [],
-  unset: []
+  unset: [],
+  tokensWaiting: []
 })

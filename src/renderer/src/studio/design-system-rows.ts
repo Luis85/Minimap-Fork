@@ -23,6 +23,8 @@ export interface DesignSystemRow extends Pick<StudioRow, 'session' | 'status' | 
   linked: number
   /** Davon „Designsystem geändert“. */
   changed: number
+  /** Davon „Tokens warten“ (design-systems/08, D23). */
+  tokensWaiting: number
   /** „Tokens ungültig“: der Grund als Text. */
   invalid?: string | undefined
   worktree?: string | undefined
@@ -35,7 +37,7 @@ const isEditable = (entry: StudioEntry): entry is Editable => entry.kind === 'ed
 
 /** Die Zeilen in ihrer Reihenfolge: Standard zuerst, dann nach Namen (D31). */
 export function designSystemRows(
-  snapshot: Pick<DesignSystemsSnapshot, 'default' | 'systems'>,
+  snapshot: Pick<DesignSystemsSnapshot, 'default' | 'systems'> & Partial<Pick<DesignSystemsSnapshot, 'tokensWaiting'>>,
   entries: readonly StudioEntry[],
   sessions: readonly Session[]
 ): DesignSystemRow[] {
@@ -44,7 +46,7 @@ export function designSystemRows(
   const rows = snapshot.systems.map((system): DesignSystemRow => {
     const record = designSystemRecordOf(prototypes, system.id)
     const session = record ? studioRow(record, sessions) : undefined
-    const linked = linkedPrototypes(prototypes, system)
+    const linked = linkedPrototypes(prototypes, system, snapshot.tokensWaiting)
     return {
       id: system.id,
       name: system.name ?? system.id,
@@ -56,6 +58,7 @@ export function designSystemRows(
       hasSession: !!session?.hasSession,
       linked: linked.length,
       changed: linked.filter(({ relation }) => relation === 'changed').length,
+      tokensWaiting: linked.filter(({ tokensWaiting }) => tokensWaiting).length,
       invalid: system.invalid && words.reasons[system.invalid],
       worktree: system.worktree,
       linkedFile: system.linkedFile

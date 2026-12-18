@@ -13,7 +13,8 @@ import { designSystemPreviewPath, type DesignSystemLink, type Prototype } from '
  * Wie ein verknüpfter Prototyp zu seinem Designsystem steht:
  * - `current`: Leitlinien und Komponenten übernommen (Hash gleich).
  * - `changed`: „Designsystem geändert“; auch gleich nach dem Verknüpfen (D28).
- * „Tokens warten“ kommt mit design-systems/08 dazu.
+ * „Tokens warten“ (design-systems/08) steht daneben (`tokensWaiting`): Ein
+ * Prototyp kann zugleich geändert sein und auf seine Tokens warten (D28).
  */
 type DesignSystemRelation = 'current' | 'changed'
 
@@ -54,17 +55,25 @@ export function designSystemRelation(
 interface LinkedPrototype<T extends Prototype> {
   prototype: T
   relation: DesignSystemRelation
+  /** „Tokens warten“ (D23): Sein Token-Block gleicht noch nicht den gültigen Tokens. */
+  tokensWaiting: boolean
 }
 
-/** Die Prototypen, die mit `system` verknüpft sind, ohne die Datei des Designsystems selbst. */
+/**
+ * Die Prototypen, die mit `system` verknüpft sind, ohne die Datei des
+ * Designsystems selbst. `tokensWaiting`: die IDs aus dem Stand der
+ * Designsysteme (`DesignSystemsSnapshot.tokensWaiting`).
+ */
 export function linkedPrototypes<T extends Prototype>(
   prototypes: readonly T[],
-  system: Pick<DesignSystemEntry, 'id' | 'guidanceHash'>
+  system: Pick<DesignSystemEntry, 'id' | 'guidanceHash'>,
+  tokensWaiting: readonly string[] = []
 ): LinkedPrototype<T>[] {
   return prototypes.flatMap((prototype) => {
     const link = prototype.designSystem
     if (isDesignSystemRecord(prototype) || link?.id !== system.id) return []
-    return [{ prototype, relation: designSystemRelation(link, system) }]
+    const waits = tokensWaiting.includes(prototype.id)
+    return [{ prototype, relation: designSystemRelation(link, system), tokensWaiting: waits }]
   })
 }
 

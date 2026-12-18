@@ -91,4 +91,21 @@ describe('„Designsystem geändert“ (D17, D28)', () => {
       ['pr-01m9kf00000000000c', 'changed']
     ])
   })
+
+  it('„Tokens warten“ steht neben der Beziehung, aus den IDs des Stands (design-systems/08, D23, D28)', () => {
+    const all = [
+      prototype('pr-01m9kf00000000000a', { id: kunden, guidanceHash: hash }),
+      prototype('pr-01m9kf00000000000b', { id: kunden, guidanceHash: null }),
+      record('pr-01m9kf00000000000f', kunden)
+    ]
+    const waiting = ['pr-01m9kf00000000000b', 'pr-01m9kf00000000000f']
+    expect(
+      linkedPrototypes(all, { id: kunden, guidanceHash: hash }, waiting).map(
+        ({ prototype, relation, tokensWaiting }) => [prototype.id, relation, tokensWaiting]
+      )
+    ).toEqual([
+      ['pr-01m9kf00000000000a', 'current', false],
+      ['pr-01m9kf00000000000b', 'changed', true]
+    ])
+  })
 })
