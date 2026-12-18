@@ -91,3 +91,15 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - Q37–Q42 Ein Terminal-Modell: [ADR 0026](0026-ein-terminal-modell.md).
 - Q44 Reihenfolge: Tray, terminal/73 und architecture/119–120 sofort; dann das Terminal-Modell (terminal/74, 76, 77, 78, 79, daneben 75 unter Windows); der Systemmonitor auf `tree()`; architecture/112 erst nach terminal/77 und PR #49; architecture/121–122 nach dem Terminal-Modell.
 
+
+## Nachtrag vom 18. Dezember 2026: Der MCP-Endpunkt als bewusste Abweichung
+
+Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im ausgelieferten Build“, Q16), und das Token des lokalen Clients sollte je Start neu sein. Der MCP-Endpunkt (Bereich `mcp-server`, [Spec](../../.scratch/mcp-server/spec.md) Q1, Q9, Q16) weicht davon bewusst ab:
+
+- **TCP auf `127.0.0.1`.** Der Endpunkt bindet nur an `127.0.0.1` (nie `0.0.0.0` oder `::`), mit festem Port (ab Werk 47615, in den Einstellungen änderbar), und nimmt nur Anfragen mit passendem `Host` (`127.0.0.1:<port>` oder `localhost:<port>`, gegen DNS-Rebinding) und ohne `Origin` an (ein Browser schickt ihn, ein MCP-Client nicht). Er ist ab Werk aus und endet mit der App.
+- **Ein dauerhaftes Token je Rechner** statt eines je Start: `mm_` und 32 Zufallsbytes in base64url, in einer Datei mit Rechten 0600 unter `userData/mcp-endpoint/`, nie im Repository. Es wird mit einem Vergleich in konstanter Zeit geprüft; „Token erneuern“ macht alte Verbindungen ungültig. Wo der Endpunkt läuft, kommt es als `MINIMAP_MCP_TOKEN` in die Umgebung der Terminals und Sessions, die Minimap startet.
+- **Der Endpunkt geht nicht durch den Router.** Er ist kein Client des Vertrags und kein `ConnectionIpc`-Adapter; die MCP-Server `extensions` und Inbox bieten ihre eigenen Werkzeuge an. Die Inbox behält ihre lokale Freigabe (ADR 0020).
+
+**Warum.** Claude Code, Codex und Gemini CLI sprechen MCP nur über stdio oder HTTP, nicht über Pipe oder Socket. Ein Eintrag im Projekt (ADR 0028) muss auf jedem Rechner derselben Mannschaft gelten, ohne Pfad zu einem Programm; dafür taugt nur eine Adresse mit einem Wert aus der Umgebung. Ein Token je Start würde die Konfiguration jedes Clients bei jedem Start der App brechen, und die Einträge ließen sich nicht ins Repository legen. Das Geheimnis liegt darum auf dem Rechner, der Eintrag im Projekt nennt nur die Variable.
+
+**Grenze.** Jedes Programm desselben Betriebssystemkontos kann die Tokendatei lesen, wie es die Pipe des Studios und die Dateien der Inbox auch lesen können (dieselbe lokale Vertrauensgrenze). Fernzugriff bleibt kein Ziel.
