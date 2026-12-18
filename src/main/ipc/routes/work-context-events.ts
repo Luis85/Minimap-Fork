@@ -4,8 +4,16 @@
  * geht an die Arbeitsstände, ohne dass die Session darauf wartet. Nach einem neuen Fakt erfahren alle
  * Umgebungs-Fenster es; hat sich der Inhalt geändert, auch die neue Revision. Ein Fenster handelt als
  * Nutzer; den Ordner bestimmt der Hauptprozess.
+ *
+ * Ticketstatus, Blocker und Featureabschluss kommen aus dem Board: „Arbeitsstand aktualisieren“ liest
+ * seinen Stand wie die Fenster, und jeder neue Stand eines Fensters geht an die Erfassung. Ohne Board
+ * (Tests, Teil-Zusammenbau) bleibt es bei den Ereignissen der Sessions und dem Commit an `HEAD`.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import type { AppData } from '../../ports/app-data'
+import type { EnvironmentFiles } from '../../ports/environment-files'
+import { workflowConfigOf, type Board } from '../../workflow'
+import type { BoardFacts } from '../../work-contexts'
 import { workContextEvents as entries } from '../../../shared/contract/work-context-events'
 import { workContexts } from '../../../shared/contract/work-contexts'
 import type { Disposable } from '../../ports/disposable'
@@ -20,17 +28,46 @@ export interface ObservedSessions {
   observe(observer: NativeObserver): Disposable
 }
 
+/** Der Stand des Boards einer Umgebung und seine Änderungen, wie die Fenster sie bekommen. */
+export interface BoardFeed {
+  snapshot(environment: AbsolutePath): Promise<BoardFacts | undefined>
+  onSnapshot(listener: (environment: AbsolutePath, board: BoardFacts) => void): Disposable
+}
+
+/** Das Board des Zusammenbaus als Quelle; die Konfiguration der Umgebung nennt den Basisordner. */
+export function boardFeed(parts: {
+  board?: Pick<Board, 'read' | 'watch'> | undefined
+  appData: AppData
+  files: EnvironmentFiles
+}): BoardFeed | undefined {
+  const { board } = parts
+  if (!board) return undefined
+  return {
+    snapshot: async (environment) => board.read(environment, (await workflowConfigOf(parts, environment)).root),
+    onSnapshot: (listener) => board.watch.onSnapshot((environment, _page, snapshot) => listener(environment, snapshot))
+  }
+}
+
+type EventContexts = Pick<
+  WorkContexts,
+  'observe' | 'onFacts' | 'facts' | 'refresh' | 'boardChanged' | 'settleHeld' | 'answerClosing'
+>
+
 export function routeWorkContextEvents(
   router: AppRouter,
-  contexts: Pick<WorkContexts, 'observe' | 'onFacts' | 'facts' | 'refresh' | 'settleHeld' | 'answerClosing'>,
+  contexts: EventContexts,
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
-  sessions: ObservedSessions
+  sessions: ObservedSessions,
+  board?: BoardFeed
 ): Disposable {
   function inWindow<T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) {
     const environment = registry.environmentOf(sender)?.path
     return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
   }
   const observing = sessions.observe((entry, happening) => contexts.observe(entry, happening))
+  const following = board?.onSnapshot((environment, snapshot) => contexts.boardChanged(environment, snapshot))
+  /** Ein unlesbares Board lässt die übrigen Fakten bestehen. */
+  const boardOf = (environment: AbsolutePath) => board?.snapshot(environment).catch(() => undefined)
   const announcing = contexts.onFacts(({ id, revision }) => {
     for (const { page } of registry.environmentPages()) {
       publish(page, entries.changed, { id })
@@ -45,7 +82,8 @@ export function routeWorkContextEvents(
   }
   const route = router.area(entries, {
     facts: ({ id }, sender) => inWindow(sender, (environment) => contexts.facts(environment, id)),
-    refresh: ({ id }, sender) => inWindow(sender, (environment) => contexts.refresh(environment, id)),
+    refresh: ({ id }, sender) =>
+      inWindow(sender, async (environment) => contexts.refresh(environment, id, await boardOf(environment))),
     settleHeld: ({ id, decision }, sender) =>
       inWindow(sender, async (environment) =>
         lifecycleChanged(id, await contexts.settleHeld(environment, id, decision))
@@ -58,6 +96,7 @@ export function routeWorkContextEvents(
   return {
     dispose() {
       observing.dispose()
+      following?.dispose()
       announcing.dispose()
       route.dispose()
     }

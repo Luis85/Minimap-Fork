@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { workContextEvents } from '@src/shared/contract/work-context-events'
 import type { Page } from '@src/main/ports/page'
-import { routeWorkContextEvents } from '@src/main/ipc/routes/work-context-events'
+import { routeWorkContextEvents, type BoardFeed } from '@src/main/ipc/routes/work-context-events'
+import type { BoardFacts } from '@src/main/work-contexts'
 import type { NativeObserver } from '@src/main/sessions/native-observer'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
@@ -9,6 +10,7 @@ import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { absolutePath } from '@src/shared/brands'
 import { routeHarness } from '@tests/support/route-harness'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { snapshot, ticket } from '../../../builders'
 
 /** Ein Ordner ohne Repository. */
 const files: FactFiles = {
@@ -20,7 +22,24 @@ const files: FactFiles = {
 const page = (id: number) => ({ id }) as Page
 const session = '6a1f0b52-35a1-4d5e-9a3b-2f4f0b0c1a09'
 
-function harness() {
+/** Ein Board, dessen Stand der Test setzt und dessen Änderungen er auslöst. */
+function fakeBoard(current: BoardFacts) {
+  const listeners: ((environment: never, board: BoardFacts) => void)[] = []
+  const feed: BoardFeed = {
+    snapshot: async () => current,
+    onSnapshot: (listener) => {
+      listeners.push(listener)
+      return { dispose: () => listeners.splice(listeners.indexOf(listener), 1) }
+    }
+  }
+  const change = (board: BoardFacts) => {
+    for (const listener of listeners) listener(absolutePath('/projekt/a') as never, board)
+  }
+  return { feed, change }
+}
+const T1 = '.scratch/alpha/issues/01-ticket.md'
+
+function harness(board?: BoardFeed) {
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
   const sent: { page: number; channel: string; value: unknown }[] = []
   const observers: NativeObserver[] = []
@@ -45,7 +64,8 @@ function harness() {
           observers.push(observer)
           return { dispose: () => observers.splice(observers.indexOf(observer), 1) }
         }
-      }
+      },
+      board
     )
   )
   const hear = (event: object) => {
@@ -55,8 +75,8 @@ function harness() {
   return Object.assign(route, { sent, contexts, hear })
 }
 
-async function seeded() {
-  const route = harness()
+async function seeded(board?: BoardFeed) {
+  const route = harness(board)
   const made = await route.contexts.as({ kind: 'user' }).create('/projekt/a', {
     operationId: crypto.randomUUID(),
     title: 'Stand',
@@ -125,5 +145,18 @@ describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {
     expect(
       await route.call(workContextEvents.answerClosing, { id, cause: 'erfunden', decision: 'complete' }, page(1))
     ).toEqual({ reason: 'not-found' })
+  })
+
+  it('„Arbeitsstand aktualisieren“ liest das Board und folgt seinen neuen Ständen', async () => {
+    const board = fakeBoard(snapshot({ tickets: [ticket({ status: 'resolved' })] }))
+    const { route, id } = await seeded(board.feed)
+    await route.contexts.link('/projekt/a', id, { kind: 'ticket', ref: T1 })
+    expect(await route.call(workContextEvents.refresh, { id }, page(1))).toEqual({ value: { added: 2 } })
+    board.change(snapshot({ tickets: [ticket({ status: 'resolved' })] }))
+    board.change(snapshot({ tickets: [ticket({ status: 'in-progress' })] }))
+    await route.contexts.settled()
+    const facts = await route.call(workContextEvents.facts, { id }, page(1))
+    if (!('value' in facts)) throw new Error('keine Fakten')
+    expect(facts.value.facts.map((fact) => fact.kind)).toEqual(['ticket', 'feature-done', 'ticket'])
   })
 })

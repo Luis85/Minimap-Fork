@@ -15,6 +15,8 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { routeHarness } from '@tests/support/route-harness'
 import { page } from '../ipc/routes/native-harness'
+import { closingCause } from '@src/shared/work-contexts/events'
+import { snapshot, ticket } from '../../builders'
 
 const checkout = { kind: 'git', path: '/root', folder: 'f', anchor: 'g', anchorPath: '/root/.git' } as const
 const session = { environment: '/root', cwd: '/root' }
@@ -138,6 +140,51 @@ describe('Erfassung technischer Ereignisse (Ticket 62)', () => {
     expect(await events.settleHeld('/root', a, 'take')).toMatchObject({ value: { state: 'active', revision: 2 } })
     expect(changes).toHaveBeenCalledWith({ id: a, revision: 2 })
     expect(await testsOf(store, projectId, a)).toHaveLength(1)
+  })
+})
+
+const T1 = '.scratch/alpha/issues/01-ticket.md'
+const blocked = snapshot({
+  tickets: [ticket({ blockedBy: ['02'] }), ticket({ path: 'b.md', number: '02', title: 'Basis' })]
+})
+const finished = snapshot({ tickets: [ticket({ status: 'resolved' })] })
+
+describe('Fakten aus dem Board (Ticket 62)', () => {
+  it('„Arbeitsstand aktualisieren“ liest Ticketstatus und Featureabschluss und schlägt den Abschluss vor', async () => {
+    const { store, projectId, a, events } = await seeded()
+    await store.link(projectId, a, { kind: 'ticket', ref: T1 })
+    expect(await events.refresh('/root', a, finished)).toEqual({ value: { added: 3 } })
+    expect(await events.refresh('/root', a, finished)).toEqual({ value: { added: 0 } })
+    const facts = await store.facts(projectId, a)
+    if (!('value' in facts)) throw new Error('keine Fakten')
+    expect(facts.value.facts.map((fact) => [fact.kind, fact.source])).toEqual(
+      expect.arrayContaining([
+        ['ticket', 'board'],
+        ['feature-done', 'board']
+      ])
+    )
+    expect(closingCause('active', facts.value)?.kind).toBe('feature-done')
+  })
+
+  it('folgt neuen Ständen des Boards: nur der neueste zählt, nur verknüpfte Stände, jeder Fakt einmal', async () => {
+    const { store, projectId, a, b, events } = await seeded()
+    await store.link(projectId, a, { kind: 'ticket', ref: T1 })
+    const changes = vi.fn()
+    events.onFacts(changes)
+    events.boardChanged('/root', finished)
+    events.boardChanged('/root', blocked)
+    await events.settled()
+    expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [] } })
+    const facts = await store.facts(projectId, a)
+    if (!('value' in facts)) throw new Error('keine Fakten')
+    expect(facts.value.facts.map((fact) => [fact.kind, fact.text])).toEqual([
+      ['ticket', 'Ticket · alpha #01 Ticket · ready-for-agent'],
+      ['blocker', 'Blocker · alpha #01 Ticket ← #02 Basis']
+    ])
+    const seen = changes.mock.calls.length
+    events.boardChanged('/root', blocked)
+    await events.settled()
+    expect(changes).toHaveBeenCalledTimes(seen)
   })
 })
 

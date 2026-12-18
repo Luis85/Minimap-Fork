@@ -8,7 +8,11 @@
  * Dieselbe Regel gilt für „Arbeitsstand aktualisieren“ (der Commit an `HEAD` der Arbeitskopie des
  * Fensters, dem gewählten Stand zugeordnet), für Minimaps eigene Commits an einer Session und für
  * die Rückkehr aus der Pause. Ein Sessionwechsel oder eine Verdichtung ändert keine Zuordnung:
- * Was ein Lauf meldet, gehört zum Stand seines Beginns. Es gibt keine Abfrage von CI oder Board.
+ * Was ein Lauf meldet, gehört zum Stand seines Beginns.
+ *
+ * Ticketstatus, Blocker und Featureabschluss kommen aus dem Stand, den das Board ohnehin liest
+ * (`boardFacts`): bei „Arbeitsstand aktualisieren“ und bei jedem neuen Stand des Boards
+ * (`boardChanged`). Es gibt keine eigene Abfrage; CI hat keine Quelle.
  */
 import type { NativeHappening } from '../sessions/native-observer'
 import { messages } from '../../shared/i18n/current'
@@ -22,6 +26,8 @@ import {
 } from '../../shared/work-contexts/events'
 import type { WorkContext, WorkContextAccess } from '../../shared/work-contexts/model'
 import { factual, nativeFacts, type FactDraft } from '../../shared/work-contexts/native-facts'
+import { boardFacts } from '../../shared/work-contexts/board-facts'
+import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Disposable } from '../ports/disposable'
 import type { FactPlace } from '../ports/work-context-events'
 import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
@@ -52,14 +58,19 @@ export interface WorkContextEventApi {
   settled(): Promise<void>
   onFacts(listener: (change: FactChange) => void): Disposable
   facts(environment: string, id: string): Access<ContextFacts>
-  /** „Arbeitsstand aktualisieren“: wie viele Fakten neu hinzukamen. */
-  refresh(environment: string, id: string): Access<{ added: number }>
+  /** „Arbeitsstand aktualisieren“ mit dem Stand des Boards, falls es einen gibt: wie viele Fakten neu hinzukamen. */
+  refresh(environment: string, id: string, board?: BoardFacts): Access<{ added: number }>
+  /** Ein neuer Stand des Boards der Umgebung; kehrt sofort zurück, erfasst der Reihe nach. */
+  boardChanged(environment: string, board: BoardFacts): void
   /** Wechselt die Session (`work`) und prüft danach den bisherigen Stand; `next` ist das neue Ziel. */
   switching<T>(environment: string, session: string, next: string | undefined, work: () => Access<T>): Access<T>
   /** Fortsetzen mit Übernahme oder Verwerfen des Vorgemerkten. */
   settleHeld(environment: string, id: string, decision: HeldDecision): Access<WorkContext>
   answerClosing(environment: string, id: string, cause: string, decision: ClosingDecision): Access<WorkContext>
 }
+
+/** Was die Erfassung vom Stand des Boards braucht. */
+export type BoardFacts = Pick<WorkflowSnapshot, 'features' | 'tickets' | 'doneInMain'>
 
 const words = () => messages().workContextEvents
 const withText = (draft: FactDraft): FactInput => ({ ...draft, text: factText(draft, words()) })
@@ -118,22 +129,49 @@ export function eventMethods(
       await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
     })
   }
-  async function refresh(environment: string, id: string): Access<{ added: number }> {
+  /** Der Commit an `HEAD` der Arbeitskopie, falls lesbar. */
+  async function headFact(project: Bound, id: string): Promise<FactDraft[]> {
+    const head = await readHeadCommit(project.facts.path, files)
+    if (!head) return []
+    const subject = head.branch ? `${head.hash.slice(0, 12)} · ${head.branch}` : head.hash.slice(0, 12)
+    return [{ key: factKey(id, 'commit', head.hash), kind: 'commit', subject, source: 'git', at: now() }]
+  }
+  /** Die Board-Fakten eines Stands aus seinen Verknüpfungen; ohne Board oder Verknüpfung keine. */
+  async function fromBoard(project: Bound, id: string, board: BoardFacts | undefined): Promise<FactDraft[]> {
+    if (!board) return []
+    const links = await store.links(project.projectId, id)
+    return 'value' in links ? boardFacts(id, links.value, board, now()) : []
+  }
+  async function recordAll(project: Bound, id: string, drafts: readonly FactDraft[]): Promise<number> {
+    let added = 0
+    for (const draft of drafts)
+      if (await record(project.projectId, withText(draft), { contextId: id, checkoutId: project.checkoutId })) added++
+    return added
+  }
+  async function refresh(environment: string, id: string, board?: BoardFacts): Access<{ added: number }> {
     await settled()
     return bound(environment, async (project) => {
       const known = await store.facts(project.projectId, id)
       if (!('value' in known)) return known
-      const head = await readHeadCommit(project.facts.path, files)
-      if (!head) return { value: { added: 0 } }
-      const draft: FactDraft = {
-        key: factKey(id, 'commit', head.hash),
-        kind: 'commit',
-        subject: head.branch ? `${head.hash.slice(0, 12)} · ${head.branch}` : head.hash.slice(0, 12),
-        source: 'git',
-        at: now()
-      }
-      const added = await record(project.projectId, withText(draft), { contextId: id, checkoutId: project.checkoutId })
-      return { value: { added: added ? 1 : 0 } }
+      const drafts = [...(await headFact(project, id)), ...(await fromBoard(project, id, board))]
+      return { value: { added: await recordAll(project, id, drafts) } }
+    })
+  }
+  /** Je Umgebung zählt nur der neueste Stand des Boards; was schon wartet, wird ersetzt. */
+  const boards = new Map<string, BoardFacts>()
+  function boardChanged(environment: string, board: BoardFacts) {
+    const waiting = boards.has(environment)
+    boards.set(environment, board)
+    if (waiting) return
+    enqueue(async () => {
+      const latest = boards.get(environment)
+      boards.delete(environment)
+      const project = await projectOf(environment)
+      if (!latest || 'reason' in project) return
+      const contexts = await store.list(project.projectId)
+      if (!('value' in contexts)) return
+      for (const context of contexts.value)
+        if (context.links) await recordAll(project, context.id, await fromBoard(project, context.id, latest))
     })
   }
   /** Das heutige Schreibziel der Session, falls sie eines hat. */
@@ -177,6 +215,7 @@ export function eventMethods(
     },
     facts: (environment, id) => bound(environment, (project) => store.facts(project.projectId, id)),
     refresh,
+    boardChanged,
     switching,
     settleHeld: (environment, id, decision) =>
       bound(environment, async (project) => announced(id, await store.settleHeld(project.projectId, id, decision))),

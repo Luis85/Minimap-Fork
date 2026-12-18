@@ -87,12 +87,7 @@ interface WorkContextView {
  * Ereignisse (62) aus `events.ts`.
  */
 export interface WorkContexts
-  extends
-    WorkContextAssignments,
-    WorkContextSessions,
-    WorkContextSuggestions,
-    WorkContextSources,
-    WorkContextEventApi {
+  extends WorkContextAssignments, WorkContextSessions, WorkContextSuggestions, WorkContextSources, WorkContextEventApi {
   /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
