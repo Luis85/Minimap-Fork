@@ -79,7 +79,7 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
 | Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
 | Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge | fallow-Zone je Erweiterung, keine Zyklen |
-| Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei |
+| Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei (`npm run probe:remove`, CI je Erweiterung, erweiterungen/22) |
 
 Zusätze nach Spike 02: Disjunktheit Kern gegen Erweiterung per Typ (`Disjoint`), Ableitungen über die Vereinigung distributiv, Befehlsreihenfolge über `before` auch in der Übersicht der Kürzel.
 
