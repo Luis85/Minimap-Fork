@@ -5,9 +5,18 @@
 // Ein Worker teilt sich eine App über alle Spec-Dateien; scheitert ein Fall, startet Playwright
 // einen neuen Worker und damit die App neu (siehe docs/electron-testing.md).
 import { _electron, expect, test as base } from '@playwright/test'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import {
+  beginCaseErrors,
+  drainLogs,
+  errorsOnlyWarn,
+  finishCaseErrors,
+  recordMainLine,
+  recordPageError,
+  recordRendererLine
+} from './logged-errors.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
@@ -147,23 +156,12 @@ async function answerQuitQuestion(app) {
 }
 
 /**
- * Die Stufe einer Meldung: Der Hauptprozess schreibt jede Zeile als JSON mit `level` über
- * `console.log` auf stdout (architecture/120); sonst gilt die Art des Aufrufs (`warning`, `error`).
+ * Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`) und sammelt die
+ * Fehler für den laufenden Fall (support/logged-errors.mjs, testing/114).
  */
-function levelOf(source, message) {
-  if (source !== 'main' || message.type() !== 'log') return message.type()
-  try {
-    const level = JSON.parse(message.text())?.level
-    return level === 'warn' ? 'warning' : level === 'error' ? 'error' : 'log'
-  } catch {
-    return 'log'
-  }
-}
-
-/** Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`). */
 function forwardLogs(app) {
-  const show = (source, message) => {
-    const level = levelOf(source, message)
+  /** @param {'main' | 'renderer'} source @param {import('@playwright/test').ConsoleMessage} message @param {string} level */
+  const show = (source, message, level) => {
     if (level === 'warning' || level === 'error') {
       console.log(`[${source}:${level}] ${message.text()}`)
     }
@@ -174,8 +172,15 @@ function forwardLogs(app) {
     if (mismatches && source === 'main' && level === 'error' && message.text().includes('passt nicht zum Vertrag'))
       appendFileSync(mismatches, message.text().split('\n')[0] + '\n')
   }
-  app.on('console', (message) => show('main', message))
-  const follow = (page) => page.on('console', (message) => show('renderer', message))
+  app.on('console', (message) => show('main', message, recordMainLine(message)))
+  /** @param {import('@playwright/test').Page} page */
+  const follow = (page) => {
+    page.on('console', (message) => {
+      recordRendererLine(page, message)
+      show('renderer', message, message.type())
+    })
+    page.on('pageerror', (error) => recordPageError(page, error))
+  }
   app.windows().forEach(follow)
   app.on('window', follow)
 }
@@ -632,15 +637,16 @@ export const test = base.extend(
       },
       { scope: 'worker', auto: true, timeout: process.platform === 'win32' ? 100_000 : 60_000 }
     ],
-    // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23) und bei einem Fehler
-    // ein Bild und der Trace (support/trace.mjs). Der Abbau läuft nach den afterEach der
-    // Describe-Blöcke, wie früher `afterTest`.
+    // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23), die Fehler im Protokoll
+    // (support/logged-errors.mjs) und bei einem Fehler ein Bild und der Trace (support/trace.mjs).
+    // Der Abbau läuft nach den afterEach der Describe-Blöcke, wie früher `afterTest`.
     minimapTest: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, testInfo) => {
         if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
         await beginCaseTrace(session.app, testInfo)
+        beginCaseErrors({ claudeMissing: existsSync(join(e2eRoot, 'claude-fehlt')) })
         try {
           await use()
         } finally {
@@ -648,22 +654,33 @@ export const test = base.extend(
             await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
         }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
-        const failed = testInfo.status !== testInfo.expectedStatus
+        await drainLogs(session.app)
+        const errors = finishCaseErrors()
+        const failedBefore = testInfo.status !== testInfo.expectedStatus
+        if (errors.length && (failedBefore || errorsOnlyWarn)) console.warn(errors.join('\n'))
+        // Unerwartete Fehler im Protokoll lassen einen sonst grünen Fall scheitern (testing/114), mit Trace und Bild.
+        const errorFailure = errors.length > 0 && !failedBefore && !errorsOnlyWarn
+        const failed = failedBefore || errorFailure
         // Den Trace (testing/112) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
         await finishCaseTrace(session.app, testInfo, failed)
-        if (!failed) return
-        const name = testInfo.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/-$/, '')
-        try {
-          await mkdir(process.env.MINIMAP_E2E_ARTIFACTS ?? '', { recursive: true })
-          await screenshot(join(process.env.MINIMAP_E2E_ARTIFACTS ?? '', `${name}.png`))
-        } catch (error) {
-          console.warn('Fehlerbild konnte nicht gespeichert werden', error instanceof Error ? error.message : error)
-        }
+        if (failed) await saveFailureImage(testInfo)
+        if (errorFailure) throw new Error(errors.join('\n'))
       },
       { auto: true }
     ]
   })
 )
+
+/** Das Bild des aktuellen Fensters nach einem gescheiterten Fall, unter MINIMAP_E2E_ARTIFACTS. */
+async function saveFailureImage(testInfo) {
+  const name = testInfo.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-$/, '')
+  try {
+    await mkdir(process.env.MINIMAP_E2E_ARTIFACTS ?? '', { recursive: true })
+    await screenshot(join(process.env.MINIMAP_E2E_ARTIFACTS ?? '', `${name}.png`))
+  } catch (error) {
+    console.warn('Fehlerbild konnte nicht gespeichert werden', error instanceof Error ? error.message : error)
+  }
+}

@@ -8,6 +8,7 @@ import { byRole, expect, find, findAll, inPage, page, settleBlockedNavigation, t
 import { host } from '../../support/driver.mjs'
 import { closeOtherFields, coloredCode, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { expectRendererError } from '../../support/logged-errors.mjs'
 import { useStartState, fileRow, inProject, previewHeading, showFiles } from './ausgangslage.mjs'
 
 /**
@@ -131,6 +132,9 @@ nordlicht(({ openProject }) => {
     const { make, mockShell, releaseAfter } = useStartState()
 
     test('Eine HTML-Datei läuft abgeschottet: nichts erreicht das Netz, Links gehen erst über die Leiste an den Browser', async () => {
+      // Gewollt: Den Rahmen der Prüfseite sperrt die CSP der Vorschau. Chromium meldet das ohne Adresse der Vorschau,
+      // darum zählt die Meldung zur App-Seite (die übrigen Sperren tragen die Adresse der Vorschau und zählen nicht).
+      expectRendererError({ message: /^Framing 'http:\/\/127\.0\.0\.1:\d+\/' violates/ })
       let listener
       let external
       const address = (path) => `http://127.0.0.1:${listener.ports.netz}${path}`
