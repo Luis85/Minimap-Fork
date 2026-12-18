@@ -122,6 +122,10 @@ export default defineConfig({
           test: {
             name: 'lint',
             environment: 'node',
+            // Ein gemeinsamer Prozess lädt ESLint, Plugins und den IPC-Vertrag einmal.
+            // Die Proben verwenden getrennte Dateinamen und ändern die Konfiguration nicht.
+            isolate: false,
+            maxWorkers: 1,
             include: ['tests/lint/**/*.test.ts'],
             exclude
           }
