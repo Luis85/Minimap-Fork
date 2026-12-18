@@ -160,7 +160,10 @@ export function findingsFromReports(reports, workflow) {
     } else if (/^flakes-[a-z]+\.json$/.test(name)) found.push({ artifact, found: findingsFromFlakes(data, workflow) })
   }
   for (const { artifact, stage, result, verdict } of parts.values())
-    found.push({ artifact, found: findingsFromE2E({ result, verdict }, { workflow, system: systemOf(artifact), stage }) })
+    found.push({
+      artifact,
+      found: findingsFromE2E({ result, verdict }, { workflow, system: systemOf(artifact), stage })
+    })
   return {
     findings: found.flatMap((one) => one.found),
     covered: new Set(found.filter((one) => one.found.length).map((one) => one.artifact))
