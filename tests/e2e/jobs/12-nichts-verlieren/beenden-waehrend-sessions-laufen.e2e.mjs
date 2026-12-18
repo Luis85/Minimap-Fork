@@ -7,8 +7,12 @@ import { expectWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, mainSeesRunning } from './ausgangslage.mjs'
 
-/** Die arbeitende Session aus Nordlicht (`seedFixtures`), hier im Hintergrund statt im Terminal. */
-const workingId = '00000000-0000-4000-8000-000000000002'
+/**
+ * Eine arbeitende Session im Hintergrund, eigens für diese Journey: Läge eine Session der Vorlage (`seedFixtures`) im
+ * Hintergrund, hängte sich das Fenster beim Abbau unter Linux gelegentlich noch an sie an, während agents.json schon
+ * zurückgesetzt war, und der Hauptprozess protokollierte „Keine kurze ID“ (testing/114).
+ */
+const workingId = '00000000-0000-4000-8000-000000000034'
 const history = () => page().getByLabel('Verlauf', { exact: true })
 const ended = () => byRole('button', /^Beendet \(/)
 const entry = (title) => byRole('button', new RegExp(`^${title}`), page().getByRole('main'))
@@ -20,7 +24,7 @@ nordlicht(({ openProject }) => {
 
     test('Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben', async () => {
       await test.step('Umgebung Nordlicht öffnen: eine Session arbeitet im Hintergrund', async () => {
-        await runInBackground({ sessionId: workingId, attachId: 'demo0034', status: 'busy' })
+        await runInBackground({ sessionId: workingId, attachId: 'demo0034', status: 'busy', title: 'Abschluss prüfen' })
         await openProject()
         await expect(ended()).toBeEnabled()
       })
