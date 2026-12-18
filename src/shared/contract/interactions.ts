@@ -18,11 +18,14 @@ import { generation, rect } from './values'
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 
+/** Die Länge einer eigenen Antwort höchstens, in Zeichen; das Feld im Rahmen begrenzt mit demselben Wert. */
+export const OWN_ANSWER_MAX = 2_000
+
 const sent = schemaOf<SentAnswer>()(
   v.object({
     kind: v.picklist(['answer', 'declined', 'custom_answer']),
     optionId: v.exactOptional(localIdSchema),
-    text: v.exactOptional(text(2_000)),
+    text: v.exactOptional(text(OWN_ANSWER_MAX)),
     delivery: v.picklist(['stored', 'delivered'])
   })
 )
@@ -45,6 +48,8 @@ const item = schemaOf<FrameItem>()(
 )
 
 const refused = v.object({ reason: v.union([v.picklist(INTERACTION_REASONS), browserReasonSchema]) })
+/** Warum der Hauptprozess Öffnen oder eine Aktion abwies: ein Grund des Interaktionsvertrags oder des Gastes. */
+export type InteractionRefusalReason = v.InferOutput<typeof refused>['reason']
 const target = v.object({ interactionId: interactionIdSchema })
 
 export const interactions = {
@@ -73,7 +78,7 @@ export const interactions = {
       action: v.picklist(FRAME_ACTIONS),
       version: counterSchema,
       eventId: eventIdSchema,
-      text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(2_000), v.regex(/\S/)))
+      text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/)))
     }),
     out: v.union([item, refused])
   }),

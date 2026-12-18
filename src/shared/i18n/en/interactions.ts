@@ -19,18 +19,24 @@ export const interactions: InteractionMessages = {
     closed: 'Closed'
   },
   delivery: { stored: 'Saved', delivered: 'Delivered' },
+  questionName: (title, text) => title || text || 'Question',
+  labelled: (label) => `${label}:`,
   page: 'Agent page',
+  pageLoading: 'Loading …',
   pageUnavailable: 'Page unavailable',
+  elsewhere: 'In another window',
+  reopen: 'Open here',
   preview: 'Answer preview',
   recipient: 'To Claude',
   noSelection: 'No selection',
-  declined: 'Declined',
+  sentAnswer: (answer, delivery) => (answer ? `${answer} · ${delivery}` : delivery),
   send: 'Send',
   decline: 'Decline',
   own: 'Own answer',
-  ownText: 'Own answer',
   sendOwn: 'Send own answer',
   cancel: 'Cancel',
   sent: 'Sent',
-  notSent: 'Not sent'
+  notSent: 'Not sent',
+  outdated: 'Outdated',
+  notSentBecause: (reason) => `Not sent · ${reason}`
 }

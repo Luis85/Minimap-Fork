@@ -7,16 +7,19 @@
  * schickt ihn. Über der Fläche des Gastes liegt nichts aus der App: Die native
  * Ansicht des Gastes stünde darüber.
  */
-import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { shownInFrame } from '../../../../shared/interactions/frame'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
+import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { titleOf } from '../../sessions/status'
 import { useEnvironmentStore } from '../../stores/environment'
-import { useInteractionsStore } from '../../stores/interactions'
+import { problemWordOf, statusWordOf, useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
+import LoadingNotice from '../ui/LoadingNotice.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
 
@@ -24,11 +27,20 @@ const t = useMessages()
 const store = useInteractionsStore()
 const sessions = useSessionsStore()
 const environment = useEnvironmentStore()
+const frame = useTemplateRef<HTMLElement>('frame')
+const title = useTemplateRef<HTMLElement>('title')
 const surface = useTemplateRef<HTMLElement>('surface')
 const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
+const ownButton = useTemplateRef<HTMLButtonElement>('ownButton')
 
-/** Die Instanz des Gastes, solange er offen ist; `false`, wenn er nicht öffnen konnte. */
-const tabId = ref<string | false>()
+const {
+  tabId,
+  open: openGuest,
+  lose: loseGuest
+} = useInteractionGuest(
+  () => props.item.interactionId,
+  () => props.item.version
+)
 const writing = ref(false)
 const ownText = ref('')
 let generation = 0
@@ -42,18 +54,15 @@ const draftLabel = computed(() => props.item.question.options.find((option) => o
 const sentLabel = computed(() => {
   const sent = props.item.sent
   if (!sent) return undefined
-  if (sent.kind === 'declined') return t.value.interactions.declined
+  if (sent.kind === 'declined') return t.value.interactions.state.declined
   if (sent.kind === 'custom_answer') return sent.text
   return props.item.question.options.find((option) => option.id === sent.optionId)?.label
 })
-/** Das Statuswort im Kopf: die Zustellung einer gesendeten Antwort, sonst der Zustand der Frage. */
-const statusWord = computed(() =>
-  props.item.sent
-    ? t.value.interactions.delivery[props.item.sent.delivery]
-    : t.value.interactions.state[props.item.state]
-)
+const statusWord = computed(() => statusWordOf(props.item, t.value.interactions))
 const problem = computed(() => store.problems[props.item.interactionId])
-const heading = computed(() => props.item.title ?? props.item.question.text ?? '')
+/** Der Gast ging an ein anderes Fenster: Dort öffnete jemand dieselbe Frage. */
+const elsewhere = computed(() => problem.value === 'unauthorized')
+const heading = computed(() => t.value.interactions.questionName(props.item.title, props.item.question.text))
 /** Der Fragetext unter dem Titel; ohne Titel steht er schon als Überschrift da. */
 const subline = computed(() => (props.item.title ? props.item.question.text : undefined))
 /** Die Antwortvorschau im Fuß: der Entwurf einer offenen Frage, sonst die gesendete Antwort mit ihrer Zustellung. */
@@ -61,29 +70,51 @@ const preview = computed(() => {
   const { sent, draft } = props.item
   if (open.value && draft) return { test: 'draft', text: draftLabel.value }
   if (sent)
-    return { test: 'sent-answer', text: `${sentLabel.value ?? ''} · ${t.value.interactions.delivery[sent.delivery]}` }
+    return {
+      test: 'sent-answer',
+      text: t.value.interactions.sentAnswer(sentLabel.value ?? '', t.value.interactions.delivery[sent.delivery])
+    }
   return { test: 'draft', text: draftLabel.value ?? t.value.interactions.noSelection }
 })
 const canSend = computed(() => !busy.value && Boolean(props.item.draft))
 const canSendOwn = computed(() => !busy.value && Boolean(ownText.value.trim()))
 
-async function openGuest(): Promise<void> {
-  tabId.value = undefined
-  const opened = await api.interactions.open({ interactionId: props.item.interactionId })
-  tabId.value = 'reason' in opened ? false : opened.tabId
-}
-
 useGuestBounds(
   surface,
-  () => (tabId.value ? tabId.value : undefined),
+  () => tabId.value || undefined,
   () => !props.hidden,
   () => ++generation,
   () => undefined,
   ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
 )
 
-watch(() => [props.item.interactionId, props.item.version], openGuest, { immediate: true })
-onScopeDispose(() => api.interactions.close({ interactionId: props.item.interactionId }))
+watch(elsewhere, (lost) => lost && loseGuest())
+
+/** Holt den Gast zurück in dieses Fenster. */
+function reopen(): void {
+  store.forget(props.item.interactionId)
+  void openGuest()
+}
+
+/**
+ * Setzt den Fokus nach einer Aktion, wenn er im Rahmen lag oder mit einem
+ * verschwundenen Knopf verloren ging: auf `preferred`, sonst „Eigene Antwort“,
+ * sonst die Überschrift.
+ */
+async function settleFocus(preferred?: HTMLButtonElement | null): Promise<void> {
+  await nextTick()
+  const active = document.activeElement
+  if (active && active !== document.body && !frame.value?.contains(active)) return
+  const button = [preferred, ownButton.value].find((each) => each?.isConnected && !each.disabled)
+  ;(button ?? title.value)?.focus()
+}
+
+async function act(action: 'send' | 'decline', event: Event): Promise<void> {
+  // `currentTarget` gilt nur, solange das Ereignis läuft.
+  const button = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : undefined
+  await store.act(props.item, action)
+  await settleFocus(button)
+}
 
 async function startOwn(): Promise<void> {
   writing.value = true
@@ -94,6 +125,7 @@ async function startOwn(): Promise<void> {
 function cancelOwn(): void {
   writing.value = false
   ownText.value = ''
+  void settleFocus()
 }
 
 async function sendOwn(): Promise<void> {
@@ -103,11 +135,11 @@ async function sendOwn(): Promise<void> {
 </script>
 
 <template>
-  <section class="frame" :aria-labelledby="`frame-${item.interactionId}`">
+  <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`">
     <header class="frame-head">
-      <h2 :id="`frame-${item.interactionId}`" class="frame-title">{{ heading }}</h2>
+      <h2 :id="`frame-${item.interactionId}`" ref="title" class="frame-title" tabindex="-1">{{ heading }}</h2>
       <p class="frame-meta">
-        <span class="visually-hidden">{{ t.interactions.origin }}:</span>
+        <span class="visually-hidden">{{ t.interactions.labelled(t.interactions.origin) }}</span>
         <span>{{ t.interactions.session(sessionName) }}</span>
         <span v-if="environmentName">{{ t.interactions.environment(environmentName) }}</span>
         <span>{{ t.interactions.version(item.version) }}</span>
@@ -117,25 +149,29 @@ async function sendOwn(): Promise<void> {
     </header>
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
-      <p v-if="tabId === false" class="notice">{{ t.interactions.pageUnavailable }}</p>
+      <LoadingNotice v-if="tabId === undefined" class="surface-notice" :label="t.interactions.pageLoading" />
+      <div v-else-if="tabId === false" class="surface-notice">
+        <p class="notice">{{ elsewhere ? t.interactions.elsewhere : t.interactions.pageUnavailable }}</p>
+        <button type="button" class="button" data-test="reopen" @click="reopen">{{ t.interactions.reopen }}</button>
+      </div>
     </div>
 
     <footer class="frame-foot">
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label">{{ t.interactions.recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
-        <span v-if="problem" class="problem" role="alert">{{ t.interactions.notSent }}</span>
+        <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
       </div>
 
-      <form v-if="writing" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
-        <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.ownText }}</label>
+      <form v-if="writing && open" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
+        <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
         <textarea
           :id="`own-${item.interactionId}`"
           ref="ownField"
           v-model="ownText"
           class="own-field"
           rows="2"
-          maxlength="2000"
+          :maxlength="OWN_ANSWER_MAX"
         />
         <div class="actions">
           <button type="button" class="button quiet" @click="cancelOwn">{{ t.interactions.cancel }}</button>
@@ -145,17 +181,13 @@ async function sendOwn(): Promise<void> {
         </div>
       </form>
       <div v-else-if="open" class="actions">
-        <button type="button" class="button quiet" :disabled="busy" @click="store.act(item, 'decline')">
+        <button type="button" class="button quiet" :disabled="busy" @click="act('decline', $event)">
           {{ t.interactions.decline }}
         </button>
-        <button type="button" class="button" :disabled="busy" @click="startOwn">{{ t.interactions.own }}</button>
-        <button
-          type="button"
-          class="button primary"
-          :disabled="!canSend"
-          data-test="send"
-          @click="store.act(item, 'send')"
-        >
+        <button ref="ownButton" type="button" class="button" :disabled="busy" @click="startOwn">
+          {{ t.interactions.own }}
+        </button>
+        <button type="button" class="button primary" :disabled="!canSend" data-test="send" @click="act('send', $event)">
           {{ t.interactions.send }}
         </button>
       </div>
@@ -168,7 +200,7 @@ async function sendOwn(): Promise<void> {
 .frame {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 0;
   height: 100%;
 }
@@ -206,6 +238,7 @@ async function sendOwn(): Promise<void> {
 /* Die Fläche des Gastes: Die native Ansicht liegt genau darüber. */
 .frame-surface {
   flex: 1;
+  /* Eine Größe, kein Abstand: genug Höhe für eine Seite, auch wenn die Seite „Entscheidungen“ wenig Platz lässt. */
   min-height: 240px;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
@@ -216,7 +249,7 @@ async function sendOwn(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 14px;
 }
 
 .preview {
@@ -247,7 +280,7 @@ async function sendOwn(): Promise<void> {
 .own {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
 }
 
@@ -260,5 +293,15 @@ async function sendOwn(): Promise<void> {
 .notice {
   margin: 0;
   color: var(--muted);
+}
+
+/* Solange kein Gast über der Fläche liegt: Laden oder der Weg zurück, mittig. */
+.surface-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
 }
 </style>

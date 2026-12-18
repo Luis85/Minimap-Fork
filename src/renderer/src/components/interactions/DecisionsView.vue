@@ -9,7 +9,7 @@ import { computed, onScopeDispose, ref } from 'vue'
 import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
-import { useInteractionsStore } from '../../stores/interactions'
+import { statusWordOf, useInteractionsStore } from '../../stores/interactions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionFrame from './InteractionFrame.vue'
 
@@ -26,11 +26,9 @@ const items = computed(() => [...store.items].sort((a, b) => Number(shownInFrame
 const chosen = ref<string>()
 const current = computed(() => items.value.find((item) => item.interactionId === chosen.value) ?? items.value[0])
 
-/** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst Kennung. */
-const titleOf = (item: FrameItem): string => item.title ?? item.question.text ?? item.interactionId
-/** Der Zustand als Wort: nach dem Senden der Stand der Zustellung, sonst der der Frage. */
-const stateOf = (item: FrameItem): string =>
-  item.sent ? t.value.interactions.delivery[item.sent.delivery] : t.value.interactions.state[item.state]
+/** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
+const titleOf = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
+const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interactions)
 </script>
 
 <template>
@@ -78,7 +76,7 @@ const stateOf = (item: FrameItem): string =>
 .questions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .question {

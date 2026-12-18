@@ -2,10 +2,27 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
+import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
+import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { api } from '../app/api'
 
 /** Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag oder `failed`, wenn die Anfrage selbst scheiterte. */
-type SendProblem = string
+type SendProblem = InteractionRefusalReason | 'failed'
+
+/** Das Statuswort einer Frage: die Zustellung einer gesendeten Antwort, sonst (und immer bei Ablauf) der Zustand. */
+export const statusWordOf = (item: FrameItem, words: InteractionMessages): string =>
+  item.sent && item.state !== 'expired' ? words.delivery[item.sent.delivery] : words.state[item.state]
+
+/** Das Wort zu einem gescheiterten Versand; Gründe ohne eigenes Wort heißen nur „Nicht gesendet“. */
+export function problemWordOf(problem: SendProblem, words: InteractionMessages): string {
+  const reasons: Partial<Record<SendProblem, string>> = {
+    expired: words.state.expired,
+    conflict: words.outdated,
+    unauthorized: words.elsewhere
+  }
+  const reason = reasons[problem]
+  return reason ? words.notSentBecause(reason) : words.notSent
+}
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -62,8 +79,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     const eventId = pendingIds.get(key) ?? crypto.randomUUID()
     pendingIds.set(key, eventId)
     sending.value = item.interactionId
-    const { [item.interactionId]: _old, ...rest } = problems.value
-    problems.value = rest
+    forget(item.interactionId)
     try {
       const result = await api.interactions.send({
         interactionId: item.interactionId,
@@ -74,6 +90,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
       })
       if ('reason' in result) {
         problems.value = { ...problems.value, [item.interactionId]: result.reason }
+        // Die Frist ist um: Der neue Stand zeigt die Frage als abgelaufen.
+        if (result.reason === 'expired') void refresh()
         return false
       }
       pendingIds.delete(key)
@@ -87,5 +105,11 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
-  return { items, open, sending, problems, follow, refresh, act }
+  /** Vergisst den Grund des letzten gescheiterten Versands einer Frage. */
+  function forget(interactionId: string): void {
+    const { [interactionId]: _old, ...rest } = problems.value
+    problems.value = rest
+  }
+
+  return { items, open, sending, problems, follow, refresh, act, forget }
 })

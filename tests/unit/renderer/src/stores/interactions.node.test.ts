@@ -76,4 +76,24 @@ describe('Store der Custom-Fragen', () => {
     expect(ids[0]).toBe(ids[1])
     expect(ids[2]).not.toBe(ids[1])
   })
+
+  it('liest nach „abgelaufen“ neu, damit die Frage ihren Zustand zeigt', async () => {
+    api.answer(interactions.send, () => ({ reason: 'expired' }))
+    api.answer(interactions.items, () => [{ ...item, state: 'expired' }])
+    const store = useInteractionsStore()
+    store.items = [item]
+    expect(await store.act(item, 'send')).toBe(false)
+    await flush()
+    expect(store.problems).toEqual({ i1: 'expired' })
+    expect(store.items[0]?.state).toBe('expired')
+  })
+
+  it('vergisst den Grund einer Frage auf Wunsch', async () => {
+    api.answer(interactions.send, () => ({ reason: 'unauthorized' }))
+    const store = useInteractionsStore()
+    await store.act(item, 'send')
+    expect(store.problems).toEqual({ i1: 'unauthorized' })
+    store.forget('i1')
+    expect(store.problems).toEqual({})
+  })
 })

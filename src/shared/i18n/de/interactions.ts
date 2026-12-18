@@ -21,20 +21,30 @@ export const interactions = {
     closed: 'Geschlossen'
   } satisfies Record<InteractionState, string>,
   delivery: { stored: 'Gespeichert', delivered: 'Zugestellt' } satisfies Record<SentAnswer['delivery'], string>,
+  /** Der Name einer Frage: Titel, sonst Fragetext, ohne beide (oder leer) „Frage“. */
+  questionName: (title?: string, text?: string) => title || text || 'Frage',
+  /** Eine Beschriftung vor ihrem Wert, nur für Vorleser. */
+  labelled: (label: string) => `${label}:`,
   page: 'Seite des Agenten',
+  pageLoading: 'Wird geladen …',
   pageUnavailable: 'Seite nicht verfügbar',
+  elsewhere: 'In anderem Fenster',
+  reopen: 'Hier öffnen',
   preview: 'Antwortvorschau',
   recipient: 'An Claude',
   noSelection: 'Keine Auswahl',
-  declined: 'Abgelehnt',
+  /** Die gesendete Antwort mit ihrer Zustellung. */
+  sentAnswer: (answer: string, delivery: string) => (answer ? `${answer} · ${delivery}` : delivery),
   send: 'Senden',
   decline: 'Ablehnen',
   own: 'Eigene Antwort',
-  ownText: 'Eigene Antwort',
   sendOwn: 'Eigene Antwort senden',
   cancel: 'Abbrechen',
   sent: 'Gesendet',
-  notSent: 'Nicht gesendet'
+  notSent: 'Nicht gesendet',
+  outdated: 'Veraltet',
+  /** Nicht gesendet, mit dem Grund als Wort. */
+  notSentBecause: (reason: string) => `Nicht gesendet · ${reason}`
 }
 
 export type InteractionMessages = typeof interactions
