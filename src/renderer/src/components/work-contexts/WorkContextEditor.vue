@@ -20,7 +20,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { editorView, type WorkContextView } from '../../work-contexts/editor'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextSuggestions from './WorkContextSuggestions.vue'
-import WorkContextEvents from './WorkContextEvents.vue'
+import WorkContextEventPrompts from './WorkContextEventPrompts.vue'
 import WorkContextEditorHeader from './WorkContextEditorHeader.vue'
 import WorkContextViewSwitch from './WorkContextViewSwitch.vue'
 import WorkContextViewPanel from './WorkContextViewPanel.vue'
@@ -112,7 +112,7 @@ async function discard(): Promise<void> {
         <WorkContextConflicts :context="context" />
       </fieldset>
       <WorkContextSuggestions :context="context" />
-      <WorkContextEvents :context="context" part="prompts" />
+      <WorkContextEventPrompts :context="context" />
       <WorkContextViewSwitch v-model="view" :open-reviews="reviews.open.length" />
       <WorkContextViewPanel
         v-model:view="view"

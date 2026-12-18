@@ -47,7 +47,7 @@ const content = computed(() => view.value === 'content' || view.value === 'struc
   </div>
   <div v-else-if="view === 'versions'" class="panel">
     <WorkContextVersions :context="context" />
-    <WorkContextEvents :context="context" part="list" />
+    <WorkContextEvents :context="context" />
   </div>
   <WorkContextRights v-else-if="view === 'rights'" :id="context.id" :keys="keys" />
   <WorkContextSessions v-else-if="view === 'sessions'" :id="context.id" />

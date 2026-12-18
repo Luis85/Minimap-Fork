@@ -168,22 +168,19 @@ async function guarded(run: () => Promise<unknown>): Promise<void> {
   border-color: var(--line);
 }
 
-.chevron {
+.state-toggle .chevron {
   width: 12px;
   height: 12px;
   color: var(--muted);
 }
 
+/* Unter dem Wort, links bündig; reicht der Platz nicht, darüber. */
 .menu {
   position: fixed;
-  -webkit-app-region: no-drag;
+  z-index: 6;
   top: calc(anchor(bottom) + 4px);
-  left: calc(anchor(left) - 6px);
-  position-try-fallbacks:
-    flip-inline,
-    flip-block,
-    flip-block flip-inline;
-  z-index: 5;
+  left: anchor(left);
+  position-try-fallbacks: flip-block;
 }
 
 .menu-item {
