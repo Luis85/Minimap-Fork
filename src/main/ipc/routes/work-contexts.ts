@@ -20,6 +20,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkContexts } from '../../work-contexts'
 import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
+import { recipientOf } from '../../work-contexts/sessions'
 import type { AppRouter } from '../sender'
 
 /** Eine native Session des Ordners mit ihrer Bindung, falls es sie gibt. */
@@ -69,11 +70,8 @@ export function routeWorkContexts(
   }
   /** Die bestätigte Identität einer nativen Session dieses Ordners; sonst keine. */
   function identify(root: AbsolutePath, session: string): AgentRecipient | undefined {
-    const id = v.safeParse(sessionIdSchema, session)
-    const found = id.success ? sessions.find(root, id.output) : undefined
-    if (!found || 'reason' in found) return undefined
-    const { sessionId, providerId, accountId } = found.value.snapshot
-    return { kind: 'agent', session: sessionId, instance: providerId, agent: providerId, account: accountId }
+    const snapshot = bindingOf(root, session)
+    return snapshot && recipientOf(snapshot)
   }
   /** Nach Zustand oder Verknüpfungen lesen offene Listen und Editoren neu (Ticket 57). */
   function lifecycleChanged<T>(id: string, reply: WorkContextAccess<T>) {
@@ -86,6 +84,17 @@ export function routeWorkContexts(
     if ('value' in reply)
       for (const { page } of registry.environmentPages()) publish(page, entries.assignmentsChanged, {})
     return reply
+  }
+  /** Nach einer geänderten Beziehung lesen Reiter „Sessions“ und Chat neu (Ticket 58). */
+  function sessionsChanged<T>(reply: WorkContextAccess<T>) {
+    if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.sessionsChanged, {})
+    return reply
+  }
+  /** Die bestätigte Bindung einer nativen Session dieses Ordners; sonst keine. */
+  function bindingOf(root: AbsolutePath, session: string) {
+    const id = v.safeParse(sessionIdSchema, session)
+    const found = id.success ? sessions.find(root, id.output) : undefined
+    return found && 'value' in found ? found.value.snapshot : undefined
   }
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
@@ -156,6 +165,15 @@ export function routeWorkContexts(
       inWindow(sender, async (environment) => assignmentsChanged(await contexts.assign(environment, id, path))),
     unassign: ({ id, checkoutId }, sender) =>
       inWindow(sender, async (environment) => assignmentsChanged(await contexts.unassign(environment, id, checkoutId))),
+    sessions: (_input, sender) => inWindow(sender, (environment) => contexts.sessionLinks(environment)),
+    attachSession: ({ contextId, session, attached, origin }, sender) =>
+      inWindow(sender, async (environment) => {
+        const binding = bindingOf(environment, session)
+        if (!binding) return unclear
+        return sessionsChanged(await contexts.attachSession(environment, contextId, binding, attached, origin))
+      }),
+    detachSession: ({ session }, sender) =>
+      inWindow(sender, async (environment) => sessionsChanged(await contexts.detachSession(environment, session))),
     milestones: ({ id }, sender) => inWindow(sender, (environment) => own().milestones(environment, id)),
     mark: ({ id, revision, name }, sender) =>
       inWindow(sender, async (environment) => {

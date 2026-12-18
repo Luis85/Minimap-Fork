@@ -13,7 +13,7 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
  * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
- * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75) hängen weitere Schritte an.
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57), Zuordnung der Arbeitskopien (75), Sessions und Verwendungen (58) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -83,10 +83,16 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE assignments(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,path TEXT NOT NULL,folder TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT',
     'CREATE INDEX assignments_by_checkout ON assignments(checkoutId)'
   ],
+  // Ticket 58: Sessions und Stände mit Startort, heutiger Rolle und vorbereitetem Anhang, dazu die
+  // Verwendungen des Grundkontexts je Auftrag. Die Session ist eine Kennung, kein Fremdschlüssel.
+  [
+    'CREATE TABLE session_links(session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,origin INTEGER NOT NULL,role TEXT NOT NULL,attachedRevision INTEGER,attachedDigest TEXT,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
+    'CREATE TABLE context_uses(session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,outcome TEXT NOT NULL,grantId TEXT,at INTEGER NOT NULL,PRIMARY KEY(session,commandId)) STRICT'
+  ],
   // Ticket 63: Wissensquellen je Session mit gespeicherter Versionswahl und bestätigter Auswahl, dazu
   // die tatsächlichen Verwendungen je Auftrag. `owner` ist das Projekt der Session; die Quelle kann
-  // einem anderen gehören. Die Session ist eine Kennung, kein Fremdschlüssel. Nach den Schritten von
-  // 58 und 61 steht dieser an Stelle 9.
+  // einem anderen gehören. Die Session ist eine Kennung, kein Fremdschlüssel. Steht hinter 58
+  // (Stelle 7); wer von 61 und 63 zuerst kommt, bekommt Stelle 8.
   [
     'CREATE TABLE session_sources(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,mode TEXT NOT NULL,fixed INTEGER,prepared TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
     'CREATE INDEX session_sources_by_owner ON session_sources(owner,session)',

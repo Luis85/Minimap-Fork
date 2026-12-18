@@ -36,6 +36,7 @@ import { bind, projects, relink } from './work-context-binding'
 import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
+import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
 import {
   chooseSource,
   linkSource,
@@ -113,6 +114,11 @@ const handlers: Handlers = {
   assignments,
   assign,
   unassign,
+  'session-links': sessionLinks,
+  'attach-session': attachSession,
+  'detach-session': detachSession,
+  'reserve-context': reserveContext,
+  'settle-context': settleContext,
   sources,
   'source-preview': sourcePreview,
   'link-source': linkSource,

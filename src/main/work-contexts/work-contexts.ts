@@ -45,6 +45,7 @@ import type { Comparison, Milestone } from '../../shared/work-contexts/history'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
+import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 import { sourceMethods, type WorkContextSources } from './sources'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -72,8 +73,10 @@ interface WorkContextView {
   check(environment: string, id: string, purpose: AccessPurpose, section?: string): Access<Effect>
 }
 
-/** Zuordnung von Ständen und Arbeitskopien (Ticket 75) kommt aus `assignments.ts`. */
-export interface WorkContexts extends WorkContextAssignments, WorkContextSources {
+/** Zuordnung von Ständen und Arbeitskopien (Ticket 75) kommt aus `assignments.ts`, Sessions (58) aus `sessions.ts`. */
+export interface WorkContexts extends WorkContextAssignments, WorkContextSessions, WorkContextSources {
+  /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
+  gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
@@ -179,6 +182,8 @@ export function createWorkContexts(
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
+    ...sessionLinkMethods(store, projectOf),
+    gate: contextGate(store, projectOf),
     ...sourceMethods(store, projectOf),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),

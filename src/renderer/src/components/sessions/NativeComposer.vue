@@ -16,6 +16,8 @@ import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import SessionFolder from './SessionFolder.vue'
+import NativeWorkContext from './NativeWorkContext.vue'
+import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
 
@@ -33,6 +35,9 @@ const handoff = useMarkdownHandoffStore()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
+const contexts = useWorkContextSessionsStore()
+/** Noch kein Auftrag in dieser Session. */
+const fresh = computed(() => props.snapshot?.phase === 'free' && !props.snapshot.lastRun)
 const field = useTemplateRef('field')
 const skillText = useTemplateRef('skillText')
 const selectedSkills = computed(() =>
@@ -48,6 +53,12 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
 const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
+// Mit unverändertem Anhang bestätigt der erste Auftrag den Grundkontext (M15, Ticket 58).
+const sendLabel = computed(() =>
+  !draft.planning && contexts.attachedFor(props.sessionId)
+    ? messages.value.workContextSessions.sendWithContext
+    : texts.value.send
+)
 const {
   query,
   active,
@@ -185,6 +196,7 @@ function removeFromMessage(index: number) {
       </button>
     </div>
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <NativeWorkContext :session-id="sessionId" :fresh="fresh" />
     <SessionFolder v-if="cwd" :cwd="cwd" />
     <div class="editor">
       <textarea
@@ -259,8 +271,8 @@ function removeFromMessage(index: number) {
       <button
         type="submit"
         class="button send"
-        :aria-label="texts.send"
-        :title="texts.send + ' · ' + t.keys"
+        :aria-label="sendLabel"
+        :title="sendLabel + ' · ' + t.keys"
         :class="{ primary: !waiting }"
         :disabled="!canSend"
       >

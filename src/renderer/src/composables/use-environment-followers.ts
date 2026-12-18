@@ -33,6 +33,7 @@ import { useWorkContextLifecycleStore } from '../stores/work-context-lifecycle'
 import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorkContextSourcesStore } from '../stores/work-context-sources'
 import { useWorkContextAssignmentsStore } from '../stores/work-context-assignments'
+import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
@@ -92,6 +93,8 @@ function laterFollowers() {
     useWorkContextVersionsStore(),
     // Zuordnung von Arbeitsständen und Arbeitskopien in beiden Richtungen (M15, Ticket 75).
     useWorkContextAssignmentsStore(),
+    // Sessions der Arbeitsstände, Anhang und Verwendungen des Grundkontexts (M15, Ticket 58).
+    useWorkContextSessionsStore(),
     // Wissensquellen der gewählten Session (M15, Ticket 63).
     useWorkContextSourcesStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).

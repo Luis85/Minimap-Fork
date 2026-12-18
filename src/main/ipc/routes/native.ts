@@ -18,6 +18,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import { withoutContext, type ContextGate } from '../../work-contexts/sessions'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -46,7 +47,8 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions
+  extensions?: NativeExtensions,
+  gate?: ContextGate
 ) {
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -238,12 +240,20 @@ export function routeNative(
       return within(page, (root) => sessions.open(root, folder, id))
     },
     resume: (id, page) => write(page, id, (item) => item.resume()),
-    start: (draft, page) =>
-      write(page, draft.sessionId, (item) => {
+    start: (input, page) =>
+      write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
+        // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
+        const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
+        if ('reason' in prepared) return prepared
         const alive = async () =>
-          scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
-        return item.start(draft, alive, !draft.after)
+          scope.alive &&
+          rootOf(page) === item.entry.environment &&
+          !observing(page, input.sessionId) &&
+          (await prepared.allowed())
+        const reply = await item.start(prepared.draft, alive, !input.after)
+        await prepared.settle(reply)
+        return reply
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
