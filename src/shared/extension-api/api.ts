@@ -91,10 +91,9 @@ export type RunOutcome = 'completed' | 'interrupted' | 'failed' | 'unknown'
  * Der letzte Lauf einer nativen Session (session-ereignisse/07, Q15). `reason` steht nur bei `failed`: ein Wort aus
  * einer geschlossenen Liste des Kerns (`nativeReason`), kein Text, keine Zahl.
  */
-export interface LastRunInfo {
-  readonly result: RunOutcome
-  readonly reason?: NativeReason | undefined
-}
+export type LastRunInfo =
+  | { readonly result: 'failed'; readonly reason: NativeReason }
+  | { readonly result: Exclude<RunOutcome, 'failed'> }
 
 interface SessionInfoBase {
   readonly id: string

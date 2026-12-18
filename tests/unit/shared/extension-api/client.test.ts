@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { extensionApi as contractArea } from '@src/shared/contract/extension-api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
+import type { LastRunInfo } from '@src/shared/extension-api/api'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
 import { sid } from '@tests/fakes/session-id'
 
@@ -215,6 +216,15 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
       ['cli', 'claude'],
       ['native', 'codex']
     ])
+  })
+
+  it('LastRunInfo: ein Grund nur bei failed, failed nur mit Grund (session-ereignisse/07, Q15)', () => {
+    const runs: LastRunInfo[] = [{ result: 'completed' }, { result: 'failed', reason: 'connection-lost' }]
+    // @ts-expect-error -- ein Grund gehört nur zu failed
+    runs.push({ result: 'completed', reason: 'storage' })
+    // @ts-expect-error -- failed trägt immer einen Grund
+    runs.push({ result: 'failed' })
+    expect(runs.map(({ result }) => result)).toEqual(['completed', 'failed', 'completed', 'failed'])
   })
 
   it('writeTicket gibt einen Grund statt der Art des Boards', async () => {
