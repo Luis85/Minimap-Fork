@@ -66,6 +66,15 @@ describe('Seitenleiste: Arbeitsstände des Projekts (M15, Ticket 53)', () => {
     expect(wrapper.get('#sidebar-panel-workContexts ul').attributes('aria-label')).toBe('Arbeitsstände des Projekts')
   })
 
+  it('die Gruppe Worktrees gehört zur Kern-Erweiterung Worktrees: abgeschaltet fehlt sie (erweiterungen/08)', async () => {
+    const { wrapper } = await panel()
+    expect(wrapper.find('#sidebar-panel-worktrees').exists()).toBe(true)
+    useSettingsStore().set('disabledPlugins', ['worktrees'])
+    await flushPromises()
+    expect(wrapper.find('#sidebar-panel-worktrees').exists()).toBe(false)
+    expect(titles(wrapper)).toEqual(['Ribbon', 'Git-Leiste'])
+  })
+
   it('auf Englisch dieselbe Liste mit englischen Wörtern', async () => {
     const { wrapper } = await panel(undefined, 'en')
     expect(wrapper.get('#sidebar-heading-name-workContexts').text()).toBe('Work Contexts')

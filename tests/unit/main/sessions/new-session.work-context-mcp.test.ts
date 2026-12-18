@@ -57,9 +57,11 @@ describe('Start mit Arbeitsstand-Zugang (Ticket 69)', () => {
     expect(access.bind).not.toHaveBeenCalled()
   })
 
-  it('nicht für Starts aus dem Studio und nicht für andere Anbieter', async () => {
+  it('nicht für Starts aus dem Studio, beim Bau einer Erweiterung und für andere Anbieter', async () => {
     const { workContextMcp, run } = started()
     await run({ folder: '', workContexts: true, studio: true })
+    // Wie das Studio startet sie nur mit ihrem eigenen Server (`--strict-mcp-config`, erweiterungen/17).
+    await run({ folder: '', workContexts: true, extension: { id: 'zaehler', place: 'folder' } })
     await run({ folder: '', workContexts: true, providerId: 'gemini' })
     expect(workContextMcp.start).not.toHaveBeenCalled()
   })
