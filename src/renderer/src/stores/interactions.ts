@@ -5,7 +5,7 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import { api } from '../app/api'
 
 /** Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag oder `failed`, wenn die Anfrage selbst scheiterte. */
-export type SendProblem = string
+type SendProblem = string
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters

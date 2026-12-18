@@ -21,14 +21,14 @@ export type WaitMode = (typeof WAIT_MODES)[number]
 export const LEVELS = ['quick', 'compose', 'custom'] as const
 export type Level = (typeof LEVELS)[number]
 
-export interface Framing {
+interface Framing {
   purpose: Purpose
   mode: WaitMode
   level: Level
 }
 
 /** Die drei Achsen, wie sie in der Eingabe stehen; jede darf fehlen. */
-export interface FramingInput {
+interface FramingInput {
   purpose?: unknown
   mode?: unknown
   level?: unknown

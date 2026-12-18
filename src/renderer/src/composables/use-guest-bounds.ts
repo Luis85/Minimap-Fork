@@ -4,7 +4,7 @@ import { api } from '../app/api'
 import { useDomEvent } from './use-dom-event'
 
 /** Was die Gastfläche meldet: ihr Rechteck oder dass sie verborgen ist. */
-export type GuestBounds = Parameters<typeof api.browser.reportBounds>[0]
+type GuestBounds = Parameters<typeof api.browser.reportBounds>[0]
 
 /**
  * Die Gastfläche meldet ihr Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den

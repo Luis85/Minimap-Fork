@@ -21,7 +21,7 @@ import type { InteractionStore, InteractionStoreReason } from '../ports/interact
 import { createBookController, type BookKeeping } from './book-controller'
 
 /** Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht blockierend. */
-export const V1_SCOPE: CapabilityScope = {
+const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
   levels: ['custom']
@@ -32,7 +32,7 @@ const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conf
   reason === 'conflict' ? refuse('conflict') : refuse('unavailable')
 
 /** Ein Grund, warum v1 eine Interaktion nicht umsetzt, mit dem Feld. */
-export function outOfScope(interaction: Interaction): Refusal | undefined {
+function outOfScope(interaction: Interaction): Refusal | undefined {
   if (!V1_SCOPE.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
   if (!V1_SCOPE.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
   if (!V1_SCOPE.levels.includes(interaction.level)) return refuse('unsupported', '/level')
@@ -44,7 +44,7 @@ export function outOfScope(interaction: Interaction): Refusal | undefined {
 const recipientOf = (interaction: Interaction): string =>
   `${interaction.owner.principal}:${interaction.owner.sessionId}`
 
-export function storeKeeping(store: InteractionStore): BookKeeping {
+function storeKeeping(store: InteractionStore): BookKeeping {
   return {
     scope: V1_SCOPE,
     refuses: outOfScope,

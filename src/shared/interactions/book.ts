@@ -90,7 +90,7 @@ function once(
   return { book: { ...storeInteraction(book, changed), requests }, interaction: changed, repeated: false }
 }
 
-export interface CreateContext {
+interface CreateContext {
   now: number
   /** Erzeugt die ID einer neuen Interaktion; nur bei einer echten Anlage aufgerufen. */
   newId: () => InteractionId

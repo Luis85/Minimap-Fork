@@ -80,7 +80,7 @@ export interface Loss {
   at: number
 }
 
-export interface EnvironmentRecords {
+interface EnvironmentRecords {
   interactions: Restored[]
   pending: PendingDelivery[]
   losses: Loss[]

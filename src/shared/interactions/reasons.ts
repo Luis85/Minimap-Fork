@@ -28,7 +28,7 @@ export const INTERACTION_REASONS = [
   'check_failed'
 ] as const
 
-export type InteractionReason = (typeof INTERACTION_REASONS)[number]
+type InteractionReason = (typeof INTERACTION_REASONS)[number]
 
 /** Ein abgewiesener Aufruf: einer der Gründe `R` und optional der JSON-Pointer auf das Feld. */
 export interface Refusal<R extends InteractionReason = InteractionReason> extends Refused<R> {
@@ -53,8 +53,6 @@ export const CLOSE_REASONS = [
   /** Die zugehörige Session ist beendet, ohne Übergabe. */
   'session_ended'
 ] as const
-
-export type CloseReason = (typeof CLOSE_REASONS)[number]
 
 export const closeReasonSchema = v.picklist(CLOSE_REASONS)
 

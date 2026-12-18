@@ -39,7 +39,7 @@ export interface Submitted {
   repeated: boolean
 }
 
-export type SubmitReason = 'invalid_input' | 'unsupported' | 'limit_exceeded' | 'conflict' | 'expired' | 'closed'
+type SubmitReason = 'invalid_input' | 'unsupported' | 'limit_exceeded' | 'conflict' | 'expired' | 'closed'
 
 type Rule = InteractionState | Refusal<'invalid_input' | 'conflict'>
 

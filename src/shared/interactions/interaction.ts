@@ -110,7 +110,7 @@ export const createFrameSchema = v.strictObject({
 })
 
 /** Eine geprüfte Eingabe für create_interaction mit allen Vorgaben. */
-export interface CreateRequest {
+interface CreateRequest {
   requestKey: RequestKey
   purpose: Purpose
   mode: WaitMode
@@ -200,7 +200,7 @@ const nextEnvelope = (interaction: Interaction, eventId: EventId): Envelope => (
   eventId
 })
 
-export interface Transition<K extends InteractionEvent['kind'] = InteractionEvent['kind']> {
+interface Transition<K extends InteractionEvent['kind'] = InteractionEvent['kind']> {
   interaction: Interaction
   event: EventOf<K>
 }
@@ -228,7 +228,7 @@ export const closeInputSchema = v.strictObject({
   reason: closeReasonSchema
 })
 
-export type CloseRequest = v.InferOutput<typeof closeInputSchema>
+type CloseRequest = v.InferOutput<typeof closeInputSchema>
 
 /** Liest die Argumente von close_interaction, eingepackt: Die Eingabe hat selbst ein Feld `reason`. */
 export function readCloseRequest(raw: unknown): { close: CloseRequest } | Refusal<'invalid_input'> {
@@ -266,7 +266,7 @@ export const reviseInputSchema = v.strictObject({
 })
 
 /** Eine neue Inhaltsfassung, geprüft wie bei der Anlage (update_interaction mit vollständigem Inhalt). */
-export interface RevisionRequest {
+interface RevisionRequest {
   requestKey: RequestKey
   interactionId: InteractionId
   baseVersion: number

@@ -12,7 +12,7 @@ import type { InteractionId, RequestKey } from './ids'
 import { refuse, type Refusal } from './reasons'
 
 /** Die Werkzeuge, die schreiben und darum einen requestKey tragen. */
-export type WriteTool = 'create_interaction' | 'update_interaction' | 'close_interaction'
+type WriteTool = 'create_interaction' | 'update_interaction' | 'close_interaction'
 
 /** Der gebundene Kontext eines Aufrufs; ihn ermittelt der Host aus der Verbindung, nie der Agent. */
 export interface RequestScope {
@@ -41,7 +41,7 @@ export function requestFingerprint(args: Readonly<Record<string, unknown>>): str
   return canonicalJson(facts)
 }
 
-export type Lookup = { kind: 'new' } | { kind: 'repeat'; interactionId: InteractionId }
+type Lookup = { kind: 'new' } | { kind: 'repeat'; interactionId: InteractionId }
 
 /** Schon gemerkt? Gleiche Nutzdaten: dieselbe Interaktion; andere: `conflict`. */
 export function lookupRequest(

@@ -51,7 +51,7 @@ export function nextView(interaction: Interaction, afterSequence: unknown): Inte
 }
 
 /** Das Ergebnis von get_response. */
-export interface EventPage {
+interface EventPage {
   interaction: Interaction
   events: readonly InteractionEvent[]
   /** Die letzte gelieferte Sequenz, ohne Ereignisse `afterSequence`. */
@@ -89,7 +89,7 @@ export const waitDeadline = (startedAt: number, waitMs: number): number => start
  * `waiting`, solange die Frist läuft. Eine endgültige Interaktion ohne neues
  * Ereignis antwortet sofort mit ihrem Stand.
  */
-export type WaitStep = { kind: 'ready' | 'pending'; view: InteractionView } | { kind: 'waiting' }
+type WaitStep = { kind: 'ready' | 'pending'; view: InteractionView } | { kind: 'waiting' }
 
 export function waitStep(
   interaction: Interaction,

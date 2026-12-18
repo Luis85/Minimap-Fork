@@ -54,7 +54,7 @@ interface Draft {
 }
 
 /** Ein Grund des Vertrags oder, beim Öffnen des Gastes, des Browser-Hosts. */
-export type FrameRefusal = Refusal | Refused<BrowserReason>
+type FrameRefusal = Refusal | Refused<BrowserReason>
 
 export function createInteractionFrame(parts: FrameParts) {
   const { controller, host } = parts
