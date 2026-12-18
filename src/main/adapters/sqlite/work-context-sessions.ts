@@ -100,11 +100,14 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
   })
 }
 
-/** Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird. */
-export const provisionalGrant = (recipient: AgentRecipient, at: number): Grant => ({
+/**
+ * Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird; als `source`
+ * nur lesend (Fortsetzung, Ticket 70: Der neue Chat liest die Übergabe, sein Schreibziel wählt er selbst).
+ */
+export const provisionalGrant = (recipient: AgentRecipient, at: number, use: Grant['use'] = 'target'): Grant => ({
   id: randomUUID(),
   scope: 'session',
-  use: 'target',
+  use,
   session: recipient.session,
   instance: recipient.instance,
   agent: recipient.agent,
