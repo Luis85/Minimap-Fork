@@ -31,6 +31,7 @@ import {
 import {
   EXCHANGE_FOLDER,
   exchangeFileName,
+  type ExchangeDocument,
   readExchange,
   sectionExchangeId,
   writeExchange
@@ -100,6 +101,38 @@ interface Computed {
   included: { sections: string[]; derivations: string[] }
   projectId: string
 }
+
+/** Die Datei am Ziel und was mit ihr geschehen darf; ein Verweis oder eine unlesbare Datei bleibt geschützt. */
+async function fileOf(target: Target, material: ExchangeMaterial, io: ExchangeFiles) {
+  const read = target.key.kind === 'file' ? await io.readText(target.root, target.entry) : undefined
+  const file = read && 'text' in read ? read : undefined
+  const foreign = target.key.kind === 'link' || (read !== undefined && !file)
+  const base: BaseState = foreign ? { kind: 'protected', cause: 'foreign' } : baseState(material.record, file)
+  return { file, base }
+}
+
+/** Der Zustand der Vorschau als Wert; geschützt mit Grund. */
+function stateOf(
+  base: BaseState,
+  file: TextVersion | undefined,
+  text: string,
+  key: TargetKey
+): Pick<ExchangePreview, 'state' | 'cause'> {
+  if (base.kind === 'protected') return { state: 'protected', cause: key.kind === 'link' ? 'link' : base.cause }
+  if (!file) return { state: 'new' }
+  return { state: file.text === text ? 'same' : 'update' }
+}
+
+/** Die Zeilen gegenüber der Datei; eine fremde Datei ohne lesbares Format zählt wie keine. */
+function rowsOf(doc: ExchangeDocument, file: TextVersion | undefined, names: ReadonlyMap<string, string>) {
+  const parsed = file ? readExchange(file.text) : undefined
+  return exchangeRows(doc, parsed && 'format' in parsed ? parsed : undefined, (key) => names.get(key))
+}
+
+const withheldOf = (material: ExchangeMaterial): ExchangePreview['withheld'] => ({
+  private: material.withheld.filter((item) => item.cause === 'private').length,
+  notExported: material.withheld.filter((item) => item.cause === 'not-exported').length
+})
 
 export function exchangeMethods(
   store: WorkContextStore,
@@ -177,26 +210,16 @@ export function exchangeMethods(
     const built = await documentOf(project.projectId, id, checkoutId, selection)
     if (!('value' in built)) return built
     const { material, doc, text, refused, heading } = built.value
-    const read = target.key.kind === 'file' ? await files.readText(target.root, target.entry) : undefined
-    const file = read && 'text' in read ? read : undefined
-    const base: BaseState =
-      target.key.kind === 'link' || (read && !file)
-        ? { kind: 'protected', cause: 'foreign' }
-        : baseState(material.record, file)
-    const parsed = file ? readExchange(file.text) : undefined
+    const { file, base } = await fileOf(target, material, files)
     const names = new Map(
       material.sections.map((section) => [sectionExchangeId(id, section.section), heading(section)])
     )
     const preview: ExchangePreview = {
       path: target.entry,
       checkoutId,
-      state: base.kind === 'protected' ? 'protected' : !file ? 'new' : file.text === text ? 'same' : 'update',
-      ...(base.kind === 'protected' && { cause: target.key.kind === 'link' ? 'link' : base.cause }),
-      rows: exchangeRows(doc, parsed && 'format' in parsed ? parsed : undefined, (key) => names.get(key)),
-      withheld: {
-        private: material.withheld.filter((item) => item.cause === 'private').length,
-        notExported: material.withheld.filter((item) => item.cause === 'not-exported').length
-      },
+      ...stateOf(base, file, text, target.key),
+      rows: rowsOf(doc, file, names),
+      withheld: withheldOf(material),
       choices: material.sections.map((section) => ({
         section: section.section,
         name: heading(section),

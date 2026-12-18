@@ -9,22 +9,22 @@
  */
 import { textDigest } from './base-context'
 
-export const EXCHANGE_FORMAT = 1
+const EXCHANGE_FORMAT = 1
 /** Der Ordner der Austauschfassungen in einer Arbeitskopie; die Datei heißt nach der ID des Stands. */
 export const EXCHANGE_FOLDER = ['.minimap', 'contexts'] as const
 export const exchangeFileName = (contextId: string): string => `${contextId}.md`
 
-export interface ExchangeEntry {
+interface ExchangeEntry {
   id: string
   text: string
 }
-export interface ExchangeSection {
+interface ExchangeSection {
   /** Die bedeutungsfreie Kennung aus `sectionExchangeId`. */
   id: string
   heading: string
   entries: ExchangeEntry[]
 }
-export interface ExchangeDerived {
+interface ExchangeDerived {
   id: string
   heading: string
   text: string
@@ -68,7 +68,7 @@ export function writeExchange(doc: ExchangeDocument): string {
   return lines.join('\n') + '\n'
 }
 
-export interface ReadSection extends ExchangeSection {
+interface ReadSection extends ExchangeSection {
   /** Text zwischen Überschrift und erstem Eintrag, etwa außerhalb ergänzt; Minimap schreibt keinen. */
   extra: string
 }
@@ -83,7 +83,7 @@ export interface ReadExchange {
   duplicates: string[]
 }
 /** Warum eine Datei keine lesbare Austauschfassung ist: ohne Kopfzeile oder mit fremdem Format. */
-export type ExchangeProblem = { problem: 'no-header' | 'format' }
+type ExchangeProblem = { problem: 'no-header' | 'format' }
 
 interface Block {
   kind: 'section' | 'entry' | 'derived'

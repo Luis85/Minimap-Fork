@@ -35,7 +35,7 @@ describe('Austauschfassung Format 1 (Ticket 67)', () => {
     const read = readExchange(text)
     if ('problem' in read) throw new Error(read.problem)
     expect(read).toMatchObject({ format: 1, contextId: context, revision: 7, title: 'Export sicher', duplicates: [] })
-    expect(read.sections.map(({ extra, ...section }) => section)).toEqual(doc.sections)
+    expect(read.sections.map(({ id, heading, entries }) => ({ id, heading, entries }))).toEqual(doc.sections)
     expect(read.derived).toEqual(doc.derived)
   })
 

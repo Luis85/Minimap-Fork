@@ -22,8 +22,7 @@ export function defaultTarget(
 }
 
 /** Die Teile, die sich gegenüber der Datei ändern. */
-export const differences = (preview: ExchangePreview): number =>
-  preview.rows.filter((row) => row.change !== 'same').length
+const differences = (preview: ExchangePreview): number => preview.rows.filter((row) => row.change !== 'same').length
 
 /** Der Zustand der Vorschau als Wort; geschützt mit Grund, sonst mit der Zahl der Unterschiede. */
 export function previewState(preview: ExchangePreview, words: Words): string {

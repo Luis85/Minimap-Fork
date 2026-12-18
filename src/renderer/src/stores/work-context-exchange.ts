@@ -6,6 +6,8 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 
 type Problem = Exclude<WorkContextAccess<never>, { value: never }>
+/** Ein gescheiterter Aufruf gilt wie ein nicht nutzbarer Bestand. */
+const unusable = { reason: 'storage' } as const
 
 /**
  * Die Austauschfassung des geöffneten Stands (M15, Ticket 67). Der Nutzer wählt die Arbeitskopie und die
@@ -22,8 +24,6 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
   const outcome = shallowRef<ExchangeOutcome | null>(null)
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
-  const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
-    (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
   /** Ein anderer Stand oder ein anderes Ziel beginnt ohne Auswahl und Vorschau. */
   function open(context: string, target: string | undefined): void {
@@ -37,7 +37,9 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
   }
 
   async function ask(context: string, target: string, chosen: ExchangeSelection) {
-    const reply = await safe(api.workContextExchange.preview({ id: context, checkoutId: target, selection: chosen }))
+    const reply = await api.workContextExchange
+      .preview({ id: context, checkoutId: target, selection: chosen })
+      .catch(() => unusable)
     if (id.value !== context || checkoutId.value !== target) return undefined
     problem.value = 'value' in reply ? null : reply
     return 'value' in reply ? reply.value : undefined
@@ -81,7 +83,7 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     busy.value = true
     try {
       const input = { id: context, checkoutId: target, selection: selection.value, expect: shown.expect }
-      const reply = await safe(api.workContextExchange.write(input))
+      const reply = await api.workContextExchange.write(input).catch(() => unusable)
       if (id.value !== context) return
       preview.value = null
       outcome.value = 'value' in reply ? reply.value : null

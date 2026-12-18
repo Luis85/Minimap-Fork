@@ -15,7 +15,7 @@ import { idSchema } from '../../shared/work-contexts/model'
 import type { StoreReply } from './work-context-store'
 
 /** Wie ein Versuch ausging: geschrieben mit der Dateiversion danach, oder verworfen. */
-export type ExchangeSettlement = { kind: 'written'; version: string } | { kind: 'dropped' }
+type ExchangeSettlement = { kind: 'written'; version: string } | { kind: 'dropped' }
 
 type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: string; checkoutId: string } & T
 export type ExchangeRequest =

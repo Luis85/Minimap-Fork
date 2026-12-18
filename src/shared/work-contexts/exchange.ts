@@ -22,7 +22,7 @@ const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/))
 const version = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-export const EXCHANGE_LIMITS = { sections: 200, derivations: 50 } as const
+const EXCHANGE_LIMITS = { sections: 200, derivations: 50 } as const
 const sectionKeys = v.pipe(v.array(sectionKey), v.maxLength(EXCHANGE_LIMITS.sections))
 const derivationIds = v.pipe(v.array(idSchema), v.maxLength(EXCHANGE_LIMITS.derivations))
 
@@ -31,13 +31,13 @@ export const exchangeSelectionSchema = v.object({ sections: sectionKeys, derivat
 export type ExchangeSelection = v.InferOutput<typeof exchangeSelectionSchema>
 
 /** Ein Abschnitt, den der Export heute aufnehmen darf, mit seinen Einträgen. */
-export const exchangeSectionSchema = v.object({
+const exchangeSectionSchema = v.object({
   section: sectionKey,
   kind: v.string(),
   name: v.optional(v.string()),
   entries: v.array(v.object({ id: idSchema, text: v.string() }))
 })
-export type ExchangeSectionMaterial = v.InferOutput<typeof exchangeSectionSchema>
+type ExchangeSectionMaterial = v.InferOutput<typeof exchangeSectionSchema>
 
 /** Warum ein Abschnitt nicht in den Export geht; sein Inhalt verlässt den Bestand nicht. */
 const WITHHELD = ['private', 'not-exported'] as const
@@ -163,7 +163,7 @@ export function baseState(
 
 /** Was die Vorschau gegenüber der Datei je Teil zeigt; Kennungen stehen eingeklappt dabei. */
 const ROW_CHANGES = ['added', 'changed', 'same', 'removed'] as const
-export const exchangeRowSchema = v.object({
+const exchangeRowSchema = v.object({
   id: v.string(),
   part: v.picklist(['title', 'section', 'derived']),
   name: v.string(),
@@ -253,7 +253,7 @@ export const exchangePreviewSchema = v.object({
 export type ExchangePreview = v.InferOutput<typeof exchangePreviewSchema>
 
 /** Warum ein bestätigter Schreibversuch abbrach: Ziel, Datei, Inhalt oder Rechte, oder geschützte Datei. */
-export const EXCHANGE_STOPS = ['target', 'file', 'content', 'protected'] as const
+const EXCHANGE_STOPS = ['target', 'file', 'content', 'protected'] as const
 export type ExchangeStop = (typeof EXCHANGE_STOPS)[number]
 
 /**
