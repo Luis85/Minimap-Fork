@@ -90,4 +90,15 @@ describe('Seite „Entscheidungen“', () => {
       expect.objectContaining({ interactionId: 'i2', shown: false })
     )
   })
+
+  it('geht mit „Später“ zurück, die Frage bleibt offen', async () => {
+    const { wrapper, api } = mountView([open])
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Später')!
+      .trigger('click')
+    expect(wrapper.emitted('back')).toHaveLength(1)
+    expect(api.interactions.send).not.toHaveBeenCalled()
+  })
 })

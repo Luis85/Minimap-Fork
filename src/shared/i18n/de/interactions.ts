@@ -38,6 +38,7 @@ export const interactions = {
   send: 'Senden',
   decline: 'Ablehnen',
   own: 'Eigene Antwort',
+  later: 'Später',
   sendOwn: 'Eigene Antwort senden',
   cancel: 'Abbrechen',
   sent: 'Gesendet',

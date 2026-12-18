@@ -22,6 +22,8 @@ import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
+/** `later`: „Später“ klappt den Rahmen ein; die Frage bleibt offen und zählt weiter (bedienung.md). */
+defineEmits<{ later: [] }>()
 
 const t = useMessages()
 const store = useInteractionsStore()
@@ -181,6 +183,7 @@ async function sendOwn(): Promise<void> {
         </div>
       </form>
       <div v-else-if="open" class="actions">
+        <button type="button" class="button quiet" @click="$emit('later')">{{ t.interactions.later }}</button>
         <button type="button" class="button quiet" :disabled="busy" @click="act('decline', $event)">
           {{ t.interactions.decline }}
         </button>

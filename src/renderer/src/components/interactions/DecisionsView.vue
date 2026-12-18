@@ -60,7 +60,13 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
             <span class="question-state">{{ stateOf(item) }}</span>
           </button>
         </nav>
-        <InteractionFrame v-if="current" :key="current.interactionId" :item="current" :hidden="props.hidden" />
+        <InteractionFrame
+          v-if="current"
+          :key="current.interactionId"
+          :item="current"
+          :hidden="props.hidden"
+          @later="$emit('back')"
+        />
       </template>
     </div>
   </div>

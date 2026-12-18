@@ -33,6 +33,7 @@ export const interactions: InteractionMessages = {
   send: 'Send',
   decline: 'Decline',
   own: 'Own answer',
+  later: 'Later',
   sendOwn: 'Send own answer',
   cancel: 'Cancel',
   sent: 'Sent',

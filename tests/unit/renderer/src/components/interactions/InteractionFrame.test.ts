@@ -170,6 +170,14 @@ describe('App-Rahmen einer Custom-Seite', () => {
     stop()
   })
 
+  it('klappt mit „Später“ ein, ohne zu antworten', async () => {
+    const { wrapper, api } = mountFrame({ ...base, draft: 'top' })
+    await flushPromises()
+    await button(wrapper, 'Später').trigger('click')
+    expect(wrapper.emitted('later')).toHaveLength(1)
+    expect(api.interactions.send).not.toHaveBeenCalled()
+  })
+
   it('nennt eine Frage ohne Titel und Fragetext „Frage“', async () => {
     const { wrapper } = mountFrame({ ...base, title: '', question: { ...base.question, text: '' } })
     await flushPromises()
