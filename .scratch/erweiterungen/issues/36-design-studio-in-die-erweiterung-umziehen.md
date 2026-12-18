@@ -1,0 +1,301 @@
+# 36: Design-Studio in die Erweiterung umziehen
+
+**What to build:** Das Design-Studio (Studio-Seite, Studio-Tabs, Notizen, Übergaben, Prüftab und MCP-Server „studio“) wird die abschaltbare Kern-Erweiterung `design-studio`, standardmäßig an. Seine Routen, Dienste und Beiträge kommen aus der Liste statt aus `routeAll` und `compose.ts`; Prüfspalte, Werkzeugsatz und Reiter laufen über Fähigkeiten. Zweiter Teil von [30](30-design-studio-als-kern-erweiterung.md) (dort Schritte 4 bis 9), geteilt nach dem Review der Pläne vom 18. Dezember 2026.
+
+**Type:** task
+
+**Blocked by:** 30, 32
+
+**Status:** ready-for-agent
+
+Plan: [spec.md](../spec.md) (Q2, Q8, Q11, Q17, Q22, Q26, Nachtrag „Entscheidungen nach dem Review der Pläne“), [Architektur](../specs/architektur.md) §3 und §5, [30](30-design-studio-als-kern-erweiterung.md) (Entscheidungen und Vorarbeit), `docs/howto/neue-kern-erweiterung.md`, Bereich `.scratch/design-studio/`. Danach: [31](31-studio-assistenten-als-kern-erweiterung.md).
+
+## Entscheidungen
+
+Vom Nutzer am 2026-12-18 abgenommen (aus 30 übernommen und nach dem Review der Pläne ergänzt). Befunde am Code tragen Pfad und Zeile.
+
+1. Die ID ist `design-studio`. Kanäle, Befehls-IDs und Einstellungsschlüssel bleiben (Regel „Namen“ im Howto, `docs/breaking-changes.md`). `routeBrowser`, der Vertrag `browser.*` und der Katalog `browser` bleiben Kern (30, Entscheidung 8).
+2. Das Studio ist standardmäßig an und abschaltbar (30, Entscheidung 4). Der Schalter ist `pluginSwitches` aus [37](37-schalter-mit-vorgabe-pluginswitches.md): Ohne Vorgabe in den Daten ist eine Kern-Erweiterung an; das Studio braucht kein eigenes Feld.
+3. Prüfspalte ohne Studio (Bildvergleich und Wiederholprüfung nutzen Prüftab und `studioCheck`). **Entschieden (Nutzer, 2026-12-18):** eine Renderer-Fähigkeit mit neutralem Namen `visual-check` (ein Anbieter, `OFFERED_BY: 'any'`; Methoden `approval()`, `resolve(source)`, `activate(tabId)`), angeboten vom Studio. Ohne Anbieter zeigt die Prüfspalte `unavailable` ohne Bildvergleich. Der Kern kennt keinen Anbieter, wie bei 26 und 27. Verworfen: der Name `check-tab`; die Prüfspalte fragt, ob die Seite `studio` läuft; Bildvergleich und Wiederholprüfung ganz ins Studio.
+4. Werkzeugsatz je Session (heute `studioTool.start`/`bind`/`cancel`/`wake`). **Entschieden (Nutzer, 2026-12-18):** eine gemeinsame Haupt-Fähigkeit `session-tools` mit der Regel „viele“ für „studio“ und „extensions“. Gebaut wird sie in [32](32-erweiterungs-entwicklung-als-kern-erweiterung.md) samt den Lesern im Kern (`new-session.ts`, `sessions/resume.ts`, Inbox `wake`); dieses Ticket meldet das Studio nur als Anbieter an. Verworfen: eine eigene Fähigkeit `studio-tool`; ein Beitrag in `MainContributions` (Einzel-Haken nach 26).
+5. Reiter des Studios von anderen Erweiterungen. **Entschieden (Nutzer, 2026-12-18):** eine Fähigkeit mit der Regel „viele“ im Namensraum der Erweiterung, `design-studio.tabs` (Renderer, `OFFERED_BY: 'any'`). Die Datei der Fähigkeit steht im Katalog des Kerns (`src/shared/capabilities/design-studio-tabs.ts`), damit die Probe „Entfernen“ von `design-studio` sie stehen lässt; lesen darf sie nur der Renderer-Teil des Studios (`capabilities.all('design-studio.tabs')`). Nutzer-Erweiterungen bieten sie wie jede Renderer-Fähigkeit über `userParts` an (26), so bleibt der Weg Nutzern offen (Q8). Ein Dienst des Studios über `uses` erreichte Renderer-Teile von Nutzern nicht. Verworfen: der allgemeine Weg `containers`/`offers`/`offersTo` im Host; ein allgemeiner Reiter-Behälter des Kerns; feste Reiter im Studio.
+6. Glieder von `core`: Der Haupt-Teil des Studios nutzt nur die Glieder von `core`, die in der Erlaubnisliste `ALLOWED` (`tests/lint/core-glieder.test.ts`, aus 19) für `design-studio` stehen, jedes mit Grund. Neue Glieder nur mit Eintrag und Begründung. Das Heben in die API folgt in [38](38-glieder-von-core-in-die-api-heben.md).
+
+## Abnahmekriterien
+
+- [ ] `design-studio` steht in den drei Listen der Kern-Erweiterungen und ist nach einer frischen Installation an (Entscheidung 2). `routeAll` und `compose.ts` nennen keine Route und keinen Dienst des Studios mehr; `routeBrowser` bleibt Kern. Prüfweg: Grep nach `routeStudio`, `createAppStudio` und `studioTool` in `src/main/ipc/routes/all.ts` und `src/main/app/compose.ts` ohne Treffer; Unit-Test `tests/unit/shared/plugins/design-studio.test.ts`.
+- [ ] Die Chat-Vorschau der nativen Sessions läuft mit abgeschaltetem Studio wie vorher. Prüfweg: E2E-Journey der Chat-Vorschau mit abgeschaltetem Studio.
+- [ ] Abschalten ohne Neustart: Seite, Ribbon-Bereich, Studio-Tabs und MCP-Server „studio“ enden. Laufende Übergaben fragen vor dem Abschalten wie die Züge der Inbox (`runningWorkOf`). Prüfweg: Unit-Test mit `switchMainPlugins`; E2E-Journey „Studio aus und wieder an“.
+- [ ] Sessions, die den Werkzeugsatz „studio“ hatten, bekommen nach dem Abschalten keinen neuen Grant; `--minimap-mcp-server=studio` antwortet mit einem Grund aus geschlossener Menge. Das Studio bietet `session-tools` an (Entscheidung 4); ohne das Studio liefert `capabilities.all('session-tools')` keinen Eintrag des Studios. Prüfweg: Unit-Test unter `tests/unit/main/adapters/`; Unit-Test `tests/unit/main/ipc/plugins/design-studio.test.ts`.
+- [ ] Die Prüfspalte fragt `visual-check` (Entscheidung 3); ohne Anbieter steht `unavailable` ohne Bildvergleich, und es gibt keinen Aufruf von `api.studioCheck`. Prüfweg: Unit-Tests `tests/unit/renderer/src/stores/visual-review.node.test.ts` und `composables/use-repeat-checks`; `tests/unit/shared/capabilities/catalog.test.ts` (`visual-check` mit `OFFERED_BY: 'any'`).
+- [ ] Die Probe „Entfernen“ ([22](22-probe-entfernen-automatisiert.md)) ist für `design-studio` grün. Prüfweg: Befehl `npm run probe:remove -- design-studio`; CI-Job.
+- [ ] Die Reiter des Studios folgen Entscheidung 5: Eine Probe-Erweiterung, die `design-studio.tabs` anbietet, trägt einen Reiter bei, der mit ihr kommt und geht; ohne sie fehlt er, ohne Neustart. Dasselbe gilt für eine Nutzer-Erweiterung aus `fixtures/erweiterungen/` mit `capabilities: ['design-studio.tabs']`. Prüfweg: Komponenten-Test von `StudioPanel.vue` mit Kern-Probe und Nutzer-Probe an und aus.
+- [ ] Startzeit der App mit Studio an ist nicht schlechter als vorher, und der Code des Studios lädt erst beim ersten Gebrauch (Q17): Median aus 5 Läufen der Zeile `start` im Protokoll (performance/03) vorher und nachher, höchstens +5 %, gemessen mit `scripts/measure/measure-start.mjs` (19). Werte im Kommentar.
+- [ ] `assembly` erlaubt `studio` nicht mehr direkt (`browser` fiel in 30); der Code liegt in den Zonen der Erweiterung (`core-plugin-*/design-studio`) oder in Zonen, die nur sie importiert. Prüfweg: Grep nach `"studio"` und `"browser"` in der `allow`-Liste von `assembly` in `.fallowrc.main.jsonc` ohne Treffer; `npm run quality:change` ohne Befund.
+- [ ] Der Haupt-Teil nutzt nur Glieder von `core`, die `ALLOWED` für `design-studio` mit Grund nennt (Entscheidung 6). Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün.
+
+## Plan
+
+Stand 2026-12-18, aus dem Plan von 30 (Schritte 4 bis 9) nach dem Review der Pläne. Baut auf:
+- 30: Gäste und Chat-Vorschau im Kern (`src/main/chat-preview/`, `guests.register(…)`), Assistenten in `src/main/studio-assistants/` mit Katalog `studioAssistants`, Behälter `pageAside` und `ribbonAreas.<bereich>.add`, Haken `onStudioTab` im Store `browser-tabs`;
+- 19: Haupt-Teil mit Kontext `{ api, own, closes, used, core }`, `core` begrenzt durch `ALLOWED`, Start beim ersten Gebrauch (`core-activation.ts`), Sätze nach `id`, `opens` statt Fabriken, Messweg `scripts/measure/measure-start.mjs`;
+- 22: `scripts/quality/plugin-removal.json`, `npm run probe:remove`, transitive Entfernung über `uses`;
+- 26: Fähigkeiten (`src/shared/capabilities/`, `createCapabilities`, Store `capabilities`, Stellvertreter `user-capabilities.ts`), `ticketHints` mit `TicketRef`;
+- 32: Fähigkeit `session-tools` (Haupt, Regel „viele“) mit ihren Lesern im Kern;
+- 34: `startSwitched`;
+- 37: `pluginSwitches` mit Vorgabe.
+
+### Befunde am Code, die den Plan tragen
+
+- **Kanten vom Kern zum Studio:**
+  - `sessionActions(…, { wake: studioTool.wake })` (`compose.ts:266`); `studioTool.start` in `sessions/new-session.ts:387`; die Inbox nimmt `parts.studioTool.wake` (`ipc/plugins/inbox/index.ts:68, 142`). 32 baut `session-tools` und stellt nur den Werkzeugsatz „extensions“ um; diese drei Stellen des Studios stellt 36 auf `capabilities.all('session-tools')` um (Schritt „`session-tools`“).
+  - Prüfspalte: `stores/visual-review.ts:85, 169` (`api.studioCheck.show`, `api.studio.resolveSource`, Store `studio-check`), `composables/use-repeat-checks.ts:17, 96` (Prüftab im Store `browser-tabs`) und `components/workflow/ReviewCheckActions.vue`.
+  - Board: `TicketFooter.vue:62, 96` („Im Studio öffnen“).
+  - Rahmen, für den 30 die Behälter gebaut hat: `RightSidebarContent.vue:15-20, 140` → `pageAside`; „+“ in der Kopfzeile (`sidebar-heading-actions.ts:83`, `SidePanel.vue:113, 202`) → `ribbonAreas.studio.add`.
+  - Rahmen mit Behälter:
+    - `SidePanel.vue:36, 203` → `sidebarLists`;
+    - `EnvironmentDialogs.vue:32-33` → `dialogs`;
+    - `use-environment-followers.ts:20-24, 93-101` → `followers`;
+    - `use-ribbon-counts.ts:32` und `ribbon-counts.ts:108` → `ribbonCount`;
+    - Ribbon-Bereich `studio` aus `CORE_RIBBON_AREAS`/`WITH_OVERVIEW` (`shared/ribbon-areas.ts:23, 67`), `ribbon.ts:47`, `ribbon-entries.ts:17`, `go-commands.ts:42`, `sidebar-heading.ts:52` und `go-studio` (`app-menu-commands.ts:190`, `search/sources/actions.ts:86`) → `ribbonAreas`;
+    - Seite `studio` (`frame/pages.ts:16, 85`, `MainPages.vue:40, 77`) → `pages`;
+    - `studio-escape` (`commands.ts:331`, `key-overview.ts:138`) → `uiCommands`;
+    - `commands.ts:21` importiert die Typen aus `studio-menu-commands.ts`.
+- **Assistenten im Fenster:** `TitleBar.vue:27, 185`, `FeatureBacklogHeader.vue:5, 61` importieren den Store `interviews`, und der öffnet die Seite `studio` (`stores/interviews.ts:72`). Ohne Schnitt bleibt `assembly → studio` (Kriterium 9), und die Probe (Kriterium 6) bricht im Kern.
+- **Laufende Arbeit:** Die Warteschlange der Übergaben entsteht in `routeStudioHandoffs` (`routes/studio-handoffs.ts:58-138`). Für `running()`/`closing` zieht sie nach `provides`.
+- **MCP:** Endet der Pipe-Server, antwortet `server-run.ts:45, 91` mit `gateway-gone` bzw. `gateway-unreachable`; beide stehen schon in `STUDIO_REFUSALS`. `dispose` des Werkzeugs (`studio/tool.ts:268-272`) schließt den Listener (`adapters/studio-tool/host.ts:141`). Ob dabei offene Grants widerrufen werden und ob der Pipe nach dem Wiedereinschalten neu bindet, beim Umsetzen bestätigen.
+- **`uses` im Haupt-Teil zwingt keinen Import:** `defineMainPlugin` hat `uses?: U` optional (`ipc/plugins/define.ts:57-60, 78-82`). 31 nennt `uses: ['design-studio']` in den Daten, ohne den Haupt-Teil des Studios zu importieren.
+- **Fallow:** `src/main/ipc/plugins/<id>/**` fällt in `.fallowrc.main.jsonc` unter `assembly`. Kriterium 9 braucht für den Haupt-Teil eine eigene Zone vor `assembly`.
+
+### Schnitt
+
+| Teil | Wohin | Zone |
+|---|---|---|
+| `src/main/studio/` ohne Assistenten (30) | bleibt | `studio`, nur der Haupt-Teil importiert es |
+| `routes/studio*.ts`, `app/studio-parts.ts`, `app/studio-tool-parts.ts`, der Studio-Teil von `app/browser-sources.ts` | `src/main/ipc/plugins/design-studio/` | `core-plugin-main/design-studio`; in `.fallowrc.main.jsonc` neu `design-studio` |
+| Vertrag `studio`, `studioNotes`, `studioHandoffs`, `studioCheck` | Daten der Erweiterung (`contract`) | – |
+| Katalog `studio` | Teil der Erweiterung | – |
+| Renderer: `components/studio/` (ohne Assistenten), `components/browser/{StudioView,StudioComparison,StudioDraftActions,NoteMarkers,CompareBar,BrowserTabBar,BrowserViewportDialog,AreaDialog,ElementListDialog}.vue` (die letzten vier nach Inventur), Stores `studio*`, `visual-review`-Teil des Prüftabs | Eigentum der Erweiterung, eingehängt nur über ihren Renderer-Teil | – |
+| Fähigkeiten `visual-check` und `design-studio.tabs` | Katalog des Kerns `src/shared/capabilities/` | shared |
+
+### Schnittstelle der Fähigkeit `design-studio.tabs` (Anschluss für 31)
+
+```ts
+// src/shared/capabilities/design-studio-tabs.ts – im Katalog des Kerns, Name im Namensraum der Erweiterung
+const tabIdSchema = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))          // je Anbieter eindeutig
+const componentSchema = v.custom<object>(isRecord)                                     // Vue-Komponente, nur im Fenster
+const loadSchema = v.object({ load: v.custom<() => Promise<{ default: object }>>((x) => typeof x === 'function') })
+export const studioTabSchema = v.object({
+  id: tabIdSchema,
+  entry: v.optional(componentSchema),   // über den Prototypen (Knopf, Liste; heute Interviews, Ideen, Recherche)
+  panel: v.optional(loadSchema),        // nimmt die Seitenleiste ein (Ideen, Recherche)
+  stage: v.optional(loadSchema)         // nimmt die Bühne der Seite ein (Interview)
+})
+export const designStudioTabs = defineCapability({
+  name: 'design-studio.tabs', rule: 'many',
+  renderer: { methods: {
+    /** Die Reiter dieses Anbieters; ein Anbieter darf mehrere haben (31: vier). */
+    tabs: method({ input: v.undefined(), output: v.array(studioTabSchema), reasons: [], sync: true }),
+    /** Ist der Reiter offen? Liest Stores, wie `ribbonCount`. */
+    open: method({ input: tabIdSchema, output: v.boolean(), reasons: [], sync: true }),
+    /** Schließt den Reiter; das Studio ruft es, wenn ein Browser-Tab aktiv wird oder der Anbieter ausgeht. */
+    close: method({ input: tabIdSchema, output: v.undefined(), reasons: [], sync: true })
+  } }
+})
+// names.ts: 'design-studio.tabs' in CAPABILITY_NAMES, OFFERED_BY 'any'
+```
+
+- **Lauf:** Das Studio liest `[...builtInTabs, ...capabilities.all('design-studio.tabs').flatMap(tabsOf)]`, wobei `tabsOf` ein `unavailable` (Bündel einer Nutzer-Erweiterung noch nicht geladen) als „keine Reiter“ liest. Geht ein Anbieter aus, fällt er aus dem Store `capabilities`; ist einer seiner Reiter offen, ruft das Studio vorher `close(id)`.
+- **Nutzer:** `capabilities: ['design-studio.tabs']` im Manifest, die Umsetzung in `ExtensionModule.capabilities` des Renderer-Bündels; der Stellvertreter aus 26 (`user-capabilities.ts`) lädt beim ersten Aufruf von `tabs()`. `checkedImpl` prüft die Antwort mit `studioTabSchema`.
+- **Mit 31:** Die vier Assistenten stehen hier als `builtInTabs` (Form `StudioTab` = `v.InferOutput<typeof studioTabSchema>` plus `open`/`close`) im Renderer-Teil des Studios. 31 verschiebt sie wörtlich in die Umsetzung von `design-studio.tabs` im eigenen Teil, ohne die Fähigkeit umzubauen.
+- **Haupt-Seite:** 31 braucht keinen Dienst des Studios. `provided` bleibt intern (Werkzeug, Übergaben, Registrierung der Gäste), und `uses` sorgt nur für Startfolge und „braucht Design-Studio“.
+
+### Dateien
+
+Neu:
+- `src/shared/plugins/design-studio/index.ts`.
+- `src/main/ipc/plugins/design-studio/index.ts`, `parts.ts` (aus `studio-parts.ts` und `studio-tool-parts.ts`), `sources.ts` (Studio-Teil von `browser-sources.ts`), `routes.ts`, `notes.ts`, `handoffs.ts`, `check.ts` (aus den vier `routes/studio*.ts`), `session-tools.ts` (Umsetzung von `session-tools` für „studio“).
+- `src/renderer/src/plugins/design-studio/index.ts`, `tabs.ts` (`builtInTabs`), `visual-check.ts` (Umsetzung der Fähigkeit).
+- `src/shared/capabilities/visual-check.ts`, `design-studio-tabs.ts`.
+- `fixtures/erweiterungen/manifeste/gueltig/mit-studio-reiter.json` und ein Bündel mit einem Reiter (Kriterium 7).
+- `tests/web/plugins/design-studio/` (Beispieldaten aus `tests/unit/fake-api.ts` und `tests/web`).
+
+Geändert:
+- **Listen:** `src/shared/plugins/index.ts`, `src/main/ipc/plugins/index.ts`, `src/renderer/src/plugins/index.ts`.
+- **Haupt:**
+  - `src/main/ipc/routes/all.ts`: Importe 8, 9, 63, 77-80 und das Feld `studioTool` (201-204) fallen; `studioFiles` und 427-440 fallen; `routeBrowser` bleibt.
+  - `src/main/app/compose.ts`: `createAppStudio` (143-144) fällt, `...studio` (388) fällt; `sessionActions(…, { wake: studioTool.wake })` (266) fällt, `wake` kommt aus `capabilities.all('session-tools')` (Fähigkeit aus 32).
+  - `src/main/sessions/new-session.ts` (387, `studioTool.start`) und `src/main/ipc/plugins/inbox/index.ts` (68, 142, `parts.studioTool.wake`): über `capabilities.all('session-tools')`.
+  - `src/main/app/native-lifecycle.ts`, `app-parts.ts`, `host-parts.ts`: `captureStore` und `studioTool` gehen nach `pluginPorts`, `browserHost` bleibt Kern.
+  - `src/shared/capabilities/{names,index}.ts`: `visual-check` und `design-studio.tabs`, beide `OFFERED_BY: 'any'`.
+  - `tests/lint/core-glieder.test.ts`: Einträge in `ALLOWED` für `design-studio` (Entscheidung 6).
+- **Renderer:**
+  - `plugins/define.ts`: Seiten- und Bereichsnamen der Erweiterungen als `string` an `navigatePluginPage`.
+  - Store `view`: `navigatePluginPage(name: string)`; `sidebar.setArea` nimmt einen Bereich als `string`. Beide prüfen zur Laufzeit gegen die laufenden Erweiterungen und geben sonst `false`.
+  - `frame/*`: Bereich `studio` aus dem Kern streichen; `components/frame/{SidePanel,RightSidebarContent,MainPages,TitleBar}.vue` (feste Studio-Zweige weg); `components/dialogs/EnvironmentDialogs.vue`; `components/workflow/{TicketFooter,FeatureBacklogHeader,ReviewCheckActions}.vue`.
+  - `composables/{use-environment-followers,use-ribbon-counts,use-repeat-checks}.ts`, `stores/{browser-tabs,visual-review,interviews}.ts`.
+- **Shared:** `shared/ribbon-areas.ts`, `app-menu-commands.ts`, `commands.ts`, `key-overview.ts`, `contract/index.ts`, `i18n/{de,en}/index.ts`.
+- **Konfiguration und Tests:**
+  - `.fallowrc.main.jsonc`;
+  - `scripts/quality/plugin-removal.json`;
+  - `tests/unit/main/app/compose-fakes.ts`, `tests/e2e/build/main.ts`.
+
+Gelöscht:
+- `src/main/app/{studio-parts,studio-tool-parts}.ts` (verschoben), `src/main/ipc/routes/studio{,-notes,-handoffs,-check}.ts` (verschoben);
+- `browser-sources.ts` (geteilt);
+- die Zeile `studio` in `sidebar-heading-actions.ts`.
+
+### Schritte
+
+Jede Phase endet grün (Typprüfungen und gezielte Tests) und ist ein eigener Commit.
+
+1. **Seiten und Bereiche als Namen** (Vorarbeit Kriterium 6; aus 30, Offen 2).
+   - Der Kern nennt keine Seite und keinen Bereich der Erweiterung als Literal-Typ. Sonst bricht die Probe, weil `studio` ohne Erweiterung kein `PageKind`/`RibbonArea` ist.
+   - Darum nimmt der Store `view` `navigatePluginPage(name: string)` und `sidebar.setArea` einen Bereich als `string`. Beide prüfen zur Laufzeit und geben sonst `false`.
+   - `stores/interviews.ts:72, 77` nutzt das. `TitleBar.vue` und `FeatureBacklogHeader.vue` zeigen den Knopf „Interview“ nur mit `pluginPageRuns('studio')`; 31 nimmt die Knöpfe dort ganz heraus.
+2. **Kanten des Kerns über Fähigkeiten** (Kriterien 4, 5).
+   - `visual-check` (Entscheidung 3): `visual-review.ts` und `use-repeat-checks.ts` fragen `capabilities.get('visual-check')`. Ohne Anbieter steht der Zustand `unavailable`, den `backgroundStatus` schon kennt, und der Bildvergleich fehlt.
+   - `session-tools` (Entscheidung 4): Die Umsetzung für „studio“ (`start({ environment, root }) → { config, key }`, `bind`, `cancel`, `wake`, alle asynchron, in der Form, die 32 festlegt) zieht in den Haupt-Teil. Ohne das Studio bleibt eine Session auf dem Dateiweg, wie heute ohne `host.server`.
+   - „Im Studio öffnen“ wird ein `ticketHints`-Beitrag am Ort `details` (`TicketRef.feature`, 26).
+   - Die rechte Seitenleiste des Studios wird `pageAside.studio`, das „+“ `ribbonAreas.studio.add` (Behälter aus 30).
+   - `studio-menu-commands.ts` zieht in die Daten der Erweiterung; `commands.ts` verliert den Import.
+3. **Erweiterung in den drei Listen** (Kriterien 1, 3, 10).
+   - Daten `design-studio`: `title`, `contract` (vier Bereiche), `messages`, `ribbonAreas.studio` (`overview: true`, `page: 'studio'`, `focus: true`, `icon`, `searchIcon: 'code'`, `add`), `pages.studio` (`hidden: true`), `uiCommands['studio-escape']`, `capabilities: ['session-tools', 'visual-check']`. `uses` bleibt leer.
+   - Haupt-Teil in der Form von 19:
+     - `provides(context)` baut Quellen, `core.guests.register(…)`, Werkzeug und Prüftab-Freigaben (Ports `studioTool`, `captureStore` aus `core.ports`), die Warteschlange der Übergaben und die Notizen. Jedes genutzte Glied von `core` steht mit Grund in `ALLOWED`.
+     - `routes` meldet die vier Bereiche an.
+     - `contributes` liefert `running` (Übergaben in Zustellung) und `closing(count)` aus dem eigenen Katalog; `capabilities` liefert `session-tools`.
+   - Vor dem Start (Q17, Tabelle wie in 19):
+
+     | Weg | vor dem Start |
+     |---|---|
+     | `browser.restore`, `browser.openTab` einer Studio-Quelle | Beim Einschalten meldet das Studio einen Stellvertreter an: `guests.register(standIn)`, wie `capabilities.standIn` in 26. Der erste Aufruf aktiviert. |
+     | `browser.save` ohne Registrierung | `false`, schreibt `APP_FILES.browserTabs` nicht; gemerkte Tabs gehen nicht verloren (30) |
+     | `session-tools.start`/`bind`/`cancel` des Studios | Stellvertreter aktiviert (der Start kommt aus der Studio-Seite) |
+     | `session-tools.wake` des Studios (jedes Fortsetzen) | Stellvertreter aktiviert einmal. Rückfall nur mit Rückmeldung: `wake` liest vorher nur `APP_FILES.studioTool` (Risiken). |
+     | `running`, `closing` | neutral: 0, nichts (ohne Start keine Übergabe) |
+     | Bereiche `studio.*` usw. | Stellvertreter-Routen aus 19 |
+     - `own` beendet das Werkzeug: Der Pipe-Server schließt, und die Grants werden widerrufen.
+   - Renderer-Teil: `pages.studio` (`load` → `StudioView.vue`), `sidebarLists.studio` (asynchron), `ribbonCount.studio`, `followers` (Stores des Studios), `dialogs` (zuordnen, Dev-Adresse), `ticketHints`, `pageAside.studio`, `capabilities['visual-check']`.
+   - `all.ts` und `compose.ts` ohne Studio.
+4. **Reiter über `design-studio.tabs`** (Kriterium 7): Fähigkeit wie oben. `StudioPanel.vue` und `StudioView.vue` lesen die Reiter, die Assistenten stehen in `builtInTabs`. Fixture einer Nutzer-Erweiterung mit einem Reiter.
+5. **Abschalten und Grants** (Kriterien 3 und 4).
+   - Die Rückfrage geht über `runningWorkOf` wie bei der Inbox.
+   - Abgeschaltet: Die Gäste schließen die Studio-Tabs, der Store `browser-tabs` lässt Tabs ohne `chat` fallen, solange das Studio nicht läuft, die Seite schließt zum Raster (Host), und Ribbon und Liste fallen über `areaRuns`.
+   - `capabilities.all('session-tools')` hat keinen Eintrag des Studios: `wake` gibt keinen Grant, ein neuer Start keine Datei für `--mcp-config`.
+6. **Zonen und Probe** (Kriterien 6 und 9).
+   - `.fallowrc.main.jsonc`: neue Zone `design-studio` (`src/main/ipc/plugins/design-studio/**`) vor `assembly`.
+     - Ihre `allow`-Liste kommt aus den echten Importen der verschobenen Dateien, heute `studio`, `chat-preview`, `sessions`, `terminal`, `page` und `host`.
+     - Dazu eine Zone `plugin-host` für den Host der Haupt-Teile (`src/main/ipc/plugins/*.ts` ohne `index.ts`, `ipc/sender.ts`). `design-studio` darf sie nutzen; `plugin-host` erlaubt `design-studio` nicht, sonst entstünde ein Kreis (Regel 2 im Kopf der Datei).
+     - Die Liste `plugins/index.ts` bleibt in `assembly`, und `assembly` erlaubt `design-studio`. Die genaue Liste bestätigt der Umsetzer mit `npm run quality:change`.
+   - `assembly`: ohne `studio`.
+   - Eintrag `design-studio` in `plugin-removal.json`: die drei Ordner, `src/main/studio/**`, Studio-Teile von `src/shared/studio/**` und `src/shared/i18n/*/studio.ts`, `components/studio/**` ohne Assistenten, die Studio-Komponenten unter `components/browser/`, `stores/studio*`, eigene Tests.
+   - `except` mit Begründung: was Chat-Vorschau oder Prüfspalte lesen (`ids.ts`, `reanchor.ts`, `studio-refusal.ts` für den MCP-Prozess …). Die Dateien der Fähigkeiten (`visual-check.ts`, `design-studio-tabs.ts`) stehen im Katalog des Kerns, nicht in `files`.
+   - Die Probe von Hand iterieren, bis sie grün ist.
+7. **Messung** (Kriterium 8), siehe Messweg.
+8. **Doku**, siehe unten.
+
+### Messweg Startzeit (Kriterium 8)
+
+Wie im Plan von 19 (`scripts/measure/measure-start.mjs`), nur mit diesen Abweichungen:
+- Bau „vorher“ ist der Merge-Stand vor dem ersten Commit von 30 (so zählt die Vorarbeit mit), Bau „nachher“ der Stand nach Schritt 6; Ausgabe nach `artifacts/start-36/`.
+- Frisches Profil, also Studio an nach der Vorgabe. Bestanden mit Median `usable` nachher ≤ 1,05 × vorher.
+- Rohwerte, alle vier Abschnitte, Rechner und Last kommen in den Kommentar.
+- „Lädt erst beim ersten Gebrauch“ belegen zwei Dinge:
+  - Ein Unit-Test zeigt, dass `provides` vor dem ersten Aufruf von `studio.*` nicht lief (19, `core-activation`).
+  - Der Bau hat `StudioView` und `StudioPanel` nicht im Einstiegs-Chunk (`npm run budget`).
+
+### Tests
+
+| Datei | Projekt | Was |
+|---|---|---|
+| `tests/unit/main/ipc/plugins/design-studio.test.ts` (neu) | node | Kriterien 3, 4 und 8: Vor dem ersten `studio.read` lief `provides` nicht. Mit `startSwitched`/`switchMainPlugins` ab: Bereiche weg, `register` freigegeben, Pipe-Server zu, kein Eintrag des Studios in `capabilities.all('session-tools')`. `running` zählt Übergaben in Zustellung, `runningWorkOf('design-studio')` fragt. |
+| `tests/unit/main/adapters/studio-tool/server-run.test.ts` (neu) | node | Kriterium 4: Gateway geschlossen → `gateway-unreachable`, abgebrochen → `gateway-gone`. |
+| `tests/unit/main/studio/tool.test.ts` | node | Kriterium 4: Nach `dispose` gibt `wake` keinen Grant, `start` gibt `undefined`. |
+| `tests/unit/main/sessions/new-session.test.ts`, `resume.test.ts` | node | mit dem Studio als Anbieter von `session-tools` die Datei für `--mcp-config`; ohne bleibt die Session auf dem Dateiweg |
+| `tests/unit/main/chat-preview/preview-guests.test.ts` | node | Der Stellvertreter des Studios aktiviert beim ersten `restore`. |
+| `tests/unit/main/ipc/plugins/inbox.test.ts` | node | `wake` über `session-tools` mit dem Studio als Anbieter |
+| `tests/unit/renderer/src/stores/view.node.test.ts` | renderer-node | `navigatePluginPage` und `setArea` mit einem Namen ohne laufende Erweiterung → `false` |
+| `tests/unit/main/ipc/routes/coverage.test.ts`, `tests/unit/main/app/compose*.test.ts` | node | grün mit der Liste |
+| `tests/unit/shared/plugins/design-studio.test.ts` (neu) | node | Kriterium 1: in `corePlugins`; nach frischem Lesen der Einstellungen an (`pluginSwitches` aus 37). Alte Namen bleiben (Kanäle, `go-studio`, `studio-escape`, Bereich `studio`). |
+| `tests/unit/shared/capabilities/catalog.test.ts` | node | Kriterium 5 und 7: `visual-check` und `design-studio.tabs` im Katalog, beide `OFFERED_BY: 'any'`, `design-studio.tabs` mit `rule: 'many'` |
+| `tests/unit/shared/extension-api/manifest.test.ts` | node | `mit-studio-reiter.json` ist gültig |
+| `tests/unit/renderer/src/plugins/design-studio.node.test.ts` (neu) | renderer-node | Seite mit `load`, Liste asynchron, Zähler, `pageAside`, `ribbonAreas.studio.add` |
+| `tests/unit/renderer/src/components/studio/StudioPanel.test.ts` (neu oder erweitert) | dom | Kriterium 7: Kern-Probe und Nutzer-Probe bieten `design-studio.tabs` an. Ihr Eintrag steht an, fehlt ohne Neustart nach `setEnabled(probe, false)`; offen schließt er dabei (`close`). |
+| `tests/unit/renderer/src/stores/visual-review.node.test.ts`, `composables/use-repeat-checks` | renderer-node | Kriterium 5: Ohne Anbieter `visual-check` → `unavailable`, kein Aufruf von `api.studioCheck` |
+| `tests/lint/zone-der-erweiterungen.test.ts`, `plugin-removal-list.test.ts`, `feste-texte.test.ts`, `richtungen.test.ts`, `core-glieder.test.ts` | lint | neue Zonen, Liste, Einträge in `ALLOWED` |
+| `tests/e2e/jobs/16-minimap-einstellen/studio-aus-und-an.e2e.mjs` (neu) | e2e | Kriterium 3: abschalten, Ribbon und Seite weg, Rückfrage bei laufender Übergabe, wieder an |
+| `tests/e2e/jobs/03-mit-einer-session-arbeiten/chat-vorschau-ohne-studio.e2e.mjs` (neu, vorher `docs/e2e-teststrategie.md` lesen) | e2e | Kriterium 2 |
+
+### Prüfbefehle für den Umsetzer
+
+- Typprüfungen:
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/node.tsbuildinfo -p tsconfig.node.json`
+  - `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/web.tsbuildinfo -p tsconfig.web.json`
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/e2e.tsbuildinfo -p tests/e2e/tsconfig.e2e.json`
+- Tests:
+  - `npx vitest run --project node tests/unit/main/chat-preview tests/unit/main/studio tests/unit/main/ipc tests/unit/main/app tests/unit/main/sessions tests/unit/main/adapters/studio-tool tests/unit/shared/plugins tests/unit/shared/capabilities tests/unit/shared/extension-api`
+  - `npx vitest run --project renderer-node tests/unit/renderer/src/plugins tests/unit/renderer/src/stores tests/unit/renderer/src/composables tests/unit/renderer/src/frame`
+  - `npx vitest run --project dom tests/unit/renderer/src/components/studio tests/unit/renderer/src/components/browser tests/unit/renderer/src/components/frame tests/unit/renderer/src/components/sessions tests/unit/renderer/src/components/workflow`
+- Lint: `npx vitest run --project lint tests/lint/zone-der-erweiterungen.test.ts tests/lint/plugin-removal-list.test.ts tests/lint/feste-texte.test.ts tests/lint/core-glieder.test.ts`, `npx oxlint`, `npm run quality:change`.
+- Greps der Kriterien:
+  - `routeStudio|createAppStudio|studioTool` in `all.ts` und `compose.ts` (leer);
+  - `"studio"|"browser"` in `allow` von `assembly` (leer).
+- `npm run probe:remove -- design-studio`, allein auf dem Rechner.
+- `node scripts/measure/measure-start.mjs --out=<vorher> --out=<nachher> --runs=5` (Messweg).
+- E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=16,03,17` (Job 17 ganz, er deckt das Studio ab).
+- `npm run live`: Studio aus/an, Kopfzeile mit „+“, rechte Seitenleiste, Chat-Vorschau ohne Studio.
+
+### Doku
+
+- `docs/breaking-changes.md`, §Erweiterungs-API, Skizze:
+  > **Design-Studio als Kern-Erweiterung** (erweiterungen/36, Stand <Datum>):
+  > - Das Studio ist die Kern-Erweiterung `design-studio`, an nach der Vorgabe, abschaltbar. Kanäle (`studio.*`, `studio-notes.*`, `studio-handoffs.*`, `studio-check.*`, `browser.*`), Befehls-IDs (`go-studio`, `studio-escape`, `studio-*` der Kontextmenüs), der Ribbon-Bereich `studio`, `APP_FILES` (`studio.json`, `studio-handoffs.json`, `studio-tool.json`, `browserTabs`) und die Art `--minimap-mcp-server=studio` bleiben.
+  > - Abgeschaltet: Der Server „studio“ antwortet mit `gateway-unreachable`, und es gibt keinen neuen Grant. Gemerkte Tabs bleiben auf der Platte.
+  > - Neu: die Fähigkeiten `visual-check` (Prüfspalte) und `design-studio.tabs` (Reiter des Studios, auch für Nutzer-Erweiterungen); das Studio bietet `session-tools` (32) an. `studioTool` fällt aus `RouteDependencies`.
+  > - Weg für bestehende Erweiterungen: keiner, es kommt nur hinzu.
+- `docs/howto/neue-kern-erweiterung.md`: Vorbilder um das Studio ergänzen (`pageAside`, „+“ in der Kopfzeile, eine Fähigkeit im Namensraum der Erweiterung für Beiträge anderer Erweiterungen).
+- `docs/erweiterungs-api.md`: `design-studio.tabs` als Renderer-Fähigkeit für Nutzer, mit der Form aus der Schnittstelle oben.
+- `docs/architecture.md`: Zeile 80 (Bereich `studio`): Kern-Erweiterung `design-studio`, Teile unter `src/*/plugins/design-studio/`.
+- `.scratch/erweiterungen/specs/architektur.md`: §3 mit einer Zeile „Studio aus `routeAll`/`compose.ts` → Liste; Gäste bleiben Kern“; §5 mit „Beitrag an eine andere Erweiterung über eine Fähigkeit in ihrem Namensraum (`design-studio.tabs`)“.
+- `GLOSSARY.md`:
+  - **Studio**: Satz „Kern-Erweiterung `design-studio`, abschaltbar; die Gastseiten der Chat-Vorschau gehören zum Kern“ (der zweite Halbsatz steht seit 30).
+  - **Kern-Erweiterung**: Beispiel ergänzen.
+
+### Gemeinsame Dateien
+
+- **Angefasst:**
+  - `src/main/ipc/routes/all.ts` (etwa 25 Zeilen weg);
+  - `src/main/app/compose.ts` (`createAppStudio`, `...studio`);
+  - `src/main/ipc/plugins/contributions.ts`: nicht angefasst (der Werkzeugsatz geht über `session-tools`);
+  - alle drei Listen (je ein Eintrag; auf die Sätze nach `id` aus 19);
+  - `tests/lint/core-glieder.test.ts` (Einträge `design-studio`).
+- **Weiter geteilt:**
+  - `shared/plugins/define.ts` und `renderer/src/plugins/define.ts` mit 19, 25, 26, 28, 29, 30;
+  - `shared/capabilities/*` mit 26, 27, 32;
+  - `ribbon-areas.ts` und `frame/*` mit 29 und 30;
+  - `.fallowrc.main.jsonc`, `plugin-removal.json` und `inbox/index.ts` mit 27 und 31;
+  - `app-parts.ts`/`host-parts.ts`/`compose-fakes.ts` mit 19, 30 und 32;
+  - Doku mit allen.
+
+### Risiken
+
+- **Umfang:** etwa 150 Dateien nach der Vorarbeit in 30. Die Phasen müssen einzeln grün sein.
+- **Inventur:** Die Grenze im Fenster (`use-studio-draft`, `browser-marking`, `AreaDialog`, `ElementListDialog`, Texte `t.studio.*` in Kern-Komponenten) steht erst nach einem Lauf der Probe fest. Schritt 6 iteriert, Befunde kommen in den Kommentar.
+- **Chat-Vorschau im E2E:** Die neue Journey braucht womöglich einen Fake-Gast; Aufwand und Ort richten sich nach `docs/e2e-teststrategie.md`.
+- **Start:** Folger des Studios (`studio.read`, `browser.restore`) beim Öffnen eines Ordners lösen den Haupt-Teil aus. Die Messung auf der Startseite trifft das nicht; der erste Ordner wird etwas langsamer.
+- **Zeilen:** `all.ts` (444) und `compose.ts` (498) schrumpfen.
+- **Fähigkeit im Namensraum einer Erweiterung:** `design-studio.tabs` steht im Katalog des Kerns, obwohl nur das Studio sie liest. Ob Nutzer-Erweiterungen eigene Fähigkeiten in ihrem Namensraum erklären dürfen (Q8), ist nicht Teil dieses Tickets; es ist ein Punkt für [38](38-glieder-von-core-in-die-api-heben.md).
+- **Optionale Komponenten:** 26 kennt Komponenten einer Fähigkeit nur als Pflicht (`components`). Darum stehen die Komponenten der Reiter in den Daten von `tabs()` (`studioTabSchema`) statt in `components`.
+- **`wake` aktiviert das Studio** beim ersten Fortsetzen irgendeiner Session. Das kostet einmal `provides`. Ist das messbar teuer, liest `wake` vor dem Stellvertreter nur `APP_FILES.studioTool`.
+
+### Abweichungen vom Ticket
+
+- **Kriterium 1:** `routeBrowser` bleibt in `routeAll`, weil die Chat-Vorschau den Bereich `browser.*` nutzt. Der Grep gilt für `routeStudio`, `createAppStudio` und `studioTool`.
+- **Kriterium 3:** „Studio-Tabs enden“ heißt: Die Tabs der Art `studio` enden. Chat-Tabs der Vorschau bleiben.
+- **Neue Fähigkeiten, die das ursprüngliche Ticket 30 nicht nennt:** `visual-check` und `design-studio.tabs`; `session-tools` kommt aus 32. Ohne sie bleibt eine Kante vom Kern zum Studio.
+- **„Im Studio öffnen“** steht als Hinweis am Ticket (Ort `details`) statt im Fuß. Im Fenster mit `npm run live` prüfen.
+
+## Comments
+
+2026-12-18: Aus 30 abgespalten (Schritte 4–9 des Plans), Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag).

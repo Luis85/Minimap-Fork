@@ -7,7 +7,7 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 25
+**Blocked by:** 25, 26, 28, 37
 
 **Status:** ready-for-agent
 
@@ -18,7 +18,7 @@ Plan: [spec.md](../spec.md) (Q8, Q13, Q14, Q17, Q18), [Architektur](../specs/arc
 Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. Befund am Code: Ribbon-Bereiche, Listen und Zähler gibt es seit 18, aber nur in `definePlugin` und `defineRendererPlugin`. Einstellungen einer Nutzer-Erweiterung stehen schon in der Liste der Erweiterungen, als Felder aus dem Schema des Manifests (`user-entries.ts:166-178`, Q18). Es fehlt der eigene Abschnitt mit eigener Komponente (Q13, Architektur §5). Der Kern hat dafür `folderSettings` (`src/renderer/src/plugins/define.ts:58`).
-2. Abweichung vom Schnitt des Reviews: 29 wartet nur auf 25, nicht auf 26. Ribbon, Liste und Abschnitt sind Beiträge, die sich addieren, keine Fähigkeiten.
+2. Abweichung vom Schnitt des Reviews: Ribbon, Liste und Abschnitt sind Beiträge, die sich addieren, keine Fähigkeiten. Nach dem Review der Pläne (2026-12-18) wartet 29 trotzdem auf 26 (Naht `userSlotsOf`), 28 (Menü für „Gehe zu“) und 37 (`pluginSwitches`).
 3. Das Manifest erklärt `contributes.ribbonAreas.<bereich>` mit den Daten von `PluginRibbonArea`: `title`, `icon`, `before`, `overview`, `page`, `focus`. Das Bündel bringt `sidebarLists.<bereich>` (Komponente mit `focusList()`), optional `ribbonCount.<bereich>` und `settingsSection` (Komponente). Komponenten bekommen das Kontextobjekt als Prop `context` wie Seiten (`ExtensionModule.pages`).
 4. Woher kommt das Symbol eines Ribbon-Bereichs? **Entschieden (Nutzer, 2026-12-18):** (a) aus der geschlossenen Menge `RibbonIcon` (`src/shared/search-icon.ts:34`). Das hält das Ribbon ruhig und einheitlich. Verworfen: (b) eine eigene SVG-Datei, weil sie Regeln für Größe, Farbe und CSP bräuchte.
 5. Lädt ein Zähler im Ribbon das Bündel beim Start der App? **Entschieden (Nutzer, 2026-12-18):** (a) nein: Bis zum ersten Gebrauch zeigt der Bereich keinen Zähler (Q17), wie bei Statuswort und Aktivierung in 28 und 19. Verworfen: (b) Laden beim Start, wenn `ribbonCount` im Manifest angekündigt ist.
@@ -37,7 +37,14 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Plan
 
-Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 auf: `manifestToPlugin` (`UserPlugin`, `textIn`, `LocalText`), Register `registerPlugins`/`namesOf`, Store `plugin-register` mit `connectUsers`, `userParts` im Store `plugin-slots`, `pagesOf` mit `nameIn`, `ownerOf`. Aus 19 gilt nur Q17 im Fenster: Ein Bündel lädt beim ersten Gebrauch über `lazyExtension`; am Hauptprozess ändert 29 nichts. 28 plant parallel (Grenze unter „Gemeinsame Dateien“).
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft; Review der Pläne am 2026-12-18 eingearbeitet. Folge der Umsetzung (spec.md, Lieferstufen): 25 → 37 → 19 → 26 → 27 ∥ 33 → 35 → 28 → **29** → 24 → 32. 29 baut auf dem Stand nach diesen Tickets auf:
+- aus 25: `manifestToPlugin` (`UserPlugin`, `textIn`, `LocalText`), Register `registerPlugins`/`namesOf`, Store `plugin-register` mit `connectUsers`, `userParts` im Store `plugin-slots`, `pagesOf` mit `nameIn`, `ownerOf`;
+- aus 37: `pluginSwitches` und `switchedOff` statt `disabledPlugins`;
+- aus 19: Q17 im Fenster, ein Bündel lädt beim ersten Gebrauch über `lazyExtension`; am Hauptprozess ändert 29 nichts außer über die Naht aus 28;
+- aus 26: die **eine Naht** `userSlotsOf(manifest, module)` in `src/renderer/src/extensions/user-slots.ts`, `requires` aus dem Manifest abgeleitet, und der allgemeine Zugriff `part(kind, name)` in `lazy.ts`;
+- aus 28: das Feld `statusItems` in `userSlotsOf`, `user-menu.ts`, `menuOrder`, `toUser` und `app.user-command-requested`.
+
+29 legt keine eigene Naht an; es ergänzt `userSlotsOf` um `sidebarLists`, `ribbonCount` und `settingsSections` und überschreibt nichts. 24 kommt danach und ergänzt `paneKinds`.
 
 ### Befunde am Code, die den Plan tragen
 
@@ -47,7 +54,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
 - **`ribbonAreasOf` gibt `page` ohne Namensraum** (`registry.ts:245`). Nach 25 heißen Seiten von Nutzern `<id>.<seite>`. Übersicht (`pluginOverview`), `headingLink` und `PAGE_AREAS` gingen sonst ins Leere.
 - **Titel:** `areaName` ruft `title(m())` mit dem Katalog des Kerns (`frame/ribbon.ts:28`). Für eine Nutzer-Erweiterung muss er den eigenen Katalog in der Sprache lesen (`plugin.messages[sprache]`, 25) und `lang` tragen (Q19).
 - **„Gehe zu“ im App-Menü** entsteht im Hauptprozess aus dem statischen `appMenuCommands` (`pluginGoCommands`, `app-menu-commands.ts:254`; `menu.ts`, `app-menu-items.ts`). Wie Befehle von Nutzern überhaupt ins App-Menü und zum Fenster kommen, baut 28. 29 liefert dafür die Ableitung `goCommandsOf` und den Handler im Fenster; den Eintrag im Menü trägt die Naht aus 28.
-- **Ohne Code weiß der Host nichts vom Abschnitt.** `ExtensionRow.vue` zeigt den Knopf „Einstellungen“ nur bei `entry.settings?.length`. Ein `settingsSection` nur im Bündel bliebe ohne Knopf, oder das Bündel müsste beim Öffnen der Liste laden (gegen Q17). Siehe Offen 1.
+- **Ohne Code weiß der Host nichts vom Abschnitt.** `ExtensionRow.vue` zeigt den Knopf „Einstellungen“ nur bei `entry.settings?.length`. Ein `settingsSection` nur im Bündel bliebe ohne Knopf, oder das Bündel müsste beim Öffnen der Liste laden (gegen Q17). Darum kündigt das Manifest ihn an (Offen 1, entschieden: `contributes.settingsSection: true`).
 - **Zähler:** `PluginAreaCount.word` ist im Kern ein fertiger Text. Q6 („Status immer als Wort aus dem Katalog“) verlangt für Nutzer einen Schlüssel des eigenen Katalogs, wie das Statuswort in 28. `started` im Store ist eine einfache `Map`; ein Zähler braucht ein reaktives Zeichen „Bündel geladen“.
 - **Laufzeit-Listen:** `RibbonIcon` ist nur ein Typ (`search-icon.ts:34`), `SearchIcon` ebenso. Für `v.picklist` braucht es eine Liste zur Laufzeit. `CORE_RIBBON_AREAS` liegt in `ribbon-areas.ts`, das `corePlugins` importiert; `manifest.ts` (auch im MCP-Server `validate_manifest` und im Erweiterungs-Host) soll das nicht mitziehen.
 
@@ -56,7 +63,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
 - **Manifest** (Entscheidungen 3, 4): `contributes.ribbonAreas.<bereich>` ist eine Variante nach `overview`, wie `PluginRibbonArea`:
   - `{ title, icon, before?, focus?, overview: true, page }`
   - oder `{ title, icon, before?, focus?, overview: false }`
-  - `icon` ist ein Wert aus `RIBBON_ICONS`, `before` einer aus `CORE_RIBBON_AREAS`. Vor Bereichen von Kern-Erweiterungen (`inbox`) geht es nicht; das hält `inRibbonOrder` heute schon so.
+  - `icon` ist ein Wert aus `RIBBON_ICONS`. `before` ist ein Bereich des Kerns (`CORE_RIBBON_AREAS`) **oder** ein Bereich einer Kern-Erweiterung (`pluginRibbonAreas` des Kerns, etwa `inbox` oder, nach 30/36, `studio`); Bereiche von Nutzer-Erweiterungen sind nicht erlaubt. Das Manifest prüft gegen eine Liste zur Laufzeit ohne Import von `corePlugins` (`CORE_PLUGIN_RIBBON_AREAS` in `src/shared/core-ribbon-areas.ts`, die ein Unit-Test mit `pluginRibbonAreas` gleich hält). `inRibbonOrder` bekommt dafür die Folge: erst Kern-Erweiterungen einordnen, dann Nutzer-Bereiche. Ist der genannte Bereich aus, steht der Nutzer-Bereich an seinem Platz in der Folge, als wäre er da.
   - höchstens 10 Bereiche je Erweiterung.
   - Kein `searchIcon`: Entscheidung 3 nennt es nicht.
 - **Prüfungen über Felder hinweg** (`crossIssues`), je mit Pfad:
@@ -79,18 +86,26 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
   - `maxLength` wird `RIBBON_AREAS.length + 100`.
   - Was es zur Laufzeit nicht gibt, fällt beim **Gebrauch** still auf die Vorgabe: `sidebar.ts` über `areaRuns`, `orderedAreas`/`isCustomised` über die bekannten Bereiche. Gespeichert bleibt es, wie bei einer abgeschalteten Kern-Erweiterung.
   - Fremde Werte ohne diese Form fallen beim Lesen weg wie heute (`settings.test.ts:137` bleibt grün).
-- **Der Zähler (Entscheidung 5, Q6):**
+- **Der Zähler (Entscheidung 5, Q6, Q19):**
   - Das Bündel gibt `ribbonCount.<b>(context) → { needs?, count?, word? }`, mit `word` als Schlüssel des eigenen Katalogs.
-  - Der Store liest das Ergebnis mit Valibot: ganze Zahlen ≥ 0, `word` in `messages.en`. Den Text liefert `textIn(plugin.messages[sprache], word)`.
+  - Der Store liest das Ergebnis mit Valibot: ganze Zahlen ≥ 0, `word` in `messages.en`. Den Text liefert `textIn(plugin.messages[sprache], word)` samt `lang`.
+  - `AreaCount` bekommt `lang?`; `RibbonButton.vue` setzt es am Wort (Name des Knopfs), so liest ein Vorleser ein englisches Rückfallwort englisch. Der Kern setzt `lang` nicht (Sprache des Fensters).
   - Wirft die Funktion oder passt das Ergebnis nicht, gibt es keinen Zähler. Einmal je Erweiterung steht das im Protokoll (`api.logger.warn`).
   - Ein Eintrag in `ribbonCounts` entsteht erst, wenn das Bündel geladen ist (Zeichen `loaded`). Davor zeigt der Bereich keinen Zähler und zählt nicht in die Summe.
 - **Liste und Abschnitt als Hüllen des Hosts**, wie `ExtensionPage.vue`:
   - `ExtensionSidebarList.vue` (Prop `name`) lädt beim Einhängen über den Store, zeigt die Komponente des Bündels mit Prop `context` und reicht `focusList()` weiter.
   - Lädt sie nicht, steht ein Wort mit `stateWord`.
-  - In `userParts` steht je Bereich eine Hülle mit festem Namen (`markRaw(defineComponent(…h(ExtensionSidebarList, { name })))`). So bleiben `PluginSlots`, `frame/plugin-slots.ts` und `SidePanel.vue` unberührt.
-- **„Fehlt im Bündel ein Teil, ist es `load-failed`“** steht an einer Stelle. `lazyExtension(load, api, { requires, onReady })` prüft nach dem Laden und vor `activate`:
+  - In `userParts` steht je Bereich eine Hülle mit festem Namen (`markRaw(defineComponent(…h(ExtensionSidebarList, { name })))`), über das Feld `sidebarLists` aus `userSlotsOf`. So bleiben `sidebarLists` in `PluginSlots` und `SidePanel.vue` unberührt.
+- **Ein Behälter für eigene Abschnitte in den Einstellungen** (Offen 1, entschieden; 32 nutzt ihn):
+  - `PluginSlots` bekommt `settingsSections: Readonly<Record<string, object>>`, Schlüssel ist die `id` der Erweiterung, Wert die Komponente des Abschnitts (Prop `context` bei Nutzern). `mergeSlots` in `src/renderer/src/frame/plugin-slots.ts` führt die Einträge zusammen wie `sidebarLists`; je `id` höchstens einer.
+  - Kern-Erweiterungen füllen ihn über ihren Renderer-Teil (`defineRendererPlugin({ …, settingsSections: { '<id>': Komponente } })`, nur der eigene Schlüssel; die Typprüfung erzwingt das). Erster Nutzer im Kern ist `extension-development` (32).
+  - Nutzer-Erweiterungen füllen ihn über ihren Eintrag in `userParts`: `userSlotsOf` gibt `settingsSections: { [id]: Hülle }` (`ExtensionSettingsSection.vue`, lädt beim Einhängen), wenn das Manifest `contributes.settingsSection: true` sagt.
+  - Das Flag im Manifest sagt nur **vor dem Laden**, dass der Knopf „Einstellungen“ erscheint; die Komponente bringt das Bündel (`ExtensionModule.settingsSection`).
+  - Die Liste der Erweiterungen liest für jede Zeile `slots.settingsSections[id]`, für Kern und Nutzer gleich; der Knopf erscheint bei `settings?.length || slots.settingsSections[id]`.
+- **„Fehlt im Bündel ein Teil, ist es `load-failed`“** steht an einer Stelle. Die Prüfung `requires` aus 26 (aus dem Manifest abgeleitet, nicht von Hand) prüft nach dem Laden und vor `activate`; 29 ergänzt:
   - `requires.sidebarLists`: die Bereiche aus dem Manifest;
-  - `requires.settingsSection`: das Flag aus Offen 1.
+  - `requires.settingsSection`: das Flag `contributes.settingsSection`.
+  - Dazu die Option `onReady` an `lazyExtension`.
   - Fehlt etwas, ist das Bündel nicht geladen, wie ein Modul ohne `default`. Das gilt gleich, ob Befehl, Seite, Liste oder Abschnitt zuerst lädt.
   - `withStarted` setzt danach wie heute `markFailed`. Die Erweiterung läuft nicht mehr, ihr Bereich verschwindet (`areaRuns`, `active` in `plugin-slots`).
   - Für den Host im Hauptprozess bleiben beide Optionen leer.
@@ -98,13 +113,11 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
 ### Dateien
 
 Neu:
-- `src/shared/core-ribbon-areas.ts`: `CORE_RIBBON_AREAS` ohne Import; `ribbon-areas.ts` gibt es weiter aus. So zieht `manifest.ts` nicht `corePlugins` mit.
+- `src/shared/core-ribbon-areas.ts`: `CORE_RIBBON_AREAS` und `CORE_PLUGIN_RIBBON_AREAS` (Bereiche der Kern-Erweiterungen, für `before`) ohne Import; `ribbon-areas.ts` gibt sie weiter aus. So zieht `manifest.ts` nicht `corePlugins` mit.
 - `src/renderer/src/components/extensions/ExtensionSidebarList.vue`: Hülle der Liste (Fokus, Wort bei Fehlschlag).
 - `src/renderer/src/components/extensions/ExtensionSettingsSection.vue`: Hülle des Abschnitts, lädt beim Einhängen, also beim Aufklappen.
-- `src/renderer/src/stores/user-extension-slots.ts`:
-  - `userSlotsOf(plugin, access)` → `{ id, slots: PluginSlots }` mit `sidebarLists` (gebundene Hüllen) und `ribbonCounts` (erst nach `loaded`);
-  - `readCount(plugin, raw, language)` mit Valibot.
-  - Die **eine Naht** für `userParts`; 28 hängt hier `statusItems` an.
+- `src/renderer/src/extensions/user-counts.ts`: `readCount(plugin, raw, language)` mit Valibot, gibt `{ needs?, count?, word?, lang? }`.
+- `src/renderer/src/stores/user-extension-parts.ts`, falls `user-extensions.ts` mit 29 über etwa 380 Zeilen käme (ESLint `max-lines` 400): `loaded`, `sidebarList(name)` und `settingsSection(id)` über `withStarted`. 24 legt `paneKind` später ebenfalls hierhin.
 - `fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json`: Bereich `liste` mit Übersicht `uebersicht`, Bereich `stapel` ohne Übersicht, `before: 'workflows'`, `focus`, `settingsSection: true`, de und en.
 - `fixtures/erweiterungen/manifeste/ungueltig/`:
   - `ribbon-seite-fremd.json` → `contributes.ribbonAreas.liste.page`
@@ -116,7 +129,7 @@ Neu:
 
 Geändert:
 - `src/shared/search-icon.ts`: `SEARCH_ICONS` und `RIBBON_ICONS` als `as const`-Listen; die Typen leiten sich daraus ab, gleiche Werte.
-- `src/shared/extension-api/manifest.ts`: `contributes.ribbonAreas`, `contributes.settingsSection: v.optional(v.literal(true))` (Offen 1), die Vorgabe von `contributes` mit `ribbonAreas: {}`, `crossIssues` und `titlesOf` wie oben.
+- `src/shared/extension-api/manifest.ts`: `contributes.ribbonAreas`, `contributes.settingsSection: v.optional(v.literal(true))` (Offen 1, entschieden), die Vorgabe von `contributes` mit `ribbonAreas: {}`, `crossIssues` und `titlesOf` wie oben.
 - `src/shared/extension-api/api.ts`: In `ExtensionModule` kommen hinzu:
   - `sidebarLists?: Record<string, object>`, die Komponente bietet `focusList()`;
   - `ribbonCount?: Record<string, (context) => UserAreaCount>`, mit `UserAreaCount = { needs?: number; count?: number; word?: string }`;
@@ -124,8 +137,8 @@ Geändert:
   - Jeder Kopf sagt: Prop `context`, Laden beim ersten Gebrauch.
 - `src/shared/extension-api/lazy.ts`:
   - `moduleSchema` um die drei Teile;
-  - Optionen `requires` und `onReady`;
-  - neu `component(part: 'sidebarList' | 'settingsSection', name?)` → `{ component, context } | Refused<'load-failed' | 'unknown-part' | 'disposed'>`;
+  - `requires` (aus 26) um `sidebarLists` und `settingsSection`, dazu die Option `onReady`;
+  - der allgemeine Zugriff `part(kind, name)` aus 26 bekommt die Arten `'sidebarList'` und `'settingsSection'` → `{ component, context } | Refused<'load-failed' | 'unknown-part' | 'disposed'>`; keine eigene Funktion `component`;
   - neu `count(area): unknown`, synchron, `undefined` vor dem Laden; was es wirft, fängt es und gibt `undefined`.
   - Dazu eine `errorName`-Zeile im Protokoll.
 - `src/shared/plugins/define.ts`: `goCommandOf`; der Kopf von `PluginRibbonArea` nennt Nutzer (`<id>.go-<bereich>`).
@@ -137,6 +150,7 @@ Geändert:
 - `src/shared/plugins/register.ts` (aus 25): `namesOf` nimmt `command:` über `goCommandOf`.
 - `src/shared/ribbon-areas.ts`:
   - `USER_AREA` (Regex) und `UserRibbonArea`;
+  - `inRibbonOrder` ordnet `before` auch auf Bereiche von Kern-Erweiterungen;
   - Parameter `users` an `pluginRibbonArea`, `areaRuns`, `isRibbonArea`;
   - neu `ribbonOrderWith(users)` = `inRibbonOrder(CORE_RIBBON_AREAS, [...pluginRibbonAreas, ...users])`;
   - `areaRuns` gibt für Unbekanntes `false`.
@@ -144,26 +158,29 @@ Geändert:
 - `src/shared/app-menu-commands.ts`: `pluginGoCommands` über `goCommandOf`; `goPlace` als `goPlaceOf(before)` exportiert, damit 28 einen Nutzer-Bereich einordnet.
 - `src/renderer/src/frame/`: `ribbon.ts`, `ribbon-order.ts`, `ribbon-entries.ts`, `go-commands.ts`, `sidebar-heading.ts` mit Parameter `users`.
   - `areaName` liest bei Nutzern den eigenen Katalog und gibt `lang`.
-  - `RibbonEntry` und die Kopfzeile bekommen `lang?`, `RibbonButton.vue` und `SidebarHeading.vue` binden es.
+  - `RibbonEntry`, `AreaCount` (Zähler) und die Kopfzeile bekommen `lang?`, `RibbonButton.vue` und `SidebarHeading.vue` binden es.
   - `goHandlers` bleibt für den Kern; neu `planGo` für einen `UserRibbonArea`.
 - `src/renderer/src/composables/`: In `use-ribbon-layout.ts`, `use-ribbon-areas.ts`, `use-sidebar-actions.ts` (`pluginOverview` mit `page` aus `userAreas`, Seite `<id>.<seite>` über `isUserPage`), `use-go-commands.ts` (neu `goToArea(area)` für die Naht aus 28) und `use-ribbon-counts.ts` (unverändert, liest `slots.counts`) reichen sie `userAreas` weiter.
 - `src/renderer/src/stores/sidebar.ts`: `areaRuns(…, userAreas)`.
 - `src/renderer/src/stores/plugin-register.ts` (aus 25): `userAreas = ribbonAreasOf(users)`.
-- `src/renderer/src/stores/user-extensions.ts`:
-  - `startedOf` gibt `requires` aus dem Manifest und `onReady` mit;
+- `src/renderer/src/extensions/user-slots.ts` (Naht aus 26): `userSlotsOf(manifest, module)` bekommt die Felder `sidebarLists` (gebundene Hüllen), `ribbonCount` (erst nach `loaded`, über `readCount`) und `settingsSections` (`{ [id]: Hülle }` bei `contributes.settingsSection: true`); `statusItems` aus 28 und die Felder aus 26 bleiben.
+- `src/renderer/src/frame/plugin-slots.ts`: `PluginSlots.settingsSections` und `mergeSlots` (der eine Behälter für eigene Abschnitte, siehe Grundentscheidungen).
+- `src/renderer/src/plugins/define.ts`: `settingsSections` im Renderer-Teil einer Kern-Erweiterung, nur mit dem eigenen Schlüssel.
+- `src/renderer/src/stores/user-extensions.ts` (bzw. `user-extension-parts.ts`, siehe Neu):
+  - `startedOf` gibt `onReady` mit; `requires` kommt aus `userSlotsOf`;
   - `loaded` als `shallowRef<ReadonlySet<string>>`;
-  - neu `sidebarList(name)` und `settingsSection(id)` über `withStarted`;
-  - `watch` schreibt `slots.userParts = ready.map(userSlotsOf)`.
-  - Etwa +35 Zeilen; der Aufbau der Teile liegt in `user-extension-slots.ts`.
+  - neu `sidebarList(name)` und `settingsSection(id)` über `withStarted` und `part(kind, name)`;
+  - `watch` schreibt `slots.userParts` wie in 26 über `userSlotsOf`.
+  - Etwa +35 Zeilen; über etwa 380 Zeilen zieht der Teil nach `user-extension-parts.ts`.
 - `src/renderer/src/extensions/extension-view.ts`: `ExtensionEntry.section?: true`.
 - `src/renderer/src/extensions/user-entries.ts`: `section` aus `contributes.settingsSection`.
-- `src/renderer/src/components/extensions/ExtensionRow.vue`: Der Knopf erscheint bei `settings?.length || section`, unter den Feldern steht `ExtensionSettingsSection`, wenn offen.
+- `src/renderer/src/components/extensions/ExtensionRow.vue`: Der Knopf erscheint bei `settings?.length || section || slots.settingsSections[id]`; unter den Feldern steht die Komponente aus `slots.settingsSections[id]`, wenn offen (bei Nutzern die Hülle `ExtensionSettingsSection.vue`).
 - `src/renderer/src/components/frame/SidePanel.vue`: Nur `isCoreRibbonArea` bleibt; die Hülle kommt über `slots.sidebarLists` wie bei der Inbox. Im besten Fall ändert sich nichts.
 - `src/shared/i18n/de/extensions.ts`, `en/extensions.ts`: nichts Neues, die Hüllen nehmen `stateWord`. Braucht die Hülle der Liste ein „lädt …“, kommt es als `extensions.loading` dazu.
 - `packages/extension-api/index.d.ts` und `types/**` (erzeugt), `packages/extension-api/template/extension.json` und `src/renderer.ts`:
   - die Vorlage bekommt einen Bereich `tickets` mit Liste und Zähler (`needs` aus `openTickets`) und `settingsSection: true` mit einem Abschnitt;
   - `src/count.ts` bleibt.
-- `tests/e2e/jobs/16-minimap-einstellen/job.md`, `ausgangslage.mjs`: neue Journey unter Use Case 5; `ausgangslage.mjs` räumt `userData/extensions/notiz-stapel/` und `disabledPlugins` ab.
+- `tests/e2e/jobs/16-minimap-einstellen/job.md`, `ausgangslage.mjs`: neue Journey unter Use Case 5; `ausgangslage.mjs` räumt `userData/extensions/notiz-stapel/` und `pluginSwitches` ab.
 
 Gelöscht: nichts.
 
@@ -180,16 +197,15 @@ Gelöscht: nichts.
 3. **Gemerkte Bereiche** (Kriterium 6): Schema in `settings.ts`, `areaRuns` mit `false` für Unbekanntes, `sidebar.ts`, `orderedAreas`/`isCustomised` mit `users`.
 4. **Bereiche zur Laufzeit im Rahmen** (Kriterium 2): `userAreas` im Store `plugin-register`, der Parameter `users` durch `ribbon-areas.ts`, `frame/` und die Composables, `lang` an Knopf und Kopfzeile. Danach zeigt das Ribbon den Bereich aus dem Manifest, ohne Code der Erweiterung.
 5. **Bündel-Teile und Laden** (Kriterien 2, 3, 4):
-   - `api.ts` und `lazy.ts` (`requires`, `onReady`, `component`, `count`);
+   - `api.ts` und `lazy.ts` (`requires`, `onReady`, Arten in `part`, `count`);
    - Store mit `loaded`, `sidebarList`, `settingsSection`;
-   - `user-extension-slots.ts` mit Hüllen und Zähler, `userParts` gefüllt;
+   - `userSlotsOf` mit Hüllen und Zähler, `user-counts.ts`;
    - `ExtensionSidebarList.vue`.
    - Fehlt die Liste: `load-failed` → `markFailed` → der Bereich verschwindet.
-6. **Eigener Abschnitt** (Kriterium 5): `section` in `user-entries.ts` und `extension-view.ts`, `ExtensionRow.vue`, `ExtensionSettingsSection.vue`.
+6. **Eigener Abschnitt** (Kriterium 5): Behälter `settingsSections` in `PluginSlots`/`mergeSlots` und im Renderer-Teil des Kerns; Feld `settingsSections` in `userSlotsOf`; `section` in `user-entries.ts` und `extension-view.ts`, `ExtensionRow.vue`, `ExtensionSettingsSection.vue`.
 7. **„Gehe zu“** (Kriterium 2, Entscheidung 7).
    - Im Fenster: `goToArea` in `use-go-commands.ts`; `planGo` kennt `UserRibbonArea` über `isRibbonArea(…, users)`.
-   - Ins App-Menü und in den Verteiler der Fensterbefehle kommen die Einträge aus `goCommandsOf(users)` über die Naht aus 28: die Quelle der Menübefehle von Nutzern im Hauptprozess und der Verteiler für `<id>.<befehl>` im Fenster. Für `<id>.go-<b>` ruft der Verteiler `goToArea` statt `run` des Bündels.
-   - Ist 28 noch nicht gemergt, bleibt dieser Teil offen. Das Kriterium wird dann nicht abgehakt, und unter `## Comments` steht ein Hinweis.
+   - Ins App-Menü und in den Verteiler der Fensterbefehle kommen die Einträge aus `goCommandsOf(users)` über die Naht aus 28 (vor 29 gemergt): die Quelle der Menübefehle von Nutzern im Hauptprozess (`user-menu.ts`) und der Verteiler für `<id>.<befehl>` im Fenster. Für `<id>.go-<b>` ruft der Verteiler `goToArea` statt `run` des Bündels.
 8. **Vorlage, Typenpaket, Doku** (Kriterium 7). `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`.
 9. **E2E-Journey** (Kriterium 2) nach `docs/howto/e2e-journey.md`.
 
@@ -199,23 +215,26 @@ Gelöscht: nichts.
 |---|---|---|
 | `tests/unit/shared/extension-api/manifest.test.ts` | node | `mit-ribbon.json` gültig; die fünf ungültigen mit genau ihrem Pfad (Kriterium 1); `settingsSection: false` ungültig |
 | `tests/unit/shared/plugins/manifest-to-plugin.test.ts` (aus 25) | node | `mit-ribbon.json`: `ribbonAreas` mit Titel je Sprache, `checkPlugin` grün |
-| `tests/unit/shared/plugins/ribbon-areas.test.ts` | node | Probe aus dem Manifest. `ribbonAreasOf` gibt `id` `notiz-stapel.liste`, `page` `notiz-stapel.uebersicht` und `command` `notiz-stapel.go-liste`; `ribbonOrderWith` setzt `liste` vor `workflows`, `stapel` ans Ende |
+| `tests/unit/shared/plugins/ribbon-areas.test.ts` | node | Probe aus dem Manifest. `ribbonAreasOf` gibt `id` `notiz-stapel.liste`, `page` `notiz-stapel.uebersicht` und `command` `notiz-stapel.go-liste`; `ribbonOrderWith` setzt `liste` vor `workflows`, `stapel` ans Ende; ein Bereich mit `before: 'inbox'` steht vor der Inbox, auch wenn sie aus ist. `CORE_PLUGIN_RIBBON_AREAS` gleicht `pluginRibbonAreas` |
 | `tests/unit/shared/plugins/registry.test.ts` | node | `stoppedCommands` mit abgeschalteter Nutzer-Probe enthält `notiz-stapel.go-liste`, nicht `go-notiz-stapel.liste`; `goCommandsOf` mit `menu: 'go'`, `section: 'areas'` und Titel |
 | `tests/unit/shared/plugins/register.test.ts` (aus 25) | node | Eine Nutzer-Probe, deren Bereich einen Namen schon belegt, steht mit `name-conflict` |
 | `tests/unit/shared/settings.test.ts` | node | Kriterium 6, Teil Schema: `sidebarTabs: { '/a': 'weg.liste' }` und `ribbonOrder: ['studio', 'weg.liste']` bleiben gelesen, `'fremd'` fällt weg wie bisher, `'a.b.c'` und `'Weg.liste'` fallen weg |
 | `tests/unit/renderer/src/frame/ribbon-order.node.test.ts`, `ribbon.node.test.ts`, `go-commands.node.test.ts` | renderer-node | Kriterium 6, Teil Gebrauch: `orderedAreas(['weg.liste', 'studio'], [])` lässt `weg.liste` aus; `areaRuns('weg.liste', …)` ist `false`; `areaOfPage` und `hasOverview` mit `users`; `planGo` mit `UserRibbonArea` |
 | `tests/unit/renderer/src/stores/sidebar.test.ts` | dom | Ein gemerktes `weg.liste` zeigt Workspace |
-| `tests/unit/renderer/src/frame/ribbon-counts.node.test.ts` | renderer-node | Kriterium 4: `attentionTotal`/`ribbonBadges` mit `notiz-stapel.liste: { needs: 2 }` zählt mit; ohne Eintrag (vor dem Laden) nicht |
-| `tests/unit/renderer/src/stores/user-extension-slots.node.test.ts` (neu) | renderer-node | Vor `loaded` kein Zähler. Danach `needs` und `word` als Text der Sprache. Ein Wort außerhalb des Katalogs, eine negative Zahl oder eine Funktion, die wirft, ergeben keinen Zähler, ohne Wurf. Die Hülle der Liste trägt den Namen `<id>.<b>` |
-| `tests/unit/shared/extension-api/lazy.test.ts` (bestehend) | node | `requires.sidebarLists: ['liste']` und ein Modul ohne `sidebarLists.liste` → `run`, `page` und `component` geben `load-failed`, `activate` lief nicht. `component('settingsSection')` gibt die Komponente mit `context`. `count` ist vor dem Laden `undefined` und fängt einen Wurf |
+| `tests/unit/renderer/src/frame/ribbon-counts.node.test.ts` | renderer-node | Kriterium 4: `attentionTotal`/`ribbonBadges` mit `notiz-stapel.liste: { needs: 2 }` zählt mit; ohne Eintrag (vor dem Laden) nicht; `lang` des Zählers kommt am Eintrag an |
+| `tests/unit/renderer/src/extensions/user-slots.node.test.ts` (Datei aus 26, neue Fälle) und `user-counts.node.test.ts` (neu) | renderer-node | Vor `loaded` kein Zähler. Danach `needs` und `word` als Text der Sprache, mit `lang` (englischer Rückfall → `lang: 'en'`). Ein Wort außerhalb des Katalogs, eine negative Zahl oder eine Funktion, die wirft, ergeben keinen Zähler, ohne Wurf. Die Hülle der Liste trägt den Namen `<id>.<b>`. `settingsSections` nur mit Flag; die Felder aus 26 und 28 bleiben |
+| `tests/unit/shared/extension-api/lazy.test.ts` (bestehend, neue Fälle) | node | `requires.sidebarLists: ['liste']` und ein Modul ohne `sidebarLists.liste` → `run`, `page` und `part` geben `load-failed`, `activate` lief nicht. `part('settingsSection')` gibt die Komponente mit `context`. `count` ist vor dem Laden `undefined` und fängt einen Wurf |
 | `tests/unit/renderer/src/components/frame/user-plugin-area.test.ts` (neu, nach Vorbild `plugin-area.test.ts`, ohne `vi.doMock`) | dom | Kriterium 2: Die Probe aus `mit-ribbon.json` wird über `connectUsers` eingetragen, das Bündel ist ein Fake von `loadBundle`. Der Knopf steht vor „Workflows“, ohne dass das Bündel lädt. Ein Klick lädt, die Liste steht unter der Kopfzeile mit dem Titel aus dem Katalog, `focusList` greift. Abschalten nimmt Knopf und Liste weg, ohne Neustart. Ein Bündel ohne `sidebarLists.liste` → Zustand `load-failed`, der Knopf verschwindet (Kriterium 3). Ein Zähler erscheint erst nach dem Laden, und die Titelzeile zählt ihn |
-| `tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts` | dom | Kriterium 5: Eintrag mit `section: true` und Feldern. „Einstellungen“ klappt auf, die Felder stehen vor dem Abschnitt, und das Bündel lädt erst jetzt (Fake zählt Aufrufe). Ohne Felder steht der Knopf trotzdem |
+| `tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts` | dom | Kriterium 5: Eintrag mit `section: true` und Feldern. „Einstellungen“ klappt auf, die Felder stehen vor dem Abschnitt, und das Bündel lädt erst jetzt (Fake zählt Aufrufe). Ohne Felder steht der Knopf trotzdem. Eine Kern-Probe mit `settingsSections` im Renderer-Teil zeigt ihren Abschnitt an derselben Stelle |
+| `tests/unit/renderer/src/frame/plugin-slots.node.test.ts` (oder die Datei, die `mergeSlots` heute prüft) | renderer-node | `settingsSections` zweier Teile werden zusammengeführt, je `id` einer |
 | `tests/unit/renderer/src/extensions/user-entries.node.test.ts` | renderer-node | `section: true` aus dem Manifest; ohne Flag kein Feld, bestehende Erwartungen bleiben |
 | `tests/unit/packages/extension-api.test.ts` | node | Vorlage: `extension.json` liest sich gültig mit `ribbonAreas`/`settingsSection` |
 | `tests/lint/typenpaket.test.ts` | lint | neu geschrieben, grün |
 | `tests/e2e/jobs/16-minimap-einstellen/nutzer-erweiterung-im-ribbon.e2e.mjs` (neu) | E2E fake | Use Case 5. Eine Erweiterung `notiz-stapel` liegt in den Nutzerdaten des Profils (Manifest und `dist/renderer.js` wie in `erweiterungen-vertrauen.e2e.mjs`). Die Schritte: 1. Nordlicht öffnen → „Notizen“ im Ribbon vor „Workflows“. 2. Klick → die Liste aus dem Bündel steht in der Seitenleiste. 3. „Gehe zu → Notizen“ im Menü (`host.menu`, nach 28) wählt den Bereich. 4. Einstellungen › Erweiterungen, Schalter aus → der Knopf ist weg, ohne Neustart. 5. Wieder an → er ist zurück. Aufräumen in `ausgangslage.mjs` |
 
 Kein neuer Fake unter `tests/fakes/`: `loadBundle` wird im Test über `vi.mock('@src/renderer/src/extensions/load-bundle')` ersetzt. Die Hilfe `userProbe` aus 25 liegt in `tests/support/user-probe.ts`.
+
+Die Tests aus 25, die Ribbon-Bereiche per Spread auf die Manifest-Probe setzen (Schritt 2), behalten ihre Erwartungen; nur die Probe darüber wechselt auf `userProbe(mit-ribbon.json)`.
 
 ### Prüfbefehle für den Umsetzer
 
@@ -229,6 +248,7 @@ Kein neuer Fake unter `tests/fakes/`: `loadBundle` wird im Test über `vi.mock('
   - `npx vitest run --project dom tests/unit/renderer/src/components/frame tests/unit/renderer/src/components/extensions tests/unit/renderer/src/components/settings`
 - Lint: `npx vitest run --project lint tests/lint/typenpaket.test.ts tests/lint/zone-der-erweiterungen.test.ts tests/lint/feste-texte.test.ts`, `npx oxlint`, `npm run quality:change` (tote Exporte, Kreise: `manifest.ts` darf `ribbon-areas.ts` nicht importieren, nur `core-ribbon-areas.ts`).
 - Greps:
+  - `disabledPlugins` in den Dateien dieses Tickets ohne Treffer (37);
   - `ribbonAreas` und `settingsSection` in `docs/erweiterungs-api.md`, `docs/breaking-changes.md`, `packages/extension-api/template/`, `packages/extension-api/index.d.ts`;
   - `` `go-${ `` in `src/renderer/src/frame/ribbon-entries.ts` (leer).
 - E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=jobs/16-minimap-einstellen` und `node tests/e2e/run.mjs --affected`.
@@ -238,11 +258,11 @@ Kein neuer Fake unter `tests/fakes/`: `loadBundle` wird im Test über `vi.mock('
 
 - `docs/breaking-changes.md`, §Erweiterungs-API, neuer Absatz, Skizze:
   > **Ribbon-Bereich, Liste der Seitenleiste und eigener Abschnitt für Nutzer-Erweiterungen** (erweiterungen/29, Stand <Datum>):
-  > - `extension.json` nimmt `contributes.ribbonAreas.<bereich>` an: `{ title, icon, before?, focus?, overview, page? }`. `icon` stammt aus `RIBBON_ICONS`, `before` ist ein Bereich des Kerns, und `page` ist eine eigene Seite, Pflicht mit `overview: true`. Dazu kommt `contributes.settingsSection: true`. Ein Befehl `go-<bereich>` neben einem eigenen Bereich ist ungültig.
+  > - `extension.json` nimmt `contributes.ribbonAreas.<bereich>` an: `{ title, icon, before?, focus?, overview, page? }`. `icon` stammt aus `RIBBON_ICONS`, `before` ist ein Bereich des Kerns oder einer Kern-Erweiterung, und `page` ist eine eigene Seite, Pflicht mit `overview: true`. Dazu kommt `contributes.settingsSection: true`. Ein Befehl `go-<bereich>` neben einem eigenen Bereich ist ungültig.
   > - Das Bündel bringt `sidebarLists.<bereich>` (Komponente mit `focusList()`, Prop `context`), optional `ribbonCount.<bereich>(context) → { needs?, count?, word? }` (`word` ein Schlüssel des eigenen Katalogs) und `settingsSection` (Komponente, Prop `context`). Fehlt ein Teil, den das Manifest nennt, ist das Bündel `load-failed`.
-  > - Ein Zähler erscheint erst, wenn das Bündel geladen ist. „Gehe zu“ eines Bereichs heißt `<id>.go-<bereich>`; Bereiche des Kerns behalten `go-<bereich>`.
+  > - Ein Zähler erscheint erst, wenn das Bündel geladen ist; sein Wort trägt `lang`. „Gehe zu“ eines Bereichs heißt `<id>.go-<bereich>`; Bereiche des Kerns behalten `go-<bereich>`.
   > - Gemerkte Bereiche (`sidebarTabs`, `ribbonOrder`, `ribbonHidden`) nehmen Werte `<id>.<bereich>` an. Fehlt die Erweiterung, gilt beim Gebrauch die Vorgabe; der Wert bleibt gespeichert.
-  > - Neu und frei: `goCommandOf`, `goCommandsOf`, `RIBBON_ICONS`, `SEARCH_ICONS`; `lazyExtension` mit `requires`/`onReady`, `component`, `count`.
+  > - Neu und frei: `goCommandOf`, `goCommandsOf`, `RIBBON_ICONS`, `SEARCH_ICONS`; `lazyExtension` mit `onReady`, `count` und den Arten `sidebarList`/`settingsSection` in `part`. Intern: der Behälter `settingsSections` (Schlüssel `id`) für Kern und Nutzer.
   > - Weg für bestehende Erweiterungen: keiner nötig, alle Felder sind neu und optional.
 - `docs/erweiterungs-api.md`:
   - Tabelle des Manifests: Zeilen `contributes.ribbonAreas` und `contributes.settingsSection`.
@@ -252,44 +272,45 @@ Kein neuer Fake unter `tests/fakes/`: `loadBundle` wird im Test über `vi.mock('
   - Satz: Nutzer-Erweiterungen erklären Bereiche im Manifest (`contributes.ribbonAreas`, `manifestToPlugin`), ihr „Gehe zu“ heißt `<id>.go-<bereich>` (`goCommandOf`).
   - Den Satz „fällt beim Lesen still weg“ anpassen: Für Bereiche von Nutzern gilt die Vorgabe beim Gebrauch.
   - Tests: `user-plugin-area.test.ts` als Vorbild ohne `vi.doMock`.
-- `docs/architecture.md`, Punkt „Nutzer-Erweiterungen laden“ (Z. 130): Halbsatz zu Ribbon-Bereichen, Listen und Abschnitt (`user-extension-slots.ts`, Hüllen `ExtensionSidebarList.vue`, `ExtensionSettingsSection.vue`).
-- `.scratch/erweiterungen/specs/architektur.md` §5: Bei „Seitenleisten-Reiter“ steht als Regel „Reihenfolge legt der Host fest; `before` nur vor Bereichen des Kerns; Zähler erst nach dem ersten Gebrauch“. Bei „Einstellungen“: „eigener Abschnitt, im Manifest angekündigt (`settingsSection`), lädt beim Aufklappen“.
+- `docs/architecture.md`, Punkt „Nutzer-Erweiterungen laden“ (Z. 130): Halbsatz zu Ribbon-Bereichen, Listen und Abschnitt (Felder in `userSlotsOf`, Hüllen `ExtensionSidebarList.vue`, `ExtensionSettingsSection.vue`, Behälter `settingsSections`).
+- `.scratch/erweiterungen/specs/architektur.md` §5: Bei „Seitenleisten-Reiter“ steht als Regel „Reihenfolge legt der Host fest; `before` vor Bereichen des Kerns und der Kern-Erweiterungen; Zähler erst nach dem ersten Gebrauch, mit `lang`“. Bei „Einstellungen“: „ein Behälter `settingsSections[id]` für Kern und Nutzer; Nutzer kündigen den Abschnitt im Manifest an (`contributes.settingsSection: true`), er lädt beim Aufklappen“.
 - `GLOSSARY.md` **Ribbon**: Den Satz „Eingeklappt tragen Workspace … und Inbox die Zahl …“ ergänzen um „und Bereiche von Erweiterungen mit Zähler“. Sonst keine neuen Begriffe.
 
 ### Gemeinsame Dateien
 
 - Nicht angefasst:
-  - `src/main/ipc/routes/all.ts`, `compose.ts`, `src/main/ipc/plugins/contributions.ts`, `src/renderer/src/frame/plugin-slots.ts`;
+  - `src/main/ipc/routes/all.ts`, `compose.ts`, `src/main/ipc/plugins/contributions.ts`;
   - die Listen `corePlugins`, `mainPlugins`, `rendererPlugins`.
   - 29 ändert nichts am Hauptprozess außer `settings.ts` (shared) und, über die Naht aus 28, der Quelle der Menübefehle.
-- Mit 28 geteilt (Reihenfolge: **28 vor 29 mergen**):
+- Angefasst, aber nur um ein Feld: `src/renderer/src/frame/plugin-slots.ts` (`settingsSections`) und `src/renderer/src/plugins/define.ts`. 32 nutzt den Behälter danach für `extension-development` und baut keinen zweiten.
+- Mit 28 geteilt (fest: **28 vor 29**):
   - `src/shared/extension-api/manifest.ts` (andere Felder: 28 `commands.*`, `status`; 29 `ribbonAreas`, `settingsSection`) und `crossIssues`;
   - `src/shared/extension-api/api.ts` (28 `status.set` in `ExtensionApi`, 29 `ExtensionModule`), `lazy.ts`;
   - `src/shared/plugins/manifest-to-plugin.ts`, `registry.ts` (`stoppedCommands`, `iconsOf`), `register.ts` (`namesOf`), `app-menu-commands.ts`;
-  - `src/renderer/src/stores/user-extensions.ts`, `stores/plugin-slots.ts` (`userParts`). Die **eine** Naht ist `user-extension-slots.ts`: Legt 28 zuerst an, übernimmt 29 sie. Sonst legt 29 sie an, und 28 hängt `statusItems` an.
+  - `src/renderer/src/stores/user-extensions.ts`, `stores/plugin-slots.ts` (`userParts`). Die **eine** Naht ist `userSlotsOf` in `src/renderer/src/extensions/user-slots.ts`, gelegt in 26; 28 hat `statusItems` ergänzt, 29 ergänzt seine drei Felder, 24 danach `paneKinds`.
   - `extensions/extension-view.ts` (`ExtensionEntry`: 28 ein Wort zum Kürzel, 29 `section`), `user-entries.ts`, `ExtensionRow.vue`;
   - der Verteiler der Fensterbefehle von Nutzern und die Quelle der Menübefehle im Hauptprozess (aus 28): 29 hängt `goCommandsOf` an;
   - Aufrufer von `stoppedCommands`: `use-search-sources.ts`, `KeyOverviewDialog.vue`, `menu.ts`, `app-menu-items.ts`;
   - Doku und Erzeugtes: `docs/erweiterungs-api.md`, `docs/breaking-changes.md`, Vorlage `packages/extension-api/template/**`, `packages/extension-api/index.d.ts` und `types/**`, Architektur §5;
   - Tests: `manifest.test.ts`, `manifest-to-plugin.test.ts`, `registry.test.ts`, `tests/e2e/jobs/16-minimap-einstellen/job.md` und `ausgangslage.mjs`. Neue Fixtures legt 29 als eigene Dateien an (`mit-ribbon.json`), `vollstaendig.json` bleibt 28.
-- Mit 24 (Inhaltsarten, auch nach 25): `manifest.ts`, `manifest-to-plugin.ts`, `user-extensions.ts`, `lazy.ts` (24 bringt Ansichten der Felder). Andere Felder, dieselben Dateien.
+- Mit 24 (Inhaltsarten, nach 29): `manifest.ts`, `manifest-to-plugin.ts`, `user-extensions.ts`/`user-extension-parts.ts`, `user-slots.ts`, `lazy.ts` (24 bringt Ansichten der Felder). Andere Felder, dieselben Dateien.
+- Mit 32 (nach 29): 32 füllt `settingsSections['extension-development']` über seinen Renderer-Teil.
 
 ### Risiken
 
 - **Breite des Umbaus im Rahmen.** Der Parameter `users` geht durch etwa 12 Funktionen und 6 Composables. Die Vorgabe `[]` hält die Tests des Kerns unverändert. Ein vergessener Aufrufer zeigt einen Nutzer-Bereich ohne Symbol oder Übersicht; das fangen der Komponententest und `npm run live`.
 - **Typ `RibbonArea` mit Vorlage `${string}.${string}`.** `Record<CoreRibbonArea, …>` bleibt genau. Wo `RibbonArea` als Schlüssel eines vollständigen Satzes steht, wird er weit; Prüfung mit `vue-tsc`.
 - **Fremder Code in einer `computed`.** Ein Zähler, der langsam rechnet oder Stores ändert, trifft das Ribbon. `count` fängt Würfe; Laufzeit wird nicht begrenzt. Das steht in der Doku.
-- **`lang` beim Zähler:** Das Wort eines Nutzer-Zählers steht im Namen des Knopfs, `AreaCount` hat kein `lang`. Steht das Wort nur auf Englisch, liest der Vorleser es deutsch. Rückfall: `AreaCount.lang?` und `RibbonButton` setzt es; klein, aber im Ticket nicht verlangt.
-- **„Gehe zu“ hängt an 28.** Ohne 28 erfüllt 29 Kriterium 2 nur im Ribbon und im Fenster. Den Eintrag im App-Menü prüft dann erst ein Folgeschritt nach 28.
-- **Zeilen:** `user-extensions.ts` liegt nach 25 bei etwa 276 Zeilen, nach 28 und 29 bei etwa 340; der Aufbau der Teile liegt deshalb in `user-extension-slots.ts`. `ribbon-areas.ts` 107 → etwa 130, `registry.ts` nach 25 etwa 330 → 345. Unter 400.
+- **Zeilen:** `user-extensions.ts` liegt nach 25, 26 und 28 nahe 350; mit 29 käme es über 380. Darum ziehen die Zugriffe auf Teile des Bündels nach `stores/user-extension-parts.ts`, der Aufbau der Felder liegt in `userSlotsOf`, `readCount` in `user-counts.ts`. `ribbon-areas.ts` 107 → etwa 140, `registry.ts` nach 25 etwa 330 → 345. Unter 400.
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Woher weiß der Host vor dem Laden, dass es einen eigenen Abschnitt gibt?** Entscheidung 3 nennt `settingsSection` nur im Bündel. Q17 verlangt, dass der Beitrag ohne Code dasteht („lädt beim Aufklappen“).
    - (a) Das Manifest kündigt ihn an mit `contributes.settingsSection: true`. Der Knopf „Einstellungen“ erscheint dann auch ohne Felder. Fehlt die Komponente im Bündel, ist das `load-failed`, wie bei einer fehlenden Liste (Kriterium 3).
    - (b) Jede Erweiterung mit `renderer` bekommt den Knopf. Beim Aufklappen lädt das Bündel, und ohne Abschnitt steht nur ein Wort. Das ist ein Knopf ohne Inhalt bei vielen Erweiterungen.
    - (c) Das Bündel lädt beim Öffnen der Liste der Erweiterungen. Das widerspricht Q17.
    - **Empfehlung (a).** Abweichung von Entscheidung 3 nur um ein Flag; der Grep in Kriterium 7 findet `settingsSection` dann auch im Manifest.
+   - **Entschieden (Nutzer, 2026-12-18):** (a) `contributes.settingsSection: true`. Die Komponente landet in dem einen Behälter `slots.settingsSections[id]`, den 29 anlegt und 32 nutzt.
 
 ### Abweichungen vom Ticket
 
@@ -297,9 +318,11 @@ Kein neuer Fake unter `tests/fakes/`: `loadBundle` wird im Test über `vi.mock('
   - `tests/unit/shared/settings.test.ts` belegt, dass die Form gelesen wird und fremde Formen wegfallen;
   - die Tests des Rahmens und des Stores `sidebar` belegen die Vorgabe.
   - Ein gespeicherter Wert einer entfernten Erweiterung bleibt in `settings.json`, wie heute bei einer abgeschalteten Kern-Erweiterung.
-- **Entscheidung 3:** dazu `contributes.settingsSection` im Manifest (Offen 1). Der Wert `word` des Zählers ist ein Schlüssel des Katalogs, kein Text (Q6).
+- **Entscheidung 3:** dazu `contributes.settingsSection` im Manifest (Offen 1) und der Behälter `settingsSections` für Kern und Nutzer. Der Wert `word` des Zählers ist ein Schlüssel des Katalogs, kein Text (Q6), mit `lang` (Q19).
 - **Kriterium 2, „unter ‚Gehe zu‘“:** im App-Menü über die Naht aus 28. 29 liefert `goCommandsOf`, `goCommandOf` und `goToArea`.
 - **Kriterium 3:** Nicht nur eine fehlende Liste, auch ein fehlender Abschnitt ist `load-failed`. Geprüft wird an einer Stelle in `lazyExtension`, gleich, welcher Gebrauch zuerst lädt.
-- **`before`** nur vor Bereichen des Kerns (`CORE_RIBBON_AREAS`), nicht vor `inbox` oder `worktrees`, wie `inRibbonOrder` es heute für Kern-Erweiterungen hält.
+- **`before`** vor Bereichen des Kerns und der Kern-Erweiterungen (Review der Pläne, 2026-12-18), damit ein Nutzer-Bereich auch vor `studio` stehen kann, das mit 30/36 eine Kern-Erweiterung wird. Dafür ändert sich `inRibbonOrder`.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 25, 26, 28, 37; Offen 1 entschieden (`contributes.settingsSection: true`); ein Behälter `settingsSections[id]` für Kern und Nutzer, angelegt hier, genutzt in 32; Naht `userSlotsOf` aus 26 statt eigener Naht; `part(kind, name)` statt `component`; `before` auch vor Bereichen von Kern-Erweiterungen; Zähler mit `lang`; `pluginSwitches` statt `disabledPlugins`; Auslagerung nach `stores/user-extension-parts.ts`.

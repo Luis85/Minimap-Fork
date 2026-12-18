@@ -7,7 +7,7 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 25
+**Blocked by:** 19, 25, 26, 37
 
 **Status:** ready-for-agent
 
@@ -19,7 +19,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 1. Befund am Code: Ein Befehl im Manifest hat nur `title` (`manifest.ts:104`). Der Store zeigt Befehle und Seiten nur in der Suche (`actions`, `src/renderer/src/stores/user-extensions.ts:234-252`). Die Statusleiste kennt von Nutzer-Erweiterungen nur das Wort des abgesicherten Starts (`EnvironmentStatusBar.vue:82`). Ticket 18 hat die Behälter für Ribbon und Seitenleiste nur für Kern-Erweiterungen gebaut (Daten `ribbonAreas`, Renderer `sidebarLists`, `ribbonCount`).
 2. Teilung von „Behälter für Nutzer-Erweiterungen“ in zwei Tickets: 28 hat Daten im Manifest und eine kleine Funktion der API, ohne Vue-Komponenten des Bündels. 29 setzt Komponenten des Bündels in Behälter, die erst beim ersten Gebrauch laden. So lässt sich 28 ohne die Fragen zum Laden von Komponenten abnehmen.
-3. Abweichung vom Schnitt des Reviews: 28 wartet nur auf 25, nicht auf 26. Menü, Kürzel und Statuswort sind Beiträge, die sich addieren; keine Fähigkeit ist betroffen.
+3. Abweichung vom Schnitt des Reviews: Menü, Kürzel und Statuswort sind Beiträge, die sich addieren; keine Fähigkeit ist betroffen. Nach dem Review der Pläne (2026-12-18) wartet 28 trotzdem auf 19, 26 und 37: die gemeinsame Registerfunktion des Hauptprozesses (19), die Naht `userSlotsOf` (26) und `pluginSwitches` (37).
 4. Ein Befehl im Manifest bekommt die Felder von `PluginMenuCommand`, die Daten sind: `keys` (`KeySpec`), `menu` (`AppSubmenu`: `file`, `view`, `go`, `diagnostics`, `help`), `section`, `before`, `overview: { area, before? }`. `enabled` und `window` sind Code und bleiben weg. Die ID bleibt `<id>.<befehl>`, stabil für die CLI (Q24). Ausführen lädt das Bündel beim ersten Mal (Q17, `lazyExtension`).
 5. Was gilt, wenn ein Kürzel einer Nutzer-Erweiterung mit einem des Kerns oder einer anderen Erweiterung kollidiert? **Entschieden (Nutzer, 2026-12-18):** (a) Der Kern gewinnt, dann die frühere Erweiterung in der Folge Nutzerdaten → Ordner (Q16). Das Kürzel der späteren gilt nicht, und ihr Eintrag in der Liste der Erweiterungen nennt das als Wort. Verworfen: (b) ein ungültiges Manifest, weil es eine Erweiterung kaputt machte, sobald der Kern ein Kürzel dazu nimmt; (c) Umbelegen durch den Nutzer.
 6. Statuswort: Das Manifest erklärt `contributes.status: { words: ['<schlüssel>', …] }`, Schlüssel aus dem eigenen Katalog. Die API v1 bekommt `status.set(word | undefined)` für Haupt- und Renderer-Teil. Ein Eintrag je Erweiterung, ohne Farbe, ohne Klickziel außer der Liste der Erweiterungen (Q13). Vor dem ersten Gebrauch steht kein Wort (Q17).
@@ -36,7 +36,13 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Plan
 
-Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 auf: `manifestToPlugin`, `textIn`, `registerPlugins`, `namesOf`, `ownerOf`, Store `plugin-register.ts`. Berücksichtigt 19: Aktivierung im Host beim ersten Gebrauch, `activation.events`, `registerPlugins` im Hauptprozess (Offen 4 dort). 29 plant parallel; die Abgrenzung steht unter „Gemeinsame Dateien“.
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft; Review der Pläne am 2026-12-18 eingearbeitet. Folge der Umsetzung (spec.md, Lieferstufen): 25 → 37 → 19 → 26 → 27 ∥ 33 → 35 → **28** → 29 → 24. 28 baut also auf dem Stand nach diesen Tickets auf:
+- aus 25: `manifestToPlugin`, `textIn`, `registerPlugins`, `namesOf`, `ownerOf`, Store `plugin-register.ts`;
+- aus 37: `pluginSwitches` mit Vorgabe und `switchedOff` als einziger Leser des Schalters (`disabledPlugins` gibt es nicht mehr);
+- aus 19: Aktivierung im Host beim ersten Gebrauch, `activation.events` und die gemeinsame Registerfunktion des Hauptprozesses aus 19 (mit `name-conflict`, Schritt 7 dort); 28 baut kein eigenes Register;
+- aus 26: die **eine Naht** `userSlotsOf(manifest, module)` in `src/renderer/src/extensions/user-slots.ts` und der allgemeine Zugriff `part(kind, name)` in `lazy.ts`. 28 ergänzt `userSlotsOf` um das Feld `statusItems`.
+
+29 und 24 kommen danach und ergänzen dieselbe Naht; die Abgrenzung steht unter „Gemeinsame Dateien“.
 
 ### Befunde am Code
 
@@ -49,7 +55,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
   - `useKeys` liest nur `uiCommands`. `buildKeyOverview` liest nur `commandPlaces` und `registry` (`key-overview.ts:149,214`). `menuLettersWithCtrlShift` schützt nur Kürzel des Kerns vor dem Terminal.
   - Vorbild für „das Fenster fängt, das Menü zeigt nur“: `new-terminal` mit `registerAccelerator: false` (`menu-template.ts:61`).
 - **Was der Hauptprozess weiß.**
-  - Er kennt die Manifeste der letzten Lesung je Ordner (`UserExtensions.keyOf/manifestOf/readyManifests`), dazu Vertrauen, abgesicherten Start, `disabledPlugins` und die Fehlschläge des Hosts (`failures`).
+  - Er kennt die Manifeste der letzten Lesung je Ordner (`UserExtensions.keyOf/manifestOf/readyManifests`), dazu Vertrauen, abgesicherten Start, die Schalter (`pluginSwitches`, nach 37) und die Fehlschläge des Hosts (`failures`).
   - Einen `load-failed` des Bündels im Fenster (`markFailed` im Store) kennt er nicht.
 - **Die API entsteht aus dem Vertrag.**
   - Der Haupt-Teil erreicht den Kern nur über Einträge mit `clients: ['extension-host']`. Der Host meldet je Instanz mit `key` (`extension-host.enter/failed`).
@@ -66,7 +72,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
 - **Regeln im Manifest**, jede mit Pfad `contributes.commands.<n>.<feld>`:
   - `menu` ist eine Picklist `file|view|go|diagnostics|help`.
   - `before` und `section` gehen nur mit `menu`. `before` muss eine ID aus `appMenuCommands` im **selben** Untermenü sein.
-  - `keys` ist `string | { darwin, other }`, bis 40 Zeichen: Zusatztasten aus `Mod|Control|Command|Alt|Shift`, dazu eine Taste (Buchstabe, Ziffer, `F1`–`F24`, Pfeile, Satzzeichen nach Electron). Ein ungültiges Kürzel erreicht so nie den Menübau von Electron.
+  - `keys` ist `string | { darwin, other }`, bis 40 Zeichen: Zusatztasten aus `Mod|Control|Command|Alt|Shift`, dazu eine Taste (Buchstabe, Ziffer, `F1`–`F24`, Pfeile, Satzzeichen nach Electron). Eine Zusatztaste aus `Mod`, `Control`, `Command` oder `Alt` ist Pflicht; nur `F1`–`F24` dürfen allein oder mit `Shift` stehen (Offen 2, entschieden). Ein ungültiges Kürzel erreicht so nie den Menübau von Electron.
   - Mit `keys` ist `overview` Pflicht, wie beim Kern (`define.ts:40`).
   - `overview.area` ist eine Picklist `overviewAreas`. `overview.before` muss ein nicht ausgelassener Platz aus `commandPlaces` in derselben `area` sein.
   - Je Wort `contributes.status.words.<n>` muss ein Schlüssel in `messages.en` stehen.
@@ -88,10 +94,10 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
     - `taken`: je Erweiterung die nicht geltenden, mit `by: 'core' | <id>`.
   - Eine abgeschaltete Erweiterung sperrt keine Taste. Die Funktion wirft nie.
   - Hauptprozess (Menü), Fenster (Auslösen, Übersicht) und Liste (Wort) rufen dieselbe Funktion, darum entscheiden sie gleich.
-- **Das Menü baut der Hauptprozess aus den Manifesten.** Q17: Daten, kein Code, keine neue Leitung vom Fenster.
+- **Das Menü baut der Hauptprozess aus den Manifesten des Fensters vorn** (Offen 1, entschieden). Q17: Daten, kein Code, keine neue Leitung vom Fenster.
   - Neu `src/main/menu/user-menu.ts`: `createUserMenu({ extensions, failures, settings, host })` mit `commands(page, language)` und `onChanged`.
-  - Je Fenster liest es die bereiten Manifeste (neu `UserExtensions.shownManifests(environment?)`: Nutzerdaten, dann vertrauter Ordner).
-  - Daraus `registerPlugins(corePlugins, …manifestToPlugin)` (25) und `switchedOrder(…, [...disabledPlugins, ...Fehlschläge des Hosts])`. `name-conflict` gilt im Menü damit schon vor 19.
+  - Für das Fenster vorn liest es die bereiten Manifeste (neu `UserExtensions.shownManifests(environment?)`: Nutzerdaten, dann vertrauter Ordner). Wechselt der Fokus, baut es neu (siehe „Neubau“).
+  - Das Register kommt aus der gemeinsamen Registerfunktion des Hauptprozesses aus 19 (`registerPlugins(corePlugins, …manifestToPlugin)` mit `name-conflict`); 28 ruft sie, statt ein eigenes zu bauen. Darauf `switchedOrder(…)` mit `switchedOff` (37) und den Fehlschlägen des Hosts.
   - Ein Eintrag ist `{ id, label, accelerator?, menu, section, before? }`. Der Titel kommt aus dem eigenen Katalog in der Sprache der App, Englisch als Rückfall (`textIn`); die Taste nur aus `applied`.
 - **Folge im Menü.**
   - Neu `menuOrder(coreIds, user)` in `app-menu-commands.ts`: wie `inMenuOrder`, aber ohne Wurf. Mit `before` steht ein Eintrag vor seinem Eintrag, sonst am Ende des Untermenüs.
@@ -104,7 +110,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
   - `installMenu` vergleicht die Signatur der Nutzer-Einträge (IDs, Titel, Tasten, Plätze) mit dem letzten Bau und baut nur bei einem Unterschied neu.
   - Anlässe:
     - Fokus (`browser-window-focus`, schon da);
-    - `disabledPlugins`;
+    - Schalter (`pluginSwitches`, 37);
     - Sprache (schon da);
     - Lesung, Vertrauen und Zurücknehmen der Liste (neu `UserExtensions.onChanged` am Ende von `list`, `trust`, `revokeTrust` und `release`);
     - Fehlschlag (`notify`) und Neuladen (`reloaded`) in `extension-host-parts.ts`.
@@ -126,6 +132,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf dem Plan von 25 
     - Ein Knopf je Erweiterung ohne eigene Farbe, mit `lang` des Textes, neben dem Wort des abgesicherten Starts.
     - Er öffnet die Seite Einstellungen bei der Gruppe „Erweiterungen“ (Sprung über den Store `settings-page`; Q13: kein anderes Ziel).
     - Die Statusleiste liest nur den Store. Kein Wort lädt ein Bündel.
+  - **Bewusste Teilung:** Der Eintrag der Statusleiste geht nicht über den Behälter `statusItems` (Komponenten aus `userParts`), sondern über den Store, weil ein Statuswort Daten ist (Wort aus dem Katalog) und auch vom Haupt-Teil kommt. In `userSlotsOf` steht für 28 das Feld `statusItems` dennoch: eine Hülle des Hosts, die das Wort aus dem Store zeigt, damit die Statusleiste Kern und Nutzer an einer Stelle liest. Die Teilung „Wort über den Store, Platz über den Behälter“ nennt architektur.md §5 (Doku).
 
 ### Dateien
 
@@ -136,6 +143,7 @@ Neu:
 - `src/main/ipc/plugins/extension-status.ts`: Wörter der Haupt-Teile je `key` (`set`, `clear`, `wordOf`); die Aufsicht hält sie.
 - `src/renderer/src/extensions/user-keys.ts`: aus den laufenden `Plugin` des Stores die Kürzel zum Auslösen und `AddedKey[]` für die Übersicht.
 - `src/renderer/src/extensions/status-words.ts`: rein; `{ id, text, lang }[]` in der Folge des Registers.
+- `src/renderer/src/stores/user-extension-status.ts`, falls `user-extensions.ts` mit 28 über etwa 380 Zeilen käme (ESLint `max-lines` 400): `words`, `setStatus`, `onStatus` und `statusWords(language)` ziehen dorthin; der Store behält eine Zeile, die sie einbindet.
 - `src/renderer/src/composables/use-user-extension-keys.ts`: Kürzel im Erfassen, `matchesKeys`, dann `store.run`.
 - Fixtures:
   - `fixtures/erweiterungen/manifeste/ungueltig/`: `befehl-menue-unbekannt.json`, `befehl-vor-unbekannt.json`, `befehl-vor-ohne-menue.json`, `befehl-kuerzel-ohne-uebersicht.json`, `befehl-kuerzel-ohne-zusatztaste.json`, `befehl-uebersicht-vor-unbekannt.json` und `status-wort-fehlt-im-katalog.json`.
@@ -167,7 +175,8 @@ Geändert:
   - `src/main/app/compose.ts`: eine Zeile, `userCommands: hostProcess.userMenu` in `parts.menu({…})`.
 - `src/extension-host/run.ts`: `statusWords` und `setStatus` (`area.status({ key, word })`) an `createExtensionApi`.
 - Fenster:
-  - `src/renderer/src/stores/user-extensions.ts`:
+  - `src/renderer/src/extensions/user-slots.ts` (Naht aus 26): `userSlotsOf(manifest, module)` bekommt das Feld `statusItems` (Hülle, die das Wort aus dem Store zeigt); die übrigen Felder bleiben.
+  - `src/renderer/src/stores/user-extensions.ts` (oder `user-extension-status.ts`, siehe oben):
     - `words`, `setStatus` in `apiOf`;
     - `onStatus` in `listen`;
     - `statusWords(language)`, `keyed`, `takenOf(id)`;
@@ -210,7 +219,7 @@ Gelöscht: nichts.
    - Verdrahtung in `extension-host-parts.ts`, eine Zeile in `compose.ts`.
 6. **Fenster** (Kriterien 2–5):
    - Store, Kürzel in `EnvironmentView.vue`, Hörer des Menüs;
-   - Statusleiste, Übersicht, Liste;
+   - Feld `statusItems` in `userSlotsOf`; Statusleiste, Übersicht, Liste;
    - Katalog de/en.
 7. **Vorlage, Typen, Doku** (Kriterium 6): `MINIMAP_API_TYPES=write`, den Test der Vorlage grün halten.
 8. **E2E** (Kriterium 2): `menue-probe` in den Nutzerdaten, dann:
@@ -231,7 +240,7 @@ Gelöscht: nichts.
 | `tests/unit/shared/key-overview.test.ts` | node | `added` am Platz mit `lang`; ohne `added` unverändert |
 | `tests/unit/shared/extension-api/client.test.ts` | node | `status.set`: bekannt → Hook, unbekannt → `unknown-word`, ohne Hook → `not-running`, `undefined` löscht |
 | Test von `describe_api`/`api-surface` (vorhandene Datei unter `tests/unit/shared/extension-tools/`) | node | Bereich `status` vollständig |
-| `tests/unit/main/menu/user-menu.test.ts` (neu) | node | Titel de mit Rückfall en; es fehlen: abgeschaltet, nicht vertraut, `name-conflict`, Fehlschlag des Hosts; Taste nur aus `applied`; `onChanged` |
+| `tests/unit/main/menu/user-menu.test.ts` (neu) | node | Titel de mit Rückfall en; es fehlen: abgeschaltet (`pluginSwitches`), nicht vertraut, `name-conflict` (aus der gemeinsamen Registerfunktion aus 19), Fehlschlag des Hosts; Taste nur aus `applied`; `onChanged`; zwei Fenster mit verschiedenen Ordnern: es gelten die Befehle des Fensters vorn |
 | `tests/unit/main/menu/menu.test.ts` | node | Neubau nur bei anderer Signatur; `toUser` → `app.user-command-requested` an die Seite; Startseite: aus |
 | `tests/unit/main/adapters/electron/menu-template.test.ts` | node | Platz, eigener Abschnitt mit Strich, `registerAccelerator: false`, Klick → `toUser` |
 | `tests/unit/main/ipc/plugins/extension-host.test.ts` | node | `status` gemerkt und gemeldet, unbekannt still weg, Ende der Instanz → `null` |
@@ -264,6 +273,7 @@ Kein neuer Fake: Menü, Einstellungen und `UserExtensions` laufen über die Fake
   - `npm run quality:change`: Kreise, tote Exporte, Komplexität von `placeIssues` und `userKeys`.
 - Erzeugtes: `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`.
 - Grep (Kriterium 6): `status.set` und `keys` in `docs/erweiterungs-api.md`, `packages/extension-api/template/`, `packages/extension-api/types/` und `docs/breaking-changes.md`.
+- Grep: `disabledPlugins` in den Dateien dieses Tickets ohne Treffer (Leser gehen über `switchedOff`, 37).
 - E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=16` und `--affected`.
 - Live: `npm run live` mit der `menue-probe` im Live-Profil; Menü, Statusleiste und schmale Breite ansehen.
 
@@ -274,7 +284,7 @@ Kein neuer Fake: Menü, Einstellungen und `UserExtensions` laufen über die Fake
   > - `contributes.commands.<befehl>` nimmt neue Felder:
   >   - `menu` (`file|view|go|diagnostics|help`) und `section`;
   >   - `before` (ID eines Befehls des App-Menüs im selben Untermenü);
-  >   - `keys` (Accelerator mit Zusatztaste oder `{ darwin, other }`);
+  >   - `keys` (Accelerator mit Zusatztaste `Mod`, `Control`, `Command` oder `Alt`, nur Funktionstasten auch ohne; oder `{ darwin, other }`);
   >   - `overview: { area, before? }`, Pflicht mit `keys`.
   > - Ein unbekanntes `menu`, `before` oder `overview.before` ist `invalid-manifest` mit Pfad.
   > - Ein Kürzel, das der Kern oder eine frühere Erweiterung (Nutzerdaten vor Ordner) hat, gilt nicht; die Liste der Erweiterungen nennt es.
@@ -290,7 +300,7 @@ Kein neuer Fake: Menü, Einstellungen und `UserExtensions` laufen über die Fake
   - Tabelle „Manifest“: `contributes.commands` mit den neuen Feldern, neue Zeile `contributes.status`.
   - Z. 128: Befehle stehen auch im Menü und tragen Kürzel; die Regel der Kollision; das Statuswort.
   - Z. 187 (`describe_api`): `status` in der Aufzählung.
-- `.scratch/erweiterungen/specs/architektur.md` §5: Zeilen „Befehl“ und „Statuseintrag“ mit Verweis auf 28, dazu ein Satz: Das Menü baut der Hauptprozess aus den Manifesten des Fensters vorn.
+- `.scratch/erweiterungen/specs/architektur.md` §5: Zeilen „Befehl“ und „Statuseintrag“ mit Verweis auf 28, dazu ein Satz: Das Menü baut der Hauptprozess aus den Manifesten des Fensters vorn. Bei „Statuseintrag“ als **bewusste Teilung** benannt: Das Wort einer Nutzer-Erweiterung kommt über den Store (`status.set`, auch vom Haupt-Teil), der Platz in der Statusleiste über `statusItems` aus `userSlotsOf`; Kern-Erweiterungen tragen Komponenten bei.
 - `GLOSSARY.md`: neuer Eintrag **Statuswort**.
   > Ein Wort einer Erweiterung in der Statusleiste einer Umgebung, aus ihrem Katalog (`contributes.status.words`), gesetzt mit `status.set`. Höchstens eins je Erweiterung, ohne eigene Farbe, erst nach dem ersten Gebrauch.
 - `docs/architecture.md`, Punkt „Nutzer-Erweiterungen laden“: ein Satz zu `menu/user-menu.ts`.
@@ -301,56 +311,58 @@ Kein neuer Fake: Menü, Einstellungen und `UserExtensions` laufen über die Fake
 - **Aus der Liste der Anweisung:**
   - `src/main/app/compose.ts`: **eine Zeile**.
   - `src/main/ipc/routes/all.ts`: nicht angefasst. Die Typen folgen über `Parameters<typeof routeExtensionHost>[1]` und `HostRoutes`.
-  - Nicht angefasst: `src/main/ipc/plugins/contributions.ts`, `src/renderer/src/frame/plugin-slots.ts`, `corePlugins`, `mainPlugins` und `rendererPlugins`. Das Statuswort geht nicht über `userParts`/`statusItems`; die Statusleiste liest den Store.
-- **Mit 29** (beide nach 25; empfohlen **28 vor 29**):
+  - Nicht angefasst: `src/main/ipc/plugins/contributions.ts`, `src/renderer/src/frame/plugin-slots.ts`, `corePlugins`, `mainPlugins` und `rendererPlugins`. Das Wort kommt aus dem Store; in `userParts` steht nur die Hülle `statusItems` (bewusste Teilung, siehe Statuswort).
+- **Naht `userSlotsOf`** (`src/renderer/src/extensions/user-slots.ts`, gelegt in 26): 28 ergänzt `statusItems`, 29 danach `sidebarLists`, `ribbonCount` und `settingsSections`, 24 `paneKinds`. Keiner überschreibt ein Feld eines anderen.
+- **Mit 29** (fest: **28 vor 29**):
   - **Das dynamische Menü.** „Gehe zu“ `<id>.go-<bereich>` (29, Entscheidung 7) braucht den Weg aus 28: `user-menu.ts`, `menuOrder`, `MenuState.user`, `toUser`, `app.user-command-requested`. 28 baut den Mechanismus, 29 fügt in `createUserMenu` nur Einträge hinzu. Plant 29 einen eigenen Weg, gibt es zwei.
   - `manifest.ts` (`crossIssues`, `titlesOf`): 28 hat `commands`/`status`, 29 hat `ribbonAreas`.
   - `manifest-to-plugin.ts` und sein Test.
   - `api.ts`: 28 `ExtensionApi.status`; 29 `ExtensionModule.sidebarLists`/`ribbonCount`/`settingsSection`.
-  - Store `user-extensions.ts`: Zeilenbudget gemeinsam, Teile auslagern.
+  - Store `user-extensions.ts`: Zeilenbudget gemeinsam. 28 lagert Statuswörter nach `stores/user-extension-status.ts` aus, sobald der Store über etwa 380 Zeilen käme; 29 und 24 lagern ihre Zugriffe nach `stores/user-extension-parts.ts` aus.
   - `user-entries.ts`, `extension-view.ts`, `ExtensionRow.vue`/`SettingsExtensionsGroup.vue`: 28 `keysTaken`, 29 `settingsSection`.
   - `i18n/{de,en}/extensions.ts`.
   - `vollstaendig.json`, `manifest.test.ts`.
   - Vorlage, `packages/extension-api/types/**` (nach dem zweiten Merge neu schreiben), `docs/erweiterungs-api.md`, `docs/breaking-changes.md`, Architektur §5.
   - `job.md` von Job 16.
   - `registry.ts`: 29 ändert `go-` in `stoppedCommands`/`iconsOf`, 28 liest dort nur.
-- **Mit 19:**
+- **Mit 19** (vor 28 gemergt):
   - `manifest.ts` (`activation`);
   - `src/extension-host/run.ts`: 28 nur zwei Optionen an `createExtensionApi`;
-  - `extension-host-parts.ts` und `registerPlugins` im Hauptprozess (19, Offen 4). Kommt 19 zuerst, nimmt `user-menu.ts` dessen Register.
-- **Mit 24:** `manifest.ts` (`paneKinds`). Dort gilt dieselbe Regel „Kern gewinnt, dann die frühere“ für Endungen; 24 hat noch keinen Plan, `user-keys.ts` gilt nur für Tasten.
+  - `extension-host-parts.ts` und die gemeinsame Registerfunktion des Hauptprozesses aus 19: `user-menu.ts` ruft sie.
+- **Mit 24** (nach 28 und 29): `manifest.ts` (`paneKinds`). Dort gilt dieselbe Regel „Kern gewinnt, dann die frühere“ für Endungen (24 plant sie in `registry.ts`); `user-keys.ts` gilt nur für Tasten.
 
 ### Risiken
 
 - **`load-failed` im Fenster:** Der Hauptprozess weiß davon nichts. Der Eintrag bleibt im Menü, bis das Fenster neu liest, und ein Klick tut nichts (`not-running`). Die Liste zeigt „fehlgeschlagen“.
-- **Vor 19 aktiviert der Host Haupt-Teile beim Start.** Ein `status.set` in `activate` zeigt das Wort dann von Anfang an. Kriterium 4 gilt für Haupt-Teile erst mit 19; der Renderer lädt nie ein Bündel für ein Wort. Empfohlen: 19 vor 28 mergen oder es hier festhalten.
 - **Neubau beim Fokuswechsel** zwischen Ordnern mit verschiedenen Nutzer-Befehlen. Die Signatur hält das selten.
 - **Normalform der Tasten:** Ein Fehler ließe Kollisionen durch. Der Test deckt Groß/klein, Reihenfolge und `Mod` je System ab.
 - **Zeilen:**
   - `menu.ts` 271 + ~30, `extension-host.ts` 304 + ~20, `client.ts` 331 + ~15.
-  - Store nach 25 ~280; mit 28 und 29 nahe 400, darum die Auslagerungen.
+  - Store nach 25/26 ~290; mit 28 und 29 nahe 400, darum die Auslagerungen (`user-extension-status.ts` hier, `user-extension-parts.ts` in 29).
 - **Kreis über `manifest-places.ts`:** geprüft, keiner; `quality:change` bestätigt es.
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Welche Nutzer-Befehle zeigt das eine App-Menü?**
    - (a) Die des Fensters vorn: Nutzerdaten und sein vertrauter Ordner. Neubau beim Fokuswechsel.
    - (b) Nur aus den Nutzerdaten, in allen Fenstern gleich. Befehle aus einem Ordner nur in Suche und Kürzel.
    - (c) Die Vereinigung aller Fenster, mit Ein/Aus je Fenster vorn. Bei gleicher `id` in zwei Ordnern unklar.
    - **Empfehlung (a).** Kriterium 2 lässt „nicht vertraut fehlt“ nur für Ordner-Erweiterungen gelten, also zählen sie. (a) zeigt genau, was im Fenster läuft.
+   - **Entschieden (Nutzer, 2026-12-18):** (a) das Menü des Fensters vorn, Neubau beim Fokuswechsel.
 2. **Dürfen Kürzel ohne Zusatztaste sein (`N`, `/`)?**
    - (a) Nein: `Mod`, `Control`, `Command` oder `Alt` ist Pflicht, oder eine Funktionstaste. Das Kürzel gilt im ganzen Fenster und feuerte sonst beim Tippen in Feldern und im Terminal.
    - (b) Ja, aber außerhalb von Eingabefeldern und Terminal. Dafür bräuchte es Bereiche für Nutzer, die es nicht gibt.
    - **Empfehlung (a).**
+   - **Entschieden (Nutzer, 2026-12-18):** (a) Zusatztaste Pflicht, außer bei Funktionstasten.
 
 ### Abweichungen vom Ticket
 
 - **Kriterium 4:**
   - Neben `tests/unit/shared/extension-api/` gibt es Tests der Aufsicht und des Hosts, weil das Wort eines Haupt-Teils über `extension-host.status` geht.
-  - „Vor dem ersten Gebrauch kein Wort“ gilt für Haupt-Teile erst mit 19.
+  - „Vor dem ersten Gebrauch kein Wort“ gilt auch für Haupt-Teile, weil 19 vor 28 landet.
 - **Neu und nicht im Ticket:**
   - `overview` ist Pflicht mit `keys`, wie im Kern.
-  - Eine Zusatztaste ist Pflicht (Offen 2).
+  - Eine Zusatztaste ist Pflicht, außer bei Funktionstasten (Offen 2).
   - `section` hat die Vorgabe `ext-<id>`.
   - Befehle im Menü sind auf der Startseite aus.
 - **Statuswort:**
@@ -358,3 +370,5 @@ Kein neuer Fake: Menü, Einstellungen und `UserExtensions` laufen über die Fake
   - Das Wort des Renderer-Teils gilt je Fenster, das des Haupt-Teils in allen Fenstern der Instanz; es gilt das zuletzt gesetzte.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 19, 25, 26, 37; Offen 1 und 2 entschieden; gemeinsame Registerfunktion aus 19 statt eigenem Register; Feld `statusItems` in `userSlotsOf` (26); Statuswort über den Store als bewusste Teilung in architektur.md §5; `pluginSwitches` statt `disabledPlugins`; Auslagerung nach `stores/user-extension-status.ts`.

@@ -42,7 +42,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 - [ ] `src/shared/capabilities/` erklärt `message-delivery`, `agent-directory` und `worktree-view`, je eine Datei mit Name, Seite (Haupt oder Renderer), Regel (ein Anbieter oder viele) und Schnittstelle. Schemas gibt es für alles, was eine Prozessgrenze kreuzt. Prüfweg: Unit-Test `tests/unit/shared/capabilities/catalog.test.ts`; Typtest mit `@ts-expect-error`, dass eine Funktion einer Fähigkeit ohne Ergebnis mit `reason` (`{ reason }` aus geschlossener Menge) nicht übersetzt.
 - [ ] `MainContributions` hat kein `agentDelivery` mehr; `RendererPlugin` und `PluginSlots` haben kein `agentProfiles` und kein `worktreeView` mehr. Der Kern fragt `capabilities.get('<fähigkeit>')`. `reviewInbox` bleibt bis 27. Prüfweg: Grep nach `agentDelivery`, `agentProfiles` und `worktreeView` in `src/main/ipc/plugins/contributions.ts`, `src/renderer/src/plugins/define.ts` und `src/renderer/src/frame/plugin-slots.ts` ohne Treffer.
 - [ ] Kein Modul außerhalb der Inbox importiert `profile-presets` aus `agent-inbox`; Dialog „Neue Session“ und natives Team lesen Vorgaben über `agent-directory`. Prüfweg: Grep nach `agent-inbox/profile-presets` in `src/renderer/src/components/dialogs/`, `components/sessions/` und `composables/use-native-team.ts` ohne Treffer.
-- [ ] Inbox und Worktrees bieten ihre Fähigkeiten mit dem Feld `capabilities` (Entscheidung 2) in den Daten und der Umsetzung im Teil an. Die App verhält sich wie vorher: Zustellung, Agenten der Workflows und von „Neue Session“, Ansicht eines Worktrees. Prüfweg: `tests/unit/main/app/workflow-actors.test.ts`, `tests/unit/main/ipc/plugins/probe.test.ts` und `tests/unit/renderer/src/plugins/slots.node.test.ts` grün, ohne geänderte `expect`-Zeile (`git diff -G expect` auf diese Dateien leer); `npm run test:e2e:kern` grün.
+- [ ] Inbox und Worktrees bieten ihre Fähigkeiten mit dem Feld `capabilities` (Entscheidung 2) in den Daten und der Umsetzung im Teil an. Die App verhält sich wie vorher: Zustellung, Agenten der Workflows und von „Neue Session“, Ansicht eines Worktrees. Prüfweg: `tests/unit/main/app/workflow-actors.test.ts`, `tests/unit/main/ipc/plugins/probe.test.ts` und `tests/unit/renderer/src/plugins/slots.node.test.ts` grün. In Testdateien, die es auf der Basis schon gibt, wird keine `expect(`-Zeile entfernt oder geändert; neue Fälle und Dateien liegen, wo `src/` sie spiegelt. Prüfweg dafür: `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/app/workflow-actors.test.ts tests/unit/main/ipc/plugins/probe.test.ts tests/unit/renderer/src/plugins/slots.node.test.ts | grep -E '^-[^-].*\bexpect\('` ohne Treffer; zeilengenaue Ausnahme sind die `agentDelivery`-Zeilen 68, 85 und 93–99 in `probe.test.ts` (Abweichungen). `npm run test:e2e:kern` grün.
 - [ ] Ohne Anbieter verhält sich der Kern wie heute ohne Inbox bzw. ohne Worktrees; ein abgeschalteter Anbieter fällt ohne Neustart heraus (Q11). Prüfweg: Unit-Test je Fähigkeit mit und ohne Anbieter mit einer Probe-Erweiterung.
 - [ ] Zwei Anbieter einer Fähigkeit mit einem Anbieter folgen Entscheidung 5; der zurückstehende zeigt sein Wort in der Liste der Erweiterungen. Prüfweg: Unit-Test im Projekt `renderer-node`; Text im Katalog de und en (Lint `feste-texte`).
 - [ ] Das Manifest nimmt `capabilities` an. Ein Name außerhalb des Katalogs und, bis [35](35-haupt-faehigkeiten-ueber-den-erweiterungs-host.md), eine Haupt-Fähigkeit liefern `invalid-manifest` mit Pfad `capabilities`; `validate_manifest` meldet denselben Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
@@ -60,6 +60,7 @@ Den Teil von 19, in dem `agentDelivery` den Start auslöst, übernimmt hier der 
 
 ### Befunde am Code, die den Plan tragen
 
+- **Agenten-Vorgaben heute:** `defaultAgents` (`chiefOfStaff`, `orchestrator`) steht in `src/shared/agent-inbox/profile-presets.ts:15-16`, neben den übrigen Presets der Inbox (`profilePresets`, `presetRights`), die nur die Inbox liest (`main/agent-inbox/setup-content.ts`, `renderer/src/agent-inbox/{profiles,team}.ts`, `InboxProfilePreset.vue`, `use-inbox-profile-editor.ts`).
 - **Kein Anbieter wird importiert.** Heute fragen den Haken nur `localMessage` (`src/main/app/workflow-actors.ts:27`), `WorkflowTask.vue`/`WorkflowExecution.vue` (`agents.agentProfiles`), `RasterTop.vue:41` und `SessionOverview.vue:196` (`slots.worktreeView`) und `plugins/index.ts:53` (`'worktreeView' in part`, schließt die Ansicht beim Abschalten).
 - **Texte der Agenten-Vorgaben gehören der Inbox.** `DefaultAgentChoice.vue`, `NewAgentOptions.vue:41`, `use-native-team.ts:52`, `NativeMailNew.vue:20` und `NativeMailPreview.vue:26` lesen `t.inboxProfile.presets`, `roleSummary`, `defaultAgent`, `noAgent` und `roleDetails` aus dem Katalog der Inbox. Ein Tausch des Typ-Imports reicht also nicht: Die Fähigkeit muss Titel, Kurztext und Anweisung liefern, und die drei Beschriftungen des Dialogs ziehen in den Kern.
 - **Der Worktree der Kopie kommt vom Hauptprozess, nicht vom Board.** `TicketCopyPreview.test.ts:78` erwartet den Worktree aus `showTicketCopy`, nicht den aus der Prop. Deshalb trägt `TicketRef` den Pfad der *gezeigten* Datei (Entscheidung 7, „Pfad der gezeigten Datei“). Die Worktrees lesen die Wurzel der gezeigten Fassung daraus ab (`shown` ohne `path` am Ende); ist sie nicht der Ordner des Fensters, ist sie ein Worktree. So braucht der Hinweis keinen geladenen Store, und `WorkflowBoard.ssr.test.ts:214-234` bleibt ohne neues Vorbereiten. Im Modus `worktreeFile` zeigt die Vorschau gar kein Ticket (siehe Offen 2).
@@ -164,9 +165,14 @@ export function checkedImpl<N, W>(name: N, where: W, raw: unknown, log: Pick<Log
 Kriterium 1 und sein Typtest: Jede *Methode* liefert `CapabilityResult` (`@ts-expect-error` gegen `deliver: async () => 'ok'` und gegen `profiles: () => []`). Komponenten (`worktree-view`) sind keine Funktionen und fallen nicht unter die Regel (Abweichungen).
 
 **Anschluss ohne Umbau:**
-- **27 `review-threads`:** neuer Name in `CAPABILITY_NAMES` (`OFFERED_BY: 'core'` bis 35), Datei `review-threads.ts` mit `main` (`current(root)`, `reviewRoot(context)`, Modell aus `shared/workflow/review-thread.ts`) und `renderer`. Die Inbox nennt ihn in `capabilities` und gibt ihn in beiden Teilen. Der Workflow fragt `capabilities.get('review-threads')`, `reviewInbox` fällt. **Wahl für 27:** Synchrone Haupt-Methoden (wie heute `reviewRoot`) binden die Fähigkeit an Kern-Anbieter. Asynchrone Leser im Workflow halten den Weg über den Host offen, den 35 für `review-threads` nennt.
+- **27 `review-threads`:** neuer Name in `CAPABILITY_NAMES` (`OFFERED_BY: 'core'` bis 35), Datei `review-threads.ts` mit `main` (`current(root)`, `reviewRoot(context)`, Modell aus `shared/workflow/review-thread.ts`) und `renderer`. Die Inbox nennt ihn in `capabilities` und gibt ihn in beiden Teilen. Der Workflow fragt `capabilities.get('review-threads')`, `reviewInbox` fällt. **Festgelegt für 27:** Die Haupt-Methoden von `review-threads` sind asynchron (`sync: false`). Schon heute ist `reviewRoot` asynchron (ein Promise aus `resolveInboxRoot`), und alle Aufrufer im Workflow sind `async`. So bleibt der Weg über den Host offen (35). Synchron sind nur die reaktiven Leser der Renderer-Seite.
 - **32 `trust-exemption`:** Name mit `OFFERED_BY: 'core'` auf Dauer, `main: { covers: method({ input: { folder, extension }, output: v.boolean(), reasons: [], sync: true }) }`. Den Lader erreicht die Fähigkeit über `capabilities.get`: Das Register entsteht in `composeContributions` (`compose.ts:159`), also vor dem Lader in `schemeParts` (`compose.ts:180`), und 32 reicht es dorthin weiter. Die Abweisung einer Nutzer-Erweiterung gibt es schon (Schritt 3: Manifest und `pluginProblem`).
-- **35 Host:** `OFFERED_BY` der asynchronen Haupt-Fähigkeiten wird `any`. Der Host-Proxy ist ein `ImplOf<N, 'main'>` aus `checkedImpl` über `ext.call`-artige Aufrufe mit der Frist `HOST_ACTIVATE_MS` (→ `unavailable`), angemeldet mit `capabilities.add(id, name, proxy)`. Die Folge liefert das Register statt `corePlugins` (Parameter `order`, Schritt 5). Synchrone Methoden bleiben im Prozess: Eine Fähigkeit mit synchronen Haupt-Methoden bleibt `core` (`trust-exemption` sicher, `review-threads` je nach Wahl in 27).
+- **35 Host:** `OFFERED_BY` der asynchronen Haupt-Fähigkeiten wird `any`. Der Host-Proxy ist ein `ImplOf<N, 'main'>` aus `checkedImpl` über `ext.call`-artige Aufrufe mit der Frist `HOST_ACTIVATE_MS` (nie gesendet → `unavailable`; nach dem Senden liefert eine schreibende Methode ihren Grund für „vielleicht“, 35 Entscheidung 2), angemeldet mit `capabilities.add(id, name, proxy)`. Die Folge liefert das Register statt `corePlugins` (Parameter `order`, Schritt 5). Synchrone Methoden bleiben im Prozess: Eine Fähigkeit mit synchronen Haupt-Methoden bleibt `core` (`trust-exemption`); `review-threads` ist asynchron und kann mit 35 `any` werden.
+- **Weitere Fähigkeiten aus späteren Tickets** (Review der Pläne, 2026-12-18), ohne Umbau des Mechanismus:
+  - `session-tools` (Haupt, Regel „viele“, Methoden `start`, `bind`, `cancel`, `wake`, alle asynchron, `OFFERED_BY: 'any'` nach der Regel aus 35): Werkzeugsätze je Session; gebaut in 32 („extensions“), das Studio meldet sich in 36 an.
+  - `visual-check` (Renderer, ein Anbieter, `OFFERED_BY: 'any'`): Prüftab und Bildvergleich der Prüfspalte, angeboten vom Studio (vorher als `check-tab` geplant).
+  - `design-studio.tabs` (Renderer, Regel „viele“, `OFFERED_BY: 'any'`): Reiter des Studios. Eine Fähigkeit im Namensraum einer Erweiterung: Die Datei steht im Katalog des Kerns, gelesen wird sie nur vom Studio; Nutzer bieten sie wie jede Renderer-Fähigkeit über `userParts` an.
+  - Namen im Katalog dürfen darum einen Namensraum `<id>.<name>` tragen, wenn nur diese Erweiterung sie liest. Der Katalog bleibt geschlossen und gehört dem Kern; `CAPABILITY_NAMES` nimmt solche Namen wie alle anderen auf.
 
 ### Dateien
 
@@ -188,8 +194,23 @@ Neu:
   - `all(name)`: Regel „viele“;
   - `standIn(name, resolve)`: Stellvertreter, der beim ersten Aufruf `resolve()` (die Aktivierung aus 19) ruft und dann weitergibt; scheitert sie, `unavailable`.
 - `src/renderer/src/stores/capabilities.ts`: Pinia-Store `useCapabilitiesStore` mit `get(name)`, `all(name)` und `standingBy`. Er liest die Teile aus `plugin-slots` (`parts`, `userParts`) und `running` aus dem Register und wählt mit `chooseProviders`.
+- `src/shared/agent-profiles/default-agents.ts`: Rückfall-Vorgaben des Kerns (Offen 1): `CORE_DEFAULT_AGENTS = ['chiefOfStaff', 'orchestrator'] as const`, Typ `CoreDefaultAgent`. Ohne Texte; die stehen im Katalog des Kerns.
+- `src/renderer/src/composables/use-agent-defaults.ts`: `useAgentDefaults()` liefert die Vorgaben für „Neue Session“ und das native Team: mit Anbieter den Wert von `capabilities.get('agent-directory')?.defaults()`, ohne Anbieter oder bei `unavailable` `coreAgentDefaults(m)` aus `CORE_DEFAULT_AGENTS` und dem Katalog `agentDefaults` (Titel, Kurztext, Anweisung je Sprache).
+- `src/renderer/src/extensions/user-slots.ts`: **die eine Naht** für `userParts`:
+  ```ts
+  export interface UserSlots {
+    readonly id: string
+    readonly requires: readonly UserPartRef[]   // aus dem Manifest abgeleitet: was das Bündel liefern muss
+    readonly slots: Partial<PluginSlots>          // 26: leer; 24 `paneKinds`, 28 `statusItems`, 29 `sidebarLists`, `ribbonCount`, `settingsSections`
+    readonly capabilities: Readonly<Record<string, object>>   // 26: Stellvertreter aus `user-capabilities.ts`
+  }
+  export type UserPartRef = { readonly kind: PartKind; readonly name: string }
+  export function userSlotsOf(manifest: ExtensionManifest, module: LazyExtension): UserSlots
+  ```
+  - `requires` liest nur das Manifest (26: je Name aus `manifest.capabilities` `{ kind: 'capabilities', name }`), ohne Code zu laden (Q17). Fehlt ein angekündigter Teil im Bündel, ist das `load-failed`.
+  - Jedes spätere Ticket **ergänzt** hier ein Feld in `slots` (und, wenn nötig, eine Art in `PartKind`), keins überschreibt einen Eintrag oder baut `userParts` an anderer Stelle.
 - `src/renderer/src/extensions/user-capabilities.ts`: Stellvertreter für Renderer-Fähigkeiten einer Nutzer-Erweiterung.
-  - Methoden: bis das Bündel geladen ist `{ reason: 'unavailable' }`; der erste Aufruf stößt `lazyExtension.capability(name)` an, danach die geprüfte Umsetzung (`checkedImpl`) in einem `shallowRef`, sodass die Leser reaktiv neu rechnen.
+  - Methoden: bis das Bündel geladen ist `{ reason: 'unavailable' }`; der erste Aufruf stößt `lazyExtension.part('capabilities', name)` an, danach die geprüfte Umsetzung (`checkedImpl`) in einem `shallowRef`, sodass die Leser reaktiv neu rechnen.
   - Komponenten: `defineAsyncComponent` über dasselbe Laden.
 - Fixtures: `fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json` (`capabilities: ['agent-directory']`, `renderer`), `ungueltig/faehigkeit-unbekannt.json`, `ungueltig/faehigkeit-im-haupt.json` (`message-delivery`).
 - Tests siehe unten.
@@ -203,7 +224,12 @@ Geändert:
 - **Manifest und Bündel:**
   - `src/shared/extension-api/manifest.ts`: Feld `capabilities: v.optional(v.pipe(v.array(v.string()), v.maxLength(50)), [])`, ein schlichtes Feld aus Texten. Jede Prüfung des Namens steht in `crossIssues` und meldet den Pfad `capabilities`, wenn ein Name `!userMayOffer`: so wie heute `uses`. Mit `cliName` oder `v.picklist` im Feld hieße der Pfad `capabilities.0`. Import nur aus `names.ts`.
   - `src/shared/extension-api/api.ts`: `ExtensionModule.capabilities?: Readonly<Record<string, object>>` (nur Renderer-Teil).
-  - `src/shared/extension-api/lazy.ts`: `moduleSchema` mit `capabilities`; neu `capability(name)` → `{ impl, context } | Refused<'load-failed' | 'unknown-capability' | 'disposed'>`.
+  - `src/shared/extension-api/lazy.ts`: `moduleSchema` mit `capabilities`; neu **ein** allgemeiner Zugriff auf Teile des Bündels statt eines Zugriffs je Art:
+  ```ts
+  export type PartKind = 'capabilities'   // 24, 28, 29 ergänzen ihre Art
+  part(kind: PartKind, name: string): Promise<{ readonly impl: unknown; readonly context: ExtensionContext } | Refused<'load-failed' | 'unknown-part' | 'disposed'>>
+  ```
+  26 nutzt `part('capabilities', name)`; die Prüfung der Form macht der Leser (`checkedImpl`).
 - **Haupt:**
   - `src/main/ipc/plugins/contributions.ts`: `agentDelivery`, `AgentMessage` und `AgentDelivery` fallen weg; `reviewInbox` bleibt bis 27; der Kopf nennt die Fähigkeiten.
   - `src/main/ipc/plugins/define.ts` (Form aus 19): `MainPlugin.capabilities?: { [N in MainOffered<P>]: (own) => ImplOf<N, 'main'> }`. Pflicht, wenn die Daten eine Haupt-Fähigkeit nennen, sonst scheitert die Typprüfung. `StartOptions.capabilities?: CapabilitySink`.
@@ -226,15 +252,16 @@ Geändert:
   - `src/renderer/src/composables/use-inbox-frame.ts`: `inboxAgentDirectory`.
     - `profiles`: `{ value: useInboxStore().profiles }`.
     - `defaults`: aus `defaultAgents` mit `m().inboxProfile.presets` und `roleSummary`, `lang` der Sprache des Fensters.
-  - `src/renderer/src/stores/user-extensions.ts`: Je bereiter Nutzer-Erweiterung mit Renderer-Fähigkeiten trägt sie einen Teil in `userParts` ein (Stellvertreter aus `user-capabilities.ts`).
+  - `src/renderer/src/stores/user-extensions.ts`: Der Store schreibt `slots.userParts = ready.map(({ manifest, module }) => userSlotsOf(manifest, module))`. Nur `user-slots.ts` baut den Eintrag; Renderer-Fähigkeiten kommen als Stellvertreter aus `user-capabilities.ts`.
   - Leser:
     - `components/workflows/inspector/WorkflowTask.vue` und `WorkflowExecution.vue`: `capabilities.get('agent-directory')?.profiles()`, Wert oder leer.
     - `components/sessions/RasterTop.vue` und `SessionOverview.vue`: `capabilities.get('worktree-view')?.top` bzw. `.below`.
   - Agenten-Vorgaben:
-    - `components/sessions/DefaultAgentChoice.vue`: Die Liste kommt aus `defaults()`, das Modell ist `string`. Ohne Anbieter oder ohne Vorgabe zeigt sie keine Wahl.
+    - `components/sessions/DefaultAgentChoice.vue`: Die Liste kommt aus `useAgentDefaults()`, das Modell ist `string`. Mit Anbieter sind es seine `defaults()`, ohne Anbieter die Rückfall-Vorgaben des Kerns. Die Wahl steht also wie heute auch mit abgeschalteter Inbox (Kriterium 5, Offen 1).
     - `components/dialogs/NewAgentOptions.vue`, `composables/use-native-team.ts`, `components/sessions/NativeMailNew.vue`: `role` als `string`; Titel und Anweisung aus der gewählten Vorgabe.
     - `components/sessions/NativeMailPreview.vue`: Beschriftung aus dem Kern.
     - Kein Import aus `agent-inbox/profile-presets` mehr.
+    - `src/shared/agent-inbox/profile-presets.ts`: `defaultAgents` wird Re-Export von `CORE_DEFAULT_AGENTS` (Richtung Inbox → Kern); `profilePresets` und `presetRights` bleiben der Inbox.
   - Hinweise an Tickets:
     - `components/workflow/BoardHints.vue`, `TicketDetails.vue` und `preview/TicketCopyPreview.vue` geben `:ticket="ticketRef(…)"`. In der Kopie ist `shown` = `<shownWorktree>/<path>`.
     - Im Modus `worktreeFile` keine Ticket-Hinweise; der Kern zeigt den Worktree selbst mit `BoardWorktreeHint` (Offen 2).
@@ -245,6 +272,7 @@ Geändert:
 - **Katalog:**
   - `src/shared/i18n/{de,en}/extensions.ts`: `state.standingBy`, „steht zurück“ / „standing by“.
   - `src/shared/i18n/{de,en}/sessionDialogs.ts`: `agentRole`, `noAgentRole`, `roleDetails`, aus `inboxProfile` übernommen. Ungenutzte Schlüssel in `inboxProfile` fallen (fallow).
+  - `src/shared/i18n/{de,en}/agentDefaults.ts` (neu, im Index des Katalogs): Titel, Kurztext und Anweisung von `chiefOfStaff` und `orchestrator`, aus `inboxProfile.presets` übernommen. Die Inbox liest diese beiden Texte künftig von dort (Richtung Inbox → Kern); so gibt es keine zweite Quelle und kein Duplikat für fallow.
 - Erzeugt: `packages/extension-api/types/**` (`ExtensionModule.capabilities`, `ExtensionManifest.capabilities`).
 
 Gelöscht: keine Datei. Weg sind `MainContributions.agentDelivery`, `RendererPlugin.agentProfiles`, `RendererPlugin.worktreeView`, die gleichnamigen Felder in `PluginSlots` und im Store und `inboxAgentDelivery`.
@@ -269,13 +297,23 @@ Gelöscht: keine Datei. Weg sind `MainContributions.agentDelivery`, `RendererPlu
 5. **Renderer-Seite** (Kriterien 2, 3, 4, 5, 6).
    - `plugins/define.ts`, `frame/plugin-slots.ts`, Store `plugin-slots`, neuer Store `capabilities`.
    - Inbox bietet `agent-directory`, Worktrees bieten `worktree-view`.
-   - Die Leser umstellen; Katalog `sessionDialogs`; `DefaultAgentChoice` und die übrigen Vorgaben.
+   - Die Leser umstellen; Katalog `sessionDialogs` und `agentDefaults`; `default-agents.ts`, `use-agent-defaults.ts`, `DefaultAgentChoice` und die übrigen Vorgaben.
    - `closePages`.
 6. **„steht zurück“** (Kriterium 6): `ExtensionState`, `stateWord`, Liste und Katalog de/en.
-7. **Nutzer-Erweiterungen mit Renderer-Fähigkeiten** (Kriterium 8): `lazy.ts` `capability`, `ExtensionModule.capabilities`, `user-capabilities.ts`, Eintrag in `userParts`.
+7. **Nutzer-Erweiterungen mit Renderer-Fähigkeiten** (Kriterium 8): `lazy.ts` `part(kind, name)`, `ExtensionModule.capabilities`, `user-capabilities.ts`, die Naht `user-slots.ts` mit `userSlotsOf(manifest, module)` und `requires`; der Store `user-extensions` schreibt `userParts` nur über sie.
 8. **Hinweise an Tickets** (Kriterium 9): `BoardHints.vue`, `TicketDetails.vue`, `TicketCopyPreview.vue` und `TicketWorktreeHint.vue`.
 9. **Erzeugtes neu schreiben:** `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`. Die Erlaubnisliste aus 34 bekommt `src/shared/capabilities/names.ts`; `define.ts` und `agent-directory.ts` kommen dazu, wenn `ExtensionModule.capabilities` die Typen der Umsetzung nennt. Vorschlag: im Paket nur `Record<string, object>`, die Typen der Fähigkeiten folgen mit 35.
 10. **Doku** (Kriterium 10), siehe unten.
+
+### Commits in Phasen
+
+Jede Phase ist ein eigener Commit und für sich grün (Typprüfung, betroffene Tests, `npm run check:fast`):
+
+1. **Katalog und Regeln:** `src/shared/capabilities/` (`names`, `define`, `index`, `choose`, `checked`), `createCapabilities`, Store `capabilities`, „steht zurück“ (Schritte 1, 6; Kriterien 1, 6).
+2. **`message-delivery`:** Haupt-Seite, Stellvertreter in `core-activation.ts`, `workflow-actors.ts`, `agentDelivery` fällt (Schritt 4; Kriterien 2, 4, 5).
+3. **`agent-directory` und `worktree-view`:** Renderer-Seite, Rückfall-Vorgaben des Kerns, Leser, `closePages` (Schritt 5; Kriterien 2, 3, 4, 5).
+4. **`TicketRef`:** `ticket-ref.ts`, Hinweise an Tickets (Schritte 2, 8; Kriterium 9).
+5. **Nutzer-Fähigkeiten:** Manifest-Feld, `manifestToPlugin`, `lazy.ts` `part`, `user-slots.ts`, `user-capabilities.ts`, Typenpaket, Doku (Schritte 3, 7, 9, 10; Kriterien 7, 8, 10).
 
 ### Tests
 
@@ -293,7 +331,9 @@ Gelöscht: keine Datei. Weg sind `MainContributions.agentDelivery`, `RendererPlu
 | `tests/unit/shared/extension-api/manifest.test.ts` | node | Kriterium 7: `mit-faehigkeit.json` gültig; `faehigkeit-unbekannt.json` und `faehigkeit-im-haupt.json` → `invalid-manifest` mit `issues: ['capabilities']`. |
 | `tests/unit/main/adapters/extension-tools/offline.test.ts` | node | `validate_manifest` mit `faehigkeit-unbekannt.json` → Pfad `capabilities`. |
 | `tests/unit/shared/plugins/manifest-to-plugin.test.ts`, `register.test.ts` (aus 25) | node | `capabilities` abgebildet; eine Nutzer-Probe mit `message-delivery` (Spread) → `invalid-manifest`. |
-| `tests/unit/shared/extension-api/lazy.test.ts` | node | `capability(name)` lädt einmal; unbekannt → `unknown-capability`; abgeschaltet → `disposed`. |
+| `tests/unit/shared/extension-api/lazy.test.ts` | node | `part('capabilities', name)` lädt einmal; unbekannt → `unknown-part`; abgeschaltet → `disposed`. |
+| `tests/unit/renderer/src/extensions/user-slots.node.test.ts` (neu) | renderer-node | `userSlotsOf` mit `mit-faehigkeit.json`: `requires` aus dem Manifest ohne Laden des Bündels; `capabilities` mit Stellvertreter; `slots` leer. Fehlt der angekündigte Teil im Bündel → `load-failed`. |
+| `tests/unit/renderer/src/composables/use-agent-defaults.node.test.ts` (neu) | renderer-node | Offen 1: mit Anbieter seine `defaults()`; ohne Anbieter und bei `unavailable` die Rückfall-Vorgaben `chiefOfStaff` und `orchestrator` mit Texten aus `agentDefaults` in der Sprache des Fensters; Anbieter fällt weg → Rückfall ohne Neustart. |
 | `tests/unit/renderer/src/plugins/capabilities.node.test.ts` (neu) | renderer-node | Kriterium 5 im Fenster: Probe-Renderer-Teile mit `agent-directory` und `worktree-view`. Mit Anbieter liefert `get` sie, ohne `undefined`. `setEnabled(id, false)` nimmt sie ohne Neustart heraus. Kriterium 6: Zwei Anbieter, `standingBy` nennt den zweiten. |
 | `tests/unit/renderer/src/plugins/user-capabilities.node.test.ts` (neu) | renderer-node | Kriterium 8: `mit-faehigkeit.json` über `manifestToPlugin` (`tests/support/user-probe.ts` aus 25) und ein Modul im Test mit `capabilities['agent-directory']`. Ohne Inbox ist die Nutzer-Erweiterung Anbieter. Vor dem Laden `unavailable`; nach dem ersten Aufruf die geprüften Profile; eine ungültige Antwort → `unavailable`. Mit Inbox steht sie zurück. |
 | `tests/unit/renderer/src/composables/use-extension-list.node.test.ts` | renderer-node | Kriterium 6: Der zweite Anbieter hat den Zustand `standing-by` und das Wort „steht zurück“. |
@@ -302,7 +342,7 @@ Gelöscht: keine Datei. Weg sind `MainContributions.agentDelivery`, `RendererPlu
 | `tests/unit/renderer/src/components/worktrees/TicketWorktreeHint.test.ts` (neu) | dom | Kriterium 9: `TicketRef` an allen drei Orten. `shown` unter `/repo.worktrees/alpha` → „im Worktree alpha“; im Hauptordner nichts. |
 | `tests/unit/renderer/src/components/preview/TicketCopyPreview.test.ts` | dom | unverändert grün (Z. 57, 80: der Worktree aus `showTicketCopy`) |
 | `tests/unit/renderer/src/components/workflow/WorkflowBoard.ssr.test.ts` | ssr | unverändert grün (Z. 214–234: der Hinweis aus `Ticket.worktree` über `TicketRef`) |
-| `tests/unit/renderer/src/components/dialogs/NewAgentOptions.test.ts`, `sessions/NativeTeam.test.ts` | dom | Die Vorgaben kommen aus der Inbox als Anbieter (`mountWithApp` füllt `plugin-slots`). Neuer Fall: ohne Anbieter keine Wahl. |
+| `tests/unit/renderer/src/components/dialogs/NewAgentOptions.test.ts`, `sessions/NativeTeam.test.ts` | dom | Die Vorgaben kommen aus der Inbox als Anbieter (`mountWithApp` füllt `plugin-slots`). Neuer Fall: ohne Anbieter stehen die Rückfall-Vorgaben des Kerns zur Wahl, wie heute. |
 | `tests/lint/feste-texte.test.ts`, `typenpaket.test.ts`, `zone-der-erweiterungen.test.ts` | lint | grün nach Schritt 9 |
 
 Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.test.ts`.
@@ -324,7 +364,7 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
   - `agent-inbox/profile-presets` in `src/renderer/src/components/dialogs/`, `components/sessions/` und `composables/use-native-team.ts` (leer)
   - `:ticket="{ worktree` in `src/renderer/src/` (leer)
   - „Fähigkeit“ in den vier Dokumenten
-  - `git diff main -G expect -- tests/unit/main/app/workflow-actors.test.ts tests/unit/renderer/src/plugins/slots.node.test.ts` (leer); bei `probe.test.ts` nur die `agentDelivery`-Zeilen
+  - Testregel (Kriterium 4): `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/app/workflow-actors.test.ts tests/unit/main/ipc/plugins/probe.test.ts tests/unit/renderer/src/plugins/slots.node.test.ts | grep -E '^-[^-].*\bexpect\('` ohne Treffer außer den `agentDelivery`-Zeilen 68, 85 und 93–99 in `probe.test.ts`
 - E2E: `npm run build:e2e`, dann `npm run test:e2e:kern` (Kriterium 4) und `node tests/e2e/run.mjs --affected`.
 
 ### Doku
@@ -336,7 +376,7 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
   > - Weg sind `MainContributions.agentDelivery` sowie `agentProfiles` und `worktreeView` in Renderer-Teil und Store `plugin-slots`. `ticketHints` bekommen `ticket: TicketRef` (`path`, `shown`, `feature`, `number`, `place`) statt `{ worktree }`.
   > - Manifest: neues Feld `capabilities`. Nutzer-Erweiterungen bieten vorerst nur `agent-directory` und `worktree-view`, im Renderer-Bündel unter `capabilities`. Ein unbekannter Name oder eine Haupt-Fähigkeit ist `invalid-manifest` mit Pfad `capabilities`, bis erweiterungen/35.
   > - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu.
-  > - Ohne Anbieter von `agent-directory` (Inbox aus) bieten „Neue Session“ und das native Team keine Agentenrolle mehr an (Offen 1).
+  > - Ohne Anbieter von `agent-directory` (Inbox aus) bieten „Neue Session“ und das native Team weiter die Rückfall-Vorgaben des Kerns an (`chiefOfStaff`, `orchestrator`), wie bisher.
 - `docs/howto/neue-kern-erweiterung.md`:
   - Renderer-Teil (Z. 29): `agentProfiles` und `worktreeView` fallen; `ticketHints` mit `TicketRef`.
   - Abschnitt „Dienst für den Kern“ (Z. 37) neu als **„Fähigkeiten“**:
@@ -350,7 +390,7 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 - `docs/erweiterungs-api.md`:
   - Tabelle des Manifests: Zeile `capabilities`.
   - Neuer Abschnitt „Fähigkeiten (erweiterungen/26)“: Bündel `capabilities`, Laden beim ersten Gebrauch, `unavailable` bis geladen, Prüfung mit den Schemas, „steht zurück“.
-- `docs/architecture.md`: In der Tabelle eine Zeile `src/shared/capabilities/` (Katalog, Wahl `chooseProviders`, nur shared). Unter „Abhängigkeiten und Behälter“ ein Satz zu Fähigkeiten (`createCapabilities`, Store `capabilities`).
+- `docs/architecture.md`: In der Tabelle eine Zeile `src/shared/capabilities/` (Katalog, Wahl `chooseProviders`, nur shared). Unter „Abhängigkeiten und Behälter“ ein Satz zu Fähigkeiten (`createCapabilities`, Store `capabilities`) und einer zur Naht für Nutzer-Teile: `userSlotsOf(manifest, module)` in `src/renderer/src/extensions/user-slots.ts` baut den Eintrag in `userParts`, `part(kind, name)` in `lazy.ts` lädt einen Teil des Bündels; neue Behälter für Nutzer ergänzen dort ein Feld.
 - `GLOSSARY.md`, neuer Eintrag nach **Kern-Erweiterung**:
   > **Fähigkeit** (_English_: capability): Ein Dienst mit fester Schnittstelle, den der Kern erklärt (`src/shared/capabilities/`) und nutzt, wenn eine Erweiterung ihn anbietet: `message-delivery`, `agent-directory`, `worktree-view`. Der Kern kennt keinen Anbieter. Anders als ein *Beitrag* (viele, addiert) folgt sie einer Regel: ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele. Anders als ein *Dienst* aus `uses` gehört sie dem Kern, nicht einer Erweiterung. Nicht zu verwechseln mit `capability_profile`, den Rechten eines **Agentenprofils**.
 
@@ -366,6 +406,7 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 - **Weiter geteilt:**
   - `src/main/ipc/plugins/define.ts`, `core-activation.ts`, `switch.ts` mit 19 (nach 19);
   - `stores/plugin-slots.ts`, `stores/user-extensions.ts`, `manifest-to-plugin.ts`, `register.ts` und `define.ts` (shared) mit 25, 28 und 29;
+  - die Naht `src/renderer/src/extensions/user-slots.ts` und `PartKind` in `lazy.ts`: 26 legt die Form fest, 28, 29 und 24 ergänzen je ein Feld bzw. eine Art (Folge der Lieferung 28 → 29 → 24);
   - `src/shared/capabilities/*`, `contributions.ts`, `all.ts` (Z. 373–379) mit 27;
   - `names.ts` und `capabilities.ts` (Haupt) mit 32 und 35;
   - `manifest.ts` mit 24, 28, 29 und 35;
@@ -373,31 +414,33 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 
 ### Risiken
 
-- **Rollenwahl ohne Inbox:** Heute steht sie auch bei abgeschalteter Inbox; künftig ohne Anbieter nicht mehr (Offen 1). „Neue Session“ hängt in `EnvironmentDialogs.vue`, also unter `EnvironmentView`, wo `providePluginSlots()` den Store füllt. Das native Team und `NativeMailNew` hängen an Sessions der Umgebung; beim Umsetzen einmal bestätigen.
+- **Rollenwahl ohne Inbox:** Sie steht weiter, über die Rückfall-Vorgaben des Kerns (Offen 1). „Neue Session“ hängt in `EnvironmentDialogs.vue`, also unter `EnvironmentView`, wo `providePluginSlots()` den Store füllt. Das native Team und `NativeMailNew` hängen an Sessions der Umgebung; beim Umsetzen einmal bestätigen.
 - **Wurzel aus dem Pfad:** `shown` muss auf `/<path>` enden. `ticketRef` baut beides aus denselben Teilen, und der Test belegt die Trennzeichen.
 - **Reaktive Stellvertreter** im Fenster: Ein Leser, der `unavailable` vor dem Laden als „leer“ zeigt, flackert einmal. Bei Kern-Anbietern gibt es keinen Stellvertreter, nur bei Nutzern.
 - **Zeilen:** `all.ts` (444) und `compose.ts` (498) wachsen um 1–2 Code-Zeilen. Vorher mit `max-lines` (400 Code-Zeilen) gegen `eslint-suppressions.json` prüfen.
 - **Typenpaket:** Nennt `ExtensionModule.capabilities` die Typen der Umsetzung, zieht `AgentProfile` ins Paket. Darum vorerst `Record<string, object>` (Schritt 9).
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Agentenrolle in „Neue Session“ und im nativen Team ohne Anbieter** (Inbox aus).
    - (a) Die Wahl entfällt, ohne Ersatz. Die Vorgaben gehören zur Auswahl von Agenten der Inbox (Entscheidung 1).
    - (b) Der Kern behält eigene Vorgaben als Rückfall, wenn kein Anbieter läuft. Das hieße zwei Quellen, und `profile-presets` bliebe halb im Kern.
-   - **Empfehlung (a).** Heute steht die Wahl auch mit abgeschalteter Inbox; das ändert sich und steht in `breaking-changes.md`.
+   - **Entschieden (Nutzer, 2026-12-18):** (b), abweichend von der Empfehlung des Plans: Der Kern behält Rückfall-Vorgaben (`CORE_DEFAULT_AGENTS` in `src/shared/agent-profiles/default-agents.ts`, Texte im Kern-Katalog `agentDefaults`), die gelten, wenn kein Anbieter von `agent-directory` läuft. Kriterium 5 („wie heute“) hält damit auch für die Rollenwahl; es gibt keinen Eintrag in `breaking-changes.md` dafür. Die zwei Quellen sind keine: Die Inbox liest die beiden Vorgaben aus dem Kern, `profile-presets` re-exportiert nur. Verworfen: (a).
 2. **Hinweis in der Vorschau einer Datei eines Worktrees** (`TicketCopyPreview` mit `worktreeFile`, kein Ticket).
    - (a) Keine Ticket-Hinweise dort; der Kern zeigt den Worktree selbst mit `BoardWorktreeHint`. Das sieht aus wie heute.
    - (b) `TicketRef` bekommt einen Ort `worktree-file`. Dann ist es kein Verweis auf ein Ticket mehr.
    - (c) Gar kein Hinweis.
-   - **Empfehlung (a).**
+   - **Entschieden (Nutzer, 2026-12-18):** (a). Verworfen: (b), (c).
 
 ### Abweichungen vom Ticket
 
-- **Kriterium 4 und `probe.test.ts`:** Die Zeilen 68, 85 und 93–99 sind `expect`-Zeilen über `contributions.agentDelivery`, Zeile 99 dazu in der alten Form `{ ok: false, failure }`, die Kriterium 1 verbietet. Sie können nicht bleiben. Sie ziehen nach `capabilities.test.ts`; sonst ändert sich in `probe.test.ts` keine `expect`-Zeile. Für `workflow-actors.test.ts` und `slots.node.test.ts` hält der Prüfweg wörtlich. Die Tests von `inbox`, `worktrees`, `switched-slots` und `use-file-views` nennt das Kriterium nicht; sie ändern ihre Zeilen zu den gestrichenen Feldern.
+- **Kriterium 4 und `probe.test.ts`:** Die Zeilen 68, 85 und 93–99 sind `expect`-Zeilen über `contributions.agentDelivery`, Zeile 99 dazu in der alten Form `{ ok: false, failure }`, die Kriterium 1 verbietet. Sie können nicht bleiben. Sie ziehen nach `capabilities.test.ts`; sonst ändert sich in `probe.test.ts` keine `expect`-Zeile. Das ist die einzige zeilengenaue Ausnahme der Testregel (Review der Pläne, 2026-12-18). Für `workflow-actors.test.ts` und `slots.node.test.ts` hält die Regel ohne Ausnahme. Die Tests von `inbox`, `worktrees`, `switched-slots` und `use-file-views` nennt das Kriterium nicht; sie ändern ihre Zeilen zu den gestrichenen Feldern.
 - **Kriterium 1, Regel der Ergebnisse:** Sie gilt für *Methoden*. Die Komponenten von `worktree-view` sind Daten des Rahmens (`object`) und keine Funktionen. Methoden im Prozess (Renderer, Kern-Anbieter) dürfen synchron antworten (`sync: true`), weil `agent-directory` reaktiv gelesen wird und `trust-exemption` (32) im synchronen Lader sitzt.
 - **Kriterium 9:** `TicketRef` trägt neben Pfad, Bereich, Nummer und Ort auch `shown`, den Pfad der gezeigten Fassung (Entscheidung 7: „Pfad der gezeigten Datei“). Nur so findet die Kopie ihren Worktree aus der Antwort des Hauptprozesses (`TicketCopyPreview.test.ts:78`).
 - **Mehr als drei Fähigkeiten im Ablauf:** Der Mechanismus nimmt auch eine Fähigkeit mit zwei Seiten und Komponenten (27). Eine Haupt-Fähigkeit ist mit `unavailable` und Schemas schon für den Host (35) vorbereitet.
-- **Kriterium 5 und die Rollenwahl:** „Ohne Anbieter wie heute ohne Inbox“ hält für Zustellung, Agenten der Workflows und Ansicht eines Worktrees. Die Rollenwahl in „Neue Session“ und im nativen Team zeigt heute auch ohne Inbox ihre Vorgaben und entfällt künftig ohne Anbieter (Offen 1, Empfehlung a).
+- **Kriterium 5 und die Rollenwahl:** „Ohne Anbieter wie heute ohne Inbox“ hält für Zustellung, Agenten der Workflows, Ansicht eines Worktrees und, über die Rückfall-Vorgaben des Kerns, auch für die Rollenwahl in „Neue Session“ und im nativen Team (Offen 1, entschieden b).
 - **Die drei Beschriftungen der Rollenwahl** ziehen aus dem Katalog der Inbox in den Kern (`sessionDialogs`). Sonst hinge ein Kern-Dialog am Katalog einer abschaltbaren Erweiterung (Probe „Entfernen“, 22).
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Rückfall-Vorgaben im Kern (Offen 1 b), Offen 2 (a), die Naht `userSlotsOf(manifest, module)` und `part(kind, name)`, `review-threads` asynchron, einheitliche Testregel, Commits in Phasen, Hinweis auf `session-tools`, `visual-check` und `design-studio.tabs`.

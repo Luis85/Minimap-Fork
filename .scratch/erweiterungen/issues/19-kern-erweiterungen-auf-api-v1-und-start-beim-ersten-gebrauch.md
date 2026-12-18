@@ -7,9 +7,9 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 09, 12, 25
+**Blocked by:** 09, 12, 25, 34, 37
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/architektur.md), `docs/breaking-changes.md` (Eintrag „API v1“, Kern-Erweiterungen bleiben vorerst auf `parts`), `docs/howto/neue-kern-erweiterung.md`.
 
@@ -17,7 +17,8 @@ Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/arc
 
 1. Eigenes Ticket nach dem Lauf PR #49, nicht in diesem Lauf (Nutzerentscheidung 2026-12-18).
 2. Die Startfolge nach `uses` im Host ist schon gebaut (Lauf PR #49); offen ist nur die lazy Aktivierung (Nutzerentscheidung 2026-12-18).
-3. 16 blockiert nicht mehr (Review vom 2026-12-18): Kriterium 1 von 16 ist für Kern-Erweiterungen genau das vierte Kriterium hier und geht in diesem Ticket auf; der Rest von 16 ist gebaut. Neu hier aus dem Review: Haupt- und Renderer-Teile passen nach `id` statt nach Index zu `corePlugins` (bisher Ticket 23, Entscheidung 6), wenn es nach dem Ende von `parts` die drei Listen noch gibt. Vorschlag, offen zur Abnahme.
+3. 16 blockiert nicht mehr (Review vom 2026-12-18): Kriterium 1 von 16 ist für Kern-Erweiterungen genau das vierte Kriterium hier und geht in diesem Ticket auf; der Rest von 16 ist gebaut. Neu hier aus dem Review: Haupt- und Renderer-Teile passen nach `id` statt nach Index zu `corePlugins` (bisher Ticket 23, Entscheidung 6), wenn es nach dem Ende von `parts` die drei Listen noch gibt. **Entschieden (Nutzer, 2026-12-18):** so übernommen; die Listen bleiben (Prozessgrenze), `mainPlugins` und `rendererPlugins` werden Sätze nach `id` (Kriterium 6, Plan Schritt 1).
+4. **Entschieden (Nutzer, 2026-12-18):** Die offenen Fragen des Plans sind nach Empfehlung entschieden (siehe „Entschiedene Fragen“ im Plan): `core` als benannte Ausnahme von Q8 mit Erlaubnisliste (Kriterium 7), `activation.events` (a), keine Trennung wegen `slow-consumer`, `name-conflict` im Hauptprozess in 19, Kontext für Renderer-Teile erst bei Bedarf.
 
 ## Abnahmekriterien
 
@@ -27,10 +28,12 @@ Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/arc
 - [ ] Ticket 16, Kriterium 1 (`events.on/since` gleich für Kern- und Nutzer-Erweiterungen im Haupt-Teil) ist erfüllt.
 - [ ] Startzeit der App mit allen Kern-Erweiterungen an ist nicht schlechter als vorher: Median aus 5 Läufen der Zeile `start` im Protokoll (performance/03) vorher und nachher, höchstens +5 %. Werte im Kommentar.
 - [ ] Drei Listen in gleicher Folge (`corePlugins`, `mainPlugins`, `rendererPlugins`; `MainPartsOf` und `RendererPartsOf` bilden heute nach Index ab, `src/main/ipc/plugins/define.ts:88-90`, `src/renderer/src/plugins/define.ts:163`): Das Kriterium entfällt, wenn es nach dem Ende von `parts` keine getrennten Listen der Teile mehr gibt. Sonst passen die Teile nach `id`: Fehlt einer oder steht einer doppelt, scheitert die Typprüfung, und eine andere Folge ändert nichts. Prüfweg: Typtest mit `@ts-expect-error` in `tests/unit/shared/plugins/parts-by-id.test.ts`, oder Grep, dass `MainPartsOf` und `RendererPartsOf` nicht mehr existieren.
+- [ ] `core` ist eine benannte Ausnahme von Q8 (Nachtrag in `spec.md`) und wächst nur mit Begründung: Der Lint-Test `tests/lint/core-glieder.test.ts` hält mit `ALLOWED` je Kern-Erweiterung fest, welche Glieder von `core` sie nutzen darf, und scheitert bei jedem weiteren Glied und bei einem Eintrag ohne Grund. Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün; ein Probe-Zugriff auf ein nicht erlaubtes Glied lässt ihn scheitern (Fall im Test).
+- [ ] Ein Nutzer-Name, der schon im Register steht, schaltet auch den Haupt-Teil im Host ab: Der Hauptprozess trägt Nutzer-Erweiterungen über die eine Funktion `registerUserExtensions` (`src/main/ipc/plugins/user-register.ts`) ein, `hostOrder` startet nur die eingetragenen, und `name-conflict` steht in `user-extensions.list` und `extension.disabled`. Prüfweg: Unit-Test in `tests/unit/main/ipc/plugins/user-register.test.ts` und `user-extensions-host.test.ts`.
 
 ## Plan
 
-Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 23 (`checkedPlugins` um `corePlugins`), 25 (`manifestToPlugin`, `registerPlugins`, Store `plugin-register.ts`) und 34 (`startMainPlugins` ist weg, Tests über `startSwitched` aus `tests/support/switched-plugins.ts`) auf. 26 (Fähigkeiten) kommt danach und ist von 19 blockiert.
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 23 (`checkedPlugins` um `corePlugins`), 25 (`manifestToPlugin`, `registerPlugins`, Store `plugin-register.ts`) und 34 (`startMainPlugins` ist weg, Tests über `startSwitched` aus `tests/support/switched-plugins.ts`) auf. 26 (Fähigkeiten) kommt danach und ist von 19 blockiert. 37 (`pluginSwitches`) landet vor 19: Wo der Plan Schalter nennt, gilt `pluginSwitches`/`switchedOff` aus 37, nicht mehr `disabledPlugins`.
 
 ### Befunde am Code, die den Plan tragen
 
@@ -38,7 +41,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 
   - Systemmonitor braucht `processMetrics`, `systemProcesses`, `terminals.processTrees` und `registry`.
   - Canvas braucht `images` und `scopeOf`; Worktrees braucht `worktrees`, `worktreeHeld` und `shell`.
   - Die Inbox braucht Provider, Terminals, Git, Journale und Sessions (`inbox/index.ts:49-72`).
-  - Q21 schließt PTY, Provider-Port und rohes Git aus. `parts` bleibt also, aber nur noch intern (Kriterium 2: „nur noch intern im Plugin-Host“), siehe Offen 1.
+  - Q21 schließt PTY, Provider-Port und rohes Git aus. `parts` bleibt also, aber nur noch intern (Kriterium 2: „nur noch intern im Plugin-Host“), siehe Frage 1.
 - **Was beim Start heute läuft.**
   - `routeAll` ruft `switchMainPlugins` in `handleRequests()`, nach `ready` und vor dem ersten Fenster (`compose.ts:390, 446, 479`). Jeder `provides` läuft dort.
   - Teuer ist nur die Inbox (`provideInbox`: Journale, Koordinator, Zustellung, Hintergrund). `createSystemMonitor` misst erst mit einem Abo, `createCanvasWatch` ist leicht, und Worktrees hat kein `provides`.
@@ -57,7 +60,10 @@ Neu:
 - `src/main/ipc/plugins/core-activation.ts`: Start beim ersten Gebrauch, mit Stellvertreter-Routen aus `plugin.contract`, dem Router, der Handler nur aufzeichnet, und der Fassade der Beiträge.
 - `src/main/adapters/electron/core-connection.ts`: Kanalpaar ohne Prozess (`coreConnectionIpc(channel)`), die Kernseite als `OpenedStream` (Art `extension-host`), die Clientseite als `Transport` über `connectFrames`.
 - `src/extension-host/activation.ts`: Aktivieren im Host beim ersten Gebrauch, mit Auslösern, Kette nach `uses`, Frist und Puffer des auslösenden Ereignisses. `run.ts` hat schon 200 Zeilen.
-- `scripts/measure/measure-start.mjs`: Messhülle für Kriterium 5, siehe „Messweg“.
+- `scripts/measure/measure-start.mjs`: Messhülle für Kriterium 5, siehe „Messweg“. Das eine Skript für Startmessungen; 36 nutzt es wieder.
+- `src/main/ipc/plugins/user-register.ts`: `registerUserExtensions(manifests)`, die eine Funktion für das Register im Hauptprozess (Frage 4); 28 nutzt sie.
+- `tests/lint/core-glieder.test.ts`: Erlaubnisliste `ALLOWED` der Glieder von `core` je Kern-Erweiterung (Frage 1, Kriterium 7).
+- `tests/unit/main/ipc/plugins/user-register.test.ts`.
 - `fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json` und `ungueltig/aktivierung-unbekannt.json`.
 
 Geändert:
@@ -74,8 +80,8 @@ Geändert:
 - `src/main/app/extension-host-parts.ts`: `router.serve` auch für die Verbindung des Kerns.
 - `src/main/app/app-parts.ts`: neues Feld `coreApi`.
 - `tests/unit/main/app/compose-fakes.ts`: Fake mit `channelMain` aus `tests/connection-ipc/node-port`.
-- `src/main/ipc/frame-server.ts`: Die Verbindung des Kerns wird nicht wegen `slow-consumer` getrennt (Offen 3).
-- `src/shared/plugins/define.ts`: `PluginMenuCommand.opens?: <Seite der eigenen pages>` (Schritt 2), `checkPlugin` prüft, dass die Seite existiert.
+- `src/main/ipc/frame-server.ts`: Die Verbindung des Kerns wird nicht wegen `slow-consumer` getrennt (Frage 3).
+- `src/shared/plugins/define.ts`: Typ `PluginOpens` und `opens?` an `PluginMenuCommand` und `PluginUiCommand` (Schritt 2); `checkPlugin` prüft, dass die Seite existiert bzw. dass `{ settings: true }` nur mit einem Einstellungsabschnitt steht (ab 29/32).
 - `src/renderer/src/plugins/define.ts`: `commands` aus `RendererPlugin` gestrichen; `RendererPartsOf` fällt weg, dafür `RendererPartsById`.
 - `src/renderer/src/plugins/index.ts`:
   - `rendererPlugins` als Satz nach `id`.
@@ -88,7 +94,7 @@ Geändert:
 - `src/shared/extension-api/manifest.ts`: Feld `activation` (Schritt 7) und `crossIssues` für unbekannte Ereignisse.
 - `src/extension-host/run.ts`: `startAll` aktiviert nicht mehr, `called` geht über `activation.ts`.
 - `src/extension-host/events.ts`: Abo der Auslöser vor dem Aktivieren.
-- `src/main/ipc/plugins/host-order.ts` und `app/extension-host-parts.ts`: `name-conflict` aus `registerPlugins` (Übernahme aus 25, Offen 1 dort, siehe Offen 4).
+- `src/main/ipc/plugins/host-order.ts` und `app/extension-host-parts.ts`: `name-conflict` über `registerUserExtensions` (Übernahme aus 25, Offen 1 dort, siehe Frage 4); `host-order.ts` startet nur die eingetragenen.
 - `src/main/ipc/plugins/extension-tools.ts`: `reload_extension` im Entwicklungsordner aktiviert sofort. Nur so erscheinen Ladefehler gleich als Wort (Q25).
 - Tests, Doku, Erzeugtes (`packages/extension-api/types/**`, falls `ExtensionManifest` dort steht): siehe unten.
 
@@ -105,9 +111,19 @@ Gelöscht: keine Datei. Weg sind die Typen `MainPartsOf` und `RendererPartsOf`, 
    - Fehlt ein Schlüssel, scheitert `satisfies`; ein überzähliger scheitert ebenso. Doppelt geschrieben gibt TS1117. Eine andere Folge im Literal ändert nichts, weil `inPluginOrder(corePlugins, byId)` die Folge von `corePlugins` nimmt.
    - Alle Leser der Folge gehen darüber: `switchMainPlugins`, `pluginPages`, `slotsByPlugin` („die erste gewinnt“ bei `agentProfiles` und `worktreeView`), `usePluginScopes` und `closePages`.
    - `MainPartsOf`/`RendererPartsOf` fallen weg; der Grep im Prüfweg ist dann leer.
+   - Die Sätze nach `id` sind Objekt-Literale (`{ 'system-monitor': …, inbox: … }`). Die Probe „Entfernen“ aus 22 bearbeitet diese Form schon (Eintrag nach `id` entfernen) neben der Array-Form; 19 braucht dort keine Änderung, `npm run probe:remove -- <id>` bleibt für jede Kern-Erweiterung grün.
 2. **Befehl, der eine Seite öffnet, als Daten** (Kriterien 1 und 2, Renderer).
-   - `PluginMenuCommand` bekommt `opens?: keyof pages` (nur mit `window: true`).
-   - `pluginWindowCommands` macht daraus `() => openPage(nameIn(plugin, opens))` mit `useSidebarActions()` einmal im Rahmen.
+   - `opens` ist eine Union, festgelegt hier für alle Folgetickets:
+     ```ts
+     // src/shared/plugins/define.ts
+     export type PluginOpens<Pages extends string> =
+       | Pages                          // eigene Seite aus `pages` (heute: Systemmonitor → 'monitor')
+       | { readonly settings: true }    // eigene Zeile in Einstellungen › Erweiterungen aufklappen und den Abschnitt `settingsSection` fokussieren (32, Behälter aus 29)
+     // PluginMenuCommand.opens?: PluginOpens<keyof P['pages'] & string>   (nur mit `window: true`)
+     // PluginUiCommand.opens?:   PluginOpens<keyof P['pages'] & string>
+     ```
+     Weitere Formen kommen nur als neues Glied der Union mit Eintrag in `docs/breaking-changes.md`. `checkPlugin` prüft eine Seite gegen `pages`; `{ settings: true }` nimmt es an, sobald 29 den Behälter `slots.settingsSections[id]` gebaut hat (bis dahin meldet `checkPlugin` `plugin-opens:` dafür).
+   - `pluginWindowCommands` macht aus einer Seite `() => openPage(nameIn(plugin, opens))` mit `useSidebarActions()` einmal im Rahmen; aus `{ settings: true }` den Sprung in die Einstellungen (Handler im Rahmen, gebaut mit 32).
    - Der Systemmonitor verliert seine Fabrik, und `RendererPlugin.commands` mitsamt Fabriken entfällt. So läuft im Fenster vor dem Gebrauch kein Code einer Kern-Erweiterung außer ihrer Beschreibung.
    - Die Behälter bleiben Komponenten. Sie hängen erst mit `EnvironmentView` ein, und das gilt als Gebrauch (Beitrag).
 3. **Verbindung im Prozess und Kontextobjekt** (Kriterien 1 und 4).
@@ -157,7 +173,7 @@ Gelöscht: keine Datei. Weg sind die Typen `MainPartsOf` und `RendererPartsOf`, 
    - Worktrees: nur `routes`.
    - Inbox: `provideInbox(core, own, closes)`; `contributes` gibt die Beiträge aus `provided.contributions` weiter.
    - Die `route…`-Funktionen bleiben unverändert.
-7. **Erweiterungs-Host: Aktivieren beim ersten Gebrauch** (Kriterium 3). Nach Offen 2 (a):
+7. **Erweiterungs-Host: Aktivieren beim ersten Gebrauch** (Kriterium 3). Nach Frage 2 (a):
    - Das Manifest bekommt `activation: { events?: string[] }`. Zulässig sind Namen aus dem Katalog des Kerns oder `ext.<id>.*` aus `uses` bzw. die eigenen; `crossIssues` meldet den Pfad `activation.events.<n>`.
    - `startAll` holt die Teile und legt je Teil `lazyExtension` an, aktiviert aber nicht.
    - Für jedes Ereignis aus `activation.events` meldet `hostEvents` ein Abo des Hosts an.
@@ -173,9 +189,28 @@ Gelöscht: keine Datei. Weg sind die Typen `MainPartsOf` und `RendererPartsOf`, 
    - `hostOrder` bleibt, wer starten *darf*.
    - Ohne `activation` aktiviert ein Teil nur beim ersten `ext.call`.
    - `reload_extension` im Entwicklungsordner aktiviert sofort.
-   - Dazu nach 25 (Offen 4): Der Hauptprozess trägt Nutzer-Erweiterungen mit `registerPlugins(corePlugins, …manifestToPlugin)` ein und gibt `hostOrder` nur die eingetragenen; `name-conflict` geht als Fehlschlag in `user-extensions.list` und `extension.disabled`.
-8. **Messung** (Kriterium 5), siehe Messweg. Werte unter `## Comments`.
-9. **Doku** (Kriterium 2), siehe unten. Danach `packages/extension-api/types/**` neu schreiben (`MINIMAP_API_TYPES=write`).
+   - Dazu nach 25 (Frage 4, Kriterium 8): eine gemeinsame Funktion für das Register im Hauptprozess, `registerUserExtensions(manifests)` in `src/main/ipc/plugins/user-register.ts`:
+     ```ts
+     export function registerUserExtensions(
+       manifests: readonly { readonly key: string; readonly manifest: ExtensionManifest }[]   // in der Folge Nutzerdaten → Ordner (Q16)
+     ): { readonly plugins: readonly Plugin[]; readonly failed: ReadonlyMap<string, 'invalid-manifest' | 'name-conflict'> }
+     // = registerPlugins(corePlugins, manifests.map(manifestToPlugin)) aus 25; wirft nie
+     ```
+     `hostOrder` bekommt nur die eingetragenen; `failed` geht als Fehlschlag in `user-extensions.list` und `extension.disabled`. Es gibt im Hauptprozess kein zweites Register: 28 (Menü, Kürzel) ruft dieselbe Funktion.
+8. **Erlaubnisliste für `core`** (Kriterium 7, Frage 1): `tests/lint/core-glieder.test.ts` mit `ALLOWED` wie in Frage 1, Startwerte aus dem Umzug in Schritt 6. Muster: die Erlaubnisliste der Dateien in `tests/lint/typenpaket.test.ts` (34).
+9. **Messung** (Kriterium 5), siehe Messweg. Werte unter `## Comments`.
+10. **Doku** (Kriterium 2), siehe unten. Danach `packages/extension-api/types/**` neu schreiben (`MINIMAP_API_TYPES=write`).
+
+### Commits in Phasen
+
+Je Phase ein Commit (oder wenige), jeder für sich grün mit `npm run check:fast -- <ref der Phase davor>`; so bleibt der Lauf neben 26/28 konfliktarm und jeder Schritt prüfbar.
+
+- a) **Teile nach `id` + `opens`** (Schritte 1, 2): `parts-by-id.ts`, Sätze `mainPlugins`/`rendererPlugins`, `PluginOpens`, Systemmonitor ohne Fabrik.
+- b) **`core-context` + Verbindung im Prozess** (Schritt 3): `core-connection.ts`, `core-context.ts`, `coreApi` in `host-parts.ts`/`app-parts.ts`, keine Trennung wegen `slow-consumer`.
+- c) **Aktivierung Haupt** (Schritte 4–6, 8): neue Form von `defineMainPlugin`, `core-activation.ts`, Fassade der Beiträge, die vier Haupt-Teile, `core-glieder.test.ts`.
+- d) **Host mit `activation.events`** (Schritt 7 ohne Register): Manifest-Feld, `activation.ts`, `run.ts`/`events.ts`, `reload_extension` sofort.
+- e) **`name-conflict` Haupt** (Schritt 7, Register): `user-register.ts`, `host-order.ts`, `extension-host-parts.ts`.
+- f) **Messung** (Schritt 9) und Doku (Schritt 10): `scripts/measure/measure-start.mjs`, Werte im Kommentar.
 
 ### Messweg Startzeit (Kriterium 5)
 
@@ -183,21 +218,21 @@ Wie performance/03 misst:
 - `createStartReport` (`src/main/diagnostics/start-report.ts`) schreibt beim ersten Fenster eine JSON-Zeile `operation: 'start'` mit `ready`, `window`, `first-paint` und `usable` in `main.log`, in Millisekunden ab `performance.timeOrigin` des Hauptprozesses.
 - `main.log` liegt unter `app.getPath('logs')`: unter Windows und Linux `<user-data-dir>/logs/main.log`, unter macOS `~/Library/Logs/Minimap/main.log` (dort nach `at` filtern).
 - „Bedienbar“ heißt auf der Startseite: die Liste der Umgebungen ist geladen und gezeichnet.
-- Ein Skript liegt nicht im Repo: Das von 03 lag in `/tmp`, das von 05 unter `artifacts/`.
+- Bisher lag kein Skript im Repo: Das von 03 lag in `/tmp`, das von 05 unter `artifacts/`. Ab 19 gibt es genau eines, `scripts/measure/measure-start.mjs`; spätere Messungen (36) nutzen es mit eigenen `--out` und eigenem Ordner unter `artifacts/`.
 
 Festgelegt:
 1. **Zwei Bauten derselben Art** (`electron-vite build`, wie `npm run build`, nicht der E2E-Bau mit Fakes):
    - Vorher: `git worktree add ../mm-19-vorher <merge-base mit main vor dem ersten Commit von 19>`, `node_modules` als Junction, dort `npx electron-vite build --outDir <abs>/out-19-vorher`.
    - Nachher: im Worktree `npx electron-vite build --outDir out-19-nachher`.
    - Beim Aufräumen die Junction zuerst mit `rmdir` lösen, dann `git worktree remove` (Memory „Junction vor worktree remove“).
-2. **Ein Lauf:** `npx electron <out>/main/index.js --user-data-dir=<tmp>/start-<bau>-<n>`, jedes Mal ein frisches Profil, alle Kern-Erweiterungen an (Vorgabe ohne `disabledPlugins`).
+2. **Ein Lauf:** `npx electron <out>/main/index.js --user-data-dir=<tmp>/start-<bau>-<n>`, jedes Mal ein frisches Profil, alle Kern-Erweiterungen an (Vorgabe ohne Eintrag in `pluginSwitches`, 37).
    - Warten, bis `main.log` eine Zeile `start` hat (höchstens 60 s), dann den Prozessbaum beenden (Windows `taskkill /T /F`).
    - Ein Lauf ohne Zeile zählt als gescheitert und wird wiederholt, nicht gewertet.
 3. **Folge:** Je Bau ein Aufwärmlauf, der verworfen wird (kalter Dateicache, 03: 790 statt etwa 400 ms). Danach abwechselnd V, N, V, N … je 5 gewertete Läufe.
 4. **Wertung:** Median je Abschnitt und Bau. Maßgeblich ist `usable` (Ende der Zeile, bedienbar); bestanden mit `Median(nachher) ≤ 1,05 × Median(vorher)`. Alle vier Abschnitte und die Rohwerte kommen in den Kommentar, dazu Rechner, System, Commit beider Bauten und die freie Last.
 5. **Ruhe:** keine anderen schweren Läufe nebenher (kein `check`, keine E2E, keine Schreiber). Vorher freien Speicher und Kerne messen (AGENTS.md). Ist die Spanne der fünf Vorher-Werte größer als 10 % ihres Medians (05: Sekunden unter Last unter Windows), gibt es 10 statt 5 Paare; streut es dann noch, steht das im Kommentar, und das Kriterium bleibt offen. Es wird nicht umgedeutet.
 6. **Szenario:** die Startseite, wie 03. Das erste Fenster ist immer sie; ein Fenster mit Ordner stellt die App beim Start nicht wieder her. Die Haupt-Teile liegen auf diesem Weg (`routeAll` zwischen `ready` und `window`). Die Startseite fragt `sessions.overviews` und damit `ownSessions`, startet die Inbox also womöglich noch vor `usable` (siehe Risiken).
-7. `scripts/measure/measure-start.mjs --out=<vorher> --out=<nachher> [--runs=5]` macht 2 bis 5 und schreibt JSONL nach `artifacts/start-19/`. Es ist reine Messhülle wie die übrigen unter `scripts/measure/` und gehört nicht zur Suite.
+7. `scripts/measure/measure-start.mjs --out=<vorher> --out=<nachher> [--runs=5]` macht 2 bis 5 und schreibt JSONL nach `artifacts/start-<ticket>/` (Vorgabe `start-19`, Schalter `--name=<ticket>`). Es ist reine Messhülle wie die übrigen unter `scripts/measure/` und gehört nicht zur Suite.
 
 ### Tests
 
@@ -206,18 +241,20 @@ Festgelegt:
 | `tests/unit/shared/plugins/parts-by-id.test.ts` (neu) | node | Typtests mit `@ts-expect-error`: fehlender Schlüssel, überzähliger, doppelter (TS1117). `inPluginOrder` liefert für einen umgestellten Satz die Folge von `corePlugins`. |
 | `tests/unit/main/ipc/plugins/core-activation.test.ts` (neu) | node | Probe mit `provides`-Zähler: Nach `start` ist `provides` 0-mal gelaufen, und der Kanal ist angemeldet (`routeHarness`). Die erste Anfrage aktiviert genau einmal, zuerst die Teile aus `uses`. `routes` mit einem fremden Kanal → `load-failed`, die Anfrage bekommt `not-running`, `switch` gleicht ab. Fassade: `running`/`keepsAlive`/`tray` neutral ohne Start; `environmentOpened`, `ownSessions`, `agentDelivery` und `reviewInbox` starten. Abschalten vor dem Start baut nichts. |
 | `tests/unit/main/ipc/plugins/core-context.test.ts` (neu) | node | Kriterium 4: Eine Kern-Probe hört in `provides` mit `api.events.on('ticket.moved')` und liest mit `since`; dieselbe Folge wie die Nutzer-Probe in `extension-events-round-trip.test.ts`. Abschalten beendet das Abo. |
-| `tests/unit/main/adapters/electron/core-connection.test.ts` (neu) | node | Kanalpaar mit `channelMain`, Art `extension-host`, `hello`/Build, wird nicht getrennt (Offen 3). |
+| `tests/unit/main/adapters/electron/core-connection.test.ts` (neu) | node | Kanalpaar mit `channelMain`, Art `extension-host`, `hello`/Build, wird nicht getrennt (Frage 3). |
 | `tests/unit/main/ipc/plugins/{define,probe,uses,switch,contributions}.test.ts` | node | auf die neue Form; `uses` startet in Folge bei Gebrauch statt beim Start |
 | `tests/unit/main/ipc/plugins/{system-monitor,inbox,canvas,worktrees}.test.ts` | node | auf die neue Form; je ein Fall „vor dem ersten Aufruf kein Dienst“ (Inbox: kein Journal geöffnet) |
 | `tests/unit/main/ipc/routes/coverage.test.ts` | node | unverändert grün: Jeder Kanal hat einen Handler (den Stellvertreter) |
-| `tests/unit/renderer/src/plugins/{define,switch,system-monitor,inbox,worktrees,slots}.node.test.ts` | renderer-node | ohne `commands`; `opens` öffnet `monitor`; Folge der Behälter aus `corePlugins` |
+| `tests/unit/renderer/src/plugins/{define,switch,system-monitor,inbox,worktrees,slots}.node.test.ts` | renderer-node | ohne `commands`; `opens` öffnet `monitor`; Folge der Behälter aus `corePlugins`; Typtest: `opens` nimmt eine eigene Seite oder `{ settings: true }`, eine fremde Seite scheitert (`@ts-expect-error`) |
 | `tests/unit/shared/plugins/registry.test.ts` | node | `opens` auf unbekannte Seite → `checkedPlugins` wirft `plugin-opens:` |
 | `tests/unit/shared/extension-api/manifest.test.ts` | node | `mit-aktivierung.json` gültig; `aktivierung-unbekannt.json` → Pfad `activation.events.0` |
 | `tests/unit/extension-host/run.test.ts` und neu `activation.test.ts` | node | Ohne Auslöser keine Aktivierung; erster `called` aktiviert (mit `uses` zuerst, Frist → `load-failed`); Ereignis aus `activation.events` aktiviert, und der Handler bekommt genau dieses Ereignis; `catchUp` aktiviert ebenso |
 | `tests/unit/main/ipc/extension-events-round-trip.test.ts` | node | Proben mit `activation.events: ['ticket.moved']` bzw. `['ext.<id>.…']`; dieselben Erwartungen |
-| `tests/unit/main/ipc/plugins/{extension-host,user-extensions-host,extension-tools}.test.ts` | node | `name-conflict` im Hauptprozess (Offen 4); `reload_extension` aktiviert sofort |
+| `tests/unit/main/ipc/plugins/{extension-host,user-extensions-host,extension-tools}.test.ts` | node | `name-conflict` im Hauptprozess (Frage 4); `reload_extension` aktiviert sofort |
 | `tests/lint/zone-der-erweiterungen.test.ts` | lint | Listen als Satz erkannt; neue Dateien in der Zone `plugin-host-main` |
 | `tests/lint/typenpaket.test.ts` | lint | neu geschrieben, falls `ExtensionManifest` im Paket steht; Erlaubnisliste aus 34 ohne neue Datei |
+| `tests/lint/core-glieder.test.ts` (neu) | lint | Kriterium 7: `ALLOWED` je Kern-Erweiterung; ein Zugriff auf ein nicht erlaubtes Glied (Probe-Quelltext im Test) scheitert, ein Eintrag ohne `reason` scheitert, jedes erlaubte Glied wird genutzt (kein toter Eintrag) |
+| `tests/unit/main/ipc/plugins/user-register.test.ts` (neu) | node | Kriterium 8: `registerUserExtensions` mit einer Nutzer-Probe, deren Name im Kern steht (`name-conflict`), und einer zweiten ohne Kollision (eingetragen); wirft nie; Folge Nutzerdaten → Ordner |
 
 Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
 
@@ -231,7 +268,7 @@ Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
   - `npx vitest run --project node tests/unit/shared/plugins tests/unit/shared/extension-api tests/unit/main/ipc/plugins tests/unit/main/ipc/routes/coverage.test.ts tests/unit/main/ipc/extension-events-round-trip.test.ts tests/unit/extension-host tests/unit/main/adapters/electron tests/unit/main/app`
   - `npx vitest run --project renderer-node tests/unit/renderer/src/plugins tests/unit/renderer/src/composables`
   - `npx vitest run --project dom tests/unit/renderer/src/components/frame`
-- Lint: `npx vitest run --project lint tests/lint/zone-der-erweiterungen.test.ts tests/lint/typenpaket.test.ts`, `npx oxlint`, `npm run quality:change` (tote Exporte, Grenzen, Kreise).
+- Lint: `npx vitest run --project lint tests/lint/zone-der-erweiterungen.test.ts tests/lint/typenpaket.test.ts tests/lint/core-glieder.test.ts`, `npx oxlint`, `npm run quality:change` (tote Exporte, Grenzen, Kreise).
 - Greps:
   - `@unstable` in `src/` (leer)
   - `MainPartsOf|RendererPartsOf` in `src/` und `tests/` (leer)
@@ -242,15 +279,15 @@ Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
 
 ### Doku
 
-- `docs/breaking-changes.md`, §Erweiterungs-API, neuer Absatz, Skizze:
+- `docs/breaking-changes.md`, §Erweiterungs-API, neuer Absatz (Brüche dieses Tickets: `activation.events` für Nutzer-Erweiterungen, Kontextobjekt und `opens` für Kern-Erweiterungen, `name-conflict` im Host), Skizze:
   > **Kern-Erweiterungen auf API v1, Start beim ersten Gebrauch** (erweiterungen/19, Stand <Datum>):
   > - Kern-Erweiterungen bekommen im Haupt-Teil ein Kontextobjekt `{ api, own, closes, used, core }`. `api` ist die API v1 (`createExtensionApi`) über eine Verbindung im Prozess der Art `extension-host`, mit `events.on/since` wie bei Nutzer-Erweiterungen. `core` sind die Teile des Kerns, `@internal`, nicht im Typenpaket.
-  > - `parts`/`@unstable` und die Fabriken der Fensterbefehle entfallen. Ein Befehl, der eine eigene Seite öffnet, nennt sie mit `opens`.
+  > - `parts`/`@unstable` und die Fabriken der Fensterbefehle entfallen. Ein Befehl, der eine eigene Seite öffnet, nennt sie mit `opens` (`PluginOpens`: eigene Seite oder `{ settings: true }` für den eigenen Abschnitt in den Einstellungen).
   > - `provides(context)`, `routes(router, context, own)`; `contributes` ist ein Satz von Funktionen mit `own` als erstem Argument.
   > - Haupt-Teile starten beim ersten Aufruf ihres Bereichs oder bei einem auslösenden Beitrag (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), nicht mehr mit `routeAll`.
   > - `mainPlugins` und `rendererPlugins` sind Sätze nach `id`; die Folge gibt `corePlugins`.
   > - Nutzer-Erweiterungen: Ein Haupt-Teil aktiviert im Host erst beim ersten `ext.call` oder beim ersten Ereignis aus dem neuen Feld `activation.events` des Manifests. Weg für bestehende Erweiterungen: Wer in `activate` Ereignisse abonniert oder `files.poll` startet, nennt die Ereignisse unter `activation.events` (etwa `environment.opened`), sonst läuft er erst beim ersten Aufruf.
-  > - Ein Name, der schon im Register steht, schaltet nun auch den Haupt-Teil im Host ab (`name-conflict`, 25).
+  > - Ein Name, der schon im Register steht, schaltet nun auch den Haupt-Teil im Host ab (`name-conflict`, 25). Der Hauptprozess trägt Nutzer-Erweiterungen über `registerUserExtensions` ein; der Grund steht jetzt auch in `user-extensions.list`, im Ereignis `extension.disabled` und in `extension_status`. Der Satz aus 25 „Setzen tut ihn nur das Fenster; `user-extensions.list`, `extension.disabled` und `extension_status` tragen ihn bis auf Weiteres nie (siehe 19/35)“ wird dabei ersetzt durch: „Fenster und Hauptprozess setzen ihn aus demselben Register; `user-extensions.list`, `extension.disabled` und `extension_status` tragen ihn (erweiterungen/19).“
 - `docs/howto/neue-kern-erweiterung.md`:
   - Absatz 2: „drei Listen derselben Folge“ wird „`corePlugins` und zwei Sätze nach `id`“.
   - Schritt 3: neue Form; `core` statt `parts`, Ports unter `core.ports`.
@@ -264,6 +301,7 @@ Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
   - Die Tabelle des Manifests bekommt eine Zeile `activation`.
   - Z. 77: auch für Haupt-Teile.
 - `.scratch/erweiterungen/specs/architektur.md`:
+  - §4: `name-conflict` setzt auch der Hauptprozess (`registerUserExtensions`), Kopf von `host-order.ts` ohne den Hinweis aus 25.
   - §2: Haupt-Teil mit `provides(context)` und `core`; der Kommentar zu den drei Listen wird zu „Sätze nach `id`“.
   - §4 „Erst erklären, dann starten“: Stellvertreter-Routen, Auslöser, `activation.events`.
 - `GLOSSARY.md` **Kern-Erweiterung**: Der Satz „nutzt heute noch `parts` … statt der API v1“ wird zu „nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`); ihr Haupt-Teil läuft im Hauptprozess und startet beim ersten Gebrauch“.
@@ -283,6 +321,9 @@ Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
   - `src/main/ipc/plugins/define.ts`, `switch.ts` und die Tests aus 34 (nach 34).
   - `contributions.ts` mit 26 (Fähigkeiten ersetzen `agentDelivery`/`reviewInbox`; 26 ist von 19 blockiert und übernimmt die Fassade).
   - `host-order.ts` und `app/extension-host-parts.ts` mit 25 (`registerPlugins`) und 35.
+  - `src/main/ipc/plugins/user-register.ts` mit 28: 28 ruft `registerUserExtensions` für Menü und Kürzel, ändert sie aber nicht in ihrer Form.
+  - `tests/lint/core-glieder.test.ts` mit 30, 31, 32 und 36: sie ergänzen je Eintrag mit Grund in `ALLOWED`; 38 baut Einträge ab.
+  - `scripts/measure/measure-start.mjs` mit 36 (Wiederverwendung, keine Änderung nötig außer `--name`).
   - `src/extension-host/run.ts` mit 35.
   - `docs/breaking-changes.md`, `docs/erweiterungs-api.md`, `architektur.md` §2/§4, `GLOSSARY.md` und `packages/extension-api/types/**` mit 23, 25 und 34.
 
@@ -296,37 +337,29 @@ Kein neuer Fake außer dem Kanalpaar des Kerns in `compose-fakes.ts`.
 - **Messung unter Windows:** Die Streuung unter Last (05) kann +5 % überdecken; siehe Messweg Punkt 5.
 - **Zeilen:** `define.ts` (Main) hat 232 Zeilen, die Aktivierung zieht nach `core-activation.ts`. `run.ts` hat 200 Zeilen, nach `activation.ts`. Unter 400.
 
-### Offen (Nutzer)
+### Entschiedene Fragen (Nutzer, 2026-12-18)
 
-1. **Was heißt „intern“ für `parts`?**
-   - (a) Kontext `{ api, own, closes, used, core }`. `core` ist intern (`@internal`, nie im Typenpaket, nur `origin: 'core'`), eine benannte Ausnahme von Q8 wie `trust-exemption` (32).
-   - (b) Die API v1 so erweitern, dass die vier Erweiterungen ohne `core` laufen. Das widerspricht Q21 (PTY, Provider, Git) und sprengt das Ticket.
-   - (c) Systemmonitor, Canvas und Worktrees auf reine API v1, nur die Inbox mit `core`. Am Code geht das nicht: Alle drei brauchen Teile außerhalb von Q21.
-   - **Empfehlung (a).** Die Spannung zu Q8 steht im Nachtrag von `spec.md`.
-2. **Wie erfährt der Host das „erste abonnierte Ereignis“, bevor `activate` lief?**
-   - (a) Neues Feld `activation.events` im Manifest; ohne Feld nur beim ersten `ext.call`. Bruch mit Weg in `breaking-changes.md`.
-   - (b) Wie (a), aber ohne Feld wie bisher sofort beim Start des Hosts. Kein Bruch, doch Q17 gälte nur für Erweiterungen mit Feld.
-   - (c) Aktivieren beim ersten Ereignis, das sie sehen dürfte. Das ist praktisch sofort.
-   - **Empfehlung (a).** Q17 gilt dann für alle. Q27 erlaubt den Bruch vor der Veröffentlichung, und es gibt außer den Fixtures noch keine geteilten Erweiterungen.
-3. **Darf die Verbindung des Kerns wegen `slow-consumer` getrennt werden?**
-   - (a) Nein, wie ein Fenster: Sie liegt im selben Prozess, Trennen und Nachlesen hülfe nichts.
-   - (b) Ja, wie der Host, mit neuem Verbinden und `catchUp`.
-   - **Empfehlung (a).** Ein langsamer Handler eines Kern-Haupt-Teils ist ein Programmierfehler, den Tests finden.
-4. **`name-conflict` im Hauptprozess (aus 25, Offen 1 dort: „mit 19/35“).**
-   - (a) Hier, Schritt 7: `registerPlugins` vor `hostOrder`, Grund auch in `user-extensions.list` und `extension.disabled`.
-   - (b) In 35.
-   - **Empfehlung (a).** 19 ändert `hostOrder` und den Lader ohnehin; 35 handelt von Fähigkeiten.
-5. **Kontext für Renderer-Teile des Kerns.**
-   - (a) Erst, wenn ein Renderer-Teil ihn braucht. Heute nutzt keiner die API; die Fabrik fällt mit `opens` weg, und ein ungenutztes Kontextobjekt meldet fallow als toten Code.
-   - (b) Schon jetzt `{ api, own }` je Erweiterung über `usePluginScopes`.
-   - **Empfehlung (a).** Kriterium 1 gilt im Renderer dann so: vor dem Gebrauch läuft kein Code außer der Beschreibung (Seiten mit `load`, Behälter erst mit dem Ordner, keine Fabriken). Siehe Abweichungen.
+Vom Nutzer am 2026-12-18 nach dem Review der Pläne entschieden, jeweils nach Empfehlung. Die Verweise „Frage N“ im Plan zeigen hierher.
+
+1. **Was heißt „intern“ für `parts`?** **Entschieden (Nutzer, 2026-12-18):** (a) Kontext `{ api, own, closes, used, core }`. `core` ist intern (`@internal`, nie im Typenpaket, nur `origin: 'core'`) und eine benannte Ausnahme von Q8, wie `trust-exemption` (32); der Nachtrag von `spec.md` nennt sie.
+   - Damit `core` nicht unbemerkt wächst, begrenzt ein Lint-Test mit Erlaubnisliste, welche Glieder von `core` jede Kern-Erweiterung nutzen darf: `tests/lint/core-glieder.test.ts` mit `ALLOWED: { readonly [id: string]: readonly { member: string; reason: string }[] }`, nach dem Muster der Erlaubnisliste aus 34 (`tests/lint/typenpaket.test.ts`). Der Test liest je Haupt-Teil unter `src/main/ipc/plugins/<id>/` die Zugriffe auf `core.<glied>` (auch zerlegt: `({ core: { glied } })`) und scheitert bei jedem Glied, das für diese `id` nicht in `ALLOWED` steht, und bei einem Eintrag ohne `reason`. Ein neues Glied gibt es nur mit Eintrag und Begründung; 30, 31, 32 und 36 pflegen ihre Einträge.
+   - Startwerte von `ALLOWED` (aus den Befunden oben): `system-monitor`: `processMetrics`, `systemProcesses`, `terminals`, `registry`; `canvas`: `images`, `scopeOf`; `worktrees`: `worktrees`, `worktreeHeld`, `shell`; `inbox`: die Glieder, die `provideInbox` heute aus `parts` liest (Provider, Terminals, Git, Journale, Sessions; beim Umsetzen am Code ablesen, `inbox/index.ts:49-72`). Jeder Grund nennt, warum die API v1 (Q21) es nicht deckt (PTY, Provider-Port, rohes Git o. ä.).
+   - Das Folgeticket [38](38-glieder-von-core-in-die-api-heben.md) hebt Glieder von `core` in die API, wo es geht.
+   - Verworfen: (b) die API v1 so erweitern, dass die vier ohne `core` laufen (widerspricht Q21, sprengt das Ticket); (c) nur die Inbox mit `core` (am Code geht das nicht).
+2. **Wie erfährt der Host das „erste abonnierte Ereignis“, bevor `activate` lief?** **Entschieden (Nutzer, 2026-12-18):** (a) neues Feld `activation.events` im Manifest; ohne Feld aktiviert ein Haupt-Teil nur beim ersten `ext.call`. Das ist ein Bruch und steht mit Weg in `docs/breaking-changes.md` (siehe Doku). Q17 gilt so für alle, Q27 erlaubt den Bruch vor der Veröffentlichung. Verworfen: (b) ohne Feld sofort beim Start des Hosts; (c) beim ersten sichtbaren Ereignis.
+3. **Darf die Verbindung des Kerns wegen `slow-consumer` getrennt werden?** **Entschieden (Nutzer, 2026-12-18):** (a) Nein, wie ein Fenster. Sie liegt im selben Prozess; ein langsamer Handler eines Kern-Haupt-Teils ist ein Programmierfehler, den Tests finden. Verworfen: (b) Trennen mit `catchUp` wie der Host.
+4. **`name-conflict` im Hauptprozess (aus 25, Offen 1 dort).** **Entschieden (Nutzer, 2026-12-18):** (a) hier in 19, Schritt 7. Es gibt **eine** gemeinsame Funktion für das Register im Hauptprozess: `registerUserExtensions(manifests)` in `src/main/ipc/plugins/user-register.ts`. Sie ruft `registerPlugins(corePlugins, manifests.map(manifestToPlugin))` aus 25 und gibt `{ plugins, failed }` zurück; `hostOrder` startet nur die eingetragenen, `failed` (mit `name-conflict` oder `invalid-manifest`) geht in `user-extensions.list` und `extension.disabled`. 28 nutzt dieselbe Funktion für Menü und Kürzel, statt ein eigenes Register zu bauen. Verworfen: (b) in 35.
+5. **Kontext für Renderer-Teile des Kerns.** **Entschieden (Nutzer, 2026-12-18):** (a) erst, wenn ein Renderer-Teil ihn braucht. Heute nutzt keiner die API; die Fabrik fällt mit `opens` weg, und ein ungenutztes Kontextobjekt meldet fallow als toten Code. Kriterium 1 gilt im Renderer so: Vor dem Gebrauch läuft kein Code außer der Beschreibung (Seiten mit `load`, Behälter erst mit dem Ordner, keine Fabriken). Verworfen: (b) schon jetzt `{ api, own }` über `usePluginScopes`.
 
 ### Abweichungen vom Ticket
 
 - Kriterium 1 nennt `lazyExtension`: Der Kern nutzt `createExtensionApi` wörtlich, `lazyExtension` aber nicht. Dessen Form (`activate`/`commands`/`pages`/`handlers` eines Bündels mit Standard-Schemas) passt nicht zu `router.area` mit Verbindung je Aufruf. Dasselbe Prinzip (einmal starten, Fehler als `load-failed`, `own` endet mit dem Abschalten) liegt in `core-activation.ts`.
-- Kriterium 1, Renderer: kein Kontextobjekt, solange niemand es nutzt (Offen 5).
+- Kriterium 1, Renderer: kein Kontextobjekt, solange niemand es nutzt (Frage 5).
 - Kriterium 6 entfällt nicht. Die drei Listen bleiben (Prozessgrenze), zwei davon werden Sätze nach `id`. Prüfweg ist der Typtest *und* der Grep.
-- `name-conflict` im Host (aus 25) kommt dazu (Offen 4).
+- `name-conflict` im Host (aus 25) kommt dazu (Frage 4, Kriterium 8), als eine gemeinsame Funktion `registerUserExtensions`, die 28 mitnutzt.
+- Kriterium 7 (Erlaubnisliste für `core`) kam mit dem Review der Pläne am 2026-12-18 dazu (Frage 1).
 - `scripts/measure/measure-start.mjs` ist neu, damit die Messung wiederholbar ist; es gehört nicht zur Suite.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag). Status `ready-for-agent`; Fragen 1–5 nach Empfehlung entschieden; neu Kriterien 7 (`core-glieder`) und 8 (`registerUserExtensions`), `PluginOpens` mit `{ settings: true }`, Commits in Phasen; Blocked by um 34 ergänzt.

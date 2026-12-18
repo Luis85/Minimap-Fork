@@ -7,7 +7,7 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 23
+**Blocked by:** 23, 34
 
 **Status:** ready-for-agent
 
@@ -40,19 +40,19 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 - [ ] `<id>.<name>` entsteht nur in `nameIn`; der Store der Nutzer-Erweiterungen baut und zerlegt keine Namen von Hand. Prüfweg: Grep nach `` `${id}.${ `` und `split('.')` in `src/renderer/src/stores/user-extensions.ts` ohne Treffer.
 - [ ] Die Tests mit `origin: 'user'` in `registry.test.ts`, `ribbon-areas.test.ts` und `slots.node.test.ts` bauen ihre Probe über `manifestToPlugin` statt über `definePlugin`. Das gilt auch für `registry.test.ts:155` (`{ ...settingTwin, origin: 'user' }`): Die Probe kommt aus einem Manifest, und der Schlüssel heißt weiter `other.autoSave`. `definePlugin` nimmt kein `origin` mehr an. Prüfweg: Grep nach `origin: 'user'` in `src/shared/plugins/define.ts` (außer im Typ `PluginOrigin`) und in den drei Tests ohne Treffer; Typtest mit `@ts-expect-error` für `definePlugin({ …, origin: 'user' })`; `registry.test.ts` erwartet weiter `other.autoSave`.
 - [ ] Der Store `plugin-slots` nimmt Teile von Nutzer-Erweiterungen in derselben Form wie die des Kerns (`slotsByPlugin`) und folgt für beide demselben Schalter. Prüfweg: Unit-Test im Projekt `renderer-node` mit einer Probe-Erweiterung je Herkunft, die an- und abgeschaltet wird.
-- [ ] Für Nutzer bleibt alles, wie es war: Befehle und Seiten in der Suche mit denselben Titeln und IDs, Liste der Erweiterungen, Einstellungen, Vertrauensfrage, abgesicherter Start. Prüfweg: die bestehenden Tests unter `tests/unit/renderer/src/extensions/` und `tests/unit/renderer/src/stores/` grün, ohne geänderte `expect`-Zeile (`git diff -G expect` auf diese Ordner leer); `node tests/e2e/run.mjs --affected` grün.
+- [ ] Für Nutzer bleibt alles, wie es war: Befehle und Seiten in der Suche mit denselben Titeln und IDs, Liste der Erweiterungen, Einstellungen, Vertrauensfrage, abgesicherter Start. Ausnahme ist der Schalter der Liste, der Nutzer-Erweiterungen jetzt wirklich ausschaltet (Fehlerbehebung, Eintrag in `docs/breaking-changes.md`). In Testdateien, die es auf der Basis schon gibt, wird keine `expect(`-Zeile entfernt oder geändert; neue Fälle und Dateien liegen, wo `src/` sie spiegelt. Prüfweg: die Tests unter `tests/unit/renderer/src/extensions/` und `tests/unit/renderer/src/stores/` grün; `git diff <base> -U0 --diff-filter=MD -- tests/unit/renderer/src/extensions tests/unit/renderer/src/stores | grep -E '^-[^-].*\bexpect\('` ohne Treffer; `node tests/e2e/run.mjs --affected` grün.
 - [ ] `GLOSSARY.md` (Einträge **Erweiterung** und **Kern-Erweiterung**), `docs/howto/neue-kern-erweiterung.md` §Regeln „Namen“, `docs/architecture.md` und `docs/breaking-changes.md` beschreiben den einen Beschreiber. Prüfweg: Grep nach `manifestToPlugin` in allen vier.
 
 ## Plan
 
-Stand 2026-12-18, Planungs-Subagent. Baut auf dem Plan von 23 auf: `corePlugins` geht durch `checkedPlugins`, die Ableitungen in `registry.ts` prüfen nicht mehr, und `vollstaendig.json` hat kein `provides`. Was 25 bewusst nicht ändert, steht unter „Grenzen“.
+Stand 2026-12-18, Planungs-Subagent; Review der Pläne eingearbeitet am 2026-12-18. Baut auf den Plänen von 23 und 34 auf (beide blockieren). Aus 23: `corePlugins` geht durch `checkedPlugins`, die Ableitungen in `registry.ts` prüfen nicht mehr, und `vollstaendig.json` hat kein `provides`. Was 25 bewusst nicht ändert, steht unter „Grenzen“.
 
 ### Grundentscheidungen (aus Code und Kriterien, ohne Nutzerfrage)
 
 - **Beschreiber und Darstellung.**
   - `Plugin` ist der Beschreiber für Register, Namen, Zustände, Befehle, Seiten, Einstellungsschemas, `uses` und Katalog.
   - Was die Liste darüber hinaus zeigt, liest sie weiter aus `LoadedExtension.manifest`: Art, Grenzen, `scope` und Optionen einer Einstellung (`fieldOf`), Name als `Localized`, Version, Teile, Vertrauen, Entwicklermodus.
-  - Grund: Aus `settingSchemaOf` lassen sich Art, Grenzen und `scope` nicht zurücklesen, und `userEntries(list, { disabled, core, values, language })` steht in `user-entries.node.test.ts:101` auf einer `expect`-Zeile. Kriterium 6 verbietet eine Änderung dort.
+  - Grund: Aus `settingSchemaOf` lassen sich Art, Grenzen und `scope` nicht zurücklesen, und `userEntries(list, { disabled, core, values, language })` steht in `user-entries.node.test.ts:101` auf einer `expect`-Zeile. Nach der Testregel (Kriterium 6) bleibt eine bestehende `expect`-Zeile unverändert.
 - **Katalog einer Nutzer-Erweiterung (Entscheidung 5).**
   - `messages.en[key] = { text, lang: 'en' }`.
   - `messages.de[key]` nimmt den deutschen Text, sonst den englischen, je mit seinem `lang`. Typ `LocalText { text: string; lang: Language }`.
@@ -73,7 +73,7 @@ Stand 2026-12-18, Planungs-Subagent. Baut auf dem Plan von 23 auf: `corePlugins`
   - Neuer Pinia-Store `stores/plugin-register.ts`. Er kennt die Nutzer-Erweiterungen nur über eine Quelle, die der Store `user-extensions` anmeldet (`connectUsers(() => readonly Plugin[])`), und importiert ihn nicht.
   - Grund: `user-extensions` ruft in seinem Setup `usePluginStates()`. Ein `watch(running)` dort wertet sofort aus, ein Import zurück gäbe einen Kreis.
   - `usePluginStates()` bleibt als dünne Fassade über diesem Store, mit derselben Schnittstelle (`states`, `failures`, `running`, `setEnabled`). Die Aufrufer und die Tests in `stores/` (`plugin-failures.node.test.ts`) bleiben unberührt.
-- **Hauptprozess bleibt.** `hostOrder` (`src/main/ipc/plugins/host-order.ts`) und `core: () => switchedOrder(corePlugins, …)` (`app/extension-host-parts.ts:106`) ändern sich nicht. Siehe Offen 1.
+- **Hauptprozess bleibt.** `hostOrder` (`src/main/ipc/plugins/host-order.ts`) und `core: () => switchedOrder(corePlugins, …)` (`app/extension-host-parts.ts:106`) ändern sich nicht. `name-conflict` im Hauptprozess baut [19](19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md) mit einer gemeinsamen Funktion, die 28 nutzt (Offen 1, entschieden). `registerPlugins` aus diesem Ticket ist dafür die Grundlage: rein, ohne Node und Vue, unter `src/shared/plugins/`.
 
 ### Dateien
 
@@ -172,16 +172,16 @@ Gelöscht: nichts als Datei.
 
 | Datei | Projekt | Was |
 |---|---|---|
-| `tests/unit/shared/plugins/manifest-to-plugin.test.ts` (neu) | node | Je Manifest aus `fixtures/erweiterungen/manifeste/gueltig/`: `checkPlugin` wirft nicht, `pluginProblem` ist leer, `origin: 'user'`. Bei `vollstaendig.json`: `uiCommands`-Schlüssel und Titel je Sprache (`Tickets zählen` / `Count tickets`), Seiten mit `filter`, `settingsOf([p])` mit `ticket-zaehler.grenze` usw. samt Vorgaben (`v.getDefaults`), `uses`, `de` mit eigenem Text und `lang: 'de'`. `nur-englisch.json`: `de` fällt auf `en` zurück mit `lang: 'en'`. `nur-daten.json`: leer, `title` gleich `name`. `paneKinds` ist nicht abgebildet (24). |
+| `tests/unit/shared/plugins/manifest-to-plugin.test.ts` (neu) | node | Je Manifest aus `fixtures/erweiterungen/manifeste/gueltig/`: `checkPlugin` wirft nicht, `pluginProblem` ist leer, `origin: 'user'`. Bei `vollstaendig.json`: `uiCommands`-Schlüssel und Titel je Sprache (`Tickets zählen` / `Count tickets`), Seiten mit `filter`, `settingsOf([p])` mit `ticket-zaehler.grenze` usw. samt Vorgaben (`v.getDefaults`), `uses`, `de` mit eigenem Text und `lang: 'de'`. `nur-englisch.json`: `de` fällt auf `en` zurück mit `lang: 'en'`. `nur-daten.json`: leer, `title` gleich `name`. Zu `paneKinds` keine Erwartung (bildet 24 ab; so braucht 24 keine Ausnahme von der Testregel). |
 | `tests/unit/shared/plugins/register.test.ts` (neu) | node | Eine Kern-Probe mit Einstellung `zaehler.grenze` und zwei Nutzer-Proben `zaehler` (Einstellung `grenze`) und `andere`: `zaehler` → `name-conflict`, `andere` eingetragen, nichts wirft. Eine Nutzer-Probe mit der `id` einer Kern-Probe → `name-conflict`. Ein Plugin mit Kanal außerhalb `ext.<id>.` (Spread auf eine Manifest-Probe) → `invalid-manifest`. `namesOf` je Art. |
 | `tests/unit/shared/plugins/registry.test.ts` | node | `userProbe` aus `tests/support/user-probe.ts` (Manifest `probe` mit Befehl `open`, Einstellung `enabled`). Die Fälle mit `menuCommandsOf`, `overviewPlacesOf` und `iconsOf` für Nutzer ziehen auf `uiCommandsOf` (`probe.open`), denn ein Manifest kennt weder Menü noch Symbol (Entscheidung 4). Der Kanal-Fall nimmt `{ ...userProbe, contract: { probe: { ping } } }` und `checkedPlugins`. Z. 155: `settingTwin` als Manifest-Probe `other` mit Einstellung `autoSave`, Erwartung unverändert `other.autoSave`. Neu: `@ts-expect-error` für `definePlugin({ ...other, origin: 'user' })`; `pagesOf([userProbe])` → `probe.<seite>`; `ownerOf` hin und zurück. |
 | `tests/unit/shared/plugins/ribbon-areas.test.ts` | node | `user` = `{ ...userProbe('fremd'), pages: ribbonProbe.pages, ribbonAreas: ribbonProbe.ribbonAreas }`. Ribbon-Bereiche kommen mit 29 ins Manifest, bis dahin per Spread. Erwartung `fremd.probe` bleibt. |
 | `tests/unit/renderer/src/plugins/slots.node.test.ts` | renderer-node | dieselbe Probe für `defineRendererPlugin`; Erwartung `fremd.probe` bleibt. |
 | `tests/unit/renderer/src/plugins/switched-slots.node.test.ts` | renderer-node | Neuer Fall (Kriterium 5): eine Kern-Probe in `parts` und eine Nutzer-Probe in `userParts`, je mit `statusItems`. Die Nutzer-Probe wird über `connectUsers` eingetragen. Beide sind da; `setEnabled(<id>, false)` nimmt je genau die eine weg, `true` bringt sie wieder. |
-| `tests/unit/renderer/src/composables/use-plugin-states.node.test.ts` | renderer-node | Neu (Kriterium 2): Eine Nutzer-Probe mit `uses: ['inbox']` steht nach `setEnabled('inbox', false)` als `needs` mit `inbox`, und `running` hat sie nicht. Eine Nutzer-Probe mit Namenskonflikt steht in `failed`, eine zweite läuft. |
+| `tests/unit/renderer/src/stores/plugin-register.node.test.ts` (neu, spiegelt `stores/plugin-register.ts`) | renderer-node | Neu (Kriterium 2): Eine Nutzer-Probe mit `uses: ['inbox']` steht nach `setEnabled('inbox', false)` als `needs` mit `inbox`, und `running` hat sie nicht. Eine Nutzer-Probe mit Namenskonflikt steht in `failed`, eine zweite läuft. |
 | `tests/unit/renderer/src/composables/use-extension-list.node.test.ts` | renderer-node | Neuer Fall (Befund Schritt 5): `toggle('zaehler', false)` fragt `mayDisablePlugin` und schreibt danach `zaehler` in `disabledPlugins`. |
 | `tests/unit/renderer/src/components/extensions/ExtensionPage.test.ts` | dom | bleibt grün; nur anpassen, wenn er `failureOf` ersetzt. |
-| `tests/unit/renderer/src/extensions/*`, `tests/unit/renderer/src/stores/*` | renderer-node | **Keine Änderung, keine neue Datei** (Kriterium 6: `git diff -G expect` zählt auch neue Dateien). |
+| `tests/unit/renderer/src/extensions/*`, `tests/unit/renderer/src/stores/*` (bestehende Dateien) | renderer-node | Testregel (Kriterium 6): keine bestehende `expect(`-Zeile entfernt oder geändert; neue Fälle dürfen dazukommen. |
 | `tests/unit/main/ipc/event-catalog-doc.test.ts`, `tests/lint/typenpaket.test.ts` | node, lint | neu geschrieben (Schritt 7), danach grün. |
 
 Kein neuer Fake und kein neuer Lint-Test. Die Hilfe `tests/support/user-probe.ts` liegt bei `ribbon-probe.ts`.
@@ -202,7 +202,7 @@ Kein neuer Fake und kein neuer Lint-Test. Die Hilfe `tests/support/user-probe.ts
   - `` `${id}.${ `` und `split('.')` in `src/renderer/src/stores/user-extensions.ts`
   - `origin: 'user'` in `src/shared/plugins/define.ts` und den drei Tests
   - `manifestToPlugin` in den vier Dokumenten
-  - `git diff main --diff-filter=AM -G expect -- tests/unit/renderer/src/extensions tests/unit/renderer/src/stores` leer
+  - Testregel: `git diff <base> -U0 --diff-filter=MD -- tests/unit/renderer/src/extensions tests/unit/renderer/src/stores | grep -E '^-[^-].*\bexpect\('` ohne Treffer
 - E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --affected`.
 
 ### Doku
@@ -212,8 +212,8 @@ Kein neuer Fake und kein neuer Lint-Test. Die Hilfe `tests/support/user-probe.ts
   > - Ein Manifest wird im Fenster mit `manifestToPlugin` (`src/shared/plugins/manifest-to-plugin.ts`) zu einem `Plugin` mit `origin: 'user'` und kommt mit den Kern-Erweiterungen in ein Register (`registerPlugins`). Abbildung: Befehle als `uiCommands`, Seiten, Einstellungen als Schemas, `uses`, Katalog mit `de`-Rückfall auf `en` und `lang` je Text.
   > - `definePlugin` nimmt kein `origin` mehr; Nutzer-Erweiterungen entstehen nur aus dem Manifest.
   > - Seiten heißen im Register jetzt auch in `pagesOf`/`pageOptions` `<id>.<seite>` (für den Kern unverändert).
-  > - Neu in `FAILURE_REASONS` ist `name-conflict`: Eine Nutzer-Erweiterung, deren Name (Befehl, Seite, Einstellung, Bereich) oder `id` schon im Register steht, steht in der Liste des Fensters als fehlgeschlagen, die übrigen laufen. Die Schemas von `extension.disabled` (`reason`) und `user-extensions.list` (`state.reason`) lassen den Wert damit zu. Setzen tut ihn nur das Fenster; `user-extensions.list`, `extension.disabled` und `extension_status` tragen ihn bis auf Weiteres nie (siehe 19/35).
-  > - Der Schalter der Liste schaltet jetzt auch Nutzer-Erweiterungen aus. Bisher blieb eine Nutzer-Erweiterung an, weil das Fenster nur laufende Kern-Erweiterungen kannte.
+  > - Neu in `FAILURE_REASONS` ist `name-conflict`: Eine Nutzer-Erweiterung, deren Name (Befehl, Seite, Einstellung, Bereich) oder `id` schon im Register steht, steht in der Liste des Fensters als fehlgeschlagen, die übrigen laufen. Die Schemas von `extension.disabled` (`reason`) und `user-extensions.list` (`state.reason`) lassen den Wert damit zu. Setzen tut ihn bis [19](19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md) nur das Fenster; bis dahin tragen `user-extensions.list`, `extension.disabled` und `extension_status` ihn nie. 19 setzt ihn auch im Hauptprozess und passt diesen Satz an.
+  > - **Fehlerbehebung:** Der Schalter der Liste schaltet jetzt auch Nutzer-Erweiterungen aus. Bisher blieb eine Nutzer-Erweiterung an, weil das Fenster nur laufende Kern-Erweiterungen kannte. Weg: Wer eine Nutzer-Erweiterung in der Liste ausgeschaltet hat (`disabledPlugins`), findet sie nach dem Update aus und schaltet sie bei Bedarf wieder ein.
   > - Neu und frei: `pluginProblem`, `ownerOf`.
   > - Weg für bestehende Erweiterungen: keiner nötig; IDs von Befehlen und Seiten, Titel und Einstellungen bleiben. Leser von `extension.disabled` behandeln einen unbekannten `reason` wie jeden anderen Fehlschlag.
 - `docs/howto/neue-kern-erweiterung.md` §Regeln „Namen“: Satz ergänzen. „Nutzer-Erweiterungen entstehen nur aus `extension.json` über `manifestToPlugin` (`origin: 'user'`); `definePlugin` ist allein für den Kern. Ein Name des Kerns mit Punkt kann einen Namen `<id>.<name>` treffen; darum tragen Namen des Kerns keinen Punkt, und eine Nutzer-Erweiterung, die doch trifft, steht mit `name-conflict`.“ Unter „Disjunktheit“ ein Halbsatz: Kern gegen Nutzer prüft das Register beim Hinzufügen, als Ergebnis.
@@ -238,30 +238,33 @@ Kein neuer Fake und kein neuer Lint-Test. Die Hilfe `tests/support/user-probe.ts
   - `src/shared/plugins/define.ts`, `registry.ts`, `tests/unit/shared/plugins/registry.test.ts`, `ribbon-areas.test.ts`: nach 23 (blockiert); 23 schreibt dieselben Zeilen der Tests um.
   - `docs/breaking-changes.md`, `docs/erweiterungs-api.md`, Architektur §2 (letzter Absatz, derselbe Satz): mit 23, nacheinander.
   - `docs/architecture.md`: mit 22 (neue Zeile der Tabelle „Richtung → Werkzeug“), anderer Abschnitt.
-  - `src/shared/plugins/failure.ts`, `architektur.md` §4, `packages/extension-api/types/**`, `docs/breaking-changes.md`: mit 34. Empfohlen: 34 vor 25 mergen, dann ergänzt 25 §4 um `name-conflict` und schreibt die Typen neu. Kommt 25 zuerst, muss 34 `name-conflict` in §4 übernehmen; sein Grep verlangt jeden Wert aus `FAILURE_REASONS`.
+  - `src/shared/plugins/failure.ts`, `architektur.md` §4, `packages/extension-api/types/**`, `docs/breaking-changes.md`: mit 34, das vorher landet (Blocked by). 25 ergänzt §4 um `name-conflict` und schreibt die Typen neu.
   - `docs/howto/neue-kern-erweiterung.md`: mit 22 und 23, verschiedene Abschnitte.
-  - `src/renderer/src/stores/plugin-slots.ts`, `stores/user-extensions.ts`, `manifest-to-plugin.ts`: Grundlage für 24, 28 und 29, die danach kommen.
+  - `src/renderer/src/stores/plugin-slots.ts`, `stores/user-extensions.ts`, `manifest-to-plugin.ts`: Grundlage für 26, 24, 28 und 29, die danach kommen. Die eine Naht `userSlotsOf(manifest, module)` für `userParts` legt 26 fest; 25 legt nur `userParts` an.
+  - `src/shared/plugins/register.ts`: 19 baut darauf die gemeinsame Funktion für `name-conflict` im Hauptprozess.
+  - `disabledPlugins` bleibt hier richtig: Den Zustand `pluginSwitches` bringt [37](37-schalter-mit-vorgabe-pluginswitches.md) nach diesem Ticket.
 
 ### Risiken
 
 - **Typen mit breiter `id`:** `settingsOf([userProbe])` hat Schlüssel `${string}.${string}`. `toHaveProperty('probe.enabled')` sollte halten, und `Disjoint` gegen `SETTINGS` bleibt leer, solange Schlüssel des Kerns keinen Punkt tragen. Belegt wird das mit den drei Typprüfungen. Rückfall: In Typtests `manifestToPlugin` mit einer generischen `const`-ID (`UserPlugin<'probe'>`) aufrufen.
 - **Zwei Rechnungen derselben Folge:** Store (`running`) und Liste (`userEntries`) rufen beide `registerPlugins` + `switchedOrder`, weil die Signatur von `userEntries` fest ist. Das Ergebnis ist gleich gebaut, aber doppelt gerechnet. Der Test in `use-plugin-states.node.test.ts` vergleicht beide einmal.
-- **Hauptprozess:** Steht eine Nutzer-Erweiterung im Fenster mit `name-conflict`, startet ihr Haupt-Teil im Host trotzdem, solange `hostOrder` nichts davon weiß. Heute ist das nicht erreichbar (siehe Grundentscheidungen). Siehe Offen 1.
+- **Hauptprozess:** Steht eine Nutzer-Erweiterung im Fenster mit `name-conflict`, startet ihr Haupt-Teil im Host trotzdem, bis 19 landet. Heute ist das nicht erreichbar (siehe Grundentscheidungen); Offen 1 ist entschieden.
 - **Verhalten beim Abschalten von Nutzer-Erweiterungen** ändert sich womöglich (Schritt 5, Beobachtung): erst prüfen, dann als Befund festhalten.
 - **Zeilen:** `user-extensions.ts` hat 276 Zeilen und bleibt etwa gleich (Namen von Hand fallen, Register kommt). `registry.ts` hat 310, dazu etwa 20. Unter 400.
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Soll der Erweiterungs-Host im Hauptprozess `name-conflict` kennen?**
    - (a) Ja, schon jetzt: Der Lader im Hauptprozess baut dasselbe Register (`registerPlugins(corePlugins, …)`) und lässt `hostOrder` nur eingetragene starten. Das berührt `app/extension-host-parts.ts`, `host-order.ts` und ihre Tests.
    - (b) Nein, mit 19/35: Dort zieht der Hauptprozess ohnehin auf die API v1 und den Host um. Bis dahin ist der Fall unerreichbar.
-   - **Empfehlung (b).** Den Hinweis tragen `host-order.ts` (Kopf) und 19 unter `## Comments`. Folge von (b): `name-conflict` steht nur im Fenster. `user-extensions.list`, das Ereignis `extension.disabled` und `extension_status` tragen den Grund nie, und der Haupt-Teil einer solchen Erweiterung liefe im Host.
+   - **Entschieden (Nutzer, 2026-12-18):** in [19](19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md), nicht hier und nicht in 35. 19 baut eine gemeinsame Funktion für das Register im Hauptprozess mit `name-conflict` (auf `registerPlugins` aus diesem Ticket), lässt `hostOrder` nur eingetragene starten und trägt den Grund in `user-extensions.list`, `extension.disabled` und `extension_status`; 28 nutzt dieselbe Funktion. Bis 19 steht `name-conflict` nur im Fenster. 25 schreibt in den Kopf von `host-order.ts` einen Satz mit Verweis auf 19. Verworfen: (a) hier; (b) in 35.
 
 Abweichungen vom Ticket:
 - Die Liste liest Darstellungsdaten (Art und Grenzen der Einstellungen, Name als `Localized`, Version) weiter aus dem Manifest, nicht aus `Plugin`. Das fordert Kriterium 6.
 - Die Tests der Nutzer-Probe mit Menü, Symbol, Übersicht und Ribbon prüfen jetzt `uiCommands`, bzw. setzen Ribbon-Bereiche per Spread auf die Manifest-Probe, bis 28/29 sie ins Manifest bringen.
-- Neue Tests liegen nicht unter `tests/unit/renderer/src/extensions/` und `…/stores/`, damit der Prüfweg von Kriterium 6 leer bleibt.
 - Beim Hinzufügen ruft das Register `pluginProblem` statt `checkPlugin` (Plan 23 sah `checkPlugin` vor). Die Prüfung ist dieselbe, gibt aber ein Ergebnis statt eines Wurfs. `checkPlugin` bleibt für den Kern (`checkedPlugins`).
-- Kriterium 6 („für Nutzer bleibt alles“) gilt mit einer Ausnahme: Der Schalter der Liste schaltet eine Nutzer-Erweiterung jetzt wirklich aus. Bisher tat er nichts (Befund Schritt 5). Das ist eine Korrektur, eingetragen in `breaking-changes.md`.
+- Kriterium 6 („für Nutzer bleibt alles“) gilt mit einer Ausnahme: Der Schalter der Liste schaltet eine Nutzer-Erweiterung jetzt wirklich aus. Bisher tat er nichts (Befund Schritt 5). Das ist eine Fehlerbehebung, eingetragen in `docs/breaking-changes.md` (Entscheidung des Nutzers, 2026-12-18); das Kriterium nennt sie.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag).

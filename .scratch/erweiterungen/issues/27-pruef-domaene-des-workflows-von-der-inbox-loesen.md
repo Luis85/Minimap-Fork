@@ -35,7 +35,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 - [ ] Die fallow-Regel für `workflow` erlaubt `agent-inbox` nicht mehr. Prüfweg: Grep nach `"from": "workflow"` in `.fallowrc.main.jsonc` zeigt kein `agent-inbox`; `npm run quality:change` ohne Befund.
 - [ ] `src/shared/workflow/review-thread.ts` erklärt das Modell der Gespräche der Prüfung mit Valibot-Schemas, und `src/shared/capabilities/review-threads.ts` erklärt die Fähigkeit damit als Schnittstelle. Prüfweg: Unit-Test `tests/unit/shared/workflow/review-thread.test.ts` mit Fixtures unter `fixtures/workflow/`; der Katalog-Test aus 26 kennt `review-threads`.
 - [ ] `MainContributions` hat kein `reviewInbox` mehr; der Workflow fragt `capabilities.get('review-threads')`. Prüfweg: Grep nach `reviewInbox` in `src/` ohne Treffer.
-- [ ] Die Inbox bietet `review-threads` an, und Rückgabe, schnelle Abnahme, Notizen und offene Fragen verhalten sich wie vorher. Prüfweg: die Tests unter `tests/unit/main/workflow/` und `tests/unit/shared/workflow/` grün, ohne geänderte `expect`-Zeile (`git diff -G expect` auf diese Ordner leer); `node tests/e2e/run.mjs --affected` grün.
+- [ ] Die Inbox bietet `review-threads` an, und Rückgabe, schnelle Abnahme, Notizen und offene Fragen verhalten sich wie vorher. Prüfweg: die Tests unter `tests/unit/main/workflow/` und `tests/unit/shared/workflow/` grün. In Testdateien, die es auf der Basis schon gibt, wird keine `expect(`-Zeile entfernt oder geändert; neue Fälle und Dateien liegen, wo `src/` sie spiegelt. Prüfweg: `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/workflow tests/unit/shared/workflow tests/unit/renderer/src/components/workflow | grep -E '^-[^-].*\bexpect\('` ohne Treffer; zeilengenaue Ausnahme sind die `expect`-Zeilen des Falls mit `ReviewThreads.vue` aus `tests/unit/renderer/src/components/workflow/ReviewChat.test.ts`, der unverändert nach `tests/unit/renderer/src/components/agent-inbox/ReviewThreads.test.ts` zieht. `node tests/e2e/run.mjs --affected` grün.
 - [ ] Mit abgeschalteter Inbox gilt Entscheidung 3, ohne Ausnahme und ohne Neustart. Prüfweg: Unit-Test mit Fake ohne Anbieter in `tests/unit/main/workflow/return-sources.test.ts`.
 - [ ] Die Probe „Entfernen“ der Inbox ([22](22-probe-entfernen-automatisiert.md)) braucht keine Ausnahme mehr für Dateien der Inbox, die der Workflow heute importiert. Prüfweg: Grep nach `agent-inbox/review-thread`, `agent-inbox/questions`, `agent-inbox/chat-writes` und `agent-inbox/model` unter den Ausnahmen in `scripts/quality/plugin-removal.json` ohne Treffer; `npm run probe:remove -- inbox` grün.
 
@@ -59,7 +59,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf 19, 22, 25 und 2
 - **Ohne Koordinator heute** (Inbox aus oder ohne `host`), je Weg:
   - `notesRoot` gibt den Ordner des Fensters.
   - `captureChat` gibt `null`, die Rückgabe vermerkt `missing: ['chat']`.
-  - `chatClear` bekommt `unavailable` und gibt `false`; die schnelle Abnahme ist dann nicht frei (Offen 2).
+  - `chatClear` bekommt `unavailable` und gibt `false`; die schnelle Abnahme ist dann nicht frei, und so bleibt es (Offen 2, entschieden a).
   - Scheitert die Zuordnung (Koordinator da, `reviewRoot` mit Grund): `notesRoot` ist `undefined`, `decideTicket` läuft ohne Wurzel.
   - Im Fenster: Antwortet ein Kanal `inbox.*` nicht oder mit `unavailable`, nimmt `review-chat` den Weg `failed`/`unavailable` (`review-chat.ts:42-45`, `52-55`). `ReviewChat.vue` zeigt dann `words.unavailable` mit „Erneut“, und der Composer ist gesperrt (`unavailable`). Was die Kanäle bei abgeschalteter Inbox genau tun, beim Umsetzen einmal im Fenster bestätigen (`npm run live`).
 
@@ -93,10 +93,10 @@ Verhalten danach, je Weg (Entscheidung 3, „wie heute“):
 
 | Lage | `notesRoot` | Rückgabe (`captureChat`) | schnelle Abnahme (`chatClear`) | Fenster |
 |---|---|---|---|---|
-| kein Anbieter, Inbox aus | Ordner des Fensters | `null`, `missing: ['chat']` | `false` (Offen 2) | `unavailable` wie heute, kein Wurf |
+| kein Anbieter, Inbox aus | Ordner des Fensters | `null`, `missing: ['chat']` | `false` (Offen 2, wie heute) | `unavailable` wie heute, kein Wurf |
 | Anbieter `root` → `none` | Ordner des Fensters | `null` | `false` | – |
 | `root` → `unresolved` | `undefined` | `null` | `false` | – |
-| `unavailable` (Start scheitert; 35: Host) | Offen 1, Empfehlung wie `unresolved` | `null` | `false` | `unavailable` |
+| `unavailable` (Start scheitert; 35: Host) | `undefined`, wie `unresolved` (Offen 1, entschieden a) | `null` | `false` | `unavailable` |
 | Gespräch fehlt (`missing`) | Wurzel | `null` | `true` | leer |
 
 ### Dateien
@@ -215,7 +215,7 @@ Geändert:
   - `agent-inbox` in den vier Pfaden: leer.
   - `"from": "workflow"` in `.fallowrc.main.jsonc`: ohne `agent-inbox`.
   - `\breviewInbox\b` in `src/` (ganzes Wort): leer. Der wörtliche Grep trifft `previewInboxProfile` (4 Treffer, Inbox), siehe Abweichungen.
-  - `git diff main -U0 -- tests/unit/main/workflow tests/unit/shared/workflow | grep '^-.*expect'`: leer. Es darf also keine entfernte oder geänderte Zeile mit `expect` geben; neue Fälle sind erlaubt. Das Muster trifft auch `expectsResponse`; der Fake setzt das Feld im Bauer, nicht in den Tests.
+  - Testregel (Kriterium 5): `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/workflow tests/unit/shared/workflow tests/unit/renderer/src/components/workflow | grep -E '^-[^-].*\bexpect\('` ohne Treffer, außer den Zeilen des ausgelagerten Falls aus `ReviewChat.test.ts`. Neue Fälle und Dateien sind erlaubt. `\bexpect\(` trifft `expectsResponse` nicht.
 - E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --affected` und `npm run test:e2e:kern`.
 - Nach dem Commit `npm run probe:remove -- inbox` (allein laufen lassen, 3–5 min).
 
@@ -254,27 +254,29 @@ Geändert:
 - **Start beim ersten Gebrauch (19):** Die Zeile `reviewInbox` der Tabelle „Beiträge vor dem Start“ in 19 wird der Stellvertreter der Fähigkeit (26, `standIn`). Der erste Aufruf von `root` startet den Haupt-Teil der Inbox, auch ohne Fenster (Start ohne Klick).
 - **`max-lines`:** `routes/workflow.ts` (434 Zeilen) und `all.ts` (444) schrumpfen leicht. `routes/inbox.ts` (302) wird kleiner durch `inbox-review.ts`. Gegen `eslint-suppressions.json` prüfen.
 - **Fenster vor dem Laden:** Der Renderer-Anbieter ist Kern, also ohne Stellvertreter, und flackert nicht. Ein Nutzer-Anbieter (35) dagegen gibt bis zum Laden `unavailable`, und der Prüfchat zeigt kurz „nicht verfügbar“.
-- **Kriterium 7 hängt an anderen Tickets:** an 22 (die Liste) und an 26 (`profile-presets`). Dazu an Tests des Kerns, die Fakes der Inbox nutzen (`board*.test.ts` u. a.). Sind die nach 22 noch fremde Fehler, wird die Probe rot. Schritt 8 stellt nur die Tests des Workflows zur Prüfung um; was dann übrig bleibt, gehört in die Liste von 22 oder in ein Folgeticket.
+- **Kriterium 7 hängt an anderen Tickets:** an 22 (die Liste) und an 26 (`profile-presets`). Dazu an Tests des Kerns, die Fakes der Inbox nutzen (`board*.test.ts` u. a.). Diese stehen nach 22 mit Begründung in `except` der Liste; Schritt 8 stellt nur die Tests des Workflows zur Prüfung um. Die übrigen löst das Folgeticket 39 („Kern-Tests ohne Inbox-Fakes“, Blocked by 27).
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **`root` antwortet mit `unavailable`.** Das passiert, wenn der Start beim ersten Gebrauch scheitert, mit 35 auch, wenn der Host nicht antwortet.
    - (a) Wie eine gescheiterte Zuordnung: keine Wurzel, Rückgabe ohne Gespräch, Notizen nicht im Ordner des Fensters.
    - (b) Wie ohne Anbieter (35, Entscheidung 2 wörtlich): Notizen im Ordner des Fensters.
-   - **Empfehlung (a).** Sie weicht für diese Fähigkeit vom Nachtrag der Spec ab („antwortet der Host nicht, ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter“). In einem Worktree liegt die Wurzel der Inbox im Hauptordner. Mit (b) schriebe ein kurzer Ausfall Notizen in einen zweiten Ort, und das Journal eines Tickets wäre geteilt.
+   - **Entschieden (Nutzer, 2026-12-18):** (a). Sie weicht für diese Fähigkeit von der allgemeinen Regel ab („antwortet der Host nicht, ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter“); der Nachtrag der Spec nennt die Ausnahme seit dem Review der Pläne. Verworfen: (b). In einem Worktree liegt die Wurzel der Inbox im Hauptordner. Mit (b) schriebe ein kurzer Ausfall Notizen in einen zweiten Ort, und das Journal eines Tickets wäre geteilt.
 2. **Schnelle Abnahme ohne Anbieter.** Heute ist sie mit abgeschalteter Inbox nicht frei (`chatClear` → `false`).
    - (a) Wie heute (Entscheidung 3 „wie heute“, Kriterium 5 „wie vorher“).
    - (b) Frei, wenn kein Gespräch verknüpft sein kann.
-   - **Empfehlung (a).** Ein Verweis mit offener Frage aus der Zeit mit Inbox bliebe sonst ungesehen.
+   - **Entschieden (Nutzer, 2026-12-18):** (a). Ein Verweis mit offener Frage aus der Zeit mit Inbox bliebe sonst ungesehen. Verworfen: (b).
 
 ### Abweichungen vom Ticket
 
 - **Kriterium 1 strenger:** Der Lint-Test verbietet auch `stores/inbox`, `plugins/inbox`, `api.inbox` und `t.inbox` in den vier Pfaden. Sonst bricht die Probe aus Kriterium 7 trotz leerem Grep.
 - **Kriterium 4, Prüfweg:** Grep nach `reviewInbox` in `src/` bleibt nicht leer, weil `previewInboxProfile` (Inbox) das Wort enthält. Geprüft wird das ganze Wort (`\breviewInbox\b`).
-- **Kriterium 5, Prüfweg:** `git diff -G expect` auf die beiden Ordner kann nicht leer sein, weil die Kriterien 3 und 6 dort neue Tests verlangen. Ersatz: keine entfernte Zeile mit `expect` (siehe Prüfbefehle).
+- **Kriterium 5, Prüfweg:** Es gilt die einheitliche Testregel aus dem Review der Pläne (2026-12-18) statt `git diff -G expect`: keine entfernte oder geänderte `expect(`-Zeile in bestehenden Testdateien, neue Fälle erlaubt. Zeilengenaue Ausnahme ist der Fall mit `ReviewThreads.vue`, der aus `ReviewChat.test.ts` unverändert in einen Test der Inbox zieht.
 - **Kriterium 5:** Die Zeilen der Einrichtung in `tests/unit/main/workflow/return-sources.test.ts` ändern sich (`inbox: { current }` → `reviewThreads`), keine `expect`-Zeile. Dazu ändern sich Einrichtung bzw. Importe in `tests/unit/main/ipc/routes/{decide,quick-accept,review-inbox}.test.ts` und `tests/unit/shared/workflow/{recheck,review-handoff}.test.ts`. Der Fall `reviewInbox` in `contributions.test.ts` fällt mit dem Feld.
-- **Zu 26:** Der Plan von 26 nennt `reviewRoot` „synchron wie heute“. Es ist aber asynchron (`resolveInboxRoot`). Die Haupt-Seite wird deshalb ganz asynchron und bleibt nur bis 35 auf `core`.
+- **Zu 26:** `reviewRoot` ist heute asynchron (`resolveInboxRoot`); der Plan von 26 ist seit dem Review der Pläne entsprechend berichtigt. Die Haupt-Seite wird ganz asynchron und bleibt nur bis 35 auf `core`.
 - **Senden und Verwerfen** ziehen aus dem Workflow in die Inbox (`routes/inbox-review.ts`). Sie sind Kanäle der Inbox und schreiben über `reviewLinks` in Chats der Inbox. Der Workflow behält nur die Leser.
 - **Drei Beschriftungen** des Composers ziehen aus `inbox.chatWrites` in `workflow.reviewChat`, wie in 26 die der Rollenwahl.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Offen 1 (a), `unavailable` bei `root` wie eine gescheiterte Zuordnung; Offen 2 (a); einheitliche Testregel mit der Ausnahme aus `ReviewChat.test.ts`; übrige Inbox-Fakes in Kern-Tests → Folgeticket 39.

@@ -7,7 +7,7 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 25
+**Blocked by:** 19, 25, 26, 37
 
 **Status:** ready-for-agent
 
@@ -31,12 +31,14 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Plan
 
-Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Lieferstufe 10: 24 kommt nach Stufe 9 (25, 19, 26, 27, 35). Der Plan baut auf dem Stand nach diesen Plänen auf:
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft; Review der Pläne am 2026-12-18 eingearbeitet. Folge der Umsetzung (spec.md, Lieferstufen): 25 → 37 → 19 → 26 → 27 ∥ 33 → 35 → 28 → 29 → **24**. 24 kommt also nach 28 und 29. Der Plan baut auf dem Stand nach diesen Tickets auf:
 - aus 25: `manifestToPlugin`, Register `registerPlugins`, Store `plugin-register` mit `plugins`, `states`, `running`, `failed`, dazu `userParts` im Store `plugin-slots` und `paneKindView` über das Register;
+- aus 37: `pluginSwitches` mit Vorgabe; wer wissen will, ob eine Erweiterung aus ist, fragt `switchedOff`, nicht mehr `disabledPlugins`;
 - aus 19: `rendererPlugins` als Satz nach `id`;
-- aus 26: `lazy.ts` mit `capability(name)`, `ExtensionModule.capabilities`, Stellvertreter `user-capabilities.ts`, der Eintrag in `userParts` aus `user-extensions.ts` und der Zustand `standing-by`.
+- aus 26: die **eine Naht** `userSlotsOf(manifest, module)` in `src/renderer/src/extensions/user-slots.ts`, die den Eintrag einer Nutzer-Erweiterung für `userParts` baut; `requires` (was das Bündel bringen muss) leitet sie aus dem Manifest ab; `lazy.ts` hat einen allgemeinen Zugriff `part(kind, name)`; dazu `ExtensionModule.capabilities`, Stellvertreter `user-capabilities.ts` und der Zustand `standing-by`;
+- aus 28 und 29: `userSlotsOf` trägt schon `statusItems` (28) sowie `sidebarLists`, `ribbonCount` und `settingsSections` (29); 29 hat `requires` um Listen und Abschnitt erweitert.
 
-Wo eine Zeilenangabe unten von diesem Stand abweicht, gilt der Stand nach 26.
+Jedes Ticket ergänzt `userSlotsOf` um sein Feld und überschreibt nichts. Wo eine Zeilenangabe unten von diesem Stand abweicht, gilt der Stand nach 29.
 
 ### Befunde am Code, die den Plan tragen
 
@@ -51,14 +53,14 @@ Wo eine Zeilenangabe unten von diesem Stand abweicht, gilt der Stand nach 26.
 - `fileKindOf` (`preview/file-view.ts`) setzt `editable = false`, sobald eine eigene Ansicht da ist. So schreibt nie der Texteditor neben der Ansicht in dieselbe Datei; das gilt für Nutzer ohne Änderung.
 - `componentOf` (`use-pane-kind-view.ts:10-18`) merkt sich die Komponente je `load`. Ein neuer Stand der Erweiterung braucht darum einen neuen `load` (Neu laden, aus und wieder an); sonst bliebe das alte Modul mit einem abgeschalteten Kontextobjekt.
 - `PaneKindView.banner` gibt einen nackten Text ohne `lang`. Ein Text einer Nutzer-Erweiterung, der auf Englisch zurückfällt, braucht `lang` (25, Entscheidung 5).
-- Das Schema lässt jede Endung `^\.[a-z0-9]{1,16}$` zu, auch `.md` und `.html`. Mit einer eigenen Ansicht wären in `fileKindOf` `isCanvas` und `isMarkdown` zugleich wahr. Siehe Offen 1.
+- Das Schema lässt jede Endung `^\.[a-z0-9]{1,16}$` zu, auch `.md` und `.html`. Mit einer eigenen Ansicht wären in `fileKindOf` `isCanvas` und `isMarkdown` zugleich wahr. Darum sind `.md`, `.markdown`, `.html` und `.htm` reserviert (Offen 1, entschieden).
 - `readManifest` ist rein und kennt den Kern nicht. Reservierte IDs prüft `resolveOne` (`discover.ts:115`) mit `Rules.reserved` aus `scheme-parts.ts:40`. Dort gehören auch die reservierten Endungen hin.
 
 ### Ursache → Ergebnis
 
 | Ursache | Feld mit Datei der Art |
 |---|---|
-| Schalter aus (`disabledPlugins`) | vorher Rückfrage bei Ungespeichertem (`leaving.ts`), dann schließt es mit „X ist aus: Felder geschlossen“ (`extensions.panesClosed`), wie die Canvas |
+| Schalter aus (`pluginSwitches`, gelesen über `switchedOff` aus 37) | vorher Rückfrage bei Ungespeichertem (`leaving.ts`), dann schließt es mit „X ist aus: Felder geschlossen“ (`extensions.panesClosed`), wie die Canvas |
 | was sie nutzt (`uses`) geht aus, „braucht X“ | schließt mit demselben Hinweis |
 | Bündel lädt nicht, Ansicht fehlt, Absturz (`markFailed`: `load-failed`, `crashed`, `too-slow`) | bleibt offen, zeigt die Datei als Text |
 | Vertrauen zurückgenommen, abgesicherter Start, nie vertraut | bleibt offen bzw. öffnet als Text (nicht im Register) |
@@ -85,29 +87,29 @@ Geändert:
   - `ExtensionModule.paneKinds?: Readonly<Record<string, ExtensionPaneKind>>` (nur Renderer-Teil).
 - `src/shared/extension-api/lazy.ts`:
   - `moduleSchema` bekommt `paneKinds` (`component` Objekt oder Funktion, `notice` Text);
-  - neu `paneKind(name)` → `{ component, notice, context } | Refused<'load-failed' | 'unknown-pane-kind' | 'disposed'>`, nach dem Muster von `page`;
-  - neue freie Option `lazyExtension(load, api, { accepts?: (module) => boolean })`. Sagt `accepts` nein, ist das Bündel `load-failed`, mit einer Zeile im Protokoll, die nur die Art nennt. Etwa 15 Zeilen, unter 200.
+  - der allgemeine Zugriff `part(kind, name)` aus 26 bekommt die Art `'paneKind'` und gibt `{ component, notice, context } | Refused<'load-failed' | 'unknown-part' | 'disposed'>`; keine eigene Ladefunktion je Art;
+  - die Prüfung `requires` (aus 26, erweitert in 29) bekommt `paneKinds`: Fehlt zu einer Art des Manifests die Ansicht oder steht `notice` nicht in `messages.en` (`missingPaneKinds`), ist das Bündel `load-failed`, mit einer Zeile im Protokoll, die nur die Art nennt. Keine eigene Option `accepts`.
 - `src/shared/extension-api/discover.ts`:
   - `Rules.reservedFiles: readonly string[]`;
-  - `resolveOne` gibt `failed('invalid-manifest', manifest)`, wenn eine Endung aus `contributes.paneKinds` reserviert ist.
+  - `resolveOne` gibt `failed('invalid-manifest', manifest)`, wenn eine Endung aus `contributes.paneKinds` reserviert ist: die Endungen der Kern-Erweiterungen (heute `.canvas`) und die eingebauten `.md`, `.markdown`, `.html`, `.htm` (Offen 1, entschieden). Diese vier stehen als Konstante `BUILT_IN_VIEW_FILES` in `src/shared/explorer.ts` neben `isMarkdownName` und `isHtmlFile` (Z. 69, 80), die sie nutzen.
 - `src/shared/plugins/registry.ts`:
   - `paneKindFiles(list)`: alle Endungen der Liste;
   - `paneKindConflicts(list)`: je Erweiterung die Endungen, die eine frühere der Liste schon belegt (`ReadonlyMap<id, readonly string[]>`);
-  - Der Kopf von `paneKindOf` nennt die Regel aus Offen 2.
+  - Der Kopf von `paneKindOf` nennt die Regel aus Offen 2: Es gilt die frühere unter den **laufenden** Erweiterungen.
 - `src/shared/plugins/manifest-to-plugin.ts` (25): bildet `contributes.paneKinds` auf `paneKinds` ab. Die Endungen gehen durch einen Typwächter auf `` `.${string}` `` (Regex des Schemas), ohne Cast.
-- `src/main/app/scheme-parts.ts` und `src/main/ipc/plugins/user-extensions.ts` (`Options`, `scanBoth`): `reservedFiles` durchreichen, je eine Zeile; dazu die eingebauten Endungen nach Offen 1.
+- `src/main/app/scheme-parts.ts` und `src/main/ipc/plugins/user-extensions.ts` (`Options`, `scanBoth`): `reservedFiles` durchreichen, je eine Zeile; dazu `BUILT_IN_VIEW_FILES`.
 - `src/renderer/src/frame/plugin-slots.ts`: `PaneKindView.banner` gibt `{ text: string; lang?: Language }`.
 - `src/renderer/src/plugins/canvas/index.ts`: `banner: (mode) => ({ text: m().canvas[mode] })`.
 - `src/renderer/src/preview/file-view.ts`:
   - `ViewMode` wird `PaneViewMode` aus `shared/extension-api/api.ts`, als Alias, damit die Leser bleiben;
   - `ownView.banner` mit der neuen Form; `canvasBanner` trägt `{ text, lang }`.
 - `src/renderer/src/components/preview/FilePreviewNotices.vue`: Prop `canvasBanner: { text: string; lang?: Language } | undefined`, `<p :lang="canvasBanner.lang">`.
-- `src/renderer/src/stores/user-extensions.ts`:
-  - `startedOf` übergibt `accepts: (module) => missingPaneKinds(manifest, module).length === 0`;
-  - neu `paneKind(id, art)` über `withStarted`; `load-failed` setzt wie heute `markFailed`;
-  - Wo 26 je bereiter Erweiterung ihren Teil in `userParts` einträgt, kommt `paneKinds: userPaneKinds(…)` dazu. Name je Art mit `nameIn(plugin, art)`, nie von Hand (Grep-Kriterium aus 25).
+- `src/renderer/src/extensions/user-slots.ts` (Naht aus 26): `userSlotsOf(manifest, module)` bekommt das Feld `paneKinds: userPaneKinds(…)` dazu; die Felder aus 26, 28 und 29 bleiben, wie sie sind. `requires` leitet `paneKinds` aus `contributes.paneKinds` ab. Name je Art mit `nameIn(plugin, art)`, nie von Hand (Grep-Kriterium aus 25).
+- `src/renderer/src/stores/user-extensions.ts` bzw. die Datei, in die 29 die Zugriffe auf Teile des Bündels ausgelagert hat (`src/renderer/src/stores/user-extension-parts.ts`):
+  - neu `paneKind(id, art)` über `withStarted` und `part('paneKind', art)`; `load-failed` setzt wie heute `markFailed`;
   - Die Ansichten werden je Instanz von `Started` gemerkt (`WeakMap<Started, …>`). Nach Neu laden oder aus und wieder an entsteht ein neues `Started` und damit ein neuer `load`.
-- `src/renderer/src/stores/plugin-slots.ts` (Stand nach 25): `paneKindView` fragt `paneKindOf` über die laufenden Erweiterungen des Registers, nach Offen 2.
+  - **Zeilen:** Kommt `user-extensions.ts` mit 24 über etwa 380 Zeilen (ESLint `max-lines` 400), zieht 24 seine Zugriffe nach `stores/user-extension-parts.ts`; gibt es die Datei aus 29 noch nicht, legt 24 sie an.
+- `src/renderer/src/stores/plugin-slots.ts` (Stand nach 25): `paneKindView` fragt `paneKindOf` über die laufenden Erweiterungen des Registers (Offen 2, entschieden: die frühere unter den laufenden).
 - `src/renderer/src/plugins/index.ts`:
   - `closePages` holt das Schließen der Felder in eine Hilfe `closePaneKindPanes(id, name)`;
   - neuer Beobachter auf `register.running` für Nutzer-Erweiterungen (`origin: 'user'`). Fällt eine heraus und steht danach als `off` oder `needs` (nicht `failed`), schließen ihre Felder mit dem Hinweis. Den Namen gibt `plugin.title?.(plugin.messages[sprache])`.
@@ -128,28 +130,29 @@ Gelöscht: nichts.
 ### Schritte
 
 1. **Daten und Register** (Kriterium 3, Teil 1).
-   - `manifestToPlugin` bildet `paneKinds` ab. Der Fall „nicht abgebildet“ aus 25 in `manifest-to-plugin.test.ts` dreht sich.
+   - `manifestToPlugin` bildet `paneKinds` ab; neuer Fall in `manifest-to-plugin.test.ts` (25 legt zu `paneKinds` keine Erwartung an).
    - `paneKindFiles` und `paneKindConflicts` in `registry.ts`.
 2. **Reservierte Endungen** (Kriterium 3, Teil 2).
    - `Rules.reservedFiles` in `discover.ts`;
-   - im Hauptprozess `paneKindFiles(corePlugins)` und die eingebauten nach Offen 1, über `scheme-parts.ts` und `user-extensions.ts`.
+   - `BUILT_IN_VIEW_FILES` in `src/shared/explorer.ts`;
+   - im Hauptprozess `paneKindFiles(corePlugins)` und `BUILT_IN_VIEW_FILES`, über `scheme-parts.ts` und `user-extensions.ts`.
 3. **Bündel** (Kriterien 1, 4).
    - `api.ts` (`ExtensionPaneKind`, `PaneViewMode`, `ExtensionModule.paneKinds`), `pane-kinds.ts` (`missingPaneKinds`, `PANE_VIEW_MODES`);
-   - `lazy.ts`: `paneKind` und `accepts`.
+   - `lazy.ts`: Art `'paneKind'` in `part(kind, name)`, `paneKinds` in `requires`.
 
-   Die Prüfung läuft beim Laden des Bündels, nicht erst beim ersten Öffnen. Fehlt eine Ansicht, ist die ganze Erweiterung `load-failed`, auch wenn zuerst ein Befehl lief. Das verlangt Kriterium 4 („steht als `load-failed`“). `unknown-pane-kind` bleibt nur für eine Art, die nicht im Manifest steht.
+   Die Prüfung läuft beim Laden des Bündels, nicht erst beim ersten Öffnen. Fehlt eine Ansicht, ist die ganze Erweiterung `load-failed`, auch wenn zuerst ein Befehl lief. Das verlangt Kriterium 4 („steht als `load-failed`“). `unknown-part` bleibt nur für eine Art, die nicht im Manifest steht.
 4. **Stellvertreter im Fenster** (Kriterien 1, 2, 4). `user-pane-kinds.ts`:
    - `load` gibt nie eine Ablehnung zurück. Bei `reason` gibt er eine Komponente, die beim Einhängen `mode: 'unavailable'` meldet; Text zeigt dann `fileViewOf`, und der Store hat bei `load-failed` schon `markFailed` gesetzt.
    - Sonst gibt `load` eine Hülle (`defineComponent` + `h`). Sie reicht `path`, `pane` und `active` durch, setzt `context`, gibt `close` weiter und gibt `mode` nur weiter, wenn `v.is(v.picklist(PANE_VIEW_MODES), mode)`, denn das sind fremde Daten.
    - `banner` liest den `notice` des geladenen Moduls über `textIn(plugin.messages[sprache], notice)` (25) und gibt `{ text, lang }`.
-   - Store `user-extensions`: `paneKind`, `accepts`, der Eintrag in `userParts`.
-5. **Auswahl der Ansicht** (Kriterium 2): `paneKindView` nach Offen 2. Die Form von `banner` mit `lang` ändert `frame/plugin-slots.ts`, die Canvas, `file-view.ts` und `FilePreviewNotices.vue`.
+   - Store: `paneKind`; in `userSlotsOf` das Feld `paneKinds`.
+5. **Auswahl der Ansicht** (Kriterium 2): `paneKindView` nach Offen 2 (die frühere unter den laufenden). Die Form von `banner` mit `lang` ändert `frame/plugin-slots.ts`, die Canvas, `file-view.ts` und `FilePreviewNotices.vue`.
 6. **Schließen und Rückfrage** (Kriterium 2):
    - `closePaneKindPanes` und der Beobachter in `plugins/index.ts`;
    - `leaving.ts` über das Register;
    - Tabelle „Ursache → Ergebnis“ oben.
 7. **Konflikt als Wort** (Kriterium 3, Teil 3):
-   - `paneKindConflicts` über die Folge aus Offen 2;
+   - `paneKindConflicts` über die laufenden in der Folge des Registers (Offen 2);
    - `endingsTaken` im Eintrag, in `ExtensionRow.vue` und im Katalog de/en.
 8. **Vorlage, Fixture, Typen** (Kriterien 1, 5):
    - Vorlage und `fixtures/erweiterungen/ansicht-probe/`;
@@ -161,11 +164,11 @@ Gelöscht: nichts.
 
 | Datei | Projekt | Was |
 |---|---|---|
-| `tests/unit/shared/extension-api/discover.test.ts` | node | Kriterium 3: Ein Manifest mit `paneKinds` auf `.canvas` (Regel `reservedFiles: ['.canvas']`) → `failed`/`invalid-manifest` mit Manifest; `.count` bleibt `ready`. Nach Offen 1 auch `.md`. |
-| `tests/unit/shared/plugins/registry.test.ts` | node | `paneKindFiles(corePlugins)` enthält `.canvas`. `paneKindConflicts` mit zwei Nutzer-Proben (`userProbe` aus 25) mit `.count`: die spätere nennt `.count`, die frühere nichts. Nach Offen 2 (b): Ist die frühere nicht in der Liste der laufenden, gibt es keinen Konflikt, und `paneKindOf` liefert die spätere. |
+| `tests/unit/shared/extension-api/discover.test.ts` | node | Kriterium 3: Ein Manifest mit `paneKinds` auf `.canvas` (Regel `reservedFiles: ['.canvas']`) → `failed`/`invalid-manifest` mit Manifest; `.count` bleibt `ready`. Ebenso `.md`, `.markdown`, `.html` und `.htm` (Offen 1). |
+| `tests/unit/shared/plugins/registry.test.ts` | node | `paneKindFiles(corePlugins)` enthält `.canvas`. `paneKindConflicts` mit zwei Nutzer-Proben (`userProbe` aus 25) mit `.count`: die spätere nennt `.count`, die frühere nichts. Offen 2 (b): Ist die frühere nicht in der Liste der laufenden, gibt es keinen Konflikt, und `paneKindOf` liefert die spätere. |
 | `tests/unit/shared/plugins/manifest-to-plugin.test.ts` (aus 25) | node | `vollstaendig.json`: `paneKinds.zaehlung.files` ist `['.count']`; `paneKindOf([p], 'a.count')` → `{ plugin: 'ticket-zaehler', kind: 'ticket-zaehler.zaehlung' }`. |
 | `tests/unit/shared/extension-api/pane-kinds.test.ts` (neu) | node | Kriterium 4: `missingPaneKinds` mit vollständigem Modul leer; ohne `component` oder mit unbekanntem `notice` die Art. |
-| `tests/unit/shared/extension-api/lazy.test.ts` | node | `paneKind` lädt einmal und gibt Komponente, `notice` und dasselbe Kontextobjekt wie `page`; unbekannt → `unknown-pane-kind`; abgeschaltet → `disposed`; `accepts` nein → `load-failed`, auch für `run`. |
+| `tests/unit/shared/extension-api/lazy.test.ts` | node | `part('paneKind', …)` lädt einmal und gibt Komponente, `notice` und dasselbe Kontextobjekt wie `page`; unbekannt → `unknown-part`; abgeschaltet → `disposed`; `requires.paneKinds` nicht erfüllt → `load-failed`, auch für `run`. |
 | `tests/unit/renderer/src/extensions/user-pane-kinds.node.test.ts` (neu) | renderer-node | Kriterium 2, Auswahl der Ansicht, mit `ansicht-probe` über `manifestToPlugin`: Läuft sie, gibt `paneKindView('a.count')` eine Ansicht. Aus (`setEnabled(false)`), fehlgeschlagen (`markFailed`) und nicht im Register (nicht vertraut) → `undefined`. Kriterium 4: Modul ohne `paneKinds` → nach `load` steht sie als `load-failed`, danach `undefined`. Derselbe `load` bei unverändertem `Started`, ein neuer nach `reload`. |
 | `tests/unit/renderer/src/plugins/leaving.node.test.ts` | renderer-node | Neuer Fall: Ein Feld mit `a.count` einer laufenden Nutzer-Erweiterung gehört zu ihr (`panesOfPlugin`). |
 | `tests/unit/renderer/src/plugins/pane-kinds-closing.node.test.ts` (neu) | renderer-node | Kriterium 2: Schalter aus → Feld zu, Hinweis „Ansicht-Probe ist aus: Felder geschlossen“. `markFailed` → Feld bleibt, `paneKindView` ist `undefined`. Kern-Fall der Canvas unverändert. |
@@ -195,17 +198,17 @@ Kein neuer Fake. Kein neuer Lint-Test; `feste-texte` deckt den neuen Text im Kat
   > **Inhaltsarten der Felder für Nutzer-Erweiterungen** (erweiterungen/24, Stand <Datum>):
   > - `contributes.paneKinds` wirkt jetzt. Das Bündel gibt je Art `paneKinds: { <art>: { component, notice } }`. Die Komponente bekommt `path`, `pane`, `active` und `context` und meldet `mode` (`PaneViewMode`) und `close`; `notice` ist ein Schlüssel des eigenen Katalogs.
   > - Fehlt zu einer Art des Manifests die Ansicht oder steht `notice` nicht in `messages.en`, ist das Bündel `load-failed`.
-  > - Endungen der Kern-Erweiterungen (heute `.canvas`) und nach Offen 1 die eingebauten machen das Manifest ungültig (`invalid-manifest`).
-  > - Bei zwei Nutzer-Erweiterungen gilt die frühere (Nutzerdaten vor Ordner); die spätere läuft weiter und nennt in der Liste „<endung> vergeben“.
-  > - Neu und frei: `ExtensionModule.paneKinds`, `ExtensionPaneKind`, `PaneViewMode`, `lazyExtension(…, { accepts })`, `LazyExtension.paneKind`. Intern: `PaneKindView.banner` gibt `{ text, lang? }`.
+  > - Endungen der Kern-Erweiterungen (heute `.canvas`) und die eingebauten `.md`, `.markdown`, `.html`, `.htm` machen das Manifest ungültig (`invalid-manifest`).
+  > - Bei zwei Nutzer-Erweiterungen gilt die frühere unter den laufenden (Nutzerdaten vor Ordner); die spätere läuft weiter und nennt in der Liste „<endung> vergeben“. Ist die frühere aus, gilt die spätere.
+  > - Neu und frei: `ExtensionModule.paneKinds`, `ExtensionPaneKind`, `PaneViewMode`, die Art `'paneKind'` in `LazyExtension.part`. Intern: `PaneKindView.banner` gibt `{ text, lang? }`.
   > - Weg für bestehende Erweiterungen: Wer `contributes.paneKinds` schon im Manifest hat, liefert die Ansicht im Bündel nach oder streicht das Feld; sonst lädt das Bündel nicht mehr.
 - `docs/erweiterungs-api.md`:
   - Tabellenzeile `contributes.paneKinds`: Endungen klein mit Punkt, reservierte, frühere gewinnt;
   - neuer Absatz nach den Seiten (Z. 79): Ansicht im Feld, Props, `mode`-Werte mit Wirkung (`invalidAtStart`/`tooLarge`: Quelltext mit `notice`; `unavailable`: Text), `close`, Laden beim ersten Öffnen, Text, wenn sie nicht läuft, „schreibt allein“ (kein Texteditor daneben);
   - Gründe: `invalid-manifest` nennt die reservierte Endung.
 - `docs/howto/neue-kern-erweiterung.md`, Punkt `paneKinds` (Z. 16): ein Satz, dass Endungen des Kerns für Nutzer reserviert sind und eine neue Endung des Kerns ein Eintrag in `breaking-changes.md` ist, weil sie bestehende Nutzer-Erweiterungen ungültig machen kann. In Z. 21 `banner` mit `{ text }`.
-- `.scratch/erweiterungen/specs/architektur.md` §5, Zeile „Inhaltsart eines Felds“: „Endungen im Manifest, Ansicht im Bündel (`paneKinds`), lädt beim ersten Öffnen; Endungen des Kerns reserviert; bei zwei Nutzer-Erweiterungen die frühere (erweiterungen/24)“. „Ansage und Speicherschlüssel“ bleibt als offen stehen, siehe Offen 3.
-- `docs/architecture.md`, Absatz zu den Behältern (Z. 132): Halbsatz, dass Nutzer-Erweiterungen Inhaltsarten über `userParts` und `user-pane-kinds.ts` bringen.
+- `.scratch/erweiterungen/specs/architektur.md` §5, Zeile „Inhaltsart eines Felds“: „Endungen im Manifest, Ansicht im Bündel (`paneKinds`), lädt beim ersten Öffnen; Endungen des Kerns reserviert; bei zwei Nutzer-Erweiterungen die frühere (erweiterungen/24)“. „Ansage und Speicherschlüssel“ bleibt als offen stehen (Offen 3, entschieden: nicht in 24).
+- `docs/architecture.md`, Absatz zu den Behältern (Z. 132): Halbsatz, dass Nutzer-Erweiterungen Inhaltsarten über `userParts` (Feld `paneKinds` aus `userSlotsOf`) und `user-pane-kinds.ts` bringen.
 - `GLOSSARY.md`: kein neuer Begriff. „Inhaltsart“ steht dort nicht als Eintrag; anlegen nur, wenn der Umsetzer ihn ohnehin braucht.
 
 ### Gemeinsame Dateien
@@ -214,38 +217,41 @@ Kein neuer Fake. Kein neuer Lint-Test; `feste-texte` deckt den neuen Text im Kat
 - Angefasst:
   - `src/renderer/src/frame/plugin-slots.ts`, nur `PaneKindView.banner`; 26 ändert dort andere Felder.
   - `src/renderer/src/plugins/index.ts` (`closePages`, nach 19 und 26).
-- Geteilt mit den Nachbarn in Stufe 10 (28, 29) und dem Stand aus 25/26, nacheinander zu mergen:
-  - `src/renderer/src/stores/user-extensions.ts` (Eintrag in `userParts`);
-  - `src/shared/extension-api/lazy.ts` und `api.ts` (`ExtensionModule`);
+- Geteilt mit den Vorgängern 28 und 29 und dem Stand aus 25/26 (alle vor 24 gemergt):
+  - `src/renderer/src/extensions/user-slots.ts` (`userSlotsOf`, 24 ergänzt nur `paneKinds`);
+  - `src/renderer/src/stores/user-extensions.ts` und `stores/user-extension-parts.ts`;
+  - `src/shared/extension-api/lazy.ts` (`part`, `requires`) und `api.ts` (`ExtensionModule`);
   - `src/shared/plugins/manifest-to-plugin.ts`, `src/shared/extension-api/manifest.ts` (nur gelesen);
   - `src/renderer/src/extensions/extension-view.ts` und `ExtensionRow.vue` (26: `standing-by`);
   - der Katalog `extensions.ts`, `docs/breaking-changes.md`, `docs/erweiterungs-api.md`, `packages/extension-api/types/**`, Architektur §5.
 
-  Empfehlung: 28 und 29 legen ihre Teile in `userParts` wie 24 über je einen eigenen Stellvertreter unter `src/renderer/src/extensions/` an. Im Store steht dann je Feld eine Zeile.
+  Die Naht ist festgelegt (26): Jedes Feld in `userParts` kommt über `userSlotsOf`, mit einem eigenen Stellvertreter unter `src/renderer/src/extensions/` (24: `user-pane-kinds.ts`). Im Store steht je Feld höchstens eine Zeile.
 
 ### Risiken
 
-- **Folge der Lieferung:** Kommt 24 vor 26, fehlt der Eintrag in `userParts` aus 26. Dann legt 24 ihn selbst an, und 26 ergänzt `capabilities`.
 - **Remount:** Die Ansichten werden je `Started` gemerkt. Schaltet eine andere Erweiterung, bleibt `Started` gleich, und die Ansicht hängt nicht neu ein. Das belegt der Test „derselbe `load`“.
-- **Zeilen:** `user-extensions.ts` liegt nach 25/26 bei etwa 300 Zeilen, dazu etwa 10. `lazy.ts` hat etwa 180, `registry.ts` etwa 345, `file-view.ts` bleibt bei 265. Alles unter 400.
+- **Zeilen:** `user-extensions.ts` liegt nach 25, 26, 28 und 29 nahe 400; 24 bringt etwa 10 dazu. Darum gehört `paneKind` in `stores/user-extension-parts.ts` (aus 29), nicht in den Store selbst. `lazy.ts` hat etwa 180, `registry.ts` etwa 345, `file-view.ts` bleibt bei 265. Alles unter 400.
 - **`validate_manifest`** prüft reservierte Endungen nicht, wie heute die reservierten IDs: Das MCP-Werkzeug nennt das Manifest gültig, die App nicht. Steht in `erweiterungs-api.md`.
 - **E2E-Bündel:** Die Fixture importiert `vue` bloß. Das biegt der Host um (`hosting.ts`); im Komponententest löst Vitest es selbst auf. Lädt das Bündel im E2E nicht, zuerst die Umleitung prüfen.
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Endungen mit eigener Darstellung im Kern** (`.md`, `.markdown`, `.html`, `.htm`): Darf eine Nutzer-Erweiterung sie belegen?
    - (a) Nein, sie sind reserviert wie `.canvas` (`invalid-manifest`). Tickets, Board und Vorschau bleiben beim Kern; mit einer eigenen Ansicht wäre jede Markdown-Datei nicht mehr im Texteditor schreibbar.
    - (b) Ja, die Ansicht der Erweiterung gewinnt, Markdown öffnet dann nie mehr im Editor.
    - (c) Ja, aber nur über einen Umschalter „als Text“.
    - **Empfehlung (a).** Mit Q8 verträgt sich das: Auch der Kern belegt diese Endungen mit keiner Erweiterung. Reserviert ist die Liste aus `isMarkdownName` und `isHtmlFile` (`src/shared/explorer.ts:69, 80`) als Konstante dort.
+   - **Entschieden (Nutzer, 2026-12-18):** (a). `.md`, `.markdown`, `.html` und `.htm` sind reserviert (`BUILT_IN_VIEW_FILES`).
 2. **„Die frühere gilt“ unter welchen?** Das Register aus 25 hält bereite, auch abgeschaltete Erweiterungen.
    - (a) Fest: die frühere der Liste, auch wenn sie aus ist. Dann zeigt die Datei Text, bis die frühere entfernt ist.
    - (b) Unter den laufenden: Ist die frühere aus, gilt die spätere, und ihr Wort „vergeben“ verschwindet.
    - **Empfehlung (b).** So gilt auch die Regel „ein Anbieter“ der Fähigkeiten aus 26 („Ist der erste aus, gilt der zweite“), und Abschalten ist der Weg, die andere zu wählen; Entscheidung 3 (c) war eine Wahl je Endung in den Einstellungen. Folge: Beim Schließen zählt die Folge von vor dem Abschalten (Schritt 6).
+   - **Entschieden (Nutzer, 2026-12-18):** (b). Es gilt die frühere unter den laufenden.
 3. **Architektur §5 „Ansage und Speicherschlüssel erklärt“** für Inhaltsarten: Schon die Canvas erklärt keins von beiden.
    - (a) Nicht in 24; die Zeile in §5 bleibt dafür offen.
    - (b) In 24: `ariaLabel` (Katalogschlüssel) im Manifest und ein eigener Schlüssel für den Zustand des Felds.
    - **Empfehlung (a).** Das Kriterium nennt beides nicht, und es betrifft den Umbau der Inhaltsarten für Kern und Nutzer zugleich.
+   - **Entschieden (Nutzer, 2026-12-18):** (a).
 
 ### Abweichungen vom Ticket
 
@@ -255,3 +261,5 @@ Kein neuer Fake. Kein neuer Lint-Test; `feste-texte` deckt den neuen Text im Kat
 - `PaneKindView.banner` bekommt `lang`; das berührt die Canvas, `file-view.ts` und `FilePreviewNotices.vue`, ändert aber nichts, was man sieht.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 19, 25, 26, 37; Offen 1–3 entschieden; Naht `userSlotsOf` aus 26 statt eigenem Eintrag; `part(kind, name)` und `requires` statt `paneKind`/`accepts`; Auslagerung nach `stores/user-extension-parts.ts`.

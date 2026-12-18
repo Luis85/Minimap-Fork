@@ -40,7 +40,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 Stand 2026-12-18, Planungs-Subagent, am Code geprüft (Branch `worktree-erweiterungen-review-tickets`, vor 19 und 26). Kein Produktionscode, keine Tests. Das Ergebnis ist die Notiz `research/spike-33.md`, aufgebaut wie [spike-02](../research/spike-02.md): Entscheidung oben, dann Messungen, Tabellen und Abweichungen.
 
 Die Pläne von 19 und 26 ändern den Maßstab:
-- **19, Offen 1, Empfehlung (a):** Jede Kern-Erweiterung bekommt neben `api` einen internen Kontext `core` (`@internal`, nur `origin: 'core'`). Das ist eine benannte Ausnahme von Q8, weil keine Kern-Erweiterung mit Q21 allein auskommt. Die Notiz misst darum gegen den Stand nach 19 und 26.
+- **19, Offen 1, entschieden (a):** Jede Kern-Erweiterung bekommt neben `api` einen internen Kontext `core` (`@internal`, nur `origin: 'core'`). Das ist eine benannte Ausnahme von Q8, weil keine Kern-Erweiterung mit Q21 allein auskommt; ein Test mit Erlaubnisliste begrenzt die Glieder je Kern-Erweiterung, und das Folgeticket 38 hebt sie in die API. Die Notiz misst darum gegen den Stand nach 19 und 26.
 - **26** bringt `src/shared/capabilities/` mit `message-delivery`, `agent-directory` und `worktree-view`, den Mechanismus `capabilities.get/add/standIn` und das Feld `capabilities` in den Daten. Der Ordner existiert heute noch nicht.
 
 ### Befunde am Code, die den Plan tragen
@@ -102,7 +102,7 @@ Kein Code, keine Tests, keine Doku außerhalb von `.scratch/erweiterungen/`. Die
    - Im Kern bleibt mindestens der eigentliche Start (`start-ticket.ts`, `start-files.ts`, `start-selection.ts`, `link-started.ts`, `reserveAutomaticFolder`): Er hält die Invarianten nie zwei Schreiber, `claude --bg` und kein Schreiben in den Hauptordner.
    - Die Erweiterung behält Wächter, Läufe, Einstellungen, Dialog und Knopf.
    - Der Ablauf „Neue Session“ bekommt einen Modus mit vorheriger Zustimmung je Ordner. Ihn als Erweiterung von `SessionsApi.start` beschreiben: Eingabe, Ergebnis mit Kennung und geschlossener Menge von Gründen, Verhalten ohne Fenster, Zustimmung als Zustand des Kerns mit Wort. Er muss Nutzer-Erweiterungen genauso offenstehen (Q1, Q8), sonst ist es (a).
-6. **Probe „Entfernen“ als Vergleich (M8, optional, nach Rückmeldung zur Zeit).**
+6. **Probe „Entfernen“ als Vergleich (M8, Teil der Notiz; Offen 1, entschieden a).**
    - In einer Wegwerf-Kopie die Dateien aus `own33.txt` und ihre Tests löschen und die Importe in den fremden Dateien entfernen.
    - Dann die drei Typprüfungen laufen lassen und die Dateien mit Fehlern nach eigen und fremd zählen.
    - Vergleichswert aus spike-02: Inbox 12 fremde Dateien unter `src/` und 13 fremde Tests; Systemmonitor 0.
@@ -170,12 +170,12 @@ Alle Befehle in Git Bash im Wurzelordner, gegen den Commit aus Schritt 1. Die No
   ```
   Getrennt nach eigenen Tests (spiegeln `own33.txt`) und fremden.
 - **M7 Gegen die API:** `src/shared/extension-api/api.ts` (`SessionsApi`, `TicketsApi`, `SettingsApi`, `DataApi`, `EnvironmentApi`, `ExtensionEventsApi`), `src/shared/capabilities/` (nach 26) und das `core` aus 19 (`src/main/ipc/plugins/core-context.ts`). Je Zeile von Schritt 4 der Pfad mit Zeile.
-- **M8 Probe (optional):** die Zahl der Dateien mit Fehlern aus `npx tsc --noEmit -p tsconfig.node.json`, `npx vue-tsc --noEmit -p tsconfig.web.json` und `npx tsc --noEmit -p tests/e2e/tsconfig.e2e.json` in der Kopie, nach eigen und fremd.
+- **M8 Probe:** die Zahl der Dateien mit Fehlern aus `npx tsc --noEmit -p tsconfig.node.json`, `npx vue-tsc --noEmit -p tsconfig.web.json` und `npx tsc --noEmit -p tests/e2e/tsconfig.e2e.json` in der Kopie, nach eigen und fremd.
 
 ### Fragen, die die Notiz beantwortet
 
 - **F1** Welche Dateien gehören dem Autopilot (M0)? Welche Grenzfälle gibt es, und wem gehören die Fragen der Läufe: Inbox oder Autopilot?
-- **F2** Wie groß ist die Kopplung in beide Richtungen (M1–M6), und wie steht sie neben der Inbox vor ihrem Umzug (spike-02)?
+- **F2** Wie groß ist die Kopplung in beide Richtungen (M1–M6), wie viele fremde Dateien bricht die Probe „Entfernen“ (M8), und wie steht beides neben der Inbox vor ihrem Umzug (spike-02)?
 - **F3** Was braucht der Start ohne Klick, das `SessionsApi.start` nicht hat:
   - Kennung der Session, Start ohne Fenster, Worktree samt Vorbereitung, `claude --bg` mit Modell, Effort und Modus, Eintrag ins Ticket im Worktree, Markierung „automatisch“, Reservierung des Ordners?
   - Lässt sich das als Ablauf „Neue Session mit Zustimmung je Ordner“ fassen, den Nutzer-Erweiterungen genauso nutzen dürfen?
@@ -223,14 +223,14 @@ Keine. `src/main/ipc/routes/all.ts`, `compose.ts`, `contributions.ts`, `plugin-s
 - **Zahlen veralten**, weil 19, 26, 27 und 35 dieselben Stellen ändern. Darum der Commit in Schritt 1 und die Befehle wörtlich in der Notiz.
 - **M4 ist Handarbeit**, weil die Glieder als `Pick` und Spread über mehrere Typen verteilt sind. Die Notiz legt die bereinigte Liste bei, damit ein Review sie nachzählen kann.
 - **Die Gegenrichtung zur Inbox** kann die Antwort verschieben: Selbst bei (c) hängt die optionale Inbox am festen Autopilot. Das ist erlaubt, die Richtung ist optional → fest. Die Notiz sagt das ausdrücklich, damit es nicht als Argument für (b) zählt.
-- **Probe M8 kostet** etwa einen Lauf der drei Typprüfungen (2 bis 3 Minuten) und eine Kopie mit Junction. Ohne sie fehlt nur der Vergleich mit spike-02.
+- **Probe M8 kostet** etwa einen Lauf der drei Typprüfungen (2 bis 3 Minuten) und eine Kopie mit Junction. Sie gehört zur Notiz (Offen 1); vor `git worktree remove` die Junction mit `rmdir` lösen.
 
-### Offen (Nutzer)
+### Offen (Nutzer): Entschieden am 2026-12-18
 
 1. **Probe „Entfernen“ (M8) als Teil der Notiz?**
    - (a) Ja, in einer Wegwerf-Kopie, Zahl der fremden Dateien neben spike-02.
    - (b) Nein, M1 (Importe der Gegenrichtung) reicht als Maß.
-   - **Empfehlung (a).** M1 zählt nur Importe; die Typprüfung findet auch Stellen, die den Autopilot über eingespritzte Teile kennen (`compose.ts`, Fakes). Das ist das Maß, an dem 22 jede Kern-Erweiterung misst.
+   - **Entschieden (Nutzer, 2026-12-18):** (a). Verworfen: (b). M1 zählt nur Importe; die Typprüfung findet auch Stellen, die den Autopilot über eingespritzte Teile kennen (`compose.ts`, Fakes). Das ist das Maß, an dem 22 jede Kern-Erweiterung misst.
 
 ### Abweichungen vom Ticket
 
@@ -239,3 +239,5 @@ Keine. `src/main/ipc/routes/all.ts`, `compose.ts`, `contributions.ts`, `plugin-s
 - **Abschluss in der Prüfspalte statt `resolved`.** Das folgt der Regel in `AGENTS.md` für umgesetzte Tickets; Kriterium 3 verlangt ohnehin die Antwort des Nutzers. Die Regel aus „Wayfinding operations“ (selbst `resolved`) gilt für Tickets einer Karte, die es hier nicht gibt.
 
 ## Comments
+
+2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Probe „Entfernen“ (M8) ist Teil der Notiz; `core` aus 19 entschieden, mit Erlaubnisliste und Folgeticket 38.
