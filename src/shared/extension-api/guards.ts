@@ -77,7 +77,7 @@ export function updateRefusal(entry: string, expect: Expectation | undefined): U
  * Einstellungen oder Beenden betrifft, was Dateien schreibt, Ordner wechselt oder einen Prozess ohne Rückfrage startet
  * (`save`, `open-folder`, `new-session`, `new-terminal`). Alles andere ist `not-allowed`.
  */
-export const EXTENSION_COMMANDS = [
+const EXTENSION_COMMANDS = [
   'new-session-dialog',
   'file-search',
   'sidebar-toggle',
@@ -103,7 +103,7 @@ export const EXTENSION_COMMANDS = [
   'key-overview'
 ] as const satisfies readonly RunnableCommandId[]
 
-export type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number]
+type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number]
 
 /** Darf eine Erweiterung diesen Befehl des App-Menüs auslösen? */
 export const allowedCommand = (id: string): id is ExtensionCommandId =>

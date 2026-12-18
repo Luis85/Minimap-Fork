@@ -34,8 +34,8 @@ export declare function updateRefusal(entry: string, expect: Expectation | undef
  * Einstellungen oder Beenden betrifft, was Dateien schreibt, Ordner wechselt oder einen Prozess ohne Rückfrage startet
  * (`save`, `open-folder`, `new-session`, `new-terminal`). Alles andere ist `not-allowed`.
  */
-export declare const EXTENSION_COMMANDS: readonly ["new-session-dialog", "file-search", "sidebar-toggle", "git-bar-toggle", "zoom-reset", "zoom-in", "zoom-out", "go-backToGrid", "go-features", "go-explorer", "go-sessions", "go-nextNeedsYou", "go-workspace", "go-workflows", "go-studio", "go-splitRight", "go-splitDown", "go-maximize", "go-paneLeft", "go-paneRight", "go-paneUp", "go-paneDown", "key-overview"];
-export type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number];
+declare const EXTENSION_COMMANDS: readonly ["new-session-dialog", "file-search", "sidebar-toggle", "git-bar-toggle", "zoom-reset", "zoom-in", "zoom-out", "go-backToGrid", "go-features", "go-explorer", "go-sessions", "go-nextNeedsYou", "go-workspace", "go-workflows", "go-studio", "go-splitRight", "go-splitDown", "go-maximize", "go-paneLeft", "go-paneRight", "go-paneUp", "go-paneDown", "key-overview"];
+type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number];
 /** Darf eine Erweiterung diesen Befehl des App-Menüs auslösen? */
 export declare const allowedCommand: (id: string) => id is ExtensionCommandId;
 export {};

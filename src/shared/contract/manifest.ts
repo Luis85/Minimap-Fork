@@ -15,7 +15,7 @@ import type * as v from 'valibot'
 import type { Entry } from './define'
 import { contractEntries } from './index'
 
-export interface ManifestEntry {
+interface ManifestEntry {
   kind: Entry['kind']
   /** Was die Oberfläche schickt; fehlt bei einem Ereignis. */
   input?: JsonSchema
