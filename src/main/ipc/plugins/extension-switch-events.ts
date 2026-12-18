@@ -73,5 +73,3 @@ export function createExtensionSwitchEvents({ events, settings, isCore, environm
     }
   }
 }
-
-export type ExtensionSwitchEvents = ReturnType<typeof createExtensionSwitchEvents>

@@ -12,6 +12,7 @@ export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
+export { createTicketEventSource } from './ticket-events'
 export { saveWorkflowConfig, storedWorkflowEntry, workflowDefaults } from './config-store'
 export { readTicketImage, ticketImageToOpen } from './images'
 export {

@@ -5,7 +5,7 @@
  * zurückgibt, endet mit dem Fenster. Hier statt in `compose.ts`, damit der Zusammenbau nur wenige Zeilen braucht.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { createEnvironmentWatch } from '../environment/environment-watch'
+import { createEnvironmentWatch } from '../environment'
 import { disposeAll } from '../lifecycle'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
@@ -14,8 +14,7 @@ import type { EventSink } from '../ports/event-sink'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Sessions } from '../sessions'
-import { workflowConfigOf, type Board } from '../workflow'
-import { createTicketEventSource } from '../workflow/ticket-events'
+import { createTicketEventSource, workflowConfigOf, type Board } from '../workflow'
 
 interface EventSourceParts {
   watcher: FileWatcher

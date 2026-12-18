@@ -91,5 +91,3 @@ export function createTicketEventSource({ events, configOf, log }: TicketEventPa
     }
   }
 }
-
-export type TicketEventSource = ReturnType<typeof createTicketEventSource>

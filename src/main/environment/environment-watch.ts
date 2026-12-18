@@ -101,5 +101,3 @@ export function createEnvironmentWatch(parts: EnvironmentWatchParts) {
     }
   }
 }
-
-export type EnvironmentWatch = ReturnType<typeof createEnvironmentWatch>
