@@ -58,6 +58,9 @@ describe('SessionFooter', () => {
     expect(wrapper.get('.model').text()).toBe('claude-opus-5')
     expect(wrapper.get('.model').attributes('title')).toBe('Modell')
     expect(wrapper.get('.origin').text()).toBe('Hintergrund')
+    expect(wrapper.get('.origin').attributes('title')).toBe('Läuft im Hintergrund.')
+    // Das Statuswort steht in der Kopfzeile, nicht hier.
+    expect(wrapper.find('.status-word').exists()).toBe(false)
   })
 
   it('zeigt Worktree, Zustand als Wort und Branch (worktree-management/08)', async () => {
