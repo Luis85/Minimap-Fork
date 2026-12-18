@@ -51,6 +51,9 @@ const quarantinedSchema = v.strictObject({
 })
 
 const revisionFrame = v.strictObject({ interaction: v.unknown(), view: v.unknown(), savedAt: time })
+/** Die Hülle eines Eintrags; Stände und Aufträge prüft danach jeder für sich. */
+const recordFrame = v.object({ revisions: v.array(v.unknown()), outbox: v.array(v.unknown()) })
+const listSchema = v.array(v.unknown())
 
 /** Ein isolierter Teil mit seinen Daten, wie er in der Datei steht. */
 interface Quarantined extends Loss {
@@ -112,10 +115,9 @@ function readJob(key: string, raw: unknown, latest: Interaction): DeliveryJob | 
 
 function readRecord(key: string, raw: unknown, at: number): { record?: StoredRecord; lost: Quarantined[] } {
   const lose = (kind: Loss['kind'], data: unknown): Quarantined => ({ kind, key: key.slice(0, 64), at, data })
-  const storedRevisions: unknown = isRecord(raw) ? raw['revisions'] : undefined
-  const storedOutbox: unknown = isRecord(raw) ? raw['outbox'] : undefined
-  if (!v.is(interactionIdSchema, key) || !Array.isArray(storedRevisions) || !Array.isArray(storedOutbox))
-    return { lost: [lose('interaction', raw)] }
+  const frame = v.safeParse(recordFrame, raw)
+  if (!v.is(interactionIdSchema, key) || !frame.success) return { lost: [lose('interaction', raw)] }
+  const { revisions: storedRevisions, outbox: storedOutbox } = frame.output
   const lost: Quarantined[] = []
   const revisions: Restored[] = []
   for (const item of storedRevisions) {
@@ -144,9 +146,9 @@ export function readEnvironment(document: StoreDocument, environment: string, at
 
 function readEntry(raw: unknown, at: number): EnvironmentState {
   const entry = isRecord(raw) ? raw : {}
-  const kept: unknown = entry['quarantine']
-  const quarantine: Quarantined[] = Array.isArray(kept)
-    ? kept.filter((item): item is Quarantined => v.is(quarantinedSchema, item))
+  const kept = v.safeParse(listSchema, entry['quarantine'])
+  const quarantine: Quarantined[] = kept.success
+    ? kept.output.filter((item): item is Quarantined => v.is(quarantinedSchema, item))
     : []
   // Ein Eintrag, der kein Objekt ist, wird beim nächsten Schreiben ersetzt: Seine Daten bleiben in der Quarantäne.
   if (raw !== undefined && !isRecord(raw)) quarantine.push({ kind: 'interaction', key: '', at, data: raw })
