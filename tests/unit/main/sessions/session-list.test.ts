@@ -84,6 +84,16 @@ describe('Umgebung eines Arbeitsordners für session.* (session-ereignisse/01)',
     expect(environmentOfCwd(absolutePath(resolve('other')), [other, project])).toBe(other.path)
   })
 
+  it('verschachtelte Umgebungen: die tiefste, in der der Ordner liegt, gleich in welcher Reihenfolge', () => {
+    const inner = { path: absolutePath(resolve('project', 'packages', 'app')), roots: [] }
+    const cwd = absolutePath(resolve('project', 'packages', 'app', 'src'))
+    expect(environmentOfCwd(cwd, [project, inner])).toBe(inner.path)
+    expect(environmentOfCwd(cwd, [inner, project])).toBe(inner.path)
+    expect(environmentOfCwd(absolutePath(resolve('project', 'packages')), [project, inner])).toBe(project.path)
+    const holder = { path: absolutePath(resolve('holder')), roots: [resolve('project', 'packages', 'app', 'src')] }
+    expect(environmentOfCwd(cwd, [inner, holder])).toBe(holder.path)
+  })
+
   it('außerhalb jeder offenen Umgebung keine', () => {
     expect(environmentOfCwd(absolutePath(resolve('elsewhere')), [other, project])).toBeUndefined()
     expect(environmentOfCwd(absolutePath(resolve('project')), [])).toBeUndefined()

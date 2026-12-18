@@ -23,6 +23,7 @@ import {
 import { withStartedFrom, type StartCandidate, type StartedFromPairs } from '../../shared/sessions/started-from'
 import { inEnvironment, worktreeRootOf } from '../../shared/git/worktrees'
 import { pathPlatform } from '../adapters/platform'
+import { cwdMatches } from '../../shared/path-containment'
 import type { DesktopArchive, LocatedSession, TranscriptIndex, TranscriptSummary } from '../ports/claude-data'
 import type { ActivityWatch } from './activity'
 
@@ -73,12 +74,18 @@ const cwdInside = (environment: EnvironmentFolders, cwd: string): boolean =>
   inEnvironment(environment.path, cwd, allRoots(environment), pathPlatform)
 
 /**
- * Die Umgebung zu einem Arbeitsordner, nach derselben Regel wie die Liste (session-ereignisse/01, `session.*`): die
- * erste der Umgebungen, in deren Ordner oder Worktree er liegt. Ausgeblendete Sessions zählen hier nicht, es geht nur
- * um den Ordner.
+ * Die Umgebung zu einem Arbeitsordner, nach derselben Regel wie die Liste (session-ereignisse/01, `session.*`): von
+ * den Umgebungen, in deren Ordner oder Worktree er liegt, die mit dem tiefsten solchen Ordner, gleich in welcher
+ * Reihenfolge die Fenster offen sind. Ausgeblendete Sessions zählen hier nicht, es geht nur um den Ordner.
  */
 export function environmentOfCwd(cwd: string, environments: readonly EnvironmentFolders[]): AbsolutePath | undefined {
-  return environments.find((environment) => cwdInside(environment, cwd))?.path
+  let best: { path: AbsolutePath; folder: string } | undefined
+  for (const environment of environments) {
+    const folder = worktreeRootOf(cwd, [environment.path, ...allRoots(environment)], pathPlatform)
+    if (folder !== undefined && (!best || cwdMatches(best.folder, folder, pathPlatform)))
+      best = { path: environment.path, folder }
+  }
+  return best?.path
 }
 
 /** Steht die Session (mit Transkript oder nur laufend) im Ordner der Umgebung oder einem ihrer Worktrees? */
