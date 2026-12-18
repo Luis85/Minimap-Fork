@@ -8,13 +8,13 @@
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
  * Das Plus steht in der Kopfzeile des Bereichs (app-rahmen/66) und öffnet hier sein Menü.
  */
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
-import { focusMenuOpener } from '../../composables/use-menu-focus'
+import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
@@ -50,29 +50,16 @@ const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?
 const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
 const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
-const menu = ref<{ id: number; target: string | null; x: number; y: number }>()
-let menuCount = 0
-let menuOpener: HTMLElement | undefined
-
-function showMenu(target: string | null, x: number, y: number, opener: HTMLElement): void {
-  menuOpener = opener
-  menu.value = { id: ++menuCount, target, x, y }
-}
+const { menu, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu()
 
 /** Das Menü des Plus in der Kopfzeile, unter dem Knopf. */
 function showAddMenu(button: HTMLElement): void {
-  const box = button.getBoundingClientRect()
-  showMenu(null, box.left, box.bottom + 4, button)
+  showMenuBelow(null, button)
 }
 
 /** Offen und Id des Menüs am Plus, für `aria-expanded` und `aria-controls` in der Kopfzeile. */
 const addMenuId = useId()
 const addMenu = computed(() => ({ open: menu.value?.target === null, id: addMenuId }))
-
-function closeMenu(restoreFocus: boolean): void {
-  menu.value = undefined
-  if (restoreFocus) focusMenuOpener(() => menuOpener)
-}
 
 const menuRow = computed(() => rows.value.find(({ id }) => id === menu.value?.target))
 const menuLabel = computed(() =>

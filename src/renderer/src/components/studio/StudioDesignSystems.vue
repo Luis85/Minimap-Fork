@@ -12,7 +12,7 @@ import { menuEntries } from '../../../../shared/commands'
 import { designSystemAddCommands, designSystemMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { focusMenuOpener } from '../../composables/use-menu-focus'
+import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioStore } from '../../stores/studio'
@@ -39,24 +39,10 @@ const visible = computed(() => visibleDesignSystems(rows.value, { open: studio.s
 const toggleAll = computed(() => visible.value.hidden > 0 || (showAll.value && rows.value.length >= FEW_DESIGN_SYSTEMS))
 const unset = computed(() => store.snapshot.unset)
 
-const menu = ref<{ id: number; target: string | null; x: number; y: number }>()
-let menuCount = 0
-let menuOpener: HTMLElement | undefined
-
-function showMenu(target: string | null, x: number, y: number, opener: HTMLElement): void {
-  menuOpener = opener
-  menu.value = { id: ++menuCount, target, x, y }
-}
+const { menu, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu()
 
 function showAddMenu(event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement
-  const box = button.getBoundingClientRect()
-  showMenu(null, box.left, box.bottom + 4, button)
-}
-
-function closeMenu(restoreFocus: boolean): void {
-  menu.value = undefined
-  if (restoreFocus) focusMenuOpener(() => menuOpener)
+  showMenuBelow(null, event.currentTarget as HTMLElement)
 }
 
 function open(row: DesignSystemRow): void {

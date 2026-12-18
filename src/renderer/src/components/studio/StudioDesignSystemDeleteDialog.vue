@@ -17,6 +17,7 @@ import { deletePlan, deleteTarget } from '../../studio/design-system-delete'
 import { designSystemRows } from '../../studio/design-system-rows'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import StudioDialogHeading from './StudioDialogHeading.vue'
 import './studio-dialog.css'
 
 const props = defineProps<{ id: string }>()
@@ -64,15 +65,9 @@ function cancel(): void {
     :busy="pending"
     @close="cancel"
   >
-    <header class="dialog-heading">
-      <div class="heading-text">
-        <h1 id="studio-design-system-delete-title">{{ words.deleteDialog.title }}</h1>
-        <p class="subtitle" data-delete-name>{{ row?.name ?? id }}</p>
-      </div>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="cancel">
-        <AppIcon name="close" />
-      </button>
-    </header>
+    <StudioDialogHeading title-id="studio-design-system-delete-title" :title="words.deleteDialog.title" @close="cancel">
+      <p class="subtitle" data-delete-name>{{ row?.name ?? id }}</p>
+    </StudioDialogHeading>
     <form data-delete-form @submit.prevent="submit">
       <div class="fields">
         <dl class="facts">

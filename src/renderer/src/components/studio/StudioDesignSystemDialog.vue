@@ -13,6 +13,7 @@ import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import StudioDialogHeading from './StudioDialogHeading.vue'
 import './studio-dialog.css'
 
 type Shown = Exclude<DesignSystemDialogRequest, { kind: 'delete' }>
@@ -114,15 +115,9 @@ function cancel(): void {
     :busy="pending"
     @close="cancel"
   >
-    <header class="dialog-heading">
-      <div class="heading-text">
-        <h1 id="studio-design-system-title">{{ title }}</h1>
-        <p v-if="subtitle" class="subtitle mono">{{ subtitle }}</p>
-      </div>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="cancel">
-        <AppIcon name="close" />
-      </button>
-    </header>
+    <StudioDialogHeading title-id="studio-design-system-title" :title="title" @close="cancel">
+      <p v-if="subtitle" class="subtitle mono">{{ subtitle }}</p>
+    </StudioDialogHeading>
     <form @submit.prevent="submit">
       <div class="fields">
         <fieldset v-if="request.kind === 'setup'" class="group">

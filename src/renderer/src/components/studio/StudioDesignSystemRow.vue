@@ -7,6 +7,7 @@
  * Enter öffnen, ⋯, Rechtsklick und Umschalt+F10 zeigen das Menü.
  */
 import { useMessages } from '../../composables/use-i18n'
+import { useRowMenuEvents } from '../../composables/use-row-menu'
 import { statusClass } from '../../sessions/status'
 import type { DesignSystemRow } from '../../studio/design-system-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -15,27 +16,10 @@ defineProps<{ row: DesignSystemRow; current: boolean }>()
 const emit = defineEmits<{ open: []; menu: [x: number, y: number, opener: HTMLElement] }>()
 const t = useMessages()
 
-function menuAt(event: MouseEvent): void {
-  emit('menu', event.clientX, event.clientY, event.currentTarget as HTMLElement)
-}
-
-function menuFromButton(event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement
-  const box = button.getBoundingClientRect()
-  emit('menu', box.left, box.bottom + 4, button)
-}
-
-function keydown(event: KeyboardEvent): void {
-  const item = event.currentTarget as HTMLElement
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    emit('open')
-  } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
-    event.preventDefault()
-    const box = item.getBoundingClientRect()
-    emit('menu', box.left + 24, box.bottom, item)
-  }
-}
+const { menuAt, menuFromButton, keydown } = useRowMenuEvents(
+  () => emit('open'),
+  (x, y, opener) => emit('menu', x, y, opener)
+)
 </script>
 
 <template>
