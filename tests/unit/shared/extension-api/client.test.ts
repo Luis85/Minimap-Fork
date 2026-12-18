@@ -142,6 +142,15 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(area.readFile).toHaveBeenCalledTimes(3)
   })
 
+  it('follow erkennt den Ordner auch an \\ (Pfade unter Windows)', async () => {
+    const { client, area, listeners } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    api.files.follow(root, 'docs\\unter\\a.md', vi.fn())
+    await vi.waitFor(() => expect(area.readFile).toHaveBeenCalledTimes(1))
+    listeners.get('files.changed')?.({ payload: { environment: root, folder: 'docs/unter' } })
+    await vi.waitFor(() => expect(area.readFile).toHaveBeenCalledTimes(2))
+  })
+
   it('poll liest im Takt des Aufrufers, mindestens alle Sekunde, und endet mit dispose', async () => {
     const { client, area } = fakeClient()
     const { api, dispose } = createExtensionApi(client, { id: 'probe' }, repeat)

@@ -66,7 +66,8 @@ const POLL_DEFAULT_MS = 5000
 
 type FileState = FileText | Refusal<ReadReason>
 
-const parentOf = (entry: string): string => entry.split('/').slice(0, -1).join('/')
+/** Der Ordner eines Eintrags, wie `files.changed` ihn nennt (mit `/`); trennt auch am Rückstrich (Pfade unter Windows). */
+const parentOf = (entry: string): string => entry.split(/[\\/]/).slice(0, -1).join('/')
 
 /** Was die Erweiterung als Text gibt, als Marke: gelesen mit dem Schema des Vertrags (fremde Daten). */
 const branded = <S extends v.GenericSchema<unknown, unknown>>(
