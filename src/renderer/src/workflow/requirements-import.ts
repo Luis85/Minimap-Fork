@@ -20,7 +20,7 @@ import {
   type ImportTicketType
 } from '../../../shared/workflow/import/mapping'
 import type { ImportPreview } from '../../../shared/workflow/import/preview'
-import { ticketStatusCounts, type ImportSurvey } from '../../../shared/workflow/import/survey-model'
+import { mappedStatusCounts, type ImportSurvey } from '../../../shared/workflow/import/survey-model'
 import type { TriageStatus } from '../../../shared/workflow/model'
 
 export type ImportLevel = (typeof importLevels)[number]
@@ -130,12 +130,12 @@ export function importTypeRows(survey: ImportSurvey, mapping: ImportMapping): Im
   return [...rows, { key: '', value: null, count: survey.withoutType, level: 'skip', ticketType: 'task' }]
 }
 
-/** Je Status der Tickets nach der Typ-Zuordnung die Zeile mit dem Status in Minimap (Spec Entscheidung 4). */
+/** Je Status der Tickets und Features nach der Typ-Zuordnung die Zeile mit dem Status in Minimap (Spec Entscheidung 4). */
 export function importStatusRows(
   survey: ImportSurvey,
   mapping: ImportMapping
 ): { value: string; count: number; status: TriageStatus }[] {
-  return ticketStatusCounts(survey, mapping).map(({ value, count }) => ({
+  return mappedStatusCounts(survey, mapping).map(({ value, count }) => ({
     value,
     count,
     status: statusTarget(mapping, value)

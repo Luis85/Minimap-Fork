@@ -42,11 +42,15 @@ export interface ImportSurvey {
 /** Häufigste zuerst, bei gleicher Zahl nach dem Wert. */
 export const byCount = (a: ImportCount, b: ImportCount): number => b.count - a.count || compareText(a.value, b.value)
 
-/** Die Status der Dateien, deren Typ nach `mapping` auf Ticket fällt, mit Anzahl. */
-export function ticketStatusCounts(survey: ImportSurvey, mapping: ImportMapping): ImportCount[] {
+/**
+ * Die Status der Dateien, deren Typ nach `mapping` auf Ticket oder Feature fällt,
+ * mit Anzahl: Auch ein Feature nimmt seinen Status (`wontfix` wird `sunset`).
+ */
+export function mappedStatusCounts(survey: ImportSurvey, mapping: ImportMapping): ImportCount[] {
   const counts = new Map<string, number>()
   for (const type of survey.types) {
-    if (typeTarget(mapping, type.value).level !== 'ticket') continue
+    const { level } = typeTarget(mapping, type.value)
+    if (level !== 'ticket' && level !== 'feature') continue
     for (const { value, count } of type.statuses) counts.set(value, (counts.get(value) ?? 0) + count)
   }
   return [...counts].map(([value, count]) => ({ value, count })).sort(byCount)

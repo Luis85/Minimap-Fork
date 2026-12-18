@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultImportStatus, defaultTypeTarget, defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { surveyImport } from '@src/shared/workflow/import/survey'
-import { defaultImportMapping, ticketStatusCounts } from '@src/shared/workflow/import/survey-model'
+import { defaultImportMapping, mappedStatusCounts } from '@src/shared/workflow/import/survey-model'
 import { sourceFile } from './files.testutil'
 
 describe('Typen und Status zählen', () => {
@@ -47,18 +47,20 @@ describe('Typen und Status zählen', () => {
     expect(surveyImport(file, { ...defaultImportFields, type: '' }).types[0]?.value).toBe('PBI')
   })
 
-  it('die Status der Tickets folgen der Typ-Zuordnung', () => {
+  it('die Status der Tickets und Features folgen der Typ-Zuordnung', () => {
     const survey = surveyImport(files)
     const mapping = defaultImportMapping(survey)
-    expect(ticketStatusCounts(survey, mapping)).toEqual([
+    expect(mappedStatusCounts(survey, mapping)).toEqual([
       { value: '', count: 2 },
-      { value: 'New', count: 1 }
+      { value: 'New', count: 1 },
+      { value: 'Removed', count: 1 }
     ])
     const changed = { ...mapping, types: { ...mapping.types, 'Domain Card': { level: 'ticket' as const } } }
-    expect(ticketStatusCounts(survey, changed)).toEqual([
+    expect(mappedStatusCounts(survey, changed)).toEqual([
       { value: '', count: 2 },
       { value: 'Done', count: 1 },
-      { value: 'New', count: 1 }
+      { value: 'New', count: 1 },
+      { value: 'Removed', count: 1 }
     ])
   })
 

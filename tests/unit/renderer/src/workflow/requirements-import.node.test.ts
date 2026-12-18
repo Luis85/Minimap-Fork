@@ -78,14 +78,14 @@ describe('Zeilen der Typen und Status (workflow-board/62)', () => {
     expect(rows.map(({ level }) => level)).toEqual(['ticket', 'feature', 'ticket', 'epic', 'skip'])
   })
 
-  it('zählt nur die Status der Typen, die auf Ticket fallen, und folgt der Typ-Zuordnung', () => {
-    expect(importStatusRows(survey, mapping)).toEqual([
+  it('zählt die Status der Typen, die auf Ticket oder Feature fallen, und folgt der Typ-Zuordnung', () => {
+    expect(importStatusRows(survey, mapping)[0]).toEqual({ value: 'New', count: 6, status: 'needs-triage' })
+    const featureSkipped = withTypeLevel(mapping, 'Feature', 'skip')
+    expect(importStatusRows(survey, featureSkipped)).toEqual([
       { value: 'New', count: 4, status: 'needs-triage' },
       { value: 'Done', count: 2, status: 'resolved' },
       { value: '', count: 1, status: 'needs-triage' }
     ])
-    const featureAsTicket = withTypeLevel(mapping, 'Feature', 'ticket')
-    expect(importStatusRows(survey, featureAsTicket)[0]).toEqual({ value: 'New', count: 6, status: 'needs-triage' })
   })
 })
 

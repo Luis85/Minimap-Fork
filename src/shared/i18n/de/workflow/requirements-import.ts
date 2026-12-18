@@ -48,7 +48,7 @@ export const requirementsImport = {
     count: 'Anzahl',
     target: 'Status in Minimap',
     empty: 'leer',
-    none: 'Keine Tickets'
+    none: 'Keine Tickets oder Features'
   },
   preview: {
     title: 'Vorschau',

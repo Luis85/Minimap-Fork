@@ -3,7 +3,7 @@
  * (Spec anforderungen-importieren, Entscheidungen 3 und 4): je Typwert die
  * Anzahl und je Typ die Status mit Anzahl. Die Status hängen am Typ, damit der
  * Dialog nach jeder Änderung der Typ-Zuordnung die Status neu zählen kann
- * (`ticketStatusCounts` in `survey-model.ts`), ohne die Quelle erneut zu lesen.
+ * (`mappedStatusCounts` in `survey-model.ts`), ohne die Quelle erneut zu lesen.
  * Liest YAML (`source.ts`); die Oberfläche nimmt nur `survey-model.ts`.
  */
 import * as v from 'valibot'

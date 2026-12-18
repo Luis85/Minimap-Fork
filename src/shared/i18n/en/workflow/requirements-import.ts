@@ -46,7 +46,7 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     count: 'Count',
     target: 'Status in Minimap',
     empty: 'empty',
-    none: 'No tickets'
+    none: 'No tickets or features'
   },
   preview: {
     title: 'Preview',

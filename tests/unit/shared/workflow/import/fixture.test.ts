@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan } from '@src/shared/workflow/import/plan-model'
 import { surveyImport } from '@src/shared/workflow/import/survey'
-import { defaultImportMapping, ticketStatusCounts } from '@src/shared/workflow/import/survey-model'
+import { defaultImportMapping, mappedStatusCounts } from '@src/shared/workflow/import/survey-model'
 import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 
@@ -52,16 +52,17 @@ describe('Fixture: Stadtbibliothek', () => {
       'Domain Card': { level: 'skip' },
       Documentation: { level: 'skip' }
     })
-    expect(Object.fromEntries(ticketStatusCounts(survey, mapping).map(({ value, count }) => [value, count]))).toEqual({
-      New: 4,
-      'In Progress': 3,
-      '': 2,
-      Done: 2,
+    expect(Object.fromEntries(mappedStatusCounts(survey, mapping).map(({ value, count }) => [value, count]))).toEqual({
+      New: 5,
+      'In Progress': 4,
+      '': 3,
+      Done: 3,
       Closed: 1,
       'In Review': 1,
-      'In Test': 1,
+      'In Test': 2,
       Ready: 1,
       Rejected: 1,
+      Removed: 1,
       Resolved: 1
     })
     expect(mapping.statuses).toMatchObject({ '': 'needs-triage', 'In Test': 'ready-for-human', Removed: 'wontfix' })
