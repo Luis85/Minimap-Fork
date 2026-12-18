@@ -6,7 +6,7 @@
  */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import type { InteractionStore } from '@src/main/ports/interaction-store'
+import { RETENTION_MS, type InteractionStore } from '@src/main/ports/interaction-store'
 import { EMPTY_VIEW, type CheckpointView } from '@src/shared/interactions/checkpoint'
 import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
 import { openInteraction, readCreateRequest, type Interaction } from '@src/shared/interactions/interaction'
@@ -17,6 +17,8 @@ export interface StoreHarness {
   store: InteractionStore
   restart(): InteractionStore
   failWrites(on: boolean): void
+  /** Stellt die Uhr des Speichers um `ms` vor. */
+  advance(ms: number): void
 }
 
 export const ENV = '/projekte/alpha'
@@ -62,7 +64,13 @@ export const resumeView: CheckpointView = {
     active: { rollout: { answers: { optionId: 'pilot' }, confirmed: true } },
     inactive: { legacy: { answers: { keep: true }, confirmed: false } }
   },
-  attempt: { attemptId: 'a1', quizVersion: 2, order: ['q3', 'q1'], hints: ['q1'], answers: { q3: 'b' } },
+  attempt: {
+    attemptId: 'a1',
+    quizVersion: 2,
+    order: ['q3', 'q1'],
+    hints: ['q1'],
+    answers: { q3: 'b' }
+  },
   report: { revision: 4, selected: ['f2'], annotations: { f2: 'Bitte mit Beleg' } }
 }
 
@@ -249,6 +257,30 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         const view = { ...resumeView, scratch: { heap: 'privat' } } as unknown as CheckpointView
         expect(store.save(ENV, { interaction: opened(), view, base: 0 })).toEqual({ reason: 'invalid' })
         expect(store.latest(ENV, iid('i1'))).toEqual({ reason: 'missing' })
+      })
+
+      it('lässt eine längst erledigte, zugestellte Interaktion nach der Frist weg', () => {
+        const harness = make()
+        commitAnswer(harness.store)
+        harness.store.acknowledge(ENV, iid('i1'), 1)
+        harness.store.save(ENV, { interaction: opened('i2'), view: EMPTY_VIEW, base: 0 })
+        harness.advance(RETENTION_MS)
+        expect(harness.restart().latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        harness.advance(1)
+        const store = harness.restart()
+        expect(store.latest(ENV, iid('i1'))).toEqual({ reason: 'missing' })
+        expect(store.load(ENV)).toMatchObject({ interactions: [{ interaction: { id: 'i2' } }], pending: [] })
+        store.save(ENV, { interaction: opened('i3'), view: EMPTY_VIEW, base: 0 })
+        expect(harness.restart().latest(ENV, iid('i1'))).toEqual({ reason: 'missing' })
+      })
+
+      it('behält eine Interaktion mit ausstehendem Auftrag auch nach der Frist', () => {
+        const harness = make()
+        commitAnswer(harness.store)
+        harness.advance(RETENTION_MS + 1)
+        const store = harness.restart()
+        expect(store.latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        expect(store.pending(ENV)).toHaveLength(1)
       })
 
       it('hält Umgebungen getrennt', () => {
