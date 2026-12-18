@@ -14,7 +14,18 @@ function fakeClient() {
     active: vi.fn(async () => ({ environment: root })),
     readFile: vi.fn(async () => ({ text: 'hallo', version: 'v1' })),
     updateFile: vi.fn(async () => ({ version: 'v2' })),
-    sessions: vi.fn(async () => ({ sessions: [{ id: sid('a'), status: 'running' as const }] })),
+    sessions: vi.fn(async () => ({
+      sessions: [
+        { id: sid('a'), kind: 'cli' as const, provider: 'claude' as const, status: 'running' as const },
+        {
+          id: sid('n'),
+          kind: 'native' as const,
+          provider: 'codex',
+          status: 'needs-you' as const,
+          lastRun: { result: 'completed' as const }
+        }
+      ]
+    })),
     startSession: vi.fn(async () => ({ asked: true as const })),
     tickets: vi.fn(async () => ({ tickets: [] })),
     writeTicket: vi.fn(async () => ({ kind: 'changed' as const })),
@@ -192,6 +203,18 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.sessions.status(root, sid('z'))).toEqual({ reason: 'unknown' })
     expect(await api.sessions.start(root, { template: 'review' })).toEqual({ asked: true })
     expect(area.startSession).toHaveBeenCalledWith({ environment: root, template: 'review' })
+  })
+
+  it('Sessions: status einer nativen Kennung kommt aus der Liste, eine unbekannte bleibt unknown (session-ereignisse/07)', async () => {
+    const { client } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    expect(await api.sessions.status(root, sid('n'))).toEqual({ status: 'needs-you' })
+    expect(await api.sessions.status(root, sid('fehlt'))).toEqual({ reason: 'unknown' })
+    const listed = await api.sessions.list(root)
+    expect('sessions' in listed && listed.sessions.map(({ kind, provider }) => [kind, provider])).toEqual([
+      ['cli', 'claude'],
+      ['native', 'codex']
+    ])
   })
 
   it('writeTicket gibt einen Grund statt der Art des Boards', async () => {
