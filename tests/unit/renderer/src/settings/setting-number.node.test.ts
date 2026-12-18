@@ -10,7 +10,8 @@ describe('Zahlenfelder der Seite Einstellungen (app-rahmen/84; Critique Runde 2,
   })
 
   it('außerhalb des Bereichs, leer, keine Zahl oder mit Komma: ungültig mit Grund, kein Wert', () => {
-    for (const text of ['0', '33', '', 'abc', '2.5', '-1']) expect(readSettingNumber(text, 1, 32)).toEqual({ reason: 'range' })
+    for (const text of ['0', '33', '', 'abc', '2.5', '-1'])
+      expect(readSettingNumber(text, 1, 32)).toEqual({ reason: 'range' })
   })
 
   it('der Bereich als Wort, deutsch und englisch', () => {

@@ -127,7 +127,9 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
   })
 
   it('Tastatur: jedes Feld liegt in der Tab-Reihenfolge, nur der Titel nimmt den Fokus ohne Tab', async () => {
-    const { wrapper } = await page('documents', { markdownImageAccess: { [folder]: { 'bilder.example.org': 'allow' } } })
+    const { wrapper } = await page('documents', {
+      markdownImageAccess: { [folder]: { 'bilder.example.org': 'allow' } }
+    })
     for (const control of wrapper.findAll('select, input, button')) {
       expect(control.attributes('tabindex')).toBeUndefined()
       expect(control.attributes('disabled')).toBeUndefined()

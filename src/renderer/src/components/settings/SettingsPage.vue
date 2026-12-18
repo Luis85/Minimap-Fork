@@ -7,7 +7,7 @@
  * und gibt dem Titel den Fokus; ein Treffer des Filters rollt zu seiner Zeile (`data-setting`), markiert sie kurz und
  * gibt ihrem Bedienelement den Fokus. Den Inhalt je Abschnitt wählt `SettingsSection.vue`.
  */
-import { computed, nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsNavigation } from '../../composables/use-settings-navigation'
 import {
@@ -37,6 +37,8 @@ const environment = useEnvironmentStore()
 const navigation = useSettingsNavigation()
 const root = useTemplateRef<HTMLElement>('root')
 const heading = useTemplateRef<HTMLElement>('heading')
+/** Die Seite ist eine Region, benannt nach ihrem Titel. */
+const headingId = useId()
 
 const parent = computed(() => parentTitle(words.value, page.section))
 const scope = computed(() =>
@@ -110,6 +112,7 @@ defineExpose({
   <section
     ref="root"
     class="settings-page"
+    :aria-labelledby="headingId"
     :data-outline="navigation.outline.value ? 'shown' : 'hidden'"
     :data-section="page.section"
   >
@@ -123,7 +126,7 @@ defineExpose({
         </select>
       </template>
       <header class="settings-page-head">
-        <h1 ref="heading" tabindex="-1">
+        <h1 :id="headingId" ref="heading" tabindex="-1">
           <span v-if="parent" class="parent">{{ parent }} /</span>
           {{ sectionTitle(words, page.section) }}
         </h1>

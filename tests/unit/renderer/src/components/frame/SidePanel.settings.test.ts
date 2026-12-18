@@ -134,7 +134,9 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
   it('ein Treffer öffnet Abschnitt und Zeile; danach ist der Filter leer', async () => {
     const wrapper = await panel()
     await outline(wrapper).get('input.settings-filter').setValue('port')
-    const hit = outline(wrapper).findAll('button.hit').find((button) => button.text().includes('MCP-Server'))!
+    const hit = outline(wrapper)
+      .findAll('button.hit')
+      .find((button) => button.text().includes('MCP-Server'))!
     await hit.trigger('click')
     expect(useSettingsPageStore().section).toBe('mcp-server')
     expect(useSettingsPageStore().target).toEqual({ setting: 'mcp-endpoint' })

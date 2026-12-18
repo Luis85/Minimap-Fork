@@ -85,7 +85,8 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Workflows', undefined],
       ['Worktrees', undefined],
       ['Studio', undefined],
-      ['Einstellungen', undefined],
+      // Strg+, bzw. Cmd+, öffnet die Einstellungen mit Fokus im Filter (app-rahmen/84).
+      ['Einstellungen', `${mod}+,`],
       ['Rechts teilen', `${mod}+Shift+D`],
       ['Unten teilen', `${mod}+Shift+U`],
       ['Feld vergrößern oder wiederherstellen', `${mod}+Shift+M`],

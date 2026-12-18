@@ -16,27 +16,28 @@ Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Me
 
 Datei: `einstellungen-oeffnen.e2e.mjs`
 
-- **Auslöser:** „Gehe zu → Einstellungen“ im Menü oder „Einstellungen“ im Ribbon; ein Eintrag der Gliederung in der Seitenleiste; ein Feld einer Gruppe.
-- **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich, ihre Überschrift hat den Fokus, die Seitenleiste zeigt die Gliederung; ein Eintrag springt zu seiner Gruppe; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
+- **Auslöser:** „Gehe zu → Einstellungen“ im Menü oder „Einstellungen“ im Ribbon; ein Eintrag der Gliederung in der Seitenleiste; ein Feld eines Abschnitts.
+- **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich und zeigt einen Abschnitt (app-rahmen/84); über das Menü hat der Filter der Gliederung den Fokus, über das Ribbon der Titel. Die Seitenleiste zeigt die Gliederung; ein Eintrag zeigt seinen Abschnitt, dessen Titel den Fokus bekommt; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
 - **Grenzen:** Menü des Hauptprozesses (Gehe zu, Häkchen), Fenster und Fokus nach dem Sprung, `settings.json` über IPC.
 
-Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.node.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
+Was darunter liegt: Gliederung, Filter und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-sections.node.test.ts`), ein Abschnitt je Seite, Titel und Auswahlfeld ohne Gliederung (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Sprung zum Abschnitt (`tests/unit/renderer/src/components/settings/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
 
 ### Journey: Gehe zu öffnet die Einstellungen, die Gliederung springt, und Automatisch speichern folgt im Menü
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
-2. „Gehe zu → Einstellungen“ im Menü → die Seite Einstellungen, ihre Überschrift hat den Fokus, der Knopf im Ribbon ist gewählt.
+2. „Gehe zu → Einstellungen“ im Menü → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus, der Knopf im Ribbon ist gewählt.
 3. → die Seitenleiste zeigt die Gliederung mit den Gruppen der Seite.
-4. „Dokumente“ in der Gliederung → die Überschrift „Dokumente“ hat den Fokus, der Eintrag ist markiert.
-5. „Automatisch speichern“ anhaken → das Häkchen im Menü „Datei“ ist gesetzt.
-6. „Automatisch speichern“ wieder abhaken → das Häkchen im Menü ist weg.
-7. „Dateien“ im Ribbon → die Seite Einstellungen ist zu, Dateien ist gewählt.
+4. „Dokumente“ in der Gliederung → die Seite zeigt nur den Abschnitt „Dokumente“, seine Überschrift hat den Fokus, der Eintrag ist markiert.
+5. „Allgemein“ in der Gliederung → der Abschnitt „Allgemein“, seine Überschrift hat den Fokus.
+6. „Automatisch speichern“ anhaken → das Häkchen im Menü „Datei“ ist gesetzt.
+7. „Automatisch speichern“ wieder abhaken → das Häkchen im Menü ist weg.
+8. „Dateien“ im Ribbon → die Seite Einstellungen ist zu, Dateien ist gewählt.
 
 ## 2. Die Vorgabe des Anbieters ändern
 
 Datei: `vorgabe-des-anbieters.e2e.mjs`
 
-- **Auslöser:** In der Gruppe „Anbieter“ „Für alle Ordner“ wählen und „Speichern“.
+- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ „Für alle Ordner“ wählen und „Speichern“.
 - **Ergebnis:** „Gespeichert“, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
 - **Grenzen:** IPC und Hauptprozess, die die Vorgabe speichern und dem Dialog „Neue Session“ wieder geben.
 
@@ -45,7 +46,7 @@ Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt
 ### Journey: Die gespeicherte Vorgabe für alle Ordner steht im Dialog „Neue Session“
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
-2. „Einstellungen“ im Ribbon → die Seite Einstellungen mit der Gruppe „Anbieter“.
+2. „Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung → die Seite Einstellungen mit dem Abschnitt „Anbieter / Vorgaben“.
 3. „Für alle Ordner“ auf „Codex · Chat“, „Speichern“ → „Gespeichert“, die Seite bleibt stehen.
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
@@ -182,3 +183,26 @@ Die Journey löscht `.mcp.json` vorher und danach. Was darunter liegt: Eintrag, 
 1. Umgebung Nordlicht öffnen, „Einstellungen“, „MCP-Server“ → unter „Im Projekt“ steht „.mcp.json“ mit „Datei fehlt“, beide Einträge „nicht eingerichtet“.
 2. „Einrichten …“ → der Diff „„.mcp.json“ anlegen?“; „Einrichten“ → beide „eingerichtet“, `.mcp.json` enthält genau die beiden Einträge.
 3. „Entfernen …“ → der Diff; „Entfernen“ → beide „nicht eingerichtet“, `.mcp.json` bleibt mit leerem `mcpServers`.
+
+## 10. Eine Einstellung finden
+
+Datei: `einstellung-finden.e2e.mjs` (app-rahmen/84)
+
+- **Auslöser:** Strg+, (Cmd+,) und ein Wort im Filter der Gliederung, Enter; ein Unterpunkt der Gliederung.
+- **Ergebnis:** Strg+, öffnet die Seite mit dem Fokus im Filter; statt der Gruppen stehen die Treffer da, Enter öffnet den ersten Abschnitt und setzt den Fokus auf das Feld seiner Zeile, der Filter ist danach leer. Ein Unterpunkt zeigt nur seinen Abschnitt, der Titel nennt Gruppe und Abschnitt.
+- **Grenzen:** Das Kürzel über Fenster und Menü des Hauptprozesses (unter macOS wählt der Treiber den Menüeintrag, `pressSettingsKey` in `tests/e2e/support/system.mjs`), Fenster und Fokus nach dem Sprung.
+
+Was darunter liegt: Treffer, Tasten und Esc (`tests/unit/renderer/src/settings/settings-filter.node.test.ts`, `tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`), Sprung, Markierung und fehlende Zeile (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Strg+, mit eingeklappter Seitenleiste und im Terminal (`tests/unit/renderer/src/components/frame/EnvironmentView.ribbon.test.ts`, `tests/unit/renderer/src/terminal/terminal-keys.node.test.ts`).
+
+### Journey: Strg+, setzt den Fokus in den Filter, Enter springt zur Zeile
+
+1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
+2. Strg+, → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus.
+3. „Sprache“ tippen → statt der Gruppen steht der Treffer „Sprache“ mit seinem Abschnitt da.
+4. Enter → das Auswahlfeld „Sprache“ hat den Fokus, der Filter ist leer, die Gruppen stehen wieder da.
+
+### Journey: Die Gliederung geht zu einem Unterpunkt, die Seite zeigt nur ihn
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon → der Abschnitt „Allgemein“.
+2. „Anbieter“ in der Gliederung → der Abschnitt „Anbieter / Vorgaben“, die Gruppe klappt ihre Unterpunkte auf.
+3. „Verbindungen und Diagnose“ → nur dieser Abschnitt steht da, seine Überschrift hat den Fokus, der Unterpunkt ist markiert.

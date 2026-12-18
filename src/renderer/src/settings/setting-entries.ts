@@ -7,10 +7,7 @@
 import type { Messages } from '../../../shared/i18n'
 import type { SettingEntry } from './settings-filter'
 
-const each = <K extends string>(
-  keys: readonly K[],
-  entry: (key: K) => SettingEntry
-): SettingEntry[] => keys.map(entry)
+const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
 function generalEntries(t: Messages): SettingEntry[] {
   const w = t.settingsPage

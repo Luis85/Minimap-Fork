@@ -77,7 +77,9 @@ const languages = computed(() => [
     <small v-if="!trayAvailable" :id="unavailableId" class="field-hint" role="status">{{
       t.settingsPage.closeButton.unavailable
     }}</small>
-    <label class="check" data-setting="auto-save"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
+    <label class="check" data-setting="auto-save"
+      ><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label
+    >
   </div>
   <h3 id="settings-ribbon-areas">{{ t.settingsPage.ribbonAreas }}</h3>
   <div class="settings-fields" role="group" aria-labelledby="settings-ribbon-areas" data-setting="ribbon">

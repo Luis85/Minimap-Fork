@@ -22,15 +22,13 @@ const scopeWord = computed(() => {
 <template>
   <div v-if="group" class="settings-row" role="group" :aria-labelledby="id" :data-setting="setting">
     <span class="settings-row-label"
-      ><span :id="id">{{ label }}</span
-      ><small v-if="scopeWord" class="settings-row-scope">{{ scopeWord }}</small></span
+      ><span :id="id">{{ label }}</span><small v-if="scopeWord" class="settings-row-scope">{{ scopeWord }}</small></span
     >
     <span class="settings-row-control"><slot /></span>
   </div>
   <label v-else class="settings-row" :data-setting="setting">
     <span class="settings-row-label"
-      ><span>{{ label }}</span
-      ><small v-if="scopeWord" class="settings-row-scope">{{ scopeWord }}</small></span
+      ><span>{{ label }}</span><small v-if="scopeWord" class="settings-row-scope">{{ scopeWord }}</small></span
     >
     <span class="settings-row-control"><slot /></span>
   </label>

@@ -3,7 +3,9 @@ for (const provider of ['claude', 'codex']) {
   test('Neue Arbeitskopie freigeben und im Chat öffnen · ' + provider, async ({ page }) => {
     await page.goto('/?view=mixed&tree=1')
     await page.locator('#ribbon-settings').click()
-    const settings = page.locator('#settings-providers')
+    // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
+    await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
+    const settings = page.locator('.settings-page[data-section="providers"]')
     await settings
       .getByRole('combobox', { name: 'Für alle Ordner', exact: true })
       .selectOption({ label: 'Codex · Chat' })

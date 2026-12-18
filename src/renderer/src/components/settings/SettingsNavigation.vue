@@ -46,9 +46,7 @@ function pick(hit: SettingEntry): void {
   page.open(hit.section, hit.setting)
 }
 
-const hitButtons = (): HTMLButtonElement[] => [
-  ...(root.value?.querySelectorAll<HTMLButtonElement>('button.hit') ?? [])
-]
+const hitButtons = (): HTMLButtonElement[] => [...(root.value?.querySelectorAll<HTMLButtonElement>('button.hit') ?? [])]
 
 function onFieldKey(event: KeyboardEvent): void {
   const action = filterKey(event.key, page.query, hits.value.length)

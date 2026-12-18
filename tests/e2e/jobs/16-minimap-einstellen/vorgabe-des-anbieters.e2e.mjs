@@ -4,20 +4,20 @@
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { allSessions } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { group, pageHeading, selectNamed, settingsButton, useStartState } from './ausgangslage.mjs'
+import { group, outlineEntry, pageHeading, selectNamed, settingsButton, useStartState } from './ausgangslage.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Minimap einstellen › Die Vorgabe des Anbieters ändern', () => {
     useStartState()
 
     // 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
-    // 2. „Einstellungen“ im Ribbon → die Seite Einstellungen mit der Gruppe „Anbieter“.
+    // 2. „Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung → die Seite Einstellungen mit dem Abschnitt „Anbieter / Vorgaben“.
     // 3. „Für alle Ordner“ auf „Codex · Chat“, „Speichern“ → „Gespeichert“, die Seite bleibt stehen.
     // 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
     // 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
     // 6. Esc → der Dialog ist zu.
     test('Die gespeicherte Vorgabe für alle Ordner steht im Dialog „Neue Session“', async () => {
-      const providers = () => group('Anbieter')
+      const providers = () => group('Anbieter / Vorgaben')
       const dialog = () => byRole('dialog', 'Neue Session')
 
       await test.step('Umgebung Nordlicht öffnen', async () => {
@@ -25,10 +25,11 @@ nordlicht(({ openProject }) => {
         await expect(byRole('heading', 'Sessions')).toBeVisible()
       })
 
-      await test.step('„Einstellungen“ im Ribbon', async () => {
+      await test.step('„Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung', async () => {
         await settingsButton().click()
         await expect(settingsButton()).toHaveAttribute('aria-current', 'page')
-        await expect(byRole('heading', 'Anbieter', providers())).toBeVisible()
+        await outlineEntry('Anbieter').click()
+        await expect(pageHeading('Anbieter / Vorgaben')).toBeFocused()
       })
 
       await test.step('„Codex · Chat“ für alle Ordner speichern', async () => {

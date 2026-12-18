@@ -23,12 +23,30 @@ const seededPrimary = { instanceId: 'claude', kind: 'terminal' }
 
 /** Der Knopf „Einstellungen“ unten im Ribbon; „Einstellungen“ heißt auch das Zahnrad über dem Raster. */
 export const settingsButton = () => byRole('button', 'Einstellungen', byRole('navigation', 'Bereiche'))
-/** Die Überschrift der Seite; die Seitenleiste trägt dieselbe als `h2`. */
-export const pageHeading = () => page().getByRole('heading', { name: 'Einstellungen', level: 1, exact: true })
-/** Eine Gruppe der Seite, an ihrer Überschrift erkannt. */
+/**
+ * Der Titel der Seite (app-rahmen/84): der gezeigte Abschnitt, bei Unterpunkten „Gruppe / Abschnitt“. Ohne `name`
+ * der Titel, welcher Abschnitt auch steht.
+ */
+export const pageHeading = (name) =>
+  name === undefined
+    ? // ohne Namen: Der Titel wechselt mit dem Abschnitt; die Seitenleiste trägt „Einstellungen“ als `h2`.
+      page().locator('section.settings-page h1')
+    : page().getByRole('heading', { name, level: 1, exact: true })
+/** Der gezeigte Abschnitt der Seite, eine Region mit dem Namen seines Titels. */
 export const group = (name) => byRole('region', name)
-/** Ein Eintrag der Gliederung in der Seitenleiste. */
-export const outlineEntry = (name) => byRole('listitem', name, byRole('list', 'Einstellungen'))
+/** Ein Eintrag der Gliederung in der Seitenleiste: eine Gruppe oder ein Unterpunkt. */
+export const outlineEntry = (name) => byRole('button', name, byRole('navigation', 'Einstellungen'))
+/** Der Filter über der Gliederung. */
+export const outlineFilter = () => byRole('searchbox', 'Einstellungen filtern', byRole('navigation', 'Einstellungen'))
+
+/**
+ * „Einstellungen“ im Ribbon, dann die Einträge der Gliederung der Reihe nach. Die Seite merkt sich den Abschnitt
+ * fürs nächste Öffnen; wer einen bestimmten braucht, nennt ihn.
+ */
+export async function openSettings(...entries) {
+  await settingsButton().click()
+  for (const entry of entries) await outlineEntry(entry).click()
+}
 
 /**
  * Ein Auswahlfeld, dessen Beschriftung mit `caption` beginnt: Das Feld steht in seinem `label`, darum

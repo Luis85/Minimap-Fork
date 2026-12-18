@@ -14,11 +14,7 @@ export interface SettingEntry {
 }
 
 /** Treffer: Beschriftung, Abschnitt oder Gruppe enthalten jedes Wort der Eingabe. */
-export function matches(
-  entries: readonly SettingEntry[],
-  words: SettingsPageMessages,
-  query: string
-): SettingEntry[] {
+export function matches(entries: readonly SettingEntry[], words: SettingsPageMessages, query: string): SettingEntry[] {
   const parts = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
   if (!parts.length) return []
   return entries.filter((entry) => {
