@@ -4,7 +4,8 @@
  * Q29): der Zustand jedes eigenen Eintrags als Wort und „Einrichten …“ oder „Entfernen …“. Beide öffnen erst den Diff
  * (`McpProjectDiff.vue`); geschrieben wird nach Bestätigung, über `apply`. Ein abweichender Eintrag wird nur ersetzt,
  * wenn der Nutzer „Ersetzen“ im Diff bestätigt. Hat sich die Datei nach dem Diff geändert (`file-changed`), bleibt der
- * Dialog mit dem neuen Stand offen. Eine ungültige Datei zeigt nur das Wort, ohne Knöpfe.
+ * Dialog mit dem neuen Stand offen. Eine ungültige Datei zeigt nur das Wort, ohne Knöpfe. Wo der Agent die Datei nur
+ * unter einer Bedingung liest (Codex in vertrauten Projekten, 10), nennt eine ruhige Zeile sie.
  */
 import { computed, ref } from 'vue'
 import {
@@ -35,6 +36,7 @@ const changed = ref(false)
 const busy = ref(false)
 
 const ready = computed(() => (props.file.state === 'ready' ? props.file : undefined))
+const trust = computed(() => words.value.project.trust(props.file.file))
 const modified = computed(() => PROJECT_SERVERS.some((server) => ready.value?.entries[server] === 'modified'))
 const diffOf = (action: ProjectSetupAction) => (action === 'remove' ? ready.value?.remove : ready.value?.setUp)
 
@@ -92,6 +94,7 @@ async function confirm(): Promise<void> {
         </button>
       </span>
     </div>
+    <p v-if="trust" class="trust">{{ trust }}</p>
     <ul v-if="ready" class="entries">
       <li v-for="server in PROJECT_SERVERS" :key="server" :data-entry-state="ready.entries[server]">
         <code>{{ projectEntryName(server) }}</code>
@@ -135,8 +138,15 @@ async function confirm(): Promise<void> {
   font-weight: 600;
 }
 
-.note {
+.note,
+.trust {
   color: var(--muted);
+}
+
+/* Wann der Agent die Datei liest (Codex, Gemini CLI): eine ruhige Zeile unter dem Namen. */
+.trust {
+  margin: 0 0 4px;
+  font-size: var(--text-s);
 }
 
 /* Minimap schreibt nicht in die Datei; das wartet auf den Nutzer, ist aber kein Fehler der App (Q27). */

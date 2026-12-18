@@ -72,6 +72,18 @@ describe('Im Projekt: Zustände (mcp-server/08)', () => {
     expect(wrapper.find('.entries').exists()).toBe(false)
   })
 
+  it('Codex: eine ruhige Zeile nennt, dass Codex die Datei nur in vertrauten Projekten liest (10)', () => {
+    const codex = section({ ...ready({ extensions: 'missing', inbox: 'missing' }, false), file: '.codex/config.toml' })
+    expect(codex.wrapper.get('.file code').text()).toBe('.codex/config.toml')
+    expect(codex.wrapper.get('.trust').text()).toBe('Codex liest die Datei nur in vertrauten Projekten.')
+    expect(section({ file: '.codex/config.toml', state: 'invalid' }).wrapper.find('.trust').exists()).toBe(true)
+    expect(
+      section(ready({ extensions: 'missing', inbox: 'missing' }))
+        .wrapper.find('.trust')
+        .exists()
+    ).toBe(false)
+  })
+
   it('ohne offenen Ordner zeigt der Abschnitt nur „Kein Ordner offen“', () => {
     const { wrapper } = mountWithApp(SettingsMcpServer, {
       props: {

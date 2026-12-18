@@ -8,8 +8,11 @@ import type { Refused } from '../file-problem'
 import type { DiffView } from '../git/diff-lines'
 import { MCP_SERVER_NAMES, type McpServerName } from './endpoint'
 
-/** Die Projektdateien, in die Minimap einrichtet; je Datei ein Format im Hauptprozess (10 und 11 fügen je eine an). */
-export const PROJECT_AGENT_FILES = ['.mcp.json'] as const
+/**
+ * Die Projektdateien, in die Minimap einrichtet, in der Reihenfolge der Anzeige; je Datei ein Format im Hauptprozess:
+ * `.mcp.json` für Claude Code (08), `.codex/config.toml` für Codex (10).
+ */
+export const PROJECT_AGENT_FILES = ['.mcp.json', '.codex/config.toml'] as const
 export type ProjectAgentFile = (typeof PROJECT_AGENT_FILES)[number]
 
 /** Die Server mit einem Eintrag im Projekt (Q2, Q13), in der Reihenfolge der Anzeige. */

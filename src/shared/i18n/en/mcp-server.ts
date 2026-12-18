@@ -46,6 +46,7 @@ export const mcpServer: McpServerMessages = {
     noFolder: 'No folder open',
     states: { missing: 'not set up', configured: 'set up', modified: 'modified' },
     noFile: 'File missing',
+    trust: (file) => (file === '.codex/config.toml' ? 'Codex reads this file only in trusted projects.' : undefined),
     invalid: 'File invalid',
     setUp: 'Set up …',
     remove: 'Remove …',

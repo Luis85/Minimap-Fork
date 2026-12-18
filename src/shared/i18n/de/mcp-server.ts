@@ -1,6 +1,6 @@
 import type { McpEndpointStateName, McpServerName } from '../../mcp/endpoint'
 import type { McpCallOutcome } from '../../mcp/monitor'
-import type { ProjectEntryState } from '../../mcp/project-setup'
+import type { ProjectAgentFile, ProjectEntryState } from '../../mcp/project-setup'
 
 /**
  * Der MCP-Endpunkt (mcp-server/03): sein Zustand als Wort (Q3) und der eine Hinweis beim Start (Q20). Dazu die Gruppe
@@ -59,6 +59,9 @@ export const mcpServer = {
       modified: 'abweichend'
     } satisfies Record<ProjectEntryState, string>,
     noFile: 'Datei fehlt',
+    /** Wann der Agent die Datei liest, wo es eine Bedingung gibt (10, 11); ohne sie steht nichts da. */
+    trust: (file: ProjectAgentFile): string | undefined =>
+      file === '.codex/config.toml' ? 'Codex liest die Datei nur in vertrauten Projekten.' : undefined,
     /** Kein gültiges Dokument ihres Formats: Minimap schreibt nicht hinein (`file-invalid`). */
     invalid: 'Datei ungültig',
     setUp: 'Einrichten …',

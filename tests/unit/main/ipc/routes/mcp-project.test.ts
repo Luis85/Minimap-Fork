@@ -35,7 +35,8 @@ describe('Route der Einrichtung im Projekt', () => {
   it('mit offenem Ordner: Stand in der Form des Vertrags, Einrichten schreibt .mcp.json', async () => {
     const { route, page, files } = setup(true)
     const status = await route.call(contract.status, undefined, page)
-    expect(status).toMatchObject({ files: [{ file: '.mcp.json', state: 'ready', exists: false, version: null }] })
+    const shown = 'files' in status ? status.files : []
+    expect(shown[0]).toMatchObject({ file: '.mcp.json', state: 'ready', exists: false, version: null })
     const command = { file: '.mcp.json', action: 'set-up', version: null, replace: false } as const
     expect(await route.call(contract.apply, command, page)).toEqual({ ok: true })
     expect(files.contents().has('.mcp.json')).toBe(true)

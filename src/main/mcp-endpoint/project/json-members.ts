@@ -4,6 +4,7 @@
  * (Einrückung, Reihenfolge, Zeilenenden, fremde Schlüssel). Der Text ist schon als JSON gelesen (`JSON.parse`); der
  * Leser hier prüft nichts mehr und folgt nur Strings, Objekten und Listen.
  */
+import { isRecord } from '../../../shared/util/as-object'
 
 export interface JsonMember {
   /** Der Schlüssel, entschlüsselt (`-` wird `-`). */
@@ -105,4 +106,22 @@ export function indentBefore(text: string, at: number): string | undefined {
 export function lineIndent(text: string, at: number): string {
   const lineStart = Math.max(text.lastIndexOf('\n', at - 1) + 1, text.startsWith('﻿') ? 1 : 0)
   return /^[ \t]*/.exec(text.slice(lineStart, at))![0]
+}
+
+/** Gleich als Wert (aus JSON oder TOML gelesen): Objekte ohne Rücksicht auf die Reihenfolge der Schlüssel. */
+export function sameJson(left: unknown, right: unknown): boolean {
+  if (Array.isArray(left) || Array.isArray(right)) return sameList(left, right)
+  if (isRecord(left) && isRecord(right)) return sameRecord(left, right)
+  return left === right
+}
+
+function sameList(left: unknown, right: unknown): boolean {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+  return left.every((item, at) => sameJson(item, right[at]))
+}
+
+function sameRecord(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
+  const keys = Object.keys(left)
+  if (keys.length !== Object.keys(right).length) return false
+  return keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
 }

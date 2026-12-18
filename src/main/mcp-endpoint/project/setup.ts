@@ -17,16 +17,17 @@ import type {
 import { lineDiff } from '../../../shared/util/line-diff'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import type { ProjectFileFormat, ProjectFormatContext } from './format'
+import { codexTomlFormat } from './codex-toml'
 import { mcpJsonFormat } from './mcp-json'
 
 /** Größer liest die Einrichtung eine Projektdatei nicht (`file-invalid`); die Dateien sind kurz. */
 const MAX_PROJECT_FILE_BYTES = 256_000
 
-/** Die Formate in der Reihenfolge der Anzeige; 10 und 11 fügen hier je eines an. */
-const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat]
+/** Die Formate in der Reihenfolge der Anzeige (`PROJECT_AGENT_FILES`). */
+const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat, codexTomlFormat]
 
 interface ProjectSetupSources {
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder'>
   /** Der Port aus den Einstellungen, je Aufruf gefragt. */
   context: () => ProjectFormatContext
   formats?: readonly ProjectFileFormat[]
@@ -92,6 +93,11 @@ export function createProjectSetup({
   async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {
     const format = formats.find(({ file }) => file === command.file)
     if (!format) return { reason: 'file-invalid' }
+    // Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an.
+    if (format.folder && command.action === 'set-up' && command.version === null) {
+      const folder = await files.makeFolder(environment, format.folder, { parents: true })
+      if (typeof folder !== 'string') return { reason: reasonOf(folder.reason) }
+    }
     let refused: ProjectSetupReason | undefined
     const refuse = (reason: ProjectSetupReason): undefined => {
       refused = reason
@@ -116,7 +122,7 @@ export function createProjectSetup({
     if (refused) return { reason: refused }
     if ('reason' in result) {
       // Ohne Datei gibt es nichts zu entfernen: Wer das bei fehlender Datei bestätigt, sah sie schon fehlen.
-      if (result.reason === 'missing' && command.version === null) return { ok: true }
+      if (result.reason === 'missing' && command.action === 'remove' && command.version === null) return { ok: true }
       return { reason: reasonOf(result.reason) }
     }
     return { ok: true }

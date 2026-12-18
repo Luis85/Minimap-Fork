@@ -20,6 +20,8 @@ export interface ProjectFileFormat {
   readonly file: ProjectAgentFile
   /** Dieselbe Datei als Eintrag der Umgebung (`childEntry(ROOT_ENTRY, …)`). */
   readonly entry: EntryPath
+  /** Der Ordner der Datei, wenn sie nicht oben in der Umgebung liegt; der Kern legt ihn vor dem Anlegen an. */
+  readonly folder?: EntryPath | undefined
   /** Der Zustand jedes eigenen Eintrags. Ohne Datei sind alle `missing`. */
   entries(text: string | undefined, context: ProjectFormatContext): ProjectEntries | undefined
   /**

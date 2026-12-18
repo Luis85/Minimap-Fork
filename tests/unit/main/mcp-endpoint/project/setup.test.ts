@@ -3,9 +3,9 @@
  * und Diffs je Datei, Schreiben nur nach Bestätigung und nur gegen den Stand des gezeigten Diffs. Gründe als
  * geschlossene Menge: `entry-modified`, `file-changed`, `file-invalid`, `write-failed`.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, childEntry, ROOT_ENTRY } from '@src/shared/brands'
-import type { ProjectFileStatus, ProjectSetupCommand } from '@src/shared/mcp/project-setup'
+import { PROJECT_AGENT_FILES, type ProjectFileStatus, type ProjectSetupCommand } from '@src/shared/mcp/project-setup'
 import { createProjectSetup } from '@src/main/mcp-endpoint/project/setup'
 import { mcpJsonEntry } from '@src/main/mcp-endpoint/project/mcp-json'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -80,12 +80,21 @@ describe('Zustand der Einrichtung', () => {
   })
 
   it('kaputtes JSON oder keine Textdatei: ungültig, ohne Diff', async () => {
-    expect(await setup({ '.mcp.json': '{ kaputt' }).project.status(ROOT)).toEqual([
-      { file: '.mcp.json', state: 'invalid' }
-    ])
-    expect(await setup({ '.mcp.json/innen': 'x' }).project.status(ROOT)).toEqual([
-      { file: '.mcp.json', state: 'invalid' }
-    ])
+    expect(await setup({ '.mcp.json': '{ kaputt' }).project.status(ROOT)).toContainEqual({
+      file: '.mcp.json',
+      state: 'invalid'
+    })
+    expect(await setup({ '.mcp.json/innen': 'x' }).project.status(ROOT)).toContainEqual({
+      file: '.mcp.json',
+      state: 'invalid'
+    })
+  })
+
+  it('je Projektdatei ein Stand, in der Reihenfolge der Anzeige; eine ungültige hält die anderen nicht auf', async () => {
+    const status = await setup({ '.codex/config.toml': 'model = ' }).project.status(ROOT)
+    expect(status.map(({ file, state }) => `${file} ${state}`)).toEqual(
+      PROJECT_AGENT_FILES.map((file) => (file === '.codex/config.toml' ? `${file} invalid` : `${file} ready`))
+    )
   })
 })
 
@@ -167,5 +176,72 @@ describe('Schreiben nach Bestätigung', () => {
     await project.status(ROOT)
     await project.status(ROOT)
     expect(text()).toBe(TEAM)
+  })
+})
+
+describe('Dateien in einem Ordner des Agenten', () => {
+  it('Einrichten legt vor einer neuen Datei ihren Ordner an (.codex/), danach die Datei', async () => {
+    // Der Fake kennt keine leeren Ordner: Eine andere Datei hält `.codex/` da, `makeFolder` antwortet wie angelegt.
+    const files = memoryFiles({ '.codex/andere.toml': '' })
+    const makeFolder = vi.fn(async () => 'created' as const)
+    const project = createProjectSetup({ files: { ...files, makeFolder }, context: () => ({ port: 47615 }) })
+    const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
+    expect(codex).toMatchObject({ state: 'ready', exists: false, version: null })
+    const result = await project.apply(ROOT, {
+      file: '.codex/config.toml',
+      action: 'set-up',
+      version: null,
+      replace: false
+    })
+    expect(result).toEqual({ ok: true })
+    expect(makeFolder).toHaveBeenCalledWith(ROOT, '.codex', { parents: true })
+    expect(new TextDecoder().decode(files.contents().get('.codex/config.toml'))).toContain(
+      '[mcp_servers.minimap-inbox]\nurl = "http://127.0.0.1:47615/mcp/inbox"\n'
+    )
+  })
+
+  it('lässt sich der Ordner nicht anlegen: write-failed, keine Datei', async () => {
+    const files = memoryFiles({})
+    const makeFolder = vi.fn(async () => ({ reason: 'read-only' as const }))
+    const project = createProjectSetup({ files: { ...files, makeFolder }, context: () => ({ port: 47615 }) })
+    const result = await project.apply(ROOT, {
+      file: '.codex/config.toml',
+      action: 'set-up',
+      version: null,
+      replace: false
+    })
+    expect(result).toEqual({ reason: 'write-failed' })
+    expect(files.contents().has('.codex/config.toml')).toBe(false)
+  })
+
+  it('fehlt der Ordner trotzdem, meldet Einrichten kein ok, sondern einen Grund', async () => {
+    const files = memoryFiles({})
+    const project = createProjectSetup({
+      files: { ...files, makeFolder: async () => 'created' as const },
+      context: () => ({ port: 47615 })
+    })
+    const result = await project.apply(ROOT, {
+      file: '.codex/config.toml',
+      action: 'set-up',
+      version: null,
+      replace: false
+    })
+    expect(result).toEqual({ reason: 'file-changed' })
+  })
+
+  it('eine vorhandene Datei braucht keinen neuen Ordner', async () => {
+    const files = memoryFiles({ '.codex/config.toml': 'model = "x"\n' })
+    const makeFolder = vi.fn(async () => 'exists' as const)
+    const project = createProjectSetup({ files: { ...files, makeFolder }, context: () => ({ port: 47615 }) })
+    const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
+    if (codex?.state !== 'ready') throw new Error('Datei sollte lesbar sein')
+    const result = await project.apply(ROOT, {
+      file: codex.file,
+      action: 'set-up',
+      version: codex.version,
+      replace: false
+    })
+    expect(result).toEqual({ ok: true })
+    expect(makeFolder).not.toHaveBeenCalled()
   })
 })

@@ -23,7 +23,15 @@ import {
 import { isRecord } from '../../../shared/util/as-object'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { ProjectFileFormat } from './format'
-import { indentBefore, lineIndent, objectAt, rootObject, type JsonMember, type JsonObjectSpan } from './json-members'
+import {
+  indentBefore,
+  lineIndent,
+  objectAt,
+  rootObject,
+  sameJson,
+  type JsonMember,
+  type JsonObjectSpan
+} from './json-members'
 
 const SERVERS_KEY = 'mcpServers'
 
@@ -58,24 +66,6 @@ function documentOf(text: string): McpJsonDocument | undefined {
   const servers = objectAt(text, named[0].valueStart)
   const own = servers.members.filter((member) => OWN_NAMES.includes(member.key)).map((member) => member.key)
   return new Set(own).size === own.length ? { root, servers } : undefined
-}
-
-/** Gleich als JSON: Objekte ohne Rücksicht auf die Reihenfolge der Schlüssel. */
-function sameJson(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) || Array.isArray(right)) return sameList(left, right)
-  if (isRecord(left) && isRecord(right)) return sameRecord(left, right)
-  return left === right
-}
-
-function sameList(left: unknown, right: unknown): boolean {
-  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
-  return left.every((item, at) => sameJson(item, right[at]))
-}
-
-function sameRecord(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
-  const keys = Object.keys(left)
-  if (keys.length !== Object.keys(right).length) return false
-  return keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
 }
 
 const valueOf = (text: string, member: JsonMember): unknown =>
