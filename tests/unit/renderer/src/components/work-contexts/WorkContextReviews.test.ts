@@ -10,6 +10,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useReviewReturnStore } from '@src/renderer/src/stores/work-context-review-return'
+import { useReviewSeriesStore } from '@src/renderer/src/stores/review-series'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { feature, snapshot, ticket } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
@@ -178,5 +179,53 @@ describe('Reiter Reviews', () => {
     expect(api.workContexts.link).toHaveBeenCalledWith(
       expect.objectContaining({ id, link: { kind: 'ticket', ref: sameNumber.path } })
     )
+  })
+})
+
+describe('Prüfserie aus dem Reiter Reviews (Ticket 77)', () => {
+  const choices = () => [...document.querySelectorAll<HTMLInputElement>('dialog input[name="ticket"]')]
+
+  it('startet eine Serie nur über die ausdrückliche Auswahl der offenen Tickets dieses Arbeitsstands', async () => {
+    const { wrapper } = await mountTab([
+      link(waiting.path),
+      link(done.path),
+      link('.scratch/rahmen', { kind: 'feature' })
+    ])
+    const series = useReviewSeriesStore()
+    expect(series.current).toBeUndefined()
+    await wrapper.get('.series-start').trigger('click')
+    await flushPromises()
+    expect(choices().map((input) => input.value)).toEqual([waiting.path])
+    expect(series.current).toBeUndefined()
+    document.querySelector<HTMLButtonElement>('dialog [type=submit]')!.click()
+    await vi.waitFor(() => expect(useViewStore().view).toEqual({ kind: 'review', path: waiting.path }))
+    expect(series.current?.path).toBe(waiting.path)
+    expect(series.running).toBe(true)
+    expect(useReviewReturnStore().origin).toMatchObject({ contextId: id, focus: waiting.path, entered: true })
+  })
+
+  it('startet ohne Auswahl nichts', async () => {
+    const { wrapper } = await mountTab([link(waiting.path)])
+    await wrapper.get('.series-start').trigger('click')
+    await flushPromises()
+    choices()[0]!.click()
+    await flushPromises()
+    expect(document.querySelector('dialog [type=submit]:disabled')).toBeTruthy()
+    expect(useReviewSeriesStore().current).toBeUndefined()
+  })
+
+  it('setzt eine bestehende Serie fort, statt sie zu ersetzen', async () => {
+    const { wrapper } = await mountTab([link(waiting.path)], true, () => {})
+    const series = useReviewSeriesStore()
+    series.start([sameNumber])
+    await vi.waitFor(() => expect(useViewStore().view).toEqual({ kind: 'review', path: sameNumber.path }))
+    await useViewStore().navigate({ type: 'workContext', id })
+    await flushPromises()
+    expect(wrapper.find('.series-start').exists()).toBe(false)
+    await wrapper.get('.series-resume').trigger('click')
+    await vi.waitFor(() => expect(useViewStore().view).toEqual({ kind: 'review', path: sameNumber.path }))
+    expect(series.current?.path).toBe(sameNumber.path)
+    expect(series.count).toBe(1)
+    expect(useReviewReturnStore().origin).toMatchObject({ contextId: id, focus: sameNumber.path })
   })
 })

@@ -1,0 +1,53 @@
+/**
+ * Wann eine Prüfserie weitergeht und wann eine Entscheidung nur einzeln gilt (M15, Ticket 77; D52,
+ * Clickdummy `rvAccepted`). Nur der ausdrücklich laufende Serienablauf springt zum nächsten Ticket.
+ * Jede andere Entscheidung über ein Ticket der Serie nimmt es aus der Serie, ohne den Rest zu
+ * berühren; wer gerade dieses Ticket sieht, kehrt zum Aufrufer zurück. Reine Logik ohne Vue.
+ */
+
+/** Wie die Rücknahme einer Überarbeitung lief (`Receipt['session']` in `stores/review-actions.ts`). */
+type ReworkStart = 'none' | 'pending' | 'started' | 'unlinked' | 'failed' | 'statusFailed'
+
+interface Settled {
+  /** Das Ticket steht vorn in der Serie. */
+  head: boolean
+  /** Der Serienablauf läuft ausdrücklich (gestartet, fortgesetzt oder weitergesprungen). */
+  running: boolean
+  /** Die Prüfseite zeigt dieses Ticket. */
+  viewing: boolean
+  /** Die Quittung der Entscheidung; fehlt sie, hat jemand anderes das Ticket aus der Prüfliste genommen. */
+  receipt?: { session: ReworkStart } | undefined
+}
+
+/** `advance`: weiter zum nächsten Ticket; `drop`: nur aus der Serie nehmen, `leave` kehrt zum Aufrufer zurück. */
+export type SeriesStep = { kind: 'advance' } | { kind: 'drop'; leave: boolean }
+
+/** Was eine abgeschlossene Entscheidung oder ein fremder Abschluss für die Serie bedeutet. */
+export function settleInSeries({ head, running, viewing, receipt }: Settled): SeriesStep {
+  if (head && running) return { kind: 'advance' }
+  // Ein gescheiterter Start der Nacharbeit bleibt sichtbar, statt mit dem Rückweg zu verschwinden.
+  const failed = receipt?.session === 'failed' || receipt?.session === 'statusFailed'
+  return { kind: 'drop', leave: viewing && !!receipt && !failed }
+}
+
+/**
+ * Was nach dem Herausnehmen bleibt: die übrige Serie, nur noch ihre Bilanz oder nichts. Eine Serie
+ * ohne offenes Ticket ist nie fortsetzbar.
+ */
+export function seriesRemainder(open: number, outcomes: number): 'series' | 'result' | 'none' {
+  if (open) return 'series'
+  return outcomes ? 'result' : 'none'
+}
+
+/**
+ * Ob die Serie nach einem Wechsel des Hauptbereichs noch läuft: nur auf der Prüfseite ihres vorderen
+ * Tickets. Wer woanders hingeht, hält sie an; erst „Fortsetzen“ lässt sie wieder laufen, ein
+ * Einzelaufruf desselben Tickets nicht.
+ */
+export function stillRunning(
+  running: boolean,
+  head: string | undefined,
+  view: { kind: string; path?: string | null }
+): boolean {
+  return running && !!head && view.kind === 'review' && view.path === head
+}
