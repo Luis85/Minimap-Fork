@@ -28,6 +28,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { workContexts } from '../../shared/contract/work-contexts'
 import type { NewGrant } from '../../shared/work-contexts/access'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import {
@@ -118,6 +119,18 @@ export function createMcpAccess(parts: McpAccessParts) {
       contexts.revoke(binding.environment, context, grant).catch(() => undefined)
     await Promise.all(granted.map(revoke))
     parts.changed?.(binding.environment)
+    announce(granted.map(({ context }) => context))
+  }
+
+  /** Die Rechteansicht der Stände, deren Freigabe hier endete, lädt neu. */
+  function announce(ids: readonly string[]): void {
+    for (const id of new Set(ids)) parts.broadcast?.(workContexts.accessChanged, { id })
+  }
+
+  /** Gilt eine schon erteilte Freigabe noch? Ein Widerruf in der Rechteansicht kennt die Bindung nicht. */
+  async function stillLive(environment: AbsolutePath, context: string, grant: string): Promise<boolean> {
+    const state = await contexts.access(environment, context)
+    return 'value' in state && state.value.grants.some((item) => item.id === grant && item.revoked === undefined)
   }
 
   /** Ein Token, das nicht rechtzeitig eingelöst wurde, gilt als abgelaufen. */
@@ -136,7 +149,7 @@ export function createMcpAccess(parts: McpAccessParts) {
         [...bindings.values()].some(
           (binding) => !FINAL.includes(binding.state) && identityOf(binding).accountId === account
         )
-      done = revokeOrphans(contexts, environment, live).catch(() => undefined)
+      done = revokeOrphans(contexts, environment, live).then(announce, () => undefined)
       swept.set(environment, done)
     }
     return done
@@ -340,9 +353,10 @@ export function createMcpAccess(parts: McpAccessParts) {
       if (!environment) return noEnvironment
       const binding = bindings.get(id)
       if (binding?.environment !== environment || binding.state !== 'connected') return unclear
-      // Je Stand eine Freigabe: Ein zweiter Klick erteilt keine weitere.
+      // Je Stand eine Freigabe: Ein zweiter Klick erteilt keine weitere, nach einem Widerruf eine neue.
       const known = binding.grants.find((item) => item.context === context)
-      if (known) return { value: { grant: known.grant } }
+      if (known && (await stillLive(environment, context, known.grant))) return { value: { grant: known.grant } }
+      if (known) binding.grants.splice(binding.grants.indexOf(known), 1)
       const recipient = recipientOf(identityOf(binding))
       const granted = await contexts.grant(environment, context, { scope: 'session', use, recipient })
       if (!('value' in granted)) return granted
