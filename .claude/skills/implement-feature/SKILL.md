@@ -51,9 +51,9 @@ Done when: every ticket is merged into `feature/<area>` or parked with its reaso
 
 ## 5. Verify the whole
 
-Now the expensive runs, once, on the integrated branch, side by side only as far as the resource budget allows: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
+Now the expensive runs, once, on the integrated branch. They come from CI of the pushed branch: locally run at most `npm run check:fast`, `npm run quality:change -- --base <branch start>` and the affected E2E specs (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected=<branch start>`), push `feature/<area>` to its pull request (a draft is enough) and wait for `CI grün` (unit tests with coverage, fallow, build, Linux E2E of the affected specs). Without a pull request to push to or on request, run `npm run check` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`) locally instead, side by side only as far as the resource budget allows. Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
 
-Done when: check and E2E are green or match the baseline with every difference explained, and `quality:change` adds no finding.
+Done when: the CI run (or, without CI, check and E2E) is green or matches the baseline with every difference explained, and `quality:change` adds no finding.
 
 ## 6. Review the whole
 
@@ -77,7 +77,7 @@ One pass over the whole change:
 
 Then run the expensive checks of step 5 once more.
 
-Done when: the pass is committed and `npm run check`, `quality:change` and the fake E2E stage are green again.
+Done when: the pass is committed and pushed, and its CI run (or, without CI, `npm run check` and the fake E2E stage) and `quality:change` are green again.
 
 ## 8. Hand over
 

@@ -111,54 +111,58 @@ test.describe('Mit einer Session arbeiten › Neue Session starten und tippen', 
 })
 
 test.describe('Mit einer Session arbeiten › Terminal ohne mitgeliefertes ConPTY', () => {
-  test('Terminal zeigt mit dem ConPTY von Windows seine Ausgabe, und das Protokoll nennt das Fehlen (Feinschliff 21)', async () => {
-    test.skip(process.platform !== 'win32', 'ConPTY gibt es nur unter Windows.')
-    // Der Helfer prüft beim ersten Terminal, ob conpty.dll und OpenConsole.exe da sind. Der
-    // E2E-Bau lässt ihn OpenConsole.exe übersehen; die Datei selbst teilen parallele Läufe und
-    // andere Arbeitskopien, umbenennen ließe dort Terminals scheitern (reliability/15).
-    const logs = await host.paths.logs()
-    const missingLogged = async () =>
-      (await readFile(join(logs, 'main.log'), 'utf8').catch(() => ''))
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-        .some((entry) => entry.operation?.startsWith('Mitgeliefertes ConPTY fehlt'))
-    const allTerminals = () =>
-      inPage(() =>
-        [...document.querySelectorAll('.host')].map((host) => {
-          const buffer = host.minimapTerminal?.buffer.active
-          if (!buffer) return ''
-          const lines = []
-          for (let row = 0; row < buffer.length; row += 1)
-            lines.push(buffer.getLine(row)?.translateToString(true) ?? '')
-          return lines.join('\n')
-        })
-      )
-    // Der Helfer prüft beim ersten Terminal und merkt es sich: Die Datei fehlt
-    // darum schon beim Start der App.
-    process.env.MINIMAP_E2E_HIDE_CONPTY = '1'
-    try {
-      await test.step('Minimap ohne mitgeliefertes ConPTY neu starten', async () => {
-        await restartApp()
-        await expect(find('h1=Startseite')).toBeVisible()
-      })
-      await test.step('Umgebung Polarstern öffnen', async () => {
-        await openPolarstern()
-        await expect.poll(missingLogged, { message: 'Das fehlende ConPTY steht nicht in main.log.' }).toBe(true)
-      })
-      await test.step('Terminal der laufenden Session ansehen', async () => {
-        // Mit dem ConPTY von Windows zeigt das Terminal der Session aus dem Fall davor trotzdem seine Ausgabe.
-        await expect
-          .poll(async () => (await allTerminals()).some((text) => text.includes('Bereit.')), {
-            timeout: 30_000,
-            message: 'Ohne mitgeliefertes ConPTY zeigt das Terminal nichts.'
+  // ConPTY gibt es nur unter Windows; `@nur-windows` listet den Fall nur dort (playwright.config.mjs).
+  test(
+    'Terminal zeigt mit dem ConPTY von Windows seine Ausgabe, und das Protokoll nennt das Fehlen (Feinschliff 21)',
+    { tag: '@nur-windows' },
+    async () => {
+      // Der Helfer prüft beim ersten Terminal, ob conpty.dll und OpenConsole.exe da sind. Der
+      // E2E-Bau lässt ihn OpenConsole.exe übersehen; die Datei selbst teilen parallele Läufe und
+      // andere Arbeitskopien, umbenennen ließe dort Terminals scheitern (reliability/15).
+      const logs = await host.paths.logs()
+      const missingLogged = async () =>
+        (await readFile(join(logs, 'main.log'), 'utf8').catch(() => ''))
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+          .some((entry) => entry.operation?.startsWith('Mitgeliefertes ConPTY fehlt'))
+      const allTerminals = () =>
+        inPage(() =>
+          [...document.querySelectorAll('.host')].map((host) => {
+            const buffer = host.minimapTerminal?.buffer.active
+            if (!buffer) return ''
+            const lines = []
+            for (let row = 0; row < buffer.length; row += 1)
+              lines.push(buffer.getLine(row)?.translateToString(true) ?? '')
+            return lines.join('\n')
           })
-          .toBe(true)
-      })
-    } finally {
-      delete process.env.MINIMAP_E2E_HIDE_CONPTY
+        )
+      // Der Helfer prüft beim ersten Terminal und merkt es sich: Die Datei fehlt
+      // darum schon beim Start der App.
+      process.env.MINIMAP_E2E_HIDE_CONPTY = '1'
+      try {
+        await test.step('Minimap ohne mitgeliefertes ConPTY neu starten', async () => {
+          await restartApp()
+          await expect(find('h1=Startseite')).toBeVisible()
+        })
+        await test.step('Umgebung Polarstern öffnen', async () => {
+          await openPolarstern()
+          await expect.poll(missingLogged, { message: 'Das fehlende ConPTY steht nicht in main.log.' }).toBe(true)
+        })
+        await test.step('Terminal der laufenden Session ansehen', async () => {
+          // Mit dem ConPTY von Windows zeigt das Terminal der Session aus dem Fall davor trotzdem seine Ausgabe.
+          await expect
+            .poll(async () => (await allTerminals()).some((text) => text.includes('Bereit.')), {
+              timeout: 30_000,
+              message: 'Ohne mitgeliefertes ConPTY zeigt das Terminal nichts.'
+            })
+            .toBe(true)
+        })
+      } finally {
+        delete process.env.MINIMAP_E2E_HIDE_CONPTY
+      }
     }
-  })
+  )
 })
 
 // Nach den Fällen davor läuft die Session aus „Neue Session starten und tippen“ noch.
