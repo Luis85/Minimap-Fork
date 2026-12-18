@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Abschnitt „Designsysteme“ in der linken Seitenleiste des Studios (D13, D14): einklappbar; je Designsystem Name,
- * „Standard“, Session mit Statuswort (wie StudioPrototypeRow) und eine Zeile mit Zahl, „n geändert“ und Zuständen.
+ * „Standard“, darunter in einer Zeile Session mit Statuswort, „n geändert“ und Zustände (D36); die Zahl der Prototypen im Tooltip.
  * Ab sieben Einträgen nur Standard, Offenes und Auffälliges, dazu „Alle anzeigen (n)“ (F2). Darunter vorhandene
  * DESIGN.md als „Nicht eingerichtet“ mit „Einrichten …“. Plus und Menü erreichen auch Tastatur (F8).
  */
@@ -110,6 +110,7 @@ const menuLabel = computed(() => {
         :class="{ current: s.active === system.id }"
         tabindex="0"
         :aria-current="s.active === system.id || undefined"
+        :title="t.linkedCount(model.linked(system.id).length)"
         @click="model.open(system.id)"
         @keydown="keydown(system.id, $event)"
         @contextmenu.prevent="menuFrom(system.id, $event)"
@@ -119,17 +120,14 @@ const menuLabel = computed(() => {
         <button type="button" class="icon-button more" tabindex="-1" :aria-label="t.menuLabel(system.name)" @click.stop="menuFrom(system.id, $event)">
           <AppIcon name="more" />
         </button>
-        <span class="line session" :class="statusClass(system.session?.status)">
+        <span class="line" :class="statusClass(system.session?.status)">
           <span v-if="system.session" class="status-dot" aria-hidden="true"></span>
           <span class="session-title">{{ system.session?.title ?? t.rowState.noSession }}</span>
-          <span v-if="system.session" class="status-word">{{ sessionStatusWord(system.session.status) }}</span>
-        </span>
-        <span class="line facts">
-          <span>{{ t.linkedCount(model.linked(system.id).length) }}</span>
-          <span v-if="model.outdated(system.id).length" class="strong">{{ t.outdatedCount(model.outdated(system.id).length) }}</span>
-          <span v-if="system.linkedFile" class="file" :title="system.linkedFile">→ {{ system.linkedFile }}</span>
-          <span v-if="system.invalid" class="problem" :title="system.invalid">{{ t.invalid }}</span>
-          <span v-if="system.worktree" :title="system.worktree">{{ t.inWorktree }}</span>
+          <span v-if="system.session" class="fact status-word">{{ sessionStatusWord(system.session.status) }}</span>
+          <span v-if="model.outdated(system.id).length" class="fact strong">{{ t.outdatedCount(model.outdated(system.id).length) }}</span>
+          <span v-if="system.invalid" class="fact problem" :title="system.invalid">{{ t.invalid }}</span>
+          <span v-if="system.worktree" class="fact" :title="system.worktree">{{ t.inWorktree }}</span>
+          <span v-if="system.linkedFile" class="fact file" :title="system.linkedFile">→ {{ system.linkedFile }}</span>
         </span>
       </li>
     </ul>
@@ -255,33 +253,29 @@ const menuLabel = computed(() => {
   opacity: 1;
 }
 
+/* Zwei Zeilen (D36); nur viele Zustände brechen in eine dritte um, der Session-Titel bleibt ganz lesbar. */
 .line {
   grid-column: 1 / -1;
   display: flex;
-  gap: 2px 8px;
+  flex-wrap: wrap;
+  gap: 1px 6px;
   align-items: center;
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.session {
-  gap: 6px;
   white-space: nowrap;
 }
 
 .session-title {
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: calc(100% - 13px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.status-word {
+.fact {
   flex: none;
-}
-
-.facts {
-  flex-wrap: wrap;
 }
 
 .strong {

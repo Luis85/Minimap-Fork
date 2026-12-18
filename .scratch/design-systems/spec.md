@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Im Studio legt der Nutzer mehrere Designsysteme eines Projekts an, bearbeitet sie über die Session des Designsystems und setzt eines als Standard. Prototypen sind mit genau einem Designsystem verknüpft: Ihre Tokens folgen ihm von selbst, Änderungen an Leitlinien und Komponenten übernimmt die Session des Prototyps auf Wunsch. Teil des Studios ([Design Studio](../design-studio/spec.md)); dessen Entscheidungen Q1–Q22, N1–N15 und S1–S16 gelten weiter.
 
-Stand: Grilling vom 2026-12-18 abgeschlossen (D1–D24, [01](issues/01-grilling-designsysteme.md)); als Nächstes der Clickdummy ([02](issues/02-clickdummy-designsysteme.md)), danach Ticketschnitt.
+Stand: Grilling vom 2026-12-18 abgeschlossen (D1–D24, [01](issues/01-grilling-designsysteme.md)); Clickdummy Runde 1 und 2 ([02](issues/02-clickdummy-designsysteme.md)) mit Review-Interview (D27–D36); als Nächstes Abnahme des Clickdummys, danach Ticketschnitt.
 
 ## Entscheidungen (Grilling 2026-12-18)
 
@@ -53,19 +53,20 @@ Runde 4 – Schreiber und Worktrees:
 - **D25 Prototypen am Designsystem:** Die Spalte neben der Musterseite hat die Reiter „Rückmeldungen (n)“ und „Prototypen (n)“; „Prototypen“ listet die verknüpften Prototypen mit Session und Zustandswort, oben „Auf alle übernehmen (n)“. Reicht der Platz nicht (N6), stehen „Chat“, „Rückmeldungen (n)“ und „Prototypen (n)“ als Reiter der rechten Seitenleiste.
 - **D26 Clickdummy-Daten:** Rahmen und Sessions aus diesem Repo, die `DESIGN.md` im Wurzelordner als „nicht eingerichtet“ (oder verknüpft als „Minimap“), dazu die erfundenen Designsysteme „Kundenportal“ (Standard) und „Marketing“ mit Prototypen eines fiktiven Kundenportals.
 
-## Offen aus dem Review (Runde 2, 2026-12-18)
+## Entscheidungen Review (Interview 2026-12-18)
 
-Der Impeccable-Review (22/40) hat Fragen ergeben, die der Clickdummy schon mit einem Vorschlag zeigt; sie brauchen die Entscheidung des Nutzers, bevor sie als D-Nummern gelten:
+Aus dem Impeccable-Review der Runde 2 (22/40); alle Empfehlungen angenommen.
 
-- **R1 Übernehmen als Auftrag:** „Übernehmen“ und „Auf alle übernehmen“ gehen durch eine Vorschau wie `StudioHandoffPreview` (senden, einreihen, fortsetzen und senden, ohne Session), danach Ergebnis und „Zurückhalten“. Vorschlag: so; eine beendete Session wird fortgesetzt (nextAccess).
-- **R2 Erste Verknüpfung:** Wer ein Designsystem neu verknüpft oder wechselt, bekommt „Designsystem geändert“ statt „Aktuell“, bis die Leitlinien übernommen sind (ändert D17). Vorschlag: so.
-- **R3 Ohne Musterseite und Session:** Importiert, verknüpft oder dupliziert entsteht ein Designsystem ohne Session; „Musterseite fehlt“ bietet „Session starten …“. Vorschlag: so, kein automatischer Start.
-- **R4 Ignorieren:** bleibt mit „Rückgängig“ in der Leiste, solange der Tab offen ist. Vorschlag: so.
-- **R5 Seitenleiste:** Abschnitt einklappbar; ab sieben Designsystemen nur Standard, Offenes und Auffälliges, dazu „Alle anzeigen (n)“; Zeilen mit Session und „n geändert“. Vorschlag: so.
-- **R6 Prototypzeilen:** Soll `StudioPrototypeRow` „Designsystem geändert“ und „Tokens warten“ zeigen? Vorschlag: ja, als Wort in der Session-Zeile.
-- **R7 Worktree:** Sperrt „Im Worktree geändert“ das „Auf alle übernehmen“ bis zum Merge? Vorschlag: nein; gesendet wird der Stand im Ordner des Fensters (D22), die Leiste nennt den Worktree.
-- **R8 Löschen:** Was geschieht mit der Session eines gelöschten Designsystems? Vorschlag: sie bleibt, nur die Zuordnung fällt weg.
-- **R9 Ableiten trotz vorhandener DESIGN.md:** Vorschlag: „Aus dem Projekt ableiten“ bleibt; „Nicht eingerichtet“ steht direkt darunter sichtbar.
+- **D27 Übernehmen als Auftrag** (R1): „Übernehmen“ und „Auf alle übernehmen“ gehen durch eine Vorschau wie `StudioHandoffPreview`: je Prototyp senden (Session *frei*), einreihen (*läuft*, *braucht dich*), fortsetzen und senden (*beendet*, nach `nextAccess`) oder ohne Session (übersprungen). Erst „n Aufträge senden“ stellt zu; danach eine Ergebniszeile („2 gesendet · 1 wartet · 1 ohne Session“); ein wartender Auftrag hat „Zurückhalten“ (N5). Ein Prototyp ohne Session behält „Designsystem geändert“ und bietet „Neue Session …“. Der Zähler an „Auf alle übernehmen (n)“ zählt nur Prototypen mit Session.
+- **D28 Erste Verknüpfung** (R2, ändert D17): Wird ein Designsystem neu verknüpft oder gewechselt, ersetzt Minimap den Token-Block sofort, der Prototyp steht aber auf „Designsystem geändert“, bis ein „Übernehmen“ mit Ergebnis zurückkommt. Den `guidance_hash` setzen nur Übernehmen (mit Ergebnis) und Ignorieren, nicht das Verknüpfen.
+- **D29 Ohne Session** (R3): Importieren, „Am Ort verknüpfen“ und Duplizieren starten keine Session. Fehlt die Musterseite, zeigt die Seite „Musterseite fehlt“ mit „Session starten …“. Duplizieren kopiert die Musterseite mit.
+- **D30 Rückgängig nach Ignorieren** (R4): Die Leiste zeigt „Ignoriert · Rückgängig“, bis der Tab verlassen wird; danach endgültig.
+- **D31 Abschnitt in der Seitenleiste** (R5, ergänzt D14): einklappbar, Zustand je Ordner gemerkt. Ab sieben Designsystemen nur Standard, das offene und auffällige (geänderte Prototypen, „Tokens ungültig“, Worktree, Session *braucht dich*), dazu „Alle anzeigen (n)“. Reihenfolge: Standard zuerst, dann nach Namen.
+- **D32 Prototypzeilen** (R6, ändert `StudioPrototypeRow`): „Designsystem geändert“ und „Tokens warten“ stehen als Wort in der Session-Zeile, an der Stelle von „n offen“.
+- **D33 Worktree sperrt nicht** (R7, ergänzt D22): „Auf alle übernehmen“ bleibt bei „Im Worktree geändert“ verfügbar; Aufträge verweisen auf die `DESIGN.md` im Ordner des Fensters. Die Leiste nennt den Worktree („Im Worktree geändert · <name>“). Nach dem Merge folgt ein neues „Designsystem geändert“.
+- **D34 Session beim Löschen** (R8, ergänzt D15): Die Session bleibt unberührt, nur die Zuordnung fällt weg; der Löschdialog zeigt Ordner und Session mit Statuswort.
+- **D35 Ableiten bleibt** (R9): „Aus dem Projekt ableiten …“ bleibt auch bei vorhandener, nicht eingerichteter `DESIGN.md`, ohne zusätzlichen Hinweis.
+- **D36 Zwei Zeilen je Designsystem** (R10): Name mit „Standard“; darunter Session mit Statuswort und die Zustände („n geändert“, „Tokens ungültig“, „Im Worktree geändert“, „→ Datei“). Die Zahl der Prototypen steht im Tooltip und in der Spalte „Prototypen (n)“.
 
 ## Clickdummy
 
