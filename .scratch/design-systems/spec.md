@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Im Studio legt der Nutzer mehrere Designsysteme eines Projekts an, bearbeitet sie über die Session des Designsystems und setzt eines als Standard. Prototypen sind mit genau einem Designsystem verknüpft: Ihre Tokens folgen ihm von selbst, Änderungen an Leitlinien und Komponenten übernimmt die Session des Prototyps auf Wunsch. Teil des Studios ([Design Studio](../design-studio/spec.md)); dessen Entscheidungen Q1–Q22, N1–N15 und S1–S16 gelten weiter.
 
-Stand: Grilling vom 2026-12-18 abgeschlossen (D1–D24, [01](issues/01-grilling-designsysteme.md)); Clickdummy Runde 1 und 2 ([02](issues/02-clickdummy-designsysteme.md)) mit Review-Interview (D27–D36); als Nächstes Abnahme des Clickdummys, danach Ticketschnitt.
+Stand: Grilling vom 2026-12-18 abgeschlossen (D1–D24, [01](issues/01-grilling-designsysteme.md)); Clickdummy Runde 1 und 2 ([02](issues/02-clickdummy-designsysteme.md)) mit Review-Interview (D27–D36); Clickdummy am 2026-12-18 abgenommen; Bau-Tickets 03–13 angelegt (13 später).
 
 ## Entscheidungen (Grilling 2026-12-18)
 
