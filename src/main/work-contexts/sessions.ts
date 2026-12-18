@@ -95,6 +95,17 @@ export function refusal(reply: Refusal): NativeReason {
   return reply.reason === 'busy' ? 'busy' : 'storage'
 }
 
+/**
+ * Wie ein Auftrag nach der Antwort abgerechnet wird. Ungewiss ist auch ein Auftrag, den die Session
+ * nicht sichern konnte (`storage`): Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`.
+ * Das gilt auch für ein Scheitern des Sicherns vor dem Anbieter; ungewiss ist dort die sichere
+ * Richtung, denn nichts wird wiederholt (D22). `invalid` bleibt die Rückgabe der Gates selbst.
+ */
+export function settledAs(reply: { value: unknown } | { reason: NativeReason }): 'sent' | 'unclear' | 'refused' {
+  if ('value' in reply) return 'sent'
+  return reply.reason === 'unclear' || reply.reason === 'storage' ? 'unclear' : 'refused'
+}
+
 export const nothing: Settle = async () => undefined
 export const always = async () => true
 /** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
@@ -178,8 +189,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
           return 'value' in reply
         },
         settle: async (reply) => {
-          const outcome = 'value' in reply ? 'sent' : reply.reason === 'unclear' ? 'unclear' : 'refused'
-          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, outcome)
+          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, settledAs(reply))
         }
       }
     }

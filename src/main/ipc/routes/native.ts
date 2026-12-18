@@ -253,9 +253,14 @@ export function routeNative(
           rootOf(page) === item.entry.environment &&
           !observing(page, input.sessionId) &&
           (await prepared.allowed())
-        const reply = await item.start(prepared.draft, alive, !input.after)
-        await prepared.settle(reply)
-        return reply
+        // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
+        let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
+        try {
+          reply = await item.start(prepared.draft, alive, !input.after)
+          return reply
+        } finally {
+          await prepared.settle(reply)
+        }
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.

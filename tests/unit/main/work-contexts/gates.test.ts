@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { NativeReason } from '@src/shared/sessions/native-values'
-import { chainGates, type ContextGate } from '@src/main/work-contexts/sessions'
+import { chainGates, settledAs, type ContextGate } from '@src/main/work-contexts/sessions'
 import { sid } from '@tests/fakes/session-id'
 
 const sending = { entry: { environment: '/projekt/a' }, snapshot: { sessionId: 's1', providerId: 'p', accountId: 'k' } }
@@ -58,5 +58,21 @@ describe('Grundkontext und Wissensquellen auf einem Auftrag (Tickets 58 und 63)'
     expect(source.settle).toHaveBeenCalledWith({ reason: 'invalid' })
     const fits = await chainGates([base.gate, source.gate]).prepare(sending, draft(6))
     expect(fits).toMatchObject({ draft: { attachments: expect.any(Array) } })
+  })
+})
+
+describe('Abrechnung nach der Antwort des Anbieters (Tickets 58, 63, 70; D22)', () => {
+  it('rechnet eine Annahme als gesendet ab', () => {
+    expect(settledAs({ value: true })).toBe('sent')
+  })
+
+  it('rechnet einen nicht gesicherten Auftrag als ungewiss ab: Er kann beim Anbieter angekommen sein', () => {
+    expect(settledAs({ reason: 'storage' })).toBe('unclear')
+    expect(settledAs({ reason: 'unclear' })).toBe('unclear')
+  })
+
+  it('rechnet nur eine klare Ablehnung vor dem Versand als nie gesendet ab', () => {
+    for (const reason of ['invalid', 'busy', 'permission-required', 'connection-lost', 'missing'] as const)
+      expect(settledAs({ reason })).toBe('refused')
   })
 })

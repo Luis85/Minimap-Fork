@@ -26,6 +26,7 @@ import {
   nothing,
   recipientOf,
   refusal,
+  settledAs,
   MAX_ATTACHMENTS,
   type ContextGate,
   type Identity,
@@ -91,8 +92,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: nothing }
       const { items } = reserved.value
       const settle: Settle = async (reply) => {
-        const outcome = 'value' in reply ? 'sent' : reply.reason === 'unclear' ? 'unclear' : 'refused'
-        await store.settleSources(projectId, recipient.session, draft.commandId, outcome)
+        await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))
       }
       const next = attach(draft, items)
       if (!next) {
