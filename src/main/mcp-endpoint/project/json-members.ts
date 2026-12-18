@@ -82,7 +82,9 @@ export function objectAt(text: string, open: number): JsonObjectSpan {
     const keyEnd = stringEnd(text, index)
     const valueStart = skipSpace(text, skipSpace(text, keyEnd) + 1)
     const end = valueEnd(text, valueStart)
-    members.push({ key: JSON.parse(text.slice(keyStart, keyEnd)) as string, keyStart, valueStart, valueEnd: end })
+    const key: unknown = JSON.parse(text.slice(keyStart, keyEnd))
+    if (typeof key !== 'string') break
+    members.push({ key, keyStart, valueStart, valueEnd: end })
     index = skipSpace(text, end)
     if (text[index] === ',') index = skipSpace(text, index + 1)
   }
