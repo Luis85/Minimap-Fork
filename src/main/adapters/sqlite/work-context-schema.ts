@@ -57,6 +57,21 @@ export const SCHEMA_STEPS: SchemaSteps = [
   // Einträgen und Rechten; `name` NULL heißt der Name der Art. Stände ohne Zeilen bleiben, wie sie sind.
   [
     'CREATE TABLE sections(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,kind TEXT NOT NULL,name TEXT,position INTEGER NOT NULL,hidden INTEGER NOT NULL,base INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT'
+  ],
+  // Reserviert für Ticket 56 (Meilensteine); beim Zusammenführen durch dessen Schritt ersetzen.
+  [],
+  // Ticket 57: Lebenszyklus je Stand außerhalb der Revisionen; `previous` ist der Zustand vor dem
+  // Archivieren. Jede Arbeitskopie trägt ihren eigenen bestätigten Anker, damit eine manuelle
+  // Wiederverknüpfung (49) hält. Verknüpfungen sind Verweise ohne Fremdschlüssel auf Arbeitskopien:
+  // Ein entfernter Worktree lässt sie bestehen.
+  [
+    "ALTER TABLE contexts ADD COLUMN state TEXT NOT NULL DEFAULT 'active'",
+    'ALTER TABLE contexts ADD COLUMN previous TEXT',
+    'ALTER TABLE checkouts ADD COLUMN anchor TEXT',
+    'ALTER TABLE checkouts ADD COLUMN anchorPath TEXT',
+    'UPDATE checkouts SET anchor=(SELECT p.anchor FROM projects p WHERE p.projectId=checkouts.projectId),' +
+      'anchorPath=(SELECT p.anchorPath FROM projects p WHERE p.projectId=checkouts.projectId)',
+    'CREATE TABLE links(linkId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,ref TEXT NOT NULL,checkoutId TEXT,version TEXT,created INTEGER NOT NULL,UNIQUE(contextId,kind,ref)) STRICT'
   ]
 ]
 

@@ -8,6 +8,7 @@
 import * as v from 'valibot'
 import type { Denied } from './access'
 import { conflictSchema, entrySchema, ENTRY_LIMITS, historyItemSchema } from './entries'
+import { lifecycleStateSchema, SOURCE_MODES } from './lifecycle'
 
 /** Höchstlängen, gleich an der Portgrenze und im Vertrag. */
 export const WORK_CONTEXT_LIMITS = { title: 200 } as const
@@ -60,7 +61,16 @@ const workContextFields = {
   /** Die aktuelle Revision; Änderungen nennen sie als Ausgangsrevision. */
   revision: revisionNumber,
   created: stamp,
-  updated: stamp
+  updated: stamp,
+  /**
+   * Lebenszyklus (Ticket 57); der Bestand setzt ihn immer, fehlt er, gilt `active`. `previous`: der
+   * Zustand vor dem Archivieren, `links`: die Zahl der Verknüpfungen, `sourceDefault`: die
+   * Vorbelegung neuer Quellen aus dem Zustand (D33), nie eine gespeicherte Wahl.
+   */
+  state: v.optional(lifecycleStateSchema),
+  previous: v.optional(v.picklist(['active', 'paused', 'completed'])),
+  links: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  sourceDefault: v.optional(v.picklist(SOURCE_MODES))
 }
 export const workContextSummarySchema = v.object(workContextFields)
 export type WorkContextSummary = v.InferOutput<typeof workContextSummarySchema>

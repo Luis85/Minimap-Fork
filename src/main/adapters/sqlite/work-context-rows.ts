@@ -8,6 +8,7 @@ import * as v from 'valibot'
 import { entryChangeSchema, proposalSchema } from '../../../shared/work-contexts/entries'
 import type { WorkContextReason } from '../../../shared/work-contexts/model'
 import type { EntryState } from '../../../shared/work-contexts/merge'
+import { lifecycleStateSchema, sourceDefault } from '../../../shared/work-contexts/lifecycle'
 
 export const refuse = (reason: WorkContextReason) => ({ reason })
 
@@ -41,8 +42,15 @@ export function present(row: Record<string, SQLInputValue>) {
 }
 
 export const current =
-  'SELECT c.contextId AS id,c.projectId,r.title,c.revision,c.created,r.created AS updated ' +
+  'SELECT c.contextId AS id,c.projectId,r.title,c.revision,c.created,r.created AS updated,c.state,c.previous,' +
+  '(SELECT count(*) FROM links l WHERE l.contextId=c.contextId) AS links ' +
   'FROM contexts c JOIN revisions r ON r.contextId=c.contextId AND r.revision=c.revision WHERE c.projectId=?'
+
+/** Eine Zeile aus `current` mit der Vorbelegung neuer Quellen aus ihrem Zustand (Ticket 57, D33). */
+export function summaryOf(row: Record<string, SQLInputValue>) {
+  const state = rowOf(v.object({ state: lifecycleStateSchema }), row)?.state ?? 'active'
+  return { ...present(row), sourceDefault: sourceDefault(state) }
+}
 
 const latest =
   'SELECT max(w.revision) FROM entry_versions w WHERE w.contextId=e.contextId AND w.entryId=e.entryId AND w.revision<=?'
@@ -104,7 +112,7 @@ export function read(db: DatabaseSync, projectId: string, id: string) {
   const found = db.prepare(current + ' AND c.contextId=?').get(projectId, id)
   if (!found) return refuse('not-found')
   const revision = rowOf(v.object({ revision: v.number() }), found)?.revision ?? 0
-  return { ...found, entries: entriesAt(db, id, revision), conflicts: openConflicts(db, id) }
+  return { ...summaryOf(found), entries: entriesAt(db, id, revision), conflicts: openConflicts(db, id) }
 }
 
 const history =

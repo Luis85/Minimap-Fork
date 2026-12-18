@@ -15,6 +15,7 @@ import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } fro
 import { decisionsOf, markDecisions } from './work-context-resolve'
 import { guardWrite, visibleContent } from './work-context-access'
 import { applyTemplate } from './work-context-structure'
+import { guardLifecycle } from './work-context-lifecycle'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
 
@@ -88,7 +89,7 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
     if (!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)) return refuse('not-found')
     if (new Set(entries.map((entry) => entry.id)).size !== entries.length) return refuse('invalid')
     const id = randomUUID()
-    db.prepare('INSERT INTO contexts VALUES(?,?,1,?)').run(id, projectId, at)
+    db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,?)').run(id, projectId, at)
     addRevision(db, { id, revision: 1, title, provenance: request.provenance, operationId: request.operationId, at })
     for (const entry of entries) writeEntry(db, id, 1, { kind: 'add', ...entry })
     if (request.template) applyTemplate(db, id, request.template, at)
@@ -168,7 +169,7 @@ export function update(db: DatabaseSync, request: Op<'update'>) {
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
     if (!now) return refuse('not-found')
     // Zuerst die Rechte, auch vor einer Wiederholung: Nach einem Widerruf liefert sie nichts mehr.
-    const denied = guardWrite(db, request)
+    const denied = guardWrite(db, request) ?? guardLifecycle(db, request)
     if (denied) return denied
     const replay = known(db, request)
     if (replay) return shown(db, request, replay)

@@ -38,6 +38,8 @@ export type AccessPurpose = (typeof ACCESS_PURPOSES)[number]
  * Instanz, Agent oder Konto der Session weichen ab, neue Bestätigung nötig; `unclear-identity`:
  * externer Terminal, Unteragent oder unbekannte Session; `title-reserved`: der Titel gehört keinem
  * Abschnitt, Agenten ändern ihn nicht; `user-only`: Entwürfe und Anlegen bleiben beim Nutzer.
+ * Lebenszyklus (Ticket 57): `paused`: der Stand ist pausiert, nur der Nutzer schreibt; `closed`:
+ * abgeschlossen oder archiviert, erst nach Wiederaufnahme bzw. Wiederherstellung änderbar.
  */
 export const ACCESS_REASONS = [
   'private',
@@ -52,7 +54,9 @@ export const ACCESS_REASONS = [
   'identity-changed',
   'unclear-identity',
   'title-reserved',
-  'user-only'
+  'user-only',
+  'paused',
+  'closed'
 ] as const
 type AccessReason = (typeof ACCESS_REASONS)[number]
 

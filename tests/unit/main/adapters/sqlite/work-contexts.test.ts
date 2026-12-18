@@ -256,7 +256,7 @@ describe('Bestand der Arbeitsstände als Datei', () => {
   })
   it('hebt die aktuelle Fassung schrittweise an und legt neue Dateien in derselben Gestalt an', async () => {
     const { projectId, first } = await seeded()
-    const v2: SchemaSteps = [...SCHEMA_STEPS, ["ALTER TABLE contexts ADD COLUMN state TEXT NOT NULL DEFAULT 'active'"]]
+    const v2: SchemaSteps = [...SCHEMA_STEPS, ["ALTER TABLE contexts ADD COLUMN later TEXT NOT NULL DEFAULT 'x'"]]
     const upgraded = storeAt(path, v2)
     expect(await upgraded.read(projectId, first.id)).toMatchObject({
       value: { revision: 2, entries: [{ text: 'später' }] }

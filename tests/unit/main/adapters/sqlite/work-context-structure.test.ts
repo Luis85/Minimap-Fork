@@ -8,6 +8,7 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
+import { legacyStore } from './legacy-store'
 import { SECTION_KINDS, TEMPLATES, type TemplateId, type TemplateSection } from '@src/shared/work-contexts/templates'
 
 /** Erlaubt, die Vorlagen nach dem Anlegen zu ändern: bestehende Stände dürfen das nicht merken. */
@@ -203,11 +204,8 @@ describe('Struktur und Vorlagen im Bestand (Ticket 54)', () => {
   })
 
   it('hebt einen Bestand der Fassung 3 an: Inhalte und Rechte bleiben, ohne Struktur', async () => {
-    const old = storeAt(path, SCHEMA_STEPS.slice(0, 3))
-    const { projectId, id } = await seeded(old)
     const right = { section: 'goal', role: 'edit' as const, confirm: true, export: false }
-    await old.setSectionRight(projectId, id, right)
-    await old.close()
+    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, 3), facts, [goal], right)
     const store = storeAt(path)
     expect(valueOf(await store.structure(projectId, id))).toEqual([])
     expect(valueOf(await store.read(projectId, id)).entries).toEqual([goal])
