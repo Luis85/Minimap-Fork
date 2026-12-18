@@ -149,7 +149,7 @@ export const workflowImport = {
   }),
   /**
    * Plant neu und schreibt: neue Epics, Features und Tickets, nur neue Dateien.
-   * `busy`: Für dieses Token läuft schon ein Import. `overlaps`: Basisordner
+   * `busy`: In diese Umgebung schreibt schon ein Import (auch aus einem anderen Fenster). `overlaps`: Basisordner
    * und Quelle überschneiden sich inzwischen; `failed`: einer ließ sich nicht auflösen.
    */
   run: request('workflow-import.run', {

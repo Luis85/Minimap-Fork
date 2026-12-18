@@ -64,7 +64,6 @@ interface Selection {
   source: string
   /** Die gelesenen Dateien im Worker des Planers. */
   planned: PlannerSource
-  running: boolean
 }
 
 const texts = () => {
@@ -79,6 +78,8 @@ const texts = () => {
 export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportParts): Disposable {
   const { scopeOf } = parts.scopes
   const platform = pathPlatformFor(parts.platform.id)
+  /** Umgebungen, in die gerade ein Import schreibt. */
+  const running = new Set<AbsolutePath>()
   const selections = new WindowPart<{ current?: Selection | undefined; dispose(): void }>()
   const holder = (sender: Connection) =>
     selections.of(scopeOf(sender), () => ({
@@ -151,7 +152,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
         planned.release()
         return survey
       }
-      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned, running: false }
+      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned }
       const window = holder(sender)
       window.current?.planned.release()
       window.current = selection
@@ -179,8 +180,9 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     run: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
-      if (selection.running) return { reason: 'busy' as const }
-      selection.running = true
+      // Je Umgebung ein Lauf, auch über Fenster und Token hinweg (ein neu geladenes Fenster wählt neu).
+      if (running.has(selection.environment)) return { reason: 'busy' as const }
+      running.add(selection.environment)
       try {
         const overlap = await overlapReason(selection.environment, selection.source)
         if (overlap) return overlap
@@ -198,7 +200,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
         parts.board.watch.refreshWorkflow(sender)
         return result
       } finally {
-        selection.running = false
+        running.delete(selection.environment)
       }
     }
   })

@@ -190,6 +190,19 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect([one, two].filter((result) => 'reason' in result)).toEqual([{ reason: 'busy' }])
   })
 
+  it('je Umgebung nur ein Lauf: ein neu geladenes Fenster mit eigenem Token ist busy, solange der erste schreibt', async () => {
+    const s = setup()
+    const first = await chosen(s)
+    const reloaded = fakePage(2)
+    const second = await s.route.call(workflowImport.choose, undefined, reloaded)
+    if ('reason' in second) throw new Error(second.reason)
+    const [one, two] = await Promise.all([
+      s.route.call(workflowImport.run, { token: first.token, mapping: first.mapping }, s.page),
+      s.route.call(workflowImport.run, { token: second.token, mapping: second.mapping }, reloaded)
+    ])
+    expect([one, two].filter((result) => 'reason' in result)).toEqual([{ reason: 'busy' }])
+  })
+
   it('eine echte Quelle auf der Platte bleibt Byte für Byte, wie sie war', async () => {
     const folder = join(temp, 'quelle')
     for (const { path, text } of fixtureFiles) {

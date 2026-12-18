@@ -10,7 +10,8 @@ import { planEntries } from './plan'
 import type { ImportPlanArgs, PlannedImport } from './plan-model'
 import { importPreview, type ImportPreview } from './preview'
 import { readImportEntries, type ImportSourceFile } from './source'
-import { surveyEntries, type ImportSurvey } from './survey'
+import { surveyEntries } from './survey'
+import type { ImportSurvey } from './survey-model'
 
 export interface ImportSession {
   survey(fields?: ImportFields): ImportSurvey
