@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import { childEntry, type AbsolutePath } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import { designSystemRecordOf } from '../../shared/studio/design-system-link'
 import type { DesignSystemLink, Prototype } from '../../shared/studio/prototype-file'
 import type { PrototypeSource } from '../../shared/studio/source'
@@ -33,6 +34,24 @@ export async function defaultLinkFor(
   const folder = id === null ? undefined : childEntry(DESIGN_SYSTEMS_FOLDER, id)
   if (!id || !folder || (await files.kind(environment, folder)) !== 'folder') return undefined
   return { id, guidanceHash: null }
+}
+
+/**
+ * Die Verknüpfung einer Fassung der Ideation (design-systems/11, D19): mit dem
+ * gewählten Designsystem, ohne Hash (D28); `null` („Keins“) mit keinem, nie
+ * still mit dem Standard. Gibt es das gewählte nicht, `missing`. Eine Dev-URL
+ * bleibt ohne (D11).
+ */
+export async function chosenLinkFor(
+  files: Pick<EnvironmentFiles, 'kind'>,
+  environment: AbsolutePath,
+  source: PrototypeSource | null,
+  chosen: string | null
+): Promise<{ link?: DesignSystemLink } | Refused<'missing'>> {
+  if (chosen === null || source?.kind === 'url') return {}
+  const folder = childEntry(DESIGN_SYSTEMS_FOLDER, chosen)
+  if (!folder || (await files.kind(environment, folder)) !== 'folder') return { reason: 'missing' }
+  return { link: { id: chosen, guidanceHash: null } }
 }
 
 /** Die Datei des Designsystems `designSystem` unter `prototypes/`, wenn es eine gibt. */

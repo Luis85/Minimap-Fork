@@ -124,6 +124,35 @@ describe('Route des Studios', () => {
     expect(shown(ids[2])).not.toHaveProperty('designSystem')
   })
 
+  it('eine Fassung der Ideation bringt ihre Wahl mit: „Keins“ bleibt ohne, die Wahl wird verknüpft (design-systems/11, D19)', async () => {
+    const standard = 'ds-01m9ka00000000000a'
+    const other = 'ds-01m9ka00000000000b'
+    for (const one of [standard, other])
+      await mkdir(join(env, '.minimap/studio/design-systems', one), { recursive: true })
+    await writeFile(
+      join(env, '.minimap/studio/design-systems.json'),
+      JSON.stringify({ schema_version: 1, default: standard })
+    )
+    const route = setUp()
+    const source = { kind: 'file' as const, path: clickdummy }
+    const ids = ['pr-01m9k00000000000ae', 'pr-01m9k00000000000af', 'pr-01m9k00000000000ag'] as const
+    const fileOf = async (one: string) =>
+      JSON.parse(await readFile(join(env, '.minimap/studio/prototypes', `${one}.json`), 'utf8')) as object
+    expect(await route.call(studio.create, { id: ids[0], name: 'Keins', source, designSystem: null }, page)).toEqual({
+      ok: true
+    })
+    expect(await fileOf(ids[0])).toEqual(expect.not.objectContaining({ design_system: expect.anything() }))
+    expect(await route.call(studio.create, { id: ids[1], name: 'Wahl', source, designSystem: other }, page)).toEqual({
+      ok: true
+    })
+    expect(await fileOf(ids[1])).toMatchObject({ design_system: { id: other, guidance_hash: null } })
+    const gone = 'ds-01m9kz00000000000a'
+    expect(await route.call(studio.create, { id: ids[2], name: 'Weg', source, designSystem: gone }, page)).toEqual({
+      reason: 'missing'
+    })
+    await expect(readFile(join(env, '.minimap/studio/prototypes', `${ids[2]}.json`))).rejects.toThrow()
+  })
+
   it('ohne Standard bleibt ein neuer Prototyp ohne Designsystem', async () => {
     const route = setUp()
     await route.call(studio.create, { id, name: 'Liste', source: { kind: 'file', path: clickdummy } }, page)
