@@ -16,6 +16,8 @@ import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import SessionFolder from './SessionFolder.vue'
+import NativeWorkContext from './NativeWorkContext.vue'
+import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { imageFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
@@ -32,7 +34,15 @@ const handoff = useMarkdownHandoffStore()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
-const sendLabel = computed(() => (draft.planning ? messages.value.nativePlan.create : messages.value.nativeChat.send))
+const contexts = useWorkContextSessionsStore()
+// Mit unverändertem Anhang bestätigt der erste Auftrag den Grundkontext (M15, Ticket 58).
+const sendLabel = computed(() => {
+  if (draft.planning) return messages.value.nativePlan.create
+  if (contexts.attachedFor(props.sessionId)) return messages.value.workContextSessions.sendWithContext
+  return messages.value.nativeChat.send
+})
+/** Noch kein Auftrag in dieser Session. */
+const fresh = computed(() => props.snapshot?.phase === 'free' && !props.snapshot.lastRun)
 const field = useTemplateRef('field')
 const skillText = useTemplateRef('skillText')
 const selectedSkills = computed(() =>
@@ -195,6 +205,7 @@ function removeFromMessage(index: number) {
       </button>
     </div>
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <NativeWorkContext :session-id="sessionId" :fresh="fresh" />
     <SessionFolder v-if="cwd" :cwd="cwd" />
     <div class="editor">
       <textarea

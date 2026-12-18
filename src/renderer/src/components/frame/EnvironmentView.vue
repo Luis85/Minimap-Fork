@@ -6,6 +6,7 @@ import { useEnvironmentScope } from '../../composables/use-environment-scope'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
+import { useNativeQuickStart } from '../../composables/use-native-quick-start'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
@@ -149,6 +150,9 @@ useEnvironmentScope(() => props.environment.path, {
 onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
 useNewSessionStore().onQuickStart(useQuickStartHere())
+// Bei nativem Standard ohne Dialog in den rechten Seitenbereich (M15, Ticket 58, D47).
+const nativeQuickStart = useNativeQuickStart()
+useNewSessionStore().onNativeQuickStart(() => nativeQuickStart.start())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => gitBar.toggle(),

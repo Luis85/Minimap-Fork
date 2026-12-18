@@ -54,6 +54,7 @@ import { workContextConflicts } from './work-context-conflicts'
 import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
+import { workContextSessions } from './work-context-sessions'
 import { workContextVersions } from './work-context-versions'
 
 const inboxMessages = {
@@ -125,5 +126,6 @@ export const en: Messages = {
   workContextStructure,
   workContextLifecycle,
   workContextVersions,
-  workContextAssignments
+  workContextAssignments,
+  workContextSessions
 }
