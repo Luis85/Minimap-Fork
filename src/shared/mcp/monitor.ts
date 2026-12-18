@@ -4,6 +4,7 @@
  * Dauer und *ok* oder einen Grund aus der geschlossenen Menge. Die Gruppe „MCP-Server“ der Einstellungen (Ticket 07)
  * zeigt das Bild.
  */
+import { INBOX_TOOL_REASONS } from '../agent-inbox/reasons'
 import { EXTENSION_TOOL_REASONS } from '../extension-tools/tools'
 import type { McpServerName } from './endpoint'
 
@@ -16,14 +17,16 @@ export const MCP_MONITOR_NAME_LIMIT = 100
 /**
  * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-not-open`) stehen hier; jeder
  * andere Fehler eines Werkzeugs ist `tool-failed`, ein Wurf `call-failed`. Dazu die Gründe der Server: „extensions“
- * (mcp-server/04) mit `EXTENSION_TOOL_REASONS`, darunter `unknown-tool`; die Inbox (Ticket 05) ergänzt ihre.
+ * (mcp-server/04) mit `EXTENSION_TOOL_REASONS`, darunter `unknown-tool`, und die Inbox (mcp-server/05) mit
+ * `INBOX_TOOL_REASONS`, dieselben wie über stdio (`unauthorized` heißt dort: Verbindung nicht freigegeben).
  */
 export const MCP_CALL_REASONS = [
   'folder-missing',
   'folder-not-open',
   'tool-failed',
   'call-failed',
-  ...EXTENSION_TOOL_REASONS
+  ...EXTENSION_TOOL_REASONS,
+  ...INBOX_TOOL_REASONS
 ] as const
 export type McpCallOutcome = 'ok' | (typeof MCP_CALL_REASONS)[number]
 
