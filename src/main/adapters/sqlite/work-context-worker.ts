@@ -4,23 +4,21 @@
  * Revision und Bestandsgeneration werden zusammen dauerhaft oder gar nicht. Lesen steht in
  * `work-context-rows.ts`, Änderungen und Entwürfe (Ticket 50) in `work-context-writes.ts`.
  */
-import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { parentPort, workerData } from 'node:worker_threads'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
-import { decideBinding, type CheckoutFacts } from '../../../shared/work-contexts/binding'
-import { failureOf, openStore, SCHEMA_STEPS, transaction, type SchemaSteps } from './work-context-schema'
+import { failureOf, openStore, SCHEMA_STEPS, type SchemaSteps } from './work-context-schema'
 import {
   CorruptRow,
   current,
   draftsOf,
   historyOf,
-  nextGeneration,
   read,
   refuse,
   revisionOf,
-  rowOf
+  rowOf,
+  summaryOf
 } from './work-context-rows'
 import { create, discardDraft, saveDraft, update } from './work-context-writes'
 import {
@@ -34,48 +32,25 @@ import {
   visibleContent
 } from './work-context-access'
 import { addSection, moveSection, setSection, structure } from './work-context-structure'
+import { bind, projects, relink } from './work-context-binding'
+import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
 import { compare, mark, milestones, restore } from './work-context-history'
 
 const text = v.string()
-const projectRow = v.object({ projectId: text, anchor: text, anchorPath: text })
-const checkoutRow = v.object({ ...projectRow.entries, checkoutId: text, path: text, folder: text })
-
-const knownCheckout =
-  'SELECT c.checkoutId,c.projectId,c.path,c.folder,p.anchor,p.anchorPath FROM checkouts c JOIN projects p USING(projectId) WHERE '
-function bind(db: DatabaseSync, facts: CheckoutFacts, at: number) {
-  if (facts.kind === 'unreadable') return decideBinding(facts, {})
-  return transaction(db, () => {
-    const lookup = (where: string, value: string) => rowOf(checkoutRow, db.prepare(knownCheckout + where).get(value))
-    const byAnchor = db.prepare('SELECT projectId,anchor,anchorPath FROM projects WHERE anchor=?').get(facts.anchor)
-    const decision = decideBinding(facts, {
-      byPath: lookup('c.path=?', facts.path),
-      byFolder: lookup('c.folder=?', facts.folder),
-      byAnchor: rowOf(projectRow, byAnchor)
-    })
-    if (decision.kind === 'unclear') return decision
-    if (decision.kind === 'known')
-      return { kind: 'bound', projectId: decision.projectId, checkoutId: decision.checkoutId }
-    nextGeneration(db)
-    const projectId = decision.kind === 'join' ? decision.projectId : randomUUID()
-    if (decision.kind === 'new')
-      db.prepare('INSERT INTO projects VALUES(?,?,?,?,?)').run(
-        projectId,
-        facts.kind,
-        facts.anchor,
-        facts.anchorPath,
-        at
-      )
-    const checkoutId = randomUUID()
-    db.prepare('INSERT INTO checkouts VALUES(?,?,?,?,?)').run(checkoutId, projectId, facts.path, facts.folder, at)
-    return { kind: 'bound', projectId, checkoutId }
-  })
+const idRow = v.object({ id: text })
+/** Mit `as` nur Stände, die der Empfänger heute auflisten darf; das Archiv nur für sich (Ticket 57). */
+function list(db: DatabaseSync, { projectId, as, archived }: Extract<WorkContextRequest, { op: 'list' }>) {
+  const rows = db
+    .prepare(current + " AND (c.state='archived')=? ORDER BY c.created,c.rowid")
+    .all(projectId, archived ? 1 : 0)
+  return rows.filter((row) => !guardContext(db, rowOf(idRow, row)?.id ?? '', as, 'list')).map(summaryOf)
 }
 
-const idRow = v.object({ id: text })
-/** Mit `as` nur Stände, die der Empfänger heute auflisten darf. */
-function list(db: DatabaseSync, { projectId, as }: Extract<WorkContextRequest, { op: 'list' }>) {
-  const rows = db.prepare(current + ' ORDER BY c.created,c.rowid').all(projectId)
-  return rows.filter((row) => !guardContext(db, rowOf(idRow, row)?.id ?? '', as, 'list'))
+type ContextRequest = { projectId: string; id: string }
+/** Abgeschlossene und archivierte Stände ändern sich erst nach dem Zurückholen (Ticket 57). */
+function open<R extends ContextRequest>(work: (db: DatabaseSync, request: R) => unknown) {
+  return (db: DatabaseSync, request: R) =>
+    (exists(db, request.projectId, request.id) && closed(db, request.id)) || work(db, request)
 }
 
 const withEntries = v.object({ entries: v.array(v.unknown()) })
@@ -92,7 +67,7 @@ function guarded(db: DatabaseSync, request: Read, purpose: 'read' | 'history', w
 type Ops = Exclude<WorkContextRequest, { op: 'close' }>
 type Handlers = { [K in Ops['op']]: (db: DatabaseSync, request: Extract<Ops, { op: K }>) => unknown }
 const handlers: Handlers = {
-  bind: (db, request) => bind(db, request.facts, request.at),
+  bind,
   list,
   create,
   read: (db, request) => guarded(db, request, 'read', () => read(db, request.projectId, request.id)),
@@ -102,7 +77,7 @@ const handlers: Handlers = {
   update,
   drafts: (db, request) =>
     'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id),
-  'save-draft': saveDraft,
+  'save-draft': open(saveDraft),
   'discard-draft': discardDraft,
   access: accessOf,
   'set-section-right': setSectionRight,
@@ -110,9 +85,16 @@ const handlers: Handlers = {
   revoke,
   check,
   structure,
-  'set-section': setSection,
-  'move-section': moveSection,
-  'add-section': addSection,
+  'set-section': open(setSection),
+  'move-section': open(moveSection),
+  'add-section': open(addSection),
+  'set-state': setState,
+  links,
+  link,
+  unlink,
+  'confirm-link': confirmLink,
+  projects,
+  relink,
   milestones,
   mark,
   compare,

@@ -75,6 +75,12 @@ export function routeWorkContexts(
     const { sessionId, providerId, accountId } = found.value.snapshot
     return { kind: 'agent', session: sessionId, instance: providerId, agent: providerId, account: accountId }
   }
+  /** Nach Zustand oder Verknüpfungen lesen offene Listen und Editoren neu (Ticket 57). */
+  function lifecycleChanged<T>(id: string, reply: WorkContextAccess<T>) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.lifecycleChanged, { id })
+    return reply
+  }
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>
@@ -119,6 +125,25 @@ export function routeWorkContexts(
         const reply = await contexts.addSection(environment, id, name)
         // Ein eigener Abschnitt bringt eine Rechtezeile mit: Auch die Rechteansicht liest neu.
         return rightsChanged(id, structureChanged(id, reply))
+      }),
+    archive: (_input, sender) => inWindow(sender, (environment) => contexts.archive(environment)),
+    setState: ({ id, action }, sender) =>
+      inWindow(sender, async (environment) => lifecycleChanged(id, await contexts.setState(environment, id, action))),
+    links: ({ id }, sender) => inWindow(sender, (environment) => contexts.links(environment, id)),
+    link: ({ id, link }, sender) =>
+      inWindow(sender, async (environment) => lifecycleChanged(id, await contexts.link(environment, id, link))),
+    unlink: ({ id, linkId }, sender) =>
+      inWindow(sender, async (environment) => lifecycleChanged(id, await contexts.unlink(environment, id, linkId))),
+    confirmLink: ({ id, linkId }, sender) =>
+      inWindow(sender, async (environment) =>
+        lifecycleChanged(id, await contexts.confirmLink(environment, id, linkId))
+      ),
+    relinkChoices: (_input, sender) => inWindow(sender, (environment) => contexts.relinkChoices(environment)),
+    relink: ({ target }, sender) =>
+      inWindow(sender, async (environment) => {
+        const reply = await contexts.relink(environment, target)
+        if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.relinked, {})
+        return reply
       }),
     milestones: ({ id }, sender) => inWindow(sender, (environment) => own().milestones(environment, id)),
     mark: ({ id, revision, name }, sender) =>

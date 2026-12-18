@@ -13,13 +13,14 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import SidebarHeading from '../frame/SidebarHeading.vue'
 import WorkContextCreate from './WorkContextCreate.vue'
 import WorkContextList from './WorkContextList.vue'
+import WorkContextRelink from './WorkContextRelink.vue'
 import WorktreeGroup from './WorktreeGroup.vue'
 
 const props = defineProps<{ shown: boolean }>()
 
 const contexts = useWorkContextsStore()
 const actions = useSidebarActions()
-const { query, state, rows, total } = useWorkContextRows()
+const { query, state, archive, rows, total } = useWorkContextRows()
 const creating = ref(false)
 const list = useTemplateRef('list')
 const worktreeGroup = useTemplateRef('worktreeGroup')
@@ -60,10 +61,12 @@ defineExpose({
   <section class="work-contexts-section" role="region" aria-labelledby="sidebar-heading-name-workContexts">
     <SidebarHeading area="workContexts" @add-work-context="create" />
     <WorkContextCreate v-if="creating" @created="created" @cancel="cancel" />
+    <WorkContextRelink />
     <WorkContextList
       ref="list"
       v-model:query="query"
       v-model:state="state"
+      v-model:archive="archive"
       :rows="rows"
       :total="total"
       @open="actions.openWorkContext"

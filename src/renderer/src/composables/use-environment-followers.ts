@@ -32,6 +32,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorkContextsStore } from '../stores/work-contexts'
 import { useWorkContextStructureStore } from '../stores/work-context-structure'
+import { useWorkContextLifecycleStore } from '../stores/work-context-lifecycle'
 import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
@@ -87,6 +88,8 @@ function laterFollowers() {
     useWorkContextsStore(),
     // Struktur, Rechte und Freigaben der Arbeitsstände (M15, Ticket 54).
     useWorkContextStructureStore(),
+    // Lebenszyklus, Archiv, Verknüpfungen und Zuordnung des Ordners (M15, Ticket 57).
+    useWorkContextLifecycleStore(),
     useWorkContextVersionsStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),

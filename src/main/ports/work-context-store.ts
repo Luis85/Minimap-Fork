@@ -55,6 +55,7 @@ import {
   type WorkContextAccessStore
 } from './work-context-access'
 import { structureMethods, type StructureRequest, type WorkContextStructureStore } from './work-context-structure'
+import { lifecycleMethods, type LifecycleRequest, type WorkContextLifecycleStore } from './work-context-lifecycle'
 import { templateSchema, type TemplateId } from '../../shared/work-contexts/templates'
 import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
 
@@ -108,10 +109,12 @@ export type DraftInput = Omit<WorkContextDraftState, 'saved'>
  * darf, auch für frühere Revisionen; Änderungen nur mit `apply` für jeden berührten Abschnitt.
  * Ohne `as` liest und schreibt der Eigentümer (Tests und Wartung); der Dienst setzt es immer.
  */
-export interface WorkContextStore extends WorkContextAccessStore, WorkContextStructureStore, WorkContextHistoryStore {
+export interface WorkContextStore
+  extends WorkContextAccessStore, WorkContextStructureStore, WorkContextLifecycleStore, WorkContextHistoryStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
-  list(projectId: string, as?: AccessScope): Promise<StoreReply<WorkContextSummary[]>>
+  /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
+  list(projectId: string, as?: AccessScope, archived?: boolean): Promise<StoreReply<WorkContextSummary[]>>
   /** Legt den Stand mit seiner ersten Revision in einer Transaktion an. */
   create(projectId: string, draft: NewWorkContext): Promise<StoreReply<WorkContext>>
   /** `not-found` auch für einen Stand eines anderen Projekts. */
@@ -135,7 +138,7 @@ type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: s
 type Guarded = { as?: AccessScope | undefined }
 export type WorkContextRequest =
   | { op: 'bind'; facts: CheckoutFacts; at: number }
-  | ({ op: 'list'; projectId: string } & Guarded)
+  | ({ op: 'list'; projectId: string; archived?: boolean | undefined } & Guarded)
   | ({ op: 'create'; projectId: string; at: number } & NewWorkContext)
   | ContextOp<'read', Guarded>
   | ContextOp<'revision', { revision: number } & Guarded>
@@ -146,6 +149,7 @@ export type WorkContextRequest =
   | ContextOp<'discard-draft', { draftId: string }>
   | AccessRequest
   | StructureRequest
+  | LifecycleRequest
   | HistoryRequest
   | { op: 'close' }
 
@@ -248,9 +252,12 @@ export function workContextClient(
   const plain = v.object({ as: v.optional(accessScopeSchema) })
   return {
     bind: async (input) => (v.is(facts, input) ? call({ op: 'bind', facts: input, at: now() }, binding) : invalid),
-    list: async (projectId, as) =>
+    list: async (projectId, as, archived) =>
       v.is(idSchema, projectId) && v.is(v.optional(accessScopeSchema), as)
-        ? call({ op: 'list', projectId, ...defined({ as }) }, v.array(workContextSummarySchema))
+        ? call(
+            { op: 'list', projectId, ...defined({ as, archived: archived || undefined }) },
+            v.array(workContextSummarySchema)
+          )
         : invalid,
     async create(projectId, input) {
       const read = v.safeParse(newContext, input)
@@ -298,6 +305,7 @@ export function workContextClient(
       ),
     ...accessMethods(inContext, now),
     ...structureMethods(inContext, now),
+    ...lifecycleMethods(inContext, call, facts, now),
     ...historyMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),

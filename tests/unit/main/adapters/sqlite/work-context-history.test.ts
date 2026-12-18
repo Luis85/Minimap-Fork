@@ -8,6 +8,7 @@ import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-c
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 import type { EntryChange, Provenance } from '@src/shared/work-contexts/entries'
 import type { RestoreSelection } from '@src/shared/work-contexts/history'
+import { legacyStore } from './legacy-store'
 
 const facts = { kind: 'git', path: '/p/main', folder: 'f', anchor: 'g', anchorPath: '/p/main/.git' } as const
 const user: Provenance = { origin: 'user' }
@@ -226,19 +227,14 @@ describe('Versionen vergleichen und wiederherstellen (Ticket 56)', () => {
     'hebt einen Bestand der Fassung %i über alle Schritte an; Meilensteine gehen danach',
     async (version) => {
       const old = join(directory, `fassung-${version}.sqlite`)
-      const before = storeAt(old, SCHEMA_STEPS.slice(0, version))
-      const bound = value(await before.bind(facts))
-      if (bound.kind !== 'bound') throw new Error('nicht gebunden')
-      const made = await before.create(bound.projectId, {
-        operationId: uuid(),
-        title: 'Alt',
-        entries: [{ id: ids.ziel, section: 'notes', text: 'Ziel' }],
-        provenance: user
-      })
-      await before.close()
+      // Alte Fassungen legt SQL an: Der heutige Code schreibt schon Spalten späterer Schritte (57).
+      const seeded = legacyStore(old, SCHEMA_STEPS.slice(0, version), facts, [
+        { id: ids.ziel, section: 'notes', text: 'Ziel' }
+      ])
       const after = storeAt(old)
-      const context = value(made)
-      expect(value(await after.read(bound.projectId, context.id))).toMatchObject({ title: 'Alt', revision: 1 })
+      const bound = { projectId: seeded.projectId }
+      const context = { id: seeded.id }
+      expect(value(await after.read(bound.projectId, context.id))).toMatchObject({ title: 'Stand', revision: 1 })
       expect(value(await after.milestones(bound.projectId, context.id))).toEqual([])
       expect(value(await after.mark(bound.projectId, context.id, 1, 'Anfang'))).toEqual([
         { revision: 1, name: 'Anfang', created: expect.any(Number) }

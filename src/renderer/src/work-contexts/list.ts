@@ -5,22 +5,25 @@
  * und die Übersicht im Hauptbereich.
  */
 import type { WorkContextSummary } from '../../../shared/work-contexts/model'
+import { LIFECYCLE_STATES, type LifecycleState } from '../../../shared/work-contexts/lifecycle'
 
+/** Die Zustände des Lebenszyklus (Ticket 57); jeder hat sein Wort unter `workContexts.states`. */
+export const WORK_CONTEXT_STATES = LIFECYCLE_STATES
+type WorkContextState = LifecycleState
 /**
- * Die Zustände, nach denen sich filtern lässt. Bis zum Lebenszyklus (Ticket 57) ist jeder
- * Stand aktiv; neue Zustände kommen hier und im Katalog unter `workContexts.states` dazu.
+ * Die Zustände im Filter der Liste. Archivierte stehen nicht in der regulären Liste, sondern nur
+ * im Archiv, das sich für sich durchsuchen lässt.
  */
-export const WORK_CONTEXT_STATES = ['active'] as const
-type WorkContextState = (typeof WORK_CONTEXT_STATES)[number]
+export const FILTER_STATES = ['active', 'paused', 'completed'] as const satisfies readonly WorkContextState[]
 
-/** Der Filter nach Zustand; `all` zeigt jeden. */
+/** Der Filter nach Zustand; `all` zeigt jeden der Liste. */
 export type StateFilter = WorkContextState | 'all'
 
 /** Was die Zeilen über einen Stand hinaus wissen müssen. */
 export interface RowFacts {
-  /** Der Zustand eines Stands; bis Ticket 57 `active`. */
+  /** Der Zustand eines Stands. */
   state(summary: WorkContextSummary): WorkContextState
-  /** Wie viele Features, Tickets oder Branches verknüpft sind; bis Ticket 75 keine. */
+  /** Wie viele Features, Tickets, Branches oder Dateien verknüpft sind. */
   links(summary: WorkContextSummary): number
   /** Der Stand im Editor (`aria-current`). */
   current?: string | undefined
@@ -48,10 +51,10 @@ export interface WorkContextRow {
   current: boolean
 }
 
-/** Die Standardfakten: aktiv und ohne Verknüpfung, solange Lebenszyklus (57) und Zuordnung (75) fehlen. */
+/** Zustand und Zahl der Verknüpfungen aus der Zusammenfassung; ohne Angabe aktiv und ohne. */
 export const plainFacts = (current?: string): RowFacts => ({
-  state: () => 'active',
-  links: () => 0,
+  state: (summary) => summary.state ?? 'active',
+  links: (summary) => summary.links ?? 0,
   current
 })
 

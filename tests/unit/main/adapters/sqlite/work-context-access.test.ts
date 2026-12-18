@@ -8,6 +8,7 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
+import { legacyStore } from './legacy-store'
 
 const facts: CheckoutFacts = { kind: 'git', path: '/a/main', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/main/.git' }
 const entry = { id: '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01', section: 'notes', text: 'Ziel' }
@@ -47,9 +48,7 @@ describe('Abschnittsrechte und Freigaben im Bestand (Ticket 51)', () => {
 
   it('hebt einen Bestand der Fassung 2 an: Inhalte bleiben, Abschnitte ohne Rechte sind privat', async () => {
     const path = join(directory, 'db.sqlite')
-    const old = storeAt(path, SCHEMA_STEPS.slice(0, 2))
-    const { projectId, id } = await seeded(old)
-    await old.close()
+    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, 2), facts, [entry])
     const store = storeAt(path)
     expect(await store.access(projectId, id)).toEqual({ value: { sections: [], grants: [] } })
     const as = { recipient: agent, at: 5000 }

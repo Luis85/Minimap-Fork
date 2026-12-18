@@ -20,7 +20,7 @@ export const workContexts = {
   name: 'Work context name',
   add: 'Create',
   cancel: 'Cancel',
-  states: { active: 'Active' },
+  states: { active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' },
   links: (count: number) => (count === 1 ? '1 link' : `${count} links`),
   noLinks: 'No links',
   changed: (when: string) => `Changed ${when}`,

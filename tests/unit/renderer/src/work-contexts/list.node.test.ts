@@ -4,6 +4,7 @@ import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 import {
   emptyKind,
+  FILTER_STATES,
   plainFacts,
   workContextRows,
   WORK_CONTEXT_STATES,
@@ -82,5 +83,25 @@ describe('Liste der Arbeitsstände (M15, Ticket 53)', () => {
     expect(emptyKind(2)).toBe('noMatch')
     expect(de.workContexts[emptyKind(0)]).toBe('Noch keine Arbeitsstände')
     expect(en.workContexts[emptyKind(3)]).toBe('No matching work contexts')
+  })
+})
+
+describe('Liste mit Lebenszyklus (M15, Ticket 57)', () => {
+  it('nimmt Zustand und Verknüpfungen aus der Zusammenfassung und filtert danach', () => {
+    const paused = { ...alpha, state: 'paused' as const, links: 3 }
+    const done = { ...beta, state: 'completed' as const }
+    const rows = workContextRows([paused, done, gamma], all, plainFacts(), texts(de))
+    expect(rows.map(({ stateWord, links }) => `${stateWord} · ${links}`)).toEqual([
+      'Abgeschlossen · Ohne Verknüpfung',
+      'Aktiv · Ohne Verknüpfung',
+      'Pausiert · 3 Verknüpfungen'
+    ])
+    const filtered = workContextRows([paused, done, gamma], { query: '', state: 'paused' }, plainFacts(), texts(en))
+    expect(filtered.map(({ title, stateWord }) => [title, stateWord])).toEqual([['Git-Leiste', 'Paused']])
+  })
+  it('kennt vier Zustände, der Filter der regulären Liste nennt das Archiv nicht', () => {
+    expect([...WORK_CONTEXT_STATES]).toEqual(['active', 'paused', 'completed', 'archived'])
+    expect([...FILTER_STATES]).toEqual(['active', 'paused', 'completed'])
+    for (const state of WORK_CONTEXT_STATES) expect(en.workContexts.states[state]).toBeTruthy()
   })
 })
