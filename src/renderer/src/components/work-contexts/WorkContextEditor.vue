@@ -28,6 +28,9 @@ import { useWorkContextStructureStore } from '../../stores/work-context-structur
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
 import WorkContextSessions from './WorkContextSessions.vue'
+import WorkContextReviews from './WorkContextReviews.vue'
+import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
+import { useReviewReturnStore } from '../../stores/work-context-review-return'
 
 const props = defineProps<{ id: string }>()
 
@@ -36,9 +39,11 @@ const contexts = useWorkContextsStore()
 const drafts = useWorkContextDraftsStore()
 const actions = useSidebarActions()
 const structure = useWorkContextStructureStore()
-/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58); nur der Inhalt ändert den Inhalt. */
-const VIEWS = ['content', 'structure', 'rights', 'sessions'] as const
-const view = ref<(typeof VIEWS)[number]>('content')
+/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58), Reviews (Ticket 76); nur der Inhalt ändert den Inhalt. */
+const VIEWS = ['content', 'structure', 'rights', 'sessions', 'reviews'] as const
+// Zurück von der Prüfseite: wieder im Reiter Reviews (Ticket 76).
+const view = ref<(typeof VIEWS)[number]>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
+const reviews = useWorkContextReviews(() => props.id)
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
@@ -138,7 +143,10 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
           :aria-pressed="view === item"
           @click="view = item"
         >
-          {{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}
+          <template v-if="item === 'reviews'"
+            >{{ t.workContextReviews.tab }} <span class="count">{{ reviews.open.length }}</span></template
+          >
+          <template v-else>{{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}</template>
         </button>
       </div>
       <fieldset v-if="view === 'structure'" class="plain" :disabled="locked">
@@ -146,6 +154,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       </fieldset>
       <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
       <WorkContextSessions v-else-if="view === 'sessions'" :id="id" />
+      <WorkContextReviews v-else-if="view === 'reviews'" :id="id" />
       <fieldset v-else class="plain" :disabled="locked">
         <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       </fieldset>
@@ -198,7 +207,8 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
   gap: 6px;
 }
 
-.caption {
+.caption,
+.count {
   color: var(--muted);
   font-size: var(--text-s);
 }

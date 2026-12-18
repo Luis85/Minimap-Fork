@@ -9,6 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextRows } from '../../composables/use-work-context-rows'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import { useReviewReturnStore } from '../../stores/work-context-review-return'
 import WorkContextCreate from './WorkContextCreate.vue'
 
 const t = useMessages()
@@ -16,6 +17,8 @@ const contexts = useWorkContextsStore()
 const actions = useSidebarActions()
 const { rows } = useWorkContextRows()
 const creating = ref(false)
+/** Zurück von einer Prüfung, deren Arbeitsstand verschwunden ist (Ticket 76). */
+const returning = useReviewReturnStore()
 
 onMounted(() => {
   if (!contexts.loaded) void contexts.load()
@@ -35,6 +38,7 @@ onMounted(() => {
       </div>
     </header>
     <div class="body">
+      <p v-if="returning.lost" class="notice" role="status">{{ t.workContextReviews.lost }}</p>
       <WorkContextCreate v-if="creating" class="create" @created="actions.openWorkContext" @cancel="creating = false" />
       <p v-if="!rows.length" class="notice" role="status">{{ t.workContexts.empty }}</p>
       <ul v-else class="entries" :aria-label="t.workContexts.list">
