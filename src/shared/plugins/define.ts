@@ -199,7 +199,7 @@ export const CLI_NAME = /^[a-z][a-z0-9-]*$/
  * Nutzer-Erweiterung unter `ext.<id>.` (Q20). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`: ein
  * Programmierfehler, kein Ergebnis.
  */
-export function checkPlugin(plugin: Plugin): void {
+function checkPlugin(plugin: Plugin): void {
   if (!CLI_NAME.test(plugin.id)) throw new Error(`plugin-id:${plugin.id}`)
   for (const id of [
     ...Object.keys(plugin.menuCommands),
@@ -217,7 +217,8 @@ export function checkPlugin(plugin: Plugin): void {
 
 /**
  * Der Eintrag in das Register (erweiterungen/23): Kern-Erweiterungen gehen beim Laden der Liste hier durch, eine
- * Nutzer-Erweiterung beim Hinzufügen durch `checkPlugin`. Die Ableitungen in `registry.ts` prüfen nicht erneut.
+ * Nutzer-Erweiterung beim Hinzufügen durch `checkPlugin` (exportiert, sobald erweiterungen/25 sie einträgt). Die
+ * Ableitungen in `registry.ts` prüfen nicht erneut.
  */
 export function checkedPlugins<const L extends readonly Plugin[]>(list: L): L {
   list.forEach(checkPlugin)
