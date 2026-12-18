@@ -144,21 +144,29 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   const ordered = (parts: readonly MainPart[]) => hostOrder(parts, options.core?.() ?? [])
 
-  async function wanted(): Promise<readonly MainPart[]> {
-    if (safeMode || disposed) return []
-    const off = new Set(options.disabled())
-    const parts = await options.parts()
-    // Aus und wieder ein, oder neuer Code (anderer Hash): Der Fehlschlag gilt nicht mehr.
+  /** Aus und wieder ein, oder neuer Code (anderer Hash): Der Fehlschlag gilt nicht mehr. */
+  function forgetChanged(parts: readonly MainPart[], off: ReadonlySet<string>): void {
     for (const [key, { code }] of failures) {
-      const now = parts.find((one) => one.key === key)
-      if (off.has(idOf(key)) || (now && code !== undefined && now.code !== code)) failures.delete(key)
+      const now = parts.find((one) => one.key === key)?.code
+      if (off.has(idOf(key)) || (now !== undefined && code !== undefined && now !== code)) failures.delete(key)
     }
-    // Größer als der Vertrag trägt: Diese ist load-failed, statt dass der Host gar keine bekommt.
+  }
+
+  /** Größer als der Vertrag trägt: Diese ist load-failed, statt dass der Host gar keine bekommt. */
+  function failOversized(parts: readonly MainPart[]): void {
     for (const { key, code } of parts)
       if (code.length > MAIN_PART_CHARS && !failures.has(key)) {
         failures.set(key, { reason: 'load-failed', code })
         options.notify(key, 'load-failed')
       }
+  }
+
+  async function wanted(): Promise<readonly MainPart[]> {
+    if (safeMode || disposed) return []
+    const off = new Set(options.disabled())
+    const parts = await options.parts()
+    forgetChanged(parts, off)
+    failOversized(parts)
     return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
   }
 

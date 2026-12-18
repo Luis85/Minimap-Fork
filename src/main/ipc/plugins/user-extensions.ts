@@ -168,11 +168,7 @@ export function createUserExtensions(options: Options): UserExtensions {
         const exempt = development.covers(environment, '.minimap', 'extensions', one.id)
         const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
         if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest })
-        const marks = {
-          ...(state.kind === 'ready' && scope && { scope }),
-          ...(exempt && { development: true as const })
-        }
-        return { ...one, state, hash: content.hash, ...marks }
+        return { ...one, state, hash: content.hash, ...marksOf(state.kind === 'ready' ? scope : undefined, exempt) }
       })
     )
     // Inzwischen vertraut oder zurückgenommen: noch einmal mit dem neuen Stand, solange ein Fenster den Ordner zeigt.
@@ -300,6 +296,12 @@ export function createUserExtensions(options: Options): UserExtensions {
 type Served = ExtensionContent & { readonly manifest?: ExtensionManifest | undefined }
 
 type Bytes = { readonly data: Uint8Array } | undefined
+
+/** Die Marken einer Erweiterung aus dem Ordner: ihre Kennung, wenn bereit, und `development` im Entwicklungsordner. */
+const marksOf = (scope: string | undefined, exempt: boolean) => ({
+  ...(scope && { scope }),
+  ...(exempt && { development: true as const })
+})
 
 /** Im abgesicherten Start: Was nicht schon fehlschlug, steht als `safe-mode`; nichts wird bereit (Q23). */
 const withoutCode = (resolved: readonly UserExtension[]): UserExtension[] =>
