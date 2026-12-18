@@ -119,6 +119,21 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(loadBundle).not.toHaveBeenCalled()
   })
 
+  it('trägt sie die id einer Kern-Erweiterung: name-conflict, keine Beiträge, nichts startet (erweiterungen/25)', async () => {
+    fakeApi().answer(contract.userExtensions.list, () => [
+      { id: 'inbox', place: 'user', state: { kind: 'ready' }, manifest: manifest('inbox') },
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') }
+    ])
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(store.failureOf('inbox')).toBe('name-conflict')
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'name-conflict' })
+    expect(store.actions('de').map(({ id }) => id)).toEqual(['zaehler.zaehlen', 'zaehler.uebersicht'])
+    expect(await store.run('inbox', 'zaehlen')).toEqual({ reason: 'not-running' })
+    expect(store.pageFailure('inbox.uebersicht')).toBe('name-conflict')
+    expect(loadBundle).not.toHaveBeenCalled()
+  })
+
   it('aus einem vertrauten Ordner lädt das Bündel mit der Umgebung in der Adresse (erweiterungen/11)', async () => {
     fakeApi().answer(contract.userExtensions.list, () => [
       { id: 'team', place: 'folder', state: { kind: 'ready' }, manifest: manifest('team'), scope: 'f1' }

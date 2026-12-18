@@ -19,7 +19,7 @@ import type { Language } from '../i18n'
 import type { CatalogPart, Plugin, PluginPage, SettingLabel } from './define'
 
 /** Ein Text des Katalogs einer Nutzer-Erweiterung, mit der Sprache, in der er steht (für `lang`). */
-export interface LocalText {
+interface LocalText {
   readonly text: string
   readonly lang: Language
 }

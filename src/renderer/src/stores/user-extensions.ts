@@ -112,8 +112,10 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       return reason ? { ...one, state: { kind: 'failed', reason } } : one
     })
   )
+  /** Die bereiten, die das Register eintrug und die laufen; eine mit der `id` des Kerns läuft nicht mit ihm. */
   const running = computed<ReadonlySet<string>>(
-    () => new Set(list.value.flatMap(({ id }) => (register.running.has(id) ? [id] : [])))
+    () =>
+      new Set(shown.value.flatMap(({ id, state }) => (state.kind === 'ready' && register.running.has(id) ? [id] : [])))
   )
   /** Die laufenden Kern-Erweiterungen: Sie erfüllen `uses` in der Liste. */
   const switches = () => ({

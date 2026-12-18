@@ -88,7 +88,7 @@ function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches)
 }
 
 /** Ein Text des eigenen Katalogs in beiden Sprachen; fehlt er im Englischen, keiner (Q19). */
-export function textOf(manifest: ExtensionManifest, key: string): Localized | undefined {
+function textOf(manifest: ExtensionManifest, key: string): Localized | undefined {
   const en = manifest.messages.en[key]
   if (en === undefined) return undefined
   const de = manifest.messages.de?.[key]
