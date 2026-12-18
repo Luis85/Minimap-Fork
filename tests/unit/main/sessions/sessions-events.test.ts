@@ -20,7 +20,7 @@ function setup(pages: () => EnvironmentPage[] = () => [page]) {
   const fakes = sessionsWithFakes(pages, undefined, { events })
   const lists: ListedAgent[][] = [
     [{ sessionId: 's1', status: 'busy' } as ListedAgent],
-    [{ sessionId: 's1', status: 'waiting' } as ListedAgent],
+    [{ sessionId: 's1', status: 'waiting', cwd: '/env/sub' } as ListedAgent],
     []
   ]
   let call = 0
@@ -35,7 +35,7 @@ it('ohne watchStatus und ohne Frage eines Fensters fragt niemand claude agents',
   sessions.dispose()
 })
 
-it('watchStatus beginnt die Abfrage und meldet Status und Ende, ohne dass ein Fenster fragt', async () => {
+it('watchStatus beginnt die Abfrage und meldet Status und Ende mit der offenen Umgebung, ohne dass ein Fenster fragt', async () => {
   const { listAgents, sessions, events } = setup()
 
   sessions.watchStatus()
@@ -46,8 +46,11 @@ it('watchStatus beginnt die Abfrage und meldet Status und Ende, ohne dass ein Fe
   sessions.dispose()
 
   expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
-    ['session.status-changed', { sessionId: 's1', status: 'needs-you' }],
-    ['session.ended', { sessionId: 's1' }]
+    [
+      'session.status-changed',
+      { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/env' }
+    ],
+    ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]
   ])
 })
 

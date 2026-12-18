@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isSessionInside, sessionsOf, type LocatedSession } from '@src/main/sessions/session-list'
+import { environmentOfCwd, isSessionInside, sessionsOf, type LocatedSession } from '@src/main/sessions/session-list'
 import { cacheSessionList } from '@src/main/sessions/session-inventory'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
@@ -70,6 +70,28 @@ describe('Zugehörigkeit einer einzelnen Session', () => {
     expect(isSessionInside(hidden, id, [], activity)).toBe(false)
     expect(isSessionInside(hidden, id, [{ ...original[0]!, cwd: environment.path }], activity)).toBe(false)
     expect(isSessionInside(environment, id, [], { inBackground: () => [[id, { cwd: environment.path }]] })).toBe(false)
+  })
+})
+
+describe('Umgebung eines Arbeitsordners für session.* (session-ereignisse/01)', () => {
+  const project = { path: absolutePath(resolve('project')), roots: [resolve('linked')], removed: [resolve('removed')] }
+  const other = { path: absolutePath(resolve('other')), roots: [] }
+
+  it('nach derselben Regel wie die Liste: Ordner, Worktree, entfernter Worktree', () => {
+    for (const cwd of ['project', 'linked', 'removed']) {
+      expect(environmentOfCwd(absolutePath(resolve(cwd, 'sub')), [other, project])).toBe(project.path)
+    }
+    expect(environmentOfCwd(absolutePath(resolve('other')), [other, project])).toBe(other.path)
+  })
+
+  it('außerhalb jeder offenen Umgebung keine', () => {
+    expect(environmentOfCwd(absolutePath(resolve('elsewhere')), [other, project])).toBeUndefined()
+    expect(environmentOfCwd(absolutePath(resolve('project')), [])).toBeUndefined()
+  })
+
+  it('ausgeblendete Sessions zählen hier nicht: Die Regel fragt nur den Ordner', () => {
+    const hidden = { ...project, hiddenSessionIds: new Set([sid('session')]) }
+    expect(environmentOfCwd(absolutePath(resolve('project')), [hidden])).toBe(project.path)
   })
 })
 

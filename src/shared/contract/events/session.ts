@@ -1,17 +1,32 @@
-/** Ereignisse der Sessions (erweiterungen/14): Ursprung ist die Abfrage des Status (`main/sessions/activity.ts`). */
+/**
+ * Ereignisse der Sessions (erweiterungen/14, session-ereignisse/01): Ursprung ist die eine Quelle
+ * `main/sessions/session-events.ts`. Sie führt die Abfrage des Status (`activity.ts`, `kind: 'cli'`) und die
+ * nativen Sessions (`kind: 'native'`) zusammen.
+ */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../brands'
-import { coreEvent } from './define'
+import { providerId } from '../../sessions/native-values'
+import { coreEvent, environment } from './define'
 
 /** Die Status einer laufenden Session; das Ende meldet `session.ended`. */
 export const LIVE_STATUSES = ['needs-you', 'free', 'running'] as const
 
+/** Woher die Session kommt: aus `claude agents` (`cli`) oder aus dem Register der nativen Sessions (`native`). */
+const SESSION_KINDS = ['cli', 'native'] as const
+
+/** Was jedes `session.*` trägt: die Art der Session und, wo bekannt, ihren Anbieter (CLI immer `claude`). */
+const origin = {
+  sessionId: sessionIdSchema,
+  kind: v.picklist(SESSION_KINDS),
+  provider: v.optional(providerId)
+}
+
 export const sessionEvents = [
-  coreEvent('session.status-changed', 'A running session has a different status.', {
-    sessionId: sessionIdSchema,
-    status: v.picklist(LIVE_STATUSES)
+  coreEvent('session.status-changed', 'A session has a different status.', {
+    ...origin,
+    status: v.picklist(LIVE_STATUSES),
+    environment: v.optional(environment),
+    parent: v.optional(sessionIdSchema)
   }),
-  coreEvent('session.ended', 'A session no longer runs: Claude Code no longer lists it.', {
-    sessionId: sessionIdSchema
-  })
+  coreEvent('session.ended', 'A session no longer runs.', origin)
 ] as const

@@ -22,8 +22,8 @@ import { sources } from './quellen'
 
 /** Ereignis → Stelle im Kern; dieselbe Tabelle steht in docs/architecture.md. */
 const ORIGINS: Record<CoreEventName, string> = {
-  'session.status-changed': 'src/main/sessions/activity.ts',
-  'session.ended': 'src/main/sessions/activity.ts',
+  'session.status-changed': 'src/main/sessions/session-events.ts',
+  'session.ended': 'src/main/sessions/session-events.ts',
   'ticket.created': 'src/main/workflow/ticket-events.ts',
   'ticket.moved': 'src/main/workflow/ticket-events.ts',
   'ticket.changed': 'src/main/workflow/ticket-events.ts',
@@ -102,7 +102,7 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {
-    expect(englishSentence('A running session has a different status.')).toBe(true)
+    expect(englishSentence('A session has a different status.')).toBe(true)
     expect(englishSentence('Eine laufende Session hat einen anderen Status.')).toBe(false)
     expect(englishSentence('Ein Ordner wurde geändert.')).toBe(false)
     expect(englishSentence('no capital letter.')).toBe(false)

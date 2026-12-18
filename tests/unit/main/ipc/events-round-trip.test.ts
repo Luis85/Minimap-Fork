@@ -22,7 +22,8 @@ import type { Connection } from '@src/main/ports/connection'
 import type { ConnectionIpc, OpenedStream } from '@src/main/ports/connection-ipc'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { sid } from '@tests/fakes/session-id'
-import { eventIdOf } from '@src/shared/brands'
+import { absolutePath, eventIdOf } from '@src/shared/brands'
+import { createSessionEvents } from '@src/main/sessions/session-events'
 
 const ports: NodePortMain[] = []
 afterEach(() => {
@@ -79,10 +80,10 @@ describe('events.on über den echten Router', () => {
     api.events.on('session.ended', (event) => seen.push(event))
     await vi.waitFor(() => expect(live.count()).toBe(1))
 
-    sink.publish('session.status-changed', { sessionId: sid('s1'), status: 'running' })
+    sink.publish('session.status-changed', { sessionId: sid('s1'), status: 'running', kind: 'cli' })
     sink.publish('environment.opened', { environment: '/repo' as never })
-    sink.publish('session.ended', { sessionId: sid('s1') })
-    sink.publish('session.status-changed', { sessionId: sid('s2'), status: 'needs-you' })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
+    sink.publish('session.status-changed', { sessionId: sid('s2'), status: 'needs-you', kind: 'cli' })
 
     await vi.waitFor(() => expect(seen).toHaveLength(3))
     expect(seen.map((event) => [event.id, event.name])).toEqual([
@@ -94,8 +95,29 @@ describe('events.on über den echten Router', () => {
       name: 'session.status-changed',
       id: 'b1:1',
       at: 42,
-      payload: { sessionId: 's1', status: 'running' }
+      payload: { sessionId: 's1', status: 'running', kind: 'cli' }
     })
+  })
+
+  it('session.* aus der Quelle session-events.ts kommen mit kind, provider und environment an (session-ereignisse/01)', async () => {
+    const { api, live, sink } = await connected()
+    const seen: CoreEvent[] = []
+    api.events.on('session.status-changed', (event) => seen.push(event))
+    api.events.on('session.ended', (event) => seen.push(event))
+    await vi.waitFor(() => expect(live.count()).toBe(1))
+    const source = createSessionEvents({ sink, environments: () => [{ path: absolutePath('/repo'), roots: [] }] })
+
+    source.cliChanged({ kind: 'status', sessionId: sid('s1'), status: 'needs-you' }, absolutePath('/repo/sub'))
+    source.cliChanged({ kind: 'ended', sessionId: sid('s1') }, undefined)
+
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    expect(seen.map(({ name, payload }) => [name, payload])).toEqual([
+      [
+        'session.status-changed',
+        { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/repo' }
+      ],
+      ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]
+    ])
   })
 
   it('abgemeldet bekommt der Handler nichts mehr', async () => {
@@ -105,7 +127,7 @@ describe('events.on über den echten Router', () => {
     await vi.waitFor(() => expect(live.count()).toBe(1))
 
     off()
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
     await new Promise((resolve) => setTimeout(resolve, 20))
 
     expect(handler).not.toHaveBeenCalled()
@@ -119,21 +141,21 @@ describe('events.on über den echten Router', () => {
     client.close()
 
     await vi.waitFor(() => expect(live.count()).toBe(0))
-    expect(() => sink.publish('session.ended', { sessionId: sid('s1') })).not.toThrow()
+    expect(() => sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })).not.toThrow()
   })
 
   it('liest über events.since aus dem Journal nach, was nach dem Cursor kam; ein unbekannter liefert expired', async () => {
     const { api, sink } = await connected()
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
     sink.publish('environment.opened', { environment: '/repo' as never })
-    sink.publish('session.ended', { sessionId: sid('s2') })
+    sink.publish('session.ended', { sessionId: sid('s2'), kind: 'cli' })
 
     const read = await api.events.since(eventIdOf('b1', 1))
 
     expect(read).toEqual({
       events: [
         { name: 'environment.opened', id: 'b1:2', at: 42, payload: { environment: '/repo' } },
-        { name: 'session.ended', id: 'b1:3', at: 42, payload: { sessionId: 's2' } }
+        { name: 'session.ended', id: 'b1:3', at: 42, payload: { sessionId: 's2', kind: 'cli' } }
       ],
       more: false
     })
@@ -151,12 +173,12 @@ describe('Gegendruck über den echten Router (erweiterungen/15)', () => {
     slow.transport.send('events.subscribe', { names: ['session.ended'] })
     await vi.waitFor(() => expect(live.count()).toBe(1))
 
-    for (let n = 1; n <= 10; n++) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    for (let n = 1; n <= 10; n++) sink.publish('session.ended', { sessionId: sid(`s${n}`), kind: 'cli' })
 
     expect(await slow.closed).toBe('slow-consumer')
     expect(live.count()).toBe(0)
     // Was geschieht, während der Client weg ist, liest er ebenso nach.
-    sink.publish('session.ended', { sessionId: sid('s11') })
+    sink.publish('session.ended', { sessionId: sid('s11'), kind: 'cli' })
 
     const again = createApi((await connect()).transport)
     const read: CoreEvent[] = []
@@ -182,7 +204,7 @@ describe('Gegendruck über den echten Router (erweiterungen/15)', () => {
     await vi.waitFor(() => expect(live.count()).toBe(1))
 
     for (let round = 1; round <= 5; round++) {
-      for (let n = 1; n <= 3; n++) sink.publish('session.ended', { sessionId: sid(`s${round}-${n}`) })
+      for (let n = 1; n <= 3; n++) sink.publish('session.ended', { sessionId: sid(`s${round}-${n}`), kind: 'cli' })
       await vi.waitFor(() => expect(seen).toHaveLength(round * 3))
       // Die Quittung braucht einen Weg zurück.
       await new Promise((resolve) => setTimeout(resolve, 20))

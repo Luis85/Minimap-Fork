@@ -24,13 +24,18 @@ export function eventSinkConformance(name: string, open: (boot: string, now: () 
       let clock = 1_000
       const { sink, delivered } = open('a1b2', () => clock)
 
-      sink.publish('session.ended', { sessionId: sid('s1') })
+      sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
       clock = 2_000
-      sink.publish('session.status-changed', { sessionId: sid('s2'), status: 'needs-you' })
+      sink.publish('session.status-changed', { sessionId: sid('s2'), status: 'needs-you', kind: 'cli' })
 
       expect(delivered()).toEqual([
-        { name: 'session.ended', id: 'a1b2:1', at: 1_000, payload: { sessionId: 's1' } },
-        { name: 'session.status-changed', id: 'a1b2:2', at: 2_000, payload: { sessionId: 's2', status: 'needs-you' } }
+        { name: 'session.ended', id: 'a1b2:1', at: 1_000, payload: { sessionId: 's1', kind: 'cli' } },
+        {
+          name: 'session.status-changed',
+          id: 'a1b2:2',
+          at: 2_000,
+          payload: { sessionId: 's2', status: 'needs-you', kind: 'cli' }
+        }
       ])
       for (const event of delivered()) expect(v.is(eventIdSchema, event.id)).toBe(true)
     })
@@ -50,7 +55,9 @@ export function eventSinkConformance(name: string, open: (boot: string, now: () 
     it('gibt eine Nutzlast außerhalb des Katalogs nicht weiter (in Vitest wirft sie)', () => {
       const { sink, delivered } = open('c', () => 5)
 
-      expect(() => sink.publish('session.status-changed', { sessionId: sid('s'), status: 'ended' } as never)).toThrow()
+      expect(() =>
+        sink.publish('session.status-changed', { sessionId: sid('s'), status: 'ended', kind: 'cli' } as never)
+      ).toThrow()
 
       expect(delivered()).toEqual([])
     })

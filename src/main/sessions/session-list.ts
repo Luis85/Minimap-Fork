@@ -39,6 +39,13 @@ export interface EnvironmentFolders {
   hiddenSessionIds?: ReadonlySet<SessionId>
 }
 
+/** Die Umgebung mit den Ordnern ihrer Worktrees, wie die Liste und `session.*` sie zuordnen. */
+export const environmentFolders = (
+  path: AbsolutePath,
+  rootsOf: (path: AbsolutePath) => readonly string[],
+  removedOf: (path: AbsolutePath) => readonly string[]
+): EnvironmentFolders => ({ path, roots: rootsOf(path), removed: removedOf(path) })
+
 /** Die Ordner, deren Sessions zur Umgebung gehören: die Worktrees und die entfernten. */
 const allRoots = ({ roots, removed = [] }: EnvironmentFolders): readonly string[] => [...roots, ...removed]
 
@@ -61,6 +68,19 @@ function sessionsInside(environment: EnvironmentFolders, all: LocatedSession[], 
   )
 }
 
+/** Liegt der Arbeitsordner im Ordner der Umgebung, in einem ihrer Worktrees oder einem entfernten? */
+const cwdInside = (environment: EnvironmentFolders, cwd: string): boolean =>
+  inEnvironment(environment.path, cwd, allRoots(environment), pathPlatform)
+
+/**
+ * Die Umgebung zu einem Arbeitsordner, nach derselben Regel wie die Liste (session-ereignisse/01, `session.*`): die
+ * erste der Umgebungen, in deren Ordner oder Worktree er liegt. Ausgeblendete Sessions zählen hier nicht, es geht nur
+ * um den Ordner.
+ */
+export function environmentOfCwd(cwd: string, environments: readonly EnvironmentFolders[]): AbsolutePath | undefined {
+  return environments.find((environment) => cwdInside(environment, cwd))?.path
+}
+
 /** Steht die Session (mit Transkript oder nur laufend) im Ordner der Umgebung oder einem ihrer Worktrees? */
 export function isSessionInside(
   environment: EnvironmentFolders,
@@ -69,12 +89,11 @@ export function isSessionInside(
   activity: Pick<ActivityWatch, 'inBackground'>
 ): boolean {
   if (environment.hiddenSessionIds?.has(sessionId)) return false
-  const roots = allRoots(environment)
   const recorded = all.filter((info) => info.sessionId === sessionId)
   // Ein vorhandenes Transkript hat auch dann Vorrang, wenn sein Ordner außerhalb liegt.
-  if (recorded.length) return recorded.some(({ cwd }) => inEnvironment(environment.path, cwd, roots, pathPlatform))
+  if (recorded.length) return recorded.some(({ cwd }) => cwdInside(environment, cwd))
   const background = activity.inBackground().filter(([id]) => id === sessionId)
-  return listedInside(environment.path, [], background, pathPlatform, roots).length > 0
+  return listedInside(environment.path, [], background, pathPlatform, allRoots(environment)).length > 0
 }
 
 /**

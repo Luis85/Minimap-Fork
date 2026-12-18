@@ -19,7 +19,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
 import { createDeviationLog } from './deviation-log'
 import { sessionChanges } from '../../shared/sessions/session-changes'
-import type { EventSink } from '../ports/event-sink'
+import type { SessionEventSource } from './session-events'
 import type { SessionId } from '../../shared/brands'
 import type { pendingBackground } from './background-writer'
 
@@ -125,8 +125,8 @@ export function watchActivity(
     background?: ReturnType<typeof pendingBackground>
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
-    /** Hier entstehen `session.status-changed` und `session.ended` (erweiterungen/14). */
-    events?: Pick<EventSink, 'publish'> | undefined
+    /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
+    events?: Pick<SessionEventSource, 'cliChanged'> | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -140,15 +140,13 @@ export function watchActivity(
   /** Der Stand, gegen den `report` zuletzt verglich. */
   let reported: Map<SessionId, TrackedActivity> | undefined
 
-  /** Meldet über den Sink, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
+  /** Gibt der Quelle der Ereignisse, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
   function report(): void {
     const changes = sessionChanges(reported, sessions)
-    reported = sessions
+    const current = sessions
+    reported = current
     if (disposed) return
-    for (const change of changes) {
-      if (change.kind === 'ended') sources.events?.publish('session.ended', { sessionId: change.sessionId })
-      else sources.events?.publish('session.status-changed', { sessionId: change.sessionId, status: change.status })
-    }
+    for (const change of changes) sources.events?.cliChanged(change, current?.get(change.sessionId)?.cwd)
   }
   /** Nach der ID der Session ihr frühester bekannter Start. */
   const firstStarts = new Map<SessionId, number>()
