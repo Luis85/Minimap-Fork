@@ -191,6 +191,15 @@ export async function readDesignSystem(
   return read.entry
 }
 
+/** Liegt im Ordner `ds-<id>` noch eine `DESIGN.md` oder ein `link.json`? */
+async function hasSource(files: EnvironmentFiles, environment: AbsolutePath, id: string): Promise<boolean> {
+  const folder = childEntry(DESIGN_SYSTEMS_FOLDER, id)
+  if (!folder) return false
+  for (const name of [DESIGN_FILE, LINK_FILE])
+    if ((await files.kind(environment, childEntry(folder, name)!, { follow: false })) === 'file') return true
+  return false
+}
+
 /**
  * Schreibt jede `tokens.css`, deren Text sich ändert, gegen den gelesenen
  * Stand (`expect`). Gleicher Text schreibt nichts, darum löst das eigene
@@ -200,13 +209,15 @@ export async function readDesignSystem(
 export async function writeTokens(
   files: EnvironmentFiles,
   environment: AbsolutePath,
-  tokens: readonly { entry: EntryPath; text: string }[]
+  tokens: readonly GeneratedTokens[]
 ): Promise<number> {
   let written = 0
-  for (const { entry, text } of tokens) {
+  for (const { id, entry, text } of tokens) {
     const current = await files.readText(environment, entry)
     if (!('reason' in current) && current.text === text) continue
     if ('reason' in current && current.reason !== 'missing') continue
+    // Neu nur, solange die Quelle noch da ist: Sonst legte ein Lesen während des Löschens den Ordner wieder an.
+    if ('reason' in current && !(await hasSource(files, environment, id))) continue
     const expect = 'reason' in current ? ('absent' as const) : { version: current.version }
     const result = await files.update(environment, entry, () => text, { expect })
     if (!('reason' in result) && result.written) written++

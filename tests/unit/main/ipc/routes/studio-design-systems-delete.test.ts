@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
 import { deleteDesignSystem } from '@src/main/studio/design-systems-delete'
+import { readDesignSystems, writeTokens } from '@src/main/studio/design-systems-read'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -236,5 +238,45 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
     expect(await deleteDesignSystem(environmentFiles, env, { ...base, id: gone, target: portal }, steps)).toEqual({
       reason: 'gone'
     })
+  })
+
+  /** Hält das erste Entfernen der `tokens.css` von Marketing an und lässt danach `then` laufen (ein Leser des Wächters). */
+  function racing(then: () => Promise<unknown>): EnvironmentFiles {
+    let pending = true
+    return {
+      ...environmentFiles,
+      remove: async (...args) => {
+        const removed = await environmentFiles.remove(...args)
+        if (pending && args[1].endsWith(`${marketing}/tokens.css`)) {
+          pending = false
+          await then()
+        }
+        return removed
+      }
+    }
+  }
+  const steps = { relinked: async () => {}, forget: () => {} }
+  const request = { id: marketing, record: null, target: portal, prototypes: [] }
+
+  it('ein Leser, der vor dem Löschen las, legt die tokens.css nicht wieder an; der Ordner geht', async () => {
+    const before = await readDesignSystems({ files: environmentFiles, worktreeOf: async () => undefined }, env)
+    expect(before.tokens.map(({ id }) => id)).toContain(marketing)
+    let written = -1
+    const files = racing(async () => {
+      written = await writeTokens(
+        environmentFiles,
+        env,
+        before.tokens.filter(({ id }) => id === marketing)
+      )
+    })
+    expect(await deleteDesignSystem(files, env, request, steps)).toEqual({ ok: true })
+    expect(written).toBe(0)
+    await expect(readdir(at(folder, marketing))).rejects.toThrow()
+  })
+
+  it('schrieb ein Leser die tokens.css gerade noch, räumt das Löschen sie mit ab, statt den Ordner zu lassen', async () => {
+    const files = racing(() => writeFile(at(folder, marketing, 'tokens.css'), ':root {}\n'))
+    expect(await deleteDesignSystem(files, env, request, steps)).toEqual({ ok: true })
+    await expect(readdir(at(folder, marketing))).rejects.toThrow()
   })
 })

@@ -28,6 +28,11 @@ import { removePrototype } from './write'
 /** Die Dateien, die Minimap im Ordner eines Designsystems kennt; alles andere bleibt. */
 const KNOWN_FILES = [DESIGN_FILE, TOKENS_FILE, PREVIEW_FILE, LINK_FILE] as const
 
+const isKnown = (name: string): boolean => (KNOWN_FILES as readonly string[]).includes(name)
+
+/** So oft räumt das Löschen bekannte Dateien ab, die ein gleichzeitiger Leser wieder anlegte. */
+const MAX_PASSES = 3
+
 /** So groß darf eine bekannte Datei werden, damit ihr Stand sich lesen lässt (wie beim Duplizieren). */
 const MAX_FILE_BYTES = 4_000_000
 
@@ -100,22 +105,31 @@ async function removeKnown(
   return removed === 'removed' ? undefined : removed
 }
 
-/** Die bekannten Dateien, dann der Ordner, wenn nichts anderes darin liegt. */
+/**
+ * Die bekannten Dateien, dann der Ordner, wenn nichts anderes darin liegt.
+ * Legt ein Leser, der vor dem Entfernen der `DESIGN.md` las, gerade noch eine
+ * bekannte Datei an (die `tokens.css`), räumt ein weiterer Durchgang sie ab;
+ * neue Leser schreiben ohne Quelle keine mehr (`writeTokens`).
+ */
 async function removeFolder(
   files: EnvironmentFiles,
   environment: AbsolutePath,
   folder: EntryPath
 ): Promise<Refusal | undefined> {
-  for (const name of KNOWN_FILES) {
-    const refused = await removeKnown(files, environment, childEntry(folder, name)!)
-    if (refused) return refused
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    for (const name of KNOWN_FILES) {
+      const refused = await removeKnown(files, environment, childEntry(folder, name)!)
+      if (refused) return refused
+    }
+    const left = await files.list(environment, folder)
+    if ('reason' in left) return left
+    if (left.some(({ name }) => !isKnown(name))) return undefined
+    if (left.length > 0) continue
+    // Der Port löscht einen Ordner nur mit `recursive`, einen leeren nicht anders; er war eben leer.
+    const removed = await files.remove(environment, folder, { recursive: true })
+    return removed === 'removed' ? undefined : removed
   }
-  const left = await files.list(environment, folder)
-  if ('reason' in left) return left
-  if (left.length > 0) return undefined
-  // Der Port löscht einen Ordner nur mit `recursive`; er war eben leer.
-  const removed = await files.remove(environment, folder, { recursive: true })
-  return removed === 'removed' ? undefined : removed
+  return { reason: 'changed' }
 }
 
 export async function deleteDesignSystem(
