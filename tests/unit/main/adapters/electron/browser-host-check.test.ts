@@ -47,3 +47,40 @@ describe('View-Adapter: Prüfung des Gastes vor dem Laden (Auftrag 03)', () => {
     expect(view().webContents.loadURL).not.toHaveBeenCalled()
   })
 })
+
+describe('View-Adapter: Vorbereitung und Freigabe einer Partition', () => {
+  it('merkt sich nur eine gelungene Vorbereitung: Nach einem Fehlschlag versucht der nächste Gast es neu', async () => {
+    const { host, policy, open } = setupWith(electronBrowserHost)
+    policy.prepareSession.mockResolvedValueOnce({ reason: 'capability-unavailable' })
+    expect(await host.open(owner, { tabId: 't1', slot: 0, address: dev })).toEqual({
+      reason: 'capability-unavailable'
+    })
+    expect(await open('t2')).toEqual({ tabId: 't2', documentEpoch: 1 })
+    expect(policy.prepareSession).toHaveBeenCalledTimes(2)
+    await host.close('t2')
+    expect(await open('t3')).toEqual({ tabId: 't3', documentEpoch: 1 })
+    expect(policy.prepareSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('eine Vorbereitung, die wirft, ist eine Ablehnung und wird beim nächsten Gast wiederholt', async () => {
+    const { host, policy, open } = setupWith(electronBrowserHost)
+    policy.prepareSession.mockRejectedValueOnce(new Error('schon belegt'))
+    expect(await host.open(owner, { tabId: 't1', slot: 0, address: dev })).toEqual({
+      reason: 'capability-unavailable'
+    })
+    expect(await open('t2')).toEqual({ tabId: 't2', documentEpoch: 1 })
+  })
+
+  it('gibt eine Partition, deren Leeren scheiterte, der Policy nicht frei', async () => {
+    const { host, policy, open } = setupWith(electronBrowserHost)
+    const released = vi.fn(async () => undefined)
+    Object.assign(policy, { released })
+    await open('t1')
+    electron.sessions.get('studio:1:http://localhost:5173')!.clearStorageData.mockRejectedValueOnce(new Error('voll'))
+    await host.close('t1')
+    expect(released).not.toHaveBeenCalled()
+    await open('t2')
+    await host.close('t2')
+    expect(released).toHaveBeenCalledExactlyOnceWith('studio:1:http://localhost:5173')
+  })
+})

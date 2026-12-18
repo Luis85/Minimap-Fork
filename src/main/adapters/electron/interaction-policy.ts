@@ -124,6 +124,8 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
       const allowed = webContentsId !== undefined && guarded.has(webContentsId) && allowsPackageRequest(url)
       decide({ cancel: !allowed })
     })
+    // Ein neuer Versuch nach einem Fehlschlag: Das Schema steht womöglich schon, ein zweites `handle` würfe.
+    if (session.protocol.isProtocolHandled(INTERACTION_SCHEME)) session.protocol.unhandle(INTERACTION_SCHEME)
     session.protocol.handle(INTERACTION_SCHEME, (request) => {
       const root = rootOf(partition)
       return root === undefined ? new Response(null, { status: 404 }) : packageResponse(files, root, request.url)
@@ -178,12 +180,13 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
     async released(partition) {
       const owner = taken.get(partition)
       if (!owner) return
-      await sessions
-        .get(partition)
-        ?.clearCache()
-        .catch(() => undefined)
-      taken.delete(partition)
+      const cleared = await (sessions.get(partition)?.clearCache() ?? Promise.resolve()).then(
+        () => true,
+        () => false
+      )
       assigned.delete(owner.instance)
+      // Ein Cache, der nicht leer wurde, bleibt belegt: Diese Partition vergibt der Vorrat nicht mehr.
+      if (cleared) taken.delete(partition)
     },
     prepareGuest(contents, address, blocked) {
       const instance = interactionInstanceOf(address)

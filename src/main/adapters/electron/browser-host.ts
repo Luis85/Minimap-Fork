@@ -5,7 +5,7 @@
  * nicht mit: `closeScope` schließt sie am Ende des Fensterbereichs. Die
  * Quellpolicy greift über `GuestPolicy` (Ticket 11).
  */
-import { session } from 'electron'
+import { session, type Session } from 'electron'
 import { MAX_BROWSER_TABS, type BrowserHostEvent, type BrowserReason, type TabId } from '../../../shared/browser'
 import type { Refused } from '../../../shared/file-problem'
 import type { BrowserHost, BrowserOwner, DocumentRef, GuestAddress } from '../../ports/browser-host'
@@ -45,9 +45,23 @@ export function electronBrowserHost({
   const partitions = createGuestPartitions((name) => session.fromPartition(name).clearStorageData(), log.error)
   /**
    * Partitionen, deren Session ihre Haken schon hat (Electron gibt je Name dieselbe
-   * Session), mit dem Ergebnis: Scheitert der Proxy, lädt dort kein Gast.
+   * Session), mit dem Ergebnis: Scheitert der Proxy, lädt dort kein Gast. Gemerkt
+   * bleibt nur eine gelungene Vorbereitung; nach einer Ablehnung versucht es der
+   * nächste Gast neu, sonst bliebe eine Partition aus dem Vorrat für immer gesperrt.
    */
   const prepared = new Map<string, Promise<Refused<BrowserReason> | undefined>>()
+
+  /** Bereitet die Session einmal vor; wirft die Policy, ist das eine Ablehnung. */
+  function prepare(partition: string, guestSession: Session, address: GuestAddress): void {
+    if (prepared.has(partition)) return
+    const result = Promise.resolve()
+      .then(() => policy.prepareSession(guestSession, address))
+      .catch(() => refused('capability-unavailable'))
+    prepared.set(partition, result)
+    void result.then((refusal) => {
+      if (refusal && prepared.get(partition) === result) prepared.delete(partition)
+    })
+  }
 
   const emit = (event: BrowserHostEvent): void => {
     for (const listener of [...listeners]) listener(event)
@@ -57,7 +71,7 @@ export function electronBrowserHost({
   function mount(owner: BrowserOwner, tabId: TabId, address: GuestAddress, startEpoch: number): Tab {
     const partition = policy.partitionOf(owner, address)
     const guestSession = session.fromPartition(partition)
-    if (!prepared.has(partition)) prepared.set(partition, policy.prepareSession(guestSession, address))
+    prepare(partition, guestSession, address)
     partitions.acquire(partition)
     const tab: Tab = {
       previewOrigin: address.kind === 'url' && address.isolation === tabId ? address.origin : undefined,
@@ -96,10 +110,13 @@ export function electronBrowserHost({
     await free(tab.partition)
   }
 
-  /** Gibt die Partition frei; ist sie leer, erfährt es die Policy. */
+  /**
+   * Gibt die Partition frei; ist sie unbenutzt und geleert, erfährt es die Policy.
+   * Scheitert das Leeren, bekommt sie die Policy nicht zurück und vergibt sie nicht neu.
+   */
   async function free(partition: string): Promise<void> {
-    await partitions.release(partition)
-    if (![...tabs.values()].some((tab) => tab.partition === partition)) await policy.released?.(partition)
+    const cleared = await partitions.release(partition)
+    if (cleared && ![...tabs.values()].some((tab) => tab.partition === partition)) await policy.released?.(partition)
   }
 
   async function load(tabId: TabId, tab: Tab, url: string): Promise<DocumentRef | Refused<BrowserReason>> {

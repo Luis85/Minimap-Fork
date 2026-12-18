@@ -32,9 +32,12 @@ function fakeSession(port = 47_000) {
     webRequest: { onBeforeRequest: keep('request-filter') },
     protocol: {
       handle: vi.fn((scheme: string, handler: (...args: never[]) => unknown) => {
+        // Wie Electron: Ein Schema ein zweites Mal anzumelden wirft.
+        if (handled.has(scheme)) throw new Error(`${scheme} ist schon angemeldet`)
         handled.add(scheme)
         keep(scheme)(handler)
       }),
+      unhandle: vi.fn((scheme: string) => void handled.delete(scheme)),
       isProtocolHandled: (scheme: string) => handled.has(scheme)
     },
     setProxy: vi.fn(async (_config: object) => undefined),
@@ -124,6 +127,22 @@ describe('Partitionen wiederverwendet, nie gleichzeitig', () => {
     expect(await policy.checkGuest?.(contents as never)).toBeUndefined()
     await (handlers['minimap-interaction'] as (request: { url: string }) => Promise<Response>)({ url: ENTRY_URL })
     expect(files.kind).toHaveBeenLastCalledWith('C:/pakete/p2', 'index.html', { follow: false })
+  })
+
+  it('vergibt eine Partition nicht neu, deren Cache nicht leer wurde', async () => {
+    const { policy, session } = setup()
+    policy.partitionOf(owner, page)
+    await policy.prepareSession(session as never, page)
+    session.clearCache.mockRejectedValueOnce(new Error('belegt'))
+    await policy.released?.('interaction:p1')
+    expect(policy.partitionOf(owner, { ...page, isolation: 'int-2' })).toBe('interaction:p2')
+  })
+
+  it('bereitet eine Session nach einem Fehlschlag noch einmal vor, obwohl das Schema schon angemeldet ist', async () => {
+    const { policy, session } = setup()
+    session.setProxy.mockRejectedValueOnce(new Error('Proxy weg'))
+    expect(await policy.prepareSession(session as never, page)).toEqual({ reason: 'capability-unavailable' })
+    expect(await policy.prepareSession(session as never, page)).toBeUndefined()
   })
 
   it('eine alte Instanz nach der Freigabe bekommt keine Partition ihrer Nachfolgerin', async () => {
