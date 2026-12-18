@@ -51,6 +51,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
+import { workContextSuggestions } from './work-context-suggestions'
 import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
@@ -124,6 +125,7 @@ export const en: Messages = {
   autopilot,
   workContexts,
   workContextConflicts,
+  workContextSuggestions,
   workContextStructure,
   workContextLifecycle,
   workContextVersions,

@@ -36,6 +36,7 @@ import { bind, projects, relink } from './work-context-binding'
 import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
+import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
 import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
 
 const text = v.string()
@@ -104,6 +105,11 @@ const handlers: Handlers = {
   assignments,
   assign,
   unassign,
+  contribute,
+  contributions,
+  accept,
+  reject,
+  'reopen-suggestion': reopenSuggestion,
   'session-links': sessionLinks,
   'attach-session': attachSession,
   'detach-session': detachSession,

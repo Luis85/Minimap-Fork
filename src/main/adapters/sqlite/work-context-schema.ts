@@ -88,6 +88,15 @@ export const SCHEMA_STEPS: SchemaSteps = [
   [
     'CREATE TABLE session_links(session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,origin INTEGER NOT NULL,role TEXT NOT NULL,attachedRevision INTEGER,attachedDigest TEXT,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
     'CREATE TABLE context_uses(session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,outcome TEXT NOT NULL,grantId TEXT,at INTEGER NOT NULL,PRIMARY KEY(session,commandId)) STRICT'
+  ],
+  // Ticket 61: Vorschläge der Agenten außerhalb der Revisionen. Ein offener Vorschlag ändert keinen
+  // Inhalt; `change` ist die Änderung als JSON, der Empfänger steht vollständig dabei, damit die Annahme
+  // seine heutigen Rechte erneut prüft. `state`: open, accepted oder rejected; `decidedBy` ist der Vorgang
+  // der Annahme. `contributions` macht Beiträge mit Vorgangs-ID idempotent.
+  [
+    'CREATE TABLE suggestions(suggestionId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,operationId TEXT NOT NULL,entryId TEXT NOT NULL,section TEXT NOT NULL,change TEXT NOT NULL,base INTEGER NOT NULL,session TEXT NOT NULL,instance TEXT NOT NULL,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,state TEXT NOT NULL,decided INTEGER,decidedBy TEXT) STRICT',
+    'CREATE INDEX suggestions_by_context ON suggestions(contextId,state)',
+    'CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT'
   ]
 ]
 

@@ -165,28 +165,34 @@ function shown(db: DatabaseSync, request: Op<'update'>, result: ReturnType<typeo
 
 /** `revive` (Ticket 56): Einträge, die eine Wiederherstellung aus gelöschtem Zustand zurückholt. */
 export function update(db: DatabaseSync, request: Op<'update'>, revive: readonly string[] = []) {
-  return transaction(db, () => {
-    const { projectId, id } = request
-    const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
-    if (!now) return refuse('not-found')
-    // Zuerst die Rechte, auch vor einer Wiederholung: Nach einem Widerruf liefert sie nichts mehr.
-    const denied = guardWrite(db, request) ?? guardLifecycle(db, request)
-    if (denied) return denied
-    const replay = known(db, request)
-    if (replay) return shown(db, request, replay)
-    if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
-    // Entscheidungen über Konflikte (55) vor dem Zusammenführen: Eine veraltete endet nie als neuer Konflikt.
-    const decisions = decisionsOf(db, request, now)
-    if ('reason' in decisions) return decisions
-    const merged = merge(db, request, now, new Set([...decisions.resolving, ...revive]))
-    if ('reason' in merged) return merged
-    const decided = decisions.resolve.length + decisions.reopen.length > 0
-    const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })
-    markDecisions(db, revision, decisions)
-    record(db, request, id, revision)
-    if (request.draftId) dropDraft(db, request.draftId, id)
-    return shown(db, request, read(db, projectId, id))
-  })
+  return transaction(db, () => updateWithin(db, request, revive))
+}
+
+/**
+ * Die Änderung innerhalb einer schon offenen Transaktion (Ticket 61: Beiträge und Annahmen der Agenten
+ * gehen mit ihren Vorschlägen in dieselbe). Jede Ablehnung kommt vor dem ersten Schreiben.
+ */
+export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: readonly string[] = []) {
+  const { projectId, id } = request
+  const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
+  if (!now) return refuse('not-found')
+  // Zuerst die Rechte, auch vor einer Wiederholung: Nach einem Widerruf liefert sie nichts mehr.
+  const denied = guardWrite(db, request) ?? guardLifecycle(db, request)
+  if (denied) return denied
+  const replay = known(db, request)
+  if (replay) return shown(db, request, replay)
+  if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
+  // Entscheidungen über Konflikte (55) vor dem Zusammenführen: Eine veraltete endet nie als neuer Konflikt.
+  const decisions = decisionsOf(db, request, now)
+  if ('reason' in decisions) return decisions
+  const merged = merge(db, request, now, new Set([...decisions.resolving, ...revive]))
+  if ('reason' in merged) return merged
+  const decided = decisions.resolve.length + decisions.reopen.length > 0
+  const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })
+  markDecisions(db, revision, decisions)
+  record(db, request, id, revision)
+  if (request.draftId) dropDraft(db, request.draftId, id)
+  return shown(db, request, read(db, projectId, id))
 }
 
 const revisionRow = v.object({ revision: v.number() })

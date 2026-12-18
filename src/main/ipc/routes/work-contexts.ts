@@ -79,6 +79,12 @@ export function routeWorkContexts(
       for (const { page } of registry.environmentPages()) publish(page, entries.lifecycleChanged, { id })
     return reply
   }
+  /** Nach einer Entscheidung über Vorschläge lesen offene Editoren sie neu (Ticket 61). */
+  function suggestionsChanged<T>(id: string, reply: WorkContextAccess<T>) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.suggestionsChanged, { id })
+    return reply
+  }
   /** Nach einer Zuordnung lesen Editor und Worktree-Ansicht neu (Ticket 75). */
   function assignmentsChanged<T>(reply: WorkContextAccess<T>) {
     if ('value' in reply)
@@ -186,6 +192,19 @@ export function routeWorkContexts(
     restore: ({ id, ...input }, sender) =>
       inWindow(sender, async (environment) =>
         announce(await own().restore(environment, id, { ...input, provenance: user }))
+      ),
+    contributions: ({ id }, sender) => inWindow(sender, (environment) => contexts.contributions(environment, id)),
+    acceptSuggestion: ({ id, suggestionId, ...input }, sender) =>
+      inWindow(sender, async (environment) =>
+        suggestionsChanged(id, announce(await contexts.accept(environment, id, suggestionId, input)))
+      ),
+    rejectSuggestion: ({ id, suggestionId }, sender) =>
+      inWindow(sender, async (environment) =>
+        suggestionsChanged(id, await contexts.reject(environment, id, suggestionId))
+      ),
+    reopenSuggestion: ({ id, suggestionId }, sender) =>
+      inWindow(sender, async (environment) =>
+        suggestionsChanged(id, await contexts.reopenSuggestion(environment, id, suggestionId))
       )
   })
 }
