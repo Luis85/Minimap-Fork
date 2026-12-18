@@ -199,6 +199,33 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     // Der Nutzer im Fenster liest weiter alles, auch nach dem Widerruf.
     expect(await route.call(workContexts.read, { id }, page(1))).toEqual(made)
   })
+  it('vergleicht, benennt Meilensteine und stellt als Nutzer wieder her (Ticket 56)', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [entry] },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    await route.call(workContexts.update, edit(id, 1, 'zwei'), page(1))
+    expect(await route.call(workContexts.mark, { id, revision: 1, name: 'Anfang' }, page(1))).toEqual({
+      value: [{ revision: 1, name: 'Anfang', created: expect.any(Number) }]
+    })
+    expect(route.sent.filter(({ channel }) => channel === 'work-contexts.milestones-changed')).toHaveLength(2)
+    expect(await route.call(workContexts.milestones, { id }, page(2))).toEqual({ reason: 'not-found' })
+    expect(await route.call(workContexts.compare, { id, from: 1, to: 2 }, page(1))).toMatchObject({
+      value: { from: { entries: [{ text: 'eins' }] }, to: { entries: [{ text: 'zwei' }] } }
+    })
+    const restored = { id, operationId: crypto.randomUUID(), base: 2, from: 1, selection: { sections: ['notes'] } }
+    expect(await route.call(workContexts.restore, restored, page(1))).toMatchObject({
+      value: { revision: 3, entries: [{ text: 'eins' }] }
+    })
+    expect(await route.call(workContexts.history, { id }, page(1))).toMatchObject({
+      value: [{ revision: 1 }, { revision: 2 }, { revision: 3, origin: 'user' }]
+    })
+    expect(route.sent.filter(({ value }) => (value as { revision?: number }).revision === 3)).toHaveLength(2)
+  })
 })
 
 describe('Struktur über die Route (M15, Ticket 54)', () => {

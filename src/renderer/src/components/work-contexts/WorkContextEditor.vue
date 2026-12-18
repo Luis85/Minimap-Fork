@@ -21,6 +21,7 @@ import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
+import WorkContextVersions from './WorkContextVersions.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -127,6 +128,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       <WorkContextStructure v-if="view === 'structure'" :id="id" :keys="keys" />
       <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
       <WorkContextEntries v-else :id="id" :revision="context.revision" :sections="sections || shown.sections" />
+      <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>

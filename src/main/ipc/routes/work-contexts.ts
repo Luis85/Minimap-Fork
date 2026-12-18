@@ -119,6 +119,19 @@ export function routeWorkContexts(
         const reply = await contexts.addSection(environment, id, name)
         // Ein eigener Abschnitt bringt eine Rechtezeile mit: Auch die Rechteansicht liest neu.
         return rightsChanged(id, structureChanged(id, reply))
-      })
+      }),
+    milestones: ({ id }, sender) => inWindow(sender, (environment) => own().milestones(environment, id)),
+    mark: ({ id, revision, name }, sender) =>
+      inWindow(sender, async (environment) => {
+        const reply = await own().mark(environment, id, revision, name)
+        if ('value' in reply)
+          for (const { page } of registry.environmentPages()) publish(page, entries.milestonesChanged, { id })
+        return reply
+      }),
+    compare: ({ id, from, to }, sender) => inWindow(sender, (environment) => own().compare(environment, id, from, to)),
+    restore: ({ id, ...input }, sender) =>
+      inWindow(sender, async (environment) =>
+        announce(await own().restore(environment, id, { ...input, provenance: user }))
+      )
   })
 }

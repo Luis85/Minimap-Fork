@@ -31,6 +31,8 @@ import type {
   WorkContextStore
 } from '../ports/work-context-store'
 import type { SectionChange, SectionLayout } from '../../shared/work-contexts/structure'
+import type { RestoreInput } from '../ports/work-context-history'
+import type { Comparison, Milestone } from '../../shared/work-contexts/history'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -49,6 +51,11 @@ interface WorkContextView {
   drafts(environment: string, id: string): Access<WorkContextDraftState[]>
   saveDraft(environment: string, id: string, draft: DraftInput): Access<WorkContextDraftState>
   discardDraft(environment: string, id: string, draftId: string): Access<true>
+  /** Versionen (Ticket 56): Meilensteine benennt nur der Nutzer; Wiederherstellen ist eine Änderung. */
+  milestones(environment: string, id: string): Access<Milestone[]>
+  mark(environment: string, id: string, revision: number, name: string): Access<Milestone[]>
+  compare(environment: string, id: string, from: number, to: number): Access<Comparison>
+  restore(environment: string, id: string, input: RestoreInput): Access<WorkContext>
   /** Die Entscheidung für Suche, Vergleich, Meilenstein oder Export, unmittelbar vor der Wirkung. */
   check(environment: string, id: string, purpose: AccessPurpose, section?: string): Access<Effect>
 }
@@ -101,7 +108,7 @@ export function createWorkContexts(
   function view(recipient: Recipient): WorkContextView {
     /** Der Zeitpunkt gilt je Anfrage: Erst unmittelbar vor der Wirkung wird geprüft. */
     const as = () => ({ recipient, at: now() })
-    const author = (change: WorkContextChange): WorkContextChange =>
+    const author = <C extends Pick<WorkContextChange, 'provenance'>>(change: C): C =>
       recipient.kind === 'agent'
         ? { ...change, provenance: { origin: 'agent', author: recipient.agent, sourceSession: recipient.session } }
         : change
@@ -120,6 +127,16 @@ export function createWorkContexts(
       ),
       discardDraft: ownerOnly(recipient, (projectId, id: string, draftId: string) =>
         store.discardDraft(projectId, id, draftId)
+      ),
+      milestones: inProject((projectId, id: string) => store.milestones(projectId, id, as())),
+      mark: ownerOnly(recipient, (projectId, id: string, revision: number, name: string) =>
+        store.mark(projectId, id, revision, name, as())
+      ),
+      compare: inProject((projectId, id: string, from: number, to: number) =>
+        store.compare(projectId, id, from, to, as())
+      ),
+      restore: inProject((projectId, id: string, input: RestoreInput) =>
+        store.restore(projectId, id, author(input), as())
       ),
       check: inProject((projectId, id: string, purpose: AccessPurpose, section?: string) =>
         store.check(projectId, id, as(), purpose, section)

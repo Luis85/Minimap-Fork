@@ -57,6 +57,11 @@ export const SCHEMA_STEPS: SchemaSteps = [
   // Einträgen und Rechten; `name` NULL heißt der Name der Art. Stände ohne Zeilen bleiben, wie sie sind.
   [
     'CREATE TABLE sections(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,kind TEXT NOT NULL,name TEXT,position INTEGER NOT NULL,hidden INTEGER NOT NULL,base INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT'
+  ],
+  // Ticket 56: Meilensteine nennen eine feste Revision, außerhalb der Revisionen. Je Revision ein
+  // Name; neu benennen ersetzt ihn. Normale Bearbeitung und Neustart lassen sie unberührt.
+  [
+    'CREATE TABLE milestones(contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,name TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,revision),FOREIGN KEY(contextId,revision) REFERENCES revisions) STRICT'
   ]
 ]
 

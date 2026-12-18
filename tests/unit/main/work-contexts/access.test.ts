@@ -231,4 +231,30 @@ describe('Zugriffe der Agenten auf Arbeitsstände (M15, Ticket 51)', () => {
     expect(again.value.id).not.toBe(grant.id)
     expect(await contexts.as(agent).read(env, id)).toMatchObject({ value: { entries: [notes] } })
   })
+  it('vergleicht und stellt mit heutigen Rechten her, unter der Herkunft des Agenten (Ticket 56)', async () => {
+    const { contexts, own, id, tick } = await setup()
+    await contexts.setSectionRight(env, id, right('notes', 'edit'))
+    const changed = await own.update(env, id, edit(notes.id, 'Neu'))
+    if (!('value' in changed)) throw new Error('nicht geändert')
+    tick()
+    const view = contexts.as(agent)
+    expect(await view.compare(env, id, 1, 2)).toMatchObject({
+      value: { from: { entries: [notes] }, to: { entries: [{ ...notes, text: 'Neu' }] } }
+    })
+    const restore = {
+      operationId: crypto.randomUUID(),
+      base: 2,
+      from: 1,
+      selection: {},
+      provenance: { origin: 'user' as const }
+    }
+    expect(await view.restore(env, id, restore)).toMatchObject({ value: { revision: 3, entries: [notes] } })
+    expect(await own.history(env, id)).toMatchObject({
+      value: [{}, {}, { revision: 3, origin: 'agent', author: 'codex', sourceSession: 's1' }]
+    })
+    // Der private Abschnitt blieb unberührt, und Meilensteine benennt nur der Nutzer.
+    expect(await own.read(env, id)).toMatchObject({ value: { entries: [notes, personal] } })
+    expect(await view.mark(env, id, 1, 'Agent')).toEqual(denied('user-only'))
+    expect(await view.milestones(env, id)).toEqual({ value: [] })
+  })
 })

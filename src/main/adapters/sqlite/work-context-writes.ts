@@ -162,7 +162,8 @@ function shown(db: DatabaseSync, request: Op<'update'>, result: ReturnType<typeo
   return 'reason' in result ? result : visibleContent(db, request.id, request.as, result)
 }
 
-export function update(db: DatabaseSync, request: Op<'update'>) {
+/** `revive` (Ticket 56): Einträge, die eine Wiederherstellung aus gelöschtem Zustand zurückholt. */
+export function update(db: DatabaseSync, request: Op<'update'>, revive: readonly string[] = []) {
   return transaction(db, () => {
     const { projectId, id } = request
     const now = rowOf(currentRow, db.prepare(current + ' AND c.contextId=?').get(projectId, id))
@@ -176,7 +177,7 @@ export function update(db: DatabaseSync, request: Op<'update'>) {
     // Entscheidungen über Konflikte (55) vor dem Zusammenführen: Eine veraltete endet nie als neuer Konflikt.
     const decisions = decisionsOf(db, request, now)
     if ('reason' in decisions) return decisions
-    const merged = merge(db, request, now, decisions.resolving)
+    const merged = merge(db, request, now, new Set([...decisions.resolving, ...revive]))
     if ('reason' in merged) return merged
     const decided = decisions.resolve.length + decisions.reopen.length > 0
     const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })

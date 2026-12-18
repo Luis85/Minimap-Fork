@@ -32,6 +32,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorkContextsStore } from '../stores/work-contexts'
 import { useWorkContextStructureStore } from '../stores/work-context-structure'
+import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
@@ -86,6 +87,7 @@ function laterFollowers() {
     useWorkContextsStore(),
     // Struktur, Rechte und Freigaben der Arbeitsstände (M15, Ticket 54).
     useWorkContextStructureStore(),
+    useWorkContextVersionsStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
     // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).
