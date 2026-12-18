@@ -5,12 +5,7 @@
  * handelt als Nutzer. Keine dieser Anfragen startet einen Modellauftrag.
  */
 import * as v from 'valibot'
-import {
-  CLOSING_DECISIONS,
-  contextFactsSchema,
-  HELD_DECISIONS,
-  type ContextFacts
-} from '../work-contexts/events'
+import { CLOSING_DECISIONS, contextFactsSchema, HELD_DECISIONS, type ContextFacts } from '../work-contexts/events'
 import { idSchema, workContextSchema, type WorkContext } from '../work-contexts/model'
 import { event, request } from './define'
 import { access } from './work-contexts'

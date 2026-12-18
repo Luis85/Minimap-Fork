@@ -85,7 +85,7 @@ export function eventMethods(
   }
   /** Was während des Wartens dazukommt, gehört noch dazu. */
   async function settled() {
-    for (let seen: unknown; seen !== tail; ) {
+    for (let seen: unknown; seen !== tail;) {
       seen = tail
       await tail
     }
@@ -103,18 +103,18 @@ export function eventMethods(
   function commit(session: ObservedSession, sessionId: string, hash: string) {
     const at = now()
     enqueue(async () => {
-        const project = await projectOf(session.cwd)
-        if ('reason' in project) return
-        const draft: FactDraft = {
-          key: factKey(sessionId, 'commit', hash),
-          kind: 'commit',
-          subject: hash,
-          source: 'minimap',
-          session: sessionId,
-          at
-        }
-        await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
-      })
+      const project = await projectOf(session.cwd)
+      if ('reason' in project) return
+      const draft: FactDraft = {
+        key: factKey(sessionId, 'commit', hash),
+        kind: 'commit',
+        subject: hash,
+        source: 'minimap',
+        session: sessionId,
+        at
+      }
+      await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
+    })
   }
   return {
     observe(session, event) {
@@ -152,7 +152,10 @@ export function eventMethods(
           source: 'git',
           at: now()
         }
-        const added = await record(project.projectId, withText(draft), { contextId: id, checkoutId: project.checkoutId })
+        const added = await record(project.projectId, withText(draft), {
+          contextId: id,
+          checkoutId: project.checkoutId
+        })
         return { value: { added: added ? 1 : 0 } }
       })
     },

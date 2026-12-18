@@ -66,9 +66,7 @@ describe('Abschlussvorschlag nur bei neuem Anlass', () => {
     expect(closingCause('completed', { facts: [merged], decisions: [] })).toBe(undefined)
     expect(closingCause('archived', { facts: [merged], decisions: [] })).toBe(undefined)
     expect(closingCause('active', { facts: [fact('test', 1)], decisions: [] })).toBe(undefined)
-    expect(closingCause('active', { facts: [fact('merge', 1, { outcome: 'failed' })], decisions: [] })).toBe(
-      undefined
-    )
+    expect(closingCause('active', { facts: [fact('merge', 1, { outcome: 'failed' })], decisions: [] })).toBe(undefined)
   })
 })
 

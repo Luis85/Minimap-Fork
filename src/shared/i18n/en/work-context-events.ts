@@ -30,7 +30,9 @@ export const workContextEvents: Messages['workContextEvents'] = {
   resume: {
     title: 'Continue work',
     skip: 'Without applying',
-    take: 'Apply and continue'
+    take: 'Apply and continue',
+    takeOnly: 'Apply',
+    skipOnly: 'Discard'
   },
   closing: {
     title: 'Complete work context?',

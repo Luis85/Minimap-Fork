@@ -47,7 +47,9 @@ export function routeWorkContextEvents(
     facts: ({ id }, sender) => inWindow(sender, (environment) => contexts.facts(environment, id)),
     refresh: ({ id }, sender) => inWindow(sender, (environment) => contexts.refresh(environment, id)),
     settleHeld: ({ id, decision }, sender) =>
-      inWindow(sender, async (environment) => lifecycleChanged(id, await contexts.settleHeld(environment, id, decision))),
+      inWindow(sender, async (environment) =>
+        lifecycleChanged(id, await contexts.settleHeld(environment, id, decision))
+      ),
     answerClosing: ({ id, cause, decision }, sender) =>
       inWindow(sender, async (environment) =>
         lifecycleChanged(id, await contexts.answerClosing(environment, id, cause, decision))

@@ -175,7 +175,9 @@ function transition(db: DatabaseSync, id: string, action: 'resume' | 'complete')
 export function settleHeld(db: DatabaseSync, { projectId, id, decision, at }: Op<'settle-held'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
-    if (!transition(db, id, 'resume')) return refuse('invalid')
+    // Schon fortgesetzt: Die Wahl gilt weiter für das, was noch vorgemerkt ist. Archiviert erst nach Wiederherstellen.
+    const state = stateOf(db, id)
+    if (state === 'archived' || (state !== 'active' && !transition(db, id, 'resume'))) return refuse('invalid')
     nextGeneration(db)
     const mark = db.prepare('UPDATE context_facts SET state=?,revision=? WHERE factKey=?')
     for (const fact of factsOf(db, id, " AND state='held'")) {

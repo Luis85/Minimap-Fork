@@ -73,7 +73,10 @@ describe('Erfassung technischer Ereignisse (Ticket 62)', () => {
     const { store, projectId, a, b, events, link } = await seeded()
     const changes = vi.fn()
     events.onFacts(changes)
-    events.observe(session, event({ kind: 'started', sequence: 1, config: { model: 'm', effort: null, profile: 'read-only', cwd: '/root' } }))
+    events.observe(
+      session,
+      event({ kind: 'started', sequence: 1, config: { model: 'm', effort: null, profile: 'read-only', cwd: '/root' } })
+    )
     await events.settled()
     await store.attachSession(projectId, b, { ...link, origin: false })
     events.observe(session, failedTest)

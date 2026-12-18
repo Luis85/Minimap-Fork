@@ -84,7 +84,12 @@ export type Fact = v.InferOutput<typeof factSchema>
 export const factOutcomeSchema = v.variant('kind', [
   v.object({ kind: v.literal('repeat') }),
   v.object({ kind: v.literal('unassigned') }),
-  v.object({ kind: v.literal('recorded'), contextId: id, state: v.picklist(FACT_STATES), revision: v.optional(revision) })
+  v.object({
+    kind: v.literal('recorded'),
+    contextId: id,
+    state: v.picklist(FACT_STATES),
+    revision: v.optional(revision)
+  })
 ])
 export type FactOutcomeReply = v.InferOutput<typeof factOutcomeSchema>
 

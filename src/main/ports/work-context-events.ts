@@ -47,7 +47,10 @@ export interface WorkContextEventStore {
   recordFact(projectId: string, fact: FactInput, place?: FactPlace): Reply<FactOutcomeReply>
   /** Die Fakten des Stands, jüngste zuletzt, und die Antworten auf Abschlussvorschläge. */
   facts(projectId: string, id: string): Reply<ContextFacts>
-  /** Setzt fort und übernimmt (`take`) oder verwirft (`skip`) die vorgemerkten Fakten in einem Schritt. */
+  /**
+   * Setzt einen pausierten oder abgeschlossenen Stand fort und übernimmt (`take`) oder verwirft (`skip`)
+   * die vorgemerkten Fakten in einem Schritt; ein schon aktiver Stand entscheidet nur über das Vorgemerkte.
+   */
   settleHeld(projectId: string, id: string, decision: HeldDecision): Reply<WorkContext>
   /** Antwortet auf einen Abschlussvorschlag; nur `complete` ändert den Zustand. */
   answerClosing(projectId: string, id: string, cause: string, decision: ClosingDecision): Reply<WorkContext>

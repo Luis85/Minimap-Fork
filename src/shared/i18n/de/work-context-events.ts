@@ -29,7 +29,10 @@ export const workContextEvents = {
   resume: {
     title: 'Arbeit fortsetzen',
     skip: 'Ohne Übernahme',
-    take: 'Übernehmen und fortsetzen'
+    take: 'Übernehmen und fortsetzen',
+    /** Schon fortgesetzt: nur noch über das Vorgemerkte entscheiden. */
+    takeOnly: 'Übernehmen',
+    skipOnly: 'Verwerfen'
   },
   closing: {
     title: 'Arbeitsstand abschließen?',

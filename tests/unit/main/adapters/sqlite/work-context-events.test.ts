@@ -104,7 +104,10 @@ describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
       expect(resumed).toMatchObject({ value: { state: 'active' } })
       expect(await entries(store, projectId, a)).toHaveLength(decision === 'take' ? 1 : 0)
       expect((await listed(store, projectId, a)).facts[0]?.state).toBe(decision === 'take' ? 'applied' : 'discarded')
-      // Ein zweites Fortsetzen gilt nicht mehr und schreibt nichts nach.
+      // Ein zweites Mal findet nichts Vorgemerktes mehr und schreibt nichts nach.
+      expect(await store.settleHeld(projectId, a, 'take')).toMatchObject({ value: { state: 'active' } })
+      expect(await entries(store, projectId, a)).toHaveLength(decision === 'take' ? 1 : 0)
+      await store.setState(projectId, a, 'archive')
       expect(await store.settleHeld(projectId, a, 'take')).toEqual({ reason: 'invalid' })
     }
   })
@@ -147,7 +150,9 @@ describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
     }
     await store.recordFact(projectId, merge)
     expect(await store.answerClosing(projectId, a, merge.key, 'later')).toMatchObject({ value: { state: 'active' } })
-    expect((await listed(store, projectId, a)).decisions).toEqual([{ cause: merge.key, decision: 'later', at: expect.any(Number) }])
+    expect((await listed(store, projectId, a)).decisions).toEqual([
+      { cause: merge.key, decision: 'later', at: expect.any(Number) }
+    ])
     expect(await store.answerClosing(projectId, a, merge.key, 'complete')).toMatchObject({
       value: { state: 'completed' }
     })

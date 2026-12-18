@@ -79,7 +79,14 @@ const passed = {
   sessionId: session,
   runId: 'r1',
   sequence: 2,
-  tool: { actionId: 'a1', action: 'command', target: 'npm test', status: 'completed', exitCode: 0, provenance: 'observed' }
+  tool: {
+    actionId: 'a1',
+    action: 'command',
+    target: 'npm test',
+    status: 'completed',
+    exitCode: 0,
+    provenance: 'observed'
+  }
 }
 
 describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {

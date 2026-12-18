@@ -74,7 +74,13 @@ describe('Fakten aus nativen Ereignissen (Ticket 62)', () => {
     expect(nativeFacts(tool({ target: 'npm test', provenance: 'proposal', exitCode: 0 }), 1)).toEqual([])
     expect(nativeFacts(tool({ target: 'npm test', status: 'running' }), 1)).toEqual([])
     expect(nativeFacts(tool({ action: 'read', target: 'a.ts' }), 1)).toEqual([])
-    const text = { kind: 'text-delta', sessionId: 's1', runId: 'r1', sequence: 2, text: 'Tests bestanden' } as NativeEvent
+    const text = {
+      kind: 'text-delta',
+      sessionId: 's1',
+      runId: 'r1',
+      sequence: 2,
+      text: 'Tests bestanden'
+    } as NativeEvent
     expect(nativeFacts(text, 1)).toEqual([])
     expect(factual(text)).toBe(false)
   })
