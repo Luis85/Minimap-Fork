@@ -9,7 +9,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { ReservedSource, SourceRequest } from '../../ports/work-context-sources'
 import { allowed, checkAccess, type Denied } from '../../../shared/work-contexts/access'
-import { selected, sourceDigest, type Prepared } from '../../../shared/work-contexts/sources'
+import { preparedSchema, selected, sourceDigest, type Prepared } from '../../../shared/work-contexts/sources'
 import { transaction } from './work-context-schema'
 import { nextGeneration, rowOf } from './work-context-rows'
 import { accessOf } from './work-context-access'
@@ -91,6 +91,15 @@ export function reserveSources(db: DatabaseSync, request: Op<'reserve-sources'>)
   })
 }
 
+/** Gespeichertes JSON; was keins ist, ergibt nichts und fällt an der Prüfung danach durch. */
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 const useRow = v.object({
   contextId: text,
   revision: v.number(),
@@ -125,13 +134,10 @@ export function settleSources(db: DatabaseSync, { projectId, session, commandId,
         'AND EXISTS(SELECT 1 FROM grants g WHERE g.grantId=? AND g.revoked IS NULL)'
     )
     for (const row of rows) {
-      const prepared = {
-        revision: row.revision,
-        sections: JSON.parse(row.sections),
-        digest: row.digest,
-        grant: row.grantId
-      }
-      restore.run(JSON.stringify(prepared), projectId, session, row.contextId, row.grantId)
+      // Was nicht zum Schema passt, kommt nicht zurück; die Auswahl gilt dann als nicht vorgemerkt.
+      const { revision, digest, grantId: grant } = row
+      const read = v.safeParse(preparedSchema, { revision, sections: jsonOf(row.sections), digest, grant })
+      if (read.success) restore.run(JSON.stringify(read.output), projectId, session, row.contextId, row.grantId)
     }
     db.prepare("DELETE FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'").run(
       projectId,
