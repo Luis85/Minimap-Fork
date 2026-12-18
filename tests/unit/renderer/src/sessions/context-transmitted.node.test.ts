@@ -114,7 +114,7 @@ describe('Übermittelte Fassungen einer Session (Ticket 65)', () => {
 
   it('wertet eine Fassung als übermittelt, sobald ein Versand angenommen wurde', () => {
     const result = transmitted(input({ uses: [baseUse(2, 'sent', 10), baseUse(2, 'unclear', 20)] }))
-    expect(result.base).toMatchObject([{ revision: 2, stage: 'sent', at: 20 }])
+    expect(result.base).toMatchObject([{ revision: 2, stage: 'sent', at: 10 }])
   })
 
   it('zeigt nach Widerruf nur Fassung und Wort, keinen Entwurf und keinen Inhalt', () => {

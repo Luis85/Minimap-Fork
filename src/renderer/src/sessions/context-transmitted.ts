@@ -16,9 +16,9 @@ import type { SourcesView } from '../../../shared/work-contexts/sources'
 type Words = Messages['contextTransmitted']
 
 /** Geschätzt nur aus feststehendem Text; sonst unbekannt. */
-export type Amount = { kind: 'estimated'; tokens: number } | { kind: 'unknown' }
+type Amount = { kind: 'estimated'; tokens: number } | { kind: 'unknown' }
 
-export interface TransmittedItem {
+interface TransmittedItem {
   key: string
   role: 'base' | 'loaded'
   stage: 'draft' | 'sent' | 'unclear'
@@ -101,7 +101,7 @@ function collapse(
       ...(sections === undefined ? {} : { sections }),
       revoked,
       amount: { kind: 'unknown' },
-      at: Math.max(...group.map((use) => use.at))
+      at: Math.max(...counted.map((use) => use.at))
     }
   })
   items.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
