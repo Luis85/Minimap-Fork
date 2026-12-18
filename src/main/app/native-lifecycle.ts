@@ -54,18 +54,11 @@ export function nativeRegistry(
   ownership: SessionOwnership,
   sessions: Pick<SessionEventSource, 'watchNative'>
 ) {
-  return createNativeSessions(
-    appData,
-    chat.provider,
-    folders,
-    files,
-    chat.allows,
-    ownership,
-    chat.others,
-    native.index,
-    native.inventory,
+  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, {
+    index: native.index,
+    readInventory: native.inventory,
     sessions
-  )
+  })
 }
 
 export async function confirmHistory(

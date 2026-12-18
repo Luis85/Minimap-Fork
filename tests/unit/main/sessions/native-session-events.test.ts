@@ -41,9 +41,7 @@ function registryWith(
     undefined,
     createSessionOwnership(),
     [],
-    undefined,
-    undefined,
-    source
+    { sessions: source }
   )
   /** Was gemeldet wurde, kurz: der Status oder der Name des Ereignisses. */
   const reported = () =>

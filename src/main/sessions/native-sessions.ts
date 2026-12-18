@@ -26,6 +26,12 @@ import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } 
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
+/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, die Quelle `session.*`. */
+interface NativeExtras {
+  index?: NativeIndex | undefined
+  readInventory?: InventoryReader | undefined
+  sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
+}
 
 export function createNativeSessions(
   data: Pick<AppData, 'readChecked' | 'update'>,
@@ -35,9 +41,7 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  index?: NativeIndex,
-  readInventory?: InventoryReader,
-  sessions?: Pick<SessionEventSource, 'watchNative'>
+  { index, readInventory, sessions }: NativeExtras = {}
 ) {
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
