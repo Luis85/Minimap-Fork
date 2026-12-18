@@ -68,7 +68,8 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
   flex: 0 0 var(--session-footer-height, 28px);
   align-items: center;
   min-width: 0;
-  padding-inline: 12px;
+  /* In der Leseansicht so weit eingerückt wie Kopfzeile und Verlauf. */
+  padding-inline: var(--reading-inline, 12px);
   overflow: hidden;
   border-top: 1px solid var(--line);
   background: var(--sidebar);
@@ -78,10 +79,9 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
   container-type: inline-size;
 }
 
+/* Text bleibt ein Block, damit er mit „…“ kürzen kann; Worktree, Ticket und Anbieter ordnen selbst. */
 .item {
-  display: inline-flex;
   flex: none;
-  align-items: center;
   min-width: 0;
 }
 
@@ -93,6 +93,8 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 }
 
 .ticket {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -106,13 +108,17 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
  * zuerst nach; im Worktree kürzen Name und Zustand je für sich (SessionWorktree.vue), statt
  * dass der ganze Worktree von rechts abgeschnitten wird.
  */
-/* So schmal wie die Mindestbreiten von Name und Zustand darin (SessionWorktree.vue), nicht schmaler. */
-.session-worktree {
+/*
+ * So schmal wie die Mindestbreiten von Name und Zustand darin (SessionWorktree.vue), nicht schmaler.
+ * Regeln für Kinder anderer Komponenten beginnen mit `.session-footer`: So gewinnen sie gegen deren
+ * eigene Regeln, unabhängig von der Ladefolge.
+ */
+.session-footer > .session-worktree {
   flex: 0 1 auto;
   min-width: 11.5em;
 }
 
-.session-worktree.stateless {
+.session-footer > .session-worktree.stateless {
   min-width: 6.5em;
 }
 
@@ -133,7 +139,7 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
  * „Verknüpfen“ steht nur noch als Zeichen, Tooltip und Name nennen es weiter.
  */
 @container (max-width: 760px) {
-  .session-worktree :deep(.worktree-branch) {
+  .session-footer > .session-worktree :deep(.worktree-branch) {
     display: none;
   }
 }
@@ -151,23 +157,23 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
  */
 @container (max-width: 390px) {
   /* Ohne Namen genügt dem Worktree die Breite seines Zustands. */
-  .session-worktree {
+  .session-footer > .session-worktree {
     min-width: 4em;
   }
 
   .origin,
-  .provider,
+  .session-footer > .provider,
   .subagent-count,
-  .session-worktree.stateless,
-  .session-worktree :deep(.worktree),
+  .session-footer > .session-worktree.stateless,
+  .session-footer > .session-worktree :deep(.worktree),
   /* Mit dem Namen geht auch sein Chip, sonst bliebe ein leerer Rahmen stehen. */
-  .session-worktree :deep(.worktree-link) {
+  .session-footer > .session-worktree :deep(.worktree-link) {
     display: none;
   }
 
   /* Was davor stand, ist weg: Der Zustand beginnt die Zeile, ohne Strich und ohne „·“. */
-  .item.session-worktree::before,
-  .session-worktree :deep(.worktree-state)::before {
+  .session-footer > .item.session-worktree::before,
+  .session-footer > .session-worktree :deep(.worktree-state)::before {
     content: none;
   }
 

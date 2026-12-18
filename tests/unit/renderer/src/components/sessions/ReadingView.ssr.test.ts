@@ -39,6 +39,19 @@ describe('ReadingView', () => {
     expect(html).not.toContain('<button type="button" class="button">Übernehmen</button>')
   })
 
+  it('hat unten dieselbe Fußzeile wie das Terminal, die Subagents nur in ihrer eigenen Zeile (sessions/65)', async () => {
+    const subagents = [{ id: 'a', name: 'Suche', status: 'running' }] as Session['subagents']
+    const html = await renderHtml(ReadingView, {
+      sessionId: 's1',
+      sessions: [session({ model: 'claude-opus', subagents })]
+    })
+    expect(html).toContain('<section class="strip"')
+    expect(html).toMatch(
+      /<footer class="session-footer" role="group" aria-label="Angaben zur Session">[\s\S]*claude-opus[\s\S]*<\/footer>\n<\/div>$/
+    )
+    expect(html).not.toContain('subagent-count')
+  })
+
   it('meldet ein gescheitertes Fortsetzen', async () => {
     useTerminalsStore().resumeFailures.set(sid('s1'), { kind: 'cli-failed', message: 'kaputt' })
     const html = await renderHtml(ReadingView, { sessionId: 's1', sessions: [session()] })
