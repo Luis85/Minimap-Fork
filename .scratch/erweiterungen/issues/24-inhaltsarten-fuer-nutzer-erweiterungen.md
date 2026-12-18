@@ -20,6 +20,7 @@ Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nu
    - (a) **Verdrahten:** `ExtensionModule.paneKinds` bringt je Art aus dem Manifest eine Vue-Komponente (Props `path`, `pane`, `active`, `context`) und einen Satz für den Hinweis aus dem eigenen Katalog. Das Feld lädt das Bündel beim ersten Öffnen einer passenden Datei (Q17). Läuft die Erweiterung nicht, zeigt es die Datei als Text. Q8 und Q13 sprechen dafür: Nutzer erreichen, was der Kern nutzt, und die Inhaltsart ist ein Behälter des Plans.
    - (b) **Streichen:** `paneKinds` fällt aus dem Manifest; ein Manifest mit dem Feld ist ungültig (`invalid-manifest`, Pfad `contributes.paneKinds`). Das spart Arbeit, bis jemand den Behälter braucht.
    Empfehlung: (a), aber erst nach [25](25-ein-beschreiber-fuer-kern-und-nutzer.md). Mit einem Beschreiber für beide ist (a) fast nur die Ansicht im `ExtensionModule`; vorher wäre es ein dritter Sonderweg neben `paneKindOf` und dem Store. Bis 25 fertig ist, gilt (b), damit kein Autor sich auf ein totes Feld verlässt.
+   Folgen der Wahl: Bei (a) gilt `Blocked by: 25`, und das Ticket gehört in Lieferstufe 10 (mit 28 und 29). Bei (b) bleibt es ohne Blocker in Lieferstufe 8. Die Tabelle „Lieferstufen“ in `spec.md` nennt 24 darum in beiden Stufen als bedingt.
 3. Frage: Was gilt, wenn zwei Erweiterungen dieselbe Endung beanspruchen? Heute gewinnt die erste der Liste (`registry.ts:259-260`).
    - (a) die erste in der Folge Kern → Nutzerdaten → Ordner (Q16);
    - (b) die zweite startet nicht mit Grund aus der geschlossenen Menge;

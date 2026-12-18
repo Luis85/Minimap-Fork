@@ -7,7 +7,7 @@ stage: backlog
 
 **Type:** task
 
-**Blocked by:** 19, 22, 26, 30
+**Blocked by:** 30
 
 **Status:** needs-triage
 
@@ -21,7 +21,7 @@ Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nu
    - Haupt: `src/main/studio/interview-store.ts`, `interview-turn.ts`, `persona-*.ts`, `personas.ts`, `ideation.ts`, `research-pool.ts`.
    - Renderer: Reiter in `src/renderer/src/components/studio/` (`StudioInterview.vue`, `StudioPersonas.vue`, `StudioIdeas.vue`, `StudioResearch.vue`), Stores `interviews.ts`, `personas.ts`, `studio-ideas.ts`, `research-pool.ts`.
    - Routen in `src/main/ipc/routes/all.ts:360-363`: `routeInterviews`, `routeIdeation`, `routePersonas`, `routeResearchPool`. Die beiden ersten teilen `assistants` (Zeile 273: `assistantProvider`, Registry, Dateien, Dialog, Bereich, `lease`) mit `routeWorkflowAssistant` (Zeile 359).
-   Darum wartet dieses Ticket, abweichend vom Schnitt des Reviews, auch auf 30.
+   Darum wartet dieses Ticket, abweichend vom Schnitt des Reviews, auf 30; 19, 22 und 26 kommen über 30 mit. Die Reiter trägt es über den Behälter aus 30 (Entscheidung 5) bei.
 2. Frage: Nimmt das Ticket den Workflow-Assistenten (`routeWorkflowAssistant`) mit?
    - (a) ja, als Teil dieser Erweiterung;
    - (b) nein, er bleibt im Kern;

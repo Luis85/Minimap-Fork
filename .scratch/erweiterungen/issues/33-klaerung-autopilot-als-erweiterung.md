@@ -20,7 +20,7 @@ Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nu
 1. Typ `research` wie Spike 02. Den Typ `spike` kennt der Tracker nicht (`docs/agents/issue-tracker.md`, Abschnitt Ticket).
 2. Ausgangslage am Code:
    - fallow-Zone `autopilot` darf `sessions` und `workflow` importieren (`.fallowrc.main.jsonc:124`).
-   - Verdrahtung: `routeAutopilot` in `src/main/ipc/routes/all.ts:402`, `autopilotWiring` in `src/main/app/compose.ts:51, 273-274`, Feld `autopilot` in `RouteDependencies` (`all.ts:199-200`).
+   - Verdrahtung: `routeAutopilot` in `src/main/ipc/routes/all.ts:402`, `autopilotWiring` in `src/main/app/compose.ts:51, 273-274` (Aufruf in Zeile 274), Feld `autopilot` in `RouteDependencies` (`all.ts:199-200`).
    - Etwa 46 Dateien unter `src/` mit „autopilot“ im Pfad.
 3. Der wichtigste Widerspruch vorab: Der Autopilot startet Sessions ohne Klick (always-on-agents/03). Die API v1 startet eine Session nur über den Ablauf „Neue Session“, in dem der Nutzer startet (Q21, `SessionsApi.start`, `src/shared/extension-api/api.ts:99-106`). Eine Kern-Erweiterung Autopilot bräuchte also eine Fähigkeit oder Funktion, die die API v1 bewusst nicht hat. Q11 nennt den Autopilot weder als optional noch als festen Kern.
 4. Frage an die Klärung: Welche der drei Antworten gilt?
@@ -34,4 +34,5 @@ Vorschläge aus dem Review vom 18. Dezember 2026, offen zur Abnahme durch den Nu
 - [ ] Die Notiz `.scratch/erweiterungen/research/spike-33.md` zählt die Kopplung: Importe der Zone `autopilot` in andere Zonen und umgekehrt, Felder in `RouteDependencies` und `AppParts`, Stellen in `compose.ts`, Tests, die ihn kennen. Jede Zahl mit Befehl oder Grep, damit sie sich wiederholen lässt. Prüfweg: Review der Notiz; die Befehle darin laufen und liefern dieselben Zahlen.
 - [ ] Die Notiz nennt je Abhängigkeit (Sessions, Workflow, Worktrees, Einstellungen, Ereignisse), ob sie über die API v1, eine Fähigkeit aus 26, `uses` auf eine Kern-Erweiterung oder gar nicht abbildbar ist. Prüfweg: Review der Notiz gegen `src/shared/extension-api/api.ts` und `src/shared/capabilities/`.
 - [ ] Die Notiz beantwortet die Frage aus Entscheidung 4 mit Begründung und nennt die Folgetickets mit Schnitt, oder begründet (c) mit einem Vorschlag für den Wortlaut von Q11. Prüfweg: Review; Antwort des Nutzers unter `## Comments`.
+
 ## Comments

@@ -10,11 +10,11 @@ epic: "feature-backlog"
 
 Minimap wird erweiterbar: Der Kern stellt eine Plugin-API bereit, über die eingebaute Funktionen (*Kern-Erweiterungen*) und Erweiterungen von Nutzern Befehle, Seiten, Bereiche, Einstellungen, Texte und eigene Logik beitragen. Vorbild für Lebenszyklus und Registrierung ist Obsidian (eine Einheit je Erweiterung, Beiträge, die beim Abschalten wieder freigegeben werden, abschaltbare Kern-Plugins); nicht übernommen wird Obsidians fehlende Grenze für Laufzeitrechte ohne Vertrauensfrage.
 
-- Entscheidungen: unten (Q1–Q28), Herleitung in [01](issues/01-grilling-erweiterungen.md).
+- Entscheidungen: unten (Q1–Q37), Herleitung in [01](issues/01-grilling-erweiterungen.md).
 - Technischer Plan: [specs/architektur.md](specs/architektur.md).
 - Research: [Zusammenfassung](research/plugin-architektur/zusammenfassung.md); das vollständige Dossier liegt lokal und ungetrackt unter `docs/research/feature-research/plugin-architecture/`.
 - Grundsatzentscheidung: [ADR 0021](../../docs/adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md).
-- Umsetzung in den Tickets 02–17. Ereignisse: [ADR 0027](../../docs/adr/0027-ereignisse-als-typisierter-strom-mit-journal.md). Verbindungen und Erweiterungs-Host: [ADR 0024](../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) und der Plan [Kern und Client](../architecture/specs/kern-und-client.md).
+- Umsetzung in den Tickets 02–35 (Stufen siehe „Lieferstufen“). Ereignisse: [ADR 0027](../../docs/adr/0027-ereignisse-als-typisierter-strom-mit-journal.md). Verbindungen und Erweiterungs-Host: [ADR 0024](../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) und der Plan [Kern und Client](../architecture/specs/kern-und-client.md).
 
 ## Entscheidungen (Grilling 2026-12-13)
 
@@ -75,31 +75,31 @@ Vom Nutzer entschieden: typisierte Ereignisse nur zum Lesen, live plus Journal m
 | 2 | Erweiterungs-Host im Kern mit leerer Liste | 03 |
 | 3 | Systemmonitor als erste Kern-Erweiterung (Entscheidung 2026-12-17, siehe Nachtrag) | 04 |
 | 4 | Routen und Zusammenbau je Erweiterung (Ende der Konflikte in `all.ts` und `compose.ts`); Behälter für die Inbox | 05 |
-| 5 | Clickdummy und Einstellungsseite mit Liste der Kern-Erweiterungen; Inbox, Canvas und Worktrees als Kern-Erweiterungen | 06, 07, 08 |
+| 5 | Clickdummy und Einstellungsseite mit Liste der Kern-Erweiterungen; Inbox, Canvas und Worktrees als Kern-Erweiterungen; Behälter für Ribbon und Seitenleiste | 06, 07, 08, 18 |
 | 5b | Ereigniskatalog im Vertrag; Journal mit Cursor | 14, 15 |
-| 6 | API v1 mit `events` und Typenpaket; Lader für Nutzer-Erweiterungen; Vertrauensfrage; Erweiterungs-Host-Prozess; eigene Ereignisse der Erweiterungen | 09, 10, 11, 12, 16 |
-| 7 | Autoren-Weg für Agenten mit MCP-Werkzeugsatz „extensions“ | 13, 17 |
-| 8 | Nach dem Review vom 18. Dezember 2026: Probe „Entfernen“ automatisiert; Aufräumen; Inhaltsarten für Nutzer verdrahten oder streichen | 22, 23, 24 |
-| 9 | Ein Beschreiber für Kern und Nutzer; Kern-Erweiterungen auf API v1; Fähigkeiten statt Einzel-Haken; Prüf-Domäne des Workflows ohne Inbox | 25, 19, 26, 27 |
-| 10 | Behälter für Nutzer-Erweiterungen: Menü, Kürzel, Statuswort; Ribbon, Seitenleiste, Einstellungsabschnitt | 28, 29 |
+| 6 | API v1 mit `events` und Typenpaket; Lader für Nutzer-Erweiterungen; Vertrauensfrage; Erweiterungs-Host-Prozess; eigene Ereignisse der Erweiterungen; Ereignisse vollständig | 09, 10, 11, 12, 16, 20 |
+| 7 | Autoren-Weg für Agenten mit MCP-Werkzeugsatz „extensions“; „Neue Erweiterung…“ in der Befehlspalette | 13, 17, 21 |
+| 8 | Nach dem Review vom 18. Dezember 2026: Probe „Entfernen“ automatisiert; eine Prüfung je Erweiterung und kein `provides` im Manifest; übriges Aufräumen; Inhaltsarten streichen (nur bei Variante b von 24) | 22, 23, 34, 24 (bedingt) |
+| 9 | Ein Beschreiber für Kern und Nutzer; Kern-Erweiterungen auf API v1; Fähigkeiten statt Einzel-Haken; Prüf-Domäne des Workflows ohne Inbox mit `review-threads`; Fähigkeiten im Hauptprozess über den Erweiterungs-Host | 25, 19, 26, 27, 35 |
+| 10 | Behälter für Nutzer-Erweiterungen: Menü, Kürzel, Statuswort; Ribbon, Seitenleiste, Einstellungsabschnitt; Inhaltsarten verdrahten (nur bei Variante a von 24) | 28, 29, 24 (bedingt) |
 | 11 | Weitere Kern-Erweiterungen: Design-Studio, Assistenten des Studios, Erweiterungs-Entwicklung (aus); Klärung Autopilot | 30, 31, 32, 33 |
 
 **Nachtrag 2026-12-17 (nach Spike 02):** Der Plan hält ([spike-02.md](research/spike-02.md)). Die Inbox ließ sich nicht sauber herausnehmen (12 fremde Dateien unter `src/`, 13 Tests); darum wird der Systemmonitor die erste Kern-Erweiterung (04), und die Inbox zieht in 08 um, nachdem 05 die Behälter (Ribbon, Seitenleiste, Statusleiste, Suchquellen, Tray, `uiCommands`, Beispieldaten, `uses`/`provides`) geschaffen hat. Q11 nennt die Inbox weiter als klar optional. Die Abweichungen gehen in 03 bis 05 ein.
 
 ## Nachtrag (18. Dezember 2026): Review der Erweiterungs-Architektur
 
-Nach dem Lauf PR #49 wurde die Architektur der Erweiterungen am Code geprüft (Review vom 18. Dezember 2026; unter `docs/review/` liegt dazu keine Datei, die Befunde stehen mit Pfaden in den Tickets 22–33). Zwei Versprechen hält der Code noch nicht: Q1 (eine API) und Q8 (Nutzer erreichen, was der Kern nutzt). Daraus folgen die Stufen 8 bis 11.
+Nach dem Lauf PR #49 wurde die Architektur der Erweiterungen am Code geprüft (Review vom 18. Dezember 2026; unter `docs/review/` liegt dazu keine Datei, die Befunde stehen mit Pfaden in den Tickets 22–35). Zwei Versprechen hält der Code noch nicht: Q1 (eine API) und Q8 (Nutzer erreichen, was der Kern nutzt). Daraus folgen die Stufen 8 bis 11.
 
 1. **Zwei Systeme statt einer API.** Der Kern nutzt `definePlugin`, `defineMainPlugin` mit `parts` und `defineRendererPlugin` mit 12 Behältern. Nutzer haben `extension.json`, `ExtensionModule` und `ExtensionApi` mit Seiten und Befehlen. Den Zweig `origin: 'user'` in `definePlugin` nutzen nur Tests. → [25](issues/25-ein-beschreiber-fuer-kern-und-nutzer.md), danach [19](issues/19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md).
 2. **`contributes.paneKinds`** im Manifest wird geprüft, aber nirgends verdrahtet. → [24](issues/24-inhaltsarten-fuer-nutzer-erweiterungen.md).
 3. **Behälter fehlen für Nutzer.** Ribbon, Seitenleiste, Statusleiste, Menü und Kürzel erreichen Nutzer-Erweiterungen nicht; ihre Befehle stehen nur in der Suche. Einstellungen aus dem Schema stehen in der Liste der Erweiterungen, ein eigener Abschnitt fehlt (Q13). → [28](issues/28-befehle-menue-kuerzel-und-statuswort-fuer-nutzer-erweiterungen.md), [29](issues/29-ribbon-seitenleiste-und-einstellungsabschnitt-fuer-nutzer-erweiterungen.md).
-4. **Einzel-Haken nach Maß einer Erweiterung:** `agentDelivery`, `reviewInbox`, `agentProfiles` und `worktreeView` nach „die erste gewinnt“, dazu `ticketHints` mit der Prop `ticket.worktree`. → [26](issues/26-faehigkeiten-statt-einzel-haken.md): Der Kern erklärt *Fähigkeiten*, Erweiterungen bieten sie an.
+4. **Einzel-Haken nach Maß einer Erweiterung:** `agentDelivery`, `reviewInbox`, `agentProfiles` und `worktreeView` nach „die erste gewinnt“, dazu `ticketHints` mit der Prop `ticket.worktree`. → [26](issues/26-faehigkeiten-statt-einzel-haken.md): Der Kern erklärt *Fähigkeiten*, Erweiterungen bieten sie an; `review-threads` kommt mit 27, der Weg für Nutzer im Hauptprozess mit [35](issues/35-haupt-faehigkeiten-ueber-den-erweiterungs-host.md).
 5. **Der Kern-Workflow importiert die Domäne der Inbox** (Haupt, shared und Renderer; fallow erlaubt es). Das Board ist fester Kern, die Inbox optional (Q11). → [27](issues/27-pruef-domaene-des-workflows-von-der-inbox-loesen.md).
 6. **Die Probe „Entfernen“ ist Handarbeit.** → [22](issues/22-probe-entfernen-automatisiert.md), als CI-Job je Kern-Erweiterung.
-7. **Kleinkram:** `checkPlugin` in vier Ableitungen; `startMainPlugins` nur in Tests; `provides` im Manifest ohne Leser; Gründe in Architektur §4 anders als `FAILURE_REASONS`; das Typenpaket trägt Typen des Kerns weiter; drei Listen nach Reihenfolge statt nach `id`. → [23](issues/23-aufraeumen-nach-dem-review.md).
+7. **Kleinkram:** `checkPlugin` in vier Ableitungen; `startMainPlugins` nur in Tests; `provides` im Manifest ohne Leser; Gründe in Architektur §4 anders als `FAILURE_REASONS`; das Typenpaket trägt Typen des Kerns weiter; drei Listen nach Reihenfolge statt nach `id`. → [23](issues/23-aufraeumen-nach-dem-review.md) (`checkPlugin`, `provides`; blockiert 25), [34](issues/34-aufraeumen-startfunktion-gruende-typenpaket.md) (der Rest), die Listen nach [19](issues/19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md).
 8. **Kandidaten für Kern-Erweiterungen aus `routeAll`:** Design-Studio, die Assistenten des Studios (Interviews, Personas, Ideen, Recherche; sie liegen schon im Studio) und die Erweiterungs-Entwicklung, diese standardmäßig aus. Der Autopilot nur als Klärung, weil er Sessions ohne Klick startet und die API v1 das nicht kann (Q21). → [30](issues/30-design-studio-als-kern-erweiterung.md), [31](issues/31-studio-assistenten-als-kern-erweiterung.md), [32](issues/32-erweiterungs-entwicklung-als-kern-erweiterung.md), [33](issues/33-klaerung-autopilot-als-erweiterung.md).
 
-Offen zur Abnahme durch den Nutzer: die Fragen in den Abschnitten „Entscheidungen“ der Tickets 22–33, vor allem 24 (verdrahten oder streichen), 26 (Namen und Regeln der Fähigkeiten), 31 (Workflow-Assistent) und 32 (wie eine Kern-Erweiterung standardmäßig aus ist).
+Offen zur Abnahme durch den Nutzer: die Fragen in den Abschnitten „Entscheidungen“ der Tickets 22–35, vor allem 24 (verdrahten oder streichen), 26 (Namen und Regeln der Fähigkeiten), 31 (Workflow-Assistent) und 32 (wie eine Kern-Erweiterung standardmäßig aus ist).
 
 ## Getragene Risiken
 
