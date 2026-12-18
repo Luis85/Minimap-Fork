@@ -1,0 +1,73 @@
+/** Texte: siehe ../../index.ts. Abschnitt `workflow`: „Anforderungen importieren“ im Feature Backlog (workflow-board/59–63). */
+
+const files = (count: number): string => (count === 1 ? '1 Datei' : `${count} Dateien`)
+
+export const requirementsImport = {
+  /** Eintrag im Menü der Kopfzeile des Feature Backlogs (Spec Entscheidung 12). */
+  open: 'Anforderungen importieren …',
+  more: 'Weitere Aktionen',
+  title: 'Anforderungen importieren',
+  source: {
+    label: 'Quelle',
+    choose: 'Ordner wählen …',
+    none: 'Kein Ordner gewählt',
+    reading: 'Dateien werden gelesen …',
+    read: (count: number) => `${files(count)} gelesen`
+  },
+  /** Die Felder der Frontmatter, aus denen der Import liest; Vorgaben siehe Spec. */
+  fields: {
+    title: 'Felder',
+    type: 'Typ',
+    parent: 'Elternteil',
+    status: 'Status',
+    name: 'Titel',
+    description: 'Beschreibung',
+    order: 'Reihenfolge'
+  },
+  types: {
+    title: 'Typen',
+    type: 'Typ',
+    count: 'Anzahl',
+    target: 'Wird zu',
+    kind: 'Art',
+    untyped: 'ohne Typ',
+    none: 'Keine Typen gefunden',
+    targets: {
+      epic: 'Epic',
+      feature: 'Feature',
+      ticket: 'Ticket',
+      skip: 'Nicht importieren'
+    }
+  },
+  statuses: {
+    title: 'Status',
+    value: 'Wert',
+    count: 'Anzahl',
+    target: 'Status in Minimap',
+    empty: 'leer',
+    none: 'Keine Tickets'
+  },
+  preview: {
+    title: 'Vorschau',
+    compute: 'Vorschau',
+    epics: (count: number) => (count === 1 ? '1 Epic' : `${count} Epics`),
+    epicsSplit: (fresh: number, reused: number) => `${fresh} neu · ${reused} wiederverwendet`,
+    features: (count: number) => (count === 1 ? '1 Feature' : `${count} Features`),
+    tickets: (count: number) => (count === 1 ? '1 Ticket' : `${count} Tickets`),
+    skipped: (count: number) => `${count} übersprungen`,
+    alreadyImported: (count: number) => `${count} schon importiert`,
+    parentMissing: (count: number) => `${count} Elternteil nicht gefunden`,
+    duplicateNames: (count: number) => (count === 1 ? '1 doppelter Name' : `${count} doppelte Namen`),
+    withoutFeature: (count: number) => `${count} ohne Feature`,
+    more: (count: number) => `und ${count} weitere`
+  },
+  submit: 'Importieren',
+  writing: (done: number, total: number) => `${done} von ${files(total)}`,
+  result: {
+    created: (count: number) => `${files(count)} angelegt`,
+    failed: (count: number) => `${files(count)} gescheitert`,
+    toBacklog: 'Zum Feature Backlog'
+  },
+  /** Das Feature für Tickets ohne auffindbares Feature (Spec Entscheidung 6). */
+  withoutFeature: 'Ohne Feature'
+}
