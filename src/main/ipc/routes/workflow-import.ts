@@ -14,6 +14,7 @@ import type { FileProblem } from '../../../shared/file-problem'
 import { messagesFor } from '../../../shared/i18n'
 import { processLanguage } from '../../../shared/i18n/current'
 import { containsPath, pathPlatformFor } from '../../../shared/path-containment'
+import { MAX_EPICS } from '../../../shared/workflow/config'
 import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
 import { fileHeadings } from '../../../shared/workflow/prompt'
 import type { ImportMapping } from '../../../shared/workflow/import/mapping'
@@ -105,17 +106,20 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     return { write, plan }
   }
 
-  /** Neue Epics in die Konfiguration, auf den Stand, der gerade gilt; ändert er sich dazwischen, noch einmal. */
-  async function saveEpics(
-    environment: AbsolutePath,
-    epics: readonly WorkflowEpic[]
-  ): Promise<FileProblem | undefined> {
+  /**
+   * Neue Epics in die Konfiguration, auf den Stand, der gerade gilt; ändert er
+   * sich dazwischen, noch einmal. Mehr als `MAX_EPICS` liest die Konfiguration
+   * nicht: die übrigen entstehen nicht, ihre Features sind dann „nicht eingetragen“.
+   */
+  async function saveEpics(environment: AbsolutePath, epics: readonly WorkflowEpic[]): Promise<string[] | FileProblem> {
     for (let attempt = 0; attempt < SAVE_TRIES; attempt++) {
       const state = await workflowState(parts, environment)
       const known = new Set(state.config.epics.map(({ id }) => id))
-      const wanted = { ...state.config, epics: [...state.config.epics, ...epics.filter(({ id }) => !known.has(id))] }
+      const added = epics.filter(({ id }) => !known.has(id)).slice(0, MAX_EPICS - state.config.epics.length)
+      if (!added.length) return []
+      const wanted = { ...state.config, epics: [...state.config.epics, ...added] }
       const saved = await saveConfigState(parts, environment, wanted, state.hash)
-      if (saved.kind === 'saved') return undefined
+      if (saved.kind === 'saved') return added.map(({ id }) => id)
       if (saved.kind === 'failed') return { reason: saved.reason, entry: saved.entry }
     }
     return { reason: 'changed', entry: REPO_CONFIG_PATH }

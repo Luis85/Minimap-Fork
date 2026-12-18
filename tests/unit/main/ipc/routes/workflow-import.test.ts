@@ -4,36 +4,42 @@
  * Temp-Ordner, Konfiguration lokal oder in `.minimap/workflow.json`.
  */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nodeMarkdownSource } from '@src/main/adapters/node-files/markdown-source'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeWorkflowImport } from '@src/main/ipc/routes/workflow-import'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { MarkdownSource } from '@src/main/ports/markdown-source'
 import { createSerially } from '@src/main/workflow/board'
 import { workflowConfig } from '@src/main/workflow/config-store'
+import { MAX_EPIC_DESCRIPTION, MAX_EPICS } from '@src/shared/workflow/config'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import type { AbsolutePath } from '@src/shared/brands'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { workflowImport } from '@src/shared/contract/workflow-import'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { routeHarness } from '@tests/support/route-harness'
 import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
-import { environment, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
+import { environment, temp, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
 
 useWorkflowEnvironment()
 
 const tree = Object.fromEntries(fixtureFiles.map(({ path, text }) => [`/quelle/${path}`, text]))
 
-function setup(chosen: () => string | null = () => '/quelle') {
-  const source = memoryMarkdownSource(tree)
+function setup(
+  chosen: () => string | null = () => '/quelle',
+  markdownSource: MarkdownSource = memoryMarkdownSource(tree)
+) {
   const { appData } = memoryAppData()
   const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
   const page = fakePage(1)
   let path: AbsolutePath = environment
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      markdownSource: source,
+      markdownSource,
       system: { dialog: { chooseFolder: async () => chosen() } },
       files: environmentFiles,
       board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
@@ -45,7 +51,22 @@ function setup(chosen: () => string | null = () => '/quelle') {
       platform: { id: process.platform === 'win32' ? 'win32' : 'linux' }
     })
   )
-  return { route, page, source, appData, watch, moveTo: (next: AbsolutePath) => void (path = next) }
+  return {
+    route,
+    page,
+    source: markdownSource as ReturnType<typeof memoryMarkdownSource>,
+    appData,
+    watch,
+    moveTo: (next: AbsolutePath) => void (path = next)
+  }
+}
+
+/** Alle Dateien unter `folder` mit ihrem Inhalt. */
+async function snapshot(folder: string): Promise<Record<string, string>> {
+  const names = await readdir(folder, { recursive: true, withFileTypes: true })
+  const files = names.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name))
+  const texts = await Promise.all(files.map(async (file) => [relative(folder, file), await readFile(file, 'base64')]))
+  return Object.fromEntries(texts)
 }
 
 async function chosen(s: ReturnType<typeof setup>) {
@@ -152,5 +173,50 @@ describe('workflow-import', { timeout: 30_000 }, () => {
       s.route.call(workflowImport.run, { token, mapping }, s.page)
     ])
     expect([one, two].filter((result) => 'reason' in result)).toEqual([{ reason: 'busy' }])
+  })
+
+  it('eine echte Quelle auf der Platte bleibt Byte für Byte, wie sie war', async () => {
+    const folder = join(temp, 'quelle')
+    for (const { path, text } of fixtureFiles) {
+      await mkdir(join(folder, dirname(path)), { recursive: true })
+      await writeFile(join(folder, path), text)
+    }
+    const before = await snapshot(folder)
+    const s = setup(() => folder, nodeMarkdownSource)
+    const { token, mapping } = await chosen(s)
+    const result = await s.route.call(workflowImport.run, { token, mapping }, s.page)
+    expect(result).toMatchObject({ failed: [] })
+    expect(await snapshot(folder)).toEqual(before)
+  })
+
+  it('eine lange Beschreibung kommt gekürzt in die Konfiguration, so wie sie sie liest', async () => {
+    const long = 'Wort'.repeat(400)
+    const source = memoryMarkdownSource({
+      '/lang/Epic.md': `---\ntype: Epic\ndescription: "${long}"\n---\n`,
+      '/lang/Feature.md': '---\ntype: Feature\nparent: "[[Epic]]"\n---\n'
+    })
+    const s = setup(() => '/lang', source)
+    const { token, mapping } = await chosen(s)
+    await s.route.call(
+      workflowImport.run,
+      { token, mapping: { ...mapping, types: { Epic: { level: 'epic' }, Feature: { level: 'feature' } } } },
+      s.page
+    )
+    const [epic] = workflowConfig(s.appData, environment, 'de').epics
+    expect(epic?.description).toHaveLength(MAX_EPIC_DESCRIPTION)
+    expect(epic?.description).toBe(long.slice(0, MAX_EPIC_DESCRIPTION))
+  })
+
+  it('über MAX_EPICS entstehen keine Epics; run nennt nur die angelegten', async () => {
+    const s = setup()
+    const full = Array.from({ length: MAX_EPICS - 1 }, (_, n) => ({ id: `alt-${n}`, title: `Alt ${n}` }))
+    s.appData.setKey(APP_FILES.workflow, environment, { epics: full })
+    vi.mocked(s.appData.setKey).mockClear()
+    const { token, mapping } = await chosen(s)
+    const result = await s.route.call(workflowImport.run, { token, mapping }, s.page)
+    expect(result).toMatchObject({ epics: ['ausleihe-digital'] })
+    const epics = workflowConfig(s.appData, environment, 'de').epics
+    expect(epics).toHaveLength(MAX_EPICS)
+    expect(epics.at(-1)?.id).toBe('ausleihe-digital')
   })
 })

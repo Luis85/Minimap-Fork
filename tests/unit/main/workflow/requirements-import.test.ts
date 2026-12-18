@@ -28,7 +28,10 @@ async function plan(files = fixtureFiles, files2: EnvironmentFiles = environment
   return planImport({ files, mapping, existing, labels: { withoutFeature: texts.withoutFeature } }) as ImportPlan
 }
 
-const hooks = () => ({ saveEpics: vi.fn(async () => undefined), progress: vi.fn() })
+const hooks = () => ({
+  saveEpics: vi.fn(async (epics: readonly { id: string }[]) => epics.map(({ id }) => id)),
+  progress: vi.fn()
+})
 
 // Schreibt die Fixture echt auf die Platte: unter Last länger als die 5 s der Vorgabe.
 describe('Import schreiben', { timeout: 30_000 }, () => {

@@ -8,6 +8,7 @@
  */
 import { childEntry, type EntryPath } from '../../shared/brands'
 import { fileProblem, type FileProblem, type FileReason } from '../../shared/file-problem'
+import { MAX_EPIC_DESCRIPTION } from '../../shared/workflow/config'
 import type { WorkflowEpic } from '../../shared/workflow/model'
 import { ISSUE_FILE } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
@@ -32,8 +33,11 @@ interface ImportWriteResult {
 }
 
 interface ImportWriteHooks {
-  /** Legt die neuen Epics in der Workflow-Konfiguration an; ein Problem, wenn es nicht ging. */
-  saveEpics(epics: readonly WorkflowEpic[]): Promise<FileProblem | undefined>
+  /**
+   * Legt die neuen Epics in der Workflow-Konfiguration an: die IDs der
+   * angelegten (ohne die über `MAX_EPICS`), oder ein Problem, wenn es nicht ging.
+   */
+  saveEpics(epics: readonly WorkflowEpic[]): Promise<string[] | FileProblem>
   /** Nach jeder Datei (`spec.md`, Ticket): so viele von allen sind erledigt, angelegt oder gescheitert. */
   progress(done: number, total: number): void
 }
@@ -170,19 +174,19 @@ export async function writeImport(
 ): Promise<ImportWriteResult> {
   const epics = plan.epics
     .filter(({ isNew }) => isNew)
-    // Die Beschreibung eines Epics ist ein Satz ohne Umbrüche (docs/agents/issue-tracker.md).
+    // Die Beschreibung eines Epics ist ein Satz ohne Umbrüche, so lang, wie die Konfiguration ihn liest.
     .map(({ id, title, description }): WorkflowEpic => ({
       id,
       title,
-      description: description.replace(/\s+/g, ' ').trim()
+      description: description.replace(/\s+/g, ' ').trim().slice(0, MAX_EPIC_DESCRIPTION)
     }))
   const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
   const tally = new Tally(total, hooks.progress)
   if (epics.length) {
     // Scheitert die Konfiguration, entstehen die Features trotzdem; ihr `epic:` zeigt dann auf kein Epic.
-    const problem = await hooks.saveEpics(epics)
-    if (problem) tally.result.failed.push(problem)
-    else tally.result.epics.push(...epics.map(({ id }) => id))
+    const saved = await hooks.saveEpics(epics)
+    if ('reason' in saved) tally.result.failed.push(saved)
+    else tally.result.epics.push(...saved)
   }
   const root = relativePath(write.config.root)
   const refused = root === undefined ? undefined : await ensureRoot(write.files, write.environmentPath, root, [])
