@@ -124,6 +124,27 @@ describe('Fälle aus Berichten', () => {
     ])
   })
 
+  it('überspringt ungültige Einträge im Urteil, statt abzubrechen; der rote Job meldet sich dann selbst', () => {
+    const verdict = {
+      failed: [{ id: 'x', file, path: 'anderer Pfad' }, { id: 'y', title: 'ohne Datei' }, null, 'kaputt'],
+      skipped: 'keine Liste'
+    }
+    expect(() => findingsFromE2E({ verdict }, meta)).not.toThrow()
+    expect(findingsFromE2E({ verdict }, meta)).toEqual([])
+    const { covered } = findingsFromReports(
+      [{ path: 'electron-e2e-diagnostics-macos-2/fake-2-verdict.json', data: verdict }],
+      'Electron E2E'
+    )
+    const job = { name: 'macOS / Electron (2/3)', conclusion: 'failure', steps: [{ name: 'x', conclusion: 'failure' }] }
+    expect(findingsFromJobs([job], 'Electron E2E', covered)).toHaveLength(1)
+  })
+
+  it('übergeht ungültige Einträge der Flake-Liste', () => {
+    const list = { system: 'linux', tests: [null, { file, title, failures: 'viele', runs: 5, group: 'web' }] }
+    expect(findingsFromFlakes(list, 'Flake-Lauf')).toEqual([])
+    expect(findingsFromFlakes({ system: 3, tests: 'kaputt' }, 'Flake-Lauf')).toEqual([])
+  })
+
   it('liest die Berichte je Artefakt und nennt die Artefakte, deren Berichte Fälle haben', () => {
     const { findings, covered } = findingsFromReports(
       [
