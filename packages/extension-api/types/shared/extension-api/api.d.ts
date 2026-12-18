@@ -18,7 +18,6 @@ import type { EventId } from '../brands';
 import type { ExtPayload } from '../contract/events/extension';
 import type { EventsApi } from '../contract/events/subscribe';
 import type { PublishReason } from '../contract/extension-events';
-import type { TicketChange } from '../workflow/model';
 import type { Expectation } from './guards';
 import type { CallReason, ExtensionEntry } from './own-contract';
 export type { CallReason, ExtensionEntry, StandardSchema } from './own-contract';
@@ -98,6 +97,49 @@ export interface TicketInfo {
     readonly hash: string;
 }
 export type TicketReason = 'not-open' | 'changed' | 'blocked' | 'criteria' | 'closed' | 'column' | 'triage' | 'outside' | 'unsupported' | 'gone' | 'limit' | 'sunset' | 'missing' | 'failed';
+/**
+ * Eine Änderung an einem Ticket über `writeTicket` (erweiterungen/34): Spalte, Kriterien, Schließen, Archivieren,
+ * Referenzen und Status von Hand. Prüfpläne und die Verknüpfung mit Sessions gehören nicht zur API v1.
+ */
+export type TicketChange = {
+    kind: 'stage';
+    stage: string;
+}
+/** `label` sagt, welches Kriterium gemeint ist; die Stelle allein kann sich verschoben haben. */
+ | {
+    kind: 'criterion';
+    index: number;
+    label: string;
+    checked: boolean;
+} | {
+    kind: 'addCriterion';
+    label: string;
+} | {
+    kind: 'removeCriterion';
+    index: number;
+    label: string;
+}
+/** Schließt das Ticket; `reopen` holt es mit dem bisherigen Status zurück. */
+ | {
+    kind: 'resolve';
+} | {
+    kind: 'reopen';
+}
+/** Archiviert das Ticket; `restore` holt es mit dem bisherigen Status zurück. */
+ | {
+    kind: 'archive';
+} | {
+    kind: 'restore';
+} | {
+    kind: 'addReference';
+    path: string;
+} | {
+    kind: 'removeReference';
+    path: string;
+} | {
+    kind: 'status';
+    status: 'needs-triage' | 'needs-info' | 'ready-for-agent' | 'ready-for-human' | 'wontfix';
+};
 export interface TicketsApi {
     list(environment: string): Promise<{
         readonly tickets: readonly TicketInfo[];

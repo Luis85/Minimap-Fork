@@ -11,7 +11,7 @@
 import * as v from 'valibot'
 import { eventIdSchema, type EventId } from '../../brands'
 import { CLIENT_KINDS, event, message, request } from '../define'
-import type { Listen } from '../client'
+import type { Listen } from '../listen'
 import { extEventNameSchema, extEventSchema, isExtEventName, type ExtEvent, type ExtEventName } from './extension'
 import { coreEventNames, type CoreEventName, type CoreEventOf } from './index'
 import { sinceOutput } from './since'

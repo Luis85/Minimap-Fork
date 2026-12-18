@@ -2,14 +2,13 @@
  * Der Haupt-Teil einer Kern-Erweiterung (erweiterungen/03, Architektur §2, Spike 02). `routes` meldet je Bereich
  * des Vertrags der Erweiterung seine Handler mit `router.area` an und liefert je Bereich ein `Disposable`; fehlt ein
  * Bereich in der Rückgabe, scheitert die Typprüfung, fehlt ein Handler im Bereich, scheitert sie in `router.area`.
- * `Parts` nennt, was der Teil aus dem Zusammenbau braucht; `startMainPlugins` verlangt die Schnittmenge aller
+ * `Parts` nennt, was der Teil aus dem Zusammenbau braucht; `switchMainPlugins` verlangt die Schnittmenge aller
  * `Parts` der Liste, `routeAll` prüft so beim Übersetzen, dass es alles gibt.
  *
  * Jeder Teil läuft in einem eigenen Kind-`Scope`: Abschalten (`dispose`) gibt frei, was er angemeldet hat (Q11).
  */
 import type { Plugin } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { startOrder } from '../../../shared/plugins/order'
 import { Scope, type ParentScope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
@@ -85,7 +84,7 @@ export function defineMainPlugin<
   return { plugin, ...part }
 }
 
-/** Je Erweiterung der Liste ihr Haupt-Teil, in derselben Folge; was er braucht, prüft `startMainPlugins`. */
+/** Je Erweiterung der Liste ihr Haupt-Teil, in derselben Folge; was er braucht, prüft `switchMainPlugins`. */
 export type MainPartsOf<L extends readonly Plugin[]> = {
   readonly [I in keyof L]: MainPlugin<L[I], never, unknown, unknown>
 }
@@ -128,7 +127,7 @@ type StartResult = { ok: true; scope: Scope } | { ok: false; failure: FailureRea
 /**
  * Startet einzelne Haupt-Teile der Liste, jeden in einem eigenen Kind-`Scope`: erst seine Dienste (`provides`), dann
  * seine Routen, dann seine Beiträge. Wer eine andere Erweiterung nutzt, bekommt deren Dienst vom letzten Start; die
- * Folge wählt der Aufrufer (`startOrder`, `switchedOrder`). Je Erweiterung (`id`) ihr Bereich; er endet mit
+ * Folge wählt der Aufrufer (`switchedOrder`). Je Erweiterung (`id`) ihr Bereich; er endet mit
  * `parent` oder vorher für sich, wenn sie abgeschaltet wird. Wirft ein Teil, endet sein Bereich sofort, er gilt als
  * fehlgeschlagen (`load-failed`), und die übrigen starten weiter. `closing` sagt, ob noch etwas von ihr schließt.
  */
@@ -200,33 +199,4 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
     /** Was von `id` beim letzten Abschalten noch schließt; nichts mehr: `undefined`. */
     closing: (id: string): Promise<void> | undefined => closing.get(id)
   }
-}
-
-/**
- * Startet die Haupt-Teile in Abhängigkeitsfolge (`startOrder`, Q22) mit `mainPluginStarter`. Eine Erweiterung, die
- * „braucht X“ oder in einem Kreis steht, startet nicht und hat keinen Bereich. Mit dem Schalter der Liste startet
- * `switchMainPlugins` (`./switch.ts`, erweiterungen/07).
- */
-export function startMainPlugins<L extends readonly AnyMainPlugin[]>(
-  list: L,
-  router: AppRouter,
-  parts: PartsOf<L>,
-  log: Pick<Logger, 'error'>,
-  options: StartOptions = {}
-): ReadonlyMap<string, Scope> {
-  const starter = mainPluginStarter(list, router, parts, log, options)
-  const scopes = new Map<string, Scope>()
-  const failed = new Set<string>()
-  for (const id of startOrder(starter.plugins).start) {
-    // Wer eine fehlgeschlagene nutzt, startet nicht.
-    if (starter.plugins.find((plugin) => plugin.id === id)?.uses?.some((used) => failed.has(used))) {
-      failed.add(id)
-      continue
-    }
-    const started = starter.start(id)
-    if (started?.ok) scopes.set(id, started.scope)
-    else if (started) failed.add(id)
-  }
-  // In der Folge der Liste, wie die Bereiche angemeldet sind; gestartet wurde in Abhängigkeitsfolge.
-  return new Map(starter.plugins.flatMap(({ id }) => (scopes.has(id) ? [[id, scopes.get(id) as Scope] as const] : [])))
 }
