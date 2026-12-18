@@ -51,6 +51,7 @@ import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSess
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
 import { eventMethods, type WorkContextEventApi } from './events'
+import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -94,7 +95,8 @@ export interface WorkContexts
     WorkContextSuggestions,
     WorkContextSources,
     WorkContextDerivations,
-    WorkContextEventApi {
+    WorkContextEventApi,
+    WorkContextExchange {
   /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
@@ -135,7 +137,9 @@ type Bound = { projectId: string; checkoutId: string; facts: Exclude<CheckoutFac
 export function createWorkContexts(
   store: WorkContextStore,
   files: FactFiles & LinkFiles,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
+  exchangeFiles?: ExchangeFiles
 ): WorkContexts {
   /** Das Projekt des Ordners mit Arbeitskopie und Fakten, oder warum es keines gibt. */
   async function projectOf(environment: string): Promise<Bound | Refusal> {
@@ -222,6 +226,7 @@ export function createWorkContexts(
     gate: contextGate(store, projectOf),
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),
+    ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

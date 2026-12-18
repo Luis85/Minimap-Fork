@@ -64,6 +64,7 @@ import { sessionMethods, type SessionRequest, type WorkContextSessionStore } fro
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
 import { derivationMethods, type DerivationRequest, type WorkContextDerivationStore } from './work-context-derivations'
 import { factStoreMethods, type EventRequest, type WorkContextEventStore } from './work-context-events'
+import { exchangeMethods, type ExchangeRequest, type WorkContextExchangeStore } from './work-context-exchanges'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -126,7 +127,8 @@ export interface WorkContextStore
     WorkContextSessionStore,
     WorkContextSourceStore,
     WorkContextDerivationStore,
-    WorkContextEventStore {
+    WorkContextEventStore,
+    WorkContextExchangeStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -173,6 +175,7 @@ export type WorkContextRequest =
   | SourceRequest
   | DerivationRequest
   | EventRequest
+  | ExchangeRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -335,6 +338,7 @@ export function workContextClient(
     ...sourceMethods(call, now),
     ...derivationMethods(inContext, now),
     ...factStoreMethods(inContext, call, now),
+    ...exchangeMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>
