@@ -103,13 +103,14 @@ export function fileEventJournal({ folder, limits: given, log }: JournalOptions)
     current = undefined
   }
 
-  function open(file: JournalFile): OpenFile {
+  /** `present`: die eben gelesene Liste des Ordners, sonst liest `open` sie selbst. */
+  function open(file: JournalFile, present = listed()): OpenFile {
     close()
     const path = join(folder, fileName(file))
     const size = cutTornTail(path)
     const opened: OpenFile = { ...file, fd: openSync(path, 'a', 0o600), size }
     current = opened
-    for (const old of toRemove(listed(), file, limits)) removeQuietly(join(folder, fileName(old)))
+    for (const old of toRemove(present, file, limits)) removeQuietly(join(folder, fileName(old)))
     return opened
   }
 
@@ -118,8 +119,9 @@ export function fileEventJournal({ folder, limits: given, log }: JournalOptions)
     const day = dayOf(at)
     if (!current) {
       mkdirSync(folder, { recursive: true, mode: 0o700 })
-      const newest = listed().sort(byAge).at(-1)
-      current = open(newest && newest.day >= day ? newest : { day, part: 1 })
+      const present = listed()
+      const newest = [...present].sort(byAge).at(-1)
+      current = open(newest && newest.day >= day ? newest : { day, part: 1 }, present)
     }
     if (day > current.day) return open({ day, part: 1 })
     if (current.size >= limits.partBytes) return open({ day: current.day, part: current.part + 1 })

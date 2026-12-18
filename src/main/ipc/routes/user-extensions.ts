@@ -34,11 +34,13 @@ export function routeUserExtensions(
   /** Den abgesicherten Start sagt nur das erste Fenster, das fragt, einmal je Lauf (Abnahme 06). */
   let announced = false
   /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund: je Instanz, aus diesem Ordner. */
-  const withFailures = (listed: UserExtension[]): UserExtension[] =>
-    listed.map((one) => {
-      const reason = one.state.kind === 'ready' ? host.failures().get(instanceKeyOf(one)) : undefined
+  const withFailures = (listed: UserExtension[]): UserExtension[] => {
+    const failures = host.failures()
+    return listed.map((one) => {
+      const reason = one.state.kind === 'ready' ? failures.get(instanceKeyOf(one)) : undefined
       return reason ? { ...one, state: { kind: 'failed', reason } } : one
     })
+  }
   /** Nach dem Lesen und Vertrauen: Welche Haupt-Teile laufen, gleicht die Aufsicht im Hintergrund ab. */
   const refreshed = <T>(result: T): T => {
     void host.refresh()
