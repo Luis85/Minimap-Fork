@@ -9,7 +9,6 @@
  * Umgesetzt in `adapters/node-files/markdown-source.ts`, Ersatz in
  * `tests/fakes/markdown-source.ts`, beide gegen `tests/markdown-source/conformance.ts`.
  */
-import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 
 export interface MarkdownSourceLimits {
@@ -48,8 +47,9 @@ export interface MarkdownSourceRead {
 export type MarkdownSourceReason = 'missing' | 'not-a-folder' | 'too-many' | 'too-large' | 'failed'
 
 export interface MarkdownSource {
+  /** `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. */
   readMarkdown(
-    folder: AbsolutePath,
+    folder: string,
     limits: MarkdownSourceLimits
   ): Promise<MarkdownSourceRead | Refused<MarkdownSourceReason>>
 }

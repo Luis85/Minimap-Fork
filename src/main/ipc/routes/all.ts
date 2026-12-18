@@ -368,18 +368,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry),
-      routeWorkflowImport(router, {
-        source: parts.markdownSource,
-        dialog: system.dialog,
-        files,
-        board: parts.board,
-        appData,
-        appFiles,
-        registry,
-        scopeOf,
-        log,
-        pathPlatform: pathPlatformFor(platform.id)
-      }),
+      routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
           git: gitCli,

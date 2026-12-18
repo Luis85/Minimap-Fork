@@ -14,7 +14,6 @@ import { workflowConfig } from '@src/main/workflow/config-store'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import type { AbsolutePath } from '@src/shared/brands'
 import { workflowImport } from '@src/shared/contract/workflow-import'
-import { pathPlatformFor } from '@src/shared/path-containment'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
@@ -34,16 +33,16 @@ function setup(chosen: () => string | null = () => '/quelle') {
   let path: AbsolutePath = environment
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      source,
-      dialog: { chooseFolder: async () => chosen() },
+      markdownSource: source,
+      system: { dialog: { chooseFolder: async () => chosen() } },
       files: environmentFiles,
       board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
       appData,
       appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath },
       registry: { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never,
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-      scopeOf: createConnectionScopes(() => {}).scopeOf,
-      pathPlatform: pathPlatformFor(process.platform)
+      scopes: createConnectionScopes(() => {}),
+      platform: { id: process.platform === 'win32' ? 'win32' : 'linux' }
     })
   )
   return { route, page, source, appData, watch, moveTo: (next: AbsolutePath) => void (path = next) }
@@ -55,7 +54,8 @@ async function chosen(s: ReturnType<typeof setup>) {
   return result
 }
 
-describe('workflow-import', () => {
+// Schreibt rund 40 Dateien echt auf die Platte: unter Last länger als die 5 s der Vorgabe.
+describe('workflow-import', { timeout: 30_000 }, () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('choose liest die Quelle, gibt Token, Namen, Übersicht und Vorbelegung, nie einen Pfad', async () => {

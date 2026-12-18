@@ -4,9 +4,9 @@
  * ohne Verweisen zu folgen (auch keinem in einen Ordner: kein Kreis, nichts von
  * draußen). Die Wurzel selbst darf ein Verweis sein; sie kommt aus dem Ordnerdialog.
  */
+import type { Dirent } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AbsolutePath } from '../../../shared/brands'
 import { compareText } from '../../../shared/util/compare'
 import { decodeText } from '../../../shared/text-shape'
 import { isSourceMarkdown, SKIPPED_SOURCE_FOLDERS } from '../../../shared/workflow/import/source'
@@ -14,7 +14,8 @@ import type {
   MarkdownSource,
   MarkdownSourceFile,
   MarkdownSourceLimits,
-  MarkdownSourceRead
+  MarkdownSourceRead,
+  MarkdownSourceReason
 } from '../../ports/markdown-source'
 import { readBytesAt } from './read'
 
@@ -30,25 +31,27 @@ interface Walk {
   maxFiles: number
 }
 
-/** Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. */
-async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
-  let entries
+/** Die Einträge eines Ordners; ein Unterordner, der sich nicht lesen lässt, steht in der Liste. Die Quelle selbst wirft. */
+async function entriesOf(relative: string, disk: string, state: Walk): Promise<Dirent[]> {
   try {
-    entries = await readdir(disk, { withFileTypes: true })
+    return await readdir(disk, { withFileTypes: true })
   } catch (error) {
-    // Die Quelle selbst nicht lesbar: der ganze Ordner scheitert; ein Unterordner steht in der Liste.
     if (!relative) throw error
     state.skipped.push({ path: relative, reason: 'failed' })
-    return true
+    return []
   }
-  for (const entry of entries) {
+}
+
+/** Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. */
+async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
+  for (const entry of await entriesOf(relative, disk, state)) {
     const path = (relative ? `${relative}/${entry.name}` : entry.name).normalize('NFC')
-    if (entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)) {
-      if (!(await walk(path, join(disk, entry.name), state))) return false
-    } else if (entry.isFile() && isSourceMarkdown(entry.name)) {
-      state.found.push({ path, disk: join(disk, entry.name) })
-      if (state.found.length > state.maxFiles) return false
-    }
+    const at = join(disk, entry.name)
+    // Ohne Verweise: `isDirectory` und `isFile` sind bei einem Verweis falsch.
+    const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
+    if (folder && !(await walk(path, at, state))) return false
+    if (entry.isFile() && isSourceMarkdown(entry.name)) state.found.push({ path, disk: at })
+    if (state.found.length > state.maxFiles) return false
   }
   return true
 }
@@ -62,33 +65,42 @@ async function readOne({ path, disk }: Walk['found'][number], maxBytes: number):
   return text === undefined ? { path, reason: 'not-text' } : { path, text, size: read.data.length }
 }
 
-export const nodeMarkdownSource: MarkdownSource = {
-  async readMarkdown(folder: AbsolutePath, limits: MarkdownSourceLimits) {
-    try {
-      if (!(await stat(folder)).isDirectory()) return { reason: 'not-a-folder' }
-    } catch (error) {
-      return { reason: codeOf(error) === 'ENOENT' ? 'missing' : 'failed' }
-    }
-    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles }
-    try {
-      if (!(await walk('', folder, state))) return { reason: 'too-many' }
-    } catch {
-      return { reason: 'failed' }
-    }
-    const files: MarkdownSourceFile[] = []
-    let total = 0
-    for (let start = 0; start < state.found.length; start += PARALLEL) {
-      const batch = state.found.slice(start, start + PARALLEL)
-      for (const one of await Promise.all(batch.map((one) => readOne(one, limits.maxFileBytes)))) {
-        if ('reason' in one) {
-          state.skipped.push(one)
-          continue
-        }
-        total += one.size
-        if (total > limits.maxTotalBytes) return { reason: 'too-large' }
-        files.push({ path: one.path, text: one.text })
+/** Liest die gefundenen Dateien; `too-large`, sobald sie zusammen mehr als `maxTotalBytes` sind. */
+async function readFound(state: Walk, limits: MarkdownSourceLimits): Promise<MarkdownSourceFile[] | 'too-large'> {
+  const files: MarkdownSourceFile[] = []
+  let total = 0
+  for (let start = 0; start < state.found.length; start += PARALLEL) {
+    const batch = state.found.slice(start, start + PARALLEL)
+    for (const one of await Promise.all(batch.map((found) => readOne(found, limits.maxFileBytes)))) {
+      if ('reason' in one) {
+        state.skipped.push(one)
+        continue
       }
+      total += one.size
+      if (total > limits.maxTotalBytes) return 'too-large'
+      files.push({ path: one.path, text: one.text })
     }
+  }
+  return files
+}
+
+/** Sammelt die Dateien unter der Quelle, oder warum es nicht ging. */
+async function collect(folder: string, state: Walk): Promise<MarkdownSourceReason | undefined> {
+  try {
+    if (!(await stat(folder)).isDirectory()) return 'not-a-folder'
+    return (await walk('', folder, state)) ? undefined : 'too-many'
+  } catch (error) {
+    return codeOf(error) === 'ENOENT' ? 'missing' : 'failed'
+  }
+}
+
+export const nodeMarkdownSource: MarkdownSource = {
+  async readMarkdown(folder: string, limits: MarkdownSourceLimits) {
+    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles }
+    const refused = await collect(folder, state)
+    if (refused) return { reason: refused }
+    const files = await readFound(state, limits)
+    if (files === 'too-large') return { reason: files }
     return {
       files: files.sort((a, b) => compareText(a.path, b.path)),
       skipped: state.skipped.sort((a, b) => compareText(a.path, b.path))

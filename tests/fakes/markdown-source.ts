@@ -4,7 +4,6 @@
  * Ausschlüsse und Grenzen wie der Node-Adapter, geprüft mit
  * `tests/markdown-source/conformance.ts`. `reads` zählt die Aufrufe.
  */
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { compareText } from '@src/shared/util/compare'
 import { decodeText } from '@src/shared/text-shape'
 import { isSourceMarkdown, SKIPPED_SOURCE_FOLDERS } from '@src/shared/workflow/import/source'
@@ -30,7 +29,7 @@ export function memoryMarkdownSource(tree: Record<string, string | Uint8Array>):
       return reads
     },
     contents: () => Object.fromEntries(paths.map((path) => [path, decodeText(bytesOf(tree[path]!)) ?? '<bytes>'])),
-    async readMarkdown(folder: AbsolutePath, limits) {
+    async readMarkdown(folder: string, limits) {
       reads++
       const prefix = `${folder.replace(/\/+$/, '')}/`
       if (Object.hasOwn(tree, folder)) return { reason: 'not-a-folder' }
@@ -66,6 +65,3 @@ export function memoryMarkdownSource(tree: Record<string, string | Uint8Array>):
     }
   }
 }
-
-/** Ein voller Pfad für den Ersatz. */
-export const memoryFolder = (path: string): AbsolutePath => absolutePath(path)

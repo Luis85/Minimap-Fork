@@ -7,14 +7,14 @@
 import type { ImportOutcome, ImportPlan } from './plan-model'
 
 /** Ausgänge mit eigener Liste in der Vorschau: Was hier steht, entsteht nicht oder nicht dort, wo es hingehört. */
-export const listedOutcomes = [
+const listedOutcomes = [
   'without-feature',
   'parent-not-found',
   'duplicate-name',
   'skipped',
   'already-imported'
 ] as const satisfies readonly ImportOutcome[]
-export type ListedOutcome = (typeof listedOutcomes)[number]
+type ListedOutcome = (typeof listedOutcomes)[number]
 
 /** So viele Pfade je Liste gehen höchstens ans Fenster. */
 export const MAX_PREVIEW_PATHS = 50

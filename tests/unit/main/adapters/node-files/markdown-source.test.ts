@@ -7,7 +7,6 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } f
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { absolutePath } from '@src/shared/brands'
 import { nodeMarkdownSource } from '@src/main/adapters/node-files/markdown-source'
 import { markdownSourceConformance } from '@tests/markdown-source/conformance'
 
@@ -47,7 +46,7 @@ markdownSourceConformance('node:fs', async (files) => {
   const root = await tree(files)
   return {
     source: nodeMarkdownSource,
-    at: (path) => absolutePath(join(root, ...path.split('/'))),
+    at: (path) => join(root, ...path.split('/')),
     contents: () => contentsOf(root)
   }
 })
@@ -61,7 +60,7 @@ describe('MarkdownSource (node:fs) mit Verweisen', () => {
     } catch {
       // Ohne Recht auf Verweise (Windows ohne Entwicklermodus) bleibt nur der Verweis auf den Ordner, oder keiner.
     }
-    const read = await nodeMarkdownSource.readMarkdown(absolutePath(join(root, 'src')), {
+    const read = await nodeMarkdownSource.readMarkdown(join(root, 'src'), {
       maxFiles: 10,
       maxFileBytes: 100,
       maxTotalBytes: 1000

@@ -10,7 +10,24 @@ import { typeTarget } from './mapping'
 import type { ImportOutcome, PlannedSource } from './plan-model'
 import { fieldValue, originFields, type ImportEntry } from './source'
 
-export type Level = 'epic' | 'feature' | 'ticket'
+type Level = 'epic' | 'feature' | 'ticket'
+
+/**
+ * Der Ausgang, der vor der Stufe feststeht: schon importiert, übersprungen,
+ * doppelter Name, Elternteil nicht gefunden (ein Epic braucht keinen); sonst keiner.
+ */
+function early(
+  level: Level | 'skip',
+  link: ParentLink,
+  imported: boolean,
+  duplicate: boolean
+): ImportOutcome | undefined {
+  if (imported) return 'already-imported'
+  if (level === 'skip') return 'skipped'
+  if (duplicate) return 'duplicate-name'
+  const lost = level !== 'epic' && (link.kind === 'missing' || link.kind === 'ambiguous')
+  return lost ? 'parent-not-found' : undefined
+}
 
 export class Sources {
   readonly level = new Map<ImportEntry, Level>()
@@ -24,19 +41,17 @@ export class Sources {
     this.mapping = mapping
     const index = nameIndex(entries)
     for (const entry of entries) {
-      const type = fieldValue(entry, mapping.fields.type)
-      const { level } = typeTarget(mapping, type)
+      const { level } = typeTarget(mapping, fieldValue(entry, mapping.fields.type))
       const link = parentLink(fieldValue(entry, mapping.fields.parent), index)
       this.link.set(entry, link)
       if (level !== 'skip') this.level.set(entry, level)
-      if (importedFrom.has(entry.path)) this.outcome.set(entry, 'already-imported')
-      else if (level === 'skip') this.outcome.set(entry, 'skipped')
-      else {
-        const duplicate = (index.get(nameKey(entry.name))?.length ?? 0) > 1
-        const lost = level !== 'epic' && (link.kind === 'missing' || link.kind === 'ambiguous')
-        if (duplicate) this.outcome.set(entry, 'duplicate-name')
-        else if (lost) this.outcome.set(entry, 'parent-not-found')
-      }
+      const outcome = early(
+        level,
+        link,
+        importedFrom.has(entry.path),
+        (index.get(nameKey(entry.name))?.length ?? 0) > 1
+      )
+      if (outcome) this.outcome.set(entry, outcome)
     }
   }
 

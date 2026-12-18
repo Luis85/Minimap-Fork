@@ -5,13 +5,12 @@
  * anlegt; Pfade im Baum sind relativ mit `/`, `src` ist die Quelle.
  */
 import { describe, expect, it } from 'vitest'
-import type { AbsolutePath } from '../../src/shared/brands'
 import type { MarkdownSource, MarkdownSourceLimits } from '../../src/main/ports/markdown-source'
 
 export interface MarkdownSourceSetup {
   source: MarkdownSource
   /** Ein Pfad im Baum als voller Pfad. */
-  at(path: string): AbsolutePath
+  at(path: string): string
   /** Alle Dateien des Baums mit Inhalt, zum Vergleich vor und nach dem Lesen. */
   contents(): Promise<Record<string, string>>
 }

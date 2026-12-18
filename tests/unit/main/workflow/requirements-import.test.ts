@@ -30,7 +30,8 @@ async function plan(files = fixtureFiles, files2: EnvironmentFiles = environment
 
 const hooks = () => ({ saveEpics: vi.fn(async () => undefined), progress: vi.fn() })
 
-describe('Import schreiben', () => {
+// Schreibt die Fixture echt auf die Platte: unter Last länger als die 5 s der Vorgabe.
+describe('Import schreiben', { timeout: 30_000 }, () => {
   it('legt Features und Tickets an, die das Board mit Status, Typ, Kriterien und Epic liest', async () => {
     const first = await plan()
     const calls = hooks()

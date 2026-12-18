@@ -8,12 +8,12 @@
  */
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
-import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath } from '../../../shared/brands'
 import { workflowImport } from '../../../shared/contract/workflow-import'
 import type { FileProblem } from '../../../shared/file-problem'
 import { messagesFor } from '../../../shared/i18n'
 import { processLanguage } from '../../../shared/i18n/current'
-import { containsPath, type PathPlatform } from '../../../shared/path-containment'
+import { containsPath, pathPlatformFor } from '../../../shared/path-containment'
 import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
 import { fileHeadings } from '../../../shared/workflow/prompt'
 import type { ImportMapping } from '../../../shared/workflow/import/mapping'
@@ -27,6 +27,7 @@ import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Connection } from '../../ports/connection'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Disposable } from '../../ports/disposable'
+import type { HostPlatform } from '../../ports/host-platform'
 import type { MarkdownSource, MarkdownSourceLimits } from '../../ports/markdown-source'
 import {
   readImportExisting,
@@ -44,10 +45,10 @@ export interface WorkflowImportParts extends Pick<
   WorkflowParts,
   'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'
 > {
-  source: MarkdownSource
-  dialog: Pick<DialogHost, 'chooseFolder'>
-  scopeOf: ScopeOf
-  pathPlatform: PathPlatform
+  markdownSource: MarkdownSource
+  system: { dialog: Pick<DialogHost, 'chooseFolder'> }
+  scopes: { scopeOf: ScopeOf }
+  platform: Pick<HostPlatform, 'id'>
 }
 
 /** Grenzen der Quelle: genug für große Vaults, nicht genug, um den Hauptprozess zu fluten. */
@@ -74,9 +75,11 @@ const texts = () => {
 }
 
 export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportParts): Disposable {
+  const { scopeOf } = parts.scopes
+  const platform = pathPlatformFor(parts.platform.id)
   const selections = new WindowPart<{ current?: Selection | undefined; dispose(): void }>()
   const holder = (sender: Connection) =>
-    selections.of(parts.scopeOf(sender), () => ({
+    selections.of(scopeOf(sender), () => ({
       current: undefined as Selection | undefined,
       dispose() {
         this.current = undefined
@@ -84,7 +87,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     }))
   /** Die Wahl des Fensters zum Token, solange es noch denselben Ordner zeigt. */
   const selected = (sender: Connection, token: string): Selection | undefined => {
-    const current = selections.find(parts.scopeOf(sender))?.current
+    const current = selections.find(scopeOf(sender))?.current
     const environment = parts.registry.environmentOf(sender)?.path
     return current?.token === token && current.environment === environment ? current : undefined
   }
@@ -119,20 +122,19 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
   }
 
   /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle. */
-  async function overlaps(environment: AbsolutePath, source: AbsolutePath): Promise<boolean> {
+  async function overlaps(environment: AbsolutePath, source: string): Promise<boolean> {
     const root = join(environment, ...(await workflowConfigOf(parts, environment)).root.split('/'))
-    return containsPath(source, root, parts.pathPlatform) || containsPath(root, source, parts.pathPlatform)
+    return containsPath(source, root, platform) || containsPath(root, source, platform)
   }
 
   const area = router.area(workflowImport, {
     choose: async (_input, sender) => {
       const environment = parts.registry.environmentOf(sender)?.path
       if (!environment) return { reason: 'no-environment' as const }
-      const chosen = await parts.dialog.chooseFolder(sender)
+      const chosen = await parts.system.dialog.chooseFolder(sender)
       if (chosen === null) return { reason: 'cancelled' as const }
-      const source = absolutePath(chosen)
-      if (await overlaps(environment, source)) return { reason: 'overlaps' as const }
-      const read = await parts.source.readMarkdown(source, LIMITS)
+      if (await overlaps(environment, chosen)) return { reason: 'overlaps' as const }
+      const read = await parts.markdownSource.readMarkdown(chosen, LIMITS)
       if ('reason' in read) return read
       if (!read.files.length) return { reason: 'no-files' as const }
       const survey = surveyImport(read.files)
@@ -140,7 +142,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       holder(sender).current = selection
       return {
         token: selection.token,
-        name: basename(source),
+        name: basename(chosen),
         files: read.files.length,
         skipped: read.skipped,
         survey,
