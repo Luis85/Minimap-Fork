@@ -57,6 +57,7 @@ import {
   type Comparison,
   type Milestone
 } from '../work-contexts/history'
+import { acceptInputSchema, contributionsSchema, type Contributions } from '../work-contexts/suggestions'
 import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
@@ -285,5 +286,28 @@ export const workContexts = {
   /** Erst nach der bestätigten Transaktion: Zuordnungen des Projekts haben sich geändert. */
   assignmentsChanged: event('work-contexts.assignments-changed', v.object({})),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
-  changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema }))
+  changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema })),
+  /** Offene Vorschläge der Agenten und die Herkunft der heutigen Fassungen (Ticket 61); nur für den Nutzer. */
+  contributions: request('work-contexts.contributions', {
+    in: v.object({ id: idSchema }),
+    out: access<Contributions>(contributionsSchema),
+    reads: true
+  }),
+  /** Nimmt einen Vorschlag an, unverändert oder kombiniert; Basis, Zustand und Rechte werden erneut geprüft. */
+  acceptSuggestion: request('work-contexts.accept-suggestion', {
+    in: v.object({ id: idSchema, suggestionId: idSchema, ...acceptInputSchema.entries }),
+    out: one
+  }),
+  /** Lehnt einen Vorschlag ab; der Inhalt bleibt unverändert. */
+  rejectSuggestion: request('work-contexts.reject-suggestion', {
+    in: v.object({ id: idSchema, suggestionId: idSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Nimmt eine Ablehnung zurück. */
+  reopenSuggestion: request('work-contexts.reopen-suggestion', {
+    in: v.object({ id: idSchema, suggestionId: idSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Erst nach der bestätigten Transaktion: Vorschläge eines Stands kamen hinzu oder wurden entschieden. */
+  suggestionsChanged: event('work-contexts.suggestions-changed', v.object({ id: idSchema }))
 }

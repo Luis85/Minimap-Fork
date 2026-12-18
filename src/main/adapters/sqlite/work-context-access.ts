@@ -46,7 +46,7 @@ function stateOf(db: DatabaseSync, id: string): AccessState {
 }
 
 /** Die Entscheidung für einen Stand und, falls genannt, einen Abschnitt. */
-function decide(db: DatabaseSync, id: string, as: AccessScope, purpose: AccessPurpose, section?: string) {
+export function decide(db: DatabaseSync, id: string, as: AccessScope, purpose: AccessPurpose, section?: string) {
   return checkAccess({ ...as, purpose, section, state: stateOf(db, id) })
 }
 
@@ -93,7 +93,7 @@ export function visibleContent<T extends { entries: unknown[]; conflicts?: unkno
 const conflictRow = v.object({ entryId: v.nullable(v.string()) })
 const sectionRow = v.object({ entryId: v.string(), section: v.string() })
 /** Der Abschnitt je Eintrag, auch für gelöschte; er ändert sich nie. */
-function sectionsOf(db: DatabaseSync, id: string) {
+export function sectionsOf(db: DatabaseSync, id: string) {
   const rows = db.prepare('SELECT entryId,section FROM entries WHERE contextId=?').all(id)
   return new Map(rows.map((row) => rowOf(sectionRow, row)).flatMap((row) => (row ? [[row.entryId, row.section]] : [])))
 }

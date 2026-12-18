@@ -5,7 +5,8 @@
  * hält selbst keinen Text: Jede Eingabe geht in den Entwurf (`work-context-drafts.ts`), der nach
  * kurzer Pause gesichert wird. So bleibt die Bearbeitung beim Wechsel zwischen Ständen erhalten,
  * und ein anderes Fenster desselben Projekts findet den Entwurf unter „Weitere Entwürfe“.
- * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55).
+ * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55),
+ * darunter die offenen Vorschläge der Agenten (`WorkContextSuggestions.vue`, Ticket 61).
  * Zustand und Verknüpfungen (Ticket 57): Abgeschlossen und archiviert sind Name, Inhalt und Struktur
  * gesperrt, bis der Nutzer den Stand wieder aufnimmt; Rechte und Verknüpfungen bleiben änderbar.
  */
@@ -18,6 +19,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
+import WorkContextSuggestions from './WorkContextSuggestions.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
 import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
@@ -126,6 +128,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
         </label>
         <WorkContextConflicts :context="context" />
       </fieldset>
+      <WorkContextSuggestions :context="context" />
       <WorkContextLinks :id="id" />
       <WorkContextCheckouts :id="id" />
       <div class="views" role="group" :aria-label="words.views.label">

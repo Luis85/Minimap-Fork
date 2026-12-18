@@ -36,6 +36,7 @@ import { bind, projects, relink } from './work-context-binding'
 import { closed, confirmLink, link, links, setState, unlink } from './work-context-lifecycle'
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
+import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -102,7 +103,12 @@ const handlers: Handlers = {
   restore,
   assignments,
   assign,
-  unassign
+  unassign,
+  contribute,
+  contributions,
+  accept,
+  reject,
+  'reopen-suggestion': reopenSuggestion
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

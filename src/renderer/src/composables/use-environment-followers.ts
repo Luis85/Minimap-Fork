@@ -32,6 +32,7 @@ import { useWorkContextStructureStore } from '../stores/work-context-structure'
 import { useWorkContextLifecycleStore } from '../stores/work-context-lifecycle'
 import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorkContextAssignmentsStore } from '../stores/work-context-assignments'
+import { useWorkContextSuggestionsStore } from '../stores/work-context-suggestions'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
@@ -91,6 +92,8 @@ function laterFollowers() {
     useWorkContextVersionsStore(),
     // Zuordnung von Arbeitsständen und Arbeitskopien in beiden Richtungen (M15, Ticket 75).
     useWorkContextAssignmentsStore(),
+    // Vorschläge der Agenten und Herkunft der Fassungen (M15, Ticket 61).
+    useWorkContextSuggestionsStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
     // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).

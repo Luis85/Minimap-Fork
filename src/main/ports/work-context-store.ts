@@ -59,6 +59,7 @@ import { lifecycleMethods, type LifecycleRequest, type WorkContextLifecycleStore
 import { templateSchema, type TemplateId } from '../../shared/work-contexts/templates'
 import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
 import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentStore } from './work-context-assignments'
+import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -116,7 +117,8 @@ export interface WorkContextStore
     WorkContextStructureStore,
     WorkContextLifecycleStore,
     WorkContextHistoryStore,
-    WorkContextAssignmentStore {
+    WorkContextAssignmentStore,
+    WorkContextSuggestionStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -158,6 +160,7 @@ export type WorkContextRequest =
   | LifecycleRequest
   | HistoryRequest
   | AssignmentRequest
+  | SuggestionRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -315,6 +318,7 @@ export function workContextClient(
     ...lifecycleMethods(inContext, call, facts, now),
     ...historyMethods(inContext, now),
     ...assignmentMethods(inContext, call, now),
+    ...suggestionMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

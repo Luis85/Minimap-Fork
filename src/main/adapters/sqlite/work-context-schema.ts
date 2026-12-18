@@ -82,6 +82,17 @@ export const SCHEMA_STEPS: SchemaSteps = [
   [
     'CREATE TABLE assignments(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,path TEXT NOT NULL,folder TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT',
     'CREATE INDEX assignments_by_checkout ON assignments(checkoutId)'
+  ],
+  // Platzhalter für den Schritt eines parallel gebauten Tickets (M15); er bleibt leer, bis es eingeführt ist.
+  [],
+  // Ticket 61: Vorschläge der Agenten außerhalb der Revisionen. Ein offener Vorschlag ändert keinen
+  // Inhalt; `change` ist die Änderung als JSON, der Empfänger steht vollständig dabei, damit die Annahme
+  // seine heutigen Rechte erneut prüft. `state`: open, accepted oder rejected; `decidedBy` ist der Vorgang
+  // der Annahme. `contributions` macht Beiträge mit Vorgangs-ID idempotent.
+  [
+    'CREATE TABLE suggestions(suggestionId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,operationId TEXT NOT NULL,entryId TEXT NOT NULL,section TEXT NOT NULL,change TEXT NOT NULL,base INTEGER NOT NULL,session TEXT NOT NULL,instance TEXT NOT NULL,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,state TEXT NOT NULL,decided INTEGER,decidedBy TEXT) STRICT',
+    'CREATE INDEX suggestions_by_context ON suggestions(contextId,state)',
+    'CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT'
   ]
 ]
 
