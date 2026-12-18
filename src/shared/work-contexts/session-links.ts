@@ -56,7 +56,7 @@ export const sessionLinksSchema = v.object({
   links: v.array(sessionLinkSchema),
   uses: v.array(contextUseSchema),
   /** Endgültig gelöschte Stände der Sessions, nur als Kennung (Ticket 72): „Quelle gelöscht“. */
-  deleted: v.optional(v.array(deletedRefSchema), [])
+  deleted: v.optional(v.array(deletedRefSchema))
 })
 export type SessionLinks = v.InferOutput<typeof sessionLinksSchema>
 

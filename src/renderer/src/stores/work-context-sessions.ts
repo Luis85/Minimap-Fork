@@ -11,6 +11,7 @@ import {
   type Suggestion,
   type SuggestionReason
 } from '../../../shared/work-contexts/session-links'
+import type { DeletedRef } from '../../../shared/work-contexts/deletion'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
@@ -30,6 +31,8 @@ export type Composer =
   | { kind: 'none' }
   | { kind: 'choice'; ids: string[]; reason: SuggestionReason }
   | { kind: 'link'; link: SessionLink; relation: Relation; preview: Preview | undefined }
+  /** Das Schreibziel wurde endgültig gelöscht (Ticket 72): „Quelle gelöscht“, ohne Namen. */
+  | { kind: 'removed' }
 
 /** Widerrufen, wenn die Session eine Freigabe hatte und keine mehr gilt (D54: Widerruf geht vor). */
 function revokedFor(session: string, grants: readonly Grant[]): boolean {
@@ -46,6 +49,7 @@ function revokedFor(session: string, grants: readonly Grant[]): boolean {
 export const useWorkContextSessionsStore = defineStore('work-context-sessions', () => {
   const links = shallowRef<SessionLink[]>([])
   const uses = shallowRef<ContextUse[]>([])
+  const deleted = shallowRef<DeletedRef[]>([])
   const previews = shallowReactive(new Map<string, Preview | null>())
   const choices = shallowReactive(new Map<string, { ids: string[]; reason: SuggestionReason }>())
   /** Sessions, deren Auftrag mit Kontext gerade unterwegs ist: kein zweiter mit demselben Anhang. */
@@ -82,6 +86,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     const reply = await safe(api.workContexts.sessions())
     links.value = 'value' in reply ? reply.value.links : []
     uses.value = 'value' in reply ? reply.value.uses : []
+    deleted.value = 'value' in reply ? (reply.value.deleted ?? []) : []
     const targets = new Set(links.value.filter((link) => link.role === 'target').map((link) => link.contextId))
     await Promise.all([...targets].map((id) => preview(id)))
   }
@@ -96,7 +101,10 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     const choice = choices.get(session)
     if (choice) return { kind: 'choice', ...choice }
     const link = targetOf(session)
-    if (!link) return { kind: 'none' }
+    if (!link)
+      return deleted.value.some((ref) => ref.session === session && ref.kind === 'target')
+        ? { kind: 'removed' }
+        : { kind: 'none' }
     return { kind: 'link', link, relation: relation(link), preview: previews.get(link.contextId) ?? undefined }
   }
   /** Der bestätigbare Anhang; ohne ihn geht der Auftrag ohne Kontext. */
@@ -174,6 +182,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   return {
     links,
     uses,
+    deleted,
     previews,
     load,
     preview,

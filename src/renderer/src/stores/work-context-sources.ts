@@ -87,7 +87,8 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
     api.workContexts.onChanged(() => void load()),
     api.workContexts.onAccessChanged(() => void load()),
     api.workContexts.onLifecycleChanged(() => void load()),
-    api.workContexts.onMilestonesChanged(() => void load())
+    api.workContexts.onMilestonesChanged(() => void load()),
+    api.workContextDeletion.onDeleted(() => void load())
   ])
 
   return {

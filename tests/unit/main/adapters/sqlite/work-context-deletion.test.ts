@@ -226,7 +226,7 @@ describe('Endgültiges Löschen im Bestand (Ticket 72)', () => {
         operationId: crypto.randomUUID(),
         base: 1,
         from: 1,
-        selection: { kind: 'all' },
+        selection: { sections: ['notes'] },
         provenance: { origin: 'user' }
       })
     ).toEqual(notFound)

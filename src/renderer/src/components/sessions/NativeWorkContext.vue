@@ -76,6 +76,9 @@ const blocked = computed(() =>
       </button>
       <button type="button" class="button small quiet" @click="store.detach(sessionId)">{{ words.without }}</button>
     </div>
+    <p v-else-if="shown.kind === 'removed'" class="relation" role="status">
+      <AppIcon name="layers" /> <span>{{ t.workContextDeletion.removed }}</span>
+    </p>
     <p v-else-if="shown.kind === 'link'" class="relation" role="status">
       <AppIcon name="layers" /> <span class="truncate">{{ titleOf(shown.link.contextId) }} · {{ relationWord }}</span>
     </p>
