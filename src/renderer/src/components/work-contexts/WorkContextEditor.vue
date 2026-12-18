@@ -32,6 +32,7 @@ import WorkContextVersions from './WorkContextVersions.vue'
 import WorkContextSessions from './WorkContextSessions.vue'
 import WorkContextReviews from './WorkContextReviews.vue'
 import WorkContextDerivations from './WorkContextDerivations.vue'
+import WorkContextExchange from './WorkContextExchange.vue'
 import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
 import { useReviewReturnStore } from '../../stores/work-context-review-return'
 
@@ -43,7 +44,8 @@ const drafts = useWorkContextDraftsStore()
 const actions = useSidebarActions()
 const structure = useWorkContextStructureStore()
 /** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58), Reviews (Ticket 76), Ableitungen (Ticket 64); nur der Inhalt ändert den Inhalt. */
-const VIEWS = ['content', 'structure', 'rights', 'sessions', 'reviews', 'derivations'] as const
+// Markdown (Ticket 67): die Austauschfassung.
+const VIEWS = ['content', 'structure', 'rights', 'sessions', 'reviews', 'derivations', 'exchange'] as const
 // Zurück von der Prüfseite: wieder im Reiter Reviews (Ticket 76).
 const view = ref<(typeof VIEWS)[number]>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
 const reviews = useWorkContextReviews(() => props.id)
@@ -151,6 +153,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
             >{{ t.workContextReviews.tab }} <span class="count">{{ reviews.open.length }}</span></template
           >
           <template v-else-if="item === 'derivations'">{{ t.workContextDerivations.tab }}</template>
+          <template v-else-if="item === 'exchange'">{{ t.workContextExchange.tab }}</template>
           <template v-else>{{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}</template>
         </button>
       </div>
@@ -161,6 +164,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       <WorkContextSessions v-else-if="view === 'sessions'" :id="id" />
       <WorkContextReviews v-else-if="view === 'reviews'" :id="id" />
       <WorkContextDerivations v-else-if="view === 'derivations'" :id="id" />
+      <WorkContextExchange v-else-if="view === 'exchange'" :id="id" />
       <fieldset v-else class="plain" :disabled="locked">
         <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       </fieldset>
