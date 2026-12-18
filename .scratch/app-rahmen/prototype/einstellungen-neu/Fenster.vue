@@ -4,13 +4,15 @@
  * ihre Seite (`SettingsPage.vue`) und Gliederung (`SettingsOutline.vue`) fest ein; der Rahmen blendet beide aus und
  * hängt den Entwurf per Teleport an ihre Stelle, ohne Code der App zu ändern. Neu ist sonst nur Strg/Cmd+,, das der
  * Browser nicht als Menü kennt: Es öffnet die Seite und setzt den Fokus ins Filterfeld (Entscheidung 7). Der Reiter
- * „Einstellungen“ der Inbox führt zur Gruppe Inbox der Seite; beim Bau tut das die Inbox selbst.
+ * „Einstellungen“ der Inbox führt zur Gruppe Inbox der Seite, „Workflow konfigurieren“ zu Workflow › Board; beim Bau
+ * tun das Inbox und Feature Backlog selbst.
  */
 import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
 import { api } from '@src/renderer/src/app/api'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useClickdummy } from '@clickdummy/kit'
 import { useSettingsDraft } from './abschnitte'
 import Gliederung from './Gliederung.vue'
@@ -60,6 +62,18 @@ async function inboxTab(event: MouseEvent): Promise<void> {
   draft.open('inbox-messages')
 }
 const onClick = (event: MouseEvent): void => void inboxTab(event)
+
+/** „Workflow konfigurieren“ führt zum Abschnitt Workflow › Board (Entscheidung 11); beim Bau entfällt der Dialog. */
+const workflowDialogs = useWorkflowDialogsStore()
+watch(
+  () => workflowDialogs.current,
+  async (dialog) => {
+    if (dialog?.kind !== 'config') return
+    workflowDialogs.close()
+    await actions.settings()
+    draft.open('workflow')
+  }
+)
 window.addEventListener('click', onClick, { capture: true })
 onBeforeUnmount(() => window.removeEventListener('click', onClick, { capture: true }))
 window.addEventListener('keydown', onKey, { capture: true })

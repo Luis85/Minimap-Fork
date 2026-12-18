@@ -26,6 +26,7 @@ import AbschnittDokumente from './AbschnittDokumente.vue'
 import AbschnittInbox from './AbschnittInbox.vue'
 import AbschnittVerbindungen from './AbschnittVerbindungen.vue'
 import AbschnittWorkflow from './AbschnittWorkflow.vue'
+import AbschnittVorlagen from './AbschnittVorlagen.vue'
 
 const w = computed(() => words())
 const draft = useSettingsDraft()
@@ -40,6 +41,7 @@ const views: Partial<Record<SectionId, Component>> = {
   connections: AbschnittVerbindungen,
   autopilot: AbschnittAutopilot,
   workflow: AbschnittWorkflow,
+  'workflow-templates': AbschnittVorlagen,
   extensions: AbschnittErweiterungen
 }
 const view = computed(() => views[draft.section.value])

@@ -28,7 +28,8 @@ const de = {
     'inbox-files': 'Dateien',
     'inbox-diagnosis': 'Diagnose',
     autopilot: 'Autopilot',
-    workflow: 'Workflow',
+    workflow: 'Board',
+    'workflow-templates': 'Vorlagen',
     extensions: 'Erweiterungen'
   },
   /** Die Geltung als Wort an der Zeile (Entscheidung 2). */
@@ -77,7 +78,8 @@ const en: typeof de = {
     'inbox-files': 'Files',
     'inbox-diagnosis': 'Diagnosis',
     autopilot: 'Autopilot',
-    workflow: 'Workflow',
+    workflow: 'Board',
+    'workflow-templates': 'Templates',
     extensions: 'Extensions'
   },
   folderScope: 'This folder',

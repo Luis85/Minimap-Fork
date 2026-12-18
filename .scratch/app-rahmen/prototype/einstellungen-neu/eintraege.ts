@@ -26,6 +26,8 @@ export function settingEntries(t: Messages, w: Words): SettingEntry[] {
     { label: t.inboxAlerts.enabled, section: 'inbox-alerts', setting: 'alerts' },
     { label: w.workflowBase, section: 'workflow', setting: 'base' },
     { label: w.workflowColumns, section: 'workflow', setting: 'columns' },
+    { label: t.workflow.config.mapping, section: 'workflow', setting: 'mapping' },
+    { label: w.sections['workflow-templates'], section: 'workflow-templates', setting: 'templates' },
     { label: w.groups.autopilot, section: 'autopilot', setting: 'autopilot' },
     { label: w.groups.extensions, section: 'extensions', setting: 'extensions' }
   ]

@@ -8,13 +8,16 @@
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `prototype/einstellungen-neu/` mit dem Skill `ui-clickdummy`, im echten Fenster der App.
-- [ ] Zeigt jeden Abschnitt einzeln, die Unterpunkte der Inbox in der Gliederung und das Auswahlfeld bei eingeklappter Seitenleiste.
-- [ ] Zeigt das Filterfeld mit Treffern und ohne Treffer und Strg/Cmd+, zum Öffnen.
-- [ ] Zeigt Sofortspeichern und die Rückfrage in der Zeile beim Abschalten eines Anbieters.
-- [ ] Zeigt die Geltung als Wort an jeder Zeile, die nur für den geöffneten Ordner gilt.
+- [x] Clickdummy unter `prototype/einstellungen-neu/` mit dem Skill `ui-clickdummy`, im echten Fenster der App.
+- [x] Zeigt jeden Abschnitt einzeln, die Unterpunkte der Inbox in der Gliederung und das Auswahlfeld bei eingeklappter Seitenleiste.
+- [x] Zeigt das Filterfeld mit Treffern und ohne Treffer und Strg/Cmd+, zum Öffnen.
+- [x] Zeigt Sofortspeichern und die Rückfrage in der Zeile beim Abschalten eines Anbieters.
+- [x] Zeigt die Geltung als Wort: an der Zeile, wo ein Abschnitt beide Geltungen mischt, sonst einmal an Überschrift oder Abschnitt.
 - [ ] Vom Produktverantwortlichen abgenommen; Entscheidungen der Runden stehen im Plan.
 
 ## Comments
 
 2026-12-18: Runde 1 gebaut: [`prototype/einstellungen-neu/`](../prototype/einstellungen-neu/README.md). Zur Abnahme durch den Produktverantwortlichen. Offene Fragen stehen im Plan unter „Offen“ und im README unter „Abweichungen und Lücken“.
+
+- 2026-12-18: Runde 1 nachgeschärft und durchgeklickt (README, Abschnitt „Geprüft“). Entscheidungen 9 bis 12 im Plan: Anbieter geteilt, Ribbon in Allgemein, Workflow-Editor auf der Seite, Pausieren und Notstopp in der Kopfzeile der Inbox. Runde 2 zeigt den Workflow-Editor.
+- 2026-12-18: Runde 2: Workflow › Board und Workflow › Vorlagen als Editor auf der Seite, sofort gespeichert; „Workflow konfigurieren“ führt dorthin.

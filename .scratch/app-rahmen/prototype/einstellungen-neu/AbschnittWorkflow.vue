@@ -1,44 +1,87 @@
 <script setup lang="ts">
 /**
- * Abschnitt „Workflow“ (app-rahmen/83, Entscheidung 5): Basisordner und Spalten des Boards dieses Ordners als Zeilen.
- * Der Editor der Spalten, der Zuordnung und der Vorlagen ist groß; im Clickdummy öffnet „Bearbeiten“ noch den echten
- * Dialog „Workflow konfigurieren“. Wie er auf der Seite steht, ist offen (Plan, „Offen“).
+ * Abschnitt „Workflow › Board“ (app-rahmen/83, Entscheidung 11): Basisordner, Spalten, Zuordnung, Session-Start und
+ * Worktrees dieses Ordners, mit den Teilen des Dialogs „Workflow konfigurieren“. Gespeichert wird sofort
+ * (Entscheidung 4): Ist der Entwurf geändert und gültig, schreibt ihn `save` kurz nach der letzten Eingabe.
+ * Hinweissätze der Teile blendet `einstellungen.css` aus (Entscheidung 8); beim Bau entfallen sie in den Teilen.
  */
-import { computed } from 'vue'
-import { useSettingsLinks } from '@src/renderer/src/composables/use-settings-links'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { MAX_COLUMNS } from '@src/shared/workflow/config'
+import { api } from '@src/renderer/src/app/api'
+import { useConfigDraft } from '@src/renderer/src/composables/use-config-draft'
+import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
+import ConfigColumnList from '@src/renderer/src/components/workflow/ConfigColumnList.vue'
+import ConfigMappingSection from '@src/renderer/src/components/workflow/ConfigMappingSection.vue'
+import ConfigRootState from '@src/renderer/src/components/workflow/ConfigRootState.vue'
+import ConfigSessionSection from '@src/renderer/src/components/workflow/ConfigSessionSection.vue'
+import ConfigWorktreeSection from '@src/renderer/src/components/workflow/ConfigWorktreeSection.vue'
+import '@src/renderer/src/components/workflow/config-sections.css'
 import SettingsRow from './SettingsRow.vue'
-import { words } from './texte'
 
-const w = computed(() => words())
+const t = useMessages()
 const board = useWorkflowStateStore()
-const links = useSettingsLinks()
-const config = computed(() => board.config)
-/** Die Tracker-Status, die in der Spalte stehen (`mapping`). */
-const statusesOf = (column: string): string =>
-  Object.entries(config.value?.mapping ?? {})
-    .filter(([, id]) => id === column)
-    .map(([status]) => status)
-    .join(', ')
+const { draft, dirty, valid, busy, failure, rootProblem, rootChecked, rootError, change, addColumn, save } =
+  useConfigDraft({
+    config: () => board.config,
+    stages: () => board.tickets.map(({ stage }) => stage),
+    checkRoot: (relative) => api.workflow.checkRoot(relative).then((problem) => problem ?? undefined),
+    saveConfig: (config) => board.saveConfig(config),
+    saved: () => undefined,
+    close: () => undefined
+  })
+const environmentName = ref('')
+void useEnvironmentStore()
+  .load()
+  .then((environment) => (environmentName.value = environment?.name ?? ''))
+
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(draft, () => {
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    if (dirty.value && valid.value && !busy.value) void save()
+  }, 400)
+})
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <template v-if="config">
-    <SettingsRow :label="w.workflowBase" setting="base" group>
-      <code>{{ config.root }}</code>
+  <div v-if="draft" class="config-sections workflow-config settings-workflow">
+    <SettingsRow :label="t.workflow.config.root" setting="base">
+      <input
+        class="root-input"
+        :value="draft.root"
+        type="text"
+        spellcheck="false"
+        maxlength="400"
+        required
+        :aria-invalid="rootError"
+        @input="change({ ...draft, root: ($event.target as HTMLInputElement).value })"
+      />
     </SettingsRow>
-    <h2 data-setting="columns" class="with-action">
-      {{ w.workflowColumns }}
-      <button type="button" class="button quiet" aria-haspopup="dialog" @click="links.workflow()">{{ w.edit }}</button>
+    <ConfigRootState :root="draft.root" :problem="rootProblem" :checked="rootChecked" :error="rootError" />
+
+    <h2 class="with-action" data-setting="columns">
+      {{ t.workflow.config.columns }}
+      <span class="scope">{{ t.workflow.config.columnCount(draft.columns.length, MAX_COLUMNS) }}</span>
     </h2>
-    <SettingsRow
-      v-for="column in config.columns"
-      :key="column.id"
-      :label="column.title"
-      :setting="`column-${column.id}`"
-      group
+    <ConfigColumnList :config="draft" @change="change" />
+    <button
+      type="button"
+      class="button quiet add-column"
+      :disabled="draft.columns.length >= MAX_COLUMNS"
+      @click="addColumn"
     >
-      <span class="state">{{ statusesOf(column.id) }}</span>
-    </SettingsRow>
-  </template>
+      <AppIcon name="plus" /> {{ t.workflow.config.addColumn }}
+    </button>
+
+    <div data-setting="mapping"><ConfigMappingSection :config="draft" @change="change" /></div>
+    <div data-setting="session"><ConfigSessionSection :config="draft" @change="change" /></div>
+    <div data-setting="worktrees">
+      <ConfigWorktreeSection :config="draft" :environment-name="environmentName" @change="change" />
+    </div>
+    <p v-if="failure" role="alert">{{ failure }}</p>
+  </div>
 </template>

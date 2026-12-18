@@ -374,3 +374,48 @@
   flex-direction: row-reverse;
   justify-content: space-between;
 }
+
+/* Workflow › Board und Vorlagen: die Teile des Dialogs auf der Seite (Entscheidung 11). */
+.settings-workflow .group,
+.settings-templates .group {
+  padding: 0;
+  border: 0;
+}
+
+.settings-workflow .root-input {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+.settings-workflow .add-column {
+  align-self: flex-start;
+  margin: 8px 0 0;
+}
+
+/* Hinweissätze der Teile (Entscheidung 8); beim Bau entfallen sie in den Teilen. */
+.settings-workflow .hint,
+.settings-workflow small[id$='-hint'],
+.settings-workflow .toggle-hint,
+.settings-templates .templates-intro,
+.settings-templates .list-note,
+.settings-templates .prompt-hint,
+.settings-templates .note.quiet,
+.settings-templates .seed-text,
+.settings-templates label > span > small {
+  display: none;
+}
+
+/* Die Teile des Dialogs folgen dem Rhythmus der Seite: Abstand vor jeder Unterüberschrift. */
+.settings-workflow .group {
+  margin-top: 24px;
+}
+
+.settings-templates .seed {
+  padding: 0;
+  border: 0;
+}
+
+/* Vorlagen stellen Liste und Entwurf nebeneinander: Der Abschnitt nimmt die Breite des alten Dialogs. */
+.settings-draft[data-section='workflow-templates'] {
+  max-width: 860px;
+}

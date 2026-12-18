@@ -16,10 +16,11 @@ Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die I
 7. **Suche und Strg/Cmd+,** (2026-12-18, Produktverantwortlicher): Über der Gliederung steht ein Filterfeld; es findet Einstellungen nach ihrer Beschriftung und springt zu Abschnitt und Zeile. Strg+, (macOS Cmd+,) öffnet die Seite. Ausnahme von Entscheidung 16, weil das Kürzel die Konvention der Systeme ist.
 8. **Keine Hinweissätze** (2026-12-18, Produktverantwortlicher): Die Seite zeigt Beschriftungen, Zustandswörter und Aktionen. Erklärende Sätze unter Feldern entfallen.
 
+9. **Anbieter geteilt** (2026-12-18, Produktverantwortlicher): Die Gruppe Anbieter hat zwei Unterpunkte: „Vorgaben“ (Standard-Anbieter, Tastenkürzel, Installationen, Regeln für diesen Ordner) und „Verbindungen und Diagnose“ (Anmeldung, CLI-Status, Programmpfad, Chat-Verbindungen, Diagnose).
+10. **Ribbon in Allgemein** (2026-12-18, Produktverantwortlicher): Reihenfolge und Sichtbarkeit der Bereiche stehen als Unterabschnitt „Ribbon“ in Allgemein, je Bereich mit Knöpfen nach oben und unten und einem Haken. Das Ziehen im Ribbon selbst bleibt.
+11. **Workflow-Editor auf der Seite** (2026-12-18, Produktverantwortlicher): Basisordner, Spalten und ihre Status werden im Abschnitt Workflow in Zeilen bearbeitet und sofort gespeichert. Der Dialog „Workflow konfigurieren“ entfällt; seine Einstiege führen zum Abschnitt.
+12. **Pausieren und Notstopp in der Kopfzeile der Inbox** (2026-12-18, Produktverantwortlicher): Beide stehen als Aktionen in der Kopfzeile der Inbox. Ist die Inbox pausiert, steht dort das Statuswort.
+
 ## Offen
 
-- **Anbieter teilen:** Die Critique schlägt vor, Anbieter in „Anbieter“ (Vorgaben, Installationen, Regeln) und „Verbindungen und Diagnose“ (CLI-Status, Programmpfad, Chat-Verbindungen, Diagnose) zu teilen. Der Clickdummy zeigt es; entschieden ist es nicht.
-- **Ribbon in Allgemein:** „Bereiche in der Leiste“ heißt „Ribbon“ und steht als Unterabschnitt in Allgemein, mit Sichtbarkeit und Reihenfolge je Bereich. So bleibt die Gliederung bei sieben Gruppen. Der Clickdummy zeigt es; entschieden ist es nicht.
-- **Workflow auf der Seite:** Der Editor für Spalten, Zuordnung und Vorlagen ist groß. Der Clickdummy zeigt Basisordner und Spalten nur zum Lesen und öffnet zum Bearbeiten noch den Dialog.
 - **Geltung in Inbox › Dateien:** Der Abschnitt gilt für diesen Ordner, „Austausch und globale Vorlagen“ darin aber für alle. Ob die globalen Vorlagen nach Allgemein ziehen oder an ihrer Zeile „Alle Ordner“ tragen, ist offen.
-- Wohin Pausieren und Notstopp der Inbox ziehen (Kopfzeile der Inbox, Titelzeile, Tray), entscheidet die Inbox.

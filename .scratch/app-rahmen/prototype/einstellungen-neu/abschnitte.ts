@@ -20,7 +20,7 @@ export const GROUPS = {
     'inbox-diagnosis'
   ],
   autopilot: ['autopilot'],
-  workflow: ['workflow'],
+  workflow: ['workflow', 'workflow-templates'],
   extensions: ['extensions']
 } as const
 
@@ -46,7 +46,8 @@ export const folderSections: ReadonlySet<SectionId> = new Set([
   'inbox-files',
   'inbox-diagnosis',
   'autopilot',
-  'workflow'
+  'workflow',
+  'workflow-templates'
 ])
 
 /** Der Titel eines Abschnitts: Hat die Gruppe nur einen, heißt er wie sie. */
