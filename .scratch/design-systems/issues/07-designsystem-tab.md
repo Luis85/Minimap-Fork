@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Designsystem als Tab: Musterseite, Leiste und Spalte
 
 **What to build:** Das Designsystem öffnet als Tab mit Musterseite, Leiste (Standard, „n nicht übernommen“, Zustände, „DESIGN.md öffnen“) und den Reitern „Rückmeldungen (n)“ und „Prototypen (n)“ (D7, D9, D22, D25, D29).
@@ -24,3 +28,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 4 (515ec8434, 92feb33e5, 28bddc928), Prüfung am Ende. Bilder bei 1280/1030/700 px stehen noch aus.
