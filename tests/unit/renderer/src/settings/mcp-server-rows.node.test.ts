@@ -64,11 +64,18 @@ describe('Zeilen der Gruppe „MCP-Server“ (mcp-server/07)', () => {
   })
 
   it('Zeile zum Kopieren: export oder unter Windows die Form für PowerShell; gezeigt gekürzt (Q9, Q24)', () => {
-    expect(tokenLine(TOKEN, false)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN}`)
-    expect(tokenLine(TOKEN, true)).toBe(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"`)
-    expect(shownTokenLine(TOKEN, false)).toBe('export MINIMAP_MCP_TOKEN=mm_7Qf2••••••••••')
-    expect(shownTokenLine(TOKEN, false)).not.toContain(TOKEN.slice(7))
-    expect(shownTokenLine(undefined, false)).toBe('export MINIMAP_MCP_TOKEN=••••••••••')
+    expect(tokenLine(TOKEN, false, 47615)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN}`)
+    expect(tokenLine(TOKEN, true, 47615)).toBe(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"`)
+    expect(shownTokenLine(TOKEN, false, 47615)).toBe('export MINIMAP_MCP_TOKEN=mm_7Qf2••••••••••')
+    expect(shownTokenLine(TOKEN, false, 47615)).not.toContain(TOKEN.slice(7))
+    expect(shownTokenLine(undefined, false, 47615)).toBe('export MINIMAP_MCP_TOKEN=••••••••••')
+  })
+
+  it('Zeile zum Kopieren mit anderem Port als 47615: auch MINIMAP_MCP_PORT, in beiden Formen', () => {
+    expect(tokenLine(TOKEN, false, 47615)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN}`)
+    expect(tokenLine(TOKEN, false, 50000)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN} MINIMAP_MCP_PORT=50000`)
+    expect(tokenLine(TOKEN, true, 50000)).toBe(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"; $env:MINIMAP_MCP_PORT = "50000"`)
+    expect(shownTokenLine(TOKEN, false, 50000)).toBe('export MINIMAP_MCP_TOKEN=mm_7Qf2•••••••••• MINIMAP_MCP_PORT=50000')
   })
 
   it('Port nur zwischen 1024 und 65535, nur Ziffern (Q10, Q26)', () => {

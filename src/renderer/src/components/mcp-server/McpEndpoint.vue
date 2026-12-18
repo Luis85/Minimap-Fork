@@ -59,7 +59,9 @@ const action = computed(() => {
   return { label: words.value.endpoint[kind], run: () => (kind === 'stop' ? emit('stop') : emit('start')) }
 })
 const valid = computed(() => portDraftValid(draft.value))
-const shown = computed(() => shownTokenLine(props.token, props.windows))
+/** Der Port der Zeile zum Kopieren: der gebundene, solange er läuft, sonst der eingestellte. */
+const linePort = computed(() => ('port' in props.endpoint ? props.endpoint.port : props.port))
+const shown = computed(() => shownTokenLine(props.token, props.windows, linePort.value))
 
 function commitPort(): void {
   if (valid.value && Number(draft.value) !== props.port) emit('update:port', Number(draft.value))
@@ -67,7 +69,7 @@ function commitPort(): void {
 
 async function copy(): Promise<void> {
   if (props.token === undefined) return
-  const written = await api.clipboard.writeText(tokenLine(props.token, props.windows)).catch(() => ({ ok: false }))
+  const written = await api.clipboard.writeText(tokenLine(props.token, props.windows, linePort.value)).catch(() => ({ ok: false }))
   copied.value = written.ok ? 'copied' : 'copyFailed'
   clearTimeout(resetCopied)
   resetCopied = setTimeout(() => (copied.value = undefined), 1600)

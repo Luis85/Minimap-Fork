@@ -6,7 +6,10 @@ import type { McpEndpointState } from '@src/shared/mcp/endpoint'
 
 const TOKEN = `mm_7Qf2${'x'.repeat(39)}`
 
-function endpoint(state: McpEndpointState, more: { token?: string | undefined; windows?: boolean } = {}) {
+function endpoint(
+  state: McpEndpointState,
+  more: { token?: string | undefined; windows?: boolean; port?: number } = {}
+) {
   return mountWithApp(McpEndpoint, {
     attach: true,
     api: {
@@ -16,7 +19,7 @@ function endpoint(state: McpEndpointState, more: { token?: string | undefined; w
     props: {
       endpoint: state,
       withApp: false,
-      port: 47615,
+      port: more.port ?? 47615,
       token: 'token' in more ? more.token : TOKEN,
       connections: 3,
       windows: more.windows ?? false
@@ -93,6 +96,13 @@ describe('Abschnitt Endpunkt der Gruppe „MCP-Server“ (mcp-server/07)', () =>
     expect(wrapper.get('.token-line').text()).toBe('$env:MINIMAP_MCP_TOKEN = "mm_7Qf2••••••••••"')
     await wrapper.get('.token button').trigger('click')
     expect(api.clipboard.writeText).toHaveBeenCalledWith(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"`)
+  })
+
+  it('mit einem anderen Port kopiert die Zeile auch MINIMAP_MCP_PORT, beim Lauf den gebundenen', async () => {
+    const { wrapper, api } = endpoint({ state: 'running', port: 50123 }, { port: 50123 })
+    expect(wrapper.get('.token-line').text()).toBe('export MINIMAP_MCP_TOKEN=mm_7Qf2•••••••••• MINIMAP_MCP_PORT=50123')
+    await wrapper.get('.token button').trigger('click')
+    expect(api.clipboard.writeText).toHaveBeenCalledWith(`export MINIMAP_MCP_TOKEN=${TOKEN} MINIMAP_MCP_PORT=50123`)
   })
 
   it('ohne gelesenen Token wartet „Kopieren“', () => {

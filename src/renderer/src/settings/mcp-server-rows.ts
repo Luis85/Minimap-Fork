@@ -8,6 +8,8 @@ import { CHECK_TOOL_NAMES } from '../../../shared/studio/check-tab'
 import { REPORT_RESULT } from '../../../shared/studio/studio-tool'
 import {
   isEndpointPort,
+  MCP_ENDPOINT_DEFAULT_PORT,
+  MCP_PORT_VARIABLE,
   MCP_SERVER_NAMES,
   MCP_TOKEN_VARIABLE,
   mcpServerPath,
@@ -81,17 +83,25 @@ export function statusParts(row: McpServerRowView, endpointRunning: boolean): St
   return [{ kind: 'on' }, { kind: 'clients', count: row.clients.length }, { kind: 'calls', count: row.callCount }]
 }
 
-/** Die Zeile zum Kopieren (Q9): `export …`, unter Windows die Form für PowerShell. */
-export const tokenLine = (token: string, windows: boolean): string =>
-  windows ? `$env:${MCP_TOKEN_VARIABLE} = "${token}"` : `export ${MCP_TOKEN_VARIABLE}=${token}`
+/**
+ * Die Zeile zum Kopieren (Q9): `export …`, unter Windows die Form für PowerShell. Ein anderer Port als 47615 steht mit
+ * darin (`MINIMAP_MCP_PORT`), sonst fände der Eintrag im Projekt den Endpunkt nicht (Q10).
+ */
+export function tokenLine(token: string, windows: boolean, port: number): string {
+  const values: [string, string][] = [[MCP_TOKEN_VARIABLE, token]]
+  if (port !== MCP_ENDPOINT_DEFAULT_PORT) values.push([MCP_PORT_VARIABLE, String(port)])
+  return windows
+    ? values.map(([name, value]) => `$env:${name} = "${value}"`).join('; ')
+    : `export ${values.map(([name, value]) => `${name}=${value}`).join(' ')}`
+}
 
 /** So viele Zeichen des Tokens bleiben auf dem Bildschirm stehen (`mm_` und vier, Q24). */
 const SHOWN = 7
 const MASK = '•'.repeat(10)
 
 /** Die Zeile auf dem Bildschirm: der Token gekürzt (Q24), damit er auf keinem Bildschirmfoto steht. */
-export const shownTokenLine = (token: string | undefined, windows: boolean): string =>
-  tokenLine(`${token?.slice(0, SHOWN) ?? ''}${MASK}`, windows)
+export const shownTokenLine = (token: string | undefined, windows: boolean, port: number): string =>
+  tokenLine(`${token?.slice(0, SHOWN) ?? ''}${MASK}`, windows, port)
 
 /** Ein Entwurf im Feld des Ports taugt: nur Ziffern, zwischen 1024 und 65535 (Q10, Q26). */
 export const portDraftValid = (draft: string): boolean => /^\d+$/.test(draft) && isEndpointPort(Number(draft))
