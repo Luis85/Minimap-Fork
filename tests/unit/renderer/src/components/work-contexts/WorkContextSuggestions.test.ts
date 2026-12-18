@@ -123,12 +123,12 @@ describe('Vorschläge der Agenten im Editor (Ticket 61)', () => {
       'codex'
     ])
     expect(suggestion.findAll('.copy').map((copy) => copy.text())).toEqual(['SQLite', 'Postgres'])
-    expect(suggestion.findAll('button').map((button) => button.text())).toEqual([
-      'Ablehnen',
-      'Kombinieren',
-      'Annehmen'
-    ])
-    expect(card(wrapper, second).findAll('.copy').map((copy) => copy.text())).toEqual(['Leer', 'Worker'])
+    expect(suggestion.findAll('button').map((button) => button.text())).toEqual(['Ablehnen', 'Kombinieren', 'Annehmen'])
+    expect(
+      card(wrapper, second)
+        .findAll('.copy')
+        .map((copy) => copy.text())
+    ).toEqual(['Leer', 'Worker'])
     expect(suggestionSource).toMatch(/\.suggestion \{[^}]*container-type: inline-size/)
     expect(suggestionSource).toMatch(
       /@container \(max-width: \d+px\) \{\s*\.versions \{\s*grid-template-columns: minmax\(0, 1fr\);/

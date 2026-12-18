@@ -87,7 +87,14 @@ export type ContributionResult = v.InferOutput<typeof contributionResultSchema>
 export const acceptInputSchema = v.object({
   operationId: id,
   combined: v.optional(
-    v.object({ text: v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.text), v.check((t) => !t.includes('\0'))), base: revision })
+    v.object({
+      text: v.pipe(
+        v.string(),
+        v.maxLength(ENTRY_LIMITS.text),
+        v.check((t) => !t.includes('\0'))
+      ),
+      base: revision
+    })
   )
 })
 export type AcceptInput = v.InferOutput<typeof acceptInputSchema>
@@ -115,7 +122,10 @@ export const originOf = (origins: readonly EntryOrigin[], entry: string): EntryO
  * Testergebnisse, die nur ein Agent angibt: Sie zählen als Angabe, nicht als gemessenes Ergebnis.
  * `entries` sind die bestätigten Einträge eines Stands.
  */
-export function claimedTests(entries: readonly { id: string; section: string; text: string }[], origins: readonly EntryOrigin[]) {
+export function claimedTests(
+  entries: readonly { id: string; section: string; text: string }[],
+  origins: readonly EntryOrigin[]
+) {
   return entries.filter(
     (entry) => entry.section === 'tests' && entry.text.trim() && originOf(origins, entry.id)?.origin === 'agent'
   ).length

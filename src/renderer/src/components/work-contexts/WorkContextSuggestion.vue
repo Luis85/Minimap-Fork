@@ -41,16 +41,21 @@ const proposed = computed(() => {
   return (value.kind === 'add' ? value.entry.text : value.text) || text.value.empty
 })
 const origin = computed(() =>
-  [text.value.label(props.suggestion.author), formatWhen(props.suggestion.created), props.suggestion.sourceSession].join(
-    ' · '
-  )
+  [
+    text.value.label(props.suggestion.author),
+    formatWhen(props.suggestion.created),
+    props.suggestion.sourceSession
+  ].join(' · ')
 )
 const headingId = computed(() => `suggestion-${props.suggestion.id}`)
 
 const focusIn = (selector: string) => root.value?.querySelector<HTMLElement>(selector)?.focus()
 async function combine(): Promise<void> {
   const value = change.value
-  store.startCombine(props.suggestion.id, value.kind === 'add' ? value.entry.text : value.kind === 'edit' ? value.text : '')
+  store.startCombine(
+    props.suggestion.id,
+    value.kind === 'add' ? value.entry.text : value.kind === 'edit' ? value.text : ''
+  )
   await nextTick()
   focusIn('.combined')
 }

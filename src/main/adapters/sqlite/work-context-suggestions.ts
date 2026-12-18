@@ -114,10 +114,9 @@ const contributionRow = v.object({ digest: v.string(), revision: v.number(), app
 function replayOf(db: DatabaseSync, request: Op<'contribute'>) {
   const found = rowOf(
     contributionRow,
-    db.prepare('SELECT digest,revision,applied FROM contributions WHERE operationId=? AND contextId=?').get(
-      request.operationId,
-      request.id
-    )
+    db
+      .prepare('SELECT digest,revision,applied FROM contributions WHERE operationId=? AND contextId=?')
+      .get(request.operationId, request.id)
   )
   if (!found) return undefined
   if (found.digest !== digestOf(request)) return refuse('operation-reused')
@@ -132,7 +131,9 @@ function insert(
   { change, section }: Routed['proposed'][number]
 ): string {
   const suggestionId = randomUUID()
-  db.prepare(`INSERT INTO suggestions(${columns},contextId,operationId) VALUES(?,?,?,?,?,?,?,?,?,?,'open',NULL,?,?)`).run(
+  db.prepare(
+    `INSERT INTO suggestions(${columns},contextId,operationId) VALUES(?,?,?,?,?,?,?,?,?,?,'open',NULL,?,?)`
+  ).run(
     suggestionId,
     entryOf(change),
     section,
@@ -269,9 +270,21 @@ export function accept(db: DatabaseSync, request: Op<'accept'>) {
     if (!combined && !unchanged(db, id, row, proposed, now)) return refuse('stale')
     const change = acceptedChange(proposed, combined)
     if (!change || (combined && combined.base > now)) return refuse('invalid')
-    const provenance = combined ? { origin: 'user' as const } : { origin: 'agent' as const, author: agent, sourceSession: session }
+    const provenance = combined
+      ? { origin: 'user' as const }
+      : { origin: 'agent' as const, author: agent, sourceSession: session }
     const base = combined?.base ?? now
-    const result = updateWithin(db, { op: 'update', projectId, id, operationId, base, changes: [change], provenance, at, as: user })
+    const result = updateWithin(db, {
+      op: 'update',
+      projectId,
+      id,
+      operationId,
+      base,
+      changes: [change],
+      provenance,
+      at,
+      as: user
+    })
     if ('reason' in result) return result
     db.prepare("UPDATE suggestions SET state='accepted',decided=?,decidedBy=? WHERE suggestionId=?").run(
       at,

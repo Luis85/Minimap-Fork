@@ -22,7 +22,13 @@ function harness() {
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
   const sent: { channel: string; value: unknown }[] = []
   const environmentPages = () => [
-    { page: { id: 1, isDestroyed: () => false, send: (channel: string, value: unknown) => sent.push({ channel, value }) } }
+    {
+      page: {
+        id: 1,
+        isDestroyed: () => false,
+        send: (channel: string, value: unknown) => sent.push({ channel, value })
+      }
+    }
   ]
   const route = routeHarness<Page>((router) =>
     routeWorkContexts(
@@ -47,7 +53,10 @@ async function proposed(route: ReturnType<typeof harness>) {
   if (!('value' in made)) throw new Error('nicht angelegt')
   const { id } = made.value
   await route.contexts.grant(env, id, { scope: 'session', use: 'target', recipient: agent })
-  const add = (text: string) => ({ kind: 'add' as const, entry: { id: crypto.randomUUID(), section: 'decisions', text } })
+  const add = (text: string) => ({
+    kind: 'add' as const,
+    entry: { id: crypto.randomUUID(), section: 'decisions', text }
+  })
   const reply = await route.contexts
     .as(agent)
     .contribute(env, id, { operationId: crypto.randomUUID(), base: 1, changes: [add('Worker'), add('Prozess')] })

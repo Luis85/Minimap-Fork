@@ -154,7 +154,9 @@ describe('Vorschläge und direkte Beiträge der Agenten (M15, Ticket 61)', () =>
     valueOf(await contexts.revoke(env, id, grants.find(({ agent }) => agent === 'codex')!.id))
     expect(await contexts.accept(env, id, revoked, accepting())).toEqual(denied('revoked'))
     const readOnly = await propose(claude)
-    valueOf(await contexts.setSectionRight(env, id, { section: 'decisions', role: 'read', confirm: true, export: true }))
+    valueOf(
+      await contexts.setSectionRight(env, id, { section: 'decisions', role: 'read', confirm: true, export: true })
+    )
     expect(await contexts.accept(env, id, readOnly, accepting())).toEqual(denied('read-only'))
     valueOf(
       await contexts.setSectionRight(env, id, { section: 'decisions', role: 'suggest', confirm: true, export: true })
@@ -192,7 +194,9 @@ describe('Vorschläge und direkte Beiträge der Agenten (M15, Ticket 61)', () =>
   it('lehnt einen Beitrag ganz ab, wenn eine Änderung nicht erlaubt ist, und schreibt dann nichts', async () => {
     const { contexts, own, id } = await setup()
     const view = contexts.as(codex)
-    valueOf(await contexts.setSectionRight(env, id, { section: 'blockers', role: 'read', confirm: true, export: false }))
+    valueOf(
+      await contexts.setSectionRight(env, id, { section: 'blockers', role: 'read', confirm: true, export: false })
+    )
     const mixed = contribution([add('tests'), add('decisions'), add('blockers')])
     expect(await view.contribute(env, id, mixed)).toEqual(denied('read-only'))
     expect(await view.contribute(env, id, contribution([add('privat')]))).toEqual(denied('private'))
@@ -242,9 +246,16 @@ describe('Vorschläge und direkte Beiträge der Agenten (M15, Ticket 61)', () =>
     const { contexts, own, id } = await setup()
     const claimed = add('tests', '42 Tests grün')
     const { revision } = valueOf(await contexts.as(codex).contribute(env, id, contribution([claimed])))
-    valueOf(await own.update(env, id, { ...contribution([add('tests', 'von Hand')], revision), provenance: { origin: 'user' } }))
+    valueOf(
+      await own.update(env, id, {
+        ...contribution([add('tests', 'von Hand')], revision),
+        provenance: { origin: 'user' }
+      })
+    )
     const { origins } = valueOf(await contexts.contributions(env, id))
-    expect(origins).toEqual([{ entry: 'entry' in claimed ? claimed.entry.id : '', origin: 'agent', author: 'codex', revision: 2 }])
+    expect(origins).toEqual([
+      { entry: 'entry' in claimed ? claimed.entry.id : '', origin: 'agent', author: 'codex', revision: 2 }
+    ])
     // Auch eine mitgegebene technische Herkunft gilt für einen Agenten nicht.
     const forged = { ...contribution([add('tests', 'gefälscht')], 3), provenance: { origin: 'system' as const } }
     valueOf(await contexts.as(codex).update(env, id, forged))

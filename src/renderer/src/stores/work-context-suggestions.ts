@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import type { WorkContextAccess } from '../../../shared/work-contexts/model'
+import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import type { Contributions } from '../../../shared/work-contexts/suggestions'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -72,7 +72,7 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     const text = combining.value[suggestion]
     if (choice === 'combined' && (text === undefined || base === undefined)) return 'failed'
     const key = JSON.stringify([id, suggestion, choice, text, base])
-    const reply = await run(suggestion, key, (operationId) => {
+    const reply = await run(suggestion, key, (operationId): Promise<WorkContextAccess<WorkContext | true>> => {
       if (choice === 'reject') return api.workContexts.rejectSuggestion({ id, suggestionId: suggestion })
       const combined = choice === 'combined' ? { combined: { text: text ?? '', base: base ?? 1 } } : {}
       return api.workContexts.acceptSuggestion({ id, suggestionId: suggestion, operationId, ...combined })
