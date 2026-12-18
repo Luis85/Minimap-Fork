@@ -7,6 +7,7 @@ import { useStudioStore } from '../stores/studio'
 import { useViewStore } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
+import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { visibleFeatures } from '../workflow/feature-list'
 
@@ -21,6 +22,10 @@ export function useRibbonCounts(): {
 } {
   const sessions = useSessionsStore()
   const board = useWorkflowStateStore()
+  const boardSessions = useWorkflowSessionsStore()
+  const waiting = computed(() =>
+    [...boardSessions.featureAttention.values()].reduce((sum, item) => sum + item.needsYou, 0)
+  )
   const navigation = useWorkflowNavigationStore()
   const runs = useWorkflowRunsStore()
   const view = useViewStore()
@@ -29,6 +34,8 @@ export function useRibbonCounts(): {
 
   const sources = computed(() => ({
     sessions: sessions.sessions,
+    featureNeeds: waiting.value,
+    pendingReviews: board.reviewTickets.length,
     features: visibleFeatures(board.features, navigation.showSunset).length,
     runs: runs.active.length,
     panes: view.arrangementPanes.length,

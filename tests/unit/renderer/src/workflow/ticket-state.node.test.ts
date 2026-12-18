@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ticketStateWord, type TicketStateFacts } from '@src/renderer/src/workflow/ticket-state'
+import { startArrowClass, ticketStateWord, type TicketStateFacts } from '@src/renderer/src/workflow/ticket-state'
 
 const facts = (patch: Partial<TicketStateFacts> = {}): TicketStateFacts => ({
   archived: false,
@@ -27,4 +27,9 @@ describe('Wort im Stand eines Tickets', () => {
     expect(ticketStateWord(facts({ hasStatus: true }))).toBe('status')
     expect(ticketStateWord(facts())).toBe('none')
   })
+})
+
+it('gibt nur dem Pfeil des Baus eines fertig beschriebenen Tickets den Akzent', () => {
+  expect(startArrowClass(true)).toBe('state-button accent')
+  expect(startArrowClass(false)).toBe('state-button')
 })

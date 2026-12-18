@@ -29,7 +29,6 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/dialogs/ShellRenameDialog.vue',
     'components/frame/EmptyPaneChoices.vue',
     'components/frame/EnvironmentTerminals.vue',
-    'components/frame/EnvironmentView.vue',
     'components/frame/LayoutArea.vue',
     // Terminalname bei der Zielwahl (app-rahmen/45).
     'components/frame/MovePaneDialog.vue',
@@ -54,13 +53,14 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'composables/use-direct-start.ts',
     // Folgt dem Menü „Neues Terminal“ (terminal/46), aus EnvironmentView.vue gezogen.
     'composables/use-environment-followers.ts',
+    // Stellt beim Öffnen der Umgebung die Shells wieder her; aus EnvironmentView.vue gezogen (infrastructure/27).
+    'composables/use-environment-lifecycle.ts',
     // Die Suche findet Terminals und öffnet sie wie ein Klick oder daneben (suche/03).
     'composables/use-environment-search-sources.ts',
     // Aus SessionOverview.vue, SessionTree.vue und ShellTerminal.vue gezogen (infrastructure/24): Raster, Gruppe „Terminals“
     // im Baum und Ablegen auf einer Shell.
     'composables/use-overview-raster.ts',
     'composables/use-session-nodes.ts',
-    'composables/use-session-tree-labels.ts',
     'composables/use-shell-drop.ts',
     'composables/use-shell-menu.ts',
     // Aus ShellTerminal.vue gezogen (terminal/79).

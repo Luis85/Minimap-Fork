@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Git; die Verwaltung der Worktrees meldet die Kern-Erweiterung Worktrees an (erweiterungen/08). */
 import { git } from '../../../shared/contract/git'
 import {
+  fileReviews,
   readMarkdownHead,
   type BranchWatch,
   type GitCheckoutWatch,
@@ -15,6 +16,7 @@ import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
 import { startCancels } from './start-cancels'
 import { worktreeHoldChecks, type WorktreeHoldChecks } from './worktree-holds'
+import type { AppData } from '../../ports/app-data'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { ShellHost } from '../../ports/host-shell'
@@ -26,14 +28,18 @@ import type { PreviewWatch } from '../../explorer'
 import { gitFolder } from '../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 16, 17, 20, 30). */
-interface WorktreeRouteParts {
+export interface WorktreeRouteParts {
+  appData: AppData
   setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
   worktrees: Pick<
     Worktrees,
     | 'show'
     | 'announceNextLook'
     | 'rootsOf'
+    | 'details'
     | 'diff'
+    | 'reviewDiff'
+    | 'reviewText'
     | 'fileIn'
     | 'fileForPreview'
     | 'discardIncomplete'
@@ -68,11 +74,20 @@ export function routeGit(
   scopeOf: ScopeOf,
   branches: BranchWatch,
   checkouts: GitCheckoutWatch,
-  { worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
+  { appData, worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
 ): Disposable {
   const { activity, prepareAgain, held } = holds ?? worktreeHoldChecks({ ...activityParts, worktrees, files: gitFiles })
   const preparations = startCancels()
+  const reviews = fileReviews(appData)
   return router.area(git, {
+    fileReview: (scope, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? reviews.read(root, scope) : null
+    },
+    saveFileReview: (change, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return !!root && reviews.save(root, change)
+    },
     markdownHead: (path, sender) => {
       const root = registry.environmentOf(sender)?.path
       return root ? readMarkdownHead(gitFiles, gitCli, root, path) : { reason: 'noRepository' as const }
@@ -88,6 +103,18 @@ export function routeGit(
     watchWorktrees: (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) worktrees.show(environment.path, sender, scopeOf)
+    },
+    worktreeDetails: async ({ path }, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
+    },
+    worktreeText: async (input, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? worktrees.reviewText(root, input) : { reason: 'unknown-worktree' as const }
+    },
+    reviewDiff: async (input, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? worktrees.reviewDiff(environment.path, input) : { reason: 'unknown-worktree' as const }
     },
     worktreeDiff: async (target, sender) => {
       const environment = registry.environmentOf(sender)

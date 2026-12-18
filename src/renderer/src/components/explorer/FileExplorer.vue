@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { api } from '../../app/api'
 import { useExplorerKeys, type EntryRow } from '../../composables/use-explorer-keys'
+import { explorerPointer } from '../../explorer/explorer-pointer'
 import { useExplorerSelection } from '../../composables/use-explorer-selection'
 import { useExplorerViewport } from '../../composables/use-explorer-viewport'
 import { useMessages } from '../../composables/use-i18n'
-import { measureAfterPaint } from '../../util/performance'
 import { computed, nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
-import { startFileDrag } from '../../explorer/file-drag'
-import { clickOutcome, isHighlighted, isHiddenPath, ROW_HEIGHT, rowTitle } from '../../explorer/explorer-view'
+import { isHighlighted, isHiddenPath, ROW_HEIGHT, rowTitle } from '../../explorer/explorer-view'
 import { entryMention } from '../../terminal/mention'
 import { isWithin } from '../../../../shared/explorer-delete'
 import { useDeletingStore } from '../../stores/deleting'
@@ -53,6 +52,25 @@ const viewport = useExplorerViewport({
   endReveal: () => store.endReveal()
 })
 const { scrollTop, cursorPath, first, visible, cursorIndex, activeDescendant } = viewport
+const { clicked, pointed, dragStarted } = explorerPointer(
+  {
+    isMac,
+    selection,
+    anchorPath,
+    cursorPath,
+    active: () => activeFile.value,
+    entryPaths: () => entryPaths.value,
+    inField,
+    mention: mentionOf
+  },
+  {
+    focusTree: () => tree.value?.focus({ preventScroll: true }),
+    toggle: (path) => store.toggle(path),
+    showFile: (path) => mainView.showDetail({ kind: 'file', path }),
+    opened: (path) => emit('open-file', path),
+    fileDragStarted: (path) => drag.fileDragStarted(path)
+  }
+)
 const { navigate, showMenu } = useExplorerKeys(viewport, choice, {
   rows: () => store.rows,
   entryPaths: () => entryPaths.value,
@@ -117,48 +135,6 @@ function rowClass(row: EntryRow, index: number): Record<string, boolean> {
 const expandedState = (row: EntryRow): boolean | undefined => (row.expandable ? row.expanded : undefined)
 const isDraggable = (row: EntryRow): boolean => mentionOf(row) !== undefined
 
-function dragStarted(event: DragEvent, row: EntryRow): void {
-  const mention = mentionOf(row)
-  if (mention === undefined || !event.dataTransfer) return event.preventDefault()
-  startFileDrag(event.dataTransfer, mention, row.path, row.kind)
-  // Ein Ordner und eine Datei, die schon in einem Feld steht (app-rahmen/39), gehen nur
-  // als `@pfad` ins Terminal: keine Randzonen.
-  if (row.kind === 'file' && !inField(row)) drag.fileDragStarted(row.path)
-}
-
-/** Strg/Cmd-Klick schaltet einen Eintrag um, Umschalt-Klick wählt bis zu ihm. Sonst öffnet der Klick. */
-function pointed(event: MouseEvent, row: EntryRow): void {
-  const toggle = isMac ? event.metaKey : event.ctrlKey
-  const outcome = clickOutcome(
-    { selection: selection.value, anchor: anchorPath.value, cursor: cursorPath.value, active: activeFile.value },
-    entryPaths.value,
-    row.path,
-    { toggle, shift: event.shiftKey }
-  )
-  anchorPath.value = outcome.anchor
-  if (outcome.kind === 'open') {
-    selection.value = []
-    clicked(row)
-    return
-  }
-  tree.value?.focus({ preventScroll: true })
-  selection.value = outcome.selection
-  cursorPath.value = row.path
-}
-
-function clicked(row: EntryRow): void {
-  cursorPath.value = row.path
-  tree.value?.focus({ preventScroll: true })
-  if (row.expandable) {
-    measureAfterPaint('minimap.explorer.toggle-folder')
-    store.toggle(row.path)
-  } else if (row.kind === 'file') {
-    measureAfterPaint('minimap.explorer.open-file')
-    // Eine Canvas mit Änderungen fragt erst; wer danach den Fokus setzt, kommt erst nach dem Wechsel dran.
-    void mainView.showDetail({ kind: 'file', path: row.path }).then((shown) => shown && emit('open-file', row.path))
-  }
-}
-
 /** Der Fokus in den Baum, etwa wenn das Ribbon Dateien wählt (`SidePanel.vue`). */
 defineExpose({ focusTree: () => tree.value?.focus() })
 </script>
@@ -180,7 +156,7 @@ defineExpose({ focusTree: () => tree.value?.focus() })
         tabindex="0"
         aria-multiselectable="true"
         :aria-label="environmentName"
-        :aria-busy="!store.complete"
+        :aria-busy="!store.complete || deleting.inProgress.length > 0"
         :aria-activedescendant="activeDescendant"
         :style="{ top: `${first * ROW_HEIGHT}px` }"
         @keydown="navigate"

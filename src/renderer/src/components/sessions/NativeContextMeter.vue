@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
-import { useContextPercent } from '../../composables/use-context-percent'
+import { contextPercent } from '../../util/format'
 import { useMessages } from '../../composables/use-i18n'
 const props = defineProps<{ usage: NativeSnapshot['contextUsage'] }>()
 defineEmits<{ open: [button: HTMLElement] }>()
 const button = useTemplateRef('button')
 const messages = useMessages()
-const percent = useContextPercent(computed(() => props.usage))
+const percent = computed(() => contextPercent(props.usage))
 const label = computed(
   () => messages.value.nativeOptions.usage + ' · ' + (percent.value ?? messages.value.nativeOptions.noUsage)
 )

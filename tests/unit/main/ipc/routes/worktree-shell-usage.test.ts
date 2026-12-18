@@ -136,6 +136,7 @@ function world({ startedAtOnce = true } = {}) {
       createBranchWatch(checkouts),
       checkouts,
       {
+        appData: fakeAppData(),
         // Vorbereiten kommt hier nicht vor.
         worktrees: { ...worktrees, prepare: vi.fn() },
         platform: 'posix',

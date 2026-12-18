@@ -1,6 +1,6 @@
 import { computed, nextTick, watch, type Ref } from 'vue'
 import type { WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
-import { MORE_ROWS, type ListedFile } from '../sessions/worktree-details'
+import { returningPath, returnRow, type ListedFile } from '../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../stores/worktree-files'
 
 /** Eine Liste von Dateien (`.file-row`), wie `useReturnFocus` sie braucht. */
@@ -24,14 +24,11 @@ interface ReturnList {
  */
 export function useReturnFocus({ root, hidden, owns, rows, limit, fallback }: ReturnList): void {
   const files = useWorktreeFilesStore()
-  const returning = computed(() => {
-    const target = hidden() ? undefined : files.returnTo
-    return target && owns(target) ? target.path : undefined
-  })
+  const returning = computed(() => returningPath(files.returnTo, hidden(), owns))
 
   async function focusFile(path: string): Promise<void> {
-    const index = rows().findIndex((row) => row.path === path)
-    if (index >= limit.value) limit.value = index + MORE_ROWS
+    const { index, limit: grown } = returnRow(rows(), path, limit.value)
+    limit.value = grown
     await nextTick()
     const list = root()
     if (!list) return

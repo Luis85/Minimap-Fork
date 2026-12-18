@@ -8,8 +8,9 @@ import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { SidebarDragItem } from '../explorer/file-drag'
 import type { Content } from '../frame/layout'
 import { followSessionList } from '../frame/sidebar-follow'
-import { canOpen } from '../sessions/session-facts'
+import { openable } from '../sessions/session-facts'
 import { latest } from '../util/latest'
+import { useReviewChatStore } from './review-chat'
 import { useDrawerStore } from './drawer'
 import { useNewSessionStore } from './new-session'
 import { useSessionsStore } from './sessions'
@@ -56,7 +57,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     view.retainedPanes.find(({ content }) => content?.kind === 'shell' && content.shell === id)
 
   const canMoveSession = (session: Session): boolean =>
-    (canOpen(session) || terminals.openIds.includes(session.id)) && !sessionPane(session.id)?.locked
+    openable(session, terminals.openIds) && !sessionPane(session.id)?.locked
   const canMoveShell = (id: string): boolean => !!shells.byId(id) && !shellPane(id)?.locked
   const isHere = (session: Session): boolean => isReadOnly(session) || terminals.openIds.includes(session.id)
   const knownSession = (id: SessionId) => sessions.sessions?.find((session) => session.id === id)
@@ -83,6 +84,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
 
   /** Von Hand belegt: Die Leiste folgt dem Tab erst beim nächsten Wechsel wieder, mit dem, was sie gerade zeigt. */
   function takeOver(): void {
+    useReviewChatStore().selected = undefined
     if (studioSidebar.state.kind === 'off') return
     selection.value = current.value
     studioSidebar.stop()

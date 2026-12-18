@@ -1,5 +1,6 @@
 import type { WindowConnection } from '@src/main/ports/connection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { checkedAttachId, claudeCli } from '@src/main/adapters/claude-cli'
 import type { Failure } from '@src/shared/failure'
@@ -132,7 +133,11 @@ describe('Session stoppen', () => {
     }
   })
 
-  describe.runIf(process.platform === 'win32')('Beenden aus einem Fenster mit offenem Terminal', () => {
+  describe('Beenden aus einem Fenster mit offenem Terminal', () => {
+    skipAllIf(
+      process.platform !== 'win32',
+      'nur unter Windows: Nur dort beendet die App eine Session mit offenem Terminal über dieses'
+    )
     const owner = { isClosed: () => false } as WindowConnection
 
     beforeEach(() => {

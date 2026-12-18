@@ -29,6 +29,8 @@ export interface CountSources {
   sessions: readonly CountedSession[] | undefined
   /** Features im Feature Backlog. */
   features: number
+  featureNeeds?: number
+  pendingReviews?: number
   /** Laufende Workflows. */
   runs: number
   /** Felder der Anordnung. */
@@ -89,12 +91,19 @@ function pluginCount({ needs, word: text, count }: PluginAreaCount): AreaCount |
   return text ? word(text) : plain(count)
 }
 
+/** Die betroffenen Sessions zählen bereits in der Titelsumme. Kein zweites Badge. */
+function featureCount({ featureNeeds, pendingReviews, features }: CountSources): AreaCount | undefined {
+  if (featureNeeds) return needsYou(featureNeeds)
+  if (pendingReviews) return word(m().workflow.reviewList.count(pendingReviews))
+  return features ? word(m().sidebar.ribbon.features(features)) : undefined
+}
+
 /** Der Zähler je Bereich; ohne Eintrag steht nichts unter dem Namen. Dateien haben keinen. */
 export function areaCounts(sources: CountSources): AreaCounts {
   return {
     ...Object.fromEntries(Object.entries(sources.plugins ?? {}).map(([area, count]) => [area, pluginCount(count)])),
     workspace: workspaceCount(sources),
-    features: sources.features ? word(m().sidebar.ribbon.features(sources.features)) : undefined,
+    features: featureCount(sources),
     workflows: sources.runs ? running(sources.runs) : undefined,
     studio: sources.openNotes ? word(m().studio.openNotes(sources.openNotes)) : plain(sources.prototypes)
   }

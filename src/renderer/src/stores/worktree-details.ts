@@ -28,7 +28,7 @@ export const useWorktreeDetailsStore = defineStore('worktree-details', () => {
     if (shown.value?.path !== path) shown.value = { path, read: { kind: 'reading' } }
     let read: DetailsRead
     try {
-      const result = await api.worktrees.worktreeDetails({ path })
+      const result = await api.git.worktreeDetails({ path })
       read = result.ok ? { kind: 'read', details: result } : { kind: 'failed', reason: result.reason }
     } catch (error) {
       reportError('Ansicht eines Worktrees lesen', error)

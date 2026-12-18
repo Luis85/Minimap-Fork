@@ -5,6 +5,10 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { workflowAssistant } from './workflow-assistant'
+import { interviews } from './interviews'
+import { ideation } from './ideation'
+import { personas } from './personas'
+import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
 import { corePlugins } from '../plugins'
@@ -62,6 +66,10 @@ const coreContract = {
   preview,
   search,
   workflowAssistant,
+  interviews,
+  ideation,
+  personas,
+  researchPool,
   clipboard,
   git,
   gitActions,

@@ -39,12 +39,13 @@ export interface ShownPage {
 }
 
 /**
- * Die Seiten, die zu einem Bereich gehören: im Kern die mit gleichem Namen, dazu die Übersichtsseite jedes Bereichs
- * einer Erweiterung (`page` in ihren Daten, erweiterungen/18).
+ * Die Seiten, die zu einem Bereich gehören: im Kern die mit gleichem Namen und die Prüfansicht beim Feature Backlog,
+ * dazu die Übersichtsseite jedes Bereichs einer Erweiterung (`page` in ihren Daten, erweiterungen/18).
  */
 const PAGE_AREAS: Partial<Record<string, RibbonArea>> = {
   workflows: 'workflows',
   studio: 'studio',
+  review: 'features',
   ...Object.fromEntries(pluginRibbonAreas.flatMap(({ id, page }) => (page ? [[page, id as RibbonArea]] : [])))
 }
 

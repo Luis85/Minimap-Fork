@@ -31,6 +31,9 @@ async function load(name: EntryPath, content: string | Uint8Array): Promise<stri
 }
 
 const onDisk = (name: string): Promise<string> => readFile(join(environment, name), 'utf8')
+/** Fehlende Rechte lassen sich nur unter Unix und nicht als root herstellen. */
+const noRights = process.platform === 'win32' || process.getuid?.() === 0
+const NO_RIGHTS = 'nicht unter Windows und nicht als root: `chmod` entzieht dort keine Schreibrechte'
 
 describe('encodeLike', () => {
   it('behält Zeilenende und BOM der Datei', () => {
@@ -167,7 +170,8 @@ describe('saveFile', () => {
     expect((await readFile(join(environment, 'gross.txt'))).equals(changed)).toBe(true)
   })
 
-  it.skipIf(process.platform === 'win32')('behält den Modus der Datei (dateien/25)', async () => {
+  it('behält den Modus der Datei (dateien/25)', async ({ skip }) => {
+    skip(process.platform === 'win32', 'nicht unter Windows: Dort gibt es keine Unix-Modi')
     const hash = await load(entryPath('skript.sh'), '#!/bin/sh\n')
     await chmod(join(environment, 'skript.sh'), 0o750)
     expect(
@@ -307,42 +311,40 @@ describe('saveFile', () => {
     expect(await onDisk('klein.txt')).toBe('a')
   })
 
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'meldet fehlende Rechte und lässt die Datei unverändert',
-    async () => {
-      const hash = await load(entryPath('schreibgeschuetzt.txt'), 'alt')
-      await chmod(join(environment, 'schreibgeschuetzt.txt'), 0o444)
-      expect(
-        await saveFile(environmentFiles, environment, entryPath('schreibgeschuetzt.txt'), 'neu', hash, false)
-      ).toEqual({
-        ok: false,
-        reason: 'failed',
-        message: 'Die Datei oder das Laufwerk ist schreibgeschützt.'
-      })
-      expect(await onDisk('schreibgeschuetzt.txt')).toBe('alt')
-    }
-  )
+  it('meldet fehlende Rechte und lässt die Datei unverändert', async ({ skip }) => {
+    skip(noRights, NO_RIGHTS)
+    const hash = await load(entryPath('schreibgeschuetzt.txt'), 'alt')
+    await chmod(join(environment, 'schreibgeschuetzt.txt'), 0o444)
+    expect(
+      await saveFile(environmentFiles, environment, entryPath('schreibgeschuetzt.txt'), 'neu', hash, false)
+    ).toEqual({
+      ok: false,
+      reason: 'failed',
+      message: 'Die Datei oder das Laufwerk ist schreibgeschützt.'
+    })
+    expect(await onDisk('schreibgeschuetzt.txt')).toBe('alt')
+  })
 
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'meldet fehlende Rechte am Ordner, für eine neue und eine vorhandene Datei (architecture/54)',
-    async () => {
-      await mkdir(join(environment, 'gesperrt'))
-      const hash = await load(entryPath('gesperrt/da.txt'), 'alt')
-      await chmod(join(environment, 'gesperrt'), 0o555)
-      try {
-        const denied = { ok: false, reason: 'failed', message: 'Dafür fehlen die Rechte.' }
-        expect(
-          await saveFile(environmentFiles, environment, entryPath('gesperrt/neu.txt'), 'neu', null, false)
-        ).toEqual(denied)
-        expect(await saveFile(environmentFiles, environment, entryPath('gesperrt/da.txt'), 'neu', hash, false)).toEqual(
-          denied
-        )
-        expect(await onDisk('gesperrt/da.txt')).toBe('alt')
-      } finally {
-        await chmod(join(environment, 'gesperrt'), 0o755)
-      }
+  it('meldet fehlende Rechte am Ordner, für eine neue und eine vorhandene Datei (architecture/54)', async ({
+    skip
+  }) => {
+    skip(noRights, NO_RIGHTS)
+    await mkdir(join(environment, 'gesperrt'))
+    const hash = await load(entryPath('gesperrt/da.txt'), 'alt')
+    await chmod(join(environment, 'gesperrt'), 0o555)
+    try {
+      const denied = { ok: false, reason: 'failed', message: 'Dafür fehlen die Rechte.' }
+      expect(await saveFile(environmentFiles, environment, entryPath('gesperrt/neu.txt'), 'neu', null, false)).toEqual(
+        denied
+      )
+      expect(await saveFile(environmentFiles, environment, entryPath('gesperrt/da.txt'), 'neu', hash, false)).toEqual(
+        denied
+      )
+      expect(await onDisk('gesperrt/da.txt')).toBe('alt')
+    } finally {
+      await chmod(join(environment, 'gesperrt'), 0o755)
     }
-  )
+  })
 
   it('lehnt ungültige Eingaben ab', async () => {
     expect(await saveFile(environmentFiles, environment, entryPath('a.txt'), 5, 'x', false)).toMatchObject({

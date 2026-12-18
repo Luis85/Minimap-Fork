@@ -1,11 +1,20 @@
 /** Vertrag für den Bereich Git. */
 import * as v from 'valibot'
+import { REVIEW_REASONS, type ReviewDiffRequest } from '../git/review-diff'
+import { fileReview, patchStamp, reviewScope } from '../git/file-review'
+import type { DiffView } from '../git/diff-lines'
 import { markdownPath } from '../markdown-draft'
 import { markdownHead } from '../git/markdown-object'
 import { CHECKOUT_OPERATIONS, type CheckoutStatus } from '../git/checkout-status'
 import { DISCARD_INCOMPLETE_REASONS } from '../git/incomplete-worktree'
 import { WORKTREE_SUPPORT, type WorktreeView } from '../git/worktrees'
-import { UNCOMMITTED_CHANGES } from '../git/worktree-details'
+import {
+  FILE_CHANGES,
+  STAGINGS,
+  UNCOMMITTED_CHANGES,
+  WORKTREE_DETAILS_REASONS,
+  type WorktreeDetails
+} from '../git/worktree-details'
 import { LOOK_SOURCES, WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
 import { PREPARE_AGAIN_REASONS, type PrepareAgainAnswer } from '../git/worktree-preparation'
 import { filledEntry, filledPath, fullHash, paneId, requestId } from './values'
@@ -59,6 +68,42 @@ const worktrees = schemaOf<WorktreeView[]>()(
 export const lines = v.nullable(count)
 /** Pfad und, bei Umbenennung und Kopie, der alte Pfad einer Datei in der Ansicht eines Worktrees. */
 export const filePaths = { path: v.string(), from: v.nullable(v.string()) }
+
+export const committedFiles = v.array(
+  v.object({
+    ...filePaths,
+    change: v.picklist(FILE_CHANGES),
+    added: lines,
+    deleted: lines
+  })
+)
+
+/**
+ * Was die Ansicht eines Worktrees zeigt (worktree-management/16). Die Anfrage gehört der Erweiterung Worktrees
+ * (`contract/worktrees.ts`); die Prüfung im Workflow liest dieselbe Form, darum steht sie hier im Kern.
+ */
+export const details = schemaOf<WorktreeDetails>()(
+  v.object({
+    head: v.optional(v.nullable(v.string())),
+    ahead: v.nullable(count),
+    commits: v.nullable(
+      v.array(
+        v.object({ hash: v.string(), author: v.string(), time: v.pipe(v.number(), v.minValue(0)), subject: v.string() })
+      )
+    ),
+    files: v.nullable(committedFiles),
+    fileCount: count,
+    uncommitted: v.nullable(
+      v.array(
+        v.object({
+          ...filePaths,
+          change: v.picklist(UNCOMMITTED_CHANGES),
+          staging: v.picklist(STAGINGS)
+        })
+      )
+    )
+  })
+)
 
 /** Welcher Diff: eine Datei aus einer Liste der Ansicht (worktree-management/30). */
 const diffTarget = schemaOf<WorktreeDiffTarget>()(
@@ -119,7 +164,65 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
   ])
 )
 
+export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
+  v.object({
+    stamp: v.exactOptional(patchStamp),
+    binary: v.boolean(),
+    hunks: v.array(
+      v.object({
+        header: v.string(),
+        lines: v.array(
+          v.object({
+            kind: v.picklist(['added', 'removed', 'context']),
+            old: lines,
+            new: lines,
+            text: v.string()
+          })
+        )
+      })
+    )
+  })
+)
+
+const reviewRequest = schemaOf<ReviewDiffRequest>()(
+  v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
+)
 export const git = {
+  fileReview: request('git.file-review', {
+    in: reviewScope,
+    out: v.union([v.nullable(fileReview), v.object({ reason: v.literal('unavailable') })]),
+    reads: true
+  }),
+  saveFileReview: request('git.save-file-review', {
+    in: v.object({ ...reviewScope.entries, state: fileReview }),
+    out: v.boolean()
+  }),
+  worktreeText: request('git.worktree-text', {
+    in: reviewRequest,
+    out: v.union([v.object({ text: v.string() }), v.object({ reason: v.picklist(REVIEW_REASONS) })]),
+    reads: true
+  }),
+  reviewDiff: request('git.review-diff', {
+    in: reviewRequest,
+    out: v.union([reviewView, v.object({ reason: v.picklist(REVIEW_REASONS) })]),
+    reads: true
+  }),
+  /**
+   * Was die Ansicht eines Worktrees zeigt (worktree-management/16): Commits des
+   * Branches seit der Abzweigung, ihre Zahl, committete und offene Dateien.
+   * `path: null` ist der Hauptordner, dort nur die offenen Dateien. `unknown`:
+   * kein Worktree der Umgebung dieses Fensters; `git`: Git sagte nichts Lesbares.
+   * Ein einzelner Teil, den Git nicht lesbar nennt, ist `null`. Im Kern, nicht in der Erweiterung Worktrees: Auch
+   * die Prüfung eines Tickets liest sie (Ticket-Änderungen, Prüfansicht).
+   */
+  worktreeDetails: request('git.worktree-details', {
+    in: v.object({ path: v.nullable(worktreePath.entries.path) }),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), ...details.entries }),
+      v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_DETAILS_REASONS) })
+    ]),
+    reads: true
+  }),
   markdownHead: request('git.markdown-head', { in: markdownPath, out: markdownHead, reads: true }),
   /**
    * Ab jetzt meldet `branch` den Git-Branch der Umgebung dieses Fensters, sofort

@@ -13,6 +13,7 @@ import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
+import type { ReviewParts, ReturnSources } from '../../workflow/review-parts'
 
 /** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
 interface AgentMessage {
@@ -44,7 +45,15 @@ export interface MainContributions {
   trayArrived?(): void
   /** Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18). */
   agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
+  /** Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners). */
+  reviewInbox?: ReviewInbox
 }
+
+/**
+ * Die Gespräche der Prüfung (Inbox): ihr Stand je Ordner und die Wurzel, unter der Rückgabe, Abnahme und Notizen eines
+ * Tickets stehen. Der Workflow fragt sie über den Behälter, ohne die Erweiterung zu kennen.
+ */
+type ReviewInbox = ReturnSources['inbox'] & NonNullable<ReviewParts['inboxCoordinator']>
 
 /** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` hält. */
 interface Entry {
@@ -130,7 +139,9 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       return each()
         .find((one) => one.agentDelivery)
         ?.agentDelivery?.(environment, message)
-    }
+    },
+    /** Die Gespräche der Prüfung der ersten Erweiterung, die sie bietet; ohne eine `undefined`, wie ohne Inbox. */
+    reviewInbox: (): ReviewInbox | undefined => each().find((one) => one.reviewInbox)?.reviewInbox
   }
 }
 

@@ -5,6 +5,7 @@
  * Branch und Zustand sind zusammen ein Knopf, der die Git-Leiste öffnet und schließt (git/06).
  * Dahinter die Wörter der Erweiterungen (erweiterungen/05) und im abgesicherten Start das leise Wort
  * „ohne Erweiterungen“ (erweiterungen/12, Abnahme 06); hier hört das Fenster auch, wenn der Kern eine abschaltet.
+ * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`).
  */
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
@@ -17,6 +18,7 @@ import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useUserExtensionsStore } from '../../stores/user-extensions'
 import AppIcon from '../ui/AppIcon.vue'
+import ProviderQuota from './ProviderQuota.vue'
 
 defineProps<{ path: string }>()
 
@@ -76,6 +78,7 @@ onBeforeUnmount(() => {
       </span>
     </button>
     <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
+    <ProviderQuota />
     <span v-if="users.safeMode" class="safe-mode" data-safe-mode>{{ t.extensions.safeMode.word }}</span>
   </footer>
 </template>

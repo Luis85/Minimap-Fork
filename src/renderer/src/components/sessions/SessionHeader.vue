@@ -3,11 +3,11 @@ import { computed, useTemplateRef, defineAsyncComponent } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
-import { useSessionOf } from '../../composables/use-session-of'
 import {
   hasFailed,
   headerOrigin,
   isStarting,
+  sessionOf,
   startStatusText,
   startTitle,
   subagentCount,
@@ -61,7 +61,7 @@ const notices = useNoticesStore()
 const worktrees = useWorktreesStore()
 const workflow = useWorkflowStateStore()
 const t = useMessages()
-const session = useSessionOf(props)
+const session = computed(() => sessionOf(props.sessions, props.sessionId))
 const handle = usePaneHandle(() => props.pane)
 const paneMenu = useTemplateRef('paneMenu')
 /** Der Aufbau dieser Session; ohne ID der der neuen. */
@@ -152,7 +152,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
             {{ originText }}
           </span>
           <span v-if="agentCount && !reading" class="fact subagent-count" :title="agentList">{{ agentCount }}</span>
-          <TicketLink :session-id="session?.id" />
+          <TicketLink :session-id="session?.id" :status="session?.status" />
         </p>
       </div>
       <div class="actions">

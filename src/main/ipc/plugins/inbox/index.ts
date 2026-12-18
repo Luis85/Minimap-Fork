@@ -175,7 +175,14 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
     environmentOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
-    agentDelivery: inboxAgentDelivery(services.inboxWriter)
+    agentDelivery: inboxAgentDelivery(services.inboxWriter),
+    // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
+    ...(inboxCoordinator && {
+      reviewInbox: {
+        current: (root) => services.inbox.current(root),
+        reviewRoot: (context) => inboxCoordinator.reviewRoot(context)
+      }
+    })
   }
   return { ...services, inboxBackground, contributions }
 }

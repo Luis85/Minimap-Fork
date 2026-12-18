@@ -5,7 +5,6 @@ import WorktreeDetails from '@src/renderer/src/components/sessions/WorktreeDetai
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { git } from '@src/shared/contract/git'
-import { worktrees } from '@src/shared/contract/worktrees'
 import type { WorktreeDetails as Details } from '@src/shared/git/worktree-details'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -51,7 +50,7 @@ async function open(
   { path = PATH as string | null, hidden = false, views = [view()] } = {}
 ) {
   const api = createFakeApi()
-  api.answer(worktrees.worktreeDetails, ({ path: asked }) => {
+  api.answer(git.worktreeDetails, ({ path: asked }) => {
     const result = answer(asked)
     if (result instanceof Promise) return result
     return 'reason' in result ? { ok: false, reason: result.reason } : { ok: true, ...result }
@@ -113,7 +112,7 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
   it('der Hauptordner zeigt nur die offenen Änderungen', async () => {
     const { wrapper, api } = await open(() => details({ commits: null, files: null }), { path: null, views: [] })
     expect(texts(wrapper, 'h2')).toEqual(['Offene Änderungen1'])
-    expect(api.worktrees.worktreeDetails).toHaveBeenCalledWith({ path: null })
+    expect(api.git.worktreeDetails).toHaveBeenCalledWith({ path: null })
   })
 
   it('fehlt der Ordner, entfallen die offenen Änderungen', async () => {
@@ -224,13 +223,13 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
 
   it('liest neu, wenn der Beobachter meldet, aber nicht, solange die Übersicht verborgen ist', async () => {
     const { wrapper, api } = await open(() => details(), { hidden: true })
-    expect(api.worktrees.worktreeDetails).not.toHaveBeenCalled()
+    expect(api.git.worktreeDetails).not.toHaveBeenCalled()
     await wrapper.setProps({ hidden: false })
     await flushPromises()
-    expect(api.worktrees.worktreeDetails).toHaveBeenCalledTimes(1)
+    expect(api.git.worktreeDetails).toHaveBeenCalledTimes(1)
     // Wie die Meldung des Beobachters: eine neue Liste, hier mit einem neuen Commit.
     useWorktreesStore().worktrees = [view({ head: 'e'.repeat(40) })]
     await flushPromises()
-    expect(api.worktrees.worktreeDetails).toHaveBeenCalledTimes(2)
+    expect(api.git.worktreeDetails).toHaveBeenCalledTimes(2)
   })
 })

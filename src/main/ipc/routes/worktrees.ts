@@ -16,7 +16,6 @@ export interface WorktreeManagementParts {
   worktrees: Pick<
     Worktrees,
     | 'rootsOf'
-    | 'details'
     | 'commitContent'
     | 'cleanUpPreview'
     | 'cleanUp'
@@ -42,10 +41,6 @@ export function routeWorktrees(
       if (!environment || (path !== environment.path && !worktrees.rootsOf(environment.path).includes(path)))
         return { ok: false, reason: 'unknown' }
       return (await shell.openPath(path)) === null ? { ok: true } : { ok: false, reason: 'failed' }
-    },
-    worktreeDetails: async ({ path }, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
     },
     worktreeCommit: async ({ worktree, hash }, sender) => {
       const environment = registry.environmentOf(sender)

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeDetails from '@src/renderer/src/components/sessions/WorktreeDetails.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { git } from '@src/shared/contract/git'
 import { worktrees } from '@src/shared/contract/worktrees'
 import type { CommittedFile, WorktreeCommit, WorktreeCommitReason } from '@src/shared/git/worktree-details'
 import type { WorktreeView } from '@src/shared/git/worktrees'
@@ -59,7 +60,7 @@ afterEach(() => {
 async function open(answer: (hash: string) => Answer = () => content()) {
   let hashes = [FIRST, SECOND]
   const api = createFakeApi()
-  api.answer(worktrees.worktreeDetails, () => ({
+  api.answer(git.worktreeDetails, () => ({
     ok: true,
     ahead: hashes.length,
     commits: hashes.map((hash) => ({ hash, author: 'Ada', time: Date.now() - 120_000, subject: `Karte ${hash[0]}` })),

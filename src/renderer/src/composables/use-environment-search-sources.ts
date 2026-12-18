@@ -3,7 +3,7 @@ import type { SearchSource } from '../search/app-search'
 import { sessionSource } from '../search/sources/sessions'
 import { shellSource } from '../search/sources/shells'
 import { ticketSource } from '../search/sources/tickets'
-import { canOpen } from '../sessions/session-facts'
+import { openable as openableIn } from '../sessions/session-facts'
 import { useDrawerStore } from '../stores/drawer'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
@@ -36,7 +36,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const sidebar = useSidebarActions()
   const pluginSources = usePluginSlotsStore().searchSources.flatMap((make) => make())
 
-  const openable = (session: Session): boolean => canOpen(session) || terminals.openIds.includes(session.id)
+  const openable = (session: Session): boolean => openableIn(session, terminals.openIds)
 
   const toWorkspace = (shown: boolean): void => {
     if (shown) drawer.close({ focusWorkspace: true })

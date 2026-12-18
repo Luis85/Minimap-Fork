@@ -97,11 +97,58 @@ export async function runSteps(steps, run, { log, now }) {
   return { ok: failed.length === 0, failed: failed.sort((a, b) => order.indexOf(a) - order.indexOf(b)) }
 }
 
+/**
+ * `npm run check` (infrastructure/27) in Phasen; jede Phase hat Bahnen, die nebeneinander laufen, jede Bahn Schritte, die
+ * nacheinander laufen. Erst Abhängigkeiten und Format (schnell, scheitern früh), dann die Tests mit Coverage neben
+ * Typprüfung, Lint, Build und Budget: Nacheinander kosteten diese rund 400 s, die Tests allein dauern länger. Zuletzt
+ * fallow, das die Coverage der Tests liest. Jeder Schritt ist ein Skript aus package.json, gestartet mit `npm`
+ * (`npmCli`: `npm_execpath`), damit die Befehle nur dort stehen.
+ */
+export function checkPhases(node, npmCli) {
+  const npm = (...args) => ({ name: `npm ${args.join(' ')}`, file: node, args: [npmCli, ...args] })
+  return [
+    [[npm('ls', '--depth=0'), npm('run', 'format:check')]],
+    [[npm('test')], [npm('run', 'typecheck'), npm('run', 'lint'), npm('run', 'build'), npm('run', 'budget')]],
+    [[npm('run', 'quality')]]
+  ]
+}
+
+/** Die Schritte einer Bahn nacheinander mit `run`, bis einer scheitert; ihre Ausgaben mit Kopfzeile und Dauer. */
+export async function runLane(lane, run, now) {
+  let out = ''
+  for (const step of lane) {
+    const start = now()
+    const result = await run(step)
+    out += `─ ${step.name} (${seconds(now() - start)})\n${result.out}`
+    if (result.code !== 0) return { code: result.code, out }
+  }
+  return { code: 0, out }
+}
+
+/** Die Phasen nacheinander, ihre Bahnen nebeneinander (`runSteps`); scheitert eine Phase, startet keine weitere. */
+export async function runPhases(phases, run, io) {
+  for (const lanes of phases) {
+    const steps = lanes.map((lane) => ({ name: lane.map(({ name }) => name).join(' → '), lane }))
+    const outcome = await runSteps(steps, (step) => runLane(step.lane, run, io.now), io)
+    if (!outcome.ok) return outcome
+  }
+  return { ok: true, failed: [] }
+}
+
+/** Ausgabe ins Terminal, Zeit aus `performance`. */
+const terminalIo = { log: (text) => process.stdout.write(text), now: () => performance.now() }
+
+/** Startet einen Schritt als Kindprozess im Ordner `root`. */
+const childIn = (root) => (step) => runChild(step.file, step.args, { cwd: root })
+
+/** Für `check`: die Phasen im Ordner `root`, Ausgabe ins Terminal; der Exit-Code des Ganzen. */
+export async function runPhasesInTerminal(phases, root) {
+  const { ok } = await runPhases(phases, childIn(root), terminalIo)
+  return ok ? 0 : 1
+}
+
 /** Für die Skripte: die Schritte im Ordner `root` starten, ihre Ausgabe ins Terminal; der Exit-Code des Ganzen. */
 export async function runStepsInTerminal(steps, root) {
-  const { ok } = await runSteps(steps, (step) => runChild(step.file, step.args, { cwd: root }), {
-    log: (text) => process.stdout.write(text),
-    now: () => performance.now()
-  })
+  const { ok } = await runSteps(steps, childIn(root), terminalIo)
   return ok ? 0 : 1
 }

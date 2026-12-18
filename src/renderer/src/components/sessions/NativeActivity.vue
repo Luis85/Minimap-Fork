@@ -7,7 +7,7 @@ import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
-import { failureHint } from '../../sessions/provider-diagnostics'
+import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
 const props = defineProps<{
   event: NativeEvent
@@ -30,7 +30,6 @@ function open(event: MouseEvent) {
 }
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
-const decision = { approve: 'accepted', deny: 'rejected', reply: 'answered', unknown: 'resolved' } as const
 const tool = computed(() => (props.event.kind === 'tool' ? props.event.tool : undefined))
 const preview = useOpenFile()
 const environment = useEnvironmentStore()
@@ -91,23 +90,13 @@ const patchDetails = computed(() => {
   return lines
 })
 const facts = computed(() => [...metadata.value, ...patchDetails.value])
-const notice = computed(() => {
-  const event = props.event
-  if (event.kind === 'requested') return event.request.subject
-  if (event.kind === 'resolved') return messages.value.nativeOptions[decision[event.decision]]
-  if (event.kind === 'unknown-message') return t.value.unknown
-  if (event.kind === 'connection-lost') return t.value.lost
-  if (event.kind === 'failed')
-    return failureHint(messages.value, props.provider, event.reason) ?? resultNotice(event.kind)
-  if (event.kind === 'completed' && props.hadFailure) return t.value.completedWithErrors
-  if (event.kind === 'completed' && props.recovered) return messages.value.nativeExecution.recovered
-  return resultNotice(event.kind)
-})
-function resultNotice(kind: NativeEvent['kind']) {
-  const { completed, interrupted, failed, closed } = t.value
-  const labels: Partial<Record<NativeEvent['kind'], string>> = { completed, interrupted, failed, closed }
-  return labels[kind] ?? ''
-}
+const notice = computed(() =>
+  activityNotice(props.event, messages.value, {
+    provider: props.provider,
+    hadFailure: props.hadFailure,
+    recovered: props.recovered
+  })
+)
 </script>
 <template>
   <details v-if="tool">

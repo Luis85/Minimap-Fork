@@ -151,7 +151,8 @@ describe('Umgebung öffnen', () => {
     expect(showNotice.mock.calls[0]![2].detail).toContain(file)
   })
 
-  it.skipIf(process.platform === 'win32')('weist einen Ordner ohne Leserechte ab', async () => {
+  it('weist einen Ordner ohne Leserechte ab', async ({ skip }) => {
+    skip(process.platform === 'win32', 'nicht unter Windows: `chmod` entzieht dort keine Leserechte')
     const path = folder('gesperrt')
     chmodSync(path, 0o000)
     try {

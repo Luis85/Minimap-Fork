@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { useLanguage } from '@src/shared/i18n/current'
 import { startNewSession } from '@src/main/sessions/new-session'
@@ -40,7 +41,11 @@ it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', as
   for (const action of [create, prepare, launch, viaTerminal]) expect(action).not.toHaveBeenCalled()
 })
 
-describe.skipIf(process.platform !== 'win32')('Identifikation einer neuen Windows-Session', () => {
+describe('Identifikation einer neuen Windows-Session', () => {
+  skipAllIf(
+    process.platform !== 'win32',
+    'nur unter Windows: Nur dort erkennt der Start die Session am Zustand ihres Jobs'
+  )
   const attachId = 'c0ffee12'
   const sessionId = sid(`${attachId}-aaaa-4bbb-8ccc-123456789012`)
 

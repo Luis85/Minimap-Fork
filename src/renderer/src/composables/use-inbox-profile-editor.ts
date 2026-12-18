@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import type { InboxGrant } from '../../../shared/agent-inbox/access'
 import type { InboxDiagnostic } from '../../../shared/agent-inbox/model'
-import { presetRights, profilePresets, type ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
+import type { ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
 import {
   inboxProfileId,
   type InboxProfileOpenResult,
@@ -10,7 +10,14 @@ import {
   type InboxProfileWriteResult
 } from '../../../shared/agent-inbox/profile-edit'
 import type { InboxPreferences } from '../../../shared/agent-inbox/view-memory'
-import { agentMark, editableProfile, type ProfileDialog } from '../agent-inbox/profiles'
+import {
+  agentMark,
+  editableProfile,
+  preparedFields,
+  profileCommand,
+  requestedFields,
+  type ProfileDialog
+} from '../agent-inbox/profiles'
 import { latest } from '../util/latest'
 import { useMessages } from './use-i18n'
 
@@ -32,18 +39,6 @@ interface ProfileInputs {
   initial: 'list' | 'new'
   editId?: string | undefined
   grant?: InboxGrant | undefined
-}
-
-/** Felder für einen Agenten, den ein externes Postfach angefragt hat: aus, nur an den Menschen. */
-function requestedFields(requested: NonNullable<InboxGrant['requested']>) {
-  return {
-    ...editableProfile(),
-    name: requested.name,
-    provider: 'mailbox' as const,
-    activation: 'disabled' as const,
-    capabilities: requested.capabilities ?? [],
-    allowedTargets: ['human:owner']
-  }
 }
 
 /**
@@ -91,32 +86,15 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   )
 
   function prepare(): void {
-    const name = fields.value.name.trim()
-    const role = preset.value
-    if (!name && !role) return
-    if (role) {
-      const [label, prompt] = t.value.inboxProfile.presets[role]
-      fields.value.name = name || label || role
-      fields.value.description = label ?? ''
-      fields.value.body = prompt ?? ''
-      fields.value.capabilities = [...profilePresets[role]]
-      fields.value.capabilityProfile = presetRights(role)
-    }
-    if (external.value) {
-      fields.value.activation = 'disabled'
-      fields.value.capabilityProfile = 'read-only'
-      fields.value.body = ''
-    }
-    mark.value = agentMark(inboxProfileId(fields.value.name), external.value)
+    const prepared = preparedFields(fields.value, preset.value, t.value.inboxProfile.presets)
+    if (!prepared) return
+    fields.value = prepared
+    mark.value = agentMark(inboxProfileId(prepared.name), external.value)
     prep.value = false
     void services.focus()
   }
 
-  function command(): InboxProfileWrite | undefined {
-    const active = dialog.value
-    if (active.kind === 'list' || !fields.value.name.trim()) return
-    return { ...active, ...(requested ? { id: requested.actor.slice(6) } : {}), fields: { ...fields.value } }
-  }
+  const command = (): InboxProfileWrite | undefined => profileCommand(dialog.value, fields.value, requested?.actor)
 
   async function showPreview(): Promise<void> {
     const value = command()

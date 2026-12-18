@@ -7,50 +7,10 @@
 import * as v from 'valibot'
 import { CLEAN_UP_REASONS, DELETE_BRANCH_REASONS, REMOVE_ENTRIES_REASONS } from '../git/worktree-cleanup'
 import { REMOVE_WORKTREE_REASONS } from '../git/worktree-remove'
-import {
-  FILE_CHANGES,
-  UNCOMMITTED_CHANGES,
-  STAGINGS,
-  WORKTREE_COMMIT_REASONS,
-  WORKTREE_DETAILS_REASONS,
-  type WorktreeCommit,
-  type WorktreeDetails
-} from '../git/worktree-details'
-import { count, filePaths, gitMessage, lines, opened, worktreePath } from './git'
+import { WORKTREE_COMMIT_REASONS, type WorktreeCommit } from '../git/worktree-details'
+import { committedFiles, count, gitMessage, opened, worktreePath } from './git'
 import { fullHash, filledPath, sessionId } from './values'
 import { none, request, schemaOf } from './define'
-
-const committedFiles = v.array(
-  v.object({
-    ...filePaths,
-    change: v.picklist(FILE_CHANGES),
-    added: lines,
-    deleted: lines
-  })
-)
-
-/** Was die Ansicht eines Worktrees zeigt (worktree-management/16). */
-const details = schemaOf<WorktreeDetails>()(
-  v.object({
-    ahead: v.nullable(count),
-    commits: v.nullable(
-      v.array(
-        v.object({ hash: v.string(), author: v.string(), time: v.pipe(v.number(), v.minValue(0)), subject: v.string() })
-      )
-    ),
-    files: v.nullable(committedFiles),
-    fileCount: count,
-    uncommitted: v.nullable(
-      v.array(
-        v.object({
-          ...filePaths,
-          change: v.picklist(UNCOMMITTED_CHANGES),
-          staging: v.picklist(STAGINGS)
-        })
-      )
-    )
-  })
-)
 
 /** Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34). */
 const commit = schemaOf<WorktreeCommit>()(v.object({ body: v.string(), files: committedFiles, fileCount: count }))
@@ -76,21 +36,6 @@ export const worktrees = {
   openFolder: request('git.open-folder', {
     in: v.object({ path: v.pipe(v.string(), v.minLength(1)) }),
     out: opened
-  }),
-  /**
-   * Was die Ansicht eines Worktrees zeigt (worktree-management/16): Commits des
-   * Branches seit der Abzweigung, ihre Zahl, committete und offene Dateien.
-   * `path: null` ist der Hauptordner, dort nur die offenen Dateien. `unknown`:
-   * kein Worktree der Umgebung dieses Fensters; `git`: Git sagte nichts Lesbares.
-   * Ein einzelner Teil, den Git nicht lesbar nennt, ist `null`.
-   */
-  worktreeDetails: request('git.worktree-details', {
-    in: v.object({ path: v.nullable(worktreePath.entries.path) }),
-    out: v.variant('ok', [
-      v.object({ ok: v.literal(true), ...details.entries }),
-      v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_DETAILS_REASONS) })
-    ]),
-    reads: true
   }),
   /**
    * Nachricht und Dateien eines Commits aus der Liste der Ansicht
