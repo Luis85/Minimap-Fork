@@ -125,8 +125,11 @@ const deleteResult = schemaOf<DeleteDesignSystemResult>()(
 )
 
 export const studioDesignSystems = {
-  /** Das Fenster zeigt die Designsysteme; der Stand kommt über `snapshot`. */
-  show: request('studio-design-systems.show', { in: none, out: nothing, reads: true }),
+  /**
+   * Das Fenster zeigt die Designsysteme; der Stand kommt über `snapshot`.
+   * Nicht `reads`: Das Lesen erzeugt `tokens.css` und Token-Blöcke (D10, D16).
+   */
+  show: request('studio-design-systems.show', { in: none, out: nothing }),
   snapshot: event('studio-design-systems.snapshot', snapshot),
   /**
    * Setzt den Standard, nur gegen den gelesenen Stand der Datei

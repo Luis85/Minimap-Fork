@@ -62,3 +62,9 @@ describe('Vertrag: Designsystem löschen (design-systems/12)', () => {
     expect(v.is(output, { reason: 'irgendwas' })).toBe(false)
   })
 })
+
+describe('Vertrag: Designsysteme zeigen (design-systems/03)', () => {
+  it('show gilt nicht als nur lesend: Das Lesen erzeugt tokens.css und Token-Blöcke (D10, D16)', () => {
+    expect(studioDesignSystems.show.reads).toBe(false)
+  })
+})
