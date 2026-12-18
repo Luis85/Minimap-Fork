@@ -50,7 +50,7 @@ interface SystemRead {
 /** Wo die `DESIGN.md` eines Ordners liegt, oder warum keine. */
 type DesignSource = { entry: EntryPath; linkedFile?: string } | { invalid: DesignSystemReason; linkedFile?: string }
 
-async function designSource(
+export async function designSource(
   files: EnvironmentFiles,
   environment: AbsolutePath,
   folder: EntryPath

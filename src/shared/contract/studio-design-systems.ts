@@ -1,13 +1,16 @@
 /**
  * Vertrag für die Designsysteme des Studios (design-systems/03, D2, D3, D13,
- * D20, D22): ihr Stand im Ordner des Fensters (S8) und „Als Standard setzen“.
+ * D20, D22): ihr Stand im Ordner des Fensters (S8) und „Als Standard setzen“;
+ * dazu Anlegen, Importieren, Duplizieren und „Am Ort verknüpfen“
+ * (design-systems/06, D8, D13, D29), jedes mit den IDs, die die Oberfläche
+ * einmal je Dialog erzeugt: Ein zweiter Klick bekommt `exists`.
  * Geschrieben wird nur im Hauptprozess, gegen den gelesenen Stand (S2);
  * Gründe aus geschlossenen Mengen, keine Texte.
  */
 import * as v from 'valibot'
 import type { Refused } from '../file-problem'
 import { MAX_DESIGN_SYSTEM_NAME } from '../studio/design-system'
-import { MAX_LINK_PATH } from '../studio/design-system-files'
+import { isDesignFilePath, MAX_LINK_PATH } from '../studio/design-system-files'
 import {
   DESIGN_SETTINGS_REASONS,
   DESIGN_SYSTEM_REASONS,
@@ -16,7 +19,7 @@ import {
 import { isStudioId } from '../studio/ids'
 import { STUDIO_WRITE_REASONS, type StudioWriteReason } from '../studio/model'
 import { event, none, nothing, request, schemaOf } from './define'
-import { path, revision } from './values'
+import { filledPath, path, revision } from './values'
 
 const designSystemId = v.pipe(
   v.string(),
@@ -25,6 +28,22 @@ const designSystemId = v.pipe(
 const version = v.pipe(v.string(), v.maxLength(200))
 const name = v.pipe(v.string(), v.maxLength(MAX_DESIGN_SYSTEM_NAME))
 const projectPath = v.pipe(v.string(), v.maxLength(MAX_LINK_PATH))
+const prototypeId = v.pipe(
+  v.string(),
+  v.check((id) => isStudioId('pr', id))
+)
+/** Der Name eines neuen Designsystems: nicht leer, ohne Zeilenumbruch. */
+const newName = v.pipe(
+  v.string(),
+  v.trim(),
+  v.minLength(1),
+  v.maxLength(MAX_DESIGN_SYSTEM_NAME),
+  v.check((text) => !/[\r\n]/u.test(text))
+)
+/** Eine `DESIGN.md` im Projekt, relativ und mit `/` (`isDesignFilePath`). */
+const designFile = v.pipe(v.string(), v.check(isDesignFilePath))
+/** Die IDs eines neuen Designsystems: sein Ordner `ds-<id>` und seine Datei `pr-<id>.json` (D9). */
+const newIds = { id: designSystemId, record: prototypeId }
 
 const entry = v.object({
   id: designSystemId,
@@ -60,6 +79,27 @@ const setDefaultResult = schemaOf<SetDefaultResult>()(
   v.union([v.object({ ok: v.literal(true), version }), v.object({ reason: v.picklist(STUDIO_WRITE_REASONS) })])
 )
 
+/** Nach dem Anlegen: gut, oder warum nicht (`exists`: Es gibt Ordner oder Datei schon). */
+export type CreateDesignSystemResult = { ok: true } | Refused<StudioWriteReason>
+const createResult = schemaOf<CreateDesignSystemResult>()(
+  v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(STUDIO_WRITE_REASONS) })])
+)
+
+/**
+ * Woher ein Import kommt: eine `DESIGN.md` im Projekt (die Liste „Nicht
+ * eingerichtet“) oder eine Datei aus der Dateiwahl dieses Fensters.
+ */
+const importSource = v.union([v.object({ project: designFile }), v.object({ chosen: filledPath })])
+
+/** Warum die Dateiwahl nichts bringt: abgebrochen, oder die Datei liest sich nicht als Text. */
+const CHOOSE_FILE_REASONS = ['cancelled', 'unreadable', 'no-environment'] as const
+export type ChooseFileResult =
+  | { path: string; name?: string | undefined }
+  | Refused<(typeof CHOOSE_FILE_REASONS)[number]>
+const chooseFileResult = schemaOf<ChooseFileResult>()(
+  v.union([v.object({ path, name: v.optional(name) }), v.object({ reason: v.picklist(CHOOSE_FILE_REASONS) })])
+)
+
 export const studioDesignSystems = {
   /** Das Fenster zeigt die Designsysteme; der Stand kommt über `snapshot`. */
   show: request('studio-design-systems.show', { in: none, out: nothing, reads: true }),
@@ -72,5 +112,29 @@ export const studioDesignSystems = {
   setDefault: request('studio-design-systems.set-default', {
     in: v.object({ id: designSystemId, version: v.nullable(version) }),
     out: setDefaultResult
-  })
+  }),
+  /**
+   * „Aus Beschreibung“ und „Aus dem Projekt ableiten“ (D8, D21), erst wenn die
+   * Session läuft: der leere Ordner `ds-<id>` und die Datei des Designsystems.
+   * `DESIGN.md` und `preview.html` schreibt der Agent. Gibt es die Datei schon,
+   * `exists`.
+   */
+  create: request('studio-design-systems.create', { in: v.object({ ...newIds, name: newName }), out: createResult }),
+  /** „DESIGN.md importieren“ (D8, D29): eine Kopie mit `name` im Frontmatter, ohne Session. */
+  import: request('studio-design-systems.import', {
+    in: v.object({ ...newIds, name: newName, source: importSource }),
+    out: createResult
+  }),
+  /** „Duplizieren“ (D29): `DESIGN.md` und Musterseite von `from`, mit `name` im Frontmatter, ohne Session. */
+  duplicate: request('studio-design-systems.duplicate', {
+    in: v.object({ ...newIds, name: newName, from: designSystemId }),
+    out: createResult
+  }),
+  /** „Am Ort verknüpfen“ (D13): nur der Verweis `link.json` auf `path` und die Datei, ohne Session. */
+  link: request('studio-design-systems.link', {
+    in: v.object({ ...newIds, name: newName, path: designFile }),
+    out: createResult
+  }),
+  /** „Andere Datei …“: die Dateiwahl des Systems; der Pfad und der Name aus dem Frontmatter. */
+  chooseFile: request('studio-design-systems.choose-file', { in: none, out: chooseFileResult })
 }

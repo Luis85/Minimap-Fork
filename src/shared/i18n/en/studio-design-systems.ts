@@ -46,6 +46,42 @@ export const designSystems: DesignSystemsMessages = {
     'tokens-waiting': 'Tokens waiting',
     current: 'Current'
   },
+  start: {
+    describeSubtitle: 'Design system from description',
+    deriveSubtitle: 'Design system from project',
+    describeName: 'New design system',
+    deriveName: 'Project style',
+    description: 'Description',
+    request: 'Start request',
+    requestEdited: 'edited',
+    prompt: (name, path, extra) =>
+      `Create the design system “${name}”: ${path}/DESIGN.md in DESIGN.md format (tokens in the frontmatter: name, colors, typography, spacing, rounded, components; guidance as prose). Write ${path}/preview.html: colours, type scale, spacing and every component in components with its states, using only --ds-* variables. ${extra}`,
+    deriveExtra: 'Derive everything from the project’s styles and components and name the sources in the guidance.',
+    describeExtra: 'Base it on the description below.'
+  },
+  importDialog: { title: 'Import DESIGN.md', file: 'File', other: 'Other file …', submit: 'Import' },
+  duplicateDialog: { title: 'Duplicate design system', submit: 'Duplicate', copy: (name) => `${name} (copy)` },
+  setupDialog: {
+    title: 'Set up DESIGN.md',
+    link: 'Link in place',
+    import: 'Import as copy',
+    submit: 'Set up'
+  },
+  dialogName: 'Name',
+  cancel: 'Cancel',
+  createReasons: {
+    exists: 'Already exists',
+    missing: 'File not found',
+    outside: 'File not allowed',
+    'too-large': 'File too large',
+    'not-text': 'Not a text file',
+    'not-a-file': 'Not a file',
+    unreadable: 'File cannot be read',
+    'invalid-format': 'DESIGN.md has no readable frontmatter',
+    conflicted: 'DESIGN.md contains conflict markers',
+    'newer-version': 'Saved by a newer version',
+    other: 'Not created'
+  },
   specimen: { missing: 'Specimen page missing', start: 'Start session …' },
   reasons: {
     conflicted: 'DESIGN.md contains conflict markers',

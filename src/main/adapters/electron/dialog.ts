@@ -1,5 +1,6 @@
 /** Port `DialogHost` mit den Dialogen von Electron (architecture/47). */
 import { dialog, type BaseWindow, type OpenDialogOptions } from 'electron'
+import { absolutePath } from '../../../shared/brands'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowConnection } from '../../ports/connection'
 
@@ -20,6 +21,10 @@ export function electronDialog(windowOfPage: (page: WindowConnection) => BaseWin
     },
 
     chooseExecutable: (page) => choose(windowOf(page), { properties: ['openFile'] }),
+    chooseFile: async (page, filter) => {
+      const path = await choose(windowOf(page), { properties: ['openFile'], filters: [filter] })
+      return path === null ? null : absolutePath(path)
+    },
     chooseFolder: (page) => choose(windowOf(page), { properties: ['openDirectory', 'createDirectory'] }),
 
     fatal(title, detail) {

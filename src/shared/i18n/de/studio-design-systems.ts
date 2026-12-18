@@ -50,6 +50,52 @@ export const designSystems = {
     'tokens-waiting': 'Tokens warten',
     current: 'Aktuell'
   },
+  /**
+   * „Aus Beschreibung“ und „Aus dem Projekt ableiten“ im Dialog „Neue Session“
+   * (design-systems/06, D8, D21): der Startauftrag nennt Dateien und Regeln.
+   */
+  start: {
+    describeSubtitle: 'Designsystem aus Beschreibung',
+    deriveSubtitle: 'Designsystem aus dem Projekt',
+    describeName: 'Neues Designsystem',
+    deriveName: 'Projektstil',
+    description: 'Beschreibung',
+    request: 'Startauftrag',
+    requestEdited: 'angepasst',
+    prompt: (name: string, path: string, extra: string) =>
+      `Lege das Designsystem „${name}“ an: ${path}/DESIGN.md im DESIGN.md-Format (Tokens im Frontmatter: name, colors, typography, spacing, rounded, components; Leitlinien als Text). Schreibe ${path}/preview.html: Farben, Schriftskala, Abstände und jede Komponente aus components mit ihren Zuständen, nur mit --ds-*-Variablen. ${extra}`,
+    deriveExtra: 'Leite alles aus den Stilen und Komponenten des Projekts ab und nenne die Quellen in den Leitlinien.',
+    describeExtra: 'Grundlage ist die Beschreibung unten.'
+  },
+  /** Die Dialoge ohne Session (design-systems/06, D8, D13, D29). */
+  importDialog: { title: 'DESIGN.md importieren', file: 'Datei', other: 'Andere Datei …', submit: 'Importieren' },
+  duplicateDialog: {
+    title: 'Designsystem duplizieren',
+    submit: 'Duplizieren',
+    copy: (name: string) => `${name} (Kopie)`
+  },
+  setupDialog: {
+    title: 'DESIGN.md einrichten',
+    link: 'Am Ort verknüpfen',
+    import: 'Als Kopie importieren',
+    submit: 'Einrichten'
+  },
+  dialogName: 'Name',
+  cancel: 'Abbrechen',
+  /** Warum Anlegen, Importieren oder die Dateiwahl nicht ging, als Wort im Dialog. */
+  createReasons: {
+    exists: 'Gibt es schon',
+    missing: 'Datei nicht gefunden',
+    outside: 'Datei nicht erlaubt',
+    'too-large': 'Datei zu groß',
+    'not-text': 'Keine Textdatei',
+    'not-a-file': 'Keine Datei',
+    unreadable: 'Datei lässt sich nicht lesen',
+    'invalid-format': 'DESIGN.md hat kein lesbares Frontmatter',
+    conflicted: 'DESIGN.md enthält Konfliktmarken',
+    'newer-version': 'Mit neuerer Version gespeichert',
+    other: 'Nicht angelegt'
+  },
   /** D29: Ohne `preview.html` steht statt der Seite das. */
   specimen: { missing: 'Musterseite fehlt', start: 'Session starten …' },
   /** Warum „Tokens ungültig“, als Tooltip am Wort. */
