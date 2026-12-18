@@ -67,7 +67,7 @@ function storeKeeping(store: InteractionStore): BookKeeping {
       return 'reason' in acked ? reasonOf(acked) : acked.interaction
     },
     offered(interaction, event) {
-      // Nur Antworten haben einen Auftrag; `closed` oder `expired` meldet der Speicher als `missing`.
+      // Nur Antworten und der Ablauf haben einen Auftrag; `closed` meldet der Speicher als `missing`.
       store.markAttempt(interaction.owner.environmentId, interaction.id, event.eventId)
     }
   }

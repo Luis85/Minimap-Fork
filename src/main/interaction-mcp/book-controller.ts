@@ -9,6 +9,11 @@
  *
  * Besitz kommt vor jeder anderen Prüfung: Eine fremde oder unbekannte ID ist
  * `unauthorized`, bevor ein Cursor oder eine Version gelesen wird.
+ *
+ * Ablauf (Q37): Jedes Lesen einer Interaktion, auch nach einem Neustart, lässt
+ * sie ablaufen, sobald `now` ihr Ablaufdatum erreicht; das Ereignis `expired`
+ * geht wie eine Antwort mit Zustellauftrag in den Speicher. Ein Zeitgeber zum
+ * frühesten Ablaufdatum weckt wartende Aufrufe; `dispose` hält ihn an.
  */
 import {
   closeInBook,
@@ -29,7 +34,7 @@ import {
 } from '../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
-import type { Interaction, Owner } from '../../shared/interactions/interaction'
+import { expireIfDue, isDue, isFinal, type Interaction, type Owner } from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
 import {
   interactionCapabilities,
@@ -110,9 +115,46 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   const watchers = new Set<() => void>()
   const listeners = new Set<(interaction: Interaction) => void>()
   const changed = (interaction: Interaction) => {
+    if (interaction.expiresAt !== undefined) queueMicrotask(schedule)
     for (const watcher of [...watchers]) watcher()
     for (const listener of [...listeners]) listener(interaction)
   }
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * Lässt eine fällige Interaktion ablaufen: erst gespeichert, dann im Buch.
+   * Scheitert der Speicher, bleibt sie, wie sie war, und das nächste Lesen versucht es wieder.
+   */
+  function expire(interaction: Interaction): Interaction {
+    if (isFinal(interaction.state) || !isDue(interaction, parts.now())) return interaction
+    const due = expireIfDue(interaction, parts.now(), parts.newEventId())
+    if (!due || keeping.commit(interaction, { ...due, repeated: false })) return interaction
+    book = storeInteraction(book, due.interaction)
+    changed(due.interaction)
+    return due.interaction
+  }
+
+  /** Der Zeitgeber zum frühesten Ablaufdatum einer offenen Interaktion im Buch. */
+  function schedule(): void {
+    clearTimeout(timer)
+    timer = undefined
+    const next = Math.min(
+      ...Object.values(book.interactions).flatMap((item) =>
+        item.expiresAt !== undefined && !isFinal(item.state) ? [item.expiresAt] : []
+      )
+    )
+    if (!Number.isFinite(next)) return
+    timer = setTimeout(
+      () => {
+        timer = undefined
+        for (const item of Object.values(book.interactions)) expire(item)
+        schedule()
+      },
+      Math.max(next - parts.now(), 0)
+    )
+    timer.unref?.()
+  }
+
   /** Holt die gespeicherten Interaktionen einer Umgebung einmal ins Buch; ein unlesbarer Speicher wird später neu gefragt. */
   function restore(environmentId: string): void {
     if (restored.has(environmentId)) return
@@ -120,10 +162,13 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if (!stored) return
     restored.add(environmentId)
     for (const interaction of stored) if (!book.interactions[interaction.id]) book = storeInteraction(book, interaction)
+    for (const interaction of stored) expire(book.interactions[interaction.id] ?? interaction)
+    schedule()
   }
   const own = (caller: InteractionCaller, id: InteractionId) => {
     restore(caller.environmentId)
-    return ownInteraction(book, ownerOf(caller), id)
+    const interaction = ownInteraction(book, ownerOf(caller), id)
+    return 'reason' in interaction ? interaction : expire(interaction)
   }
 
   /**
@@ -213,6 +258,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     const owner = ownerOf(caller)
     const mine = Object.values(book.interactions)
       .filter((interaction) => !('reason' in ownInteraction(book, owner, interaction.id)))
+      .map(expire)
       .filter((interaction) => input.state === undefined || interaction.state === input.state)
       .filter((interaction) => input.cursor === undefined || interaction.id > input.cursor)
       .sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -264,8 +310,9 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
    * Stand, Zustellauftrag), dann im Buch; weckt wartende Aufrufe.
    */
   function submit(id: InteractionId, raw: unknown): InteractionAnswer {
-    const interaction = book.interactions[id]
-    if (!interaction) return refuse('unauthorized', '/interactionId')
+    const known = book.interactions[id]
+    if (!known) return refuse('unauthorized', '/interactionId')
+    const interaction = expire(known)
     const submitted = submitResponse(interaction, raw, parts.now())
     if ('reason' in submitted) return submitted
     if (submitted.repeated) return { value: submitted.event }
@@ -283,13 +330,21 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     interactionsOf(environmentId: string): Interaction[]
     /** Meldet jede gespeicherte Änderung einer Interaktion. */
     onChange(listener: (interaction: Interaction) => void): () => void
+    /** Hält den Zeitgeber des Ablaufs an. */
+    dispose(): void
   } = {
     call,
     submit,
     book: () => book,
     interactionsOf(environmentId) {
       restore(environmentId)
-      return Object.values(book.interactions).filter((item) => item.owner.environmentId === environmentId)
+      return Object.values(book.interactions)
+        .filter((item) => item.owner.environmentId === environmentId)
+        .map(expire)
+    },
+    dispose() {
+      clearTimeout(timer)
+      timer = undefined
     },
     onChange(listener) {
       listeners.add(listener)

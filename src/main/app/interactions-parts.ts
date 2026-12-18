@@ -67,13 +67,15 @@ export function composeInteractions(
     places: () => RunPlaces
   }
 ) {
-  const controller = createStoredController(
-    {
-      now: Date.now,
-      newId: () => v.parse(interactionIdSchema, fresh('i')),
-      newEventId: () => v.parse(eventIdSchema, fresh('e'))
-    },
-    createInteractionStore(appData, Date.now)
+  const controller = own(
+    createStoredController(
+      {
+        now: Date.now,
+        newId: () => v.parse(interactionIdSchema, fresh('i')),
+        newEventId: () => v.parse(eventIdSchema, fresh('e'))
+      },
+      createInteractionStore(appData, Date.now)
+    )
   )
   const platform = pathPlatformFor(parts.platform.id)
   const settings = createInteractionSettings(appData, log, platform)
@@ -111,9 +113,14 @@ interface FrameSources {
   broadcast: <E extends EventEntry<unknown>>(entry: E, value: ValueOf<E>) => void
 }
 
+/** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
+export const CHANGE_BATCH_MS = 100
+
 /**
  * Der App-Rahmen mit seinem Browser-Host. Ein Fenster, das endet, nimmt seine
- * Gäste mit; jede Änderung einer Frage geht als `interactions.changed` an alle Fenster.
+ * Gäste mit. Änderungen gehen gesammelt, höchstens einmal je `CHANGE_BATCH_MS`,
+ * als `interactions.changed` ohne Pfad an alle Fenster: Jedes liest seine Fragen
+ * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame({ parts, controller, log, scopeOf, own, broadcast }: FrameSources): InteractionFrame {
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
@@ -131,6 +138,15 @@ function composeInteractionFrame({ parts, controller, log, scopeOf, own, broadca
   const frame = own(
     createInteractionFrame({ controller, ...(host && { host }), newInstance: () => fresh('g'), opened: track })
   )
-  own(frame.onChange((environmentPath) => broadcast(interactions.changed, { environmentPath })))
+  let batch: ReturnType<typeof setTimeout> | undefined
+  own(
+    frame.onChange(() => {
+      batch ??= setTimeout(() => {
+        batch = undefined
+        broadcast(interactions.changed, {})
+      }, CHANGE_BATCH_MS)
+    })
+  )
+  own({ dispose: () => clearTimeout(batch) })
   return frame
 }

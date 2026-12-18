@@ -20,7 +20,7 @@ import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
 import { frameItemOf, submissionOf, type FrameItem, type FrameSend } from '../../shared/interactions/frame'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { InteractionId } from '../../shared/interactions/ids'
-import type { Interaction } from '../../shared/interactions/interaction'
+import { isDue, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
@@ -38,6 +38,8 @@ interface FrameParts {
   newInstance(): string
   /** Ein Fenster bekam einen Gast; der Zusammenbau schließt dessen Gäste, wenn das Fenster endet. */
   opened?(owner: BrowserOwner): void
+  /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
+  now?(): number
 }
 
 /** Der aktive Gast einer Frage: Instanz, gezeigte Fassung und das Fenster, dem er gehört. */
@@ -73,8 +75,12 @@ export function createInteractionFrame(parts: FrameParts) {
 
   const interactionOf = (id: string): Interaction | undefined => controller.book().interactions[id]
 
+  const now = parts.now ?? Date.now
+
+  /** Die Auswahl der gezeigten Fassung; eine beantwortete, geschlossene oder fällige Frage hat keine mehr. */
   function draftOf(interaction: Interaction): string | undefined {
     const draft = drafts.get(interaction.id)
+    if (interaction.state !== 'pending' || isDue(interaction, now())) return undefined
     return draft?.version === interaction.version ? draft.optionId : undefined
   }
 
@@ -87,10 +93,13 @@ export function createInteractionFrame(parts: FrameParts) {
     return host?.close(guest.instance) ?? Promise.resolve()
   }
 
-  /** Die Fragen einer Umgebung im Rahmen, ohne geschlossene und abgelaufene. */
+  /**
+   * Die Fragen einer Umgebung im Rahmen, ohne geschlossene. Eine abgelaufene
+   * bleibt mit ihrem Zustand sichtbar, zählt aber nicht als offen (`shownInFrame`).
+   */
   const listed = (interactions: readonly Interaction[]): FrameItem[] =>
     interactions
-      .filter((interaction) => interaction.state !== 'closed' && interaction.state !== 'expired')
+      .filter((interaction) => interaction.state !== 'closed')
       .flatMap((interaction) => frameItemOf(interaction, draftOf(interaction)) ?? [])
 
   function items(environmentId: string): FrameItem[] {
@@ -146,7 +155,10 @@ export function createInteractionFrame(parts: FrameParts) {
     if (!id || !guest || guest.instance !== instance || interaction?.version !== guest.version) return
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
-    if (!optionId || interaction.state !== 'pending') return
+    if (!optionId || interaction.state !== 'pending' || isDue(interaction, now())) return
+    // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
+    const before = drafts.get(id)
+    if (before?.version === guest.version && before.optionId === optionId) return
     drafts.set(id, { version: guest.version, optionId })
     changed(interaction.owner.environmentId)
   }

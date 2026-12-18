@@ -70,12 +70,13 @@ export function submissionOf(
   interaction: Interaction,
   send: FrameSend,
   draft: string | undefined
-): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'closed'> {
+): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'closed' | 'expired'> {
   const known = interaction.events.find((event) => event.eventId === send.eventId)
   // Derselbe Klick noch einmal: dieselbe Übermittlung, `submitResponse` erkennt die Wiederholung.
   if (known)
     return { submission: { eventId: known.eventId, version: known.version, kind: known.kind, payload: known.payload } }
   const base = { eventId: send.eventId, version: send.version }
+  if (interaction.state === 'expired') return refuse('expired')
   if (isFinal(interaction.state)) return refuse('closed')
   if (send.action === 'decline') return { submission: { ...base, kind: 'declined', payload: {} } }
   if (send.action === 'own')

@@ -163,6 +163,8 @@ describe('Aktionen', () => {
     frame.onChange((environment) => seen.push(environment))
     const tabId = await openIn(frame, 1, id)
     frame.propose(tabId, pick('top'))
+    // Dieselbe Auswahl noch einmal (ein Gast, der sie ständig meldet): keine weitere Meldung.
+    frame.propose(tabId, pick('top'))
     expect(seen).toEqual([ENV])
     await frame.closeScope(win(1))
     expect(host.tabs()).toEqual([])

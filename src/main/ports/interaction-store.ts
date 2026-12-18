@@ -9,7 +9,7 @@
  * - Ein Auftrag ist `stored`, bis eine Empfangsbestätigung (`acknowledge`) ihn
  *   auf `delivered` setzt. Eine Wiederholung trägt dieselbe `eventId`;
  *   `markAttempt` zählt sie nur.
- * - In die Outbox kommen nur bestätigte Antworten aus `commit`. Die Ansicht
+ * - In die Outbox kommen nur bestätigte Antworten und der Ablauf aus `commit`. Die Ansicht
  *   eines Checkpoints (Entwürfe, Auswahl) bleibt lokal und wird nie zugestellt.
  * - Unlesbare Teile werden isoliert und als Verlust benannt; gelesen wird der
  *   letzte gültige Stand, ohne einen Agenten oder eine Session zu starten.
