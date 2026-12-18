@@ -8,7 +8,7 @@ import * as v from 'valibot'
 import type { PathPlatform } from '../../shared/path-containment'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
-import { folderEntries } from '../ports/folder-entries'
+import { folderEntries } from '../folder-entries'
 
 const entrySchema = v.object({ enabled: v.literal(true) })
 

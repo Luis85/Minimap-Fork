@@ -1,6 +1,7 @@
 // Zusammenbau der Interaktionsseiten: Änderungen gehen gesammelt und ohne Pfad an die Fenster.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/app/interactions-parts'
+import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { createLifecycle } from '@src/main/app/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { createWindowScopes } from '@src/main/page/window-scope'
@@ -15,7 +16,7 @@ describe('interactions.changed', () => {
     const lifecycle = createLifecycle(log)
     const { appData } = memoryAppData()
     const core = composeInteractions(
-      { platform: { id: 'linux' } },
+      { platform: { id: 'linux' }, interactionStore: (data) => createInteractionStore(data) },
       {
         appData,
         appFiles: {} as AppFiles,

@@ -4,7 +4,8 @@ import type { SentAnswer } from '../../interactions/custom-page'
 
 export const interactions = {
   heading: 'Entscheidungen',
-  open: (count: number) => `Entscheidungen (${count})`,
+  /** Der Knopf über dem Raster: die Zahl der offenen Fragen mit ihrem Wort, ohne offene nur der Name. */
+  open: (count: number) => (count ? `Entscheidungen · ${count} offen` : 'Entscheidungen'),
   empty: 'Keine Entscheidungen',
   list: 'Fragen',
   origin: 'Herkunft',

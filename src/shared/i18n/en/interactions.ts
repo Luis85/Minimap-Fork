@@ -2,7 +2,7 @@ import type { InteractionMessages } from '../de/interactions'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
-  open: (count) => `Decisions (${count})`,
+  open: (count) => (count ? `Decisions · ${count} open` : 'Decisions'),
   empty: 'No decisions',
   list: 'Questions',
   origin: 'Origin',

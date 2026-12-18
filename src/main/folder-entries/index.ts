@@ -6,8 +6,8 @@
  */
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import { asObject } from '../../shared/util/as-object'
-import type { AppData, AppFile } from './app-data'
-import type { Logger } from './logger'
+import type { AppData, AppFile } from '../ports/app-data'
+import type { Logger } from '../ports/logger'
 
 export function folderEntries(
   appData: AppData,

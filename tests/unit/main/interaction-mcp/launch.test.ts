@@ -17,7 +17,7 @@ import {
 } from '@src/main/interaction-mcp'
 import type { PathPlatform } from '@src/shared/path-containment'
 import { memoryAppData } from '../../../fakes/app-data'
-import { fakeStudioToolHost } from '../../../fakes/studio-tool-host'
+import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
 import { sid } from '../../../fakes/session-id'
 
 const sessionId = sid('11111111-1111-4111-8111-111111111111')
@@ -48,7 +48,7 @@ interface LaunchOptions {
 
 function launchWith(enabled: boolean, options: LaunchOptions = {}) {
   const { server = true, places = { environments: ['/test'], rootsOf: () => [] }, platform = 'posix' } = options
-  const host = fakeStudioToolHost()
+  const host = fakeLocalToolHost()
   if (!server) host.server = undefined
   let tokens = 0
   const gateway = createInteractionGateway({
@@ -173,7 +173,7 @@ describe('Pipe und Reste', () => {
   })
 
   it('Dateien eines früheren Programmlaufs verschwinden vor der ersten neuen', async () => {
-    const host = fakeStudioToolHost()
+    const host = fakeLocalToolHost()
     host.configs.set('interactions-g7', 'altes Token')
     const gateway = createInteractionGateway({
       now: () => 0,

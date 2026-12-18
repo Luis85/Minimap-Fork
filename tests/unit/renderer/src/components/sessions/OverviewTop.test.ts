@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import OverviewTop from '@src/renderer/src/components/sessions/OverviewTop.vue'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -31,7 +32,7 @@ describe('OverviewTop', () => {
     expect(buttons).toEqual(['Workspace', '', 'Autopilot aus', 'Beendet (0)', 'Archiv (0)'])
   })
 
-  it('zeigt „Entscheidungen“ mit der Zahl offener Fragen nur, wenn es Custom-Fragen gibt (agent-driven-interactions/04)', async () => {
+  it('zeigt „Entscheidungen“ nur mit Custom-Fragen, die Zahl offener mit ihrem Wort (agent-driven-interactions/04)', async () => {
     const question = {
       id: 'q',
       options: [
@@ -55,10 +56,18 @@ describe('OverviewTop', () => {
       props: { tableMode: false, counts: [], showCounts: false, statusFilter: [] },
       api
     })
+    // Dem Hauptprozess folgt der Store mit der Umgebung (`useEnvironmentFollowers`), nicht mit der Übersicht.
+    const decisions = () => wrapper.findAll('.list-buttons button').find((one) => one.text().includes('Entscheidungen'))
     await flushPromises()
-    const button = wrapper.findAll('.list-buttons button').find((one) => one.text().includes('Entscheidungen'))
-    expect(button?.text().trim()).toBe('Entscheidungen (1)')
+    expect(decisions()).toBeUndefined()
+    useInteractionsStore().follow()
+    await flushPromises()
+    const button = decisions()
+    expect(button?.text().trim()).toBe('Entscheidungen · 1 offen')
     await button!.trigger('click')
     expect(wrapper.emitted('list')).toEqual([['decisions']])
+    useInteractionsStore().items = useInteractionsStore().items.filter((item) => item.state !== 'pending')
+    await flushPromises()
+    expect(decisions()?.text().trim()).toBe('Entscheidungen')
   })
 })
