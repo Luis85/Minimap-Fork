@@ -171,6 +171,23 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
     expect(await mcp.call('read_work_context', { id })).toMatchObject({ reply: { value: { id } } })
   })
 
+  it('löst über MCP das bisherige Schreibziel der Session ab und meldet es dessen Rechteansicht', async () => {
+    const { access, contexts, id, bound, broadcast } = await setup()
+    const { binding } = await bound('t1')
+    const other = valueOf(
+      await contexts.as(user).create(env, {
+        operationId: crypto.randomUUID(),
+        title: 'Zweiter',
+        entries: [],
+        provenance: { origin: 'user' }
+      })
+    )
+    broadcast.mockClear()
+    valueOf(await access.grant(env, other.id, binding.id, 'target'))
+    expect(valueOf(await contexts.access(env, id)).grants.filter((grant) => grant.revoked === undefined)).toEqual([])
+    expect(broadcast).toHaveBeenCalledWith(workContexts.accessChanged, { id })
+  })
+
   it('meldet den Widerruf verwaister Freigaben an die Rechteansicht', async () => {
     const { access, contexts, id, broadcast } = await setup()
     const recipient = {

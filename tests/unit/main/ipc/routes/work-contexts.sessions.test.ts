@@ -31,10 +31,13 @@ const sessions: SessionBindings = {
 function harness() {
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
   const sent: string[] = []
+  const values: [string, unknown][] = []
+  const send = (channel: string, value: unknown) => {
+    sent.push(channel)
+    values.push([channel, value])
+  }
   const environmentPages = () =>
-    [1, 2].map((id) => ({
-      page: { id, isDestroyed: () => false, send: (channel: string) => sent.push(channel) } as unknown as Page
-    }))
+    [1, 2].map((id) => ({ page: { id, isDestroyed: () => false, send } as unknown as Page }))
   const route = routeHarness<Page>((router) =>
     routeWorkContexts(
       router,
@@ -49,7 +52,7 @@ function harness() {
       sessions
     )
   )
-  return Object.assign(route, { sent })
+  return Object.assign(route, { sent, values })
 }
 
 async function created(route: ReturnType<typeof harness>) {
@@ -95,5 +98,22 @@ describe('Sessions eines Arbeitsstands in der Route (Ticket 58)', () => {
     expect(await route.call(workContexts.sessions, undefined, page(1))).toMatchObject({
       value: { links: [{ role: 'none', origin: true }], uses: [] }
     })
+  })
+
+  it('meldet der Rechteansicht des bisherigen Ziels, dass seine Zielfreigabe entfiel', async () => {
+    const route = harness()
+    const first = await created(route)
+    const second = await created(route)
+    await route.call(
+      workContexts.attachSession,
+      { contextId: first, session: 'sitzung-1', attached, origin: true },
+      page(1)
+    )
+    route.values.length = 0
+    await route.call(workContexts.attachSession, { contextId: second, session: 'sitzung-1', origin: false }, page(1))
+    expect(route.values).toContainEqual(['work-contexts.access-changed', { id: first }])
+    route.values.length = 0
+    await route.call(workContexts.detachSession, { session: 'sitzung-1' }, page(1))
+    expect(route.values).toContainEqual(['work-contexts.access-changed', { id: second }])
   })
 })

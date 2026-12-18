@@ -365,6 +365,8 @@ export function createMcpAccess(parts: McpAccessParts) {
         await contexts.revoke(environment, context, granted.value.id)
         return unclear
       }
+      // Eine Zielfreigabe löst die bisherige der Session ab (D12); deren Rechteansicht lädt neu.
+      if (use === 'target') announce(binding.grants.map((item) => item.context).filter((item) => item !== context))
       binding.grants.push({ context, grant: granted.value.id })
       return { value: { grant: granted.value.id } }
     },

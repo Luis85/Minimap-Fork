@@ -106,6 +106,19 @@ export function routeWorkContexts(
     if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.sessionsChanged, {})
     return reply
   }
+  /** Das heutige Schreibziel der Session, bevor es wechselt. */
+  async function targetOf(environment: AbsolutePath, session: string): Promise<string | undefined> {
+    const links = await contexts.sessionLinks(environment)
+    return 'value' in links
+      ? links.value.links.find((link) => link.session === session && link.role === 'target')?.contextId
+      : undefined
+  }
+  /** Wechselt oder löst die Session ihr Ziel, entfällt dort die Zielfreigabe (D12): Die Rechteansicht lädt neu. */
+  function released<T>(prior: string | undefined, next: string | undefined, reply: WorkContextAccess<T>) {
+    if ('value' in reply && prior && prior !== next)
+      for (const { page } of registry.environmentPages()) publish(page, entries.accessChanged, { id: prior })
+    return sessionsChanged(reply)
+  }
   const bindingOf = (root: AbsolutePath, session: string) => sessionBinding(sessions, root, session)
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
@@ -181,10 +194,15 @@ export function routeWorkContexts(
       inWindow(sender, async (environment) => {
         const binding = bindingOf(environment, session)
         if (!binding) return unclear
-        return sessionsChanged(await contexts.attachSession(environment, contextId, binding, attached, origin))
+        const prior = await targetOf(environment, session)
+        const reply = await contexts.attachSession(environment, contextId, binding, attached, origin)
+        return released(prior, contextId, reply)
       }),
     detachSession: ({ session }, sender) =>
-      inWindow(sender, async (environment) => sessionsChanged(await contexts.detachSession(environment, session))),
+      inWindow(sender, async (environment) => {
+        const prior = await targetOf(environment, session)
+        return released(prior, undefined, await contexts.detachSession(environment, session))
+      }),
     milestones: ({ id }, sender) => inWindow(sender, (environment) => own().milestones(environment, id)),
     mark: ({ id, revision, name }, sender) =>
       inWindow(sender, async (environment) => {
