@@ -13,7 +13,10 @@ type Words = Messages['workContextExchange']
 export const exportTargets = (rows: readonly Assignment[]): Assignment[] =>
   rows.filter((row) => row.status === 'present')
 
-/** Vorbelegt ist nur die ausdrücklich gewählte aktuelle Arbeitskopie, wenn sie zugeordnet ist. */
+/**
+ * Vorbelegt ist die aktuelle Arbeitskopie des Fensters (gewählt, sonst der Hauptordner), wenn sie zugeordnet
+ * ist; geschrieben wird erst nach „Export prüfen“ und Bestätigung.
+ */
 export function defaultTarget(
   targets: readonly Assignment[],
   isCurrent: (path: string) => boolean

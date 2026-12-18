@@ -30,7 +30,7 @@ const path = computed(() => [...EXCHANGE_FOLDER, exchangeFileName(props.id)].joi
 const targets = computed(() => exportTargets(assignments.of(props.id)))
 const problem = computed(() => store.problem && t.value.workContexts.problems[store.problem.reason])
 
-/** Ohne gewähltes Ziel nur die aktuelle Arbeitskopie vorbelegen, sobald die Zuordnungen da sind. */
+/** Ohne gewähltes Ziel die aktuelle Arbeitskopie vorbelegen, sobald die Zuordnungen da sind. */
 function start(): void {
   const kept = store.id === props.id ? store.checkoutId : undefined
   store.open(props.id, kept ?? defaultTarget(targets.value, selection.isCurrent))

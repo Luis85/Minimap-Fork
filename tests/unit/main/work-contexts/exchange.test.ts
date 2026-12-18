@@ -153,6 +153,37 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(file()).toContain('von Hand')
   })
 
+  it('bricht ab, wenn die Datei nach der Vorschau gelöscht wurde, und legt sie nicht neu an', async () => {
+    valueOf(await write(await preview()))
+    const shown = await preview()
+    ;(memory.contents() as Map<string, Uint8Array>).delete(`.minimap/contexts/${id}.md`)
+    expect(valueOf(await write(shown))).toEqual({ kind: 'stopped', cause: 'file' })
+    expect(memory.contents().has(`.minimap/contexts/${id}.md`)).toBe(false)
+  })
+
+  it('zeigt eine geschriebene Fassung als unverändert, auch mit Leerraum am Ende und neuer Revision', async () => {
+    const user = contexts.as({ kind: 'user' })
+    const current = valueOf(await user.read(here, id))
+    const own = current.entries.find((entry) => entry.section === 'requirements')?.id ?? ''
+    const change = (entry: string, text: string, base: number) => ({
+      operationId: crypto.randomUUID(),
+      base,
+      changes: [{ kind: 'edit' as const, id: entry, text }],
+      provenance: { origin: 'user' as const }
+    })
+    valueOf(await user.update(here, id, change(own, 'Export sicher machen\n\n', current.revision)))
+    valueOf(await write(await preview()))
+    const written = await preview()
+    expect(written.state).toBe('same')
+    expect(written.rows.every((row) => row.change === 'same')).toBe(true)
+    // Eine Änderung nur im privaten Abschnitt hebt die Revision, ändert aber keinen freigegebenen Teil.
+    const notes = current.entries.find((entry) => entry.section === 'notes')?.id ?? ''
+    valueOf(await user.update(here, id, change(notes, 'anders', current.revision + 1)))
+    const after = await preview()
+    expect(after.expect.revision).toBe(current.revision + 2)
+    expect(after.state).toBe('same')
+  })
+
   it('überschreibt keine fremde Datei ohne bekannte Basis', async () => {
     await files.makeFolder(here as AbsolutePath, '.minimap/contexts' as EntryPath)
     await memory.writeText(here as AbsolutePath, `.minimap/contexts/${id}.md` as EntryPath, 'fremd\n', 'absent')

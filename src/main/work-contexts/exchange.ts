@@ -23,6 +23,7 @@ import {
   type ExchangeExpect,
   type ExchangeMaterial,
   type ExchangeOutcome,
+  type ExchangeRow,
   type ExchangePreview,
   type ExchangeSelection,
   type ExchangeStop,
@@ -116,17 +117,32 @@ function stateOf(
   base: BaseState,
   file: TextVersion | undefined,
   text: string,
-  key: TargetKey
+  key: TargetKey,
+  rows: readonly ExchangeRow[]
 ): Pick<ExchangePreview, 'state' | 'cause'> {
   if (base.kind === 'protected') return { state: 'protected', cause: key.kind === 'link' ? 'link' : base.cause }
   if (!file) return { state: 'new' }
-  return { state: file.text === text ? 'same' : 'update' }
+  // Weicht nur die Kopfzeile ab (etwa die Revision nach einer Änderung an einem privaten Abschnitt), gibt es
+  // nichts zu schreiben: Die Datei zeigt denselben freigegebenen Inhalt.
+  const unchanged = file.text === text || rows.every((row) => row.change === 'same')
+  return { state: unchanged ? 'same' : 'update' }
 }
 
-/** Die Zeilen gegenüber der Datei; eine fremde Datei ohne lesbares Format zählt wie keine. */
-function rowsOf(doc: ExchangeDocument, file: TextVersion | undefined, names: ReadonlyMap<string, string>) {
+/**
+ * Die Zeilen gegenüber der Datei; eine fremde Datei ohne lesbares Format zählt wie keine. Die neue Fassung
+ * wird wie die Datei gelesen, damit beide Seiten gleich geglättet sind (Leerraum am Ende, Zeilenenden).
+ */
+function rowsOf(
+  doc: ExchangeDocument,
+  text: string,
+  file: TextVersion | undefined,
+  names: ReadonlyMap<string, string>
+) {
   const parsed = file ? readExchange(file.text) : undefined
-  return exchangeRows(doc, parsed && 'format' in parsed ? parsed : undefined, (key) => names.get(key))
+  const next = readExchange(text)
+  return exchangeRows('format' in next ? next : doc, parsed && 'format' in parsed ? parsed : undefined, (key) =>
+    names.get(key)
+  )
 }
 
 const withheldOf = (material: ExchangeMaterial): ExchangePreview['withheld'] => ({
@@ -160,7 +176,9 @@ export function exchangeMethods(
     const entry = childEntry(FOLDER, exchangeFileName(id))
     if (!entry) return { reason: 'invalid' }
     const key = keyOf(await io.resolve(root, entry))
-    return { root, entry, key, digest: textDigest(JSON.stringify([checkoutId, facts.folder, key])) }
+    // Ob die Datei da ist, gehört zur Datei, nicht zum Ziel: Eine gelöschte Datei ergibt `file`, nicht `target`.
+    const place = key.kind === 'file' || key.kind === 'none' ? { kind: 'plain', path: key.path } : key
+    return { root, entry, key, digest: textDigest(JSON.stringify([checkoutId, facts.folder, place])) }
   }
 
   /** Die gewählten Ableitungen nach ihrer Prüfung für den Export, unmittelbar jetzt. */
@@ -214,11 +232,12 @@ export function exchangeMethods(
     const names = new Map(
       material.sections.map((section) => [sectionExchangeId(id, section.section), heading(section)])
     )
+    const rows = rowsOf(doc, text, file, names)
     const preview: ExchangePreview = {
       path: target.entry,
       checkoutId,
-      ...stateOf(base, file, text, target.key),
-      rows: rowsOf(doc, file, names),
+      ...stateOf(base, file, text, target.key, rows),
+      rows,
       withheld: withheldOf(material),
       choices: material.sections.map((section) => ({
         section: section.section,

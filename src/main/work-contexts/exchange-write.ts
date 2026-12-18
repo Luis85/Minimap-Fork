@@ -38,9 +38,10 @@ interface Where {
   checkoutId: string
 }
 
+/** Die Datei ist seit der Vorschau eine andere: geändert, entstanden oder gelöscht. */
+const STOPPED: readonly FileReason[] = ['changed', 'exists', 'missing']
 /** Gründe, bei denen sicher nichts geschrieben wurde; `failed` lässt den Ausgang offen. */
 const CERTAIN: readonly FileReason[] = [
-  'missing',
   'not-a-file',
   'outside',
   'locked',
@@ -67,7 +68,8 @@ async function replace(files: Files, confirmed: ConfirmedExchange): Promise<Repl
       else if (!(await confirmed.sameContent())) aborted = 'content'
       return aborted ? undefined : text
     },
-    { expect: file ? { version: file.version } : 'absent', create: true }
+    // Ohne `create`: Eine nach der Vorschau gelöschte Datei ergibt `missing`, sie entsteht nicht neu.
+    { expect: file ? { version: file.version } : 'absent' }
   )
   return aborted ? { aborted } : result
 }
@@ -85,7 +87,7 @@ async function settled(
   }
   if ('aborted' in replaced) return drop({ kind: 'stopped', cause: replaced.aborted })
   if ('reason' in replaced) {
-    if (replaced.reason === 'changed' || replaced.reason === 'exists') return drop({ kind: 'stopped', cause: 'file' })
+    if (STOPPED.includes(replaced.reason)) return drop({ kind: 'stopped', cause: 'file' })
     return CERTAIN.includes(replaced.reason) ? drop({ kind: 'failed', reason: replaced.reason }) : { kind: 'uncertain' }
   }
   // Erst die Datei selbst sagt, ob der Text angekommen ist; sonst bleibt der Versuch zum Abgleich stehen.
