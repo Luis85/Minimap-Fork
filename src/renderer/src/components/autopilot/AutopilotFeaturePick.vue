@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * „Ausgewählte“ Features im Dialog „Autopilot“ (always-on-agents/08, Q3): mit
+ * „Ausgewählte“ Features im Abschnitt Autopilot der Einstellungen (always-on-agents/08, Q3; app-rahmen/89): mit
  * Suche, nach Epic gruppiert. Ein Epic lässt sich als Ganzes wählen; wählt man
  * darin ein Feature ab, wird das Epic zur Auswahl seiner übrigen Features.
  * Daneben „n ausgewählt · m in Ready“. Logik: `autopilot-settings.ts`.
@@ -79,10 +79,13 @@ const toggleFeature = (id: string, event: Event): void =>
 </template>
 
 <style scoped>
+/* Unter der Zeile „Features“, so breit wie die Zeilen. */
 .feature-pick {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .pick-head {
@@ -143,6 +146,9 @@ const toggleFeature = (id: string, event: Event): void =>
 }
 
 .pick-list .empty {
+  margin: 0;
   padding: 6px;
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 </style>

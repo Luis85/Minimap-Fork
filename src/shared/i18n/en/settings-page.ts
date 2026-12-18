@@ -51,20 +51,16 @@ export const settingsPage: SettingsPageMessages = {
   background: 'Keep running when the folder is closed',
   backgroundTitle: 'Background',
   backgroundMissing: 'Not available',
+  notSaved: 'Not saved',
+  saveFailed: (error: string) => `Not saved: ${error}`,
+  notLoaded: 'Not loaded',
   workflowBase: 'Base folder',
   workflowColumns: 'Columns',
   edit: 'Edit',
-  ribbonAreas: 'Areas in the bar',
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
   noImages: 'No permissions',
-  autopilot: 'Autopilot settings',
-  closeButton: {
-    label: 'Close button',
-    tray: 'To the tray',
-    quit: 'Quit',
-    unavailable: 'Not available: this desktop shows no status area. The button quits the app, as with "Quit".'
-  }
+  autopilot: 'Autopilot settings'
 }

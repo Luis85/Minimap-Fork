@@ -47,7 +47,7 @@ describe('affectedSpecs', () => {
     ['src/renderer/src/components/frame/SidebarFeatureList.vue', ['jobs/07-']],
     ['src/renderer/src/components/agent-inbox/SidebarInboxList.vue', ['jobs/09-']],
     ['src/renderer/src/components/settings/SettingsPage.vue', ['jobs/16-']],
-    ['src/renderer/src/components/settings/SettingsGeneral.vue', ['jobs/16-']],
+    ['src/renderer/src/components/settings/SettingsGeneralSection.vue', ['jobs/16-']],
     ['src/renderer/src/settings/settings-sections.ts', ['jobs/16-']],
     ['src/renderer/src/stores/settings-page.ts', ['jobs/16-']],
     ['src/renderer/src/composables/use-settings-navigation.ts', ['jobs/16-']],

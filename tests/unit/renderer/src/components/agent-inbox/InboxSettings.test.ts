@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import InboxSettings from '@src/renderer/src/components/agent-inbox/InboxSettings.vue'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
@@ -38,6 +38,20 @@ describe('Inbox-Einstellungen › MCP und Verbindungen (mcp-server/09)', () => {
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
     expect(useSettingsPageStore().section).toBe('mcp-server')
+    wrapper.unmount()
+  })
+})
+
+describe('Inbox-Einstellungen › Dateien ohne Austausch (app-rahmen/85, Entscheidung 14)', () => {
+  it('„Austausch und globale Vorlagen“ steht nicht mehr in der Inbox, sondern unter Allgemein', async () => {
+    const run = vi.fn(() => Promise.resolve({ state: 'templates' as const, items: [] }))
+    const { wrapper } = mountWithApp(InboxSettings, { attach: true, api: { inboxExchange: { run } } })
+    await wrapper.get('nav [data-section=files]').trigger('click')
+    await flushPromises()
+    const inner = wrapper.get('.settings-inner')
+    expect(inner.text()).not.toContain('Austausch und globale Vorlagen')
+    expect(inner.find('[data-exchange]').exists()).toBe(false)
+    expect(run).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

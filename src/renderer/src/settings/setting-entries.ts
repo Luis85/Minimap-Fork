@@ -78,12 +78,15 @@ function folderEntries(t: Messages): SettingEntry[] {
   const config = t.workflow.config
   const autopilot = t.autopilot.settings
   return [
-    { label: t.settingsPage.groups.autopilot, section: 'autopilot', setting: 'autopilot' },
-    ...each(['column', 'concurrency', 'model', 'templates'] as const, (key) => ({
-      label: autopilot[key],
-      section: 'autopilot',
-      setting: 'autopilot'
-    })),
+    // Autopilot (app-rahmen/89): je Zeile ihre Kennung; „Vorlagen“ springt zur ersten Vorlage.
+    { label: t.settingsPage.groups.autopilot, section: 'autopilot', setting: 'autopilot-column' },
+    { label: autopilot.column, section: 'autopilot', setting: 'autopilot-column' },
+    { label: autopilot.concurrency, section: 'autopilot', setting: 'autopilot-concurrency' },
+    { label: autopilot.features, section: 'autopilot', setting: 'autopilot-features' },
+    { label: autopilot.templates, section: 'autopilot', setting: 'autopilot-auto-ticket' },
+    { label: autopilot.model, section: 'autopilot', setting: 'autopilot-model' },
+    { label: autopilot.effort, section: 'autopilot', setting: 'autopilot-effort' },
+    { label: autopilot.permissionMode, section: 'autopilot', setting: 'autopilot-permission-mode' },
     { label: config.root, section: 'workflow', setting: 'base' },
     { label: config.columns, section: 'workflow', setting: 'columns' },
     { label: config.mapping, section: 'workflow', setting: 'mapping' },

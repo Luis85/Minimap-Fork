@@ -10,7 +10,7 @@ import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
-import AutopilotSettings from '@src/renderer/src/components/dialogs/AutopilotSettings.vue'
+import AutopilotSettings from '@src/renderer/src/components/autopilot/AutopilotSettings.vue'
 import '@src/renderer/src/components/dialogs/autopilot-dialog.css'
 import { useSaveSoon } from './speichern'
 

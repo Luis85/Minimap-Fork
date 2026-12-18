@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Die Auswahl der Vorlage eines Einstiegs im Reiter „Einstellungen“ des
- * Dialogs „Autopilot“ (always-on-agents/08, Q26): die Vorlagen nach Herkunft
- * gruppiert. Lehnt „Übernehmen“ die geltende ab (Q76), steht das Wort darunter
- * und die Auswahl gilt als ungültig.
+ * Die Auswahl der Vorlage eines Einstiegs im Abschnitt Autopilot der Seite Einstellungen (always-on-agents/08, Q26;
+ * app-rahmen/89): eine Zeile, die Vorlagen nach Herkunft gruppiert. Lehnt der Abschnitt die geltende ab (Q76), steht
+ * der Grund als Wort in der Zeile, die Auswahl gilt als ungültig und nichts wird geschrieben.
  */
 import { computed } from 'vue'
 import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
 import type { SessionTemplate, TemplateOrigin } from '../../../../shared/workflow/templates'
 import { useMessages } from '../../composables/use-i18n'
+import SettingsRow from '../settings/SettingsRow.vue'
 
 const props = defineProps<{
   entry: AutopilotEntry
@@ -24,8 +24,8 @@ const refusalId = computed(() => `autopilot-refused-${props.entry}`)
 </script>
 
 <template>
-  <label class="field">
-    <span class="caption">{{ caption }}</span>
+  <SettingsRow :label="caption" :setting="`autopilot-${entry}`">
+    <span v-if="refusal" :id="refusalId" class="state error template-refused">{{ refusal }}</span>
     <select
       :class="`template-${entry}`"
       :value="value"
@@ -37,13 +37,5 @@ const refusalId = computed(() => `autopilot-refused-${props.entry}`)
         <option v-for="template in group.list" :key="template.id" :value="template.id">{{ template.name }}</option>
       </optgroup>
     </select>
-    <small v-if="refusal" :id="refusalId" class="error template-refused">{{ refusal }}</small>
-  </label>
+  </SettingsRow>
 </template>
-
-<style scoped>
-/* Wie die übrigen Auswahlen im Reiter (AutopilotSettings.vue). */
-select {
-  width: 100%;
-}
-</style>

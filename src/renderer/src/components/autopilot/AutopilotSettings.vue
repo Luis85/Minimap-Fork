@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * Der Reiter „Einstellungen“ im Dialog „Autopilot“ (always-on-agents/08, Q3,
- * Q8, Q15, Q16, Q26, Q35): Auslöserspalte, Gleichzeitigkeit, Features oder
- * Epics, Vorlage je Einstieg, Modell, Aufwand und Berechtigungsmodus. Jede
- * Änderung geht als neuer Entwurf an den Dialog; gespeichert wird erst mit
- * „Übernehmen“ (Q31).
+ * Die Felder des Abschnitts Autopilot der Seite Einstellungen (always-on-agents/08, Q3, Q8, Q15, Q16, Q26, Q35;
+ * app-rahmen/89): Auslöserspalte, Gleichzeitigkeit, Features oder Epics, Vorlage je Einstieg, Anbieter, Modell, Aufwand
+ * und Berechtigungsmodus, je eine Zeile (`SettingsRow`) unter „Abholen“, „Vorlagen“ und „Session“. Jede Änderung geht
+ * als neuer Entwurf an den Abschnitt (`SettingsAutopilot.vue`); der schreibt nach der Frist.
  */
 import { useGeminiModels } from '../../composables/use-gemini-models'
 import { computed, shallowRef } from 'vue'
@@ -33,12 +32,13 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useWorktreesStore } from '../../stores/worktrees'
+import SettingsRow from '../settings/SettingsRow.vue'
 import AutopilotFeaturePick from './AutopilotFeaturePick.vue'
 import AutopilotTemplatePick from './AutopilotTemplatePick.vue'
 
 const props = defineProps<{
   draft: AutopilotDraft
-  /** Je Einstieg, warum „Übernehmen“ seine Vorlage ablehnt (Q76); der Dialog prüft. */
+  /** Je Einstieg, warum der Abschnitt seine Vorlage ablehnt und nicht schreibt (Q76); der Abschnitt prüft. */
   refusals?: Partial<Record<AutopilotEntry, TemplateRefusal>>
 }>()
 const emit = defineEmits<{ change: [draft: AutopilotDraft] }>()
@@ -89,7 +89,7 @@ const setTemplate = (entry: AutopilotEntry, id: string): void =>
 
 /**
  * Je Einstieg die Auswahl der Vorlage: die geltende, die Gruppen nach Herkunft
- * und das Wort, wenn „Übernehmen“ sie ablehnt (Q76), mit dem Titel der Auslöserspalte.
+ * und das Wort, wenn der Abschnitt sie ablehnt (Q76), mit dem Titel der Auslöserspalte.
  */
 const templateFields = computed(() =>
   autopilotTemplateEntries.map(({ entry, label }) => {
@@ -129,34 +129,24 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
 </script>
 
 <template>
-  <section class="group" aria-labelledby="autopilot-pick">
+  <section aria-labelledby="autopilot-pick">
     <h2 id="autopilot-pick">{{ t.autopilot.settings.pick }}</h2>
-    <div class="pair">
-      <label class="field">
-        <span class="caption">{{ t.autopilot.settings.column }}</span>
-        <select
-          class="trigger"
-          :value="trigger"
-          :disabled="!columns.length"
-          @change="set({ trigger: valueOf($event) })"
-        >
-          <option v-for="column in columns" :key="column.id" :value="column.id">{{ column.title }}</option>
-        </select>
-      </label>
-      <label class="field">
-        <span class="caption">{{ t.autopilot.settings.concurrency }}</span>
-        <select
-          class="concurrency"
-          :value="String(draft.concurrency)"
-          @change="set({ concurrency: Number(valueOf($event)) })"
-        >
-          <option v-for="count in concurrencies" :key="count" :value="String(count)">{{ count }}</option>
-        </select>
-      </label>
-    </div>
-    <div class="field">
-      <span id="autopilot-scope" class="caption">{{ t.autopilot.settings.features }}</span>
-      <div class="radio-row" role="radiogroup" aria-labelledby="autopilot-scope">
+    <SettingsRow :label="t.autopilot.settings.column" setting="autopilot-column">
+      <select class="trigger" :value="trigger" :disabled="!columns.length" @change="set({ trigger: valueOf($event) })">
+        <option v-for="column in columns" :key="column.id" :value="column.id">{{ column.title }}</option>
+      </select>
+    </SettingsRow>
+    <SettingsRow :label="t.autopilot.settings.concurrency" setting="autopilot-concurrency">
+      <select
+        class="concurrency"
+        :value="String(draft.concurrency)"
+        @change="set({ concurrency: Number(valueOf($event)) })"
+      >
+        <option v-for="count in concurrencies" :key="count" :value="String(count)">{{ count }}</option>
+      </select>
+    </SettingsRow>
+    <SettingsRow :label="t.autopilot.settings.features" setting="autopilot-features" group>
+      <span class="radio-row" role="radiogroup" :aria-label="t.autopilot.settings.features">
         <label
           ><input
             type="radio"
@@ -177,8 +167,8 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
           />
           {{ t.autopilot.settings.picked }}</label
         >
-      </div>
-    </div>
+      </span>
+    </SettingsRow>
     <AutopilotFeaturePick
       v-if="draft.scope.kind === 'picked'"
       :scope="draft.scope"
@@ -189,76 +179,56 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
     />
   </section>
 
-  <section class="group" aria-labelledby="autopilot-templates">
+  <section aria-labelledby="autopilot-templates">
     <h2 id="autopilot-templates">{{ t.autopilot.settings.templates }}</h2>
-    <div class="pair">
-      <AutopilotTemplatePick
-        v-for="field in templateFields"
-        :key="field.entry"
-        :entry="field.entry"
-        :caption="t.autopilot.settings[field.label]"
-        :value="field.value"
-        :groups="field.groups"
-        :refusal="field.refusal"
-        @change="(id) => setTemplate(field.entry, id)"
-      />
-    </div>
+    <AutopilotTemplatePick
+      v-for="field in templateFields"
+      :key="field.entry"
+      :entry="field.entry"
+      :caption="t.autopilot.settings[field.label]"
+      :value="field.value"
+      :groups="field.groups"
+      :refusal="field.refusal"
+      @change="(id) => setTemplate(field.entry, id)"
+    />
   </section>
 
-  <section class="group" aria-labelledby="autopilot-session">
+  <section aria-labelledby="autopilot-session">
     <h2 id="autopilot-session">{{ t.autopilot.settings.session }}</h2>
-    <label class="field"
-      ><span class="caption">{{ t.sessionDialogs.newSession.provider }}</span>
+    <SettingsRow :label="t.sessionDialogs.newSession.provider" setting="autopilot-provider">
       <select class="provider" :value="selectedProvider" @change="setProvider(valueOf($event))">
         <option value="claude">{{ t.providerSettings.claudeShort }}</option>
         <option value="gemini">{{ t.providerSettings.gemini }}</option>
       </select>
-    </label>
-    <div class="triple">
-      <label class="field">
-        <span class="caption">{{ t.autopilot.settings.model }}</span>
-        <select class="model" :value="draft.model ?? ''" @change="setModel(valueOf($event))">
-          <option v-for="option in offeredModels" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
-      </label>
-      <label class="field">
-        <span class="caption">{{ t.autopilot.settings.effort }}</span>
-        <select class="effort" :value="draft.effort ?? ''" @change="setEffort(valueOf($event))">
-          <option v-for="option in choices.efforts" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
-      <label v-if="draft.provider !== 'gemini'" class="field">
-        <span class="caption">{{ t.autopilot.settings.permissionMode }}</span>
-        <select class="permission-mode" :value="permissionChoice(draft)" @change="setMode(valueOf($event))">
-          <option v-for="option in choices.permissionModes" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
-    </div>
+    </SettingsRow>
+    <SettingsRow :label="t.autopilot.settings.model" setting="autopilot-model">
+      <select class="model" :value="draft.model ?? ''" @change="setModel(valueOf($event))">
+        <option v-for="option in offeredModels" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
+    </SettingsRow>
+    <SettingsRow :label="t.autopilot.settings.effort" setting="autopilot-effort">
+      <select class="effort" :value="draft.effort ?? ''" @change="setEffort(valueOf($event))">
+        <option v-for="option in choices.efforts" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </SettingsRow>
+    <SettingsRow
+      v-if="draft.provider !== 'gemini'"
+      :label="t.autopilot.settings.permissionMode"
+      setting="autopilot-permission-mode"
+    >
+      <select class="permission-mode" :value="permissionChoice(draft)" @change="setMode(valueOf($event))">
+        <option v-for="option in choices.permissionModes" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </SettingsRow>
   </section>
 </template>
 
 <style scoped>
-/* Felder wie im Dialog „Neue Session“; Aussehen der Auswahl: styles/fields.css. */
-select {
-  width: 100%;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-}
-
-.triple {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
+/* Die Zeilen selbst: settings-page.css. Hier nur „Alle“ und „Ausgewählte“ nebeneinander. */
 .radio-row {
   display: flex;
   flex-wrap: wrap;
@@ -270,12 +240,5 @@ select {
   align-items: center;
   gap: 7px;
   cursor: pointer;
-}
-
-@media (max-width: 760px) {
-  .pair,
-  .triple {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

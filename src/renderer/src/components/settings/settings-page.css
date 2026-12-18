@@ -101,6 +101,13 @@
   font-weight: 400;
 }
 
+/* Ein Zustand neben der Aktion einer Unterüberschrift: „Zurückgesetzt“ (Dokumente, app-rahmen/85). */
+.heading-end > .state {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
 .settings-page h3 {
   margin: 24px 0 6px;
   color: var(--text);
@@ -170,6 +177,11 @@
 }
 
 .settings-page input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+/* Eine abgelehnte Auswahl ebenso, etwa die Vorlage im Abschnitt Autopilot (app-rahmen/89, Q76). */
+.settings-page select[aria-invalid='true'] {
   border-color: var(--red);
 }
 
@@ -303,7 +315,7 @@
   color: var(--muted);
 }
 
-/* Bis Welle 2: die Felder der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`, `SettingsFolder`). */
+/* Felder untereinander (`settings-fields`: Erweiterungen, MCP-Server) und bis Welle 2 die Verweise von `SettingsFolder`. */
 .settings-page .settings-fields {
   display: grid;
   gap: 12px;
@@ -331,33 +343,12 @@
   margin: 0;
 }
 
-.settings-page .reset {
-  margin-top: 10px;
-}
-
-.settings-page .image-grants,
 .settings-page .settings-links {
   display: grid;
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.settings-page .image-grants li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.settings-page .image-grants .host {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.settings-page .image-grants .decision {
-  color: var(--muted);
 }
 
 .settings-page .settings-links .button {
