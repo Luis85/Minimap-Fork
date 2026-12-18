@@ -10,7 +10,7 @@ Entschieden am 17. Dezember 2026 als Teil des Bereichs [Erweiterungen](../../.sc
 - **Ereignisse sind nur zum Lesen.** Kein Abonnent kann eine Aktion verhindern oder Daten ändern. Gehandelt wird über Befehle und die API v1.
 - Jedes Ereignis entsteht an **genau einer Stelle** im Kern über einen Port `EventSink`. Der Sink vergibt `id` und `at`, schreibt ins Journal und verteilt an die Abos der Verbindungen.
 - **Live plus Journal:** Ein Journal mit JSON-Zeilen unter den Nutzerdaten hält höchstens 7 Tage und 50 MB. Der Cursor ist die `id` eines Ereignisses, `<startkennung>:<nummer>`. `events.since(cursor)` liest nach; ein abgelaufener oder unbekannter Cursor liefert `reason: 'expired'`. Die CLI liest die Datei ohne laufende App. Format und Ort: [docs/ereignisse.md](../ereignisse.md#journal-und-cursor).
-- **Gegendruck durch Trennen:** Clients quittieren, was sie verarbeitet haben (`events.ack`). Wer zu viel unquittiert lässt, wird mit `slow-consumer` getrennt und liest über den Cursor nach. Ereignisse fallen nie still weg.
+- **Gegendruck durch Trennen:** Clients quittieren, was sie verarbeitet haben (`events.ack`). Wer zu viel unquittiert lässt, wird mit `slow-consumer` getrennt und liest über den Cursor nach. Ereignisse fallen nie still weg. Fenster sind davon ausgenommen (Nutzerentscheidung 2026-12-18): Sie lassen sich nicht trennen, ohne die Oberfläche zu verlieren, bekommen weiter alles und lesen nach einem Neuladen über `events.since`.
 - Erweiterungen dürfen **eigene Ereignisse** unter `ext.<id>.*` mit Schema im Manifest senden, aber keine des Kerns.
 
 **Warum.**
