@@ -10,12 +10,9 @@ import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflowImport } from '../../../shared/contract/workflow-import'
-import type { FileProblem } from '../../../shared/file-problem'
 import { messagesFor } from '../../../shared/i18n'
 import { processLanguage } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { MAX_EPICS } from '../../../shared/workflow/config'
-import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
 import { fileHeadings } from '../../../shared/workflow/prompt'
 import type { ImportMapping } from '../../../shared/workflow/import/mapping'
 import { defaultImportMapping } from '../../../shared/workflow/import/survey-model'
@@ -32,9 +29,8 @@ import {
   IMPORT_SOURCE_LIMITS,
   importOverlap,
   readImportExisting,
-  saveConfigState,
+  saveImportEpics,
   workflowConfigOf,
-  workflowState,
   writeImport,
   type BoardWrite
 } from '../../workflow'
@@ -52,9 +48,6 @@ interface WorkflowImportParts extends Pick<
   scopes: { scopeOf: ScopeOf }
   platform: Pick<HostPlatform, 'id'>
 }
-
-/** So oft versucht der Import, die Epics in eine sich ändernde Konfiguration zu schreiben. */
-const SAVE_TRIES = 3
 
 /** Die gewählte Quelle eines Fensters. */
 interface Selection {
@@ -106,25 +99,6 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     const write = await boardWrite(selection.environment)
     const existing = await readImportExisting(write, texts().withoutFeature)
     return 'reason' in existing ? existing : { write, args: { mapping, existing, labels: texts() } }
-  }
-
-  /**
-   * Neue Epics in die Konfiguration, auf den Stand, der gerade gilt; ändert er
-   * sich dazwischen, noch einmal. Mehr als `MAX_EPICS` liest die Konfiguration
-   * nicht: die übrigen entstehen nicht, ihre Features sind dann „nicht eingetragen“.
-   */
-  async function saveEpics(environment: AbsolutePath, epics: readonly WorkflowEpic[]): Promise<string[] | FileProblem> {
-    for (let attempt = 0; attempt < SAVE_TRIES; attempt++) {
-      const state = await workflowState(parts, environment)
-      const known = new Set(state.config.epics.map(({ id }) => id))
-      const added = epics.filter(({ id }) => !known.has(id)).slice(0, MAX_EPICS - state.config.epics.length)
-      if (!added.length) return []
-      const wanted = { ...state.config, epics: [...state.config.epics, ...added] }
-      const saved = await saveConfigState(parts, environment, wanted, state.hash)
-      if (saved.kind === 'saved') return added.map(({ id }) => id)
-      if (saved.kind === 'failed') return { reason: saved.reason, entry: saved.entry }
-    }
-    return { reason: 'changed', entry: REPO_CONFIG_PATH }
   }
 
   /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle; nicht auflösbar: `failed`. */
@@ -192,7 +166,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
         const plan = await selection.planned.plan(args)
         if ('reason' in plan) return plan
         const result = await writeImport(write, plan, texts().file, {
-          saveEpics: (epics) => saveEpics(selection.environment, epics),
+          saveEpics: (epics) => saveImportEpics(parts, selection.environment, epics),
           progress: (done, total) => publish(sender, workflowImport.progress, { token, done, total })
         })
         // Ein eben angelegter Basisordner braucht einen Wächter.

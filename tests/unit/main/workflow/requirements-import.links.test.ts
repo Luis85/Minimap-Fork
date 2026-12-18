@@ -25,7 +25,7 @@ const labels = { criteria: fileHeadings.de.criteria, ...texts.file }
 const noSession = { ...config, featureSession: false }
 const withoutFeature = { withoutFeature: texts.withoutFeature }
 const hooks = () => ({
-  saveEpics: vi.fn(async (epics: readonly { id: string }[]) => epics.map(({ id }) => id)),
+  saveEpics: vi.fn(async (epics: readonly { id: string }[]) => ({ added: epics.map(({ id }) => id), full: [] })),
   progress: vi.fn()
 })
 const base = () => join(environment, '.scratch')

@@ -23,22 +23,29 @@ import {
   type ImportFileLabels
 } from '../../shared/workflow/import/render'
 import { queueKey, type BoardWrite } from './board'
+import type { SavedEpics } from './import-epics'
 import { namesIn } from './entries'
 import { ensureRoot } from './write-feature'
+
+/** Ein Epic ohne Platz in der Konfiguration (`MAX_EPICS`); `entry`: sein Titel. */
+interface EpicOverflow {
+  reason: 'too-many-epics'
+  entry: string
+}
 
 /** Was ein Import angelegt hat und was nicht, je Datei relativ zur Umgebung; dazu die IDs der neuen Epics. */
 interface ImportWriteResult {
   epics: string[]
   created: string[]
-  failed: FileProblem[]
+  failed: (FileProblem | EpicOverflow)[]
 }
 
 interface ImportWriteHooks {
   /**
    * Legt die neuen Epics in der Workflow-Konfiguration an: die IDs der
-   * angelegten (ohne die über `MAX_EPICS`), oder ein Problem, wenn es nicht ging.
+   * angelegten und der ohne Platz (`MAX_EPICS`), oder ein Problem, wenn es nicht ging.
    */
-  saveEpics(epics: readonly WorkflowEpic[]): Promise<string[] | FileProblem>
+  saveEpics(epics: readonly WorkflowEpic[]): Promise<SavedEpics | FileProblem>
   /** Nach jeder Datei (`spec.md`, Ticket): so viele von allen sind erledigt, angelegt oder gescheitert. */
   progress(done: number, total: number): void
 }
@@ -185,21 +192,33 @@ export async function writeImport(
     }))
   const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
   const tally = new Tally(total, hooks.progress)
+  const titleOf = new Map([...plan.epics, ...plan.overflowEpics].map(({ id, title }) => [id, title]))
+  const full = new Set(plan.overflowEpics.map(({ id }) => id))
   if (epics.length) {
     // Scheitert die Konfiguration, entstehen die Features trotzdem; ihr `epic:` zeigt dann auf kein Epic.
     const saved = await hooks.saveEpics(epics)
     if ('reason' in saved) tally.result.failed.push(saved)
-    else tally.result.epics.push(...saved)
+    else {
+      tally.result.epics.push(...saved.added)
+      for (const id of saved.full) full.add(id)
+    }
   }
+  for (const id of full) tally.result.failed.push({ reason: 'too-many-epics', entry: titleOf.get(id) ?? id })
+  // Ohne Platz in der Konfiguration: Das Feature steht ohne Epic statt mit einem, das es nicht gibt.
+  const features = plan.features.map((feature) =>
+    feature.epic !== undefined && full.has(feature.epic) ? { ...feature, epic: undefined } : feature
+  )
+  const writable: ImportPlan = { ...plan, features }
   const root = relativePath(write.config.root)
   const refused = root === undefined ? undefined : await ensureRoot(write.files, write.environmentPath, root, [])
   if (root === undefined || refused) {
     // Kein Basisordner: ungültig oder nach draußen (`outside`), sonst der Grund des Datei-Ports.
     const reason: FileReason = refused?.kind === 'failed' ? refused.reason : 'outside'
-    for (const feature of plan.features) tally.featureFailed(feature, reason, `${write.config.root}/${feature.folder}`)
+    for (const feature of writable.features)
+      tally.featureFailed(feature, reason, `${write.config.root}/${feature.folder}`)
     return tally.result
   }
-  const settled = await settleNumbers(write, root, plan)
+  const settled = await settleNumbers(write, root, writable)
   const links = resolveLinkTargets(settled)
   for (const feature of settled.features) await writeFeature(write, root, feature, labels, links, tally)
   return tally.result

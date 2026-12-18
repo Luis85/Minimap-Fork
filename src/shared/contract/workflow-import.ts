@@ -158,7 +158,9 @@ export const workflowImport = {
       v.object({
         epics: v.array(v.string()),
         created: v.array(v.string()),
-        failed: v.array(v.object(fileProblemFields))
+        failed: v.array(
+          v.union([v.object(fileProblemFields), v.object({ reason: v.literal('too-many-epics'), entry: v.string() })])
+        )
       }),
       v.object({
         reason: v.picklist([

@@ -7,7 +7,7 @@
  * Die Formen stehen in `plan-model.ts`.
  */
 import * as v from 'valibot'
-import { MAX_EPIC_TITLE } from '../config'
+import { MAX_EPIC_TITLE, MAX_EPICS } from '../config'
 import { newEpicId } from '../epics'
 import { folderSlug } from '../new-markdown'
 import { epicAbove } from './hierarchy'
@@ -52,7 +52,7 @@ const epicTitle = (title: string): string => title.slice(0, MAX_EPIC_TITLE).trim
 function planEpics(
   sources: Sources,
   existing: ImportExisting
-): { epics: PlannedEpic[]; idOf: Map<ImportEntry, string> } {
+): { epics: PlannedEpic[]; overflowEpics: PlannedEpic[]; idOf: Map<ImportEntry, string> } {
   const epics: PlannedEpic[] = []
   const idOf = new Map<ImportEntry, string>()
   const known = existing.epics.map(({ id, title }) => ({ id, title }))
@@ -85,7 +85,12 @@ function planEpics(
     epic.sourcePaths.push(entry.path)
     idOf.set(entry, epic.id)
   }
-  return { epics, idOf }
+  // Mehr neue Epics, als die Konfiguration noch nimmt: Die übrigen entstehen nicht, ihre Features stehen ohne Epic.
+  const room = Math.max(0, MAX_EPICS - existing.epics.length)
+  const fresh = epics.filter(({ isNew }) => isNew)
+  const overflow = new Set(fresh.slice(room))
+  for (const [entry, id] of idOf) if ([...overflow].some((epic) => epic.id === id)) idOf.delete(entry)
+  return { epics: epics.filter((epic) => !overflow.has(epic)), overflowEpics: [...overflow], idOf }
 }
 
 /** Ein Ordner eines früheren Imports, in den neue Tickets kommen. */
@@ -162,7 +167,7 @@ export function planEntries(entries: readonly ImportEntry[], input: ImportPlanAr
   if (!entries.length) return { reason: 'no-files' }
   const { existing } = input
   const sources = new Sources(entries, checked.output, existing)
-  const { epics, idOf } = planEpics(sources, existing)
+  const { epics, overflowEpics, idOf } = planEpics(sources, existing)
   const { features, earlier, featureOf, used } = planFeatures(sources, existing, idOf)
   const earlierRest = existing.withoutFeatureFolder
   const rest: PlannedFeature = earlierRest
@@ -179,5 +184,5 @@ export function planEntries(entries: readonly ImportEntry[], input: ImportPlanAr
     path: entry.path,
     outcome: sources.outcome.get(entry) ?? 'skipped'
   }))
-  return { epics, features, counts: countOutcomes(outcomes), outcomes, links: planLinkTargets(sources) }
+  return { epics, overflowEpics, features, counts: countOutcomes(outcomes), outcomes, links: planLinkTargets(sources) }
 }

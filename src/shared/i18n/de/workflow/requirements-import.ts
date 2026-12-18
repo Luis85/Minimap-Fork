@@ -85,6 +85,8 @@ export const requirementsImport = {
   result: {
     created: (count: number) => `${files(count)} angelegt`,
     failed: (count: number) => `${files(count)} gescheitert`,
+    /** Ein Epic, für das die Workflow-Konfiguration keinen Platz mehr hat (höchstens 200). */
+    tooManyEpics: 'kein Platz mehr für Epics',
     toBacklog: 'Zum Feature Backlog'
   },
   /** Texte in den angelegten Dateien (Spec Entscheidungen 5 und 8): Überschrift der übrigen Frontmatter, Verweis auf das oberste Ticket. */

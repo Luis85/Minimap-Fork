@@ -235,16 +235,31 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect(epic?.description).toBe(long.slice(0, MAX_EPIC_DESCRIPTION))
   })
 
-  it('über MAX_EPICS entstehen keine Epics; run nennt nur die angelegten', async () => {
+  it('über MAX_EPICS: Vorschau zählt nur, was entsteht; die übrigen Epics stehen mit Grund im Ergebnis, ihre Features ohne epic', async () => {
     const s = setup()
     const full = Array.from({ length: MAX_EPICS - 1 }, (_, n) => ({ id: `alt-${n}`, title: `Alt ${n}` }))
     s.appData.setKey(APP_FILES.workflow, environment, { epics: full })
     vi.mocked(s.appData.setKey).mockClear()
     const { token, mapping } = await chosen(s)
+    expect(await s.route.call(workflowImport.preview, { token, mapping }, s.page)).toMatchObject({
+      epics: { fresh: 1, reused: 0 }
+    })
     const result = await s.route.call(workflowImport.run, { token, mapping }, s.page)
-    expect(result).toMatchObject({ epics: ['ausleihe-digital'] })
+    if ('reason' in result) throw new Error(result.reason)
+    expect(result.epics).toEqual(['ausleihe-digital'])
+    expect(result.failed.filter(({ reason }) => reason === 'too-many-epics').map(({ entry }) => entry)).toEqual([
+      'Bestand und Katalog',
+      'Veranstaltungen'
+    ])
     const epics = workflowConfig(s.appData, environment, 'de').epics
     expect(epics).toHaveLength(MAX_EPICS)
     expect(epics.at(-1)?.id).toBe('ausleihe-digital')
+    const specs = await Promise.all(
+      result.created
+        .filter((entry) => entry.endsWith('/spec.md'))
+        .map((entry) => readFile(join(environment, entry), 'utf8'))
+    )
+    const epicLines = specs.flatMap((text) => text.split('\n').filter((line) => line.startsWith('epic:')))
+    expect(new Set(epicLines)).toEqual(new Set(['epic: "ausleihe-digital"']))
   })
 })

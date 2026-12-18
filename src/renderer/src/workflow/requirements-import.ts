@@ -52,8 +52,11 @@ export interface ImportResultView {
   epics: number
   features: number
   tickets: number
-  failed: readonly { entry: string; reason: FileReason }[]
+  failed: readonly ImportFailure[]
 }
+
+/** Eine gescheiterte Datei mit Grund des Datei-Ports, oder ein Epic ohne Platz in der Konfiguration (`entry`: sein Titel). */
+export type ImportFailure = { entry: string; reason: FileReason } | { entry: string; reason: 'too-many-epics' }
 
 /** Der Schritt des Dialogs. */
 type ImportPhase =
@@ -209,7 +212,7 @@ export const canImport = (view: ImportDialogView): boolean =>
 export function importResultOf(run: {
   epics: readonly string[]
   created: readonly string[]
-  failed: readonly { entry: string; reason: FileReason }[]
+  failed: readonly ImportFailure[]
 }): ImportResultView {
   const features = run.created.filter((path) => path.endsWith('/spec.md')).length
   return {

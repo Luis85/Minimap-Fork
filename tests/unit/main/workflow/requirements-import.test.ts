@@ -31,7 +31,7 @@ async function plan(files = fixtureFiles, files2: EnvironmentFiles = environment
 }
 
 const hooks = () => ({
-  saveEpics: vi.fn(async (epics: readonly { id: string }[]) => epics.map(({ id }) => id)),
+  saveEpics: vi.fn(async (epics: readonly { id: string }[]) => ({ added: epics.map(({ id }) => id), full: [] })),
   progress: vi.fn()
 })
 

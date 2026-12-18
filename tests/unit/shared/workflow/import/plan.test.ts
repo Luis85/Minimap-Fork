@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
+import { MAX_EPICS } from '@src/shared/workflow/config'
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan, PlannedImport } from '@src/shared/workflow/import/plan-model'
 import type { ImportSourceFile } from '@src/shared/workflow/import/source'
@@ -393,5 +394,22 @@ describe('Import-Plan', () => {
     expect(
       result.features.map(({ folder, existing, tickets }) => ({ folder, existing, n: tickets.map((t) => t.number) }))
     ).toEqual([{ folder: 'konto', existing: true, n: ['02', '03'] }])
+  })
+
+  it('über MAX_EPICS: überzählige Epics entstehen nicht, ihre Features stehen ohne Epic', () => {
+    const full = Array.from({ length: MAX_EPICS - 1 }, (_, n) => ({ id: `alt-${n}`, title: `Alt ${n}` }))
+    const result = plan(
+      [
+        sourceFile('A.md', { type: 'Epic' }),
+        sourceFile('B.md', { type: 'Epic' }),
+        sourceFile('FA.md', { type: 'Feature', parent: '"[[A]]"' }),
+        sourceFile('FB.md', { type: 'Feature', parent: '"[[B]]"' })
+      ],
+      { ...noExisting, epics: full }
+    )
+    expect(result.epics.map(({ id }) => id)).toEqual(['a'])
+    expect(result.overflowEpics.map(({ id }) => id)).toEqual(['b'])
+    expect(feature(result, 'FA')?.epic).toBe('a')
+    expect(feature(result, 'FB')?.epic).toBeUndefined()
   })
 })

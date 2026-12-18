@@ -82,6 +82,8 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
   result: {
     created: (count: number) => `${files(count)} created`,
     failed: (count: number) => `${files(count)} failed`,
+    /** An epic the workflow configuration has no room for (at most 200). */
+    tooManyEpics: 'no room for more epics',
     toBacklog: 'Go to Feature Backlog'
   },
   file: {

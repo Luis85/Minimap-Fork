@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Ergebnis: angelegte Dateien je Stufe und gescheiterte mit Grund aus der geschlossenen Menge des Datei-Ports. */
+/** Das Ergebnis: angelegte Dateien je Stufe und gescheiterte mit Grund aus der geschlossenen Menge des Datei-Ports; Epics ohne Platz mit eigenem Grund. */
 import { computed } from 'vue'
 import { fileReasonText } from '../../../../shared/file-problem'
 import { useMessages } from '../../composables/use-i18n'
@@ -18,7 +18,13 @@ const split = computed(() =>
   ].join(' · ')
 )
 const failed = computed(() =>
-  props.result.failed.map(({ entry, reason }) => ({ entry, reason: fileReasonText(reason, t.value.failures.file) }))
+  props.result.failed.map((failure) => ({
+    entry: failure.entry,
+    reason:
+      failure.reason === 'too-many-epics'
+        ? words.value.result.tooManyEpics
+        : fileReasonText(failure.reason, t.value.failures.file)
+  }))
 )
 </script>
 

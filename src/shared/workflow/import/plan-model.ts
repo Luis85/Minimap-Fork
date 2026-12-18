@@ -79,6 +79,12 @@ export interface PlannedFeature extends Partial<PlannedSource> {
 
 export interface ImportPlan {
   epics: PlannedEpic[]
+  /**
+   * Neue Epics, für die in der Workflow-Konfiguration kein Platz mehr ist
+   * (`MAX_EPICS`): Sie entstehen nicht, ihre Features stehen ohne Epic, das
+   * Ergebnis nennt sie mit Grund `too-many-epics`.
+   */
+  overflowEpics: PlannedEpic[]
   /** In der Reihenfolge der Quellpfade; vorhandene Ordner danach, das Feature „Ohne Feature“ zuletzt. */
   features: PlannedFeature[]
   counts: Record<ImportOutcome, number>
