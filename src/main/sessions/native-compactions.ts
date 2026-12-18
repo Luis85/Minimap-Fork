@@ -40,7 +40,12 @@ const REASONS: Record<CompactionBlock, NativeReason> = {
   unclear: 'busy'
 }
 
-export function nativeCompactions(entry: NativeEntry, provider: NativeAgentProvider, now = Date.now) {
+export function nativeCompactions(
+  entry: NativeEntry,
+  provider: NativeAgentProvider,
+  session: CompactionSession,
+  now = Date.now
+) {
   let requesting = false
   const log = (): CompactionLog => entry.compactions ?? []
 
@@ -58,7 +63,7 @@ export function nativeCompactions(entry: NativeEntry, provider: NativeAgentProvi
     return block && REASONS[block]
   }
 
-  async function send(session: CompactionSession, compact: NonNullable<NativeAgentProvider['compact']>) {
+  async function send(compact: NonNullable<NativeAgentProvider['compact']>) {
     if (!session.attached()) {
       const resumed = await session.resume()
       if ('reason' in resumed) return resumed
@@ -86,7 +91,7 @@ export function nativeCompactions(entry: NativeEntry, provider: NativeAgentProvi
   }
 
   /** Ein ausdrücklicher Auftrag des Nutzers; nichts hier wiederholt ihn. */
-  async function request(session: CompactionSession): Promise<NativeReply<CompactionLog>> {
+  async function request(): Promise<NativeReply<CompactionLog>> {
     if (!provider.compact) return { reason: 'unsupported' }
     if (requesting || !session.idle()) return { reason: 'busy' }
     // Vor dem ersten `await` reserviert: Ein zweiter Klick wartet nicht, er wird abgewiesen.
@@ -94,7 +99,7 @@ export function nativeCompactions(entry: NativeEntry, provider: NativeAgentProvi
     try {
       const refused = await blocked(session.current())
       if (refused) return { reason: refused }
-      return await send(session, provider.compact.bind(provider))
+      return await send(provider.compact.bind(provider))
     } finally {
       requesting = false
     }
