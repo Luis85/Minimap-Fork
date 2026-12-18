@@ -36,6 +36,10 @@ export declare function findingsFromE2E(
   meta: { workflow: string; system: string; stage: string }
 ): Finding[]
 export declare function findingsFromFlakes(list: unknown, workflow: string): Finding[]
+export declare function findingsFromReports(
+  reports: readonly { path: string; data: unknown }[],
+  workflow: string
+): { findings: Finding[]; covered: Set<string> }
 export declare function findingsFromJobs(
   jobs: readonly Job[],
   workflow: string,

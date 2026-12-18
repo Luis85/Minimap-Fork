@@ -3,7 +3,7 @@
 // plant, welches Issue neu entsteht und welches einen Kommentar bekommt. Den Zugriff auf GitHub macht
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
 import { createHash } from 'node:crypto'
-import { isRed } from './ci-failures.mjs'
+import { diagnosticsArtifact, isRed } from './ci-failures.mjs'
 import { alwaysFails, firstLine, outcomesOf } from './flakes.mjs'
 
 /** Das Label der Issues; `npm run nachtlauf:tickets` liest nur Issues mit ihm. */
@@ -135,8 +135,46 @@ export function findingsFromFlakes(list, workflow) {
     })
 }
 
-/** Jobs, deren Fälle die Berichte nennen; ihr roter Job ist dann kein eigener Fall. */
-const REPORTED_JOB = /Electron \(|Weitere Electron-Stufen|^Flakes \(/
+/**
+ * Die Fälle aus den Berichten eines Laufs, wie `gh run download` sie anlegt (je Artefakt ein Ordner): je E2E-Teil
+ * (`fake-3`) Bericht und Urteil zusammen, das System aus dem Namen des Artefakts, dazu die Flake-Listen.
+ * `covered` nennt die Artefakte, deren Berichte Fälle haben: Deren roter Job ist kein eigener Fall.
+ * @param {readonly { path: string, data: unknown }[]} reports `path` relativ zum Ordner der Artefakte, mit `/`
+ * @param {string} workflow
+ * @returns {{ findings: Finding[], covered: Set<string> }}
+ */
+export function findingsFromReports(reports, workflow) {
+  /** @type {Map<string, { artifact: string, stage: string, result?: unknown, verdict?: unknown }>} */
+  const parts = new Map()
+  /** @type {{ artifact: string, found: Finding[] }[]} */
+  const found = []
+  for (const { path, data } of reports) {
+    const name = path.split('/').at(-1) ?? ''
+    const artifact = path.includes('/') ? (path.split('/')[0] ?? '') : ''
+    const stage = stageOf(name)
+    if (stage) {
+      const id = path.replace(/-(?:result|verdict)\.json$/, '')
+      const part = parts.get(id) ?? { artifact, stage }
+      part[name.endsWith('-verdict.json') ? 'verdict' : 'result'] = data
+      parts.set(id, part)
+    } else if (/^flakes-[a-z]+\.json$/.test(name)) found.push({ artifact, found: findingsFromFlakes(data, workflow) })
+  }
+  for (const { artifact, stage, result, verdict } of parts.values())
+    found.push({ artifact, found: findingsFromE2E({ result, verdict }, { workflow, system: systemOf(artifact), stage }) })
+  return {
+    findings: found.flatMap((one) => one.found),
+    covered: new Set(found.filter((one) => one.found.length).map((one) => one.artifact))
+  }
+}
+
+/**
+ * Das Artefakt mit den Berichten eines E2E- oder Flake-Jobs (`Flakes (linux)` → `flakes-linux`), sonst `undefined`.
+ * @param {string} name
+ */
+function jobArtifact(name) {
+  const flakes = /^Flakes \((linux|windows|macos)\)/i.exec(name)?.[1]
+  return flakes ? `flakes-${flakes.toLowerCase()}` : diagnosticsArtifact(name)
+}
 
 /**
  * Der Jobname ohne Teilnummer: `Linux / Electron (2/3)` → `Linux / Electron`, `Unit-Tests (Linux, 2/3)` →
@@ -151,15 +189,16 @@ const countsAsFailure = (job) => isRed(job.conclusion) && job.name !== 'CI grün
 /**
  * Rote Jobs (gescheitert, abgebrochen, zu lange), für die kein Bericht einen Fall nennt: ein Fall je Workflow und
  * Job; die Teilnummer (`(2/3)`, `, 2/3)`) zählt nicht zum Schlüssel. Das Tor „CI grün“ zählt nicht, ebenso ein Job
- * ohne Schritte (kein Runner; nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein System keinen Fall hat.
+ * ohne Schritte (kein Runner; nachstarten.yml startet ihn neu). Ein E2E- oder Flake-Job zählt nur, wenn sein eigenes
+ * Artefakt keinen Fall nennt: Hat Teil 1 einen Fall und brach Teil 2 ab, meldet Teil 2 sich als Job.
  * @param {readonly Job[]} jobs
  * @param {string} workflow
- * @param {ReadonlySet<string>} covered Systeme mit Fällen aus den Berichten
+ * @param {ReadonlySet<string>} covered Artefakte mit Fällen aus den Berichten (`findingsFromReports`)
  * @returns {Finding[]}
  */
 export function findingsFromJobs(jobs, workflow, covered) {
   return jobs
-    .filter((job) => countsAsFailure(job) && !(REPORTED_JOB.test(job.name) && covered.has(systemOf(job.name))))
+    .filter((job) => countsAsFailure(job) && !covered.has(jobArtifact(job.name) ?? ''))
     .map((job) => {
       const name = withoutPart(job.name)
       const step = listOf(job.steps).find((one) => isRed(one?.conclusion))?.name

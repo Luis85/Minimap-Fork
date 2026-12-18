@@ -6,6 +6,7 @@ import {
   findingsFromE2E,
   findingsFromFlakes,
   findingsFromJobs,
+  findingsFromReports,
   issueBody,
   issueKey,
   issueTitle,
@@ -123,6 +124,21 @@ describe('Fälle aus Berichten', () => {
     ])
   })
 
+  it('liest die Berichte je Artefakt und nennt die Artefakte, deren Berichte Fälle haben', () => {
+    const { findings, covered } = findingsFromReports(
+      [
+        { path: 'electron-e2e-diagnostics-macos-1/fake-1-result.json', data: result('unexpected') },
+        { path: 'electron-e2e-diagnostics-macos-2/fake-2-result.json', data: {} },
+        { path: 'electron-e2e-diagnostics-macos-2/fake-2-verdict.json', data: { failed: [], skipped: [] } },
+        { path: 'flakes-linux/flakes-linux.json', data: { system: 'linux', tests: [] } },
+        { path: 'electron-e2e-diagnostics-macos-1/fake-1-list.json', data: {} }
+      ],
+      'Electron E2E'
+    )
+    expect(findings.map(({ system, detail }) => [system, detail])).toEqual([['macOS', 'Stufe fake']])
+    expect([...covered]).toEqual(['electron-e2e-diagnostics-macos-1'])
+  })
+
   it('trennt in der Flake-Liste „scheitert immer“ von „wackelt“ und übergeht grüne und alte Einträge', () => {
     const entry = (failures: number, project = '') => ({
       group: 'web',
@@ -157,11 +173,23 @@ describe('Rote Jobs ohne Fall', () => {
     { name: 'Linux / Paket', conclusion: 'success', steps: [step('Bau', 'success')] }
   ]
 
-  it('nennt rote Jobs mit Schritten, ohne Tor und ohne E2E-Jobs, deren System schon Fälle hat', () => {
-    const found = findingsFromJobs(jobs, 'Electron E2E', new Set(['macOS']))
+  it('nennt rote Jobs mit Schritten, ohne Tor und ohne E2E-Jobs, deren eigener Bericht Fälle nennt', () => {
+    const found = findingsFromJobs(jobs, 'Electron E2E', new Set(['electron-e2e-diagnostics-macos-3']))
     expect(found.map(({ label, system, message }) => [label, system, message])).toEqual([
       ['Electron E2E › Windows / Electron', 'Windows', 'Schritt „Prüfe Electron“ scheiterte'],
       ['Electron E2E › Unit-Tests, Build und fallow (Linux)', 'Linux', 'Schritt „npm test“ scheiterte']
+    ])
+  })
+
+  it('meldet einen abgebrochenen Teil, auch wenn ein anderer Teil desselben Systems Fälle hat', () => {
+    const shards = [
+      { name: 'macOS / Electron (1/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
+      { name: 'macOS / Electron (2/3)', conclusion: 'cancelled', steps: [step('Prüfe Electron', 'cancelled')] },
+      { name: 'Flakes (linux)', conclusion: 'failure', steps: [step('Durchgänge', 'failure')] }
+    ]
+    const covered = new Set(['electron-e2e-diagnostics-macos-1', 'flakes-linux'])
+    expect(findingsFromJobs(shards, 'Electron E2E', covered).map(({ detail }) => detail)).toEqual([
+      'Job „macOS / Electron (2/3)“'
     ])
   })
 
