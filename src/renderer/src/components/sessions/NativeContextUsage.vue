@@ -56,7 +56,9 @@ const parts = computed(() =>
       <dd dir="auto">{{ model ?? t.unknown }}</dd>
       <template v-if="view.state !== 'unknown'">
         <dt>{{ m.measuredAt }}</dt>
-        <dd class="measured-at">{{ view.measuredAt === undefined ? m.states.unknown : formatTime(view.measuredAt) }}</dd>
+        <dd class="measured-at">
+          {{ view.measuredAt === undefined ? m.states.unknown : formatTime(view.measuredAt) }}
+        </dd>
       </template>
     </dl>
     <dl class="parts" :aria-label="m.parts">
