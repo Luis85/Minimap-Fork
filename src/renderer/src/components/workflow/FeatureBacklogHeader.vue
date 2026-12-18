@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“ und die Aktionen. */
+/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“, die Aktionen und „⋯“. */
 import { computed } from 'vue'
 import type { NeedsYouEntry } from '../../../../shared/workflow/backlog'
 import { useInterviewsStore } from '../../stores/interviews'
@@ -7,6 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
+import BacklogMoreMenu from './BacklogMoreMenu.vue'
 import FeatureNeedsYouLine from './FeatureNeedsYouLine.vue'
 
 const props = defineProps<{
@@ -83,6 +84,7 @@ function newEpic(): void {
         <button v-if="canCreate" type="button" class="button" @click="workflowDialogs.openNewFeature()">
           <AppIcon name="plus" /> {{ t.workflow.features.newFeature }}
         </button>
+        <BacklogMoreMenu @import="workflowDialogs.show({ kind: 'import' })" />
       </div>
     </div>
   </header>

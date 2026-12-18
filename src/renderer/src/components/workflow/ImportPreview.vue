@@ -4,14 +4,12 @@
  * nicht gefunden, doppelte Namen, ohne Feature) klappen ihre Dateien auf; lange Listen enden mit „und n weitere“.
  */
 import { computed, onMounted, useId, useTemplateRef } from 'vue'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import type { Preview, ProblemKind } from './modell'
+import type { ImportPreview } from '../../../../shared/workflow/import/preview'
+import { useMessages } from '../../composables/use-i18n'
+import { previewProblems, type ProblemKind } from '../../workflow/requirements-import'
+import AppIcon from '../ui/AppIcon.vue'
 
-/** So viele Dateien zeigt eine Problemzeile, der Rest steht als Zahl. */
-const shownFiles = 10
-
-const props = defineProps<{ preview: Preview; openProblems: readonly ProblemKind[] }>()
+const props = defineProps<{ preview: ImportPreview; openProblems: readonly ProblemKind[] }>()
 const emit = defineEmits<{ problem: [kind: ProblemKind, open: boolean] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport.preview)
@@ -22,13 +20,16 @@ const section = useTemplateRef('section')
 // Erst nach dem Fokus, den der Dialog beim Öffnen setzt; der rollte sonst wieder nach oben.
 onMounted(() => requestAnimationFrame(() => section.value?.scrollIntoView({ block: 'end' })))
 
+const labels = computed((): Record<ProblemKind, (count: number) => string> => ({
+  'parent-not-found': words.value.parentMissing,
+  'duplicate-name': words.value.duplicateNames,
+  'without-feature': words.value.withoutFeature
+}))
 const problems = computed(() =>
-  props.preview.problems.map(({ kind, files }) => ({
-    kind,
-    label: words.value[kind](files.length),
-    files: files.slice(0, shownFiles),
-    rest: Math.max(0, files.length - shownFiles),
-    open: props.openProblems.includes(kind)
+  previewProblems(props.preview).map((problem) => ({
+    ...problem,
+    label: labels.value[problem.kind](problem.count),
+    open: props.openProblems.includes(problem.kind)
   }))
 )
 
@@ -46,8 +47,8 @@ const toggled = (kind: ProblemKind, event: Event): void =>
       </li>
       <li>{{ words.features(preview.features) }}</li>
       <li>{{ words.tickets(preview.tickets) }}</li>
-      <li>{{ words.skipped(preview.skipped) }}</li>
-      <li>{{ words.alreadyImported(preview.alreadyImported) }}</li>
+      <li>{{ words.skipped(preview.counts.skipped) }}</li>
+      <li>{{ words.alreadyImported(preview.counts['already-imported']) }}</li>
     </ul>
     <details
       v-for="problem in problems"

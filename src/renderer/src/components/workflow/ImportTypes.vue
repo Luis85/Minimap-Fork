@@ -1,24 +1,24 @@
 <script setup lang="ts">
-/** „Typen“: je gefundenem Typ die Anzahl, wozu er wird, und bei Ticket die Art (Spec Entscheidung 3). */
+/**
+ * „Typen“: je gefundenem Typ die Anzahl, wozu er wird, und bei Ticket die Art (Spec Entscheidung 3). Dateien ohne
+ * Typ stehen zuletzt und werden nicht importiert.
+ */
 import { computed, useId } from 'vue'
-import { ticketTypes } from '@src/shared/workflow/model'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import { typeKey, typeTargets, type FoundType, type TicketType, type TypeChoice, type TypeTarget } from './modell'
+import { importLevels, type ImportMapping, type ImportTicketType } from '../../../../shared/workflow/import/mapping'
+import type { ImportSurvey } from '../../../../shared/workflow/import/survey'
+import { ticketTypes } from '../../../../shared/workflow/model'
+import { useMessages } from '../../composables/use-i18n'
+import { importTypeRows, type ImportLevel } from '../../workflow/requirements-import'
 
-const props = defineProps<{ types: readonly FoundType[]; choices: Readonly<Record<string, TypeChoice>> }>()
-const emit = defineEmits<{ target: [key: string, target: TypeTarget]; kind: [key: string, kind: TicketType] }>()
+const props = defineProps<{ survey: ImportSurvey; mapping: ImportMapping }>()
+const emit = defineEmits<{ level: [type: string, level: ImportLevel]; kind: [type: string, kind: ImportTicketType] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport.types)
 const id = useId()
 
 const rows = computed(() =>
-  props.types.map((type, at) => {
-    const key = typeKey(type)
-    return { key, id: `${id}-${at}`, name: type.name, count: type.count, choice: props.choices[key] }
-  })
+  importTypeRows(props.survey, props.mapping).map((row, at) => ({ ...row, id: `${id}-${at}` }))
 )
-/** Nur Dateien ohne Typ: Das Typfeld passt wohl nicht. */
-const noneNamed = computed(() => props.types.every((type) => type.name === null))
 
 const select = (event: Event): string => (event.target as HTMLSelectElement).value
 </script>
@@ -26,7 +26,7 @@ const select = (event: Event): string => (event.target as HTMLSelectElement).val
 <template>
   <section class="import-section" :aria-labelledby="`${id}-title`">
     <h2 :id="`${id}-title`">{{ words.title }}</h2>
-    <p v-if="noneNamed" class="hint">{{ words.none }}</p>
+    <p v-if="!survey.types.length" class="hint">{{ words.none }}</p>
     <div class="import-table-wrap">
       <table class="import-table">
         <thead>
@@ -40,25 +40,26 @@ const select = (event: Event): string => (event.target as HTMLSelectElement).val
         <tbody>
           <tr v-for="row in rows" :key="row.key">
             <th :id="row.id" scope="row" class="value">
-              <code v-if="row.name">{{ row.name }}</code>
+              <code v-if="row.value !== null">{{ row.value }}</code>
               <span v-else class="muted">{{ words.untyped }}</span>
             </th>
             <td class="num">{{ row.count }}</td>
             <td class="pick">
               <select
-                :value="row.choice?.target"
+                :value="row.level"
+                :disabled="row.value === null"
                 :aria-labelledby="`${id}-target ${row.id}`"
-                @change="emit('target', row.key, select($event) as TypeTarget)"
+                @change="emit('level', row.key, select($event) as ImportLevel)"
               >
-                <option v-for="target in typeTargets" :key="target" :value="target">{{ words.targets[target] }}</option>
+                <option v-for="level in importLevels" :key="level" :value="level">{{ words.targets[level] }}</option>
               </select>
             </td>
             <td class="pick">
               <select
-                v-if="row.choice?.target === 'ticket'"
-                :value="row.choice.kind"
+                v-if="row.level === 'ticket'"
+                :value="row.ticketType"
                 :aria-labelledby="`${id}-kind ${row.id}`"
-                @change="emit('kind', row.key, select($event) as TicketType)"
+                @change="emit('kind', row.key, select($event) as ImportTicketType)"
               >
                 <option v-for="kind in ticketTypes" :key="kind" :value="kind">{{ t.workflow.types[kind] }}</option>
               </select>

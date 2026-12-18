@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Das Ergebnis: angelegte Dateien je Stufe und gescheiterte mit Grund aus der geschlossenen Menge des Datei-Ports. */
 import { computed } from 'vue'
-import { fileReasonText } from '@src/shared/file-problem'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import type { ImportResult } from './modell'
+import { fileReasonText } from '../../../../shared/file-problem'
+import { useMessages } from '../../composables/use-i18n'
+import type { ImportResultView } from '../../workflow/requirements-import'
+import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ result: ImportResult }>()
+const props = defineProps<{ result: ImportResultView }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport)
 
@@ -18,7 +18,7 @@ const split = computed(() =>
   ].join(' · ')
 )
 const failed = computed(() =>
-  props.result.failed.map(({ path, reason }) => ({ path, reason: fileReasonText(reason, t.value.failures.file) }))
+  props.result.failed.map(({ entry, reason }) => ({ entry, reason: fileReasonText(reason, t.value.failures.file) }))
 )
 </script>
 
@@ -29,7 +29,7 @@ const failed = computed(() =>
     <details v-if="failed.length" class="import-problem import-failed" open>
       <summary><AppIcon name="right" class="small chev" />{{ words.result.failed(failed.length) }}</summary>
       <ul class="import-files">
-        <li v-for="file in failed" :key="file.path"><code>{{ file.path }}</code> {{ file.reason }}</li>
+        <li v-for="file in failed" :key="file.entry"><code>{{ file.entry }}</code> {{ file.reason }}</li>
       </ul>
     </details>
   </section>

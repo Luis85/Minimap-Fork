@@ -1,21 +1,28 @@
 <script setup lang="ts">
 /** „Felder“: aus welchen Schlüsseln der Frontmatter der Import liest, einklappbar und vorbelegt. */
 import { computed, useId } from 'vue'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import { fieldKeys, type FieldNames } from './modell'
+import type { ImportFields } from '../../../../shared/workflow/import/mapping'
+import { useMessages } from '../../composables/use-i18n'
+import { fieldKeys, fieldsSummary, type FieldKey } from '../../workflow/requirements-import'
+import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ fields: FieldNames; open: boolean }>()
-const emit = defineEmits<{ field: [key: keyof FieldNames, value: string]; toggle: [open: boolean] }>()
+const props = defineProps<{ fields: ImportFields; open: boolean }>()
+const emit = defineEmits<{ field: [key: FieldKey, value: string]; toggle: [open: boolean] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport.fields)
 const id = useId()
 /** Zugeklappt steht die Wahl hinter der Überschrift, in der Reihenfolge der Felder. */
-const values = computed(() => fieldKeys.map((key) => props.fields[key]).join(' · '))
+const values = computed(() => fieldsSummary(props.fields))
+/** Die Beschriftung je Feld; das Feld des Titels heißt im Katalog `name` (`title` ist die Überschrift). */
+const label = (key: FieldKey): string => (key === 'title' ? words.value.name : words.value[key])
 
 const toggled = (event: Event): void => emit('toggle', (event.target as HTMLDetailsElement).open)
-const changed = (key: keyof FieldNames, event: Event): void =>
-  emit('field', key, (event.target as HTMLInputElement).value)
+const changed = (key: FieldKey, event: Event): void => {
+  const input = event.target as HTMLInputElement
+  emit('field', key, input.value)
+  // Ein leerer Name gilt nicht: Das Feld zeigt wieder den gewählten.
+  input.value = props.fields[key]
+}
 </script>
 
 <template>
@@ -27,12 +34,13 @@ const changed = (key: keyof FieldNames, event: Event): void =>
     <!-- Nur offen im DOM: Der Dialog gibt sonst einem verborgenen Feld den Fokus. -->
     <div v-if="open" class="import-field-grid">
       <label v-for="key in fieldKeys" :key="key" class="field" :for="`${id}-${key}`">
-        <span class="caption">{{ words[key] }}</span>
+        <span class="caption">{{ label(key) }}</span>
         <input
           :id="`${id}-${key}`"
           type="text"
           autocomplete="off"
           spellcheck="false"
+          maxlength="200"
           :value="fields[key]"
           @change="changed(key, $event)"
         />

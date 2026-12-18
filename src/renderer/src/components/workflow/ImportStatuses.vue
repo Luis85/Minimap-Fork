@@ -1,18 +1,23 @@
 <script setup lang="ts">
-/** „Status“: je gefundenem Status der Tickets die Anzahl und der Status in Minimap, als Wort wie im Board (Entscheidung 4). */
+/**
+ * „Status“: je gefundenem Status der Tickets die Anzahl und der Status in Minimap, als Wort wie im Board
+ * (Spec Entscheidung 4). Welche Status zählen, folgt der Typ-Zuordnung.
+ */
 import { computed, useId } from 'vue'
-import { triageStatuses, type TriageStatus } from '@src/shared/workflow/model'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import type { FoundStatus } from './modell'
+import type { ImportMapping } from '../../../../shared/workflow/import/mapping'
+import type { ImportSurvey } from '../../../../shared/workflow/import/survey'
+import { triageStatuses, type TriageStatus } from '../../../../shared/workflow/model'
+import { useMessages } from '../../composables/use-i18n'
+import { importStatusRows } from '../../workflow/requirements-import'
 
-const props = defineProps<{ statuses: readonly FoundStatus[]; choices: Readonly<Record<string, TriageStatus>> }>()
+const props = defineProps<{ survey: ImportSurvey; mapping: ImportMapping }>()
 const emit = defineEmits<{ status: [value: string, status: TriageStatus] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport.statuses)
 const id = useId()
 
 const rows = computed(() =>
-  props.statuses.map((status, at) => ({ ...status, id: `${id}-${at}`, choice: props.choices[status.value] }))
+  importStatusRows(props.survey, props.mapping).map((row, at) => ({ ...row, id: `${id}-${at}` }))
 )
 
 const select = (event: Event): TriageStatus => (event.target as HTMLSelectElement).value as TriageStatus
@@ -40,7 +45,7 @@ const select = (event: Event): TriageStatus => (event.target as HTMLSelectElemen
             <td class="num">{{ row.count }}</td>
             <td class="pick wide">
               <select
-                :value="row.choice"
+                :value="row.status"
                 :aria-labelledby="`${id}-target ${row.id}`"
                 @change="emit('status', row.value, select($event))"
               >

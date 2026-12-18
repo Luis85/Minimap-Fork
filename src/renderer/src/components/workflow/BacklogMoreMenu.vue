@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /**
  * „⋯“ in der Kopfzeile des Feature Backlogs (Spec Entscheidung 12): ein kleines Menü mit „Anforderungen importieren …“.
- * Die Kopfzeile hat heute kein Menü; beim Bau (workflow-board/62) kommt der Knopf in `FeatureBacklogHeader.vue` und
- * der Eintrag ins Befehls-Register, damit ihn auch die Suche findet.
+ * Derselbe Befehl steht im Befehls-Register (`requirements-import`), damit ihn auch die Suche findet (workflow-board/62).
  */
 import { nextTick, ref, useId } from 'vue'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import { usePopupMenu } from '@src/renderer/src/composables/use-popup-menu'
-import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import { placeWithoutAnchor } from '@src/renderer/src/terminal/anchor-placement'
+import { useMessages } from '../../composables/use-i18n'
+import { usePopupMenu } from '../../composables/use-popup-menu'
+import { placeWithoutAnchor } from '../../terminal/anchor-placement'
+import AppIcon from '../ui/AppIcon.vue'
 
 const emit = defineEmits<{ import: [] }>()
 const t = useMessages()
@@ -54,7 +53,14 @@ function pick(): void {
       <AppIcon name="more" />
     </button>
     <div v-if="open" :id="menuId" ref="menu" class="menu popup-menu" role="menu" @keydown="onMenuKey">
-      <button ref="items" type="button" role="menuitem" class="menu-item" data-command="backlog-import" @click="pick">
+      <button
+        ref="items"
+        type="button"
+        role="menuitem"
+        class="menu-item"
+        data-command="requirements-import"
+        @click="pick"
+      >
         {{ t.workflow.requirementsImport.open }}
       </button>
     </div>

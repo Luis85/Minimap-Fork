@@ -1,21 +1,16 @@
 /**
- * Zustände, Randfälle und erfundene Daten des Clickdummys „Anforderungen importieren“ (workflow-board/61). Die Quelle
- * ist ein ausgedachter Vault eines Tischreservierungs-Produkts; Namen und Pfade sind erfunden. Es gibt noch keinen
- * Vertrag für den Import, darum lesen Entwurf und Randfälle die Daten über `isOn`, nicht über den Transport.
+ * Zustände, Randfälle und erfundene Antworten des Clickdummys „Anforderungen importieren“ (workflow-board/61, gebaut
+ * in 62). Der Dialog ist der echte aus `src/` mit seinem Store; nur `workflow-import.*` antwortet hier: Die Quelle ist
+ * ein ausgedachter Vault eines Tischreservierungs-Produkts, Namen und Pfade sind erfunden. Die Antworten lesen
+ * Zustand und Randfälle erst beim Aufruf (`useClickdummy`).
  */
-import type { EdgeCase } from '@clickdummy/kit'
-import {
-  defaultChoices,
-  defaultFields,
-  previewOf,
-  resultOf,
-  type Failure,
-  type FoundType,
-  type ImportDialogView,
-  type ImportPhase,
-  type ProblemKind,
-  type SourceScan
-} from './modell'
+import { contract } from '@src/shared/contract'
+import type { FileProblem } from '@src/shared/file-problem'
+import { defaultImportMapping } from '@src/shared/workflow/import/survey'
+import { defaultImportFields, typeTarget, type ImportMapping } from '@src/shared/workflow/import/mapping'
+import type { ImportPreview } from '@src/shared/workflow/import/preview'
+import type { ImportSurvey } from '@src/shared/workflow/import/survey'
+import { useClickdummy, type ClickdummyData, type EdgeCase } from '@clickdummy/kit'
 
 /** Das Feature Backlog ohne Dialog. */
 export const closedState = 'backlog'
@@ -46,50 +41,40 @@ export const hint =
   'Ordnerdialog des Systems. Jede Änderung an Feldern, Typen oder Status verwirft die Vorschau; „Importieren“ geht ' +
   'erst nach „Vorschau“. Randfälle kombinieren sich mit den Zuständen, etwa Vorschau mit „Zweiter Import“.'
 
-const sourcePath = '~/Vaults/Tischplaner/Anforderungen'
+type Counted = [value: string, count: number]
+const type = (value: string, ...statuses: Counted[]) => ({
+  value,
+  count: statuses.reduce((sum, [, count]) => sum + count, 0),
+  statuses: statuses.map(([status, count]) => ({ value: status, count }))
+})
 
-const type = (name: string | null, count: number): FoundType => ({ name, count, imported: 0 })
-
-const baseTypes: readonly FoundType[] = [
-  type('Epic', 9),
-  type('Feature', 99),
-  type('PBI', 559),
-  type('Issue', 5),
-  type('UserStory', 3),
-  type('Domain Card', 4),
-  type('Documentation', 1),
-  type(null, 3)
+const baseTypes = [
+  type('PBI', ['New', 420], ['Done', 72], ['In Test', 41], ['In Progress', 17], ['', 6], ['Ready', 1], ['Removed', 2]),
+  type('Feature', ['New', 88], ['Done', 5], ['Scoped', 5], ['Designed', 1]),
+  type('Epic', ['New', 9]),
+  type('Issue', ['New', 3], ['Done', 2]),
+  type('Domain Card', ['', 4]),
+  type('UserStory', ['New', 2], ['Removed', 1]),
+  type('Documentation', ['', 1])
 ]
 
-const moreTypes: readonly FoundType[] = [
-  type('Spike', 6),
-  type('Risk', 4),
-  type('Decision', 7),
-  type('Meeting Note', 12),
-  type('Persona', 3),
-  type('Glossary', 2),
-  type('Test Case', 21),
-  type('Release', 4),
-  type('Bug', 8),
-  type('Task', 15),
-  type('Story', 2),
-  type('Idea', 11)
-]
+const moreTypes = [
+  ['Test Case', 21],
+  ['Task', 15],
+  ['Meeting Note', 12],
+  ['Idea', 11],
+  ['Bug', 8],
+  ['Decision', 7],
+  ['Spike', 6],
+  ['Risk', 4],
+  ['Release', 4],
+  ['Persona', 3],
+  ['Glossary', 2],
+  ['Story', 2]
+].map(([name, count]) => type(name as string, ['New', count as number]))
 
-const statuses = [
-  { value: 'New', count: 518 },
-  { value: 'Done', count: 79 },
-  { value: 'In Test', count: 41 },
-  { value: 'In Progress', count: 17 },
-  { value: '', count: 14 },
-  { value: 'Scoped', count: 5 },
-  { value: 'Removed', count: 3 },
-  { value: 'Designed', count: 1 },
-  { value: 'Ready', count: 1 }
-]
-
-const problems: Record<ProblemKind, readonly string[]> = {
-  parentMissing: [
+const problems = {
+  'parent-not-found': [
     'Reservierung/PBI-0412 Tisch umbuchen.md',
     'Reservierung/PBI-0417 Warteliste zusammenführen.md',
     'Kasse/PBI-0233 Trinkgeld aufteilen.md',
@@ -98,88 +83,94 @@ const problems: Record<ProblemKind, readonly string[]> = {
     'Allgemein/PBI-0602 Sprachwahl merken.md',
     'Archiv/PBI-0019 Alter Export.md'
   ],
-  duplicateNames: ['Reservierung/Stornierung.md', 'Kasse/Stornierung.md'],
-  withoutFeature: [
-    'Inbox/PBI-0701 Ladezeit Startseite.md',
-    'Inbox/PBI-0702 Schrift im Dunkelmodus.md',
-    'Inbox/PBI-0703 Tastenkürzel Suche.md',
-    'Inbox/PBI-0704 Druckansicht Tagesplan.md',
-    'Inbox/PBI-0705 Fehler beim Abmelden.md',
-    'Inbox/PBI-0706 Favoriten sortieren.md',
-    'Inbox/PBI-0707 Hinweis bei Überbuchung.md',
-    'Inbox/PBI-0708 Export als CSV.md',
-    'Inbox/PBI-0709 Rollen im Team.md',
-    'Inbox/PBI-0710 Mehrere Standorte.md',
-    'Inbox/Issue Doppelte Benachrichtigung.md',
-    'Inbox/Issue Zeitzone im Kalender.md'
-  ]
+  'duplicate-name': ['Reservierung/Stornierung.md', 'Kasse/Stornierung.md'],
+  'without-feature': Array.from({ length: 12 }, (_, at) => `Inbox/PBI-07${String(at + 1).padStart(2, '0')} Idee.md`)
 }
 
-const total = (types: readonly FoundType[]): number => types.reduce((sum, one) => sum + one.count, 0)
+const isOn = (edgeCase: string): boolean => useClickdummy().isOn(edgeCase)
+const stateIs = (...names: string[]): boolean => names.includes(useClickdummy().state.value)
 
 /** Die gelesene Quelle, je nach Randfall. */
-export function scanFor(isOn: (edgeCase: string) => boolean): SourceScan {
-  const noProblems: Record<ProblemKind, readonly string[]> = {
-    parentMissing: [],
-    duplicateNames: [],
-    withoutFeature: []
-  }
-  if (isOn('leere-quelle'))
-    return { path: sourcePath, files: 0, types: [], statuses: [], existingEpics: 0, problems: noProblems }
-  if (isOn('keine-typen')) {
-    const untyped = [type(null, total(baseTypes))]
-    return {
-      path: sourcePath,
-      files: total(untyped),
-      types: untyped,
-      statuses: [],
-      existingEpics: 0,
-      problems: noProblems
-    }
-  }
-  const many = isOn('viele-typen')
+function surveyNow(fields: ImportSurvey['fields']): ImportSurvey {
+  if (isOn('keine-typen')) return { fields, files: 683, withoutType: 683, types: [] }
+  const types = isOn('viele-typen') ? [...baseTypes, ...moreTypes] : baseTypes
+  const withoutType = 3
+  return { fields, files: types.reduce((sum, one) => sum + one.count, withoutType), withoutType, types }
+}
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Zählt nach der Wahl wie der Plan: Stufen, Übersprungenes, schon Importiertes und die Problemzeilen. */
+function previewOf(mapping: ImportMapping): ImportPreview {
+  const survey = surveyNow(mapping.fields)
+  const sum = (level: string): number =>
+    survey.types.filter(({ value }) => typeTarget(mapping, value).level === level).reduce((n, one) => n + one.count, 0)
   const second = isOn('zweiter-import')
-  const types = (many ? [...baseTypes.slice(0, -1), ...moreTypes, ...baseTypes.slice(-1)] : baseTypes).map((one) =>
-    second && one.name ? { ...one, imported: one.count } : one
-  )
+  const epics = sum('epic')
+  const reused = second ? epics : Math.min(epics, 2)
+  const tickets = second ? 0 : sum('ticket')
+  const features = second ? 0 : sum('feature') + (tickets ? 1 : 0)
+  const listed = tickets ? problems : { 'parent-not-found': [], 'duplicate-name': [], 'without-feature': [] }
+  const already = second ? sum('feature') + sum('ticket') : 0
   return {
-    path: sourcePath,
-    files: total(types),
-    types,
-    statuses,
-    existingEpics: 2,
-    problems: second ? noProblems : problems
+    epics: { fresh: epics - reused, reused },
+    features,
+    tickets,
+    counts: {
+      epic: epics,
+      feature: features,
+      ticket: tickets,
+      'parent-not-found': listed['parent-not-found'].length,
+      'duplicate-name': listed['duplicate-name'].length,
+      'without-feature': listed['without-feature'].length,
+      skipped: sum('skip') + survey.withoutType,
+      'already-imported': already
+    },
+    lists: { ...listed, skipped: [], 'already-imported': [] }
   }
 }
 
-const failures: readonly Failure[] = [
-  { path: '.scratch/reservierung/issues/14-tisch-umbuchen.md', reason: 'exists' },
-  { path: '.scratch/kasse/spec.md', reason: 'denied' },
-  { path: '.scratch/kasse/issues/03-beleg-per-mail.md', reason: 'locked' }
+const failures: FileProblem[] = [
+  { entry: '.scratch/reservierung/issues/14-tisch-umbuchen.md', reason: 'exists' },
+  { entry: '.scratch/kasse/spec.md', reason: 'denied' },
+  { entry: '.scratch/kasse/issues/03-beleg-per-mail.md', reason: 'locked' }
 ]
 
-/** Was die Zustände ab „Schreibt“ zeigen; die Zahlen kommen aus der Vorschau der Vorbelegung. */
-function phaseFor(state: string, view: Omit<ImportDialogView, 'phase'>, partial: boolean): ImportPhase {
-  const preview = view.preview ?? previewOf(view.scan!, view.choices)
-  if (state === 'schreibt') return { kind: 'writing', done: Math.min(312, preview.writes), total: preview.writes }
-  if (state !== 'ergebnis') return { kind: state === 'quelle' ? 'choose' : state === 'liest' ? 'reading' : 'mapping' }
-  return resultOf(preview, partial ? failures : [])
+/** Schreibt scheinbar: Fortschritt in Schritten; im Zustand „Schreibt“ bleibt er bei 312 stehen. */
+async function write(sample: Parameters<ClickdummyData>[0], token: string, preview: ImportPreview) {
+  const total = preview.features + preview.tickets
+  const stop = stateIs('schreibt') ? Math.min(312, total) : total
+  for (let done = 0; done < stop; done = Math.min(stop, done + 9)) {
+    sample.emit(contract.workflowImport.progress, { token, done, total })
+    await wait(stateIs('ergebnis') ? 0 : 40)
+  }
+  sample.emit(contract.workflowImport.progress, { token, done: stop, total })
+  if (stop < total) await new Promise(() => undefined)
+  const failed = isOn('teilfehler') ? failures : []
+  const specs = Array.from({ length: preview.features }, (_, at) => `.scratch/feature-${at + 1}/spec.md`)
+  const tickets = Array.from({ length: preview.tickets }, (_, at) => `.scratch/feature-1/issues/${at + 1}.md`)
+  const written = [...specs, ...tickets]
+  return {
+    epics: Array.from({ length: preview.epics.fresh }, (_, at) => `epic-${at + 1}`),
+    created: written.slice(0, written.length - failed.length),
+    failed
+  }
 }
 
-/** Der Dialog im Zustand `state`; `null` heißt zu. */
-export function viewFor(state: string, isOn: (edgeCase: string) => boolean): ImportDialogView | null {
-  if (state === closedState) return null
-  const scan = scanFor(isOn)
-  const read = !['quelle', 'liest'].includes(state)
-  const choices = defaultChoices(scan, defaultFields)
-  const previewed = ['vorschau', 'probleme', 'schreibt', 'ergebnis'].includes(state) && scan.files > 0
-  const base = {
-    scan: read ? scan : null,
-    path: state === 'quelle' ? null : scan.path,
-    choices,
-    fieldsOpen: state === 'felder' || (read && isOn('keine-typen')),
-    preview: previewed ? previewOf(scan, choices) : null,
-    openProblems: state === 'probleme' ? (['parentMissing', 'duplicateNames'] as ProblemKind[]) : []
-  }
-  return { ...base, phase: phaseFor(state, { ...base, scan }, isOn('teilfehler')) }
+/** Die Antworten von `workflow-import.*`; „Ordner wählen …“ liest eine knappe Sekunde, über den Hash sofort. */
+export const answerImport: ClickdummyData = (sample) => {
+  const { workflowImport } = contract
+  sample.answer(workflowImport.choose, async () => {
+    if (stateIs('quelle', 'liest')) await wait(900)
+    if (isOn('leere-quelle')) return { reason: 'no-files' as const }
+    const survey = surveyNow(defaultImportFields)
+    const mapping = defaultImportMapping(survey)
+    return { token: 'clickdummy', name: 'Anforderungen', files: survey.files, skipped: [], survey, mapping }
+  })
+  sample.answer(workflowImport.survey, ({ fields }) => {
+    const survey = surveyNow(fields)
+    return { survey, mapping: defaultImportMapping(survey) }
+  })
+  sample.answer(workflowImport.preview, ({ mapping }) => previewOf(mapping))
+  sample.answer(workflowImport.run, ({ token, mapping }) => write(sample, token, previewOf(mapping)))
 }

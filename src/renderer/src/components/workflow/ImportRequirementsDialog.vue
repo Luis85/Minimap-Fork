@@ -1,40 +1,40 @@
 <script setup lang="ts">
 /**
- * „Anforderungen importieren“ (workflow-board/61, Spec Entscheidungen 3, 4, 10, 12): Quelle wählen, Felder, Typen und
+ * „Anforderungen importieren“ (workflow-board/62, Spec Entscheidungen 3, 4, 10, 12): Quelle wählen, Felder, Typen und
  * Status zuordnen, Vorschau, dann schreiben und das Ergebnis. Alles kommt als View-Model (`ImportDialogView`), jede
- * Wahl geht als Ereignis zurück. Je Schritt ist genau ein Knopf hell: „Vorschau“, dann „Importieren“, dann „Zum
- * Feature Backlog“. „Importieren“ geht erst mit frischer Vorschau, die etwas zu schreiben hat.
+ * Wahl geht als Ereignis zurück (den Ablauf führt der Store `requirements-import`). Je Schritt ist genau ein Knopf hell:
+ * „Vorschau“, dann „Importieren“, dann „Zum Feature Backlog“.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import type { TriageStatus } from '@src/shared/workflow/model'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import DialogCancelButton from '@src/renderer/src/components/workflow/DialogCancelButton.vue'
-import WorkflowDialog from '@src/renderer/src/components/workflow/WorkflowDialog.vue'
+import type { ImportTicketType } from '../../../../shared/workflow/import/mapping'
+import type { TriageStatus } from '../../../../shared/workflow/model'
+import { useMessages } from '../../composables/use-i18n'
+import {
+  canImport,
+  canPreview,
+  type FieldKey,
+  type ImportDialogView,
+  type ImportLevel,
+  type ProblemKind
+} from '../../workflow/requirements-import'
+import DialogCancelButton from './DialogCancelButton.vue'
 import ImportFields from './ImportFields.vue'
 import ImportPreview from './ImportPreview.vue'
 import ImportResult from './ImportResult.vue'
 import ImportSource from './ImportSource.vue'
 import ImportStatuses from './ImportStatuses.vue'
 import ImportTypes from './ImportTypes.vue'
-import {
-  canImport,
-  canPreview,
-  type FieldNames,
-  type ImportDialogView,
-  type ProblemKind,
-  type TicketType,
-  type TypeTarget
-} from './modell'
+import WorkflowDialog from './WorkflowDialog.vue'
 import './import-dialog.css'
 
 const props = defineProps<{ view: ImportDialogView }>()
 const emit = defineEmits<{
   close: []
   choose: []
-  field: [key: keyof FieldNames, value: string]
+  field: [key: FieldKey, value: string]
   fields: [open: boolean]
-  target: [key: string, target: TypeTarget]
-  kind: [key: string, kind: TicketType]
+  level: [type: string, level: ImportLevel]
+  kind: [type: string, kind: ImportTicketType]
   status: [value: string, status: TriageStatus]
   preview: []
   start: []
@@ -46,9 +46,9 @@ const words = computed(() => t.value.workflow.requirementsImport)
 
 const phase = computed(() => props.view.phase)
 const writing = computed(() => (phase.value.kind === 'writing' ? phase.value : null))
-const result = computed(() => (phase.value.kind === 'done' ? phase.value : null))
+const result = computed(() => (phase.value.kind === 'done' ? phase.value.result : null))
 /** Abschnitte erst, wenn gelesen ist und es Dateien gibt. */
-const scan = computed(() => (props.view.scan?.files ? props.view.scan : null))
+const survey = computed(() => (props.view.survey?.files ? props.view.survey : null))
 const previewReady = computed(() => canPreview(props.view))
 const importReady = computed(() => canImport(props.view))
 
@@ -89,29 +89,29 @@ function submit(): void {
     @submit="submit"
   >
     <ImportSource
-      :path="view.path"
-      :files="view.scan?.files ?? null"
+      :source="view.source"
       :reading="phase.kind === 'reading'"
       :disabled="!!writing || !!result"
       @choose="emit('choose')"
     />
+    <p v-if="view.refusal" class="error" role="alert">{{ words.reasons[view.refusal] }}</p>
     <ImportResult v-if="result" :result="result" />
-    <fieldset v-else-if="scan" class="import-sections" :disabled="!!writing">
+    <fieldset v-else-if="survey && view.mapping" class="import-sections" :disabled="!!writing">
       <ImportFields
-        :fields="view.choices.fields"
+        :fields="view.mapping.fields"
         :open="view.fieldsOpen"
         @field="(key, value) => emit('field', key, value)"
         @toggle="emit('fields', $event)"
       />
       <ImportTypes
-        :types="scan.types"
-        :choices="view.choices.types"
-        @target="(key, target) => emit('target', key, target)"
-        @kind="(key, kind) => emit('kind', key, kind)"
+        :survey="survey"
+        :mapping="view.mapping"
+        @level="(type, level) => emit('level', type, level)"
+        @kind="(type, kind) => emit('kind', type, kind)"
       />
       <ImportStatuses
-        :statuses="scan.statuses"
-        :choices="view.choices.statuses"
+        :survey="survey"
+        :mapping="view.mapping"
         @status="(value, status) => emit('status', value, status)"
       />
       <ImportPreview

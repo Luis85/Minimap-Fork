@@ -1,12 +1,12 @@
 # Anforderungen importieren ausprobieren
 
-Clickdummy zu [workflow-board/61](../../issues/61-clickdummy-import-dialog.md) auf der Clickdummy-Werkbank. Er zeigt das echte Fenster der App (`App.vue`) mit dem Feature Backlog und den Beispieldaten aus `tests/web/` (Umgebung „Nordlicht“). Neu sind:
+Clickdummy zu [workflow-board/61](../../issues/61-clickdummy-import-dialog.md) auf der Clickdummy-Werkbank, seit [62](../../issues/62-import-dialog-im-feature-backlog.md) mit den gebauten Teilen aus `src/`. Er zeigt das echte Fenster der App (`App.vue`) mit dem Feature Backlog und den Beispieldaten aus `tests/web/` (Umgebung „Nordlicht“):
 
-- [`BacklogMoreMenu.vue`](BacklogMoreMenu.vue): „⋯“ in der Kopfzeile des Feature Backlogs mit „Anforderungen importieren …“ (Spec Entscheidung 12).
-- [`ImportRequirementsDialog.vue`](ImportRequirementsDialog.vue) mit [`ImportSource.vue`](ImportSource.vue), [`ImportFields.vue`](ImportFields.vue), [`ImportTypes.vue`](ImportTypes.vue), [`ImportStatuses.vue`](ImportStatuses.vue), [`ImportPreview.vue`](ImportPreview.vue), [`ImportResult.vue`](ImportResult.vue) und [`import-dialog.css`](import-dialog.css): der Dialog. Er bekommt alles als View-Model ([`modell.ts`](modell.ts), `ImportDialogView`) und meldet jede Wahl als Ereignis; so kann er beim Bau (62) nach `src/renderer/src/components/workflow/` umziehen.
-- [`Entwurf.vue`](Entwurf.vue): nur für den Clickdummy. Er hängt „⋯“ per Teleport in die Kopfzeile und steht für das, was der Browser nicht hat: Ordnerdialog, Lesen der Quelle und Schreiben, als Zeitgeber über erfundene Daten aus [`zustaende.ts`](zustaende.ts).
+- „⋯“ in der Kopfzeile des Feature Backlogs (`src/renderer/src/components/workflow/BacklogMoreMenu.vue` in `FeatureBacklogHeader.vue`) mit „Anforderungen importieren …“.
+- Der Dialog `ImportRequirementsDialog.vue` mit seinen Teilen (`ImportSource`, `ImportFields`, `ImportTypes`, `ImportStatuses`, `ImportPreview`, `ImportResult`, `import-dialog.css`) unter `src/renderer/src/components/workflow/`, geführt vom Store `src/renderer/src/stores/requirements-import.ts`; das View-Model steht in `src/renderer/src/workflow/requirements-import.ts`.
+- [`Entwurf.vue`](Entwurf.vue): öffnet den Dialog je Zustand neu und führt den Store bis dorthin. [`zustaende.ts`](zustaende.ts) beantwortet `workflow-import.*` mit erfundenen Daten: Ordnerdialog, Lesen der Quelle und Schreiben, mit Fortschritt als Ereignis.
 
-Echt sind Rahmen und Tasten des Dialogs (`WorkflowDialog`, `DialogCancelButton`), das Menü (`usePopupMenu`), die Statuswörter (`statusWords`), die Ticket-Arten (`types`), die Gründe gescheiterter Dateien (`fileReasonText`) und alle Texte aus dem Katalog (`workflow.requirementsImport` in `src/shared/i18n/de|en/workflow/requirements-import.ts`). Erfunden sind die Quelle (`~/Vaults/Tischplaner/Anforderungen`, ein ausgedachtes Tischreservierungs-Produkt), ihre Typen, Status, Dateinamen und die Zählung der Vorschau.
+Erfunden sind die Quelle (Ordner „Anforderungen“, ein ausgedachtes Tischreservierungs-Produkt), ihre Typen, Status, Dateinamen und die Zählung der Vorschau.
 
 ## Öffnen
 
@@ -64,7 +64,7 @@ Bei 1030 px steht die Reihe der Aktionen unter dem Titel; das tut sie auch ohne 
 
 ## Abweichungen und offene Punkte
 
-- **Menü der Kopfzeile:** Das Feature Backlog hat heute kein Menü in der Kopfzeile. „⋯“ ist ein Entwurf, den der Clickdummy per Teleport einhängt; beim Bau (62) gehört er in `FeatureBacklogHeader.vue` und der Eintrag ins Befehls-Register.
+- **Seit dem Bau (62):** Die Quelle zeigt nur den Namen des Ordners (der Pfad bleibt im Hauptprozess). Dateien ohne Typ stehen als letzte Zeile „ohne Typ“ mit gesperrter Auswahl „Nicht importieren“. Die Status der Tabelle sind die der Typen, die auf „Ticket“ fallen, und folgen der Typ-Zuordnung. Eine leere Quelle nennt den Grund „Der Ordner hat keine Markdown-Dateien.“ statt „0 Dateien gelesen“. Nicht lesbare Dateien stehen unter der Quelle, aufklappbar mit Grund.
 - **Vorschau als Schritt:** Die Spec sagt „erst Vorschau, dann schreiben“. Der Dialog hat dafür einen Knopf „Vorschau“; erst danach ist „Importieren“ hell. Jede Änderung verwirft die Vorschau.
 - **Dateilisten schon in der Vorschau:** Spec Entscheidung 6 nennt die Dateien erst im Ergebnis; der Clickdummy zeigt sie aufklappbar schon in der Vorschau (höchstens zehn, dann „und n weitere“). Das Ergebnis listet nur die gescheiterten.
 - **Zusätzliche Zeilen der Vorschau:** „schon importiert“ (Entscheidung 1) und „ohne Feature“ (Entscheidung 6) stehen als eigene Zeilen, „nicht gefunden“ heißt „Elternteil nicht gefunden“.
@@ -72,4 +72,4 @@ Bei 1030 px steht die Reihe der Aktionen unter dem Titel; das tut sie auch ohne 
 - **Ticket-Art:** Die Auswahl zeigt die Wörter des Boards („Bau-Ticket“, „Bug“, „Recherche“ …), nicht „Aufgabe“.
 - **Status-Wörter:** Die Auswahl zeigt die Statuswörter des Boards („ungeklärt“, „in Arbeit“ …) in der Reihenfolge von `triageStatuses`.
 - **Gründe:** Gescheiterte Dateien nennen die Sätze des Datei-Ports (`FileReason`), etwa „Dort gibt es schon etwas.“
-- Die Vorbelegung und die Zählung in `modell.ts` stehen nur für den Clickdummy; beim Bau rechnet der Plan aus 59 (`src/shared/workflow/import/`).
+- Die Zählung in `zustaende.ts` steht nur für den Clickdummy; in der App rechnet der Plan aus 59 (`src/shared/workflow/import/`) im Hauptprozess.
