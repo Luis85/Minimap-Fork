@@ -356,6 +356,8 @@ export function createMcpAccess(parts: McpAccessParts) {
     },
     bindingOf,
     connect,
+    /** Ob ein Start den Zugang bekommen kann: nur mit einem Befehl für den MCP-Prozess. */
+    available: () => !!host?.server,
     /** Beim Beenden: Bindungen enden, ihre Freigaben werden widerrufen, solange der Bestand offen ist. */
     shutdown(): Promise<void> | void {
       // Ohne offene Bindung hält der Zugang das Beenden nicht auf.

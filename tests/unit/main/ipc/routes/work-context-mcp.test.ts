@@ -22,7 +22,7 @@ const files: FactFiles = {
 const page = { id: 1 } as Page
 const env = absolutePath('/projekt/a')
 
-function harness(environment: typeof env | null = env) {
+function harness(environment: typeof env | null = env, host = fakeStudioToolHost()) {
   const sent: { channel: string; value: unknown }[] = []
   const registry = {
     environmentOf: () => (environment ? { name: 'a', path: environment } : undefined),
@@ -37,7 +37,6 @@ function harness(environment: typeof env | null = env) {
     ]
   } as unknown as Parameters<typeof routeWorkContextMcp>[2]
   const contexts = createWorkContexts(memoryWorkContextStore(), files)
-  const host = fakeStudioToolHost()
   const access = createMcpAccess({
     contexts,
     host,
@@ -65,6 +64,13 @@ function harness(environment: typeof env | null = env) {
 }
 
 describe('Route des lokalen MCP-Zugangs (Ticket 69)', () => {
+  it('meldet den Zugang nur als verfügbar, wenn der Build einen MCP-Prozess starten kann', async () => {
+    expect(await harness().call(workContextMcp.available, undefined, page)).toBe(true)
+    const packaged = harness(env, { ...fakeStudioToolHost(), server: undefined })
+    expect(await packaged.call(workContextMcp.available, undefined, page)).toBe(false)
+    expect(await packaged.access.start(env, env)).toBeUndefined()
+  })
+
   it('aktiviert für eine Terminal-Session, erteilt nach dem Einlösen eine Freigabe und widerruft', async () => {
     const route = harness()
     expect(await route.call(workContextMcp.bindings, undefined, page)).toEqual([])
