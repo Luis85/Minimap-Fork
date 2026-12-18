@@ -98,14 +98,20 @@ function readPowerShellQuoted(input: string, at: number, words: Words): number |
   words.add('')
   for (at++; !POWERSHELL_QUOTES.includes(input[at] ?? '"'); at++) {
     const inner = input[at]!
-    // `0 `a `b `e `f `n `r `t `u{…} `v sind Sonderzeichen, kein wörtliches Zeichen.
-    if (inner === '$' || (inner === '`' && /^[0abefnrtuv]$/.test(input[at + 1] ?? '0'))) return undefined
+    if (powerShellTriggers(inner, input[at + 1])) return undefined
     words.add(inner === '`' ? input[++at]! : inner)
   }
-  if (at >= input.length) return undefined
-  const after = input[at + 1]
-  return after === undefined || after === ' ' ? at : undefined
+  return closesWord(input, at) ? at : undefined
 }
+
+/** Ob PowerShell in `"…"` an `inner` etwas auslöst: `$`, oder `` ` `` vor einem Sonderzeichen. */
+function powerShellTriggers(inner: string, next: string | undefined): boolean {
+  // `0 `a `b `e `f `n `r `t `u{…} `v sind Sonderzeichen, kein wörtliches Zeichen.
+  return inner === '$' || (inner === '`' && /^[0abefnrtuv]$/.test(next ?? '0'))
+}
+
+/** Ob bei `at` ein schließendes Zeichen steht, auf das das Ende oder ein Leerzeichen folgt. */
+const closesWord = (input: string, at: number) => at < input.length && (input[at + 1] ?? ' ') === ' '
 
 /**
  * `cmd.exe`, dann das Programm: `cmd` wechselt an `"` zwischen innen und außen;
