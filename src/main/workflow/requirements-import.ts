@@ -118,7 +118,8 @@ async function usedNumbers(write: BoardWrite, issues: EntryPath): Promise<number
 async function settleNumbers(write: BoardWrite, root: EntryPath, plan: ImportPlan): Promise<ImportPlan> {
   const features = await Promise.all(
     plan.features.map(async (feature) => {
-      const issues = feature.tickets.length ? childEntry(childEntry(root, feature.folder), 'issues') : undefined
+      const folder = feature.tickets.length ? childEntry(root, feature.folder) : undefined
+      const issues = folder && childEntry(folder, 'issues')
       if (issues === undefined) return feature
       return { ...feature, tickets: renumberTickets(feature.tickets, await usedNumbers(write, issues)) }
     })
