@@ -8,7 +8,7 @@
 import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
 import { openEnvironmentOf } from '../adapters/mcp-http/open-folder'
 import type { ExtensionTools } from '../ipc/plugins/extension-tools'
-import type { McpEndpoint } from '../mcp-endpoint'
+import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
@@ -35,24 +35,11 @@ export function serveExtensionToolsOverHttp(parts: ExtensionToolsHttpParts): Dis
       ),
     target: (environment) => parts.tools.atEndpoint(environment)
   })
-  let mounted: Disposable | undefined
-  function follow(): void {
-    const on = parts.settings.get('mcpServerExtensions')
-    if (on && !mounted) mounted = parts.endpoint.mount('extensions', server)
-    if (!on && mounted) {
-      mounted.dispose()
-      mounted = undefined
-    }
-  }
-  follow()
-  const unsubscribe = parts.settings.onSet((key) => {
-    if (key === 'mcpServerExtensions') follow()
+  return mountWhileOn({
+    endpoint: parts.endpoint,
+    settings: parts.settings,
+    key: 'mcpServerExtensions',
+    name: 'extensions',
+    server
   })
-  return {
-    dispose() {
-      unsubscribe()
-      mounted?.dispose()
-      mounted = undefined
-    }
-  }
 }

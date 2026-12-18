@@ -104,6 +104,7 @@ export function createMcpMonitor(): McpMonitor {
         name: handler.name,
         version: handler.version,
         tools: () => handler.tools(),
+        closed: (client) => handler.closed?.(client),
         async call(call) {
           const at = Date.now()
           const entry = (outcome: McpCallOutcome): McpCallEntry => ({

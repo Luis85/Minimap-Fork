@@ -119,7 +119,10 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const bound = await http.listen(port, {
       admit: (request) => admitRequest(request, { port, token, server: (name) => servers.get(name) }),
       sessionOpened: monitor.opened,
-      sessionClosed: monitor.closed
+      sessionClosed: (client) => {
+        monitor.closed(client)
+        servers.get(client.server)?.closed?.(client)
+      }
     })
     if ('reason' in bound) {
       log.info('mcp-endpoint.bind', { port, reason: bound.reason })

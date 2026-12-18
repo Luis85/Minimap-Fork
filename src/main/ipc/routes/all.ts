@@ -189,7 +189,7 @@ export interface RouteDependencies {
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings
   /** Der MCP-Endpunkt (mcp-server/03). */
-  mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1]
+  mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore

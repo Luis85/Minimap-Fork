@@ -229,7 +229,13 @@ const CORE_SETTINGS = {
    * Endpunkt läuft. Aus antwortet `/mcp/extensions` mit `server-disabled`, und seine Verbindungen enden. Sessions, die
    * Minimap startet, bekommen den Server weiter über stdio (Q6).
    */
-  mcpServerExtensions: v.optional(v.boolean(), true)
+  mcpServerExtensions: v.optional(v.boolean(), true),
+  /**
+   * Der Schalter der Inbox am MCP-Endpunkt (mcp-server/05, Q5): an ab Werk wie „extensions“, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/inbox` mit `server-disabled`, und seine Verbindungen enden. Der stdio-Weg
+   * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
+   */
+  mcpServerInbox: v.optional(v.boolean(), true)
 }
 
 /**

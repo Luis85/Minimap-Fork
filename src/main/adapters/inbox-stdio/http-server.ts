@@ -1,0 +1,76 @@
+/**
+ * Die Inbox am MCP-Endpunkt unter `/mcp/inbox` (mcp-server/05, Spec Q1, Q15, Q18, ADR 0020): dieselben Werkzeuge,
+ * Schemas, Gründe und Antworten wie das stdio-Programm `minimap-inbox` (`./reply.ts`, `inboxMcpTools`). HTTP ist nur
+ * eine weitere Verbindung zum Koordinator der App: Jede MCP-Sitzung bekommt je Umgebung eine eigene Verbindung
+ * (`connect`) mit eigenem, flüchtigem Schlüssel und der Herkunft `http`. So durchläuft ein HTTP-Client dieselbe
+ * Anmeldung (`register_agent`) und dieselbe lokale Freigabe wie ein stdio-Client und steht mit Herkunft „HTTP“ in der
+ * Liste der Verbindungen. Das Token des Endpunkts öffnet nur den Endpunkt; zwei Clients mit demselben Token sind zwei
+ * Verbindungen und zwei Identitäten.
+ *
+ * Der Ordner kommt aus `X-Minimap-Folder`: ohne ihn `folder-missing`, ist er keine offene Umgebung
+ * `folder-not-open`, und nichts erreicht den Koordinator. Einen Worktree ordnet der Koordinator wie über stdio über
+ * den bestätigten Stamm zu; ohne ihn lehnt er ab (`conflict`). Endet die Sitzung, endet ihre Verbindung (`closed`);
+ * `dispose` beendet alle (Server ausgehängt, App endet).
+ */
+import type { AbsolutePath } from '../../../shared/brands'
+import type {
+  InboxConnection,
+  InboxHttpParts,
+  InboxHttpServer,
+  InboxIdentity,
+  InboxResult
+} from '../../ports/inbox-host'
+import type { McpClient } from '../../ports/mcp-endpoint'
+import { newInboxIdentity } from '../app-data/inbox-pipe'
+import { openEnvironmentOf } from '../mcp-http/open-folder'
+import { INBOX_SERVER, inboxReply } from './reply'
+
+type Opening = Promise<InboxResult<InboxConnection>>
+
+function folderReply(reason: 'folder-missing' | 'folder-not-open') {
+  return { isError: true, structured: { reason }, text: reason }
+}
+
+export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
+  /** Je Sitzung und Umgebung eine Verbindung; der Schlüssel hält beides. */
+  const open = new Map<string, { session: string; opening: Opening }>()
+
+  function connection(session: string, environment: AbsolutePath): Opening {
+    const key = session + '\0' + environment
+    const known = open.get(key)
+    if (known) return known.opening
+    const identity: InboxIdentity = { ...newInboxIdentity(), ephemeral: true, origin: 'http' }
+    const opening = options.connect(environment, identity)
+    open.set(key, { session, opening })
+    // Eine abgelehnte Verbindung bleibt nicht stehen: Der nächste Aufruf versucht es neu.
+    void opening.then((result) => {
+      if ('reason' in result && open.get(key)?.opening === opening) open.delete(key)
+    })
+    return opening
+  }
+
+  function end(matches: (session: string) => boolean): void {
+    for (const [key, entry] of open) {
+      if (!matches(entry.session)) continue
+      open.delete(key)
+      void entry.opening.then((result) => {
+        if ('value' in result) result.value.close()
+      })
+    }
+  }
+
+  return {
+    ...INBOX_SERVER,
+    tools: () => options.tools.map((tool) => ({ ...tool, inputSchema: { ...tool.inputSchema } })),
+    async call({ tool, arguments: input, client, folder }) {
+      if (folder === undefined || folder === '') return folderReply('folder-missing')
+      const environment = await openEnvironmentOf(folder, options.environments(), options.platform)
+      if (environment === undefined) return folderReply('folder-not-open')
+      const linked = await connection(client.session, environment)
+      if ('reason' in linked) return inboxReply(linked)
+      return inboxReply(await linked.value.request({ name: tool, arguments: input }))
+    },
+    closed: (client: McpClient) => end((session) => session === client.session),
+    dispose: () => end(() => true)
+  }
+}

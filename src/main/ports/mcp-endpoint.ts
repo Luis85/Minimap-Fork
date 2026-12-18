@@ -58,6 +58,8 @@ export interface McpToolServer {
   readonly version: string
   tools(): readonly McpToolDescriptor[]
   call(call: McpToolCall): Promise<McpToolReply>
+  /** Eine MCP-Sitzung dieses Servers endete (der Client ging, getrennt, Stopp); für Zustand je Sitzung (Ticket 05). */
+  closed?(client: McpClient): void
 }
 
 /** Zugelassen mit dem Server dahinter, oder abgewiesen mit Grund. */

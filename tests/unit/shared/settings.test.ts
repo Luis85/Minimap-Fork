@@ -57,7 +57,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       disabledPlugins: [],
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
-      mcpServerExtensions: true
+      mcpServerExtensions: true,
+      mcpServerInbox: true
     })
   })
 

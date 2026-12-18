@@ -66,7 +66,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       disabledPlugins: [],
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
-      mcpServerExtensions: true
+      mcpServerExtensions: true,
+      mcpServerInbox: true
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()
