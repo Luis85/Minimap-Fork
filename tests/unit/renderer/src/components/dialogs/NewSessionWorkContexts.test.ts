@@ -5,10 +5,10 @@ import { mountWithApp } from '@tests/unit/mount'
 
 // Arbeitsstand-Zugang im Dialog „Neue Session“ (M15, Ticket 69).
 
-async function mounted(available: boolean | undefined, modelValue?: true) {
+async function mounted(available: Promise<boolean>, modelValue?: true) {
   const result = mountWithApp(NewSessionWorkContexts, {
     props: { providerId: 'claude', disabled: false, modelValue },
-    api: { workContextMcp: { available: () => Promise.resolve(available) } }
+    api: { workContextMcp: { available: () => available } }
   })
   await flushPromises()
   return result
@@ -16,7 +16,7 @@ async function mounted(available: boolean | undefined, modelValue?: true) {
 
 describe('Arbeitsstand-Zugang beim Start (Ticket 69)', () => {
   it('bietet die Wahl nur für Claude an und meldet sie als Wert', async () => {
-    const { wrapper } = await mounted(true)
+    const { wrapper } = await mounted(Promise.resolve(true))
     expect(wrapper.text()).toBe('Arbeitsstand-Zugang')
     await wrapper.find('input').setValue(true)
     expect(wrapper.emitted('update:modelValue')).toEqual([[true]])
@@ -25,13 +25,13 @@ describe('Arbeitsstand-Zugang beim Start (Ticket 69)', () => {
   })
 
   it('zeigt die Wahl nicht, wenn der Build keinen MCP-Prozess starten kann, und hebt eine gesetzte auf', async () => {
-    const { wrapper } = await mounted(false, true)
+    const { wrapper } = await mounted(Promise.resolve(false), true)
     expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.emitted('update:modelValue')).toEqual([[undefined]])
   })
 
   it('zeigt die Wahl nicht, solange die Fähigkeit unbekannt ist', async () => {
-    const { wrapper } = await mounted(undefined)
+    const { wrapper } = await mounted(new Promise<boolean>(() => undefined))
     expect(wrapper.find('input').exists()).toBe(false)
   })
 })
