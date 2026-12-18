@@ -2,7 +2,7 @@
 /**
  * Die Vorlagen eines Speicherbereichs in der Übersicht (whiteboard-vorlagen/01, Entscheidungen 1
  * und 2; Clickdummy „Vorlagen“): Kacheln mit Vorschau, das Kachelmenü öffnet eine Vorlage im
- * Editor, benennt sie um oder entfernt sie nach Rückfrage (`dialogs.confirm`). Eine Vorlage ist eine eigene Datei:
+ * Editor, verwendet sie für ein neues Board (whiteboard-vorlagen/02), benennt sie um oder entfernt sie nach Rückfrage (`dialogs.confirm`). Eine Vorlage ist eine eigene Datei:
  * Bearbeiten im Editor ändert weder ihre Quelle noch Boards, die aus ihr entstanden sind.
  * Projektvorlagen teilt Git, persönliche bleiben im Profil.
  */
@@ -14,6 +14,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardTemplates } from '../../composables/use-whiteboard-templates'
 import { toMenuItems } from '../../menus/menu-items'
+import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
@@ -27,6 +28,7 @@ const drawer = useDrawerStore()
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const manage = useWhiteboardTemplates()
+const dialogs = useDialogsStore()
 
 /** Bis die Bibliothek des Bereichs geladen ist, keine. */
 const loaded = computed(() => library.library?.scope === scope.scope)
@@ -61,6 +63,8 @@ const menuItems = computed(() => {
   const template = menu.value?.template
   if (!template) return []
   return toMenuItems(menuEntries(whiteboardTemplateCommands, t.value, undefined, api.host.id), {
+    'whiteboard-template-use': () =>
+      dialogs.show({ kind: 'new-whiteboard', scope: scope.scope, template: template.id }),
     'whiteboard-template-open': () => open(template),
     'whiteboard-template-rename': () => manage.askRename(template),
     'whiteboard-template-remove': () => void manage.remove(template)

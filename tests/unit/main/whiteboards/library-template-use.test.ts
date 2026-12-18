@@ -29,8 +29,8 @@ const templatePath = (name: string) => join(project, '.minimap/whiteboards/templ
 const indexPath = () => join(project, '.minimap/whiteboards/index.json')
 
 interface Doc {
-  nodes: { id: string; type: string; file?: string; text?: string; minimap?: unknown }[]
-  edges: { id: string; minimap?: unknown }[]
+  nodes: { id: string; type: string; file?: string; text?: string; minimap?: unknown; [key: string]: unknown }[]
+  edges: { id: string; minimap?: unknown; [key: string]: unknown }[]
   metadata?: unknown
 }
 

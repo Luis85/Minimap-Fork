@@ -127,6 +127,17 @@ describe('Vorlagen in der Übersicht', () => {
     })
   })
 
+  it('„Verwenden“ öffnet „Neues Whiteboard“ mit der Vorlage (whiteboard-vorlagen/02)', async () => {
+    const { wrapper } = mount(WhiteboardsOverview)
+    await flushPromises()
+    await showTemplates(wrapper)
+
+    await wrapper.get('.template-tile[data-id="t-start"]').trigger('contextmenu')
+    await menuEntry('Verwenden …')
+
+    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'project', template: 't-start' })
+  })
+
   it('benennt eine Vorlage um', async () => {
     const { wrapper, renamed } = mount(WhiteboardsOverview)
     await flushPromises()

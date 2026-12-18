@@ -139,6 +139,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
   <WhiteboardCreateDialog
     v-else-if="open?.kind === 'new-whiteboard'"
     :scope="open.scope"
+    :template="open.template"
     @close="dialogs.close('new-whiteboard')"
   />
   <StudioDevUrlDialog

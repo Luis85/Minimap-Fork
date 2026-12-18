@@ -4,24 +4,28 @@
  * Name und Ziel im Bereich, der beim Öffnen gewählt war. Das Ziel steht vor dem Erstellen da,
  * ein leerer, ungültiger oder im Bereich vergebener Name sperrt „Erstellen“. Abbruch schreibt
  * nichts, eine Kollision im Hauptprozess überschreibt nichts; der Name bleibt dann stehen.
- * Vorlage (whiteboard-vorlagen/02) und Import (whiteboard-vorlagen/07) kommen als weitere Felder
- * unter den Namen.
+ * Darunter Gruppe und Vorlage mit Vorschau (whiteboard-vorlagen/02, `WhiteboardCreateTemplate`);
+ * fehlt die Vorlage beim Erstellen, steht die Auswahl wieder auf leer, Name und Gruppe bleiben.
+ * Import (whiteboard-vorlagen/07) kommt als weiteres Feld dazu.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
 import { fileProblemText, type FileProblem } from '../../../../shared/file-problem'
 import { boardNameProblem, NEW_BOARD_FOLDER, newBoardPath } from '../../../../shared/whiteboards/board-name'
 import { useMessages } from '../../composables/use-i18n'
+import { useWhiteboardCreateChoice } from '../../composables/use-whiteboard-create-choice'
 import { useWhiteboardCreateStore } from '../../stores/whiteboard-create'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import WhiteboardCreateTemplate from './WhiteboardCreateTemplate.vue'
 
-const props = defineProps<{ scope: WhiteboardScope }>()
+const props = defineProps<{ scope: WhiteboardScope; template?: string | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const library = useWhiteboardLibraryStore()
 const creator = useWhiteboardCreateStore()
+const choice = useWhiteboardCreateChoice(() => props.scope, props.template)
 
 const name = ref('')
 const pending = ref(false)
@@ -54,8 +58,15 @@ function edit(next: string): void {
 async function submit(): Promise<void> {
   if (pending.value || problem.value) return
   pending.value = true
-  failure.value = await creator.create({ scope: props.scope, name: name.value.trim() })
+  const result = await creator.create({
+    scope: props.scope,
+    name: name.value.trim(),
+    template: choice.chosenTemplate.value,
+    group: choice.chosenGroup.value
+  })
   pending.value = false
+  if (result === 'gone') return choice.forget()
+  failure.value = result
   if (!failure.value) emit('close')
 }
 
@@ -112,6 +123,14 @@ function cancel(): void {
           </span>
         </div>
         <p v-if="message" id="whiteboard-create-problem" class="failure" role="alert">{{ message }}</p>
+        <label v-if="choice.groups.value.length > 0" class="field">
+          <span class="caption">{{ t.whiteboardCreate.group }}</span>
+          <select v-model="choice.group.value" :disabled="pending">
+            <option :value="''">{{ t.whiteboards.ungrouped }}</option>
+            <option v-for="group in choice.groups.value" :key="group.id" :value="group.id">{{ group.path }}</option>
+          </select>
+        </label>
+        <WhiteboardCreateTemplate :choice="choice" :disabled="pending" />
       </div>
       <div class="actions">
         <button type="button" class="button quiet" :disabled="pending" @click="cancel">
@@ -140,7 +159,8 @@ function cancel(): void {
 }
 
 /* Aussehen des Felds: styles/fields.css. */
-input {
+input,
+select {
   width: 100%;
 }
 
