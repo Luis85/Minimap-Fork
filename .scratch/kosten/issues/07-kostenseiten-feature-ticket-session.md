@@ -11,8 +11,9 @@
 ## Abnahmekriterien
 
 - [ ] **Feature:** Tabelle der Tickets mit Sessions, Tokens, Betrag und Anteil, sortierbar. Die Fußzeile zeigt die Summe des Features, in der jede Session einmal zählt. Tickets mit einer geteilten Session tragen den Hinweis, und ein Satz unter der Tabelle erklärt, warum die Zeilen mehr ergeben als die Summe.
-- [ ] **Ticket:** Tabelle der Sessions mit Status (Wort und Punkt), Tokens, Betrag und Anteil. Je Session stehen die Hinweise „geteilt mit n Tickets“, „gestartet aus …“, „n Subagenten“, „Transkript gelöscht“ und „Betrag gemeldet“, wenn sie zutreffen. Dazu gibt es einen Eintrag „Ohne Ticket“ mit derselben Tabelle.
-- [ ] **Session:** Summenzeile mit Kennung, Status und Tickets; Tabellen nach Modell (Subagenten erkennbar) und nach Art der Tokens; Verlauf je Tag über die Tage der Session; gestartete Sessions mit eigenen Summen darunter.
+- [ ] **Ticket:** Kopf mit Ticket-Typ. Tabelle der Sessions mit Status (Wort und Punkt), Beginn, Laufzeit, Tokens, Betrag und Anteil. Je Session stehen die Hinweise „geteilt mit n Tickets“, „gestartet aus …“, „n Subagenten“, „Transkript gelöscht“ und „Betrag gemeldet“, wenn sie zutreffen. Dazu gibt es einen Eintrag „Ohne Ticket“ mit derselben Tabelle.
+- [ ] **Session:** Summenzeile mit Kennung, Status, Tickets, Feature und Epic, Beginn und Ende, Laufzeit und Modellzeit (oder „aus Zeitstempeln“), gemeldetem und geschätztem Betrag; Tabellen nach Modell (Subagenten erkennbar) und nach Art der Tokens; Verlauf je Tag über die Tage der Session; gestartete Sessions mit eigenen Summen darunter.
+- [ ] **Epic:** eigene Seite mit der Tabelle seiner Features und den direkt verknüpften Sessions (Ticket 11), Summe wie auf der Übersicht. Der Zurück-Link führt Feature → Epic → Kosten, wenn das Feature einem Epic angehört.
 - [ ] Läuft die Session, ziehen die Zahlen nach, höchstens etwa einmal pro Sekunde. Dabei gehen Fokus und Scrollstand nicht verloren.
 - [ ] Jede Seite hat den Zeitraum und einen CSV-Knopf für ihren Umfang („CSV des Features“, „CSV des Tickets“, „CSV der Session“). „Preise konfigurieren“ gibt es nur auf der Übersicht.
 - [ ] Die Ticketseite hat „Ticket öffnen“ (Details im Board), die Sessionseite „Session öffnen“ (Vollbild wie ein Klick auf die Kachel). „Ohne Ticket“ hat je Zeile „Mit Ticket verknüpfen“ und kennzeichnet außerhalb der App gestartete Sessions.

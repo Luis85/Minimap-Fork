@@ -14,7 +14,7 @@
 - [ ] Modelle werden über ihre ID und Familie gefunden (etwa `claude-sonnet-5-5`, auch mit Datum). Was `service_tier` und `speed` (etwa Fast Mode) am Preis ändern, ist berücksichtigt oder ausdrücklich ausgelassen, je nach Ticket 01.
 - [ ] Ein unbekanntes Modell hat keinen Betrag. Angezeigt wird dann nur die Zahl der Tokens mit dem Hinweis „Preis unbekannt“, statt einer 0.
 - [ ] Eine lokale Datei im Benutzerdatenordner (`prices.json`) überschreibt einzelne Modelle oder fügt welche hinzu. Ist sie ungültig, gilt die eingebaute Tabelle, und es gibt einen Hinweis.
-- [ ] Meldet eine Quelle selbst einen Betrag (Ticket 01), gilt dieser und ist als „gemeldet“ gekennzeichnet statt als „geschätzt“.
+- [ ] Meldet Claude Code selbst einen Betrag (`cost-state`, Ticket 01), steht er als „gemeldet“ neben dem geschätzten Betrag; keiner ersetzt den anderen. Gemeldete Beträge gibt es nur je Session und Modell; der Verlauf je Tag bleibt geschätzt.
 - [ ] Unit-Tests für das Rechnen, die Suche nach dem Modell und das Überschreiben.
 
 ## Comments

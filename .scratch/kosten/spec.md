@@ -1,13 +1,13 @@
 ---
 title: "Kosten und Analytics"
-description: "Tokens und geschätzte Kosten aus den Sessions eines Ordners, aufgeschlüsselt nach Ordner, Feature, Ticket, Session und Modell."
+description: "Tokens, Kosten und Dauer der Sessions eines Ordners, aufgeschlüsselt nach Epic, Feature, Ticket, Ticket-Typ, Session und Modell."
 ---
 
 # Kosten und Analytics
 
 ## Ziel
 
-Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket oder eine einzelne Session verbraucht hat. Die Zahlen stehen in den Transkripten der Sessions, aber verstreut, pro Nachricht und ohne Bezug zu Tickets. Minimap sammelt sie und zeigt eine Aufschlüsselung: für den ganzen Ordner, je Feature, je Ticket, je Session und je Modell.
+Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket oder eine einzelne Session verbraucht hat. Die Zahlen stehen in den Transkripten der Sessions, aber verstreut, pro Nachricht und ohne Bezug zu Tickets. Minimap sammelt sie und zeigt eine Aufschlüsselung: für den ganzen Ordner, je Epic, je Feature, je Ticket, je Ticket-Typ, je Session und je Modell.
 
 ## Nutzer
 
@@ -16,7 +16,7 @@ Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket
 
 ## Entscheidungen (2026-12-08)
 
-- **Grundlage:** Tokens werden immer angezeigt. Dazu kommt ein geschätzter Betrag aus einer eingebauten Preistabelle je Modell, die der Nutzer überschreiben kann. Geld steht immer mit dem Wort „geschätzt (API-Preise)“ da, in Deutsch und Englisch. Wer ein Abo nutzt, zahlt diesen Betrag nicht. Meldet eine Quelle selbst einen Betrag (siehe Ticket 01), hat er Vorrang vor der Schätzung und ist auch so gekennzeichnet.
+- **Grundlage:** Tokens werden immer angezeigt. Dazu kommt ein geschätzter Betrag aus einer eingebauten Preistabelle je Modell, die der Nutzer überschreiben kann. Geld steht immer mit dem Wort „geschätzt (API-Preise)“ da, in Deutsch und Englisch. Wer ein Abo nutzt, zahlt diesen Betrag nicht. Meldet eine Quelle selbst einen Betrag (siehe Ticket 01), ist er als „gemeldet“ gekennzeichnet (am 2026-12-18 geändert: gemeldet und geschätzt stehen nebeneinander).
 - **Teilen:** Zuerst lokal, aus den Transkripten dieses Rechners, mit einem lokalen Speicher. Ein späterer Schritt schreibt eine Momentaufnahme ins Repo (Ticket 09).
 - **Zusammenfassen:** Subagenten zählen zu ihrer Session. Eine Session, die eine andere gestartet hat (*Gestartet aus*), behält ihre eigene Zeile. Ihre Summe erscheint unter der startenden Session und unter ihrem Ticket, ohne doppelt zu zählen.
 - **Orte (geändert nach dem Klick-Dummy, 2026-12-08):** Kosten stehen nur in eigenen Ansichten: einer Übersicht „Kosten“ und eigenen Seiten für Feature, Ticket und Session. Session-Raster, Kacheln, Session-Baum, Seitenleiste, Workflow-Board, Feature-Überschriften und Ticket-Details bleiben ohne Beträge. Eingang ist ein Knopf „Kosten“ im Kopf des Session-Rasters (neben „Features“, „Beendet“, „Archiv“) und im Kopf der Feature-Liste (neben „Workflow konfigurieren“). Budgets und Warnungen sind vorerst nicht vorgesehen.
@@ -27,8 +27,18 @@ Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket
 
 - **Quellen:** die Transkripte unter `~/.claude/projects/<Projekt>/<Session>.jsonl` und `…/<Session>/subagents/agent-<ID>.jsonl`, und was Ticket 01 sonst noch findet. Je Assistenten-Nachricht steht dort `message.usage`: `input_tokens`, `output_tokens`, `cache_creation_input_tokens` (geteilt in `ephemeral_5m` und `ephemeral_1h`), `cache_read_input_tokens`, `server_tool_use` (Websuche, Abruf), `service_tier`, `speed` und das Modell in `message.model`.
 - **Doppelte Zeilen:** Eine Antwort steht als mehrere Zeilen mit derselben `message.id` und derselben `usage` im Transkript, eine Zeile je Inhaltsblock. Gezählt wird jede `message.id` nur einmal (geprüft 2026-12-08 an einem Transkript dieses Repos).
-- **Zuordnung:** Session → Ticket über `sessions:` in der Frontmatter des Tickets, Ticket → Feature über den Ordner, Feature → Ordner. Sessions ohne Ticket landen unter „Ohne Ticket“, auch Fremde Sessions.
-- **Aufschlüsselung:** nach Modell, nach Art der Tokens (Eingabe, Ausgabe, Cache schreiben, Cache lesen) und nach Tag.
+- **Gemeldete Kosten und Dauer:** die Zeilen `cost-state` im Transkript der Session (siehe Entscheidungen 2026-12-18).
+- **Zuordnung:** Session → Ticket über `sessions:` in der Frontmatter des Tickets; Session → Feature direkt über `sessions:` in der `spec.md`; Session → Epic über die Verknüpfung aus Ticket 11. Ticket → Feature über den Ordner, Feature → Epic über `epic:`, Feature → Ordner. Sessions aus Git-Worktrees des Ordners zählen zum Ordner, obwohl ihre Transkripte unter einem eigenen Projektordner liegen. Sessions ohne Ticket, Feature und Epic landen unter „Ohne Ticket“, auch Fremde Sessions.
+- **Aufschlüsselung:** nach Epic, Feature, Ticket, Ticket-Typ, Session, Modell, nach Art der Tokens (Eingabe, Ausgabe, Cache schreiben, Cache lesen) und nach Tag.
+
+## Entscheidungen (2026-12-18)
+
+- **Mindestumfang je Session:** Session-ID, Tokens Eingabe und Ausgabe, gemeldete Kosten, Dauer und Zeitpunkt (Beginn und Ende). Was davon fehlt, macht den Datensatz nicht ungültig; die Lücke wird angezeigt.
+- **Gemeldete Kosten:** Claude Code schreibt Zeilen `{"type":"cost-state"}` ins Transkript der Session (gesehen in 79 von 84 Transkripten dieses Repos, Claude Code 2.1.345): `totalCostUSD`, je Modell `costUSD` und Tokens, `startTime`, `totalDuration`, `totalAPIDuration`, `totalToolDuration`. Die Werte wachsen über die Laufzeit und über *Fortsetzen* hinweg; die letzte Zeile gilt. Das ist der Betrag, den `/cost` zeigt. Gemeldet und geschätzt stehen nebeneinander, keiner ersetzt den anderen. Gemeldete Kosten gibt es nur je Session und Modell, nicht je Tag; der Verlauf je Tag bleibt geschätzt.
+- **Dauer:** Beide Werte werden gezeigt: **Laufzeit** (`totalDuration`, die Zeit, in der Claude Code lief; geschlossene Zeiten zählen nicht) und **Modellzeit** (`totalAPIDuration`, die Zeit in Anfragen an das Modell). Fehlt `cost-state`, gilt als Laufzeit die Spanne vom ersten bis zum letzten Zeitstempel, gekennzeichnet als „aus Zeitstempeln“, und die Modellzeit bleibt leer.
+- **Zeitpunkt:** Beginn und Ende je Session sind der erste und letzte Zeitstempel ihrer Nachrichten (lokale Zeit in der Anzeige, ISO 8601 mit Zone im Export).
+- **Epic:** Feature → Epic über `epic:` in der `spec.md`. Sessions, die „Neue Session in diesem Epic“ startet, werden mit ihrem Epic verknüpft (Ticket 11) und zählen im Epic, nicht unter „Ohne Ticket“. Der Sessions-Reiter bleibt ohne Epics (workflow-board, Entscheidung 14).
+- **Ticket-Typ:** „Task“ heißt der Ticket-Typ (`**Type:**`: task, bug, research, prototype, grilling, review). Die Kosten lassen sich auch nach Typ aufschlüsseln.
 
 ## Nicht im Umfang
 

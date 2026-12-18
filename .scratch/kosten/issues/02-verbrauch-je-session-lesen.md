@@ -11,10 +11,12 @@
 ## Abnahmekriterien
 
 - [ ] Je Session: Summen je Modell für Eingabe, Ausgabe, Cache schreiben (5 min und 1 h getrennt), Cache lesen und Server-Werkzeuge (Websuche, Abruf), dazu die Zahl der Antworten. Alles auch je Kalendertag (lokale Zeit).
+- [ ] Je Session außerdem: Beginn und Ende (erster und letzter Zeitstempel), aus der letzten Zeile `cost-state` die gemeldeten Kosten gesamt und je Modell, die Laufzeit (`totalDuration`) und die Modellzeit (`totalAPIDuration`). Fehlt `cost-state`, sind gemeldete Kosten und Modellzeit leer und die Laufzeit kommt aus den Zeitstempeln, gekennzeichnet.
 - [ ] Jede `message.id` zählt einmal, auch wenn sie in mehreren Zeilen steht. Das prüft ein Test mit einem Transkript, in dem eine Antwort als Denk- und als Werkzeugblock steht.
 - [ ] Subagenten werden zur Session addiert und bleiben trotzdem einzeln abrufbar. Ob Doppelungen mit dem Transkript der Session möglich sind, richtet sich nach Ticket 01.
 - [ ] Liest ab der letzten Stelle weiter (wie `transcripts.ts`), statt die Datei jedes Mal ganz zu lesen. Ein neu geschriebenes oder gekürztes Transkript liest das Modul ganz neu.
 - [ ] Kaputte Zeilen, unbekannte Felder und Nachrichten ohne `usage` überspringt es ohne Fehler.
+- [ ] Transkripte aus Git-Worktrees des Ordners (eigener Projektordner unter `~/.claude/projects/`) werden gefunden und dem Ordner zugerechnet, nach der Regel aus Ticket 01.
 - [ ] Unit-Tests mit Fixtures, kein echtes `~/.claude`. Das Modul hat keinen Bezug zu Electron.
 
 ## Comments
