@@ -23,7 +23,9 @@ import {
   type EntryChange,
   type Provenance
 } from '../../../shared/work-contexts/entries'
+import type { Refused } from '../../../shared/file-problem'
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
+import type { WorkContextReason } from '../../../shared/work-contexts/model'
 import { contributionRoute, entryOf, type Suggestion } from '../../../shared/work-contexts/suggestions'
 import { transaction } from './work-context-schema'
 import { CorruptRow, entryAt, nextGeneration, read, refuse, rowOf } from './work-context-rows'
@@ -157,7 +159,11 @@ function insert(
 }
 
 /** Zustand, eindeutige Einträge und Basis, dann der Weg je Änderung; jede Ablehnung vor dem ersten Schreiben. */
-function planned(db: DatabaseSync, request: Op<'contribute'>, now: number): Routed | Denied | { reason: 'invalid' } {
+function planned(
+  db: DatabaseSync,
+  request: Op<'contribute'>,
+  now: number
+): Routed | Denied | Refused<WorkContextReason> {
   const blocked = lifecycleBlocks(stateOf(db, request.id), 'other')
   if (blocked) return deny(blocked)
   const ids = request.changes.map(entryOf)
