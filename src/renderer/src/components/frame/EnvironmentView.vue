@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
+import StartupChecklist from './StartupChecklist.vue'
+import { useProjectStart } from '../../composables/use-project-start'
 import { useEnvironmentScope } from '../../composables/use-environment-scope'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
 import { useGoCommands } from '../../composables/use-go-commands'
@@ -123,8 +125,6 @@ useEnvironmentScope(() => props.environment.path, {
   dragEnded: () => drag.fileDragEnded()
 })
 
-// Die Shells vom Neuladen kommen zurück (terminal/48); neue tragen den Vorsatz der Seite und warten nicht darauf.
-onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
 useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
@@ -139,6 +139,7 @@ useEnvironmentFollowers({
     currentId: () => activeContextSessionId.value
   })
 })
+const { project, background } = useProjectStart()
 </script>
 
 <template>
@@ -232,6 +233,13 @@ useEnvironmentFollowers({
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
     <OperationStack />
+    <StartupChecklist
+      v-if="project.current && !project.hidden"
+      :label="t.environment.app.loadingProject(environment.name)"
+      :rows="project.rows"
+    >
+      <button class="button quiet" type="button" @click="background">{{ t.environment.app.steps.background }}</button>
+    </StartupChecklist>
   </div>
 </template>
 

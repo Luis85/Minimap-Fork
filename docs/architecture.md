@@ -178,6 +178,14 @@ Der Hauptprozess prüft den Modelltext in `studio/ideation.ts`. Die Skriptprüfu
 
 Für [agents-actors-and-personas/29](../.scratch/agents-actors-and-personas/issues/29-research-pool.md) liest und ergänzt der Hauptprozess über `src/main/studio/research-pool.ts` eine Sammlung pro Umgebung in `APP_FILES.researchPool`. Die Route vergleicht den erwarteten Ordner mit der Umgebung des sendenden Fensters. Der Store verwirft veraltete Antworten beim Wechsel. Nur eine fehlende Datei beginnt als leere Sammlung. Der AppData-Port prüft beim Schreiben mit `onCorrupt: 'preserve'` erneut, ob die Datei lesbar ist. Fremde Änderungen werden nicht ersetzt. Im Unterschied zur optionalen KI-Analyse eines Ideenentwurfs hat dieser Weg keinen Modellzugriff.
 
+## Ladeschritte je Fenster
+
+Nach dem Einhängen der Oberfläche wartet `useWindowStart` auf die erste Antwort des Einstellungsstores und fragt dann die Umgebung des Fensters ab. Die Startseite lädt die zuletzt geöffneten Umgebungen. Bei einem Fehler in der Fensterzuordnung lässt sich nur dieser Schritt erneut versuchen. Fehlen Einstellungen, arbeitet die Oberfläche mit den Vorgaben weiter.
+
+Im Projekt beginnt die Liste beim Laden von `EnvironmentView`. Danach holt `useProjectStart` die Terminals des Fensters, wartet auf beide Sessionlisten, stellt den Arbeitsbereich wieder her und liest den Dateibaum. Die dauerhaften Anmeldungen gehören zum Scope der Ansicht. Ein ausgefallener Teilschritt erscheint als eingeschränkt. „Im Hintergrund weiterladen“ gibt die Oberfläche frei und startet die übrigen Anmeldungen in derselben Reihenfolge, ohne weiter auf die Antworten zu warten. Die Anbieterprüfung und Kontingente laufen unabhängig davon.
+
+`StartupChecklist` zeigt den Stand von `loadPlan`. Die fertigen Schritte stehen in der User-Timing-Spur des Fensters unter `minimap.start.<Schritt>` mit Dauer und Ergebnis in `detail.state`. Die Namen enthalten keine Projektpfade. Die Messung beginnt in der Oberfläche und erfasst daher keine Zeit vor dem Laden des Renderers.
+
 ## Kontingente der Anbieter
 
 Die gemeinsame Startprüfung der Anbieter ruft nach dem Laden der Einstellungen `providers.quota.start()` auf. Die Abfragen laufen je Anbieter unabhängig. Der Dienst in [providers/quota.ts](../src/main/providers/quota.ts) teilt laufende Abfragen zwischen Fenstern, hält Ergebnisse fünf Minuten im Speicher und verwirft zurückgesetzte Zeitfenster. Eine leere Antwort gilt eine Minute. Beim Beenden bricht der Dienst laufende Abfragen ab.

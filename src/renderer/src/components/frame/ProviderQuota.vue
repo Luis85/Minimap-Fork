@@ -39,15 +39,18 @@ function indicator(highest: QuotaWindow | undefined, loading: boolean) {
   if (highest) return percent(highest)
   return loading ? '…' : '—'
 }
+const providerNames = computed(
+  () =>
+    new Map([
+      ['claude', words.value.claude],
+      ['codex', words.value.codex],
+      ['gemini', words.value.gemini],
+      ['antigravity', t.value.antigravity]
+    ])
+)
 const providers = computed(() =>
   data.value.map(({ instanceId, windows, source }) => {
-    const names: Record<string, string> = {
-      claude: words.value.claude,
-      codex: words.value.codex,
-      gemini: words.value.gemini,
-      antigravity: t.value.antigravity
-    }
-    const name = Object.hasOwn(names, instanceId) ? names[instanceId] : instanceId
+    const name = providerNames.value.get(instanceId) ?? instanceId
     const status = source === 'unavailable' ? t.value.unknown : t.value[source]
     const highest = failed.value ? undefined : [...windows].sort((a, b) => b.used - a.used)[0]
     const summary = highest
