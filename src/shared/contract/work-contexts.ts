@@ -45,6 +45,9 @@ import {
   type SectionLayout
 } from '../work-contexts/structure'
 import { templateSchema } from '../work-contexts/templates'
+import { lifecycleActionSchema } from '../work-contexts/lifecycle'
+import { linkViewSchema, newLinkSchema, type LinkView } from '../work-contexts/links'
+import { relinkChoicesSchema, relinkTargetSchema, type RelinkChoices } from '../work-contexts/relink'
 import { event, none, request, schemaOf } from './define'
 
 function access<T>(value: v.GenericSchema<unknown, T>) {
@@ -174,6 +177,47 @@ export const workContexts = {
     in: v.object({ id: idSchema, name: sectionNameSchema }),
     out: structure
   }),
+  /** Das Archiv des Projekts, nur für sich durchsuchbar; `list` zeigt die übrigen (Ticket 57). */
+  archive: request('work-contexts.archive', { in: none, out: summaries, reads: true }),
+  /** Pausieren, Fortsetzen, Abschließen, Archivieren, Wiederherstellen; ohne neue Revision. */
+  setState: request('work-contexts.set-state', {
+    in: v.object({ id: idSchema, action: lifecycleActionSchema }),
+    out: one
+  }),
+  /** Die Verknüpfungen mit ihrem Zustand in der Arbeitskopie dieses Fensters. */
+  links: request('work-contexts.links', {
+    in: v.object({ id: idSchema }),
+    out: access<LinkView[]>(v.array(linkViewSchema)),
+    reads: true
+  }),
+  link: request('work-contexts.link', {
+    in: v.object({ id: idSchema, link: newLinkSchema }),
+    out: access<LinkView>(linkViewSchema)
+  }),
+  unlink: request('work-contexts.unlink', {
+    in: v.object({ id: idSchema, linkId: idSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Übernimmt die heutige Fassung einer geänderten Datei. */
+  confirmLink: request('work-contexts.confirm-link', {
+    in: v.object({ id: idSchema, linkId: idSchema }),
+    out: access<LinkView>(linkViewSchema)
+  }),
+  /** Die Projekte zur Wahl, wenn der Ordner dieses Fensters unklar zugeordnet ist. */
+  relinkChoices: request('work-contexts.relink-choices', {
+    in: none,
+    out: access<RelinkChoices>(relinkChoicesSchema),
+    reads: true
+  }),
+  /** Bindet den Ordner ausdrücklich an ein bekanntes oder neues Projekt. */
+  relink: request('work-contexts.relink', {
+    in: v.object({ target: relinkTargetSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Erst nach der bestätigten Transaktion: Zustand oder Verknüpfungen eines Stands haben sich geändert. */
+  lifecycleChanged: event('work-contexts.lifecycle-changed', v.object({ id: idSchema })),
+  /** Ein Ordner wurde neu zugeordnet: Listen neu laden. */
+  relinked: event('work-contexts.relinked', v.object({})),
   /** Erst nach der bestätigten Transaktion: Die Struktur eines Stands hat sich geändert. */
   structureChanged: event('work-contexts.structure-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
