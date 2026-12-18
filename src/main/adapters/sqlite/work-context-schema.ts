@@ -106,6 +106,13 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE session_sources(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,mode TEXT NOT NULL,fixed INTEGER,prepared TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
     'CREATE INDEX session_sources_by_owner ON session_sources(owner,session)',
     'CREATE TABLE source_uses(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,sections TEXT NOT NULL,digest TEXT NOT NULL,grantId TEXT NOT NULL,outcome TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(session,commandId,contextId)) STRICT'
+  ],
+  // Ticket 64: Ableitungen je Stand außerhalb von Revisionen und Einträgen. `origin` ist die Herkunft
+  // als JSON, NULL oder unlesbar heißt unklar; `released` die Freigabe eines redigierten Texts mit
+  // dessen Prüfsumme. Steht hinter 62 (Ereignisse) als letzter Schritt.
+  [
+    'CREATE TABLE derivations(derivationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,text TEXT NOT NULL,origin TEXT,parent TEXT,released TEXT,created INTEGER NOT NULL) STRICT',
+    'CREATE INDEX derivations_by_context ON derivations(contextId)'
   ]
 ]
 

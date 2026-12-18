@@ -62,6 +62,7 @@ import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentSt
 import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 import { sessionMethods, type SessionRequest, type WorkContextSessionStore } from './work-context-sessions'
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
+import { derivationMethods, type DerivationRequest, type WorkContextDerivationStore } from './work-context-derivations'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -122,7 +123,8 @@ export interface WorkContextStore
     WorkContextAssignmentStore,
     WorkContextSuggestionStore,
     WorkContextSessionStore,
-    WorkContextSourceStore {
+    WorkContextSourceStore,
+    WorkContextDerivationStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -167,6 +169,7 @@ export type WorkContextRequest =
   | SuggestionRequest
   | SessionRequest
   | SourceRequest
+  | DerivationRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -327,6 +330,7 @@ export function workContextClient(
     ...suggestionMethods(inContext, now),
     ...sessionMethods(inContext, call, now),
     ...sourceMethods(call, now),
+    ...derivationMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>
