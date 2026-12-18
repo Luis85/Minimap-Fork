@@ -1,0 +1,12 @@
+/** Übermittelte Fassungen im Kontext-Popover (M15, Ticket 65; D07, D14, D40). */
+export const contextTransmitted = {
+  title: 'Arbeitsstände',
+  groups: { draft: 'Entwurf', base: 'Grundkontext', loaded: 'Nachgeladen' },
+  stages: { draft: 'Noch nicht gesendet', sent: 'Übermittelt', unclear: 'Übermittlung ungewiss' },
+  sections: (count: number) => (count === 1 ? '1 Abschnitt' : `${count} Abschnitte`),
+  newer: (revision: number) => `Neuere Fassung V${revision}`,
+  revoked: 'Freigabe widerrufen',
+  untitled: 'Arbeitsstand',
+  estimated: (tokens: string) => `ca. ${tokens} Tokens · Geschätzt`,
+  unknown: 'Umfang unbekannt'
+}

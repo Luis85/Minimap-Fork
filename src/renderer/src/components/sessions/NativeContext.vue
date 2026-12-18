@@ -7,6 +7,7 @@ import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { Draft } from '../../stores/native-chat'
 import { useMessages } from '../../composables/use-i18n'
 import NativeContextDetails from './NativeContextDetails.vue'
+import NativeContextTransmitted from './NativeContextTransmitted.vue'
 import NativeContextUsage from './NativeContextUsage.vue'
 import NativePopover from './NativePopover.vue'
 
@@ -85,6 +86,7 @@ defineExpose({ show })
       </button>
     </div>
     <NativeContextUsage :snapshot="snapshot" :draft="draft" />
+    <NativeContextTransmitted :session-id="snapshot.sessionId" />
     <NativeContextDetails :snapshot="snapshot" :draft="draft" :cwd="cwd" :view-only="viewOnly" />
     <button
       type="button"
