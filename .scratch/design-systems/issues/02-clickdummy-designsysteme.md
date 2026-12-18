@@ -1,0 +1,26 @@
+# 02: Clickdummy Designsysteme
+
+**What to build:** Clickdummy unter `prototype/design-systems/main.ts` (Clickdummy-Werkbank, echte Komponenten, Fake-Daten) nach D1–D24.
+
+**Type:** prototype
+
+**Blocked by:** 01
+
+**Status:** claimed
+
+Bezug: [Spec](../spec.md), `docs/howto/clickdummy.md`
+
+## Abnahmekriterien
+
+- [ ] Abschnitt „Designsysteme“ in der linken Seitenleiste des Studios mit „Standard“, Zahl verknüpfter Prototypen, „Tokens ungültig“ und „nicht eingerichtet“ (D13, D14).
+- [ ] Designsystem als Tab mit Musterseite und seiner Session in der rechten Seitenleiste (D7, D9).
+- [ ] Plus mit „Aus Beschreibung“, „Aus dem Projekt ableiten“, „DESIGN.md importieren“, „Duplizieren“ (D8); „Verknüpfen“/„Importieren“ einer vorhandenen DESIGN.md (D13).
+- [ ] Prototyp mit „Designsystem geändert“, „Übernehmen“ und „Ignorieren“ (D17); „Tokens warten“ (D23); „Im Worktree geändert“ (D22).
+- [ ] „Auf alle übernehmen (n)“ mit „Wartet“ und „Keine Session“ (D18).
+- [ ] Auswahl „Designsystem“ im Ideenschritt, „Designsystem zu groß“ (D12, D19).
+- [ ] Löschdialog mit Umhängen verknüpfter Prototypen; Standard nicht löschbar (D15).
+- [ ] Status immer als Wort, keine Erklärtexte; bei 1280, 1030 und 700 px geprüft.
+
+## Comments
+
+- 2026-12-18: Runde 1 gebaut: [README](../prototype/design-systems/README.md), `npm run clickdummy -- design-systems/design-systems`. Geprüft in Bildern bei 1280, 1030 und 700 px (start, geaendert, beschreibung, einrichten, loeschen, idee, idee&zugross, start&last&ungueltig&worktree); durchgeklickt noch nicht. Wartet auf die Durchsicht des Nutzers.
