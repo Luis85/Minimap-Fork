@@ -5,8 +5,8 @@
 // änderbar ist (Q26). Zustände, Token, Server und Aufrufe prüfen
 // tests/unit/renderer/src/components/mcp-server/McpEndpoint.test.ts, SettingsMcpServer.test.ts und
 // tests/unit/renderer/src/components/settings/SettingsMcpServerGroup.test.ts.
-import { createConnection, createServer } from 'node:net'
 import { byRole, expect, inPage, test } from '../../support/harness.mjs'
+import { accepts, freePort } from '../../support/mcp-endpoint.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { setSettings } from '../../support/start-state.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
@@ -15,31 +15,11 @@ import { group, outlineEntry, settingsButton, useStartState } from './ausgangsla
 const endpoint = () => byRole('region', 'Endpunkt', group('MCP-Server'))
 /** Der Zustand als Wort; der Abschnitt hat nur diesen einen Status, solange der Port gültig ist. */
 const state = () => endpoint().getByRole('status')
-
-/** Ein Port, den das System gerade frei gibt. */
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer()
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address()
-      const port = typeof address === 'object' && address ? address.port : 0
-      server.close(() => resolve(port))
-    })
-  })
-}
-
-/** Ob auf dem Port jemand annimmt: die Grenze, an der ein Client den Endpunkt erreicht. */
-function accepts(port) {
-  return new Promise((resolve) => {
-    const socket = createConnection({ host: '127.0.0.1', port })
-    socket.once('connect', () => {
-      socket.destroy()
-      resolve(true)
-    })
-    socket.once('error', () => resolve(false))
-  })
-}
+/**
+ * Nicht gestartet: „aus“ nach dem Start der App, „gestoppt“, wenn ein Fall davor in derselben App den Endpunkt
+ * gestartet und gestoppt hat (eine App je Worker über alle Dateien, etwa die Eigenschaft mcp-extensions-ueber-http).
+ */
+const notRunning = /^(aus|gestoppt)$/
 
 nordlicht(({ openProject }) => {
   test.describe('Minimap einstellen › Den MCP-Endpunkt starten und stoppen', () => {
@@ -50,8 +30,8 @@ nordlicht(({ openProject }) => {
       await setSettings({ mcpEndpointPort: 47615 }).catch(() => undefined)
     })
 
-    // 1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon, „MCP-Server“ in der Gliederung → die Überschrift „MCP-Server“ hat den Fokus, der Endpunkt steht als „aus“.
-    // 2. Einen freien Port ins Feld „Port“ → der Port ist gemerkt, der Zustand bleibt „aus“.
+    // 1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon, „MCP-Server“ in der Gliederung → die Überschrift „MCP-Server“ hat den Fokus, der Endpunkt läuft nicht („aus“ oder „gestoppt“).
+    // 2. Einen freien Port ins Feld „Port“ → der Port ist gemerkt, der Zustand bleibt.
     // 3. „Starten“ → „läuft auf Port n“ mit der Adresse; auf dem Port nimmt der Hauptprozess Verbindungen an.
     // 4. „Stoppen“ → „gestoppt“; der Port ist wieder frei, das Feld wieder änderbar.
     test('Gestartet läuft der Endpunkt auf dem gewählten Port, gestoppt ist der Port wieder frei', async () => {
@@ -62,7 +42,7 @@ nordlicht(({ openProject }) => {
         await settingsButton().click()
         await outlineEntry('MCP-Server').click()
         await expect(byRole('heading', 'MCP-Server')).toBeFocused()
-        await expect(state()).toHaveText('aus')
+        await expect(state()).toHaveText(notRunning)
       })
 
       await test.step('Einen freien Port wählen', async () => {
@@ -70,7 +50,7 @@ nordlicht(({ openProject }) => {
         await field.fill(String(port))
         await field.press('Tab')
         await expect.poll(() => inPage(async () => (await window.minimap.settings.all()).mcpEndpointPort)).toBe(port)
-        await expect(state()).toHaveText('aus')
+        await expect(state()).toHaveText(notRunning)
       })
 
       await test.step('„Starten“: läuft auf dem Port', async () => {
