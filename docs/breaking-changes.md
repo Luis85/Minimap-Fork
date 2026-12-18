@@ -57,3 +57,17 @@ Die Plugin-API (`@minimap/extension-api`, Bereich `.scratch/erweiterungen/`, ADR
 Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Kerns, das Format des Journals unter `userData/events/` und die Form des Cursors. Die CLI liest das Journal direkt; eine Änderung am Format steht hier mit dem Weg für bestehende Leser.
 
 **MCP-Prozesse über den Startschalter; Bau mit `node` aus PATH** (Spec-Review P1-9, Stand 18. Dezember 2026): Die Dateien für `--mcp-config` unter `userData/extension-tools/` und `userData/studio-tool/` nennen als Befehl das Programm der App mit `--minimap-mcp-server=extensions` bzw. `=studio` und `--user-data-dir=<ordner>/server`, nicht mehr Electron als Node (`ELECTRON_RUN_AS_NODE`) mit `out/main/chunks/server-*.js`. Alte Dateien brauchen keine Migration: Vor dem Fortsetzen schreibt die App sie ohnehin neu (neues Token, `resume`/`wake`). `build_extension` baut mit `node` aus `PATH` statt mit dem Programm der App; ohne Node kommt der neue Grund `node-missing`. Eine Erweiterung, deren Bau ein bestimmtes Node braucht, bestimmt es über `PATH` der Session.
+
+## MCP-Endpunkt und Projekteinträge
+
+Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.
+
+**Namen des MCP-Endpunkts** (mcp-server/03–11, Stand 18. Dezember 2026): Neu sind
+- die Einträge im Projekt, je Server einer: `minimap-extensions` und `minimap-inbox`, geschrieben nur auf Klick und nach dem Diff (ADR 0028). In `.mcp.json` und `.gemini/settings.json` stehen sie unter `mcpServers` als `{ "type": "http", "url": "http://127.0.0.1:${MINIMAP_MCP_PORT:-47615}/mcp/<server>", "headers": { "Authorization": "Bearer ${MINIMAP_MCP_TOKEN}", "X-Minimap-Folder": "${PWD}" } }`; in `.codex/config.toml` als Tabelle `[mcp_servers.minimap-<server>]` mit `url` (der Port steht fest darin), `bearer_token_env_var = "MINIMAP_MCP_TOKEN"` und `env_http_headers = { "X-Minimap-Folder" = "PWD" }`. Minimap ändert nur diese Einträge (`src/main/mcp-endpoint/project/`);
+- die Pfade `/mcp/extensions` und `/mcp/inbox` am Endpunkt auf `127.0.0.1` (Port ab Werk 47615, `MCP_ENDPOINT_DEFAULT_PORT`) und der Kopf `X-Minimap-Folder` (der Ordner des Clients: eine offene Umgebung, ein Unterordner davon oder ein Ordner in einem Git-Worktree desselben Repositorys);
+- die Variablen `MINIMAP_MCP_TOKEN` und `MINIMAP_MCP_PORT`, die Minimap in die Umgebung seiner Terminals und Sessions setzt (`MCP_TOKEN_VARIABLE`, `MCP_PORT_VARIABLE`);
+- die Datei `userData/mcp-endpoint/token` mit dem Token des Rechners (`mm_` und 32 Zufallsbytes in base64url, Rechte 0600; „Token erneuern“ ersetzt ihn und macht alte Verbindungen ungültig);
+- die Schlüssel in `settings.json` `mcpEndpointAutoStart` (ab Werk aus), `mcpEndpointPort`, `mcpServerExtensions` und `mcpServerInbox` (je ab Werk an);
+- der Platz `stdioSettings` im Renderer-Teil einer Erweiterung (`src/renderer/src/plugins/define.ts`): Teile des Abschnitts *Ohne laufende App (stdio)* in der Einstellungsgruppe „MCP-Server“. Die Inbox nutzt ihn für ihre MCP-Konfiguration; sie steht nicht mehr unter „MCP und Verbindungen“.
+
+Ein Name wird nicht umbenannt; ein Eintrag im Projekt bleibt lesbar, weil Minimap ihn am Namen erkennt. Weg für bestehende Nutzer: keiner nötig, es kommt nur etwas hinzu; die stdio-Wege (`--minimap-mcp-server=…`, `minimap-inbox`) bleiben, wie sie sind.
