@@ -14,7 +14,7 @@ name: Prüfungen
 # - macOS und Windows je ein Job „Plattform“ (PTY gegen echtes node-pty, Paket und sein Start; unter macOS auch die Unit-
 #   und Komponententests ohne Coverage), unter Windows daneben die Unit- und Komponententests in zwei Teilen
 #   („Plattform-Tests“, testing/111). macOS bleibt ein Job: Jeder weitere Teil belegte einen der fünf Runner. Alle: bei
-#   bereiten Pull Requests, nachts und von Hand, nicht beim Push auf main. Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testing/66) fährt electron-e2e.yml nachts und mit dem
+#   bereiten Pull Requests, nachts und von Hand, nicht beim Push auf main. Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testarchitektur/23) fährt electron-e2e.yml nachts und mit dem
 #   Label `alle-systeme`. Fünf macOS-Runner teilen sich alle Branches; jeder macOS-Job je Push kostet Wartezeit.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe: die Linux-Prüfungen samt Linux-E2E mit `auswahl: affected` (nur die betroffenen Specs der Fake-Stufe, ohne
@@ -186,7 +186,7 @@ jobs:
       # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
       # darum hier statt in einem eigenen Job.
       - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
-      # Echtes node-pty (infrastructure/14), hier der Unix-Adapter.
+      # Echtes node-pty (testarchitektur/54), hier der Unix-Adapter.
       - run: npm run test:pty
 
   node26:
@@ -293,7 +293,7 @@ jobs:
       - run: npx vitest run
         if: matrix.platform == 'macos'
         timeout-minutes: 15
-      # Echtes node-pty (infrastructure/14); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
+      # Echtes node-pty (testarchitektur/54); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
         timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),

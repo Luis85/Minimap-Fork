@@ -85,7 +85,7 @@ describe('compareCases', () => {
   })
 
   it('zählt einen Fall in `test.fixme` (Quarantäne) nicht als fehlend', () => {
-    const fixme = { status: 'skipped', annotations: [{ type: 'fixme', description: 'testing/65' }] }
+    const fixme = { status: 'skipped', annotations: [{ type: 'fixme', description: 'testarchitektur/22' }] }
     const verdict = compareCases(
       report({
         a: { status: 'skipped' },

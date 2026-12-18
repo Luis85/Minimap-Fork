@@ -2,7 +2,7 @@ name: Flake-Lauf
 
 # Nachts auf main und von Hand (testing/62): Die E2E-Stufe `fake` läuft n-mal hintereinander je System (Linux,
 # Windows, macOS), der Rauchtest im Browser (`test:web`) unter Windows und macOS. Unter Linux gilt der Rauchtest nicht
-# (testing/66, testing/106): Seine Maße gelten für die Schriften von macOS und Windows, unter Linux bricht eine Leiste
+# (testarchitektur/23, testing/106): Seine Maße gelten für die Schriften von macOS und Windows, unter Linux bricht eine Leiste
 # bei 200 % um; dazu bekommt dort nur WebKit nach Esc den Fokus nicht zurück (Ursache offen, Chromium besteht).
 # Nachts läuft er sonst nur unter macOS (electron-e2e.yml, Job `browser`). Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall)
 # steht in der Zusammenfassung des Laufs und als Artefakt. Sie entscheidet über die Quarantäne (docs/electron-testing.md,
