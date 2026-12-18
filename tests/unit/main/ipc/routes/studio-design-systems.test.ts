@@ -121,9 +121,12 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     const studio = watcher.at(join(env, '.minimap', 'studio'))!
     expect(studio.rule).toBe(DESIGN_SYSTEMS_RULE)
 
-    await writeFile(designOf(second), '---\nname: Marketing\ncolors:\n  brand: "#00aa55"\n---\n')
+    const changed = '---\nname: Marketing\ncolors:\n  brand: "#00aa55"\n  accent: "#000000"\n---\n'
+    await writeFile(designOf(second), changed)
     studio.touch(join('design-systems', second, 'DESIGN.md'))
     await vi.waitFor(async () => expect(await tokensOf(second)).toContain('--ds-color-brand: #00aa55;'), settled)
+    // Erst wenn der neue Stand gemeldet ist, zählt, was danach noch käme.
+    await vi.waitFor(() => expect(last()?.systems[1]?.designBytes).toBe(Buffer.byteLength(changed)), settled)
 
     const count = snapshots().length
     // Der Wächter meldet die eigene tokens.css; gelesen wird derselbe Stand, nicht gemeldet, nicht geschrieben.
