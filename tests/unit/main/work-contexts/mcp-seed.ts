@@ -53,6 +53,7 @@ export async function setup() {
   const listen = vi.spyOn(host, 'listen')
   const writeConfig = vi.spyOn(host, 'writeConfig')
   const changed = vi.fn()
+  const broadcast = vi.fn()
   const access = createMcpAccess({
     contexts,
     host,
@@ -65,7 +66,8 @@ export async function setup() {
       return terminal && { instance: terminal.instance, cwd: terminal.cwd }
     },
     verify: async (session, ppid) => TERMINALS[session]?.pid === ppid,
-    changed
+    changed,
+    broadcast
   })
   /** Das Token aus der Datei für `--mcp-config` der Bindung; leer, wenn keines wartet. */
   const tokenOf = (binding: { config?: string | undefined }): string => {
@@ -117,6 +119,7 @@ export async function setup() {
     listen,
     writeConfig,
     changed,
+    broadcast,
     id: made.id,
     tokenOf,
     open,

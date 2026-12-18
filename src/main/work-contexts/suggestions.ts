@@ -6,7 +6,8 @@
  */
 import type { WorkContextAccess, WorkContext } from '../../shared/work-contexts/model'
 import type { AcceptInput, Contributions } from '../../shared/work-contexts/suggestions'
-import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
+import type { WorkContextStore } from '../ports/work-context-store'
+import { projectMethod } from './sessions'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -25,12 +26,7 @@ export function suggestionMethods(
   store: WorkContextStore,
   projectOf: (environment: string) => Promise<{ projectId: string } | Refusal>
 ): WorkContextSuggestions {
-  function inProject<A extends unknown[], T>(work: (projectId: string, ...args: A) => Promise<StoreReply<T>>) {
-    return async (environment: string, ...args: A): Access<T> => {
-      const project = await projectOf(environment)
-      return 'reason' in project ? project : work(project.projectId, ...args)
-    }
-  }
+  const inProject = projectMethod(projectOf)
   return {
     contributions: inProject((projectId, id: string) => store.contributions(projectId, id)),
     accept: inProject((projectId, id: string, suggestionId: string, input: AcceptInput) =>

@@ -7,6 +7,8 @@ export const workContextMcp = {
   activate: 'Aktivieren',
   grant: 'Freigeben',
   revoke: 'Widerrufen',
+  copyText: 'Als Text kopieren',
+  copyStates: { copied: 'Kopiert', empty: 'Kein Grundkontext', failed: 'Nicht kopiert' },
   revokeFor: (session: string) => `MCP-Zugang für ${session} widerrufen`,
   states: {
     waiting: 'Wartet auf Verbindung',

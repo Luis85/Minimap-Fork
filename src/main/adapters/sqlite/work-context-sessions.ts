@@ -16,7 +16,7 @@ import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { contextUseSchema, sessionLinkSchema } from '../../../shared/work-contexts/session-links'
 import { transaction } from './work-context-schema'
 import { nextGeneration, present, read, refuse, rowOf } from './work-context-rows'
-import { accessOf, exists } from './work-context-access'
+import { accessOf, exists, insertSessionGrant, dropOtherTargets } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
 import { dropSource } from './work-context-sources'
@@ -51,7 +51,7 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
     )
     .all(projectId)
     .map((row) => rowOf(contextUseSchema, row))
-  return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base']) }
+  return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base', 'continuation']) }
 }
 
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {
@@ -62,6 +62,7 @@ export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<
     db.prepare(
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId<>?"
     ).run(at, link.session, id)
+    dropOtherTargets(db, link.session, { except: id })
     // Ein Stand ist nie zugleich Ziel und Quelle derselben Session (D12, Ticket 63).
     dropSource(db, link.session, id)
     settleDeletedTarget(db, link.session)
@@ -93,16 +94,20 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? " +
         'WHERE session=? AND contextId IN (SELECT contextId FROM contexts WHERE projectId=?)'
     ).run(at, session, projectId)
+    dropOtherTargets(db, session, { projectId })
     settleDeletedTarget(db, session)
     return true
   })
 }
 
-/** Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird. */
-export const provisionalGrant = (recipient: AgentRecipient, at: number): Grant => ({
+/**
+ * Die Sessionfreigabe, die „Mit Kontext senden“ erteilt, bevor sie geschrieben wird; als `source`
+ * nur lesend (Fortsetzung, Ticket 70: Der neue Chat liest die Übergabe, sein Schreibziel wählt er selbst).
+ */
+export const provisionalGrant = (recipient: AgentRecipient, at: number, use: Grant['use'] = 'target'): Grant => ({
   id: randomUUID(),
   scope: 'session',
-  use: 'target',
+  use,
   session: recipient.session,
   instance: recipient.instance,
   agent: recipient.agent,
@@ -146,16 +151,7 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
     )
     if (baseDigest(base) !== digest) return refuse('stale')
     nextGeneration(db)
-    if (grant)
-      db.prepare("INSERT INTO grants VALUES(?,?,'session','target',?,?,?,?,?,NULL)").run(
-        grant.id,
-        id,
-        recipient.session,
-        recipient.instance,
-        recipient.agent,
-        recipient.account,
-        at
-      )
+    if (grant) insertSessionGrant(db, id, grant)
     db.prepare("INSERT INTO context_uses VALUES(?,?,?,?,'pending',?,?)").run(
       session,
       commandId,
@@ -166,6 +162,26 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
     )
     return { kind: 'ready', title: content.title, revision, base }
   })
+}
+
+const hasTable = (db: DatabaseSync, name: string) =>
+  !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name)
+
+/**
+ * Rechnet beim Öffnen jeden noch vorgemerkten Grundkontext als ungewiss ab (wie 70): Ein Versand aus
+ * einem früheren Lauf hat sein Ergebnis nicht mehr gemeldet. Der Anhang ist verbraucht wie nach einer
+ * ungewissen Antwort, nichts wird wiederholt (D22). Ebenso die vorgemerkten Wissensquellen (63);
+ * deren Auswahl ist schon bei der Vormerkung verbraucht.
+ */
+export function settleOrphanedUses(db: DatabaseSync) {
+  if (hasTable(db, 'context_uses')) {
+    db.prepare(
+      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL WHERE EXISTS(SELECT 1 FROM context_uses u ' +
+        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId)"
+    ).run()
+    db.prepare("UPDATE context_uses SET outcome='unclear' WHERE outcome='pending'").run()
+  }
+  if (hasTable(db, 'source_uses')) db.prepare("UPDATE source_uses SET outcome='unclear' WHERE outcome='pending'").run()
 }
 
 const useRow = v.object({ grantId: v.optional(v.string()) })

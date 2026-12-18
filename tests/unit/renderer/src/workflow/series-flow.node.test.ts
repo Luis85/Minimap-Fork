@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seriesRemainder, settleInSeries, stillRunning } from '@src/renderer/src/workflow/series-flow'
+import { seriesRemainder, settleInSeries, stillRunning, resumedByGuide } from '@src/renderer/src/workflow/series-flow'
 
 // Prüfserie und Einzelentscheidung (M15, Ticket 77; D52).
 
@@ -61,5 +61,18 @@ describe('stillRunning', () => {
 
   it('setzt eine angehaltene Serie beim Einzelaufruf ihres Tickets nicht fort', () => {
     expect(stillRunning(false, a, review(a))).toBe(false)
+  })
+})
+
+describe('Fortsetzen der Führung in der Serie (D52, wie PR #68)', () => {
+  const page = { kind: 'review', path: 'a.md' }
+  it('lässt die Serie wieder laufen, wenn die Pause sie anhielt und die Führung auf ihrem vorderen Ticket weitergeht', () => {
+    expect(resumedByGuide({ held: true, head: 'a.md', requested: 'a.md', view: page })).toBe(true)
+  })
+  it('lässt sie nach Verlassen der Führung, einem Einzelaufruf oder anderswo angehalten', () => {
+    expect(resumedByGuide({ held: true, head: 'a.md', requested: '', view: page })).toBe(false)
+    expect(resumedByGuide({ held: false, head: 'a.md', requested: 'a.md', view: page })).toBe(false)
+    expect(resumedByGuide({ held: true, head: 'a.md', requested: 'a.md', view: { kind: 'features' } })).toBe(false)
+    expect(resumedByGuide({ held: true, head: 'b.md', requested: 'a.md', view: page })).toBe(false)
   })
 })

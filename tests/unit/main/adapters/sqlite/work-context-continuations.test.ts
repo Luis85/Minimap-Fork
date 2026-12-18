@@ -7,6 +7,7 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
+import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 
 type Known = Exclude<CheckoutFacts, { kind: 'unreadable' }>
 const here: Known = { kind: 'git', path: '/a', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/.git' }
@@ -104,9 +105,10 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
       contextId: id,
       derivationId: expect.any(String)
     })
-    // Der ausdrückliche Auftrag bestätigt eine Sessionfreigabe.
+    // Der ausdrückliche Auftrag bestätigt eine Sessionfreigabe, nur lesend: Der neue Chat liest die
+    // Zusammenfassung und bekommt kein Schreibziel (D12); das wählt er erst mit „Mit Kontext senden“.
     const grants = valueOf(await store.access(a, id)).grants
-    expect(grants).toEqual([expect.objectContaining({ session: 'neu', scope: 'session', use: 'target' })])
+    expect(grants).toEqual([expect.objectContaining({ session: 'neu', scope: 'session', use: 'source' })])
     expect(valueOf(await store.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'repeat' })
     valueOf(await store.settleContinuation(a, 'neu', 'c1', 'sent'))
     expect(valueOf(await store.reserveContinuation(a, reservation('c2')))).toEqual({ kind: 'none' })
@@ -270,6 +272,30 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     valueOf(await store.settleContinuation(a, 'neu', 'c1', 'sent'))
     expect(await store.dropContinuation(a, 'neu')).toEqual({ reason: 'invalid' })
     expect(await store.bindContinuation(a, id, binding)).toEqual({ reason: 'invalid' })
+    await store.close()
+  })
+
+  it('macht den Stand nach der Übergabe mit „Mit Kontext senden“ zum Schreibziel des neuen Chats', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await prepared(store, a)
+    valueOf(await store.reserveContinuation(a, reservation('c1')))
+    valueOf(await store.settleContinuation(a, 'neu', 'c1', 'sent'))
+    const [read, structure, access] = [
+      valueOf(await store.read(a, id)),
+      valueOf(await store.structure(a, id)),
+      valueOf(await store.access(a, id))
+    ]
+    const attached = {
+      revision: read.revision,
+      digest: baseDigest(baseContext(read.entries, structure, access.sections))
+    }
+    const link = { session: 'neu', instance: 'claude', account: 'konto', origin: false, attached }
+    valueOf(await store.attachSession(a, id, link))
+    const reserved = { session: 'neu', recipient: fresh, ...attached, commandId: 'c2' }
+    expect(valueOf(await store.reserveContext(a, id, reserved))).toMatchObject({ kind: 'ready' })
+    const live = valueOf(await store.access(a, id)).grants.filter((grant) => grant.revoked === undefined)
+    expect(live.map((grant) => grant.use)).toEqual(['target'])
     await store.close()
   })
 })

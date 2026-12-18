@@ -65,6 +65,15 @@ export type SourceRequest =
     }
   | { op: 'reserve-sources'; projectId: string; recipient: AgentRecipient; commandId: string; at: number }
   | ({ op: 'settle-sources'; commandId: string; outcome: Settled } & Base)
+  | {
+      op: 'use-source'
+      projectId: string
+      contextId: string
+      recipient: AgentRecipient
+      commandId: string
+      revision?: number | undefined
+      at: number
+    }
 
 type Reply<T> = Promise<StoreReply<T>>
 
@@ -91,6 +100,18 @@ export interface WorkContextSourceStore {
   reserveSources(projectId: string, recipient: AgentRecipient, commandId: string): Reply<Reservation>
   /** Nach der Antwort des Anbieters: verwendet, ungewiss oder, bei klarer Ablehnung, wieder bestätigt. */
   settleSources(projectId: string, session: string, commandId: string, outcome: Settled): Reply<true>
+  /**
+   * Das Werkzeug lädt eine Quelle nach (66): genau die bestätigte Fassung, sonst die zuletzt
+   * verwendete, geprüft mit den heutigen Rechten und der Prüfsumme; belegt als Verwendung `sent`.
+   * Eine andere `revision` gibt `invalid`, eine nicht mehr passende Prüfsumme `stale`.
+   */
+  useSource(
+    projectId: string,
+    contextId: string,
+    recipient: AgentRecipient,
+    commandId: string,
+    revision?: number
+  ): Reply<ReservedSource>
 }
 
 type Call = <T>(request: SourceRequest, schema: v.GenericSchema<unknown, T>) => Reply<T>
@@ -147,6 +168,17 @@ export function sourceMethods(call: Call, now: () => number): WorkContextSourceS
     settleSources: (projectId, id, command, outcome) =>
       v.is(base, { projectId, session: id }) && v.is(commandId, command) && v.is(v.picklist(SETTLED), outcome)
         ? call({ op: 'settle-sources', projectId, session: id, commandId: command, outcome }, done)
+        : invalid,
+    useSource: (projectId, contextId, recipient, command, revision) =>
+      v.is(idSchema, projectId) &&
+      v.is(idSchema, contextId) &&
+      v.is(recipientSchema, recipient) &&
+      v.is(commandId, command) &&
+      v.is(v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))), revision)
+        ? call(
+            { op: 'use-source', projectId, contextId, recipient, commandId: command, revision, at: at() },
+            reservedItem
+          )
         : invalid
   }
 }

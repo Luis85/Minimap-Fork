@@ -40,7 +40,14 @@ import { closed, confirmLink, link, links, setState, unlink } from './work-conte
 import { compare, mark, milestones, restore } from './work-context-history'
 import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
-import { attachSession, detachSession, reserveContext, sessionLinks, settleContext } from './work-context-sessions'
+import {
+  attachSession,
+  detachSession,
+  reserveContext,
+  sessionLinks,
+  settleContext,
+  settleOrphanedUses
+} from './work-context-sessions'
 import {
   chooseSource,
   linkSource,
@@ -50,7 +57,7 @@ import {
   sources,
   unlinkSource
 } from './work-context-sources'
-import { reserveSources, settleSources } from './work-context-source-uses'
+import { reserveSources, settleSources, useSource } from './work-context-source-uses'
 import {
   derivationMaterial,
   derivations,
@@ -173,6 +180,7 @@ const handlers: Handlers = {
   'revoke-source': revokeSource,
   'prepare-source': prepareSource,
   'reserve-sources': reserveSources,
+  'use-source': useSource,
   'settle-sources': settleSources,
   derivations,
   'derivation-material': derivationMaterial,
@@ -232,7 +240,8 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         // Nach einer Rücksicherung kehrt nichts Gelöschtes und nichts Widerrufenes zurück (P1-6, S-61).
         if (removals) reapplied(opened.db, removals)
         connection = opened.db
-        // Ticket 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
+        // Tickets 58, 63, 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
+        settleOrphanedUses(connection)
         settleOrphanedContinuations(connection)
       }
       const result = execute(connection, request)

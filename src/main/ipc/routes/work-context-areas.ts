@@ -11,6 +11,7 @@ import { routeWorkContextDerivations } from './work-context-derivations'
 import { boardFeed, routeWorkContextEvents } from './work-context-events'
 import { routeWorkContextExchange } from './work-context-exchange'
 import { routeWorkContextMcp } from './work-context-mcp'
+import { announceSettled } from './work-context-settled'
 import { routeWorkContextSources } from './work-context-sources'
 import { routeWorkContexts } from './work-contexts'
 
@@ -31,6 +32,7 @@ export function routeWorkContextAreas(router: AppRouter, parts: Parts): Disposab
     routeWorkContextEvents(router, workContexts, registry, nativeSessions, boardFeed(parts)),
     routeWorkContextExchange(router, workContexts, registry),
     routeWorkContextDeletion(router, workContexts, registry),
-    routeWorkContextMcp(router, parts.workContextMcp, registry)
+    routeWorkContextMcp(router, parts.workContextMcp, registry),
+    announceSettled(workContexts, registry)
   ]
 }

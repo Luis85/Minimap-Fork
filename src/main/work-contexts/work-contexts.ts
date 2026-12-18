@@ -12,6 +12,7 @@
  * Nutzer. Verknüpfte Dateien liest der Dienst in der Arbeitskopie des Fensters und kennzeichnet,
  * was sich seit dem Verknüpfen änderte oder fehlt.
  */
+import type { Disposable } from '../ports/disposable'
 import type {
   AccessPurpose,
   AccessState,
@@ -47,7 +48,15 @@ import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
 import type { ContributionInput, ContributionOutcome } from '../../shared/work-contexts/suggestions'
-import { chainGates, contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
+import {
+  chainGates,
+  contextGate,
+  projectMethod,
+  sessionLinkMethods,
+  type ContextGate,
+  type SettledChange,
+  type WorkContextSessions
+} from './sessions'
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
 import { eventMethods, type WorkContextEventApi } from './events'
@@ -106,6 +115,8 @@ export interface WorkContexts
     WorkContextDeletion {
   /** Prüft und baut Grundkontext (Ticket 58) und bestätigte Übergabe (Ticket 70) beim Versand eines Auftrags. */
   gate: ContextGate
+  /** Nach jeder Abrechnung eines Versands (58, 63, 70), damit offene Fenster neu laden. */
+  onSettled(listener: (change: SettledChange) => void): Disposable
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
@@ -159,12 +170,7 @@ export function createWorkContexts(
     if (bound.value.kind !== 'bound') return { reason: 'relink', cause: bound.value.cause }
     return facts.kind === 'unreadable' ? { reason: 'relink', cause: 'unreadable' } : { ...bound.value, facts }
   }
-  function inProject<A extends unknown[], T>(work: (projectId: string, ...args: A) => Promise<StoreReply<T>>) {
-    return async (environment: string, ...args: A): Access<T> => {
-      const project = await projectOf(environment)
-      return 'reason' in project ? project : work(project.projectId, ...args)
-    }
-  }
+  const inProject = projectMethod(projectOf)
   /** Entwürfe und Anlegen bleiben beim Nutzer; ein anderer Empfänger erhält den Grund. */
   function ownerOnly<A extends unknown[], T>(
     recipient: Recipient,
@@ -218,7 +224,11 @@ export function createWorkContexts(
   const links = linkMethods(store, files, projectOf)
   const sessions = sessionLinkMethods(store, projectOf)
   const events = eventMethods(store, files, projectOf, now)
-  const continuations = continuationMethods(store, projectOf, now)
+  const settledListeners = new Set<(change: SettledChange) => void>()
+  const announce = (change: SettledChange) => {
+    for (const listener of settledListeners) listener(change)
+  }
+  const continuations = continuationMethods(store, projectOf, now, announce)
   return {
     as: view,
     ...links,
@@ -233,7 +243,7 @@ export function createWorkContexts(
       ),
     detachSession: (environment, session) =>
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
-    ...knowledgeSourceMethods(store, projectOf),
+    ...knowledgeSourceMethods(store, projectOf, announce),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
     ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
@@ -241,7 +251,11 @@ export function createWorkContexts(
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.
     ...continuations,
-    gate: chainGates([contextGate(store, projectOf), continuations.continuationGate]),
+    gate: chainGates([contextGate(store, projectOf, announce), continuations.continuationGate]),
+    onSettled(listener) {
+      settledListeners.add(listener)
+      return { dispose: () => void settledListeners.delete(listener) }
+    },
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

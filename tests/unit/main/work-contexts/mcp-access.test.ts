@@ -3,6 +3,7 @@ import { createAgentTools, createMcpAccess, createWorkContexts, recipientOf } fr
 import type { Identity } from '@src/main/work-contexts/sessions'
 import { MCP_REDEEM_WINDOW_MS } from '@src/shared/work-contexts/mcp-access'
 import { absolutePath } from '@src/shared/brands'
+import { workContexts } from '@src/shared/contract/work-contexts'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { files, env, user, goal, note, denied, valueOf, setup } from './mcp-seed'
@@ -148,12 +149,58 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   })
 
   it('beendet die Bindung samt Freigaben, wenn die Verbindung abbricht', async () => {
-    const { access, contexts, id, bound } = await setup()
+    const { access, contexts, id, bound, broadcast } = await setup()
     const { mcp } = await bound('t1')
     mcp.close()
     await vi.waitFor(async () => expect(await access.list(env)).toMatchObject([{ state: 'ended' }]))
     expect(access.bindingOf(env, 't1')).toBeUndefined()
     expect(valueOf(await contexts.access(env, id)).grants).toMatchObject([{ revoked: expect.any(Number) }])
+    // Die Rechteansicht des Stands erfährt den Widerruf.
+    expect(broadcast).toHaveBeenCalledWith(workContexts.accessChanged, { id })
+  })
+
+  it('erteilt nach einem Widerruf in der Rechteansicht eine neue Freigabe, nicht die alte', async () => {
+    const { access, contexts, id, bound, tick } = await setup()
+    const { mcp, binding } = await bound('t1')
+    const [old] = valueOf(await contexts.access(env, id)).grants
+    valueOf(await contexts.revoke(env, id, old!.id))
+    tick()
+    const again = valueOf(await access.grant(env, id, binding.id, 'target'))
+    expect(again.grant).not.toBe(old!.id)
+    tick()
+    expect(await mcp.call('read_work_context', { id })).toMatchObject({ reply: { value: { id } } })
+  })
+
+  it('löst über MCP das bisherige Schreibziel der Session ab und meldet es dessen Rechteansicht', async () => {
+    const { access, contexts, id, bound, broadcast } = await setup()
+    const { binding } = await bound('t1')
+    const other = valueOf(
+      await contexts.as(user).create(env, {
+        operationId: crypto.randomUUID(),
+        title: 'Zweiter',
+        entries: [],
+        provenance: { origin: 'user' }
+      })
+    )
+    broadcast.mockClear()
+    valueOf(await access.grant(env, other.id, binding.id, 'target'))
+    expect(valueOf(await contexts.access(env, id)).grants.filter((grant) => grant.revoked === undefined)).toEqual([])
+    expect(broadcast).toHaveBeenCalledWith(workContexts.accessChanged, { id })
+  })
+
+  it('meldet den Widerruf verwaister Freigaben an die Rechteansicht', async () => {
+    const { access, contexts, id, broadcast } = await setup()
+    const recipient = {
+      kind: 'agent',
+      session: 'alt',
+      instance: 'mcp:claude',
+      agent: 'claude',
+      account: 'mcp:weg'
+    } as const
+    valueOf(await contexts.grant(env, id, { scope: 'session', use: 'source', recipient }))
+    await access.list(env)
+    expect(valueOf(await contexts.access(env, id)).grants).toMatchObject([{ revoked: expect.any(Number) }])
+    expect(broadcast).toHaveBeenCalledWith(workContexts.accessChanged, { id })
   })
 
   it('ersetzt eine frühere Aktivierung derselben Session', async () => {

@@ -8,10 +8,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { ReservedSource, SourceRequest } from '../../ports/work-context-sources'
-import { allowed, checkAccess, type Denied } from '../../../shared/work-contexts/access'
+import { allowed, checkAccess, type AgentRecipient, type Denied } from '../../../shared/work-contexts/access'
 import { preparedSchema, selected, sourceDigest, type Prepared } from '../../../shared/work-contexts/sources'
 import { transaction } from './work-context-schema'
-import { nextGeneration, rowOf } from './work-context-rows'
+import { nextGeneration, refuse, rowOf } from './work-context-rows'
 import { accessOf } from './work-context-access'
 import { contextOf, preparedOf, projectPath, sectionsAt } from './work-context-sources'
 
@@ -24,7 +24,12 @@ type Checked = { item: ReservedSource; prepared: Prepared } | Denied | typeof st
 const stale = { reason: 'stale' } as const
 
 /** Eine bestätigte Auswahl, wie sie dieser Agent heute lesen darf; sonst warum nicht. */
-function check(db: DatabaseSync, request: Op<'reserve-sources'>, contextId: string, prepared: Prepared): Checked {
+function check(
+  db: DatabaseSync,
+  request: { recipient: AgentRecipient; at: number },
+  contextId: string,
+  prepared: Prepared
+): Checked {
   const context = contextOf(db, contextId)
   const rights = context && accessOf(db, { op: 'access', projectId: context.projectId, id: contextId })
   if (!context || !rights || 'reason' in rights) return stale
@@ -109,6 +114,16 @@ const useRow = v.object({
 })
 
 /**
+ * Eine Verwendung als bestätigte Auswahl; gespeicherte Abschnitte mit Schema gelesen. Was nicht zum
+ * Schema passt, kommt nicht zurück; die Auswahl gilt dann als nicht vorgemerkt.
+ */
+function usedAsPrepared(row: v.InferOutput<typeof useRow>): Prepared | undefined {
+  const { revision, digest, grantId: grant } = row
+  const read = v.safeParse(preparedSchema, { revision, sections: jsonOf(row.sections), digest, grant })
+  return read.success ? read.output : undefined
+}
+
+/**
  * Nach der Antwort des Anbieters. Angenommen oder ungewiss: Die Fassung gilt als verwendet bzw.
  * ungewiss, ohne Wiederholung. Klar abgelehnt: nie gesendet; die Auswahl ist wieder bestätigt, solange
  * Quelle und Freigabe bestehen und keine neue bestätigt wurde.
@@ -134,10 +149,8 @@ export function settleSources(db: DatabaseSync, { projectId, session, commandId,
         'AND EXISTS(SELECT 1 FROM grants g WHERE g.grantId=? AND g.revoked IS NULL)'
     )
     for (const row of rows) {
-      // Was nicht zum Schema passt, kommt nicht zurück; die Auswahl gilt dann als nicht vorgemerkt.
-      const { revision, digest, grantId: grant } = row
-      const read = v.safeParse(preparedSchema, { revision, sections: jsonOf(row.sections), digest, grant })
-      if (read.success) restore.run(JSON.stringify(read.output), projectId, session, row.contextId, row.grantId)
+      const prepared = usedAsPrepared(row)
+      if (prepared) restore.run(JSON.stringify(prepared), projectId, session, row.contextId, row.grantId)
     }
     db.prepare("DELETE FROM source_uses WHERE owner=? AND session=? AND commandId=? AND outcome='pending'").run(
       projectId,
@@ -145,5 +158,69 @@ export function settleSources(db: DatabaseSync, { projectId, session, commandId,
       commandId
     )
     return true
+  })
+}
+
+/**
+ * Nachladen über das Werkzeug (66; S-33, S-80): Maßgeblich ist die bestätigte Auswahl, sonst die
+ * zuletzt verwendete Fassung, nie die heutige. Geprüft wird wie beim Versand; was die Prüfung
+ * besteht, ist mit diesem Aufruf verwendet. Eine bestätigte Auswahl ist damit verbraucht und geht mit
+ * dem nächsten Auftrag nicht noch einmal hinaus. Ohne Bestätigung gibt es nichts zu laden.
+ */
+export function useSource(db: DatabaseSync, request: Op<'use-source'>) {
+  const { projectId, contextId, recipient, commandId, revision, at } = request
+  const { session } = recipient
+  return transaction(db, () => {
+    const link = rowOf(
+      v.object({ prepared: v.nullable(text) }),
+      db
+        .prepare('SELECT prepared FROM session_sources WHERE owner=? AND session=? AND contextId=?')
+        .get(projectId, session, contextId)
+    )
+    const last = rowOf(
+      useRow,
+      db
+        .prepare(
+          "SELECT contextId,revision,sections,digest,grantId FROM source_uses WHERE owner=? AND session=? AND contextId=? AND outcome IN ('sent','unclear') ORDER BY at DESC,rowid DESC LIMIT 1"
+        )
+        .get(projectId, session, contextId)
+    )
+    // Ohne Verknüpfung ist der Stand keine Quelle (mehr), auch nicht als früher verwendete.
+    if (!link) return refuse('not-found')
+    const fresh = preparedOf(link.prepared)
+    const confirmed = fresh ?? (last && usedAsPrepared(last))
+    if (!confirmed) {
+      const context = contextOf(db, contextId)
+      const rights = context && accessOf(db, { op: 'access', projectId: context.projectId, id: contextId })
+      if (!rights || 'reason' in rights) return refuse('not-found')
+      const decision = checkAccess({ recipient, at, purpose: 'read', state: rights })
+      return allowed(decision) ? stale : decision
+    }
+    if (revision !== undefined && revision !== confirmed.revision) return refuse('invalid')
+    const checked = check(db, { recipient, at }, contextId, confirmed)
+    // Die zuletzt verwendete Fassung ist schon belegt: nur lesen, nichts neu verbuchen.
+    if (!fresh) return 'item' in checked ? checked.item : checked
+    nextGeneration(db)
+    const clear = () =>
+      db
+        .prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?')
+        .run(at, session, contextId)
+    if (!('item' in checked)) {
+      clear()
+      return checked
+    }
+    db.prepare("INSERT OR IGNORE INTO source_uses VALUES(?,?,?,?,?,?,?,?,'sent',?)").run(
+      projectId,
+      session,
+      commandId,
+      contextId,
+      confirmed.revision,
+      JSON.stringify(confirmed.sections),
+      confirmed.digest,
+      confirmed.grant,
+      at
+    )
+    clear()
+    return checked.item
   })
 }

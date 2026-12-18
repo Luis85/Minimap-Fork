@@ -173,3 +173,95 @@ describe('Sessions und Verwendungen im Bestand (Ticket 58)', () => {
     })
   })
 })
+
+describe('Genau ein Schreibziel je Session, auch in den Freigaben (D12, S-21)', () => {
+  /** Ein zweiter Stand im selben Projekt. */
+  async function second(store: WorkContextStore, projectId: string) {
+    const made = await store.create(projectId, {
+      operationId: crypto.randomUUID(),
+      title: 'Zweiter',
+      entries: [],
+      provenance: { origin: 'user' }
+    })
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    return made.value.id
+  }
+  const writable = async (store: WorkContextStore, projectId: string, id: string) =>
+    'value' in (await store.check(projectId, id, { recipient: agent, at: Date.now() + 1 }, 'write', 'goal'))
+  const live = async (store: WorkContextStore, projectId: string, id: string) => {
+    const access = await store.access(projectId, id)
+    if (!('value' in access)) throw new Error('nicht lesbar')
+    return access.value.grants.filter((grant) => grant.revoked === undefined && grant.use === 'target')
+  }
+
+  it('nimmt beim Wechsel des Schreibziels die Zielfreigabe des bisherigen Stands zurück', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    await store.attachSession(projectId, id, link(attached))
+    await store.reserveContext(projectId, id, reservation(attached))
+    await store.settleContext(projectId, id, 's1', 'c1', 'sent')
+    expect(await live(store, projectId, id)).toHaveLength(1)
+    const other = await second(store, projectId)
+    await store.attachSession(projectId, other, { ...link(), origin: false })
+    expect(await live(store, projectId, id)).toEqual([])
+    expect(await writable(store, projectId, id)).toBe(false)
+  })
+
+  it('nimmt beim Lösen der Session ihre Zielfreigabe zurück', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    await store.attachSession(projectId, id, link(attached))
+    await store.reserveContext(projectId, id, reservation(attached))
+    await store.settleContext(projectId, id, 's1', 'c1', 'sent')
+    await store.detachSession(projectId, 's1')
+    expect(await live(store, projectId, id)).toEqual([])
+  })
+
+  it('lässt bei einer neuen Zielfreigabe (auch über MCP) nur sie als Schreibziel der Session stehen', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id } = await seeded(store)
+    const other = await second(store, projectId)
+    await store.grant(projectId, id, { scope: 'session', use: 'target', recipient: agent })
+    await store.grant(projectId, other, { scope: 'session', use: 'target', recipient: agent })
+    expect(await live(store, projectId, id)).toEqual([])
+    expect(await live(store, projectId, other)).toHaveLength(1)
+    // Eine schreibgeschützte Quelle bleibt daneben bestehen.
+    await store.grant(projectId, id, { scope: 'session', use: 'source', recipient: agent })
+    expect(await live(store, projectId, other)).toHaveLength(1)
+  })
+
+  it('lässt die Session nach Wechsel und Rückkehr oder nach Lösen wieder mit Kontext senden (A → B → A)', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    await store.attachSession(projectId, id, link(attached))
+    await store.reserveContext(projectId, id, reservation(attached))
+    await store.settleContext(projectId, id, 's1', 'c1', 'sent')
+    const other = await second(store, projectId)
+    await store.attachSession(projectId, other, { ...link(), origin: false })
+    await store.attachSession(projectId, id, link(attached))
+    expect(await store.reserveContext(projectId, id, reservation(attached, 'c2'))).toMatchObject({
+      value: { kind: 'ready' }
+    })
+    await store.settleContext(projectId, id, 's1', 'c2', 'sent')
+    await store.detachSession(projectId, 's1')
+    await store.attachSession(projectId, id, link(attached))
+    expect(await store.reserveContext(projectId, id, reservation(attached, 'c3'))).toMatchObject({
+      value: { kind: 'ready' }
+    })
+  })
+
+  it('lässt einen ausdrücklichen Widerruf des Nutzers auch nach Wechsel und Rückkehr stehen (D54)', async () => {
+    const store = memoryWorkContextStore()
+    const { projectId, id, attached } = await seeded(store)
+    const granted = await store.grant(projectId, id, { scope: 'session', use: 'target', recipient: agent })
+    if (!('value' in granted)) throw new Error('nicht erteilt')
+    await store.revoke(projectId, id, granted.value.id)
+    const other = await second(store, projectId)
+    await store.attachSession(projectId, other, { ...link(), origin: false })
+    await store.attachSession(projectId, id, link(attached))
+    expect(await store.reserveContext(projectId, id, reservation(attached))).toEqual({
+      reason: 'denied',
+      cause: 'revoked'
+    })
+  })
+})

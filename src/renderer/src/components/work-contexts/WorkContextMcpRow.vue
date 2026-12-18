@@ -4,6 +4,7 @@
  * Aktionen, die dieser Zustand zulässt.
  */
 import { computed } from 'vue'
+import { useBaseTextCopy } from '../../composables/use-base-text-copy'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextMcpStore } from '../../stores/work-context-mcp'
 import type { mcpRows } from '../../work-contexts/mcp'
@@ -14,6 +15,8 @@ const t = useMessages()
 const words = computed(() => t.value.workContextMcp)
 const mcp = useWorkContextMcpStore()
 const binding = computed(() => props.row.binding.id)
+// Ohne verbundene Bindung hat der Agent keine Werkzeuge: Es bleibt der Textweg.
+const text = useBaseTextCopy(() => props.id)
 </script>
 
 <template>
@@ -32,6 +35,10 @@ const binding = computed(() => props.row.binding.id)
     >
       {{ words.revoke }}
     </button>
+    <template v-if="row.binding.state !== 'connected'">
+      <button type="button" class="button small copy" @click="text.copy">{{ words.copyText }}</button>
+      <span v-if="text.state.value" role="status">{{ words.copyStates[text.state.value] }}</span>
+    </template>
   </li>
 </template>
 

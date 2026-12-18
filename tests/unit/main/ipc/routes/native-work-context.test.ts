@@ -31,7 +31,14 @@ async function setup() {
     if ('reason' in reply) return reply
     return { value: { ...reply.value, features: { ...reply.value.features, attachments: 'confirmed' } } }
   })
-  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders())
+  const data = nativeAppData()
+  // Nach dem Anbieter kann das Sichern der Session scheitern (`persist` → `storage`).
+  const saving = { broken: false }
+  const update: typeof data.update = (file, change) => {
+    if (saving.broken) throw new Error('Datenträger voll')
+    data.update(file, change)
+  }
+  const sessions = createNativeSessions({ ...data, update }, provider, fakeNativeFolders())
   const store = memoryWorkContextStore()
   const bound = await store.bind(facts)
   if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
@@ -83,7 +90,7 @@ async function setup() {
     prompt: 'Los',
     workContext: { id, ...attached }
   }
-  return { a, other, call, provider, store, projectId, draft }
+  return { a, other, call, provider, store, projectId, draft, saving }
 }
 
 describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
@@ -114,5 +121,40 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     vi.spyOn(provider, 'start').mockResolvedValueOnce({ reason: 'permission-required' })
     expect(await call(native.start, draft, a)).toMatchObject({ reason: 'permission-required' })
     expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [], links: [{ attached: {} }] } })
+  })
+
+  it('rechnet einen angenommenen, aber nicht gesicherten Auftrag als ungewiss ab und hängt nichts erneut an (D22)', async () => {
+    const { a, call, provider, store, projectId, draft, saving } = await setup()
+    const original = provider.start.bind(provider)
+    vi.spyOn(provider, 'start').mockImplementationOnce(async (input) => {
+      const reply = await original(input)
+      saving.broken = true
+      return reply
+    })
+    expect(await call(native.start, draft, a)).toEqual({ reason: 'storage' })
+    const links = await store.sessionLinks(projectId)
+    expect(links).toMatchObject({ value: { uses: [{ outcome: 'unclear' }] } })
+    if (!('value' in links)) throw new Error('nicht lesbar')
+    // Der Anhang ist verbraucht: Der nächste Auftrag trägt ihn nicht noch einmal.
+    expect(links.value.links[0]?.attached).toBeUndefined()
+  })
+
+  it('rechnet einen Auftrag, dessen Start wirft, als ungewiss ab statt ihn offen zu lassen', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    vi.spyOn(provider, 'start').mockRejectedValueOnce(new Error('Pipe gebrochen'))
+    await call(native.start, draft, a).catch(() => undefined)
+    const links = await store.sessionLinks(projectId)
+    expect(links).toMatchObject({ value: { uses: [{ outcome: 'unclear' }] } })
+    if (!('value' in links)) throw new Error('nicht lesbar')
+    expect(links.value.links[0]?.attached).toBeUndefined()
+  })
+
+  it('meldet eine Sperre des Arbeitsstands vor der Übergabe als neu zu prüfen, nicht als Frage des Profils (P1-5)', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start')
+    vi.spyOn(store, 'check').mockResolvedValue({ reason: 'denied', cause: 'revoked' })
+    expect(await call(native.start, draft, a)).toEqual({ reason: 'wrong-request' })
+    expect(start).not.toHaveBeenCalled()
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [] } })
   })
 })

@@ -248,14 +248,22 @@ export function routeNative(
         // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
         const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
         if ('reason' in prepared) return prepared
-        const alive = async () =>
-          scope.alive &&
-          rootOf(page) === item.entry.environment &&
-          !observing(page, input.sessionId) &&
-          (await prepared.allowed())
-        const reply = await item.start(prepared.draft, alive, !input.after)
-        await prepared.settle(reply)
-        return reply
+        // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
+        let locked = false
+        const alive = async () => {
+          if (!scope.alive || rootOf(page) !== item.entry.environment || observing(page, input.sessionId)) return false
+          locked = !(await prepared.allowed())
+          return !locked
+        }
+        // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
+        let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
+        try {
+          reply = await item.start(prepared.draft, alive, !input.after)
+          if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
+          return reply
+        } finally {
+          await prepared.settle(reply)
+        }
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.

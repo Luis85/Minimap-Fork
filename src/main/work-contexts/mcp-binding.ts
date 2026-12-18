@@ -62,10 +62,12 @@ export async function revokeOrphans(
   contexts: OrphanContexts,
   environment: AbsolutePath,
   live: (account: string) => boolean
-): Promise<void> {
+): Promise<string[]> {
   const lists = await Promise.all([contexts.as({ kind: 'user' }).list(environment), contexts.archive(environment)])
   const ids = lists.flatMap((list) => ('value' in list ? list.value.map((item) => item.id) : []))
-  await Promise.all(ids.map((id) => revokeIn(contexts, environment, id, live)))
+  const revoked = await Promise.all(ids.map((id) => revokeIn(contexts, environment, id, live)))
+  // Die Stände, an denen eine Freigabe endete.
+  return ids.filter((_, index) => revoked[index])
 }
 
 async function revokeIn(
@@ -73,11 +75,12 @@ async function revokeIn(
   environment: AbsolutePath,
   id: string,
   live: (account: string) => boolean
-): Promise<void> {
+): Promise<boolean> {
   const state = await contexts.access(environment, id)
-  if (!('value' in state)) return
+  if (!('value' in state)) return false
   const orphans = state.value.grants.filter(
     (grant) => grant.revoked === undefined && grant.account.startsWith(MCP_ACCOUNT) && !live(grant.account)
   )
   await Promise.all(orphans.map((grant) => contexts.revoke(environment, id, grant.id)))
+  return orphans.length > 0
 }

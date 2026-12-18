@@ -24,7 +24,7 @@ import { useDerivation, type DerivationFacts } from '../../../shared/work-contex
 import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { transaction } from './work-context-schema'
 import { nextGeneration, present, refuse, rowOf } from './work-context-rows'
-import { accessOf, exists } from './work-context-access'
+import { accessOf, exists, insertSessionGrant } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { oneOf } from './work-context-derivations'
 import { factsOf } from './work-context-derivation-facts'
@@ -193,7 +193,7 @@ export function reserveContinuation(db: DatabaseSync, { projectId, reservation, 
     if ('reason' in state) return state
     const decision = checkAccess({ recipient, purpose: 'read', at, state })
     if (!allowed(decision) && decision.cause !== 'no-grant') return block(decision.cause, decision)
-    const grant = allowed(decision) ? undefined : provisionalGrant(recipient, at)
+    const grant = allowed(decision) ? undefined : provisionalGrant(recipient, at, 'source')
     const use = useDerivation(doc, withGrant(factsOf(db, projectId, id, at), id, grant), {
       recipient,
       purpose: 'read'
@@ -204,16 +204,7 @@ export function reserveContinuation(db: DatabaseSync, { projectId, reservation, 
     // Seit der Bestätigung geänderter Inhalt der Quelle: erst neu prüfen, wie beim Grundkontext.
     if (use.stale) return block('changed', refuse('stale'))
     nextGeneration(db)
-    if (grant)
-      db.prepare("INSERT INTO grants VALUES(?,?,'session','target',?,?,?,?,?,NULL)").run(
-        grant.id,
-        id,
-        recipient.session,
-        recipient.instance,
-        recipient.agent,
-        recipient.account,
-        at
-      )
+    if (grant) insertSessionGrant(db, id, grant)
     db.prepare(
       "UPDATE continuations SET commandId=?,grantId=?,outcome='pending',blocked=NULL,at=? WHERE session=?"
     ).run(commandId, grant?.id ?? null, at, session)

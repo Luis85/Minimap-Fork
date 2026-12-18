@@ -230,9 +230,10 @@ describe('Vorschläge und direkte Beiträge der Agenten (M15, Ticket 61)', () =>
         template: 'feature'
       })
     )
-    valueOf(await contexts.grant(env, other.id, { scope: 'session', use: 'target', recipient: codex }))
     const proposals = contribution([add('decisions')])
     valueOf(await view.contribute(env, id, proposals))
+    // Eine Zielfreigabe am anderen Stand löst die bisherige der Session ab (D12).
+    valueOf(await contexts.grant(env, other.id, { scope: 'session', use: 'target', recipient: codex }))
     expect(await view.contribute(env, other.id, proposals)).toEqual({ reason: 'operation-reused' })
   })
 

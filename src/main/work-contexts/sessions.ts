@@ -13,7 +13,7 @@ import { BASE_ATTACHMENT, baseText } from '../../shared/work-contexts/base-conte
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { Attached, SessionLinks } from '../../shared/work-contexts/session-links'
 import type { NativeReason } from '../../shared/sessions/native-values'
-import type { WorkContextStore } from '../ports/work-context-store'
+import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -52,6 +52,15 @@ export const inProjectOf =
     return 'reason' in project ? project : work(project.projectId)
   }
 
+/** Eine Methode des Bestands mit dem Projekt des Ordners als erstem Argument; ohne Projekt dessen Grund. */
+export const projectMethod =
+  (projectOf: ProjectOf) =>
+  <A extends unknown[], T>(work: (projectId: string, ...args: A) => Promise<StoreReply<T>>) =>
+  async (environment: string, ...args: A): Access<T> => {
+    const project = await projectOf(environment)
+    return 'reason' in project ? project : work(project.projectId, ...args)
+  }
+
 export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSessions {
   const inProject = inProjectOf(projectOf)
   return {
@@ -77,6 +86,18 @@ interface Sending {
   snapshot: Identity
 }
 
+/**
+ * Eine Abrechnung nach dem Versand (58, 63, 70): Die Fenster laden Sessions, Quellen oder Übergabe
+ * und die Rechteansicht der genannten Stände neu (`work-context-settled.ts`).
+ */
+export interface SettledChange {
+  area: 'context' | 'sources' | 'continuation'
+  session: string
+  contexts: readonly string[]
+}
+export type Announce = (change: SettledChange) => void
+const silent: Announce = () => undefined
+
 /** Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. */
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
@@ -95,8 +116,31 @@ export function refusal(reply: Refusal): NativeReason {
   return reply.reason === 'busy' ? 'busy' : 'storage'
 }
 
+const UNCERTAIN: readonly NativeReason[] = ['unclear', 'storage', 'unsupported-version']
+/**
+ * Wie ein Auftrag nach der Antwort abgerechnet wird. Ungewiss ist auch ein Auftrag, den die Session
+ * nicht sichern konnte (`storage`, `unsupported-version` aus `saveNative`): Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`.
+ * Das gilt auch für ein Scheitern des Sicherns vor dem Anbieter; ungewiss ist dort die sichere
+ * Richtung, denn nichts wird wiederholt (D22). `invalid` bleibt die Rückgabe der Gates selbst.
+ */
+export function settledAs(reply: { value: unknown } | { reason: NativeReason }): 'sent' | 'unclear' | 'refused' {
+  if ('value' in reply) return 'sent'
+  return UNCERTAIN.includes(reply.reason) ? 'unclear' : 'refused'
+}
+
+/**
+ * Eine Sperre des Arbeitsstands beim Versand (Widerruf, andere Identität): Der Auftrag gilt als neu zu
+ * prüfen, nicht als Frage des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzte.
+ */
+export function gateRefusal(reply: Refusal): NativeReason {
+  const reason = refusal(reply)
+  return reason === 'permission-required' ? 'wrong-request' : reason
+}
+
 export const nothing: Settle = async () => undefined
 export const always = async () => true
+/** Die Abschnitte, deren Einträge der kurze Fortschritt zählt (`shortProgress` in `tasks.ts`). */
+const PROGRESS_SECTIONS = { done: 'done-tasks', open: 'open-tasks', blockers: 'blockers', tests: 'tests' } as const
 /** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
 export const MAX_ATTACHMENTS = 8
 
@@ -142,7 +186,7 @@ export function withoutContext(input: NativeDraft): Prepared {
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
-export function contextGate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
+export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
@@ -158,7 +202,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
         digest: workContext.digest,
         commandId: draft.commandId
       })
-      if (!('value' in reserved)) return { reason: refusal(reserved) }
+      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
       if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: nothing }
       const { title, revision, base } = reserved.value
@@ -171,15 +215,26 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
       const attachments = [...(draft.attachments ?? []), { name: BASE_ATTACHMENT, text }]
       const references = [...draft.references, { kind: 'attachment' as const, name: BASE_ATTACHMENT }]
       const recipient = recipientOf(item.snapshot)
+      // Was der Anhang trägt: die Abschnitte des Grundkontexts und die gezählten des Fortschritts.
+      const counted = Object.entries(PROGRESS_SECTIONS).flatMap(([key, section]) =>
+        base.progress[key as keyof typeof base.progress] ? [section] : []
+      )
+      const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
+        // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
+        // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {
-          const reply = await store.check(projectId, workContext.id, { recipient, at: Date.now() }, 'read')
-          return 'value' in reply
+          const scope = { recipient, at: Date.now() }
+          const replies = await Promise.all([
+            store.check(projectId, workContext.id, scope, 'read'),
+            ...sections.map((section) => store.check(projectId, workContext.id, scope, 'read', section))
+          ])
+          return replies.every((reply) => 'value' in reply)
         },
         settle: async (reply) => {
-          const outcome = 'value' in reply ? 'sent' : reply.reason === 'unclear' ? 'unclear' : 'refused'
-          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, outcome)
+          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, settledAs(reply))
+          announce({ area: 'context', session: sessionId, contexts: [workContext.id] })
         }
       }
     }

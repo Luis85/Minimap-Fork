@@ -6,6 +6,7 @@
  * Bestand jede bestätigte Auswahl neu und legt nur bei, was dieser Agent heute lesen darf. Erst die
  * Antwort des Anbieters belegt die Fassung als verwendet.
  */
+import { randomUUID } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
@@ -25,8 +26,10 @@ import {
   inProjectOf,
   nothing,
   recipientOf,
-  refusal,
+  gateRefusal,
+  settledAs,
   MAX_ATTACHMENTS,
+  type Announce,
   type ContextGate,
   type Identity,
   type Settle
@@ -79,7 +82,7 @@ function attach(
   return { ...draft, attachments, references }
 }
 
-function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
+function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce): ContextGate {
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
@@ -87,12 +90,12 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       const { projectId } = project
       const recipient = recipientOf(item.snapshot)
       const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
-      if (!('value' in reserved)) return { reason: refusal(reserved) }
+      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: nothing }
       const { items } = reserved.value
       const settle: Settle = async (reply) => {
-        const outcome = 'value' in reply ? 'sent' : reply.reason === 'unclear' ? 'unclear' : 'refused'
-        await store.settleSources(projectId, recipient.session, draft.commandId, outcome)
+        await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))
+        announce({ area: 'sources', session: recipient.session, contexts: items.map((source) => source.contextId) })
       }
       const next = attach(draft, items)
       if (!next) {
@@ -115,7 +118,11 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
   }
 }
 
-export function knowledgeSourceMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSources {
+export function knowledgeSourceMethods(
+  store: WorkContextStore,
+  projectOf: ProjectOf,
+  announce: Announce = () => undefined
+): WorkContextSources {
   const inProject = inProjectOf(projectOf)
   return {
     sources: (environment, session) => inProject(environment, (projectId) => store.sources(projectId, session)),
@@ -131,20 +138,18 @@ export function knowledgeSourceMethods(store: WorkContextStore, projectOf: Proje
       inProject(environment, (projectId) => store.revokeSource(projectId, session, contextId)),
     prepareSource: (environment, contextId, session, selection) =>
       inProject(environment, (projectId) => store.prepareSource(projectId, contextId, recipientOf(session), selection)),
-    sourceGate: gate(store, projectOf),
+    sourceGate: gate(store, projectOf, announce),
+    // Maßgeblich ist die bestätigte Fassung, auch bei dynamischer Wahl; der Bestand belegt die Verwendung.
     loadSource: (environment, recipient, contextId, revision) =>
       inProject(environment, async (projectId) => {
-        const view = await store.sources(projectId, recipient.session)
-        if (!('value' in view)) return view
-        const link = view.value.sources.find((source) => source.contextId === contextId)
-        if (!link) return { reason: 'not-found' }
-        // Eine feste Wahl bleibt maßgeblich; eine andere Fassung gibt es über diese Quelle nicht.
-        if (link.mode === 'fixed' && revision !== undefined && revision !== link.fixed) return { reason: 'invalid' }
-        const at = link.fixed ?? revision ?? link.current
-        const read = await store.revision(link.projectId, contextId, at, { recipient, at: Date.now() })
+        const used = await store.useSource(projectId, contextId, recipient, randomUUID(), revision)
+        if (!('value' in used)) return used
+        announce({ area: 'sources', session: recipient.session, contexts: [contextId] })
+        const { projectId: owner, revision: at, sections } = used.value
+        const read = await store.revision(owner, contextId, at, { recipient, at: Date.now() })
         if (!('value' in read)) return read
-        const confirmed = link.prepared?.sections ?? []
-        return { value: { ...read.value, entries: read.value.entries.filter((e) => confirmed.includes(e.section)) } }
+        const keys = new Set(sections.map((section) => section.section))
+        return { value: { ...read.value, entries: read.value.entries.filter((e) => keys.has(e.section)) } }
       })
   }
 }

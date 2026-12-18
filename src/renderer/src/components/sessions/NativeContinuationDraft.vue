@@ -9,6 +9,7 @@ import { continuationState } from '../../../../shared/work-contexts/continuation
 import { useMessages } from '../../composables/use-i18n'
 import { blockWord } from '../../sessions/continuation'
 import { useNativeContinuationStore } from '../../stores/native-continuation'
+import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 
 const props = defineProps<{ sessionId: string; providerId: string; phase: string; viewOnly?: boolean }>()
@@ -18,6 +19,11 @@ const t = computed(() => messages.value.nativeContinuation)
 const store = useNativeContinuationStore()
 const contexts = useWorkContextsStore()
 const item = computed(() => store.of(props.sessionId))
+const sessions = useWorkContextSessionsStore()
+/** Der Stand der Übergabe wurde endgültig gelöscht (72): nur noch der Verweis, nie ein Name. */
+const gone = computed(
+  () => !item.value && sessions.deleted.some((ref) => ref.session === props.sessionId && ref.kind === 'continuation')
+)
 const state = computed(() => item.value && continuationState(item.value))
 /** Noch zu entscheiden: bereit, gesperrt oder ungewiss; eine vorgemerkte oder übermittelte Übergabe ruht. */
 const open = computed(() => !!state.value && state.value !== 'pending' && state.value !== 'sent')
@@ -71,6 +77,12 @@ async function remove() {
       :recheck="{ session: sessionId, contextId: item.contextId }"
       @close="checking = false"
     />
+  </div>
+  <div v-else-if="gone" class="continuation-draft gone">
+    <span class="line" role="status">
+      <strong>{{ t.label }}</strong>
+      <span class="state">{{ messages.workContextDeletion.removed }}</span>
+    </span>
   </div>
 </template>
 <style scoped>

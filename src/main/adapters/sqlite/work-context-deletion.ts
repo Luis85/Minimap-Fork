@@ -136,6 +136,13 @@ function traceSessions(db: DatabaseSync, projectId: string, id: string, at: numb
       'FROM (SELECT owner,session,contextId FROM session_sources WHERE contextId=? ' +
       'UNION SELECT owner,session,contextId FROM source_uses WHERE contextId=?) s'
   ).run(at, id, id)
+  // Die Übergabe an einen neuen Chat (70): Fassung ihrer Grundlage, sobald sie vorgemerkt oder gesendet war.
+  db.prepare(
+    "INSERT OR IGNORE INTO deleted_refs SELECT c.owner,c.session,c.contextId,'continuation'," +
+      "CASE WHEN c.outcome IS NULL THEN NULL ELSE (SELECT json_extract(s.value,'$.revision') FROM derivations d," +
+      "json_each(CASE WHEN json_valid(d.origin) THEN d.origin END,'$.sources') s WHERE d.derivationId=c.derivationId AND json_extract(s.value,'$.contextId')=c.contextId) END," +
+      "CASE c.outcome WHEN 'sent' THEN 'sent' WHEN NULL THEN NULL ELSE 'unclear' END,? FROM continuations c WHERE c.contextId=? AND c.owner=?"
+  ).run(at, id, projectId)
   // Ohne Verwendung bleibt keine Fassung; das Ergebnis gilt nur mit ihr.
   db.prepare('UPDATE deleted_refs SET outcome=NULL WHERE contextId=? AND revision IS NULL').run(id)
 }
