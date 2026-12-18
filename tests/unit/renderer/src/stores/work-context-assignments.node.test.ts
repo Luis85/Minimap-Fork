@@ -41,6 +41,18 @@ describe('Zuordnungen im Fenster (Ticket 75)', () => {
     await vi.waitFor(() => expect(vi.mocked(api.workContexts.assignments).mock.calls).toHaveLength(reads + 3))
   })
 
+  it('nimmt einen endgültig gelöschten Stand sofort samt Namen aus der Worktree-Ansicht', async () => {
+    api.answer(contract.workContexts.assignments, () => ({ value: [pair] }))
+    const store = useWorkContextAssignmentsStore()
+    store.follow()
+    await store.load()
+    // Das Neulesen antwortet noch nicht: Der Name darf trotzdem nicht stehen bleiben.
+    api.answer(contract.workContexts.assignments, () => new Promise(() => {}))
+    api.emit('workContextDeletion.deleted', { id: a })
+    expect(store.of(a)).toEqual([])
+    expect(JSON.stringify(store.rows)).not.toContain('"A"')
+  })
+
   it('bleibt ohne lesbaren Bestand leer und hält einen abgelehnten Versuch als Grund fest', async () => {
     api.answer(contract.workContexts.assignments, () => ({ reason: 'relink', cause: 'moved' }))
     const store = useWorkContextAssignmentsStore()
