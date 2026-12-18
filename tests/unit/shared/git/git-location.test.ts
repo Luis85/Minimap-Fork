@@ -23,6 +23,8 @@ describe('isCommitHash und looseRefPath', () => {
     expect(isCommitHash(HASH)).toBe(true)
     expect(isCommitHash('c'.repeat(64))).toBe(true)
     expect(isCommitHash('abc1234')).toBe(false)
-    expect(looseRefPath('/repo/.git', 'refs/heads/a/b', { join: (...parts) => parts.join('/') })).toBe('/repo/.git/refs/heads/a/b')
+    expect(looseRefPath('/repo/.git', 'refs/heads/a/b', { join: (...parts) => parts.join('/') })).toBe(
+      '/repo/.git/refs/heads/a/b'
+    )
   })
 })
