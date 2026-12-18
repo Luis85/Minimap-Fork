@@ -217,6 +217,11 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Log der Erweiterung (`api.logger.warn`) für ihren Autor, nicht der Oberfläche'
   },
   {
+    file: '**/adapters/mcp-server-process.ts',
+    text: 'Minimap-MCP-Server: Die Eingabe',
+    why: 'Diagnose auf stderr des MCP-Prozesses für `claude` und die CI, nicht der Oberfläche'
+  },
+  {
     file: '**/contract/manifest.ts',
     text: 'Manifest für',
     why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
