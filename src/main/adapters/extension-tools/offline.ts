@@ -16,6 +16,8 @@ import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/pro
 import { basename, dirname, join } from 'node:path'
 import { readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
+import { isRecord } from '../../../shared/util/as-object'
+import { parsedJson } from '../../../shared/workflow/repo-config'
 import { inside, writeTarget } from './folder'
 import { vendoredPackage } from './vendor'
 
@@ -53,12 +55,33 @@ async function templateFiles(template: string, at = ''): Promise<string[] | unde
   return nested.flat()
 }
 
-/** Der Inhalt einer Datei der Vorlage für diese Erweiterung: Kennung und Name in Manifest und Paket. */
-function personalized(path: string, text: string, id: string, name: string): string {
+/**
+ * Der Inhalt einer Datei der Vorlage für diese Erweiterung: Kennung und Name in Manifest und Paket. `undefined`, wenn
+ * eine der beiden kein JSON-Objekt ist.
+ */
+function personalized(path: string, text: string, id: string, name: string): string | undefined {
   if (path !== MANIFEST && path !== 'package.json') return text
-  const json = JSON.parse(text) as Record<string, unknown>
+  const json = parsedJson(text)
+  if (!isRecord(json)) return undefined
   const own = path === MANIFEST ? { ...json, id, name } : { ...json, name: `minimap-extension-${id}` }
   return `${JSON.stringify(own, null, 2)}\n`
+}
+
+/** Die Texte aller Dateien des Gerüsts, bevor etwas geschrieben wird; sonst die Datei, die nicht passt. */
+async function scaffoldTexts(
+  template: string,
+  files: readonly string[],
+  vendored: ReadonlyMap<string, string>,
+  { id, name }: { id: string; name: string }
+): Promise<Map<string, string> | { reason: 'no-template'; file: string }> {
+  const texts = new Map(vendored)
+  // Die Kopie des Typenpakets geht vor, wie beim Schreiben.
+  for (const file of files.filter((one) => !texts.has(one))) {
+    const text = personalized(file, await readFile(join(template, file), 'utf8'), id, name)
+    if (text === undefined) return { reason: 'no-template', file }
+    texts.set(file, text)
+  }
+  return texts
 }
 
 /** Legt das Gerüst aus der Vorlage im Ordner an; ist schon ein Manifest da, `exists`. */
@@ -72,23 +95,24 @@ export async function scaffold(
   if (!template || !files?.includes(MANIFEST) || !vendored) return refused('no-template')
   if (await stat(join(folder, MANIFEST)).catch(() => undefined)) return refused('exists')
   const id = basename(folder)
-  const texts = new Map(vendored.map(({ file, text }) => [file, text]))
+  const copies = new Map(vendored.map(({ file, text }) => [file, text]))
   const targets = []
-  for (const file of [...files, ...texts.keys()]) {
+  for (const file of [...files, ...copies.keys()]) {
     const target = await writeTarget(folder, file)
     if ('reason' in target) return refused(target.reason, { file })
     targets.push({ file, path: target.path })
   }
   try {
+    const texts = await scaffoldTexts(template, files, copies, { id, name: name ?? id })
+    if ('reason' in texts) return refused(texts.reason, { file: texts.file })
     for (const { file, path } of targets) {
       await mkdir(dirname(path), { recursive: true })
-      const text = texts.get(file) ?? personalized(file, await readFile(join(template, file), 'utf8'), id, name ?? id)
-      await writeFile(path, text, { flag: 'wx' })
+      await writeFile(path, texts.get(file) ?? '', { flag: 'wx' })
     }
   } catch {
     return refused('failed')
   }
-  return { ok: true, result: { id, files: [...files, ...texts.keys()] } }
+  return { ok: true, result: { id, files: [...files, ...copies.keys()] } }
 }
 
 /** Liest und prüft `extension.json`; die Kennung muss der Name des Ordners sein. */
