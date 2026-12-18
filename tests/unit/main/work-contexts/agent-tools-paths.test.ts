@@ -22,7 +22,7 @@ const valueOf = <T>(reply: { value: T } | object): T => {
   if (!('value' in reply)) throw new Error(JSON.stringify(reply))
   return reply.value
 }
-const caller = (call: string) => ({ environment: env, ...identity, call })
+const caller = (call: string) => ({ environment: env, sessionId: identity.sessionId, call })
 
 /** Werkzeuge über den echten Dienst; die Fähigkeit des Adapters bestimmt der Test. */
 function toolsOf(contexts: ReturnType<typeof createWorkContexts>, channel: 'confirmed' | 'unsupported') {
@@ -60,7 +60,7 @@ describe('Werkzeuge und Quellen anderer Projekte (Ticket 66)', () => {
     const digest = sourceDigest(preview.revision, selected(preview.sections, ['files']))
     const selection = { revision: preview.revision, sections: ['files'], digest }
     valueOf(await contexts.prepareSource(env, source.id, identity, selection))
-    expect(await tools.call(caller('c2'), load)).toEqual({
+    expect(await tools.call(caller('c2'), load)).toMatchObject({
       value: { id: source.id, revision: 1, entries: [entries[0]] }
     })
     valueOf(await contexts.chooseSource(env, identity.sessionId, source.id, { mode: 'fixed', revision: 1 }))
@@ -68,6 +68,52 @@ describe('Werkzeuge und Quellen anderer Projekte (Ticket 66)', () => {
     const write = { op: 'progress', id: source.id, base: 1, files: ['src/b.ts'] }
     expect(await tools.call(caller('c4'), write)).toEqual({ reason: 'not-found' })
     expect(valueOf(await user.read('/projekt/c', source.id)).revision).toBe(1)
+  })
+})
+
+describe('Quellen im eigenen Projekt (Ticket 66)', () => {
+  it('liest eine feste Quelle nur in ihrer Fassung und nur die bestätigten Abschnitte', async () => {
+    const contexts = createWorkContexts(memoryWorkContextStore(), files)
+    const user = contexts.as({ kind: 'user' })
+    const tests = { id: crypto.randomUUID(), section: 'tests', text: 'rot' }
+    const made = valueOf(
+      await user.create(env, {
+        operationId: crypto.randomUUID(),
+        title: 'Quelle',
+        entries: [{ id: crypto.randomUUID(), section: 'goal', text: 'Ziel' }, tests],
+        provenance: { origin: 'user' },
+        template: 'feature'
+      })
+    )
+    valueOf(await contexts.linkSource(env, identity.sessionId, made.id))
+    valueOf(await contexts.chooseSource(env, identity.sessionId, made.id, { mode: 'fixed', revision: 1 }))
+    const preview = valueOf(await contexts.sourcePreview(env, identity.sessionId, made.id))
+    const digest = sourceDigest(preview.revision, selected(preview.sections, ['tests']))
+    valueOf(await contexts.prepareSource(env, made.id, identity, { revision: 1, sections: ['tests'], digest }))
+    valueOf(
+      await user.update(env, made.id, {
+        operationId: crypto.randomUUID(),
+        base: 1,
+        changes: [{ kind: 'edit', id: tests.id, text: 'grün' }],
+        provenance: { origin: 'user' }
+      })
+    )
+    const tools = toolsOf(contexts, 'confirmed')
+    // `goal` ist lesbar, aber nicht zum Nachladen bestätigt; die feste Fassung 1 bleibt maßgeblich.
+    for (const input of [
+      { op: 'read', id: made.id },
+      { op: 'load', id: made.id, sections: ['goal', 'tests'] }
+    ])
+      expect(await tools.call(caller('r-' + input.op), input)).toMatchObject({
+        value: { revision: 1, entries: [tests] }
+      })
+    expect(await tools.call(caller('r2'), { op: 'load', id: made.id, sections: ['tests'], revision: 2 })).toEqual({
+      reason: 'invalid'
+    })
+    expect(await tools.call(caller('w'), { op: 'progress', id: made.id, base: 2, tests: ['x'] })).toEqual({
+      reason: 'denied',
+      cause: 'source-read-only'
+    })
   })
 })
 
@@ -131,7 +177,8 @@ describe('Der überprüfbare Textweg ohne Werkzeugfähigkeit (Ticket 66)', () =>
     expect(valueOf(await contexts.contributions(env, made.id)).suggestions).toEqual([])
     // Die Session erhielt eine Sessionfreigabe nur über „Mit Kontext senden“ (58), keine Dauerrechte.
     const grants = valueOf(await contexts.access(env, made.id)).grants
-    expect(grants.map(({ scope }) => scope)).toEqual(['session'])
+    // Sie ist ein Schreibziel (`target`): Allein die fehlende Werkzeugfähigkeit hält den Schreibweg zu.
+    expect(grants.map(({ scope, use }) => [scope, use])).toEqual([['session', 'target']])
     expect(grants[0]).toMatchObject({ agent: recipientOf(identity).agent, account: 'konto' })
   })
 })

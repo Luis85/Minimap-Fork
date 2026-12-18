@@ -17,8 +17,8 @@ import { sectionKeySchema, SECTION_LIMITS } from './structure'
 import { addTask, toggleTask } from './tasks'
 
 /** Was die Werkzeuge können; die Werkzeugnamen beim Anbieter sind noch offen (Spec M15). */
-export const AGENT_OPERATIONS = ['list', 'read', 'load', 'suggest', 'progress', 'history'] as const
-export type AgentOperation = (typeof AGENT_OPERATIONS)[number]
+const AGENT_OPERATIONS = ['list', 'read', 'load', 'suggest', 'progress', 'history'] as const
+type AgentOperation = (typeof AGENT_OPERATIONS)[number]
 
 /** Wie weit ein Adapter Werkzeuge für Arbeitsstände trägt, wie er es selbst ausweist. */
 export type ToolChannel = 'confirmed' | 'unconfirmed' | 'unsupported'
@@ -99,20 +99,42 @@ type ProgressCall = Extract<AgentCall, { op: 'progress' }>
 /** Ein Werkzeugergebnis: das des Dienstes, oder `unsupported`, wenn der Adapter keine Werkzeuge trägt. */
 export type ToolReply<T> = WorkContextAccess<T> | { reason: 'unsupported' }
 
+/**
+ * Wer aufruft, wie der Adapter es aus seinem laufenden Auftrag kennt: Ordner und Session, wie Minimap
+ * sie führt, und die Kennung des Werkzeugaufrufs beim Anbieter. Instanz, Agent und Konto liest der
+ * Hauptprozess aus der Bindung der Session, nie aus dem Aufruf.
+ */
+export interface ToolCaller {
+  environment: string
+  sessionId: string
+  call: string
+}
+
+/** Der gemeinsame Zugang für Adapter (nativ, später MCP): Angebot und Aufruf, sonst nichts. */
+export interface AgentTools {
+  /** Technische Fähigkeit und angebotene Operationen, getrennt von den Rechten. */
+  offer(caller: ToolCaller): Promise<ToolOffer>
+  /** Ein Aufruf des Agenten; die Eingabe ist fremd und wird im Hauptprozess gelesen. */
+  call(caller: ToolCaller, input: unknown): Promise<ToolReply<unknown>>
+}
+
 /** Nur Einträge der genannten Abschnitte; ohne Auswahl alle, die die Prüfung schon gelassen hat. */
 export function inSections<T extends { section: string }>(entries: readonly T[], keys?: readonly string[]): T[] {
   return keys ? entries.filter((entry) => keys.includes(entry.section)) : [...entries]
 }
 
 /**
- * Der Fortschritt als Änderungen. Eine erledigte Aufgabe wechselt den Abschnitt (`toggleTask`); `open`
- * sind die offenen Aufgaben, die der Agent vor sich hat. IDs neuer Einträge kommen von `idOf`, damit
- * derselbe Aufruf noch einmal dieselben Änderungen ergibt. Eine unbekannte Aufgabe ergibt `undefined`.
+ * Der Fortschritt als Änderungen. Eine erledigte Aufgabe wechselt den Abschnitt (`toggleTask`);
+ * `entries` sind die Einträge, die der Agent heute lesen kann. IDs neuer Einträge kommen von `idOf`,
+ * damit derselbe Aufruf noch einmal dieselben Änderungen ergibt; die erledigte Fassung einer Aufgabe
+ * bekommt `doneOf(Aufgabe)`. Ist sie schon da (die Entfernung wartet noch als Vorschlag auf den
+ * Nutzer), meldet ein späterer Aufruf sie nicht noch einmal. Eine unbekannte Aufgabe ergibt `undefined`.
  */
 export function progressChanges(
   input: ProgressCall,
-  open: readonly { id: string; section: string; text: string }[],
-  idOf: (index: number) => string
+  entries: readonly { id: string; section: string; text: string }[],
+  idOf: (index: number) => string,
+  doneOf: (task: string) => string
 ): EntryChange[] | undefined {
   let next = 0
   const add = (section: string, text: string): EntryChange => ({
@@ -121,9 +143,10 @@ export function progressChanges(
   })
   const done: EntryChange[] = []
   for (const id of input.done ?? []) {
-    const task = open.find((entry) => entry.id === id && entry.section === 'open-tasks')
+    const task = entries.find((entry) => entry.id === id && entry.section === 'open-tasks')
     if (!task) return undefined
-    done.push(...toggleTask(task, idOf(next++)))
+    const doneId = doneOf(task.id)
+    if (!entries.some((entry) => entry.id === doneId)) done.push(...toggleTask(task, doneId))
   }
   const added = [
     ...(input.open ?? []).map((text) => addTask({ text }, idOf(next++))),

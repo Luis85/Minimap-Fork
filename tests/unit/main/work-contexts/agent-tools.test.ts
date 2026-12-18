@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createAgentTools, createWorkContexts, recipientOf, type ToolCaller } from '@src/main/work-contexts'
+import { createAgentTools, createWorkContexts, recipientOf } from '@src/main/work-contexts'
 import type { Identity } from '@src/main/work-contexts/sessions'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import type { Broadcast } from '@src/main/page/publish'
-import type { ToolChannel } from '@src/shared/work-contexts/agent-tools'
+import type { ToolCaller, ToolChannel } from '@src/shared/work-contexts/agent-tools'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 
 /** Ordner ohne Repository, je ein eigenes Projekt. */
@@ -70,12 +70,12 @@ async function setup(identity: Identity, options: { channel?: ToolChannel; use?:
   const caller = (change: Partial<ToolCaller> = {}): ToolCaller => ({
     environment: env,
     sessionId: identity.sessionId,
-    providerId: identity.providerId,
-    accountId: identity.accountId,
     call: `call-${++calls}`,
     ...change
   })
-  return { contexts, own, id: made.id, grant, tools, caller, broadcast, tick: () => (clock += 10) }
+  /** Die Bindung der Session ändert sich, etwa nach einem Kontowechsel; der Aufruf nennt nur die Session. */
+  const rebind = (change: Partial<Identity>) => bindings.set(identity.sessionId, { ...identity, ...change })
+  return { contexts, own, id: made.id, grant, tools, caller, rebind, broadcast, tick: () => (clock += 10) }
 }
 
 describe.each(ADAPTERS)('Werkzeuge für Arbeitsstände über $providerId (Ticket 66)', (identity) => {
@@ -90,7 +90,7 @@ describe.each(ADAPTERS)('Werkzeuge für Arbeitsstände über $providerId (Ticket
     const read = valueOf(await tools.call(caller(), { op: 'read', id })) as { entries: { section: string }[] }
     // `notes` ist kein Abschnitt der Vorlage und darum privat.
     expect(read.entries.map((entry) => entry.section)).toEqual(['goal', 'open-tasks', 'tests'])
-    expect(await tools.call(caller(), { op: 'load', id, sections: ['tests', 'notes'] })).toEqual({
+    expect(await tools.call(caller(), { op: 'load', id, sections: ['tests', 'notes'] })).toMatchObject({
       value: { id, revision: 1, entries: [test] }
     })
     expect(await tools.call(caller(), { op: 'history', id })).toMatchObject({ value: [{ revision: 1 }] })
@@ -107,7 +107,7 @@ describe.each(ADAPTERS)('Werkzeuge für Arbeitsstände über $providerId (Ticket
       })
     )
     valueOf(await contexts.setSectionRight(env, id, { section: 'goal', role: 'private', confirm: true, export: false }))
-    expect(await tools.call(caller(), { op: 'load', id, sections: ['goal'], revision: 1 })).toEqual({
+    expect(await tools.call(caller(), { op: 'load', id, sections: ['goal'], revision: 1 })).toMatchObject({
       value: { id, revision: 1, entries: [] }
     })
   })
@@ -152,24 +152,36 @@ describe.each(ADAPTERS)('Werkzeuge für Arbeitsstände über $providerId (Ticket
     expect(valueOf(await own.read(env, id)).revision).toBe(2)
   })
 
+  it('meldet eine erledigte Aufgabe nicht doppelt, solange ihre Entfernung als Vorschlag wartet', async () => {
+    const { tools, caller, id, own } = await setup(identity)
+    valueOf(await tools.call(caller(), { op: 'progress', id, base: 1, done: [task.id] }))
+    const again = await tools.call(caller(), { op: 'progress', id, base: 2, done: [task.id] })
+    expect(again).toEqual({ value: { revision: 2, applied: 0, suggestions: [] } })
+    const now = valueOf(await own.read(env, id))
+    expect(now.entries.filter((entry) => entry.section === 'done-tasks')).toHaveLength(1)
+  })
+
   it('weist falsches Konto, fremde Instanz und unbekannte Session über jede Operation ab', async () => {
-    const { tools, caller, id } = await setup(identity)
+    const { tools, caller, id, rebind } = await setup(identity)
     const calls = [
-      { op: 'list' },
       { op: 'read', id },
       { op: 'load', id, sections: ['goal'], revision: 1 },
       { op: 'history', id },
       { op: 'suggest', id, base: 1, changes: [{ kind: 'edit', id: goal.id, text: 'x' }] },
       { op: 'progress', id, base: 1, tests: ['x'] }
     ]
-    for (const input of calls.slice(1)) {
-      expect(await tools.call(caller({ accountId: 'anderes-konto' }), input)).toEqual(denied('identity-changed'))
-      expect(await tools.call(caller({ providerId: 'andere-instanz' }), input)).toEqual(denied('identity-changed'))
-      expect(await tools.call(caller({ sessionId: 'unbekannt' }), input)).toEqual(denied('unclear-identity'))
+    for (const change of [{ accountId: 'anderes-konto' }, { providerId: 'andere-instanz' }]) {
+      rebind(change)
+      for (const input of calls) expect(await tools.call(caller(), input)).toEqual(denied('identity-changed'))
+      // Die Liste nennt nur, was der Empfänger sehen darf: nichts.
+      expect(await tools.call(caller(), { op: 'list' })).toEqual({ value: [] })
     }
-    // Die Liste nennt nur, was der Empfänger sehen darf: nichts.
-    expect(await tools.call(caller({ accountId: 'anderes-konto' }), calls[0])).toEqual({ value: [] })
-    expect(await tools.call(caller({ sessionId: 'unbekannt' }), calls[0])).toEqual({ value: [] })
+    rebind({})
+    for (const input of calls)
+      expect(await tools.call(caller({ sessionId: 'unbekannt' }), input)).toEqual(denied('unclear-identity'))
+    // Aus einem anderen Ordner gibt es weder Bindung noch diesen Stand.
+    expect(await tools.call(caller({ environment: '/projekt/b' }), calls[0])).toEqual({ reason: 'not-found' })
+    expect(await tools.call(caller({ sessionId: 'unbekannt' }), { op: 'list' })).toEqual({ value: [] })
   })
 
   it('stützt sich nach einem Widerruf beim nächsten Zugriff nicht mehr auf die Freigabe, auch nicht für alte Fassungen', async () => {

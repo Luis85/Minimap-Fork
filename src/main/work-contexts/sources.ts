@@ -49,7 +49,8 @@ export interface WorkContextSources {
   sourceGate: ContextGate
   /**
    * Eine Quelle der Session, gelesen als dieser Agent (Werkzeuge, Ticket 66): die feste Fassung, bei
-   * dynamischer Wahl `revision` oder die heutige. Die Prüfung im Bestand entscheidet mit den heutigen Rechten.
+   * dynamischer Wahl `revision` oder die heutige, und nur die Abschnitte, die der Nutzer zum Nachladen
+   * bestätigt hat. Die Prüfung im Bestand entscheidet mit den heutigen Rechten.
    */
   loadSource(
     environment: string,
@@ -140,7 +141,10 @@ export function knowledgeSourceMethods(store: WorkContextStore, projectOf: Proje
         // Eine feste Wahl bleibt maßgeblich; eine andere Fassung gibt es über diese Quelle nicht.
         if (link.mode === 'fixed' && revision !== undefined && revision !== link.fixed) return { reason: 'invalid' }
         const at = link.fixed ?? revision ?? link.current
-        return store.revision(link.projectId, contextId, at, { recipient, at: Date.now() })
+        const read = await store.revision(link.projectId, contextId, at, { recipient, at: Date.now() })
+        if (!('value' in read)) return read
+        const confirmed = link.prepared?.sections ?? []
+        return { value: { ...read.value, entries: read.value.entries.filter((e) => confirmed.includes(e.section)) } }
       })
   }
 }
