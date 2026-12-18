@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Designsystem löschen mit Umhängen
 
 **What to build:** Löschen hängt verknüpfte Prototypen im selben Dialog um, zeigt Ordner und Session und lässt die Session unberührt; der Standard ist gesperrt (D15, D34).
@@ -24,3 +28,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 6 (63dd45348, 944b12bf9), Prüfung am Ende. „Keins“ als Ziel beim Umhängen möglich; unbekannte Dateien im Ordner bleiben stehen.

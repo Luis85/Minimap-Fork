@@ -66,6 +66,7 @@ function row(p: FakePrototype): StudioRow {
     status: p.session?.status,
     statusWord: p.session ? sessionStatusWord(p.session.status) : undefined,
     openNotes: p.openNotes ? app.value.studio.openNotes(p.openNotes) : '',
+    designWord: '',
     readOnly: false,
     hasSession: !!p.session
   }
