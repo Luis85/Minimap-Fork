@@ -2,8 +2,8 @@
 /**
  * Der E2E-Einstieg legt einen eigenen Browser-Host mit der Policy der Interaktionsseiten unter
  * `globalThis.__minimapInteractionGuests` ab (`tests/e2e/build/interaction-guests.ts`). Ein Gast
- * gehört zu einer Instanz und wird über die Session ihrer Partition gefunden: Alle Gäste laden
- * dieselbe Adresse.
+ * gehört zu einer Instanz und wird über die Session ihrer Partition gefunden (der Host vergibt sie aus
+ * einem Vorrat, `partitionOf` nennt die zuletzt vergebene): Alle Gäste laden dieselbe Adresse.
  *
  * @param {(fn: (electron: typeof import('electron'), arg: any) => unknown, arg?: unknown) => Promise<any>} main
  *   führt `fn` im Hauptprozess aus (`driver.mjs`)
@@ -30,7 +30,8 @@ export function interactionDriver(main) {
     run: (instance, script) =>
       main(
         (electron, [instance, script]) => {
-          const partition = electron.session.fromPartition(`interaction:${instance}`)
+          const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+          const partition = name && electron.session.fromPartition(name)
           const contents = electron.webContents
             .getAllWebContents()
             .find((found) => !found.isDestroyed() && found.session === partition)
@@ -42,7 +43,8 @@ export function interactionDriver(main) {
     runInSubframe: (instance, script) =>
       main(
         (electron, [instance, script]) => {
-          const partition = electron.session.fromPartition(`interaction:${instance}`)
+          const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+          const partition = name && electron.session.fromPartition(name)
           const contents = electron.webContents
             .getAllWebContents()
             .find((found) => !found.isDestroyed() && found.session === partition)
@@ -54,7 +56,8 @@ export function interactionDriver(main) {
 
     url: (instance) =>
       main((electron, instance) => {
-        const partition = electron.session.fromPartition(`interaction:${instance}`)
+        const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+        const partition = name && electron.session.fromPartition(name)
         const contents = electron.webContents
           .getAllWebContents()
           .find((found) => !found.isDestroyed() && found.session === partition)
@@ -64,8 +67,9 @@ export function interactionDriver(main) {
     partitions: (first, second) =>
       main(
         async (electron, [first, second]) => {
-          const a = electron.session.fromPartition(`interaction:${first}`)
-          const b = electron.session.fromPartition(`interaction:${second}`)
+          const { partitionOf } = globalThis.__minimapInteractionGuests
+          const a = electron.session.fromPartition(partitionOf(first))
+          const b = electron.session.fromPartition(partitionOf(second))
           const guestOf = (session) =>
             electron.webContents.getAllWebContents().some((found) => !found.isDestroyed() && found.session === session)
           await a.cookies.set({ url: 'http://127.0.0.1/', name: 'probe', value: first })
@@ -82,9 +86,23 @@ export function interactionDriver(main) {
         [first, second]
       ),
 
+    storage: (instance, cookie) =>
+      main(
+        async (electron, [instance, cookie]) => {
+          const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+          if (!name) return undefined
+          const session = electron.session.fromPartition(name)
+          if (cookie) await session.cookies.set({ url: 'http://127.0.0.1/', name: 'rest', value: cookie })
+          const cookies = await session.cookies.get({})
+          return { partition: name, cookies: cookies.map((found) => found.value) }
+        },
+        [instance, cookie]
+      ),
+
     withoutCsp: (instance) =>
       main(async (electron, instance) => {
-        const partition = electron.session.fromPartition(`interaction:${instance}`)
+        const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+        const partition = name && electron.session.fromPartition(name)
         const contents = electron.webContents
           .getAllWebContents()
           .find((found) => !found.isDestroyed() && found.session === partition)
