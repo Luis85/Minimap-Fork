@@ -26,6 +26,7 @@ export {
 } from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
+export { keepsConfigPrompts, saveConfigState } from './save-config'
 export {
   deleteTemplate,
   planBuiltinTemplates,
