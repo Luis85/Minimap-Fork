@@ -33,3 +33,4 @@ Die Journey besteht auf allen drei Systemen, ohne das System abzufragen (`e2e/no
   - Offen: Kriterien 2 und 3 belegt erst ein macOS-Lauf (Nacht oder Label `alle-systeme`). Produktfrage für den Nutzer: Soll „beenden“ unter macOS die App wirklich beenden statt im Dock zu bleiben?
 - 2026-12-18, abgehakt: Kriterien 1 von 3. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
 - 2026-12-18, Nutzer: Unter macOS bleibt die App nach dem letzten Fenster im Dock, auch mit „beenden“ (ADR 0025 gilt, die angepasste Journey stimmt). Kriterien 2 und 3 belegt die volle E2E, sobald PR #108 bereit ist.
+- 2026-12-18, Nutzer: Kein Lauf mit `alle-systeme` für PR #108; Kriterien 2 und 3 belegt der Nachtlauf unter macOS nach dem Merge.
