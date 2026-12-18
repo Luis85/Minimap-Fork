@@ -3,7 +3,7 @@
  * Es zählt nur die Umgebung des Fensters mit ihren Worktrees (eine Frage gehört
  * zum Arbeitsordner ihres Laufs): Eine Frage einer anderen Umgebung ist
  * für dieses Fenster `unauthorized`, ohne zu verraten, ob es sie gibt. Die
- * Meldung `interactions.changed` meldet der Zusammenbau an (`app/interactions-parts.ts`).
+ * Meldung `interactions.changed` meldet der Haupt-Teil der Erweiterung an (`ipc/plugins/interactions/parts.ts`).
  */
 import { interactions } from '../../../shared/contract/interactions'
 import { refuse } from '../../../shared/interactions/reasons'

@@ -87,8 +87,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
-  // Die Übersicht folgt den Custom-Fragen der Umgebung (agent-driven-interactions/04); ohne Vorgabe keine.
-  fake.answer(contract.interactions.items, () => [])
   fake.answer(contract.providers.preferences, () => ({
     value: {
       primary: targets.background,

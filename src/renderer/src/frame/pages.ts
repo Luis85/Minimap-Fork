@@ -13,10 +13,7 @@ import { corePlugins } from '../../../shared/plugins'
 import { pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
-const simplePages = [
-  ...(['archive', 'ended', 'studio', 'settings', 'decisions'] as const),
-  ...pagesOf(corePlugins)
-] as const
+const simplePages = [...(['archive', 'ended', 'studio', 'settings'] as const), ...pagesOf(corePlugins)] as const
 
 /**
  * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.
@@ -83,9 +80,9 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
 export const hasPageFilter = (kind: PageKind | undefined): boolean =>
   kind === 'board' || kind === 'features' || pageOptions(corePlugins, kind)?.filter === true
 
-/** Will die Seite wissen, ob sie verdeckt ist? Studio und Entscheidungen (die native View), `hidden` einer Kern-Erweiterung (Systemmonitor). */
+/** Will die Seite wissen, ob sie verdeckt ist? Studio (die native View), `hidden` einer Kern-Erweiterung (Systemmonitor, Entscheidungen). */
 export const pageWantsHidden = (kind: PageKind | undefined): boolean =>
-  kind === 'studio' || kind === 'decisions' || pageOptions(corePlugins, kind)?.hidden === true
+  kind === 'studio' || pageOptions(corePlugins, kind)?.hidden === true
 
 /**
  * Nimmt der Filter der Seite Strg+F (suche/07, Q13)? Nur, wenn die Seite ihr Feld

@@ -60,7 +60,7 @@ const ioSuites = [
   'agent-inbox/thread-writer',
   'app/session-migration',
   'explorer/watch',
-  'app/interactions-parts.two-sessions',
+  'ipc/plugins/interactions/parts.two-sessions',
   'ipc/routes/studio',
   'setup/setup',
   'studio/handoff-results',

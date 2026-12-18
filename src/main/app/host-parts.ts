@@ -4,6 +4,7 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -69,7 +70,11 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { AppData } from '../ports/app-data'
 import type { AppTray } from '../ports/app-tray'
+import type { Logger } from '../ports/logger'
+import type { AppFiles } from '../host'
+import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
@@ -103,22 +108,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         log,
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
-      }),
-    // Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe.
-    interactionStore: (appData, sameEnvironment) => createInteractionStore(appData, Date.now, sameEnvironment),
-    interactionGuests: (log, proposals) =>
-      electronBrowserHost({
-        log,
-        policy: createInteractionPolicy({ files: packageFiles, proxy: createDenyProxy(), proposals })
-      }),
-    interactionPackages: (appFiles) => interactionPackages(appFiles.file('interaction-packages')),
-    interactionsTool: (appFiles) =>
-      interactionsToolHost({
-        folder: appFiles.file('interactions-tool'),
-        packaged: appFiles.info().packaged,
-        system: platform.id,
-        execPath: process.execPath,
-        entry: mainEntry
       }),
     watcher: fileWatcher,
     textSearch: ripgrepTextSearch,
@@ -166,7 +155,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -226,13 +215,37 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
+function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string) {
   return {
     processMetrics: electronProcessMetrics(),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
-    systemNotice: showSystemNotice
+    systemNotice: showSystemNotice,
+    ...interactionPorts(system, mainEntry)
+  }
+}
+
+/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
+function interactionPorts(system: PlatformId, mainEntry: string) {
+  return {
+    interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
+      createInteractionStore(appData, Date.now, sameEnvironment),
+    canonicalPath: (path: string) => realpath(path).catch(() => undefined),
+    interactionGuests: (log: Pick<Logger, 'error'>, proposals: (instance: string, proposal: GuestProposal) => void) =>
+      electronBrowserHost({
+        log,
+        policy: createInteractionPolicy({ files: packageFiles, proxy: createDenyProxy(), proposals })
+      }),
+    interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
+    interactionsTool: (appFiles: AppFiles) =>
+      interactionsToolHost({
+        folder: appFiles.file('interactions-tool'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry
+      })
   }
 }
 

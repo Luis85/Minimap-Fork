@@ -1,11 +1,11 @@
 // Zusammenbau der Interaktionsseiten: Änderungen gehen gesammelt und ohne Pfad an die Fenster.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/app/interactions-parts'
+import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { createLifecycle } from '@src/main/app/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { memoryAppData } from '../../../fakes/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
 
 afterEach(() => void vi.useRealTimers())
 
@@ -16,7 +16,11 @@ describe('interactions.changed', () => {
     const lifecycle = createLifecycle(log)
     const { appData } = memoryAppData()
     const core = composeInteractions(
-      { platform: { id: 'linux' }, interactionStore: (data) => createInteractionStore(data) },
+      {
+        platform: { id: 'linux' },
+        interactionStore: (data) => createInteractionStore(data),
+        canonicalPath: async (path) => path
+      },
       {
         appData,
         appFiles: {} as AppFiles,
@@ -27,11 +31,7 @@ describe('interactions.changed', () => {
     )
     const sent: unknown[] = []
     const { scopeOf } = createConnectionScopes(log.error, lifecycle)
-    core.frame({
-      scopeOf,
-      browser: { isGuest: () => false },
-      later: () => ({ broadcast: (_entry, value) => void sent.push(value) })
-    })
+    core.frame({ scopeOf, broadcast: (_entry, value) => void sent.push(value) })
     const caller = {
       environmentId: '/projekt',
       principal: 'claude',

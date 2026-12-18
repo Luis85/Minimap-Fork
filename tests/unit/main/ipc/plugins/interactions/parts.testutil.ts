@@ -9,6 +9,7 @@
  * (`createInteractionFrame`) mit einem Browser-Host-Ersatz statt eines Gastes.
  */
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -21,16 +22,16 @@ import { pathPlatformFor } from '@src/shared/path-containment'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { interactionsToolHost } from '@src/main/adapters/interactions-mcp/host'
-import { composeInteractions } from '@src/main/app/interactions-parts'
+import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
 import { createLifecycle } from '@src/main/app/lifecycle'
 import { createAppFiles } from '@src/main/host/app-files'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createInteractionSettings } from '@src/main/interaction-mcp'
 import type { InteractionController } from '@src/main/ports/interaction-controller'
-import { fakeBrowserHost } from '../../../fakes/browser-host'
-import { fakePage } from '../../../fakes/connection'
-import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
-import { SERVER_SCRIPT } from '../interaction-mcp/server-bundle.testutil'
+import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { fakePage } from '@tests/fakes/connection'
+import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
+import { SERVER_SCRIPT } from '../../../interaction-mcp/server-bundle.testutil'
 
 /** Die Datei für `--mcp-config`, so weit der simulierte Provider sie liest. */
 const mcpConfigSchema = v.object({
@@ -154,6 +155,8 @@ export async function startApp() {
     {
       platform: { id: v.parse(v.picklist(['darwin', 'win32', 'linux']), process.platform) },
       interactionStore: (data) => createInteractionStore(data, Date.now),
+      // Wie `host-parts.ts`: der echte Pfad, sonst gälte jeder Ordner als ein anderer.
+      canonicalPath: (path) => realpath(path).catch(() => undefined),
       interactionsTool: (files) =>
         interactionsToolHost({
           folder: files.file('interactions-tool'),

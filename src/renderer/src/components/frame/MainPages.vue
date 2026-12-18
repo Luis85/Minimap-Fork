@@ -42,13 +42,6 @@ const StudioView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
-// Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04) erst beim Öffnen.
-const DecisionsView = defineAsyncComponent({
-  loader: () => import('../interactions/DecisionsView.vue'),
-  loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
-})
-
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
@@ -83,7 +76,6 @@ const components: Record<PageKind, Component> = {
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
-  decisions: DecisionsView,
   ...pluginComponents,
   features: WorkflowView,
   board: WorkflowView
@@ -92,7 +84,7 @@ const components: Record<PageKind, Component> = {
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
 /**
- * Board und Workflows brauchen die Umgebung; Studio und Entscheidungen (die native View) und Seiten mit `hidden`
+ * Board und Workflows brauchen die Umgebung; Studio (die native View) und Seiten mit `hidden`
  * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
  */
 const pageProps = computed(() => {

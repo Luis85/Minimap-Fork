@@ -34,12 +34,11 @@ import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { InteractionLaunch } from '../ports/interaction-launch'
-import type { InteractionAppParts } from './interactions-parts'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends StudioAppParts, InteractionAppParts {
+export interface AppParts extends StudioAppParts {
   workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable

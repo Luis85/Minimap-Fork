@@ -24,7 +24,6 @@ import { extensionHost } from './extension-host'
 import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
-import { interactions } from './interactions'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -78,7 +77,6 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
-  interactions,
   setup,
   settings,
   studio,

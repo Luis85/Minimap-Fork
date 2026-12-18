@@ -11,7 +11,6 @@ import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useGitActionsStore } from '../stores/git-actions'
-import { useInteractionsStore } from '../stores/interactions'
 import { useNewSessionStore } from '../stores/new-session'
 import { useNoticesStore } from '../stores/notices'
 import { useSessionMenuStore } from '../stores/session-menu'
@@ -85,8 +84,6 @@ function laterFollowers() {
     useNativeAutomations(),
     // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
     useAutopilotStore(),
-    // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“ (agent-driven-interactions/04).
-    useInteractionsStore(),
     useSidebarStore(),
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),

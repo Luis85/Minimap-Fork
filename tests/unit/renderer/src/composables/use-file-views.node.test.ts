@@ -34,6 +34,7 @@ function emptySlots() {
     sidebarLists: [],
     ribbonCounts: {},
     sessionOverviewItems: [],
+    overviewButtons: [],
     agentProfiles: undefined,
     paneKinds: [],
     dialogs: [],

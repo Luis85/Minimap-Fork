@@ -76,8 +76,6 @@ import { routePersonas } from './personas'
 import { routeResearchPool } from './research-pool'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
-import { routeInteractions } from './interactions'
-import type { InteractionFrame } from '../../interaction-frame'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
@@ -159,8 +157,6 @@ export interface RouteDependencies {
   leave: Leave
   quit: Quit
   registry: WindowRegistry
-  /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04). */
-  interactionFrame: InteractionFrame
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
@@ -441,8 +437,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         platform: pathPlatformFor(platform.id),
         tool: parts.studioTool
       }),
-      routeStudioCheck(router, () => parts.studioTool.checks, registry),
-      routeInteractions(router, parts)
+      routeStudioCheck(router, () => parts.studioTool.checks, registry)
     ],
     log
   )

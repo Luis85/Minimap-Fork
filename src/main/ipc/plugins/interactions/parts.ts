@@ -1,21 +1,18 @@
 /**
- * Die Interaktionsseiten im Zusammenbau (agent-driven-interactions/04): der
- * Controller v1 über dem Speicher aus 06, das Gateway und die Vorbereitung je
- * Lauf aus 02 für den nativen Claude-Adapter, und der App-Rahmen mit dem
- * eigenen Browser-Host aus 03. Die Aktivierung je Umgebung bleibt aus, bis der
- * Nutzer sie einschaltet (Q75; die Einstellung folgt mit Ticket 10).
+ * Die Dienste der Interaktionsseiten (agent-driven-interactions/04), gebaut im Haupt-Teil der Erweiterung: der
+ * Controller v1 über dem Speicher aus 06, das Gateway und die Vorbereitung je Lauf aus 02 für den nativen
+ * Claude-Adapter, und der App-Rahmen mit dem eigenen Browser-Host aus 03. Die Aktivierung je Umgebung bleibt aus,
+ * bis der Nutzer sie einschaltet (Q75; die Einstellung folgt mit Ticket 10).
  */
 import { randomBytes, randomUUID } from 'node:crypto'
-import { realpath } from 'node:fs/promises'
-import type { AbsolutePath } from '../../shared/brands'
-import type { EventEntry, ValueOf } from '../../shared/contract/define'
-import { interactions } from '../../shared/contract/interactions'
-import type { GuestProposal } from '../../shared/interactions/guest-bridge'
+import type { AbsolutePath } from '../../../../shared/brands'
+import { interactions } from '../../../../shared/contract/interactions'
+import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
 import * as v from 'valibot'
-import { interactionEventIdSchema, interactionIdSchema } from '../../shared/interactions/ids'
-import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
-import type { AppFiles } from '../host'
-import { createInteractionFrame, type InteractionFrame } from '../interaction-frame'
+import { interactionEventIdSchema, interactionIdSchema } from '../../../../shared/interactions/ids'
+import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
+import type { AppFiles } from '../../../host'
+import { createInteractionFrame, type InteractionFrame } from '../../../interaction-frame'
 import {
   createInteractionGateway,
   createInteractionLaunch,
@@ -24,25 +21,31 @@ import {
   environmentOfRun,
   type RunPlaces,
   type StoredController
-} from '../interaction-mcp'
-import type { ScopeOf } from '../page/connection-scope'
-import type { AppData } from '../ports/app-data'
-import type { BrowserHost } from '../ports/browser-host'
-import type { HostPlatform } from '../ports/host-platform'
-import type { InteractionPackages } from '../ports/interaction-packages'
-import type { InteractionStore } from '../ports/interaction-store'
-import type { Logger } from '../ports/logger'
-import type { WindowConnection } from '../ports/connection'
-import type { LocalToolHost } from '../ports/studio-tool'
-import type { createLifecycle } from './lifecycle'
+} from '../../../interaction-mcp'
+import type { ScopeOf } from '../../../page/connection-scope'
+import type { Broadcast } from '../../../page/publish'
+import type { AppData } from '../../../ports/app-data'
+import type { BrowserHost } from '../../../ports/browser-host'
+import type { HostPlatform } from '../../../ports/host-platform'
+import type { InteractionPackages } from '../../../ports/interaction-packages'
+import type { InteractionStore } from '../../../ports/interaction-store'
+import type { Logger } from '../../../ports/logger'
+import type { WindowConnection } from '../../../ports/connection'
+import type { LocalToolHost } from '../../../ports/studio-tool'
+import type { PluginScope } from '../define'
 
-/** Was die Hülle für die Interaktionsseiten beisteuert. */
-export interface InteractionAppParts {
+/**
+ * Die Ports der Interaktionsseiten: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen
+ * (`AppParts.pluginPorts`, erweiterungen/05).
+ */
+export interface InteractionPorts {
   /**
    * Der Speicher der Interaktionen in den App-Daten (`APP_FILES.interactions`);
    * `sameEnvironment` findet den Eintrag einer Umgebung in jeder Schreibung.
    */
   interactionStore(appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean): InteractionStore
+  /** Der Pfad in kanonischer Form (realpath), ohne ihn `undefined`; das Gateway vergleicht Ordner so. */
+  canonicalPath(path: string): Promise<string | undefined>
   /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
   interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt. */
@@ -54,7 +57,7 @@ export interface InteractionAppParts {
   interactionPackages?(appFiles: AppFiles): InteractionPackages
 }
 
-type Own = ReturnType<typeof createLifecycle>['own']
+type Own = PluginScope['own']
 
 /** Eine Kennung nach `ID_PATTERN` aus einer zufälligen UUID, mit Vorsilbe. */
 const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-', '')}`
@@ -77,7 +80,7 @@ export const placesOf = ({ registry, opener, worktrees }: PlaceSources): RunPlac
 
 /** Controller, Gateway und Vorbereitung je Lauf; vor den Anbietern gebaut, weil der native Claude-Adapter sie braucht. */
 export function composeInteractions(
-  parts: InteractionAppParts & { platform: Pick<HostPlatform, 'id'> },
+  parts: InteractionPorts & { platform: Pick<HostPlatform, 'id'> },
   {
     appData,
     appFiles,
@@ -89,7 +92,7 @@ export function composeInteractions(
     appFiles: AppFiles
     log: Logger
     own: Own
-    /** Die Umgebungen und ihre Worktrees; erst beim Start eines Laufs gefragt, sie entstehen später im Zusammenbau. */
+    /** Die Umgebungen und ihre Worktrees; erst beim Start eines Laufs gefragt. */
     places: () => RunPlaces
   }
 ) {
@@ -110,7 +113,7 @@ export function composeInteractions(
     now: Date.now,
     token: () => randomBytes(32).toString('base64url'),
     platform,
-    canonical: (path) => realpath(path).catch(() => undefined),
+    canonical: (path) => parts.canonicalPath(path),
     controller
   })
   const launch =
@@ -125,36 +128,21 @@ export function composeInteractions(
         log
       })
     )
-  /**
-   * Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau.
-   * `isGuest` gilt für Gäste beider Browser-Hosts: Sie setzen ihre Policy selbst, den Schutz der App-Seiten
-   * bekommen sie nicht.
-   */
-  function frame({ scopeOf, browser, later }: FrameLater) {
-    const broadcast: FrameSources['broadcast'] = (entry, value) => later().broadcast(entry, value)
+  /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
+  function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
     const packages = parts.interactionPackages?.(appFiles)
-    const built = composeInteractionFrame({ parts, controller, log, own, packages, scopeOf, broadcast })
-    const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || built.isGuest(page)
-    return { frame: built, isGuest }
+    return composeInteractionFrame({ parts, controller, log, own, packages, scopeOf, broadcast })
   }
   return { controller, launch, frame }
 }
 
-/** Was der App-Rahmen später im Zusammenbau bekommt: Bereiche, die Gäste des Studios und das Senden. */
-interface FrameLater {
-  scopeOf: ScopeOf
-  browser: { isGuest(page: Pick<WindowConnection, 'pageId'>): boolean }
-  /** Erst beim Senden gefragt: Das Senden an alle Fenster entsteht nach dem Rahmen. */
-  later: () => Pick<FrameSources, 'broadcast'>
-}
-
 interface FrameSources {
-  parts: InteractionAppParts
+  parts: InteractionPorts
   controller: StoredController
   log: Logger
   scopeOf: ScopeOf
   own: Own
-  broadcast: <E extends EventEntry<unknown>>(entry: E, value: ValueOf<E>) => void
+  broadcast: Broadcast
   packages: InteractionPackages | undefined
 }
 

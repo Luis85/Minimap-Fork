@@ -252,7 +252,6 @@ export function parts(id: PlatformId = 'linux') {
     setupShell: fakeSetupShell(),
     captureStore: () => fakeCaptureStore(),
     appData: createAppData,
-    interactionStore: (appData) => createInteractionStore(appData),
     eventJournal: () => memoryJournal(),
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
@@ -263,7 +262,9 @@ export function parts(id: PlatformId = 'linux') {
     pluginPorts: {
       processMetrics: fakeProcessMetrics(),
       systemProcesses: { list: async () => undefined },
-      inboxJournal: () => async () => ({ reason: 'unavailable' })
+      inboxJournal: () => async () => ({ reason: 'unavailable' }),
+      interactionStore: (appData) => createInteractionStore(appData),
+      canonicalPath: async (path) => path
     },
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),

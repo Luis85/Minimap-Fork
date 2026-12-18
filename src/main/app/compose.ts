@@ -53,6 +53,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
+import type { InteractionRun } from '../ports/interaction-launch'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
@@ -63,7 +64,6 @@ import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
-import { composeInteractions, placesOf } from './interactions-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -114,15 +114,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  // Fenster, letzte Umgebungen und Worktrees entstehen weiter unten; der Lauf fragt sie erst beim Start.
-  const places = () => placesOf({ registry, opener, worktrees })
-  const interactionCore = composeInteractions(parts, { appData, appFiles, log, own, places })
+  // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner.
+  const interactions = { prepare: (run: InteractionRun) => contributions.interactionLaunch(run) }
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
       loggedParts,
       { appData, appFiles, own },
-      { settings: () => settings, status: () => claudeStatus.status(), interactions: interactionCore.launch }
+      { settings: () => settings, status: () => claudeStatus.status(), interactions }
     )
   const { cli, data: claudeData, attach } = session
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
@@ -143,8 +142,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const later = () => ({ sessions, registry, broadcast })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
-  // Der App-Rahmen der Interaktionsseiten; `isGuest` gilt für die Gäste beider Browser-Hosts.
-  const { frame: interactionFrame, isGuest } = interactionCore.frame({ scopeOf, browser, later })
+  // Gäste des Studios und der Erweiterungen (Interaktionsseiten) setzen ihre Policy selbst.
+  const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || contributions.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -321,7 +320,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
-      interactionFrame,
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
