@@ -12,7 +12,10 @@ export const requirementsImport = {
     choose: 'Ordner wählen …',
     none: 'Kein Ordner gewählt',
     reading: 'Dateien werden gelesen …',
-    read: (count: number) => `${files(count)} gelesen`
+    read: (count: number) => `${files(count)} gelesen`,
+    unreadable: (count: number) => `${files(count)} nicht gelesen`,
+    /** Warum eine Datei der Quelle nicht gelesen wurde. */
+    reasons: { 'too-large': 'zu groß', 'not-text': 'kein Text', failed: 'nicht lesbar' }
   },
   /** Die Felder der Frontmatter, aus denen der Import liest; Vorgaben siehe Spec. */
   fields: {
@@ -62,6 +65,20 @@ export const requirementsImport = {
     more: (count: number) => `und ${count} weitere`
   },
   submit: 'Importieren',
+  /** Warum keine Quelle, Übersicht, Vorschau oder kein Import zustande kam (Gründe aus `workflow-import.*`). */
+  reasons: {
+    missing: 'Den Ordner gibt es nicht.',
+    'not-a-folder': 'Das ist kein Ordner.',
+    'too-many': 'Der Ordner hat zu viele Dateien.',
+    'too-large': 'Der Ordner ist zu groß.',
+    'no-files': 'Der Ordner hat keine Markdown-Dateien.',
+    overlaps: 'Quelle und Basisordner überschneiden sich.',
+    'no-environment': 'Kein Ordner geöffnet.',
+    failed: 'Der Ordner ließ sich nicht lesen.',
+    'unknown-token': 'Die Quelle ist nicht mehr gewählt.',
+    'invalid-mapping': 'Die Zuordnung passt nicht.',
+    busy: 'Der Import läuft schon.'
+  },
   writing: (done: number, total: number) => `${done} von ${files(total)}`,
   result: {
     created: (count: number) => `${files(count)} angelegt`,

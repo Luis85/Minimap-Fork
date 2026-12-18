@@ -21,6 +21,8 @@ import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WI
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { importLevels } from './workflow/import/mapping'
+import { ticketTypes, triageStatuses } from './workflow/model'
 import { corePlugins } from './plugins'
 import { CLI_NAME } from './plugins/define'
 import { settingsOf, withPlugins } from './plugins/registry'
@@ -85,6 +87,35 @@ const gitBar = v.object({
     ),
     (): (typeof GIT_BAR_SECTIONS)[number][] => []
   )
+})
+
+/** So viele Typen oder Status merkt sich eine Zuordnung des Imports. */
+const MAX_IMPORT_VALUES = 500
+const importField = v.pipe(v.string(), v.minLength(1), v.maxLength(200))
+const importValue = v.pipe(v.string(), v.maxLength(1000))
+/**
+ * Die zuletzt gewählte Zuordnung von „Anforderungen importieren“ (workflow-board/62, Spec Entscheidung 11): wie
+ * `importMappingSchema`, aber mit Grenzen und ohne Umformung; die Oberfläche nimmt daraus nur, was in der neuen
+ * Übersicht vorkommt.
+ */
+const importMapping = v.object({
+  fields: v.object({
+    type: importField,
+    parent: importField,
+    status: importField,
+    title: importField,
+    description: importField,
+    order: importField,
+    sourceId: v.pipe(v.array(importField), v.maxLength(10))
+  }),
+  types: v.pipe(
+    v.record(
+      importValue,
+      v.object({ level: v.picklist(importLevels), ticketType: v.optional(v.picklist(ticketTypes)) })
+    ),
+    v.maxEntries(MAX_IMPORT_VALUES)
+  ),
+  statuses: v.pipe(v.record(importValue, v.picklist(triageStatuses)), v.maxEntries(MAX_IMPORT_VALUES))
 })
 
 export const providerSlots = ['provider-first', 'provider-second', 'provider-third'] as const
@@ -169,6 +200,8 @@ const CORE_SETTINGS = {
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
+  /** Die Zuordnung von „Anforderungen importieren“ je Umgebung (workflow-board/62), nicht in `.minimap/workflow.json`. */
+  requirementsImport: v.optional(perFolder(importMapping), () => ({})),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */
   backlogCollapsed: v.optional(
     perFolder(v.pipe(v.array(v.picklist(BACKLOG_SECTIONS)), v.maxLength(BACKLOG_SECTIONS.length))),

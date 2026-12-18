@@ -12,7 +12,9 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     choose: 'Choose folder …',
     none: 'No folder chosen',
     reading: 'Reading files …',
-    read: (count: number) => `${files(count)} read`
+    read: (count: number) => `${files(count)} read`,
+    unreadable: (count: number) => `${files(count)} not read`,
+    reasons: { 'too-large': 'too large', 'not-text': 'not text', failed: 'unreadable' }
   },
   fields: {
     title: 'Fields',
@@ -61,6 +63,19 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     more: (count: number) => `and ${count} more`
   },
   submit: 'Import',
+  reasons: {
+    missing: "The folder doesn't exist.",
+    'not-a-folder': 'This is not a folder.',
+    'too-many': 'The folder has too many files.',
+    'too-large': 'The folder is too large.',
+    'no-files': 'The folder has no Markdown files.',
+    overlaps: 'Source and base folder overlap.',
+    'no-environment': 'No folder open.',
+    failed: "The folder couldn't be read.",
+    'unknown-token': 'The source is no longer chosen.',
+    'invalid-mapping': "The mapping doesn't fit.",
+    busy: 'The import is already running.'
+  },
   writing: (done: number, total: number) => `${done} of ${files(total)}`,
   result: {
     created: (count: number) => `${files(count)} created`,
