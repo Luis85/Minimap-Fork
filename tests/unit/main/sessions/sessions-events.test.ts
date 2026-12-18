@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ListedAgent } from '@src/main/ports/claude-cli'
 import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { sid } from '@tests/fakes/session-id'
 
 const page = {
   environment: { path: '/env', name: 'env' },
@@ -75,4 +76,33 @@ it('ohne offenes Fenster ruht die Abfrage auch nach watchStatus', async () => {
   sessions.dispose()
   expect(listAgents).not.toHaveBeenCalled()
   expect(events.events).toEqual([])
+})
+
+it('eine native Kennung, die claude agents auch listet, meldet die CLI-Seite nicht; die einer Erweiterung schon (Q11)', async () => {
+  const events = recordingEvents()
+  const native = sid('11111111-1111-4111-8111-111111111111')
+  const extension = sid('22222222-2222-4222-8222-222222222222')
+  const fakes = sessionsWithFakes(() => [page], undefined, {
+    events,
+    nativeClaudeIds: () => [native],
+    pluginSessions: async () => new Set([extension])
+  })
+  const lists: ListedAgent[][] = [
+    [],
+    [{ sessionId: native, status: 'busy' } as ListedAgent, { sessionId: extension, status: 'busy' } as ListedAgent],
+    []
+  ]
+  let call = 0
+  fakes.listAgents.mockImplementation(async () => lists[Math.min(call++, lists.length - 1)]! as never)
+
+  fakes.sessions.watchStatus()
+  await vi.advanceTimersByTimeAsync(0)
+  await vi.advanceTimersByTimeAsync(2_000)
+  await vi.advanceTimersByTimeAsync(2_000)
+  fakes.sessions.dispose()
+
+  expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
+    ['session.status-changed', { sessionId: extension, status: 'running', kind: 'cli', provider: 'claude' }],
+    ['session.ended', { sessionId: extension, kind: 'cli', provider: 'claude' }]
+  ])
 })

@@ -21,6 +21,7 @@ import { nativeOverview } from './native-overview'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
+import type { SessionEventSource } from './session-events'
 import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
@@ -35,7 +36,8 @@ export function createNativeSessions(
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
   index?: NativeIndex,
-  readInventory?: InventoryReader
+  readInventory?: InventoryReader,
+  sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
@@ -82,7 +84,8 @@ export function createNativeSessions(
           ownership,
           files,
           index,
-          accessFor(entry.conversation.snapshot.providerId)
+          accessFor(entry.conversation.snapshot.providerId),
+          sessions
         )
       )
     loaded = { value }
@@ -299,7 +302,8 @@ export function createNativeSessions(
       ownership,
       files,
       index,
-      accessFor(provider.id)
+      accessFor(provider.id),
+      sessions
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)
@@ -314,6 +318,7 @@ export function createNativeSessions(
       item.dispose()
       return saved
     }
+    item.announce()
     overview.changed(root)
     return { value: conversation }
   }

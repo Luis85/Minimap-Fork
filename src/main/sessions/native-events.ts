@@ -1,8 +1,14 @@
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import { display, type NativeEntry } from './native-store'
+import type { SessionEventSource } from './session-events'
 
 type Listener = (event: NativeEvent) => void
-export function nativeEvents(entry: NativeEntry) {
+/**
+ * Puffer und Zuhörer der Ereignisse einer nativen Session. Jeder neue Stand, über `advance` (`publish`) wie über
+ * `refresh`, geht sofort an die Beobachtung von `session.*` (session-ereignisse/02); sie meldet nur echte Wechsel.
+ */
+export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSource, 'watchNative'>) {
+  const watch = sessions?.watchNative(entry)
   const listeners = new Set<Listener>()
   const resets = new Set<(state: NativeSnapshot) => void>()
   const buffer: NativeEvent[] = []
@@ -18,6 +24,7 @@ export function nativeEvents(entry: NativeEntry) {
   }
   function refresh(snapshot: NativeSnapshot) {
     entry.conversation.snapshot = snapshot
+    watch?.changed()
     for (const listener of resets) listener(snapshot)
   }
   function replay(after: number) {
@@ -43,7 +50,9 @@ export function nativeEvents(entry: NativeEntry) {
     reset() {
       buffer.length = 0
     },
+    announce: () => watch?.announce(),
     publish(event: NativeEvent) {
+      watch?.changed()
       for (const listener of listeners) listener(event)
     },
     dispose() {

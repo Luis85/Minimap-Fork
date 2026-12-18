@@ -45,13 +45,14 @@ export function nativePreview(
   )
 }
 
+/** Das Register der nativen Sessions; Status und Ende melden sie über die Quelle `session.*` der Sessions. */
 export function nativeRegistry(
   chat: ReturnType<typeof registeredChat>,
   appData: AppData,
   folders: NativeFolders,
-  files: AppParts['files'],
+  { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
-  native: AppParts['native']
+  sessions: Pick<Sessions, 'watchNative'>
 ) {
   return createNativeSessions(
     appData,
@@ -62,7 +63,8 @@ export function nativeRegistry(
     ownership,
     chat.others,
     native.index,
-    native.inventory
+    native.inventory,
+    sessions
   )
 }
 

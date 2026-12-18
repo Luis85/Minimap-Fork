@@ -2,20 +2,24 @@
  * Die eine Quelle der Ereignisse `session.*` (session-ereignisse/01, ADR 0027 mit Nachtrag vom 18. Dezember 2026).
  * Nur hier gehen `session.status-changed` und `session.ended` an den Sink (`ORIGINS` in
  * `tests/lint/ereignisse-des-kerns.test.ts`). Die Abfrage von `claude agents` (`activity.ts`) gibt ihre Änderungen
- * über `cliChanged` hierher; die nativen Sessions kommen über eine eigene Methode dazu (session-ereignisse/02) und
- * nutzen dieselben Bausteine `status` und `ended`. So kommt dieselbe Session nie zweimal mit verschiedener Nutzlast.
+ * über `cliChanged` hierher; jede native Session meldet über ihre Beobachtung `watchNative` (session-ereignisse/02)
+ * mit denselben Bausteinen `status` und `ended`. So kommt dieselbe Session nie zweimal mit verschiedener Nutzlast:
+ * Kennungen aus dem Register der nativen Sessions übergeht die CLI-Seite (`cliIgnores`, Q11).
  *
  * Die Nutzlast trägt nur Kennungen und Wörter aus geschlossenen Mengen: `kind`, `provider`, wo bekannt
  * `environment`, bei Subsessions `parent`.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PayloadOf } from '../../shared/contract/events'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { providerId } from '../../shared/sessions/native-values'
+import { nativeStatus } from '../../shared/sessions/native-session'
 import type { SessionChange } from '../../shared/sessions/session-changes'
+import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
+import type { NativeEntry } from './native-store'
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
 const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)
@@ -26,6 +30,21 @@ export interface SessionEventSource {
    * der Abfrage, wenn bekannt; aus ihm folgt `environment`.
    */
   cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void
+  /**
+   * Beobachtet eine native Session. Ihr Stand beim Aufruf ist der Ausgangspunkt und meldet nichts: Beim Laden des
+   * Registers und beim erneuten Anhängen kommt so keine Meldung, nur ein echter Wechsel danach.
+   */
+  watchNative(entry: NativeOrigin): NativeWatch
+}
+
+/** Was die Quelle von einer nativen Session liest; der Stand wird bei jedem Wechsel neu gelesen. */
+type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'>
+
+interface NativeWatch {
+  /** Der Stand hat sich geändert (`advance` oder `refresh`): meldet, wenn `nativeStatus` jetzt ein anderer ist. */
+  changed(): void
+  /** Eine neu geöffnete Session meldet ihren ersten Status, auch ohne Wechsel. */
+  announce(): void
 }
 
 interface SessionEventSources {
@@ -36,9 +55,11 @@ interface SessionEventSources {
    * der Liste der Sessions (`environmentOfCwd` in `session-list.ts`).
    */
   environments(): readonly EnvironmentFolders[]
+  /** Die Kennungen im Register der nativen Sessions (`claudeIds`); für sie zählt nur die native Seite (Q11). */
+  cliIgnores?: (() => readonly SessionId[]) | undefined
 }
 
-export function createSessionEvents({ sink, environments }: SessionEventSources): SessionEventSource {
+export function createSessionEvents({ sink, environments, cliIgnores }: SessionEventSources): SessionEventSource {
   // Ein Feld ohne Wert fehlt in der Nutzlast, statt `undefined` zu tragen: So steht es auch im Journal.
   function status(payload: PayloadOf<'session.status-changed'>): void {
     sink?.publish('session.status-changed', payload)
@@ -48,8 +69,27 @@ export function createSessionEvents({ sink, environments }: SessionEventSources)
     sink?.publish('session.ended', payload)
   }
 
+  function watchNative(entry: NativeOrigin): NativeWatch {
+    const current = () => entry.conversation.snapshot
+    let last: SessionStatus = nativeStatus(current())
+    // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
+    function report(always: boolean) {
+      const state = current()
+      const now = nativeStatus(state)
+      if (now === last && !always) return
+      last = now
+      const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
+      if (now === 'ended') return ended(origin)
+      const parent = entry.parentLink?.sessionId
+      status({ ...origin, status: now, environment: entry.environment, ...(parent !== undefined && { parent }) })
+    }
+    return { changed: () => report(false), announce: () => report(true) }
+  }
+
   return {
+    watchNative,
     cliChanged(change, cwd) {
+      if (cliIgnores?.().includes(change.sessionId)) return
       const origin = { sessionId: change.sessionId, kind: 'cli', provider: CLI_PROVIDER } as const
       if (change.kind === 'ended') return ended(origin)
       const environment = cwd === undefined ? undefined : environmentOfCwd(cwd, environments())

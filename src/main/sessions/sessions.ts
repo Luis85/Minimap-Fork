@@ -86,7 +86,10 @@ interface SessionSources {
   removedWorktreesOf?(environmentPath: string): readonly string[]
   /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
   sessionCwdsChanged?(environmentPath: string): void
-  /** Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). */
+  /**
+   * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
+   * Sessions melden über `watchNative` (session-ereignisse/02).
+   */
   events?: Pick<EventSink, 'publish'> | undefined
   log: Pick<Logger, 'error' | 'info'>
 }
@@ -122,7 +125,7 @@ export function createSessions({
 
   /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen Fenstern (session-ereignisse/01). */
   const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
-  const sessionSource = createSessionEvents({ sink: events, environments: openFolders })
+  const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
 
   const noHiddenSessions = new Set<SessionId>()
   const hiddenSessionIds = async () => {
@@ -549,7 +552,8 @@ export function createSessions({
     invalidateSessionMetadata,
     pushNow,
     onListed,
-    statusKnown
+    statusKnown,
+    watchNative: sessionSource.watchNative
   }
 }
 

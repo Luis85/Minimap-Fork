@@ -24,6 +24,9 @@ import { memoryJournal } from '@tests/fakes/event-journal'
 import { sid } from '@tests/fakes/session-id'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { createSessionEvents } from '@src/main/sessions/session-events'
+import { nativeEntry } from '@tests/fakes/native-entry'
+
+const PARENT = sid('33333333-3333-4333-8333-333333333333')
 
 const ports: NodePortMain[] = []
 afterEach(() => {
@@ -117,6 +120,36 @@ describe('events.on über den echten Router', () => {
         { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/repo' }
       ],
       ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]
+    ])
+  })
+
+  it('native Sessions melden über dieselbe Quelle mit kind native, Anbieter, Umgebung und Elternsession (session-ereignisse/02)', async () => {
+    const { api, live, sink } = await connected()
+    const seen: CoreEvent[] = []
+    api.events.on('session.status-changed', (event) => seen.push(event))
+    api.events.on('session.ended', (event) => seen.push(event))
+    await vi.waitFor(() => expect(live.count()).toBe(1))
+    const source = createSessionEvents({ sink, environments: () => [] })
+    const entry = nativeEntry({
+      sessionId: sid('44444444-4444-4444-8444-444444444444'),
+      environment: absolutePath('/repo'),
+      provider: 'codex',
+      parentLink: { kind: 'task', id: 'link', sessionId: PARENT }
+    })
+    const watch = source.watchNative(entry)
+
+    watch.announce()
+    entry.conversation.snapshot = { ...entry.conversation.snapshot, sequence: 1, phase: 'ended' }
+    watch.changed()
+
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    const { sessionId } = entry.conversation.snapshot
+    expect(seen.map(({ name, payload }) => [name, payload])).toEqual([
+      [
+        'session.status-changed',
+        { sessionId, status: 'free', kind: 'native', provider: 'codex', environment: '/repo', parent: PARENT }
+      ],
+      ['session.ended', { sessionId, kind: 'native', provider: 'codex' }]
     ])
   })
 
