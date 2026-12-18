@@ -93,12 +93,15 @@ export function nordlicht(define) {
           await host.media.emulate({ reducedMotion: null })
           // Jeder Fall beginnt ohne gemerkte Anordnung (app-rahmen/43): Das Neuladen schreibt, was wartet.
           await inPage(() => window.minimap.app.setLayout(null))
+          // Erst warten, bis der Hauptprozess die Sessions der Vorlage wieder als einzige kennt, dann neu
+          // laden: Sonst zeigt die neu geladene Seite aus seiner letzten Abfrage noch die Kacheln der eben
+          // entfernten Sessions und hängt sie an, und er protokolliert je Kachel „Keine kurze ID“ (testing/114).
+          // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im `finally` selbst
+          // zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
+          await waitForSeededActivity()
           // Neu laden beendet, was die Seite im Hauptprozess hielt (`page/window-scope.ts`), und
           // Canvas schreibt Offenes weg, wie beim Schließen. Vor dem nächsten Fall, nicht in ihm.
           await keptWindow.reload()
-          // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im
-          // `finally` selbst zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
-          await waitForSeededActivity()
           return
         } catch (error) {
           // Der Weg von vorher über die Startseite. Er kostet mehr, geht aber immer.
@@ -133,8 +136,11 @@ export function nordlicht(define) {
           seen = JSON.stringify(
             await inPage(async () =>
               (await window.minimap.sessions.list()).sessions
-                // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin.
-                .filter(({ location }) => location !== undefined && location !== 'nowhere')
+                // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin; hängt sie noch in diesem
+                // Fenster, als `app` mit dem Status `ended`, bis das Neuladen sie löst.
+                .filter(
+                  ({ location, status }) => location !== undefined && location !== 'nowhere' && status !== 'ended'
+                )
                 .map(({ id }) => id)
                 .sort()
             )
