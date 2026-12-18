@@ -62,7 +62,7 @@ import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
-import { createWorkContexts } from '../work-contexts'
+import { workContextParts } from './work-context-parts'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
@@ -363,7 +363,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
-      workContexts: own(createWorkContexts(parts.workContexts(appFiles.file), gitFiles, Date.now, files)),
+      // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
+      ...workContextParts({
+        own,
+        parts,
+        appFiles,
+        gitFiles,
+        platform,
+        cli,
+        sessions,
+        nativeSessions,
+        broadcast,
+        files
+      }),
       systemMonitor: createSystemMonitor({
         metrics: parts.processMetrics,
         system: parts.systemProcesses,

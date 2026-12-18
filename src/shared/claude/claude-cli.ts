@@ -104,7 +104,9 @@ export function newSessionArguments(input: StartInput): string[] {
     // `-n` in der Langform: Mit „=“ gilt auch ein Name mit „-“ am Anfang als Name.
     ...option('--name', clean(input.name).trim()),
     // Nur beim ersten Start einer Session aus dem Studio; Fortsetzen geht ohne (Spike 06 §2.3).
-    ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : [])
+    ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : []),
+    // Arbeitsstand-Zugang (Ticket 69): nur dazu, ohne `--strict-mcp-config`; die Server des Nutzers bleiben.
+    ...option('--mcp-config', input.workContextConfig)
   ]
   if (prompt.trim()) {
     // Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter. Ein

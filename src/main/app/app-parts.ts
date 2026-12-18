@@ -33,6 +33,7 @@ import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { WorkContextStore } from '../ports/work-context-store'
+import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 
 /** Was der Hauptprozess von außen bekommt. */
@@ -62,6 +63,8 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   appData(file: AppFiles['file'], log: Logger): AppData
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
+  /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
+  workContextMcp?(appFiles: AppFiles): WorkContextMcpHost
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

@@ -26,9 +26,12 @@ import {
 } from '../../shared/work-contexts/agent-tools'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { ContributionResult } from '../../shared/work-contexts/suggestions'
-import type { Broadcast } from '../page/publish'
+import type { EventEntry, ValueOf } from '../../shared/contract/define'
 import { recipientOf, type Identity } from './sessions'
 import type { WorkContexts } from './work-contexts'
+
+/** Wie `Broadcast` aus `page/publish`, ohne den Ordner `page` zu importieren (Zonen in `.fallowrc.main.jsonc`). */
+type Broadcast = <E extends EventEntry<unknown>>(entry: E, value: ValueOf<E>) => void
 
 interface AgentToolParts {
   contexts: Pick<WorkContexts, 'as' | 'loadSource'>

@@ -61,6 +61,7 @@ import { workContextEvents } from './work-context-events'
 import { workContextDeletion } from './work-context-deletion'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
+import { workContextMcp } from './work-context-mcp'
 import { workContextDerivations } from './work-context-derivations'
 import { contextTransmitted } from './context-transmitted'
 import { nativeContinuation } from './native-continuation'
@@ -148,6 +149,7 @@ export const de = {
   nativeContinuation,
   nativeCompaction,
   workContextEvents,
+  workContextMcp,
   workContextExchange,
   workContextDeletion,
   systemMonitor

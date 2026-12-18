@@ -90,7 +90,12 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
-export function studioToolHost({ folder, packaged, system, execPath }: HostOptions): StudioToolHost {
+/**
+ * Pipe und private Konfigurationsdateien, ohne den Befehl des MCP-Prozesses: gemeinsam für das
+ * Studio-Werkzeug und den MCP-Zugang der Arbeitsstände (M15, Ticket 69). `prefix` benennt Pipe
+ * und Socket-Ordner.
+ */
+export function localToolHost({ folder, system, prefix }: Pick<HostOptions, 'folder' | 'system'> & { prefix: string }) {
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
@@ -100,9 +105,9 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
       socket.on('close', () => sockets.delete(socket))
       serve(socket, accept())
     })
-    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), 'minimap-studio-')).catch(() => undefined)
+    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), `${prefix}-`)).catch(() => undefined)
     if (system !== 'win32' && !own) return { reason: 'failed' }
-    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\minimap-studio-${randomUUID()}`
+    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${prefix}-${randomUUID()}`
     if (!(await listenOn(server, address))) return { reason: 'failed' }
     if (own) await chmod(address, 0o600).catch(() => undefined)
     return {
@@ -116,9 +121,8 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
   }
 
   return {
-    server: packaged ? undefined : studioServerCommand(execPath, serverPath),
     listen,
-    async writeConfig(key, text) {
+    async writeConfig(key: string, text: string): Promise<AbsolutePath | { reason: 'failed' }> {
       if (!KEY.test(key)) return { reason: 'failed' }
       const path = configPath(key)
       try {
@@ -132,8 +136,15 @@ export function studioToolHost({ folder, packaged, system, execPath }: HostOptio
         return { reason: 'failed' }
       }
     },
-    async removeConfig(key) {
+    async removeConfig(key: string): Promise<void> {
       if (KEY.test(key)) await rm(configPath(key), { force: true }).catch(() => undefined)
     }
+  }
+}
+
+export function studioToolHost({ folder, packaged, system, execPath }: HostOptions): StudioToolHost {
+  return {
+    server: packaged ? undefined : studioServerCommand(execPath, serverPath),
+    ...localToolHost({ folder, system, prefix: 'minimap-studio' })
   }
 }
