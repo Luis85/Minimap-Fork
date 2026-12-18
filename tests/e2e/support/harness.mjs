@@ -84,8 +84,6 @@ async function shutdown() {
   pressed.keys.clear()
   pressed.buttons.clear()
   if (!app) return
-  // Endet die App mitten in einem Fall (`restartApp`), gehört ihr Teil des Traces noch zu ihm.
-  await suspendCaseTrace(app)
   let process
   try {
     process = app.process()
@@ -96,6 +94,9 @@ async function shutdown() {
   // Ein abgestürzter Hauptprozess (`host.process.crashMain`) ist fort: nichts zu fragen, nichts zu schließen.
   const ended = () => process.exitCode !== null || process.signalCode !== null
   if (ended()) return
+  // Endet die App mitten in einem Fall (`restartApp`), gehört ihr Teil des Traces noch zu ihm. Von einem
+  // abgestürzten Hauptprozess ist nichts mehr zu holen: Dann fehlt der Teil.
+  await suspendCaseTrace(app)
   try {
     await answerQuitQuestion(app)
   } catch (error) {

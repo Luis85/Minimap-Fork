@@ -9,13 +9,20 @@ import { rm } from 'node:fs/promises'
 
 /**
  * Ob aufgezeichnet wird. Vorgabe an; `MINIMAP_E2E_TRACE=0` schaltet ab. Die Messungen (Stufe `latenz`,
- * MINIMAP_E2E_INBOX_BENCH) zeichnen nur mit `MINIMAP_E2E_TRACE=1` auf: Die Bilder des Traces verfälschen die Zeiten.
+ * MINIMAP_E2E_INBOX_BENCH) zeichnen nur auf Verlangen auf: Der Trace verfälscht die Zeiten.
  */
-export const traceEnabled = (() => {
-  const setting = process.env.MINIMAP_E2E_TRACE
-  if (setting !== undefined && setting !== '') return setting !== '0'
-  return process.env.MINIMAP_E2E_STAGE !== 'latenz' && process.env.MINIMAP_E2E_INBOX_BENCH !== '1'
-})()
+const setting = process.env.MINIMAP_E2E_TRACE ?? ''
+export const traceEnabled =
+  setting === ''
+    ? process.env.MINIMAP_E2E_STAGE !== 'latenz' && process.env.MINIMAP_E2E_INBOX_BENCH !== '1'
+    : setting !== '0'
+
+/**
+ * Der Trace hält je Schritt das DOM fest (`snapshots`), den Film des Fensters (`screenshots`) nur mit
+ * `MINIMAP_E2E_TRACE=film`: Unter Last verzögerte der Film unter Windows die Meldung eines Renderer-Absturzes
+ * an den Hauptprozess von 5 auf bis zu 15 s, und die Eigenschaft „Protokoll und Diagnose“ scheiterte (testing/112).
+ */
+const withFilm = setting === 'film'
 
 /** Wie lange ein Schritt der Aufzeichnung dauern darf, etwa bei einem abgestürzten Hauptprozess. */
 const stepTimeout = 15_000
@@ -60,7 +67,7 @@ export async function startTracing(app) {
   state.open = false
   if (!traceEnabled) return
   state.open = await attempt('Aufzeichnung starten', () =>
-    app.context().tracing.start({ screenshots: true, snapshots: true })
+    app.context().tracing.start({ screenshots: withFilm, snapshots: true })
   )
 }
 
