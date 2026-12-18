@@ -69,6 +69,14 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     drafts.value = rest
     mark(id, true)
   }
+  /** Der Stand wurde endgültig gelöscht (Ticket 72): Entwurf und gelesene Entwürfe ohne Sichern vergessen. */
+  function forget(id: string) {
+    drop(id)
+    sent.delete(id)
+    discarded.delete(id)
+    const { [id]: _gone, ...rest } = storedDrafts.value
+    storedDrafts.value = rest
+  }
 
   /** Ändert einen Eintrag im Entwurf, auf der Revision des geöffneten Stands. */
   function change(id: string, base: number, entryChange: EntryChange) {
@@ -228,6 +236,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     drafts,
     unsaved,
     storedDrafts,
+    forget,
     change,
     rename,
     persist,

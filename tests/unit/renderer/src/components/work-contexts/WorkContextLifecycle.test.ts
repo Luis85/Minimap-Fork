@@ -77,7 +77,7 @@ describe('Zustand eines Arbeitsstands im Editor (M15, Ticket 57)', () => {
   it('pausiert und setzt fort; pausiert bleibt der Inhalt bearbeitbar', async () => {
     const { wrapper, api } = await editor({ state: 'active' })
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 1')
-    expect(buttons(wrapper)).toEqual(['Pausieren', 'Abschließen', 'Archivieren'])
+    expect(buttons(wrapper)).toEqual(['Pausieren', 'Abschließen', 'Archivieren', 'Endgültig löschen …'])
     await click(wrapper, 'Pausieren')
     expect(api.workContexts.setState).toHaveBeenCalledWith({ id, action: 'pause' })
     expect(wrapper.get('.meta').text()).toBe('Pausiert · Automatik pausiert · Bestätigt · Version 1')
@@ -98,7 +98,7 @@ describe('Zustand eines Arbeitsstands im Editor (M15, Ticket 57)', () => {
     expect(api.workContexts.setState).toHaveBeenCalledWith({ id, action: 'complete' })
     expect(wrapper.get('.meta').text()).toBe('Abgeschlossen · Nur lesbar · Bestätigt · Version 1')
     expect(locked(wrapper)).toBe(true)
-    expect(buttons(wrapper)).toEqual(['Wiederaufnehmen', 'Archivieren'])
+    expect(buttons(wrapper)).toEqual(['Wiederaufnehmen', 'Archivieren', 'Endgültig löschen …'])
     await click(wrapper, 'Wiederaufnehmen')
     expect(locked(wrapper)).toBe(false)
   })
@@ -106,7 +106,7 @@ describe('Zustand eines Arbeitsstands im Editor (M15, Ticket 57)', () => {
   it('stellt ein Archiv mit dem vorherigen Zustand wieder her', async () => {
     const { wrapper } = await editor({ state: 'archived', previous: 'paused' })
     expect(wrapper.get('.meta').text()).toContain('Archiviert · Nur lesbar')
-    expect(buttons(wrapper)).toEqual(['Wiederherstellen'])
+    expect(buttons(wrapper)).toEqual(['Wiederherstellen', 'Endgültig löschen …'])
     await click(wrapper, 'Wiederherstellen')
     expect(wrapper.get('.meta').text()).toContain('Pausiert')
   })

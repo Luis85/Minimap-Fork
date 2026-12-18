@@ -39,6 +39,7 @@ import { useWorkContextAssignmentsStore } from '../stores/work-context-assignmen
 import { useWorkContextSuggestionsStore } from '../stores/work-context-suggestions'
 import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useWorkContextEventsStore } from '../stores/work-context-events'
+import { useWorkContextDeletionStore } from '../stores/work-context-deletion'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
@@ -111,6 +112,8 @@ function laterFollowers() {
     // Eine offene Vorschau der Austauschfassung verfällt mit jeder Änderung des Stands (M15, Ticket 67).
     useWorkContextExchangeStore(),
     useWorkContextExchangeReconcileStore(),
+    // Endgültig gelöschte Stände aus allen Ansichten räumen (M15, Ticket 72).
+    useWorkContextDeletionStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
     // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).

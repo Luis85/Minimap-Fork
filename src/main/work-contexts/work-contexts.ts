@@ -53,6 +53,7 @@ import { derivationAccess, derivationMethods, type DerivationAccess, type WorkCo
 import { eventMethods, type WorkContextEventApi } from './events'
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { importMethods, type WorkContextImport } from './exchange-import'
+import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -98,7 +99,8 @@ export interface WorkContexts
     WorkContextDerivations,
     WorkContextEventApi,
     WorkContextExchange,
-    WorkContextImport {
+    WorkContextImport,
+    WorkContextDeletion {
   /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
@@ -230,6 +232,7 @@ export function createWorkContexts(
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
     ...importMethods(store, files, exchangeFiles, projectOf, now),
+    ...deletionMethods(store, projectOf, exchangeFiles),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),
