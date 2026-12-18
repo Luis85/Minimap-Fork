@@ -27,7 +27,7 @@ import {
   type GuestRequest,
   type LocalDraft
 } from '../../shared/interactions/frame'
-import { canonicalJson } from '../../shared/interactions/canonical-json'
+import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
 import { isDue, isFinal, type Interaction } from '../../shared/interactions/interaction'
@@ -263,19 +263,23 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /**
    * Der Nutzer bestätigt die vorgeschlagene Folgeaktion: nur genau die, die der
-   * Gast für diese Fassung vorschlug. Erst das ergibt das Ereignis `request`.
+   * Gast für diese Fassung vorschlug, mit den Daten, die der Rahmen zeigte.
+   * Tauschte der Gast die Daten seither aus, ist das `conflict`. Erst das
+   * ergibt das Ereignis `request`; dieselbe `eventId` mit anderem Inhalt prüft
+   * der Controller.
    */
   function confirmRequest(
     owner: BrowserOwner,
     id: InteractionId,
-    confirm: { version: number; eventId: EventId; action: string }
+    confirm: { version: number; eventId: EventId; action: string; data: GuestRequest['data'] }
   ): FrameItem | FrameRefusal {
     const interaction = shownTo(owner, id, confirm.version)
     if ('reason' in interaction) return interaction
-    const known = interaction.events.find((event) => event.eventId === confirm.eventId)
+    const known = interaction.events.some((event) => event.eventId === confirm.eventId)
     const pending = requestOf(interaction)
+    const payload = { action: confirm.action, data: confirm.data }
     if (!known && pending?.action !== confirm.action) return refuse('conflict', '/action')
-    const payload = known?.payload ?? { action: confirm.action, data: pending?.data ?? {} }
+    if (!known && !sameJson(pending?.data, confirm.data)) return refuse('conflict', '/data')
     const sent = controller.submit(id, { eventId: confirm.eventId, version: confirm.version, kind: 'request', payload })
     if ('reason' in sent) return sent
     if (requests.get(id)?.request === pending) requests.delete(id)

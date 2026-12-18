@@ -53,7 +53,7 @@ describe('Folgeaktion des Gastes', () => {
     frame.propose(opened.tabId, request)
     expect(frame.items(ENV)[0]?.proposal).toEqual({ action: 'refine', data: { variant: 'side' } })
     expect(controller.book().interactions['i1']?.events).toEqual([])
-    const confirm = { version: 1, eventId: eid('r1'), action: 'refine' }
+    const confirm = { version: 1, eventId: eid('r1'), action: 'refine', data: { variant: 'side' } }
     expect(frame.confirmRequest(win(2), id, confirm)).toEqual({ reason: 'unauthorized' })
     expect(frame.confirmRequest(win(1), id, { ...confirm, action: 'anders' })).toEqual({
       reason: 'conflict',
@@ -70,10 +70,31 @@ describe('Folgeaktion des Gastes', () => {
     expect(controller.book().interactions['i1']?.events).toHaveLength(1)
   })
 
+  it('bestätigt nur genau den gezeigten Vorschlag: neue Daten unter derselben Aktion sind ein Konflikt', async () => {
+    const { frame, controller, id } = await setup()
+    const opened = await frame.open(win(1), id)
+    if ('reason' in opened) throw new Error(opened.reason)
+    frame.propose(opened.tabId, request)
+    const shown = { version: 1, eventId: eid('r1'), action: 'refine', data: { variant: 'side' } }
+    // Der Gast tauscht die Daten aus, bevor der Nutzer klickt.
+    frame.propose(opened.tabId, { ...request, data: { variant: 'top' } })
+    expect(frame.confirmRequest(win(1), id, shown)).toEqual({ reason: 'conflict', path: '/data' })
+    expect(controller.book().interactions['i1']?.events).toEqual([])
+    const current = { ...shown, eventId: eid('r2'), data: { variant: 'top' } }
+    expect(frame.confirmRequest(win(1), id, current)).toMatchObject({ state: 'pending' })
+    // Dieselbe eventId mit anderen Daten sendet nichts Neues.
+    expect(frame.confirmRequest(win(1), id, { ...current, data: { variant: 'side' } })).toMatchObject({
+      reason: 'conflict'
+    })
+    expect(controller.book().interactions['i1']?.events).toMatchObject([
+      { kind: 'request', payload: { action: 'refine', data: { variant: 'top' } } }
+    ])
+  })
+
   it('ohne Vorschlag gibt es nichts zu bestätigen', async () => {
     const { frame, id } = await setup()
     await frame.open(win(1), id)
-    expect(frame.confirmRequest(win(1), id, { version: 1, eventId: eid('r1'), action: 'refine' })).toEqual({
+    expect(frame.confirmRequest(win(1), id, { version: 1, eventId: eid('r1'), action: 'refine', data: {} })).toEqual({
       reason: 'conflict',
       path: '/action'
     })
