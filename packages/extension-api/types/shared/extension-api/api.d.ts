@@ -18,7 +18,7 @@ import type { EventId } from '../brands';
 import type { ExtPayload } from '../contract/events/extension';
 import type { EventsApi } from '../contract/events/subscribe';
 import type { PublishReason } from '../contract/extension-events';
-import type { NativeReason } from '../sessions/native-values';
+import type { NativeReason } from '../sessions/native-reason';
 import type { TicketChange } from '../workflow/model';
 import type { Expectation } from './guards';
 import type { CallReason, ExtensionEntry } from './own-contract';
