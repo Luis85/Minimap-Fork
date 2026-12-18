@@ -14,11 +14,11 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Jede Vorlage aus der Spezifikation anlegen. Umbenennen, Verschieben, Ausblenden und Wiedereinblenden erhalten Identität, Inhalt und Rechte nach Neustart.
-- [ ] Neue eigene Abschnitte beginnen privat ohne Automatik. Zugriff, Bestätigung, Grundkontext und Export separat konfigurieren. Bearbeiten entfernt kein Häkchen automatisch.
-- [ ] Ohne Aufgaben erscheint „Noch keine Aufgaben“ ohne Balken. Im bearbeitbaren Stand erste Aufgabe aus dem rechten Bereich anlegen. Zähler und optionale Priorität stimmen danach.
+- [x] Jede Vorlage aus der Spezifikation anlegen. Umbenennen, Verschieben, Ausblenden und Wiedereinblenden erhalten Identität, Inhalt und Rechte nach Neustart.
+- [x] Neue eigene Abschnitte beginnen privat ohne Automatik. Zugriff, Bestätigung, Grundkontext und Export separat konfigurieren. Bearbeiten entfernt kein Häkchen automatisch.
+- [x] Ohne Aufgaben erscheint „Noch keine Aufgaben“ ohne Balken. Im bearbeitbaren Stand erste Aufgabe aus dem rechten Bereich anlegen. Zähler und optionale Priorität stimmen danach.
 - [ ] Sessionfreigaben und dauerhafte Leserechte je Konto anzeigen und einzeln widerrufen. Bestätigungsregeln und Abschnittsrechte bleiben getrennt.
-- [ ] Kurzfortschritt aus bestätigten Daten ableiten. Eine erledigte Aufgabe verschiebt kein Board-Ticket. Änderungen an Vorlagen lassen bestehende Stände unverändert.
+- [x] Kurzfortschritt aus bestätigten Daten ableiten. Eine erledigte Aufgabe verschiebt kein Board-Ticket. Änderungen an Vorlagen lassen bestehende Stände unverändert.
 
 ## Comments
 
@@ -29,3 +29,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 17.12.2026 · Gebaut in Welle 5 (c6ce9d3c6 bis af5230ab1), Prüfung am Ende. Aufgaben aus dem rechten Bereich werden sofort bestätigt. Dauerrechte sind nur über den Bestand belegt, weil die Route keine erteilt. Journeys „arbeitsstand-aufgaben“ und „arbeitsstand-ueber-neustart“ laufen erst in der Gesamtprüfung.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: 1266df31d (Aufgaben und Vorlagen mit Prüfungen statt Casts), 4d4f7c3ab (Kurzansicht sperrt Aufgaben im abgeschlossenen und archivierten Stand, Grund als Wort, D42; `WorkContextBrief.test.ts`), ebbf10905 (Entwurf einer neuen Aufgabe bleibt nach Abbrechen), 3f24f64d6 (Kurzansicht mit Reviews und letzten Änderungen, Aufgaben im Inhalt). Offen: 54.4, dauerhafte Leserechte sind nicht erteilbar, Anzeige und Widerruf nur mit eingesetzten Daten belegt. Von Hand: E2E-Journeys `arbeitsstand-aufgaben` und `arbeitsstand-ueber-neustart` im Lauf des Orchestrators. Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).

@@ -14,10 +14,10 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Privat sperrt jede Weitergabe. Nur lesen sperrt Vorschläge. Vorschlagen ändert keinen Inhalt. Bearbeiten lässt eine bestehende Bestätigungspflicht intakt.
+- [x] Privat sperrt jede Weitergabe. Nur lesen sperrt Vorschläge. Vorschlagen ändert keinen Inhalt. Bearbeiten lässt eine bestehende Bestätigungspflicht intakt.
 - [ ] Wiederöffnen nur bei gleicher Session, Instanz, Agent und Konto. Dauerrechte erlauben ausschließlich Lesen für den bestätigten Agenten und dasselbe Konto.
 - [ ] Widerruf während einer offenen Vorschau wirkt vor der nächsten Aktion auch auf Meilensteine, Listen, Suche und Vergleiche. Eine alte Version stellt keine Rechte wieder her.
-- [ ] Schreibziel und zusätzliche Quelle mit denselben Abschnittsrechten prüfen. Die Quelle bleibt schreibgeschützt. Einstellungen anderer Stände bleiben unverändert.
+- [x] Schreibziel und zusätzliche Quelle mit denselben Abschnittsrechten prüfen. Die Quelle bleibt schreibgeschützt. Einstellungen anderer Stände bleiben unverändert.
 
 ## Comments
 
@@ -30,3 +30,5 @@ Welle 0 · Die [Anbieterprüfung](../research/m15/46-anbieter.md) belegt keine I
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 17.12.2026 · Gebaut in Welle 3 (158151566 bis b46db9b0f), Prüfung am Ende. Die Route erteilt noch keine Dauerrechte, weil die Bindung keinen ausgewählten Agenten nachweist (Forschung 46). Suche, Vergleich, Meilensteine und Export sind nur über `check` belegt, ihre Tickets reichen `as` in die eigene Transaktion. `setSectionRight` ersetzt die ganze Zeile: 54 gibt `confirm` mit.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: 9b19bf99f (ältere Bestandskopie wendet Löschungen und Widerrufe erneut an, ADR 0028, `work-context-restore.test.ts`), 7edf7e853 (Abschnittsrechte unmittelbar vor der Übergabe, S-12; Sperren ohne Profilwechsel), 3f24f64d6 (Freigabenansicht nach Clickdummy). Offen: 51.2, Dauerrechte sind in der App nicht erteilbar (Route lehnt `durable` ab) und Agent gleich Instanz gleich `providerId`; 51.3, eine Suche gibt es nicht, Meilenstein und Vergleich sind für Agenten nur auf Dienstebene belegt. Von Hand: Rücksicherung einer echten Systemsicherung (Dateiversionsverlauf, Time Machine). Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).

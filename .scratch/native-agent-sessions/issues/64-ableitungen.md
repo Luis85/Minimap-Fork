@@ -14,9 +14,9 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Lokalen Überblick ohne Anbieter erzeugen. Bei Agentenauftrag ausschließlich für Empfänger und Zweck zulässige Quellen übergeben.
+- [x] Lokalen Überblick ohne Anbieter erzeugen. Bei Agentenauftrag ausschließlich für Empfänger und Zweck zulässige Quellen übergeben.
 - [ ] Quellen, Abschnitte, Versionen, Ersteller, Zeitpunkt und Zweck je Dokument prüfen. Bei unklarer Herkunft keine automatische Weitergabe. Veraltete Texte kenntlich machen.
-- [ ] Wird eine Quelle privat, betroffene Ableitung vor Verwendung sperren oder sicher neu erstellen. Bewusst redigierter Text erfordert eigene Freigabe und ändert kein Quellrecht.
+- [x] Wird eine Quelle privat, betroffene Ableitung vor Verwendung sperren oder sicher neu erstellen. Bewusst redigierter Text erfordert eigene Freigabe und ändert kein Quellrecht.
 
 ## Comments
 
@@ -27,3 +27,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 18.12.2026 · Gebaut in Welle 8 (851f57e05 bis d2401b122, Merge f25640b9c), Prüfung am Ende. Schemaschritt 10 (`derivations`). Reiter „Ableitungen“ ist eine Entwurfsentscheidung (kein Clickdummy-Bildschirm). `summaryMaterial`, `summarize`, `useDerivation` sind Nahtstellen für 66, 67, 70, 72 und haben noch keinen Aufrufer. Keine eigenen Ereignisse.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: ebbf10905 (Ableitungen geben Teile an eigene Komponenten ab). Offen: 64.2, eine freigegebene redigierte Fassung gilt bei unklarer Herkunft weiter als verwendbar (S-38, Spec-Klärung, sonst Code in `derivationStatus`). Grenzen: ein Überblick des Nutzers bleibt „Aktuell“, wenn ein Abschnitt privat wird (Agent und Export bleiben gesperrt); `summaryMaterial`/`summarize` ohne Aufrufer. Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).

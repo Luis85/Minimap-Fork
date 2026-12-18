@@ -61,3 +61,54 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 - 69: nur Claude-Terminals; paketierte Builds ohne MCP-Zugang (runAsNode-Fuse aus).
 - 71: unklares Ergebnis sperrt bis zum nächsten normal beendeten Lauf; Doppelerkennung heuristisch; „nachher“-Wert aus späterem Lauf.
 - oxlint-Befund in `tests/unit/main/work-contexts/exchange-import.test.ts` (aus 68).
+
+## Gesamtprüfung und Nacharbeit (18.12.2026)
+
+**Prüfungen.** Beide Prüfungen liefen unabhängig, ohne Umsetzer: [Sollfälle 60](m15-pruefung-60-sollfaelle.md) und [Sollfälle 73](m15-pruefung-73-sollfaelle.md) vor Codelektüre (Stand 438737fe3), danach das [Ergebnis S-01–S-80](m15-pruefung-ergebnis.md) bei a6367e17d, nur gelesen (32 erfüllt, 42 teilweise, 2 nicht erfüllt, 4 nur E/L/A/P). Dazu lief ein Spec-Review über alle Kriterien 49–59, 61–72 und 74–77 (718bbb74e..438737fe3) in fünf Teilen: 117 Kriterien, 69 erfüllt, 47 teilweise, 1 nicht erfüllt (58.7), kein P0, 18 P1. Den Bericht des Spec-Reviews hat der Orchestrator im Arbeitsordner der Session abgelegt, nicht im Repository.
+
+**Nacharbeit in sechs Runden** (Buchstaben nach den Fix-Branches, A bis D liefen nebeneinander)
+
+- A, 1266df31d, Standards: Prüfungen statt Casts in Zuordnungen, Reviews, Aufgaben, Vorlagen, Austauschformat und MCP-Server; ein Leser für Git-Referenzen; Dateien wieder unter 400 Zeilen.
+- B, 7edf7e853, Versand und Zugriff: Abrechnung über `settledAs` und in `finally`, offene Verwendungen beim Öffnen abgerechnet (S-11/S-16/S-17); genau ein Schreibziel je Session auch über MCP (S-21); Werkzeug lädt die bestätigte Fassung (S-33/S-80); Abschnittsrechte vor der Übergabe (S-12); Sperre ohne Profilwechsel; Abrechnungen an alle Fenster; Textweg „Als Text kopieren“; „Quelle gelöscht“ an Übergaben; Serie läuft nach Fortsetzen der Führung weiter.
+- C, 9b19bf99f, Bestand: Dateifassung eines abgewählten Abschnitts bleibt erhalten (68.2); Export und Import je Datei nacheinander (S-69); gelöschter Stand verschwindet aus der Worktree-Ansicht; Zurück und Vor erreichen archivierte Stände; beschädigte Zeile als „Beschädigt“ (S-03); Entwürfe konfliktsicher je Fenster; Merkdatei der Rücksicherung (S-61, ADR 0028).
+- D, 4d4f7c3ab, Oberfläche und Messung: Schätzung ohne Prozent, Messung mit Zeitpunkt (S-47/S-49); Kurzansicht im abgeschlossenen Stand gesperrt (D42); Arbeitsstand-Zugang nur, wenn der MCP-Prozess startet; „Nur lesen“ an jeder Quelle (S-32); „Schreibzugriff ruht“ (S-56/S-63); „Privat“ im Vergleich und „Zugriff widerrufen“ (S-37); Rangfolge nach Ticket und Feature des Hauptbereichs (D10); Suchtreffer fokussiert die Worktree-Zeile (S-05); Prüfstand nach Kontowechsel veraltet (77.3/S-79); „Keine automatische Wiederholung“ als Wort (S-53).
+- E, ebbf10905: fallow-Befunde bereinigt (Komplexität, Duplikate, ungenutzte Exporte), Komponenten und Stores geteilt, ohne Verhaltensänderung bis auf den erhaltenen Aufgabenentwurf.
+- F, 3f24f64d6: Oberfläche nach dem Clickdummy (Editor, Liste, Anlegen-Dialog, Kurzansicht, Freigaben, Worktree-Ansicht).
+
+**Entscheidungen des Orchestrators**
+
+- Die vorläufige Freigabe einer Fortsetzung ist nur lesend (`source`). Erst „Mit Kontext senden“ macht den Stand zum Schreibziel (D12).
+- Ein Speicherfehler (`storage`, `unsupported-version`) gilt als ungewiss, nicht als abgelehnt, auch wenn er vor `provider.start` auftritt (`settledAs` unterscheidet den Zeitpunkt nicht). Der Anhang ist dann verbraucht, obwohl nichts hinausging; der Nutzer hängt ihn neu an. Nichts wird ungeprüft erneut angehängt (D22).
+- Eine Rücksicherung wendet Löschungen und Widerrufe erneut an, statt den Bestand abzuweisen (ADR 0028). Einen Hinweis in der Oberfläche gibt es dazu nicht.
+- Der Knopf „Endgültig löschen …“ aus 72 steht wie im Clickdummy im Menü am Zustandswort.
+- Der Hinweissatz `readable` im Markdown-Reiter ist entfallen, weil die Oberfläche keine Erklärtexte zeigt. Der Nutzer hat das am 18.12.2026 bestätigt; D29 und S-40 sind angepasst.
+
+**Flakes unter Last.** Diese Tests scheiterten nur unter Last und liefen einzeln grün: die Lint-Regeltests (Kaltstart von ESLint), `kit.test`, die E2E-Fälle `protokoll-und-diagnose`, `nach-einem-absturz` und `session-umbenennen`.
+
+**Ticketstand.** Nach der Regel in `docs/agents/issue-tracker.md` stehen nur die vollständig abgehakten Tickets 49, 55, 56, 57, 68, 69 und 70 in `verify`; die übrigen bleiben in `build` mit den offenen Kriterien im Kommentar. Die Dächer 37, 38 und 39 sind nur aus den Kindern abgehakt und behalten ihre Spalte. Endprüfung bei 3f24f64d6 (Rechner durchgehend ausgelastet): `quality:change` grün. `npm run check`: 42 von 17.124 Tests scheiterten; einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern (Branch ändert weder ESLint-Konfiguration noch `tests/lint`). E2E: 13 Fake- und 9 Real-Fälle scheiterten; einzeln wiederholt alle grün bis auf `worktree-im-blick`, das den alten Rückweg „Alle Sessions“ erwartete und angepasst ist (3cf894f3f). Maßgeblich ist der CI-Lauf.
+
+**Offen für den Nutzer**
+
+- **Spec-Klärung:**
+  - S-38: Darf eine freigegebene redigierte Fassung bei unklarer Herkunft verwendbar bleiben? (64.2)
+  - S-39: Gesprächsauszüge als Quelle (63.3, D07)
+  - S-48: Hinweis „Übermittlung ≠ Belegung ≠ Abrechnung“ gegen „keine Erklärtexte“ (65.2, 37.01)
+  - Speicherfehler vor `provider.start` verbraucht den Anhang: so lassen oder nach Zeitpunkt unterscheiden
+- **Code:**
+  - 62.1: CI, Sessionbindung und Aufgabenabschluss ohne Quelle; Merge nur aus `gh pr merge`
+  - S-28/S-75: rechte Ansicht je Projekt
+  - S-30: „Früher zugeordnet · Ohne Kontext“
+  - S-41: Importangebot beim Fokussieren
+  - S-53: manuelle Entscheidung nach unklarem Ausgang
+  - S-60: Platzbedarf und Test mit alten Zeitstempeln
+  - Hinweis nach Rücksicherung in der Oberfläche
+  - 51.2/54.4: Dauerrechte nicht erteilbar
+  - 67.2: Zugangsdaten und Pfade im Eintragstext
+  - 72.2: Vorschau von Export und Abgleich nach dem Löschen im Renderer leeren
+- **Nachweis:**
+  - 58.7: Fokus und Entwürfe beim Wechsel zu Git, Terminal und Studio, nur E2E
+  - E2E-Teile von 50.4, 58.1, 58.3, 58.8, 74.4, 74.5, 75.3–75.7, 76.4, 76.5, 76.D53, 77.1, 77.4, 77.5 und 77.D53
+  - die zwölf Anbieterfälle (S-35, S-47, S-51–S-55, S-64, S-65, S-67, S-71, S-80) mit echtem Codex und Claude Code
+  - macOS und Linux (S-74)
+  - Ausgangsmessung für 10 und 100 Wechsel (S-73)
+  - eine unabhängige Nachprüfung der Nacharbeit (60.4)

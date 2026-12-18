@@ -15,9 +15,9 @@ stage: build
 ## Abnahmekriterien
 
 - [ ] Aufgabenabschluss, Tests beider Ausgänge, Dateien, Blocker, Commits, Merge, CI, Ticketstatus und Sessionbindungen mit Herkunft und Zeitpunkt prüfen. Unbekannte Ergebnisse nicht erfinden.
-- [ ] Doppelte und verspätete Meldungen nach Wechsel von A nach B wirken höchstens einmal auf A. Bei Pause nur vormerken, bei Rückkehr Übernahme oder Verwerfen anbieten.
-- [ ] Manuelle Prüfung, Sessionwechsel und Verdichtung verwenden dieselben Regeln. Gewöhnliche Antworten starten keinen weiteren Modellaufruf. Kein neuer CI-Abfragedienst.
-- [ ] Merge und Featureabschluss nennen Anlass sowie offene Bezüge. Nur Abschließen ändert den Zustand. Weiterarbeiten oder Später stellt dieselbe Frage ohne neuen Anlass nicht erneut.
+- [x] Doppelte und verspätete Meldungen nach Wechsel von A nach B wirken höchstens einmal auf A. Bei Pause nur vormerken, bei Rückkehr Übernahme oder Verwerfen anbieten.
+- [x] Manuelle Prüfung, Sessionwechsel und Verdichtung verwenden dieselben Regeln. Gewöhnliche Antworten starten keinen weiteren Modellaufruf. Kein neuer CI-Abfragedienst.
+- [x] Merge und Featureabschluss nennen Anlass sowie offene Bezüge. Nur Abschließen ändert den Zustand. Weiterarbeiten oder Später stellt dieselbe Frage ohne neuen Anlass nicht erneut.
 
 ## Comments
 
@@ -28,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 18.12.2026 · Gebaut in Welle 8 (85fca8ec5 bis 395f7d255, Merges 342ef4f77 und 4124ec545, Merge 13e8347c1), Prüfung am Ende. Schemaschritt 11. Ticketstatus, Blocker und Featureabschluss aus dem Board-Snapshot (`board-facts.ts`, `board.watch.onSnapshot`), kein Polling. CI ohne Quelle; Verdichtung ohne eigenes Ereignis. Rückkehr zu früherem Statuswort und erneuter Featureabschluss erzeugen keinen neuen Fakt.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: 1266df31d (Git-Referenzen in `head-commit` und `link-files` über einen Leser), 3f24f64d6 (Ereignisfragen über den Reitern, Fakten im Reiter Versionen). Offen: 62.1, CI, Sessionbindung und Aufgabenabschluss erzeugen keinen Fakt (keine Quelle); Merge nur aus einem einzelnen `gh pr merge` ohne `--auto`. Von Hand: Merge über `git merge` oder die GitHub-Oberfläche ergibt keinen Abschlussvorschlag. Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).

@@ -14,9 +14,9 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Ribbon in beiden Breiten, Suche, Befehl, Zurück und Vorwärts öffnen denselben Bereich auf Deutsch und Englisch. Bisherige Bereichskennungen bleiben gültig.
-- [ ] Liste zeigt Namen, Zustand als Wort, Verknüpfungen und letzte Änderung. Filter, Suche, leere Trefferliste und zwei parallele Projekte prüfen.
-- [ ] Bearbeitung im Hauptbereich bleibt beim Wechsel zwischen Ständen und Fenstern erhalten. Schmaler Modus verdeckt den Editor nicht mit zwei gleichzeitigen Schubladen.
+- [x] Ribbon in beiden Breiten, Suche, Befehl, Zurück und Vorwärts öffnen denselben Bereich auf Deutsch und Englisch. Bisherige Bereichskennungen bleiben gültig.
+- [x] Liste zeigt Namen, Zustand als Wort, Verknüpfungen und letzte Änderung. Filter, Suche, leere Trefferliste und zwei parallele Projekte prüfen.
+- [x] Bearbeitung im Hauptbereich bleibt beim Wechsel zwischen Ständen und Fenstern erhalten. Schmaler Modus verdeckt den Editor nicht mit zwei gleichzeitigen Schubladen.
 
 - [ ] D50 · Zwischen zwei Projekten mit unterschiedlichen rechten Ansichten wechseln. Chat-, Studio- und Terminalentwürfe des vorigen Projekts sind weder sichtbar noch sendebereit. Direkte Auswahl, Zurück und Vorwärts stellen nur die Auswahl des Zielprojekts wieder her.
 - [ ] D53 · Die Wiederherstellung berücksichtigt die aktuelle Breite. Bei geschlossenem Seitenbereich zeigt der Schalter einen vorhandenen Entwurf sichtbar und über seinen zugänglichen Namen an.
@@ -32,3 +32,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 17.12.2026 · Gebaut in Welle 4 (4e9f33d97 bis a43ffe2b1), Prüfung am Ende. Ein Fenster ist ein Projekt; D50 gilt über getrennte Zustände je Fenster, kein Projektumschalter im Fenster. Bereich steht vor `worktrees`, damit 74 die Positionen stabil hält. Verknüpfungen zeigen bis 75 „Ohne Verknüpfung“. D53 bezieht sich auf ungesendete Chat- und Studioentwürfe im rechten Bereich.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: 9b19bf99f (Zurück und Vor erreichen archivierte Stände), 7edf7e853 (Editor je Stand neu, Test für den Standardreiter), 3f24f64d6 (Liste mit umbrechender Filterzeile, Anlegen als Dialog, Editor nach Clickdummy). Offen: D50 und D53, die rechte Ansicht wird nicht je Projekt gemerkt (S-28), zurück im Projekt ist sie weg; Terminal ohne Entwurf. Von Hand: Projektwechsel mit Chat-, Studio- und Terminalentwurf, Zurück/Vor, Breitenwechsel. Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).

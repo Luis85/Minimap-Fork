@@ -14,10 +14,10 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Ohne gesicherte Auslösefähigkeit steht die bestätigte Fortsetzung bereit. Laufende Arbeit, offene Entscheidung und Beobachterrolle sperren den nativen Auftrag.
+- [x] Ohne gesicherte Auslösefähigkeit steht die bestätigte Fortsetzung bereit. Laufende Arbeit, offene Entscheidung und Beobachterrolle sperren den nativen Auftrag.
 - [ ] Manuell gestartete und vom Anbieter gemeldete Verdichtungen eindeutig zuordnen. Doppelte Abschlussmeldung, Abbruch und Verbindungsabbruch lösen keinen zweiten Auftrag aus.
-- [ ] Bisherigen Arbeitsstand nach seinen Rechten prüfen. Keine Zusammenfassung ersetzt ihn. Lokaler Verlauf, Zeitpunkt, Herkunft und verfügbare Vorher- und Nachherwerte überstehen Neustart.
-- [ ] Fehlende Folgemessung ist unbekannt. Für jede zugesagte Kombination echte autorisierte Nachweise oder dokumentierte offene Lücke vorlegen.
+- [x] Bisherigen Arbeitsstand nach seinen Rechten prüfen. Keine Zusammenfassung ersetzt ihn. Lokaler Verlauf, Zeitpunkt, Herkunft und verfügbare Vorher- und Nachherwerte überstehen Neustart.
+- [x] Fehlende Folgemessung ist unbekannt. Für jede zugesagte Kombination echte autorisierte Nachweise oder dokumentierte offene Lücke vorlegen.
 
 ## Comments
 
@@ -28,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
 
 18.12.2026 · Gebaut in Welle 10 (a083aa173 bis 96c783b3b, Merge c74c227d0), Prüfung am Ende. Drei getrennte Fähigkeiten; kein echter Anbieter meldet Beauftragen oder Abschluss, Beobachten ist bei Claude und Codex unbestätigt – im echten Betrieb zeigt der Block „Native Verdichtung nicht verfügbar“, weiter über 70. Protokoll im nativen Sessionbestand. Belege je Anbieter in `research/m15/46-anbieter.md`. Offen: wann ein unklares Ergebnis nicht mehr sperrt; Doppelerkennung heuristisch.
+
+18.12.2026 · Gesamtprüfung: Nacharbeit: 4d4f7c3ab (Protokoll ohne Prozent aus Schätzung, „Ausgang unklar · Keine automatische Wiederholung“, S-53/S-47). Offen: 71.2, die Doppelerkennung ist heuristisch, eine manuelle Entscheidung nach unklarem Ausgang fehlt (S-53), kein echter Beleg. 71.4 ist als dokumentierte Lücke erfüllt (`research/m15/46-anbieter.md`), kein Anbieter liefert Auftrag oder Abschluss. Von Hand: echte Verdichtung je Anbieter, sobald eine Fähigkeit belegt ist. Häkchen nach Spec-Review (fünf Teilprüfungen, 718bbb74e..438737fe3), Fallprüfung [S-01–S-80](../specs/m15-pruefung-ergebnis.md) und den Tests der Nacharbeit; geprüft bei 3f24f64d6 auf ausgelastetem Rechner: `quality:change` grün; `npm run check` 17.020 von 17.124 Tests grün, die übrigen einzeln wiederholt grün bis auf 7 Lint-Regeltests, die beim Start von ESLint an ihrer 30-s-Grenze scheitern; E2E einzeln wiederholt grün, nachdem `worktree-im-blick` dem neuen Rückweg folgt (3cf894f3f). Maßgeblich ist der CI-Lauf des Pull-Request-Commits. Die Nacharbeit hat kein unabhängiger Prüfer nachgeprüft. Bleibt in der Bauspalte, bis die offenen Kriterien erfüllt sind (Regel in `docs/agents/issue-tracker.md`).
