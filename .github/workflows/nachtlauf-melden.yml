@@ -28,7 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Auf dem Job, nicht dem Workflow: Ein übersprungener Lauf zu einem Pull Request verdrängt so keine Meldung.
-    # Nacheinander, damit zwei Meldungen zugleich kein Issue doppelt anlegen.
+    # Nacheinander, damit zwei Meldungen zugleich kein Issue doppelt anlegen. Grenze: GitHub hält je Gruppe nur einen
+    # wartenden Lauf; enden zwei weitere rote Läufe, während ein Melder noch läuft, verdrängt der dritte den zweiten,
+    # und dessen Meldung fehlt bis zum nächsten roten Lauf (selten: Die Zeitpläne liegen gut 40 Minuten auseinander). Eine Gruppe je Workflow löst das nicht: Derselbe Fall (Datei und Titel) kann
+    # in Electron E2E und im Flake-Lauf scheitern, und zwei Melder zugleich legten sein Issue doppelt an.
     concurrency:
       group: nachtlauf-melden
       cancel-in-progress: false
