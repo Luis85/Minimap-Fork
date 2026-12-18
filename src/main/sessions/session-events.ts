@@ -1,6 +1,6 @@
 /**
  * Die eine Quelle der Ereignisse `session.*` (session-ereignisse/01, ADR 0027 mit Nachtrag vom 18. Dezember 2026).
- * Nur hier gehen `session.status-changed` und `session.ended` an den Sink (`ORIGINS` in
+ * Nur hier gehen `session.status-changed`, `session.run-finished` und `session.ended` an den Sink (`ORIGINS` in
  * `tests/lint/ereignisse-des-kerns.test.ts`). Die Abfrage von `claude agents` (`activity.ts`) gibt ihre Änderungen
  * über `cliChanged` hierher; jede native Session meldet über ihre Beobachtung `watchNative` (session-ereignisse/02)
  * mit denselben Bausteinen `status` und `ended`. So kommt dieselbe Session nie zweimal mit verschiedener Nutzlast:
@@ -68,7 +68,8 @@ interface SessionEventSources {
 }
 
 export function createSessionEvents({ sink, environments, cliIgnores }: SessionEventSources): SessionEventSource {
-  // Ein Feld ohne Wert fehlt in der Nutzlast, statt `undefined` zu tragen: So steht es auch im Journal.
+  // Je Ereignis ein Ausgang zum Sink. Ein optionales Feld ohne Wert lassen die Aufrufer aus (`...(x !== undefined &&
+  // { x })`), statt `undefined` mitzugeben: So steht es auch im Journal.
   function status(payload: PayloadOf<'session.status-changed'>): void {
     sink?.publish('session.status-changed', payload)
   }
