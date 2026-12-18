@@ -116,3 +116,12 @@ Stand 18. Dezember 2026, am Code geprüft. Kein „Blocked by“.
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag). `TicketChange` schmal (a) mit Eintrag in `breaking-changes.md`; Testregel statt `git diff -G expect`; `disabledPlugins` ersetzt 37, nicht 32.
+
+2026-12-18 (Umsetzung, Branch `erweiterungen/34-aufraeumen`): Umgesetzt nach Plan, Schritte 1–9.
+- Kriterium 1: `startMainPlugins` und der Import `startOrder` aus `define.ts` entfernt; Tests über `startSwitched` (`tests/support/switched-plugins.ts`, rechnet „laufend“ mit `switchedOrder`). Grep `startMainPlugins` in `src tests docs/howto`: kein Treffer. Testregel-Diff gegen `685435b00`: kein entferntes `expect(`.
+- Kriterium 2: Grep in `architektur.md`: `needs-dependency|untrusted` 0 Treffer; `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` je 1 Treffer.
+- Kriterium 3: Unter `types/shared/` genau die 12 Dateien des Plans; Erlaubnisliste `ALLOWED` in `tests/lint/typenpaket.test.ts`.
+- Kriterium 4: Absatz „erweiterungen/34“ in `docs/breaking-changes.md`; `docs/erweiterungs-api.md` Z. 44 und 172 angepasst.
+- Abweichungen: `TicketChange` der API ohne `readonly` (`schemaOf` sieht `readonly` als Unterschied). Das schmale Schema `extensionTicketChange` steht in `contract/workflow.ts` neben `ticketChange` (gemeinsame Arme `sharedChanges`), `contract/extension-api.ts` prüft es mit `schemaOf<TicketChange>`. Ein `plan` an `addCriterion` wird nicht abgewiesen, sondern fällt weg (Vertrag nimmt `v.object`, nie `strictObject`, `src/shared/contract/CLAUDE.md`, ADR 0014); Test und `breaking-changes.md` sagen das so. `by-key.test.ts` und `leave.test.ts` importieren `Listen` aus `contract/listen`.
+- `tsconfig.web.json` schließt `tests/support/switched-plugins.ts` aus (wie `extension-tools-server.ts`): Der Helfer importiert `src/main`.
+- Prüfungen: `tsc` node, scripts, e2e und `vue-tsc` web grün; Vitest `node` für `tests/unit/main/ipc/plugins`, `shared/contract`, `shared/extension-api/client`, `routes/extension-api`, `routes/workflow`, `contract-clients`, `vendor`, `packages/extension-api` grün; Lint `typenpaket.test.ts` grün; oxlint auf geänderten Dateien ohne Befund. Nicht gelaufen: `npm run check`, `quality:change`, E2E, ESLint-`max-lines` (siehe Rückmeldung).

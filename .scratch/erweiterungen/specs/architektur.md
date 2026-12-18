@@ -90,7 +90,7 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 - **Erst erklären, dann starten (Q17).** `contributes` und das Manifest sind Daten; der Host zeigt Einträge, bevor Code läuft. Code startet beim ersten Gebrauch (Seite öffnet, Befehl läuft, Abhängiger braucht ihn).
 - **Bereich je Erweiterung.** Jede Erweiterung bekommt einen Kind-`Scope` (Haupt) und einen Effekt-Bereich (Renderer); alles, was sie registriert, endet mit ihm. Abschalten ohne Neustart (Q11).
 - **Lazy Renderer-Teile.** `defineAsyncComponent`; das Budget des Einstiegs bleibt geprüft.
-- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet (`crashed`, `load-failed`, `needs-dependency`, `untrusted`, `incompatible-version`, Vorschlag). Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
+- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet: `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id` und `too-slow` (Quelle: `FAILURE_REASONS` in `src/shared/plugins/failure.ts`). Keine Gründe, sondern Zustände sind „braucht X“ (`needs` in `src/shared/plugins/order.ts`, ebenso „aus“ und ein Kreis) und „nicht vertraut“ (die Vertrauensfrage, Q7): Eine solche Erweiterung startet nicht, ist aber nicht fehlgeschlagen. Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
 
 ## 5. Behälter für Beiträge
 
