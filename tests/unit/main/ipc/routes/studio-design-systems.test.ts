@@ -38,13 +38,15 @@ describe('Route der Designsysteme (design-systems/03)', () => {
 
   /** Was `claude agents` über die Sessions sagt. */
   let listed: Record<string, SessionStatus> = {}
+  /** Die Bereiche der Verbindungen des letzten `setUp`: Ein Fenster schließt mit `endScopeOf`. */
+  let scopes: ReturnType<typeof createConnectionScopes>
 
   /** Die Zuordnung Prototyp → Session in den App-Daten und die Sessions der Umgebung. */
-  function setUp(assigned: Record<string, string> = {}, sessions: Session[] = []) {
-    const scopes = createConnectionScopes(vi.fn())
+  function setUp(assigned: Record<string, string> = {}, sessions: Session[] = [], files = environmentFiles) {
+    scopes = createConnectionScopes(vi.fn())
     const { appData } = memoryAppData({ [APP_FILES.studio]: { [env]: assigned } })
     const shared = {
-      files: environmentFiles,
+      files,
       watcher,
       appData,
       registry: { environmentOf: () => ({ path: env }) as never },
@@ -227,6 +229,53 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     const written = await readFile(join(env, 'proto', 'liste.html'), 'utf8')
     expect(written).toContain(`<style data-design-system="${second}">\n${await tokensOf(second)}</style>\n</head>`)
     expect(written.replace(/<style[\s\S]*<\/style>\n/u, '')).toBe(html)
+  })
+
+  it('schließt das Fenster während des Lesens, schreibt das Lesen keine tokens.css mehr', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let reached = false
+    const files: typeof environmentFiles = {
+      ...environmentFiles,
+      readText: async (...args: Parameters<typeof environmentFiles.readText>) => {
+        if (!reached && String(args[1]).endsWith(`${second}/DESIGN.md`)) {
+          reached = true
+          await gate
+        }
+        return environmentFiles.readText(...args)
+      }
+    }
+    const route = setUp({}, [], files)
+    await route.call(studioDesignSystems.show, undefined, page)
+    await vi.waitFor(() => expect(reached).toBe(true), settled)
+    scopes.endScopeOf(page)
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(tokensOf(second)).rejects.toThrow()
+    await expect(tokensOf(valid)).rejects.toThrow()
+  })
+
+  it('ein wartender Token-Block einer Umgebung, die kein Fenster mehr zeigt, wird nicht mehr nachgesehen', async () => {
+    const prototype = 'pr-01m9ka0000000000pp'
+    const fields = { id: prototype, name: 'Kundenliste', createdAt: '2026-12-18T09:00:00Z' }
+    const linked = { ...fields, source: { kind: 'file' as const, path: 'proto/liste.html' } }
+    await mkdir(join(env, '.minimap', 'studio', 'prototypes'), { recursive: true })
+    await writeFile(
+      join(env, '.minimap', 'studio', 'prototypes', `${prototype}.json`),
+      prototypeText({ ...linked, designSystem: { id: second, guidanceHash: null } })!
+    )
+    await mkdir(join(env, 'proto'))
+    const html = '<html>\n<head>\n</head>\n</html>\n'
+    await writeFile(join(env, 'proto', 'liste.html'), html)
+    const session: Session = { id: sid('s-liste'), cwd: env, lastActivity: 0, archived: false }
+    listed = { 's-liste': 'running' }
+    const route = setUp({ [prototype]: 's-liste' }, [session])
+    await route.call(studioDesignSystems.show, undefined, page)
+    await vi.waitFor(() => expect(last()?.tokensWaiting).toEqual([prototype]), settled)
+    scopes.endScopeOf(page)
+    listed = { 's-liste': 'free' }
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(await readFile(join(env, 'proto', 'liste.html'), 'utf8')).toBe(html)
   })
 
   it('„Wählen …“: Verknüpfung ohne Hash, Token-Block gleich ersetzt; „Keins“ lässt den Block stehen (design-systems/09, D28)', async () => {

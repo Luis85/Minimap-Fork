@@ -259,6 +259,11 @@ export function createTokenBlocks(parts: TokenBlockParts) {
       return outcome
     },
 
+    /** Vergisst die Wartenden einer Umgebung, die kein Fenster mehr zeigt; das nächste Zeigen liest neu. */
+    forgetEnvironment(environment: AbsolutePath): void {
+      forgetOthers(environment, new Set())
+    },
+
     dispose(): void {
       disposed = true
       poller?.close()

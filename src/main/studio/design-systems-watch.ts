@@ -68,7 +68,7 @@ interface DesignSystemsWatchParts {
   /** Der Worktree der Session eines Designsystems (D22); ohne Zuordnung `undefined`. */
   worktreeOf: WorktreeOf
   /** Die Token-Blöcke der verknüpften Prototypen (design-systems/08). */
-  tokenBlocks: Pick<TokenBlocks, 'sync'>
+  tokenBlocks: Pick<TokenBlocks, 'sync' | 'forgetEnvironment'>
   log: Pick<Logger, 'error'>
 }
 
@@ -91,9 +91,17 @@ class DesignSystemsOfWindow implements Disposable {
 
   private readonly contents: Connection
   private readonly parts: DesignSystemsWatchParts
-  constructor(contents: Connection, parts: DesignSystemsWatchParts) {
+  /** Das Fenster zeigt `environment` nicht mehr (Wechsel oder geschlossen). */
+  private readonly left: (environment: AbsolutePath) => void
+  constructor(contents: Connection, parts: DesignSystemsWatchParts, left: (environment: AbsolutePath) => void) {
     this.contents = contents
     this.parts = parts
+    this.left = left
+  }
+
+  /** Zeigt das Fenster noch diese Umgebung? */
+  shows(environment: AbsolutePath): boolean {
+    return !this.closed && this.environment === environment
   }
 
   private changed(path: string) {
@@ -117,7 +125,9 @@ class DesignSystemsOfWindow implements Disposable {
 
   show(environment: AbsolutePath): void {
     if (!switchesEnvironment({ closed: this.closed, environment: this.environment }, environment, this.snapshot)) return
+    const previous = this.environment
     this.environment = environment
+    if (previous) this.left(previous)
     this.watchOutside([])
     for (const watch of this.watches) watch.close()
     const studio = join(environment, ...STUDIO_FOLDER.split('/'))
@@ -134,7 +144,7 @@ class DesignSystemsOfWindow implements Disposable {
 
   /** Liest neu, wenn das Fenster diese Umgebung zeigt. `false`: Das Fenster ist zu. */
   touchIf(environment: AbsolutePath): boolean {
-    if (!this.closed && this.environment === environment) this.snapshot.touch()
+    if (this.shows(environment)) this.snapshot.touch()
     return !this.closed
   }
 
@@ -143,11 +153,18 @@ class DesignSystemsOfWindow implements Disposable {
     if (!environment) return emptyDesignSystems()
     const { files } = this.parts
     const read = await readDesignSystems(this.parts, environment)
+    // Nach dem Schließen oder Wechseln schreibt ein laufendes Lesen nichts mehr.
+    if (!this.shows(environment)) return emptyDesignSystems()
     await writeTokens(files, environment, read.tokens)
+    if (!this.shows(environment)) return emptyDesignSystems()
     const tokensWaiting = await this.parts.tokenBlocks.sync(environment, tokensById(read.tokens))
+    if (!this.shows(environment)) {
+      this.left(environment)
+      return emptyDesignSystems()
+    }
     const linked = new Set(read.systems.flatMap(({ linkedFile }) => (linkedFile ? [linkedFile] : [])))
     const unset = await findUnsetDesignFiles(files, environment, linked)
-    if (!this.closed && environment === this.environment) this.watchOutside(read.watched)
+    if (this.shows(environment)) this.watchOutside(read.watched)
     return { ...(await readDesignSettings(files, environment)), systems: read.systems, unset, tokensWaiting }
   }
 
@@ -157,6 +174,7 @@ class DesignSystemsOfWindow implements Disposable {
     for (const watch of this.watches) watch.close()
     this.watches = []
     this.watchOutside([])
+    if (this.environment) this.left(this.environment)
   }
 }
 
@@ -165,10 +183,15 @@ export function createDesignSystemsWatch(parts: DesignSystemsWatchParts) {
   const windows = new WindowPart<DesignSystemsOfWindow>()
   /** Die Fenster, die schon einmal Designsysteme zeigten; geschlossene fallen beim nächsten `touch` weg. */
   const shown = new Set<DesignSystemsOfWindow>()
+  /** Zeigt kein Fenster mehr die Umgebung, sieht niemand mehr nach ihren wartenden Token-Blöcken. */
+  const left = (environment: AbsolutePath): void => {
+    for (const window of shown) if (window.shows(environment)) return
+    parts.tokenBlocks.forgetEnvironment(environment)
+  }
   return {
     /** Das Fenster zeigt die Designsysteme dieser Umgebung; der Stand kommt über `studioDesignSystems.snapshot`. */
     show(environment: AbsolutePath, contents: Connection): void {
-      const window = windows.of(parts.scopeOf(contents), () => new DesignSystemsOfWindow(contents, parts))
+      const window = windows.of(parts.scopeOf(contents), () => new DesignSystemsOfWindow(contents, parts, left))
       shown.add(window)
       window.show(environment)
     },
