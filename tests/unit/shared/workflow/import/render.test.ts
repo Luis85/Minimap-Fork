@@ -42,6 +42,24 @@ const read = (markdown: string, number = '03') =>
   readTicket(entryPath(`.scratch/f/issues/${number}-x.md`), markdown, 'h')!
 
 describe('Ticket aus dem Import', () => {
+  it('Herkunft ohne leere Werte; bleibt nichts, entfällt der Abschnitt', () => {
+    const some = importedTicketMarkdown(
+      ticket({
+        origin: [
+          { key: 'moscow', value: 'Must' },
+          { key: 'assignee', value: '' },
+          { key: 'tags', value: '  ' }
+        ]
+      }),
+      labels
+    )
+    expect(some).toContain('## Herkunft\n\n- moscow: Must\n')
+    expect(some).not.toContain('assignee')
+    expect(some).not.toContain('tags')
+    const none = importedTicketMarkdown(ticket({ origin: [{ key: 'assignee', value: '' }] }), labels)
+    expect(none).not.toContain('## Herkunft')
+  })
+
   it('ein Ticket eines eingestellten Features trägt sunset_from; das Board liest es zum Wiederbeleben', () => {
     const markdown = importedTicketMarkdown(ticket({ status: 'wontfix', sunsetFrom: 'claimed' }), labels)
     expect(markdown).toContain('sunset_from: "claimed"')

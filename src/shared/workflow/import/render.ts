@@ -46,9 +46,11 @@ export function importedBody(body: string, criteria: string): string {
   return [...lines, ...(fenced ? ['```'] : [])].join('\n').trim()
 }
 
+/** Die übrige Frontmatter als Liste; leere Werte fallen weg, ohne Wert entfällt der Abschnitt. */
 function originSection(origin: readonly ImportOriginField[], heading: string): string[] {
-  if (!origin.length) return []
-  return [`## ${heading}`, '', ...origin.map(({ key, value }) => oneLine(`- ${key}: ${value}`)), '']
+  const filled = origin.filter(({ value }) => value.trim())
+  if (!filled.length) return []
+  return [`## ${heading}`, '', ...filled.map(({ key, value }) => oneLine(`- ${key}: ${value}`)), '']
 }
 
 const bodySection = (body: string | undefined, criteria: string): string[] => {
