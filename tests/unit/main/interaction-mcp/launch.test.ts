@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
+import { absolutePath as at } from '@src/shared/brands'
 import { INTERACTIONS_SERVER, INTERACTIONS_TOKEN_VARIABLE } from '@src/shared/interactions/mcp'
 import {
   createBookController,
@@ -47,7 +48,7 @@ interface LaunchOptions {
 }
 
 function launchWith(enabled: boolean, options: LaunchOptions = {}) {
-  const { server = true, places = { environments: ['/test'], rootsOf: () => [] }, platform = 'posix' } = options
+  const { server = true, places = { environments: [at('/test')], rootsOf: () => [] }, platform = 'posix' } = options
   const host = fakeLocalToolHost()
   if (!server) host.server = undefined
   let tokens = 0
@@ -55,6 +56,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
     now: () => 0,
     token: () => `token-${++tokens}`,
     platform,
+    canonical: async (path: string) => path,
     controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
   })
   const listen = vi.spyOn(host, 'listen')
@@ -72,7 +74,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
 }
 
 describe('Vorbereitung eines Laufs', () => {
-  const run = { cwd: '/test', sessionId, runId: 'Lauf_1' }
+  const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
 
   it('nicht aktiviert: kein Server, keine Pipe, keine Datei', async () => {
     const { host, launch, listen } = launchWith(false)
@@ -113,13 +115,13 @@ describe('Vorbereitung eines Laufs', () => {
 
 describe('Umgebung eines Laufs', () => {
   const places: RunPlaces = {
-    environments: ['/projekt', '/projekt/innen'],
+    environments: [at('/projekt'), at('/projekt/innen')],
     rootsOf: (path) => (path === '/projekt' ? ['/baeume/projekt-feature'] : [])
   }
 
   it('ein Lauf im Worktree bekommt den Server unter dem Pfad der Umgebung, Pakete relativ zu seinem Ordner', async () => {
     const { launch, issue } = launchWith(true, { places, enabledPaths: ['/projekt'] })
-    expect(await launch.prepare({ cwd: '/baeume/projekt-feature/app', sessionId, runId: 'L1' })).toBeDefined()
+    expect(await launch.prepare({ cwd: at('/baeume/projekt-feature/app'), sessionId, runId: 'L1' })).toBeDefined()
     expect(issue).toHaveBeenCalledWith(
       expect.objectContaining({ environmentId: '/projekt', root: '/baeume/projekt-feature/app' })
     )
@@ -128,31 +130,31 @@ describe('Umgebung eines Laufs', () => {
 
   it('ein Unterordner gehört zur Umgebung mit dem nächsten Ordner', async () => {
     const { launch, issue } = launchWith(true, { places })
-    await launch.prepare({ cwd: '/projekt/innen/src', sessionId, runId: 'L1' })
-    await launch.prepare({ cwd: '/projekt/src', sessionId, runId: 'L2' })
+    await launch.prepare({ cwd: at('/projekt/innen/src'), sessionId, runId: 'L1' })
+    await launch.prepare({ cwd: at('/projekt/src'), sessionId, runId: 'L2' })
     expect(issue.mock.calls.map(([grant]) => grant.environmentId)).toEqual(['/projekt/innen', '/projekt'])
     launch.dispose()
   })
 
   it('eine andere Schreibung desselben Ordners ergibt denselben Schlüssel', async () => {
-    const windows: RunPlaces = { environments: ['C:\\Projekte\\App'], rootsOf: () => [] }
+    const windows: RunPlaces = { environments: [at('C:\\Projekte\\App')], rootsOf: () => [] }
     const { launch, issue } = launchWith(true, { places: windows, platform: 'win32' })
-    await launch.prepare({ cwd: 'c:/projekte/app/', sessionId, runId: 'L1' })
+    await launch.prepare({ cwd: at('c:/projekte/app/'), sessionId, runId: 'L1' })
     expect(issue.mock.calls[0]?.[0].environmentId).toBe('C:\\Projekte\\App')
     launch.dispose()
   })
 
   it('außerhalb jeder Umgebung oder in einer nicht aktivierten: kein Server', async () => {
     const { launch, issue } = launchWith(true, { places, enabledPaths: ['/projekt/innen'] })
-    expect(await launch.prepare({ cwd: '/anders', sessionId, runId: 'L1' })).toBeUndefined()
-    expect(await launch.prepare({ cwd: '/projekt/src', sessionId, runId: 'L2' })).toBeUndefined()
+    expect(await launch.prepare({ cwd: at('/anders'), sessionId, runId: 'L1' })).toBeUndefined()
+    expect(await launch.prepare({ cwd: at('/projekt/src'), sessionId, runId: 'L2' })).toBeUndefined()
     expect(issue).not.toHaveBeenCalled()
     launch.dispose()
   })
 })
 
 describe('Pipe und Reste', () => {
-  const run = { cwd: '/test', sessionId, runId: 'Lauf_1' }
+  const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
 
   it('eine gescheiterte Pipe steht im Protokoll, der nächste Lauf versucht es wieder', async () => {
     const { launch, listen, log } = launchWith(true)
@@ -179,10 +181,11 @@ describe('Pipe und Reste', () => {
       now: () => 0,
       token: () => 'neu',
       platform: 'posix',
+      canonical: async (path: string) => path,
       controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() })
     })
     const launch = createInteractionLaunch({
-      environmentOf: () => '/test',
+      environmentOf: () => at('/test'),
       enabled: () => true,
       host,
       gateway,

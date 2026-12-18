@@ -7,7 +7,7 @@
  */
 import { interactions } from '../../../shared/contract/interactions'
 import { refuse } from '../../../shared/interactions/reasons'
-import { cwdMatches, type PathPlatform } from '../../../shared/path-containment'
+import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import type { InteractionFrame } from '../../interaction-frame'
 import type { Disposable } from '../../ports/disposable'
 import type { Page } from '../../ports/page'
@@ -28,14 +28,17 @@ export function routeInteractions(
   { frame, registry, worktrees, pathPlatform }: InteractionRouteParts
 ): Disposable {
   /**
-   * Die Fragen der Umgebung des Fensters: Arbeitsordner in ihr oder in einem
-   * ihrer Worktrees, auch in einem Unterordner, nach der Regel der Session-Liste.
+   * Die Fragen der Umgebung des Fensters. Eine Frage trägt die Umgebung ihres
+   * Laufs (`environmentOfRun` ordnet Worktrees und Unterordner schon zu); hier
+   * zählt nur derselbe Ordner in jeder Schreibung (`sameFolder`), nie ein
+   * Unterordner: Eine Umgebung `C:/x/sub` neben `C:/x` bleibt getrennt.
    */
   const itemsOf = (sender: Page) => {
     const environment = registry.environmentOf(sender)?.path
     if (!environment) return []
     const roots = [environment, ...(worktrees?.rootsOf(environment) ?? [])]
-    return frame.itemsWithin(roots, (cwd) => roots.some((root) => cwdMatches(root, cwd, pathPlatform)), sender)
+    const mineHere = (environmentId: string) => roots.some((root) => sameFolder(root, environmentId, pathPlatform))
+    return frame.itemsWithin(roots, mineHere, sender)
   }
   /** Gehört die Frage zur Umgebung des Fensters? */
   const mine = (sender: Page, id: string): boolean => itemsOf(sender).some((item) => item.interactionId === id)

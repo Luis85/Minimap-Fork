@@ -13,6 +13,10 @@
  *   eines Checkpoints (Entwürfe, Auswahl) bleibt lokal und wird nie zugestellt.
  * - Unlesbare Teile werden isoliert und als Verlust benannt; gelesen wird der
  *   letzte gültige Stand, ohne einen Agenten oder eine Session zu starten.
+ * - Eine erledigte Interaktion (`settledLongAgo`) fällt nach `RETENTION_MS`
+ *   weg: Lesen lässt sie aus, das nächste Schreiben der Umgebung entfernt sie.
+ *   Ein Auftrag, der noch aussteht, hält sie immer fest. Mit ihr enden ihre
+ *   gemerkten requestKeys.
  *
  * Kein Aufruf wirft: Ergebnisse tragen den Wert oder einen geschlossenen Grund.
  */
@@ -20,7 +24,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
-import type { Interaction } from '../../shared/interactions/interaction'
+import { isFinal, type Interaction } from '../../shared/interactions/interaction'
 
 /**
  * - `unavailable`: Die Datei ließ sich nicht lesen oder schreiben; nichts hat sich geändert.
@@ -52,6 +56,23 @@ export interface DeliveryJob {
   storedAt: number
   lastAttemptAt?: number
   deliveredAt?: number
+}
+
+/** So lange bleibt eine erledigte Interaktion nach ihrer letzten Änderung im Speicher: 30 Tage. */
+export const RETENTION_MS = 30 * 24 * 60 * 60_000
+
+/**
+ * Darf der Speicher den Eintrag fallen lassen? Endgültig (abgelehnt,
+ * abgelaufen, geschlossen) oder beantwortet, jeder Auftrag zugestellt und die
+ * letzte Änderung (Stand, Versuch, Zustellung) länger als `RETENTION_MS` her.
+ * Ein geschlossener Eintrag hat keinen Auftrag und fällt nach der Frist weg.
+ */
+export function settledLongAgo(latest: Restored, jobs: readonly DeliveryJob[], now: number): boolean {
+  const { state } = latest.interaction
+  if (!isFinal(state) && state !== 'answered') return false
+  if (jobs.some((job) => job.state !== 'delivered')) return false
+  const touched = Math.max(latest.savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
+  return now - touched > RETENTION_MS
 }
 
 /** Ein ausstehender Auftrag mit dem Ereignis, das zugestellt werden soll. */

@@ -46,10 +46,14 @@ const branchSchema = v.strictObject({
   basis: v.optional(basisSchema)
 })
 
-/** Ein Quizversuch mit eigener ID, gebundener Fragenfassung, Aufgabenfolge und Hinweisen. */
+/**
+ * Ein Quizversuch mit eigener ID, gebundener Fragenfassung und dem
+ * Fingerabdruck ihres Schlüssels (`quizKeyFingerprint`), Aufgabenfolge und Hinweisen.
+ */
 const attemptSchema = v.strictObject({
   attemptId: localIdSchema,
   quizVersion: counterSchema,
+  keyFingerprint: text(64),
   order: ids,
   hints: ids,
   answers: entries(v.unknown())

@@ -7,6 +7,8 @@
  *     quarantine: [{ kind, key, at, data }] } } }
  * ```
  *
+ * Eine erledigte Interaktion fällt nach der Frist des Ports weg (`settledLongAgo`).
+ *
  * Jeder Stand und jeder Auftrag wird einzeln geprüft. Was nicht passt, kommt
  * mit seinen Daten in die Quarantäne der Umgebung und gilt als benannter
  * Verlust; der letzte gültige Stand bleibt lesbar. Ein Auftrag verweist nur
@@ -17,7 +19,13 @@ import { readCheckpointView, readStoredInteraction } from '../../../shared/inter
 import { counterSchema, eventIdSchema, interactionIdSchema } from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import { isRecord } from '../../../shared/util/as-object'
-import type { DeliveryJob, Loss, PendingDelivery, Restored } from '../../ports/interaction-store'
+import {
+  settledLongAgo,
+  type DeliveryJob,
+  type Loss,
+  type PendingDelivery,
+  type Restored
+} from '../../ports/interaction-store'
 
 /** Die Fassung des Inhalts; eine höhere schrieb eine neuere App, die Datei bleibt dann unberührt. */
 export const FORMAT = 1
@@ -159,7 +167,9 @@ function readEntry(raw: unknown, at: number): EnvironmentState {
   for (const [key, value] of Object.entries(isRecord(interactions) ? interactions : {})) {
     const { record, lost } = readRecord(key, value, at)
     quarantine.push(...lost)
-    if (record) records.set(key, record)
+    // Eine längst erledigte Interaktion fehlt beim Lesen und damit im nächsten Schreiben.
+    const latest = record?.revisions.at(-1)
+    if (record && latest && !settledLongAgo(latest, record.outbox, at)) records.set(key, record)
   }
   return { records, quarantine }
 }

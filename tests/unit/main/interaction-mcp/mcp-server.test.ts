@@ -1,14 +1,14 @@
 /**
  * Der MCP-Server `minimap-interactions` über stdio-Protokoll und echte Pipe mit
  * dem Test-Controller (agent-driven-interactions/02): acht auffindbare
- * Werkzeuge, Ergebnis und Fehler in derselben Form, fremde Principals
- * abgewiesen, Abbruch ohne Ablehnung und ohne Zustandsänderung.
+ * Werkzeuge, Ergebnis und Fehler in derselben Form, fremde Sessions, Läufe
+ * und Principals abgewiesen, Abbruch ohne Ablehnung und ohne Zustandsänderung.
  */
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INTERACTION_TOOLS } from '@src/shared/interactions/mcp'
 import { fakeInteractionController, type FakeInteractionController } from '../../../fakes/interaction-controller'
-import { choice, sessionB, startHarness, until, type Harness } from './harness'
+import { choice, sessionA, sessionB, startHarness, until, type Harness } from './harness'
 
 vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
@@ -117,6 +117,24 @@ describe('Fremde Principals', () => {
       state: 'pending',
       sequence: 0
     })
+  })
+
+  it('ein anderer Principal in derselben Session und Umgebung kann die ID weder lesen noch ändern noch auflisten', async () => {
+    const owner = await harness.agent()
+    const created = await owner.call('create_interaction', choice('nav-1'))
+    const id = created.structured['interactionId']
+    const other = await harness.agent(sessionA, 'run-1', harness.root, 'codex')
+    expect(other.grant).toMatchObject({ sessionId: owner.grant.sessionId, environmentId: owner.grant.environmentId })
+    const unknown = { reason: 'unauthorized', path: '/interactionId' }
+    for (const [name, args] of [
+      ['get_state', { interactionId: id }],
+      ['get_response', { interactionId: id, afterSequence: 0 }],
+      ['close_interaction', { requestKey: 'x-1', interactionId: id, revision: 1, reason: 'cancelled' }]
+    ] as const) {
+      expect((await other.call(name, args)).structured, name).toEqual(unknown)
+    }
+    expect((await other.call('list_interactions')).structured).toEqual({ interactions: [] })
+    expect((await owner.call('get_state', { interactionId: id })).structured).toMatchObject({ state: 'pending' })
   })
 
   it('ein Token gilt einmal, nur im Ordner des Laufs und nur bis zum Ende des Laufs', async () => {

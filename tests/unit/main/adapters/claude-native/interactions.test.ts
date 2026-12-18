@@ -14,6 +14,7 @@ import { probeClaude } from '@src/main/adapters/claude-native/protocol'
 import { printArgs } from '@src/main/adapters/claude-native/request'
 import type { InteractionLaunch } from '@src/main/ports/interaction-launch'
 import { INTERACTION_TOOL_NAMES } from '@src/shared/interactions/mcp'
+import { absolutePath } from '@src/shared/brands'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
@@ -234,13 +235,16 @@ describe('Laufzeit und Start', () => {
 
   it('eine aktivierte Umgebung bekommt je Lauf eine Datei, die nach dem Lauf entzogen wird', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ configPath: '/daten/run.json', release }))
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
+      configPath: absolutePath('/daten/run.json'),
+      release
+    }))
     const { run, turns, native } = provider(helpWithAllowed, { prepare }, withServer)
     expect(await run()).toEqual({ value: true })
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
     expect(prepare).toHaveBeenCalledExactlyOnceWith({ cwd, sessionId, runId: 'lauf-1' })
     expect(turns).toHaveLength(1)
-    expect(turns[0]).toEqual(printArgs(request, false, { configPath: '/daten/run.json' }))
+    expect(turns[0]).toEqual(printArgs(request, false, { configPath: absolutePath('/daten/run.json') }))
     native.dispose()
   })
 
@@ -258,7 +262,10 @@ describe('Laufzeit und Start', () => {
 
   it('ein fremder Server im init beendet auch einen aktivierten Lauf, ohne zweiten Start', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ configPath: '/daten/run.json', release }))
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
+      configPath: absolutePath('/daten/run.json'),
+      release
+    }))
     const foreign = { ...withServer, mcp_servers: [{ name: 'fremd', status: 'connected' }] }
     const { run, turns, native } = provider(helpWithAllowed, { prepare }, foreign)
     expect(await run()).toEqual({ reason: 'unclear' })
@@ -269,7 +276,10 @@ describe('Laufzeit und Start', () => {
 
   it('ein Abbruch des Laufs entzieht das Token einmal und startet keine zweite Instanz', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ configPath: '/daten/run.json', release }))
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
+      configPath: absolutePath('/daten/run.json'),
+      release
+    }))
     const { run, turns, native, events } = provider(helpWithAllowed, { prepare }, withServer, true)
     expect(await run()).toEqual({ value: true })
     expect(release).not.toHaveBeenCalled()

@@ -11,10 +11,13 @@
  *   bleibt aber im Nenner.
  * - Ohne aktive Aufgabe gibt es kein Ergebnis („keine bewertbaren Aufgaben“),
  *   bei offener manueller Bewertung nur ein vorläufiges; beide ohne Bestehen.
- * - Ein Versuch bleibt an seine Fassung gebunden: Eine andere Fassung bewertet
- *   ihn nicht (`conflict`), ein neuer Schlüssel ändert abgeschlossene Versuche nie.
+ * - Ein Versuch bleibt an seine Fassung und den Fingerabdruck ihres Schlüssels
+ *   gebunden (fuehrung.md, Leitlinie 5): Eine andere Fassung oder ein anderer
+ *   Schlüssel unter derselben Fassung bewertet ihn nicht (`conflict`), ein
+ *   neuer Schlüssel ändert abgeschlossene Versuche nie.
  */
 import * as v from 'valibot'
+import { jsonFingerprint } from './canonical-json'
 import type { CheckpointView } from './checkpoint'
 import { isRecord } from '../util/as-object'
 import { localIdSchema } from './ids'
@@ -153,8 +156,14 @@ function totalsOf(quiz: Quiz, attempt: QuizAttempt, grades: Grades): Totals {
   return { score: sum('score'), possible: sum('possible'), tasks }
 }
 
+/** Der Fingerabdruck des Schlüssels: Aufgaben mit Lösungen und Punkten und die Schwelle, ohne ID und Fassung. */
+export function quizKeyFingerprint(quiz: Quiz): string {
+  const { quizId: _id, version: _version, ...key } = quiz
+  return jsonFingerprint(key)
+}
+
 /**
- * Bewertet einen Versuch gegen die Fassung, an die er gebunden ist. `grades`
+ * Bewertet einen Versuch gegen die Fassung und den Schlüssel, an die er gebunden ist. `grades`
  * sind die manuellen Bewertungen in Hundertstel je Aufgabe (fremde Daten).
  */
 export function scoreAttempt(
@@ -163,6 +172,7 @@ export function scoreAttempt(
   grades?: unknown
 ): QuizScore | Refusal<'conflict' | 'invalid_input'> {
   if (attempt.quizVersion !== quiz.version) return refuse('conflict', '/quizVersion')
+  if (attempt.keyFingerprint !== quizKeyFingerprint(quiz)) return refuse('conflict', '/keyFingerprint')
   const read = readGrades(quiz, grades)
   if ('reason' in read) return read
   const bound: Bound = { quizId: quiz.quizId, quizVersion: quiz.version, attemptId: attempt.attemptId }

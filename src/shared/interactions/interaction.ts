@@ -187,6 +187,9 @@ export function openInteraction(id: InteractionId, owner: Owner, request: Create
 
 export const isFinal = (state: InteractionState): boolean => FINAL_STATES.includes(state)
 
+/** Wartet die Frage noch? Nur dann kann sie ablaufen; beantwortet oder endgültig läuft nichts mehr ab. */
+export const isOpen = (state: InteractionState): boolean => state === 'pending' || state === 'published'
+
 /** Ist das Ablaufdatum erreicht? Ab genau `expiresAt` gilt die Frage als abgelaufen. */
 export const isDue = (interaction: Interaction, now: number): boolean =>
   interaction.expiresAt !== undefined && now >= interaction.expiresAt
@@ -231,8 +234,7 @@ export function expireIfDue(
   now: number,
   eventId: EventId
 ): Transition<'expired'> | undefined {
-  const open = interaction.state === 'pending' || interaction.state === 'published'
-  if (!open || !isDue(interaction, now)) return undefined
+  if (!isOpen(interaction.state) || !isDue(interaction, now)) return undefined
   const event: EventOf<'expired'> = { ...nextEnvelope(interaction, eventId), kind: 'expired', payload: {} }
   return { interaction: withEvent(interaction, event, 'expired'), event }
 }
