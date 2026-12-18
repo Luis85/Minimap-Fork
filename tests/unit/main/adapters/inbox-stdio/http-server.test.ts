@@ -134,4 +134,37 @@ describe('Inbox über HTTP', () => {
     server.dispose()
     await vi.waitFor(() => expect(closes).toHaveBeenCalledTimes(2))
   })
+
+  it('endet die Sitzung, während ein Aufruf den Ordner prüft, erreicht er den Koordinator nicht', async () => {
+    const { server, call, connect } = setup()
+    const running = call('a', 'send_message')
+    server.closed?.(client('a'))
+    expect(await running).toEqual(inboxReply({ reason: 'unavailable' }))
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it('wird die Inbox ausgehängt, während die Verbindung entsteht, geht der Aufruf nicht hinaus und sie endet', async () => {
+    const answer = vi.fn(() => ({ value: { version: 2 } }))
+    const { server, call, connect, closes } = setup(answer)
+    let opened = (): void => {}
+    const gate = new Promise<void>((resolve) => (opened = resolve))
+    const plain = connect.getMockImplementation()!
+    connect.mockImplementationOnce(async (context, identity) => {
+      await gate
+      return plain(context, identity)
+    })
+    const running = call('a', 'send_message')
+    await vi.waitFor(() => expect(connect).toHaveBeenCalledTimes(1))
+    server.dispose()
+    opened()
+    expect(await running).toEqual(inboxReply({ reason: 'unavailable' }))
+    expect(answer).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(closes).toHaveBeenCalledTimes(1))
+  })
+
+  it('nach dem Aushängen und erneutem Einhängen nimmt derselbe Server wieder Aufrufe an', async () => {
+    const { server, call } = setup()
+    server.dispose()
+    expect(await call('a', 'get_inbox_info')).toMatchObject({ isError: false })
+  })
 })

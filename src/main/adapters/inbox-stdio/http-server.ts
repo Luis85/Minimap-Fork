@@ -10,7 +10,8 @@
  * Der Ordner kommt aus `X-Minimap-Folder`: ohne ihn `folder-missing`, als nicht erweiterte Variable (`${PWD}`)
  * `folder-unexpanded`, ist er keine offene Umgebung `folder-not-open`, und nichts erreicht den Koordinator. Einen Worktree ordnet der Koordinator wie über stdio über
  * den bestätigten Stamm zu; ohne ihn lehnt er ab (`conflict`). Endet die Sitzung, endet ihre Verbindung (`closed`);
- * `dispose` beendet alle (Server ausgehängt, App endet).
+ * `dispose` beendet alle (Server ausgehängt, App endet). Ein Aufruf, dessen Sitzung währenddessen endet, geht nicht
+ * mehr an den Koordinator (`unavailable`); eine Verbindung, die dabei noch entstand, endet mit.
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import type {
@@ -31,9 +32,14 @@ function folderReply(reason: 'folder-missing' | 'folder-unexpanded' | 'folder-no
   return { isError: true, structured: { reason }, text: reason }
 }
 
+/** Ein Aufruf, dessen Sitzung währenddessen endete (getrennt, `DELETE`, ausgehängt): Er geht nicht mehr hinaus. */
+const ended = () => inboxReply({ reason: 'unavailable' })
+
 export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
   /** Je Sitzung und Umgebung eine Verbindung; der Schlüssel hält beides. */
   const open = new Map<string, { session: string; opening: Opening }>()
+  /** Laufende Aufrufe; endet ihre Sitzung, merken sie es nach jedem Warten (`gone`). */
+  const running = new Set<{ session: string; gone: boolean }>()
 
   function connection(session: string, environment: AbsolutePath): Opening {
     const key = session + '\0' + environment
@@ -50,6 +56,7 @@ export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
   }
 
   function end(matches: (session: string) => boolean): void {
+    for (const call of running) if (matches(call.session)) call.gone = true
     for (const [key, entry] of open) {
       if (!matches(entry.session)) continue
       open.delete(key)
@@ -65,11 +72,19 @@ export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
     async call({ tool, arguments: input, client, folder }) {
       const refused = folderHeaderRefusal(folder)
       if (refused || folder === undefined) return folderReply(refused ?? 'folder-missing')
-      const environment = await openEnvironmentOf(folder, options.environments(), options.platform)
-      if (environment === undefined) return folderReply('folder-not-open')
-      const linked = await connection(client.session, environment)
-      if ('reason' in linked) return inboxReply(linked)
-      return inboxReply(await linked.value.request({ name: tool, arguments: input }))
+      const call = { session: client.session, gone: false }
+      running.add(call)
+      try {
+        const environment = await openEnvironmentOf(folder, options.environments(), options.platform)
+        if (call.gone) return ended()
+        if (environment === undefined) return folderReply('folder-not-open')
+        const linked = await connection(client.session, environment)
+        if (call.gone) return ended()
+        if ('reason' in linked) return inboxReply(linked)
+        return inboxReply(await linked.value.request({ name: tool, arguments: input }))
+      } finally {
+        running.delete(call)
+      }
     },
     closed: (client: McpClient) => end((session) => session === client.session),
     dispose: () => end(() => true)
