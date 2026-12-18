@@ -7,8 +7,8 @@
  * Liste der Verbindungen. Das Token des Endpunkts öffnet nur den Endpunkt; zwei Clients mit demselben Token sind zwei
  * Verbindungen und zwei Identitäten.
  *
- * Der Ordner kommt aus `X-Minimap-Folder`: ohne ihn `folder-missing`, ist er keine offene Umgebung
- * `folder-not-open`, und nichts erreicht den Koordinator. Einen Worktree ordnet der Koordinator wie über stdio über
+ * Der Ordner kommt aus `X-Minimap-Folder`: ohne ihn `folder-missing`, als nicht erweiterte Variable (`${PWD}`)
+ * `folder-unexpanded`, ist er keine offene Umgebung `folder-not-open`, und nichts erreicht den Koordinator. Einen Worktree ordnet der Koordinator wie über stdio über
  * den bestätigten Stamm zu; ohne ihn lehnt er ab (`conflict`). Endet die Sitzung, endet ihre Verbindung (`closed`);
  * `dispose` beendet alle (Server ausgehängt, App endet).
  */
@@ -22,12 +22,12 @@ import type {
 } from '../../ports/inbox-host'
 import type { McpClient } from '../../ports/mcp-endpoint'
 import { newInboxIdentity } from '../app-data/inbox-pipe'
-import { openEnvironmentOf } from '../mcp-http/open-folder'
+import { folderHeaderRefusal, openEnvironmentOf } from '../mcp-http/open-folder'
 import { INBOX_SERVER, inboxReply } from './reply'
 
 type Opening = Promise<InboxResult<InboxConnection>>
 
-function folderReply(reason: 'folder-missing' | 'folder-not-open') {
+function folderReply(reason: 'folder-missing' | 'folder-unexpanded' | 'folder-not-open') {
   return { isError: true, structured: { reason }, text: reason }
 }
 
@@ -63,7 +63,8 @@ export function inboxHttpServer(options: InboxHttpParts): InboxHttpServer {
     ...INBOX_SERVER,
     tools: () => options.tools.map((tool) => ({ ...tool, inputSchema: { ...tool.inputSchema } })),
     async call({ tool, arguments: input, client, folder }) {
-      if (folder === undefined || folder === '') return folderReply('folder-missing')
+      const refused = folderHeaderRefusal(folder)
+      if (refused || folder === undefined) return folderReply(refused ?? 'folder-missing')
       const environment = await openEnvironmentOf(folder, options.environments(), options.platform)
       if (environment === undefined) return folderReply('folder-not-open')
       const linked = await connection(client.session, environment)

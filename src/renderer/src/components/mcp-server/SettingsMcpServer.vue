@@ -4,7 +4,8 @@
  * *Endpunkt*, *Server*, *Im Projekt* (Ticket 08) und zuletzt *Ohne laufende App (stdio)* (Ticket 09, `McpStdio.vue`).
  * Die Gruppe hält keinen Stand außer, welcher Server aufgeklappt ist; alles andere meldet sie nach oben
  * (`SettingsMcpServerGroup.vue` verbindet sie mit den Stores). Ohne offenen Ordner steht unter *Im Projekt* nur
- * „Kein Ordner offen“ (Q23). *stdio* zeigt, was Erweiterungen beitragen (die Inbox ihre MCP-Konfiguration, Q28);
+ * „Kein Ordner offen“ (Q23); unter Windows nennt dort eine ruhige Zeile, dass der Agent `PWD` braucht (die Einträge
+ * nennen den Ordner über diese Variable, PowerShell setzt sie nicht). *stdio* zeigt, was Erweiterungen beitragen (die Inbox ihre MCP-Konfiguration, Q28);
  * ohne Beitrag fehlt der Abschnitt.
  */
 import { computed, ref, useId } from 'vue'
@@ -121,6 +122,9 @@ function disconnect(id: McpServerRowId): void {
           :apply="applyProject"
           :asking="projectAsking"
         />
+        <p v-if="windows" class="windows-pwd">
+          {{ t.mcpServer.project.windowsPwd }} <code>{{ t.mcpServer.project.windowsPwdCommand }}</code>
+        </p>
       </template>
       <p v-else-if="project || !folder" class="settings-empty">{{ t.mcpServer.project.noFolder }}</p>
     </section>
@@ -137,5 +141,18 @@ function disconnect(id: McpServerRowId): void {
 .servers,
 .project {
   margin-top: 8px;
+}
+
+/* Unter Windows: eine ruhige Zeile unter den Dateien, der Befehl zum Kopieren in Monospace. */
+.windows-pwd {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.windows-pwd code {
+  font-family: var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 </style>

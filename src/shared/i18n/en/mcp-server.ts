@@ -52,6 +52,8 @@ export const mcpServer: McpServerMessages = {
         '.codex/config.toml': 'Codex reads this file only in trusted projects.',
         '.gemini/settings.json': 'Gemini CLI reads this file only in trusted folders.'
       })[file],
+    windowsPwd: 'On Windows the agent needs the variable PWD. Git Bash sets it; in PowerShell, before starting:',
+    windowsPwdCommand: '$env:PWD = (Get-Location)',
     invalid: 'File invalid',
     setUp: 'Set up …',
     remove: 'Remove …',
@@ -94,6 +96,7 @@ export const mcpServer: McpServerMessages = {
     results: {
       ok: 'ok',
       'folder-missing': 'no folder',
+      'folder-unexpanded': 'folder variable not set',
       'folder-not-open': 'folder not open',
       'tool-failed': 'failed',
       'call-failed': 'failed',

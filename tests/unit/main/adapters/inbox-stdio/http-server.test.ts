@@ -91,6 +91,19 @@ describe('Inbox über HTTP', () => {
     expect(connect).not.toHaveBeenCalled()
   })
 
+  it('eine nicht erweiterte Variable im Ordner (unter Windows ohne PWD) ist folder-unexpanded', async () => {
+    const { call, connect } = setup()
+    expect(await call('s', 'send_message', '${PWD}')).toMatchObject({
+      isError: true,
+      structured: { reason: 'folder-unexpanded' },
+      text: 'folder-unexpanded'
+    })
+    // Ein Pfad, der nur so aussieht, ist ein gewöhnlicher Ordner, der nicht offen ist.
+    expect(await call('s', 'send_message', '/home/${PWD}')).toMatchObject({ structured: { reason: 'folder-not-open' } })
+    expect(MCP_CALL_REASONS).toContain('folder-unexpanded')
+    expect(connect).not.toHaveBeenCalled()
+  })
+
   it('verbindet je Sitzung einmal, mit eigenem flüchtigem Schlüssel und der Herkunft http', async () => {
     const { call, connect, identities, contexts } = setup()
     await Promise.all([call('a', 'get_inbox_info'), call('a', 'get_inbox_info'), call('b', 'get_inbox_info')])

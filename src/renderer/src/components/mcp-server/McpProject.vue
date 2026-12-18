@@ -72,7 +72,7 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <div class="project-file" :data-file="file.file">
+  <div class="project-file" role="group" :aria-label="file.file" :data-file="file.file">
     <div class="file-head settings-line">
       <span class="file">
         <code>{{ file.file }}</code>
@@ -119,6 +119,11 @@ async function confirm(): Promise<void> {
 </template>
 
 <style scoped>
+/* Mehrere Dateien (Claude Code, Codex, Gemini CLI): Abstand, damit jede als eigener Block liest. */
+.project-file + .project-file {
+  margin-top: 16px;
+}
+
 .file {
   display: flex;
   flex-wrap: wrap;

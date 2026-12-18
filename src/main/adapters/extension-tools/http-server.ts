@@ -1,8 +1,9 @@
 /**
  * Der Server „extensions“ am MCP-Endpunkt (mcp-server/04, Spec Q1, Q18, erweiterungen Q35, Q36): dieselben Werkzeuge
  * mit denselben Schemas und Gründen wie über stdio (`./toolset.ts`). Anders ist nur, woher der Ordner kommt: Der
- * Client nennt seine Umgebung in `X-Minimap-Folder`. Fehlt die Kopfzeile, ist der Grund `folder-missing`; ist der
- * Ordner keine offene Umgebung, `folder-not-open`. Erst danach fragt der Server den Kern nach der einen Erweiterung
+ * Client nennt seine Umgebung in `X-Minimap-Folder`. Fehlt die Kopfzeile, ist der Grund `folder-missing`; steht darin
+ * eine nicht erweiterte Variable (`${PWD}`), `folder-unexpanded`; ist der Ordner keine offene Umgebung,
+ * `folder-not-open`. Erst danach fragt der Server den Kern nach der einen Erweiterung
  * dort (`target`) und prüft ihren Ordner mit denselben Gurten wie über stdio (`extensionFolder`, `writeTarget`).
  * Ohne Umgebung, ohne Erweiterung und mit unpassendem Ordner wird nichts geschrieben.
  *
@@ -13,6 +14,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
 import { isRecord } from '../../../shared/util/as-object'
 import type { McpToolServer } from '../../ports/mcp-endpoint'
+import { folderHeaderRefusal } from '../mcp-http/open-folder'
 import { extensionFolder } from './folder'
 import type { RunBuild } from './offline'
 import { callExtensionTool, EXTENSION_TOOLS_SERVER_NAME, extensionToolList, type AskApp } from './toolset'
@@ -28,8 +30,8 @@ interface ExtensionToolsHttpOptions {
   run?: RunBuild
 }
 
-/** Die Kopfzeile fehlt, oder sie nennt keine offene Umgebung (Spec „Gründe“, Werkzeug). */
-type FolderRefusal = { reason: 'folder-missing' | 'folder-not-open' }
+/** Die Kopfzeile fehlt, ist nicht erweitert, oder sie nennt keine offene Umgebung (Spec „Gründe“, Werkzeug). */
+type FolderRefusal = { reason: 'folder-missing' | 'folder-unexpanded' | 'folder-not-open' }
 
 const refusalText = (reason: string, detail: unknown): string =>
   detail === undefined ? `refused: ${reason}` : `refused: ${reason}\n${JSON.stringify(detail)}`
@@ -46,7 +48,8 @@ function replyOf(answer: ExtensionToolAnswer | FolderRefusal) {
 
 export function extensionToolsHttpServer(options: ExtensionToolsHttpOptions): McpToolServer {
   async function answer(tool: string, input: unknown, folder: string | undefined) {
-    if (folder === undefined || folder === '') return { reason: 'folder-missing' } as const
+    const refused = folderHeaderRefusal(folder)
+    if (refused || folder === undefined) return { reason: refused ?? 'folder-missing' } as const
     const environment = await options.openEnvironment(folder)
     if (environment === undefined) return { reason: 'folder-not-open' } as const
     const target = options.target(environment)

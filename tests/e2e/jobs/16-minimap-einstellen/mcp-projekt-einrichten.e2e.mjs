@@ -12,8 +12,8 @@ import { project } from '../../support/shared.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
 const file = join(project, '.mcp.json')
-/** Der Abschnitt „Im Projekt“ der Gruppe „MCP-Server“. */
-const section = () => byRole('region', 'Im Projekt', group('MCP-Server'))
+/** Unter „Im Projekt“ der Gruppe „MCP-Server“ der Block von `.mcp.json` (darunter stehen auch Codex und Gemini CLI). */
+const section = () => byRole('group', '.mcp.json', byRole('region', 'Im Projekt', group('MCP-Server')))
 /** Die Zustände der beiden eigenen Einträge als Wörter, in der Reihenfolge der Anzeige. */
 const states = () => section().getByRole('listitem')
 const entry = (server) => ({

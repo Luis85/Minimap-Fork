@@ -113,6 +113,43 @@ describe('Im Projekt: Zustände (mcp-server/08)', () => {
   })
 })
 
+describe('Im Projekt unter Windows (Entscheidung 2026-12-18)', () => {
+  const file = ready({ extensions: 'missing', inbox: 'missing' })
+  const group = (windows: boolean, open = true) => {
+    const folder = open ? 'nordlicht' : undefined
+    return mountWithApp(SettingsMcpServer, {
+      props: {
+        endpoint: { state: 'off' },
+        withApp: false,
+        port: 47615,
+        token: undefined,
+        windows,
+        servers: [],
+        folder,
+        project: folder ? { files: [file, { ...file, file: '.codex/config.toml' }] } : { reason: 'folder-not-open' },
+        applyProject: async () => ({ ok: true as const })
+      }
+    }).wrapper
+  }
+
+  it('eine ruhige Zeile für den ganzen Abschnitt: der Agent braucht PWD, mit dem Befehl für PowerShell', () => {
+    const project = group(true).get('[data-section="project"]')
+    const lines = project.findAll('.windows-pwd')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]!.text()).toBe(
+      'Unter Windows braucht der Agent die Variable PWD. Git Bash setzt sie; in PowerShell vor dem Start: $env:PWD = (Get-Location)'
+    )
+    expect(lines[0]!.get('code').text()).toBe('$env:PWD = (Get-Location)')
+    // Unter den Dateien, nicht zwischen ihnen.
+    expect(project.element.lastElementChild?.classList.contains('windows-pwd')).toBe(true)
+  })
+
+  it('nicht auf anderen Systemen und nicht ohne offenen Ordner', () => {
+    expect(group(false).find('.windows-pwd').exists()).toBe(false)
+    expect(group(true, false).find('.windows-pwd').exists()).toBe(false)
+  })
+})
+
 describe('Im Projekt: Diff vor dem Schreiben', () => {
   it('„Einrichten …“ zeigt den Diff; Abbrechen schreibt nichts', async () => {
     const { wrapper, apply } = section(ready({ extensions: 'missing', inbox: 'missing' }))

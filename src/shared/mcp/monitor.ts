@@ -15,13 +15,15 @@ export const MCP_CALL_LOG_SIZE = 200
 export const MCP_MONITOR_NAME_LIMIT = 100
 
 /**
- * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-not-open`) stehen hier; jeder
+ * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-unexpanded`, `folder-not-open`,
+ * Q18) stehen hier; jeder
  * andere Fehler eines Werkzeugs ist `tool-failed`, ein Wurf `call-failed`. Dazu die Gründe der Server: „extensions“
  * (mcp-server/04) mit `EXTENSION_TOOL_REASONS`, darunter `unknown-tool`, und die Inbox (mcp-server/05) mit
  * `INBOX_TOOL_REASONS`, dieselben wie über stdio (`unauthorized` heißt dort: Verbindung nicht freigegeben).
  */
 export const MCP_CALL_REASONS = [
   'folder-missing',
+  'folder-unexpanded',
   'folder-not-open',
   'tool-failed',
   'call-failed',

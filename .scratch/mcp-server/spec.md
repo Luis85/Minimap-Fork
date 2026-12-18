@@ -57,7 +57,7 @@ Ziel: In den Einstellungen gibt es eine Gruppe „MCP-Server“. Dort startet un
 - **Q15 Inbox über HTTP:** Läuft im Koordinator der App; solange die App läuft, ist sie nach ADR 0020 der Schreiber. Clients melden sich wie heute mit `register_agent` an. Der stdio-Weg ohne App bleibt unverändert. Ein Ticket prüft „ein Schreiber je Inbox“ mit HTTP und stdio gleichzeitig verbunden. Warum: ADR 0020 gilt weiter; HTTP ist nur eine weitere Verbindung zum selben Koordinator.
 - **Q16 Sicherheit:** Bindet nur an `127.0.0.1`. Prüft `Host` und `Origin` (gegen DNS-Rebinding). Verlangt das Token, verglichen in konstanter Zeit. Kein CORS. Ohne gültiges Token 401 ohne Einzelheiten (Grund `unauthorized`). Warum: Ein lokaler Port ist von jeder Webseite im Browser erreichbar.
 - **Q17 ADR:** Minimap schreibt in Projektdateien von Agenten nur seinen eigenen Eintrag, nur auf Klick, mit Diff vorher, wieder entfernbar. Das ergänzt `PRODUCT.md` (und `docs/erweiterungs-api.md:178`, sobald PR #49 gemergt ist). Hooks und `settings.json` von Claude bleiben unberührt. Warum: Die Einrichtung bricht die bisherige Zusage; die Ausnahme soll eng und festgehalten sein. Siehe [ADR 0028](../../docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md).
-- **Q18 Ordner über HTTP:** Der Client nennt seinen Ordner im Header `X-Minimap-Folder: ${PWD}`. Nur Ordner, die als Umgebung offen sind, zählen; sonst Grund `folder-not-open`, und nichts wird geschrieben. Warum: Ein Endpunkt dient allen Fenstern; der Ordner muss vom Client kommen, und Minimap handelt nur, wo der Nutzer zusieht.
+- **Q18 Ordner über HTTP:** Der Client nennt seinen Ordner im Header `X-Minimap-Folder: ${PWD}`. Nur Ordner, die als Umgebung offen sind, zählen; sonst Grund `folder-not-open`, und nichts wird geschrieben. Warum: Ein Endpunkt dient allen Fenstern; der Ordner muss vom Client kommen, und Minimap handelt nur, wo der Nutzer zusieht. Nachtrag 2026-12-18 (Entscheidung „Hinweis im Abschnitt“): Unter Windows ist `PWD` in PowerShell und cmd meist nicht gesetzt; Claude Code und Gemini CLI lassen `${PWD}` dann wörtlich stehen, Codex lässt den Header weg (`folder-missing`). Kommt eine nicht erweiterte Variable an (`${NAME}` oder `${NAME:-…}`), antwortet der Endpunkt `folder-unexpanded` statt `folder-not-open`; die Einträge bleiben, und der Abschnitt *Im Projekt* nennt unter Windows in einer Zeile, wie man `PWD` setzt.
 - **Q19 Aufbau der Gruppe:** Abschnitte von oben nach unten:
   1. *Endpunkt*: Zustand, Start/Stopp, „Mit der App starten“, Port, Token kopieren und erneuern.
   2. *Server*: eine Zeile je Server mit Schalter, Zustand, Clients und Aufrufen; aufklappbar Werkzeuge und letzte Aufrufe.
@@ -85,7 +85,7 @@ Abgenommen: [prototype/einstellungen/](prototype/einstellungen/README.md), Ticke
 
 - Endpunkt: `port-in-use`, `bind-failed`.
 - Anfrage: `unauthorized` (401), `forbidden-host`, `forbidden-origin` (403), `server-disabled`, `unknown-server` (404).
-- Werkzeug: `folder-not-open`, `folder-missing` (kein Header).
+- Werkzeug: `folder-not-open`, `folder-missing` (kein Header), `folder-unexpanded` (Header als nicht erweiterte Variable, Q18).
 - Projektdatei: `folder-not-open`, `entry-modified`, `file-invalid`, `file-changed`.
 
 Die Tickets legen die Mengen im Vertrag fest; die Liste hier ist der Startpunkt.

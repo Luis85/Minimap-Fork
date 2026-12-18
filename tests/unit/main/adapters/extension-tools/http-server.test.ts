@@ -107,6 +107,20 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
     expect(asked).toEqual([])
   })
 
+  it.each(['${PWD}', '${MINIMAP_FOLDER:-/tmp}'])(
+    'eine nicht erweiterte Variable (%s, etwa unter Windows ohne PWD) ist folder-unexpanded',
+    async (header) => {
+      const { port, asked } = await serve()
+      const client = await connect(port, header)
+      expect(await call(client, 'extension_status')).toEqual({
+        isError: true,
+        text: 'refused: folder-unexpanded',
+        structured: { reason: 'folder-unexpanded' }
+      })
+      expect(asked).toEqual([])
+    }
+  )
+
   it.each([
     ['ein Ordner, der nicht offen ist', () => join(root, 'anderes')],
     ['ein Pfad mit .., der hinausführt', () => join(environment, '..')],

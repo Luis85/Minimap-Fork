@@ -66,6 +66,12 @@ export const mcpServer = {
         '.codex/config.toml': 'Codex liest die Datei nur in vertrauten Projekten.',
         '.gemini/settings.json': 'Gemini CLI liest die Datei nur in vertrauten Ordnern.'
       })[file],
+    /**
+     * Unter Windows (mcp-server, Entscheidung 2026-12-18): Die Einträge nennen den Ordner über `PWD`, das PowerShell
+     * und cmd meist nicht setzen. Eine ruhige Zeile für den ganzen Abschnitt; der Befehl wird nicht übersetzt.
+     */
+    windowsPwd: 'Unter Windows braucht der Agent die Variable PWD. Git Bash setzt sie; in PowerShell vor dem Start:',
+    windowsPwdCommand: '$env:PWD = (Get-Location)',
     /** Kein gültiges Dokument ihres Formats: Minimap schreibt nicht hinein (`file-invalid`). */
     invalid: 'Datei ungültig',
     setUp: 'Einrichten …',
@@ -119,6 +125,8 @@ export const mcpServer = {
     results: {
       ok: 'ok',
       'folder-missing': 'ohne Ordner',
+      /** `${PWD}` kam wörtlich an: Der Agent lief ohne die Variable (etwa PowerShell unter Windows). */
+      'folder-unexpanded': 'Ordner-Variable nicht gesetzt',
       'folder-not-open': 'Ordner nicht offen',
       'tool-failed': 'fehlgeschlagen',
       'call-failed': 'fehlgeschlagen',
