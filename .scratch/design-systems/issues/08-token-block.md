@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Token-Block in verknüpften Prototypen
 
 **What to build:** Minimap ersetzt in verknüpften Prototypen deterministisch den Block `<style data-design-system>` mit den `--ds-*`-Variablen, nur wenn die Session frei ist, sonst „Tokens warten“ (D16, D23).
@@ -24,3 +28,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 3 (12c187912, 8a400a7d1), Prüfung am Ende. „Tokens warten“ ist als Daten da (`snapshot.tokensWaiting`, Katalog); sichtbar wird es mit 07 und 10.
