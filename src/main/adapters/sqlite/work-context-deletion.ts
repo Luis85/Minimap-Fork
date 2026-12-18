@@ -187,6 +187,17 @@ export function deleteContext(db: DatabaseSync, { projectId, id, scope, at }: Op
   return result
 }
 
+const ownerRow = v.object({ projectId: v.string() })
+/**
+ * Löscht einen Stand erneut, den eine zurückgespielte ältere Kopie wiederbelebte (P1-6, S-61): Die
+ * Löschung war schon bestätigt, deshalb gilt der heutige Umfang.
+ */
+export function deleteAgain(db: DatabaseSync, id: string, at: number) {
+  const owner = rowOf(ownerRow, db.prepare('SELECT projectId FROM contexts WHERE contextId=?').get(id))
+  const scope = owner && scopeOf(db, id)
+  if (owner && scope) deleteContext(db, { op: 'delete-context', projectId: owner.projectId, id, scope, at })
+}
+
 const targetRow = v.object({ checkoutId: v.string(), path: v.string() })
 /**
  * Je Austausch die Arbeitskopie mit ihrem Pfad: aus der Zuordnung, sonst aus der bekannten Arbeitskopie.

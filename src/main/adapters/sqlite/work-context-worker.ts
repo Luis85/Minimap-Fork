@@ -71,6 +71,7 @@ import {
 } from './work-context-continuations'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
+import { reapplyRemovals, recordRemovals, recordsRemovals, removalsPath } from './work-context-removals'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -201,9 +202,21 @@ function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
 }
 
+const refusal = v.object({ reason: v.string() })
+/** Gleicht beim Öffnen ab; scheitert das, bleibt der Bestand zu, statt Gelöschtes zu zeigen. */
+function reapplied(db: DatabaseSync, removals: string) {
+  try {
+    reapplyRemovals(db, removals, Date.now())
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */
 export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
   let connection: DatabaseSync | undefined
+  const removals = removalsPath(path)
   return (request: WorkContextRequest): unknown => {
     if (request.op === 'close') {
       connection?.close()
@@ -214,13 +227,17 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
       if (!connection) {
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
-        connection = opened.db
         // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
-        connection.exec('PRAGMA secure_delete=ON')
+        opened.db.exec('PRAGMA secure_delete=ON')
+        // Nach einer Rücksicherung kehrt nichts Gelöschtes und nichts Widerrufenes zurück (P1-6, S-61).
+        if (removals) reapplied(opened.db, removals)
+        connection = opened.db
         // Ticket 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
         settleOrphanedContinuations(connection)
       }
-      return execute(connection, request)
+      const result = execute(connection, request)
+      if (removals && recordsRemovals(request.op) && !v.is(refusal, result)) recordRemovals(connection, removals)
+      return result
     } catch (error) {
       return refuse(error instanceof CorruptRow ? 'corrupt' : failureOf(error))
     }
