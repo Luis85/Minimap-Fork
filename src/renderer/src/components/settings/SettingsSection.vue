@@ -21,10 +21,10 @@ const SECTIONS: Record<SectionId, Component | null> = {
   documents: lazy(() => import('./SettingsDocuments.vue')),
 
   // Anbieter › Vorgaben (app-rahmen/86)
-  providers: lazy(() => import('./SettingsProviders.vue')),
+  providers: lazy(() => import('./SettingsProviderDefaults.vue')),
 
   // Anbieter › Verbindungen und Diagnose (app-rahmen/86)
-  connections: null,
+  connections: lazy(() => import('./SettingsProviderChecks.vue')),
 
   // Inbox › Nachrichten (app-rahmen/87)
   'inbox-messages': lazy(() => import('../agent-inbox/InboxSettings.vue')),

@@ -1,0 +1,20 @@
+/**
+ * Was ein Entwurf der Anbieter abschaltet (app-rahmen/86, Entscheidung 4): Installationen, die gespeichert noch an
+ * sind, und „Codex im Terminal“. Reine Logik ohne Vue; die Seite fragt danach in der Zeile der Installation.
+ */
+import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
+
+type Draft = Pick<SavePreferences, 'disabled' | 'direct'>
+type Stored = Pick<ProviderPreferences, 'disabled' | 'direct'> | undefined
+
+/** Die Installationen, die der Entwurf abschaltet und die gespeichert noch an sind, in seiner Reihenfolge. */
+export function newlyDisabled(draft: Draft, stored: Stored): Draft['disabled'] {
+  if (!stored) return []
+  return draft.disabled.filter((id) => !stored.disabled.includes(id))
+}
+
+/** Ob der Entwurf etwas abschaltet: eine Installation oder `direct`, die gespeichert noch an sind. */
+export function disables(draft: Draft, stored: Stored): boolean {
+  if (!stored) return false
+  return newlyDisabled(draft, stored).length > 0 || (stored.direct && !draft.direct)
+}
