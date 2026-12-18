@@ -124,4 +124,17 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
     expect(send).not.toHaveBeenCalled()
     expect(await store.drop(opened)).toBe(false)
   })
+
+  it('hält nach ungewisser Übermittlung den nächsten Auftrag an, bis neu geprüft oder entfernt ist', async () => {
+    list = [{ ...bound, outcome: 'unclear' }]
+    const { store } = prepared()
+    await store.load()
+    const send = vi.fn()
+    expect(await store.after(opened, send)).toEqual({ reason: 'wrong-request' })
+    expect(send).not.toHaveBeenCalled()
+    list = [{ ...bound, outcome: 'sent' }]
+    await store.load()
+    send.mockResolvedValue({ value: true })
+    expect(await store.after(opened, send)).toEqual({ value: true })
+  })
 })

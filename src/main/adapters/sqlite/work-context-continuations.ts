@@ -169,6 +169,8 @@ export function reserveContinuation(db: DatabaseSync, { projectId, reservation, 
     const found = bindingOf(db, session)
     if (!found || found.owner !== projectId) return { kind: 'none' }
     if (found.commandId === commandId) return { kind: 'repeat' }
+    // Ungewiss übermittelt: kein Auftrag geht still ohne Übergabe hinaus, bis der Nutzer neu prüft oder entfernt.
+    if (found.outcome === 'unclear') return refuse('stale')
     if (found.outcome) return { kind: 'none' }
     /** Hält den Grund an der Bindung fest; die Ablehnung selbst geht unverändert zurück. */
     function block<T>(cause: ContinuationBlock, reply: T): T {

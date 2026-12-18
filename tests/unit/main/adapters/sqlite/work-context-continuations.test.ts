@@ -247,7 +247,8 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     const again = storeAt(path)
     expect(valueOf(await again.continuations(a))[0]?.outcome).toBe('unclear')
     expect(valueOf(await again.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'repeat' })
-    expect(valueOf(await again.reserveContinuation(a, reservation('c2')))).toEqual({ kind: 'none' })
+    // Ein neuer Auftrag geht nicht still ohne Übergabe hinaus, bis der Nutzer entschieden hat.
+    expect(await again.reserveContinuation(a, reservation('c2'))).toEqual({ reason: 'stale' })
     await again.close()
     const third = storeAt(path)
     expect(valueOf(await third.continuations(a))[0]?.outcome).toBe('unclear')

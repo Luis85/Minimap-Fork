@@ -91,10 +91,11 @@ export const useNativeContinuationStore = defineStore('native-continuation', () 
     await load()
     return !!reply && 'value' in reply
   }
-  /** Eine gesperrte Übergabe hält den Auftrag an, bis der Nutzer neu prüft oder sie entfernt. */
+  /** Eine gesperrte oder ungewiss übermittelte Übergabe hält den Auftrag an, bis der Nutzer neu prüft oder sie entfernt. */
   const blocks = (session: string) => {
     const found = of(session)
-    return !!found && !found.outcome && !!found.blocked
+    if (!found) return false
+    return found.outcome === 'unclear' || (!found.outcome && !!found.blocked)
   }
   /** Ein Versandversuch des Chats; danach Ausgang oder Sperre seiner Übergabe neu lesen. */
   async function after<T>(session: string, send: () => Promise<T>): Promise<T | { reason: 'wrong-request' }> {

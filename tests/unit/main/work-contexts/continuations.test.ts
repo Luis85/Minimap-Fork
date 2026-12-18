@@ -109,7 +109,7 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
     expect(prepared.draft.attachments?.[0]?.text).not.toContain('Nur geprüfte Fassungen')
   })
 
-  it('wirkt ein Widerruf zwischen Prüfung und Übergabe sofort, ungewiss wird nicht wiederholt', async () => {
+  it('wirkt ein Widerruf zwischen Prüfung und Übergabe sofort, ungewiss wird nicht wiederholt und hält an', async () => {
     await bound()
     const prepared = await contexts.continuationGate.prepare(sending, draftOf('c1'))
     if ('reason' in prepared) throw new Error(prepared.reason)
@@ -118,7 +118,10 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
     expect(await prepared.allowed()).toBe(false)
     await prepared.settle({ reason: 'unclear' })
     expect(valueOf(await contexts.continuations(root))[0]?.outcome).toBe('unclear')
-    const next = await contexts.continuationGate.prepare(sending, draftOf('c2'))
+    // Nicht still ohne Übergabe weiter: Der nächste Auftrag wartet auf neue Prüfung oder Entfernen.
+    expect(await contexts.continuationGate.prepare(sending, draftOf('c2'))).toEqual({ reason: 'wrong-request' })
+    valueOf(await contexts.dropContinuation(root, identity.sessionId))
+    const next = await contexts.continuationGate.prepare(sending, draftOf('c3'))
     if ('reason' in next) throw new Error(next.reason)
     expect(next.draft.attachments).toBeUndefined()
   })
