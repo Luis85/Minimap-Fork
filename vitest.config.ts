@@ -56,6 +56,7 @@ const ioSuites = [
   'explorer/watch',
   'ipc/routes/studio',
   'setup/setup',
+  'studio/handoff-results',
   'workflow/templates'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
