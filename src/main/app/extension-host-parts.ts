@@ -25,6 +25,7 @@ import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
 import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
+import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
@@ -34,6 +35,7 @@ import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
+import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { Settings } from '../settings'
@@ -62,10 +64,15 @@ interface Options {
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
-  userExtensions: Pick<UserExtensions, 'list' | 'mainParts' | 'readyManifests' | 'release' | 'development'>
+  userExtensions: Pick<
+    UserExtensions,
+    'list' | 'mainParts' | 'readyManifests' | 'release' | 'development' | 'environmentOf'
+  >
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
+  /** Der Sink: Erweiterung an oder aus (erweiterungen/20, `extension-switch-events.ts`). */
+  events: Pick<EventSink, 'publish'>
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
   /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
@@ -84,6 +91,12 @@ export function extensionHostParts(options: Options): Disposable &
   } {
   const { parts, router, settings, userExtensions } = options
   const build = options.appFiles.info().version
+  const switchEvents = createExtensionSwitchEvents({
+    events: options.events,
+    settings,
+    isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
+    environmentOf: userExtensions.environmentOf
+  })
   const host = createExtensionHost({
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
@@ -91,7 +104,10 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
-    notify: (key, reason) => options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason }),
+    notify(key, reason) {
+      options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
+      switchEvents.failed(key, reason)
+    },
     log: options.log
   })
   const tools = createExtensionTools({
@@ -140,6 +156,7 @@ export function extensionHostParts(options: Options): Disposable &
       if (relaunch !== undefined) parts?.relaunch(relaunch)
     },
     dispose() {
+      switchEvents.dispose()
       tools.dispose()
       unsubscribe()
       unwatchSlow()

@@ -110,6 +110,8 @@ export interface UserExtensions {
   manifestOf(id: string, environment?: AbsolutePath): ExtensionManifest | undefined
   /** Die Manifeste aller bereiten der letzten Lesungen, aus den Nutzerdaten und den vertrauten Ordnern. */
   readyManifests(): ExtensionManifest[]
+  /** Die Umgebung, aus deren Ordner die Instanz `key` (`<id>.<scope>`) stammt; aus den Nutzerdaten keine (erweiterungen/20). */
+  environmentOf(key: string): AbsolutePath | undefined
   /** Entwicklermodus und Entwicklungsordner (erweiterungen/13): für die Routen des Fensters und die Werkzeuge. */
   readonly development: ExtensionDevelopment
 }
@@ -277,6 +279,7 @@ export function createUserExtensions(options: Options): UserExtensions {
       const scope = scopeKnown(environment)
       return scope && servedIn(scope, id) ? instanceKeyOf({ id, scope }) : undefined
     },
+    environmentOf: (key) => folders.get(key.split('.')[1] ?? '')?.root,
     manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     development,
     readyManifests: () =>

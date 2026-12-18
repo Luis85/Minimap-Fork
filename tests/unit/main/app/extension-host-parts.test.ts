@@ -11,6 +11,7 @@ import { fakeConnection } from '@tests/fakes/connection'
 import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { recordingEvents } from '@tests/fakes/event-sink'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
@@ -45,6 +46,7 @@ function built(withParts = true) {
     mainParts: vi.fn(async () => [main]),
     readyManifests: () => [],
     release: vi.fn(),
+    environmentOf: () => undefined,
     development
   }
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
@@ -69,6 +71,7 @@ function built(withParts = true) {
       }
     },
     broadcast,
+    events: recordingEvents(),
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit })
   })

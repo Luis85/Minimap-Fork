@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
+import { extensionSwitchEvents } from './extension-switch'
 import { fileEvents } from './files'
 import { sessionEvents } from './session'
 import { terminalEvents } from './terminal'
@@ -17,7 +18,8 @@ export const coreEvents = [
   ...ticketEvents,
   ...environmentEvents,
   ...terminalEvents,
-  ...fileEvents
+  ...fileEvents,
+  ...extensionSwitchEvents
 ] as const
 
 type Catalog = (typeof coreEvents)[number]
