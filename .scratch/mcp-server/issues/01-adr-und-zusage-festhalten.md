@@ -25,7 +25,8 @@ Plan: [spec.md](../spec.md), Q1–Q21.
 - [x] Tickets 02–12 im Format von `docs/agents/issue-tracker.md`, mit Prüfung je Kriterium.
   - Prüfung: review · Jedes Ticket hat What to build, Type, Status, Kriterien mit Prüfung · manual
   - Beleg: manuell · `.scratch/mcp-server/issues/`
-- [ ] Nach dem Merge von PR #49: `docs/erweiterungs-api.md` („Keine Hooks, kein Eintrag in `.mcp.json`, keine Änderung an der Konfiguration von Claude Code.“) nennt die Ausnahme nach ADR 0028; die Sperrliste der Erweiterungs-API (erweiterungen Q6) bleibt.
+- [x] Nach dem Merge von PR #49: `docs/erweiterungs-api.md` („Keine Hooks, kein Eintrag in `.mcp.json`, keine Änderung an der Konfiguration von Claude Code.“) nennt die Ausnahme nach ADR 0028; die Sperrliste der Erweiterungs-API (erweiterungen Q6) bleibt.
   - Prüfung: critical · Doku der Erweiterungs-API und ADR 0028 widersprechen sich nicht · manual
+  - Beleg: manuell · `docs/erweiterungs-api.md`, Abschnitt „Werkzeuge für Agenten über MCP“: Ausnahme nach ADR 0028 (nur eigene Einträge, nur auf Klick, nie über die Erweiterungs-API), Sperrliste erweiterungen Q6 unverändert genannt · gebaut mit mcp-server/04
 
 ## Comments
