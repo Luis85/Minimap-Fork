@@ -3,7 +3,9 @@
 // kein Nutzer. Echt sind `settings.json` im Profil, das Binden auf `127.0.0.1` und das Ende des Prozesses. Vorgabe,
 // Start mit der App und den Schritt beim Beenden prüfen tests/unit/main/mcp-endpoint/endpoint.test.ts und
 // tests/unit/main/app/mcp-endpoint-parts.test.ts.
-import { expect, restartApp, test } from '../support/harness.mjs'
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { e2eRoot, expect, restartApp, test } from '../support/harness.mjs'
 import { accepts, freePort } from '../support/mcp-endpoint.mjs'
 import { writeSettingsFile } from '../support/start-state.mjs'
 
@@ -22,6 +24,10 @@ test.describe('Eigenschaft › MCP-Endpunkt mit der App', () => {
 
       await test.step('Die App endet und startet ohne die Einstellung: der Port ist frei', async () => {
         await writeSettingsFile(defaults)
+        // Das Profil beginnt mit „claude fehlt“ (fixtures.mjs). Startete die App so neu, scheiterte ihre erste
+        // Abfrage der Sessions erst nach dem Ende dieses Falls und zählte zum nächsten, in dem `nordlicht()` die
+        // Datei schon entfernt hat (testarchitektur/75). Darum beginnt dieser Start wie dort mit gefundenem claude.
+        await rm(join(e2eRoot, 'claude-fehlt'), { force: true })
         await restartApp()
         await expect.poll(() => accepts(port)).toBe(false)
       })
