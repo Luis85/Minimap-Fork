@@ -17,7 +17,7 @@ const bound = v.object({ value: mcpBindingSchema })
 export const workContextMcp = {
   /** Die Bindungen des Ordners, auch beendete, mit Zustand. */
   bindings: request('work-context-mcp.bindings', { in: none, out: v.array(mcpBindingSchema), reads: true }),
-  /** Ob dieser Build einen MCP-Prozess starten kann; das ausgelieferte Paket kann es nicht (Fuse `runAsNode`). */
+  /** Ob dieser Build einen MCP-Prozess starten kann; seit dem Startschalter `--minimap-mcp-server` auch das Paket. */
   available: request('work-context-mcp.available', { in: none, out: v.boolean(), reads: true }),
   /**
    * Aktiviert den Zugang neu für eine Terminal-Session, die Minimap mit Zugang gestartet hat: neues

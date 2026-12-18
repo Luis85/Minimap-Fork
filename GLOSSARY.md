@@ -359,6 +359,14 @@ _Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren U
 Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“: Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder), Anbieter (Vorgaben „Für alle Ordner“ und „Für diesen Ordner“, Tastenkürzel, Installationen, Regeln für diesen Ordner; mit **Speichern**, app-rahmen/76) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Allgemein und Dokumente gelten für alle Ordner, Dieser Ordner und die Freigaben für den geöffneten. Solange sie steht, zeigt die Seitenleiste ihre **Gliederung**: je Gruppe ein Sprungziel, die sichtbare markiert. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Die Gruppen in `src/renderer/src/settings/settings-groups.ts`, die Seite `SettingsPage.vue`.
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
+**MCP-Endpunkt** (_English_: MCP endpoint):
+Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
+_Avoid_: MCP-Dienst, Daemon, Gateway, Server (allein, für den Endpunkt)
+
+**Projekteintrag** (_English_: project entry):
+Ein Eintrag mit Minimaps eigenem Namen (`minimap-extensions`, `minimap-inbox`) in einer Projektdatei eines Agenten wie `.mcp.json`, der auf den MCP-Endpunkt zeigt: nur HTTP, Port, Token und Ordner über Variablen, kein Pfad, kein Geheimnis. Minimap schreibt ihn nur auf Klick nach einem Diff und entfernt nur ihn wieder ([ADR 0028](docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)). Sein Zustand als Wort: *nicht eingerichtet*, *eingerichtet*, *abweichend*.
+_Avoid_: Installation, MCP-Konfiguration (für die ganze Datei)
+
 **Suche** (_English_: Search):
 Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelzeile: findet Sessions, Tickets, Dateien, Aktionen, Chats und Text im offenen Ordner und führt Befehle aus. Mod+F öffnet sie mit „Sessions“, `/` im Session-Baum ebenso; die Seitenleiste hat kein eigenes Suchfeld mehr. Filter auf Board, Feature Backlog und Inbox sind keine Suche, sie grenzen eine Ansicht ein; dort fokussiert Mod+F den Filter. Plan in `.scratch/suche/specs/app-suche.md`.
 _Avoid_: Befehlspalette, Command Palette, Quick Open (in der Oberfläche), Dateisuche für das Ganze
@@ -429,8 +437,12 @@ _Avoid_: Schnittstelle (allein), Schicht
 Die eine Stelle, an der aus Adaptern und Funktionen der Hauptprozess entsteht: `compose()` in `src/main/app/compose.ts`. `src/main/index.ts` gibt die echten Teile (`app/host-parts.ts`), der E2E-Einstieg Ersatzteile. ESLint erlaubt `process.platform` nur unter `src/main/app/`.
 _Avoid_: Bootstrap, Container, Composition Root (im deutschen Text)
 
-**Fenster-Bereich**:
-Alles, was eine geladene Seite eines Fensters im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Reservierungen beim Starten und Fortsetzen. Schließt das Fenster, lädt es neu oder stürzt die Seite ab, endet der Bereich und mit ihm alles darin; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich. Im Code `WindowScope`.
+**Verbindung**:
+Ein Client des Hauptprozesses, der über den Vertrag spricht: ein Fenster oder der Erweiterungs-Host, später auch ein lokaler Client (ADR 0024). Jede Route bekommt ihren Absender als Verbindung; ihre Kennung vergibt der Hauptprozess. Was nur ein Fenster kann (Fokus, Kontextmenü, Systemdialog, Zwischenablage, Terminals), verlangt die Verbindung eines Fensters. Welche Arten einen Eintrag des Vertrags rufen dürfen, nennt er mit `clients` (ohne Angabe nur Fenster); jede andere weist der Router ab. Im Code `Connection` mit `ConnectionId`, beim Fenster `WindowConnection` (`src/main/ports/connection.ts`).
+_Avoid_: Seite (als Absender), Client (allein), Socket
+
+**Bereich einer Verbindung** (beim Fenster: **Fenster-Bereich**):
+Alles, was eine Verbindung im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Abos, Reservierungen beim Starten und Fortsetzen. Schließt die Verbindung, endet der Bereich und mit ihm alles darin. Bei einem Fenster heißt das: Es schließt, lädt neu oder die Seite stürzt ab; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich derselben Verbindung: Terminals und Shells gehören der Kennung der Verbindung, nicht der Nummer der Seite, und die Kennung bleibt beim Neuladen gleich. Neu laden kann nur ein Fenster. Im Code `ConnectionScope`, nach der `ConnectionId`.
 _Avoid_: Fenster-Kontext, Session (die ist etwas anderes)
 
 **Job** (der E2E-Suite):
@@ -452,3 +464,33 @@ _Avoid_: Attach-ID, Job-ID
 **Ticket (der Vorschau)**:
 Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess für ein *Feld* eines Fensters und die HTML-Datei darin ausstellt. Die Adresse des Rahmens der HTML-Vorschau (`minimap-preview://<Ticket>/?v=<Version>`) nennt nur das Ticket, keinen Pfad; wer es nicht kennt, bekommt nichts. Laden lässt sich nur die zuletzt ausgegebene Version. Es gilt, solange dieses Feld diese Datei zeigt, und endet mit dem Wechsel der Datei, mit dem Feld und mit dem Fenster-Bereich. Im Code `PreviewTicket` (`shared/preview-frame.ts`), ausgestellt in `preview-tickets.ts`. Nicht zu verwechseln mit einem Ticket des Workflow-Boards, der Markdown-Datei unter `.scratch/<Bereich>/issues/`. Siehe ADR 0018.
 _Avoid_: Token, Schlüssel
+
+**Erweiterung**:
+Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißt eine *Kern-Erweiterung* `Plugin` (`definePlugin`, `src/shared/plugins/`); eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) heißt `Extension`: `UserExtension` mit `ExtensionManifest` (`src/shared/extension-api/`), ihr Bündel `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
+_Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
+_English_: Extension. _Not_: Plugin, Add-on
+
+**Kern-Erweiterung**:
+Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` (`definePlugin`); sie nutzt heute noch `parts` im Haupt-Teil und Fabriken im Renderer-Teil (`@unstable`, nur Kern) statt der API v1, und ihr Haupt-Teil läuft im Hauptprozess. Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
+_Avoid_: Core-Plugin, eingebautes Plugin
+_English_: Core extension
+
+**Erweiterungs-Host**:
+Der eine Hilfsprozess (`utilityProcess`), in dem die Haupt-Teile aller Nutzer-Erweiterungen laufen. Stürzt er ab, startet die App ihn einmal neu und schaltet danach die fehlerhafte Erweiterung ab. Im Renderer heißt der Teil, der Beiträge einsetzt, ebenfalls Host, ist aber kein Prozess.
+_Avoid_: Plugin-Host, Sandbox (er ist keine)
+_English_: Extension host
+
+**Entwicklermodus** (der Erweiterungen):
+Ein Schalter unter Einstellungen › Erweiterungen › Entwicklung mit einem **Entwicklungsordner**, den der Nutzer im Ordnerdialog wählt: genau der Ordner einer Erweiterung (`.minimap/extensions/<id>` oder `userData/extensions/<id>`, mit `extension.json`), nie ein Ordner mit mehreren Repos oder Erweiterungen. Solange er an ist, lädt diese eine Erweiterung ohne Vertrauensfrage, trägt „Neu laden“, und die Werkzeuge „extensions“ dürfen sie neu laden und ihren Zustand lesen. Im Fenster eines Ordners startet von dort die Session-Vorlage „Neue Erweiterung“; ihren Ordner wählt der Nutzer danach selbst. Im Code `ExtensionDevelopment` (`src/main/ipc/plugins/extension-development.ts`), Doku in `docs/erweiterungs-api.md`.
+_Avoid_: Debug-Modus, Entwickleroptionen
+_English_: Developer mode, development folder
+
+**Ereignis**:
+Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
+_Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
+_English_: Event
+
+**Journal der Ereignisse**:
+Die Dateien unter den Nutzerdaten (`events/`, eine je Tag), in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach, der `id` des letzten Ereignisses, das er sah; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.
+_Avoid_: Event-Log, Audit-Log
+_English_: Event journal

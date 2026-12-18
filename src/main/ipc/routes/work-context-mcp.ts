@@ -10,7 +10,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
 import type { McpAccess } from '../../work-contexts'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import type { AppRouter } from '../sender'
 
 export function routeWorkContextMcp(
@@ -19,7 +19,7 @@ export function routeWorkContextMcp(
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
 ): Disposable {
   /** Der Ordner des Fensters; ohne ihn antwortet das Gateway mit `no-environment`. */
-  const at = (sender: Page) => registry.environmentOf(sender)?.path
+  const at = (sender: Connection) => registry.environmentOf(sender)?.path
   return router.area(entries, {
     bindings: (_input, sender) => access.list(at(sender)),
     available: () => access.available(),

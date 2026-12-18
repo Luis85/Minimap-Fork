@@ -46,6 +46,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     drafts.delete(id)
   }
   return {
+    mailCommand: api.native.mailCommand,
     verifyPreview: api.native.verifyPreview,
     /** Ein ausdrücklicher Auftrag zur nativen Verdichtung (Ticket 71); die Antwort ist das Protokoll. */
     compact: api.native.compact,

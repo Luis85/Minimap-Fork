@@ -1,4 +1,5 @@
 /** Was der Dialog „Neue Session“ zur Wahl stellt und was er zurückgibt. */
+import type { ExtensionTarget } from './extension-tools/tools'
 import * as v from 'valibot'
 import { efforts, type AgentProviderId, type GeminiMode } from './agent-provider'
 import type { WorktreeUnavailable } from './git/new-worktree'
@@ -95,6 +96,11 @@ export interface NewSessionRequest extends NewSessionChoices {
    * durch Minimap bekommt sie die Datei für `--mcp-config`; der Nutzer wählt es ausdrücklich.
    */
   workContexts?: true | undefined
+  /**
+   * Die Session baut diese Erweiterung: Sie bekommt den Werkzeugsatz „extensions“ (erweiterungen/17, Q35). Nur aus der
+   * Vorlage „Neue Erweiterung“ oder nach Freigabe des Nutzers für diese Session (erweiterungen/13); sonst fehlt es.
+   */
+  extension?: ExtensionTarget | undefined
 }
 
 /**

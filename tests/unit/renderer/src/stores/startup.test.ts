@@ -12,6 +12,9 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { sid } from '@tests/fakes/session-id'
+import { mcpEndpoint } from '@src/shared/contract/mcp-endpoint'
+import type { WindowNotice } from '@src/shared/contract/app'
+import { onWindowNotice } from '@src/renderer/src/frame/window-notices'
 
 const failed: ClaudeStatus = {
   state: 'failed',
@@ -174,5 +177,35 @@ describe('Was nach dem Start im Hintergrund läuft (app-rahmen/32)', () => {
     expect(startup.sessionBlock).toBeUndefined()
     expect(startup.requireClaude()).toBe(true)
     expect(startup.troubleshooting).toBe(false)
+  })
+})
+
+describe('Hinweis des MCP-Endpunkts beim Start (mcp-server/03, Q20)', () => {
+  it('zeigt „Port belegt“ einmal als ruhigen Hinweis, wenn der Hauptprozess ihn meldet', async () => {
+    const api = fakeApi()
+    api.answer(mcpEndpoint.startupHint, () => ({ port: 47615 }))
+    const shown: WindowNotice[] = []
+    const stop = onWindowNotice((notice) => shown.push(notice))
+    useStartupStore().follow()
+    await flushPromises()
+    stop()
+    expect(shown).toEqual([
+      {
+        message: de.mcpServer.startupPortInUse(47615),
+        detail: de.mcpServer.startupPortInUseDetail,
+        calm: true
+      }
+    ])
+  })
+
+  it('zeigt nichts, wenn es keinen Hinweis gibt', async () => {
+    const api = fakeApi()
+    api.answer(mcpEndpoint.startupHint, () => null)
+    const shown: WindowNotice[] = []
+    const stop = onWindowNotice((notice) => shown.push(notice))
+    useStartupStore().follow()
+    await flushPromises()
+    stop()
+    expect(shown).toEqual([])
   })
 })

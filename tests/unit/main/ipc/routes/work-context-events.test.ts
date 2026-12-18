@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { workContextEvents } from '@src/shared/contract/work-context-events'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
 import { routeWorkContextEvents, type BoardFeed } from '@src/main/ipc/routes/work-context-events'
 import type { BoardFacts } from '@src/main/work-contexts'
 import type { NativeObserver } from '@src/main/sessions/native-observer'
@@ -19,7 +20,7 @@ const files: FactFiles = {
   realPath: async (path) => path,
   directoryId: async (path) => 'id:' + path
 }
-const page = (id: number) => ({ id }) as Page
+const page = (id: number): Page => fakePage(id)
 const session = '6a1f0b52-35a1-4d5e-9a3b-2f4f0b0c1a09'
 
 /** Ein Board, dessen Stand der Test setzt und dessen Änderungen er auslöst. */
@@ -46,19 +47,19 @@ function harness(board?: BoardFeed) {
   const environmentPages = () =>
     [1].map((id) => ({
       page: {
-        id,
-        isDestroyed: () => false,
+        ...fakePage(id),
         send: (channel: string, value: unknown) => sent.push({ page: id, channel, value })
-      } as unknown as Page
+      }
     }))
   const route = routeHarness<Page>((router) =>
     routeWorkContextEvents(
       router,
       contexts,
       {
-        environmentOf: (sender) => (sender.id === 1 ? { name: 'x', path: '/projekt/a' } : undefined),
+        environmentOf: (sender: Pick<Page, 'id'>) =>
+          sender.id === wid(1) ? { name: 'x', path: '/projekt/a' } : undefined,
         environmentPages
-      } as Parameters<typeof routeWorkContextEvents>[2],
+      } as unknown as Parameters<typeof routeWorkContextEvents>[2],
       {
         observe: (observer) => {
           observers.push(observer)

@@ -18,6 +18,7 @@ export { createNativeSessions, type NativeSessions } from './native-sessions'
 export type { NativeObserver } from './native-observer'
 export { createNativeAutomations, type NativeAutomations } from './native-automations'
 export { createNativeTeam } from './native-team'
+export { createNativeMail } from './native-mail'
 export { migrationPlan } from './migration-plan'
 
 export { verifyPreview } from './native-verification'

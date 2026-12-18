@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { workContextDeletion } from '@src/shared/contract/work-context-deletion'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
 import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
 import { routeWorkContextDeletion } from '@src/main/ipc/routes/work-context-deletion'
 import { createWorkContexts } from '@src/main/work-contexts'
@@ -15,7 +16,7 @@ const files: FactFiles = {
   realPath: async (path) => path,
   directoryId: async (path) => 'id:' + path
 }
-const page = { id: 1 } as Page
+const page = fakePage(1)
 
 function harness(environment: string | null = '/projekt/a') {
   const sent: { channel: string; value: unknown }[] = []
@@ -24,8 +25,7 @@ function harness(environment: string | null = '/projekt/a') {
     environmentPages: () => [
       {
         page: {
-          id: 1,
-          isDestroyed: () => false,
+          ...fakePage(1),
           send: (channel: string, value: unknown) => sent.push({ channel, value })
         }
       }

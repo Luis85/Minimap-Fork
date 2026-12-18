@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import {
@@ -10,6 +10,7 @@ import {
   find,
   inPage,
   page,
+  pause,
   restartApp,
   switchTo,
   test,
@@ -18,7 +19,7 @@ import {
   e2eRoot
 } from './harness.mjs'
 import { host } from './driver.mjs'
-import { restoreAgents, seededAgentsText } from './start-state.mjs'
+import { agentsFile, finishedSessionId, restoreAgents, seededAgentsText } from './start-state.mjs'
 import {
   projectCard,
   startTitle,
@@ -26,7 +27,8 @@ import {
   expectWindows,
   switchToNewWindow,
   environmentReady,
-  showStartPage
+  showStartPage,
+  project
 } from './shared.mjs'
 
 /**
@@ -40,7 +42,7 @@ export function nordlicht(define) {
      * Das Umgebungsfenster, das der Fall davor offen ließ. Der `afterEach` lädt es neu,
      * statt es zu schließen und eine neue Startseite zu öffnen: Ein neues Fenster
      * startet einen Renderer-Prozess und kostet 1,5 bis 2 s, das Neuladen etwa 0,1 s
-     * (testing/100 und testing/101).
+     * (testing/100 und testarchitektur/51).
      */
     let keptWindow
 
@@ -93,12 +95,15 @@ export function nordlicht(define) {
           await host.media.emulate({ reducedMotion: null })
           // Jeder Fall beginnt ohne gemerkte Anordnung (app-rahmen/43): Das Neuladen schreibt, was wartet.
           await inPage(() => window.minimap.app.setLayout(null))
+          // Erst warten, bis der Hauptprozess die Sessions der Vorlage wieder als einzige kennt, dann neu
+          // laden: Sonst zeigt die neu geladene Seite aus seiner letzten Abfrage noch die Kacheln der eben
+          // entfernten Sessions und hängt sie an, und er protokolliert je Kachel „Keine kurze ID“ (testarchitektur/75).
+          // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im `finally` selbst
+          // zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
+          await waitForSeededActivity()
           // Neu laden beendet, was die Seite im Hauptprozess hielt (`page/window-scope.ts`), und
           // Canvas schreibt Offenes weg, wie beim Schließen. Vor dem nächsten Fall, nicht in ihm.
           await keptWindow.reload()
-          // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im
-          // `finally` selbst zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
-          await waitForSeededActivity()
           return
         } catch (error) {
           // Der Weg von vorher über die Startseite. Er kostet mehr, geht aber immer.
@@ -106,9 +111,30 @@ export function nordlicht(define) {
           keptWindow = undefined
         }
       }
+      await settleInProjectWindow()
       await showOnlyStartPage()
       await forgetLayouts()
     })
+
+    /**
+     * Auf dem Weg über die Startseite: Das nächste Fenster der Umgebung liest die Sessions aus der letzten
+     * Abfrage des Hauptprozesses wie ein neu geladenes (testarchitektur/75). Darum auch hier warten, wenn noch ein
+     * Fenster von Nordlicht antwortet (es kennt die erste Session der Vorlage); ein abgestürztes oder hängendes
+     * und eines einer anderen Umgebung zählen nicht.
+     */
+    async function settleInProjectWindow() {
+      const [first] = JSON.parse(seededAgentsText()).map(({ sessionId }) => sessionId)
+      for (const handle of windows()) {
+        const listing = handle.evaluate(
+          async (id) => (await window.minimap.sessions.list()).sessions.some((session) => session.id === id),
+          first
+        )
+        if (!(await Promise.race([listing.catch(() => false), pause(2_000).then(() => false)]))) continue
+        await switchTo(handle)
+        await waitForSeededActivity().catch((error) => console.warn(error instanceof Error ? error.message : error))
+        return
+      }
+    }
 
     /** Ohne Fenster der Umgebung: Die nächste beginnt ohne gemerkte Anordnung (app-rahmen/43). */
     function forgetLayouts() {
@@ -119,34 +145,63 @@ export function nordlicht(define) {
      * Wartet, bis der Hauptprozess die Sessions der Vorlage wieder als einzige laufende kennt.
      * Er fragt `claude agents` nur alle 2 s ab. Legt der nächste Fall eine Session mit derselben
      * ID gleich wieder an, sähe er sie sonst nie verschwinden und hielte sie für die von eben,
-     * samt beendetem Terminal. Mit einem neuen Fenster lag immer eine Abfrage dazwischen.
+     * samt beendetem Terminal.
+     *
+     * Lief eine Session der Vorlage im Hintergrund (eine Journey hat sie dorthin gelegt), sagt die Liste
+     * nicht, ob der Hauptprozess `agents.json` schon wieder gelesen hat: Die IDs stimmen ohnehin, und
+     * hängt das Fenster an ihr, heißt ihr Ort `app`. Die neu geladene Seite hinge sich sonst aus der
+     * alten Abfrage an, und er protokollierte „Keine kurze ID“ (testarchitektur/75). Dann zwei Abfragen
+     * abwarten: eine, die die beendete Session der Vorlage als Probe im Terminal laufen sieht (dort hängt
+     * sich kein Fenster an), und eine, die sie wieder beendet sieht.
      */
     async function waitForSeededActivity() {
-      const seeded = JSON.stringify(
-        JSON.parse(seededAgentsText())
-          .map(({ sessionId }) => sessionId)
-          .sort()
-      )
+      const template = JSON.parse(seededAgentsText())
+      const seeded = template.map(({ sessionId }) => sessionId).sort()
+      if (!(await waitForRunning(seeded))) return
+      const probe = {
+        sessionId: finishedSessionId,
+        kind: 'interactive',
+        status: 'idle',
+        cwd: project,
+        startedAt: Date.now()
+      }
+      try {
+        await writeFile(agentsFile, JSON.stringify([...template, probe]))
+        await waitForRunning([...seeded, finishedSessionId].sort())
+      } finally {
+        // Auch wenn die Probe ausbleibt: Der nächste Fall beginnt mit agents.json der Vorlage.
+        await restoreAgents()
+      }
+      await waitForRunning(seeded)
+    }
+
+    /**
+     * Wartet, bis der Hauptprozess genau diese Sessions laufen sieht. `true`, wenn eine davon im
+     * Hintergrund oder in der App läuft.
+     * @param {string[]} expected sortiert
+     */
+    async function waitForRunning(expected) {
+      const wanted = JSON.stringify(expected)
       let seen
+      let held = false
       await waitUntil(
         async () => {
-          seen = JSON.stringify(
-            await inPage(async () =>
-              (await window.minimap.sessions.list()).sessions
-                // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin.
-                .filter(({ location }) => location !== undefined && location !== 'nowhere')
-                .map(({ id }) => id)
-                .sort()
-            )
+          const running = await inPage(async () =>
+            (await window.minimap.sessions.list()).sessions
+              // Eine Session, die nicht (mehr) läuft, steht als `nowhere` darin; hängt sie noch in diesem
+              // Fenster, als `app` mit dem Status `ended`, bis das Neuladen sie löst.
+              .filter(({ location, status }) => location !== undefined && location !== 'nowhere' && status !== 'ended')
+              .map(({ id, location }) => ({ id, location }))
           )
-          return seen === seeded
+          seen = JSON.stringify(running.map(({ id }) => id).sort())
+          held = running.some(({ location }) => location === 'background' || location === 'app')
+          return seen === wanted
         },
         { timeout: 8_000 }
       ).catch(() => {
-        throw new Error(
-          `Der Hauptprozess kennt nach dem Fall nicht wieder nur die Sessions der Vorlage: ${seen}, erwartet ${seeded}`
-        )
+        throw new Error(`Der Hauptprozess kennt nach dem Fall nicht wieder nur ${wanted}, sondern ${seen}.`)
       })
+      return held
     }
 
     /** Die Startseite als einziges Fenster. */

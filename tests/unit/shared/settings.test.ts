@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSettings, settingDefaults } from '@src/shared/settings'
+import { readSettings, settingChange, settingDefaults } from '@src/shared/settings'
 import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
@@ -54,7 +54,39 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupAutoOffer: true,
       contextThresholds: [70, 85, 95],
       closeHintShown: false,
-      closeButton: 'tray'
+      closeButton: 'tray',
+      disabledPlugins: [],
+      mcpEndpointAutoStart: false,
+      mcpEndpointPort: 47615,
+      mcpServerExtensions: true,
+      mcpServerInbox: true
+    })
+  })
+
+  it('Port des MCP-Endpunkts (mcp-server/03): außerhalb von 1024 bis 65535 gilt die Vorgabe', () => {
+    expect(readSettings({ mcpEndpointPort: 50000 }).values.mcpEndpointPort).toBe(50000)
+    expect(readSettings({ mcpEndpointPort: 80 })).toMatchObject({
+      values: { mcpEndpointPort: 47615 },
+      invalid: ['mcpEndpointPort']
+    })
+    expect(settingChange('mcpEndpointPort', 70000)).toBeUndefined()
+    expect(settingChange('mcpEndpointPort', 1024)).toEqual({ key: 'mcpEndpointPort', value: 1024 })
+  })
+
+  it('eine Änderung aus einem Feld ohne Typ gilt nur mit bekanntem Schlüssel und Wert nach dem Schema (erweiterungen/07)', () => {
+    expect(settingChange('autoSave', true)).toEqual({ key: 'autoSave', value: true })
+    expect(settingChange('autoSave', 'ja')).toBeUndefined()
+    expect(settingChange('markdownShare', 5000)).toBeUndefined()
+    expect(settingChange('unbekannt', true)).toBeUndefined()
+  })
+
+  it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {
+    const { values, invalid } = readSettings({ disabledPlugins: ['system-monitor', 'Kein Name', 7, 'inbox'] })
+    expect(invalid).toEqual([])
+    expect(values.disabledPlugins).toEqual(['system-monitor', 'inbox'])
+    expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({
+      values: { disabledPlugins: [] },
+      invalid: ['disabledPlugins']
     })
   })
 
@@ -142,6 +174,17 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
         '/projekte/studio': 'studio'
       })
       expect(invalid).toEqual([])
+    })
+
+    it('ein Bereich einer entfernten Erweiterung fällt still auf die Vorgabe zurück (erweiterungen/18)', () => {
+      // `probe` gab es, solange die Probe-Erweiterung in der Liste stand (`plugins/ribbon-probe.test.ts`).
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'probe', '/b': 'inbox' },
+        ribbonOrder: ['probe', 'studio'],
+        ribbonHidden: ['probe']
+      })
+      expect(invalid).toEqual([])
+      expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
     })
 
     it('nimmt jeden der sieben Ribbon-Bereiche und die früheren „worktrees“ und „sessions“ an', () => {

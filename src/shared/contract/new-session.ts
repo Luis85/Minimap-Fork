@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Neue Session. */
+import { extensionTarget } from '../extension-tools/tools'
 import * as v from 'valibot'
 import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
 import {
@@ -61,7 +62,8 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     prompt,
     worktree: v.optional(worktreeRequest),
     studio: v.optional(v.literal(true)),
-    workContexts: v.optional(v.literal(true))
+    workContexts: v.optional(v.literal(true)),
+    extension: v.optional(extensionTarget)
   })
 )
 

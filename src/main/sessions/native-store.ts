@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { transferState } from '../../shared/sessions/native-handoff'
 import { savedDraft } from '../../shared/sessions/native-draft'
+import { mailJob } from '../../shared/sessions/native-mail'
 import { name } from '../../shared/contract/values'
 import type { NativeDraft } from '../../shared/contract/native'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
@@ -23,6 +24,8 @@ export interface NativeSeed {
   parentLink?: v.InferOutput<typeof parentLink>
 }
 const entry = v.strictObject({
+  mailTools: v.optional(v.literal(true)),
+  mail: v.optional(v.fallback(v.optional(v.array(mailJob)), undefined)),
   kind: v.literal('native'),
   transfers: v.optional(transferState),
   environment: cwd,
@@ -39,6 +42,7 @@ const entry = v.strictObject({
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
 export type NativeEntry = v.InferOutput<typeof entry>
+
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
 

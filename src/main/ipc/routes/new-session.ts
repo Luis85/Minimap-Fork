@@ -32,7 +32,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
 import { runInStartTerminal, type Terminals } from '../../terminal'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
 import type { AppRouter } from '../sender'
 import { publish } from '../../page/publish'
@@ -49,7 +49,7 @@ const OUTPUT_EVERY_MS = 100
  * Die Ausgabe der Vorbereitung eines Worktrees (worktree-management/06), in
  * Stücken gesammelt und höchstens alle 100 ms geschickt; `flush` schickt den Rest.
  */
-function outputReporter(sender: Page, requestId: number) {
+function outputReporter(sender: WindowConnection, requestId: number) {
   let pending = ''
   let timer: ReturnType<typeof setTimeout> | undefined
   const flush = (): void => {
@@ -72,7 +72,7 @@ function outputReporter(sender: Page, requestId: number) {
 async function announceChoices(
   appData: AppData,
   files: EnvironmentFiles,
-  sender: Page,
+  sender: WindowConnection,
   environmentPath: AbsolutePath
 ): Promise<void> {
   const choices = await startChoices(appData, files, environmentPath)
@@ -84,7 +84,7 @@ function dialogInput(
   { appData, files, log }: Pick<NewSessionRouteDependencies, 'appData' | 'files' | 'log'>,
   environmentPath: AbsolutePath,
   request: NewSessionRequest,
-  sender: Page
+  sender: WindowConnection
 ): StartInput {
   const choices = toChoices(request)
   // Den Arbeitsstand-Zugang (Ticket 69) merkt sich die App nie: Er gilt nur für diesen Start.
@@ -152,7 +152,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
 function manualStart(
   parts: NewSessionRouteDependencies,
   root: AbsolutePath,
-  page: Page,
+  page: WindowConnection,
   signal: AbortSignal,
   label?: string
 ): NewSessionDependencies {
@@ -163,7 +163,7 @@ function manualStart(
     reserveManual: manualReservation(
       checkout,
       root,
-      () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
+      () => !signal.aborted && !page.isClosed() && parts.registry.environmentOf(page)?.path === root,
       label
     )
   }
@@ -180,7 +180,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)
       const permitted = (path: string) =>
-        !sender.isDestroyed() &&
+        !sender.isClosed() &&
         dependencies.registry.environmentOf(sender)?.path === root &&
         path === worktree.expected.path &&
         !!dependencies.chatAllowed?.(root, path, providerId)

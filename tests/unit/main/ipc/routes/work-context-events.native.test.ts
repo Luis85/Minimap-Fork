@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { routeNative } from '@src/main/ipc/routes/native'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createNativeSessions } from '@src/main/sessions'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -17,7 +17,7 @@ describe('Mithören an einer nativen Session (Ticket 62)', () => {
     const provider = fakeNativeProvider('complete')
     const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders())
     const registry = { environmentOf: () => ({ name: 'A', path: absolutePath('/root') }) }
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const { call } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
     const a = page(1)
     const opened = await call(native.open, 'fake', a)

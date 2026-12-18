@@ -1,18 +1,23 @@
 import { computed } from 'vue'
-import { ribbonAreasOf, type RibbonArea } from '../../../shared/ribbon-areas'
+import { areaRuns, storedRibbonAreas, type RibbonArea } from '../../../shared/ribbon-areas'
 import { isCustomised, orderedAreas, placeArea } from '../frame/ribbon-order'
 import { useSettingsStore } from '../stores/settings'
+import { usePluginStates } from './use-plugin-states'
 
 /**
  * Welche Bereiche das Ribbon zeigt und in welcher Reihenfolge (app-rahmen/77), gemerkt für
  * alle Ordner. Ribbon und Seite Einstellungen lesen und ändern beide hier. „Gehe zu“ und
- * die Kürzel bleiben davon unberührt: Ein ausgeblendeter Bereich lässt sich weiter öffnen.
+ * die Kürzel bleiben davon unberührt: Ein ausgeblendeter Bereich lässt sich weiter öffnen. Bereiche einer
+ * Erweiterung, die nicht läuft, stehen nirgends (erweiterungen/08); ihr gemerkter Platz bleibt.
  */
 export function useRibbonLayout() {
   const settings = useSettingsStore()
-  const order = computed(() => orderedAreas(settings.values.ribbonOrder))
+  const { running } = usePluginStates()
+  /** Alle mit gemerktem Platz, auch die einer Erweiterung, die nicht läuft: So behalten sie ihn. */
+  const all = computed(() => orderedAreas(settings.values.ribbonOrder))
+  const order = computed(() => all.value.filter((area) => areaRuns(area, running.value)))
   // Ein ausgeblendetes `worktrees` blendet Arbeitsstände aus, die es abgelöst haben (M15, Ticket 74).
-  const hiddenAreas = computed(() => ribbonAreasOf(settings.values.ribbonHidden))
+  const hiddenAreas = computed(() => storedRibbonAreas(settings.values.ribbonHidden))
   const isHidden = (area: RibbonArea): boolean => hiddenAreas.value.includes(area)
   const visible = computed(() => order.value.filter((area) => !isHidden(area)))
   const hidden = computed(() => order.value.filter(isHidden))
@@ -25,7 +30,7 @@ export function useRibbonLayout() {
 
   /** Setzt den Bereich an eine Lücke der sichtbaren (`placeArea`). */
   function place(area: RibbonArea, slot: number): void {
-    const next = placeArea(order.value, visible.value, area, slot)
+    const next = placeArea(all.value, visible.value, area, slot)
     if (next) settings.set('ribbonOrder', next)
   }
 

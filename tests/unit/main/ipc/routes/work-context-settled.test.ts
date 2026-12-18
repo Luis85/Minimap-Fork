@@ -6,7 +6,7 @@ import { announceSettled } from '@src/main/ipc/routes/work-context-settled'
 import type { SettledChange } from '@src/main/work-contexts/sessions'
 
 const id = '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01'
-const page = () => ({ isDestroyed: () => false, send: vi.fn() })
+const page = () => ({ isClosed: () => false, send: vi.fn() })
 
 describe('Abrechnung nach dem Versand an die Fenster (Tickets 58, 63, 70)', () => {
   it('meldet jedem Umgebungs-Fenster die Sessions, Quellen oder Übergabe und die Rechte der Stände', () => {

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import type { NativeAgentProvider, NativeReply } from '../../src/main/ports/native-agent-provider'
 import type { SessionId } from '../../src/shared/brands'
-import type { NativeConnection, NativeOpen, NativeResume } from '../../src/shared/sessions/native-provider'
+import type { NativeConnection, NativeOpen, NativeResume, NativeStart } from '../../src/shared/sessions/native-provider'
 import {
   applyNativeEvent,
   nativeEvent,
@@ -31,11 +31,17 @@ function send(conversation: Conversation, fields: object) {
  */
 export type FakeCompaction = 'complete' | 'twice' | 'interrupt' | 'silent' | 'refuse' | 'unclear'
 
+/** Antwortet selbst auf einen Turn; `finish` beendet ihn mit Text. */
+type FakeResponder = (input: NativeStart, finish: (text: string) => void) => void
+
 export function fakeNativeProvider(
   mode: 'question' | 'complete' | 'wait' = 'question',
   name = 'fake',
-  compaction?: FakeCompaction
+  /** Eine Art des Verdichtens (M15) oder eine eigene Antwort auf jeden Turn (Mail). */
+  option?: FakeCompaction | FakeResponder
 ): NativeAgentProvider & { report(sessionId: SessionId, fields: object): void } {
+  const compaction = typeof option === 'string' ? option : undefined
+  const respond = typeof option === 'function' ? option : undefined
   const conversations = new Map<SessionId, Conversation>()
   const id = v.parse(providerId, name)
   const account = v.parse(accountId, 'local')
@@ -109,12 +115,21 @@ export function fakeNativeProvider(
     async resume(input, emit) {
       return open(input, emit)
     },
-    async start({ sessionId, runId, config }) {
+    async start(input) {
+      const { sessionId, runId, config } = input
       const conversation = conversations.get(sessionId)
       if (!conversation) return { reason: 'wrong-session' }
       if (connection.state !== 'ready') return { reason: 'signed-out' }
       if (conversation.state.phase !== 'free' || conversation.state.lastRun?.runId === runId) return { reason: 'busy' }
       send(conversation, { kind: 'started', runId, config })
+      if (respond) {
+        respond(input, (text) => {
+          if (conversation.state.phase !== 'active' || conversation.state.runId !== runId) return
+          send(conversation, { kind: 'text-delta', runId, text })
+          send(conversation, { kind: 'completed', runId })
+        })
+        return { value: true }
+      }
       send(conversation, { kind: 'text-delta', runId, text: 'Hallo' })
       if (mode === 'question')
         send(conversation, {

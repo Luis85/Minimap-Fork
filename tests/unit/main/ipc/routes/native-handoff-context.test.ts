@@ -4,10 +4,10 @@ import { native } from '@src/shared/contract/native'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createNativeSessions } from '@src/main/sessions'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
@@ -48,7 +48,7 @@ function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeo
   const codex = withAttachments(fakeNativeProvider('complete'))
   const claude = withAttachments(fakeNativeProvider('complete', 'claude'))
   const sessions = createNativeSessions(data, codex, fakeNativeFolders(), undefined, undefined, undefined, [claude])
-  const scopes = createWindowScopes(vi.fn())
+  const scopes = createConnectionScopes(vi.fn())
   const { call } = routeHarness<Page>((router) => {
     routeNative(router, sessions, registry, scopes.scopeOf, ...[undefined, undefined, undefined, undefined], {
       prepare: (item, draft) => contexts.gate.prepare(item, draft)

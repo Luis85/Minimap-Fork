@@ -13,6 +13,8 @@ Die [UX-Recherche und der Interaktionsentwurf](ui-discovery.md) beschreiben den 
 
 [Implementierungsplan für native Agenten-Sessions](specs/agenten-sessions-plan.md) · [Tickets](issues/)
 
+[Session-Kommunikation und Delegation im Composer](specs/session-kommunikation.md) · Direktnachrichten, neue Sessions und Councils · Tickets 46 bis 54
+
 ## M15 · Dauerhaft bearbeitbare Arbeitsstände
 
 [Ticketzuschnitt und Implementierungswellen](specs/m15-plan.md) · Tickets 46–77 · Die Tickets 37–39 bündeln die fachliche Abnahme.

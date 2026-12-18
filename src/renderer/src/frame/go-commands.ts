@@ -5,7 +5,13 @@
  * `shared/app-menu-commands.ts`, user-interface/05).
  */
 import { appMenuCommands, type GoCommand, type GoCommandId } from '../../../shared/app-menu-commands'
-import { isRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
+import {
+  isCoreRibbonArea,
+  isRibbonArea,
+  pluginRibbonArea,
+  type CoreRibbonArea,
+  type RibbonArea
+} from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
 
@@ -25,14 +31,13 @@ interface AreaStep {
  * wer den Fokus in die Seitenleiste bringt, klappt sie aus (`reveal` folgt `focus` in
  * `use-ribbon-areas.ts`): Dateien bringt den Fokus in seinen Baum wie früher der Reiter
  * (Strg+Umschalt+E); Arbeitsstände und Studio zeigen Seite und Liste. Feature Backlog
- * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen die
+ * (Strg+Umschalt+F), Workspace und Workflows zeigen nur ihre Seite und lassen die
  * Seitenleiste, wie sie ist. „Gehe zu › Sessions“ (Strg+Umschalt+S) und „Gehe zu › Worktrees“
  * stehen unten bei `FORMER_STEPS`.
  */
-const AREA_STEPS: Record<RibbonArea, AreaStep> = {
+const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   workspace: { overview: true, focus: false },
   features: { overview: true, focus: false },
-  inbox: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
   explorer: { overview: false, focus: true },
   // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie Studio.
@@ -42,6 +47,13 @@ const AREA_STEPS: Record<RibbonArea, AreaStep> = {
 
 /** Ein Abschnitt in der Seitenleiste eines Bereichs, der früher ein eigener Bereich war. */
 export type AreaSection = 'sessions' | 'worktrees'
+
+/** Der Schritt eines Bereichs: im Kern aus `AREA_STEPS`, bei einer Erweiterung aus ihren Daten (erweiterungen/18). */
+function areaStep(area: RibbonArea): AreaStep {
+  if (isCoreRibbonArea(area)) return AREA_STEPS[area]
+  const plugin = pluginRibbonArea(area)
+  return { overview: plugin?.overview === true, focus: plugin?.focus === true }
+}
 
 /**
  * Die früheren Bereiche behalten ihren Befehl. Wie früher behalten sie die Seite im Hauptbereich
@@ -134,7 +146,7 @@ function planPane(command: PaneCommand, state: GoState): GoPlan {
 
 export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
-  if (isRibbonArea(command)) return { do: 'area', area: command, ...AREA_STEPS[command] }
+  if (isRibbonArea(command)) return { do: 'area', area: command, ...areaStep(command) }
   switch (command) {
     case 'sessions':
     case 'worktrees':

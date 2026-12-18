@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { routeNative } from '@src/main/ipc/routes/native'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createNativeSessions } from '@src/main/sessions'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { contextGate } from '@src/main/work-contexts/sessions'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -22,7 +22,10 @@ async function setup() {
   const a = page(1),
     other = page(3)
   const registry = {
-    environmentOf: ({ id }: Pick<Page, 'id'>) => ({ name: 'A', path: absolutePath(id === 3 ? '/other' : '/root') })
+    environmentOf: ({ id }: Pick<Page, 'id'>) => ({
+      name: 'A',
+      path: absolutePath(id === other.id ? '/other' : '/root')
+    })
   }
   const provider = fakeNativeProvider('complete')
   const capabilities = provider.capabilities.bind(provider)
@@ -58,7 +61,7 @@ async function setup() {
     revision: made.value.revision,
     digest: baseDigest(baseContext(made.value.entries, structure.value, access.value.sections))
   }
-  const scopes = createWindowScopes(vi.fn())
+  const scopes = createConnectionScopes(vi.fn())
   const { call } = routeHarness<Page>((router) =>
     routeNative(
       router,

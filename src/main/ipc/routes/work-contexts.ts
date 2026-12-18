@@ -18,7 +18,7 @@ import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { recipientOf, type WorkContexts } from '../../work-contexts'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import { publish } from '../../page/publish'
 import type { AppRouter } from '../sender'
 
@@ -43,7 +43,7 @@ const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
 /** Im Ordner des Fensters, sonst `no-environment`; auch für die Ereignisse (62). */
 export function windowEnvironment(registry: Pick<WindowRegistry, 'environmentOf'>) {
-  return <T>(sender: Page, work: (environment: AbsolutePath) => Promise<T>) => {
+  return <T>(sender: Connection, work: (environment: AbsolutePath) => Promise<T>) => {
     const environment = registry.environmentOf(sender)?.path
     return environment ? work(environment) : Promise.resolve({ reason: 'no-environment' as const })
   }

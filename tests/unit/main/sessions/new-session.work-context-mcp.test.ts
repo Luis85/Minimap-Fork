@@ -1,6 +1,7 @@
 /** Start einer Claude-Terminal-Session mit Arbeitsstand-Zugang (M15, Ticket 69): Test am Aufrufbau. */
 import { describe, expect, it, vi } from 'vitest'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { newSessionArguments } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
@@ -23,7 +24,7 @@ function started(exitCode = 0) {
   const studioTool = { start: vi.fn(async () => studio) }
   const deps = { ...dependencies(runClaude, async () => session), workContextMcp, studioTool }
   const run = async (request: Parameters<typeof startNewSession>[2]) => {
-    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const owner = fakePage(pageId())
     const result = await startNewSession(deps, folder, request, owner)
     releaseNewSessionsOf(owner)
     return result

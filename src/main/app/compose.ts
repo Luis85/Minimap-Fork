@@ -14,27 +14,24 @@
  */
 import { createAppFiles, type SystemHost } from '../host'
 import {
-  createCanvasWatch,
   createExplorerWatch,
   createFileSearch,
   createTextSearch,
-  createPreviewTickets,
   createPreviewWatch,
   writeMarkdownDraft,
-  guardPreviewFrames,
-  handlePreviewScheme
+  guardPreviewFrames
 } from '../explorer'
 import { createBranchWatch, createCheckoutWatch } from '../git'
-import { createSystemMonitor } from '../system-monitor'
 import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
-import { composeInbox } from './inbox-lifecycle'
+import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
+import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
@@ -44,10 +41,10 @@ import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
-import { quitFlow, quitTimeouts } from './quit-flow'
+import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -56,10 +53,14 @@ import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
-import { createWindowScopes } from '../page/window-scope'
-import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
+import { createConnectionScopes } from '../page/connection-scope'
+import { createEvents } from '../page/event-sink'
+import { createImageResources } from '../page/image-resources'
+import { handleSchemes, schemeParts } from './scheme-parts'
+import { extensionHostParts } from './extension-host-parts'
+import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import { workContextParts } from './work-context-parts'
@@ -109,7 +110,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const loggedParts = logged(log)
+  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
+  // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
+  const loggedParts = logged(log, mcpEndpoint.environment)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -122,19 +127,18 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       own,
       () => settings,
-      () => claudeStatus.status()
+      () => claudeStatus.status(),
+      mcpEndpoint.environment
     )
   const { cli, data: claudeData, attach } = session
-  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
-  // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
-  // unter Windows den Helfer).
-  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
-  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
-  own({ dispose: () => pty.shutdown() })
-  // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (architecture/84);
+  // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
-  const scopes = createWindowScopes(log.error, lifecycle)
+  const scopes = createConnectionScopes(log.error, lifecycle)
   const { scopeOf } = scopes
+  // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
+  // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
+  const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
+  const { events, ownEvents, liveEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
@@ -147,15 +151,18 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     scopeOf,
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
-    worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
+    worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath),
+    events
   })
-  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
-  const { routes, onEnvironmentOpen, tray } = composeInbox(
-    parts,
-    { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
-    { own, sessions: () => sessions, windows: () => windows, quitting: () => quitting, autopilot: () => autopilot }
+  // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
+  // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
+  // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
+  const { contributions, tray, environmentOpened } = composeContributions(
+    log,
+    parts.appTray,
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
+    (entry, value) => broadcast(entry, value)
   )
-  const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
@@ -164,16 +171,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const quit = createQuit(leave)
   // Die aktiven Worktrees entstehen weiter unten. Das Board fragt sie erst beim Lesen ab.
   const board = createReviewBoard(parts, { appData, scopeOf, log }, (path) => worktrees.viewsOf(path))
+  // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
+  const sources = own(environmentEventSources({ watcher, files, appData, events, board, log }, () => sessions))
 
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
-  const previewTickets = createPreviewTickets()
+  // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData, parts)
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = (page: Page, closing = false) =>
+  const mayCloseShells = (page: WindowConnection, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
       historyGuard.closing(page, root, closing)
     )
@@ -187,7 +197,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen,
+    onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
+    events,
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
@@ -231,9 +242,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     isAttached: terminals.isAttached,
     onAttachmentsChanged: terminals.onAttachmentsChanged,
     sessionCleared: terminals.clearedTerminal,
+    events,
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
-    knownInboxSessions: inboxDelivery.knownSessionIds,
+    pluginSessions: contributions.ownSessions,
     nativeClaudeIds: () => nativeSessions.claudeIds(),
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
@@ -294,6 +306,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
+  // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
+  const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
+  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
+  const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
+
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
 
@@ -331,16 +348,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       files,
       watcher,
       board,
-      ...routes,
       leave,
       quit,
       registry,
       scopes,
       explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
+      liveEvents,
+      eventJournal,
+      ownEvents,
+      userExtensions,
+      ...hostProcess.routes,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
-      canvases: createCanvasWatch({ files, images, scopeOf, log }),
       searches: createFileSearch(),
+      agentProvider,
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
@@ -357,6 +378,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       language,
       claudeReady,
       settings,
+      mcpEndpoint,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
@@ -364,23 +386,29 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       tray,
       autopilot,
       // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
-      ...workContextParts({ ...inboxParts, own, parts, platform, cli, sessions, nativeSessions, broadcast }),
-      systemMonitor: createSystemMonitor({
-        metrics: parts.processMetrics,
-        system: parts.systemProcesses,
-        terminals,
-        registry,
-        scopeOf,
-        log
+      ...workContextParts({
+        appFiles,
+        gitFiles,
+        files,
+        own,
+        parts,
+        platform,
+        cli,
+        sessions,
+        nativeSessions,
+        broadcast
       }),
+      ports: parts.pluginPorts,
+      contributions,
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
+    hostProcess.start()
   }
 
   shell.useDarkTheme()
 
-  // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
+  // Was eine Seite belegt, endet mit ihr: siehe `page/connection-scope.ts`.
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
@@ -407,19 +435,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
             openSessions: sessions.openWindowSessions,
             runningShells: () => runningShells(terminals),
             runningNative: nativeSessions.runningCount,
-            runningInboxTurns: inboxDelivery.runningCount,
+            runningWork: contributions.runningWork,
             dialog,
             windows: registry,
             log
           })
         ),
-      // Ohne Umgebung und ohne Stoppen gibt es nichts zu fragen; dann hält nichts das Beenden an.
-      quiet: () =>
-        registry.environmentPages().length === 0 &&
-        !terminals.anyStopping() &&
-        !inboxDelivery.runningCount() &&
-        !nativeSessions.outstanding() &&
-        !nativeSessions.runningCount(),
+      quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions }),
       steps: lifecycle.quitSteps,
       log,
       ...quitTimeouts
@@ -440,9 +462,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Die Seite bekommt kein Recht, sie zeigt nur eigene Seiten. Auch Zwischenablage
       // und Links laufen über den Vertrag, nicht über `navigator.clipboard`.
       own(shell.restrictPermissions(() => false))
-      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen und Bilder.
-      own(handlePreviewScheme(shell, files, previewTickets))
-      own(shell.handleScheme(IMAGE_SCHEME, images.respond))
+      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen, Bilder und Bündel der Nutzer-Erweiterungen.
+      handleSchemes(own, shell, { files, previewTickets, images, userExtensions })
       language.useChosenLanguage()
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()
@@ -464,13 +485,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           registry,
           language,
           claudeReady,
-          log
+          log,
+          restartWithoutExtensions: () => hostProcess.host.restart(true)
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.
       own(tray.start())
       windows.showStartWindow()
-      startReport.window(registry.startPage()?.id)
+      startReport.window(registry.startPage()?.pageId)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       startupStatus.start()
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
@@ -484,7 +506,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
   on('window-all-closed', () => {
-    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
+    const quitNow = !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
     historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
   return lifecycle

@@ -13,15 +13,17 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, type PageKind } from '../../frame/pages'
+import { isSimplePage, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
-// Klein und ohne Bibliothek: gleich geladen, so bekommt seine Überschrift den Fokus wie die der Einstellungen.
-import SystemMonitorPage from '../system-monitor/SystemMonitorPage.vue'
+import ExtensionPage from '../extensions/ExtensionPage.vue'
+import type { CorePlugins } from '../../../../shared/plugins'
+import type { PagesOf } from '../../../../shared/plugins/registry'
+import { pluginPages } from '../../plugins'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -40,13 +42,6 @@ const StudioView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
-// Die Inbox gehört erst beim Öffnen zum geladenen Code.
-const InboxView = defineAsyncComponent({
-  loader: () => import('../agent-inbox/InboxView.vue'),
-  loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
-})
-
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
@@ -59,6 +54,16 @@ const WorkContextPage = defineAsyncComponent({
   loadingComponent: PageLoading,
   delay: PAGE_LOADING_DELAY_MS
 })
+
+/** Die Seiten der Kern-Erweiterungen (erweiterungen/03): gleich geladen oder erst beim Öffnen; welche fehlt, prüft `rendererPlugins`. */
+const pluginComponents = Object.fromEntries(
+  pluginPages.map(([kind, page]) => [
+    kind,
+    'component' in page
+      ? page.component
+      : defineAsyncComponent({ loader: page.load, loadingComponent: PageLoading, delay: PAGE_LOADING_DELAY_MS })
+  ])
+) as Record<PagesOf<CorePlugins>, Component>
 
 const props = defineProps<{ environmentPath: string; hidden: boolean }>()
 const emit = defineEmits<{ back: [] }>()
@@ -75,11 +80,10 @@ const components: Record<PageKind, Component> = {
   }),
   archive: ArchiveList,
   ended: EndedList,
-  inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
-  monitor: SystemMonitorPage,
+  ...pluginComponents,
   features: WorkflowView,
   board: WorkflowView,
   workContext: WorkContextPage
@@ -88,17 +92,19 @@ const components: Record<PageKind, Component> = {
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
 /**
- * Board und Workflows brauchen die Umgebung; Studio (die native View) und Systemmonitor (er misst
- * nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
+ * Board und Workflows brauchen die Umgebung; Studio (die native View) und Seiten mit `hidden`
+ * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
  */
 const pageProps = computed(() => {
+  // Die Seite einer Nutzer-Erweiterung (erweiterungen/10) erfährt, welche sie ist.
+  if (isUserPage(page.value)) return { page: page.value }
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
   if (page.value === 'workContext') {
     const shown = mainView.view
     return { id: shown.kind === 'workContext' ? shown.id : undefined, hidden: props.hidden }
   }
-  return page.value === 'studio' || page.value === 'monitor' ? { hidden: props.hidden } : {}
+  return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
 /**
@@ -125,7 +131,7 @@ watch(
 
 <template>
   <component
-    :is="components[page]"
+    :is="isUserPage(page) ? ExtensionPage : components[page]"
     v-if="page"
     v-show="!hidden"
     ref="current"

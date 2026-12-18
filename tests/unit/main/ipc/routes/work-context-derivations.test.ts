@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { workContextDerivations } from '@src/shared/contract/work-context-derivations'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
 import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
 import { routeWorkContextDerivations } from '@src/main/ipc/routes/work-context-derivations'
 import { createWorkContexts } from '@src/main/work-contexts'
@@ -15,7 +16,7 @@ const files: FactFiles = {
   realPath: async (path) => path,
   directoryId: async (path) => 'id:' + path
 }
-const page = { id: 1 } as Page
+const page = fakePage(1)
 
 function harness(environment: string | null = '/projekt/a') {
   const registry = {

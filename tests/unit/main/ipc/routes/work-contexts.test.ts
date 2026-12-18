@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { workContexts } from '@src/shared/contract/work-contexts'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
+import type { ConnectionId } from '@src/shared/brands'
 import { routeWorkContexts, type SessionBindings } from '@src/main/ipc/routes/work-contexts'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
@@ -14,12 +16,12 @@ const files: FactFiles = {
   realPath: async (path) => (path.startsWith('/fehlt') ? undefined : path),
   directoryId: async (path) => 'id:' + path
 }
-const windows = new Map<number, string>([
-  [1, '/projekt/a'],
-  [2, '/projekt/b'],
-  [3, '/fehlt']
+const windows = new Map<ConnectionId, string>([
+  [wid(1), '/projekt/a'],
+  [wid(2), '/projekt/b'],
+  [wid(3), '/fehlt']
 ])
-const page = (id: number) => ({ id }) as Page
+const page = (id: number): Page => fakePage(id)
 
 const entry = { id: 'c3a1b2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d', section: 'notes', text: 'eins' }
 const edit = (id: string, base: number, text: string) => ({
@@ -44,22 +46,21 @@ function harness() {
   const environmentPages = () =>
     [1, 2].map((id) => ({
       page: {
-        id,
-        isDestroyed: () => false,
+        ...fakePage(id),
         send: (channel: string, value: unknown) => sent.push({ page: id, channel, value })
-      } as unknown as Page
+      }
     }))
   const route = routeHarness<Page>((router) =>
     routeWorkContexts(
       router,
       contexts,
       {
-        environmentOf: (sender) => {
+        environmentOf: (sender: Pick<Page, 'id'>) => {
           const path = windows.get(sender.id)
           return path ? { name: 'x', path } : undefined
         },
         environmentPages
-      } as Parameters<typeof routeWorkContexts>[2],
+      } as unknown as Parameters<typeof routeWorkContexts>[2],
       sessions
     )
   )

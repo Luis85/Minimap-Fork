@@ -18,8 +18,6 @@ import { createMcpAccess, createWorkContexts, type McpAccess } from '@src/main/w
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 
-vi.mock('@src/main/adapters/work-context-mcp/server?modulePath', () => ({ default: 'server.js' }))
-
 const files: FactFiles = {
   kind: async () => undefined,
   readText: async () => undefined,
@@ -57,7 +55,8 @@ beforeEach(async () => {
       folder: absolutePath(join(folder, 'configs')),
       packaged: false,
       system: process.platform,
-      execPath: process.execPath
+      execPath: process.execPath,
+      entry: 'index.js'
     }),
     now: () => 1,
     token: () => crypto.randomUUID(),
@@ -84,7 +83,7 @@ async function activated(): Promise<Record<string, string>> {
     mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>
   }
   const server = config.mcpServers['minimap-work-contexts']!
-  expect(server.args).toEqual(['server.js'])
+  expect(server.args).toContain('--minimap-mcp-server=work-contexts')
   return server.env
 }
 
@@ -208,7 +207,7 @@ function reached(entry: string): string[] {
 
 describe('Grenze des MCP-Prozesses (Ticket 69)', () => {
   it('erreicht weder Bestand noch Dienst der Arbeitsstände, nur Pipe, Protokoll und Schemas', () => {
-    const files = reached('src/main/adapters/work-context-mcp/server.ts')
+    const files = reached('src/main/adapters/work-context-mcp/server-run.ts')
     expect(files).toContain('main/adapters/studio-tool/pipe-client.ts')
     expect(files.filter((file) => file.startsWith('main/') && !file.startsWith('main/adapters/'))).toEqual([])
     expect(files.filter((file) => /sqlite|work-context-store/.test(file))).toEqual([])

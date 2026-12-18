@@ -61,7 +61,7 @@ Done when: every writer has reported with commit hashes, all parts are merged an
 
 ## 6. Verify and review
 
-Now the expensive runs, once: `npm run check`, `npm run quality:change` and the full fake E2E stage (`npm run build:e2e`, then `node tests/e2e/run.mjs --stage=fake`), side by side only as far as the resource budget allows. When the branch carries unmerged work of another session, also run `quality:change -- --base <branch start>` so its findings are told apart from inherited ones. A failure belongs to the change unless it also fails on the branch start (a detached worktree at that commit, checked only now that something failed) or the full stage passes on rerun; passing alone (`MINIMAP_E2E_GREP`) does not clear it.
+Now the expensive runs, once. They come from CI: locally run only `npm run check:fast`, `npm run quality:change` and the affected E2E specs (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected`), push the ticket branch to its pull request (a draft is enough) and wait for its `CI grün` (unit tests with coverage, fallow, build, Linux E2E of the affected specs; "Closing implementation tickets" in `docs/agents/issue-tracker.md`). Without a pull request to push to (step 2) or on request, run `npm run check` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`) locally instead, side by side only as far as the resource budget allows. When the branch carries unmerged work of another session, also run `quality:change -- --base <branch start>` so its findings are told apart from inherited ones. A failure belongs to the change unless it also fails on the branch start (a detached worktree at that commit, checked only now that something failed) or the full stage passes on rerun; passing alone (`MINIMAP_E2E_GREP`) does not clear it.
 
 In parallel, fresh reviewer subagents (`model: opus`, read-only) get the ticket, the plan and the commit range, not your conclusion: one for the **spec** (every acceptance criterion), one for **standards** (`CLAUDE.md`, `docs/architecture.md`). They report findings ranked P0–P2, each with file:line and a failure scenario.
 
@@ -73,7 +73,7 @@ Done when: no P0/P1 finding is open and every failure is fixed or shown to fail 
 
 One pass over the ticket's change: the `simplify` skill on the commit range (reuse, duplication, names, dead code); for a screen, run the app (`run` skill), screenshot it at 1280 and 1030 px and compare it with the clickdummy and `DESIGN.md`, fixing gaps with the `impeccable` skill (`polish`). Then the expensive runs of step 6 once more.
 
-Done when: the pass is committed and check is green, `quality:change` adds no finding of this change, and the fake E2E stage passes.
+Done when: the pass is committed, its CI run (or, without CI, `check` and the fake E2E stage) is green, and `quality:change` adds no finding of this change.
 
 ## 7. Hand over
 

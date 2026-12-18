@@ -6,7 +6,7 @@ import {
   LISTED_RIBBON_AREAS,
   ribbonAreaOf,
   ribbonAreas,
-  ribbonAreasOf,
+  storedRibbonAreas,
   RIBBON_AREAS,
   STORED_RIBBON_AREAS
 } from '@src/shared/ribbon-areas'
@@ -83,8 +83,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
 
   it('gemerkte Listen des Ribbons: „worktrees“ steht als Arbeitsstände an seiner Stelle, jeder Bereich einmal', () => {
     expect(LISTED_RIBBON_AREAS).toEqual([...RIBBON_AREAS, 'worktrees'])
-    expect(ribbonAreasOf(['studio', 'worktrees', 'inbox'])).toEqual(['studio', 'workContexts', 'inbox'])
-    expect(ribbonAreasOf(['worktrees', 'studio', 'workContexts'])).toEqual(['workContexts', 'studio'])
-    expect(ribbonAreasOf([])).toEqual([])
+    expect(storedRibbonAreas(['studio', 'worktrees', 'inbox'])).toEqual(['studio', 'workContexts', 'inbox'])
+    expect(storedRibbonAreas(['worktrees', 'studio', 'workContexts'])).toEqual(['workContexts', 'studio'])
+    expect(storedRibbonAreas([])).toEqual([])
   })
 })

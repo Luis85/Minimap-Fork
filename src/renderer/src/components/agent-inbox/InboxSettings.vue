@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { inboxSections, type InboxPreferences as Preferences } from '../../../../shared/agent-inbox/view-memory'
 import { useMessages } from '../../composables/use-i18n'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
 import InboxBackground from './InboxBackground.vue'
@@ -10,12 +11,12 @@ import InboxExchange from './InboxExchange.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
 import InboxOrganization from './InboxOrganization.vue'
 import InboxPreferences from './InboxPreferences.vue'
-import InboxConnections from './InboxConnections.vue'
 import InboxProjectSetup from './InboxProjectSetup.vue'
 import InboxMigration from './InboxMigration.vue'
 import InboxExecutionSettings from './InboxExecutionSettings.vue'
 
 const memory = useInboxViewStore()
+const actions = useSidebarActions()
 const t = useMessages()
 const words = computed(() => t.value.inbox.view)
 const section = computed({
@@ -52,7 +53,15 @@ const available = inboxSections
         </template>
         <InboxExecutionSettings v-else-if="section === 'limits'" />
         <InboxCommunicationSettings v-else-if="section === 'rights'" />
-        <InboxConnections v-else-if="section === 'mcp'" />
+        <template v-else-if="section === 'mcp'">
+          <!-- Die MCP-Konfiguration steht seit mcp-server/09 in der Gruppe „MCP-Server“; die Zugriffe bleiben (Q28). -->
+          <p class="mcp-settings">
+            <button type="button" class="button" data-link="mcp-server" @click="actions.settings('mcp-server')">
+              {{ words.mcpSettings }}
+            </button>
+          </p>
+          <InboxCommunicationSettings connections-only />
+        </template>
         <template v-else-if="section === 'files'">
           <InboxProjectSetup />
           <h3 class="inbox-settings-heading">{{ words.migration }}</h3>
@@ -116,6 +125,9 @@ h2 {
 select {
   display: none;
 }
+.mcp-settings {
+  margin: 0 0 20px;
+}
 @container inbox (max-width:760px) {
   .settings-layout {
     display: flex;
@@ -137,6 +149,9 @@ select {
   }
   .settings-content {
     padding: 16px;
+  }
+  .mcp-settings {
+    margin-top: 16px;
   }
 }
 </style>

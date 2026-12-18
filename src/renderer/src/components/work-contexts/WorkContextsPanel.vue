@@ -7,6 +7,7 @@
  * steht die Gruppe der Worktrees mit dem Hauptordner (Ticket 74, D46, ADR 0032), auch ohne Stände.
  */
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextRows } from '../../composables/use-work-context-rows'
 import { useWorkContextsStore } from '../../stores/work-contexts'
@@ -20,6 +21,7 @@ const props = defineProps<{ shown: boolean }>()
 
 const contexts = useWorkContextsStore()
 const actions = useSidebarActions()
+const { running } = usePluginStates()
 const { query, state, archive, rows, total } = useWorkContextRows()
 const creating = ref(false)
 const list = useTemplateRef('list')
@@ -71,7 +73,8 @@ defineExpose({
       :total="total"
       @open="actions.openWorkContext"
     />
-    <WorktreeGroup ref="worktreeGroup" />
+    <!-- Die Gruppe gehört zur Kern-Erweiterung Worktrees: abgeschaltet fehlt sie (erweiterungen/08). -->
+    <WorktreeGroup v-if="running.has('worktrees')" ref="worktreeGroup" />
   </section>
 </template>
 
