@@ -11,7 +11,8 @@ import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
 import { freeSlot, paneShowing } from './pane-showing'
-import type { SimplePage, WorkflowTarget } from './pages'
+import type { WorkflowTarget } from './pages'
+import { isPlaceEvent, placeView, type PlaceEvent } from './place-events'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
 
@@ -61,13 +62,8 @@ export type ViewEvent =
    * Board darunter bleibt darunter.
    */
   | { type: 'arrange'; layout: Layout }
-  | { type: 'grid' }
-  /** Die Ansicht eines Worktrees; `null` der Hauptordner (worktree-management/09). */
-  | { type: 'worktree'; path: string | null }
-  /** Ein Arbeitsstand im Editor; ohne `id` die Übersicht (M15, Ticket 53). */
-  | { type: 'workContext'; id?: string | undefined }
-  /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
-  | { type: 'page'; kind: SimplePage }
+  /** Raster, Seite, Worktree, Arbeitsstand: `place-events.ts`. */
+  | PlaceEvent
   | { type: 'review'; path: string }
   | ({ type: 'workflows' } & WorkflowTarget)
   /**
@@ -258,18 +254,6 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
     case 'closeBoard':
       return workflow(view, undefined)
   }
-}
-
-/** Ereignisse für Ansichten, die nichts von der bisherigen mitnehmen: Raster, Seite, Worktree, Arbeitsstand. */
-type PlaceEvent = Extract<ViewEvent, { type: 'grid' | 'page' | 'worktree' | 'workContext' }>
-const PLACE_EVENTS: ReadonlySet<ViewEvent['type']> = new Set(['grid', 'page', 'worktree', 'workContext'])
-const isPlaceEvent = (event: ViewEvent): event is PlaceEvent => PLACE_EVENTS.has(event.type)
-
-function placeView(event: PlaceEvent): View {
-  if (event.type === 'page') return { kind: event.kind }
-  if (event.type === 'worktree') return { kind: 'worktree', path: event.path }
-  if (event.type === 'workContext') return event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' }
-  return { kind: 'grid' }
 }
 
 /**
