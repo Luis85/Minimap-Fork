@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 75: M15 · Arbeitsstände und Worktrees in beide Richtungen verknüpfen
 
 **What to build:** Vorhaben und konkrete Arbeitskopien unabhängig auswählen und zuordnen. Bisherige Worktree-Aktionen und Schutzregeln bleiben innerhalb der gemeinsamen Ansicht erhalten.
@@ -24,3 +28,5 @@
 Welle 2 · [D46 und Ausgestaltung](../specs/m15-entscheidungen.md) · [Projektidentität](../research/m15/48-projekt.md) · [Weg 02](../prototype/m15/clickdummy.html#2). Der Prototyp zeigt die Zuordnung mit Beispieldaten. Die reale Verhaltensgleichheit ist im Produkt separat zu belegen. [Gemeinsame Prüfschritte](../specs/m15-plan.md).
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+18.12.2026 · Gebaut in Welle 7 (e51bc692c bis 6a84ab5ba), Prüfung am Ende. Neue Session mit und ohne Arbeitsstand sowie die ausdrückliche Wahl bei mehreren Treffern baut 58 auf dem Modell aus `checkout-selection.ts`. Die aktuelle Arbeitskopie gilt je Umgebung und überdauert keinen Neustart. Den echten D51-Weg belegt nur E2E oder eine Live-Prüfung.
