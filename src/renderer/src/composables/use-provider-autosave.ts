@@ -17,9 +17,9 @@ export function useProviderAutosave(entry: ProviderDraft): SaveSoon {
   })
   watch(entry.content, () => {
     const draft = entry.draft.value
-    if (!draft || !entry.changed.value) return
+    if (!draft) return
     if (entry.confirming.value && !disables(draft, store.current)) entry.confirming.value = false
-    if (!entry.confirming.value) saver.soon()
+    if (entry.changed.value && !entry.confirming.value) saver.soon()
   })
   return saver
 }

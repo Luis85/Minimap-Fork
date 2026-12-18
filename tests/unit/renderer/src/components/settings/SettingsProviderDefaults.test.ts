@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { targets, type ProviderPreferences } from '@src/shared/provider-settings'
 import { providerTarget } from '@src/shared/sessions/provider-offer'
+import type { SettingValues } from '@src/shared/settings'
 import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import SettingsProviderDefaults from '@src/renderer/src/components/settings/SettingsProviderDefaults.vue'
@@ -36,6 +38,7 @@ async function setup(
     replies?: Reply[]
     language?: 'de' | 'en'
     choices?: (typeof extra)[]
+    shortcuts?: SettingValues['providerActions']
   } = {}
 ) {
   const stored = { ...initial, ...options.stored }
@@ -45,7 +48,12 @@ async function setup(
     async ({ expected: _expected, confirm: _confirm, ...input }: Record<string, unknown>) =>
       replies.shift() ?? { value: { ...initial, ...input, last: null, file: null } }
   )
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const settings = useSettingsStore(pinia)
+  settings.values = { ...settings.values, providerActions: options.shortcuts ?? {} }
   const mounted = mountWithApp(SettingsProviderDefaults, {
+    pinia,
     attach: true,
     language: options.language ?? 'de',
     api: {
@@ -165,6 +173,42 @@ describe('Anbieter › Vorgaben sofort gespeichert (app-rahmen/86, Entscheidung 
     unmount = undefined
     await flushPromises()
     expect(savePreferences).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ remember: true }))
+  })
+
+  it('ein Kürzel mit einem Ziel bleibt beim Schreiben erhalten', async () => {
+    const { wrapper, savePreferences } = await setup({ shortcuts: { 'provider-first': targets.chat } })
+    expect(
+      row(wrapper, 'shortcut-provider-first').get<HTMLSelectElement>('select').element.selectedIndex
+    ).toBeGreaterThan(2)
+    await row(wrapper, 'remember').get('input').setValue(true)
+    await deadline()
+    expect(savePreferences).toHaveBeenCalledOnce()
+    expect(wrapper.find('.provider-problem').exists()).toBe(false)
+    expect(useSettingsStore().values.providerActions).toEqual({ 'provider-first': targets.chat })
+  })
+
+  it('eine Änderung während des Schreibens schreibt danach, auch wenn der Abschnitt inzwischen ausgehängt ist', async () => {
+    const { wrapper, savePreferences } = await setup()
+    const reply = savePreferences.getMockImplementation()!
+    let finish = () => {}
+    savePreferences.mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return reply(input)
+    })
+    await row(wrapper, 'remember').get('input').setValue(true)
+    await deadline()
+    await choose(wrapper, 'default-provider', 'Codex · Chat')
+    await deadline()
+    wrapper.unmount()
+    unmount = undefined
+    finish()
+    await flushPromises()
+    expect(savePreferences).toHaveBeenCalledTimes(2)
+    expect(savePreferences.mock.calls[1]![0]).toMatchObject({
+      remember: true,
+      primary: targets.chat,
+      expected: expect.objectContaining({ remember: true })
+    })
   })
 
   it('Gemini wird gemeinsames Ziel und Vorgabe für die Einrichtung', async () => {
@@ -289,6 +333,22 @@ describe('Anbieter › Vorgaben: Rückfrage beim Abschalten in der Zeile (app-ra
     expect(savePreferences).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ remember: true, disabled: [], confirm: false })
     )
+  })
+
+  it('ohne andere Änderung: wieder anhaken schließt die Rückfrage und schreibt nichts', async () => {
+    const { wrapper, savePreferences } = await setup({ stored: { direct: true } })
+    await instance(wrapper, 'claude').get('input').setValue(false)
+    await flushPromises()
+    await instance(wrapper, 'claude').get('input').setValue(true)
+    await deadline()
+    expect(wrapper.find('.settings-confirm').exists()).toBe(false)
+    await row(wrapper, 'direct').get('input').setValue(false)
+    await deadline()
+    expect(wrapper.find('.settings-confirm').exists()).toBe(true)
+    await row(wrapper, 'direct').get('input').setValue(true)
+    await deadline()
+    expect(wrapper.find('.settings-confirm').exists()).toBe(false)
+    expect(savePreferences).not.toHaveBeenCalled()
   })
 
   it('„Codex im Terminal“ ausschalten fragt allgemein unter seiner Zeile', async () => {
