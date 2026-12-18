@@ -2,7 +2,8 @@
 //   npm run ci:fehler -- <pr-nummer|lauf-id> [--repo=<besitzer>/<repo>]
 // Bei einem Pull Request zählen die letzten Läufe seines Head-Commits je Workflow, davon die roten. Das Skript lädt
 // die Diagnose-Artefakte der roten Jobs nach artifacts/ci/<lauf>/<artefakt>/ und nennt je gescheitertem Fall Datei,
-// Titel, erste Meldung und die Pfade zu `error-context.md` und Trace. Die Logik steht in scripts/lib/ci-failures.mjs.
+// Titel, erste Meldung und die Pfade zu `error-context.md` und Trace, dazu die Fälle, die laut Urteil fehlen oder
+// nicht liefen. Die Logik steht in scripts/lib/ci-failures.mjs.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -14,7 +15,8 @@ import {
   formatRun,
   ghFailure,
   parseTarget,
-  reasonText
+  reasonText,
+  unfinishedCases
 } from '../lib/ci-failures.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -50,10 +52,15 @@ function refuseCall(outcome) {
 /** @param {string[]} command */
 const ghJson = (command) => JSON.parse(gh(command))
 
-/** Die Berichte von Playwright in einem heruntergeladenen Artefakt. @param {string} dir @returns {string[]} */
-function reportsIn(dir) {
+/**
+ * Die Dateien in einem heruntergeladenen Artefakt, deren Name so endet (`result.json`, `verdict.json`).
+ * @param {string} dir
+ * @param {string} suffix
+ * @returns {string[]}
+ */
+function filesIn(dir, suffix) {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('result.json'))
+    .filter((name) => name.endsWith(suffix))
     .map((name) => join(dir, name))
 }
 
@@ -70,24 +77,32 @@ function readReport(file) {
 const shown = (path) => relative(process.cwd(), path) || path
 
 /**
- * Lädt die Artefakte eines roten Jobs und liest seine gescheiterten Fälle.
+ * Lädt die Artefakte eines roten Jobs und liest seine gescheiterten Fälle (Bericht) und die Fälle, die laut Urteil
+ * fehlen, nicht liefen oder übersprungen wurden.
  * @param {number} runId
  * @param {string[]} artifacts
  */
 function casesOf(runId, artifacts) {
-  return artifacts.flatMap((name) => {
+  const dirs = artifacts.map((name) => {
     const dir = join(root, 'artifacts', 'ci', String(runId), name)
     // `gh run download` legt keine Datei über eine vorhandene: Ein zweiter Aufruf lädt neu.
     rmSync(dir, { recursive: true, force: true })
     gh(['run', 'download', String(runId), '--name', name, '--dir', dir])
-    return reportsIn(dir).flatMap((file) =>
+    return dir
+  })
+  const cases = dirs.flatMap((dir) =>
+    filesIn(dir, 'result.json').flatMap((file) =>
       failedCases(readReport(file), dir).map((entry) => ({
         ...entry,
         contexts: entry.contexts.filter((path) => existsSync(path)).map(shown),
         traces: entry.traces.filter((path) => existsSync(path)).map(shown)
       }))
     )
-  })
+  )
+  const unfinished = dirs.flatMap((dir) =>
+    filesIn(dir, 'verdict.json').flatMap((file) => unfinishedCases(readReport(file)))
+  )
+  return { cases, unfinished }
 }
 
 /** @param {import('../lib/ci-failures.mjs').RunEntry} entry */
@@ -108,7 +123,7 @@ function inspect(entry) {
   return formatRun({
     run,
     jobs: [
-      ...downloads.map(({ job, artifacts }) => ({ job, artifacts, cases: casesOf(run.databaseId, artifacts) })),
+      ...downloads.map(({ job, artifacts }) => ({ job, artifacts, ...casesOf(run.databaseId, artifacts) })),
       ...withoutArtifact.map((job) => ({ job, artifacts: [], cases: [] }))
     ]
   })

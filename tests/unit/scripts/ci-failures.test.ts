@@ -12,7 +12,8 @@ import {
   ghFailure,
   localPath,
   parseTarget,
-  reasonText
+  reasonText,
+  unfinishedCases
 } from '../../../scripts/lib/ci-failures.mjs'
 
 describe('parseTarget', () => {
@@ -206,6 +207,50 @@ describe('formatRun', () => {
     expect(text).toContain('a/error-context.md')
     expect(text).toContain('Trace: keiner')
     expect(text).toContain('gh run view 42 --job 8 --log-failed')
+  })
+})
+
+describe('unfinishedCases', () => {
+  const entry = (path: string) => ({ id: path, file: 'a.e2e.mjs', title: path, path: `a.e2e.mjs › ${path}` })
+
+  it('nennt aus dem Urteil fehlende, nicht gelaufene und übersprungene Fälle, ungültige Einträge nicht', () => {
+    const verdict = {
+      listed: 4,
+      passed: 0,
+      missing: [entry('fehlt'), { id: 'x' }],
+      notRun: [entry('nach Abbruch')],
+      skipped: [entry('übersprungen')],
+      failed: [entry('rot')],
+      quarantined: []
+    }
+    expect(unfinishedCases(verdict)).toEqual([
+      { kind: 'missing', path: 'a.e2e.mjs › fehlt' },
+      { kind: 'notRun', path: 'a.e2e.mjs › nach Abbruch' },
+      { kind: 'skipped', path: 'a.e2e.mjs › übersprungen' }
+    ])
+    expect(unfinishedCases(undefined)).toEqual([])
+    expect(unfinishedCases({ missing: 'kaputt' })).toEqual([])
+  })
+
+  it('schreibt die Fälle aus dem Urteil zum Job, mit dem Weg zum Protokoll', () => {
+    const text = formatRun({
+      run: { databaseId: 42 },
+      jobs: [
+        {
+          job: { name: 'macOS / Electron (2/3)', databaseId: 9 },
+          artifacts: ['electron-e2e-diagnostics-macos-2'],
+          cases: [],
+          unfinished: [
+            { kind: 'missing', path: 'a.e2e.mjs › fehlt' },
+            { kind: 'notRun', path: 'a.e2e.mjs › nach Abbruch' }
+          ]
+        }
+      ]
+    })
+    expect(text).toContain('  Fehlt: a.e2e.mjs › fehlt')
+    expect(text).toContain('  Nicht gelaufen: a.e2e.mjs › nach Abbruch')
+    expect(text).toContain('gh run view 42 --job 9 --log-failed')
+    expect(text).not.toContain('Kein gescheiterter Fall')
   })
 })
 

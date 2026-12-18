@@ -4,6 +4,7 @@
 // und welche Fälle der JSON-Bericht von Playwright (`<stufe>-<teil>-result.json`) als gescheitert führt.
 // Pur: `gh` und das Dateisystem bedient das Skript.
 import { join } from 'node:path'
+import * as v from 'valibot'
 import { firstLine, specsOf } from './flakes.mjs'
 
 /**
@@ -12,6 +13,10 @@ import { firstLine, specsOf } from './flakes.mjs'
  * @typedef {{ databaseId: number, workflowName?: string, status?: string, conclusion?: string, createdAt?: string, url?: string }} RunEntry
  * @typedef {{ name: string, databaseId: number, conclusion?: string }} JobEntry
  * @typedef {{ file: string, line: number | undefined, title: string, message: string, contexts: string[], traces: string[] }} FailedCase
+ * @typedef {{ kind: 'missing' | 'notRun' | 'skipped', path: string }} UnfinishedCase
+ * Ein Fall, den das Urteil (`<stufe>-<teil>-verdict.json`, testing/108) als fehlend, nicht gelaufen oder
+ * übersprungen führt; der Bericht nennt ihn nicht als gescheitert.
+ * @typedef {{ job: JobEntry, artifacts: string[], cases: FailedCase[], unfinished?: UnfinishedCase[] }} JobSection
  */
 
 /** Ab dieser Größe ist eine bloße Zahl die ID eines Laufs, darunter die Nummer eines Pull Requests. */
@@ -179,9 +184,28 @@ export function failedCases(report, root) {
   })
 }
 
+const UNFINISHED = /** @type {const} */ (['missing', 'notRun', 'skipped'])
+const CaseList = v.fallback(v.array(v.unknown()), [])
+const VerdictSchema = v.object({ missing: CaseList, notRun: CaseList, skipped: CaseList })
+const CasePath = v.object({ path: v.string() })
+
+/**
+ * Die Fälle aus dem Urteil, die kein gescheiterter Fall im Bericht ist: fehlend (etwa nach einem Abbruch), nicht
+ * gelaufen, übersprungen. Ungültige Einträge fallen weg.
+ * @param {unknown} verdict
+ * @returns {UnfinishedCase[]}
+ */
+export function unfinishedCases(verdict) {
+  const parsed = v.safeParse(VerdictSchema, verdict)
+  if (!parsed.success) return []
+  return UNFINISHED.flatMap((kind) =>
+    parsed.output[kind].flatMap((entry) => (v.is(CasePath, entry) ? [{ kind, path: entry.path }] : []))
+  )
+}
+
 /**
  * Die Ausgabe eines Laufs: je roter Job seine Fälle, sonst der Weg zum Protokoll.
- * @param {{ run: RunEntry, jobs: { job: JobEntry, artifacts: string[], cases: FailedCase[] }[] }} section
+ * @param {{ run: RunEntry, jobs: JobSection[] }} section
  * @returns {string}
  */
 export function formatRun({ run, jobs }) {
@@ -190,17 +214,28 @@ export function formatRun({ run, jobs }) {
 }
 
 /**
- * Ein roter Job: seine Fälle, ohne Fall der Weg zum Protokoll.
+ * Ein roter Job: seine Fälle, dazu die Fälle aus dem Urteil, die nicht liefen; ohne gescheiterten Fall der Weg zum
+ * Protokoll.
  * @param {RunEntry} run
- * @param {{ job: JobEntry, artifacts: string[], cases: FailedCase[] }} section
+ * @param {JobSection} section
  * @returns {string[]}
  */
-function formatJob(run, { job, artifacts, cases }) {
-  const lines = ['', `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`]
-  if (cases.length) return [...lines, ...cases.flatMap(formatCase)]
+function formatJob(run, { job, artifacts, cases, unfinished = [] }) {
+  const lines = [
+    '',
+    `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`,
+    ...cases.flatMap(formatCase),
+    ...unfinished.map(({ kind, path }) => `  ${UNFINISHED_LABEL[kind]}: ${path}`)
+  ]
+  if (cases.length) return lines
+  const log = `Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`
+  if (unfinished.length) return [...lines, `  ${log}`]
   const why = artifacts.length ? 'Kein gescheiterter Fall im Bericht.' : 'Kein Diagnose-Artefakt.'
-  return [...lines, `  ${why} Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`]
+  return [...lines, `  ${why} ${log}`]
 }
+
+/** @type {Record<UnfinishedCase['kind'], string>} */
+const UNFINISHED_LABEL = { missing: 'Fehlt', notRun: 'Nicht gelaufen', skipped: 'Übersprungen' }
 
 /** @param {FailedCase} entry @returns {string[]} */
 function formatCase(entry) {
