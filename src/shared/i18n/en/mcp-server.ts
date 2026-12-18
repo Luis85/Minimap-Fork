@@ -11,7 +11,7 @@ export const mcpServer: McpServerMessages = {
   },
   startupPortInUse: (port: number) => `MCP endpoint not started: port ${port} in use`,
   startupPortInUseDetail: 'Choose another port under Settings → MCP servers.',
-  sections: { endpoint: 'Endpoint', servers: 'Servers' },
+  sections: { endpoint: 'Endpoint', servers: 'Servers', project: 'In the project' },
   endpoint: {
     state: 'State',
     address: 'Address',
@@ -35,6 +35,28 @@ export const mcpServer: McpServerMessages = {
     confirm: 'Renew',
     cancel: 'Cancel',
     failed: 'Token not renewed: the file could not be written.'
+  },
+  project: {
+    noFolder: 'No folder open',
+    states: { missing: 'not set up', configured: 'set up', modified: 'modified' },
+    noFile: 'File missing',
+    invalid: 'File invalid',
+    setUp: 'Set up …',
+    remove: 'Remove …',
+    writeFailed: (file: string) => `“${file}” not written: the file could not be written.`
+  },
+  diff: {
+    setUpTitle: (file: string) => `Set up entries in “${file}”?`,
+    createTitle: (file: string) => `Create “${file}”?`,
+    replaceTitle: 'Replace the changed entry?',
+    removeTitle: (file: string) => `Remove entries from “${file}”?`,
+    changed: 'The file has changed. The diff shows its new state.',
+    setUp: 'Set up',
+    replace: 'Replace',
+    remove: 'Remove',
+    cancel: 'Cancel',
+    label: 'Change',
+    empty: 'No change'
   },
   servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' },
   server: {

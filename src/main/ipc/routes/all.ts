@@ -71,6 +71,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
@@ -402,6 +403,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
+      routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {

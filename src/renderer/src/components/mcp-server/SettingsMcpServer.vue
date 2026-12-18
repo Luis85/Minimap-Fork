@@ -1,15 +1,23 @@
 <script setup lang="ts">
 /**
  * Gruppe „MCP-Server“ der Seite Einstellungen (mcp-server/07 aus dem Clickdummy 02, Q19): von oben nach unten
- * *Endpunkt* und *Server*; *Im Projekt* (Ticket 08) und *Ohne laufende App (stdio)* (Ticket 09) kommen dazu. Die
+ * *Endpunkt*, *Server* und *Im Projekt* (Ticket 08); *Ohne laufende App (stdio)* (Ticket 09) kommt dazu. Die
  * Gruppe hält keinen Stand außer, welcher Server aufgeklappt ist; alles andere meldet sie nach oben
- * (`SettingsMcpServerGroup.vue` verbindet sie mit dem Store).
+ * (`SettingsMcpServerGroup.vue` verbindet sie mit den Stores). Ohne offenen Ordner steht unter *Im Projekt* nur
+ * „Kein Ordner offen“ (Q23).
  */
 import { computed, ref, useId } from 'vue'
 import type { McpEndpointState, McpServerName } from '../../../../shared/mcp/endpoint'
+import type {
+  ProjectSetupAction,
+  ProjectSetupCommand,
+  ProjectSetupResult,
+  ProjectSetupStatus
+} from '../../../../shared/mcp/project-setup'
 import { useMessages } from '../../composables/use-i18n'
 import type { McpServerRowId, McpServerRowView } from '../../settings/mcp-server-rows'
 import McpEndpoint from './McpEndpoint.vue'
+import McpProject from './McpProject.vue'
 import McpServerRow from './McpServerRow.vue'
 
 const props = defineProps<{
@@ -19,9 +27,16 @@ const props = defineProps<{
   token: string | undefined
   windows: boolean
   servers: readonly McpServerRowView[]
-  /** Beim Erscheinen: aufgeklappter Server und offene Rückfrage (für den Clickdummy). */
+  /** Der Name des Ordners der Umgebung; ohne ihn ist keiner offen. */
+  folder: string | undefined
+  /** Die Einrichtung im Projekt; noch nicht gelesen: `undefined`. */
+  project: ProjectSetupStatus | undefined
+  /** Schreibt nach Bestätigung im Diff (Store `mcp-project`). */
+  applyProject: (command: ProjectSetupCommand) => Promise<ProjectSetupResult | undefined>
+  /** Beim Erscheinen: aufgeklappter Server, offene Rückfrage und offener Diff (für den Clickdummy). */
   initiallyOpen?: McpServerRowId | undefined
   asking?: boolean
+  projectAsking?: ProjectSetupAction | undefined
 }>()
 const emit = defineEmits<{
   start: []
@@ -38,6 +53,9 @@ const words = computed(() => t.value.mcpServer.sections)
 const headingId = useId()
 const opened = ref<McpServerRowId | undefined>(props.initiallyOpen)
 const running = computed(() => props.endpoint.state === 'running')
+const projectFiles = computed(() =>
+  props.project && 'files' in props.project && props.folder ? props.project.files : undefined
+)
 /** „Token erneuern“ trennt alle Verbindungen, jede MCP-Sitzung einmal. */
 const connections = computed(() => props.servers.reduce((sum, server) => sum + server.clients.length, 0))
 
@@ -88,6 +106,20 @@ function disconnect(id: McpServerRowId): void {
         />
       </ul>
     </section>
+    <section class="project" :aria-labelledby="`${headingId}-project`" data-section="project">
+      <h3 :id="`${headingId}-project`">{{ words.project }}</h3>
+      <template v-if="projectFiles && folder">
+        <McpProject
+          v-for="file in projectFiles"
+          :key="file.file"
+          :folder="folder"
+          :file="file"
+          :apply="applyProject"
+          :asking="projectAsking"
+        />
+      </template>
+      <p v-else-if="project || !folder" class="settings-empty">{{ t.mcpServer.project.noFolder }}</p>
+    </section>
   </div>
 </template>
 
@@ -97,7 +129,8 @@ function disconnect(id: McpServerRowId): void {
   container-type: inline-size;
 }
 
-.servers {
+.servers,
+.project {
   margin-top: 8px;
 }
 </style>

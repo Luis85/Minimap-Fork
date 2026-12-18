@@ -47,7 +47,10 @@ function group(
       token: `mm_${'A'.repeat(43)}`,
       windows: false,
       servers: serverRows(snapshot(more.count ?? 14), { extensions: true, inbox: more.inbox ?? true }),
-      initiallyOpen: more.open
+      initiallyOpen: more.open,
+      folder: undefined,
+      project: { reason: 'folder-not-open' as const },
+      applyProject: async () => ({ ok: true as const })
     }
   }).wrapper
 }
@@ -55,9 +58,9 @@ function group(
 const row = (wrapper: ReturnType<typeof group>, id: string) => wrapper.get(`[data-server="${id}"]`)
 
 describe('Gruppe „MCP-Server“: Abschnitte Endpunkt und Server (mcp-server/07)', () => {
-  it('zeigt Endpunkt und Server in dieser Reihenfolge, je Server eine Zeile: extensions, inbox, studio', () => {
+  it('zeigt Endpunkt, Server und Im Projekt in dieser Reihenfolge, je Server eine Zeile: extensions, inbox, studio', () => {
     const wrapper = group()
-    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Endpunkt', 'Server'])
+    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Endpunkt', 'Server', 'Im Projekt'])
     expect(wrapper.findAll('.server-row').map((one) => one.attributes('data-server'))).toEqual([
       'extensions',
       'inbox',

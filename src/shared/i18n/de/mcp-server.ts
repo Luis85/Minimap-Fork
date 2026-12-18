@@ -1,10 +1,11 @@
 import type { McpEndpointStateName, McpServerName } from '../../mcp/endpoint'
 import type { McpCallOutcome } from '../../mcp/monitor'
+import type { ProjectEntryState } from '../../mcp/project-setup'
 
 /**
  * Der MCP-Endpunkt (mcp-server/03): sein Zustand als Wort (Q3) und der eine Hinweis beim Start (Q20). Dazu die Gruppe
- * „MCP-Server“ der Einstellungen (Ticket 07, Clickdummy 02): Abschnitte *Endpunkt* und *Server*. Der Name der Gruppe
- * ist `settingsPage.groups['mcp-server']`.
+ * „MCP-Server“ der Einstellungen (Ticket 07, Clickdummy 02): Abschnitte *Endpunkt*, *Server* und *Im Projekt*
+ * (Ticket 08). Der Name der Gruppe ist `settingsPage.groups['mcp-server']`.
  */
 export const mcpServer = {
   /** Je Zustand das Wort; wo ein Port dazugehört, mit ihm. */
@@ -19,7 +20,7 @@ export const mcpServer = {
   /** „Mit der App starten“ traf auf einen belegten Port: einmal je Start, ruhig. */
   startupPortInUse: (port: number) => `MCP-Endpunkt nicht gestartet: Port ${port} belegt`,
   startupPortInUseDetail: 'Einen anderen Port wählst du unter Einstellungen → MCP-Server.',
-  sections: { endpoint: 'Endpunkt', servers: 'Server' },
+  sections: { endpoint: 'Endpunkt', servers: 'Server', project: 'Im Projekt' },
   endpoint: {
     state: 'Zustand',
     address: 'Adresse',
@@ -44,6 +45,38 @@ export const mcpServer = {
     cancel: 'Abbrechen',
     /** Die Datei des Tokens ließ sich nicht schreiben; der alte gilt weiter. */
     failed: 'Token nicht erneuert: Die Datei ließ sich nicht schreiben.'
+  },
+  /** Abschnitt *Im Projekt* (Ticket 08, Q13, Q23): je Projektdatei die eigenen Einträge. */
+  project: {
+    noFolder: 'Kein Ordner offen',
+    /** Zustand eines Eintrags als Wort (Q13). */
+    states: {
+      missing: 'nicht eingerichtet',
+      configured: 'eingerichtet',
+      modified: 'abweichend'
+    } satisfies Record<ProjectEntryState, string>,
+    noFile: 'Datei fehlt',
+    /** Kein gültiges Dokument ihres Formats: Minimap schreibt nicht hinein (`file-invalid`). */
+    invalid: 'Datei ungültig',
+    setUp: 'Einrichten …',
+    remove: 'Entfernen …',
+    /** Das Schreiben ging nicht (Rechte, Platz, gesperrt). */
+    writeFailed: (file: string) => `„${file}“ nicht geschrieben: Die Datei ließ sich nicht schreiben.`
+  },
+  /** Der Diff vor dem Schreiben (Q22, Q29). */
+  diff: {
+    setUpTitle: (file: string) => `Einträge in „${file}“ einrichten?`,
+    createTitle: (file: string) => `„${file}“ anlegen?`,
+    replaceTitle: 'Geänderten Eintrag ersetzen?',
+    removeTitle: (file: string) => `Einträge aus „${file}“ entfernen?`,
+    /** Die Datei änderte sich nach dem Diff (`file-changed`); der Dialog zeigt den neuen Stand. */
+    changed: 'Die Datei hat sich geändert. Der Diff zeigt den neuen Stand.',
+    setUp: 'Einrichten',
+    replace: 'Ersetzen',
+    remove: 'Entfernen',
+    cancel: 'Abbrechen',
+    label: 'Änderung',
+    empty: 'Keine Änderung'
   },
   /** Die Namen der Server sind ihre Pfade am Endpunkt (Q1, Q2) und werden nicht übersetzt. */
   servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' } satisfies Record<

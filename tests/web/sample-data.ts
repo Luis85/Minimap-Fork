@@ -30,6 +30,7 @@ import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/sh
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
 import { sampleFolder, sampleSettings } from './sample-settings'
+import { sampleProjectStatus } from './sample-mcp-project'
 import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
@@ -342,6 +343,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
   answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
   answer(contract.mcpEndpoint.startupHint, same(null))
+  // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).
+  answer(contract.mcpProject.status, same(sampleProjectStatus()))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))
   answer(
     sessionRoutes.overviews,
