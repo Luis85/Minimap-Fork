@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import { SCHEMA_STEPS, type SchemaSteps } from '@src/main/adapters/sqlite/work-context-schema'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 import type { EntryChange, Provenance } from '@src/shared/work-contexts/entries'
 import type { RestoreSelection } from '@src/shared/work-contexts/history'
@@ -15,8 +16,8 @@ const agent: AgentRecipient = { kind: 'agent', session: 's1', instance: 'codex',
 const uuid = () => crypto.randomUUID()
 const ids = { ziel: uuid(), unit: uuid(), e2e: uuid(), neu: uuid(), entscheidung: uuid() }
 
-function storeAt(path: string) {
-  const execute = workContextDatabase(path)
+function storeAt(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
+  const execute = workContextDatabase(path, steps)
   let clock = 1000
   return workContextClient(
     async (request) => execute(structuredClone(request)),
@@ -220,4 +221,29 @@ describe('Versionen vergleichen und wiederherstellen (Ticket 56)', () => {
       )
     })
   })
+
+  it.each([2, 3, 4])(
+    'hebt einen Bestand der Fassung %i über alle Schritte an; Meilensteine gehen danach',
+    async (version) => {
+      const old = join(directory, `fassung-${version}.sqlite`)
+      const before = storeAt(old, SCHEMA_STEPS.slice(0, version))
+      const bound = value(await before.bind(facts))
+      if (bound.kind !== 'bound') throw new Error('nicht gebunden')
+      const made = await before.create(bound.projectId, {
+        operationId: uuid(),
+        title: 'Alt',
+        entries: [{ id: ids.ziel, section: 'notes', text: 'Ziel' }],
+        provenance: user
+      })
+      await before.close()
+      const after = storeAt(old)
+      const context = value(made)
+      expect(value(await after.read(bound.projectId, context.id))).toMatchObject({ title: 'Alt', revision: 1 })
+      expect(value(await after.milestones(bound.projectId, context.id))).toEqual([])
+      expect(value(await after.mark(bound.projectId, context.id, 1, 'Anfang'))).toEqual([
+        { revision: 1, name: 'Anfang', created: expect.any(Number) }
+      ])
+      await after.close()
+    }
+  )
 })

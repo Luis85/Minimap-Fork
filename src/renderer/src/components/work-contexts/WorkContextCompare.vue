@@ -8,9 +8,11 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { useWorkContextVersionsStore } from '../../stores/work-context-versions'
 import { formatWhen } from '../../util/format'
 import { comparisonView } from '../../work-contexts/versions'
+import { sectionName as nameOf } from '../../work-contexts/sections'
 import type { EntryDifference, RestoreSelection } from '../../../../shared/work-contexts/history'
 import type { WorkContextRevision } from '../../../../shared/work-contexts/model'
 
@@ -42,7 +44,12 @@ watch(
 )
 
 const version = (revision: number | undefined) => (revision === undefined ? '' : text.value.version(revision))
-const sectionName = (key: string) => t.value.workContexts.editor.sections[key] ?? key
+const structure = useWorkContextStructureStore()
+/** Der Name wie im Editor (Ticket 54); ohne Zeile in der Struktur der Schlüssel als eigener Abschnitt. */
+function sectionName(key: string): string {
+  const layout = structure.layouts[props.id]?.find(({ section }) => section === key)
+  return nameOf(layout ?? { section: key, kind: 'custom' }, t.value.workContextStructure.kinds)
+}
 function origin(revision: WorkContextRevision | undefined): string {
   if (!revision) return text.value.loading
   const words = t.value.workContextConflicts

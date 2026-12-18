@@ -131,7 +131,10 @@ describe('Versionen im Editor (Ticket 56)', () => {
     const compare = wrapper.get('.compare')
     expect(document.activeElement).toBe(compare.get('h3').element)
     expect(compare.get('.state').text()).toBe('2 Unterschiede')
-    expect(compare.findAll('.section h4').map((heading) => heading.text())).toEqual(['Notizen', 'tests'])
+    expect(compare.findAll('.section h4').map((heading) => heading.text())).toEqual([
+      'notes',
+      'Tests und Prüfergebnisse'
+    ])
     expect(compare.findAll('.picks .origin').map((origin) => origin.text())).toEqual([
       expect.stringMatching(/^Du · /),
       expect.stringMatching(/^Claude · /)
@@ -156,7 +159,11 @@ describe('Versionen im Editor (Ticket 56)', () => {
     await flushPromises()
     const scope = wrapper.get<HTMLSelectElement>('.compare .scope select')
     expect(document.activeElement).toBe(scope.element)
-    expect(scope.findAll('option').map((option) => option.text())).toEqual(['Gesamter Inhalt', 'Notizen', 'tests'])
+    expect(scope.findAll('option').map((option) => option.text())).toEqual([
+      'Gesamter Inhalt',
+      'notes',
+      'Tests und Prüfergebnisse'
+    ])
     await scope.setValue('tests')
     await wrapper.get('.compare .restore-scope').trigger('click')
     await flushPromises()
