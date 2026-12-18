@@ -138,6 +138,9 @@ export const environment: EnvironmentMessages = {
     stop: 'End',
     closePane: 'Close pane'
   },
+  sessionFooter: {
+    label: 'Session details'
+  },
   worktree: {
     label: 'Worktree',
     states: {

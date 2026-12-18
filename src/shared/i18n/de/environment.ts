@@ -164,6 +164,10 @@ export const environment = {
     stop: 'Beenden',
     closePane: 'Feld schließen'
   },
+  /** Die Fußzeile unter dem Terminal einer Session (sessions/65). */
+  sessionFooter: {
+    label: 'Angaben zur Session'
+  },
   /** Der Worktree einer Session auf Kachel und Kopfzeile (worktree-management/08), der Zustand als Wort (Q11). */
   worktree: {
     label: 'Worktree',

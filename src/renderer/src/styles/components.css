@@ -366,9 +366,12 @@
   right: auto;
   bottom: 4px;
   left: 4px;
-  /* Die Kachel zeigt einen Ausschnitt eines Terminals in Vollbildgröße. */
+  /*
+   * Die Kachel zeigt einen Ausschnitt eines Terminals in Vollbildgröße: im Feld ohne Kopfzeile,
+   * bei einer Session auch ohne ihre Fußzeile (`--terminal-footer-height`, SessionTile.vue).
+   */
   width: calc(100cqw - var(--terminal-frame-inset, 40px));
-  height: calc(100cqh - var(--header-height) - var(--terminal-frame-inset, 40px));
+  height: calc(100cqh - var(--header-height) - var(--terminal-footer-height, 0px) - var(--terminal-frame-inset, 40px));
   transform: scale(var(--terminal-preview-scale, 0.64));
   transform-origin: left bottom;
 }
