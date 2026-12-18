@@ -230,3 +230,23 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 2. → die Kopie im Worktree mit `stage: build` und der Session.
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
+
+## 10. Anforderungen importieren
+
+Datei: `anforderungen-importieren.e2e.mjs` (workflow-board/62)
+
+- **Auslöser:** „⋯“ in der Kopfzeile des Feature Backlogs, „Anforderungen importieren …“, Quelle im Ordnerdialog des Systems wählen, „Vorschau“, „Importieren“.
+- **Ergebnis:** Epics, Features und Tickets aus der Quelle `fixtures/workflow-board/import/quelle/` stehen ohne Neuladen im Feature Backlog und im Board; die Zuordnung ist je Ordner gemerkt.
+- **Grenzen:** Ordnerdialog des Systems (ersetzt mit `withDialogs`), Lesen der Quelle außerhalb der Umgebung im Hauptprozess, Dateisystem (`.scratch/`, Konfiguration im Profil), Fortschritt als Ereignis, `settings.json`.
+
+`afterEach` setzt `requirementsImport` mit den übrigen Einstellungen zurück; `.scratch/` legt `beforeEach` neu an, die lokale Konfiguration mit den Epics löscht `afterEach`.
+
+### Journey: Die Anforderungen aus dem gewählten Ordner stehen als Epics, Features und Tickets im Feature Backlog
+
+1. Umgebung Nordlicht öffnen, im Feature Backlog „⋯“ und „Anforderungen importieren …“ → Dialog, „Importieren“ aus.
+2. „Ordner wählen …“, im Ordnerdialog die Quelle → „34 Dateien gelesen“, Zeile „PBI“ unter den Typen.
+3. „Vorschau“ → „3 Epics“, „7 Features“.
+4. „Importieren“ → „n Dateien angelegt“, „3 Epics“.
+5. „Zum Feature Backlog“ → der Dialog schließt sich, die Epics „Ausleihe digital“ und „Veranstaltungen“ stehen da.
+6. Epic „Ausleihe digital“, Feature „Online-Verlängerung“ öffnen → Board mit „PBI-101 Verlängerung im Konto“.
+7. Dateien → `spec.md` mit `imported_from`; `settings.json` → `requirementsImport` mit der Zuordnung von „PBI“.
