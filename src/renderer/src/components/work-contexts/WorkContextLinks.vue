@@ -147,11 +147,12 @@ async function add(): Promise<void> {
 
 .add {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .add input {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
 }
 </style>

@@ -41,6 +41,7 @@ const labels = computed<Record<WorkContextView, string>>(() => ({
 <style scoped>
 .views {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

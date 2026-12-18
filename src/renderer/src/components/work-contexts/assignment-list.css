@@ -51,5 +51,11 @@
 
 .assignment-list form {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.assignment-list select {
+  min-width: 0;
+  max-width: 100%;
 }

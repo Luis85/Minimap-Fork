@@ -152,6 +152,8 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
 
 .body {
   display: grid;
+  /* Eine Spalte, die schrumpfen darf: Sonst setzt das breiteste Kind die Breite, und neben dem rechten Bereich rollt der Editor waagerecht. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 14px;
   max-width: 820px;
