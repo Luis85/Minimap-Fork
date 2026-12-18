@@ -68,7 +68,7 @@ describe('compareCases', () => {
     expect(verdictPasses(verdict)).toBe(false)
   })
 
-  it('nennt einen Fall in `test.skip` als übersprungen, deklariert wie zur Laufzeit', () => {
+  it('nennt einen Fall mit Anmerkung `skip` als übersprungen, deklariert wie zur Laufzeit', () => {
     const skip = { status: 'skipped', annotations: [{ type: 'skip', description: 'grund' }] }
     const verdict = compareCases(listed('a', 'b'), report({ a: skip, b: { ...skip, expectedStatus: 'skipped' } }))
     expect(titles(verdict.skipped)).toEqual(['a', 'b'])

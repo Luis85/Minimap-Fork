@@ -23,18 +23,25 @@ function casesOf(report) {
   /** @param {any} suite @param {string[]} titles */
   const walk = (suite, titles) => {
     for (const spec of suite.specs ?? [])
-      for (const test of spec.tests ?? []) {
-        const file = spec.file ?? suite.file
-        const id = `${spec.id}|${test.projectName ?? ''}`
-        const path = [file, ...titles, spec.title].join(' › ')
-        const annotations = (test.annotations ?? []).map((/** @type {any} */ entry) => entry?.type)
-        cases.set(id, { case: { id: spec.id, file, title: spec.title, path }, status: test.status, annotations })
-      }
+      for (const test of spec.tests ?? [])
+        cases.set(`${spec.id}|${test.projectName ?? ''}`, entryOf(suite, spec, test, titles))
     for (const child of suite.suites ?? []) walk(child, [...titles, child.title])
   }
   // Die oberste Gruppe ist die Datei; ihr Titel steht schon als `file` vorn.
   for (const suite of report?.suites ?? []) walk(suite, [])
   return cases
+}
+
+/**
+ * Ein Fall des Berichts mit Status und Anmerkungen.
+ * @param {any} suite @param {any} spec @param {any} test @param {string[]} titles
+ * @returns {{ case: Case, status: string, annotations: string[] }}
+ */
+function entryOf(suite, spec, test, titles) {
+  const file = spec.file ?? suite.file
+  const path = [file, ...titles, spec.title].join(' › ')
+  const annotations = (test.annotations ?? []).map((/** @type {any} */ entry) => entry?.type)
+  return { case: { id: spec.id, file, title: spec.title, path }, status: test.status, annotations }
 }
 
 /**
