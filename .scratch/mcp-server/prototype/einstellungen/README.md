@@ -12,7 +12,7 @@ Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispield
 1. `#aus`: ab Werk. Zustand *aus* mit „Starten“; „Starten“ zeigt kurz *startet*, dann *läuft auf Port 47615* mit Adresse. „Stoppen“ führt zu *gestoppt*. Der Port ist nur gestoppt änderbar; außerhalb 1024 bis 65535 steht eine rote Zeile darunter.
 2. Token: die Zeile zum Kopieren zeigt das Token gekürzt, „Kopieren“ kopiert es ganz (im Protokoll). Mit `&host=win32` steht die Form für PowerShell da. „Token erneuern …“ fragt und nennt, wie viele Verbindungen es trennt; danach sind die Clients weg.
 3. Server: Schalter je Server, Zustand als Wort mit Clients und Aufrufen. „Details“ klappt die Werkzeuge (nur lesend), die verbundenen Clients mit „Verbindungen trennen“ und die letzten Aufrufe auf (Liste fester Höhe; ein Grund steht als Wort, *fehlgeschlagen* rot). `studio` hat keinen Schalter und steht als *nur intern*.
-4. Im Projekt: `.mcp.json` mit `minimap-extensions` und `minimap-inbox` je *nicht eingerichtet*, *eingerichtet* oder *abweichend*. „Einrichten …“ und „Entfernen …“ öffnen den Diff (lange Zeilen brechen um, die alte Zeile steht über der neuen); erst „Einrichten“, „Ersetzen“ oder „Entfernen“ im Dialog schreibt (`mcp-project.apply` im Protokoll). Der fremde Server `github` bleibt unberührt.
+4. Im Projekt: `.mcp.json`, `.codex/config.toml` und `.gemini/settings.json` (seit 10 und 11, Text und Diffs aus den echten Formaten) mit `minimap-extensions` und `minimap-inbox` je *nicht eingerichtet*, *eingerichtet* oder *abweichend*. Unter Codex und Gemini CLI steht, dass sie die Datei nur in vertrauten Projekten oder Ordnern lesen; mit `&host=win32` steht unter den Dateien eine Zeile, dass der Agent `PWD` braucht. „Einrichten …“ und „Entfernen …“ öffnen den Diff (lange Zeilen brechen um, die alte Zeile steht über der neuen); erst „Einrichten“, „Ersetzen“ oder „Entfernen“ im Dialog schreibt (`mcp-project.apply` im Protokoll). Der fremde Server `github` bleibt unberührt.
 5. Ohne Ordner steht unter „Im Projekt“ nur „Kein Ordner offen“.
 6. „Ohne laufende App (stdio)“: zuletzt, zugeklappt; „Anzeigen“ zeigt die MCP-Konfiguration der Inbox (`InboxConnections.vue`) mit Kopieren und Prüfen. Die Liste „Zugriffe“ bleibt in den Inbox-Einstellungen (Q28): `#inbox-verweis` zeigt dort unter „MCP und Verbindungen“ den Verweis auf die Gruppe „MCP-Server“ und die Zugriffe. Mit `&inbox-aus` ist die Inbox in der Liste der Erweiterungen aus, und der Abschnitt fehlt.
 7. `#hinweis`: Beim Start der App mit „Mit der App starten“ und belegtem Port kommt einmal ein ruhiger Hinweis unten rechts (Q20); sonst kein Zeichen außerhalb der Einstellungen.
@@ -39,11 +39,11 @@ Das echte Fenster der App (`App.vue`, Umgebung „Nordlicht“ aus den Beispield
 | `#stdio` | stdio-Abschnitt aufgeklappt |
 | `#inbox-verweis` | Seite Inbox, Einstellungen › MCP und Verbindungen: Verweis und Zugriffe |
 | `#hinweis` | ruhiger Hinweis „Port belegt“ beim Start, Raster dahinter |
-| `&keine-datei` | Randfall: `.mcp.json` fehlt („Datei fehlt“, Diff legt sie an) |
+| `&keine-datei` | Randfall: die Projektdateien fehlen („Datei fehlt“, Diff legt sie an) |
 | `&lange-namen` | Randfall: sehr langer Client-Name |
 | `&inbox-aus` | Randfall: Inbox aus, ohne Abschnitt *stdio* |
 | `&last` | Lastdaten: zwölf Clients, 200 Aufrufe je Server |
-| `&lang=en`, `&host=win32` | Englisch, Windows (PowerShell-Zeile) |
+| `&lang=en`, `&host=win32` | Englisch, Windows (PowerShell-Zeile, Zeile zu `PWD` unter „Im Projekt“) |
 | `&panel` | öffnet das Panel „Prototyp“ |
 
 ## Was echt ist, was erfunden

@@ -36,7 +36,7 @@ export interface Scenario {
   expanded?: SharedServer | 'studio'
   /** Abgeschaltete Server. */
   disabled?: SharedServer[]
-  /** Die Einträge in `.mcp.json`; fehlt er, ist kein Ordner offen. */
+  /** Die Einträge in jeder Projektdatei; fehlt er, ist kein Ordner offen. */
   project?: Record<SharedServer, EntryState>
   dialog?: Dialog
   /** *Ohne laufende App (stdio)* aufgeklappt. */
@@ -84,7 +84,7 @@ export const sectionOf: Record<string, string> = {
 export const scenarioOf = (state: string): Scenario => scenarios[state] ?? scenarios['aus']!
 
 export const edgeCases: Record<string, EdgeCase> = {
-  'keine-datei': { label: '.mcp.json fehlt im Ordner' },
+  'keine-datei': { label: 'Die Projektdateien fehlen im Ordner' },
   'lange-namen': { label: 'Sehr langer Client-Name' },
   'inbox-aus': { label: 'Inbox in der Liste der Erweiterungen aus: ohne Abschnitt stdio' }
 }

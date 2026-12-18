@@ -1,12 +1,22 @@
 /**
  * Die erfundenen Daten des Clickdummys mcp-server/02: das Bild der Überwachung in der Form des Vertrags (seit 07 zeigt
- * die echte Gruppe es über den falschen Transport, siehe `endpunkt.ts`) und die Projektdatei `.mcp.json` mit ihren
- * Einträgen und Diffs in der Form des Vertrags (seit 08 zeigt die echte Gruppe sie, siehe `projekt.ts`). Was die App
+ * die echte Gruppe es über den falschen Transport, siehe `endpunkt.ts`) und die Projektdateien `.mcp.json`,
+ * `.codex/config.toml` und `.gemini/settings.json` mit ihren Einträgen und Diffs in der Form des Vertrags (seit 08 zeigt
+ * die echte Gruppe sie, siehe `projekt.ts`; seit 10 und 11 rechnen die echten Formate Text, Zustände und Diffs). Was die App
  * schreiben würde, steht im Protokoll des Panels.
  */
 import type { McpServerName } from '@src/shared/mcp/endpoint'
 import type { McpCallEntry, McpClientEntry, McpMonitorSnapshot } from '@src/shared/mcp/monitor'
-import type { ProjectEntries, ProjectEntryState, ProjectFileStatus } from '@src/shared/mcp/project-setup'
+import { codexTomlFormat } from '@src/main/mcp-endpoint/project/codex-toml'
+import type { ProjectFileFormat } from '@src/main/mcp-endpoint/project/format'
+import { geminiSettingsFormat } from '@src/main/mcp-endpoint/project/gemini-settings'
+import { mcpJsonFormat } from '@src/main/mcp-endpoint/project/mcp-json'
+import type {
+  ProjectAgentFile,
+  ProjectEntries,
+  ProjectEntryState,
+  ProjectFileStatus
+} from '@src/shared/mcp/project-setup'
 import { lineDiff } from '@src/shared/util/line-diff'
 
 /** Die Server, die nach außen gehen und einen Projekteintrag haben (Q2, Q13). */
@@ -98,50 +108,74 @@ export function monitorOf(running: boolean, load: boolean, long: boolean): McpMo
   }
 }
 
-// Die Projektdatei. Vorhanden mit einem fremden Server des Teams; der eigene Eintrag genau wie in Ticket 08.
+// Die Projektdateien. Vorhanden mit fremden Einstellungen und einem fremden Server des Teams; die eigenen Einträge
+// rechnen die echten Formate des Hauptprozesses (`.mcp.json` 08, `.codex/config.toml` 10, `.gemini/settings.json` 11).
 
-const entry = (server: SharedServer): object => ({
-  type: 'http',
-  url: `http://127.0.0.1:\${MINIMAP_MCP_PORT:-${DEFAULT_PORT}}/mcp/${server}`,
-  headers: { Authorization: 'Bearer ${MINIMAP_MCP_TOKEN}', 'X-Minimap-Folder': '${PWD}' }
-})
-
-/** Der von Hand geänderte Eintrag (*abweichend*): anderer Port, ohne Ordner-Header. */
-const modifiedEntry = {
-  type: 'http',
-  url: 'http://127.0.0.1:48000/mcp/extensions',
-  headers: { Authorization: 'Bearer ${MINIMAP_MCP_TOKEN}' }
+/** Was das Team schon in der Datei hat. */
+const TEAM: Record<ProjectAgentFile, string> = {
+  '.mcp.json': `${JSON.stringify({ mcpServers: { github: { type: 'http', url: 'https://api.githubcopilot.com/mcp/' } } }, null, 2)}\n`,
+  '.codex/config.toml':
+    '# Codex im Team\nmodel = "o4-mini"\n\n[mcp_servers.github]\nurl = "https://api.githubcopilot.com/mcp/"\n' +
+    'bearer_token_env_var = "GITHUB_TOKEN"\n',
+  '.gemini/settings.json': `${JSON.stringify(
+    { ui: { theme: 'GitHub' }, mcpServers: { github: { httpUrl: 'https://api.githubcopilot.com/mcp/' } } },
+    null,
+    2
+  )}\n`
 }
 
-const foreign = { github: { type: 'http', url: 'https://api.githubcopilot.com/mcp/' } }
+const FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat, codexTomlFormat, geminiSettingsFormat]
+const context = { port: DEFAULT_PORT }
 
-function fileText(state: ProjectEntries, team = true): string {
-  const own: Record<string, object> = {}
-  for (const server of SHARED_SERVERS) {
-    if (state[server] === 'configured') own[`minimap-${server}`] = entry(server)
-    if (state[server] === 'modified') own[`minimap-${server}`] = modifiedEntry
-  }
-  return `${JSON.stringify({ mcpServers: { ...(team && foreign), ...own } }, null, 2)}\n`
+/** Der von Hand geänderte Eintrag (*abweichend*): ein anderer Port in seiner `url`. */
+const withOtherPort = (text: string, server: SharedServer): string =>
+  text.replace(
+    new RegExp(`(127\\.0\\.0\\.1:)(\\$\\{MINIMAP_MCP_PORT:-${DEFAULT_PORT}\\}|${DEFAULT_PORT})(/mcp/${server})`),
+    (_match, host: string, _port: string, path: string) => `${host}48000${path}`
+  )
+
+/** Der Text der Datei im Zustand: ohne eigene Einträge der des Teams, sonst eingerichtet und wo nötig geändert. */
+function fileText(format: ProjectFileFormat, state: ProjectEntries): string {
+  const team = TEAM[format.file]
+  if (Object.values(state).every((entry) => entry === 'missing')) return team
+  let text = format.setUp(team, context) ?? team
+  for (const server of SHARED_SERVERS) if (state[server] === 'modified') text = withOtherPort(text, server)
+  return text
 }
 
 /** Nach „Einrichten“: alle eigenen eingerichtet. Nach „Entfernen“: keiner mehr. */
 export const allAs = (state: EntryState): ProjectEntries => ({ extensions: state, inbox: state })
 
+/** Je Projektdatei ihr Stand im Clickdummy. */
+export type ProjectFiles = Record<ProjectAgentFile, ProjectFile>
+
+/** Alle Dateien im selben Stand. */
+export const everyFile = (file: ProjectFile): ProjectFiles => ({
+  '.mcp.json': file,
+  '.codex/config.toml': file,
+  '.gemini/settings.json': file
+})
+
 /**
- * Der Stand von `.mcp.json` in der Form des Vertrags (`mcp-project.status`), mit den Diffs wie im Hauptprozess
- * (`lineDiff` aus `src/shared`): Einrichten zu allen eingerichtet, Entfernen zu keinem. Fehlt die Datei, ist jede Zeile
- * neu.
+ * Die Stände der Projektdateien in der Form des Vertrags (`mcp-project.status`), mit Zuständen und Diffs wie im
+ * Hauptprozess (echte Formate, `lineDiff` aus `src/shared`). Fehlt eine Datei, ist jede Zeile neu.
  */
-export function projectStatus(file: ProjectFile): ProjectFileStatus {
-  const before = file.exists ? fileText(file.entries) : ''
-  const states = Object.values(file.entries)
-  return {
-    file: '.mcp.json',
-    state: 'ready',
-    exists: file.exists,
-    version: file.exists ? `v${before.length}` : null,
-    entries: file.entries,
-    setUp: states.every((state) => state === 'configured') ? null : lineDiff(before, fileText(allAs('configured'), file.exists)),
-    remove: file.exists && states.some((state) => state !== 'missing') ? lineDiff(before, fileText(allAs('missing'))) : null
-  }
+export function projectStatus(files: ProjectFiles): ProjectFileStatus[] {
+  return FORMATS.map((format) => {
+    const file = files[format.file]
+    const before = file.exists ? fileText(format, file.entries) : undefined
+    const entries = format.entries(before, context) ?? file.entries
+    const states = Object.values(entries)
+    const after = format.setUp(before, context) ?? ''
+    const removed = before === undefined ? '' : (format.remove(before) ?? before)
+    return {
+      file: format.file,
+      state: 'ready',
+      exists: file.exists,
+      version: before === undefined ? null : `v${before.length}`,
+      entries,
+      setUp: states.every((state) => state === 'configured') ? null : lineDiff(before ?? '', after),
+      remove: before !== undefined && states.some((state) => state !== 'missing') ? lineDiff(before, removed) : null
+    }
+  })
 }
