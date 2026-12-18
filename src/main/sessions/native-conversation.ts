@@ -19,6 +19,7 @@ import { nativeEvents } from './native-events'
 import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 import { observeCommits, type NativeObserver } from './native-observer'
+import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
@@ -56,6 +57,7 @@ export function createNativeConversation(
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
   const writer = nativeWriter(ownership, current())
+  const compactions = nativeCompactions(entry, provider)
   const approvalAllowed = (state: NativeSnapshot) =>
     state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
   const answers = nativeAnswers({
@@ -68,6 +70,7 @@ export function createNativeConversation(
   })
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
+    const compacted = compactions.note(event, current(), next)
     entry.conversation.snapshot = next
     const transient = events.record(event)
     inspection.note(event)
@@ -84,6 +87,7 @@ export function createNativeConversation(
     if (!transient) changed(entry.environment)
     events.publish(event)
     observe?.(entry, event)
+    if (compacted) observe?.(entry, compacted)
   }
 
   function end(kind: 'closed' | 'connection-lost') {
@@ -404,6 +408,15 @@ export function createNativeConversation(
     steer: (input: NativeSteer) =>
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
+    compact: () =>
+      compactions.request({
+        current,
+        attached: () => attached,
+        resume,
+        idle: () => !running() && !binding && !closing && !changes.modifying,
+        save: () => save()
+      }),
+    compactions: compactions.list,
     close,
     canDelete: () => idle() && !events.observed() && current().phase === 'ended',
     dispose,

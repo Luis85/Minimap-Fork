@@ -149,3 +149,42 @@ describe('Fakten aus dem Board (Ticket 62)', () => {
     expect(blockers).toEqual(['Blocker · alpha #01 Ticket ← #02 Basis'])
   })
 })
+
+describe('Verdichtung als Anlass (Ticket 71)', () => {
+  it('hält sie beim Stand ihres Laufs fest, prüft ihn nach derselben Regel und ändert keinen Inhalt', async () => {
+    const { store, projectId, a, b, events, link } = await seeded()
+    events.observe(
+      session,
+      event({ kind: 'started', sequence: 1, config: { model: 'm', effort: null, profile: 'read-only', cwd: '/root' } })
+    )
+    await events.settled()
+    const before = await store.read(projectId, a)
+    await store.attachSession(projectId, b, { ...link, origin: false })
+    const done = { kind: 'compaction', sessionId: S1, compactionId: 'observed-4', trigger: 'provider', runId: 'r1' }
+    events.observe(session, done as never)
+    events.observe(session, done as never)
+    // Das rohe Ereignis selbst ist kein Fakt: Doppelte Meldungen zählen über das Protokoll einmal.
+    events.observe(session, event({ kind: 'compacted', sequence: 4, outcome: 'completed' }))
+    await events.settled()
+    expect(await store.facts(projectId, a)).toMatchObject({
+      value: {
+        facts: [
+          { kind: 'compaction', source: 'provider', outcome: 'completed', state: 'recorded', runId: 'r1' },
+          { kind: 'commit', source: 'git', state: 'recorded' }
+        ]
+      }
+    })
+    expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [] } })
+    const after = await store.read(projectId, a)
+    expect('value' in after && after.value.revision).toBe('value' in before && before.value.revision)
+  })
+
+  it('ordnet einen Auftrag ohne Lauf dem heutigen Schreibziel zu, mit Minimap als Herkunft', async () => {
+    const { store, projectId, a, events } = await seeded()
+    events.observe(session, { kind: 'compaction', sessionId: S1, compactionId: 'c1', trigger: 'requested' } as never)
+    await events.settled()
+    expect(await store.facts(projectId, a)).toMatchObject({
+      value: { facts: [{ kind: 'compaction', source: 'minimap' }, { kind: 'commit' }] }
+    })
+  })
+})

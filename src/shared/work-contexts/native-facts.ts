@@ -6,13 +6,17 @@
  * Modell und ohne neue Abfrage.
  */
 import type { NativeEvent } from '../sessions/native-session'
+import type { CompactionDone } from '../sessions/native-compaction'
 import { factKey, type FactInput, type FactOutcome, type FactSource } from './events'
 
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 export type FactDraft = Omit<FactInput, 'text'>
 
-/** Was die Erfassung von einer nativen Session hört: ein Ereignis oder ein Commit aus Minimaps Git-Aktion. */
-export type NativeHappening = NativeEvent | { kind: 'git-commit'; sessionId: string; hash: string }
+/**
+ * Was die Erfassung von einer nativen Session hört: ein Ereignis, ein Commit aus Minimaps Git-Aktion
+ * oder ein neu protokollierter Abschluss einer Verdichtung (Ticket 71; doppelte Meldungen zählen einmal).
+ */
+export type NativeHappening = NativeEvent | { kind: 'git-commit'; sessionId: string; hash: string } | CompactionDone
 
 /** Befehle, die Tests ausführen; am Anfang des Befehls oder nach `&&`, `;` oder `|`. */
 const TEST_COMMAND =

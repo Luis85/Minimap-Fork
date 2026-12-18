@@ -30,6 +30,18 @@ Die [Registrierung](../../../../src/main/app/provider-registry.ts) und [Zusammen
 
 Belege liefern [Codex-Turn](../../../../src/main/adapters/codex/turn.ts), [Claude-Ausgabe](../../../../src/main/adapters/claude-native/output.ts), [Claude-Messung](../../../../src/main/adapters/claude-native/context-usage.ts) und der [Anbieter-Port](../../../../src/main/ports/native-agent-provider.ts). In 52 muss die Herkunft bis zur Anzeige erhalten bleiben. Das heutige Wertepaar allein unterscheidet den berechneten Claude-Ersatzwert nicht vom direkten Bericht. Ersatzwerte als Schätzung markieren. Nur vergleichbare aktuelle Messungen dürfen Schwellen auslösen. Keine Null aus einer Rücksetzung ableiten.
 
+## Verdichtung nach Ticket 71
+
+Die Adapter melden jede Fähigkeit einzeln: `compaction-observe`, `compaction-request` und `compaction-completion`. Ohne Angabe gilt `unsupported`. Belegt heißt hier wieder nur Code mit isolierten Tests. Kein Konto, kein Modellaufruf und keine echte Verdichtung wurden geprüft.
+
+| Kombination | Beobachten | Auftrag | Korrelierter Abschluss | Beleg | Offene Lücke |
+| --- | --- | --- | --- | --- | --- |
+| codex · nativ | unconfirmed: `item/completed` mit `contextCompaction` und `thread/compacted` werden zu `compacted` | unsupported | unsupported | [Codex-Test](../../../../tests/unit/main/adapters/codex/provider.test.ts) | Echter Lauf mit autorisiertem Konto: Kommen beide Signale je Verdichtung? Gibt es einen Auftrag mit Kennung? |
+| claude · nativ | unconfirmed: `compact_boundary` des Hauptlaufs wird zu `compacted`, Unteragenten nicht | unsupported | unsupported | [Claude-Messung](../../../../tests/unit/main/adapters/claude-native/context-usage.test.ts), [Fähigkeiten](../../../../tests/unit/main/adapters/claude-native/request.test.ts) | Echter Lauf mit autorisiertem Konto. Ein Auftrag (etwa `/compact` im Eingabestrom) ist weder geprüft noch angeboten. |
+| gemini · alle Wege | unsupported, kein nativer Chat-Port | unsupported | unsupported | Kein Adapter | Ohne nativen Port keine Aussage |
+
+Damit bietet keine echte Kombination den Auftrag an. Die Sperre nennt dann „Native Verdichtung nicht verfügbar“, und die Fortsetzung aus 70 führt weiter. Den Weg mit Auftrag belegt nur der Fake (`fakeNativeProvider(…, compaction)`) in [Sessiontests](../../../../tests/unit/main/sessions/native-compaction.test.ts). Eine Meldung ohne passende Auftrags-ID gilt als Beobachtung, nie als Abschluss.
+
 ## Gegenproben und Rückfallwege
 
 - [Übergabe](../../../../tests/unit/main/ipc/routes/native-handoff.test.ts) mit Kontowechsel behält die Auswahl und öffnet keinen Empfänger. [Lebenszyklus](../../../../tests/unit/main/sessions/native-lifecycle.test.ts) prüft die Bindung vor Senden und Wiederverbinden erneut. Bei Abweichung keine alte Auswahl ungeprüft senden.

@@ -73,7 +73,12 @@ export async function capabilities(
         references: 'confirmed',
         attachments: 'confirmed',
         // Kein nachgewiesener Werkzeugweg für Arbeitsstände im App Server (Forschung 46): Textweg.
-        'work-context-tools': 'unsupported'
+        'work-context-tools': 'unsupported',
+        // thread/compacted und contextCompaction werden erkannt (isoliert getestet), aber ohne autorisierten
+        // echten Nachweis; kein nachgewiesener Auftrag mit korreliertem Abschluss (Forschung 46, Ticket 71).
+        'compaction-observe': 'unconfirmed',
+        'compaction-request': 'unsupported',
+        'compaction-completion': 'unsupported'
       }
     }
   }

@@ -34,6 +34,21 @@ it('bevorzugt den direkten Bericht als gemeldet, kennzeichnet berechnete Werte a
   expect(transcript([compact, assistant])).toEqual([null, { used: 40, limit: 256, origin: 'estimated' }])
 })
 
+it('meldet die Verdichtung des Hauptlaufs vor dem Zurücksetzen der Messung, die eines Unteragenten nicht', () => {
+  const calls: string[] = []
+  const output = readOutput(session_id, vi.fn(), vi.fn(), {
+    profile: 'read-only',
+    initialized: vi.fn(),
+    control: vi.fn(),
+    activity: vi.fn(),
+    usage: (value) => calls.push(value === null ? 'reset' : 'usage'),
+    compacted: () => calls.push('compacted')
+  })
+  const lines = [{ type: 'system', subtype: 'init', tools: [] }, { ...compact, agent_id: 'other' }, compact]
+  output.read(lines.map((item) => JSON.stringify({ ...item, session_id }) + '\n').join(''))
+  expect(calls).toEqual(['compacted', 'reset'])
+})
+
 it('verwendet bei vorläufigen Blöcken die abschließenden Zähler, keine Zwischenstände', () => {
   const message = { ...assistant.message, stop_reason: null }
   const start = stream({ type: 'message_start', message })

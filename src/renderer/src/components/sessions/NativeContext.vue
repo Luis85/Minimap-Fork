@@ -9,6 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import NativeContextDetails from './NativeContextDetails.vue'
 import NativeContextTransmitted from './NativeContextTransmitted.vue'
 import NativeContextUsage from './NativeContextUsage.vue'
+import NativeCompaction from './NativeCompaction.vue'
 import NativePopover from './NativePopover.vue'
 
 const props = defineProps<{
@@ -17,6 +18,8 @@ const props = defineProps<{
   cwd?: string | undefined
   capabilities?: NativeCapabilities | undefined
   viewOnly?: boolean
+  /** Eine andere Ansicht bedient die Session: Verdichten ist gesperrt (Ticket 71). */
+  observing?: boolean
 }>()
 const NativeInventory = defineAsyncComponent(() => import('./NativeInventory.vue'))
 const NativeContinuation = defineAsyncComponent(() => import('./NativeContinuation.vue'))
@@ -91,7 +94,7 @@ defineExpose({ show })
     <NativeContextUsage :snapshot="snapshot" :draft="draft" />
     <NativeContextTransmitted :session-id="snapshot.sessionId" />
     <NativeContextDetails :snapshot="snapshot" :draft="draft" :cwd="cwd" :view-only="viewOnly" />
-    <div class="context-actions">
+    <NativeCompaction :snapshot="snapshot" :capabilities="capabilities" :observing="observing" :view-only="viewOnly">
       <button
         type="button"
         class="button continue"
@@ -104,7 +107,7 @@ defineExpose({ show })
       >
         {{ messages.nativeContinuation.action }}
       </button>
-    </div>
+    </NativeCompaction>
     <button
       type="button"
       class="button quiet inventory"
@@ -141,12 +144,6 @@ defineExpose({ show })
   padding: 3px 6px;
   min-height: 28px;
   gap: 6px;
-}
-.context-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
 }
 .continue {
   font-size: var(--text-m);

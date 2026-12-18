@@ -30,7 +30,9 @@ const FACT_KINDS = [
   'ticket',
   'feature-done',
   'blocker',
-  'session'
+  'session',
+  // Eine abgeschlossene native Verdichtung (Ticket 71); nie mit Inhalt, nur als Fakt.
+  'compaction'
 ] as const
 export type FactKind = (typeof FACT_KINDS)[number]
 
