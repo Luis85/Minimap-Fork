@@ -59,6 +59,23 @@ describe('Native Agenten-Session', () => {
     expect(empty.contextUsage).toBeUndefined()
   })
 
+  it('setzt die Messung nach gemeldeter Verdichtung auf unbekannt und lässt Phase und Verlauf unberührt', () => {
+    const usage = { used: 9, limit: 10, origin: 'reported' }
+    const measured = step(running, { ...run, kind: 'context-usage', usage })
+    const compacted = step(measured, { ...run, kind: 'compacted', outcome: 'completed' })
+    expect(compacted).toMatchObject({ phase: 'active', runId: 'run', sequence: measured.sequence + 1 })
+    expect(compacted.contextUsage).toBeUndefined()
+    // Ein abgebrochener Versuch hat nichts verdichtet; die Messung bleibt.
+    expect(step(measured, { ...run, kind: 'compacted', outcome: 'interrupted' }).contextUsage).toBeDefined()
+    expect(apply(measured, { runId: 'other', kind: 'compacted', outcome: 'completed' })).toEqual({
+      reason: 'wrong-run'
+    })
+    expect(apply(initial, { ...run, kind: 'compacted', outcome: 'completed' })).toEqual({ reason: 'wrong-run' })
+    expect(step(initial, { kind: 'compacted', requestId: 'c1', outcome: 'completed' }).phase).toBe('free')
+    const ended = step(initial, { kind: 'closed' })
+    expect(apply(ended, { kind: 'compacted', outcome: 'completed' })).toEqual({ reason: 'invalid-transition' })
+  })
+
   it.each([
     [{ kind: 'connection-lost' }],
     [{ kind: 'closed' }],
