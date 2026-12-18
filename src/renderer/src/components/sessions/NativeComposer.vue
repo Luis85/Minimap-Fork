@@ -112,6 +112,10 @@ const {
   return true
 })
 const references = useTemplateRef('references')
+/** Eine Meldung über dem Feld: zuerst der Fehler der Auswahl, sonst Bilder ohne Unterstützung. */
+const alert = computed(() =>
+  problem.value ? t.value[problem.value] : imageWarning.value ? t.value.noImages : undefined
+)
 function openPicker(tab: 'files' | 'skills') {
   open(tab)
   void nextTick(() => references.value?.focus())
@@ -192,10 +196,7 @@ function leave(event: FocusEvent) {
         <AtSign :size="14" />{{ labels.sessions }}
       </button></NativeReferencePicker
     >
-    <p v-if="problem" role="alert">{{ t[problem] }}</p>
-    <p v-else-if="imageWarning" role="alert">
-      {{ t.noImages }}
-    </p>
+    <p v-if="alert" role="alert">{{ alert }}</p>
     <NativeAttachmentNotices
       :collision="draft.collisions[0]"
       :attachments="draft.attachments"
