@@ -56,7 +56,9 @@ export const useWorkContextDerivationsStore = defineStore('work-context-derivati
     api.workContexts.onChanged(({ id: changed }) => reload(changed)),
     api.workContexts.onAccessChanged(({ id: changed }) => reload(changed)),
     api.workContexts.onStructureChanged(({ id: changed }) => reload(changed)),
-    api.workContexts.onLifecycleChanged(({ id: changed }) => reload(changed))
+    api.workContexts.onLifecycleChanged(({ id: changed }) => reload(changed)),
+    // Eine gelöschte Quelle entfernt abhängige Ableitungen auch hier (Ticket 72).
+    api.workContextDeletion.onDeleted(({ id: gone }) => void (id.value && id.value !== gone && load(id.value)))
   ])
 
   return { items, problem, busy, load, overview, redact, release, discard, follow }

@@ -69,6 +69,8 @@ import {
   type ContinuationRequest,
   type WorkContextContinuationStore
 } from './work-context-continuations'
+import { exchangeMethods, type ExchangeRequest, type WorkContextExchangeStore } from './work-context-exchanges'
+import { deletionMethods, type DeletionRequest, type WorkContextDeletionStore } from './work-context-deletion'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied
@@ -132,7 +134,9 @@ export interface WorkContextStore
     WorkContextSourceStore,
     WorkContextDerivationStore,
     WorkContextEventStore,
-    WorkContextContinuationStore {
+    WorkContextContinuationStore,
+    WorkContextExchangeStore,
+    WorkContextDeletionStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   /** Ohne `archived` alle außer den archivierten; mit `archived` nur diese (Ticket 57). */
@@ -180,6 +184,8 @@ export type WorkContextRequest =
   | DerivationRequest
   | EventRequest
   | ContinuationRequest
+  | ExchangeRequest
+  | DeletionRequest
   | { op: 'close' }
 
 const facts = v.variant('kind', [
@@ -343,6 +349,8 @@ export function workContextClient(
     ...derivationMethods(inContext, now),
     ...continuationMethods(inContext, call, now),
     ...factStoreMethods(inContext, call, now),
+    ...exchangeMethods(inContext, now),
+    ...deletionMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

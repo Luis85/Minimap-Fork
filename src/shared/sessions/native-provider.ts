@@ -45,7 +45,9 @@ const feature = v.picklist([
   'command-approval',
   'diff',
   'output',
-  'exit-code'
+  'exit-code',
+  // Werkzeuge für Arbeitsstände im laufenden Auftrag (M15, Ticket 66); fehlt der Nachweis, bleibt der Textweg.
+  'work-context-tools'
 ])
 const model = v.pipe(
   v.strictObject({

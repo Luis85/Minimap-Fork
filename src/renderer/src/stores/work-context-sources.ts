@@ -87,7 +87,12 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
     api.workContexts.onChanged(() => void load()),
     api.workContexts.onAccessChanged(() => void load()),
     api.workContexts.onLifecycleChanged(() => void load()),
-    api.workContexts.onMilestonesChanged(() => void load())
+    api.workContexts.onMilestonesChanged(() => void load()),
+    // Eine gelöschte Quelle: die offene Vorschau mit ihrem Inhalt schließen und neu lesen (Ticket 72).
+    api.workContextDeletion.onDeleted(({ id }) => {
+      if (preview.value?.contextId === id) preview.value = undefined
+      void load()
+    })
   ])
 
   return {

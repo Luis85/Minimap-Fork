@@ -52,6 +52,8 @@ import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
 import { eventMethods, type WorkContextEventApi } from './events'
 import { continuationMethods, type WorkContextContinuations } from './continuations'
+import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
+import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
@@ -96,7 +98,9 @@ export interface WorkContexts
     WorkContextSources,
     WorkContextDerivations,
     WorkContextEventApi,
-    WorkContextContinuations {
+    WorkContextContinuations,
+    WorkContextExchange,
+    WorkContextDeletion {
   /** Prüft und baut Grundkontext (Ticket 58) und bestätigte Übergabe (Ticket 70) beim Versand eines Auftrags. */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
@@ -137,7 +141,9 @@ type Bound = { projectId: string; checkoutId: string; facts: Exclude<CheckoutFac
 export function createWorkContexts(
   store: WorkContextStore,
   files: FactFiles & LinkFiles,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
+  exchangeFiles?: ExchangeFiles
 ): WorkContexts {
   /** Das Projekt des Ordners mit Arbeitskopie und Fakten, oder warum es keines gibt. */
   async function projectOf(environment: string): Promise<Bound | Refusal> {
@@ -224,6 +230,8 @@ export function createWorkContexts(
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),
+    ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
+    ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.
     ...continuations,

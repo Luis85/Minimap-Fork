@@ -47,6 +47,8 @@ import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
 import { workContextContinuations } from './work-context-continuations'
 import { workContextEvents } from './work-context-events'
+import { workContextExchange } from './work-context-exchange'
+import { workContextDeletion } from './work-context-deletion'
 
 export const contract = {
   browser,
@@ -93,6 +95,8 @@ export const contract = {
   workContextDerivations,
   workContextContinuations,
   workContextEvents,
+  workContextExchange,
+  workContextDeletion,
   monitor
 }
 

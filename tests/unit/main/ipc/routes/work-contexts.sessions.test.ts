@@ -82,7 +82,9 @@ describe('Sessions eines Arbeitsstands in der Route (Ticket 58)', () => {
       value: { links: [{ session: 'sitzung-1', contextId, role: 'target', instance: 'codex', attached }], uses: [] }
     })
     // Ein anderes Projekt sieht die Beziehung nicht.
-    expect(await route.call(workContexts.sessions, undefined, page(2))).toEqual({ value: { links: [], uses: [] } })
+    expect(await route.call(workContexts.sessions, undefined, page(2))).toEqual({
+      value: { links: [], uses: [], deleted: [] }
+    })
   })
 
   it('entfernt den Anhang, Startort bleibt, ohne Verwendung', async () => {

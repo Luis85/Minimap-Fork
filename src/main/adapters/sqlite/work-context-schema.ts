@@ -125,11 +125,26 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE INDEX context_facts_by_context ON context_facts(contextId,state)',
     'CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT'
   ],
+  // Ticket 67: Austauschfassungen je Stand und Arbeitskopie. `base` ist die letzte bestätigte Fassung,
+  // `pending` ein Versuch vor dem Schreiben, beide als JSON ohne Text. Die Arbeitskopie ist eine Kennung
+  // ohne Fremdschlüssel. Steht an Stelle 12, als letzter Schritt hinter 62 (11).
+  [
+    'CREATE TABLE exchanges(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,base TEXT,pending TEXT,updated INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT'
+  ],
+  // Ticket 72: endgültig gelöschte Stände als inhaltsfreie Kennung mit Generation, ohne Namen. Ihre
+  // Vorgangs-IDs weisen eine verspätete Wiederholung des Anlegens ab; `deleted_refs` hält je Session
+  // fest, dass sie den Stand als Ziel, Grundkontext oder Quelle hatte („Quelle gelöscht“). Steht an
+  // Stelle 13, als letzter Schritt hinter 67 (12).
+  [
+    'CREATE TABLE deletions(contextId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,generation INTEGER NOT NULL,at INTEGER NOT NULL) STRICT',
+    'CREATE TABLE deleted_operations(operationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES deletions) STRICT',
+    'CREATE TABLE deleted_refs(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES deletions,kind TEXT NOT NULL,revision INTEGER,outcome TEXT,at INTEGER NOT NULL,PRIMARY KEY(owner,session,contextId,kind)) STRICT'
+  ],
   // Ticket 70: bestätigte Übergaben in einen neuen Chat. Je neuem Chat höchstens eine Bindung an eine
   // Ableitung des Nutzers (64) mit der Prüfsumme des bestätigten Texts und der Identität des Chats.
   // `commandId`, `grantId` und `outcome` (pending, sent, unclear) halten die Verwendung fest;
   // `blocked` den Grund der letzten Ablehnung vor dem Versand. Die Session ist eine Kennung, kein
-  // Fremdschlüssel. Steht an Stelle 14, hinter 66 (12) und 67 (13).
+  // Fremdschlüssel. Steht an Stelle 14, hinter 67 (12) und 72 (13).
   [
     'CREATE TABLE continuations(session TEXT PRIMARY KEY,owner TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,derivationId TEXT NOT NULL,digest TEXT NOT NULL,source TEXT NOT NULL,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,commandId TEXT,grantId TEXT,outcome TEXT,blocked TEXT,at INTEGER) STRICT',
     'CREATE INDEX continuations_by_owner ON continuations(owner)'

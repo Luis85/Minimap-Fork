@@ -66,6 +66,8 @@ import {
   settleContinuation,
   settleOrphanedContinuations
 } from './work-context-continuations'
+import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
+import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -168,7 +170,13 @@ const handlers: Handlers = {
   'bind-continuation': bindContinuation,
   'drop-continuation': dropContinuation,
   'reserve-continuation': reserveContinuation,
-  'settle-continuation': settleContinuation
+  'settle-continuation': settleContinuation,
+  'exchange-material': exchangeMaterial,
+  'begin-exchange': beginExchange,
+  'settle-exchange': settleExchange,
+  'deletion-scope': deletionScope,
+  'export-targets': exportTargets,
+  'delete-context': deleteContext
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
@@ -188,6 +196,8 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
         connection = opened.db
+        // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
+        connection.exec('PRAGMA secure_delete=ON')
         // Ticket 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
         settleOrphanedContinuations(connection)
       }
