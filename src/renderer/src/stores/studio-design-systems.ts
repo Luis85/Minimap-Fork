@@ -46,7 +46,7 @@ function newIds(): NewIds {
 }
 
 /** Woher ein Import kommt: eine `DESIGN.md` des Projekts oder die Datei aus „Andere Datei …“. */
-export type ImportSource = { project: string } | { chosen: string }
+type ImportSource = { project: string } | { chosen: string }
 
 /** Warum ein Dialog nicht anlegen konnte, als Grund für die Zeile im Dialog. */
 export type CreateFailure = Extract<CreateDesignSystemResult, { reason: string }>['reason'] | 'failed'

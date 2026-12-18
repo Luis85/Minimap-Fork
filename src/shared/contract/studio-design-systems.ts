@@ -38,7 +38,7 @@ const newName = v.pipe(
   v.trim(),
   v.minLength(1),
   v.maxLength(MAX_DESIGN_SYSTEM_NAME),
-  v.regex(/^[^\r\n]*$/u)
+  v.check((text) => !/[\r\n]/u.test(text))
 )
 /** Eine `DESIGN.md` im Projekt, relativ und mit `/` (`isDesignFilePath`). */
 const designFile = v.pipe(v.string(), v.check(isDesignFilePath))
@@ -92,7 +92,7 @@ const createResult = schemaOf<CreateDesignSystemResult>()(
 const importSource = v.union([v.object({ project: designFile }), v.object({ chosen: filledPath })])
 
 /** Warum die Dateiwahl nichts bringt: abgebrochen, oder die Datei liest sich nicht als Text. */
-export const CHOOSE_FILE_REASONS = ['cancelled', 'unreadable', 'no-environment'] as const
+const CHOOSE_FILE_REASONS = ['cancelled', 'unreadable', 'no-environment'] as const
 export type ChooseFileResult =
   | { path: string; name?: string | undefined }
   | Refused<(typeof CHOOSE_FILE_REASONS)[number]>
