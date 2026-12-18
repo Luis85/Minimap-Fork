@@ -20,6 +20,7 @@ import type { Transport } from '../shared/contract/client'
 import { extensionHost } from '../shared/contract/extension-host'
 import type { CloseReason } from '../shared/contract/frames'
 import { createExtensionApi, type Repeat } from '../shared/extension-api/client'
+import { idOfInstance } from '../shared/extension-api/discover'
 import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
 import { readManifest, type ExtensionManifest } from '../shared/extension-api/manifest'
@@ -91,7 +92,7 @@ async function startAll(
   for (const part of await area.parts().catch(() => [])) {
     const read = readManifest(part.manifest)
     if ('reason' in read) {
-      fail(part.key, part.key.split('.')[0] ?? part.key)
+      fail(part.key, idOfInstance(part.key))
       continue
     }
     const { manifest } = read

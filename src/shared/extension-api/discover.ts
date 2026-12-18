@@ -63,6 +63,9 @@ export interface UserExtension {
 export const instanceKeyOf = ({ id, scope }: { readonly id: string; readonly scope?: string | undefined }): string =>
   scope ? `${id}.${scope}` : id
 
+/** Die ID der Erweiterung aus der Kennung einer Instanz (`instanceKeyOf` rückwärts). */
+export const idOfInstance = (key: string): string => key.split('.')[0] ?? key
+
 interface Rules {
   /** Die IDs der Kern-Erweiterungen. */
   readonly reserved: readonly string[]

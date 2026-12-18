@@ -16,6 +16,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
+import { idOfInstance } from '../../shared/extension-api/discover'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import { switchedOrder } from '../../shared/plugins/order'
@@ -75,7 +76,6 @@ interface Options {
 export function extensionHostParts(options: Options): Disposable &
   Shutdown & {
     host: ExtensionHost & HostRoutes
-    tools: ExtensionTools
     /** Was die Routen bekommen: die Aufsicht und die Werkzeuge „extensions“. */
     routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools }
     start(): void
@@ -91,8 +91,7 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
-    notify: (key, reason) =>
-      options.broadcast(userExtensionsContract.disabled, { id: key.split('.')[0] ?? key, key, reason }),
+    notify: (key, reason) => options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason }),
     log: options.log
   })
   const tools = createExtensionTools({
@@ -140,7 +139,6 @@ export function extensionHostParts(options: Options): Disposable &
     shutdown() {
       if (relaunch !== undefined) parts?.relaunch(relaunch)
     },
-    tools,
     dispose() {
       tools.dispose()
       unsubscribe()

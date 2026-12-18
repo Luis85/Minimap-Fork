@@ -52,6 +52,9 @@ const moduleSchema = v.looseObject({
 })
 
 /** Ein Bündel ist ein Modul mit `default`, das eine Erweiterung ist; sonst gilt es als nicht geladen. */
+/** Für das Protokoll nur die Art des Fehlers, nie seine Meldung. */
+const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unbekannt')
+
 function moduleOf(loaded: unknown): ExtensionModule | undefined {
   const value = isRecord(loaded) && 'default' in loaded ? loaded['default'] : loaded
   return v.is(moduleSchema, value) ? (value as unknown as ExtensionModule) : undefined
@@ -68,7 +71,7 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     try {
       dispose()
     } catch (error) {
-      api.logger.error(`Abschalten gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+      api.logger.error(`Abschalten gescheitert: ${errorName(error)}`)
     }
   }
 
@@ -85,7 +88,7 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
       if (disposed) release(() => found.deactivate?.())
       return found
     } catch (error) {
-      api.logger.error(`Laden gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+      api.logger.error(`Laden gescheitert: ${errorName(error)}`)
       return undefined
     }
   }
@@ -110,7 +113,7 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     try {
       output = await (handler as (input: unknown, context: ExtensionContext) => unknown)(accepted.value, context)
     } catch (error) {
-      api.logger.error(`Aufruf ${name} gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+      api.logger.error(`Aufruf ${name} gescheitert: ${errorName(error)}`)
       return { reason: 'failed' }
     }
     const answered = await checked(entry.output, output)
@@ -144,7 +147,7 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
         await handler(context)
         return { ran: true }
       } catch (error) {
-        api.logger.error(`Befehl ${name} gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+        api.logger.error(`Befehl ${name} gescheitert: ${errorName(error)}`)
         return { reason: 'failed' }
       }
     },

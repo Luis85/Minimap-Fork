@@ -132,14 +132,14 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
 
   it('gibt den Werkzeugen „extensions“ Pipe und Dateien unter den Nutzerdaten (erweiterungen/17)', async () => {
     const { made, tools } = built()
-    const started = await made.tools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
+    const started = await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
     expect(started?.config).toMatch(/^\/daten\/studio-tool\/ext-/)
     expect([...tools.configs.values()].join()).toContain('/projekt/.minimap/extensions/zaehler')
   })
 
   it('Neuladen über die Werkzeuge gilt im Entwicklungsordner des Entwicklermodus; die Fenster erfahren es (erweiterungen/13)', async () => {
     const { made, tools, development, broadcast } = built()
-    await made.tools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
+    await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
     const grant = [...tools.configs.entries()].find(([key]) => key.endsWith('-grant'))?.[1] ?? '{}'
     const { token } = JSON.parse(grant) as { token: string }
     const reload = () => tools.connect().send({ token, op: 'reload' })
@@ -155,6 +155,8 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
 
   it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {
     const { made } = built(false)
-    expect(await made.tools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })).toBeUndefined()
+    expect(
+      await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
+    ).toBeUndefined()
   })
 })

@@ -22,6 +22,7 @@
  */
 import type { EventId } from '../../../shared/brands'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
+import { idOfInstance } from '../../../shared/extension-api/discover'
 import { SLOW_CONSUMER_EXIT } from '../../../shared/extension-api/host-process'
 import { extensionHost, MAIN_PART_CHARS } from '../../../shared/contract/extension-host'
 import type { FailureReason } from '../../../shared/plugins/failure'
@@ -92,7 +93,6 @@ export interface ExtensionHost extends Disposable {
 
 const notRunning = { reason: 'not-running' } as const
 const signature = (parts: readonly MainPart[]) => parts.map(({ key, code }) => `${key}\n${code}`).join('\0')
-const idOf = (key: string) => key.split('.')[0] ?? key
 
 /** Ein Fehlschlag einer Instanz, mit dem Code, der scheiterte: Neuer Code versucht es neu. */
 interface Failure {
@@ -134,10 +134,15 @@ export function createExtensionHost(options: Options): ExtensionHost {
     settleAll()
   }
 
-  /** Schaltet die Instanz `key` ab, mit Grund und dem Code, der scheiterte; das Fenster erfährt es leise. */
-  function fail(key: string, reason: FailureReason): void {
-    failures.set(key, { reason, code: current?.parts.find((one) => one.key === key)?.code })
+  /** Merkt den Fehlschlag der Instanz `key` mit dem Code, der scheiterte; das Fenster erfährt es leise. */
+  function record(key: string, reason: FailureReason, code: string | undefined): void {
+    failures.set(key, { reason, code })
     options.notify(key, reason)
+  }
+
+  /** Schaltet die Instanz `key` ab, mit Grund und dem Code, der scheiterte. */
+  function fail(key: string, reason: FailureReason): void {
+    record(key, reason, current?.parts.find((one) => one.key === key)?.code)
     // Wer sie braucht, startete der Host nicht (Q22): ohne Neustart aus der Menge, wie sie jetzt gälte.
     if (current) current.parts = ordered(current.parts.filter((one) => one.key !== key))
   }
@@ -148,17 +153,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
   function forgetChanged(parts: readonly MainPart[], off: ReadonlySet<string>): void {
     for (const [key, { code }] of failures) {
       const now = parts.find((one) => one.key === key)?.code
-      if (off.has(idOf(key)) || (now !== undefined && code !== undefined && now !== code)) failures.delete(key)
+      if (off.has(idOfInstance(key)) || (now !== undefined && code !== undefined && now !== code)) failures.delete(key)
     }
   }
 
   /** Größer als der Vertrag trägt: Diese ist load-failed, statt dass der Host gar keine bekommt. */
   function failOversized(parts: readonly MainPart[]): void {
     for (const { key, code } of parts)
-      if (code.length > MAIN_PART_CHARS && !failures.has(key)) {
-        failures.set(key, { reason: 'load-failed', code })
-        options.notify(key, 'load-failed')
-      }
+      if (code.length > MAIN_PART_CHARS && !failures.has(key)) record(key, 'load-failed', code)
   }
 
   async function wanted(): Promise<readonly MainPart[]> {
@@ -188,12 +190,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const blamed = lastEntered
     stop()
     const reason = slowConsumer ? 'too-slow' : 'crashed'
-    if ((slowConsumer ? slow : crashes).tooOften()) {
-      for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) {
-        failures.set(key, { reason, code })
-        options.notify(key, reason)
-      }
-    }
+    if ((slowConsumer ? slow : crashes).tooOften())
+      for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) record(key, reason, code)
     await refresh()
   }
 
@@ -254,7 +252,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     failures: () => new Map([...failures].map(([key, { reason }]) => [key, reason])),
     forget(id) {
-      for (const key of [...failures.keys()]) if (idOf(key) === id) failures.delete(key)
+      for (const key of [...failures.keys()]) if (idOfInstance(key) === id) failures.delete(key)
     },
     parts: async () => current?.parts ?? [],
     enter(key) {

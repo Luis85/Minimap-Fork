@@ -30,9 +30,14 @@
  * fragt die Vertrauensfrage wie immer.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
-import { resolveExtensions, type ExtensionPlace, type UserExtension } from '../../../shared/extension-api/discover'
+import {
+  instanceKeyOf,
+  resolveExtensions,
+  type ExtensionPlace,
+  type UserExtension
+} from '../../../shared/extension-api/discover'
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
-import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
+import { MANIFEST_BYTES, MANIFEST_FILE, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { trustState, type TrustedHashes } from '../../../shared/extension-api/trust'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AppData } from '../../ports/app-data'
@@ -41,8 +46,6 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ExtensionDevelopment } from './extension-development'
 import { createExtensionTrust, digestOf, FILE_BYTES, type ExtensionContent, type SaveResult } from './extension-trust'
 
-/** So groß darf ein Manifest sein. */
-const MANIFEST_BYTES = 256_000
 /** Der Ort der Erweiterungen im Ordner einer Umgebung. */
 const IN_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'extensions')
 
@@ -185,7 +188,7 @@ export function createUserExtensions(options: Options): UserExtensions {
     const folders = listed.filter(({ kind }) => kind === 'folder').toSorted((a, b) => a.name.localeCompare(b.name))
     return Promise.all(
       folders.map(async ({ name }) => {
-        const entry = childEntry(folder, name, 'extension.json')
+        const entry = childEntry(folder, name, MANIFEST_FILE)
         const read = entry && (await files.readText(root, entry, { maxBytes: MANIFEST_BYTES }))
         return { place, folder: name, json: read && 'text' in read ? parsedJson(read.text) : undefined }
       })
@@ -264,7 +267,7 @@ export function createUserExtensions(options: Options): UserExtensions {
       const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
       const trusted = [...folders].flatMap(([scope, { ready: served }]) =>
         [...served].map(([id, { manifest }]) =>
-          mainOf(`${id}.${scope}`, manifest, readTrusted(scope, id, manifest?.main ?? ''))
+          mainOf(instanceKeyOf({ id, scope }), manifest, readTrusted(scope, id, manifest?.main ?? ''))
         )
       )
       return (await Promise.all([...own, ...trusted])).flat()
@@ -272,7 +275,7 @@ export function createUserExtensions(options: Options): UserExtensions {
     keyOf(id, environment) {
       if (ready.has(id)) return id
       const scope = scopeKnown(environment)
-      return scope && servedIn(scope, id) ? `${id}.${scope}` : undefined
+      return scope && servedIn(scope, id) ? instanceKeyOf({ id, scope }) : undefined
     },
     manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     development,
@@ -284,11 +287,11 @@ export function createUserExtensions(options: Options): UserExtensions {
 
   /** Beide Orte, entschieden nach Vorrang, reservierten IDs und `minAppVersion` (Q16). */
   async function scanBoth(environment: AbsolutePath | undefined) {
-    const found = [
-      ...(await scan(userFolder, ROOT_ENTRY, 'user')),
-      ...(environment ? await scan(environment, IN_FOLDER, 'folder') : [])
-    ]
-    return resolveExtensions(found, { reserved: [...reserved, SHARED_HOST], appVersion })
+    const [user, folder] = await Promise.all([
+      scan(userFolder, ROOT_ENTRY, 'user'),
+      environment ? scan(environment, IN_FOLDER, 'folder') : []
+    ])
+    return resolveExtensions([...user, ...folder], { reserved: [...reserved, SHARED_HOST], appVersion })
   }
 }
 
