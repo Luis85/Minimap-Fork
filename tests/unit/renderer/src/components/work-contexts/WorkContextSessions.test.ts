@@ -124,6 +124,28 @@ describe('Anhang am Eingabefeld (Ticket 58)', () => {
     await flushPromises()
     expect(wrapper.get('.relation').text()).toBe('Git-Leiste · Verwendet · V3')
   })
+
+  it('sagt am Chat „Schreibzugriff ruht“, solange das Schreibziel nicht aktiv ist (S-56, S-63)', async () => {
+    const { wrapper, store } = mountWith(
+      NativeWorkContext,
+      { sessionId: 's1', fresh: false },
+      [link('s1')],
+      [{ session: 's1', commandId: 'c1', revision: 3 }]
+    )
+    await store.load()
+    await flushPromises()
+    expect(wrapper.find('.write-paused').exists()).toBe(false)
+    // Der Zustand kommt mit der Liste, die jedes Fenster nach einem Zustandswechsel neu liest.
+    const contexts = useWorkContextsStore()
+    const paused = (state: 'paused' | 'active') =>
+      (contexts.contexts = contexts.contexts.map((item) => (item.id === id ? { ...item, state } : item)))
+    paused('paused')
+    await flushPromises()
+    expect(wrapper.get('.write-paused').text()).toBe('Schreibzugriff ruht')
+    paused('active')
+    await flushPromises()
+    expect(wrapper.find('.write-paused').exists()).toBe(false)
+  })
 })
 
 describe('Reiter „Sessions“ eines Arbeitsstands (Ticket 58, D48)', () => {

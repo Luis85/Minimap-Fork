@@ -21,6 +21,8 @@ export const workContextSessions = {
   /** Warum ein Stand vorgeschlagen wird (D10). */
   reasons: { ticket: 'Ticket', feature: 'Feature', checkout: 'Arbeitskopie', recent: 'Zuletzt verwendet' },
   /** Ursprung, heutige Rolle und verwendete Fassung (D54). */
+  /** Das Schreibziel ist pausiert, abgeschlossen oder archiviert; der Chat läuft weiter (S-56). */
+  writePaused: 'Schreibzugriff ruht',
   relations: {
     attached: (revision: number) => `Kontext angehängt · V${revision}`,
     used: (revision: number) => `Verwendet · V${revision}`,
