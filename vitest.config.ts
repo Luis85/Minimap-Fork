@@ -70,11 +70,17 @@ function testWorkerLimit(value: string | undefined): number | undefined {
   return limit
 }
 
+/** Ob Vitest nur einen Teil der Testdateien fährt (`--shard=1/3` oder `--shard 1/3`). */
+function isShardRun(argv: readonly string[]): boolean {
+  return argv.some((arg) => arg === '--shard' || arg.startsWith('--shard='))
+}
+
 export default defineConfig({
   // Die PTY-Suite importiert nur resolveAlias und liest das Worker-Limit darum nicht.
   get test(): InlineConfig {
     const maxWorkers = testWorkerLimit(process.env['MINIMAP_TEST_WORKERS'])
     const serial = process.env['MINIMAP_SERIAL_IO'] === '1'
+    const shard = isShardRun(process.argv)
     return {
       ...(maxWorkers === undefined ? {} : { maxWorkers }),
       // Ein vergessenes `.only` lässt den Lauf scheitern, auch ohne gesetztes CI.
@@ -195,8 +201,8 @@ export default defineConfig({
           }
         }
       ],
-      // Gemessene Abdeckung für die CRAP-Werte von fallow (quality/19). Nur `npm test` (und damit `check`) schaltet
-      // sie ein (--coverage); `check:fast`, `test:watch` und ein direkter `vitest run <datei>` laufen ohne, damit sie die Datei nicht mit Teilwerten
+      // Gemessene Abdeckung für die CRAP-Werte von fallow (quality/19). Nur `npm test` (und damit `check`) und in der CI
+      // `test:shard` mit `test:merge` schalten sie ein (--coverage); `check:fast`, `test:watch` und ein direkter `vitest run <datei>` laufen ohne, damit sie die Datei nicht mit Teilwerten
       // überschreibt (`npm test -- <datei>` tut es).
       // scripts/quality/quality.mjs gibt coverage/coverage-final.json an fallow weiter. Nur das Istanbul-JSON,
       // keine Text- oder HTML-Tabelle: Sie wäre lang und hier kein Ziel.
@@ -215,10 +221,16 @@ export default defineConfig({
         // Untergrenze für den übertragbaren Kern (quality/31). Stand 8.12.: shared 87,5 %
         // Anweisungen und 86,0 % Zweige, main/ports 87,5 % und 90,0 %. Die Schwellen liegen darunter,
         // damit die Abdeckung nur durch Tests, nicht durch Zufall unter die Grenze fällt.
-        thresholds: {
-          'src/shared/**': { statements: 85, branches: 80 },
-          'src/main/ports/**': { statements: 85 }
-        }
+        // Nicht in einem Teil (`--shard`, `npm run test:shard`, testing/111): Er misst nur seinen Ausschnitt und läge
+        // unter jeder Schwelle. Die Schwellen prüft der Lauf, der die Teile zusammenführt (`npm run test:merge`).
+        ...(shard
+          ? {}
+          : {
+              thresholds: {
+                'src/shared/**': { statements: 85, branches: 80 },
+                'src/main/ports/**': { statements: 85 }
+              }
+            })
       }
     }
   }
