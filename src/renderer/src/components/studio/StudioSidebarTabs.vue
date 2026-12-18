@@ -28,5 +28,5 @@ const tabs = computed(() => [
 <template>
   <StudioSegmentTabs v-if="store.inSidebar" v-model="store.sidebarTab" :tabs="tabs" :label="t.studio.notes.tabs" />
   <StudioNotesColumn v-if="store.notesInSidebar" in-sidebar />
-  <StudioDesignSystemPrototypes v-else-if="designSystem.prototypesInSidebar" class="in-sidebar" />
+  <StudioDesignSystemPrototypes v-else-if="designSystem.prototypesInSidebar" in-sidebar />
 </template>

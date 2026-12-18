@@ -17,6 +17,8 @@ import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system
 import { offersApply } from '../../studio/design-system-apply'
 import StudioDesignSystemApplyAll from './StudioDesignSystemApplyAll.vue'
 
+/** In der Spalte neben der Musterseite wie im Reiter der rechten Leiste füllt die Liste die Höhe. */
+defineProps<{ inSidebar?: boolean }>()
 const store = useStudioDesignSystemTabStore()
 const apply = useStudioDesignSystemApplyStore()
 const studio = useStudioStore()
@@ -49,7 +51,12 @@ function openOne(id: string): void {
 </script>
 
 <template>
-  <section class="ds-prototypes" :aria-label="words.column.prototypes(store.rows.length)" data-design-system-prototypes>
+  <section
+    class="ds-prototypes"
+    :class="{ 'in-sidebar': inSidebar }"
+    :aria-label="words.column.prototypes(store.rows.length)"
+    data-design-system-prototypes
+  >
     <StudioDesignSystemApplyAll v-if="store.rows.length" />
     <p v-if="!store.rows.length" class="empty">{{ words.column.noneLinked }}</p>
     <ul v-else class="list">

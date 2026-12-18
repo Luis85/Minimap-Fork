@@ -37,7 +37,7 @@ const tabs = computed(() => [
       </button>
     </StudioSegmentTabs>
     <StudioNotesColumn v-if="store.column === 'notes'" in-sidebar />
-    <StudioDesignSystemPrototypes v-else class="in-sidebar" />
+    <StudioDesignSystemPrototypes v-else in-sidebar />
   </div>
 </template>
 
