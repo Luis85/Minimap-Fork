@@ -33,6 +33,7 @@ import { useWorkContextLifecycleStore } from '../stores/work-context-lifecycle'
 import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorkContextSourcesStore } from '../stores/work-context-sources'
 import { useWorkContextDerivationsStore } from '../stores/work-context-derivations'
+import { useNativeContinuationStore } from '../stores/native-continuation'
 import { useWorkContextExchangeStore } from '../stores/work-context-exchange'
 import { useWorkContextAssignmentsStore } from '../stores/work-context-assignments'
 import { useWorkContextSuggestionsStore } from '../stores/work-context-suggestions'
@@ -106,6 +107,8 @@ function laterFollowers() {
     useWorkContextSourcesStore(),
     // Zustand der Ableitungen nach heutigen Rechten (M15, Ticket 64).
     useWorkContextDerivationsStore(),
+    // Bestätigte Übergaben in neue Chats (M15, Ticket 70).
+    useNativeContinuationStore(),
     // Technische Ereignisse, Vorgemerktes und Abschlussvorschlag (M15, Ticket 62).
     useWorkContextEventsStore(),
     // Eine offene Vorschau der Austauschfassung verfällt mit jeder Änderung des Stands (M15, Ticket 67).

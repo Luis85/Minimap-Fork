@@ -80,7 +80,7 @@ const derivationsOf = (db: DatabaseSync, id: string) =>
     .prepare(`${SELECT} WHERE contextId=? ORDER BY created,rowid`)
     .all(id)
     .flatMap((item) => derivationOf(item) ?? [])
-const oneOf = (db: DatabaseSync, id: string, derivationId: string) =>
+export const oneOf = (db: DatabaseSync, id: string, derivationId: string) =>
   derivationOf(db.prepare(`${SELECT} WHERE contextId=? AND derivationId=?`).get(id, derivationId))
 
 const viewOf = (doc: Derivation, facts: DerivationFacts): DerivationView => ({

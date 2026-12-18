@@ -385,7 +385,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeRecent(router, appData, files, registry, log),
       routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
-      routeWorkContextDerivations(router, parts.workContexts, registry),
+      routeWorkContextDerivations(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions, boardFeed(parts)),
       routeWorkContextExchange(router, parts.workContexts, registry),
       routeWorkContextDeletion(router, parts.workContexts, registry),

@@ -47,10 +47,11 @@ import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
 import type { ContributionInput, ContributionResult } from '../../shared/work-contexts/suggestions'
-import { contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
+import { chainGates, contextGate, sessionLinkMethods, type ContextGate, type WorkContextSessions } from './sessions'
 import { knowledgeSourceMethods, type WorkContextSources } from './sources'
 import { derivationAccess, derivationMethods, type DerivationAccess, type WorkContextDerivations } from './derivations'
 import { eventMethods, type WorkContextEventApi } from './events'
+import { continuationMethods, type WorkContextContinuations } from './continuations'
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { deletionMethods, type WorkContextDeletion } from './deletion'
 
@@ -97,9 +98,10 @@ export interface WorkContexts
     WorkContextSources,
     WorkContextDerivations,
     WorkContextEventApi,
+    WorkContextContinuations,
     WorkContextExchange,
     WorkContextDeletion {
-  /** Prüft und baut den Grundkontext beim Versand eines nativen Auftrags (Ticket 58). */
+  /** Prüft und baut Grundkontext (Ticket 58) und bestätigte Übergabe (Ticket 70) beim Versand eines Auftrags. */
   gate: ContextGate
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
@@ -211,6 +213,7 @@ export function createWorkContexts(
   const links = linkMethods(store, files, projectOf)
   const sessions = sessionLinkMethods(store, projectOf)
   const events = eventMethods(store, files, projectOf, now)
+  const continuations = continuationMethods(store, projectOf, now)
   return {
     as: view,
     ...links,
@@ -225,11 +228,14 @@ export function createWorkContexts(
       ),
     detachSession: (environment, session) =>
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
-    gate: contextGate(store, projectOf),
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
     ...deletionMethods(store, projectOf, exchangeFiles),
+    // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
+    // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.
+    ...continuations,
+    gate: chainGates([contextGate(store, projectOf), continuations.continuationGate]),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

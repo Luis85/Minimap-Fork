@@ -13,7 +13,7 @@ import { parseTask, shortProgress } from './tasks'
 import type { SectionKind } from './templates'
 
 /** Was zum Grundkontext gehören kann; andere Arten bleiben auch mit gesetztem Schalter draußen. */
-const BASE_KINDS: ReadonlySet<string> = new Set<SectionKind>(['goal', 'decisions', 'open-tasks', 'done-tasks'])
+export const BASE_KINDS: ReadonlySet<string> = new Set<SectionKind>(['goal', 'decisions', 'open-tasks', 'done-tasks'])
 
 interface BaseSection {
   section: string

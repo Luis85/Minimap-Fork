@@ -63,6 +63,7 @@ import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
 import { contextTransmitted } from './context-transmitted'
+import { nativeContinuation } from './native-continuation'
 import { workContextExchange } from './work-context-exchange'
 import { systemMonitor } from './system-monitor'
 
@@ -143,6 +144,7 @@ export const de = {
   workContextSources,
   workContextDerivations,
   contextTransmitted,
+  nativeContinuation,
   workContextEvents,
   workContextExchange,
   workContextDeletion,

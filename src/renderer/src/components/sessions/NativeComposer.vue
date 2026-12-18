@@ -17,6 +17,7 @@ import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import SessionFolder from './SessionFolder.vue'
 import NativeWorkContext from './NativeWorkContext.vue'
+import NativeContinuationDraft from './NativeContinuationDraft.vue'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
@@ -197,6 +198,12 @@ function removeFromMessage(index: number) {
     </div>
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <NativeWorkContext :session-id="sessionId" :fresh="fresh" />
+    <NativeContinuationDraft
+      v-if="snapshot"
+      :session-id="sessionId"
+      :provider-id="snapshot.providerId"
+      :phase="snapshot.phase"
+    />
     <SessionFolder v-if="cwd" :cwd="cwd" />
     <div class="editor">
       <textarea

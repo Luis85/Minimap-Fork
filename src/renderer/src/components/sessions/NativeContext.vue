@@ -19,7 +19,10 @@ const props = defineProps<{
   viewOnly?: boolean
 }>()
 const NativeInventory = defineAsyncComponent(() => import('./NativeInventory.vue'))
+const NativeContinuation = defineAsyncComponent(() => import('./NativeContinuation.vue'))
 const inventory = ref(false)
+/** Fortsetzung in einem neuen Chat (Ticket 70): immer angeboten, unabhängig von nativer Verdichtung. */
+const continuing = ref(false)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const anchor = shallowRef<HTMLElement>()
@@ -88,6 +91,20 @@ defineExpose({ show })
     <NativeContextUsage :snapshot="snapshot" :draft="draft" />
     <NativeContextTransmitted :session-id="snapshot.sessionId" />
     <NativeContextDetails :snapshot="snapshot" :draft="draft" :cwd="cwd" :view-only="viewOnly" />
+    <div class="context-actions">
+      <button
+        type="button"
+        class="button continue"
+        aria-haspopup="dialog"
+        :disabled="viewOnly"
+        @click="
+          close();
+          continuing = true
+        "
+      >
+        {{ messages.nativeContinuation.action }}
+      </button>
+    </div>
     <button
       type="button"
       class="button quiet inventory"
@@ -110,6 +127,13 @@ defineExpose({ show })
     :view-only="viewOnly"
     @close="inventory = false"
   />
+  <NativeContinuation
+    v-if="continuing"
+    :source="snapshot.sessionId"
+    :provider-id="snapshot.providerId"
+    :cwd="cwd"
+    @close="continuing = false"
+  />
 </template>
 <style scoped>
 .context {
@@ -117,6 +141,15 @@ defineExpose({ show })
   padding: 3px 6px;
   min-height: 28px;
   gap: 6px;
+}
+.context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.continue {
+  font-size: var(--text-m);
 }
 .inventory {
   margin-top: 10px;
