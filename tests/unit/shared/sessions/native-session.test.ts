@@ -80,8 +80,8 @@ describe('Native Agenten-Session', () => {
     [{ kind: 'connection-lost' }],
     [{ kind: 'closed' }],
     [{ ...run, kind: 'failed', reason: 'signed-out', reusable: false }]
-  ])('hält die Messung nach dem Ende von %o nur als zuletzt bekannt', (event) => {
-    const usage = { used: 9, limit: 10, origin: 'estimated' }
+  ])('hält die Messung samt Zeitpunkt nach dem Ende von %o nur als zuletzt bekannt', (event) => {
+    const usage = { used: 9, limit: 10, origin: 'estimated', measuredAt: 7 }
     const measured = step(running, { ...run, kind: 'context-usage', usage })
     expect(step(measured, event).contextUsage).toEqual({ ...usage, model: 'm', current: false })
     const free = step(measured, { ...run, kind: 'failed', reason: 'offline', reusable: true })

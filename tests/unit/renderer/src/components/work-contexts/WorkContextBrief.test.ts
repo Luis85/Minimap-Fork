@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { EntryChange, WorkContextEntry } from '@src/shared/work-contexts/entries'
 import type { Grant } from '@src/shared/work-contexts/access'
+import type { LifecycleState } from '@src/shared/work-contexts/lifecycle'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { useWorkContextStructureStore } from '@src/renderer/src/stores/work-context-structure'
@@ -23,8 +24,8 @@ function applied(entries: WorkContextEntry[], changes: EntryChange[]): WorkConte
   return [...entries.filter((entry) => !removed.has(entry.id)), ...added]
 }
 
-async function brief(entries: WorkContextEntry[] = []) {
-  let current = { ...base, entries }
+async function brief(entries: WorkContextEntry[] = [], state?: LifecycleState) {
+  let current = { ...base, entries, ...(state && { state }) }
   const pinia = createPinia()
   setActivePinia(pinia)
   const mounted = mountWithApp(WorkContextBrief, {
@@ -87,6 +88,31 @@ describe('Kurzansicht im rechten Bereich (M15, Ticket 54)', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Noch keine Aufgaben')
     expect(wrapper.find('progress').exists()).toBe(false)
+  })
+
+  it.each(['completed', 'archived'] as const)(
+    'bietet bei %s weder Anlegen noch Abhaken an und nennt „Nur lesbar“',
+    async (state) => {
+      const open = { id: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b', section: 'open-tasks', text: 'P0 Doku' }
+      const { wrapper, api } = await brief([open], state)
+      expect(wrapper.find('button.add-task').exists()).toBe(false)
+      expect(wrapper.get('input[type="checkbox"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.get('.locked').text()).toBe('Nur lesbar')
+      await wrapper.get('input[type="checkbox"]').trigger('change')
+      await flushPromises()
+      expect(api.workContexts.update).not.toHaveBeenCalled()
+    }
+  )
+
+  it('lässt den Nutzer bei pausiertem Stand weiter Aufgaben anlegen und nennt eine Ablehnung als Wort', async () => {
+    const { wrapper, api } = await brief([], 'paused')
+    expect(wrapper.find('.locked').exists()).toBe(false)
+    api.workContexts.update.mockResolvedValueOnce({ reason: 'denied', cause: 'closed' })
+    await wrapper.get('button.add-task').trigger('click')
+    await wrapper.get('form input[type="text"]').setValue('Tests ergänzen')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Kein Zugriff')
   })
 })
 

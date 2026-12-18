@@ -3,6 +3,8 @@
  * vorgeschlagen wird und welcher leere Chat wiederverwendet wird, statt einen zweiten zu öffnen.
  */
 import type { Session } from '../../../shared/session'
+import type { Feature, Ticket } from '../../../shared/workflow/model'
+import type { View } from '../frame/view-history'
 import type { LinkView } from '../../../shared/work-contexts/links'
 import { suggestContext, type Suggestion } from '../../../shared/work-contexts/session-links'
 
@@ -10,6 +12,24 @@ import { suggestContext, type Suggestion } from '../../../shared/work-contexts/s
 export interface StartFor {
   ticket?: string | undefined
   feature?: string | undefined
+}
+
+/**
+ * Wofür der Hauptbereich gerade steht (D10): die Prüfseite eines Tickets nennt Ticket und Feature,
+ * das Board eines Features das Feature, jeweils als Pfad wie die Verknüpfungen. Sonst nichts.
+ */
+export function subjectOfView(
+  view: View,
+  board: { tickets: readonly Pick<Ticket, 'path' | 'feature'>[]; features: readonly Pick<Feature, 'id' | 'path'>[] }
+): StartFor {
+  const featurePath = (id: string | undefined) => board.features.find((item) => item.id === id)?.path
+  if (view.kind === 'board') {
+    const feature = featurePath(view.feature)
+    return feature === undefined ? {} : { feature }
+  }
+  if (view.kind !== 'review') return {}
+  const feature = featurePath(board.tickets.find((item) => item.path === view.path)?.feature)
+  return { ticket: view.path, ...(feature !== undefined && { feature }) }
 }
 
 /** Ein Stand mit dem, was für den Vorschlag zählt. */

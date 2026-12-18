@@ -59,6 +59,8 @@ export const sessionSourceSchema = v.object({
   fixed: v.optional(revision),
   prepared: v.optional(preparedSchema),
   grant: v.picklist(SOURCE_GRANTS),
+  /** Übermittelte Abschnitte, die heute privat sind: Der Zugriff darauf ist widerrufen (D25, S-37). */
+  withdrawn: v.optional(v.array(sectionKey)),
   created: stamp,
   updated: stamp
 })

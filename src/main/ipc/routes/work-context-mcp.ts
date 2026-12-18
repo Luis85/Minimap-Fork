@@ -15,13 +15,14 @@ import type { AppRouter } from '../sender'
 
 export function routeWorkContextMcp(
   router: AppRouter,
-  access: Pick<McpAccess, 'list' | 'activate' | 'revoke' | 'grant'>,
+  access: Pick<McpAccess, 'list' | 'activate' | 'revoke' | 'grant' | 'available'>,
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
 ): Disposable {
   /** Der Ordner des Fensters; ohne ihn antwortet das Gateway mit `no-environment`. */
   const at = (sender: Page) => registry.environmentOf(sender)?.path
   return router.area(entries, {
     bindings: (_input, sender) => access.list(at(sender)),
+    available: () => access.available(),
     activate: ({ session }, sender) => access.activate(at(sender), session),
     revoke: ({ binding }, sender) => access.revoke(at(sender), binding),
     grant: async ({ id, binding, use }, sender) => {

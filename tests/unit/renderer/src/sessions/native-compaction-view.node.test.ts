@@ -21,11 +21,27 @@ describe('Anzeige der nativen Verdichtung', () => {
     expect(compactionLine(record({ before }), words, () => 'Jetzt')).toBe(
       'Jetzt · Anbieter · Abgeschlossen · 91 % → Unbekannt'
     )
-    const after = { used: 120, limit: 1000 }
+    const after = { used: 120, limit: 1000, origin: 'reported' as const }
     expect(compactionLine(record({ trigger: 'requested', after }), words, () => 'Jetzt')).toBe(
       'Jetzt · Auftrag · Abgeschlossen · Unbekannt → 12 %'
     )
-    expect(compactionLine(record({ state: 'uncertain' }), words, () => 'Jetzt')).toContain('Ausgang unklar')
+  })
+
+  it('rechnet aus einer Schätzung keinen Prozentwert (S-47)', () => {
+    const before = { used: 910, limit: 1000, origin: 'estimated' as const }
+    expect(compactionLine(record({ before }), words, () => 'Jetzt')).toBe(
+      'Jetzt · Anbieter · Abgeschlossen · Geschätzt → Unbekannt'
+    )
+    expect(compactionLine(record({ before: { used: 910, limit: 1000 } }), words, () => 'Jetzt')).toBe(
+      'Jetzt · Anbieter · Abgeschlossen · Unbekannt → Unbekannt'
+    )
+  })
+
+  it('nennt bei unklarem Ausgang, dass nichts automatisch wiederholt wird (S-53)', () => {
+    expect(compactionLine(record({ state: 'uncertain' }), words, () => 'Jetzt')).toBe(
+      'Jetzt · Anbieter · Ausgang unklar · Keine automatische Wiederholung · Unbekannt → Unbekannt'
+    )
+    expect(compactionLine(record({ state: 'failed' }), words, () => 'Jetzt')).not.toContain('Wiederholung')
   })
 
   it('zeigt die jüngsten Einträge zuerst', () => {

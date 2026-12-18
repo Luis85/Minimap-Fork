@@ -13,7 +13,7 @@ import { targets } from '../../../shared/provider-settings'
 import type { Session } from '../../../shared/session'
 import type { Suggestion } from '../../../shared/work-contexts/session-links'
 import { api } from '../app/api'
-import { sameTarget, suggestFor, untouched, type StartFor } from '../work-contexts/quick-start'
+import { sameTarget, subjectOfView, suggestFor, untouched, type StartFor } from '../work-contexts/quick-start'
 import { useCheckoutSelectionStore } from './checkout-selection'
 import { useEnvironmentStore } from './environment'
 import { useNativeStartStore } from './native-start'
@@ -25,6 +25,7 @@ import { useViewStore } from './view'
 import { useWorkContextAssignmentsStore } from './work-context-assignments'
 import { useWorkContextSessionsStore } from './work-context-sessions'
 import { useWorkContextsStore } from './work-contexts'
+import { useWorkflowStateStore } from './workflow-state'
 
 /** Wo und wofür: ein Ordner (sonst Vorschau oder aktuelle Arbeitskopie), ein gewählter Stand oder ein Ticket. */
 interface QuickStart extends StartFor {
@@ -44,6 +45,7 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
   const list = useWorkContextsStore()
   const view = useViewStore()
   const native = useNativeStartStore()
+  const board = useWorkflowStateStore()
   const platform = pathPlatformFor(api.host.id)
   /** Eben geöffnete Chats, bevor die Übersicht sie kennt. */
   const opened = new Map<string, Session>()
@@ -56,9 +58,14 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     return settings.values.preferredSessionKind === 'native' ? targets.chat.instanceId : undefined
   }
 
-  /** Verknüpfungen lädt nur ein Start für ein Ticket oder Feature; sonst zählen Arbeitskopie und Verwendung. */
-  async function suggestion(path: string, request: QuickStart): Promise<Suggestion> {
+  /**
+   * Verknüpfungen lädt nur ein Start für ein Ticket oder Feature; sonst zählen Arbeitskopie und
+   * Verwendung. Nennt der Aufruf keines, gilt, wofür der Hauptbereich steht (Prüfseite, Board).
+   */
+  async function suggestion(path: string, asked: QuickStart): Promise<Suggestion> {
     const shown = view.view
+    const named = asked.ticket !== undefined || asked.feature !== undefined
+    const request = named ? asked : { ...asked, ...subjectOfView(shown, board) }
     const chosen = request.contextId ?? (shown.kind === 'workContext' ? shown.id : undefined)
     const here = new Set(assignments.at(path).map((row) => row.contextId))
     const used = new Map<string, number>()

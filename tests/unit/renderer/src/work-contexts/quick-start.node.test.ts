@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { session } from '@tests/unit/builders'
 import type { LinkView } from '@src/shared/work-contexts/links'
-import { sameTarget, suggestFor, untouched } from '@src/renderer/src/work-contexts/quick-start'
+import { feature, ticket } from '@tests/unit/builders'
+import { sameTarget, subjectOfView, suggestFor, untouched } from '@src/renderer/src/work-contexts/quick-start'
 
 const link = (kind: LinkView['kind'], ref: string): LinkView => ({
   id: '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f19',
@@ -23,6 +24,22 @@ describe('Vorschlag und Wiederverwendung beim nativen Schnellstart (Ticket 58)',
     expect(suggestFor(known, subject)).toEqual({ kind: 'single', id: 'c', reason: 'ticket' })
     expect(suggestFor(known, { feature: subject.feature })).toEqual({ kind: 'single', id: 'b', reason: 'feature' })
     expect(suggestFor(known, {})).toEqual({ kind: 'single', id: 'a', reason: 'checkout' })
+  })
+
+  it('nimmt Ticket und Feature aus der Prüfseite oder dem Board des Hauptbereichs (D10, 58.4)', () => {
+    const board = {
+      tickets: [ticket({ path: '.scratch/git/issues/58.md', feature: 'git' })],
+      features: [feature({ id: 'git', path: '.scratch/git' })]
+    }
+    expect(subjectOfView({ kind: 'review', path: '.scratch/git/issues/58.md' }, board)).toEqual({
+      ticket: '.scratch/git/issues/58.md',
+      feature: '.scratch/git'
+    })
+    expect(subjectOfView({ kind: 'board', feature: 'git' }, board)).toEqual({ feature: '.scratch/git' })
+    // Ein unbekanntes Ticket nennt nur seinen Pfad; andere Ansichten nennen nichts.
+    expect(subjectOfView({ kind: 'review', path: '.scratch/x/1.md' }, board)).toEqual({ ticket: '.scratch/x/1.md' })
+    expect(subjectOfView({ kind: 'board', feature: 'fremd' }, board)).toEqual({})
+    expect(subjectOfView({ kind: 'grid' }, board)).toEqual({})
   })
 
   it('ein Gleichstand bleibt eine Wahl mit Grund; ohne Treffer ein Schnellstart ohne Zuordnung', () => {

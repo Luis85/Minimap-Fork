@@ -98,7 +98,7 @@ export function createTurn(
           const { last, modelContextWindow } = parsed.output
           emit({
             kind: 'context-usage',
-            usage: { used: last.totalTokens, limit: modelContextWindow, origin: 'reported' }
+            usage: { used: last.totalTokens, limit: modelContextWindow, origin: 'reported', measuredAt: Date.now() }
           })
         }
         break

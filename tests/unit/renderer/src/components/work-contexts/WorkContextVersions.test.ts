@@ -73,12 +73,12 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function page() {
+async function page(extra: Record<string, unknown> = {}) {
   const store = backend()
   const { wrapper } = mountWithApp(WorkContextPage, {
     attach: true,
     props: { id },
-    api: { workContexts: store.api as never }
+    api: { workContexts: { ...store.api, ...extra } as never }
   })
   mounted = wrapper
   await flushPromises()
@@ -151,6 +151,24 @@ describe('Versionen im Editor (Ticket 56)', () => {
     await flushPromises()
     expect(wrapper.find('.compare').exists()).toBe(false)
     expect(document.activeElement).toBe(row(wrapper, 3).get('.compare-open').element)
+  })
+
+  it('zeigt einen heute privaten Abschnitt im Vergleich nur als „Privat“ ohne Text (S-37)', async () => {
+    // Ohne Zeile in den Rechten ist ein Abschnitt privat (D34); „tests“ ist freigegeben.
+    const sections = [{ section: 'tests', role: 'read', confirm: false, export: true }]
+    const { wrapper } = await page({
+      structure: () => Promise.resolve({ value: [] }),
+      access: () => Promise.resolve({ value: { sections, grants: [] } })
+    })
+    await row(wrapper, 3).get('.compare-open').trigger('click')
+    await flushPromises()
+    const compare = wrapper.get('.compare')
+    const [notes, tests] = compare.findAll('.section')
+    expect(notes!.get('h4').text()).toBe('notes · Privat')
+    expect(notes!.findAll('.difference')).toHaveLength(0)
+    expect(notes!.text()).not.toContain('Ziel')
+    expect(tests!.get('h4').text()).toBe('Tests und Prüfergebnisse')
+    expect(tests!.text()).toContain('Unit grün')
   })
 
   it('stellt nur einen Abschnitt aus Version 3 her; es entsteht Version 5', async () => {
