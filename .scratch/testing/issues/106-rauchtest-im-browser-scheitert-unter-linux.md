@@ -1,0 +1,34 @@
+# 106: Rauchtest im Browser scheitert unter Linux dauerhaft
+
+**What to build:** Im Flake-Lauf unter Linux scheitern drei Fälle des Rauchtests im Browser in fünf von fünf Durchgängen.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+## Was passiert
+
+Im Flake-Lauf unter Linux scheitern drei Fälle des Rauchtests im Browser in fünf von fünf Durchgängen.
+
+Flake-Lauf 50009872152 vom 17. Dezember 2026 (Linux, Gruppe `web`):
+
+- `markdown-split.web.mjs` „Teilung bleibt bei 200 Prozent Zoom und mit Tastatur bedienbar“, Chromium und WebKit, 5/5, `Error: .split-tools`
+- `markdown-table.web.mjs` „Tabellenkopf und Tastaturfokus bleiben in einem schmalen Feld erreichbar“, WebKit, 5/5, `expect(locator).toBeFocused() failed`
+- `markdown-overhaul.web.mjs` „Simulierte Übergabe …“, WebKit, 1/5
+
+## Was passieren sollte
+
+Der Flake-Lauf ist grün, oder er fährt den Rauchtest nur auf dem System, für das er gilt (testing/66: macOS).
+
+## Abnahmekriterien
+
+- [ ] Geklärt, ob es ein Fehler der Oberfläche unter Linux ist oder der Rauchtest dort nicht gilt; das Ergebnis steht unter `## Comments`.
+  - Prüfung: review · Vergleich mit einem macOS-Lauf derselben Fälle · manual
+- [ ] Ein Fehler der Oberfläche ist mit einem Test nachgestellt, der vor dem Fix scheitert und danach besteht.
+  - Prüfung: standard · Test rot vor, grün nach dem Fix · manual
+- [ ] Der nächste Flake-Lauf unter Linux meldet keinen dieser Fälle.
+  - Prüfung: standard · Flake-Liste ohne die Fälle · manual
+
+## Comments
+
+- 2026-12-18: aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md). dateien/47 und dateien/67 nennen die Fälle am 13. Dezember als bestanden.
