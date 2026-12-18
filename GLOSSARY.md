@@ -363,6 +363,20 @@ _Avoid_: Design, Variante, Preview
 Die verbindliche Gestaltung, nach der Prototypen im Studio entstehen: eine `DESIGN.md` (Tokens im Frontmatter, Leitlinien als Text) mit erzeugter `tokens.css` und einer Musterseite `preview.html`, abgelegt unter `.minimap/studio/design-systems/ds-<id>/` oder mit einer vorhandenen `DESIGN.md` verknüpft. Im Studio ein Prototyp der Art `design-system` mit eigener Session. Eines ist der *Standard* des Projekts; jeder Prototyp ist mit höchstens einem verknüpft. Plan in `.scratch/design-systems/spec.md`.
 _Avoid_: Theme, Styleguide, Vorlage
 
+**Token-Block** (_English_: Token block):
+Der Block `<style data-design-system="ds-…">` mit den `--ds-*`-Variablen eines **Designsystems** in der Quelle eines damit verknüpften Prototyps. Er gehört Minimap: Es ersetzt nur seinen Inhalt, deterministisch und ohne Auftrag, und schreibt ihn nur ohne Session oder bei *frei*, mit `expect` auf den gelesenen Stand; alles außerhalb bleibt, wie es war. Bis dahin steht der Prototyp auf **Tokens warten**. Im Code `src/shared/studio/token-block.ts`, `src/main/studio/token-blocks.ts`.
+_Avoid_: Theme-Block, Stilblock
+
+**Tokens warten** (_English_: Tokens waiting):
+Das Zustandswort eines Prototyps, dessen **Token-Block** nicht den gültigen Tokens seines **Designsystems** gleicht, weil seine Session nicht *frei* ist oder das Schreiben abgelehnt wurde. Es wird aus der Datei abgeleitet, nicht gespeichert, und endet beim nächsten *frei*. Ungültige Tokens lassen niemanden warten.
+
+**Designsystem geändert** (_English_: Design system changed):
+Das Zustandswort an einem Prototyp, wenn die Leitlinien (der Text der `DESIGN.md`) seines **Designsystems** nicht mehr dem Stand entsprechen, den ein „Übernehmen“-Auftrag zuletzt übernahm (der gespeicherte `guidanceHash`); ein eben verknüpfter Prototyp hat noch keinen. „Übernehmen“ stellt dem Agenten die Änderung zu, „Ignorieren“ lässt den Stand gelten. Die Tokens bringt Minimap selbst nach, siehe **Token-Block**.
+
+**Musterseite** (_English_: Preview page):
+Die `preview.html` eines **Designsystems**: eine Seite aus seinen Tokens und Komponenten, die das Studio als Prototyp der Art `design-system` zeigt, damit man die Gestaltung sieht, bevor ein Prototyp sie trägt.
+_Avoid_: Vorschau (die Vorschau einer Datei), Styleguide
+
 **Rückmeldung** (_English_: Note):
 Ein Kommentar zu 1–8 markierten Elementen oder einem Bereich einer Seite im Studio, mit Route, Viewport und Revision. Ihr Review-Status (*offen*, *zur Prüfung*, *erledigt*) gehört dem Nutzer. Eine Datei je Rückmeldung unter `.minimap/studio/notes/`.
 _Avoid_: Annotation, Feedback, Kommentar (allein), Marker
