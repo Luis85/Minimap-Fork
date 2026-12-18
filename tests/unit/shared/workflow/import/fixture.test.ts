@@ -3,7 +3,8 @@
  * `fixtures/workflow-board/import/quelle/` (siehe README dort).
  */
 import { describe, expect, it } from 'vitest'
-import { planImport, type ImportPlan } from '@src/shared/workflow/import/plan'
+import { planImport } from '@src/shared/workflow/import/plan'
+import type { ImportPlan } from '@src/shared/workflow/import/plan-model'
 import { defaultImportMapping, surveyImport, ticketStatusCounts } from '@src/shared/workflow/import/survey'
 import { labels, noExisting } from './files.testutil'
 

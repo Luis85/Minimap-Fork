@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
-import { planImport, type ImportPlan, type PlannedImport } from '@src/shared/workflow/import/plan'
+import { planImport } from '@src/shared/workflow/import/plan'
+import type { ImportPlan, PlannedImport } from '@src/shared/workflow/import/plan-model'
 import type { ImportSourceFile } from '@src/shared/workflow/import/source'
 import { labels, noExisting, sourceFile } from './files.testutil'
 
@@ -269,6 +270,66 @@ describe('Import-Plan', () => {
       )
       expect(feature(result, 'G')?.epic).toBe('e')
       expect(outcome(result, 't.md')).toBe('without-feature')
+    })
+  })
+
+  describe('Teil-Import: ein früherer Import liegt schon im Basisordner', () => {
+    const files = [
+      sourceFile('E.md', { type: 'Epic', title: 'Ausleihe' }),
+      sourceFile('K.md', { type: 'Feature', parent: 'E' }),
+      sourceFile('P.md', { type: 'PBI', parent: 'K' }),
+      sourceFile('S.md', { type: 'UserStory', parent: 'P' }),
+      sourceFile('Neu.md', { type: 'PBI', parent: 'K' }),
+      sourceFile('G.md', { type: 'Feature', parent: 'E' }),
+      sourceFile('W.md', { type: 'Bug' })
+    ]
+    const earlier = {
+      featureFolders: ['k', 'ohne-feature'],
+      epics: [{ id: 'ausleihe', title: 'Ausleihe' }],
+      importedFrom: ['E.md', 'K.md', 'P.md'],
+      places: { 'K.md': { folder: 'k' }, 'P.md': { folder: 'k', number: '03' } },
+      lastNumbers: { k: 4, 'ohne-feature': 2 },
+      withoutFeatureFolder: 'ohne-feature'
+    }
+
+    it('Tickets eines schon importierten Features kommen in dessen Ordner, nach den vorhandenen Nummern', () => {
+      const result = plan(files, earlier)
+      const k = result.features.find(({ folder }) => folder === 'k')
+      expect(k).toMatchObject({ existing: true, title: 'K' })
+      expect(k?.tickets.map(({ number, title, partOf }) => [number, title, partOf])).toEqual([
+        ['05', 'Neu', undefined],
+        ['06', 'S', '03']
+      ])
+      expect(outcome(result, 'S.md')).toBe('ticket')
+      expect(outcome(result, 'K.md')).toBe('already-imported')
+    })
+
+    it('ein schon importiertes Epic gibt seine ID weiter und entsteht nicht noch einmal', () => {
+      const result = plan(files, earlier)
+      expect(result.epics).toEqual([])
+      expect(feature(result, 'G')?.epic).toBe('ausleihe')
+    })
+
+    it('der Ordner „Ohne Feature“ des früheren Imports wird weiter genutzt', () => {
+      const result = plan(files, earlier)
+      const rest = result.features.find(({ title }) => title === 'Ohne Feature')
+      expect(rest).toMatchObject({ folder: 'ohne-feature', existing: true })
+      expect(rest?.tickets.map(({ number }) => number)).toEqual(['03'])
+      expect(result.features.map(({ folder }) => folder)).toEqual(['g', 'k', 'ohne-feature'])
+    })
+
+    it('ohne bekannten Ordner bleibt das schon importierte Feature durchlässig', () => {
+      const result = plan(files, { ...earlier, places: {}, withoutFeatureFolder: undefined })
+      expect(outcome(result, 'Neu.md')).toBe('without-feature')
+      expect(result.features.at(-1)?.folder).toBe('ohne-feature-2')
+    })
+
+    it('ein zweiter Import ohne neue Dateien plant nichts', () => {
+      const all = files.map(({ path }) => path)
+      const result = plan(files, { ...earlier, importedFrom: all })
+      expect(result.features).toEqual([])
+      expect(result.epics).toEqual([])
+      expect(result.counts['already-imported']).toBe(files.length)
     })
   })
 
