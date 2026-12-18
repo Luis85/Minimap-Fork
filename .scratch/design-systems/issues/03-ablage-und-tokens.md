@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Ablage, Lesen und Tokens der Designsysteme
 
 **What to build:** Designsysteme als Ordner `.minimap/studio/design-systems/ds-<id>/` lesen, `DESIGN.md` mit Valibot prüfen, `tokens.css` erzeugen und den Standard in `design-systems.json` führen (D2, D3, D5, D10, D13, D20, D22).
@@ -28,3 +32,4 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
   - Prüfung: standard · beide grün · manual
 
 ## Comments
+- 2026-12-18: Gebaut in Welle 1 (9edad8982, f7bdff093, 44c9bcc40; Merge e901f2541), Prüfung am Ende. Offen für 04: `worktreeOf` ist in der Produktion noch ein Platzhalter (Designsystem → Prototyp → Session).
