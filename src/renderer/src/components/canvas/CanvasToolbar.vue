@@ -9,8 +9,24 @@ import { parseLinkUrl } from '../../canvas/interaction'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ disabled: boolean; vertical?: boolean }>()
-const emit = defineEmits<{ text: []; file: []; link: [url: string]; group: []; undo: []; redo: [] }>()
+const props = defineProps<{
+  disabled: boolean
+  vertical?: boolean
+  /** Im Whiteboard: Zeichenmodus an (whiteboard-canvas/03); `drawDisabled`: Zeichnen gesperrt. */
+  drawing?: boolean
+  drawDisabled?: boolean
+}>()
+const emit = defineEmits<{
+  text: []
+  file: []
+  link: [url: string]
+  group: []
+  undo: []
+  redo: []
+  select: []
+  sticky: []
+  draw: []
+}>()
 
 const t = useMessages()
 const texts = computed(() => t.value.files.canvas.edit)
@@ -75,9 +91,10 @@ function confirmLink(): void {
       v-if="vertical"
       type="button"
       class="button quiet tool"
-      aria-pressed="true"
+      :aria-pressed="!drawing"
       :aria-label="t.whiteboardEditor.select"
       :title="t.whiteboardEditor.select"
+      @click="emit('select')"
     >
       <AppIcon name="pointer" />
     </button>
@@ -97,6 +114,28 @@ function confirmLink(): void {
       <template v-else>{{ tool.label }}</template>
     </button>
     <template v-if="vertical">
+      <button
+        type="button"
+        class="button quiet tool"
+        :disabled="disabled"
+        :aria-label="t.whiteboardInk.sticky"
+        :title="t.whiteboardInk.stickyTitle"
+        @click="emit('sticky')"
+      >
+        <AppIcon name="sticky" />
+      </button>
+      <hr />
+      <button
+        type="button"
+        class="button quiet tool"
+        :disabled="disabled || drawDisabled"
+        :aria-pressed="!!drawing"
+        :aria-label="t.whiteboardInk.draw"
+        :title="t.whiteboardInk.drawTitle"
+        @click="emit('draw')"
+      >
+        <AppIcon name="rename" />
+      </button>
       <hr />
       <button
         type="button"

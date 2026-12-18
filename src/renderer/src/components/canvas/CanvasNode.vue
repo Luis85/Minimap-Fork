@@ -6,6 +6,7 @@
 import { Handle, NodeResizer, Position } from '@xyflow/vue'
 import { computed } from 'vue'
 import type { Side } from '../../../../shared/canvas/model'
+import { isSticky } from '../../../../shared/canvas/minimap-extension'
 import { sourceRefOf } from '../../../../shared/canvas/source-ref'
 import { presetColor } from '../../canvas/colors'
 import { useCanvasContext } from '../../composables/use-canvas-context'
@@ -32,7 +33,9 @@ const isGroup = computed(() => node.value.type === 'group')
 const source = computed(() => sourceRefOf(node.value))
 const dynamic = computed(() => !!node.value.dynamicHeight && !isGroup.value)
 
-const rootStyle = computed(() => nodeColors(tone.value, isGroup.value))
+/** Eine Haftnotiz ist ein Textknoten mit `minimap.kind` (whiteboard-canvas/03). */
+const sticky = computed(() => isSticky(node.value))
+const rootStyle = computed(() => nodeColors(tone.value, isGroup.value, sticky.value))
 
 const SIDES: Record<Side, Position> = {
   top: Position.Top,
@@ -48,7 +51,7 @@ const rootClass = computed(() => [
   `shape-${look.value.shape}`,
   `border-${look.value.border}`,
   `align-${look.value.align}`,
-  { dynamic: dynamic.value, selected: props.selected, editable: canEdit.value }
+  { dynamic: dynamic.value, selected: props.selected, editable: canEdit.value, sticky: sticky.value }
 ])
 /** Mit `ratio` behält der Knoten beim Ändern der Größe sein Seitenverhältnis. */
 const keepRatio = computed(() => !!node.value.ratio)
@@ -202,6 +205,11 @@ const backgroundStyle = computed(() => groupBackgroundStyle(background.value, no
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+/* Haftnotiz (whiteboard-canvas/03): liegt sichtbar auf der Fläche. */
+.sticky {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 28%));
 }
 
 /* Gruppe: Rahmen mit Beschriftung, der Inhalt liegt als eigene Knoten darüber. */

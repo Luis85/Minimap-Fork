@@ -121,4 +121,6 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 
 [Abgleich mit dem Produktstudio](specs/produktstudio.md)
 
+[Erweiterung `minimap` im Dateiformat](specs/erweiterung.md)
+
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

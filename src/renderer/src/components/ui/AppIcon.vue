@@ -82,7 +82,13 @@ const paths = {
   group: 'M3.5 6V3.5H6m8 0h2.5V6m0 8v2.5H14m-8 0H3.5V14M7 7.5h6v5H7z',
   redo: 'M12.5 4.5 16 8l-3.5 3.5M15.5 8h-7a4 4 0 0 0 0 8H11',
   // Anheften auf der Kachel und in der Seitenleiste der Whiteboards (whiteboards/05), aus dem Clickdummy.
-  pin: 'M7 3h7l-1 6 3 3v1H5v-1l3-3z M10.5 13v5'
+  pin: 'M7 3h7l-1 6 3 3v1H5v-1l3-3z M10.5 13v5',
+  // Zeichnen im Whiteboard (whiteboard-canvas/03), aus dem Clickdummy der Bibliothek.
+  sticky: 'M3 3h14v10l-4 4H3z M12 17v-5h5',
+  brush: 'M8 11Q10 5 17 2Q15 9 10 13ZM9 13Q11 18 2 17C5 16 3 12 7 12Z',
+  highlighter: 'M8 14l-2-2 8-10 5 4-8 10ZM6 13l-4 4h6l1-2M2 18h15',
+  eraser: 'M2 12l9-10 7 6-9 10H7ZM6 8l7 6M9 18h9',
+  move: 'M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2'
 }
 
 defineProps<{ name: keyof typeof paths }>()

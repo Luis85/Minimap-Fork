@@ -10,6 +10,7 @@ import {
   type Patch
 } from '../../../shared/canvas/edit'
 import type { CanvasEdge, CanvasNode } from '../../../shared/canvas/model'
+import { STICKY_KIND } from '../../../shared/canvas/minimap-extension'
 import { hasEditableText, ticketExtension } from '../../../shared/canvas/source-ref'
 import type { CanvasFilePreview } from '../../../shared/contract/canvas'
 import { createPendingFileFixes } from '../canvas/file-fix'
@@ -17,6 +18,8 @@ import {
   FILE_NODE_SIZE,
   GROUP_NODE_SIZE,
   LINK_NODE_SIZE,
+  STICKY_COLOR,
+  STICKY_NODE_SIZE,
   TEXT_NODE_SIZE,
   centeredBox,
   deleteSelection,
@@ -100,6 +103,16 @@ export function useCanvasEditing({ canvas, flow, selected, clearSelection, surfa
       ? { x: Math.round(at.x), y: Math.round(at.y), ...TEXT_NODE_SIZE }
       : centeredBox(TEXT_NODE_SIZE, centerOfSurface())
     const id = await insert({ type: 'text', text: '', ...box })
+    if (id !== undefined) edit.begin(id)
+  }
+
+  /**
+   * Eine Haftnotiz (whiteboard-canvas/03): ein gelber Textknoten mit `minimap.kind`, ohne die App eine
+   * farbige Textkarte. Sie entsteht in der Mitte der Fläche und wird gleich bearbeitet.
+   */
+  async function addSticky(): Promise<void> {
+    const box = centeredBox(STICKY_NODE_SIZE, centerOfSurface())
+    const id = await insert({ type: 'text', text: '', ...box, color: STICKY_COLOR, minimap: { kind: STICKY_KIND } })
     if (id !== undefined) edit.begin(id)
   }
 
@@ -190,6 +203,7 @@ export function useCanvasEditing({ canvas, flow, selected, clearSelection, surfa
     hasSelection,
     remove,
     addText,
+    addSticky,
     addGroup,
     addLink,
     searching,

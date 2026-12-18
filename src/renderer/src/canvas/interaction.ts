@@ -115,6 +115,9 @@ export const TEXT_NODE_SIZE = { width: 250, height: 60 }
 export const FILE_NODE_SIZE = { width: 400, height: 300 }
 export const LINK_NODE_SIZE = { width: 300, height: 90 }
 export const GROUP_NODE_SIZE = { width: 400, height: 300 }
+/** Eine Haftnotiz: quadratischer als Text, in Gelb wie in Obsidian (Preset 3). */
+export const STICKY_NODE_SIZE = { width: 220, height: 160 }
+export const STICKY_COLOR = '3'
 
 /** Ein Rechteck dieser Größe um `center`. */
 export function centeredBox(size: { width: number; height: number }, center: Point): Box {

@@ -68,6 +68,8 @@ describe('CanvasView als Board', () => {
       'Datei',
       'Link',
       'Gruppe',
+      'Haftnotiz',
+      'Zeichnen',
       'Rückgängig',
       'Wiederholen'
     ])

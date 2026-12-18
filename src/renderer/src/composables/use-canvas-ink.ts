@@ -1,15 +1,25 @@
 /**
- * Zeichnen und Radieren auf einem Whiteboard (whiteboard-canvas/03, Spec Entscheidung 41). Im
- * Zeichenmodus nimmt die Fläche den Zeiger vor Vue Flow (Erfassen am Element der Fläche); das Rad
- * zoomt weiter, die mittlere Taste verschiebt. Ein Strich und eine ganze Radiergeste sind je ein
- * Schritt im Verlauf und erst beim Loslassen im Dokument: Escape, Abbruch durch das System oder
- * verlorener Zeiger hinterlassen nichts. Außerhalb des Zeichenmodus lassen die Striche alles durch.
+ * Zeichnen, Radieren und Verschieben von Strichen auf einem Whiteboard (whiteboard-canvas/03, Spec
+ * Entscheidung 41). Im Zeichenmodus nimmt die Fläche den Zeiger vor Vue Flow (Erfassen am Element der
+ * Fläche); das Rad zoomt weiter, die mittlere Taste verschiebt die Ansicht. Ein Strich, eine ganze
+ * Radiergeste und ein Verschieben sind je ein Schritt im Verlauf und erst beim Loslassen im Dokument:
+ * Escape, Abbruch durch das System oder verlorener Zeiger hinterlassen nichts. Außerhalb des
+ * Zeichenmodus lassen die Striche alles durch.
  */
 import type { VueFlowInstance } from '@xyflow/vue'
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import {
+  computed,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+  type UnwrapNestedRefs
+} from 'vue'
 import { extensionWritable } from '../../../shared/canvas/minimap-extension'
 import type { CanvasDoc } from '../../../shared/canvas/model'
-import { addStroke, removeStrokes, strokesOf, type StrokeTool } from '../../../shared/canvas/strokes'
+import { addStroke, moveStrokes, removeStrokes, strokesOf, type StrokeTool } from '../../../shared/canvas/strokes'
 import { erasedBy, farEnough, type PenStyle } from '../canvas/ink'
 import { keyBelongsHere } from '../canvas/interaction'
 import { useCanvasPensStore, type InkTool } from '../stores/canvas-pens'
@@ -22,15 +32,17 @@ interface InkDeps {
     apply: (change: (doc: CanvasDoc) => CanvasDoc) => void
     canEdit: ComputedRef<boolean>
   }
-  flow: Pick<VueFlowInstance, 'viewport' | 'screenToFlowPosition'>
-  surface: () => HTMLElement | undefined
+  controller: {
+    flow: Pick<VueFlowInstance, 'viewport' | 'screenToFlowPosition'>
+    surface: Ref<HTMLElement | undefined>
+    clearSelection: () => void
+  }
+  bars: { addSticky: () => Promise<void> }
   /** Das Element der Ansicht: Tasten gelten nur, wenn der Fokus darin oder nirgends liegt. */
-  root: () => HTMLElement | undefined
+  root: Ref<HTMLElement | undefined>
   active: () => boolean
   /** Nur ein Board der Bibliothek hat Werkzeuge; sonst zeigt die Ansicht die Striche nur. */
   tools: boolean
-  clearSelection: () => void
-  addSticky: () => void
 }
 
 /** Ein laufender Strich: Punkte in Canvas-Koordinaten und der Stil beim Ansetzen. */
@@ -40,6 +52,13 @@ export interface LiveStroke {
   points: number[]
 }
 
+/** Ein Strich, der gerade verschoben wird, und um wie viel (Canvas-Einheiten). */
+export interface StrokeShift {
+  id: string
+  dx: number
+  dy: number
+}
+
 /** In Bildschirmpunkten: so dicht nimmt der Stift Punkte auf, so fein tastet der Radierer, so viel Spielraum hat er. */
 const MIN_STEP_PX = 1.5
 const ERASE_STEP_PX = 2
@@ -47,27 +66,27 @@ const ERASE_SLACK_PX = 4
 
 type Point = [number, number]
 
-export function useCanvasInk(deps: InkDeps) {
+export function useCanvasInk({ canvas, controller, bars, root, active, tools }: InkDeps) {
   const pens = useCanvasPensStore()
   const drawing = ref(false)
   const paletteOpen = ref(false)
   const live = shallowRef<LiveStroke>()
   /** Was die laufende Radiergeste schon getroffen hat; erst beim Loslassen fort. */
   const erased: Ref<ReadonlySet<string>> = shallowRef(new Set())
-  let gesture: { pointer: number; last: Point } | undefined
+  /** Der Strich, den die laufende Geste verschiebt, und um wie viel; erst beim Loslassen im Dokument. */
+  const moving = shallowRef<StrokeShift>()
+  let gesture: { pointer: number; start: Point; last: Point } | undefined
 
-  const strokes = computed(() => (deps.canvas.doc.value ? strokesOf(deps.canvas.doc.value) : []))
+  const strokes = computed(() => (canvas.doc.value ? strokesOf(canvas.doc.value) : []))
   /** Ob gezeichnet werden darf: bearbeitbar und keine neuere Erweiterung im Board. */
-  const writable = computed(
-    () => deps.canvas.canEdit.value && !!deps.canvas.doc.value && extensionWritable(deps.canvas.doc.value)
-  )
-  const zoom = (): number => deps.flow.viewport.value.zoom || 1
+  const writable = computed(() => canvas.canEdit.value && !!canvas.doc.value && extensionWritable(canvas.doc.value))
+  const zoom = (): number => controller.flow.viewport.value.zoom || 1
 
   /** Schaltet den Zeichenmodus mit einem Werkzeug ein; `false`, wenn nicht gezeichnet werden darf. */
   function start(tool?: InkTool): boolean {
-    if (!deps.tools || !writable.value) return false
+    if (!tools || !writable.value) return false
     if (tool) pens.choose(tool)
-    deps.clearSelection()
+    controller.clearSelection()
     drawing.value = true
     return true
   }
@@ -81,7 +100,27 @@ export function useCanvasInk(deps: InkDeps) {
   function cancel(): void {
     gesture = undefined
     live.value = undefined
+    moving.value = undefined
     erased.value = new Set()
+  }
+
+  /** Der Knopf „Zeichnen“: schaltet den Modus mit der Palette ein, im Modus die Palette auf und zu. */
+  function draw(): void {
+    if (drawing.value) paletteOpen.value = !paletteOpen.value
+    else if (start(pens.lastPen)) paletteOpen.value = true
+  }
+
+  function sticky(): void {
+    finish()
+    void bars.addSticky()
+  }
+
+  function togglePalette(): void {
+    paletteOpen.value = !paletteOpen.value
+  }
+
+  function closePalette(): void {
+    paletteOpen.value = false
   }
 
   watch(writable, (can) => {
@@ -89,18 +128,29 @@ export function useCanvasInk(deps: InkDeps) {
   })
 
   function toFlow(event: PointerEvent): Point {
-    const { x, y } = deps.flow.screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    const { x, y } = controller.flow.screenToFlowPosition({ x: event.clientX, y: event.clientY })
     return [x, y]
   }
 
-  function erase(from: Point, to: Point): void {
+  function hit(from: Point, to: Point, skip: ReadonlySet<string>): string[] {
     const scale = zoom()
-    const hit = erasedBy(strokes.value, from, to, {
-      step: ERASE_STEP_PX / scale,
-      slack: ERASE_SLACK_PX / scale,
-      skip: erased.value
-    })
-    if (hit.length > 0) erased.value = new Set([...erased.value, ...hit])
+    return erasedBy(strokes.value, from, to, { step: ERASE_STEP_PX / scale, slack: ERASE_SLACK_PX / scale, skip })
+  }
+
+  function erase(from: Point, to: Point): void {
+    const found = hit(from, to, erased.value)
+    if (found.length > 0) erased.value = new Set([...erased.value, ...found])
+  }
+
+  /** Beginnt die Geste des Werkzeugs: Strich, Radieren oder Verschieben des obersten getroffenen Strichs. */
+  function begin(point: Point): void {
+    const style = pens.style
+    if (style && pens.tool !== 'eraser' && pens.tool !== 'move') {
+      live.value = { tool: pens.tool, style: { ...style }, points: point }
+    } else if (pens.tool === 'move') {
+      const top = hit(point, point, new Set()).at(-1)
+      moving.value = top === undefined ? undefined : { id: top, dx: 0, dy: 0 }
+    } else erase(point, point)
   }
 
   /** Nur auf der Fläche selbst, nicht auf Leisten und Paletten darüber. */
@@ -114,21 +164,22 @@ export function useCanvasInk(deps: InkDeps) {
     paletteOpen.value = false
     if (!writable.value) return
     const point = toFlow(event)
-    gesture = { pointer: event.pointerId, last: point }
-    deps.surface()?.setPointerCapture?.(event.pointerId)
-    const style = pens.style
-    if (style && pens.tool !== 'eraser') live.value = { tool: pens.tool, style: { ...style }, points: point }
-    else erase(point, point)
+    gesture = { pointer: event.pointerId, start: point, last: point }
+    controller.surface.value?.setPointerCapture?.(event.pointerId)
+    begin(point)
   }
 
   function onPointerMove(event: PointerEvent): void {
     if (!gesture || event.pointerId !== gesture.pointer) return
     const point = toFlow(event)
     const current = live.value
+    const shift = moving.value
     if (current) {
       if (farEnough(current.points, point, MIN_STEP_PX / zoom()))
         live.value = { ...current, points: [...current.points, ...point] }
-    } else erase(gesture.last, point)
+    } else if (shift) {
+      moving.value = { id: shift.id, dx: point[0] - gesture.start[0], dy: point[1] - gesture.start[1] }
+    } else if (pens.tool === 'eraser') erase(gesture.last, point)
     gesture.last = point
   }
 
@@ -136,20 +187,22 @@ export function useCanvasInk(deps: InkDeps) {
     if (!gesture || event.pointerId !== gesture.pointer) return
     onPointerMove(event)
     const stroke = live.value
+    const shift = moving.value
     const gone = [...erased.value]
     cancel()
-    if (stroke)
-      deps.canvas.apply((d) => addStroke(d, { ...stroke.style, tool: stroke.tool, points: stroke.points }).doc)
-    else if (gone.length > 0) deps.canvas.apply((d) => removeStrokes(d, gone))
+    if (stroke) canvas.apply((d) => addStroke(d, { ...stroke.style, tool: stroke.tool, points: stroke.points }).doc)
+    else if (shift && (shift.dx !== 0 || shift.dy !== 0))
+      canvas.apply((d) => moveStrokes(d, [shift.id], shift.dx, shift.dy))
+    else if (gone.length > 0) canvas.apply((d) => removeStrokes(d, gone))
   }
 
   function onPointerCancel(event: PointerEvent): void {
     if (gesture && event.pointerId === gesture.pointer) cancel()
   }
 
-  /** Im Zeichenmodus legt ein Doppelklick keinen Text an und kein Klick wählt etwas. */
-  function swallow(event: Event): void {
-    if (drawing.value && onCanvas(event)) event.stopPropagation()
+  /** Im Zeichenmodus legt Doppelklick keinen Text an, Klick wählt nichts; die mittlere Taste verschiebt weiter. */
+  function swallow(event: MouseEvent): void {
+    if (drawing.value && event.button === 0 && onCanvas(event)) event.stopPropagation()
   }
 
   const listeners: [string, (event: never) => void][] = [
@@ -163,7 +216,7 @@ export function useCanvasInk(deps: InkDeps) {
     ['dblclick', swallow]
   ]
   watch(
-    deps.surface,
+    () => controller.surface.value,
     (element, _previous, onCleanup) => {
       if (!element) return
       for (const [type, listener] of listeners) element.addEventListener(type, listener as EventListener, true)
@@ -176,8 +229,8 @@ export function useCanvasInk(deps: InkDeps) {
 
   // --- Tasten ---
   function ownsKey(event: KeyboardEvent): boolean {
-    const element = deps.root()
-    if (event.defaultPrevented || !deps.tools || !deps.active() || !element) return false
+    const element = root.value
+    if (event.defaultPrevented || !tools || !active() || !element) return false
     if (isTypingTarget(event.target as HTMLElement | null)) return false
     return keyBelongsHere(event.target, document.body, element.parentElement ?? element)
   }
@@ -195,9 +248,9 @@ export function useCanvasInk(deps: InkDeps) {
   const LETTERS: Record<string, () => boolean> = {
     p: () => start(pens.lastPen),
     e: () => start('eraser'),
+    m: () => start('move'),
     n: () => {
-      finish()
-      deps.addSticky()
+      sticky()
       return true
     },
     v: () => {
@@ -222,9 +275,28 @@ export function useCanvasInk(deps: InkDeps) {
 
   /** Der Ausschnitt als Transformation der Ebene, damit die Striche Verschieben und Zoom folgen. */
   const transform = computed(() => {
-    const { x, y, zoom: scale } = deps.flow.viewport.value
+    const { x, y, zoom: scale } = controller.flow.viewport.value
     return `translate(${x} ${y}) scale(${scale})`
   })
 
-  return { pens, drawing, paletteOpen, live, erased, strokes, writable, transform, start, finish, cancel }
+  return {
+    pens,
+    drawing,
+    paletteOpen,
+    live,
+    moving,
+    erased,
+    strokes,
+    writable,
+    transform,
+    start,
+    finish,
+    draw,
+    sticky,
+    togglePalette,
+    closePalette
+  }
 }
+
+/** Was die Ansicht über `reactive` an ihre Ebene gibt. */
+export type CanvasInk = UnwrapNestedRefs<ReturnType<typeof useCanvasInk>>

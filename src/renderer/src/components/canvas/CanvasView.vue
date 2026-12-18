@@ -2,11 +2,10 @@
 /**
  * Die Canvas-Datei einer Hälfte oder ein Board der Whiteboard-Bibliothek. Der Zustand liegt in
  * `composables/use-canvas-document.ts`, je Datei einer für beide Einstiege (`stores/canvas-documents.ts`,
- * whiteboard-canvas/01); hier kommen Wächter,
- * Dateiknoten und Markdown dazu (`use-canvas-content.ts`), Vue Flow zeichnet, und das Bearbeiten (Ziehen, Größe,
- * Kanten, Textfeld, Leisten, Tasten) ruft nur die Schritte aus `shared/canvas/edit.ts` auf, über
- * `use-canvas-editing.ts`, `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim
- * ersten Stand an.
+ * whiteboard-canvas/01); hier kommen Wächter, Dateiknoten, Markdown (`use-canvas-content.ts`) und Freihand
+ * (`use-canvas-ink.ts`, whiteboard-canvas/03) dazu, Vue Flow zeichnet, und das Bearbeiten (Ziehen, Größe, Kanten,
+ * Textfeld, Leisten, Tasten) ruft nur die Schritte aus `shared/canvas/edit.ts` auf, über `use-canvas-editing.ts`,
+ * `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim ersten Stand an.
  */
 import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { moveNodes } from '../../../../shared/canvas/edit'
@@ -16,6 +15,7 @@ import type { CanvasTheme } from '../../canvas/colors'
 import { useCanvasBoard } from '../../composables/use-canvas-board'
 import { useCanvasContent } from '../../composables/use-canvas-content'
 import { useCanvasEditing } from '../../composables/use-canvas-editing'
+import { useCanvasInk } from '../../composables/use-canvas-ink'
 import { useCanvasSurface } from '../../composables/use-canvas-surface'
 import { useCanvasKeys } from '../../composables/use-canvas-keys'
 import { useCanvasNotice } from '../../composables/use-canvas-notice'
@@ -36,6 +36,7 @@ import ContextMenu from '../ui/ContextMenu.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import CanvasBoardHead from './CanvasBoardHead.vue'
 import CanvasEdge from './CanvasEdge.vue'
+import CanvasInk from './CanvasInk.vue'
 import CanvasInspector from './CanvasInspector.vue'
 import CanvasMarkers from './CanvasMarkers.vue'
 import CanvasNode from './CanvasNode.vue'
@@ -91,7 +92,6 @@ const controller = useCanvasSurface({
   connect: (action) => canvas.apply((d) => applyConnect(d, action))
 })
 const { uid, store, surface, clearSelection } = controller
-const markerColors = computed(() => colorsOfEdges(canvas.doc.value, theme))
 
 // --- Dateiknoten und Markdown ---
 const { files, lookup, sendWatched } = useCanvasContent({
@@ -105,8 +105,7 @@ const { files, lookup, sendWatched } = useCanvasContent({
 })
 
 // --- Bearbeiten ---
-const { beginInteraction, endInteraction } = controller
-const { edit, openBanner } = useCanvasViewContext({ canvas, theme, uid, lookup, beginInteraction, endInteraction })
+const { edit, openBanner } = useCanvasViewContext({ ...controller, canvas, theme, lookup })
 
 /** Auswahl, Leisten und neue Knoten; `reactive`, damit die Vorlage Werte statt Refs sieht. */
 const bars = reactive(
@@ -134,6 +133,7 @@ const view = reactive(
   })
 )
 
+const ink = reactive(useCanvasInk({ canvas, controller, bars, root, active: () => props.active, tools: board }))
 useCanvasKeys({
   undo: canvas.undo,
   redo: canvas.redo,
@@ -176,7 +176,7 @@ onBeforeUnmount(sync.stop)
       <p v-if="openBanner" class="canvas-banner notice-banner" :role="openBanner.role" :aria-busy="openBanner.busy">
         {{ openBanner.text }}
       </p>
-      <div class="canvas-stage" :class="{ board }">
+      <div class="canvas-stage" :class="{ board, drawing: ink.drawing }">
         <CanvasSurface
           :controller="controller"
           :node-types="nodeTypes"
@@ -186,7 +186,7 @@ onBeforeUnmount(sync.stop)
           @node-context-menu="board && view.onNodeMenu($event)"
           @edge-context-menu="board && view.onEdgeMenu($event)"
         >
-          <template #markers><CanvasMarkers :uid="uid" :colors="markerColors" /></template>
+          <template #markers><CanvasMarkers :uid="uid" :colors="colorsOfEdges(canvas.doc.value, theme)" /></template>
           <CanvasBoardHead
             v-if="board"
             :name="name ?? ''"
@@ -215,11 +215,18 @@ onBeforeUnmount(sync.stop)
               @remove="bars.remove"
             />
           </template>
-          <template v-if="board" #overlay>
+          <template #overlay>
+            <CanvasInk :ink="ink" />
             <CanvasToolbar
+              v-if="board"
               vertical
               class="palette"
               :disabled="!editable"
+              :drawing="ink.drawing"
+              :draw-disabled="!ink.writable"
+              @select="ink.finish()"
+              @sticky="ink.sticky()"
+              @draw="ink.draw()"
               @text="bars.addText()"
               @file="bars.searching = true"
               @link="bars.addLink"
@@ -228,7 +235,7 @@ onBeforeUnmount(sync.stop)
               @redo="canvas.redo()"
             />
             <CanvasQuickBar
-              v-if="editable && bars.hasSelection"
+              v-if="board && editable && bars.hasSelection"
               :target="view.target"
               :area="view.area"
               :nodes="bars.selectedNodes"
@@ -305,6 +312,12 @@ onBeforeUnmount(sync.stop)
   top: 56px;
   left: 10px;
   z-index: 10;
+}
+
+/* Im Zeichenmodus zeigt die Fläche überall den Stift (whiteboard-canvas/03). */
+.canvas-stage.drawing :deep(.vue-flow),
+.canvas-stage.drawing :deep(.vue-flow *) {
+  cursor: crosshair;
 }
 
 /* Schmal überdeckt der Inspektor die Fläche, statt sie zu teilen. */
