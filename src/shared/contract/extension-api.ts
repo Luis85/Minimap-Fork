@@ -15,11 +15,12 @@
 import * as v from 'valibot'
 import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands'
 import { FILE_REASONS } from '../file-problem'
+import type { TicketChange } from '../extension-api/api'
 import { sessionStatuses } from '../session'
 import { environment } from './events/define'
 import { event, message, none, request, schemaOf } from './define'
 import { cliName, filledEntry, sessionId } from './values'
-import { ticketChange } from './workflow'
+import { extensionTicketChange } from './workflow'
 import { sessionTemplate } from './workflow-templates'
 import { text, ticket, ticketWriteResult } from './workflow-values'
 
@@ -55,6 +56,9 @@ const jsonObject = v.pipe(
 
 const read = v.union([v.object({ text: v.string(), version: v.string() }), reason(READ_REASONS)])
 const inEnvironment = { environment }
+
+/** Schema und Typ der API sagen dasselbe: nur die Arten, die eine Erweiterung schreibt (erweiterungen/34). */
+const ticketChangeOfApi = schemaOf<TicketChange>()(extensionTicketChange)
 
 export const extensionApi = {
   /** Der aktive Ordner (Q21): der des Fensters, sonst der des Fensters mit dem Fokus, sonst `none`. */
@@ -114,7 +118,7 @@ export const extensionApi = {
   }),
   /** Ändert ein Ticket über `writeTicket`, wenn es noch den Stand `hash` hat. */
   writeTicket: request('extension-api.write-ticket', {
-    in: v.object({ ...inEnvironment, path: filledEntry, hash: text(128), change: ticketChange }),
+    in: v.object({ ...inEnvironment, path: filledEntry, hash: text(128), change: ticketChangeOfApi }),
     out: v.union([ticketWriteResult, notOpen]),
     ...both
   }),

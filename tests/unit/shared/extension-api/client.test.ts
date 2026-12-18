@@ -1,8 +1,11 @@
 import * as v from 'valibot'
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi, type Mock } from 'vitest'
 import { extensionApi as contractArea } from '@src/shared/contract/extension-api'
+import { workflow } from '@src/shared/contract/workflow'
+import type { TicketChange as ApiChange } from '@src/shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
+import type { TicketChange as BoardChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 
 const root = '/repo'
@@ -200,6 +203,22 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     const write = { hash: 'h', change: { kind: 'resolve' as const } }
     expect(await api.tickets.writeTicket(root, '.scratch/a/issues/01-x.md', write)).toEqual({ reason: 'changed' })
     expect(await api.tickets.read(root, 'fehlt.md')).toEqual({ reason: 'missing' })
+  })
+
+  it('writeTicket nimmt nur die Arten der API v1: Prüfpläne und Sessions weist der Vertrag ab (erweiterungen/34)', () => {
+    // Der schmale Typ passt in den des Boards; `client.ts` reicht ihn ohne Cast weiter.
+    expectTypeOf<ApiChange>().toExtend<BoardChange>()
+    const write = (change: unknown) => ({ environment: root, path: 'a.md', hash: 'h', change })
+    const plan = { kind: 'criterionPlan', index: 0, label: 'a', plan: null }
+    const link = { kind: 'linkSession', sessionId: sid('a') }
+    for (const change of [plan, link, { kind: 'unlinkSession', sessionIds: [sid('a')] }])
+      expect(v.safeParse(contractArea.writeTicket.input, write(change)).success, change.kind).toBe(false)
+    // Ein Prüfplan an `addCriterion` fällt weg wie jedes Feld außerhalb des Schemas (`v.object`, ADR 0014).
+    const added = v.safeParse(contractArea.writeTicket.input, write({ kind: 'addCriterion', label: 'neu', plan: {} }))
+    expect(added.success && added.output.change).toEqual({ kind: 'addCriterion', label: 'neu' })
+    // Das Board selbst schreibt sie weiter.
+    const board = { path: 'a.md', hash: 'h', change: plan }
+    expect(v.safeParse(workflow.update.input, board).success).toBe(true)
   })
 
   it('Befehle: nur freigegebene IDs des App-Menüs gehen hinaus', async () => {
