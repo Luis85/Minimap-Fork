@@ -101,6 +101,14 @@ const chooseFileResult = schemaOf<ChooseFileResult>()(
   v.union([v.object({ path, name: v.optional(name) }), v.object({ reason: v.picklist(CHOOSE_FILE_REASONS) })])
 )
 
+/** Nach Wählen, Ignorieren oder Rückgängig: der neue Stand der Datei des Prototyps, oder warum nicht. */
+export type LinkWriteResult = { ok: true; version: string } | Refused<StudioWriteReason>
+const linkWriteResult = schemaOf<LinkWriteResult>()(
+  v.union([v.object({ ok: v.literal(true), version }), v.object({ reason: v.picklist(STUDIO_WRITE_REASONS) })])
+)
+/** Der Prototyp und der gelesene Stand seiner Datei: Geschrieben wird nur gegen ihn (`expect`). */
+const prototypeAt = { prototype: prototypeId, version }
+
 export const studioDesignSystems = {
   /** Das Fenster zeigt die Designsysteme; der Stand kommt über `snapshot`. */
   show: request('studio-design-systems.show', { in: none, out: nothing, reads: true }),
@@ -135,6 +143,26 @@ export const studioDesignSystems = {
   link: request('studio-design-systems.link', {
     in: v.object({ ...newIds, name: newName, path: designFile }),
     out: createResult
+  }),
+  /**
+   * „Wählen …“ an einem Prototyp (design-systems/09, D11, D28): verknüpft oder
+   * wechselt ohne Hash (`designSystem`) oder löst die Verknüpfung (`null`) und
+   * ersetzt danach gleich den Token-Block (D23). Ein gelöster Prototyp behält
+   * seinen Block: Minimap löscht keinen Inhalt.
+   */
+  choose: request('studio-design-systems.choose', {
+    in: v.object({ ...prototypeAt, designSystem: v.nullable(designSystemId) }),
+    out: linkWriteResult
+  }),
+  /** „Ignorieren“ (D17): setzt den Hash auf den aktuellen des Designsystems, ohne Auftrag. */
+  ignore: request('studio-design-systems.ignore', {
+    in: v.object({ ...prototypeAt, designSystem: designSystemId }),
+    out: linkWriteResult
+  }),
+  /** „Rückgängig“ nach „Ignorieren“ (D30): schreibt den Hash von vorher zurück. */
+  restoreHash: request('studio-design-systems.restore-hash', {
+    in: v.object({ ...prototypeAt, designSystem: designSystemId, guidanceHash: v.nullable(version) }),
+    out: linkWriteResult
   }),
   /** „Andere Datei …“: die Dateiwahl des Systems; der Pfad und der Name aus dem Frontmatter. */
   chooseFile: request('studio-design-systems.choose-file', { in: none, out: chooseFileResult })

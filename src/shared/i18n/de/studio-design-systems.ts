@@ -1,4 +1,5 @@
 import type { DesignSystemReason } from '../../studio/design-systems-model'
+import { designSystemApply } from './studio-design-system-apply'
 
 /** Der Abschnitt „Designsysteme“ in der Seitenleiste des Studios (design-systems/05, D14, D31, D36). */
 export const designSystems = {
@@ -20,6 +21,8 @@ export const designSystems = {
   showAll: (n: number) => `Alle anzeigen (${n})`,
   showLess: 'Weniger anzeigen',
   failed: 'Designsystem',
+  /** Am Prototyp: Leiste, Übernehmen, Ignorieren und Wählen (design-systems/09). */
+  apply: designSystemApply,
   create: {
     describe: 'Aus Beschreibung …',
     derive: 'Aus dem Projekt ableiten …',

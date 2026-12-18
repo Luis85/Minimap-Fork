@@ -11,6 +11,7 @@ import { messages } from '../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
 import { createHandoffJournal, createHandoffQueue, createHandoffResults, type StudioTool } from '../../studio'
+import { applyFor } from '../../studio/design-system-prototype'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
@@ -124,6 +125,13 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     },
     send: ({ session, ...request }, sender) =>
       inEnvironment(sender, (environment) => queue.send(environment, request, session)),
+    // „Übernehmen“ (design-systems/09): Designsystem und Hash liest der Hauptprozess, die Anweisung kommt aus dem Katalog.
+    apply: ({ id, prototype, session }, sender) =>
+      inEnvironment(sender, async (environment) => {
+        const apply = await applyFor(parts.files, environment, prototype)
+        if ('reason' in apply) return apply
+        return queue.send(environment, { id, prototype, instruction: '', items: [], apply }, session)
+      }),
     deliver: ({ id }, sender) => inEnvironment(sender, (environment) => queue.deliver(environment, id)),
     hold: ({ id }, sender) => inEnvironment(sender, (environment) => queue.hold(environment, id)),
     discard: ({ id }, sender) => inEnvironment(sender, (environment) => queue.discard(environment, id))

@@ -1,6 +1,7 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
 import { designSystems } from './studio-design-systems'
+import { designSystemHandoffWords } from './studio-design-system-apply'
 import { interviewMessages } from './studio-interview'
 import type { StudioMessages } from '../de/studio'
 
@@ -299,6 +300,7 @@ export const studio: StudioMessages = {
     },
     /** The text of the request file and the typed reference. */
     document: {
+      ...designSystemHandoffWords,
       title: (name: string) => `Request: ${name}`,
       prototype: (name: string, source: string) => `Prototype: ${name} (${source})`,
       prototypeWithout: (name: string) => `Prototype: ${name}`,

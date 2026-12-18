@@ -1,6 +1,7 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
 import { designSystems } from './studio-design-systems'
+import { designSystemHandoffWords } from './studio-design-system-apply'
 import { interviewMessages } from './studio-interview'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
@@ -311,6 +312,7 @@ export const studio = {
     },
     /** Der Text der Auftragsdatei und der getippte Verweis. */
     document: {
+      ...designSystemHandoffWords,
       title: (name: string) => `Auftrag: ${name}`,
       prototype: (name: string, source: string) => `Prototyp: ${name} (${source})`,
       prototypeWithout: (name: string) => `Prototyp: ${name}`,

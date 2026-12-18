@@ -9,7 +9,7 @@
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { DESIGN_FILE } from '../../../shared/studio/design-system'
-import { studioDesignSystems } from '../../../shared/contract/studio-design-systems'
+import { studioDesignSystems, type LinkWriteResult } from '../../../shared/contract/studio-design-systems'
 import type { Refused } from '../../../shared/file-problem'
 import type { StudioWriteReason } from '../../../shared/studio/model'
 import {
@@ -21,6 +21,7 @@ import {
   type NewDesignSystem
 } from '../../studio/design-systems-create'
 import { MAX_DESIGN_BYTES } from '../../studio/design-systems-read'
+import { chooseDesignSystem, ignoreDesignSystemChange, restoreGuidanceHash } from '../../studio/design-system-prototype'
 import { readDesignText } from '../../studio/design-system-text'
 import {
   createDesignSystemWorktrees,
@@ -125,6 +126,18 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     return text === undefined ? { reason: 'not-text' } : { text }
   }
 
+  /** Schreibt an der Verknüpfung eines Prototyps (design-systems/09) und liest danach gleich neu. */
+  async function linkWrite(
+    sender: WindowConnection,
+    action: (environment: AbsolutePath) => Promise<LinkWriteResult>
+  ): Promise<LinkWriteResult> {
+    const environment = registry.environmentOf(sender)?.path
+    if (!environment) return { reason: 'no-environment' }
+    const result = await action(environment)
+    await watch.refresh(sender)
+    return result
+  }
+
   const area = router.area(studioDesignSystems, {
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)
@@ -153,6 +166,21 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
       ),
     link: ({ id, record, name, path }, sender) =>
       create(sender, { id, record, name }, (environment, system) => linkDesignSystem(files, environment, system, path)),
+    // D28: Der Token-Block folgt gleich dem gewählten Designsystem; ein gelöster Prototyp behält seinen.
+    choose: ({ prototype, version, designSystem }, sender) =>
+      linkWrite(sender, async (environment) => {
+        const result = await chooseDesignSystem(files, environment, prototype, version, designSystem)
+        if ('ok' in result) await tokenBlocks.syncPrototype(environment, prototype)
+        return result
+      }),
+    ignore: ({ prototype, version, designSystem }, sender) =>
+      linkWrite(sender, (environment) =>
+        ignoreDesignSystemChange(files, environment, prototype, version, designSystem)
+      ),
+    restoreHash: ({ prototype, version, designSystem, guidanceHash }, sender) =>
+      linkWrite(sender, (environment) =>
+        restoreGuidanceHash(files, environment, prototype, version, designSystem, guidanceHash)
+      ),
     chooseFile: async (_input, sender) => {
       if (!registry.environmentOf(sender)) return { reason: 'no-environment' }
       const path = await parts.dialog.chooseFile(sender, { name: DESIGN_FILE, extensions: ['md'] })

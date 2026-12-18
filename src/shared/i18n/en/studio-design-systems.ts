@@ -1,4 +1,5 @@
 import type { DesignSystemsMessages } from '../de/studio-design-systems'
+import { designSystemApply } from './studio-design-system-apply'
 
 export const designSystems: DesignSystemsMessages = {
   heading: 'Design systems',
@@ -19,6 +20,7 @@ export const designSystems: DesignSystemsMessages = {
   showAll: (n) => `Show all (${n})`,
   showLess: 'Show fewer',
   failed: 'Design system',
+  apply: designSystemApply,
   create: {
     describe: 'From description …',
     derive: 'Derive from project …',

@@ -4,37 +4,73 @@
  * Clickdummy): die verknüpften Prototypen nach Zustand sortiert, je Zeile
  * Name und Zustandswort, darunter die Session mit Statuswort. Ein Klick
  * öffnet den Prototyp. Steht in der Spalte neben der Musterseite oder als
- * Reiter der rechten Leiste.
+ * Reiter der rechten Leiste. Oben „Auf alle übernehmen (n)“ mit Vorschau und
+ * danach der Ergebniszeile, je Zeile „Übernehmen“ oder ohne Session „Neue
+ * Session …“ (design-systems/09, D18, D27).
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { statusClass } from '../../sessions/status'
 import { useStudioStore } from '../../stores/studio'
+import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
+import { offersApply } from '../../studio/design-system-apply'
+import StudioDesignSystemApplyAll from './StudioDesignSystemApplyAll.vue'
 
 const store = useStudioDesignSystemTabStore()
+const apply = useStudioDesignSystemApplyStore()
 const studio = useStudioStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.designSystems)
+
+/**
+ * Je Zeile das Wort (der Stand des Auftrags, sonst wie der Prototyp zum
+ * Designsystem steht), ob es hervorgehoben ist, und die Aktion: „Übernehmen“
+ * mit Session, sonst „Neue Session …“, solange „geändert“ offen ist.
+ */
+const items = computed(() =>
+  apply.rows.map((row) => {
+    const offers = offersApply(row.state, row.delivery)
+    const word = row.delivery ? t.value.studio.handoff.state[row.delivery.state] : words.value.linkedState[row.state]
+    const action = offers ? (row.hasSession ? ('apply' as const) : ('new-session' as const)) : undefined
+    const actionLabel = action === 'apply' ? words.value.apply.apply : t.value.studio.menu.newSession
+    return { ...row, word, strong: offers || row.delivery?.state === 'waiting', action, actionLabel }
+  })
+)
+
+function act(id: string, action: 'apply' | 'new-session'): void {
+  if (action === 'apply') openOne(id)
+  else apply.newSession(id)
+}
+
+function openOne(id: string): void {
+  if (store.system) apply.openPreview(store.system.id, [id])
+}
 </script>
 
 <template>
   <section class="ds-prototypes" :aria-label="words.column.prototypes(store.rows.length)" data-design-system-prototypes>
-    <!-- Hier kommt „Auf alle übernehmen (n)“ mit Vorschau und Ergebnis hin (design-systems/09). -->
+    <StudioDesignSystemApplyAll v-if="store.rows.length" />
     <p v-if="!store.rows.length" class="empty">{{ words.column.noneLinked }}</p>
     <ul v-else class="list">
-      <li v-for="row in store.rows" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
+      <li v-for="row in items" :key="row.id" class="item" data-linked-prototype :data-id="row.id">
         <button type="button" class="open" @click="studio.open(row.id)">
           <span class="name" :title="row.name">{{ row.name }}</span>
-          <span class="state" :class="{ strong: row.state === 'changed' }" data-state>
-            {{ words.linkedState[row.state] }}
-          </span>
+          <span class="state" :class="{ strong: row.strong }" data-state>{{ row.word }}</span>
         </button>
         <span class="session" :class="statusClass(row.status)">
           <span v-if="row.hasSession" class="status-dot" aria-hidden="true"></span>
           <span class="session-title" :title="row.session">{{ row.session }}</span>
           <span v-if="row.statusWord" class="status-word">{{ row.statusWord }}</span>
-          <!-- Hier kommen je Zeile „Übernehmen“ oder „Neue Session …“ hin (design-systems/09), mit `margin-left: auto`. -->
+          <button
+            v-if="row.action"
+            type="button"
+            class="button quiet row-action"
+            :data-row-action="row.action"
+            @click="act(row.id, row.action)"
+          >
+            {{ row.actionLabel }}
+          </button>
         </span>
       </li>
     </ul>
@@ -51,6 +87,11 @@ const words = computed(() => t.value.studio.designSystems)
 
 .ds-prototypes.in-sidebar {
   flex: 1;
+}
+
+.row-action {
+  flex: none;
+  margin-left: auto;
 }
 
 .empty {

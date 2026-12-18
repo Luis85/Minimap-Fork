@@ -5,6 +5,7 @@ import {
   designFileOf,
   linkedPrototypeRows,
   openDesignSystem,
+  openPrototype,
   pendingCount,
   specimenMissing
 } from '@src/renderer/src/studio/design-system-tab'
@@ -102,5 +103,26 @@ describe('Designsystem als Tab (design-systems/07)', () => {
   it('öffnet die verknüpfte DESIGN.md am Ort, sonst die eigene', () => {
     expect(designFileOf(system(portal))).toBe(`.minimap/studio/design-systems/${portal}/DESIGN.md`)
     expect(designFileOf(system(portal, { linkedFile: 'docs/DESIGN.md' }))).toBe('docs/DESIGN.md')
+  })
+})
+
+describe('Prototyp als Tab (design-systems/09, D11, D17)', () => {
+  const file = { kind: 'file', path: 'docs/a.html' } as const
+  const systems = [system(portal)]
+
+  it('nennt Designsystem und Bezug; ohne Hash am Prototyp „geändert“ (D28)', () => {
+    const entries = [prototype('pr-a', { source: file, designSystem: { id: portal, guidanceHash: null } })]
+    expect(openPrototype('pr-a', entries, systems)).toMatchObject({ system: { id: portal }, relation: 'changed' })
+    const current = [prototype('pr-a', { source: file, designSystem: { id: portal, guidanceHash: 'h2' } })]
+    expect(openPrototype('pr-a', current, systems)?.relation).toBe('current')
+  })
+
+  it('ohne Verknüpfung nur der Prototyp; Dev-URLs und Dateien der Designsysteme nicht', () => {
+    expect(openPrototype('pr-a', [prototype('pr-a', { source: file })], systems)).toEqual({
+      record: expect.objectContaining({ id: 'pr-a' })
+    })
+    const url = { kind: 'url', origin: 'http://localhost:5173', route: '/' } as const
+    expect(openPrototype('pr-a', [prototype('pr-a', { source: url })], systems)).toBeUndefined()
+    expect(openPrototype('pr-r', [record('pr-r', portal)], systems)).toBeUndefined()
   })
 })
