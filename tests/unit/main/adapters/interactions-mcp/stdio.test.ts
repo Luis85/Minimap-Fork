@@ -12,29 +12,22 @@ import {
   INTERACTIONS_TOKEN_VARIABLE
 } from '@src/shared/interactions/mcp'
 import { runInteractionsServer } from '@src/main/adapters/interactions-mcp/server-run'
-import { fakeInteractionController } from '../../../fakes/interaction-controller'
-import { sessionA, startHarness, type Harness } from './harness'
+import { gatewayStub } from './gateway-stub.testutil'
 
 vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
-let harness: Harness
-afterEach(async () => {
-  await harness.dispose()
-})
+let gateway: Awaited<ReturnType<typeof gatewayStub>>
+afterEach(() => gateway.dispose())
 
 it('bedient stdio Zeile für Zeile und endet mit der Eingabe', async () => {
-  harness = await startHarness(fakeInteractionController())
-  const { token } = harness.gateway.issue({
-    environmentId: harness.root,
-    root: harness.root,
-    principal: 'claude',
-    sessionId: sessionA,
-    runId: 'run-1'
-  })
+  gateway = await gatewayStub((message) =>
+    message.op === 'redeem' ? { value: { bound: true } } : { value: { contract: 1 } }
+  )
+  const token = 'token-1'
   const stdin = new PassThrough()
   const stdout = new PassThrough()
   const env: Record<string, string | undefined> = {
-    [INTERACTIONS_PIPE_VARIABLE]: harness.address,
+    [INTERACTIONS_PIPE_VARIABLE]: gateway.address,
     [INTERACTIONS_TOKEN_VARIABLE]: token
   }
   const ended = runInteractionsServer({
@@ -43,7 +36,7 @@ it('bedient stdio Zeile für Zeile und endet mit der Eingabe', async () => {
     input: stdin,
     pid: 99,
     ppid: 42,
-    cwd: harness.root
+    cwd: '/projekt'
   })
   const replies = new Map<number, (value: { result?: Record<string, unknown> }) => void>()
   let buffer = ''

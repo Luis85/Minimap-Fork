@@ -1,6 +1,6 @@
 // Kriterium 1: Valibot prüft v1-Umschläge, begrenzte Antwortschemata, stabile IDs und geschlossene Gründe.
-import creates from '@fixtures/interactions/create-requests.json'
-import envelopes from '@fixtures/interactions/envelopes.json'
+import creates from '@fixtures/agent-driven-interactions/create-requests.json'
+import envelopes from '@fixtures/agent-driven-interactions/envelopes.json'
 import { describe, expect, it } from 'vitest'
 import { EVENT_KINDS, readEvent } from '@src/shared/interactions/events'
 import { eventIdFrom, ID_PATTERN, interactionIdFrom, requestKeyFrom } from '@src/shared/interactions/ids'
@@ -60,7 +60,7 @@ describe('geschlossene Gründe und Arten', () => {
   })
 })
 
-describe('v1-Umschlag (fixtures/interactions/envelopes.json)', () => {
+describe('v1-Umschlag (fixtures/agent-driven-interactions/envelopes.json)', () => {
   it.each(envelopes.valid.map((row) => [row.name, row.event] as const))('liest %s', (_name, event) => {
     expect(readEvent(event)).toEqual(event)
   })
@@ -94,7 +94,7 @@ describe('v1-Umschlag (fixtures/interactions/envelopes.json)', () => {
   })
 })
 
-describe('Eingabe von create_interaction (fixtures/interactions/create-requests.json)', () => {
+describe('Eingabe von create_interaction (fixtures/agent-driven-interactions/create-requests.json)', () => {
   it.each(creates.valid.map((row) => [row.name, row] as const))('nimmt an: %s', (_name, row) => {
     const read = readCreateRequest(row.args)
     expect(read).toMatchObject({ ...row.expect, requestKey: row.args.requestKey, content: row.args.content })
