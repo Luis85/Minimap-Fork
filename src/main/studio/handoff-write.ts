@@ -49,7 +49,7 @@ export interface HandoffRequest {
  * Wo die Session arbeitet: ihr Ordner relativ zur Wurzel (`handoffPath`) und,
  * in einem Worktree, der Ordner des Fensters relativ zu ihrem Arbeitsordner (D33).
  */
-export interface HandoffPlace {
+interface HandoffPlace {
   cwdEntry: string
   windowFromCwd?: string | undefined
 }

@@ -32,7 +32,7 @@ type Editable = Extract<StudioEntry, { kind: 'editable' }>
 const newId = (): string => studioId('ho', Date.now(), crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES)))
 
 /** Warum Wählen, Ignorieren, Rückgängig oder ein Auftrag nicht ging, als Schlüssel des Katalogs. */
-export type ApplyProblem = 'changed' | 'gone' | 'other'
+type ApplyProblem = 'changed' | 'gone' | 'other'
 const problemOf = (reason: string): ApplyProblem => (reason === 'changed' || reason === 'gone' ? reason : 'other')
 
 /**

@@ -61,7 +61,7 @@ export function openDesignSystem(
  * der Stand das verknüpfte nicht kennt; `relation` nur mit beidem. Die Datei
  * eines Designsystems ist kein Prototyp; ihre Leiste ist die der Musterseite.
  */
-export interface OpenPrototype {
+interface OpenPrototype {
   record: Editable
   system?: DesignSystemEntry | undefined
   relation?: 'changed' | 'current' | undefined

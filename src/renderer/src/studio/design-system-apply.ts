@@ -14,7 +14,7 @@ import { previewAction } from './handoffs'
  * `enqueue` bei *läuft* und *braucht dich* („Wartet“), `resume` bei einer
  * beendeten oder nicht in der App hängenden Session (`nextAccess`), `skip` ohne Session.
  */
-export type ApplyPlan = 'send' | 'enqueue' | 'resume' | 'skip'
+type ApplyPlan = 'send' | 'enqueue' | 'resume' | 'skip'
 
 export function applyPlan(session: Pick<Session, 'status' | 'location'> | undefined): ApplyPlan {
   return session ? previewAction(session) : 'skip'
@@ -49,7 +49,7 @@ export function applyDelivery(
 }
 
 /** Wie die Leiste am Prototyp steht, nach Vorrang (D17, D23, D27, D30). */
-export type PrototypeBarState =
+type PrototypeBarState =
   | { kind: 'ignored' }
   | { kind: 'waiting'; handoff: string }
   | { kind: 'sent' }
