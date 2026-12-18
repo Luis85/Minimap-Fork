@@ -52,3 +52,5 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 - 64: Reiter „Ableitungen“ ohne Clickdummy-Vorlage; keine eigenen Ereignisse.
 - 65: Größe gesendeter Fassungen unbekannt (bei Reservierung speichern?); Ereignis nach `settleSources` fehlt; Clickdummy zeigt Schätzung.
 - 59: Einstieg „Arbeitsstand aus Chat“ im Session-Menü statt am Eingabefeld (Clickdummy).
+- 66: kein Adapter qualifiziert (Werkzeuge `unsupported`, Textweg); Werkzeuglesen ohne Quellverwendung; vorläufige Zielfreigabe des Textwegs schreibbar.
+- 77: Backlog-Verhalten aus #68 geändert (Serie nach Pause, „Serie schließen“) – Regression gegen #68 prüfen; Kontowechsel nicht modelliert; Prüfchat-Threads nicht je Projekt; „Prüfung fortsetzen“ auch ohne Verknüpfung des Kopftickets.
