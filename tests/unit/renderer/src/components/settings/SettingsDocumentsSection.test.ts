@@ -8,7 +8,9 @@ import { READER_UNDO_MS } from '@src/renderer/src/composables/use-reader-reset'
 import { settingEntries } from '@src/renderer/src/settings/setting-entries'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import SettingsDocumentsSection from '@src/renderer/src/components/settings/SettingsDocumentsSection.vue'
+import SettingsPage from '@src/renderer/src/components/settings/SettingsPage.vue'
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -96,6 +98,27 @@ describe('Einstellungen › Dokumente › Lesedarstellung (app-rahmen/85)', () =
     await flushPromises()
     expect(wrapper.text()).not.toContain('Zurückgesetzt')
     expect(document.activeElement).toBe(button(wrapper, 'Lesedarstellung zurücksetzen').element)
+  })
+
+  it('auf der Seite: das Setzen zeichnet den Abschnitt nicht neu, „Rückgängig“ bleibt stehen', async () => {
+    const before = { ...readerDefaults(), font: 'mono' as const }
+    const { wrapper, api } = mountWithApp(SettingsPage, {
+      attach: true,
+      api: { settings: { all: () => Promise.resolve({ ...settingDefaults(), markdownReader: before }) } }
+    })
+    mounted = wrapper
+    useSettingsStore().follow()
+    useSettingsPageStore().open('documents')
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await button(wrapper, 'Lesedarstellung zurücksetzen').trigger('click')
+    // Der Hauptprozess meldet den neuen Wert an alle Fenster, auch an dieses.
+    api.emit('settings.changed', { key: 'markdownReader', value: readerDefaults() })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Zurückgesetzt')
+    await button(wrapper, 'Rückgängig').trigger('click')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownReader', value: before })
   })
 
   it('„Rückgängig“ steht einige Sekunden; nach dem Aushängen feuert die Frist nicht mehr', async () => {
