@@ -6,13 +6,13 @@
 
 **Blocked by:** 08
 
-**Status:** needs-triage — Format für Port und Ordner bei Codex vor dem Bau prüfen
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), Q11, Q13, Q17. [ADR 0028](../../../docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md).
 
 ## Abnahmekriterien
 
-- [ ] Der Eintrag nutzt `url` und `bearer_token_env_var = "MINIMAP_MCP_TOKEN"`; Port und Ordner werden so gesetzt, wie Codex Variablen erlaubt (Belege aus der Codex-Doku unter `## Comments`). Kein Token, kein Pfad.
+- [ ] Der Eintrag nutzt `url` und `bearer_token_env_var = "MINIMAP_MCP_TOKEN"`; Port fest mit dem aktuellen Wert, Ordner über `env_http_headers = { "X-Minimap-Folder" = "PWD" }` (Triage unter `## Comments`). Kein Token, kein Pfad.
   - Prüfung: critical · Unit-Test des erzeugten Eintrags; Review gegen die Codex-Doku · manual
 - [ ] Zustände *nicht eingerichtet*, *eingerichtet*, *abweichend*; Diff vor dem Schreiben; nie still überschreiben (`entry-modified`); geänderte Datei nach dem Diff (`file-changed`); ungültiges TOML (`file-invalid`).
   - Prüfung: critical · Unit-Tests wie in 08 · manual
@@ -24,3 +24,4 @@ Plan: [spec.md](../spec.md), Q11, Q13, Q17. [ADR 0028](../../../docs/adr/0028-ei
 ## Comments
 
 - 2026-12-18, Grilling: Ob Codex Variablen in `url` erweitert und wie der Ordner-Header aus einer Variable kommt (etwa `env_http_headers`), ist nicht belegt. Vor dem Bau klären; deshalb `needs-triage`.
+- 2026-12-18, Triage (Belege aus openai/codex @19a97c7e7 und developers.openai.com/codex/mcp): Codex liest `.codex/config.toml` nur in vertrauten Projekten (`codex-rs/config/src/loader/mod.rs:2027-2043`). Schlüssel für Streamable HTTP: `url`, `bearer_token_env_var`, `http_headers` (feste Werte), `env_http_headers` (Header → Name einer Variable; leer oder fehlend lässt den Header still weg, `codex-rs/rmcp-client/src/utils.rs:130-135`). Variablen in `url` und `http_headers` erweitert Codex nicht. Entschieden: Der Eintrag nennt den aktuellen Port fest (`url = "http://127.0.0.1:<port>/mcp/<server>"`, kein Geheimnis, kein Pfad); ändert sich der Port, zeigt die Einrichtung *abweichend* und bietet die Aktualisierung mit Diff an. Ordner über `env_http_headers = { "X-Minimap-Folder" = "PWD" }`; fehlt die Variable (etwa unter Windows ohne POSIX-Shell), antwortet der Endpunkt `folder-missing`, und der Abschnitt *Im Projekt* nennt das.

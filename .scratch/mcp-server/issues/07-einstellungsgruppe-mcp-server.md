@@ -6,7 +6,7 @@
 
 **Blocked by:** 02, 03, 06, erweiterungen/07
 
-**Status:** needs-triage — Einzelheiten kommen aus dem Clickdummy 02
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), Q2, Q3, Q4, Q5, Q7, Q9, Q10, Q19, Q20.
 
@@ -28,3 +28,4 @@ Plan: [spec.md](../spec.md), Q2, Q3, Q4, Q5, Q7, Q9, Q10, Q19, Q20.
 ## Comments
 
 - 2026-12-18: Clickdummy abgenommen (02, Spec Q22–Q29). Die Entwürfe `SettingsMcpServer.vue`, `McpEndpoint.vue`, `McpServerRow.vue` unter `prototype/einstellungen/` ziehen nach `src/`. Token gekürzt angezeigt, vollständig kopiert (Q24); „Verbindungen trennen“ je Server (Q25); Port nur im gestoppten Zustand änderbar (Q26); Farben nach Q27. Dazu `SETTINGS_GROUPS`/`settingsPage.groups` um `mcp-server` nach `extensions`, `extension-names.css` an einen geteilten Ort, Texte aus `texte.ts` in den Katalog.
+- 2026-12-18, Triage: Clickdummy 02 abgenommen, Einzelheiten stehen oben; baubereit. erweiterungen/07 ist mit PR #49 gemergt (94b02eb4a, Prüfspalte).
