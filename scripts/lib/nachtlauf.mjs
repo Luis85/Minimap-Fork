@@ -172,7 +172,7 @@ export function findingsFromJobs(jobs, workflow, covered) {
  * @param {Finding} finding
  * @param {RunInfo} run
  */
-export function runLine(finding, run) {
+function runLine(finding, run) {
   const where = [finding.system, finding.detail].filter(Boolean).join(', ') || run.workflow
   const message = oneLine(finding.message)
   return `- ${run.date}, ${where}, [Lauf ${run.id}, Versuch ${run.attempt}](${run.url})${message ? `: ${message}` : ''}`
@@ -194,7 +194,7 @@ export function issueTitle(finding) {
  * Der Satz unter „Was passiert“, eine Zeile; er wird die Zeile `**What to build:**` des Tickets.
  * @param {readonly Finding[]} findings derselbe Schlüssel, ein Eintrag je System oder Projekt
  */
-export function whatHappens(findings) {
+function whatHappens(findings) {
   const [first] = findings
   if (!first) return ''
   const systems = [...new Set(findings.map((one) => one.system).filter(Boolean))].join(', ')
@@ -245,7 +245,7 @@ export const issueKey = (body) => MARKER.exec(body)?.[1]
  * @param {readonly Finding[]} findings
  * @returns {Map<string, Finding[]>}
  */
-export function groupFindings(findings) {
+function groupFindings(findings) {
   /** @type {Map<string, Finding[]>} */
   const groups = new Map()
   for (const finding of findings) {

@@ -17,12 +17,7 @@ export type TicketAction =
 export declare function issuesFrom(json: unknown): Issue[]
 export declare function nextNumber(names: readonly string[]): string
 export declare function slugOf(title: string): string
-export declare function issueParts(body: string): { happened: string; runs: string[] }
-export declare function commentLines(comment: IssueComment): string[]
 export declare function ticketText(issue: Issue, number: string): string
-export declare function belongsTo(text: string, issue: Issue): boolean
-export declare function missingLines(text: string, issue: Issue): string[]
-export declare function appendLines(text: string, lines: readonly string[]): string
 export declare function planTickets(
   issues: readonly Issue[],
   tickets: readonly { name: string; text: string }[]

@@ -41,13 +41,10 @@ export declare function findingsFromJobs(
   workflow: string,
   covered: ReadonlySet<string>
 ): Finding[]
-export declare function runLine(finding: Finding, run: RunInfo): string
 export declare function issueTitle(finding: Finding): string
-export declare function whatHappens(findings: readonly Finding[]): string
 export declare function issueBody(findings: readonly Finding[], run: RunInfo): string
 export declare function commentBody(findings: readonly Finding[], run: RunInfo): string
 export declare function issueKey(body: string): string | undefined
-export declare function groupFindings(findings: readonly Finding[]): Map<string, Finding[]>
 export declare function planIssues(
   findings: readonly Finding[],
   open: readonly OpenIssue[],

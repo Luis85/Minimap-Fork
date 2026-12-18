@@ -78,7 +78,7 @@ const dayOf = (iso) => /^\d{4}-\d{2}-\d{2}/.exec(iso)?.[0] ?? ''
  * „Läufe“. Ein Issue von Hand ohne diese Abschnitte nimmt seine erste Textzeile.
  * @param {string} body
  */
-export function issueParts(body) {
+function issueParts(body) {
   const lines = body.split(/\r?\n/)
   const section = (/** @type {string} */ heading) => {
     const start = lines.findIndex((line) => line.trim() === heading)
@@ -98,7 +98,7 @@ export function issueParts(body) {
  * Adresse des Kommentars, an der ein späterer Aufruf ihn wiedererkennt.
  * @param {IssueComment} comment
  */
-export function commentLines(comment) {
+function commentLines(comment) {
   const lines = comment.body
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -150,14 +150,14 @@ export function ticketText(issue, number) {
  * @param {string} text
  * @param {Issue} issue
  */
-export const belongsTo = (text, issue) => text.includes(`(${issue.url})`)
+const belongsTo = (text, issue) => text.includes(`(${issue.url})`)
 
 /**
  * Die Zeilen, die einem vorhandenen Ticket fehlen: je Kommentar des Issues, dessen Adresse das Ticket noch nicht nennt.
  * @param {string} text
  * @param {Issue} issue
  */
-export function missingLines(text, issue) {
+function missingLines(text, issue) {
   return issue.comments.filter((comment) => !text.includes(`(${comment.url})`)).flatMap(commentLines)
 }
 
@@ -166,7 +166,7 @@ export function missingLines(text, issue) {
  * @param {string} text
  * @param {readonly string[]} lines
  */
-export function appendLines(text, lines) {
+function appendLines(text, lines) {
   if (!lines.length) return text
   return `${text.replace(/\s*$/, '')}\n${lines.join('\n')}\n`
 }
