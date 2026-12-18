@@ -26,6 +26,7 @@ import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
+import NewSessionWorkContexts from './NewSessionWorkContexts.vue'
 import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
@@ -234,6 +235,7 @@ function openProviderSettings() {
           :picked-gemini-mode="pickedGeminiMode"
           :bypass="bypass"
         />
+        <NewSessionWorkContexts v-model="input.workContexts" :provider-id="input.providerId" :disabled="locked" />
       </template>
 
       <label class="field">
@@ -254,11 +256,6 @@ function openProviderSettings() {
       <label v-if="ticket?.moveTo" class="move-ticket">
         <input v-model="moveTicket" type="checkbox" :disabled="locked" />
         {{ t.workflow.start.move(ticket.moveTo.title) }}
-      </label>
-
-      <label v-if="background && input.providerId === 'claude'" class="move-ticket">
-        <input v-model="input.workContexts" type="checkbox" :disabled="locked" />
-        {{ t.sessionDialogs.newSession.workContexts }}
       </label>
 
       <SessionStartFolder

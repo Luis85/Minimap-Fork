@@ -70,7 +70,7 @@ interface McpAccessParts {
 type Answer = { reply: unknown } | { reason: McpRefusal }
 type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' | 'needs-start' | 'no-environment' }
 /** Ein Start mit Zugang: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
-export interface McpStart {
+interface McpStart {
   config: string
   bind(session: SessionId): void
   cancel(): void
