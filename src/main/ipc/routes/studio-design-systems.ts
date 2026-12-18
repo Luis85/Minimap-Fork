@@ -45,7 +45,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Logger } from '../../ports/logger'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { ScopeOf } from '../../page/connection-scope'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { AppRouter } from '../sender'
 
 interface StudioDesignSystemsParts {
@@ -105,8 +105,8 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
   })
   const assigned = parts.assignmentChanges.listen((environment) => watch.touch(environment))
   const now = parts.now ?? (() => new Date())
-  /** Was die Dateiwahl je Fenster geliefert hat: Nur das liest der Import außerhalb des Projekts. */
-  const chosen = new Map<number, AbsolutePath[]>()
+  /** Was die Dateiwahl je Fenster geliefert hat: Nur das liest der Import außerhalb des Projekts; endet mit dem Fenster. */
+  const chosen = new WindowPart<{ paths: AbsolutePath[]; dispose(): void }>()
 
   /** Führt das Anlegen in der Umgebung des Fensters aus und liest danach gleich neu. */
   async function create(
@@ -127,7 +127,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     source: { project: string } | { chosen: string }
   ): Promise<{ text: string } | Refused<StudioWriteReason>> {
     if ('project' in source) return readProjectDesign(files, environment, source.project)
-    const target = chosen.get(sender.pageId)?.find((path) => path === source.chosen)
+    const target = chosen.find(parts.scopeOf(sender))?.paths.find((path) => path === source.chosen)
     if (!target) return { reason: 'outside' }
     const text = await files.readTextAt(target, MAX_DESIGN_BYTES, { follow: true })
     return text === undefined ? { reason: 'not-text' } : { text }
@@ -213,7 +213,8 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
       if (path === null) return { reason: 'cancelled' }
       const text = await files.readTextAt(path, MAX_DESIGN_BYTES, { follow: true })
       if (text === undefined) return { reason: 'unreadable' }
-      chosen.set(sender.pageId, [...(chosen.get(sender.pageId) ?? []), path].slice(-MAX_CHOSEN))
+      const own = chosen.of(parts.scopeOf(sender), () => ({ paths: [], dispose() {} }))
+      own.paths = [...own.paths, path].slice(-MAX_CHOSEN)
       const read = readDesignText(text)
       const name = 'reason' in read ? read.name : read.tokens.name
       return { path, ...(name !== undefined && { name }) }
@@ -223,6 +224,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     dispose() {
       area.dispose()
       assigned.dispose()
+      chosen.dispose()
       tokenBlocks.dispose()
     }
   }

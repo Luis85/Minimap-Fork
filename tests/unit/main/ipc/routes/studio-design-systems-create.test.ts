@@ -28,8 +28,10 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
   const page = fakePage(1)
   const chooseFile = vi.fn<DialogHost['chooseFile']>(async () => null)
 
+  let scopes: ReturnType<typeof createConnectionScopes>
+
   function setUp() {
-    const scopes = createConnectionScopes(vi.fn())
+    scopes = createConnectionScopes(vi.fn())
     const { appData } = memoryAppData({})
     return routeHarness<Page>((router) =>
       routeStudioDesignSystems(router, {
@@ -120,6 +122,17 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
     expect(await route.call(studioDesignSystems.import, input, fakePage(2))).toEqual({ reason: 'outside' })
     expect(await route.call(studioDesignSystems.import, input, page)).toEqual({ ok: true })
     expect(await filesOf()).toEqual(['DESIGN.md'])
+  })
+
+  it('vergisst die Dateiwahl mit dem Fenster: Nach dem Neuladen gilt die alte Wahl nicht mehr', async () => {
+    const outside = join(directory, 'marke.md')
+    await writeFile(outside, '---\nname: Außen\ncolors:\n  a: "#000"\n---\n')
+    const route = setUp()
+    const input = { ...fresh, name: 'Außen', source: { chosen: outside } }
+    chooseFile.mockResolvedValueOnce(absolutePath(outside))
+    await route.call(studioDesignSystems.chooseFile, undefined, page)
+    scopes.endScopeOf(page, 'reload')
+    expect(await route.call(studioDesignSystems.import, input, page)).toEqual({ reason: 'outside' })
   })
 
   it('meldet bei der Dateiwahl Abbruch und eine Datei, die sich nicht als Text liest', async () => {
