@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 
@@ -147,15 +148,44 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     await store.close()
   })
 
+  it('bleibt gesperrt, auch wenn das Recht zurückkommt, bis der Nutzer neu bindet', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, binding } = await prepared(store, a)
+    valueOf(await store.setSectionRight(a, id, right('decisions', 'private')))
+    expect(await store.reserveContinuation(a, reservation('c1'))).toEqual({ reason: 'denied', cause: 'private' })
+    valueOf(await store.setSectionRight(a, id, right('decisions', 'read')))
+    expect(await store.reserveContinuation(a, reservation('c2'))).toEqual({ reason: 'denied', cause: 'private' })
+    expect(valueOf(await store.access(a, id)).grants).toEqual([])
+    valueOf(await store.bindContinuation(a, id, binding))
+    expect(valueOf(await store.reserveContinuation(a, reservation('c3')))).toMatchObject({ kind: 'ready' })
+    await store.close()
+  })
+
+  it('übernimmt einen Bestand der vorigen Fassung ohne Verlust', async () => {
+    const execute = workContextDatabase(path, SCHEMA_STEPS.slice(0, -1))
+    const old = workContextClient(async (request) => execute(structuredClone(request)))
+    const a = await projectOf(old)
+    const draft = { operationId: uuid(), title: 'Alt', entries: [], provenance: { origin: 'user' } as const }
+    const context = valueOf(await old.create(a, draft))
+    await old.close()
+    const store = storeAt(path)
+    expect(valueOf(await store.read(a, context.id)).title).toBe('Alt')
+    expect(valueOf(await store.continuations(a))).toEqual([])
+    await store.close()
+  })
+
   it('lehnt nach Widerruf der Sessionfreigabe, Kontowechsel und geändertem Inhalt ab', async () => {
     const store = storeAt(path)
     const a = await projectOf(store)
-    const { id } = await prepared(store, a)
+    const { id, binding } = await prepared(store, a)
     const other = { ...fresh, account: 'anderes' }
     expect(await store.reserveContinuation(a, reservation('c0', other))).toEqual({
       reason: 'denied',
       cause: 'identity-changed'
     })
+    expect(valueOf(await store.continuations(a))[0]?.blocked).toBe('identity-changed')
+    valueOf(await store.bindContinuation(a, id, binding))
     const grant = valueOf(await store.grant(a, id, { scope: 'session', use: 'target', recipient: fresh }))
     valueOf(await store.revoke(a, id, grant.id))
     expect(await store.reserveContinuation(a, reservation('c1'))).toEqual({ reason: 'denied', cause: 'revoked' })

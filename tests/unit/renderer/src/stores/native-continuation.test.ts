@@ -91,6 +91,13 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
     expect(api.workContextContinuations.bind).not.toHaveBeenCalled()
     expect(api.workContexts.attachSession).not.toHaveBeenCalled()
     expect(useNativeChatStore().draftFor(opened).text).toBe('Weiter')
+    // Gesichert, damit der Entwurf einen Neustart übersteht; gesendet wird nichts.
+    expect(api.native.saveDraft).toHaveBeenCalledWith({
+      sessionId: opened,
+      previous: null,
+      draft: expect.objectContaining({ text: 'Weiter', items: [] })
+    })
+    expect(api.native.start).not.toHaveBeenCalled()
   })
 
   it('meldet einen nicht geöffneten Chat und eine gescheiterte Bindung getrennt', async () => {
@@ -107,10 +114,14 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
     const { store } = prepared()
     await store.load()
     list = [{ ...bound, blocked: 'revoked' }]
-    expect(await store.after(opened, Promise.resolve({ reason: 'permission-required' }))).toEqual({
-      reason: 'permission-required'
+    expect(await store.after(opened, () => Promise.resolve({ reason: 'wrong-request' }))).toEqual({
+      reason: 'wrong-request'
     })
     expect(store.of(opened)?.blocked).toBe('revoked')
+    // Gesperrt: kein weiterer Versuch erreicht den Hauptprozess, bis neu geprüft oder entfernt ist.
+    const send = vi.fn()
+    expect(await store.after(opened, send)).toEqual({ reason: 'wrong-request' })
+    expect(send).not.toHaveBeenCalled()
     expect(await store.drop(opened)).toBe(false)
   })
 })

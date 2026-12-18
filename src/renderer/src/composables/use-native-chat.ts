@@ -247,7 +247,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     // Offene Wahl, geänderter oder widerrufener Anhang: auch kein Folgeauftrag ohne Prüfung (Ticket 58).
     if (contexts.blocks(sessionId)) return { reason: 'permission-required' } as const
     // Eine gebundene Übergabe (Ticket 70) zeigt danach Ausgang oder Sperre.
-    if (!pending) return continuations.after(sessionId, store.start(input))
+    if (!pending) return continuations.after(sessionId, () => store.start(input))
     return handoff.send(
       input,
       pending.review,

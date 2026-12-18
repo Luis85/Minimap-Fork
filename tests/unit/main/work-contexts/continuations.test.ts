@@ -98,9 +98,8 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
   it('lehnt nach zwischenzeitlichem Widerruf ab und verlangt eine neue Prüfung', async () => {
     await bound()
     valueOf(await contexts.setSectionRight(root, id, { ...read('decisions'), role: 'private' }))
-    expect(await contexts.continuationGate.prepare(sending, draftOf('c1'))).toEqual({
-      reason: 'permission-required'
-    })
+    // Neu zu prüfen, nicht eine Frage des Berechtigungsprofils des Chats.
+    expect(await contexts.continuationGate.prepare(sending, draftOf('c1'))).toEqual({ reason: 'wrong-request' })
     expect(valueOf(await contexts.continuations(root))[0]?.blocked).toBe('private')
     // Neu prüfen: das heutige Material ohne den entzogenen Abschnitt.
     const again = await bound()

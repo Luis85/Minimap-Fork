@@ -67,7 +67,7 @@ export const continuationSchema = v.object({
 export type Continuation = v.InferOutput<typeof continuationSchema>
 
 /** Der Zustand als Wort für die Anzeige am Eingabefeld des neuen Chats. */
-export type ContinuationState = 'ready' | 'blocked' | 'pending' | 'sent' | 'unclear'
+type ContinuationState = 'ready' | 'blocked' | 'pending' | 'sent' | 'unclear'
 export function continuationState(item: Pick<Continuation, 'outcome' | 'blocked'>): ContinuationState {
   if (item.outcome) return item.outcome
   return item.blocked ? 'blocked' : 'ready'

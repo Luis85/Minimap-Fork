@@ -18,7 +18,7 @@ import { useRightSidebarStore } from './right-sidebar'
 import { useWorkContextSessionsStore } from './work-context-sessions'
 
 /** Was der Nutzer im Dialog bestätigt. */
-export interface ContinuationRequest {
+interface ContinuationRequest {
   source: string
   instance: string
   cwd: string
@@ -27,6 +27,8 @@ export interface ContinuationRequest {
   context?: { id: string; basis: DerivationSource } | undefined
 }
 type Opened = { session: SessionId } | { failure: 'open' } | { failure: 'bind'; session: SessionId }
+/** Der leere Entwurf eines neuen Chats mit dem Übergabetext; gesichert, damit er einen Neustart übersteht. */
+const savedText = (text: string) => ({ revision: crypto.randomUUID(), text, quote: '', references: [], items: [] })
 
 export const useNativeContinuationStore = defineStore('native-continuation', () => {
   const items = shallowRef<Continuation[]>([])
@@ -67,10 +69,19 @@ export const useNativeContinuationStore = defineStore('native-continuation', () 
       await api.workContexts.attachSession({ contextId: context.id, session, origin: true }).catch(() => undefined)
       await contexts.load()
       if (!(await bind(session, request.source, request.text, context))) return { failure: 'bind', session }
-    } else chat.draftFor(session).text = request.text
+    } else {
+      chat.draftFor(session).text = request.text
+      await chat
+        .saveDraft({ sessionId: session, previous: null, draft: savedText(request.text) })
+        .catch(() => undefined)
+    }
+    await show(session)
+    return { session }
+  }
+  /** Zeigt den neuen Chat im rechten Bereich. */
+  async function show(session: string) {
     const row = (await api.native.overview()).sessions.find((item) => item.id === session)
     if (row) await sidebar.showSession(row)
-    return { session }
   }
   /** Neu prüfen: der heute bestätigte Text an denselben Chat. */
   const recheck = (session: string, source: string, text: string, context: { id: string; basis: DerivationSource }) =>
@@ -80,10 +91,16 @@ export const useNativeContinuationStore = defineStore('native-continuation', () 
     await load()
     return !!reply && 'value' in reply
   }
-  /** Nach einem Versandversuch des Chats: Ausgang oder Sperre seiner Übergabe neu lesen. */
-  async function after<T>(session: string, sending: Promise<T>): Promise<T> {
+  /** Eine gesperrte Übergabe hält den Auftrag an, bis der Nutzer neu prüft oder sie entfernt. */
+  const blocks = (session: string) => {
+    const found = of(session)
+    return !!found && !found.outcome && !!found.blocked
+  }
+  /** Ein Versandversuch des Chats; danach Ausgang oder Sperre seiner Übergabe neu lesen. */
+  async function after<T>(session: string, send: () => Promise<T>): Promise<T | { reason: 'wrong-request' }> {
+    if (blocks(session)) return { reason: 'wrong-request' }
     try {
-      return await sending
+      return await send()
     } finally {
       if (of(session)) await load()
     }
@@ -95,5 +112,5 @@ export const useNativeContinuationStore = defineStore('native-continuation', () 
       api.workContexts.onSessionsChanged(() => void load())
     ]
   })
-  return { items, load, of, material, open, recheck, drop, after, follow }
+  return { items, load, of, material, open, recheck, show, drop, blocks, after, follow }
 })

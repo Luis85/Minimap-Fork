@@ -23,7 +23,7 @@ export function blockWord(cause: ContinuationBlock, words: Words): string {
 }
 
 /** Was der Dialog zum Öffnen braucht: ein Ziel und Text; mit Arbeitsstand ein gelesenes Material. */
-export interface ContinuationForm {
+interface ContinuationForm {
   target: string
   contextId: string
   text: string

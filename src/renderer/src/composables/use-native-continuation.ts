@@ -99,7 +99,11 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     const context = found && contextId.value ? { id: contextId.value, basis: found.basis } : undefined
     try {
       if (opened.value && context) {
-        if (await store.recheck(opened.value, props.source, text.value, context)) return close()
+        if (await store.recheck(opened.value, props.source, text.value, context)) {
+          // Nach gescheiterter Bindung beim Öffnen: den eben geöffneten Chat jetzt zeigen.
+          if (!props.recheck) await store.show(opened.value)
+          return close()
+        }
       } else {
         const request = {
           source: props.source,

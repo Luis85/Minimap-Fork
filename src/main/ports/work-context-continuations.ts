@@ -28,7 +28,7 @@ interface ContinuationReservation {
 }
 
 /** `repeat`: derselbe Auftrag wurde schon geprüft; `none`: der Chat hat keine bereite Übergabe. */
-export type ContinuationReserved =
+type ContinuationReserved =
   | { kind: 'repeat' }
   | { kind: 'none' }
   | { kind: 'ready'; text: string; contextId: string; derivationId: string }

@@ -10,7 +10,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { ContinuationRequest } from '../../ports/work-context-continuations'
-import { allowed, checkAccess, type AccessState, type Denied, type Grant } from '../../../shared/work-contexts/access'
+import {
+  ACCESS_REASONS,
+  allowed,
+  checkAccess,
+  type AccessState,
+  type Denied,
+  type Grant
+} from '../../../shared/work-contexts/access'
 import { textDigest } from '../../../shared/work-contexts/base-context'
 import type { ContinuationBlock } from '../../../shared/work-contexts/continuations'
 import { useDerivation, type DerivationFacts } from '../../../shared/work-contexts/derivations'
@@ -123,6 +130,13 @@ function withGrant(facts: DerivationFacts, id: string, grant: Grant | undefined)
 }
 
 const denied = (cause: Denied['cause']): Denied => ({ reason: 'denied', cause })
+const accessCause = v.picklist(ACCESS_REASONS)
+/** Die Ablehnung zu einer schon festgehaltenen Sperre, ohne sie neu zu schreiben. */
+function stillBlocked(cause: string) {
+  if (v.is(accessCause, cause)) return denied(cause)
+  if (cause === 'changed') return refuse('stale')
+  return refuse(cause === 'source-missing' ? 'not-found' : 'invalid')
+}
 
 /** Die Prüfung vor dem Versand; liefert den bestätigten Text, wie dieser Empfänger ihn heute bekommt. */
 export function reserveContinuation(db: DatabaseSync, { projectId, reservation, at }: Op<'reserve-continuation'>) {
@@ -138,6 +152,8 @@ export function reserveContinuation(db: DatabaseSync, { projectId, reservation, 
       db.prepare('UPDATE continuations SET blocked=?,at=? WHERE session=?').run(cause, at, session)
       return reply
     }
+    // Gesperrt bleibt gesperrt, bis der Nutzer neu prüft: Erst `bindContinuation` hebt die Sperre auf.
+    if (found.blocked) return stillBlocked(found.blocked)
     const id = found.contextId
     if (!exists(db, projectId, id)) return block('source-missing', refuse('not-found'))
     const paused = lifecycleBlocks(lifecycleState(db, id), 'other')
