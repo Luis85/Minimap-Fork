@@ -95,14 +95,8 @@
   gap: 12px;
 }
 
-.settings-page h2 .scope {
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 400;
-}
-
-/* Ein Zustand neben der Aktion einer Unterüberschrift: „Zurückgesetzt“ (Dokumente, app-rahmen/85). */
-.settings-page h2 .heading-end .state {
+.settings-page h2 .scope,
+.settings-page h2 .state {
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 400;

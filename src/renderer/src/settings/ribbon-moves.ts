@@ -6,7 +6,7 @@
  */
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 
-export interface RibbonMoves {
+interface RibbonMoves {
   up: number | undefined
   down: number | undefined
 }
