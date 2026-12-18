@@ -161,6 +161,22 @@ export type ImportPhase =
   | { kind: 'writing'; done: number; total: number }
   | { kind: 'done'; epics: number; features: number; tickets: number; created: number; failed: readonly Failure[] }
 
+export type ImportResult = Extract<ImportPhase, { kind: 'done' }>
+
+/** Das Ergebnis aus der Vorschau: Gescheiterte `spec.md` fehlen bei den Features, die übrigen bei den Tickets. */
+export function resultOf(preview: Preview, failed: readonly Failure[]): ImportResult {
+  const loose = preview.problems.some(({ kind }) => kind === 'withoutFeature') ? 1 : 0
+  const failedSpecs = failed.filter(({ path }) => path.endsWith('/spec.md')).length
+  return {
+    kind: 'done',
+    epics: preview.epics.fresh,
+    features: preview.features + loose - failedSpecs,
+    tickets: preview.tickets - (failed.length - failedSpecs),
+    created: preview.writes - failed.length,
+    failed
+  }
+}
+
 /** Alles, was der Dialog zeigt; die Daten kommen als Props, die Wahl geht als Ereignis zurück. */
 export interface ImportDialogView {
   phase: ImportPhase

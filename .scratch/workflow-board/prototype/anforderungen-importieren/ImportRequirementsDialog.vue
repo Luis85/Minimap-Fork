@@ -5,7 +5,7 @@
  * Wahl geht als Ereignis zurück. Je Schritt ist genau ein Knopf hell: „Vorschau“, dann „Importieren“, dann „Zum
  * Feature Backlog“. „Importieren“ geht erst mit frischer Vorschau, die etwas zu schreiben hat.
  */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { TriageStatus } from '@src/shared/workflow/model'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import DialogCancelButton from '@src/renderer/src/components/workflow/DialogCancelButton.vue'
@@ -52,6 +52,25 @@ const scan = computed(() => (props.view.scan?.files ? props.view.scan : null))
 const previewReady = computed(() => canPreview(props.view))
 const importReady = computed(() => canImport(props.view))
 
+/** Der eine Knopf zum Bestätigen: „Vorschau“, dann „Importieren“, dann „Zum Feature Backlog“; dasselbe Element. */
+const submitLabel = computed(() =>
+  result.value ? words.value.result.toBacklog : props.view.preview ? words.value.submit : words.value.preview.compute
+)
+const submitReady = computed(() => !!result.value || importReady.value || previewReady.value)
+const submitLight = computed(() => !!result.value || !!props.view.preview || previewReady.value)
+const submitButton = useTemplateRef('submitButton')
+
+// Nach dem Lesen und nach dem Schreiben war der Knopf mit dem Fokus gesperrt: Der Fokus geht auf den hellen Knopf,
+// damit Strg/Cmd+Enter und Esc im Dialog bleiben.
+watch(
+  () => props.view.phase.kind,
+  async (now, before) => {
+    if (now !== 'done' && !(now === 'mapping' && before === 'reading')) return
+    await nextTick()
+    submitButton.value?.focus()
+  }
+)
+
 /** Strg/Cmd+Enter und der helle Knopf: was gerade dran ist. */
 function submit(): void {
   if (result.value) emit('backlog')
@@ -61,7 +80,14 @@ function submit(): void {
 </script>
 
 <template>
-  <WorkflowDialog class="import-dialog" wide :title="words.title" :busy="!!writing" @close="emit('close')" @submit="submit">
+  <WorkflowDialog
+    class="import-dialog"
+    wide
+    :title="words.title"
+    :busy="!!writing"
+    @close="emit('close')"
+    @submit="submit"
+  >
     <ImportSource
       :path="view.path"
       :files="view.scan?.files ?? null"
@@ -96,27 +122,22 @@ function submit(): void {
       />
     </fieldset>
     <template #actions="{ keys }">
-      <button v-if="result" type="submit" class="button primary">
-        {{ words.result.toBacklog }} <kbd>{{ keys.submit }}</kbd>
+      <p v-if="writing" class="dialog-note import-progress" role="status">
+        <progress :value="writing.done" :max="writing.total"></progress>
+        {{ words.writing(writing.done, writing.total) }}
+      </p>
+      <DialogCancelButton v-if="!result" :shortcut="keys.cancel" :disabled="!!writing" @click="emit('close')" />
+      <button
+        ref="submitButton"
+        type="submit"
+        :autofocus="!!result"
+        class="button"
+        :class="{ primary: submitLight }"
+        :disabled="!submitReady"
+      >
+        {{ submitLabel }} <kbd v-if="submitReady">{{ keys.submit }}</kbd>
       </button>
-      <template v-else>
-        <p v-if="writing" class="dialog-note import-progress" role="status">
-          <progress :value="writing.done" :max="writing.total"></progress>
-          {{ words.writing(writing.done, writing.total) }}
-        </p>
-        <DialogCancelButton :shortcut="keys.cancel" :disabled="!!writing" @click="emit('close')" />
-        <template v-if="view.preview">
-          <button type="submit" class="button primary" :disabled="!importReady">
-            {{ words.submit }} <kbd v-if="importReady">{{ keys.submit }}</kbd>
-          </button>
-        </template>
-        <template v-else>
-          <button type="submit" class="button" :class="{ primary: previewReady }" :disabled="!previewReady">
-            {{ words.preview.compute }} <kbd v-if="previewReady">{{ keys.submit }}</kbd>
-          </button>
-          <button type="button" class="button" disabled>{{ words.submit }}</button>
-        </template>
-      </template>
+      <button v-if="!view.preview && !result" type="button" class="button" disabled>{{ words.submit }}</button>
     </template>
   </WorkflowDialog>
 </template>

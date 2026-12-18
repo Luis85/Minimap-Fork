@@ -12,7 +12,15 @@ import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-act
 import { useClickdummy } from '@clickdummy/kit'
 import BacklogMoreMenu from './BacklogMoreMenu.vue'
 import ImportRequirementsDialog from './ImportRequirementsDialog.vue'
-import { previewOf, type FieldNames, type ImportDialogView, type ProblemKind, type TicketType, type TypeTarget } from './modell'
+import {
+  previewOf,
+  resultOf,
+  type FieldNames,
+  type ImportDialogView,
+  type ProblemKind,
+  type TicketType,
+  type TypeTarget
+} from './modell'
 import { closedState, viewFor } from './zustaende'
 
 const { state, isOn } = useClickdummy()
@@ -25,7 +33,10 @@ let own = false
 
 // Die Aktionen der Kopfzeile des Feature Backlogs; das Ziel des Teleports folgt dem DOM.
 const observer = new MutationObserver(() => {
-  const actionsRow = document.getElementById('features-title')?.closest('header')?.querySelector<HTMLElement>('.actions')
+  const actionsRow = document
+    .getElementById('features-title')
+    ?.closest('header')
+    ?.querySelector<HTMLElement>('.actions')
   if (actionsRow !== target.value) target.value = actionsRow ?? null
 })
 observer.observe(document.body, { childList: true, subtree: true })
@@ -95,7 +106,6 @@ function write(): void {
   const total = preview.writes
   const finished = viewFor('ergebnis', isOn)?.phase
   const failed = finished?.kind === 'done' ? finished.failed : []
-  const loose = preview.problems.some(({ kind }) => kind === 'withoutFeature') ? 1 : 0
   let done = 0
   const step = (): void => {
     done = Math.min(total, done + 9)
@@ -103,14 +113,7 @@ function write(): void {
     if (done < total) timer = setTimeout(step, 40)
     else
       timer = setTimeout(() => {
-        current.phase = {
-          kind: 'done',
-          epics: preview.epics.fresh,
-          features: preview.features + loose,
-          tickets: preview.tickets,
-          created: total - failed.length,
-          failed
-        }
+        current.phase = resultOf(preview, failed)
         go('ergebnis')
       }, 300)
   }

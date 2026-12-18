@@ -4,9 +4,9 @@ import { computed } from 'vue'
 import { fileReasonText } from '@src/shared/file-problem'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import type { ImportPhase } from './modell'
+import type { ImportResult } from './modell'
 
-const props = defineProps<{ result: Extract<ImportPhase, { kind: 'done' }> }>()
+const props = defineProps<{ result: ImportResult }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.requirementsImport)
 

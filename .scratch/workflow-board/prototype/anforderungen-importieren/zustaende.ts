@@ -8,6 +8,7 @@ import {
   defaultChoices,
   defaultFields,
   previewOf,
+  resultOf,
   type Failure,
   type FoundType,
   type ImportDialogView,
@@ -118,12 +119,23 @@ const total = (types: readonly FoundType[]): number => types.reduce((sum, one) =
 
 /** Die gelesene Quelle, je nach Randfall. */
 export function scanFor(isOn: (edgeCase: string) => boolean): SourceScan {
-  const noProblems: Record<ProblemKind, readonly string[]> = { parentMissing: [], duplicateNames: [], withoutFeature: [] }
+  const noProblems: Record<ProblemKind, readonly string[]> = {
+    parentMissing: [],
+    duplicateNames: [],
+    withoutFeature: []
+  }
   if (isOn('leere-quelle'))
     return { path: sourcePath, files: 0, types: [], statuses: [], existingEpics: 0, problems: noProblems }
   if (isOn('keine-typen')) {
     const untyped = [type(null, total(baseTypes))]
-    return { path: sourcePath, files: total(untyped), types: untyped, statuses: [], existingEpics: 0, problems: noProblems }
+    return {
+      path: sourcePath,
+      files: total(untyped),
+      types: untyped,
+      statuses: [],
+      existingEpics: 0,
+      problems: noProblems
+    }
   }
   const many = isOn('viele-typen')
   const second = isOn('zweiter-import')
@@ -151,15 +163,7 @@ function phaseFor(state: string, view: Omit<ImportDialogView, 'phase'>, partial:
   const preview = view.preview ?? previewOf(view.scan!, view.choices)
   if (state === 'schreibt') return { kind: 'writing', done: Math.min(312, preview.writes), total: preview.writes }
   if (state !== 'ergebnis') return { kind: state === 'quelle' ? 'choose' : state === 'liest' ? 'reading' : 'mapping' }
-  const failed = partial ? failures : []
-  return {
-    kind: 'done',
-    epics: preview.epics.fresh,
-    features: preview.features + (preview.problems.some(({ kind }) => kind === 'withoutFeature') ? 1 : 0),
-    tickets: preview.tickets,
-    created: preview.writes - failed.length,
-    failed
-  }
+  return resultOf(preview, partial ? failures : [])
 }
 
 /** Der Dialog im Zustand `state`; `null` heißt zu. */

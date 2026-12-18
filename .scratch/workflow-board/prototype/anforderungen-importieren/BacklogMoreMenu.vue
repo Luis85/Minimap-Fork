@@ -8,6 +8,7 @@ import { nextTick, ref, useId } from 'vue'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import { usePopupMenu } from '@src/renderer/src/composables/use-popup-menu'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
+import { placeWithoutAnchor } from '@src/renderer/src/terminal/anchor-placement'
 
 const emit = defineEmits<{ import: [] }>()
 const t = useMessages()
@@ -16,6 +17,7 @@ const menuId = useId()
 const root = ref<HTMLElement>()
 const toggle = ref<HTMLButtonElement>()
 const items = ref<HTMLButtonElement[]>([])
+const menu = ref<HTMLElement>()
 const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
   items: () => items.value,
   show: () => void show(true),
@@ -25,6 +27,7 @@ const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
 async function show(focusFirst: boolean): Promise<void> {
   open.value = true
   await nextTick()
+  placeWithoutAnchor(menu.value, toggle.value, { align: 'end' })
   if (focusFirst) items.value[0]?.focus()
 }
 
@@ -50,24 +53,31 @@ function pick(): void {
     >
       <AppIcon name="more" />
     </button>
-    <div v-if="open" :id="menuId" class="menu popup-menu" role="menu" @keydown="onMenuKey">
+    <div v-if="open" :id="menuId" ref="menu" class="menu popup-menu" role="menu" @keydown="onMenuKey">
       <button ref="items" type="button" role="menuitem" class="menu-item" data-command="backlog-import" @click="pick">
-        <AppIcon name="down" class="small" /> {{ t.workflow.requirementsImport.open }}
+        {{ t.workflow.requirementsImport.open }}
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* Die Kopfzeile schneidet ab: Das Menü steht fest am Knopf, rechtsbündig (wie `SessionFilterMenu.vue`). */
 .backlog-more {
-  position: relative;
+  display: inline-flex;
+}
+
+.backlog-more > .button {
+  anchor-name: --backlog-more;
 }
 
 .menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 5;
+  position: fixed;
+  position-anchor: --backlog-more;
+  top: calc(anchor(bottom) + 4px);
+  right: anchor(right);
+  position-try-fallbacks: flip-inline;
+  z-index: 60;
 }
 
 .menu-item {

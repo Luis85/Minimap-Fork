@@ -122,7 +122,7 @@
 
 /* Tabellen der Zuordnung: Wert, Anzahl rechtsbündig, Auswahl. Viele Typen: feste Höhe, die Liste scrollt. */
 .import-dialog .import-table-wrap {
-  max-height: min(40vh, 340px);
+  max-height: min(48vh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--inset);

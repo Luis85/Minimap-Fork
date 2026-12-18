@@ -50,12 +50,17 @@ Aus dem statischen Build mit `impeccable shot`, je 1280 und 1030 px Breite, unte
 
 | Zustand | 1280 px | 1030 px |
 |---|---|---|
+| `#backlog`, ⋯ offen | ![menue, 1280 px](shots/menue-1280.png) | ![menue, 1030 px](shots/menue-1030.png) |
 | `#zuordnung` | ![zuordnung, 1280 px](shots/zuordnung-1280.png) | ![zuordnung, 1030 px](shots/zuordnung-1030.png) |
 | `#probleme` | ![probleme, 1280 px](shots/probleme-1280.png) | ![probleme, 1030 px](shots/probleme-1030.png) |
 | `#schreibt` | ![schreibt, 1280 px](shots/schreibt-1280.png) | ![schreibt, 1030 px](shots/schreibt-1030.png) |
 | `#ergebnis&teilfehler` | ![ergebnis-teilfehler, 1280 px](shots/ergebnis-teilfehler-1280.png) | ![ergebnis-teilfehler, 1030 px](shots/ergebnis-teilfehler-1030.png) |
 | `#zuordnung&viele-typen&lang=en` | ![viele-typen-en, 1280 px](shots/viele-typen-en-1280.png) | ![viele-typen-en, 1030 px](shots/viele-typen-en-1030.png) |
 | `#vorschau&zweiter-import` | ![zweiter-import, 1280 px](shots/zweiter-import-1280.png) | ![zweiter-import, 1030 px](shots/zweiter-import-1030.png) |
+
+Durchgeklickt (Playwright über den statischen Build, 1030 px, macOS): ⋯ → „Anforderungen importieren …“ → „Ordner wählen …“ → „683 Dateien gelesen“ (Fokus auf „Vorschau“) → Cmd+Enter → Vorschau → einen Typ auf „Ticket“ gestellt (Vorschau weg, „Importieren“ aus) → „Vorschau“ mit der Maus → Cmd+Enter → Fortschritt, Esc schließt nicht → Ergebnis (Fokus auf „Zum Feature Backlog“) → Cmd+Enter schließt. Die übrigen Zustände und Randfälle sind nur in den Bildern gesehen. Im Bild `#schreibt` liegt ein Fokusrahmen um den Bereich, der rollt: Direkt über den Hash geöffnet, ist dort kein Knopf frei; beim Durchklicken tritt das nicht auf.
+
+Bei 1030 px steht die Reihe der Aktionen unter dem Titel; das tut sie auch ohne ⋯ (gemessen: gleiche Lage mit und ohne den Knopf).
 
 ## Abweichungen und offene Punkte
 
