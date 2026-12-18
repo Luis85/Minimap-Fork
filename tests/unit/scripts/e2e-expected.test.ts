@@ -42,7 +42,15 @@ const titles = (cases: { title: string }[]) => cases.map(({ title }) => title)
 describe('compareCases', () => {
   it('besteht, wenn jeder gelistete Fall bestanden ist', () => {
     const verdict = compareCases(listed('a', 'b'), report({ a: passed, b: passed }))
-    expect(verdict).toMatchObject({ listed: 2, passed: 2, missing: [], skipped: [], failed: [], quarantined: [] })
+    expect(verdict).toMatchObject({
+      listed: 2,
+      passed: 2,
+      missing: [],
+      notRun: [],
+      skipped: [],
+      failed: [],
+      quarantined: []
+    })
     expect(verdictPasses(verdict)).toBe(true)
   })
 
@@ -52,10 +60,12 @@ describe('compareCases', () => {
     expect(verdictPasses(verdict)).toBe(false)
   })
 
-  it('nennt einen Fall ohne Lauf und ohne Grund (etwa nach einem Abbruch) als fehlend', () => {
+  it('nennt einen Fall ohne Lauf und ohne Grund (etwa nach gescheitertem beforeAll) als nicht gelaufen', () => {
     const verdict = compareCases(listed('a', 'b'), report({ a: passed, b: { status: 'skipped' } }))
-    expect(titles(verdict.missing)).toEqual(['b'])
+    expect(titles(verdict.notRun)).toEqual(['b'])
+    expect(verdict.missing).toEqual([])
     expect(verdict.skipped).toEqual([])
+    expect(verdictPasses(verdict)).toBe(false)
   })
 
   it('nennt einen Fall in `test.skip` als übersprungen, deklariert wie zur Laufzeit', () => {
@@ -126,6 +136,7 @@ describe('verdictLines', () => {
     const text = verdictLines(verdict).join('\n')
     expect(text).toContain('4 Fälle gelistet, 1 bestanden')
     expect(text).toContain(`Fehlt: ${FILE} › Backlog steuern › b`)
+    expect(text).toContain('1 fehlen, 0 nicht gelaufen, 1 übersprungen, 1 gescheitert')
     expect(text).toContain(`Übersprungen: ${FILE} › Backlog steuern › c`)
     expect(text).toContain(`Gescheitert: ${FILE} › Backlog steuern › d`)
   })
@@ -142,6 +153,15 @@ describe('repeatableFailures', () => {
   it('gibt die gescheiterten Fälle, wenn sonst nichts fehlt', () => {
     const verdict = compareCases(listed('a', 'b'), report({ a: passed, b: failing }))
     expect(repeatableFailures(verdict)?.map(({ title }) => title)).toEqual(['b'])
+  })
+
+  it('wiederholt mit den gescheiterten die Fälle, die ihretwegen nicht liefen', () => {
+    const verdict = compareCases(listed('a', 'b'), report({ a: failing, b: { status: 'skipped' } }))
+    expect(repeatableFailures(verdict)?.map(({ title }) => title)).toEqual(['a', 'b'])
+  })
+
+  it('wiederholt nichts, wenn Fälle nicht liefen, aber keiner scheiterte', () => {
+    expect(repeatableFailures(compareCases(listed('a'), report({ a: { status: 'skipped' } })))).toBeUndefined()
   })
 
   it('wiederholt nicht, wenn neben dem gescheiterten ein Fall fehlt oder übersprungen ist', () => {

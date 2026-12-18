@@ -7,7 +7,9 @@
  * @typedef {{ id: string, file: string, title: string, path: string }} Case
  * Ein Fall: `id` ist die Kennung, die Playwright in Liste und Bericht gleich vergibt; `title` der eigene Titel
  * (`MINIMAP_E2E_GREP` wählt darüber), `path` Datei und Titelpfad für die Ausgabe.
- * @typedef {{ listed: number, passed: number, missing: Case[], skipped: Case[], failed: Case[], quarantined: Case[] }} Verdict
+ * @typedef {{ listed: number, passed: number, missing: Case[], notRun: Case[], skipped: Case[], failed: Case[], quarantined: Case[] }} Verdict
+ * `missing`: fehlt im Bericht; `notRun`: im Bericht, aber ohne Lauf und ohne Grund, etwa die übrigen Fälle einer Datei,
+ * deren `beforeAll` scheiterte, oder nach einem Abbruch.
  */
 
 /**
@@ -36,8 +38,8 @@ function casesOf(report) {
 }
 
 /**
- * Vergleicht die Liste vor dem Lauf mit dem Bericht danach. Ein Fall ohne Eintrag im Bericht oder ohne Lauf und ohne
- * Grund (etwa nach einem Abbruch) fehlt; einer mit `skip` ist übersprungen, einer mit `fixme` in Quarantäne.
+ * Vergleicht die Liste vor dem Lauf mit dem Bericht danach. Ein Fall ohne Eintrag im Bericht fehlt, einer ohne Lauf
+ * und ohne Grund lief nicht; einer mit `skip` ist übersprungen, einer mit `fixme` in Quarantäne.
  * @param {any} list Bericht von `--list --reporter=json`
  * @param {any} result `result.json` des Laufs
  * @returns {Verdict}
@@ -45,7 +47,7 @@ function casesOf(report) {
 export function compareCases(list, result) {
   const ran = casesOf(result)
   /** @type {Verdict} */
-  const verdict = { listed: 0, passed: 0, missing: [], skipped: [], failed: [], quarantined: [] }
+  const verdict = { listed: 0, passed: 0, missing: [], notRun: [], skipped: [], failed: [], quarantined: [] }
   for (const [id, expected] of casesOf(list)) {
     verdict.listed++
     const actual = ran.get(id)
@@ -53,18 +55,20 @@ export function compareCases(list, result) {
     if (actual?.status === 'expected') verdict.passed++
     else if (annotations.includes('fixme')) verdict.quarantined.push(expected.case)
     else if (actual?.status === 'unexpected' || actual?.status === 'flaky') verdict.failed.push(expected.case)
-    else if (actual && annotations.includes('skip')) verdict.skipped.push(expected.case)
-    else verdict.missing.push(expected.case)
+    else if (!actual) verdict.missing.push(expected.case)
+    else if (annotations.includes('skip')) verdict.skipped.push(expected.case)
+    else verdict.notRun.push(expected.case)
   }
   return verdict
 }
 
 /**
- * Ob der Lauf besteht: mindestens ein gelisteter Fall, keiner fehlt, ist übersprungen oder gescheitert.
+ * Ob der Lauf besteht: mindestens ein gelisteter Fall, keiner fehlt, lief nicht, ist übersprungen oder gescheitert.
  * @param {Verdict} verdict
  */
 export function verdictPasses(verdict) {
-  return verdict.listed > 0 && !verdict.missing.length && !verdict.skipped.length && !verdict.failed.length
+  const { listed, missing, notRun, skipped, failed } = verdict
+  return listed > 0 && !missing.length && !notRun.length && !skipped.length && !failed.length
 }
 
 /**
@@ -75,9 +79,10 @@ export function verdictPasses(verdict) {
 export function verdictLines(verdict) {
   if (!verdict.listed) return ['Playwright listet für diese Auswahl keinen Fall: Filter oder Specs prüfen.']
   return [
-    `${verdict.listed} Fälle gelistet, ${verdict.passed} bestanden, ${verdict.missing.length} fehlen, ` +
+    `${verdict.listed} Fälle gelistet, ${verdict.passed} bestanden, ${verdict.missing.length} fehlen, ${verdict.notRun.length} nicht gelaufen, ` +
       `${verdict.skipped.length} übersprungen, ${verdict.failed.length} gescheitert, ${verdict.quarantined.length} in Quarantäne.`,
     ...verdict.missing.map(({ path }) => `  Fehlt: ${path}`),
+    ...verdict.notRun.map(({ path }) => `  Nicht gelaufen: ${path}`),
     ...verdict.skipped.map(({ path }) => `  Übersprungen: ${path}`),
     ...verdict.failed.map(({ path }) => `  Gescheitert: ${path}`),
     ...verdict.quarantined.map(({ path }) => `  In Quarantäne (test.fixme): ${path}`)
@@ -85,12 +90,13 @@ export function verdictLines(verdict) {
 }
 
 /**
- * Die Fälle, die `parallel.mjs` einzeln wiederholen darf: nur wenn sie allein den Lauf rot machten. Fehlt daneben ein
- * Fall oder ist einer übersprungen, macht kein Wiederholen den Lauf grün; dann `undefined`, ebenso ohne Urteil.
+ * Die Fälle, die `parallel.mjs` einzeln wiederholen darf: die gescheiterten und die, die ihretwegen nicht liefen (die
+ * übrigen einer Datei nach gescheitertem `beforeAll`). Fehlt daneben ein Fall im Bericht oder ist einer übersprungen,
+ * macht kein Wiederholen den Lauf grün; dann `undefined`, ebenso ohne Urteil oder ohne gescheiterten Fall.
  * @param {Verdict | undefined} verdict
  * @returns {Case[] | undefined}
  */
 export function repeatableFailures(verdict) {
   if (!verdict?.listed || verdict.missing.length || verdict.skipped.length || !verdict.failed.length) return undefined
-  return verdict.failed
+  return [...verdict.failed, ...verdict.notRun]
 }

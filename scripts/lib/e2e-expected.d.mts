@@ -3,6 +3,7 @@ export type Verdict = {
   listed: number
   passed: number
   missing: Case[]
+  notRun: Case[]
   skipped: Case[]
   failed: Case[]
   quarantined: Case[]
