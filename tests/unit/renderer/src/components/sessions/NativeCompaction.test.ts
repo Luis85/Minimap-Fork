@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
@@ -89,6 +89,8 @@ it('zeigt das Protokoll mit Herkunft und unbekannter Folgemessung und sendet gen
   let release: () => void = () => {}
   const requested: CompactionRecord = { id: 'c1', trigger: 'requested', state: 'requested', at: 2 }
   api.answer(native.compact, () => new Promise((resolve) => (release = () => resolve({ value: [done, requested] }))))
+  // Der Hauptprozess liest danach dasselbe Protokoll.
+  api.answer(native.compactions, () => ({ value: [done, requested] }))
   const button = wrapper.find('button.compact')
   await button.trigger('click')
   await button.trigger('click')

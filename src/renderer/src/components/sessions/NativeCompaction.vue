@@ -13,6 +13,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { compactionLine, compactionStatus, recentCompactions } from '../../sessions/native-compaction-view'
 import { formatTime } from '../../util/format'
+import { useNativeChatStore } from '../../stores/native-chat'
 
 const props = defineProps<{
   snapshot: NativeSnapshot
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeCompaction)
+const chat = useNativeChatStore()
 const log = shallowRef<CompactionLog>([])
 const busy = ref(false)
 const failed = ref(false)
@@ -32,9 +34,15 @@ async function load() {
   if (read && 'value' in read) log.value = read.value
 }
 // Eine Verdichtung leert die Messung, eine Folgemessung setzt sie, ein Lauf endet: dann neu lesen.
-watch([() => props.snapshot.sessionId, () => props.snapshot.phase, () => props.snapshot.contextUsage], load, {
-  immediate: true
-})
+// Solange ein Auftrag offen ist, nach jedem Ereignis: Sein Abschluss ändert sonst nichts Sichtbares.
+const pendingSequence = () => (log.value.at(-1)?.state === 'requested' ? props.snapshot.sequence : -1)
+watch(
+  [() => props.snapshot.sessionId, () => props.snapshot.phase, () => props.snapshot.contextUsage, pendingSequence],
+  load,
+  {
+    immediate: true
+  }
+)
 const block = computed(() =>
   compactionBlock({
     snapshot: props.snapshot,
@@ -51,7 +59,7 @@ async function compact() {
   busy.value = true
   failed.value = false
   try {
-    const reply = await api.native.compact(props.snapshot.sessionId)
+    const reply = await chat.compact(props.snapshot.sessionId)
     if ('value' in reply) log.value = reply.value
     else {
       failed.value = true

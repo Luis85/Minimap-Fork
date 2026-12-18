@@ -166,9 +166,13 @@ describe('Native Verdichtung: Beobachtung, Auftrag und Abschluss', () => {
     const restored = restoredCompactions(requestCompaction([], 'c1', undefined, 1), 7)
     expect(restored?.[0]).toMatchObject({ state: 'uncertain', settled: 7 })
     expect(restoredCompactions(undefined, 7)).toBeUndefined()
-    // Eine späte Meldung zum unklaren Auftrag ändert ihn nicht mehr.
+    // Eine späte Meldung zum unklaren Auftrag ist kein Abschluss mehr, aber eine Beobachtung mit Prüfung.
     const late = play([{ kind: 'compacted', requestId: 'c1', outcome: 'completed' }], { log: restored ?? [] })
-    expect(late.log.map((item) => item.state)).toEqual(['uncertain'])
+    expect(late.log.map(({ trigger, state }) => [trigger, state])).toEqual([
+      ['requested', 'uncertain'],
+      ['provider', 'completed']
+    ])
+    expect(late.done).toEqual([{ kind: 'compaction', sessionId, compactionId: 'observed-1', trigger: 'provider' }])
   })
 
   it('sperrt nach unklarem Ausgang, bis ein späterer Lauf vollständig endet', () => {

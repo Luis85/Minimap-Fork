@@ -6,6 +6,7 @@ import type { NativeHappening } from '@src/shared/work-contexts/native-facts'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider, type FakeCompaction } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
+import { APP_FILES } from '@src/main/ports/app-data'
 
 // Native Verdichtung an der Session (M15, Ticket 71): Auftrag nur bei nachgewiesener Fähigkeit,
 // eindeutig zugeordnet, nie wiederholt; das Protokoll übersteht den Neustart.
@@ -147,4 +148,41 @@ it('behält Protokoll, Zeitpunkt, Herkunft und Werte über den Neustart; ein off
   expect('value' in reply && reply.value[0]?.at).toEqual(expect.any(Number))
   // Unklar: kein zweiter Auftrag, bis ein späterer Lauf vollständig endet.
   expect(await found.value.compact()).toEqual({ reason: 'busy' })
+})
+
+it('behält eine beobachtete Verdichtung mit Vorher- und Nachherwert über den Neustart', async () => {
+  const setup = await session(fakeNativeProvider('wait'))
+  const { item, emit, sessionId, data, registry } = setup
+  await item.start({ commandId: 'one', sessionId, prompt: 'Test', references: [], options })
+  if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
+  const run = { sessionId, runId: item.snapshot.runId }
+  emit({ ...run, kind: 'context-usage', usage, sequence: 3 })
+  emit({ ...run, kind: 'compacted', outcome: 'completed', sequence: 4 })
+  // Die Folgemessung wird nur verzögert gesichert; der Neustart danach muss sie trotzdem kennen.
+  emit({ ...run, kind: 'context-usage', usage: { ...usage, used: 120 }, sequence: 5 })
+  expect(registry.flushHistory(root)).toBe(true)
+  const again = createNativeSessions(data, fakeNativeProvider('wait'), fakeNativeFolders())
+  disposers.push(() => again.dispose())
+  const found = again.find(root, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  expect(found.value.compactions()).toMatchObject({
+    value: [{ trigger: 'provider', state: 'completed', before: { used: 900 }, after: { used: 120 } }]
+  })
+  const events = found.value.entry.conversation.history.flatMap((turn) => turn.events.map((event) => event.kind))
+  expect(events).toContain('compacted')
+})
+
+it('verwirft ein unlesbares Protokoll, ohne das Register unlesbar zu machen', async () => {
+  const setup = await session(fakeNativeProvider('complete'))
+  expect(setup.registry.flushHistory(root)).toBe(true)
+  setup.data.update(APP_FILES.nativeSessions, (value) => {
+    const file = value as { entries: { compactions?: unknown }[] }
+    for (const entry of file.entries) entry.compactions = [{ id: '', state: 'kaputt' }]
+    return file
+  })
+  const again = createNativeSessions(setup.data, fakeNativeProvider('complete'), fakeNativeFolders())
+  disposers.push(() => again.dispose())
+  const found = again.find(root, setup.sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  expect(found.value.compactions()).toEqual({ value: [] })
 })

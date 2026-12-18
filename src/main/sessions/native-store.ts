@@ -35,7 +35,8 @@ const entry = v.strictObject({
   cwd,
   conversation,
   /** Verdichtungen dieser Session mit Herkunft und Werten davor und danach (M15, Ticket 71). */
-  compactions: v.optional(compactionLog)
+  // Ein unlesbares Protokoll fällt weg, statt das ganze Register unlesbar zu machen.
+  compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
 export type NativeEntry = v.InferOutput<typeof entry>
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })

@@ -137,8 +137,10 @@ function observed(log: CompactionLog, event: Compacted, previous: NativeSnapshot
 function compacted(log: CompactionLog, event: Compacted, previous: NativeSnapshot, at: number): Step {
   const own = event.requestId === undefined ? undefined : log.find((item) => item.id === event.requestId)
   if (!own || own.trigger !== 'requested') return observed(log, event, previous, at)
-  // Eine weitere Meldung zu einem schon beendeten Auftrag ändert nichts.
-  if (own.state !== 'requested') return { log }
+  // Eine weitere Meldung zu einem abgeschlossenen Auftrag ändert nichts. Zu einem abgebrochenen oder
+  // unklaren kam sie zu spät für einen Abschluss: Verdichtet hat der Anbieter trotzdem, also Beobachtung.
+  if (own.state === 'completed') return { log }
+  if (own.state !== 'requested') return observed(log, event, previous, at)
   const record: CompactionRecord = {
     ...own,
     state: event.outcome,
