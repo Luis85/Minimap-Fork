@@ -20,3 +20,10 @@ export declare function fromApp(url: string | undefined, pageUrl: string): boole
 export declare function rendererError(text: string, url?: string): LoggedError
 export declare function judgeErrors(errors: LoggedError[], expectations: ErrorExpectation[]): ErrorVerdict
 export declare function verdictMessage(verdict: ErrorVerdict): string[]
+export declare function caseErrorOutcome(state: {
+  hasErrors: boolean
+  failedBefore: boolean
+  skipped: boolean
+  onlyWarn: boolean
+}): 'none' | 'warn' | 'fail'
+export declare function carriedPastSkippedCase(errors: LoggedError[]): { carried: LoggedError[]; own: LoggedError[] }

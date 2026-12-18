@@ -10,6 +10,7 @@
 // (HTML-Vorschau, Gäste des Studios) zählen nicht. `MINIMAP_E2E_ERRORS=warn` meldet nur, für den Übergang.
 // Die reine Logik steht in scripts/lib/e2e-log-errors.mjs.
 import {
+  carriedPastSkippedCase,
   fromApp,
   judgeErrors,
   parseMainLine,
@@ -130,13 +131,16 @@ export async function drainLogs(app) {
 
 /**
  * Am Ende eines Falls: das Urteil als Meldung, leer, wenn alles stimmt. Danach sammeln sich die Fehler für den
- * nächsten Fall.
+ * nächsten Fall. Ein übersprungener Fall (`skipped`, etwa `test.fixme` zur Laufzeit) urteilt nicht: Fehler von vor
+ * ihm zählen zum nächsten Fall, seine eigenen stehen in der Meldung, seine Erwartungen entfallen.
+ * @param {{ skipped?: boolean }} [end]
  * @returns {string[]}
  */
-export function finishCaseErrors() {
-  const lines = verdictMessage(judgeErrors(state.errors, state.expectations))
+export function finishCaseErrors({ skipped = false } = {}) {
+  const { carried, own } = skipped ? carriedPastSkippedCase(state.errors) : { carried: [], own: state.errors }
+  const lines = verdictMessage(judgeErrors(own, skipped ? [] : state.expectations))
   state.inCase = false
-  state.errors = []
+  state.errors = carried
   state.expectations = []
   return lines
 }

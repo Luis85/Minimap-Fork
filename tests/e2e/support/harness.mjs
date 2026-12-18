@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { forwardLogs } from './forward-logs.mjs'
 import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
+import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
@@ -630,11 +631,19 @@ export const test = base.extend(
         }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
         await drainLogs(session.app)
-        const errors = finishCaseErrors()
+        // Ein übersprungener Fall (`test.fixme` zur Laufzeit) meldet seine Fehler nur (scripts/lib/e2e-log-errors.mjs).
+        const skipped = testInfo.status === 'skipped'
+        const errors = finishCaseErrors({ skipped })
         const failedBefore = testInfo.status !== testInfo.expectedStatus
-        if (errors.length && (failedBefore || errorsOnlyWarn)) console.warn(errors.join('\n'))
+        const outcome = caseErrorOutcome({
+          hasErrors: errors.length > 0,
+          failedBefore,
+          skipped,
+          onlyWarn: errorsOnlyWarn
+        })
+        if (outcome === 'warn') console.warn(errors.join('\n'))
         // Unerwartete Fehler im Protokoll lassen einen sonst grünen Fall scheitern (testing/114), mit Trace und Bild.
-        const errorFailure = errors.length > 0 && !failedBefore && !errorsOnlyWarn
+        const errorFailure = outcome === 'fail'
         const failed = failedBefore || errorFailure
         // Den Trace (testing/112) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
         await finishCaseTrace(session.app, testInfo, failed)

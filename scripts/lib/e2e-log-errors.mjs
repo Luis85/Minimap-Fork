@@ -138,3 +138,26 @@ export function verdictMessage({ unexpected, missing }) {
   }
   return lines
 }
+
+/**
+ * Was am Ende eines Falls mit seinen Fehlern geschieht: `fail` lässt einen sonst grünen Fall scheitern, `warn` meldet
+ * nur. Nur gemeldet wird, wenn der Fall schon scheiterte, `MINIMAP_E2E_ERRORS=warn` gilt oder der Fall übersprungen
+ * ist (`test.fixme` oder `test.skip` zur Laufzeit): Ein Fehler im Abbau machte aus der Quarantäne sonst einen
+ * gescheiterten Fall, den das Urteil weiter als Quarantäne zählt, und der Lauf endete rot mit „0 gescheitert“.
+ * @param {{ hasErrors: boolean, failedBefore: boolean, skipped: boolean, onlyWarn: boolean }} state
+ * @returns {'none' | 'warn' | 'fail'}
+ */
+export function caseErrorOutcome({ hasErrors, failedBefore, skipped, onlyWarn }) {
+  if (!hasErrors) return 'none'
+  return failedBefore || skipped || onlyWarn ? 'warn' : 'fail'
+}
+
+/**
+ * Die Fehler eines übersprungenen Falls: Was vor ihm ankam (`beforeCase`), zählt wie sonst zum nächsten Fall, der
+ * läuft; was in ihm selbst ankam, wird nur gemeldet.
+ * @param {LoggedError[]} errors
+ * @returns {{ carried: LoggedError[], own: LoggedError[] }}
+ */
+export function carriedPastSkippedCase(errors) {
+  return { carried: errors.filter((error) => error.beforeCase), own: errors.filter((error) => !error.beforeCase) }
+}

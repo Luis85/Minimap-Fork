@@ -1,6 +1,8 @@
 // Fehler im Protokoll eines E2E-Falls (testing/114): Zeilen lesen und gegen die Erwartungen des Falls abgleichen.
 import { describe, expect, it } from 'vitest'
 import {
+  caseErrorOutcome,
+  carriedPastSkippedCase,
   fromApp,
   judgeErrors,
   parseMainLine,
@@ -133,5 +135,34 @@ describe('verdictMessage', () => {
       'Erwartet, aber nicht aufgetreten:',
       '  [main] „In den Papierkorb“ /EACCES/'
     ])
+  })
+})
+
+describe('caseErrorOutcome', () => {
+  const base = { hasErrors: true, failedBefore: false, skipped: false, onlyWarn: false }
+
+  it('lässt einen sonst grünen Fall mit unerwarteten Fehlern scheitern', () => {
+    expect(caseErrorOutcome(base)).toBe('fail')
+  })
+
+  it('ohne Fehler geschieht nichts', () => {
+    expect(caseErrorOutcome({ ...base, hasErrors: false })).toBe('none')
+    expect(caseErrorOutcome({ ...base, hasErrors: false, skipped: true })).toBe('none')
+  })
+
+  it('meldet nur, wenn der Fall schon scheiterte oder MINIMAP_E2E_ERRORS=warn gilt', () => {
+    expect(caseErrorOutcome({ ...base, failedBefore: true })).toBe('warn')
+    expect(caseErrorOutcome({ ...base, onlyWarn: true })).toBe('warn')
+  })
+
+  it('meldet bei einem übersprungenen Fall (test.fixme oder test.skip zur Laufzeit) nur: Quarantäne bleibt Quarantäne', () => {
+    expect(caseErrorOutcome({ ...base, skipped: true })).toBe('warn')
+  })
+})
+
+describe('carriedPastSkippedCase', () => {
+  it('reicht Fehler von vor dem Fall an den nächsten weiter und gibt die eigenen zum Melden', () => {
+    const before: LoggedError = { ...attachError, beforeCase: true }
+    expect(carriedPastSkippedCase([before, trashError])).toEqual({ carried: [before], own: [trashError] })
   })
 })
