@@ -17,10 +17,9 @@ import type { WorkContextAccess, WorkContext } from '../../../shared/work-contex
 import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { WorkContexts } from '../../work-contexts'
+import { recipientOf, type WorkContexts } from '../../work-contexts'
 import type { Page } from '../../ports/page'
 import { publish } from '../../page/publish'
-import { recipientOf } from '../../work-contexts/sessions'
 import type { AppRouter } from '../sender'
 
 /** Eine native Session des Ordners mit ihrer Bindung, falls es sie gibt. */
