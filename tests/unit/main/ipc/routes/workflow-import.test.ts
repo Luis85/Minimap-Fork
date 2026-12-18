@@ -103,6 +103,17 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     }
   })
 
+  it('run prüft die Überschneidung erneut: zeigt die Quelle inzwischen in den Basisordner, schreibt er nichts', async () => {
+    const links: Record<string, string | null> = {}
+    const s = setup(undefined, memoryMarkdownSource(tree, links))
+    const { token, mapping } = await chosen(s)
+    links['/quelle'] = join(environment, '.scratch')
+    expect(await s.route.call(workflowImport.run, { token, mapping }, s.page)).toEqual({ reason: 'overlaps' })
+    links['/quelle'] = null
+    expect(await s.route.call(workflowImport.run, { token, mapping }, s.page)).toEqual({ reason: 'failed' })
+    expect(await readdir(environment)).toEqual(['.minimap'])
+  })
+
   it('preview zählt, ohne zu schreiben; survey zählt mit anderen Feldern neu', async () => {
     const s = setup()
     const { token, mapping } = await chosen(s)

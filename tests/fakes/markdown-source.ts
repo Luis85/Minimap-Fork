@@ -3,6 +3,8 @@
  * Ordner und Dateien ergeben sich aus den Pfaden; Pfade mit `/`. Dieselben
  * Ausschlüsse und Grenzen wie der Node-Adapter, geprüft mit
  * `tests/markdown-source/conformance.ts`. `reads` zählt die Aufrufe.
+ * `realFolder` gibt den Pfad, wie er ist; `links` lenkt einen Pfad und alles
+ * darunter auf ein Ziel um (wie ein Verweis), `null` als Ziel: nicht auflösbar.
  */
 import { compareText } from '@src/shared/util/compare'
 import { decodeText } from '@src/shared/text-shape'
@@ -20,8 +22,20 @@ const encoder = new TextEncoder()
 const bytesOf = (content: string | Uint8Array): Uint8Array =>
   typeof content === 'string' ? encoder.encode(content) : content
 
+/** Der Pfad mit dem ersten passenden Verweis aus `links` aufgelöst. */
+function linked(path: string, links: Readonly<Record<string, string | null>>): string | undefined {
+  for (const [from, to] of Object.entries(links)) {
+    if (path !== from && !path.startsWith(`${from}/`) && !path.startsWith(`${from}\\`)) continue
+    return to === null ? undefined : `${to}${path.slice(from.length)}`
+  }
+  return path
+}
+
 /** `tree`: voller Pfad mit `/` → Inhalt, etwa `{ '/quelle/a.md': '…' }`. */
-export function memoryMarkdownSource(tree: Record<string, string | Uint8Array>): MemoryMarkdownSource {
+export function memoryMarkdownSource(
+  tree: Record<string, string | Uint8Array>,
+  links: Readonly<Record<string, string | null>> = {}
+): MemoryMarkdownSource {
   let reads = 0
   const paths = Object.keys(tree)
   return {
@@ -62,6 +76,7 @@ export function memoryMarkdownSource(tree: Record<string, string | Uint8Array>):
         read.files.push({ path, text })
       }
       return read
-    }
+    },
+    realFolder: async (path) => linked(path, links)
   }
 }

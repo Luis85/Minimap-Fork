@@ -135,7 +135,8 @@ export const workflowImport = {
   }),
   /**
    * Plant neu und schreibt: neue Epics, Features und Tickets, nur neue Dateien.
-   * `busy`: Für dieses Token läuft schon ein Import.
+   * `busy`: Für dieses Token läuft schon ein Import. `overlaps`: Basisordner
+   * und Quelle überschneiden sich inzwischen; `failed`: einer ließ sich nicht auflösen.
    */
   run: request('workflow-import.run', {
     in: v.object({ token, mapping }),
@@ -145,7 +146,7 @@ export const workflowImport = {
         created: v.array(v.string()),
         failed: v.array(v.object(fileProblemFields))
       }),
-      v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files', 'busy']) })
+      v.object({ reason: v.picklist(['unknown-token', 'invalid-mapping', 'no-files', 'busy', 'overlaps', 'failed']) })
     ])
   }),
   /** Fortschritt eines Laufs: `done` von `total` Dateien (`spec.md` und Tickets) erledigt. */

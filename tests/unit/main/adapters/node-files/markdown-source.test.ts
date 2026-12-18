@@ -68,3 +68,18 @@ describe('MarkdownSource (node:fs) mit Verweisen', () => {
     expect(read).toEqual({ files: [{ path: 'a.md', text: 'A' }], skipped: [] })
   })
 })
+
+describe('MarkdownSource (node:fs) realFolder', () => {
+  it('löst eine Junction auf ihr Ziel auf, auch für Ordner darunter, die es noch nicht gibt', async () => {
+    const root = await tree({ 'ziel/a.md': 'A' })
+    await symlink(join(root, 'ziel'), join(root, 'link'), 'junction')
+    expect(await nodeMarkdownSource.realFolder(join(root, 'link'))).toBe(join(root, 'ziel'))
+    expect(await nodeMarkdownSource.realFolder(join(root, 'link', 'neu', 'tiefer'))).toBe(
+      join(root, 'ziel', 'neu', 'tiefer')
+    )
+  })
+
+  it('ein relativer Pfad lässt sich nicht auflösen', async () => {
+    expect(await nodeMarkdownSource.realFolder('relativ/ordner')).toBeUndefined()
+  })
+})

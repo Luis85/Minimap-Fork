@@ -6,7 +6,7 @@
  */
 import type { Dirent } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { compareText } from '../../../shared/util/compare'
 import { decodeText } from '../../../shared/text-shape'
 import { isSourceMarkdown, SKIPPED_SOURCE_FOLDERS } from '../../../shared/workflow/import/source'
@@ -18,6 +18,7 @@ import type {
   MarkdownSourceReason
 } from '../../ports/markdown-source'
 import { readBytesAt } from './read'
+import { resolvedThroughLinks } from './real-folder'
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
 
@@ -105,5 +106,6 @@ export const nodeMarkdownSource: MarkdownSource = {
       files: files.sort((a, b) => compareText(a.path, b.path)),
       skipped: state.skipped.sort((a, b) => compareText(a.path, b.path))
     }
-  }
+  },
+  realFolder: (path: string) => (isAbsolute(path) ? resolvedThroughLinks(resolve(path)) : Promise.resolve(undefined))
 }

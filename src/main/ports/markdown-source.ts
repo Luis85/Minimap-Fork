@@ -52,4 +52,12 @@ export interface MarkdownSource {
     folder: string,
     limits: MarkdownSourceLimits
   ): Promise<MarkdownSourceRead | Refused<MarkdownSourceReason>>
+  /**
+   * Ein Ordner nach dem Auflösen aller Verweise (Symlinks, Junctions), in der
+   * Schreibweise des Systems: Gibt es ihn noch nicht, der tiefste vorhandene
+   * Ordner darüber aufgelöst und der Rest angehängt. `undefined`, wenn sich
+   * nichts davon auflösen lässt. Damit prüft der Import, ob Quelle und
+   * Basisordner sich überschneiden (`importOverlap`).
+   */
+  realFolder(path: string): Promise<string | undefined>
 }

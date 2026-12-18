@@ -7,13 +7,13 @@
  * Umgebung in deren Basisordner, nie in die Quelle.
  */
 import { randomUUID } from 'node:crypto'
-import { basename, join } from 'node:path'
+import { basename } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflowImport } from '../../../shared/contract/workflow-import'
 import type { FileProblem } from '../../../shared/file-problem'
 import { messagesFor } from '../../../shared/i18n'
 import { processLanguage } from '../../../shared/i18n/current'
-import { containsPath, pathPlatformFor } from '../../../shared/path-containment'
+import { pathPlatformFor } from '../../../shared/path-containment'
 import { MAX_EPICS } from '../../../shared/workflow/config'
 import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../../shared/workflow/model'
 import { fileHeadings } from '../../../shared/workflow/prompt'
@@ -31,6 +31,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { MarkdownSource, MarkdownSourceLimits } from '../../ports/markdown-source'
 import {
+  importOverlap,
   readImportExisting,
   saveConfigState,
   workflowConfigOf,
@@ -62,6 +63,8 @@ const SAVE_TRIES = 3
 interface Selection {
   token: string
   environment: AbsolutePath
+  /** Der volle Pfad der Quelle; bleibt im Hauptprozess, für die Prüfung vor dem Schreiben. */
+  source: string
   files: ImportSourceFile[]
   running: boolean
 }
@@ -125,10 +128,11 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     return { reason: 'changed', entry: REPO_CONFIG_PATH }
   }
 
-  /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle. */
-  async function overlaps(environment: AbsolutePath, source: string): Promise<boolean> {
-    const root = join(environment, ...(await workflowConfigOf(parts, environment)).root.split('/'))
-    return containsPath(source, root, platform) || containsPath(root, source, platform)
+  /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle; nicht auflösbar: `failed`. */
+  async function overlapReason(environment: AbsolutePath, source: string) {
+    const overlap = await importOverlap(parts, environment, source, platform)
+    if (overlap === 'unresolved') return { reason: 'failed' as const }
+    return overlap ? { reason: overlap } : undefined
   }
 
   const area = router.area(workflowImport, {
@@ -137,12 +141,19 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       if (!environment) return { reason: 'no-environment' as const }
       const chosen = await parts.system.dialog.chooseFolder(sender)
       if (chosen === null) return { reason: 'cancelled' as const }
-      if (await overlaps(environment, chosen)) return { reason: 'overlaps' as const }
+      const overlap = await overlapReason(environment, chosen)
+      if (overlap) return overlap
       const read = await parts.markdownSource.readMarkdown(chosen, LIMITS)
       if ('reason' in read) return read
       if (!read.files.length) return { reason: 'no-files' as const }
       const survey = surveyImport(read.files)
-      const selection: Selection = { token: randomUUID(), environment, files: read.files, running: false }
+      const selection: Selection = {
+        token: randomUUID(),
+        environment,
+        source: chosen,
+        files: read.files,
+        running: false
+      }
       holder(sender).current = selection
       return {
         token: selection.token,
@@ -171,6 +182,8 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       if (selection.running) return { reason: 'busy' as const }
       selection.running = true
       try {
+        const overlap = await overlapReason(selection.environment, selection.source)
+        if (overlap) return overlap
         const { write, plan } = await planFor(selection, mapping)
         if ('reason' in plan) return plan
         const result = await writeImport(write, plan, texts().file, {
