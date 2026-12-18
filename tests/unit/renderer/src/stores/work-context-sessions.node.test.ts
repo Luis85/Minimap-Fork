@@ -29,8 +29,7 @@ const context = (revision: number, text = goal.text) => ({
   entries: [{ ...goal, text }, secret],
   conflicts: []
 })
-const digestOf = (text = goal.text) =>
-  baseDigest(baseContext([{ ...goal, text }, secret], layouts, rights))
+const digestOf = (text = goal.text) => baseDigest(baseContext([{ ...goal, text }, secret], layouts, rights))
 const link = (extra: Partial<SessionLink> = {}): SessionLink => ({
   session: 's1',
   contextId: id,

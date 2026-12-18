@@ -71,7 +71,16 @@ async function open(links: SessionLink[]) {
         sessions: vi.fn().mockResolvedValue({ value: { links, uses: [] } }),
         read: () =>
           Promise.resolve({
-            value: { id, projectId: 'p', title: 'Git-Leiste', revision: 3, created: 1, updated: 1, entries: [goal], conflicts: [] }
+            value: {
+              id,
+              projectId: 'p',
+              title: 'Git-Leiste',
+              revision: 3,
+              created: 1,
+              updated: 1,
+              entries: [goal],
+              conflicts: []
+            }
           }),
         structure: () => Promise.resolve({ value: layouts }),
         access: () => Promise.resolve({ value: { sections: rights, grants: [] } })

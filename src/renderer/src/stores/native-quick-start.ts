@@ -80,7 +80,8 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     const listed = sessions.sessions ?? []
     const fresh = [...opened.values()].filter((item) => !listed.some((known) => known.id === item.id))
     return [...listed, ...fresh].find((session) => {
-      if (!untouched(session) || session.providerId !== instance || !sameFolder(session.cwd, path, platform)) return false
+      if (!untouched(session) || session.providerId !== instance || !sameFolder(session.cwd, path, platform))
+        return false
       const shown = contexts.composer(session.id)
       if (shown.kind === 'choice') return sameTarget(wanted, { choice: true })
       return sameTarget(wanted, { contextId: shown.kind === 'link' ? shown.link.contextId : undefined })

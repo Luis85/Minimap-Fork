@@ -28,7 +28,16 @@ const goal = { id: '5e1f0a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b', section: 'goal', text
 const layouts = [{ section: 'goal', kind: 'goal' as const, name: 'Ziel', hidden: false, base: true }]
 const rights: SectionRight[] = [{ section: 'goal', role: 'read', confirm: false, export: true }]
 const digest = baseDigest(baseContext([goal], layouts, rights))
-const context = { id, projectId: 'p', title: 'Git-Leiste', revision: 3, created: 1, updated: 1, entries: [goal], conflicts: [] }
+const context = {
+  id,
+  projectId: 'p',
+  title: 'Git-Leiste',
+  revision: 3,
+  created: 1,
+  updated: 1,
+  entries: [goal],
+  conflicts: []
+}
 const link = (session: string, extra: Partial<SessionLink> = {}): SessionLink => ({
   session,
   contextId: id,
@@ -105,9 +114,12 @@ describe('Anhang am Eingabefeld (Ticket 58)', () => {
   })
 
   it('nach dem Versand steht die verwendete Fassung als Wort', async () => {
-    const { wrapper, store } = mountWith(NativeWorkContext, { sessionId: 's1', fresh: false }, [link('s1')], [
-      { session: 's1', commandId: 'c1', revision: 3 }
-    ])
+    const { wrapper, store } = mountWith(
+      NativeWorkContext,
+      { sessionId: 's1', fresh: false },
+      [link('s1')],
+      [{ session: 's1', commandId: 'c1', revision: 3 }]
+    )
     await store.load()
     await flushPromises()
     expect(wrapper.get('.relation').text()).toBe('Git-Leiste · Verwendet · V3')

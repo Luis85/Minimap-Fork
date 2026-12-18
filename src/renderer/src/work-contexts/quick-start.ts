@@ -46,7 +46,11 @@ export function suggestFor(known: readonly Known[], subject: StartFor, chosen?: 
 
 /** Ein leerer, freier Chat ohne Auftrag und Entwurf. */
 export const untouched = (session: Session) =>
-  session.kind === 'native' && session.status === 'free' && !session.lastMessage && !session.hasNativeDraft && !session.archived
+  session.kind === 'native' &&
+  session.status === 'free' &&
+  !session.lastMessage &&
+  !session.hasNativeDraft &&
+  !session.archived
 
 /** Was am Eingabefeld eines Chats steht: offene Wahl, Ziel oder nichts. */
 export type Target = { choice: true } | { contextId: string | undefined }

@@ -144,7 +144,9 @@ describe('Nativer Schnellstart rechts ohne Dialog (Ticket 58, D47)', () => {
         { key: 'f2', path: tree, busy: false }
       ]
     }))
-    useWorkContextsStore().contexts = [{ id: contextId, projectId: 'p', title: 'A', revision: 1, created: 1, updated: 1 }]
+    useWorkContextsStore().contexts = [
+      { id: contextId, projectId: 'p', title: 'A', revision: 1, created: 1, updated: 1 }
+    ]
     useWorkContextAssignmentsStore().rows = [
       {
         contextId,
@@ -164,7 +166,9 @@ describe('Nativer Schnellstart rechts ohne Dialog (Ticket 58, D47)', () => {
   })
 
   it('im Hauptordner ohne zugeordneten Stand: ein Chat ohne Kontext (Ticket 75)', async () => {
-    useWorkContextsStore().contexts = [{ id: contextId, projectId: 'p', title: 'A', revision: 1, created: 1, updated: 1 }]
+    useWorkContextsStore().contexts = [
+      { id: contextId, projectId: 'p', title: 'A', revision: 1, created: 1, updated: 1 }
+    ]
     const { store } = prepared()
     await store.start()
     expect(api.native.open).toHaveBeenCalledWith({ providerId: 'codex', folder: 'f1' })
