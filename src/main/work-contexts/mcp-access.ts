@@ -126,7 +126,10 @@ export function createMcpAccess(parts: McpAccessParts) {
     binding.state = state
     await host?.removeConfig(`wc-${binding.id}`)
     const granted = binding.grants.splice(0)
-    await Promise.all(granted.map(({ context, grant }) => contexts.revoke(binding.environment, context, grant)))
+    // Ein Fehler des Bestands hält das Ende nicht auf: Ohne Bindung ist die Identität ohnehin ungeklärt.
+    const revoke = ({ context, grant }: Binding['grants'][number]) =>
+      contexts.revoke(binding.environment, context, grant).catch(() => undefined)
+    await Promise.all(granted.map(revoke))
     parts.changed?.(binding.environment)
   }
 
