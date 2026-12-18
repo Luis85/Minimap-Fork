@@ -66,7 +66,10 @@ describe('Ordner einer offenen Umgebung', () => {
   })
 
   it('ein Ordner darin, auch über .. erreicht', async () => {
-    expect(await openFolderOf(join(main, 'src', 'tief'), [main], 'posix')).toEqual({ environment: main, checkout: main })
+    expect(await openFolderOf(join(main, 'src', 'tief'), [main], 'posix')).toEqual({
+      environment: main,
+      checkout: main
+    })
     expect(await openFolderOf(join(main, 'src', 'tief', '..'), [main], 'posix')).toEqual({
       environment: main,
       checkout: main

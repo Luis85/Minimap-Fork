@@ -53,9 +53,7 @@ async function repositoryOf(folder: string, git: GitFacts) {
 
 /** Die innerste offene Umgebung, die `real` enthält. */
 const innermost = (real: string, open: readonly AbsolutePath[], platform: PathPlatform) =>
-  open
-    .filter((environment) => containsPath(environment, real, platform))
-    .sort((a, b) => b.length - a.length)[0]
+  open.filter((environment) => containsPath(environment, real, platform)).sort((a, b) => b.length - a.length)[0]
 
 /** Die offene Umgebung und der Checkout, die `folder` meint, oder `undefined`. */
 export async function openFolderOf(

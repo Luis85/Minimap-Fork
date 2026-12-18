@@ -312,9 +312,9 @@ describe('Sitzung ohne Lebenszeichen', () => {
     const id = await rawSession(listening.port)
     await vi.advanceTimersByTimeAsync(MCP_SESSION_IDLE_MS - MINUTE)
     const notice = { jsonrpc: '2.0', method: 'notifications/initialized' }
-    expect((await send(listening.port, { headers: { ...mcpHeaders, 'mcp-session-id': id }, body: notice })).status).toBe(
-      202
-    )
+    expect(
+      (await send(listening.port, { headers: { ...mcpHeaders, 'mcp-session-id': id }, body: notice })).status
+    ).toBe(202)
     await vi.advanceTimersByTimeAsync(MCP_SESSION_IDLE_MS - MINUTE)
     expect(sessions.closed).toEqual([])
     await vi.advanceTimersByTimeAsync(2 * MINUTE)

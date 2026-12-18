@@ -75,7 +75,9 @@ describe('Zeilen der Gruppe „MCP-Server“ (mcp-server/07)', () => {
     expect(tokenLine(TOKEN, false, 47615)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN}`)
     expect(tokenLine(TOKEN, false, 50000)).toBe(`export MINIMAP_MCP_TOKEN=${TOKEN} MINIMAP_MCP_PORT=50000`)
     expect(tokenLine(TOKEN, true, 50000)).toBe(`$env:MINIMAP_MCP_TOKEN = "${TOKEN}"; $env:MINIMAP_MCP_PORT = "50000"`)
-    expect(shownTokenLine(TOKEN, false, 50000)).toBe('export MINIMAP_MCP_TOKEN=mm_7Qf2•••••••••• MINIMAP_MCP_PORT=50000')
+    expect(shownTokenLine(TOKEN, false, 50000)).toBe(
+      'export MINIMAP_MCP_TOKEN=mm_7Qf2•••••••••• MINIMAP_MCP_PORT=50000'
+    )
   })
 
   it('Port nur zwischen 1024 und 65535, nur Ziffern (Q10, Q26)', () => {

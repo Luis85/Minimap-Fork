@@ -195,7 +195,12 @@ describe('Port zwischen Diff und Schreiben (mcp-server/10)', () => {
     const codex = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')
     if (codex?.state !== 'ready') throw new Error('Datei sollte lesbar sein')
     context.port = 50000
-    const result = await project.apply(ROOT, { file: codex.file, action: 'set-up', version: codex.version, replace: false })
+    const result = await project.apply(ROOT, {
+      file: codex.file,
+      action: 'set-up',
+      version: codex.version,
+      replace: false
+    })
     expect(result).toEqual({ reason: 'file-changed' })
     expect(files.contents().has('.codex/config.toml')).toBe(false)
     const fresh = (await project.status(ROOT)).find((file) => file.file === '.codex/config.toml')

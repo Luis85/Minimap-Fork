@@ -132,15 +132,17 @@ export function extensionHostParts(options: Options): Disposable &
     platform: pathPlatformFor(options.platform.id)
   })
   const httpServer = parts?.httpServer
-  const overHttp = httpServer && serveExtensionToolsOverHttp({
-    server: (served) => httpServer(served),
-    endpoint: options.mcpEndpoint,
-    settings,
-    tools,
-    registry: options.registry,
-    platform: pathPlatformFor(options.platform.id),
-    template: options.appFiles.bundled('packages', 'extension-api', 'template')
-  })
+  const overHttp =
+    httpServer &&
+    serveExtensionToolsOverHttp({
+      server: (served) => httpServer(served),
+      endpoint: options.mcpEndpoint,
+      settings,
+      tools,
+      registry: options.registry,
+      platform: pathPlatformFor(options.platform.id),
+      template: options.appFiles.bundled('packages', 'extension-api', 'template')
+    })
   let served: Disposable | undefined
   const unsubscribe = settings.onSet((key) => {
     if (key === 'disabledPlugins') void host.refresh()
