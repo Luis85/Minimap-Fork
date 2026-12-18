@@ -329,7 +329,12 @@ function formatJob(run, { job, artifacts, cases, unfinished = [], repeats = [] }
   const lines = [
     '',
     `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`,
-    ...cases.flatMap(formatCase),
+    ...cases.flatMap((entry) =>
+      formatCase(
+        entry,
+        repeats.some((repeat) => isRepeatOf(repeat, entry))
+      )
+    ),
     ...unfinished.map(({ kind, path }) => `  ${UNFINISHED_LABEL[kind]}: ${path}`),
     ...(repeats.length ? ['  Einzeln mit Trace wiederholt (nur zur Diagnose):', ...repeats.flatMap(formatRepeat)] : [])
   ]
@@ -343,9 +348,16 @@ function formatJob(run, { job, artifacts, cases, unfinished = [], repeats = [] }
 /** @type {Record<UnfinishedCase['kind'], string>} */
 const UNFINISHED_LABEL = { missing: 'Fehlt', notRun: 'Nicht gelaufen', skipped: 'Übersprungen' }
 
-/** @param {FailedCase} entry @returns {string[]} */
-function formatCase(entry) {
-  const traces = entry.traces.length ? `${entry.traces.join(', ')} (npx playwright show-trace <pfad>)` : 'keiner'
+/**
+ * Ob eine Wiederholung zu einem gescheiterten Fall gehört: Ihr Pfad ist Datei › … › Titel.
+ * @param {RepeatedSection} repeat @param {FailedCase} entry
+ */
+const isRepeatOf = ({ path }, { file, title }) => path.startsWith(`${file} › `) && path.endsWith(` › ${title}`)
+
+/** @param {FailedCase} entry @param {boolean} repeated @returns {string[]} */
+function formatCase(entry, repeated) {
+  const none = repeated ? 'keiner im ersten Durchgang, siehe Wiederholung' : 'keiner'
+  const traces = entry.traces.length ? `${entry.traces.join(', ')} (npx playwright show-trace <pfad>)` : none
   return [
     `  ${entry.file}${entry.line === undefined ? '' : `:${entry.line}`}`,
     `    ${entry.title}`,

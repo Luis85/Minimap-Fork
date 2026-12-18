@@ -199,11 +199,12 @@ jobs:
       - name: Prüfe die Stufe sprache
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/e2e/run.mjs --stage=sprache
-        timeout-minutes: 2
+        # Sonst wenige Sekunden; 4 Minuten lassen Platz für einen roten Fall samt Wiederholung mit Trace (testing/112).
+        timeout-minutes: 4
       - name: Prüfe die Stufe englisch
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/e2e/run.mjs --stage=englisch
-        timeout-minutes: 2
+        timeout-minutes: 4
       - name: Lade E2E-Protokolle und Fehlerbilder hoch
         if: always()
         uses: actions/upload-artifact@v7

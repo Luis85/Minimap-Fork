@@ -340,6 +340,7 @@ describe('repeatedCases', () => {
         }
       ]
     })
+    expect(text).toContain('    Trace: keiner im ersten Durchgang, siehe Wiederholung')
     expect(text).toContain('  Einzeln mit Trace wiederholt (nur zur Diagnose):')
     expect(text).toContain('    Auch einzeln rot: a.e2e.mjs › rot')
     expect(text).toContain('      Kontext: w/error-context.md')

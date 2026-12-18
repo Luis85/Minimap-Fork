@@ -27,8 +27,8 @@ export const REPEAT_LIMIT = 10
 
 /**
  * Wie lange Wiederholungen eines Durchgangs zusammen dauern dürfen, bevor run.mjs keine weitere beginnt. Ein Teil der
- * Fake-Stufe braucht in der CI etwa 4 bis 7 Minuten, sein Schritt hat 12 (`timeout-minutes`); ein Fall, der an seiner
- * Frist (120 s) scheiterte, kann einzeln noch einmal so lange laufen.
+ * Fake-Stufe brauchte im Nachtlauf vom 18.12.2026 unter Linux, macOS und Windows 2,5 bis 4,5 Minuten, sein Schritt
+ * hat 12 (`timeout-minutes`); die letzte Wiederholung kann danach noch bis zu ihrer Frist (120 s) plus Start laufen.
  */
 export const REPEAT_BUDGET_MS = 3 * 60_000
 

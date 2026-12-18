@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { delimiter, join, resolve } from 'node:path'
+import { basename, delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
@@ -218,9 +218,9 @@ function parsedJson(text) {
 }
 
 /**
- * @typedef {{ output: string, args: string[], trace?: string | undefined, grep?: string }} Pass
- * Ein Durchgang: Ordner für Playwright (`outputName`), Argumente (Teil, Dateien), MINIMAP_E2E_TRACE und
- * MINIMAP_E2E_GREP, falls er sie anders braucht als der Lauf.
+ * @typedef {{ output: string, args: string[], trace?: string | undefined, grep?: string, artifacts?: string }} Pass
+ * Ein Durchgang: Ordner für Playwright (`outputName`) unter den Protokollen, Argumente (Teil, Dateien), dazu
+ * MINIMAP_E2E_TRACE, MINIMAP_E2E_GREP und der Protokollordner, falls er sie anders braucht als der Lauf.
  * @typedef {{ root: string, mismatches: string, list: unknown, report: string, mismatched: string,
  *   verdict: import('../../scripts/lib/e2e-expected.mjs').Verdict, exitCode: number | null,
  *   signal: string | null, after: (() => Promise<void>) | undefined }} PassOutcome
@@ -238,6 +238,7 @@ function parsedJson(text) {
  */
 async function playwrightPass(stage, prepare, pass, conclude) {
   const root = await realpath(await mkdtemp(join(tmpdir(), `minimap-e2e-${stage}-`)))
+  const logs = pass.artifacts ?? artifactsOf(root)
   // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (testing/29).
   const mismatches = join(root, 'contract-mismatches.log')
   /** @type {NodeJS.ProcessEnv} */
@@ -247,7 +248,8 @@ async function playwrightPass(stage, prepare, pass, conclude) {
     MINIMAP_E2E_MISMATCHES: mismatches,
     MINIMAP_E2E_STAGE: stage,
     // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
-    MINIMAP_E2E_OUTPUT: join(artifactsOf(root), pass.output),
+    MINIMAP_E2E_OUTPUT: join(logs, pass.output),
+    MINIMAP_E2E_ARTIFACTS: logs,
     CLAUDE_CONFIG_DIR: join(root, 'claude'),
     ...(pass.trace === undefined ? {} : { MINIMAP_E2E_TRACE: pass.trace }),
     ...(pass.grep === undefined ? {} : { MINIMAP_E2E_GREP: pass.grep })
@@ -275,9 +277,11 @@ async function playwrightPass(stage, prepare, pass, conclude) {
 }
 
 /**
- * Mit MINIMAP_E2E_TRACE=wiederholung (CI): jeder gescheiterte Fall einzeln noch einmal, mit Trace und eigenem Ordner
- * für Playwright, nur zur Diagnose (scripts/lib/e2e-repeat.mjs). Gibt aus, was einzeln geschah, und legt die
- * Zusammenfassung zu den Protokollen; am Urteil des Laufs ändert das nichts.
+ * Mit MINIMAP_E2E_TRACE=wiederholung (CI): jeder gescheiterte Fall einzeln noch einmal, mit Trace, nur zur Diagnose
+ * (scripts/lib/e2e-repeat.mjs). Alles der Wiederholung liegt unter `<stufe>[-<teil>]-wiederholung/` (Bild des
+ * Fensters, je Fall `playwright-<n>/`), damit sie nichts des ersten Durchgangs überschreibt. Die Zusammenfassung
+ * daneben entsteht nach jedem Fall neu: Bricht die CI den Schritt ab (Frist, `fail-fast`), bleibt, was schon lief.
+ * Am Urteil des Laufs ändert das nichts.
  * @param {string} stage
  * @param {(root: string, env: NodeJS.ProcessEnv) => Promise<(() => Promise<void>) | undefined>} prepare
  * @param {import('../../scripts/lib/e2e-expected.mjs').Verdict} verdict
@@ -288,6 +292,8 @@ async function repeatFailures(stage, prepare, verdict, { trace, name, dir }) {
   const line = planLine(plan)
   if (line) console.log(line)
   if (!('cases' in plan)) return
+  const summary = join(dir, reportName(stage, name, 'wiederholung'))
+  const folder = basename(summary, '.json')
   const started = Date.now()
   /** @type {import('../../scripts/lib/e2e-repeat.mjs').RepeatedCase[]} */
   const entries = []
@@ -296,15 +302,17 @@ async function repeatFailures(stage, prepare, verdict, { trace, name, dir }) {
       entries.push({ path: failed.path, outcome: 'skipped', output: '' })
       continue
     }
-    const output = `${outputName(stage, name)}-wiederholung-${index + 1}`
+    const output = `playwright-${index + 1}`
     console.log(`Einzeln mit Trace: ${failed.path}`)
     // Datei und Titel: MINIMAP_E2E_GREP allein wählt jeden Fall, dessen Titel den Text enthält.
-    const pass = { output, trace, grep: failed.title, args: fileFilters([failed.file]) ?? [] }
+    const args = fileFilters([failed.file]) ?? []
+    const pass = { output, trace, grep: failed.title, args, artifacts: join(dir, folder) }
     const repeated = await playwrightPass(stage, prepare, pass, async ({ verdict }) => verdict).catch(() => undefined)
-    entries.push({ path: failed.path, outcome: repeatOutcome(repeated), output })
+    entries.push({ path: failed.path, outcome: repeatOutcome(repeated), output: `${folder}/${output}` })
+    await writeFile(summary, JSON.stringify({ cases: entries }, null, 2))
   }
   console.log(repeatLines(entries).join('\n'))
-  await writeFile(join(dir, reportName(stage, name, 'wiederholung')), JSON.stringify({ cases: entries }, null, 2))
+  await writeFile(summary, JSON.stringify({ cases: entries }, null, 2))
 }
 
 /** Startet Playwright für eine Stufe; scheitert sie, mit MINIMAP_E2E_TRACE=wiederholung danach die Wiederholung. */
