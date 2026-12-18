@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { parse } from 'valibot'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
-import { session } from '@tests/unit/builders'
+import { session, snapshot, ticket as buildTicket } from '@tests/unit/builders'
 import { contract } from '@src/shared/contract'
 import { conversation } from '@src/shared/contract/native'
 import { settingDefaults } from '@src/shared/settings'
@@ -17,10 +17,12 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkContextAssignmentsStore } from '@src/renderer/src/stores/work-context-assignments'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 
 const opened = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
 const contextId = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
 const contextB = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f12'
+const contextA = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f13'
 const chat = session({ id: opened, kind: 'native', providerId: 'codex', status: 'free', cwd: '/umgebung' })
 
 let api: FakeApi
@@ -163,6 +165,23 @@ describe('Nativer Schnellstart rechts ohne Dialog (Ticket 58, D47)', () => {
     await store.start({ folder: tree })
     expect(api.native.open).toHaveBeenCalledWith({ providerId: 'codex', folder: 'f2' })
     expect(api.workContexts.attachSession).toHaveBeenCalledWith(expect.objectContaining({ contextId }))
+  })
+
+  it('von der Prüfseite eines Tickets schlägt er den am Ticket verknüpften Stand vor (D10, 58.4)', async () => {
+    useWorkContextsStore().contexts = [
+      { id: contextId, projectId: 'p', title: 'A', revision: 1, created: 1, updated: 1 },
+      { id: contextB, projectId: 'p', title: 'B', revision: 1, created: 1, updated: 1 }
+    ]
+    const ref = '.scratch/git/issues/58.md'
+    useWorkflowStateStore().snapshot = snapshot({ tickets: [buildTicket({ path: ref, feature: 'git' })] })
+    api.answer(contract.workContexts.links, ({ id }) => ({
+      value: id === contextB ? [{ id: contextA, kind: 'ticket', ref, created: 1, status: 'current', here: true }] : []
+    }))
+    await useViewStore().navigate({ type: 'review', path: ref })
+    const { store } = prepared()
+    await store.start()
+    expect(api.workContexts.links).toHaveBeenCalled()
+    expect(api.workContexts.attachSession).toHaveBeenCalledWith(expect.objectContaining({ contextId: contextB }))
   })
 
   it('im Hauptordner ohne zugeordneten Stand: ein Chat ohne Kontext (Ticket 75)', async () => {
