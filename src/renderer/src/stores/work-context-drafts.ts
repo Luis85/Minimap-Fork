@@ -37,6 +37,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   const storedDrafts = shallowRef<Record<string, WorkContextDraftState[]>>({})
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const sent = new Map<string, LocalDraft>()
+  /**
+   * Je Entwurfs-ID der Sicherungsstand seiner Zeile, den dieses Fenster zuletzt kannte (P1-7). Sicherte
+   * inzwischen ein anderes Fenster dieselbe Zeile, antwortet der Bestand `stale`; dann geht dieser
+   * Entwurf unter eigener ID weiter und beide bleiben erhalten.
+   */
+  const known = new Map<string, number>()
   /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
   const discarded = new Set<string>()
   /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
@@ -71,6 +77,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   }
   /** Der Stand wurde endgültig gelöscht (Ticket 72): Entwurf und gelesene Entwürfe ohne Sichern vergessen. */
   function forget(id: string) {
+    const open = drafts.value[id]
+    if (open) known.delete(open.id)
     drop(id)
     sent.delete(id)
     discarded.delete(id)
@@ -86,15 +94,44 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     put(id, withTitle(draftFor(id, base), title, base))
   }
 
+  /**
+   * Je Stand das laufende Sichern: Ein Fenster sichert nacheinander, sonst gabelte es seinen eigenen
+   * Entwurf. Ein Sichern ohne Antwort hält das nächste höchstens `LEAVE_SAVE_MS` auf.
+   */
+  const saving = new Map<string, Promise<boolean>>()
   /** Sichert den Entwurf getrennt vom Inhalt. `true`: gesichert oder nichts offen. */
-  async function persist(id: string): Promise<boolean> {
+  function persist(id: string): Promise<boolean> {
     clearTimeout(timers.get(id))
+    const previous = saving.get(id)
+    const waited = previous
+      ? Promise.race([previous, new Promise((resolve) => setTimeout(resolve, LEAVE_SAVE_MS))])
+      : Promise.resolve()
+    const run = waited.then(() => save(id))
+    saving.set(id, run)
+    void run.then(() => {
+      if (saving.get(id) === run) saving.delete(id)
+    })
+    return run
+  }
+  async function save(id: string): Promise<boolean> {
     const draft = drafts.value[id]
     if (!draft) return true
-    const reply = await api.workContexts.saveDraft({ id, draft }).catch(() => ({ reason: 'storage' as const }))
+    const stamp = known.get(draft.id)
+    const reply = await api.workContexts
+      .saveDraft({ id, draft: { ...draft, ...(stamp !== undefined && { known: stamp }) } })
+      .catch(() => ({ reason: 'storage' as const }))
+    if ('reason' in reply && reply.reason === 'stale') return fork(id, draft)
     const saved = 'value' in reply
+    if (saved) known.set(draft.id, reply.value.saved)
     if (drafts.value[id] === draft) mark(id, saved)
     return saved && drafts.value[id] === draft
+  }
+  /** Ein anderes Fenster sicherte dieselbe Zeile: Dieser Entwurf geht unter eigener ID weiter. */
+  function fork(id: string, draft: LocalDraft): Promise<boolean> {
+    const now = drafts.value[id]
+    if (!now || now.id !== draft.id) return Promise.resolve(false)
+    drafts.value = { ...drafts.value, [id]: { ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() } }
+    return save(id)
   }
 
   async function send(id: string, draft: LocalDraft) {
@@ -115,6 +152,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const reply = await send(id, draft)
     if ('reason' in reply) return refused(id, reply)
     sent.delete(id)
+    // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue.
+    known.delete(draft.id)
     const context = contexts.show(contexts.settle(reply))
     const rest = advance(id, draft, reply.value)
     return retry && rest ? commit(id) : context
@@ -148,6 +187,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const draft = drafts.value[id]
     if (!draft) return true
     drop(id)
+    known.delete(draft.id)
     const reply = await api.workContexts.discardDraft({ id, draftId: draft.id }).catch(() => ({ reason: 'storage' }))
     return 'value' in reply
   }
@@ -158,6 +198,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
     const draft = localDraftOf(latest)
+    known.set(latest.id, latest.saved)
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
   }
@@ -178,6 +219,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!chosen) return false
     if (drafts.value[id] && !(await persist(id))) return false
     clearTimeout(timers.get(id))
+    known.set(chosen.id, chosen.saved)
     drafts.value = { ...drafts.value, [id]: localDraftOf(chosen) }
     mark(id, true)
     await loadStored(id)
@@ -188,7 +230,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   async function saveAll(): Promise<boolean> {
     const all = Promise.all(Object.keys(drafts.value).map(persist)).then((results) => results.every(Boolean))
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), LEAVE_SAVE_MS)))
+    // Ohne Antwort gilt ein Sichern als aufgegeben: Ein erneuter Versuch wartet nicht darauf.
+    const giveUp = (resolve: (value: false) => void) => {
+      saving.clear()
+      resolve(false)
+    }
+    const late = new Promise<false>((resolve) => (timer = setTimeout(() => giveUp(resolve), LEAVE_SAVE_MS)))
     return Promise.race([all, late]).finally(() => clearTimeout(timer))
   }
 

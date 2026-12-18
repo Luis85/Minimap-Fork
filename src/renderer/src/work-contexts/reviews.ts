@@ -74,7 +74,7 @@ export function workContextReviews(input: ReviewInput): WorkContextReviews {
   if (!input.available) return empty('unavailable')
   const refs = ticketRefs(input.links)
   const result = empty(refs.size ? 'linked' : 'unlinked')
-  const byPath = new Map(input.tickets.map((ticket) => [ticket.path as string, ticket]))
+  const byPath = new Map<string, Ticket>(input.tickets.map((ticket) => [ticket.path, ticket]))
   const waiting = new Set<string>(input.waiting.map((ticket) => ticket.path))
   const resolved = new Set<string>()
   for (const [ref, kind] of refs) {

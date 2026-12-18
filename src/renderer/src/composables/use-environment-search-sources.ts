@@ -127,10 +127,10 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         mainBranch: gitBranch.branch,
         worktrees: worktrees.worktrees
       }),
-      // Unter Arbeitsstände mit aufgeklappter Gruppe, wie früher im Bereich Worktrees (M15, Ticket 74).
+      // Unter Arbeitsstände mit aufgeklappter Gruppe und Fokus auf seiner Zeile (M15, Ticket 74, S-05).
       open: (path) => {
         worktreeGroup.reveal()
-        void sidebar.openWorktree(path)
+        void sidebar.openWorktree(path).then(() => worktreeGroup.focusRow(path))
       }
     }),
     shellSource({

@@ -1,7 +1,7 @@
 // Job 12 „Nichts verlieren“, Use Case 5 (job.md), M15 Ticket 54 (Clickdummy Weg 01, D42). Ein Stand
 // aus einer Vorlage, die erste Aufgabe aus dem rechten Bereich, dann ein Neustart mit demselben Profil.
 // Der Name trägt die Zeit des Laufs, damit ein Stand aus einem früheren Fall derselben Datei nicht stört.
-import { byRole, expect, find, test } from '../../support/harness.mjs'
+import { byRole, expect, test } from '../../support/harness.mjs'
 import { goTo } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
@@ -9,7 +9,7 @@ const name = `Export reparieren ${Date.now()}`
 const task = 'Regressionstest ergänzen'
 const brief = () => byRole('region', name)
 const sidebarList = () => byRole('list', 'Arbeitsstände des Projekts')
-const rightToggle = () => find('.right-sidebar-toggle')
+const rightToggle = () => byRole('button', 'Rechte Seitenleiste')
 
 /** Öffnet den rechten Bereich, falls er zu ist. */
 async function openRight() {

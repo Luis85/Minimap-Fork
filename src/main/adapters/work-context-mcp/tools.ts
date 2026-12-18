@@ -4,6 +4,7 @@
  * Operation folgt aus dem Namen; gelesen und geprüft wird jede Eingabe erst im Hauptprozess.
  */
 import { toJsonSchema } from '@valibot/to-json-schema'
+import { asObject } from '../../../shared/util/as-object'
 import { agentCallSchema } from '../../../shared/work-contexts/agent-tools'
 import { MCP_TOOL_OPERATIONS, type McpToolName } from '../../../shared/work-contexts/mcp-access'
 
@@ -25,9 +26,12 @@ interface ToolDescriptor {
 /** Das Schema einer Operation ohne das Feld `op`; Prüfungen ohne JSON-Form bleiben beim Hauptprozess. */
 function inputSchemaOf(op: string): ToolDescriptor['inputSchema'] {
   const option = agentCallSchema.options.find((candidate) => candidate.entries.op.literal === op)
-  const schema = option ? (toJsonSchema(option, { errorMode: 'ignore' }) as Record<string, unknown>) : {}
-  const { op: _op, ...properties } = (schema['properties'] ?? {}) as Record<string, unknown>
-  const required = ((schema['required'] ?? []) as string[]).filter((key) => key !== 'op')
+  const schema = asObject(option && toJsonSchema(option, { errorMode: 'ignore' }))
+  const { op: _op, ...properties } = asObject(schema['properties'])
+  const listed = schema['required']
+  const required = (Array.isArray(listed) ? listed : []).filter(
+    (key): key is string => typeof key === 'string' && key !== 'op'
+  )
   return { type: 'object', properties, required, additionalProperties: false }
 }
 

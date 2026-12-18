@@ -73,12 +73,12 @@ export const contributionInputSchema = v.object({
 export type ContributionInput = v.InferOutput<typeof contributionInputSchema>
 
 /** Was ein Beitrag ergab: die heutige Revision, wie viele Änderungen direkt galten, die neuen Vorschläge. */
-export const contributionResultSchema = v.object({
+export const contributionOutcomeSchema = v.object({
   revision,
   applied: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   suggestions: v.array(suggestionSchema)
 })
-export type ContributionResult = v.InferOutput<typeof contributionResultSchema>
+export type ContributionOutcome = v.InferOutput<typeof contributionOutcomeSchema>
 
 /**
  * Wie der Nutzer annimmt: unverändert, oder mit eigenem Text (Kombinieren) auf der Revision `base`,

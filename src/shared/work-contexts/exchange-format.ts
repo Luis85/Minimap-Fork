@@ -91,8 +91,10 @@ export interface ReadExchange {
 /** Warum eine Datei keine lesbare Austauschfassung ist: ohne Kopfzeile oder mit fremdem Format. */
 type ExchangeProblem = { problem: 'no-header' | 'format' }
 
+const BLOCK_KINDS = ['section', 'entry', 'derived'] as const
+
 interface Block {
-  kind: 'section' | 'entry' | 'derived'
+  kind: (typeof BLOCK_KINDS)[number]
   id: string
   lines: string[]
 }
@@ -148,8 +150,8 @@ export function readExchange(text: string): ReadExchange | ExchangeProblem {
   const lead: string[] = []
   for (const line of lines.slice(1)) {
     const found = MARK.exec(line)
-    if (found && found[1] !== 'exchange' && found[2])
-      blocks.push({ kind: found[1] as Block['kind'], id: found[2], lines: [] })
+    const kind = BLOCK_KINDS.find((item) => item === found?.[1])
+    if (found && kind && found[2]) blocks.push({ kind, id: found[2], lines: [] })
     else (blocks.at(-1)?.lines ?? lead).push(line)
   }
   const [titleLine, ...beforeSections] = trimBlank(lead)

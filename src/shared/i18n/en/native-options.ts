@@ -9,6 +9,7 @@ export const nativeOptions = {
       unknown: 'Unknown'
     },
     origin: 'Source',
+    measuredAt: 'Time',
     tokens: (used: string, limit: string) => `${used} of ${limit} tokens`,
     free: (free: string) => `${free} free`,
     hints: { 1: 'Context is filling up', 2: 'Compaction or handoff recommended', 3: 'Little context left' },

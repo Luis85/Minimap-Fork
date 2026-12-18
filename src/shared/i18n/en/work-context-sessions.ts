@@ -16,6 +16,7 @@ export const workContextSessions = {
   choose: 'Choose work context',
   sendWithContext: 'Send with context',
   reasons: { ticket: 'Ticket', feature: 'Feature', checkout: 'Working copy', recent: 'Recently used' },
+  writePaused: 'Write access paused',
   relations: {
     attached: (revision: number) => `Context attached · V${revision}`,
     used: (revision: number) => `Used · V${revision}`,

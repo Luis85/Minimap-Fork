@@ -24,8 +24,20 @@ describe('Kontextanzeige mit Herkunft', () => {
       level: 1,
       parts: unknownParts
     })
+  })
+
+  it('zeigt eine Schätzung nur mit Wert und Grenze, ohne Prozent und freie Kapazität', () => {
     const estimated = contextView({ ...reported, origin: 'estimated' }, 'm')
-    expect(estimated).toMatchObject({ state: 'estimated', fraction: 0.7, free: 30000 })
+    expect(estimated).toEqual({ state: 'estimated', used: 70000, limit: 100000, level: 1, parts: unknownParts })
+  })
+
+  it('trägt den Zeitpunkt der Messung in die Anzeige, auch als zuletzt bekannt', () => {
+    const stamped = { ...reported, measuredAt: 1700000000000 }
+    expect(v.is(contextUsage, stamped)).toBe(true)
+    expect(v.is(contextReading, { used: 1, limit: 2, origin: 'estimated', measuredAt: 5 })).toBe(true)
+    expect(contextView(stamped, 'm').measuredAt).toBe(1700000000000)
+    expect(contextView(lastKnown(stamped), 'm')).toMatchObject({ state: 'last-known', measuredAt: 1700000000000 })
+    expect(contextView(lastKnown(reported), 'm')).not.toHaveProperty('measuredAt')
   })
 
   it('zeigt einen früheren Wert als zuletzt bekannt ohne Prozent, freie Kapazität oder Hinweis', () => {

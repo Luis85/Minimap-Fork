@@ -120,6 +120,48 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id, draftId: stored.id })
     expect(drafts.drafts[id]).toBeUndefined()
   })
+  it('überschreibt keinen fremd gesicherten Entwurf: der eigene geht unter neuer ID weiter (P1-7)', async () => {
+    const other = '9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d'
+    const stored = { id: other, base: 1, operationId: other, changes: [edit('b')], saved: 5 }
+    api.answer(contract.workContexts.drafts, () => ({ value: [stored] }))
+    api.answer(contract.workContexts.saveDraft, ({ draft }) =>
+      draft.id === other ? { reason: 'stale' } : { value: { ...draft, saved: 9 } }
+    )
+    const drafts = useWorkContextDraftsStore()
+    // Beide Fenster übernehmen nach dem Neustart denselben gesicherten Entwurf.
+    await drafts.restore(id)
+    drafts.change(id, 1, edit('c'))
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    const calls = vi.mocked(api.workContexts.saveDraft).mock.calls.map(([input]) => input.draft)
+    expect(calls[0]).toMatchObject({ id: other, known: 5 })
+    expect(calls[1]?.id).not.toBe(other)
+    expect(calls[1]).not.toHaveProperty('known')
+    expect(drafts.drafts[id]).toMatchObject({ changes: [edit('c')] })
+    expect(drafts.drafts[id]?.id).toBe(calls[1]?.id)
+    expect(drafts.unsaved).toEqual([])
+  })
+
+  it('sichert in einem Fenster nacheinander und gabelt den eigenen Entwurf nie', async () => {
+    let answer!: () => void
+    let stamp = 5
+    api.answer(contract.workContexts.saveDraft, ({ draft }) => {
+      const reply = { value: { ...draft, saved: stamp++ } }
+      return stamp === 6 ? new Promise((resolve) => (answer = () => resolve(reply))) : reply
+    })
+    const drafts = useWorkContextDraftsStore()
+    drafts.change(id, 1, edit('b'))
+    const first = drafts.persist(id)
+    drafts.change(id, 1, edit('c'))
+    const second = drafts.persist(id)
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    answer()
+    await Promise.all([first, second])
+    const calls = vi.mocked(api.workContexts.saveDraft).mock.calls.map(([input]) => input.draft)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.id).toBe(calls[0]?.id)
+    expect(calls[1]).toMatchObject({ known: 5, changes: [edit('c')] })
+  })
+
   it('hängt am Schließen des Fensters: sichert vor der Antwort an den Hauptprozess', async () => {
     const drafts = useWorkContextDraftsStore()
     const editing = useEditingStore()

@@ -15,7 +15,7 @@ it('prüft bei gleichem Zugang erneut, ob das Konto das gewählte Modell verwend
   expect(latest().sent.some((event) => event['method'] === 'turn/start')).toBe(false)
 })
 
-it('misst das letzte Kontextfenster nur im gebundenen Lauf, meldet Verdichtung als Beobachtung und verwirft den Stand', async () => {
+it('misst das letzte Kontextfenster mit Zeitpunkt nur im gebundenen Lauf, meldet Verdichtung als Beobachtung und verwirft den Stand', async () => {
   const { provider, events, emit, latest } = setup()
   await provider.open(open, emit)
   await provider.start(input)
@@ -41,7 +41,7 @@ it('misst das letzte Kontextfenster nur im gebundenen Lauf, meldet Verdichtung a
   expect(events.slice(1)).toMatchObject([
     {
       kind: 'context-usage',
-      usage: { used: 200, limit: 2048, origin: 'reported' },
+      usage: { used: 200, limit: 2048, origin: 'reported', measuredAt: expect.any(Number) },
       sequence: 2,
       runId: 'one',
       sessionId: open.sessionId

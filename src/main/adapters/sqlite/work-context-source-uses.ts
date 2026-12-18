@@ -96,6 +96,15 @@ export function reserveSources(db: DatabaseSync, request: Op<'reserve-sources'>)
   })
 }
 
+/** Gespeichertes JSON; was keins ist, ergibt nichts und fällt an der Prüfung danach durch. */
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 const useRow = v.object({
   contextId: text,
   revision: v.number(),
@@ -104,14 +113,14 @@ const useRow = v.object({
   grantId: text
 })
 
-/** Eine Verwendung als bestätigte Auswahl; gespeicherte Abschnitte mit Schema gelesen. */
+/**
+ * Eine Verwendung als bestätigte Auswahl; gespeicherte Abschnitte mit Schema gelesen. Was nicht zum
+ * Schema passt, kommt nicht zurück; die Auswahl gilt dann als nicht vorgemerkt.
+ */
 function usedAsPrepared(row: v.InferOutput<typeof useRow>): Prepared | undefined {
-  try {
-    const sections: unknown = JSON.parse(row.sections)
-    return rowOf(preparedSchema, { revision: row.revision, sections, digest: row.digest, grant: row.grantId })
-  } catch {
-    return undefined
-  }
+  const { revision, digest, grantId: grant } = row
+  const read = v.safeParse(preparedSchema, { revision, sections: jsonOf(row.sections), digest, grant })
+  return read.success ? read.output : undefined
 }
 
 /**

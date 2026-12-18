@@ -203,10 +203,45 @@ describe('Abgleich der Austauschfassung (Ticket 68)', () => {
       })),
       derived: []
     }
-    expect(decideExport(doc, found, [])).toBeUndefined()
-    const decided = decideExport(doc, found, [{ key: entry(2), choice: 'file' }])
+    const parsed = fileOf('Stand', file)
+    expect(decideExport(doc, found, [], parsed)).toBeUndefined()
+    const decided = decideExport(doc, found, [{ key: entry(2), choice: 'file' }], parsed)
     expect(decided?.sections[0]?.entries[1]).toEqual({ id: entry(2), text: 'Vorschau außen' })
-    expect(decideExport(doc, found, [{ key: entry(2), choice: 'local' }])).toEqual(doc)
+    expect(decideExport(doc, found, [{ key: entry(2), choice: 'local' }], parsed)).toEqual(doc)
+  })
+
+  it('behält beim Export die gewählte Dateifassung eines nicht gewählten Abschnitts in der Datei', () => {
+    const file: Sections = [
+      baseSections[0] as Sections[number],
+      { section: 'decisions', entries: [{ id: entry(3), text: 'Markdown von Kollegin' }] }
+    ]
+    const parsed = fileOf('Stand', file)
+    const found = items(compareExchange(input(baseSections, file)))
+    const requirements = baseSections[0] as Sections[number]
+    // Nur `requirements` ist gewählt; `decisions` bleibt in der Datei, wenn ihre Fassung gewählt ist.
+    const doc = {
+      contextId: context,
+      revision: 2,
+      title: 'Stand',
+      sections: [
+        {
+          id: sectionExchangeId(context, 'requirements'),
+          heading: 'requirements',
+          entries: requirements.entries
+        }
+      ],
+      derived: []
+    }
+    const kept = decideExport(doc, found, [{ key: entry(3), choice: 'file' }], parsed)
+    expect(kept?.sections[1]).toEqual({
+      id: sectionExchangeId(context, 'decisions'),
+      heading: 'Überschrift decisions',
+      entries: [{ id: entry(3), text: 'Markdown von Kollegin' }]
+    })
+    const combined = decideExport(doc, found, [{ key: entry(3), choice: 'combined', text: 'beides' }], parsed)
+    expect(combined?.sections[1]?.entries).toEqual([{ id: entry(3), text: 'beides' }])
+    // Die lokale Fassung eines nicht gewählten Abschnitts geht nicht hinaus: Er verlässt die Datei.
+    expect(decideExport(doc, found, [{ key: entry(3), choice: 'local' }], parsed)).toEqual(doc)
   })
 
   it('übergeht Einträge zurückgehaltener Abschnitte ohne Inhalt', () => {

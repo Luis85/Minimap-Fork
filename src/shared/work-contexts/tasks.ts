@@ -27,7 +27,7 @@ interface Task {
 export function parseTask(stored: string): Task {
   const found = PREFIX.exec(stored)
   if (!found) return { text: stored }
-  return { text: stored.slice(found[0].length), priority: Number(found[1]) as Priority }
+  return { text: stored.slice(found[0].length), priority: PRIORITIES.find((value) => value === Number(found[1])) }
 }
 
 /** Der gespeicherte Text einer Aufgabe. */

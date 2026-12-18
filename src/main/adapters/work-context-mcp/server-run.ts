@@ -16,6 +16,7 @@ import {
   mcpPipeReplySchema,
   type McpRefusal
 } from '../../../shared/work-contexts/mcp-access'
+import { asObject } from '../../../shared/util/as-object'
 import { pipeClient, redeemingClient, type PipeSend } from '../studio-tool/pipe-client'
 import { workContextTools } from './tools'
 
@@ -47,7 +48,7 @@ function gatewayAt(address: string): Promise<PipeSend<Answer> | undefined> {
 /** Das Ergebnis für den Agenten: Wert oder Grund, strukturiert und als Text. */
 function result(answer: Answer) {
   const reply = 'reply' in answer ? answer.reply : answer
-  const data = typeof reply === 'object' && reply !== null ? (reply as Record<string, unknown>) : {}
+  const data = asObject(reply)
   const error = !('value' in data)
   return {
     isError: error,

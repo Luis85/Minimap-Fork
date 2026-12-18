@@ -4,14 +4,17 @@
  * Revision und Bestandsgeneration werden zusammen dauerhaft oder gar nicht. Lesen steht in
  * `work-context-rows.ts`, Änderungen und Entwürfe (Ticket 50) in `work-context-writes.ts`.
  */
-import type { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { parentPort, workerData } from 'node:worker_threads'
 import * as v from 'valibot'
+import type { AccessScope } from '../../ports/work-context-access'
 import type { WorkContextRequest } from '../../ports/work-context-store'
+import { workContextSummarySchema } from '../../../shared/work-contexts/model'
 import { failureOf, openStore, SCHEMA_STEPS, type SchemaSteps } from './work-context-schema'
 import {
   CorruptRow,
   current,
+  damagedSummary,
   draftsOf,
   historyOf,
   read,
@@ -75,6 +78,7 @@ import {
 } from './work-context-continuations'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
+import { reapplyRemovals, recordRemovals, recordsRemovals, removalsPath } from './work-context-removals'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -83,7 +87,23 @@ function list(db: DatabaseSync, { projectId, as, archived }: Extract<WorkContext
   const rows = db
     .prepare(current + " AND (c.state='archived')=? ORDER BY c.created,c.rowid")
     .all(projectId, archived ? 1 : 0)
-  return rows.filter((row) => !guardContext(db, rowOf(idRow, row)?.id ?? '', as, 'list')).map(summaryOf)
+  return rows.flatMap((row) => listed(db, row, as))
+}
+
+/**
+ * Eine Zeile der Liste. Ist sie beschädigt, bleibt der Rest sichtbar (S-03): Der Nutzer sieht den Stand
+ * als beschädigt; ein Agent sieht ihn nicht, denn seine Prüfung lässt sich nicht lesen.
+ */
+function listed(db: DatabaseSync, row: Record<string, SQLInputValue>, as: AccessScope | undefined) {
+  try {
+    if (guardContext(db, rowOf(idRow, row)?.id ?? '', as, 'list')) return []
+    const summary = summaryOf(row)
+    if (v.is(workContextSummarySchema, summary)) return [summary]
+  } catch (error) {
+    if (!(error instanceof CorruptRow)) throw error
+  }
+  if (as && as.recipient.kind !== 'user') return []
+  return damagedSummary(row) ?? []
 }
 
 type ContextRequest = { projectId: string; id: string }
@@ -190,9 +210,21 @@ function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
 }
 
+const refusal = v.object({ reason: v.string() })
+/** Gleicht beim Öffnen ab; scheitert das, bleibt der Bestand zu, statt Gelöschtes zu zeigen. */
+function reapplied(db: DatabaseSync, removals: string) {
+  try {
+    reapplyRemovals(db, removals, Date.now())
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */
 export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
   let connection: DatabaseSync | undefined
+  const removals = removalsPath(path)
   return (request: WorkContextRequest): unknown => {
     if (request.op === 'close') {
       connection?.close()
@@ -203,14 +235,18 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
       if (!connection) {
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
-        connection = opened.db
         // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
-        connection.exec('PRAGMA secure_delete=ON')
+        opened.db.exec('PRAGMA secure_delete=ON')
+        // Nach einer Rücksicherung kehrt nichts Gelöschtes und nichts Widerrufenes zurück (P1-6, S-61).
+        if (removals) reapplied(opened.db, removals)
+        connection = opened.db
         // Tickets 58, 63, 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
         settleOrphanedUses(connection)
         settleOrphanedContinuations(connection)
       }
-      return execute(connection, request)
+      const result = execute(connection, request)
+      if (removals && recordsRemovals(request.op) && !v.is(refusal, result)) recordRemovals(connection, removals)
+      return result
     } catch (error) {
       return refuse(error instanceof CorruptRow ? 'corrupt' : failureOf(error))
     }

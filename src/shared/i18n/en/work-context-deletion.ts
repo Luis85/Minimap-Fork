@@ -26,6 +26,8 @@ export const workContextDeletion = {
   changed: 'Changed meanwhile · Scope checked again',
   /** The short local success notice; the name is never stored (D45). */
   done: (name: string) => `“${name}” was permanently deleted.`,
+  /** An open draft went with the work context another window deleted (S-62); without its name. */
+  draftLost: 'Unsaved draft lost · work context deleted',
   /** A reference to a deleted work context, without its former name. */
   removed: 'Source deleted'
 }

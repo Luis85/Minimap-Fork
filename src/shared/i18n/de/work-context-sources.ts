@@ -24,6 +24,8 @@ export const workContextSources = {
   },
   lastUsed: (revision: number) => `Zuletzt verwendet · V${revision}`,
   newer: 'Neue Version verfügbar',
+  /** Ein übermittelter Abschnitt ist heute privat (S-37). */
+  withdrawn: 'Zugriff widerrufen',
   earlier: 'Frühere Wissensquellen',
   earlierUsed: (revision: number) => `Frühere Wissensquelle · V${revision} verwendet`,
   earlierUnclear: (revision: number) => `Frühere Wissensquelle · V${revision} Übermittlung ungewiss`,

@@ -47,7 +47,7 @@ import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
 import { suggestionMethods, type WorkContextSuggestions } from './suggestions'
-import type { ContributionInput, ContributionResult } from '../../shared/work-contexts/suggestions'
+import type { ContributionInput, ContributionOutcome } from '../../shared/work-contexts/suggestions'
 import {
   chainGates,
   contextGate,
@@ -63,6 +63,7 @@ import { eventMethods, type WorkContextEventApi } from './events'
 import { continuationMethods, type WorkContextContinuations } from './continuations'
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { importMethods, type WorkContextImport } from './exchange-import'
+import { createExchangeQueue } from './exchange-queue'
 import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -92,7 +93,7 @@ interface WorkContextView extends DerivationAccess {
    * Ein Beitrag eines bestätigten Agenten (Ticket 61): je Änderung direkt oder als offener Vorschlag,
    * wie die heutigen Rechte es zulassen. Der Nutzer schreibt über `update`.
    */
-  contribute(environment: string, id: string, input: ContributionInput): Access<ContributionResult>
+  contribute(environment: string, id: string, input: ContributionInput): Access<ContributionOutcome>
 }
 
 /**
@@ -158,6 +159,8 @@ export function createWorkContexts(
   /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
   exchangeFiles?: ExchangeFiles
 ): WorkContexts {
+  // Export und Import einer Datei laufen nacheinander, über alle Fenster (S-69).
+  const exchangeQueue = createExchangeQueue()
   /** Das Projekt des Ordners mit Arbeitskopie und Fakten, oder warum es keines gibt. */
   async function projectOf(environment: string): Promise<Bound | Refusal> {
     const facts = await checkoutFacts(environment, files)
@@ -242,8 +245,8 @@ export function createWorkContexts(
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     ...knowledgeSourceMethods(store, projectOf, announce),
     ...derivationMethods(store, projectOf, now),
-    ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
-    ...importMethods(store, files, exchangeFiles, projectOf, now),
+    ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
+    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
     ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.

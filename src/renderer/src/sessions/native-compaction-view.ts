@@ -1,7 +1,8 @@
 /**
  * Was die Kontextanzeige zur nativen Verdichtung sagt (M15, Ticket 71): die Sperre als Wort und je
  * Eintrag des Protokolls Zeitpunkt, Herkunft, Ausgang und die Werte davor und danach. Ein fehlender
- * Wert ist „Unbekannt“, nie null.
+ * Wert ist „Unbekannt“, nie null; eine Schätzung heißt „Geschätzt“ und ergibt keinen Prozentwert (S-47).
+ * Ein unklarer Ausgang sagt, dass nichts automatisch wiederholt wird (S-53).
  */
 import type { Messages } from '../../../shared/i18n'
 import type { CompactionBlock, CompactionRecord } from '../../../shared/sessions/native-compaction'
@@ -15,13 +16,16 @@ export function compactionStatus(block: CompactionBlock | undefined, words: Word
 }
 
 function share(usage: CompactionRecord['before'], words: Words) {
-  return usage ? `${Math.round((usage.used / usage.limit) * 100)} %` : words.unknown
+  if (usage?.origin === 'estimated') return words.estimated
+  return usage?.origin === 'reported' ? `${Math.round((usage.used / usage.limit) * 100)} %` : words.unknown
 }
 
 /** Eine Zeile des Protokolls, etwa „4. Dez. 2026, 14:05 · Anbieter · Abgeschlossen · 91 % → Unbekannt“. */
 export function compactionLine(record: CompactionRecord, words: Words, time: (at: number) => string): string {
   const values = `${share(record.before, words)} → ${share(record.after, words)}`
-  return [time(record.at), words.triggers[record.trigger], words.states[record.state], values].join(' · ')
+  const state = words.states[record.state]
+  const outcome = record.state === 'uncertain' ? [state, words.noRetry] : [state]
+  return [time(record.at), words.triggers[record.trigger], ...outcome, values].join(' · ')
 }
 
 /** Die jüngsten Einträge zuerst. */

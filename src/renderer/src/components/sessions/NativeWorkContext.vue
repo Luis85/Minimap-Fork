@@ -3,7 +3,9 @@
  * Der Arbeitsstand am Eingabefeld eines nativen Chats (M15, Ticket 58; D22, D47, D54, Clickdummy Weg
  * 03): die offene Wahl bei Gleichstand, der prüfbare und entfernbare Anhang mit Name und Fassung, oder
  * nach dem Versand die verwendete Fassung. Nichts hier sendet: Erst „Mit Kontext senden“ übergibt den
- * Anhang mit dem ersten Auftrag. Im Seitenbereich und in der Hauptansicht dieselbe Anzeige.
+ * Anhang mit dem ersten Auftrag. Im Seitenbereich und in der Hauptansicht dieselbe Anzeige. Ist das
+ * Schreibziel nicht aktiv, steht „Schreibzugriff ruht“ dabei (S-56); der Zustand kommt mit der Liste,
+ * die jedes Fenster nach einem Zustandswechsel neu liest.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -28,6 +30,13 @@ const relationWord = computed(() => {
 const attached = computed(() =>
   shown.value.kind === 'link' && shown.value.relation.kind === 'attached' ? shown.value : undefined
 )
+/** Das Schreibziel ist pausiert, abgeschlossen oder archiviert: Der Agent schreibt nicht hinein. */
+const resting = computed(() => {
+  if (shown.value.kind !== 'link') return false
+  const { contextId } = shown.value.link
+  const state = contexts.contexts.find((item) => item.id === contextId)?.state
+  return state !== undefined && state !== 'active'
+})
 /** Angehängt, aber geändert, leer, nicht aktiv oder widerrufen: neu prüfen oder ohne Kontext weiter. */
 const blocked = computed(() =>
   shown.value.kind === 'link' && shown.value.link.attached && !attached.value ? shown.value : undefined
@@ -83,6 +92,7 @@ const blocked = computed(() =>
     <p v-else-if="shown.kind === 'link'" class="relation" role="status">
       <AppIcon name="layers" /> <span class="truncate">{{ titleOf(shown.link.contextId) }} · {{ relationWord }}</span>
     </p>
+    <small v-if="resting" class="write-paused" role="status">{{ words.writePaused }}</small>
   </div>
 </template>
 
@@ -132,7 +142,8 @@ const blocked = computed(() =>
 }
 
 .attachment small,
-.relation {
+.relation,
+.write-paused {
   color: var(--muted);
   font-size: var(--text-s);
 }

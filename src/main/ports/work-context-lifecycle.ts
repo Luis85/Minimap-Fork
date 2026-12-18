@@ -4,6 +4,7 @@
  * sperrt im Bestand selbst: `update` prüft ihn in derselben Transaktion wie die Wirkung.
  */
 import * as v from 'valibot'
+import { withoutUndefined } from '../../shared/util/as-object'
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import { lifecycleActionSchema, type LifecycleAction } from '../../shared/work-contexts/lifecycle'
 import { linkFields, linkSchema, validRef, type NewLink, type WorkContextLink } from '../../shared/work-contexts/links'
@@ -73,10 +74,6 @@ const storedLink = v.pipe(
 const seenSchema = v.object({ linkId: idSchema, checkout: v.optional(idSchema), version })
 const bound = v.object({ kind: v.literal('bound'), projectId: idSchema, checkoutId: idSchema })
 
-/** Ohne `undefined`-Felder, wie beim Hauptteil. */
-const defined = <T extends object>(value: T): T =>
-  Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
-
 /** Die Methoden dieses Teils über die gemeinsame Prüfung des Hauptteils an der Portgrenze. */
 export function lifecycleMethods(
   inContext: InContext,
@@ -101,7 +98,7 @@ export function lifecycleMethods(
         projectId,
         id,
         [storedLink, link],
-        (input) => ({ op: 'link', projectId, id, link: defined(input), at: now() }),
+        (input) => ({ op: 'link', projectId, id, link: withoutUndefined(input), at: now() }),
         linkSchema
       ),
     unlink: (projectId, id, linkId) =>
@@ -117,7 +114,7 @@ export function lifecycleMethods(
         projectId,
         id,
         [seenSchema, { linkId, ...seen }],
-        (input) => ({ op: 'confirm-link', projectId, id, ...defined(input), at: now() }),
+        (input) => ({ op: 'confirm-link', projectId, id, ...withoutUndefined(input), at: now() }),
         linkSchema
       ),
     projects: (input) => (v.is(facts, input) ? call({ op: 'projects', facts: input }, relinkChoicesSchema) : invalid),
