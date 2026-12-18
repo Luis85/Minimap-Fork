@@ -35,7 +35,7 @@ export interface McpEndpointParts {
 }
 
 /** Der Hinweis beim Start (Q20): Der Port war belegt, als die App den Endpunkt starten wollte. */
-export interface McpStartupHint {
+interface McpStartupHint {
   port: number
 }
 

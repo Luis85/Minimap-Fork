@@ -23,7 +23,7 @@ export interface McpHttpRequest {
 }
 
 /** Die Beschreibung eines Werkzeugs, wie `tools/list` sie liefert. */
-export interface McpToolDescriptor {
+interface McpToolDescriptor {
   readonly name: string
   readonly description: string
   readonly inputSchema: Readonly<Record<string, unknown>>
@@ -45,7 +45,7 @@ export interface McpToolCall {
 }
 
 /** Die Antwort auf einen Aufruf in der Form von MCP (`isError`): strukturiert und als kurzer Text für den Agenten. */
-export interface McpToolReply {
+interface McpToolReply {
   readonly isError: boolean
   readonly structured: Readonly<Record<string, unknown>>
   readonly text: string

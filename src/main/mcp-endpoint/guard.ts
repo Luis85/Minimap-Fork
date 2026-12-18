@@ -20,7 +20,7 @@ export function tokenMatches(authorization: string | undefined, token: string): 
   return timingSafeEqual(digest(presented), digest(token)) && presented.length > 0
 }
 
-export interface Admission {
+interface Admission {
   readonly port: number
   /** `undefined`, solange der Token des Rechners nicht gelesen ist: Dann kommt niemand durch. */
   readonly token: string | undefined

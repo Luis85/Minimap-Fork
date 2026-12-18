@@ -16,15 +16,15 @@ export const MCP_TOKEN_VARIABLE = 'MINIMAP_MCP_TOKEN'
 export const MCP_PORT_VARIABLE = 'MINIMAP_MCP_PORT'
 
 /** Die Server, die über den Endpunkt nach außen gehen können (Q2), mit ihrem Pfad (Q1). */
-export const MCP_SERVER_NAMES = ['extensions', 'inbox'] as const
+const MCP_SERVER_NAMES = ['extensions', 'inbox'] as const
 export type McpServerName = (typeof MCP_SERVER_NAMES)[number]
-export const MCP_SERVER_PATHS: Readonly<Record<McpServerName, string>> = {
+const MCP_SERVER_PATHS: Readonly<Record<McpServerName, string>> = {
   extensions: '/mcp/extensions',
   inbox: '/mcp/inbox'
 }
 
 /** Die Zustände des Endpunkts als geschlossene Menge; `bind-failed` deckt jeden anderen Fehler beim Binden ab. */
-export const MCP_ENDPOINT_STATES = ['off', 'starting', 'running', 'port-in-use', 'bind-failed', 'stopped'] as const
+const MCP_ENDPOINT_STATES = ['off', 'starting', 'running', 'port-in-use', 'bind-failed', 'stopped'] as const
 export type McpEndpointStateName = (typeof MCP_ENDPOINT_STATES)[number]
 
 /**
