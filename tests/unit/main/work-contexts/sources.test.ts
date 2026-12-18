@@ -176,4 +176,15 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     valueOf(await contexts.setSectionRight('/projekt/c', sourceId, hidden))
     expect(await contexts.loadSource('/projekt/a', agent, sourceId)).toEqual({ reason: 'stale' })
   })
+
+  it('kennt eine entfernte Quelle nicht mehr als Quelle: Der Agent liest sie wie jeden anderen Stand', async () => {
+    await confirm()
+    const prepared = await contexts.sourceGate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ value: true })
+    valueOf(await contexts.unlinkSource('/projekt/a', 's1', sourceId))
+    const agent = { kind: 'agent', session: 's1', instance: 'claude', agent: 'claude', account: 'konto' } as const
+    // `not-found` lässt das Werkzeug zum gewöhnlichen Lesen mit den heutigen Rechten übergehen (etwa als Schreibziel).
+    expect(await contexts.loadSource('/projekt/a', agent, sourceId)).toEqual({ reason: 'not-found' })
+  })
 })

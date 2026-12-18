@@ -144,6 +144,7 @@ export function knowledgeSourceMethods(
       inProject(environment, async (projectId) => {
         const used = await store.useSource(projectId, contextId, recipient, randomUUID(), revision)
         if (!('value' in used)) return used
+        announce({ area: 'sources', session: recipient.session, contexts: [contextId] })
         const { projectId: owner, revision: at, sections } = used.value
         const read = await store.revision(owner, contextId, at, { recipient, at: Date.now() })
         if (!('value' in read)) return read

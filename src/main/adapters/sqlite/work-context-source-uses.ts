@@ -176,8 +176,9 @@ export function useSource(db: DatabaseSync, request: Op<'use-source'>) {
         )
         .get(projectId, session, contextId)
     )
-    if (!link && !last) return refuse('not-found')
-    const fresh = link ? preparedOf(link.prepared) : undefined
+    // Ohne Verknüpfung ist der Stand keine Quelle (mehr), auch nicht als früher verwendete.
+    if (!link) return refuse('not-found')
+    const fresh = preparedOf(link.prepared)
     const confirmed = fresh ?? (last && usedAsPrepared(last))
     if (!confirmed) {
       const context = contextOf(db, contextId)
@@ -188,9 +189,10 @@ export function useSource(db: DatabaseSync, request: Op<'use-source'>) {
     }
     if (revision !== undefined && revision !== confirmed.revision) return refuse('invalid')
     const checked = check(db, { recipient, at }, contextId, confirmed)
+    // Die zuletzt verwendete Fassung ist schon belegt: nur lesen, nichts neu verbuchen.
+    if (!fresh) return 'item' in checked ? checked.item : checked
     nextGeneration(db)
     const clear = () =>
-      fresh &&
       db
         .prepare('UPDATE session_sources SET prepared=NULL,updated=? WHERE session=? AND contextId=?')
         .run(at, session, contextId)

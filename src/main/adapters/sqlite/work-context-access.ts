@@ -162,25 +162,22 @@ export function setSectionRight(db: DatabaseSync, { projectId, id, right, at }: 
 }
 
 /**
- * Höchstens ein Schreibziel je Session, auch in den Freigaben (D12): Widerruft die Zielfreigaben der
- * Session an anderen Ständen (`except`), bei `except` undefined an allen Ständen des Projekts.
+ * Höchstens ein Schreibziel je Session, auch in den Freigaben (D12): Die gültigen Zielfreigaben der
+ * Session an anderen Ständen (`except`) oder an allen Ständen des Projekts entfallen, wie die
+ * vorläufige nach einer Ablehnung. Gelöscht statt widerrufen: Ein Widerruf sperrte die Rückkehr zu
+ * diesem Stand für immer; ein ausdrücklicher Widerruf des Nutzers bleibt stehen (D54).
  */
-export function revokeOtherTargets(
-  db: DatabaseSync,
-  session: string,
-  at: number,
-  scope: { except: string } | { projectId: string }
-) {
+export function dropOtherTargets(db: DatabaseSync, session: string, scope: { except: string } | { projectId: string }) {
   const where = 'except' in scope ? 'contextId<>?' : 'contextId IN (SELECT contextId FROM contexts WHERE projectId=?)'
   db.prepare(
-    `UPDATE grants SET revoked=? WHERE scope='session' AND use='target' AND session=? AND revoked IS NULL AND ${where}`
-  ).run(at, session, 'except' in scope ? scope.except : scope.projectId)
+    `DELETE FROM grants WHERE scope='session' AND use='target' AND session=? AND revoked IS NULL AND ${where}`
+  ).run(session, 'except' in scope ? scope.except : scope.projectId)
 }
 
 /** Schreibt eine Sessionfreigabe; eine Zielfreigabe löst die bisherige der Session ab. */
 export function insertSessionGrant(db: DatabaseSync, contextId: string, grant: Grant) {
   const { id, use, session, instance, agent, account, created } = grant
-  if (use === 'target' && session) revokeOtherTargets(db, session, created, { except: contextId })
+  if (use === 'target' && session) dropOtherTargets(db, session, { except: contextId })
   db.prepare("INSERT INTO grants VALUES(?,?,'session',?,?,?,?,?,?,NULL)").run(
     id,
     contextId,
@@ -201,8 +198,7 @@ export function grant(db: DatabaseSync, { projectId, id, grant: input, at }: Op<
     // Ein Dauerrecht bindet nur Agent und Konto; es gilt über Sessions hinweg und nur lesend.
     const bound = input.scope === 'session' ? [session, instance] : [null, null]
     const grantId = randomUUID()
-    if (input.scope === 'session' && input.use === 'target' && session)
-      revokeOtherTargets(db, session, at, { except: id })
+    if (input.scope === 'session' && input.use === 'target' && session) dropOtherTargets(db, session, { except: id })
     db.prepare('INSERT INTO grants VALUES(?,?,?,?,?,?,?,?,?,NULL)').run(
       grantId,
       id,

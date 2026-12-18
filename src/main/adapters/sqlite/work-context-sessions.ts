@@ -16,7 +16,7 @@ import { lifecycleBlocks } from '../../../shared/work-contexts/lifecycle'
 import { contextUseSchema, sessionLinkSchema } from '../../../shared/work-contexts/session-links'
 import { transaction } from './work-context-schema'
 import { nextGeneration, present, read, refuse, rowOf } from './work-context-rows'
-import { accessOf, exists, insertSessionGrant, revokeOtherTargets } from './work-context-access'
+import { accessOf, exists, insertSessionGrant, dropOtherTargets } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
 import { dropSource } from './work-context-sources'
@@ -62,7 +62,7 @@ export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<
     db.prepare(
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId<>?"
     ).run(at, link.session, id)
-    revokeOtherTargets(db, link.session, at, { except: id })
+    dropOtherTargets(db, link.session, { except: id })
     // Ein Stand ist nie zugleich Ziel und Quelle derselben Session (D12, Ticket 63).
     dropSource(db, link.session, id)
     settleDeletedTarget(db, link.session)
@@ -94,7 +94,7 @@ export function detachSession(db: DatabaseSync, { projectId, session, at }: Op<'
       "UPDATE session_links SET role='none',attachedRevision=NULL,attachedDigest=NULL,updated=? " +
         'WHERE session=? AND contextId IN (SELECT contextId FROM contexts WHERE projectId=?)'
     ).run(at, session, projectId)
-    revokeOtherTargets(db, session, at, { projectId })
+    dropOtherTargets(db, session, { projectId })
     settleDeletedTarget(db, session)
     return true
   })
