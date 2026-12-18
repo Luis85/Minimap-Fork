@@ -125,9 +125,12 @@ jobs:
       - name: Prüfe Electron
         if: inputs.auswahl != 'affected'
         timeout-minutes: 12
-        run: node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3
+        shell: bash
         env:
+          STUFE: ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }}
+          TEIL: ${{ matrix.shard }}
           MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
+        run: node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/3"
       # Die Dateien aus dem Job build, nach Zeit auf die Teile verteilt; leer heißt die ganze Stufe.
       - name: Prüfe die betroffenen Specs
         if: inputs.auswahl == 'affected'
@@ -135,8 +138,9 @@ jobs:
         shell: bash
         env:
           DATEIEN: ${{ needs.build.outputs.dateien }}
+          TEIL: ${{ matrix.shard }}
           TEILE: ${{ strategy.job-total }}
-        run: node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard=${{ matrix.shard }}/"$TEILE"
+        run: node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard="$TEIL/$TEILE"
       # Jeder Teil lädt die Bilder hoch, die in seinen Fällen entstanden; der Job screenshots fügt sie zusammen.
       - name: Lade README-Screenshots dieses Teils hoch
         if: inputs.screenshots

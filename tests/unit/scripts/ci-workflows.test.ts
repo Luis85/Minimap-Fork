@@ -21,6 +21,7 @@ const workflow = v.object({
             uses: v.optional(v.string()),
             with: v.optional(v.record(v.string(), v.unknown())),
             if: v.optional(v.unknown()),
+            shell: v.optional(v.string()),
             env: v.optional(v.record(v.string(), v.unknown()))
           })
         ),
@@ -93,15 +94,18 @@ describe('Electron-E2E in CI (infrastructure/19)', () => {
 
   it('führt die Fake-Stufe in drei Teilen und die weiteren Stufen einmal aus, im Entwurf die Teile der Auswahl', () => {
     expect(runs(platform).filter(([, run]) => run.startsWith('node tests/e2e/run.mjs'))).toEqual([
-      [
-        'electron',
-        "node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3"
-      ],
-      ['electron', 'node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard=${{ matrix.shard }}/"$TEILE"'],
+      ['electron', 'node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/3"'],
+      ['electron', 'node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard="$TEIL/$TEILE"'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=real'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=sprache'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=englisch']
     ])
+    // Ausdrücke kommen über `env` in den Befehl, nicht als Text in `run` (Workflow-Hygiene), unter bash auch auf Windows.
+    const steps = platform['electron']?.steps.filter(({ run }) => run?.startsWith('node tests/e2e/run.mjs')) ?? []
+    for (const step of steps) {
+      expect(step.run).not.toContain('${{')
+      expect(step).toMatchObject({ shell: 'bash', env: { TEIL: '${{ matrix.shard }}' } })
+    }
     // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann wie bisher drei Teile.
     expect(platform['electron']?.strategy).toEqual({
       'fail-fast': true,
