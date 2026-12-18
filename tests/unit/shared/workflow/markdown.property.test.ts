@@ -90,7 +90,7 @@ interface Doc {
   bom: boolean
 }
 
-/** Jeder Schlüssel einmal: Doppelte Schlüssel sind kein gültiges YAML (siehe Bericht zu testing/115). */
+/** Jeder Schlüssel einmal: Doppelte Schlüssel sind kein gültiges YAML; `removeField` entfernt dort nur den ersten. */
 const keyOf = (line: string) => /^[^:]*/.exec(line)?.[0] ?? line
 
 const docs = fc.record({
