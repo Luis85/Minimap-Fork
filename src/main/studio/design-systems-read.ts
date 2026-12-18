@@ -91,6 +91,18 @@ async function onlyInWorktree(
   return { entry: { ...entry, ...(there && { worktree: basename(worktree) }) }, watched: [join(worktree, design)] }
 }
 
+/** `{ worktree }`, wenn die `DESIGN.md` im Worktree der Session von `text` abweicht (D22); sonst nichts. */
+async function differingWorktree(
+  files: EnvironmentFiles,
+  worktree: AbsolutePath | undefined,
+  entry: EntryPath,
+  text: string
+): Promise<{ worktree?: string }> {
+  if (!worktree) return {}
+  const there = await files.readText(worktree, entry, { maxBytes: MAX_DESIGN_BYTES })
+  return 'reason' in there || !worktreeDiffers(text, there.text) ? {} : { worktree: basename(worktree) }
+}
+
 async function readSystem(
   files: EnvironmentFiles,
   environment: AbsolutePath,
@@ -115,14 +127,12 @@ async function readSystem(
   }
   const worktree = await worktreeOf(environment, id)
   if (worktree) watched.push(join(worktree, source.entry))
-  const there = worktree && (await files.readText(worktree, source.entry, { maxBytes: MAX_DESIGN_BYTES }))
-  const differs = there && !('reason' in there) && worktreeDiffers(read.text, there.text)
   const designBytes = Buffer.byteLength(read.text, 'utf8')
   const shared = {
     ...base,
     ...linked,
     designBytes,
-    ...(differs && worktree && { worktree: basename(worktree) })
+    ...(await differingWorktree(files, worktree, source.entry, read.text))
   }
   const design = readDesignText(read.text)
   if ('reason' in design) {
@@ -201,6 +211,24 @@ async function hasSource(files: EnvironmentFiles, environment: AbsolutePath, id:
 }
 
 /**
+ * Wogegen die `tokens.css` geschrieben wird; `undefined`: nicht schreiben
+ * (gleicher Text, unlesbar, oder sie fehlt und die Quelle auch: Sonst legte
+ * ein Lesen während des Löschens den Ordner wieder an).
+ */
+async function expectedTokens(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  id: string,
+  entry: EntryPath,
+  text: string
+): Promise<'absent' | { version: string } | undefined> {
+  const current = await files.readText(environment, entry)
+  if (!('reason' in current)) return current.text === text ? undefined : { version: current.version }
+  if (current.reason !== 'missing' || !(await hasSource(files, environment, id))) return undefined
+  return 'absent'
+}
+
+/**
  * Schreibt jede `tokens.css`, deren Text sich ändert, gegen den gelesenen
  * Stand (`expect`). Gleicher Text schreibt nichts, darum löst das eigene
  * Schreiben keine Schleife aus. Ungültige Tokens kommen hier nicht an: Ihre
@@ -213,12 +241,8 @@ export async function writeTokens(
 ): Promise<number> {
   let written = 0
   for (const { id, entry, text } of tokens) {
-    const current = await files.readText(environment, entry)
-    if (!('reason' in current) && current.text === text) continue
-    if ('reason' in current && current.reason !== 'missing') continue
-    // Neu nur, solange die Quelle noch da ist: Sonst legte ein Lesen während des Löschens den Ordner wieder an.
-    if ('reason' in current && !(await hasSource(files, environment, id))) continue
-    const expect = 'reason' in current ? ('absent' as const) : { version: current.version }
+    const expect = await expectedTokens(files, environment, id, entry, text)
+    if (!expect) continue
     const result = await files.update(environment, entry, () => text, { expect })
     if (!('reason' in result) && result.written) written++
   }
