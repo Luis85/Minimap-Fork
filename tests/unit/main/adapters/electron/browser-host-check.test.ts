@@ -71,6 +71,27 @@ describe('View-Adapter: Vorbereitung und Freigabe einer Partition', () => {
     expect(await open('t2')).toEqual({ tabId: 't2', documentEpoch: 1 })
   })
 
+  it('lädt keinen Gast, dessen eigene Vorbereitung scheiterte, auch wenn er auf das Leeren wartete', async () => {
+    const { host, policy, view } = setupWith(electronBrowserHost)
+    policy.prepareSession.mockResolvedValue({ reason: 'capability-unavailable' })
+    let clearing = () => {}
+    const cleared = vi.fn(async () => undefined)
+    cleared.mockImplementationOnce(() => new Promise<void>((done) => (clearing = done)))
+    electron.sessions.set('studio:1:http://localhost:5173', {
+      name: 'studio:1:http://localhost:5173',
+      clearStorageData: cleared
+    })
+    const first = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    // Der erste Gast ist abgewiesen und wird weggeräumt; das Leeren seiner Partition hängt noch.
+    await vi.waitFor(() => expect(cleared).toHaveBeenCalledOnce())
+    const second = host.open(owner, { tabId: 't2', slot: 0, address: dev })
+    await vi.waitFor(() => expect(electron.views).toHaveLength(2))
+    clearing()
+    expect(await first).toEqual({ reason: 'capability-unavailable' })
+    expect(await second).toEqual({ reason: 'capability-unavailable' })
+    expect(view().webContents.loadURL).not.toHaveBeenCalled()
+  })
+
   it('gibt eine Partition, deren Leeren scheiterte, der Policy nicht frei', async () => {
     const { host, policy, open } = setupWith(electronBrowserHost)
     const released = vi.fn(async () => undefined)

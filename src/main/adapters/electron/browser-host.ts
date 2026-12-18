@@ -29,6 +29,8 @@ interface Tab {
   owner: BrowserOwner
   guest: Guest
   partition: string
+  /** Die Vorbereitung der Partition, wie dieser Gast sie vorfand oder anstieß; nur sie entscheidet, ob er lädt. */
+  prepared: Promise<Refused<BrowserReason> | undefined>
 }
 
 const refused = <R extends BrowserReason>(reason: R): Refused<R> => ({ reason })
@@ -52,8 +54,13 @@ export function electronBrowserHost({
   const prepared = new Map<string, Promise<Refused<BrowserReason> | undefined>>()
 
   /** Bereitet die Session einmal vor; wirft die Policy, ist das eine Ablehnung. */
-  function prepare(partition: string, guestSession: Session, address: GuestAddress): void {
-    if (prepared.has(partition)) return
+  function prepare(
+    partition: string,
+    guestSession: Session,
+    address: GuestAddress
+  ): Promise<Refused<BrowserReason> | undefined> {
+    const known = prepared.get(partition)
+    if (known) return known
     const result = Promise.resolve()
       .then(() => policy.prepareSession(guestSession, address))
       .catch(() => refused('capability-unavailable'))
@@ -61,6 +68,7 @@ export function electronBrowserHost({
     void result.then((refusal) => {
       if (refusal && prepared.get(partition) === result) prepared.delete(partition)
     })
+    return result
   }
 
   const emit = (event: BrowserHostEvent): void => {
@@ -71,12 +79,13 @@ export function electronBrowserHost({
   function mount(owner: BrowserOwner, tabId: TabId, address: GuestAddress, startEpoch: number): Tab {
     const partition = policy.partitionOf(owner, address)
     const guestSession = session.fromPartition(partition)
-    prepare(partition, guestSession, address)
+    const ready = prepare(partition, guestSession, address)
     partitions.acquire(partition)
     const tab: Tab = {
       previewOrigin: address.kind === 'url' && address.isolation === tabId ? address.origin : undefined,
       owner,
       partition,
+      prepared: ready,
       guest: createGuest({
         tabId,
         owner,
@@ -121,7 +130,7 @@ export function electronBrowserHost({
 
   async function load(tabId: TabId, tab: Tab, url: string): Promise<DocumentRef | Refused<BrowserReason>> {
     await partitions.ready(tab.partition)
-    const unprepared = await prepared.get(tab.partition)
+    const unprepared = await tab.prepared
     if (tabs.get(tabId) !== tab) return refused('gone')
     if (unprepared) return unprepared
     // Steht die Abschottung des Gastes nicht, lädt er nicht (Interaktionsgast, Auftrag 03).
