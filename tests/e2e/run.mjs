@@ -7,7 +7,15 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
+import {
+  KERN,
+  e2eFiles,
+  fileFilters,
+  outputName,
+  reportName,
+  stageSpecs,
+  timedShard
+} from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
 import { loadImpact } from '../../scripts/lib/e2e-impact.mjs'
 import { timedSpecs } from './timed-specs.mjs'
@@ -189,6 +197,18 @@ if (process.platform === 'darwin' && !process.env.CI) {
   }
 }
 
+/** Der Protokollordner des Laufs. @param {string} root Testprofil der Stufe, falls keiner gesetzt ist */
+const artifactsOf = (root) => process.env.MINIMAP_E2E_ARTIFACTS ?? root
+
+/** JSON aus Text, bei ungültigem Text `undefined`. @param {string} text @returns {unknown} */
+function parsedJson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
   if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
@@ -200,6 +220,8 @@ async function runStage(stage, prepare) {
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_MISMATCHES: mismatches,
     MINIMAP_E2E_STAGE: stage,
+    // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
+    MINIMAP_E2E_OUTPUT: join(artifactsOf(root), outputName(stage, part ?? shardParts?.[1])),
     CLAUDE_CONFIG_DIR: join(root, 'claude')
   }
   try {
@@ -225,16 +247,18 @@ async function runStage(stage, prepare) {
     // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist. Er bleibt
     // bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest daraus die Zeiten je Datei.
     const report = await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}')
-    const verdict = compareCases(list, JSON.parse(report))
-    const saved = (/** @type {'result' | 'list' | 'verdict'} */ kind) =>
-      join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, reportName(stage, part ?? shardParts?.[1], kind))
+    const saved = (/** @type {'result' | 'list' | 'verdict' | 'contract-mismatches'} */ kind) =>
+      join(artifactsOf(root), reportName(stage, part ?? shardParts?.[1], kind))
+    const mismatched = (await readFile(mismatches, 'utf8').catch(() => '')).trim()
+    if (mismatched) await copyFile(mismatches, saved('contract-mismatches'))
+    // Ein abgeschnittener Bericht gilt als unlesbar und steht so im Urteil (scripts/lib/e2e-expected.mjs).
+    const verdict = compareCases(list, parsedJson(report), { contract: mismatched ? mismatched.split('\n') : [] })
     await writeFile(saved('result'), report)
     await writeFile(saved('list'), JSON.stringify(list ?? {}))
-    // Das Urteil liest parallel.mjs, bevor es gescheiterte Fälle einzeln wiederholt.
+    // Das Urteil liest parallel.mjs, bevor es gescheiterte Fälle einzeln wiederholt; Fehler außerhalb der Fälle und
+    // Abweichungen vom Vertrag stehen darin, damit es dann nicht wiederholt.
     await writeFile(saved('verdict'), JSON.stringify(verdict, null, 2))
-    const mismatched = (await readFile(mismatches, 'utf8').catch(() => '')).trim()
     if (mismatched) {
-      await copyFile(mismatches, join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, `${stage}-contract-mismatches.log`))
       throw new Error(
         `E2E (${stage}) fehlgeschlagen: Der Hauptprozess schickte, was nicht zum Vertrag passt:\n${mismatched}`
       )

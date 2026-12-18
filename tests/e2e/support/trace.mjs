@@ -1,7 +1,7 @@
 // Playwright-Trace je Fall (testing/112): Das Gerüst zeichnet jeden Fall in einem eigenen Abschnitt
 // (`startChunk`/`stopChunk`) der App auf, die sich viele Fälle teilen, und behält ihn nur, wenn der Fall
 // scheitert. Der Trace liegt dann als `trace.zip` neben `error-context.md` im Ordner des Falls unter
-// MINIMAP_E2E_ARTIFACTS/playwright/ und steht im JSON-Bericht als Anhang `trace`.
+// MINIMAP_E2E_ARTIFACTS/playwright-<stufe>[-<teil>]/ (`outputName` in scripts/lib/e2e-plan.mjs) und steht im JSON-Bericht als Anhang `trace`.
 // Startet ein Fall die App neu (`restartApp`), sichert `suspendCaseTrace` den Teil der alten App als
 // `trace-1.zip`, `trace-2.zip` …; der Rest des Falls landet in `trace-<n>.zip`.
 // Jeder Schritt ist nur ein Versuch: Ein Fehler der Aufzeichnung macht keinen Fall rot und verdeckt keinen.

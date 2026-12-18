@@ -51,13 +51,25 @@ export function e2eJobs(requested, { cores, freeBytes }) {
 /**
  * Der Name einer Datei, die tests/e2e/run.mjs zu den Protokollen legt: `<stufe>-<art>.json`, mit Teil
  * `<stufe>-<teil>-<art>.json`. Der Teil ist die Nummer aus `--part=<i>` oder `--shard=<i>/<n>`. Arten: `result`
- * (Bericht von Playwright), `list` (Fallliste vor dem Lauf), `verdict` (Urteil, scripts/lib/e2e-expected.mjs).
+ * (Bericht von Playwright), `list` (Fallliste vor dem Lauf), `verdict` (Urteil, scripts/lib/e2e-expected.mjs),
+ * `contract-mismatches` (was nicht zum Vertrag passte, testing/29; als `.log`).
  * @param {string} stage
  * @param {string | undefined} part
- * @param {'result' | 'list' | 'verdict'} [kind]
+ * @param {'result' | 'list' | 'verdict' | 'contract-mismatches'} [kind]
  */
 export function reportName(stage, part, kind = 'result') {
-  return `${stage}${part ? `-${part}` : ''}-${kind}.json`
+  return `${stage}${part ? `-${part}` : ''}-${kind}.${kind === 'contract-mismatches' ? 'log' : 'json'}`
+}
+
+/**
+ * Der Ordner für die Ausgaben von Playwright (`outputDir`: `error-context.md`, Traces) einer Stufe und eines Teils
+ * unter den Protokollen. Playwright leert ihn zu Beginn jedes Laufs; teilten sich Stufen oder gleichzeitige Teile
+ * einen, löschte jeder Lauf die Ausgaben der anderen.
+ * @param {string} stage
+ * @param {string | undefined} part
+ */
+export function outputName(stage, part) {
+  return `playwright-${stage}${part ? `-${part}` : ''}`
 }
 
 /**

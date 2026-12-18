@@ -8,6 +8,7 @@ import {
   e2eJobs,
   e2eParts,
   fileFilters,
+  outputName,
   reportName,
   stageSpecs
 } from '../../../scripts/lib/e2e-plan.mjs'
@@ -61,6 +62,23 @@ describe('reportName', () => {
     expect(reportName('fake', '3')).toBe('fake-3-result.json')
     expect(reportName('fake', '3', 'list')).toBe('fake-3-list.json')
     expect(reportName('real', undefined, 'verdict')).toBe('real-verdict.json')
+  })
+
+  it('nennt das Protokoll der Vertragsabweichungen nach Stufe und Teil, als .log', () => {
+    expect(reportName('fake', '2', 'contract-mismatches')).toBe('fake-2-contract-mismatches.log')
+    expect(reportName('sprache', undefined, 'contract-mismatches')).toBe('sprache-contract-mismatches.log')
+  })
+})
+
+describe('outputName', () => {
+  it('gibt jeder Stufe und jedem Teil einen eigenen Ordner für Playwright, denn Playwright leert ihn bei jedem Lauf', () => {
+    expect(outputName('fake', undefined)).toBe('playwright-fake')
+    expect(outputName('fake', '2')).toBe('playwright-fake-2')
+    expect(outputName('real', undefined)).toBe('playwright-real')
+    const names = ['fake', 'real', 'sprache', 'englisch'].flatMap((stage) =>
+      [undefined, '1', '2'].map((part) => outputName(stage, part))
+    )
+    expect(new Set(names).size).toBe(names.length)
   })
 })
 
