@@ -15,6 +15,7 @@ import {
 } from '../../windows'
 import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagnostics'
 import type { Quit } from '../../quit'
+import type { SwitchOff } from '../plugins/switch-off'
 import type { WindowConnection } from '../../ports/connection'
 import type { ShellHost } from '../../ports/host-shell'
 import type { AppCommands } from '../../ports/menu-host'
@@ -48,6 +49,8 @@ export interface AppRouteDependencies {
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
   leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
+  /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
+  switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
@@ -123,6 +126,9 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
         (address) => void shell.openUrl(address),
         () => linksOf(sender).take(Date.now()).allowed
       ),
+    mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),
+    answerPluginLeaving: ({ requestId, allowed }, sender) =>
+      dependencies.switchOff.panesAnswered(requestId, allowed, sender),
     focusWindow: (_input, sender) => registry.focusPage(sender.pageId),
     showMenu: (point, sender) => windows.showMenu(sender, point),
     runCommand: (id, sender) => dependencies.commands.run(sender, id),

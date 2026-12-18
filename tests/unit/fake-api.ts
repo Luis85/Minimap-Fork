@@ -118,6 +118,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.environments.recent, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])
+  // Ohne Vorgabe hat keine Erweiterung Felder oder laufende Arbeit: Sie darf aus (erweiterungen/08).
+  fake.answer(contract.app.mayDisablePlugin, () => true)
   // Kein abgesicherter Start (erweiterungen/12).
   fake.answer(contract.userExtensions.mode, () => ({ safeMode: false, announce: false }))
   // Entwicklermodus aus, ohne Entwicklungsordner (erweiterungen/13).

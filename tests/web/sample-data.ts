@@ -325,6 +325,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.trayAvailable, same(true))
+  // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
+  answer(app.mayDisablePlugin, same(true))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))

@@ -6,6 +6,7 @@ import { corePlugins, type CorePlugins } from '../../../shared/plugins'
 import type { Plugin } from '../../../shared/plugins/define'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import { m } from '../composables/use-i18n'
+import { useAnswerPluginLeaving } from '../composables/use-plugin-leaving'
 import { usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { useNoticesStore } from '../stores/notices'
@@ -37,12 +38,13 @@ const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
  * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite oder Ansicht eines
  * Worktrees zum Raster, und Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort
- * (erweiterungen/08).
+ * (erweiterungen/08). Vorher hat jedes Fenster ihre Felder abgeschlossen (`useAnswerPluginLeaving`).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const { running } = usePluginStates()
   const view = useViewStore()
   const notices = useNoticesStore()
+  useAnswerPluginLeaving()
   /** Zeigt der Hauptbereich eine Seite des Teils oder, mit seinen Teilen dafür, die Ansicht eines Worktrees. */
   const showsOwnView = (part: (typeof rendererPlugins)[number] | undefined): boolean => {
     if (!part) return false

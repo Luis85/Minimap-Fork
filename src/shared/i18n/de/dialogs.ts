@@ -42,6 +42,8 @@ export const dialogs = {
     stopFailedItem: (title: string, reason: string) => `„${title}“: ${reason}`,
     staysOpen: 'Minimap bleibt offen.'
   },
+  /** Vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08): Knopf und Frage mit „?“. */
+  switchOff: (name: string) => `${name} abschalten`,
   // Shells, in denen ein Programm läuft, enden mit dem Fenster und mit der App (terminal/44).
   shells: {
     closing: (count: number) =>

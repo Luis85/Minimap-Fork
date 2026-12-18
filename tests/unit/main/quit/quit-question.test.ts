@@ -37,7 +37,7 @@ const host = {
 const { createQuitQuestion, questionPage, questionText, closeWindowText } = await import('@src/main/quit/quit-question')
 const { useLanguage } = await import('@src/shared/i18n/current')
 /** Die Rückfrage mit ihrem Zustand, wie der Zusammenbau sie baut (architecture/94). */
-const { askQuit, askCloseWindow, quitAnswerReceived } = createQuitQuestion()
+const { askQuit, askCloseWindow, askSwitchOff, quitAnswerReceived } = createQuitQuestion()
 const { QUESTION_TIMEOUT_MS } = await import('@src/main/page/window-question')
 
 type FakePage = Page & EventEmitter & { sent: QuitQuestion[] }
@@ -320,9 +320,31 @@ describe('Rückfrage beim Beenden mit Terminals (terminal/44)', () => {
   })
 })
 
-describe('Rückfrage beim Schließen eines Fensters mit Terminals (terminal/44)', () => {
-  const closeHost = () => ({ dialog: host.dialog, scopeOf: host.scopeOf, windows: host.windows })
+const closeHost = () => ({ dialog: host.dialog, scopeOf: host.scopeOf, windows: host.windows })
 
+describe('Rückfrage vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08)', () => {
+  it('fragt im schaltenden Fenster wie beim Beenden: ihre Arbeit, „Abbrechen“ vorgewählt; aus nur nach „abschalten“', async () => {
+    const project = window()
+    const answer = askSwitchOff(project, 'Inbox', ['2 Inbox-Turns werden beendet.'], closeHost())
+    const [sent] = project.sent
+    expect(sent).toMatchObject({
+      message: '2 Inbox-Turns werden beendet. Inbox abschalten?',
+      keep: 'Inbox abschalten',
+      cancel: 'Abbrechen',
+      focusCancel: true
+    })
+    expect(sent).not.toHaveProperty('stop')
+    quitAnswerReceived(sent!.requestId, 'keep', project)
+    await expect(answer).resolves.toBe(true)
+
+    const again = askSwitchOff(project, 'Inbox', ['1 Inbox-Turn wird beendet.'], closeHost())
+    quitAnswerReceived(project.sent[1]!.requestId, 'cancel', project)
+    await expect(again).resolves.toBe(false)
+    scopes.endScopeOf(project)
+  })
+})
+
+describe('Rückfrage beim Schließen eines Fensters mit Terminals (terminal/44)', () => {
   beforeEach(() => {
     electron.focusedContents = []
     electron.nativeCalls = []

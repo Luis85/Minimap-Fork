@@ -94,6 +94,20 @@ export function closeWindowText(shells: number, native = 0): Omit<QuitQuestion, 
 }
 
 /**
+ * Die Texte der Rückfrage vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08): wie beim
+ * Beenden ohne Session, nur endet die Erweiterung statt der App.
+ */
+export function switchOffText(name: string, work: readonly string[]): Omit<QuitQuestion, 'requestId'> {
+  const button = messages().dialogs.switchOff(name)
+  return {
+    message: [...work, button + '?'].join(' '),
+    keep: button,
+    cancel: messages().dialogs.quit.cancel,
+    focusCancel: true
+  }
+}
+
+/**
  * Die Meldung des Systems, wenn kein Fenster fragen kann. Die Knöpfe gelten nach
  * ihrer Wahl, nicht nach ihrer Stelle: Ohne `stop` ist der zweite „Abbrechen“.
  */
@@ -148,25 +162,18 @@ export function createQuitQuestion() {
     )
   }
 
+  /** Wer in einem Fenster fragt: die Hülle des Systems, die Bereiche und das Holen nach vorn. */
+  type WindowHost = Pick<QuitQuestionHost, 'dialog' | 'scopeOf'> & { windows: Pick<WindowRegistry, 'focusPage'> }
+
   /**
-   * Vor dem Schließen eines Fensters mit Shells, in denen ein Programm läuft
-   * (terminal/44), in seiner eigenen Oberfläche; es kommt dafür nach vorn. Ist
-   * sie nicht bereit oder antwortet nicht, fragt das System. Schließt das Fenster
-   * oder lädt es neu, solange die Frage offen ist, bleibt es: `true` nur nach „Schließen“.
+   * Fragt in der Oberfläche von `page`; es kommt dafür nach vorn. Ist sie nicht bereit oder antwortet nicht, fragt
+   * das System. Schließt das Fenster oder lädt es neu, solange die Frage offen ist: `false`. `true` nur nach `keep`.
    */
-  async function askCloseWindow(
+  async function askInWindow(
     page: WindowConnection,
-    shells: number,
-    {
-      dialog,
-      windows,
-      scopeOf
-    }: Pick<QuitQuestionHost, 'dialog' | 'scopeOf'> & {
-      windows: Pick<WindowRegistry, 'focusPage'>
-    },
-    native = 0
+    question: Omit<QuitQuestion, 'requestId'>,
+    { dialog, windows, scopeOf }: WindowHost
   ): Promise<boolean> {
-    const question = closeWindowText(shells, native)
     if (!ready(page)) return (await askNatively(question, dialog, page.isClosed() ? null : page)) === 'keep'
     windows.focusPage(page.pageId)
     const choice = await questions.ask(
@@ -178,9 +185,24 @@ export function createQuitQuestion() {
     return choice === 'keep'
   }
 
+  /**
+   * Vor dem Schließen eines Fensters mit Shells, in denen ein Programm läuft
+   * (terminal/44), in seiner eigenen Oberfläche. Bleibt offen, außer nach „Schließen“.
+   */
+  const askCloseWindow = (page: WindowConnection, shells: number, host: WindowHost, native = 0): Promise<boolean> =>
+    askInWindow(page, closeWindowText(shells, native), host)
+
+  /**
+   * Vor dem Abschalten der Erweiterung `name` mit laufender Arbeit (`work`, je Satz aus ihrem Katalog), im
+   * schaltenden Fenster (erweiterungen/08). `true`: Sie darf aus, ihre Arbeit endet.
+   */
+  const askSwitchOff = (page: WindowConnection, name: string, work: readonly string[], host: WindowHost) =>
+    askInWindow(page, switchOffText(name, work), host)
+
   return {
     askQuit,
     askCloseWindow,
+    askSwitchOff,
     /** Nur das Fenster, das gefragt wurde, darf antworten. */
     quitAnswerReceived: questions.answer
   }

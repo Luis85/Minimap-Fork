@@ -38,6 +38,8 @@ export const dialogs: DialogsMessages = {
     stopFailedItem: (title, reason) => `"${title}": ${reason}`,
     staysOpen: 'Minimap stays open.'
   },
+  /** Vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08): Knopf und Frage mit „?“. */
+  switchOff: (name: string) => `Turn off ${name}`,
   shells: {
     closing: (count) => (count === 1 ? '1 terminal will be closed.' : `${count} terminals will be closed.`),
     quit: (count) =>

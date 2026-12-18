@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { useExtensionList } from '@src/renderer/src/composables/use-extension-list'
-import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { useViewStore } from '@src/renderer/src/stores/view'
 import { contract } from '@src/shared/contract'
 import { readSettings } from '@src/shared/settings'
 
@@ -109,39 +107,24 @@ describe('useExtensionList: Nutzer-Erweiterungen (erweiterungen/10)', () => {
   })
 })
 
-describe('useExtensionList: Abschalten mit ungespeicherten Feldern (erweiterungen/08, Entscheidung des Nutzers)', () => {
-  /** Ein Feld mit `a.probe`, dessen Ansicht Ungespeichertes hat und wie eine geänderte Datei fragt. */
-  async function unsavedPane(decision: { save?: () => Promise<boolean> } | undefined) {
-    const view = useViewStore()
-    await view.navigate({ type: 'show', content: { kind: 'file', path: 'a.probe' } })
-    const prepare = vi.fn(async () => decision)
-    useLeaveGuardsStore().registerLeaveGuard(
-      view.panes[0]!.id,
-      async () => true,
-      () => true,
-      prepare
-    )
-    return prepare
-  }
-
-  it('fragt vor dem Schließen wie bei einer geänderten Datei; „Abbrechen“ lässt die Erweiterung an', async () => {
-    const prepare = await unsavedPane(undefined)
+describe('useExtensionList: Abschalten nach den Rückfragen aller Fenster (erweiterungen/08)', () => {
+  it('fragt erst den Hauptprozess (Felder aller Fenster, laufende Arbeit); nur mit Ja geht sie aus', async () => {
     await useExtensionList().toggle('probe', false)
-    expect(prepare).toHaveBeenCalledOnce()
+    expect(api.app.mayDisablePlugin).toHaveBeenCalledWith({ id: 'probe' })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['probe'] })
+  })
+
+  it('nach „Abbrechen“ in einem Fenster bleibt sie an', async () => {
+    api.answer(contract.app.mayDisablePlugin, () => false)
+    await useExtensionList().toggle('probe', false)
     expect(api.settings.set).not.toHaveBeenCalled()
     expect(useSettingsStore().values.disabledPlugins).toEqual([])
   })
 
-  it('nach „Speichern“ wird gespeichert, dann geht sie aus', async () => {
-    const save = vi.fn(async () => true)
-    await unsavedPane({ save })
-    await useExtensionList().toggle('probe', false)
-    expect(save).toHaveBeenCalledOnce()
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['probe'] })
-  })
-
-  it('ohne Felder ihrer Inhaltsarten schaltet sie sofort, ohne zu fragen', () => {
-    void useExtensionList().toggle('probe', false)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['probe'] })
+  it('einschalten fragt nicht', async () => {
+    useSettingsStore().set('disabledPlugins', ['probe'])
+    await useExtensionList().toggle('probe', true)
+    expect(api.app.mayDisablePlugin).not.toHaveBeenCalled()
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: [] })
   })
 })

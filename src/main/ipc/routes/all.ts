@@ -47,6 +47,7 @@ import { mainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { switchMainPlugins } from '../plugins/switch'
+import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
@@ -217,7 +218,7 @@ export interface RouteDependencies {
    * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
    * für den Workflow (erweiterungen/18).
    */
-  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery'>
+  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf'>
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -275,7 +276,13 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         contributions: parts.contributions,
         settings: parts.settings
       }),
-      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
+      routeApp(router, {
+        ...parts,
+        claude: claudeStatus,
+        shell: system.shell,
+        // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
+        switchOff: createSwitchOff({ ...parts, dialog: system.dialog })
+      }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),

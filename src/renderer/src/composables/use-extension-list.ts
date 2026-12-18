@@ -10,16 +10,13 @@
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
 import { nameIn } from '../../../shared/plugins/define'
-import { paneKindOf } from '../../../shared/plugins/registry'
 import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
+import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
 import { EXTENSION_ORIGINS, type ExtensionEntry, type ExtensionOrigin } from '../extensions/extension-view'
-import { finishPanes } from '../frame/view-transitions'
-import { useNavigationGuards } from '../stores/leave-guards'
 import { useExtensionTrustStore } from '../stores/extension-trust'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
-import { useViewStore } from '../stores/view'
 import { currentLanguage } from './use-i18n'
 import { usePluginStates } from './use-plugin-states'
 
@@ -28,8 +25,9 @@ interface ExtensionList {
   /** Die Orte mit eigenem Abschnitt: eingebaut, für alle Ordner, aus diesem Ordner (Q16). */
   origins: readonly ExtensionOrigin[]
   /**
-   * Schaltet ohne Neustart. Vor dem Abschalten fragen Felder mit Dateien ihrer Inhaltsarten und Ungespeichertem wie
-   * beim Schließen einer geänderten Datei; nach „Abbrechen“ bleibt sie an (erweiterungen/08). Fertig, wenn entschieden.
+   * Schaltet ohne Neustart. Vor dem Abschalten fragen in jedem Fenster Felder mit Dateien ihrer Inhaltsarten und
+   * Ungespeichertem wie beim Schließen einer geänderten Datei, dann ihre laufende Arbeit wie beim Beenden
+   * (`app.mayDisablePlugin`); nach „Abbrechen“ bleibt sie an (erweiterungen/08). Fertig, wenn entschieden.
    */
   toggle(id: string, on: boolean): Promise<void>
   /** Ein Wert, der nicht zum Schema passt, wird nicht gespeichert; das Feld zeigt danach wieder, was gilt. */
@@ -49,17 +47,10 @@ interface ExtensionList {
 export function useExtensionList(): ExtensionList {
   const settings = useSettingsStore()
   const { states, running, setEnabled } = usePluginStates()
-  const view = useViewStore()
-  const guards = useNavigationGuards()
   const users = useUserExtensionsStore()
   const trusts = useExtensionTrustStore()
   void users.load()
   void users.loadMode()
-  /** Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `plugins/index.ts`). */
-  const panesOf = (id: string) =>
-    view.panes
-      .filter(({ content }) => content?.kind === 'file' && paneKindOf(corePlugins, content.path)?.plugin === id)
-      .map((pane) => pane.id)
   return {
     entries: computed(() => [
       ...coreEntries(corePlugins, states.value, settings.values, currentLanguage()),
@@ -67,10 +58,9 @@ export function useExtensionList(): ExtensionList {
     ]),
     origins: EXTENSION_ORIGINS,
     async toggle(id, on) {
-      const leaving = on ? [] : panesOf(id)
-      // Ohne Felder sofort, wie bisher; sonst erst nach den Antworten und nur, solange sie noch läuft.
-      if (!leaving.length) return setEnabled(id, on)
-      if (await finishPanes(guards, leaving, () => running.value.has(id))) setEnabled(id, on)
+      if (on) return setEnabled(id, true)
+      // Erst nach den Antworten aller Fenster und nur, solange sie noch läuft.
+      if ((await api.app.mayDisablePlugin({ id })) && running.value.has(id)) setEnabled(id, false)
     },
     setting(id, key, value) {
       if (users.list.some((one) => one.id === id)) return void users.setSetting(id, key, value)
