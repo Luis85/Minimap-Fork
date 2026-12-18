@@ -5,7 +5,7 @@
  */
 import { PassThrough } from 'node:stream'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import {
   INTERACTION_TOOLS,
   INTERACTIONS_PIPE_VARIABLE,
@@ -13,8 +13,6 @@ import {
 } from '@src/shared/interactions/mcp'
 import { runInteractionsServer } from '@src/main/adapters/interactions-mcp/server-run'
 import { gatewayStub } from './gateway-stub.testutil'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
 let gateway: Awaited<ReturnType<typeof gatewayStub>>
 afterEach(() => gateway.dispose())

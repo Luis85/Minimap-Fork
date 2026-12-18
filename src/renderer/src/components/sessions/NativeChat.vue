@@ -8,12 +8,13 @@ import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
+import { useNativeMail } from '../../composables/use-native-mail'
 import { useFollowEnd } from '../../composables/use-follow-end'
+import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
-import { addReference } from '../../sessions/native-references'
 import { useDragStore } from '../../stores/drag'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
@@ -28,7 +29,6 @@ import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeHistoryWarning from './NativeHistoryWarning.vue'
-import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
 const messages = useMessages()
@@ -38,6 +38,7 @@ const {
   snapshot,
   observing,
   draft,
+  draftConflict,
   capabilities,
   profileRefused,
   reason,
@@ -64,17 +65,28 @@ const problem = computed(() => {
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })
 const field = useTemplateRef('field')
+const focusField = () => field.value?.focus()
+const mail = useNativeMail(
+  props.sessionId,
+  () => !!snapshot.value && !observing.value && !disconnected.value && !draftConflict.value,
+  focusField
+)
+const NativeMailSurface = defineAsyncComponent(() => import('./NativeMailSurface.vue'))
 const header = useTemplateRef('header')
+const showContext = (button: HTMLElement) => header.value?.showContext(button)
 const history = useTemplateRef('history')
 const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
-const reviewing = ref<number>()
+const { reviewing, reviewOpen, referenceFull, inspect, leaveReview } = useNativeReview(() => draft.references, {
+  stopSearch: () => (searching.value = false),
+  focusField,
+  focusHistory: () => history.value?.focus()
+})
 const unavailable = computed(() => observing.value || disconnected.value)
 const viewOnly = computed(() => unavailable.value || busy.value)
 const ended = computed(() => status.value === 'ended')
 const provider = computed(() => snapshot.value?.providerId)
-const reviewOpen = computed(() => reviewing.value !== undefined)
 const fork = computed(() =>
   branch.value && snapshot.value && !viewOnly.value ? { commandId: branch.value, snapshot: snapshot.value } : undefined
 )
@@ -89,6 +101,10 @@ const showHistory = computed(() => browsing.value && reviewing.value === undefin
 const ready = computed(() => !observing.value && status.value === 'free')
 const canFind = computed(() => !inspecting.value && rows.length > 0)
 const editable = computed(() => !observing.value && status.value !== 'ended')
+const mailJobs = computed(() => mail.state.value?.jobs)
+const hasMail = computed(() => !!mailJobs.value?.length || !!mailDialog.value)
+const mailDisabled = computed(() => viewOnly.value || ended.value)
+const mailDialog = computed(() => (mail.mode.value && editable.value ? snapshot.value : undefined))
 const planPanel = computed(() =>
   draft.plan && !observing.value
     ? { plan: draft.plan, draft, locked: viewOnly.value || !ready.value, capabilities: capabilities.value }
@@ -98,25 +114,6 @@ const skipHistory = computed(() => editable.value && rows.length > 0)
 const { searching, closeFind, toggleFind } = useNativeFind(history, canFind, search, findButton)
 function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
   promptRestore.value?.restore(text, retry, source)
-}
-const referenceFull = ref(false)
-let returnTo: HTMLElement | undefined
-function inspect(sequence: number, trigger: HTMLElement) {
-  searching.value = false
-  referenceFull.value = false
-  returnTo = trigger
-  reviewing.value = sequence
-}
-async function leaveReview(line?: NativeDraft['references'][number]) {
-  if (line && !addReference(draft.references, line)) {
-    referenceFull.value = true
-    return
-  }
-  reviewing.value = undefined
-  await nextTick()
-  if (line) field.value?.focus()
-  else if (returnTo?.isConnected) returnTo.focus()
-  else history.value?.focus()
 }
 const browseButton = useTemplateRef('browseButton')
 const canBrowse = computed(
@@ -141,7 +138,7 @@ async function leaveHistory() {
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
-const { atEnd, scroll, latest } = useFollowEnd(history, () => searching.value, [snapshot, texts])
+const { atEnd, scroll, latest } = useFollowEnd(history, () => searching.value, [snapshot, texts, mail.state])
 
 function quote(text: string) {
   draft.quote = text
@@ -160,7 +157,7 @@ function quote(text: string) {
     :busy="busy"
     :capabilities="capabilities"
     :plan-panel="planPanel"
-    @focus="field?.focus()"
+    @focus="focusField()"
     @implement="implement"
     @dismiss="draft.plan = undefined"
     v-slot="{ inlinePlan }"
@@ -191,7 +188,7 @@ function quote(text: string) {
           <AppIcon name="history" />
         </button>
         <template v-if="snapshot"
-          ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
+          ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="focusField()" />
           <NativeActions
             :snapshot="snapshot"
             :draft="draft"
@@ -201,7 +198,7 @@ function quote(text: string) {
             :cwd="cwd"
             :disabled="viewOnly"
             :capabilities="capabilities"
-            @focus="field?.focus()"
+            @focus="focusField()"
         /></template>
         <button
           ref="findButton"
@@ -226,10 +223,11 @@ function quote(text: string) {
         @close="closeFind"
       />
       <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
-        <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
+        <button v-if="skipHistory" class="button skip" type="button" @click="focusField()">
           {{ t.toMessage }}
         </button>
         <NativeTranscript
+          :mail-jobs="mailJobs"
           :cwd="cwd"
           :ended="ended"
           :observing="observing"
@@ -242,6 +240,7 @@ function quote(text: string) {
           @restore="restorePrompt"
           @review="inspect"
         />
+        <NativeMailSurface v-if="hasMail" :mail="mail" :disabled="mailDisabled" :dialog="mailDialog" :cwd="cwd" />
       </div>
       <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
       <footer>
@@ -277,10 +276,11 @@ function quote(text: string) {
               ref="promptRestore"
               :draft="draft"
               @restore-text="draft.text = $event"
-              @focus="field?.focus()"
+              @focus="focusField()"
             />
             <NativeComposer
               ref="field"
+              :mail="mail"
               :session-id="sessionId"
               :cwd="cwd"
               :active-pane="activePane"
@@ -290,7 +290,7 @@ function quote(text: string) {
               :busy="busy"
               @submit="submit"
               @interrupt="interrupt"
-              @context="header?.showContext($event)"
+              @context="showContext"
             /> </template
           ><NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
         </div>

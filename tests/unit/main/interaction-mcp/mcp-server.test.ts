@@ -5,12 +5,10 @@
  * und Principals abgewiesen, Abbruch ohne Ablehnung und ohne Zustandsänderung.
  */
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { INTERACTION_TOOLS } from '@src/shared/interactions/mcp'
 import { fakeInteractionController, type FakeInteractionController } from '../../../fakes/interaction-controller'
 import { choice, sessionA, sessionB, startHarness, until, type Harness } from './harness'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
 let fake: FakeInteractionController
 let harness: Harness

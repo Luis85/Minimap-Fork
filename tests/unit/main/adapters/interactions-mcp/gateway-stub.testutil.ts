@@ -18,7 +18,8 @@ export async function gatewayStub(answer: (message: PipeMessage) => object) {
     folder: absolutePath(folder),
     packaged: false,
     system: process.platform,
-    execPath: process.execPath
+    execPath: process.execPath,
+    entry: 'index.js'
   })
   const listening = await host.listen(() => ({
     receive: async (raw) => {

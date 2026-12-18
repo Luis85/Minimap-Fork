@@ -10,7 +10,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/compose'
-import type { ScopeOf } from '@src/main/page/window-scope'
+import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
@@ -31,9 +31,11 @@ import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeTextSearch } from '@tests/fakes/text-search'
+import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
+import { memoryJournal } from '@tests/fakes/event-journal'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
-export const started = { order: [] as string[], pages: [] as unknown[] }
+export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
 /** Was die Teile vom Zusammenbau bekommen: den Bereich der Fenster und wie viele Menüs gerade angemeldet sind. */
 export const host = { scopeOf: undefined as ScopeOf | undefined, menus: 0, windowParts: [] as WindowParts[] }
 
@@ -51,6 +53,8 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
+    hasVisibleWindow: () => started.visible,
+    hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
@@ -206,7 +210,7 @@ export function fakeShell({
   /** Schickt eine Nachricht aus dem Hauptrahmen der Seite `page`, wie die Oberfläche es täte. */
   const send = (channel: string, page: object, ...args: unknown[]): void => {
     const frame = { url: 'app://index.html' }
-    const sender = { isDestroyed: () => false, ...page, mainFrame: frame }
+    const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
   return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
@@ -240,7 +244,6 @@ export function parts(id: PlatformId = 'linux') {
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
-    inboxJournal: () => async () => ({ reason: 'unavailable' }),
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     imageNetwork: async () => ({ reason: 'blocked' as const }),
@@ -250,12 +253,18 @@ export function parts(id: PlatformId = 'linux') {
     captureStore: () => fakeCaptureStore(),
     appData: createAppData,
     interactionStore: (appData) => createInteractionStore(appData),
+    eventJournal: () => memoryJournal(),
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
+    pluginPorts: {
+      processMetrics: fakeProcessMetrics(),
+      systemProcesses: { list: async () => undefined },
+      inboxJournal: () => async () => ({ reason: 'unavailable' })
+    },
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,
@@ -279,6 +288,7 @@ export function useComposeFolder(): void {
     run.folder = mkdtempSync(join(tmpdir(), 'minimap-compose-'))
     started.order.length = 0
     started.pages = []
+    started.visible = true
     host.scopeOf = undefined
     host.menus = 0
     host.windowParts = []

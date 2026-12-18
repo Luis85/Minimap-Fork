@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, shallowRef } from 'vue'
-import { useExplorerKeys, type ExplorerKeyServices } from '@src/renderer/src/composables/use-explorer-keys'
+import { useExplorerKeys } from '@src/renderer/src/composables/use-explorer-keys'
 import { useExplorerSelection } from '@src/renderer/src/composables/use-explorer-selection'
 import { useExplorerViewport } from '@src/renderer/src/composables/use-explorer-viewport'
 import { ROW_HEIGHT } from '@src/renderer/src/explorer/explorer-view'
@@ -49,7 +49,7 @@ function setup(paths = ['a.md', 'b.md', 'c.md', 'd.md']) {
     deleting: () => deleting.value,
     refocus: vi.fn()
   }
-  const keys = useExplorerKeys(viewport, choice, services as unknown as ExplorerKeyServices)
+  const keys = useExplorerKeys(viewport, choice, services as unknown as Parameters<typeof useExplorerKeys>[2])
   viewport.cursorPath.value = paths[0]
   return { keys, viewport, choice, services, rows, deleting }
 }

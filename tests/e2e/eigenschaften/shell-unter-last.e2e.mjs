@@ -26,15 +26,15 @@ const screenOf = () =>
   )
 
 /**
- * Die Nummern der Shells des Fensters, in der Reihenfolge ihrer Erstellung. Eine neu geladene
- * Seite setzt ihren Vorsatz davor (terminal/48), darum nie „1“ und „2“ fest.
+ * Die Kennungen der Terminals der Shells (terminal/77), in der Reihenfolge ihrer Erstellung; sie bleiben
+ * über das Neuladen (terminal/48).
  */
-const shellIds = async () => (await inPage(() => window.minimap.shell.kept())).map(({ shellId }) => shellId)
+const terminalIds = async () => (await inPage(() => window.minimap.shell.kept())).map(({ terminalId }) => terminalId)
 // ohne Namen: Der Knopf „Neues Terminal“ steht neben „Neue Session“ und heißt wie der Eintrag im Menü.
 const newShell = () => find('.new-actions button.new-terminal')
-const write = (shellId, data) => inPage((args) => window.minimap.shell.write(args), { shellId, data })
+const write = (terminalId, data) => inPage((args) => window.minimap.terminal.write(args), { terminalId, data })
 
-/** Zwei Shells nebeneinander, beide mit Eingabezeile; gibt ihre Nummern. */
+/** Zwei Shells nebeneinander, beide mit Eingabezeile; gibt die Kennungen ihrer Terminals. */
 async function twoShells() {
   await newShell().click()
   await waitUntil(async () => (await screenOf()).includes('fake$'))
@@ -42,8 +42,8 @@ async function twoShells() {
   await newShell().click()
   await expect(findAll('.shell-pane')).toHaveCount(2)
   await waitUntil(async () => (await screenOf()).split('fake$').length > 2)
-  await waitUntil(async () => (await shellIds()).length === 2)
-  return shellIds()
+  await waitUntil(async () => (await terminalIds()).length === 2)
+  return terminalIds()
 }
 
 nordlicht(({ openProject }) => {
@@ -67,12 +67,12 @@ nordlicht(({ openProject }) => {
               const mark = String.fromCharCode(97 + (i % 26))
               const start = performance.now()
               await new Promise((done) => {
-                const stop = window.minimap.shell.onData(id, ({ data }) => {
+                const stop = window.minimap.terminal.onData(id, ({ data }) => {
                   if (!data.includes(mark)) return
                   stop()
                   done(undefined)
                 })
-                window.minimap.shell.write({ shellId: id, data: mark })
+                window.minimap.terminal.write({ terminalId: id, data: mark })
               })
               window.m42.echoes.push(performance.now() - start)
               await new Promise((done) => setTimeout(done, 20))
@@ -137,7 +137,7 @@ nordlicht(({ openProject }) => {
         const opened = await openProject()
         await newShell().click()
         await waitUntil(async () => (await screenOf()).includes('fake$'))
-        const [id] = await shellIds()
+        const [id] = await terminalIds()
         expect(id).toBeDefined()
         return [opened, id ?? '']
       })
@@ -167,11 +167,11 @@ nordlicht(({ openProject }) => {
           await pause(2_500)
           await projectWindow.waitForLoadState('domcontentloaded')
           const at = Date.now()
-          await waitUntil(async () => (await shellIds()).includes(flooding), {
+          await waitUntil(async () => (await terminalIds()).includes(flooding), {
             timeout: 15_000,
             timeoutMsg: 'Die Shell hat das Neuladen nicht überstanden.'
           })
-          expect(await shellIds()).toContain(flooding)
+          expect(await terminalIds()).toContain(flooding)
           return at
         })
 
@@ -214,10 +214,10 @@ nordlicht(({ openProject }) => {
                 stop()
                 done(ms)
               }
-              const stop = window.minimap.shell.onData(id, ({ data }) => {
+              const stop = window.minimap.terminal.onData(id, ({ data }) => {
                 if (data.includes(mark)) finish(performance.now() - start)
               })
-              window.minimap.shell.write({ shellId: id, data: mark })
+              window.minimap.terminal.write({ terminalId: id, data: mark })
             })
         }, echoing)
         const memory = await host.measure.memory()

@@ -4,14 +4,14 @@ import type { Failure } from '../../../shared/failure'
 import type { AttachSessionResult, TerminalSize } from '../../../shared/terminal'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { Logger } from '../../ports/logger'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
 import { messages } from '../../../shared/i18n/current'
 import { timeOperation } from '../../../shared/util/timing'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { WindowScopes } from '../../page/window-scope'
+import type { ConnectionScopes } from '../../page/connection-scope'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
@@ -30,29 +30,34 @@ const notInBackground = (): Failure => ({ kind: 'elsewhere', message: messages()
  */
 function attach(
   { sessionId, size, connection }: { sessionId: SessionId; size: TerminalSize; connection?: string },
-  asking: Page,
+  asking: WindowConnection,
   dependencies: TerminalDependencies
 ): Promise<AttachSessionResult> {
   const { sessions, data, registry, terminals } = dependencies
-  if (asking.isDestroyed()) return Promise.resolve({ ok: false, failure: notInBackground() })
-  const environmentOfAsking = () => (asking.isDestroyed() ? undefined : registry.environmentOf(asking))
+  if (asking.isClosed()) return Promise.resolve({ ok: false, failure: notInBackground() })
+  const environmentOfAsking = () => (asking.isClosed() ? undefined : registry.environmentOf(asking))
   let live: ListedNow | undefined
   return terminals.attachSession(sessionId, size, asking, {
     ...(connection !== undefined && { connection }),
     environment: environmentOfAsking()?.path,
     // Eine gestoppte Session ist noch nicht gelistet. Erst `attach` weckt sie.
     async lookUp() {
+      // Ein gehaltenes direktes Terminal hat keine kurze ID (terminal/73).
+      if (terminals.heldDirect?.(sessionId, asking)) return undefined
       const current = await sessions.listedNow(sessionId)
       live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
       return live?.attachId ?? data.liveJobAttachId(sessionId)
     },
     async check({ attachId, direct, own, launch }) {
-      if (await sessions.isInboxSession?.(sessionId)) return notInBackground()
+      if (await sessions.isHiddenSession?.(sessionId)) return notInBackground()
       // Erst nach dem Warten: Das Fenster kann inzwischen zu sein.
       const environment = environmentOfAsking()
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
+      // Nach dem Neuladen: Das direkte Terminal lief weiter; dieselben Regeln wie beim ersten Anhängen (terminal/73).
+      const held = terminals.heldDirect?.(sessionId, asking)
+      if (held) return held.permission?.() ?? held
       if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
       return checkBackgroundAttach(
         { sessionId, attachId, own, live, environment, launch },
@@ -65,7 +70,7 @@ function attach(
 
 function checkDirectAttach(
   sessionId: SessionId,
-  asking: Page,
+  asking: WindowConnection,
   environment: ReturnType<WindowRegistry['environmentOf']> | undefined,
   environmentOfAsking: () => ReturnType<WindowRegistry['environmentOf']> | undefined,
   launch: { root: string; cwd?: string | undefined; model?: string | undefined } | undefined,
@@ -149,21 +154,22 @@ export interface TerminalDependencies {
   pty: Pick<PtyPort, 'reconnect'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
-    Partial<Pick<Sessions, 'isInboxSession'>>
+    Partial<Pick<Sessions, 'isHiddenSession'>>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pages'>
-  scopes: Pick<WindowScopes, 'scopeOf'>
+  scopes: Pick<ConnectionScopes, 'scopeOf'>
   /** Die Terminals und der Zugang zu den Sessions, einmal im Zusammenbau gebaut. */
   terminals: Pick<
     Terminals,
     | 'attachSession'
     | 'terminalOwner'
     | 'resumingWindow'
-    | 'writeTerminal'
-    | 'resizeTerminal'
-    | 'detachTerminal'
+    | 'write'
+    | 'resize'
+    | 'ack'
+    | 'close'
     | 'terminalScreenReceived'
   > &
-    Partial<Pick<Terminals, 'takeDirectCommand'>>
+    Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect'>>
   log: Logger
 }
 
@@ -178,10 +184,13 @@ export function routeTerminal(router: AppRouter, dependencies: TerminalDependenc
         : windowFocus.prepare(input.sessionId, sender, input.includeResuming),
     focusElsewhere: (permit, sender) => windowFocus.focus(permit, sender),
     attach: (input, sender) => timeOperation('terminal:attach', () => attach(input, sender, dependencies)),
-    write: ({ sessionId, data }, sender) => terminals.writeTerminal(sessionId, data, sender),
-    resize: ({ sessionId, size }, sender) => terminals.resizeTerminal(sessionId, size, sender),
+    // Der eine Weg hinein (terminal/76) für jede Art, nach der Kennung (terminal/77).
+    write: ({ terminalId, connection, data }, sender) => terminals.write({ terminalId, connection }, data, sender),
+    resize: ({ terminalId, connection, size }, sender) => terminals.resize({ terminalId, connection }, size, sender),
+    ack: ({ terminalId, connection, chars }, sender) => terminals.ack({ terminalId, connection }, chars, sender),
+    close: ({ terminalId, connection }, sender) => terminals.close({ terminalId, connection }, sender),
     detach: ({ sessionId, movedTo, connection }, sender) =>
-      terminals.detachTerminal(sessionId, sender, movedTo, connection),
+      terminals.close({ kind: 'session', sessionId, connection }, sender, movedTo),
     sendScreen: ({ requestId, screen }, sender) => terminals.terminalScreenReceived(requestId, screen, sender)
   })
 }

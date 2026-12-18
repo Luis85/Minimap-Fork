@@ -64,6 +64,11 @@ Ein Terminal ohne Claude: eine Kachel im Raster, in der nur die Shell des System
 _Avoid_: Terminal (allein; das ist auch die Ansicht einer Session), Konsole, Shell-Session
 _English_: Shell; die Oberfläche sagt *terminal* („New terminal“, Gruppe „Terminals“), Zustände *open*, *exited (code n)*, *exited (signal n)*, *ended by Minimap*, *connection lost*, *failed to start*
 
+**Terminal-Kennung**:
+Die eine Kennung eines laufenden Terminals jeder Art (Session mit `claude attach` oder direkt, Shell, Start-Terminal), mit der das Fenster schreibt, die Größe ändert, bestätigt und schließt und unter der Ausgabe und Ende kommen (`terminal.*`). Nur der Kern vergibt sie, beim Öffnen, und meldet sie dem Fenster mit `terminal.opened` für die Verbindung, die es dabei nannte; sie bleibt, solange das Terminal lebt, auch über ein Neuladen. Die Nummer einer Shell (`shellId`) und die `requestId` eines Starts nennt nur das Fenster; sie gelten nur für das Öffnen und für das Verwerfen, bevor die Kennung da ist. Im Code `TerminalId` (`src/shared/brands.ts`), terminal/77, ADR 0026.
+_Avoid_: PTY-Nummer, Terminal-ID der Session
+_English_: terminal id
+
 **Herkunft** (_English_: Origin):
 Aus welcher Oberfläche eine Session gestartet wurde: *App* (Claude Desktop), *VS Code* oder *CLI*. Sie steht im Transkript (`entrypoint`) und ist darum auch bei beendeten Sessions bekannt. Die Herkunft ist unabhängig von Ort und Status. Bei Hintergrund-Sessions kommt der Ort als Zusatz dazu („CLI · Hintergrund“). Die Oberfläche nennt die Herkunft; Anhängen, Umbenennen und Übernehmen hängen weiter vom Ort ab.
 _Avoid_: Quelle, Client
@@ -170,7 +175,7 @@ _Avoid_: Board (allein, wegen Canvas), Kanban
 _English_: Board (in der Oberfläche, wo der Zusammenhang klar ist)
 
 **Spalte**:
-Eine Spalte des Workflow-Boards: stabile `id`, Titel und Farbe, eingestellt in `.minimap/workflow.json` oder lokal. Die `id` ändert sich nicht, wenn der Titel sich ändert; sie steht als `stage` im Frontmatter eines Tickets, wenn seine Spalte von der seines Status abweicht. Jeder Status gehört über `mapping` zu einer Spalte, `resolved` zur geschlossenen. Startet eine Session an einem Ticket, rückt es in die Zielspalte (`sessionTarget`, oder `target` der Vorlage). Die Spalten rechts davon, vor der geschlossenen, sind **Prüfspalten** (in der Vorgabe „Nachprüfen“, `verify`): Dorthin schiebt die umsetzende Session ein fertiges Ticket, statt es zu schließen, und eine Review-Session oder der Nutzer schließt es. Ohne Prüfspalte schließt die umsetzende Session selbst. Im Code `WorkflowColumn` (`src/shared/workflow/model.ts`).
+Eine Spalte des Workflow-Boards: stabile `id`, Titel und Farbe, eingestellt in `.minimap/workflow.json` oder lokal. Die `id` ändert sich nicht, wenn der Titel sich ändert; sie steht als `stage` im Frontmatter eines Tickets, wenn seine Spalte von der seines Status abweicht. Jeder Status gehört über `mapping` zu einer Spalte, `resolved` zur geschlossenen. Startet eine Session an einem Ticket, rückt es in die Zielspalte (`sessionTarget`, oder `target` der Vorlage). Die Spalten rechts davon, vor der geschlossenen, sind **Prüfspalten** (in der Vorgabe „Nachprüfen“, `verify`): Dorthin schiebt die umsetzende Session ein fertiges Ticket. Eine Review-Session gibt ein Urteil ab. Nur der Nutzer schließt das Ticket, auch bei Boards ohne Prüfspalte. Im Code `WorkflowColumn` (`src/shared/workflow/model.ts`).
 _Avoid_: Lane, Stage, Phase (im Text; `stage` ist nur das Feld)
 _English_: column; Prüfspalte: review column
 
@@ -204,10 +209,74 @@ Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das wede
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
-**Agent** (Agent Inbox):
-Eine benannte Rolle, an die man in der Inbox schreibt: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
-_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+**Akteur** (Produktstudio):
+Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
+_English_: Actor
+
+**KI-Teammitglied** (Produktstudio):
+Ein **Agent**, der als **Akteur** an einer Aufgabe mitarbeitet. Alex bleibt derselbe Agent, wenn er vom Interview in einen Workshop wechselt. Seine Rolle und die erlaubten Handlungen gelten im jeweiligen Zusammenhang.
+_English_: AI team member
+
+**Agent** (Agents):
+Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unterschiedlichen Rollen auftreten. Gleichnamige Profile begründen keine gemeinsame Identität.
 _English_: Agent
+
+**Agentenauftrag** (Agents):
+Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
+_English_: Agent run
+
+**Konsultation** (Agents):
+Ein Agent holt zu einer bestimmten Frage einen zweiten Agenten hinzu und bleibt für die ursprüngliche Aufgabe verantwortlich. Der hinzugezogene Agent erhält den dafür freigegebenen Ausschnitt.
+_English_: Consultation
+
+**Rolle** (Produktstudio):
+Die Aufgabe oder Verantwortung eines **Akteurs** in einem bestimmten Zusammenhang. Mehrere Akteure können dieselbe Rolle übernehmen, ein Akteur kann je nach Ablauf mehrere Rollen haben.
+_English_: Role
+
+**Persona** (Produktstudio):
+Ein Modell einer Nutzerperspektive mit Zielen, Arbeitsbedingungen und Bedürfnissen. Dieselbe **Persona** kann in unterschiedlichen **Rollen** auftreten.
+_English_: Persona
+
+**Forschungsnotiz** (Produktstudio):
+Eine einzelne Aussage oder Beobachtung mit ihrer Herkunft. Sie kann keiner, einer oder mehreren **Personas** zugeordnet sein.
+_English_: Research note
+
+**Feature-Refinement** (Produktstudio):
+Ein Interview zur Klärung einer Idee, in dem eine bearbeitbare **Feature-Definition** entsteht. Die erste gesendete Nachricht beginnt das Interview.
+_English_: Feature refinement
+
+**Feature-Definition** (Produktstudio):
+Der bearbeitbare Entwurf aus dem **Feature-Refinement** mit Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen. Die bestätigte Fassung ist die Grundlage einer Runde **Feature Research**.
+_English_: Feature definition
+
+**Feature Research** (Produktstudio):
+Die ausdrücklich gestartete Untersuchung einer **Feature-Definition**. Mit der ersten Runde beginnt der Lebenszyklus eines neuen **Features** oder die Arbeit an einem gewählten bestehenden Feature wird fortgesetzt.
+_English_: Feature research
+
+**Research-Pool** (Produktstudio):
+Die gemeinsame Sammlung der **Forschungsnotizen**, einschließlich der noch keiner **Persona** zugeordneten Notizen.
+_English_: Research pool
+
+**Perspektivwechsel** (Produktstudio):
+Ein **Akteur** betrachtet eine Aufgabe für eine begrenzte Zeit aus der Sicht einer **Persona**. Er bleibt als Urheber seines Beitrags erkennbar.
+_English_: Perspective switch
+
+**Simulierte Persona** (Produktstudio):
+Eine **Persona**, die in einer Sitzung als eigenständig ansprechbarer **Akteur** auftritt. Ihre Beiträge sind Simulationen.
+_English_: Simulated persona
+
+**Gruppe** (Produktstudio):
+Eine Zusammenfassung von **Akteuren** nach einem gemeinsamen Merkmal. Ein Akteur kann mehreren Gruppen angehören.
+_English_: Group
+
+**Team** (Produktstudio):
+Ein Zusammenschluss von **Akteuren**, die mit verteilten **Rollen** an einem gemeinsamen Ziel arbeiten. Ein Akteur kann in verschiedenen Teams unterschiedliche Rollen übernehmen.
+_English_: Team
+
+**Agentenprofil** (Agent Inbox):
+Die im Projekt adressierbare Beschreibung eines **Agenten** in der Inbox: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
+_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+_English_: Agent profile
 
 **Chat** (Agent Inbox):
 Ein dauerhaftes Gespräch in der Inbox zwischen dem Nutzer und *Agenten*: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*. Ein Chat ist keine Session. Im Code `Thread`.
@@ -299,8 +368,16 @@ Ausgewählte Rückmeldungen mit einer Anweisung, eingefroren in `.minimap/studio
 _Avoid_: Handoff, Paket, Batch
 
 **Beleg** (_English_: Evidence):
-Eine Aufnahme oder ein geprüftes Ergebnis zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport. Belege liegen lokal in den App-Daten, nicht im Projekt. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
+Eine Aufnahme oder ein geprüftes Ergebnis, womit etwas geprüft wurde. Zwei Orte: Im Studio gehört ein Beleg zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport, und liegt lokal in den App-Daten, nicht im Projekt. An einem Abnahmekriterium steht er im Ticket, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium (Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`); ihn schreibt die umsetzende Session. Bei geändertem Stand bleibt er nur gültig, wenn Minimap zuverlässig feststellen kann, dass die relevanten Grundlagen unverändert sind. Plan in `.scratch/verified-delivery/spec.md`. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
 _Avoid_: Evidenz, Screenshot (allein), Nachweis
+
+**Prüfliste** (_English_: Review list):
+Der Abschnitt „Zu prüfen“ ganz oben im *Feature Backlog*: alle Tickets eines Ordners, deren Spalte eine Prüfspalte ist, über alle Features, die älteste Wartezeit zuerst. Die Wartezeit merkt sich Minimap lokal, nicht im Ticket. Plan in `.scratch/pruefliste/spec.md`.
+_Avoid_: Review-Queue, Inbox, Warteschlange
+
+**Prüfnotiz** (_English_: Review note):
+Eine Notiz zum ganzen Ticket, zu einer Zeile oder zu einem Bereich im Diff. Gespeicherte Notizen gehören zum gemeinsamen *Chat* des Tickets. Erst „Senden“ erzeugt eine *Zustellung*. „Zurückgeben …“ schreibt die ausgewählten Notizen ins Ticket und kann den Chat verknüpfen. Nach der Übergabe bleibt die Notiz bis zur menschlichen Bestätigung nachvollziehbar. Eine gemeldete Korrektur heißt „Bereit zur Prüfung“. Ändert sich die zugehörige Zeile, wird der Zeilenbezug unabhängig davon als „veraltet“ gekennzeichnet. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
+_Avoid_: Kommentar (allein), Review-Kommentar, Annotation
 
 **Prüftab** (_English_: Check tab):
 Ein eigener Browser-Tab im Studio mit frischem Speicher, den die Session eines Prototyps nach einer *Freigabe* des Nutzers bedienen darf, um ihren Prototyp zu prüfen.
@@ -315,6 +392,10 @@ _Avoid_: Berechtigung, Zugriff, Permission
 **Das Bild steht**:
 Die Regel, ab wann das Terminal statt der Schritte gezeigt wird: nach der ersten echten Ausgabe von `claude` 150 ms lang nichts Neues, oder 50 ms nach dem Ende einer synchronisierten Ausgabe (`ESC[?2026l`), spätestens 2 s nach der ersten Ausgabe. Platzhalter wie „Attaching…“, „Session is starting“ und „Starting background service…“ zählen nicht als Ausgabe; kommt 20 s lang nichts anderes, wird gezeigt, was da ist. Im Code `src/shared/screen-settle.ts`, in der Aufzeichnung `terminal:settled`.
 _Avoid_: erstes Bild (zählt schon die Platzhalter), fertig geladen
+
+**Clickdummy-Werkbank**:
+Das Werkzeug unter `scripts/clickdummy/`, mit dem Clickdummies aus den echten Vue-Komponenten, Stores, Texten und Stilen der App entstehen, mit dem falschen Transport und den Beispieldaten von `npm run dev:web`. Ein Clickdummy ist ein Einstieg `.scratch/<bereich>/prototype/<thema>/main.ts` mit `mountClickdummy` aus dem Kit; das Panel „Prototyp“ zeigt Zustände, Randfälle, Lastdaten und das Protokoll der Schreibzugriffe. `npm run clickdummy -- <bereich>/<thema>` öffnet ihn mit Neuladen, `npm run clickdummy:build -- <bereich>/<thema>` baut ihn als eine HTML-Datei. Kein Produktfeature: `src/` importiert nie daraus. Ein Entwurf als `.vue` zieht beim Bau des Tickets nach `src/` um. Rezept `docs/howto/clickdummy.md`, Plan `.scratch/user-interface/specs/clickdummy-werkbank.md`.
+_Avoid_: Storybook, Komponentenkatalog, Prototyp-Feature
 
 **PTY-Helfer**:
 Unter Windows der eine Hilfsprozess, in dem alle Terminals der App laufen (`utilityProcess` „Minimap ConPTY“, `src/main/adapters/node-pty/win32/`). Er startet mit der App, bündelt die Ausgabe und beantwortet die DA1-Abfrage des ConPTY. Endet er unerwartet, verlieren alle Terminals ihre Verbindung, und die App verbindet sie einmal von selbst neu. Unter macOS gibt es ihn nicht. Siehe ADR 0008.
@@ -336,8 +417,12 @@ _Avoid_: Schnittstelle (allein), Schicht
 Die eine Stelle, an der aus Adaptern und Funktionen der Hauptprozess entsteht: `compose()` in `src/main/app/compose.ts`. `src/main/index.ts` gibt die echten Teile (`app/host-parts.ts`), der E2E-Einstieg Ersatzteile. ESLint erlaubt `process.platform` nur unter `src/main/app/`.
 _Avoid_: Bootstrap, Container, Composition Root (im deutschen Text)
 
-**Fenster-Bereich**:
-Alles, was eine geladene Seite eines Fensters im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Reservierungen beim Starten und Fortsetzen. Schließt das Fenster, lädt es neu oder stürzt die Seite ab, endet der Bereich und mit ihm alles darin; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich. Im Code `WindowScope`.
+**Verbindung**:
+Ein Client des Hauptprozesses, der über den Vertrag spricht: ein Fenster oder der Erweiterungs-Host, später auch ein lokaler Client (ADR 0024). Jede Route bekommt ihren Absender als Verbindung; ihre Kennung vergibt der Hauptprozess. Was nur ein Fenster kann (Fokus, Kontextmenü, Systemdialog, Zwischenablage, Terminals), verlangt die Verbindung eines Fensters. Welche Arten einen Eintrag des Vertrags rufen dürfen, nennt er mit `clients` (ohne Angabe nur Fenster); jede andere weist der Router ab. Im Code `Connection` mit `ConnectionId`, beim Fenster `WindowConnection` (`src/main/ports/connection.ts`).
+_Avoid_: Seite (als Absender), Client (allein), Socket
+
+**Bereich einer Verbindung** (beim Fenster: **Fenster-Bereich**):
+Alles, was eine Verbindung im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Abos, Reservierungen beim Starten und Fortsetzen. Schließt die Verbindung, endet der Bereich und mit ihm alles darin. Bei einem Fenster heißt das: Es schließt, lädt neu oder die Seite stürzt ab; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich derselben Verbindung: Terminals und Shells gehören der Kennung der Verbindung, nicht der Nummer der Seite, und die Kennung bleibt beim Neuladen gleich. Neu laden kann nur ein Fenster. Im Code `ConnectionScope`, nach der `ConnectionId`.
 _Avoid_: Fenster-Kontext, Session (die ist etwas anderes)
 
 **Job** (der E2E-Suite):
@@ -359,3 +444,33 @@ _Avoid_: Attach-ID, Job-ID
 **Ticket (der Vorschau)**:
 Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess für ein *Feld* eines Fensters und die HTML-Datei darin ausstellt. Die Adresse des Rahmens der HTML-Vorschau (`minimap-preview://<Ticket>/?v=<Version>`) nennt nur das Ticket, keinen Pfad; wer es nicht kennt, bekommt nichts. Laden lässt sich nur die zuletzt ausgegebene Version. Es gilt, solange dieses Feld diese Datei zeigt, und endet mit dem Wechsel der Datei, mit dem Feld und mit dem Fenster-Bereich. Im Code `PreviewTicket` (`shared/preview-frame.ts`), ausgestellt in `preview-tickets.ts`. Nicht zu verwechseln mit einem Ticket des Workflow-Boards, der Markdown-Datei unter `.scratch/<Bereich>/issues/`. Siehe ADR 0018.
 _Avoid_: Token, Schlüssel
+
+**Erweiterung**:
+Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißt eine *Kern-Erweiterung* `Plugin` (`definePlugin`, `src/shared/plugins/`); eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) heißt `Extension`: `UserExtension` mit `ExtensionManifest` (`src/shared/extension-api/`), ihr Bündel `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
+_Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
+_English_: Extension. _Not_: Plugin, Add-on
+
+**Kern-Erweiterung**:
+Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` (`definePlugin`); sie nutzt heute noch `parts` im Haupt-Teil und Fabriken im Renderer-Teil (`@unstable`, nur Kern) statt der API v1, und ihr Haupt-Teil läuft im Hauptprozess. Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
+_Avoid_: Core-Plugin, eingebautes Plugin
+_English_: Core extension
+
+**Erweiterungs-Host**:
+Der eine Hilfsprozess (`utilityProcess`), in dem die Haupt-Teile aller Nutzer-Erweiterungen laufen. Stürzt er ab, startet die App ihn einmal neu und schaltet danach die fehlerhafte Erweiterung ab. Im Renderer heißt der Teil, der Beiträge einsetzt, ebenfalls Host, ist aber kein Prozess.
+_Avoid_: Plugin-Host, Sandbox (er ist keine)
+_English_: Extension host
+
+**Entwicklermodus** (der Erweiterungen):
+Ein Schalter unter Einstellungen › Erweiterungen › Entwicklung mit einem **Entwicklungsordner**, den der Nutzer im Ordnerdialog wählt: genau der Ordner einer Erweiterung (`.minimap/extensions/<id>` oder `userData/extensions/<id>`, mit `extension.json`), nie ein Ordner mit mehreren Repos oder Erweiterungen. Solange er an ist, lädt diese eine Erweiterung ohne Vertrauensfrage, trägt „Neu laden“, und die Werkzeuge „extensions“ dürfen sie neu laden und ihren Zustand lesen. Im Fenster eines Ordners startet von dort die Session-Vorlage „Neue Erweiterung“; ihren Ordner wählt der Nutzer danach selbst. Im Code `ExtensionDevelopment` (`src/main/ipc/plugins/extension-development.ts`), Doku in `docs/erweiterungs-api.md`.
+_Avoid_: Debug-Modus, Entwickleroptionen
+_English_: Developer mode, development folder
+
+**Ereignis**:
+Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
+_Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
+_English_: Event
+
+**Journal der Ereignisse**:
+Die Dateien unter den Nutzerdaten (`events/`, eine je Tag), in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach, der `id` des letzten Ereignisses, das er sah; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.
+_Avoid_: Event-Log, Audit-Log
+_English_: Event journal

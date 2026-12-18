@@ -1,13 +1,10 @@
 /**
- * Das Skript des MCP-Prozesses `minimap-interactions` als eigene Datei, wie es
- * der Build über `?modulePath` neben den Hauptprozess legt: Einstieg
- * `src/main/adapters/interactions-mcp/server.ts`, gebündelt mit allen
- * Abhängigkeiten, ausführbar mit Node allein. Der Test bündelt mit Vite statt
- * mit electron-vite und startet das Skript mit Node statt mit dem Programm der
- * App als Node (`ELECTRON_RUN_AS_NODE`).
- *
- * Der Pfad steht fest, bevor gebündelt wird: `vi.mock` von `server?modulePath`
- * braucht ihn schon beim Laden der Testdatei.
+ * Der MCP-Prozess `minimap-interactions` als eigene Datei für Node allein: Einstieg
+ * `tests/support/interactions-mcp-entry.ts`, gebündelt mit allen Abhängigkeiten. In der App
+ * startet `claude` stattdessen das Programm der App mit `--minimap-mcp-server=interactions`
+ * (`src/main/adapters/mcp-server-process.ts`); das prüft für „extensions“ der Test des gebauten
+ * Hauptbündels (`tests/unit/main/app/mcp-server-mode.test.ts`). Der Host bekommt dieses Skript als
+ * `entry` und `process.execPath` (Node) als Programm; Node überliest die Schalter dahinter.
  */
 import { rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const folder = join(tmpdir(), `minimap-interactions-server-${process.pid}-${process.env['VITEST_POOL_ID'] ?? '0'}`)
-const entry = fileURLToPath(new URL('../../../../src/main/adapters/interactions-mcp/server.ts', import.meta.url))
+const entry = fileURLToPath(new URL('../../../support/interactions-mcp-entry.ts', import.meta.url))
 
 /** Wo das gebündelte Skript liegt. */
 export const SERVER_SCRIPT = join(folder, 'server.mjs')

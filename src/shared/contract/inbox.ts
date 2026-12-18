@@ -1,4 +1,5 @@
 import { roleDecision, roleReport } from '../agent-inbox/role-review'
+import { reviewQuestion, reviewThreadsReply, reviewThreadReply, reviewThreadQuery } from '../agent-inbox/review-thread'
 import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {
@@ -23,9 +24,9 @@ import { deferralSnapshot, deferCommand, searchInput, searchResult } from '../ag
 import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
+import { profileOpenResultSchema } from '../agent-profiles/files'
 import {
   profilePreviewResultSchema,
-  profileOpenResultSchema,
   profileOpenSchema,
   profileWriteResultSchema,
   profileWriteSchema
@@ -33,7 +34,7 @@ import {
 import type { Refused } from '../file-problem'
 import type { HistoryEntry } from '../session'
 import { event, none, request, schemaOf } from './define'
-import { sessionHistorySchema } from './sessions'
+import { sessionHistorySchema } from './session-history'
 import { sessionId } from './values'
 
 const transcriptReason = v.picklist(['missing', 'unavailable'])
@@ -51,6 +52,13 @@ const draftSlot = v.union([
   v.pipe(v.string(), v.maxLength(110), v.regex(/^new:agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
 ])
 export const inbox = {
+  askReview: request('inbox.ask-review', { in: reviewQuestion, out: chatWriteResultSchema }),
+  discardReview: request('inbox.discard-review', {
+    in: v.strictObject({ path: reviewQuestion.entries.path, requestId: inboxIdSchema }),
+    out: ignoreChatResultSchema
+  }),
+  reviewThread: request('inbox.review-thread', { in: reviewThreadQuery, out: reviewThreadReply, reads: true }),
+  reviewThreads: request('inbox.review-threads', { in: none, out: reviewThreadsReply, reads: true }),
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
   deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
   defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),

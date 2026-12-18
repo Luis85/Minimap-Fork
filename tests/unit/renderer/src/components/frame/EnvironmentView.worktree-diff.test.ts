@@ -1,7 +1,10 @@
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
+import { contract } from '@src/shared/contract'
+import { defaultConfig } from '@src/shared/workflow/config'
 import type { Environment } from '@src/shared/environment'
 import type { WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
 import type { WorktreeView } from '@src/shared/git/worktrees'
@@ -35,6 +38,7 @@ const stubs = {
 }
 
 const environment = { name: 'demo', path: '/demo' } as Environment
+const titles = { inbox: 'Eingang', clarify: 'Klären', ready: 'Bereit', build: 'Bauen', verify: 'Prüfen', closed: 'Zu' }
 const PATH = '/demo.worktrees/karte'
 const karte: WorktreeView = {
   path: PATH,
@@ -70,33 +74,38 @@ async function view() {
   const pinia = createPinia()
   setActivePinia(pinia)
   useEnvironmentStore().environment = environment
+  const fake = createFakeApi({
+    host: { id: 'linux' },
+    worktrees: {
+      worktreeCommit: async () => ({ ok: true, body: 'Warum', files: files.slice(0, 22), fileCount: 22 })
+    },
+    git: {
+      worktreeDetails: async ({ path }: { path: string | null }) => ({
+        ok: true,
+        ahead: 1,
+        commits: path === null ? null : commits,
+        files: path === null ? null : files,
+        fileCount: path === null ? 0 : files.length,
+        uncommitted: [{ path: 'offen.md', from: null, change: 'modified', staging: 'unstaged' }]
+      }),
+      worktreeDiff: async ({ comparison }: WorktreeDiffTarget) => ({
+        ok: true,
+        patch: '@@ -1 +1 @@\n-alt\n+neu\n',
+        truncated: false,
+        change: 'modified',
+        from: null,
+        lines: null,
+        range: comparison.kind === 'branch' ? { base: 'main', tip: 'minimap/karte' } : null
+      })
+    },
+    sessions: { list: () => Promise.resolve({ revision: 1, sessions: [] }) },
+    newSession: { choices: () => Promise.resolve({ folder: '' }) }
+  } as never)
+  // Das Board liest die Konfiguration beim Einhängen; ohne Antwort schrieb jeder Fall einen TypeError auf stderr.
+  fake.answer(contract.workflow.config, () => ({ config: defaultConfig(titles, 'P', 'F', 'B'), source: 'local' }))
   const { wrapper, api } = mountWithApp(EnvironmentView, {
     props: { environment },
-    api: {
-      host: { id: 'linux' },
-      git: {
-        worktreeDetails: async ({ path }: { path: string | null }) => ({
-          ok: true,
-          ahead: 1,
-          commits: path === null ? null : commits,
-          files: path === null ? null : files,
-          fileCount: path === null ? 0 : files.length,
-          uncommitted: [{ path: 'offen.md', from: null, change: 'modified', staging: 'unstaged' }]
-        }),
-        worktreeCommit: async () => ({ ok: true, body: 'Warum', files: files.slice(0, 22), fileCount: 22 }),
-        worktreeDiff: async ({ comparison }: WorktreeDiffTarget) => ({
-          ok: true,
-          patch: '@@ -1 +1 @@\n-alt\n+neu\n',
-          truncated: false,
-          change: 'modified',
-          from: null,
-          lines: null,
-          range: comparison.kind === 'branch' ? { base: 'main', tip: 'minimap/karte' } : null
-        })
-      },
-      sessions: { list: () => Promise.resolve({ revision: 1, sessions: [] }) },
-      newSession: { choices: () => Promise.resolve({ folder: '' }) }
-    } as never,
+    api: fake,
     pinia,
     stubs,
     attach: true
@@ -259,7 +268,7 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     expect(focused()).toBe('src/f21.ts')
     // Nicht auf derselben Datei in „Geänderte Dateien“.
     expect(document.activeElement?.closest('.commit-body')).not.toBeNull()
-    expect(api.git.worktreeCommit).toHaveBeenCalledTimes(1)
+    expect(api.worktrees.worktreeCommit).toHaveBeenCalledTimes(1)
   })
 
   it('entsteht die Ansicht neu, klappen Liste und Dateien des Commits bis zu seiner Datei auf (34)', async () => {

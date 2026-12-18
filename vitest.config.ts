@@ -6,11 +6,15 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import type { InlineConfig } from 'vitest/node'
 
 // Tests importieren src, tests und fixtures über Aliase statt über ../../../../ (quality/35); gilt für jedes
-// Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json.
+// Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json. `@clickdummy` ist die
+// Clickdummy-Werkbank (scripts/clickdummy/, user-interface/14), wie in ihrer Vite-Konfiguration.
 export const resolveAlias = {
-  alias: Object.fromEntries(
-    ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
-  )
+  alias: {
+    ...Object.fromEntries(
+      ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
+    ),
+    '@clickdummy': fileURLToPath(new URL('./scripts/clickdummy', import.meta.url))
+  }
 }
 
 const realApi = fileURLToPath(new URL('./src/renderer/src/app/api.ts', import.meta.url))
@@ -32,15 +36,23 @@ function fakeApiModule(): Plugin {
 const normalize = (path: string): string => path.replaceAll('\\', '/').toLowerCase()
 const isRealApi = (id: string | undefined): boolean => normalize(id ?? '') === normalize(realApi)
 
+/** Die Tests der Clickdummy-Werkbank: eigenes Projekt `clickdummy`, nicht `node`. */
+const clickdummyTests = 'tests/unit/scripts/clickdummy/**/*.test.ts'
+
 // Worktrees anderer Sessions liegen im Projektordner und haben eigene Tests.
 const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.test.ts']
 
 // Tests mit vielen echten Dateizugriffen und Prozessstarts: eigenes Projekt `node-io` mit längeren Fristen, überall
 // (infrastructure/24; vorher nur in der CI, lokal liefen sie unter Last in die 5 s). Auf Windows-Runnern konkurrierten sie um
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
-// `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (testing/61).
+// `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
   'adapters/app-data/interaction-store-recovery',
+  'adapters/event-journal/journal',
+  'adapters/extension-tools/build',
+  'adapters/extension-tools/server',
+  'app/mcp-server-mode',
+  'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
   'agent-inbox/claims',
   'agent-inbox/delivery-crash',
@@ -50,7 +62,9 @@ const ioSuites = [
   'explorer/watch',
   'app/interactions-parts.two-sessions',
   'ipc/routes/studio',
-  'setup/setup'
+  'setup/setup',
+  'studio/handoff-results',
+  'workflow/templates'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
@@ -90,7 +104,7 @@ export default defineConfig({
             name: 'node',
             environment: 'node',
             include: ['tests/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', ...ioSuites]
+            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', clickdummyTests, ...ioSuites]
           }
         },
         {
@@ -117,6 +131,12 @@ export default defineConfig({
           test: {
             name: 'lint',
             environment: 'node',
+            // Ein gemeinsamer Prozess lädt ESLint, Plugins und den IPC-Vertrag einmal.
+            // Die Proben verwenden getrennte Dateinamen und ändern die Konfiguration nicht.
+            isolate: false,
+            maxWorkers: 1,
+            // Vitest verlangt je Gruppe dieselbe Workerzahl. Gruppe 1 ist für node-io reserviert.
+            sequence: { groupOrder: 2 },
             include: ['tests/lint/**/*.test.ts'],
             exclude
           }
@@ -129,12 +149,14 @@ export default defineConfig({
           test: {
             name: 'dom',
             environment: 'happy-dom',
-            // `threads` mit der Vorgabe `isolate`: Jede Datei bekommt ihren eigenen happy-dom und
-            // gibt ihn danach frei. `vmThreads` (einmal happy-dom je Worker) war um 15 s schneller,
-            // wuchs aber auf über 4,6 GB, weil die VM-Kontexte der Dateien nicht freigegeben werden;
-            // `vmMemoryLimit` und weniger Worker (`--maxWorkers=3`) hielten es nicht unter 4 GB
-            // (infrastructure/25, ADR 0010). Gemessen: Spitze 2,3 GB, 56 s auf 8 Kernen und 7 GB.
+            // `threads` ohne Isolation (infrastructure/27): Die Dateien eines Workers teilen sich happy-dom und die
+            // geladenen Module. Mit Isolation bekam jede Datei einen eigenen Worker samt happy-dom, und das Anlegen
+            // kostete mehr als die Tests: unter Volllast mit 8 Workern 1461 s, ohne Isolation 173 s. Was eine Datei
+            // sonst erben würde, setzt `setup-dom.ts` zurück; nach jeder Datei räumt es den Speicher auf (Spitze 3,1
+            // statt 6,8 GB, mit Isolation 1,8 GB). `vmThreads` war verworfen: über 4,6 GB, weil die VM-Kontexte der
+            // Dateien nicht freigegeben werden (infrastructure/25, ADR 0010).
             pool: 'threads',
+            isolate: false,
             include: ['tests/unit/renderer/**/*.test.ts'],
             exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts', 'tests/unit/renderer/**/*.node.test.ts'],
             setupFiles: ['./tests/unit/setup-dom.ts']
@@ -153,7 +175,12 @@ export default defineConfig({
             name: 'renderer-node',
             environment: 'node',
             include: ['tests/unit/renderer/**/*.node.test.ts'],
-            exclude
+            exclude,
+            // Ohne Isolation (infrastructure/27): Die Dateien eines Workers teilen sich die geladenen Module, statt sie je
+            // Datei neu auszuwerten (Importe waren 78 % der Zeit). `setup-renderer-node.ts` gibt jeder Datei den
+            // Zustand, den sie mit eigenem Worker hätte.
+            isolate: false,
+            setupFiles: ['./tests/unit/setup-renderer-node.ts']
           }
         },
         {
@@ -166,6 +193,19 @@ export default defineConfig({
             name: 'ssr',
             environment: 'node',
             include: ['tests/unit/renderer/**/*.ssr.test.ts'],
+            exclude
+          }
+        },
+        {
+          // Das Kit der Clickdummy-Werkbank (user-interface/14) in happy-dom, ohne die Fake-API von `dom`: Die Komponenten
+          // lesen wie im Browser `window.minimap`, das `mountClickdummy` aus dem falschen Transport setzt.
+          plugins: [vue()],
+          resolve: resolveAlias,
+          define: { __MINIMAP_E2E__: 'false' },
+          test: {
+            name: 'clickdummy',
+            environment: 'happy-dom',
+            include: [clickdummyTests],
             exclude
           }
         }

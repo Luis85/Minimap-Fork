@@ -6,8 +6,9 @@ import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxAccess } from '../../stores/inbox-access'
 import { displayState } from '../../agent-inbox/profiles'
+import { isOpenDelivery } from '../../agent-inbox/delivery-state'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
-import type { AgentProfile } from '../../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
 import InboxAgentMark from './InboxAgentMark.vue'
@@ -40,9 +41,7 @@ function entry(agent: AgentProfile) {
   const actor = 'agent:' + agent.id
   const grant = access.snapshot?.grants.find((g) => g.requested.actor === actor && g.state === 'approved')
   const temporary = store.snapshot.profiles.some((p) => p.id === agent.id) ? undefined : grant
-  const pending = delivery.snapshot.deliveries.filter(
-    (d) => d.recipient === agent.id && d.status !== 'completed' && d.status !== 'canceled'
-  )
+  const pending = delivery.snapshot.deliveries.filter((d) => d.recipient === agent.id && isOpenDelivery(d))
   const busy = pending.some((d) => d.status === 'running' || d.reason === 'claimed')
   const mailbox = agent.provider === 'mailbox'
   const status = displayState(

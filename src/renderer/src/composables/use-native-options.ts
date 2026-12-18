@@ -3,12 +3,12 @@ import type { Draft } from '../sessions/native-queue'
 import type { NativeDraft } from '../../../shared/contract/native'
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
-import { selectModel } from '../sessions/native-options'
+import { accessOf, permissionItems, selectModel, type OptionItem } from '../sessions/native-options'
 import { useMessages } from './use-i18n'
 import { NOTICE_TTL, useNoticesStore } from '../stores/notices'
 
 export type OptionKind = 'selection' | 'effort' | 'access'
-export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
+export type { OptionItem }
 type Options = NativeDraft['options']
 type Source = { capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }
 export function useNativeOptions(props: Source, options: Ref<Options>) {
@@ -20,46 +20,23 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   const profiles = computed(() => permittedNativeProfiles(props.capabilities))
   const approval = computed(() => profiles.value.includes('approval'))
   const commands = computed(() => approval.value && props.capabilities.features['command-approval'] === 'confirmed')
-  const access = computed(() => {
-    if (props.draft.planning) return 'plan'
-    const current = active.value ?? options.value
-    return current.profile === 'approval' && current.shell ? 'shell' : current.profile
-  })
+  const access = computed(() => accessOf(!!props.draft.planning, active.value, options.value))
   const planAvailable = computed(() => !props.draft.review && !props.draft.plan && profiles.value.includes('read-only'))
-  const permissions = computed(() => {
-    const words = t.value
-    const rows: OptionItem[] = [
-      { key: 'read-only', label: words.profiles['read-only'] },
-      {
-        key: 'plan',
-        label: messages.value.nativePlan.title,
-        detail: props.draft.plan ? messages.value.nativePlan.reserved : messages.value.nativePlan.explanation,
-        disabled: !planAvailable.value
-      },
-      {
-        key: 'approval',
-        label: approval.value ? words.fileApproval : words.profiles.approval,
-        disabled: !approval.value
-      }
-    ]
-    if (commands.value) rows.push({ key: 'shell', label: words.askFirst, detail: words.askCommands })
-    // Claudes Arbeitsordnerprofil ändert nur Dateien; das von Codex führt auch Befehle in der Sandbox aus.
-    const claude = props.snapshot.providerId === 'claude'
-    if (profiles.value.includes('workspace'))
-      rows.push({
-        key: 'workspace',
-        label: words.profiles.workspace,
-        detail: claude ? words.autoEditHint : words.workspaceHint
-      })
-    if (profiles.value.includes('bypass'))
-      rows.push({ key: 'bypass', label: words.profiles.bypass, detail: words.bypassHint })
-    return rows
-  })
+  const permissions = computed(() =>
+    permissionItems({
+      profiles: profiles.value,
+      approval: approval.value,
+      commands: commands.value,
+      planAvailable: planAvailable.value,
+      planReserved: !!props.draft.plan,
+      claude: props.snapshot.providerId === 'claude'
+    })
+  )
   const profileLabel = computed(
     () => permissions.value.find((item) => item.key === access.value)?.label ?? t.value.unknown
   )
   function level(key: string) {
-    return Object.entries(messages.value.inboxProfile.efforts).find(([id]) => id === key)?.[1] ?? key
+    return Object.entries(t.value.efforts).find(([id]) => id === key)?.[1] ?? key
   }
   const effortLabel = computed(() =>
     model.value?.efforts.length ? level(options.value.effort ?? 'default') : undefined

@@ -81,6 +81,26 @@ type FeatureFailure =
   | { kind: 'invalidName' }
   | { kind: 'partial'; message: string; created: string[] }
 
+/**
+ * Was nach dem Anlegen an die Session geht (aus `use-feature-create.ts`, infrastructure/27): Titel und
+ * Beschreibung ohne Rand, Ort und Ticket des neuen Features, ob gleich gestartet wird und mit welcher Vorlage.
+ */
+export function featureStartRequest<Choice>(
+  fields: Pick<FeatureFields, 'title' | 'description'>,
+  created: Extract<CreateResult, { kind: 'created' }>,
+  startSession: boolean,
+  choice: Choice
+) {
+  return {
+    title: fields.title.trim(),
+    path: created.path,
+    description: fields.description.trim(),
+    ticket: created.ticket,
+    startSession,
+    choice
+  }
+}
+
 export function featureFailure(result: Exclude<CreateResult, { kind: 'created' }>): FeatureFailure {
   if (result.kind === 'exists') return { kind: 'exists' }
   if (result.kind === 'failed') return { kind: 'partial', message: fileProblemMessage(result), created: result.created }

@@ -34,7 +34,7 @@ const helpWithAllowed = `${help} --allowedTools`
 
 describe('printArgs', () => {
   it('ohne Interaktionen genau wie bisher: leere MCP-Liste, kein --allowedTools', () => {
-    expect(printArgs(request, false, undefined)).toEqual(printArgs(request, false))
+    expect(printArgs(request, false, false, undefined)).toEqual(printArgs(request, false))
     expect(printArgs(request, false)).toEqual([
       '--safe-mode',
       '--setting-sources',
@@ -79,7 +79,7 @@ describe('printArgs', () => {
 
   it('mit Interaktionen die Datei und genau die acht Werkzeuge, sonst nichts anders', () => {
     const plain = printArgs(request, true)
-    const args = printArgs(request, true, { configPath: '/daten/run-lauf-1.json' })
+    const args = printArgs(request, true, false, { configPath: '/daten/run-lauf-1.json' })
     const at = args.indexOf('--strict-mcp-config')
     expect(args.slice(at, at + 5 + INTERACTION_TOOL_NAMES.length)).toEqual([
       '--strict-mcp-config',
@@ -244,7 +244,7 @@ describe('Laufzeit und Start', () => {
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
     expect(prepare).toHaveBeenCalledExactlyOnceWith({ cwd, sessionId, runId: 'lauf-1' })
     expect(turns).toHaveLength(1)
-    expect(turns[0]).toEqual(printArgs(request, false, { configPath: absolutePath('/daten/run.json') }))
+    expect(turns[0]).toEqual(printArgs(request, false, false, { configPath: absolutePath('/daten/run.json') }))
     native.dispose()
   })
 

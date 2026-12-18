@@ -10,18 +10,21 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { PluginPorts } from '../ipc/plugins'
+import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
+import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
 import type { AppData } from '../ports/app-data'
+import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { InboxPorts } from './inbox-lifecycle'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
@@ -32,15 +35,18 @@ import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { InteractionAppParts } from './interactions-parts'
+import type { EnvReading, EnvValues } from '../../shared/env-catalog'
+import type { AbsolutePath } from '../../shared/brands'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends InboxPorts, StudioAppParts, InteractionAppParts {
+export interface AppParts extends StudioAppParts, InteractionAppParts {
   workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork
   platform: HostPlatform
+  accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -57,6 +63,8 @@ export interface AppParts extends InboxPorts, StudioAppParts, InteractionAppPart
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
+  /** Das Journal der Ereignisse im Ordner `userData/events` (erweiterungen/15). */
+  eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   native: {
     index?: NativeIndex
     inventory?: InventoryReader
@@ -74,6 +82,17 @@ export interface AppParts extends InboxPorts, StudioAppParts, InteractionAppPart
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**
+   * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
+   * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
+   * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
+   * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
+   */
+  pluginPorts: PluginPorts
+  /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
+  appTray?: AppTray
+  /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */
+  extensionHost?: ExtensionHostAppParts
+  /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80).
    */
@@ -82,6 +101,10 @@ export interface AppParts extends InboxPorts, StudioAppParts, InteractionAppPart
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
+  /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
+  env?: EnvReading
+  /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
+  fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */

@@ -6,12 +6,11 @@
  * `use-canvas-editing.ts`, `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim
  * ersten Stand an.
  */
-import { computed, markRaw, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
-import { moveNodes, resizeNode, setNodeFields } from '../../../../shared/canvas/edit'
+import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { moveNodes, resizeNode } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
-import { useExternalOpen } from '../../composables/use-external-open'
 import type { CanvasTheme } from '../../canvas/colors'
-import { canvasContextKey, type CanvasContext } from '../../composables/use-canvas-context'
+import { provideCanvasContext } from '../../composables/use-canvas-context'
 import { useCanvasContent } from '../../composables/use-canvas-content'
 import { useCanvasEditing } from '../../composables/use-canvas-editing'
 import { useCanvasSurface } from '../../composables/use-canvas-surface'
@@ -19,15 +18,16 @@ import { useCanvasKeys } from '../../composables/use-canvas-keys'
 import { useCanvasNotice } from '../../composables/use-canvas-notice'
 import { createCanvasDocument } from '../../composables/use-canvas-document'
 import { applyConnect } from '../../canvas/connect'
-import { openBanner as bannerOfOpen, type CanvasMode } from '../../canvas/notice'
+import type { CanvasMode } from '../../canvas/notice'
 import { collapsedGroups, toFlow } from '../../canvas/flow'
-import { dragSet, nodeText } from '../../canvas/interaction'
+import { dragSet } from '../../canvas/interaction'
 import { useCanvasLeave } from '../../composables/use-canvas-leave'
 import { useCanvasSync } from '../../composables/use-canvas-sync'
 import { markerColors as colorsOfEdges } from '../../canvas/sources'
-import { createTextEdit } from '../../composables/use-text-edit'
+import { useCanvasText } from '../../composables/use-canvas-text'
+import { cancelableTimer } from '../../util/timer'
 import { useMessages } from '../../composables/use-i18n'
-import { useEditingStore } from '../../stores/editing'
+import { useCanvasWrites } from '../../stores/canvas-writes'
 import FileSearch from '../search/FileSearch.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import CanvasEdge from './CanvasEdge.vue'
@@ -47,17 +47,13 @@ const props = defineProps<{
 const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
 const t = useMessages()
-const editing = useEditingStore()
+const writes = useCanvasWrites()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
 const theme: CanvasTheme = 'dark'
 
-const setTimer = (fn: () => void, ms: number) => {
-  const id = setTimeout(fn, ms)
-  return () => clearTimeout(id)
-}
 const canvas = createCanvasDocument({
-  save: (text, baseHash, create) => editing.saveCanvas({ path: props.path, baseHash, text, create }),
-  setTimer
+  save: (text, baseHash, create) => writes.save({ path: props.path, baseHash, text, create }),
+  setTimer: cancelableTimer
 })
 watch(canvas.mode, (mode) => emit('mode', mode), { immediate: true })
 
@@ -95,28 +91,11 @@ const { files, lookup, sendWatched } = useCanvasContent({
 })
 
 // --- Bearbeiten ---
-const edit = createTextEdit({
-  textOf: (id) => nodeText(canvas.doc.value, id),
-  commit: (id, text, undoGroup) => canvas.apply((d) => setNodeFields(d, [id], { text }), { undoGroup }),
-  hold: (id) => canvas.hold(id),
-  canEdit: () => canvas.canEdit.value,
-  setTimer
-})
-
-// Ruhte die Datei, kommt vorgemerkter Text jetzt ins Dokument.
-watch(canvas.canEdit, (can) => can && edit.resume())
-
-const externalOpen = useExternalOpen()
-/** Hinweis über der Fläche, solange eine Datei im Standardprogramm aufgeht oder wenn es nicht ging. */
-const openBanner = computed(() =>
-  bannerOfOpen(externalOpen.opening.value, externalOpen.failure.value, t.value.files.preview)
-)
-
-provide(canvasContextKey, {
+const edit = useCanvasText(canvas, cancelableTimer)
+const { openBanner } = provideCanvasContext({
   theme,
   uid,
   ...lookup,
-  openFile: (path) => void externalOpen.open(path),
   editable: () => editable.value,
   edit,
   resizeStart: controller.beginInteraction,
@@ -124,7 +103,7 @@ provide(canvasContextKey, {
     canvas.apply((d) => resizeNode(d, id, box))
     controller.endInteraction()
   }
-} satisfies CanvasContext)
+})
 
 /** Auswahl, Leisten und neue Knoten; `reactive`, damit die Vorlage Werte statt Refs sieht. */
 const bars = reactive(
@@ -166,8 +145,8 @@ onBeforeUnmount(sync.stop)
 </script>
 
 <template>
-  <div ref="root" class="canvas-view" role="group" :aria-label="t.files.canvas.label" :data-active="active">
-    <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.files.canvas.loading" />
+  <div ref="root" class="canvas-view" role="group" :aria-label="t.canvas.label" :data-active="active">
+    <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.canvas.loading" />
     <template v-else-if="usable && canvas.doc.value">
       <p v-if="notice" class="canvas-banner notice-banner" :class="`is-${notice.kind}`" role="status">
         <span>{{ notice.text }}</span>

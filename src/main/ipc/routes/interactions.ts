@@ -7,33 +7,33 @@
  */
 import { interactions } from '../../../shared/contract/interactions'
 import { refuse } from '../../../shared/interactions/reasons'
-import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
+import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { InteractionFrame } from '../../interaction-frame'
 import type { Disposable } from '../../ports/disposable'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
+/** Ein Ausschnitt der Teile aller Routen (`all.ts`), damit der Aufruf dort eine Zeile bleibt. */
 interface InteractionRouteParts {
-  frame: InteractionFrame
+  interactionFrame: InteractionFrame
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Die Worktrees einer Umgebung; ohne zählt nur ihr Ordner. */
   worktrees?: { rootsOf(environmentPath: string): readonly string[] }
-  /** Nach welchen Regeln ein Arbeitsordner in einem Ordner liegt (Schreibung, Trenner). */
-  pathPlatform: PathPlatform
+  /** Das System bestimmt, wie ein Arbeitsordner in einem Ordner liegt (Schreibung, Trenner). */
+  platform: { id: string }
 }
 
-export function routeInteractions(
-  router: AppRouter,
-  { frame, registry, worktrees, pathPlatform }: InteractionRouteParts
-): Disposable {
+export function routeInteractions(router: AppRouter, parts: InteractionRouteParts): Disposable {
+  const { interactionFrame: frame, registry, worktrees } = parts
+  const pathPlatform = pathPlatformFor(parts.platform.id)
   /**
    * Die Fragen der Umgebung des Fensters. Eine Frage trägt die Umgebung ihres
    * Laufs (`environmentOfRun` ordnet Worktrees und Unterordner schon zu); hier
    * zählt nur derselbe Ordner in jeder Schreibung (`sameFolder`), nie ein
    * Unterordner: Eine Umgebung `C:/x/sub` neben `C:/x` bleibt getrennt.
    */
-  const itemsOf = (sender: Page) => {
+  const itemsOf = (sender: WindowConnection) => {
     const environment = registry.environmentOf(sender)?.path
     if (!environment) return []
     const roots = [environment, ...(worktrees?.rootsOf(environment) ?? [])]
@@ -41,7 +41,8 @@ export function routeInteractions(
     return frame.itemsWithin(roots, mineHere, sender)
   }
   /** Gehört die Frage zur Umgebung des Fensters? */
-  const mine = (sender: Page, id: string): boolean => itemsOf(sender).some((item) => item.interactionId === id)
+  const mine = (sender: WindowConnection, id: string): boolean =>
+    itemsOf(sender).some((item) => item.interactionId === id)
 
   return router.area(interactions, {
     items: (_input, sender) => itemsOf(sender),

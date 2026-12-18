@@ -21,6 +21,9 @@ import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WI
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { corePlugins } from './plugins'
+import { CLI_NAME } from './plugins/define'
+import { settingsOf, withPlugins } from './plugins/registry'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
 const folder = v.pipe(v.string(), v.minLength(1), v.maxLength(1000))
@@ -29,6 +32,10 @@ const MAX_ENTRIES = 10_000
 
 /** So viele zugeklappte Zeilen des Session-Baums merkt sich eine Umgebung; ältere fallen weg. */
 export const SESSION_TREE_COLLAPSED_MAX = 300
+
+/** Die Wahlen für den Knopf Schließen (app-rahmen/80): in den Tray oder beenden. */
+export const CLOSE_BUTTONS = ['tray', 'quit'] as const
+export type CloseButton = (typeof CLOSE_BUTTONS)[number]
 
 /** Die Anzeige des Session-Baums (app-rahmen/73): gruppiert oder ohne Gruppierung. */
 const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
@@ -105,7 +112,7 @@ export function readerDefaults(): ReaderSettings {
 }
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
-export const SETTINGS = {
+const CORE_SETTINGS = {
   /** Je Umgebung nur die ausdrücklich gewählten Hostnamen. Keine URLs, Pfade oder Einmalfreigaben. */
   markdownImageAccess: v.optional(
     perFolder(
@@ -199,8 +206,23 @@ export const SETTINGS = {
   /** Ordner, denen der Dialog „Projekt einrichten“ schon von selbst angeboten wurde. */
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
-  setupAutoOffer: v.optional(v.boolean(), true)
+  setupAutoOffer: v.optional(v.boolean(), true),
+  /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
+  closeHintShown: v.optional(v.boolean(), false),
+  /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
+  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
+  /**
+   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
+   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   */
+  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => [])
 }
+
+/**
+ * Der Kern und die Einstellungen der Kern-Erweiterungen (erweiterungen/03). Kern-Erweiterungen behalten ihre
+ * Schlüssel, Nutzer-Erweiterungen speichern unter `<id>.<schlüssel>`; ein Schlüssel beider scheitert beim Übersetzen.
+ */
+export const SETTINGS = withPlugins(CORE_SETTINGS, settingsOf(corePlugins))
 
 export type SettingKey = keyof typeof SETTINGS
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[]
@@ -212,6 +234,16 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 
 /** Eine Änderung: Schlüssel und neuer Wert, über den Vertrag und im Hauptprozess. */
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
+
+/**
+ * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
+ */
+export function settingChange(key: string, value: unknown): SettingChange | undefined {
+  if (!Object.hasOwn(SETTINGS, key)) return undefined
+  const read = v.safeParse(SETTINGS[key as SettingKey], value)
+  return read.success ? ({ key, value: read.output } as SettingChange) : undefined
+}
 
 /** Die Vorgaben aller Einstellungen. */
 export function settingDefaults(): SettingValues {

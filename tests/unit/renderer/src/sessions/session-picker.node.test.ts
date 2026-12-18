@@ -8,9 +8,13 @@ import {
   isNewBlocked,
   isUnavailable,
   newCards,
+  onlyChoice,
   openHereIds,
+  pickerSelection,
   pickerSessions,
+  placementOf,
   pressedKey,
+  shellCards,
   sideChoices
 } from '@src/renderer/src/sessions/session-picker'
 
@@ -163,5 +167,79 @@ describe('Listen, Karten und Seiten im Popup (infrastructure/24)', () => {
     expect(pressedKey({ kind: 'new', what: 'shell' })).toBe('new:shell')
     expect(pressedKey({ kind: 'session', id: 'a' })).toBe('session:a')
     expect(pressedKey(undefined)).toBeUndefined()
+  })
+})
+
+describe('Karten der Terminals und die einzige Wahl (infrastructure/27)', () => {
+  const words = messagesFor('de').environment
+  const sources = {
+    shells: { titleOf: (id: string) => 'Shell ' + id, folderOf: (id: string) => (id === 'a' ? 'src' : undefined) },
+    drag: { shellAvailable: (id: string) => id === 'a' }
+  }
+
+  it('ein freies Terminal trägt seinen Namen, ein offenes nennt den Grund im Titel', () => {
+    const [free, open] = shellCards(
+      [
+        { id: 'a', state: 'open' as const },
+        { id: 'b', state: 'open' as const }
+      ],
+      sources,
+      words
+    )
+    expect(free).toMatchObject({ title: 'Shell a', cardTitle: 'Shell a', folder: 'src', blocked: false })
+    expect(free?.status).toBe(words.shell.open)
+    expect(open).toMatchObject({ title: 'Shell b', cardTitle: 'Shell b (schon offen)', blocked: true })
+  })
+
+  it('nur für ein leeres Feld mit genau einer freien Wahl gilt sie gleich', () => {
+    const one = { kind: 'session', id: 's1' } as const
+    const two = { kind: 'shell', id: 'x' } as const
+    expect(onlyChoice(true, [one])).toEqual(one)
+    expect(onlyChoice(false, [one])).toBeUndefined()
+    expect(onlyChoice(true, [one, two])).toBeUndefined()
+    expect(onlyChoice(true, [])).toBeUndefined()
+  })
+})
+
+describe('pickerSelection und placementOf: die Wahl im Popup „Daneben“ (infrastructure/27)', () => {
+  const free = session({ id: 'frei' })
+  const busy = session({ id: 'belegt' })
+  const sources = {
+    sessions: [free, busy],
+    newCards: [
+      { what: 'session' as const, blocked: true },
+      { what: 'shell' as const, blocked: false }
+    ],
+    unavailable: (one: { id: string }) => one.id === busy.id,
+    shellAvailable: (id: string) => id === 't1'
+  }
+
+  it('ohne Wahl oder mit einer Session, die es nicht mehr gibt, ist sie gesperrt', () => {
+    expect(pickerSelection(undefined, sources)).toEqual({ target: undefined, blocked: true })
+    expect(pickerSelection({ kind: 'session', id: 'weg' }, sources)).toEqual({ target: undefined, blocked: true })
+    expect(pickerSelection({ kind: 'shell', id: '' }, sources).blocked).toBe(true)
+  })
+
+  it('gesperrt ist eine gesperrte Karte, ein belegtes Terminal, eine nicht wählbare Session', () => {
+    expect(pickerSelection({ kind: 'new', what: 'session' }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'new', what: 'shell' }, sources).blocked).toBe(false)
+    expect(pickerSelection({ kind: 'shell', id: 't2' }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'shell', id: 't1' }, sources).blocked).toBe(false)
+    expect(pickerSelection({ kind: 'session', id: busy.id }, sources).blocked).toBe(true)
+    expect(pickerSelection({ kind: 'session', id: free.id }, sources)).toEqual({
+      target: { kind: 'session', session: free },
+      blocked: false
+    })
+  })
+
+  it('Neues kommt nur an eine Seite, Terminal und Session auch in ein leeres Feld; Gesperrtes nirgends hin', () => {
+    const fresh = pickerSelection({ kind: 'new', what: 'shell' }, sources)
+    expect(placementOf(fresh, 'left')).toEqual({ kind: 'new', edge: 'left', what: 'shell' })
+    expect(placementOf(fresh, 'into')).toBeUndefined()
+    const shell = pickerSelection({ kind: 'shell', id: 't1' }, sources)
+    expect(placementOf(shell, 'into')).toEqual({ kind: 'shell', at: 'into', id: 't1' })
+    const one = pickerSelection({ kind: 'session', id: free.id }, sources)
+    expect(placementOf(one, 'top')).toEqual({ kind: 'session', at: 'top', id: free.id })
+    expect(placementOf(pickerSelection({ kind: 'session', id: busy.id }, sources), 'top')).toBeUndefined()
   })
 })

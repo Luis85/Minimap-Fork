@@ -8,13 +8,14 @@ import { draftOfView } from '@src/shared/interactions/frame'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
 
 const T0 = Date.parse('2026-12-17T10:00:00Z')
 const ENV = '/projekt'
-const win = (id: number) => ({ id, isDestroyed: () => false })
+const win = (pageId: number) => fakePage(pageId)
 const iid = (text: string): InteractionId => interactionIdFrom(text)!
 const eid = (text: string): EventId => eventIdFrom(text)!
 const caller = { environmentId: ENV, principal: 'claude', sessionId: sessionA, runId: 'run-1' }

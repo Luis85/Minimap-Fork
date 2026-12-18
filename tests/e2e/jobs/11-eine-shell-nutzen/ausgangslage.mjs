@@ -50,9 +50,9 @@ export function useStartState({ clipboard = false, westlicht = false } = {}) {
 /** ^C und `exit` an jede Shell des Fensters, bis der Hauptprozess keine mehr hält; beendete schließt der Rahmen. */
 async function endShells() {
   await inPage(async () => {
-    for (const { shellId } of await window.minimap.shell.kept()) {
-      await window.minimap.shell.write({ shellId, data: '\x03' })
-      await window.minimap.shell.write({ shellId, data: 'exit\r' })
+    for (const { terminalId } of await window.minimap.shell.kept()) {
+      await window.minimap.terminal.write({ terminalId, data: '\x03' })
+      await window.minimap.terminal.write({ terminalId, data: 'exit\r' })
     }
   })
   await waitUntil(async () => !(await kept()).some(({ ended }) => !ended), { timeout: 5_000 }).catch(() => undefined)

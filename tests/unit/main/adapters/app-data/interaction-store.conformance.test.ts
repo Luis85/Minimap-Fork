@@ -30,7 +30,12 @@ interactionStoreConformance('Adapter über den App-Daten', (): StoreHarness => {
   let failing = false
   /** Die echten App-Daten; bei `failing` scheitert das Ersetzen der Datei wie bei voller Platte. */
   const appData = (): AppData => {
-    const real = createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
+    const real = createAppData((file) => join(folder, file), {
+      error: vi.fn(),
+      warn: vi.fn(),
+      info: vi.fn(),
+      debug: vi.fn()
+    })
     return {
       ...real,
       update(file, change) {

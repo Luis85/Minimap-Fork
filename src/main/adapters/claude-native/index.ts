@@ -17,9 +17,11 @@ import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { InteractionLaunch, PreparedInteractions } from '../../ports/interaction-launch'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
+import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
 import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
+import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
 import { capabilities, printArgs, promptText } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
@@ -89,6 +91,7 @@ async function run(
   active: NonNullable<Session['active']>,
   stdin: string,
   accept: () => void,
+  quota: (data: unknown) => void,
   owners?: CheckoutOwners
 ) {
   const { input, answers, stop, interactions } = active
@@ -119,6 +122,7 @@ async function run(
         sequence: ++session.state.sequence
       })
     },
+    quota,
     usage(usage) {
       session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })
     },
@@ -126,7 +130,7 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const args = printArgs(input, session.resume, interactions)
+  const args = printArgs(input, session.resume, false, interactions)
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
@@ -161,6 +165,7 @@ export function nativeClaudeProvider(
   interactions?: InteractionLaunch
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
+  const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
   const signal = lifetime.signal
@@ -220,7 +225,7 @@ export function nativeClaudeProvider(
     const active: Active = { input, stop, answers, done: Promise.resolve(), interactions: prepared }
     session.active = active
     active.done = Promise.resolve()
-      .then(() => run(print, session, active, stdin, accept, owners))
+      .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)
       .then((outcome) => {
         session.active = undefined
@@ -309,7 +314,9 @@ export function nativeClaudeProvider(
   }
   return {
     id,
+    quota: reports.read,
     inspectRuntime,
+    review: sealedReview(print, available, signal),
     connection,
     open,
     resume: open,

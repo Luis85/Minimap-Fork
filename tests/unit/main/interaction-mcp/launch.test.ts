@@ -1,7 +1,7 @@
 /**
  * Aktivierung und Vorbereitung eines Laufs (agent-driven-interactions/02, Q75):
  * aus ohne Eintrag, nur die ausdrücklich aktivierte Umgebung bekommt den
- * Server, nie ein ausgeliefertes Paket ohne MCP-Prozess; Token je Lauf in einer
+ * Server, nie ein Build ohne MCP-Prozess (`server` fehlt); Token je Lauf in einer
  * eigenen Datei, die mit dem Ende des Laufs verschwindet.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -83,7 +83,7 @@ describe('Vorbereitung eines Laufs', () => {
     expect(host.configs.size).toBe(0)
   })
 
-  it('ausgeliefertes Paket ohne MCP-Prozess: aus, auch wenn aktiviert', async () => {
+  it('Build ohne MCP-Prozess: aus, auch wenn aktiviert', async () => {
     const { host, launch, listen } = launchWith(true, { server: false })
     expect(await launch.prepare(run)).toBeUndefined()
     expect(listen).not.toHaveBeenCalled()

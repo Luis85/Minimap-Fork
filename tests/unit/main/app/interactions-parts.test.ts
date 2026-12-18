@@ -4,7 +4,7 @@ import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/app/interactions
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { createLifecycle } from '@src/main/app/lifecycle'
 import type { AppFiles } from '@src/main/host'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { memoryAppData } from '../../../fakes/app-data'
 
 afterEach(() => void vi.useRealTimers())
@@ -12,7 +12,7 @@ afterEach(() => void vi.useRealTimers())
 describe('interactions.changed', () => {
   it('sammelt Änderungen und sendet sie ohne Pfad, höchstens einmal je Sammelzeit', async () => {
     vi.useFakeTimers()
-    const log = { error: vi.fn(), info: vi.fn() }
+    const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
     const lifecycle = createLifecycle(log)
     const { appData } = memoryAppData()
     const core = composeInteractions(
@@ -26,8 +26,12 @@ describe('interactions.changed', () => {
       }
     )
     const sent: unknown[] = []
-    const { scopeOf } = createWindowScopes(log.error, lifecycle)
-    core.frame({ scopeOf, broadcast: (_entry, value) => void sent.push(value) })
+    const { scopeOf } = createConnectionScopes(log.error, lifecycle)
+    core.frame({
+      scopeOf,
+      browser: { isGuest: () => false },
+      later: () => ({ broadcast: (_entry, value) => void sent.push(value) })
+    })
     const caller = {
       environmentId: '/projekt',
       principal: 'claude',

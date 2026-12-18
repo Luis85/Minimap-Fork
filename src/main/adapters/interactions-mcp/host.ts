@@ -1,23 +1,14 @@
 /**
  * Adapter für den MCP-Server `minimap-interactions` (agent-driven-interactions/02):
  * dieselbe Pipe und dieselben Konfigurationsdateien wie das Studio
- * (`localToolHost` in `../studio-tool/host.ts`), mit eigenem Präfix, eigenem
- * Skript und nebeneinander laufenden Aufrufen, damit ein Warten weder andere
- * Aufrufe noch den Abbruch aufhält.
- *
- * Ein ausgeliefertes Paket startet keinen MCP-Prozess (Fuse `runAsNode`,
- * security/03): `server` ist dort `undefined`, die Fähigkeit bleibt aus.
+ * (`pipeToolHost` in `../studio-tool/host.ts`), mit eigenem Präfix und
+ * nebeneinander laufenden Aufrufen, damit ein Warten weder andere Aufrufe noch
+ * den Abbruch aufhält. Der Prozess ist das Programm der App mit dem Startschalter
+ * `--minimap-mcp-server=interactions` (Spec-Review P1-9), auch im ausgelieferten Paket.
  */
-import type { AbsolutePath } from '../../../shared/brands'
 import type { LocalToolHost } from '../../ports/studio-tool'
-import { localToolHost } from '../studio-tool/host'
-import serverPath from './server?modulePath'
+import { pipeToolHost, type HostOptions } from '../studio-tool/host'
 
-export function interactionsToolHost(options: {
-  folder: AbsolutePath
-  packaged: boolean
-  system: string
-  execPath: string
-}): LocalToolHost {
-  return localToolHost({ ...options, prefix: 'minimap-interactions-', script: serverPath, ordered: false })
+export function interactionsToolHost(options: HostOptions): LocalToolHost {
+  return pipeToolHost(options, { kind: 'interactions', prefix: 'minimap-interactions', ordered: false })
 }

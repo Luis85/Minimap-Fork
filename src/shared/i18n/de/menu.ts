@@ -42,9 +42,7 @@ export const menu = {
     sessions: 'Sessions',
     nextNeedsYou: 'Nächste Session, die dich braucht',
     workspace: 'Workspace',
-    inbox: 'Inbox',
     workflows: 'Workflows',
-    worktrees: 'Worktrees',
     studio: 'Studio',
     settings: 'Einstellungen',
     splitRight: 'Rechts teilen',
@@ -95,6 +93,26 @@ export const menu = {
     minimize: 'Minimieren',
     zoom: 'Zoomen',
     front: 'Alle nach vorn bringen'
+  },
+  /**
+   * Der Tray der App (ADR 0025, app-rahmen/78): festes Symbol, Tooltip mit dem
+   * Autopilot als Wort (`autopilot.on`, `off`, `paused`), im Menü je offenem
+   * Ordner „Zeigen“, der Autopilot, die Einträge der Inbox und „Beenden“.
+   * Ohne Ordner „Minimap öffnen“: Unter Linux kommt der Linksklick nicht überall
+   * an, ein verborgenes Fenster bleibt so erreichbar (app-rahmen/79).
+   */
+  tray: {
+    tooltip: (autopilot: string) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder: string) => `${folder} zeigen`,
+    open: 'Minimap öffnen',
+    autopilot: (word: string) => `Autopilot ${word}`,
+    quit: 'Minimap beenden',
+    /** Der Hinweis beim ersten Verbergen eines Fensters, einmal und ruhig in der App (app-rahmen/79). */
+    hidden: 'Minimap läuft weiter.',
+    hiddenDetail: (menuBar: boolean): string =>
+      menuBar
+        ? 'Das Fenster ist nur verborgen, Shells und Terminals laufen weiter. Zeigen und Beenden über das Symbol in der Menüleiste.'
+        : 'Das Fenster ist nur verborgen, Shells und Terminals laufen weiter. Zeigen und Beenden über das Symbol im Statusbereich.'
   }
 }
 

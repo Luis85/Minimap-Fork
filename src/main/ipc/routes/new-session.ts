@@ -32,7 +32,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
 import { runInStartTerminal, type Terminals } from '../../terminal'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
 import type { AppRouter } from '../sender'
 import { publish } from '../../page/publish'
@@ -49,7 +49,7 @@ const OUTPUT_EVERY_MS = 100
  * Die Ausgabe der Vorbereitung eines Worktrees (worktree-management/06), in
  * Stücken gesammelt und höchstens alle 100 ms geschickt; `flush` schickt den Rest.
  */
-function outputReporter(sender: Page, requestId: number) {
+function outputReporter(sender: WindowConnection, requestId: number) {
   let pending = ''
   let timer: ReturnType<typeof setTimeout> | undefined
   const flush = (): void => {
@@ -72,7 +72,7 @@ function outputReporter(sender: Page, requestId: number) {
 async function announceChoices(
   appData: AppData,
   files: EnvironmentFiles,
-  sender: Page,
+  sender: WindowConnection,
   environmentPath: AbsolutePath
 ): Promise<void> {
   const choices = await startChoices(appData, files, environmentPath)
@@ -84,7 +84,7 @@ function dialogInput(
   { appData, files, log }: Pick<NewSessionRouteDependencies, 'appData' | 'files' | 'log'>,
   environmentPath: AbsolutePath,
   request: NewSessionRequest,
-  sender: Page
+  sender: WindowConnection
 ): StartInput {
   const choices = toChoices(request)
   if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt }
@@ -132,11 +132,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
-  terminals: NewSessionDependencies['terminals'] &
-    Pick<
-      Terminals,
-      'openStartTerminal' | 'stopStartTerminal' | 'writeStartTerminal' | 'resizeStartTerminal' | 'closeStartTerminal'
-    >
+  terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   log: Logger
@@ -154,7 +150,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
 function manualStart(
   parts: NewSessionRouteDependencies,
   root: AbsolutePath,
-  page: Page,
+  page: WindowConnection,
   signal: AbortSignal,
   label?: string
 ): NewSessionDependencies {
@@ -165,7 +161,7 @@ function manualStart(
     reserveManual: manualReservation(
       checkout,
       root,
-      () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
+      () => !signal.aborted && !page.isClosed() && parts.registry.environmentOf(page)?.path === root,
       label
     )
   }
@@ -182,7 +178,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)
       const permitted = (path: string) =>
-        !sender.isDestroyed() &&
+        !sender.isClosed() &&
         dependencies.registry.environmentOf(sender)?.path === root &&
         path === worktree.expected.path &&
         !!dependencies.chatAllowed?.(root, path, providerId)
@@ -206,7 +202,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         running.end()
       }
     },
-    start: ({ request, requestId, terminal }, sender) =>
+    start: ({ request, requestId, terminal, connection }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
@@ -216,7 +212,19 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((args, cwd, stop, env) =>
-            runInStartTerminal(platform, args, cwd, terminal, sender, requestId, pty, log, terminals, stop, env))
+            runInStartTerminal(
+              platform,
+              args,
+              cwd,
+              { size: terminal, connection },
+              sender,
+              requestId,
+              pty,
+              log,
+              terminals,
+              stop,
+              env
+            ))
         const output = outputReporter(sender, requestId)
         const progress = (phase: StartPhase) => {
           output.flush()
@@ -276,8 +284,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       return prepares && !form.unavailable ? { ...form, prepares } : form
     },
     folders: (_input, sender) => listFolders(files, environmentPathOf(sender)),
-    writeTerminal: ({ requestId, data }, sender) => terminals.writeStartTerminal(sender, requestId, data),
-    resizeTerminal: ({ requestId, size }, sender) => terminals.resizeStartTerminal(sender, requestId, size),
-    closeTerminal: ({ requestId }, sender) => terminals.closeStartTerminal(sender, requestId)
+    // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Sessions und Shells.
+    closeTerminal: ({ requestId }, sender) => terminals.close({ kind: 'start', requestId }, sender)
   })
 }

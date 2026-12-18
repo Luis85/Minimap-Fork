@@ -29,7 +29,8 @@ vi.mock('node:fs', async (importOriginal) => {
 
 let folder = ''
 const file = () => join(folder, 'interactions.json')
-const appData = (): AppData => createAppData((name) => join(folder, name), { error: vi.fn(), info: vi.fn() })
+const appData = (): AppData =>
+  createAppData((name) => join(folder, name), { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() })
 const storeOver = (data: AppData = appData()) => createInteractionStore(data, () => T0)
 /** Der Inhalt der Datei, wie ein Werkzeug ihn verändern würde (ungeprüft). */
 const raw = () => JSON.parse(readFileSync(file(), 'utf8'))

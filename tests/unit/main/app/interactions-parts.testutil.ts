@@ -28,7 +28,9 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createInteractionSettings } from '@src/main/interaction-mcp'
 import type { InteractionController } from '@src/main/ports/interaction-controller'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
+import { SERVER_SCRIPT } from '../interaction-mcp/server-bundle.testutil'
 
 /** Die Datei für `--mcp-config`, so weit der simulierte Provider sie liest. */
 const mcpConfigSchema = v.object({
@@ -128,7 +130,12 @@ export async function startApp() {
   const projects = { eins: absolutePath(join(base, 'eins')), zwei: absolutePath(join(base, 'zwei')) }
   for (const folder of [userData, projects.eins, projects.zwei]) mkdirSync(folder)
   const errors: unknown[] = []
-  const log = { error: (_operation: string, error: unknown) => void errors.push(error), info: () => undefined }
+  const log = {
+    error: (_operation: string, error: unknown) => void errors.push(error),
+    warn: () => undefined,
+    info: () => undefined,
+    debug: () => undefined
+  }
   const appData = createAppData((file) => join(userData, file), log)
   const settings = createInteractionSettings(appData, log, pathPlatformFor(process.platform))
   settings.setEnabled(projects.eins, true)
@@ -152,7 +159,8 @@ export async function startApp() {
           folder: files.file('interactions-tool'),
           packaged: files.info().packaged,
           system: process.platform,
-          execPath: process.execPath
+          execPath: process.execPath,
+          entry: SERVER_SCRIPT
         })
     },
     {
@@ -201,7 +209,7 @@ export async function startApp() {
 
   /** Der Nutzer wählt im App-Rahmen eine Option und sendet. */
   async function answer(id: InteractionId, optionId: string, eventId: string) {
-    const window = { id: 1, isDestroyed: () => false }
+    const window = fakePage(1)
     const opened = await frame.open(window, id)
     if ('reason' in opened) throw new Error(opened.reason)
     frame.propose(opened.tabId, { kind: 'selection', questionId: 'layout', optionIds: [optionId] })

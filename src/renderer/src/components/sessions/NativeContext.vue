@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useContextPercent } from '../../composables/use-context-percent'
+import { contextPercent } from '../../util/format'
 import { watch, computed, nextTick, shallowRef, useId, useTemplateRef, ref, defineAsyncComponent } from 'vue'
 import { X, ChevronRight } from '@lucide/vue'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
@@ -25,7 +25,7 @@ const trigger = useTemplateRef('trigger')
 const closeButton = useTemplateRef('closeButton')
 const id = useId()
 const usage = computed(() => props.snapshot.contextUsage)
-const percent = useContextPercent(usage)
+const percent = computed(() => contextPercent(usage.value))
 watch(anchor, (button, _, cleanup) => {
   if (!button) return
   button.setAttribute('aria-expanded', 'true')

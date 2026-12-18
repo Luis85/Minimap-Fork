@@ -263,10 +263,8 @@ describe('createApi', () => {
     expect(Object.keys(api).sort()).toEqual([...Object.keys(contract), 'host', 'language', 'onListenerError'].sort())
     expect(Object.keys(api.git).sort()).toEqual([
       'cancelPreparation',
-      'cleanUp',
-      'cleanUpPreview',
-      'deleteKeptBranch',
       'discardIncomplete',
+      'fileReview',
       'markdownHead',
       'onBranch',
       'onCheckout',
@@ -274,25 +272,34 @@ describe('createApi', () => {
       'onPreparation',
       'onWorktreeSupport',
       'onWorktrees',
-      'openFolder',
       'openWorktreeFile',
       'prepareWorktree',
-      'removeEntries',
-      'removeEntriesPreview',
-      'removeWorktree',
+      'reviewDiff',
       'revokeSetupApproval',
+      'saveFileReview',
       'setupApproval',
       'showWorktreeFile',
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
-      'worktreeCommit',
       'worktreeDetails',
-      'worktreeDiff'
+      'worktreeDiff',
+      'worktreeText'
+    ])
+    // Die Verwaltung der Worktrees steht im Bereich der Kern-Erweiterung, mit den alten Kanälen (erweiterungen/08).
+    expect(Object.keys(api.worktrees).sort()).toEqual([
+      'cleanUp',
+      'cleanUpPreview',
+      'deleteKeptBranch',
+      'openFolder',
+      'removeEntries',
+      'removeEntriesPreview',
+      'removeWorktree',
+      'worktreeCommit'
     ])
   })
 
-  it('hat je Ereigniskanal genau einen Empfänger am Transport, auch je Session', () => {
+  it('hat je Ereigniskanal genau einen Empfänger am Transport, auch je Terminal', () => {
     const { transport, emit } = fakeTransport()
     const api = createApi(transport)
     const first = vi.fn()
@@ -302,13 +309,13 @@ describe('createApi', () => {
     api.sessions.onChanged(vi.fn())
     api.sessions.onChanged(vi.fn())
 
-    emit('terminal.data', { sessionId: 'b', data: 'x' })
+    emit('terminal.data', { terminalId: 'b', phase: 'live', data: 'x' })
 
     const channels = transport.on.mock.calls.map(([channel]) => channel)
     expect(channels.filter((channel) => channel === 'terminal.data')).toHaveLength(1)
     expect(new Set(channels).size).toBe(channels.length)
     expect(first).not.toHaveBeenCalled()
-    expect(second).toHaveBeenCalledWith({ sessionId: 'b', data: 'x' })
+    expect(second).toHaveBeenCalledWith({ terminalId: 'b', phase: 'live', data: 'x' })
   })
 
   it('antwortet auf die Frage zum Schließen selbst mit Ja, solange niemand angemeldet ist', () => {

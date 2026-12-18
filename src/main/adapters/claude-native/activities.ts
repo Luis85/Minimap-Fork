@@ -10,6 +10,7 @@ export interface OutputHooks {
   /** Der Lauf hat den Server `minimap-interactions` bekommen; nur dann gelten er und seine acht Werkzeuge. */
   interactions?: boolean
   initialized(): void
+  quota?(data: unknown): void
   control(data: unknown): void
   activity(item: Tool): void
   usage?(value: { used: number; limit: number } | null): void

@@ -7,15 +7,7 @@ import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
-import type {
-  AutopilotQuestions,
-  InboxCoordinator,
-  InboxBackground,
-  InboxDelivery,
-  InboxReadModel,
-  InboxThreadWriter
-} from '../../agent-inbox'
-import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
+import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -43,25 +35,27 @@ import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
-import type { WindowScopes } from '../../page/window-scope'
+import type { ConnectionScopes } from '../../page/connection-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
+import { routeInterviews } from './interviews'
+import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
-import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
+import { mainPlugins, type PluginPorts } from '../plugins'
+import type { PluginContributions } from '../plugins/contributions'
+import type { ExtensionTools } from '../plugins/extension-tools'
+import { switchMainPlugins } from '../plugins/switch'
+import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
-import { routeGit } from './git'
+import { routeGit, type WorktreeRouteParts } from './git'
+import { worktreeHoldChecks } from './worktree-holds'
+import type { WorktreeManagementParts } from './worktrees'
 import { routeGitBarAreas } from './git-bar-routes'
-import { routeInbox } from './inbox'
-import { routeInboxExchange } from './inbox-exchange'
-import { routeInboxArtifacts } from './inbox-artifacts'
-import { routeInboxJobs } from './inbox-jobs'
-import { routeInboxAccess } from './inbox-access'
-import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
@@ -78,6 +72,8 @@ import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
+import { routePersonas } from './personas'
+import { routeResearchPool } from './research-pool'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeInteractions } from './interactions'
@@ -85,12 +81,35 @@ import type { InteractionFrame } from '../../interaction-frame'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
-import { routeWorkflow } from './workflow'
+import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeEvents } from './events'
+import { extensionEventsOf, routeExtensionEvents } from './extension-events'
+import { routeExtensionApi } from './extension-api'
+import { routeExtensionDevelopment } from './extension-development'
+import { extensionApiParts } from './extension-api-parts'
+import { routeUserExtensions, type HostRoutes } from './user-extensions'
+import { routeExtensionHost } from './extension-host'
+import type { UserExtensions } from '../plugins/user-extensions'
+import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
+import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
+  liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
+  /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
+  eventJournal: Pick<EventJournal, 'since'>
+  /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16). */
+  ownEvents: OwnEventSink
+  /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
+  userExtensions: Pick<
+    UserExtensions,
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
+  >
+  /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
+  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -113,35 +132,21 @@ export interface RouteDependencies {
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
-  /** Die Worktrees der Umgebungen (worktree-management/08). */
-  worktrees: Pick<
-    Worktrees,
-    | 'show'
-    | 'rootsOf'
-    | 'reserveShellFolder'
-    | 'reserveWorktreeShell'
-    | 'create'
-    | 'form'
-    | 'agentWorktreeOf'
-    | 'locationFolderOf'
-    | 'details'
-    | 'announceNextLook'
-    | 'commitContent'
-    | 'diff'
-    | 'fileIn'
-    | 'fileForPreview'
-    | 'cleanUpPreview'
-    | 'cleanUp'
-    | 'removeWorktree'
-    | 'deleteKeptBranch'
-    | 'discardIncomplete'
-    | 'noteUsed'
-    | 'removeEntriesPreview'
-    | 'removeEntries'
-    | 'markPrepared'
-    | 'isPrepared'
-  > &
-    Pick<WorktreePreparation, 'prepare' | 'expectsSetup'>
+  /** Die Worktrees der Umgebungen (worktree-management/08), auch für die Erweiterung Worktrees (erweiterungen/08). */
+  worktrees: WorktreeRouteParts['worktrees'] &
+    WorktreeManagementParts['worktrees'] &
+    Pick<
+      Worktrees,
+      | 'reserveShellFolder'
+      | 'reserveWorktreeShell'
+      | 'create'
+      | 'form'
+      | 'locationFolderOf'
+      | 'noteUsed'
+      | 'ticketWorktree'
+      | 'viewsOf'
+    > &
+    Pick<WorktreePreparation, 'expectsSetup'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
   setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
   files: EnvironmentFiles
@@ -149,12 +154,7 @@ export interface RouteDependencies {
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
-  inbox: InboxReadModel
-  inboxBackground?: InboxBackground
-  inboxCoordinator?: InboxCoordinator | undefined
-  inboxDelivery: InboxDelivery
-  inboxWriter: InboxThreadWriter
-  autopilotInbox?: AutopilotQuestions | undefined
+  automaticReview?: WorkflowParts['automaticReview']
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
   quit: Quit
@@ -162,23 +162,23 @@ export interface RouteDependencies {
   /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04). */
   interactionFrame: InteractionFrame
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
-  scopes: WindowScopes
+  scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
   previews: PreviewWatch
   images: ImageResources
-  canvases: CanvasWatch
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
   assistantProvider?: AgentProvider
+  /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
+  agentProvider: AgentProvider
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   appData: AppData
-  inboxAccess: InboxAccess | undefined
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -198,12 +198,23 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
   startReport: StartReporter
+  /** Der Tray der App (app-rahmen/81); `refresh`, wenn sich ein Abschnitt einer Erweiterung ändert. */
+  tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
+  extensionTools?: Pick<ExtensionTools, 'start'>
+  /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
+  ports: PluginPorts
+  /**
+   * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
+   * für den Workflow (erweiterungen/18).
+   */
+  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox'>
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -222,6 +233,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  const studioFiles = { files, watcher, appData, registry, log }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
@@ -241,15 +253,42 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
+  // Was Worktrees hält, mit einer laufenden Vorbereitung: für Git und die Erweiterung Worktrees (erweiterungen/08).
+  const holds = worktreeHoldChecks({
+    worktrees: parts.worktrees,
+    files: gitFiles,
+    platform: pathPlatformFor(platform.id),
+    sessions: list,
+    terminals,
+    stop: sessions.stop
+  })
+  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt.
+  const pluginParts = { ...parts, worktreeHeld: holds.held }
+  // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
+  const extensionEvents = extensionEventsOf(parts, registry)
+  // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
+  const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
+  // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
+  const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
+    contributions: parts.contributions,
+    settings: parts.settings
+  })
+  const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
+  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
+  const runRoutes = routeWorkflowRuns(router, parts)
   return disposeAll(
     [
-      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
-      routeInboxAccess(router, parts),
-      routeInboxArtifacts(router, parts),
-      routeInboxExchange(router, parts),
-      routeInboxJobs(router, parts),
+      plugins,
+      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
+      routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
+      routeExtensionEvents(router, extensionEvents),
+      // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
+      routeExtensionApi(router, extensionApiParts(parts)),
+      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
+      routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
+      routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
         router,
@@ -285,12 +324,14 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeGit(router, gitFiles, gitCli, registry, scopeOf, parts.branches, parts.checkouts, {
+        appData,
         worktrees: parts.worktrees,
         platform: pathPlatformFor(platform.id),
         shell: system.shell,
         sessions: list,
         terminals,
         stop: sessions.stop,
+        holds,
         approvals: parts.setupApprovals,
         setupAllowed,
         previews: parts.previews
@@ -319,34 +360,28 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews,
         log
       }),
-      routeWorkflowAssistant(router, {
-        provider: parts.assistantProvider,
-        registry,
-        files,
-        dialog: system.dialog,
-        scopeOf,
-        lease: (id, work) => terminals.withBackgroundLease(id, work)
-      }),
-      routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
+      routeWorkflowAssistant(router, assistants),
+      routeInterviews(router, assistants, appData),
+      routeIdeation(router, assistants),
+      routePersonas(router, files, registry, appData),
+      routeResearchPool(router, appData, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
-      routeInbox(
-        router,
-        parts.inbox,
-        registry,
-        scopeOf,
-        parts.inboxDelivery,
-        parts.files,
-        parts.appData,
-        parts.inboxWriter,
-        (id) => parts.list.sessionHistory(id),
-        parts.autopilotInbox,
-        parts.inboxCoordinator,
-        parts.inboxAccess,
-        parts.inboxBackground
-      ),
-      routeWorkflowRuns(router, parts),
+      runRoutes,
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
+        returnSources: {
+          git: gitCli,
+          trees: parts.worktrees,
+          sessions: (root) => list.environmentSessions(root),
+          // Die Inbox ist eine Erweiterung: Ihre Gespräche kommen aus dem Behälter, abgeschaltet keine (erweiterungen/18).
+          inbox: { current: (root) => parts.contributions?.reviewInbox()?.current(root) }
+        },
+        reviewBusy: runRoutes.reviewBusy,
+        automaticReview: parts.automaticReview,
+        // Bei jeder Frage neu gelesen: Ohne Inbox gilt der Ordner des Fensters, wie ohne Koordinator.
+        get inboxCoordinator() {
+          return parts.contributions?.reviewInbox()
+        },
         files,
         board: parts.board,
         images: parts.images,
@@ -394,33 +429,20 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeBrowser(router, parts.browser, registry),
       routeStudio(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         scopeOf,
-        sessionsOf: (environment, options) => list.environmentSessions(environment, options),
-        log
+        sessionsOf: (environment, options) => list.environmentSessions(environment, options)
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
       routeStudioHandoffs(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         sessions: list,
         terminals,
         platform: pathPlatformFor(platform.id),
-        tool: parts.studioTool,
-        log
+        tool: parts.studioTool
       }),
       routeStudioCheck(router, () => parts.studioTool.checks, registry),
-      routeInteractions(router, {
-        frame: parts.interactionFrame,
-        registry,
-        worktrees: parts.worktrees,
-        pathPlatform: pathPlatformFor(parts.platform.id)
-      })
+      routeInteractions(router, parts)
     ],
     log
   )

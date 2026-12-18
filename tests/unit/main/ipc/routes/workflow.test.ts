@@ -10,8 +10,8 @@ import { saveWorkflowConfig, workflowDefaults } from '@src/main/workflow/config-
 import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
-import type { Page } from '@src/main/ports/page'
-import { fakeAppData } from '@tests/fakes/app-data'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, type FakeWindow } from './workflow-fakes'
@@ -104,7 +104,7 @@ const call = <E extends Parameters<RouteHarness<Page>['call']>[0]>(
   entry: E,
   input: v.InferInput<E['input']>,
   folder = '/ost'
-): Promise<OutputOf<E>> => route.call(entry, input, { environment: folder } as unknown as Page)
+): Promise<OutputOf<E>> => route.call(entry, input, { kind: 'window', environment: folder } as unknown as Page)
 
 let following: { dispose(): void }
 
@@ -125,7 +125,7 @@ beforeEach(() => {
     files,
     images: { forPage: () => ({}) },
     board,
-    appData: fakeAppData(),
+    appData: memoryAppData().appData,
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
     registry: {
       // Das Fenster, das fragt, trägt den Ordner im Feld `environment`; `workflow.show` sieht keine Umgebung.

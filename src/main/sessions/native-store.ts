@@ -1,9 +1,10 @@
 import * as v from 'valibot'
 import { transferState } from '../../shared/sessions/native-handoff'
 import { savedDraft } from '../../shared/sessions/native-draft'
+import { mailJob } from '../../shared/sessions/native-mail'
 import { name } from '../../shared/contract/values'
 import type { NativeDraft } from '../../shared/contract/native'
-import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { parentLink } from '../../shared/sessions/native-team'
 import { conversation } from '../../shared/contract/native'
 import type { NativeEvent } from '../../shared/sessions/native-session'
@@ -21,6 +22,8 @@ export interface NativeSeed {
   parentLink?: v.InferOutput<typeof parentLink>
 }
 const entry = v.strictObject({
+  mailTools: v.optional(v.literal(true)),
+  mail: v.optional(v.fallback(v.optional(v.array(mailJob)), undefined)),
   kind: v.literal('native'),
   transfers: v.optional(transferState),
   environment: cwd,
@@ -34,6 +37,7 @@ const entry = v.strictObject({
   conversation
 })
 export type NativeEntry = v.InferOutput<typeof entry>
+
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
 
@@ -100,4 +104,22 @@ export function saveNative(data: Pick<AppData, 'update'>, entries: NativeEntry[]
   } catch {
     return { reason: 'storage' }
   }
+}
+
+// Ein gespeicherter Lauf beweist nach einem Neustart weder Erfolg noch eine aktuelle Freigabe.
+export function restored(entry: NativeEntry) {
+  const { snapshot } = entry.conversation
+  const last = entry.conversation.history.at(-1)
+  if (snapshot.phase !== 'active' && last?.events.length !== 0) return entry
+  const event = {
+    kind: 'connection-lost' as const,
+    sessionId: snapshot.sessionId,
+    sequence: snapshot.sequence + 1
+  }
+  const next = applyNativeEvent(snapshot, event)
+  if (!('reason' in next)) {
+    last?.events.push(event)
+    entry.conversation.snapshot = next
+  }
+  return entry
 }

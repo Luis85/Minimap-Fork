@@ -3,14 +3,10 @@
 // und einen simulierten Provider statt `claude`. Zwei gleichnamige Fragen bleiben getrennt; was eine Session
 // abbricht, wiederholt oder spät beantwortet bekommt, ändert die andere nicht. Ohne Nutzerkonto und ohne Netz;
 // die reale Prüfung mit echtem Claude bleibt in Ticket 05.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { sid } from '../../../fakes/session-id'
 import { bundleServer, removeServer, SERVER_SCRIPT } from '../interaction-mcp/server-bundle.testutil'
 import { interactionId, sameQuestion, startApp, until, watched, type App } from './interactions-parts.testutil'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', async () => ({
-  default: (await import('../interaction-mcp/server-bundle.testutil')).SERVER_SCRIPT
-}))
 
 const sessionA = sid('aaaaaaaa-1111-4111-8111-111111111111')
 const sessionB = sid('bbbbbbbb-2222-4222-8222-222222222222')

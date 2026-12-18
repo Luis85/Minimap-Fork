@@ -11,12 +11,15 @@ import {
   createdNote,
   isFinished,
   isRootLocked,
+  planArrival,
   planInput,
   planProblem,
   requestFailed,
   rootNote,
   rootToPlan,
   runInput,
+  setupFailureText,
+  setupSessionStarts,
   shouldOffer,
   shouldStartSession,
   shownPath,
@@ -159,6 +162,10 @@ describe('Dialog: Ergebnis (6793, 6841, 6879)', () => {
       'Die Einrichtung ist bei docs/agents/issue-tracker.md gescheitert: ENOTDIR'
     )
     expect(de.setup.dialog.failed('', 'error')).toBe('Die Einrichtung ist gescheitert: unbekannter Fehler')
+    // So steht eine gescheiterte Anfrage (requestFailed) im Dialog.
+    expect(de.setup.dialog.failed('', 'error', 'Verbindung weg')).toBe(
+      'Die Einrichtung ist gescheitert: Verbindung weg'
+    )
     expect(de.setup.dialog.failed('AGENTS.md', 'exists')).toContain('Die Datei ist inzwischen entstanden.')
     expect(de.setup.dialog.createdBefore).toBe('Bis dahin angelegt:')
     expect(de.setup.dialog.nothingCreated).toBe('Es wurde nichts angelegt.')
@@ -200,5 +207,42 @@ describe('Hinweis und Angebot (6793, 6841)', () => {
     const next = dismissedStatus(status({ offered: true }))
     expect(next).toEqual({ configured: false, hintDismissed: true, offered: true })
     expect(showHint(next)).toBe(false)
+  })
+})
+
+describe('planArrival: was ein angekommener Plan ändert (infrastructure/27)', () => {
+  it('ein tauglicher Plan bringt seine Liste, den Ordner nur ohne Wunsch oder wenn er feststeht', () => {
+    const items = [item('AGENTS.md', 'create')]
+    expect(planArrival(ready(false, items), undefined)).toEqual({ items, root: '.scratch' })
+    expect(planArrival(ready(false, items), 'tickets')).toEqual({ items })
+    expect(planArrival(ready(true, items), 'tickets')).toEqual({ items, root: '.scratch' })
+  })
+
+  it('ein anderer Plan ändert nichts', () => {
+    expect(planArrival({ kind: 'configured' } as SetupPlan, undefined)).toEqual({})
+  })
+})
+
+describe('Einrichtungs-Session und Fehlertext (infrastructure/27)', () => {
+  it('startet die Session nur mit Haken und ohne gesperrten Anbieter', () => {
+    expect(setupSessionStarts(true, 'claude', 'ready', undefined)).toBe(true)
+    expect(setupSessionStarts(false, 'claude', 'ready', undefined)).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', 'signed-out', undefined)).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', undefined, undefined)).toBe(true)
+    // Ohne eigenen Stand gilt für Claude Code die Sperre des Starts.
+    expect(setupSessionStarts(true, 'claude', undefined, 'claudePending')).toBe(false)
+    expect(setupSessionStarts(true, 'gemini', undefined, 'claudeUnavailable')).toBe(true)
+  })
+
+  it('übersetzt einen Grund des Datei-Ports, sonst nimmt es den Text des Fehlers; ohne Fehler leer', () => {
+    const texts = { dialog: de.setup.dialog, file: de.failures.file }
+    const failed = { path: 'AGENTS.md', reason: 'error' as const }
+    expect(setupFailureText({ ...failed, fileReason: 'no-space' }, texts)).toBe(
+      de.setup.dialog.failed('AGENTS.md', 'error', de.failures.file.noSpace)
+    )
+    expect(setupFailureText({ ...failed, message: 'kaputt' }, texts)).toBe(
+      de.setup.dialog.failed('AGENTS.md', 'error', 'kaputt')
+    )
+    expect(setupFailureText(undefined, texts)).toBe('')
   })
 })

@@ -14,6 +14,8 @@
 import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
+import { areaName } from '../../frame/ribbon'
+import { headingActions, type HeadingAction } from '../../frame/sidebar-heading-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useDrawerStore } from '../../stores/drawer'
@@ -54,72 +56,26 @@ const activeWorkspace = computed(() => {
   return library.activeName ?? t.value.workspace.current
 })
 
-/** Eine Aktion rechts in der Kopfzeile, als `icon-button square`. */
-interface HeadingAction {
-  key: 'plus' | 'collapse'
-  icon: 'plus' | 'collapseAll'
-  label: string
-  title?: string
-  run(opener: HTMLElement): void
-  /** Öffnet ein Menü oder den Umschalter der Workspaces. */
-  popup?: 'menu' | 'dialog'
-  /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
-  switcher?: true
-  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
-  disabled?: boolean
+/** Was die Knöpfe rechts tun; welche es je Bereich gibt, entscheidet `frame/sidebar-heading-actions.ts`. */
+const runs = {
+  collapse: () => emit('collapse'),
+  addWorkspace: () => emit('add-workspace'),
+  newSessionDialog: () => void actions.newSessionDialog(),
+  newFeature: () => actions.newFeature(),
+  newWorkflow: () => void actions.workflows(true),
+  addPrototype: (opener: HTMLElement) => emit('add-prototype', opener)
 }
-
-/** „Filtern“ in Sessions: Knopf mit eigenem Menü (`SessionFilterMenu.vue`, app-rahmen/72). */
-type HeadingSlot = HeadingAction | { key: 'filter' }
-const filter: HeadingSlot = { key: 'filter' }
-
-const collapse = (): HeadingAction => ({
-  key: 'collapse',
-  icon: 'collapseAll',
-  label: t.value.sidebar.collapseAll,
-  run: () => emit('collapse')
-})
-const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAction> = {}): HeadingAction => ({
-  key: 'plus',
-  icon: 'plus',
-  label,
-  run,
-  ...more
-})
-
-/**
- * Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle
- * zuklappen. Das Plus im Workspace öffnet den Umschalter mit Vorlagen und „Als Ansicht speichern …“.
- */
-const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
-  // Speichert die aktuelle Anordnung unter neuem Namen als Workspace; die Liste trägt den Dialog.
-  workspace: () => [
-    plus(t.value.workspace.add, () => emit('add-workspace'), {
-      title: t.value.workspace.addTitle,
-      popup: 'dialog',
-      disabled: !mainView.arrangement || !library.ready || library.pending
-    })
-  ],
-  sessions: () => [
-    plus(t.value.sidebar.nav.newSessionWithOptions, () => void actions.newSessionDialog(), {
-      title: shortcut.titled(t.value.sidebar.nav.newSessionWithOptions, 'new-session-dialog')
-    }),
-    filter,
-    collapse()
-  ],
-  features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
-  inbox: () => [],
-  workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
-  explorer: () => [collapse()],
-  // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
-  worktrees: () => [],
-  studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })],
-  settings: () => []
-}
-const buttons = computed(() => AREA_ACTIONS[props.area]())
+const buttons = computed(() =>
+  headingActions(props.area, {
+    ...runs,
+    reviewing: mainView.view.kind === 'review',
+    canAddWorkspace: !!mainView.arrangement && library.ready && !library.pending,
+    newSessionTitle: shortcut.titled(t.value.sidebar.nav.newSessionWithOptions, 'new-session-dialog')
+  })
+)
 
 const name = computed(() =>
-  props.area === 'settings' ? t.value.sidebar.ribbon.settings : t.value.sidebar.ribbon.areas[props.area]
+  props.area === 'settings' ? t.value.sidebar.ribbon.settings : areaName(t.value.sidebar.ribbon.areas, props.area)
 )
 const link = computed(() => {
   const view = mainView.view

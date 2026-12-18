@@ -78,7 +78,7 @@ function setup(
     ask: vi.fn(ask),
     quiet: vi.fn(quiet),
     steps: () => list,
-    log: { error: vi.fn() },
+    log: { error: vi.fn(), info: vi.fn() },
     stepLimitMs: 10_000,
     allowedLimitMs: 10_000
   }
@@ -99,6 +99,14 @@ describe('Der Ablauf beim Beenden: die Rückfrage', () => {
     expect(log).toEqual(['before-quit angehalten', 'app.quit', 'eins', 'zwei', 'beendet'])
     expect(options.ask).toHaveBeenCalledOnce()
     expect(app.quit).toHaveBeenCalledOnce()
+  })
+
+  it('schreibt das Beenden als Zeile `info`, wenn die Schritte beginnen, mit ihrer Zahl (architecture/120)', async () => {
+    const { requestQuit, quitted, options } = setup(() => [{ name: 'eins', run: () => undefined }])
+    requestQuit()
+    expect(options.log.info).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(quitted()).toBe(true))
+    expect(options.log.info.mock.calls).toEqual([['app.quit', { steps: 1 }]])
   })
 
   it('ein zweites Beenden während der Frage geht nicht verloren: Nach „Abbrechen“ fragt sie noch einmal', async () => {
@@ -182,6 +190,24 @@ describe('Der Ablauf beim Beenden: die Rückfrage', () => {
     requestQuit()
     expect(log.slice(-2)).toEqual(['beendet', 'beendet'])
     expect(app.quit).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Der Ablauf beim Beenden: wer ihn verlangt, erfährt den Abbruch (erweiterungen/12)', () => {
+  it('nach „Abbrechen“ in der Frage ruft request seinen Rückruf, nach dem Beenden nicht', async () => {
+    const { flow, options, quitted } = setup(
+      () => [],
+      async () => false
+    )
+    const cancelled = vi.fn()
+    flow.request(cancelled)
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce())
+    options.ask.mockImplementation(async () => true)
+    const later = vi.fn()
+    flow.request(later)
+    await vi.waitFor(() => expect(quitted()).toBe(true))
+    expect(later).not.toHaveBeenCalled()
+    expect(cancelled).toHaveBeenCalledOnce()
   })
 })
 
@@ -353,17 +379,19 @@ describe('Der Ablauf beim Beenden: will-quit bleibt aus (app-rahmen/37)', () => 
     vi.useFakeTimers()
     try {
       const { log, requestQuit, abort, flow, options } = setup(() => [])
-      // Ein Fenster geht nicht zu, Electron bricht nach `before-quit` ab.
+      // Ein Fenster geht nicht zu, Electron bricht nach `before-quit` ab; wer das Beenden verlangte, erfährt es.
       abort(true)
-      requestQuit()
+      const cancelled = vi.fn()
+      flow.request(cancelled)
       await vi.advanceTimersByTimeAsync(0)
-      expect(log).toEqual(['before-quit angehalten', 'app.quit', 'abgebrochen'])
+      expect(log).toEqual(['app.quit', 'before-quit angehalten', 'app.quit', 'abgebrochen'])
       expect(flow.isQuitting()).toBe(true)
 
       await vi.advanceTimersByTimeAsync(9_999)
       expect(flow.isQuitting()).toBe(true)
       await vi.advanceTimersByTimeAsync(1)
       expect(flow.isQuitting()).toBe(false)
+      expect(cancelled).toHaveBeenCalledOnce()
 
       abort(false)
       requestQuit()

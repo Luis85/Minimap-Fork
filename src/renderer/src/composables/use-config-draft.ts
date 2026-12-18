@@ -13,7 +13,7 @@ import {
   saveEffect,
   savedRoot
 } from '../workflow/config-dialog'
-import { footerNote, isDirty } from '../workflow/config-form'
+import { blockerNote, footerNote, isDirty } from '../workflow/config-form'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
 
@@ -114,14 +114,12 @@ export function useConfigDraft(services: ConfigDraftServices) {
    * Hinweis oder Grund neben „Übernehmen“. Nur Anzeige: Die Regeln stehen in `valid`. Während der
    * Prüfung des Ordners schweigt der Grund, sonst flackert er beim Tippen.
    */
-  const note = computed(() => {
-    const reason = saveBlocker(draft.value, rootChecked.value, rootProblem.value)
-    const texts = t.value.workflow.config
-    return footerNote(
+  const note = computed(() =>
+    footerNote(
       failure.value,
-      reason === 'root' ? texts.blockedRoot : reason === 'title' ? texts.blockedTitle : undefined
+      blockerNote(saveBlocker(draft.value, rootChecked.value, rootProblem.value), t.value.workflow.config)
     )
-  })
+  )
 
   async function write(config: WorkflowConfig): Promise<void> {
     const effect = saveEffect(

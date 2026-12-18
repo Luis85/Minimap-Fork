@@ -22,7 +22,7 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
 const storeOver = () =>
   createInteractionStore(
-    createAppData((name) => join(folder, name), { error: vi.fn(), info: vi.fn() }),
+    createAppData((name) => join(folder, name), { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
     () => T0,
     (a, b) => sameFolder(a, b, 'win32')
   )

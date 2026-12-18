@@ -15,14 +15,14 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { git } from '../../shared/contract/git'
 import { poll } from '../../shared/util/follow'
 import { publish } from '../page/publish'
-import { WindowPart, type ScopeOf } from '../page/window-scope'
+import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
-import type { Page } from '../ports/page'
+import type { Connection } from '../ports/connection'
 import { mapLimited } from './map-limited'
 import { createNextLook } from './next-look'
 import { createWorktreeUse } from './worktree-use'
@@ -367,6 +367,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return [...new Set([...paths, ...(fresh.get(environmentPath) ?? [])])]
   }
 
+  const reads = createWorktreeReads(sources, memory, rootsOf)
+
   function setRoots(owner: WorktreesOfWindow, environmentPath: string, paths: string[] | undefined): void {
     const before = rootsOf(environmentPath)
     if (paths) watched.set(owner, { environmentPath, paths })
@@ -378,11 +380,12 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     if (waiting.length) fresh.set(environmentPath, waiting)
     else fresh.delete(environmentPath)
     const after = rootsOf(environmentPath)
+    reads.forget(environmentPath, after)
     if (before.length !== after.length || before.some((path, index) => path !== after[index])) rootsChanged()
   }
 
   /** Ab jetzt zeigt das Fenster die Worktrees der Umgebung. Sie kommen sofort, danach bei jeder Änderung. */
-  function show(environmentPath: string, contents: Page, scopeOf: ScopeOf): void {
+  function show(environmentPath: string, contents: Connection, scopeOf: ScopeOf): void {
     const scope = scopeOf(contents)
     const owner = windows.of(scope, () => new WorktreesOfWindow())
     owner.dispose()
@@ -415,7 +418,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
   }
 
   /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
-  function announceNextLook(contents: Page, scopeOf: ScopeOf): void {
+  function announceNextLook(contents: Connection, scopeOf: ScopeOf): void {
     windows.find(scopeOf(contents))?.nextLook.want()
   }
 
@@ -508,7 +511,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     hasViews,
     onViewsChanged,
     // Die Ansicht eines Worktrees: Listen, Inhalt eines Commits, Diff einer Datei (worktree-reads.ts).
-    ...createWorktreeReads(sources, memory),
+    ...reads,
     /**
      * Die Datei `file` im Worktree `path` zum Öffnen mit dem Programm des Systems,
      * nur wenn das Fenster den Worktree kennt (`worktreeFileToOpen`); sonst nichts.

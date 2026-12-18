@@ -4,29 +4,29 @@ import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { routeInteractions } from '@src/main/ipc/routes/interactions'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { interactions } from '@src/shared/contract/interactions'
 import { eventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { memoryInteractionStore } from '@tests/fakes/interaction-store'
 import { sid } from '@tests/fakes/session-id'
 
 const ENV = '/projekt'
-const page = (id: number) => ({ id, isDestroyed: () => false }) as Page
-const here = page(1)
-const elsewhere = page(2)
+const here = fakePage(1)
+const elsewhere = fakePage(2)
 
 interface Places {
   /** Die Umgebung je Fenster; ohne: `here` in ENV, `elsewhere` in /anders. */
-  windows?: Record<number, string>
-  pathPlatform?: 'posix' | 'win32'
+  windows?: Record<string, string>
+  system?: 'linux' | 'win32'
 }
 
-async function setup(cwd = ENV, { windows, pathPlatform = 'posix' }: Places = {}) {
+async function setup(cwd = ENV, { windows, system = 'linux' }: Places = {}) {
   const controller = createStoredController(
     {
       now: () => 0,
@@ -60,17 +60,17 @@ async function setup(cwd = ENV, { windows, pathPlatform = 'posix' }: Places = {}
   }
   const request = v.parse(interactionRequestSchema, { tool: 'create_interaction', input })
   await controller.call(caller, request, new AbortController().signal)
-  const route = routeHarness<Page>((router) =>
+  const route = routeHarness<WindowConnection>((router) =>
     routeInteractions(router, {
-      frame,
+      interactionFrame: frame,
       registry: {
-        environmentOf: (sender: Pick<Page, 'id'>) => {
+        environmentOf: (sender: Pick<WindowConnection, 'id'>) => {
           const path = windows?.[sender.id] ?? (sender.id === here.id ? ENV : '/anders')
           return { path: absolutePath(path), id: String(sender.id) }
         }
       } as never,
       worktrees: { rootsOf: (path) => (path === ENV ? ['/wt/feature-a'] : []) },
-      pathPlatform
+      platform: { id: system }
     })
   )
   return { route, frame, host }
@@ -118,10 +118,10 @@ describe('Routen des App-Rahmens', () => {
     expect(await outer.route.call(interactions.items, undefined, here)).toEqual([])
     expect(await outer.route.call(interactions.open, { interactionId: 'i1' }, here)).toEqual({ reason: 'unauthorized' })
     const windows = { [here.id]: 'C:/x', [elsewhere.id]: 'C:/x/sub' }
-    const nested = await setup('C:/x/sub', { windows, pathPlatform: 'win32' })
+    const nested = await setup('C:/x/sub', { windows, system: 'win32' })
     expect(await nested.route.call(interactions.items, undefined, here)).toEqual([])
     expect(await nested.route.call(interactions.items, undefined, elsewhere)).toMatchObject([{ interactionId: 'i1' }])
-    const spelled = await setup('c:\\X', { windows, pathPlatform: 'win32' })
+    const spelled = await setup('c:\\X', { windows, system: 'win32' })
     expect(await spelled.route.call(interactions.items, undefined, here)).toMatchObject([{ interactionId: 'i1' }])
     expect(await spelled.route.call(interactions.items, undefined, elsewhere)).toEqual([])
   })

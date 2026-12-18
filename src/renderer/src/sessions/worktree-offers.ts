@@ -7,10 +7,27 @@
  * Die Regeln stehen in `src/shared/git/`; hier nur, was die Oberfläche zeigt.
  * Reine Funktionen.
  */
-import { heldBy, type Held, type WorktreeOffers, type WorktreeStepId } from '../../../shared/git/worktree-step'
+import type { TicketProgress } from '../../../shared/git/worktree-preselect'
+import {
+  heldBy,
+  worktreeOffers,
+  worktreeStep,
+  type Held,
+  type WorktreeOffers,
+  type WorktreeStepId
+} from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
-import type { MenuEntry, WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/commands'
+import { menuEntries, type MenuEntry } from '../../../shared/commands'
+import {
+  mainFolderCommands,
+  worktreeMenuCommands,
+  type WorktreeMenuCommandId,
+  type WorktreeMenuState
+} from '../../../shared/worktree-menu-commands'
+import type { Messages } from '../../../shared/i18n'
+import type { Session } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
+import { sessionsIn } from './worktree-list'
 
 /** Was sperrt, als Wort in der Sprache der App; leer, wenn nichts sperrt. */
 export function heldWord({ sessions, terminals, lockedByOther }: Held): string {
@@ -110,4 +127,41 @@ export function splitStep(
     step: first,
     tools: entries.filter(({ id }) => id !== step)
   }
+}
+
+/** Woraus Menü ⋯ und Kopf der Ansicht entstehen; die Hülle reicht Stores und `api.host` als Werte herein. */
+export interface WorktreeMenuSources {
+  messages: Messages
+  host: WorktreeMenuState['host']
+  /** Was die App an Worktrees überhaupt anbietet (`useWorktreesStore().offers`). */
+  features: WorktreeMenuState['offers']
+}
+
+/** Was an einem Worktree hängt: die Sessions im Raster, seine offenen Terminals und das Ticket im Board. */
+interface WorktreeHolders {
+  inRaster: readonly Session[] | undefined
+  openShells: number
+  progress: TicketProgress | undefined
+}
+
+/**
+ * Die Einträge eines Worktrees für Kopf der Ansicht und Menü ⋯ (worktree-management/18, 28):
+ * aus dem Register, mit dem Wort, warum einer gesperrt ist, aufgeteilt in den einen Schritt
+ * und die Werkzeuge.
+ */
+export function worktreeActions(
+  worktree: WorktreeView,
+  holders: WorktreeHolders,
+  sources: WorktreeMenuSources
+): WorktreeActions {
+  const offers = worktreeOffers(worktree, sessionsIn(holders.inRaster, worktree.path), holders.openShells)
+  const state = worktreeMenuState(worktree, offers, sources.features, sources.host)
+  const entries = heldLabels(menuEntries(worktreeMenuCommands, sources.messages, state, sources.host), offers)
+  return splitStep(entries, worktreeStep(worktree, offers, holders.progress))
+}
+
+/** Beim Hauptordner nur die Werkzeuge (worktree-management/31): kein Schritt, nichts zum Aufräumen. */
+export function mainFolderTools({ messages, host, features }: WorktreeMenuSources): WorktreeActions['tools'] {
+  const state = { missing: false, merged: false, cleanable: false, removable: false, host, offers: features }
+  return menuEntries(mainFolderCommands, messages, state, host)
 }

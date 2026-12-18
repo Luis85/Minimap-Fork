@@ -5,7 +5,8 @@
  * der nur gesperrt oder wieder frei ist.
  */
 import { watch } from 'vue'
-import { worktreeName, type WorktreeOwner } from '../../../shared/git/worktrees'
+import { worktreeName } from '../../../shared/git/worktrees'
+import { settledStep, stepChange, type ShownStep } from '../sessions/worktree-list'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
 import { announce } from './use-announcer'
@@ -19,26 +20,20 @@ export function useStepAnnouncer(shown: () => { path: string | null } | undefine
   const workflow = useWorkflowStateStore()
   const { actionsOf } = useWorktreeActions()
 
-  /** Ein Worktree mit Ticket hat erst einen Schritt, wenn auch das Board gelesen ist. */
-  const boardRead = (owner: WorktreeOwner): boolean =>
-    owner.kind !== 'ticket' || !!(workflow.snapshot && workflow.config)
-
-  /** Der Schritt, wie er feststeht; `undefined`, solange er es nicht tut. */
-  function settled(path: string | null | undefined): { id?: string; label?: string } | undefined {
-    const worktree = store.worktrees.find((one) => one.path === path)
-    if (!worktree?.state || !boardRead(worktree.owner)) return undefined
-    const { step } = actionsOf(worktree)
-    return step ? { id: step.id, label: step.label } : {}
-  }
-
-  let last: { path: string | null | undefined; step: ReturnType<typeof settled> } | undefined
+  let last: ShownStep | undefined
   watch(
-    () => ({ path: shown()?.path, step: settled(shown()?.path) }),
-    ({ path, step }) => {
-      const before = last?.path === path ? last?.step : undefined
-      last = { path, step: step ?? before }
-      if (!path || !step || !before || before.id === step.id || hidden()) return
-      announce(t.value.sidebar.worktreeList.stepChanged(worktreeName(path), step.label))
+    () => {
+      const path = shown()?.path
+      const worktree = store.worktrees.find((one) => one.path === path)
+      // Ein Worktree mit Ticket hat erst einen Schritt, wenn auch das Board gelesen ist.
+      const boardRead = !!(workflow.snapshot && workflow.config)
+      return { path, step: settledStep(worktree, boardRead, (one) => actionsOf(one).step) }
+    },
+    (now) => {
+      const change = stepChange(last, now, hidden())
+      last = change.last
+      if (change.announce)
+        announce(t.value.sidebar.worktreeList.stepChanged(worktreeName(change.announce.path), change.announce.label))
     },
     { immediate: true }
   )

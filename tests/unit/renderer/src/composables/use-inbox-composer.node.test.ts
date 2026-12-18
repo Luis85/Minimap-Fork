@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import type { InboxThread } from '@src/renderer/src/agent-inbox/threads'
-import { insertMention } from '@src/renderer/src/agent-inbox/composer'
 import { useInboxComposer, type ComposerServices } from '@src/renderer/src/composables/use-inbox-composer'
 import type { ChatDraft, ChatWriteResult } from '@src/shared/agent-inbox/chat-writes'
-import type { AgentProfile, InboxMessage } from '@src/shared/agent-inbox/model'
+import type { InboxMessage } from '@src/shared/agent-inbox/model'
+import type { AgentProfile } from '@src/shared/agent-profiles/model'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -38,16 +38,6 @@ function setup() {
   )
   return { composer, services, drafts }
 }
-
-describe('insertMention: Empfänger über „@“', () => {
-  it('ersetzt das getippte „@“ durch den Namen und setzt die Schreibmarke dahinter', () => {
-    expect(insertMention('Hi @ da', 3, 'agent:planer')).toEqual({ body: 'Hi @planer  da', caret: 11 })
-  })
-
-  it('lässt den Text ohne getipptes „@“, wie er ist', () => {
-    expect(insertMention('Hi', undefined, 'agent:planer')).toEqual({ body: 'Hi' })
-  })
-})
 
 describe('useInboxComposer: Entwurf und Senden im Chat (infrastructure/24)', () => {
   it('schlägt aktive Agenten und weitere Menschen vor und nimmt den einzigen Agenten als Empfänger', () => {

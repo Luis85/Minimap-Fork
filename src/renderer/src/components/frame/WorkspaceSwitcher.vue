@@ -9,7 +9,8 @@ import { useWorkspacePickerActions } from '../../composables/use-workspace-picke
 import { useWorkspacePickerPosition } from '../../composables/use-workspace-picker-position'
 import { useWorkspaceRowMenu } from '../../composables/use-workspace-row-menu'
 import { toStored, workspaceGeometry } from '../../frame/layout-memory'
-import { pickerGroups, switcherKey, type WorkspacePickerEntry } from '../../frame/workspace-switcher'
+import { pickerGroups, type WorkspacePickerEntry } from '../../frame/workspace-switcher'
+import { switcherKeydown } from '../../frame/workspace-switcher-keys'
 import { useLayoutMemoryStore } from '../../stores/layout-memory'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
@@ -60,9 +61,6 @@ const cannotSave = computed(() => disabled.value || !main.arrangement)
 const alert = computed(() => error.value || (library.loadFailure ? w.value.errors[library.loadFailure] : ''))
 
 const rowButtons = () => [...(panel.value?.querySelectorAll<HTMLButtonElement>('.workspace-row-choice') ?? [])]
-function focusRow(index: number): void {
-  rowButtons()[index]?.focus()
-}
 
 function choose(row: WorkspacePickerEntry): void {
   if (library.pending || !library.ready) return
@@ -79,39 +77,15 @@ const { menu, menuItems, showMenu, closeMenu } = useWorkspaceRowMenu({
   remove
 })
 
-function rowAction(event: KeyboardEvent, index: number): boolean {
-  if (index < 0 || (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey))) return false
-  const button = rowButtons()[index]
-  const row = rows.value[index]
-  if (!button || !row?.manage) return false
-  showMenu(row, button)
-  return true
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    ui.close(true)
-    return
+const onKeydown = switcherKeydown(
+  { buttons: rowButtons, rows: () => rows.value },
+  {
+    close: () => ui.close(true),
+    showMenu: (row, button) => showMenu(row, button),
+    focusSearch: () => search.value?.focus(),
+    choose
   }
-  const index = rowButtons().indexOf(event.target as HTMLButtonElement)
-  if (index < 0 && !(event.target instanceof HTMLInputElement)) return
-  if (rowAction(event, index)) {
-    event.preventDefault()
-    return
-  }
-  const action = switcherKey(
-    event,
-    index,
-    rows.value.map(({ group }) => group)
-  )
-  if (action === undefined) return
-  event.preventDefault()
-  if (action === 'search') search.value?.focus()
-  else if (action === 'choose') choose(rows.value[0]!)
-  else focusRow(action)
-}
+)
 
 watch(
   () => ui.open,

@@ -5,7 +5,7 @@ import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 import { BRIDGE_BINDING, withGuestSdk } from '@src/shared/interactions/guest-bridge'
 import { PACKAGE_CSP } from '@src/shared/interactions/guest-package'
 
-const owner = { id: 3 }
+const owner = { pageId: 3 }
 const index = childEntry(ROOT_ENTRY, 'index.html')!
 const page = { kind: 'file', root: 'C:/pakete/p1', entry: index, isolation: 'int-1' } as const
 const ENTRY_URL = 'minimap-interaction://package/index.html'

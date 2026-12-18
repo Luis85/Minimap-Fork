@@ -14,10 +14,11 @@
  * 0600 in einem Ordner 0700 unter dem Temp-Ordner, nur für den eigenen Nutzer
  * (kurzer Pfad, Grenze etwa 104 Zeichen).
  *
- * Der MCP-Prozess läuft mit dem Programm der App als Node
- * (`ELECTRON_RUN_AS_NODE`). Das ausgelieferte Paket schaltet das ab (Fuse
- * `runAsNode`, security/03); dort gibt es darum keinen Befehl, und das Studio
- * bleibt auf dem Dateiweg.
+ * Der MCP-Prozess ist das Programm der App selbst mit dem Startschalter
+ * `--minimap-mcp-server=<art>` (`src/shared/mcp/server-switch.ts`, Spec-Review
+ * P1-9), ohne `ELECTRON_RUN_AS_NODE`: So läuft er auch im ausgelieferten Paket,
+ * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
+ * Hauptbündel vorne, das Electron laden soll.
  */
 import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
@@ -25,9 +26,9 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/server-switch'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
 import type { StudioPipeListener, StudioPipePeer, LocalToolHost } from '../../ports/studio-tool'
-import serverPath from './server?modulePath'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
@@ -35,20 +36,44 @@ const KEY = /^[a-z0-9-]{1,64}$/
 /** Eine Datei dieses Ordners, auch eine halb geschriebene. */
 const CONFIG_FILE = /^[a-z0-9-]{1,64}\.json(\.part)?$/
 
-interface HostOptions {
+export interface HostOptions {
   /** Der Ordner der Konfigurationsdateien in den App-Daten. */
   folder: AbsolutePath
-  /** Ein ausgeliefertes Paket startet keinen MCP-Prozess (siehe oben). */
+  /** Im ausgelieferten Paket lädt das Programm seine App selbst; beim Entwickeln braucht es `entry`. */
   packaged: boolean
   /** Das System (`HostPlatform.id`): benannte Pipe oder Socket. */
   system: string
   /** Das Programm der App (`process.execPath`). */
   execPath: string
+  /** Das Hauptbündel der App (`out/main/index.js`), nur beim Entwickeln vorne in den Argumenten. */
+  entry: string
 }
 
-/** Wie `claude` den MCP-Prozess startet: das Programm der App als Node mit dem gebündelten Skript. */
-function studioServerCommand(execPath: string, script: string): StudioServerCommand {
-  return { command: execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1' } }
+/** Was ein MCP-Prozess dieser Art anders hat: seine Art im Startschalter, der Name der Pipe und Variablen für ihn. */
+interface ServerOptions {
+  kind: McpServerKind
+  /** Anfang des Namens der Pipe bzw. des Temp-Ordners, etwa `minimap-studio`. */
+  prefix: string
+  env?: Readonly<Record<string, string>>
+  /**
+   * Antworten in der Reihenfolge der Anfragen (Vorgabe: „studio“, „extensions“) oder nebeneinander
+   * (`false`: „interactions“ mit langen Warteaufrufen, agent-driven-interactions/02).
+   */
+  ordered?: boolean
+}
+
+/** Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner. */
+function serverCommand(
+  { folder, packaged, system, execPath, entry }: HostOptions,
+  { kind, env }: ServerOptions
+): StudioServerCommand {
+  const args = mcpServerArguments({
+    kind,
+    ...(packaged ? {} : { entry }),
+    profile: join(folder, 'server'),
+    system
+  })
+  return { command: execPath, args, env: { ...env } }
 }
 
 /**
@@ -97,29 +122,18 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
-/** Eine Pipe mit eigenem Präfix und MCP-Skript; das Studio und `minimap-interactions` teilen sie. */
-interface LocalToolOptions extends HostOptions {
-  /** Anfang des Namens von Pipe und Socket-Ordner, etwa `minimap-studio-`. */
-  prefix: string
-  /** Das gebündelte Skript des MCP-Prozesses (`?modulePath`). */
-  script: string
-  /** Antworten in der Reihenfolge der Anfragen (Studio) oder nebeneinander (lange Warteaufrufe). */
-  ordered: boolean
-}
-
 export function studioToolHost(options: HostOptions): LocalToolHost {
-  return localToolHost({ ...options, prefix: 'minimap-studio-', script: serverPath, ordered: true })
+  return pipeToolHost(options, { kind: 'studio', prefix: 'minimap-studio' })
 }
 
-export function localToolHost({
-  folder,
-  packaged,
-  system,
-  execPath,
-  prefix,
-  script,
-  ordered
-}: LocalToolOptions): LocalToolHost {
+/**
+ * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
+ * (erweiterungen/17, `../extension-tools/host.ts`) und `minimap-interactions`
+ * (agent-driven-interactions/02, `../interactions-mcp/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
+ */
+export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalToolHost {
+  const { folder, system } = options
+  const ordered = spec.ordered ?? true
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
@@ -129,9 +143,9 @@ export function localToolHost({
       socket.on('close', () => sockets.delete(socket))
       serve(socket, accept(), ordered)
     })
-    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), prefix)).catch(() => undefined)
+    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), `${spec.prefix}-`)).catch(() => undefined)
     if (system !== 'win32' && !own) return { reason: 'failed' }
-    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${prefix}${randomUUID()}`
+    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${spec.prefix}-${randomUUID()}`
     if (!(await listenOn(server, address))) return { reason: 'failed' }
     if (own) await chmod(address, 0o600).catch(() => undefined)
     return {
@@ -145,7 +159,7 @@ export function localToolHost({
   }
 
   return {
-    server: packaged ? undefined : studioServerCommand(execPath, script),
+    server: serverCommand(options, spec),
     listen,
     async writeConfig(key, text) {
       if (!KEY.test(key)) return { reason: 'failed' }

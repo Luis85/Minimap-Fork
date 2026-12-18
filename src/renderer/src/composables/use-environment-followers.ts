@@ -10,16 +10,11 @@ import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
-import { useExplorerStore } from '../stores/explorer'
 import { useGitActionsStore } from '../stores/git-actions'
-import { useInboxDelivery } from '../stores/inbox-delivery'
-import { useInboxStore } from '../stores/inbox'
 import { useInteractionsStore } from '../stores/interactions'
-import { useWorkspaceLibraryStore } from '../stores/workspace-library'
 import { useNewSessionStore } from '../stores/new-session'
 import { useNoticesStore } from '../stores/notices'
 import { useSessionMenuStore } from '../stores/session-menu'
-import { useSessionsStore } from '../stores/sessions'
 import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
@@ -32,19 +27,21 @@ import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
-import { followOnce, useFollowers } from './use-followers'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
+import { followOnce, switchedFollowers, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
 
 /**
  * Die Stores, die dem Hauptprozess folgen, solange die Umgebung steht, und die Befehle
  * und Meldungen des Hauptprozesses für dieses Fenster (U8). `EnvironmentView` ruft es
  * auf; alles läuft in ihrem Scope und endet mit ihr (architecture/100, app-rahmen/51).
+ * Die Stores der Erweiterungen (Store `plugin-slots`, erweiterungen/05) folgen nach denen des Kerns und vor den
+ * Befehlen, nur solange ihre Erweiterung läuft (erweiterungen/08).
  */
 export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void>): void {
+  const slots = usePluginSlotsStore()
+  const plugins = switchedFollowers(() => slots.followers)
   const notices = useNoticesStore()
-  const inbox = useInboxStore()
-  const delivery = useInboxDelivery()
-  const deliveryFollower = { follow: () => delivery.follow() }
   const windowCommands = {
     follow: followOnce(() => [
       followCommands(commands),
@@ -53,7 +50,7 @@ export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void
   }
   // Was der Nutzer öffnet, zählt als zuletzt verwendet (suche/05).
   const recentOpens = recentOpensFollower()
-  useFollowers([...firstFollowers(), ...laterFollowers(), inbox, deliveryFollower, windowCommands, recentOpens])
+  useFollowers([...firstFollowers(), ...laterFollowers(), plugins, windowCommands, recentOpens])
 }
 
 /** Die Stores in der Folge, in der sie folgen; geteilt nur, damit keine Funktion zu viele Hooks ruft. */
@@ -85,14 +82,11 @@ function laterFollowers() {
     useWorktreePreparationStore(),
     // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).
     useGitActionsStore(),
-    useSessionsStore(),
     useNativeAutomations(),
     // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
     useAutopilotStore(),
     // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“ (agent-driven-interactions/04).
     useInteractionsStore(),
-    useExplorerStore(),
-    useWorkspaceLibraryStore(),
     useSidebarStore(),
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),

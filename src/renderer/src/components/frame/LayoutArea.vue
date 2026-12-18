@@ -15,14 +15,9 @@
  */
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
-import { worktreeName } from '../../../../shared/git/worktrees'
 import { announce } from '../../composables/use-announcer'
 import { useMessages } from '../../composables/use-i18n'
-import type { Pane } from '../../frame/layout'
-import { paneAnnouncement, paneFacts, type PaneFacts } from '../../frame/pane-announcement'
-import { startTitle } from '../../sessions/session-facts'
-import { sessionStatusWord } from '../../sessions/status'
-import { shellStateWord } from '../../terminal/shell-facts'
+import { usePaneAnnouncer } from '../../composables/use-pane-announcer'
 import { arrange, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
 import { useTerminalsStore } from '../../stores/terminals'
@@ -122,37 +117,14 @@ watch(
   { flush: 'post' }
 )
 
-/** Titel und Status des Feldes, wie seine Kopfzeile sie zeigt. */
-const factsOf = ({ content }: Pane): PaneFacts =>
-  paneFacts(
-    content,
-    {
-      session: (id) => {
-        const session = props.sessions.find((candidate) => candidate.id === id)
-        return {
-          title: startTitle(session, terminals.builds.get(id), false),
-          status: sessionStatusWord(session?.status)
-        }
-      },
-      shell: (id) => {
-        const shell = shells.byId(id) ?? { state: 'ended' as const }
-        return { title: shells.titleOf(id), status: shellStateWord(shell, t.value.environment.shell) }
-      },
-      worktree: (path) => t.value.workflow.board.inWorktreeLabel(worktreeName(path))
-    },
-    t.value.environment.pane.empty
-  )
-
 // Ein anderes oder verschobenes Feld wird mit seiner Position angesagt (app-rahmen/41, 45).
-watch(
-  () => [mainView.activePane, mainView.paneMoves] as const,
-  ([active, moves], [previous, previousMoves]) => {
-    const moved = moves !== previousMoves
-    announce(
-      paneAnnouncement({ panes: mainView.panes, active, previous, moved }, factsOf, t.value.environment.pane.active)
-    )
-  }
-)
+usePaneAnnouncer({
+  view: mainView,
+  sessions: () => props.sessions,
+  build: (id) => terminals.builds.get(id),
+  shells,
+  announce: (text) => announce(text)
+})
 </script>
 
 <template>

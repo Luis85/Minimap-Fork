@@ -78,10 +78,11 @@ export function appProviders(
   status: () => ClaudeStatus,
   active?: (id: string) => boolean,
   direct?: NonNullable<ProviderInstance['terminal']>,
-  backgroundChat?: NativeAgentProvider
+  backgroundChat?: NativeAgentProvider,
+  sources?: readonly import('../ports/account-quota').AccountQuota[]
 ) {
   if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
-  const providers = createProviderRegistry(active)
+  const providers = createProviderRegistry(active, sources)
   const background = providers.register({
     instanceId: agent.id,
     ...(backgroundChat && { native: backgroundChat }),
@@ -138,12 +139,12 @@ export function composeProviders(
     sessionPreferences,
     additionalProviders: configuredProviders
   }: ReturnType<AppParts['logged']>,
-  appData: AppData,
-  appFiles: AppFiles,
-  own: ReturnType<typeof createLifecycle>['own'],
-  settings: () => Settings,
-  status: () => ClaudeStatus,
-  interactions?: InteractionLaunch
+  { appData, appFiles, own }: { appData: AppData; appFiles: AppFiles; own: ReturnType<typeof createLifecycle>['own'] },
+  {
+    settings,
+    status,
+    interactions
+  }: { settings: () => Settings; status: () => ClaudeStatus; interactions: InteractionLaunch | undefined }
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -158,8 +159,10 @@ export function composeProviders(
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, interactions))
+    parts.native.claude && own(parts.native.claude(owners, interactions)),
+    parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
+  own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)
   const ownership = createSessionOwnership()
@@ -223,6 +226,7 @@ export function composeStartupStatus(parts: {
     start() {
       claudeStatus.start()
       providersStatus.start()
+      void providers.quota.start()
     }
   }
 }

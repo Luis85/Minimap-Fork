@@ -63,8 +63,8 @@ describe('EndedList', () => {
   it('übergeht den Statusfilter der Zähler und zeigt so viele wie „Beendet (n)“ (app-rahmen/74)', async () => {
     const codex = { providerId: 'codex' } as const
     const { wrapper } = mountList([
-      ended('a', codex),
-      ended('b'),
+      ended('a', { ...codex, lastActivity: 2_000 }),
+      ended('b', { lastActivity: 1_000 }),
       session({ id: 'c', location: 'app', status: 'needs-you' })
     ])
     const filters = useSessionFilters()

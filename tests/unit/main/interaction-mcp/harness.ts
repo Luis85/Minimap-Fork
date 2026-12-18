@@ -53,7 +53,8 @@ export async function startHarness(controller: InteractionController) {
     folder: absolutePath(join(folder, 'configs')),
     packaged: false,
     system: process.platform,
-    execPath: process.execPath
+    execPath: process.execPath,
+    entry: 'index.js'
   })
   const listening = await host.listen(() => gateway.connect())
   if ('reason' in listening) throw new Error('Pipe geht nicht auf')

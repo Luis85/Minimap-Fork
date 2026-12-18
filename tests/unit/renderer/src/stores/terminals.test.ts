@@ -13,6 +13,7 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
 import { session as buildSession } from '../../../builders'
 import { sid, sids } from '@tests/fakes/session-id'
+import { tid } from '@tests/fakes/terminal-id'
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
 let api: FakeApi
@@ -297,7 +298,13 @@ describe('Beenden und Fortsetzen', () => {
     const onExit = api.terminal.onExit.mock.calls[0]![0] as (exit: TerminalExit) => void
     const a = sid('a')
     await store.open(a)
-    onExit({ sessionId: a, exit: { kind: 'exited', code: 0, beforeOutput: false, killed: true }, stopping: true })
+    onExit({
+      terminalId: tid(1),
+      kind: 'attach',
+      sessionId: a,
+      exit: { kind: 'exited', code: 0, beforeOutput: false, killed: true },
+      stopping: true
+    })
     expect(mainView.activeReading).toBe('a')
     expect(store.openIds).toEqual([])
     expect(notices.notice).toBeUndefined()

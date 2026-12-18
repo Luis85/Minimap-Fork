@@ -9,12 +9,13 @@ import type { InteractionStore } from '@src/main/ports/interaction-store'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { eventIdFrom, interactionIdFrom, type EventId, type InteractionId } from '@src/shared/interactions/ids'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA, startHarness, type Harness } from '../interaction-mcp/harness'
 
 const T0 = Date.parse('2026-12-17T10:00:00Z')
-const win = (id: number) => ({ id, isDestroyed: () => false })
+const win = (pageId: number) => fakePage(pageId)
 const iid = (text: string): InteractionId => interactionIdFrom(text)!
 const eid = (text: string): EventId => eventIdFrom(text)!
 

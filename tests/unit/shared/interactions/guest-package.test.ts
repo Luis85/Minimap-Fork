@@ -107,7 +107,8 @@ describe('CSP der Paketdateien', () => {
     expect(directives.get('sandbox')).toBe('sandbox allow-scripts allow-forms')
     expect(directives.get('default-src')).toBe("default-src 'none'")
     expect(directives.get('form-action')).toBe("form-action 'none'")
-    expect(directives.get('webrtc')).toBe("webrtc 'block'")
+    // Ohne `webrtc 'block'` wie die Rahmen-CSP: Electron kennt die Direktive nicht (infrastructure/27).
+    expect(directives.has('webrtc')).toBe(false)
     for (const name of ['script-src', 'style-src', 'img-src', 'font-src', 'media-src'])
       expect(directives.get(name), name).toMatch(/ minimap-interaction:$/)
     expect(PACKAGE_CSP).not.toContain('allow-same-origin')

@@ -1,9 +1,14 @@
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import type { SessionId } from '../../../shared/brands'
+import type { ExtensionTarget } from '../../../shared/extension-tools/tools'
 import { models, type NewSessionChoices, type NewSessionRequest, type SessionModel } from '../../../shared/new-session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
+import type { Feature } from '../../../shared/workflow/model'
+import { m } from '../composables/use-i18n'
+import { anyLinkable } from '../workflow/link-ticket'
+import { NO_WORKTREE } from './worktree-choice'
 
 /** Welches Ticket eine neue Session bekommt und in welche Spalte es dabei wechselt. */
 export interface TicketLink {
@@ -60,7 +65,50 @@ export interface DialogPreset {
   /** Die Zuordnung beim Öffnen, auch wenn ein anderes Fenster sie während des Starts ändert. */
   expectedSession?: SessionId | null
   createPrototype?: true
+  /**
+   * Die Vorlage „Neue Erweiterung“ (erweiterungen/13, Q25): Die Session baut diese Erweiterung und bekommt dafür den
+   * Werkzeugsatz „extensions“. Nie zusammen mit `prototype`.
+   */
+  extension?: ExtensionTarget | undefined
 }
+type PresetTicket = NonNullable<DialogPreset['ticket']>
+
+/**
+ * Ticket und Verknüpfung im Dialog „Neue Session“ zu Beginn (infrastructure/27): Mit Ticket-Vorgabe kann
+ * das Ticket beim Start in die Zielspalte wechseln. Ohne sie steht die Verknüpfung aus dem Board
+ * eines Features schon da (sessions/60).
+ */
+export function ticketDefaults(preset: DialogPreset | undefined): {
+  ticket: PresetTicket | undefined
+  moveTicket: boolean
+  link: SessionLink | undefined
+} {
+  const ticket = preset?.ticket
+  return { ticket, moveTicket: ticket?.defaultMove ?? false, link: ticket ? undefined : preset?.link }
+}
+
+/** Mit Ticket-Vorgabe steht die Phase unter dem Titel. */
+export function ticketSubtitle(ticket: PresetTicket | undefined): string | undefined {
+  return ticket?.phase ? m().workflow.start.subtitle(ticket.phase.action, ticket.label) : undefined
+}
+
+/** „Verknüpfen mit“ nur ohne Ticket-Vorgabe und solange ein Ticket oder Feature offen ist (sessions/60). */
+export function showsLinkField(
+  ticket: PresetTicket | undefined,
+  features: readonly Pick<Feature, 'sunset'>[]
+): boolean {
+  return !ticket && anyLinkable(features)
+}
+
+/** Direkt in einer Shell geht nur ohne Ticket, Worktree und Verknüpfung. */
+export function blocksDirect(
+  ticket: PresetTicket | undefined,
+  worktreeChoice: string,
+  link: SessionLink | undefined
+): boolean {
+  return !!(ticket || worktreeChoice !== NO_WORKTREE || link)
+}
+
 /**
  * Wendet Anbieter- und Modell-Vorgaben (z. B. aus einer Vorlage oder dem Einrichtungsdialog)
  * auf die gemerkte Wahl an und entfernt dabei ein zum Zielanbieter inkompatibles Modell.
@@ -120,6 +168,7 @@ export interface StudioLaunch {
 export type LaunchRequest = NewSessionRequest & { studioLaunch?: StudioLaunch }
 
 export function dialogRequest(request: NewSessionRequest, preset?: DialogPreset): LaunchRequest {
+  if (preset?.extension && !preset.prototype) return { ...request, extension: preset.extension }
   if (!preset?.prototype) return request
   const studioLaunch = {
     id: crypto.randomUUID(),

@@ -35,11 +35,11 @@ import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { InteractionPackages, PackageReason } from '../ports/interaction-packages'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import { createViewWrites } from './view-writes'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
-type BrowserOwner = Pick<Page, 'id' | 'isDestroyed'>
+type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>
 
 interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'>
@@ -387,7 +387,7 @@ export function createInteractionFrame(parts: FrameParts) {
     place,
     close,
     closeScope,
-    isGuest: (page: Pick<Page, 'id'>) => host?.isGuest(page) ?? false,
+    isGuest: (page: Pick<WindowConnection, 'pageId'>) => host?.isGuest(page) ?? false,
     onChange(listener: (environmentId: string) => void): Disposable {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }

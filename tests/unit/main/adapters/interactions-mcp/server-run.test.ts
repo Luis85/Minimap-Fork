@@ -6,12 +6,10 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { runInteractionsServer, SERVER_INSTRUCTIONS } from '@src/main/adapters/interactions-mcp/server-run'
 import { INTERACTIONS_PIPE_VARIABLE, INTERACTIONS_TOKEN_VARIABLE } from '@src/shared/interactions/mcp'
 import { gatewayStub, type PipeMessage } from './gateway-stub.testutil'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
 const cleanup: (() => void)[] = []
 

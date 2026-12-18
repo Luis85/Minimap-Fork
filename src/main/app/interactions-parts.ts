@@ -25,14 +25,14 @@ import {
   type RunPlaces,
   type StoredController
 } from '../interaction-mcp'
-import type { ScopeOf } from '../page/window-scope'
+import type { ScopeOf } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { BrowserHost } from '../ports/browser-host'
 import type { HostPlatform } from '../ports/host-platform'
 import type { InteractionPackages } from '../ports/interaction-packages'
 import type { InteractionStore } from '../ports/interaction-store'
 import type { Logger } from '../ports/logger'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { LocalToolHost } from '../ports/studio-tool'
 import type { createLifecycle } from './lifecycle'
 
@@ -125,10 +125,27 @@ export function composeInteractions(
         log
       })
     )
-  /** Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau. */
-  const frame = (later: Pick<FrameSources, 'scopeOf' | 'broadcast'>) =>
-    composeInteractionFrame({ parts, controller, log, own, packages: parts.interactionPackages?.(appFiles), ...later })
+  /**
+   * Der App-Rahmen braucht die Bereiche der Fenster und das Senden; beides entsteht erst später im Zusammenbau.
+   * `isGuest` gilt für Gäste beider Browser-Hosts: Sie setzen ihre Policy selbst, den Schutz der App-Seiten
+   * bekommen sie nicht.
+   */
+  function frame({ scopeOf, browser, later }: FrameLater) {
+    const broadcast: FrameSources['broadcast'] = (entry, value) => later().broadcast(entry, value)
+    const packages = parts.interactionPackages?.(appFiles)
+    const built = composeInteractionFrame({ parts, controller, log, own, packages, scopeOf, broadcast })
+    const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || built.isGuest(page)
+    return { frame: built, isGuest }
+  }
   return { controller, launch, frame }
+}
+
+/** Was der App-Rahmen später im Zusammenbau bekommt: Bereiche, die Gäste des Studios und das Senden. */
+interface FrameLater {
+  scopeOf: ScopeOf
+  browser: { isGuest(page: Pick<WindowConnection, 'pageId'>): boolean }
+  /** Erst beim Senden gefragt: Das Senden an alle Fenster entsteht nach dem Rahmen. */
+  later: () => Pick<FrameSources, 'broadcast'>
 }
 
 interface FrameSources {
@@ -155,7 +172,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
   const tracked = new WeakSet<object>()
-  const track = (owner: Pick<Page, 'id' | 'isDestroyed'>) => {
+  const track = (owner: Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>) => {
     const scope = scopeOf(owner)
     if (tracked.has(scope)) return
     tracked.add(scope)

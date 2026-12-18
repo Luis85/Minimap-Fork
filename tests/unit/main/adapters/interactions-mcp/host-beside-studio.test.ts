@@ -10,14 +10,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { endpoint, listen } from '@src/main/adapters/app-data/inbox-pipe'
 import { interactionsToolHost } from '@src/main/adapters/interactions-mcp/host'
 import { studioToolHost } from '@src/main/adapters/studio-tool/host'
 import { absolutePath } from '@src/shared/brands'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'interactions.js' }))
-vi.mock('@src/main/adapters/studio-tool/server?modulePath', () => ({ default: 'studio.js' }))
 
 const folders: string[] = []
 
@@ -49,7 +46,7 @@ afterEach(() => {
 it('eigener Ordner und eigene Pipe; das Aufräumen lässt das Studio stehen', async () => {
   const base = mkdtempSync(join(tmpdir(), 'minimap-hosts-'))
   folders.push(base)
-  const common = { packaged: false, system: process.platform, execPath: process.execPath }
+  const common = { packaged: false, system: process.platform, execPath: process.execPath, entry: 'index.js' }
   const studio = studioToolHost({ ...common, folder: absolutePath(join(base, 'studio-tool')) })
   const interactions = interactionsToolHost({ ...common, folder: absolutePath(join(base, 'interactions-tool')) })
   const studioConfig = await studio.writeConfig('studio-zug', '{"mcpServers":{}}')
@@ -66,8 +63,8 @@ it('eigener Ordner und eigene Pipe; das Aufräumen lässt das Studio stehen', as
   const interactionPipe = await interactions.listen(() => ({ receive: async () => ({}), closed: () => undefined }))
   if ('reason' in studioPipe || 'reason' in interactionPipe) throw new Error('Pipe geht nicht auf')
   expect(interactionPipe.address).not.toBe(studioPipe.address)
-  expect(studio.server?.args.join(' ')).toContain('studio.js')
-  expect(interactions.server?.args.join(' ')).toContain('interactions.js')
+  expect(studio.server?.args).toContain('--minimap-mcp-server=studio')
+  expect(interactions.server?.args).toContain('--minimap-mcp-server=interactions')
   studioPipe.dispose()
   interactionPipe.dispose()
 })
@@ -90,6 +87,7 @@ it('Inbox und Konfiguration von Claude bleiben unberührt; die Pipe der Inbox ni
     packaged: false,
     system: process.platform,
     execPath: process.execPath,
+    entry: 'index.js',
     folder: absolutePath(join(base, 'interactions-tool'))
   })
   await interactions.writeConfig('lauf-1', '{"mcpServers":{}}')

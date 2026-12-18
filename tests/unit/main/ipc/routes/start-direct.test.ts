@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest'
 import { shell } from '@src/shared/contract/shell'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeShell } from '@src/main/ipc/routes/shell'
 import { createTerminals } from '@src/main/terminal'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakePage } from '@tests/fakes/page'
+import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
 import { sessionIdFrom } from '@src/shared/brands'
@@ -21,7 +21,7 @@ it.each([
   async ({ folder, cwd }) => {
     const owner = fakePage(7)
     const ptys = fakePtyPort()
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const terminals = createTerminals({
       attachSession: vi.fn(),
       pty: ptys.port,
@@ -98,8 +98,9 @@ it.each([
       )
       pty.output('Anfang')
       await reconnect(old)
-      expect(owner.send).toHaveBeenCalledWith('shell.data', {
-        shellId,
+      const terminalId = (await route.call(shell.kept, undefined, owner))[0]!.terminalId
+      expect(owner.send).toHaveBeenCalledWith('terminal.data', {
+        terminalId,
         phase: 'replay',
         data: 'Anfang',
         connection: old
@@ -108,16 +109,17 @@ it.each([
       pty.output(' Ende')
       expect(await route.call(shell.kept, undefined, owner)).toMatchObject([{ shellId, agent: 'local' }])
       await reconnect(current)
-      expect(owner.send).toHaveBeenCalledWith('shell.data', {
-        shellId,
+      expect(owner.send).toHaveBeenCalledWith('terminal.data', {
+        terminalId,
         phase: 'replay',
         data: 'Anfang Ende',
         connection: current
       })
       expect(await reconnect(old)).toEqual(cancelled)
-      route.send(shell.write, { shellId, connection: old, data: 'alt' }, owner)
-      route.send(shell.write, { shellId, data: 'unbelegt' }, owner)
-      route.send(shell.write, { shellId, connection: current, data: 'neu' }, owner)
+      // Der eine Weg hinein (terminal/77): ohne die aktuelle Verbindung kommt nichts an.
+      terminals.write({ terminalId, connection: old }, 'alt', owner)
+      terminals.write({ terminalId }, 'unbelegt', owner)
+      terminals.write({ terminalId, connection: current }, 'neu', owner)
       expect(pty.written).toEqual(['neu'])
       expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
       pty.exit()

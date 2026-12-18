@@ -31,9 +31,7 @@ export const menu: MenuMessages = {
     sessions: 'Sessions',
     nextNeedsYou: 'Next Session That Needs You',
     workspace: 'Workspace',
-    inbox: 'Inbox',
     workflows: 'Workflows',
-    worktrees: 'Worktrees',
     studio: 'Studio',
     settings: 'Settings',
     splitRight: 'Split Right',
@@ -84,5 +82,17 @@ export const menu: MenuMessages = {
     minimize: 'Minimize',
     zoom: 'Zoom',
     front: 'Bring All to Front'
+  },
+  tray: {
+    tooltip: (autopilot) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder) => `Show ${folder}`,
+    open: 'Open Minimap',
+    autopilot: (word) => `Autopilot ${word}`,
+    quit: 'Quit Minimap',
+    hidden: 'Minimap is still running.',
+    hiddenDetail: (menuBar) =>
+      menuBar
+        ? 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the menu bar.'
+        : 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the notification area.'
   }
 }

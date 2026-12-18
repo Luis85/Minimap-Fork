@@ -13,13 +13,17 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, type PageKind } from '../../frame/pages'
+import { isSimplePage, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
+import ExtensionPage from '../extensions/ExtensionPage.vue'
+import type { CorePlugins } from '../../../../shared/plugins'
+import type { PagesOf } from '../../../../shared/plugins/registry'
+import { pluginPages } from '../../plugins'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -38,13 +42,6 @@ const StudioView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
-// Die Inbox gehört erst beim Öffnen zum geladenen Code.
-const InboxView = defineAsyncComponent({
-  loader: () => import('../agent-inbox/InboxView.vue'),
-  loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
-})
-
 // Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04) erst beim Öffnen.
 const DecisionsView = defineAsyncComponent({
   loader: () => import('../interactions/DecisionsView.vue'),
@@ -58,6 +55,16 @@ const WorkflowsView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+/** Die Seiten der Kern-Erweiterungen (erweiterungen/03): gleich geladen oder erst beim Öffnen; welche fehlt, prüft `rendererPlugins`. */
+const pluginComponents = Object.fromEntries(
+  pluginPages.map(([kind, page]) => [
+    kind,
+    'component' in page
+      ? page.component
+      : defineAsyncComponent({ loader: page.load, loadingComponent: PageLoading, delay: PAGE_LOADING_DELAY_MS })
+  ])
+) as Record<PagesOf<CorePlugins>, Component>
+
 const props = defineProps<{ environmentPath: string; hidden: boolean }>()
 const emit = defineEmits<{ back: [] }>()
 
@@ -66,24 +73,34 @@ const current = useTemplateRef<ComponentPublicInstance>('current')
 
 /** Je Seite ihre Komponente. Eine neue Seite ohne Angaben bekommt hier ihre Zeile. */
 const components: Record<PageKind, Component> = {
+  review: defineAsyncComponent({
+    loader: () => import('../workflow/ReviewPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   archive: ArchiveList,
   ended: EndedList,
-  inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
   settings: SettingsPage,
   decisions: DecisionsView,
+  ...pluginComponents,
   features: WorkflowView,
   board: WorkflowView
 }
 
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
-/** Board und Workflows brauchen die Umgebung, Studio und Entscheidungen, ob sie verdeckt sind (die native View); die anderen Seiten nichts. */
+/**
+ * Board und Workflows brauchen die Umgebung; Studio und Entscheidungen (die native View) und Seiten mit `hidden`
+ * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
+ */
 const pageProps = computed(() => {
+  // Die Seite einer Nutzer-Erweiterung (erweiterungen/10) erfährt, welche sie ist.
+  if (isUserPage(page.value)) return { page: page.value }
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
-  return page.value === 'studio' || page.value === 'decisions' ? { hidden: props.hidden } : {}
+  return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
 /**
@@ -110,7 +127,7 @@ watch(
 
 <template>
   <component
-    :is="components[page]"
+    :is="isUserPage(page) ? ExtensionPage : components[page]"
     v-if="page"
     v-show="!hidden"
     ref="current"

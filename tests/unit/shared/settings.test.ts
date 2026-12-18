@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSettings, settingDefaults } from '@src/shared/settings'
+import { readSettings, settingChange, settingDefaults } from '@src/shared/settings'
 import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
@@ -51,7 +51,27 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       workflowBugSession: undefined,
       setupHintDismissed: [],
       setupOffered: [],
-      setupAutoOffer: true
+      setupAutoOffer: true,
+      closeHintShown: false,
+      closeButton: 'tray',
+      disabledPlugins: []
+    })
+  })
+
+  it('eine Änderung aus einem Feld ohne Typ gilt nur mit bekanntem Schlüssel und Wert nach dem Schema (erweiterungen/07)', () => {
+    expect(settingChange('autoSave', true)).toEqual({ key: 'autoSave', value: true })
+    expect(settingChange('autoSave', 'ja')).toBeUndefined()
+    expect(settingChange('markdownShare', 5000)).toBeUndefined()
+    expect(settingChange('unbekannt', true)).toBeUndefined()
+  })
+
+  it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {
+    const { values, invalid } = readSettings({ disabledPlugins: ['system-monitor', 'Kein Name', 7, 'inbox'] })
+    expect(invalid).toEqual([])
+    expect(values.disabledPlugins).toEqual(['system-monitor', 'inbox'])
+    expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({
+      values: { disabledPlugins: [] },
+      invalid: ['disabledPlugins']
     })
   })
 
@@ -79,6 +99,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     const first = settingDefaults()
     first.setupOffered.push('/a')
     expect(settingDefaults().setupOffered).toEqual([])
+  })
+
+  it('ein ungültiger Knopf Schließen fällt auf „in den Tray“ und zählt als ungültig (app-rahmen/80)', () => {
+    expect(readSettings({ closeButton: 'quit' }).values.closeButton).toBe('quit')
+    expect(readSettings({ closeButton: 'verbergen' })).toMatchObject({
+      values: { closeButton: 'tray' },
+      invalid: ['closeButton']
+    })
   })
 
   it('unbekannte Schlüssel lesen sich nicht mit und zählen nicht als ungültig', () => {
@@ -131,6 +159,17 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
         '/projekte/studio': 'studio'
       })
       expect(invalid).toEqual([])
+    })
+
+    it('ein Bereich einer entfernten Erweiterung fällt still auf die Vorgabe zurück (erweiterungen/18)', () => {
+      // `probe` gab es, solange die Probe-Erweiterung in der Liste stand (`plugins/ribbon-probe.test.ts`).
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'probe', '/b': 'inbox' },
+        ribbonOrder: ['probe', 'studio'],
+        ribbonHidden: ['probe']
+      })
+      expect(invalid).toEqual([])
+      expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
     })
 
     it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {

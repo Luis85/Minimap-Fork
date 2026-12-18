@@ -47,6 +47,7 @@ describe('TitleBar (app-rahmen/28)', () => {
   })
   it('trägt kein Zahnrad für die Anbieter mehr; der Weg dorthin ist die Seite Einstellungen (app-rahmen/76)', () => {
     const { wrapper } = mountBar({ environment })
+    expect(wrapper.get('[data-ideate-global]').attributes('aria-label')).toBe('Idee ausarbeiten')
     expect(wrapper.find('button.provider-settings').exists()).toBe(false)
     expect(wrapper.find('button[aria-label="Anbieter"]').exists()).toBe(false)
   })

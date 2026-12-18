@@ -5,7 +5,7 @@
  * Ergebnis besteht dasselbe Ausgabeschema, und die Form (Schlüssel und Typen)
  * ist gleich. Dazu die Grenzen, die nur der echte Controller hat.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import * as v from 'valibot'
 import { readEvent } from '@src/shared/interactions/events'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
@@ -15,8 +15,6 @@ import { createBookController } from '@src/main/interaction-mcp'
 import type { InteractionController } from '@src/main/ports/interaction-controller'
 import { fakeInteractionController } from '../../../fakes/interaction-controller'
 import { choice, sessionB, startHarness, type Harness } from './harness'
-
-vi.mock('@src/main/adapters/interactions-mcp/server?modulePath', () => ({ default: 'server.js' }))
 
 const counter = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const state = v.picklist(INTERACTION_STATES)

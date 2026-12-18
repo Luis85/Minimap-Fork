@@ -67,10 +67,16 @@ function mcpArgs(interactions: { configPath: string } | undefined) {
   return ['--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: {} })]
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean, interactions?: { configPath: string }) {
-  const { ask, allow } = writeTools(config)
+/** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions`. */
+export function printArgs(
+  { sessionId, config }: NativeStart,
+  resume: boolean,
+  sealed = false,
+  interactions?: { configPath: string }
+) {
+  const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
-  const mode = permissionMode(config.profile)
+  const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
     ...isolated,
     // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen halten --safe-mode und
@@ -84,7 +90,8 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, i
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    [readTools, ...ask, ...allow].join(','),
+    sealed ? '' : [readTools, ...ask, ...allow].join(','),
+    ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
     '--permission-prompt-tool',
@@ -92,7 +99,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, i
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    ...mcpArgs(interactions),
+    ...mcpArgs(sealed ? undefined : interactions),
     '--no-chrome',
     '--settings',
     JSON.stringify({
