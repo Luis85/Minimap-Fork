@@ -5,11 +5,14 @@
  * Aufgaben steht „Noch keine Aufgaben“ ohne Balken. Im bearbeitbaren Stand legt der Nutzer hier
  * Aufgaben mit optionaler Priorität an und erledigt sie; das ändert den bestätigten Inhalt sofort
  * und verschiebt kein Board-Ticket. Bis zum Lebenszyklus (Ticket 57) ist jeder Stand bearbeitbar.
+ * Prüfergebnisse, die nur ein Agent angibt, stehen als solche da, nie als Messung (Ticket 61).
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import { useWorkContextSuggestionsStore } from '../../stores/work-context-suggestions'
+import { claimedTests } from '../../../../shared/work-contexts/suggestions'
 import { ENTRY_LIMITS, type WorkContextEntry } from '../../../../shared/work-contexts/entries'
 import { addTask, parseTask, PRIORITIES, shortProgress, toggleTask } from '../../../../shared/work-contexts/tasks'
 import SessionSourcesButton from './SessionSourcesButton.vue'
@@ -22,6 +25,15 @@ const structure = useWorkContextStructureStore()
 const words = computed(() => t.value.workContextStructure.tasks)
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
 const progress = computed(() => shortProgress(context.value?.entries ?? []))
+const suggestions = useWorkContextSuggestionsStore()
+watch(
+  () => props.id,
+  (id) => void suggestions.load(id),
+  { immediate: true }
+)
+const claims = computed(() =>
+  claimedTests(context.value?.entries ?? [], suggestions.contributions[props.id]?.origins ?? [])
+)
 const total = computed(() => progress.value.done + progress.value.open)
 const editable = computed(() => !!context.value)
 const openTasks = computed(() =>
@@ -105,6 +117,7 @@ function complete(entry: WorkContextEntry): void {
     <p v-if="progress.blockers || progress.tests" class="facts">
       <span v-if="progress.blockers">{{ words.blockers(progress.blockers) }}</span>
       <span v-if="progress.tests">{{ words.tests(progress.tests) }}</span>
+      <span v-if="claims">{{ t.workContextSuggestions.claimedTests(claims) }}</span>
     </p>
     <SessionSourcesButton />
   </section>

@@ -5,7 +5,8 @@
  * hält selbst keinen Text: Jede Eingabe geht in den Entwurf (`work-context-drafts.ts`), der nach
  * kurzer Pause gesichert wird. So bleibt die Bearbeitung beim Wechsel zwischen Ständen erhalten,
  * und ein anderes Fenster desselben Projekts findet den Entwurf unter „Weitere Entwürfe“.
- * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55).
+ * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55),
+ * darunter die offenen Vorschläge der Agenten (`WorkContextSuggestions.vue`, Ticket 61).
  * Zustand und Verknüpfungen (Ticket 57): Abgeschlossen und archiviert sind Name, Inhalt und Struktur
  * gesperrt, bis der Nutzer den Stand wieder aufnimmt; Rechte und Verknüpfungen bleiben änderbar.
  */
@@ -18,6 +19,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
+import WorkContextSuggestions from './WorkContextSuggestions.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
 import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
@@ -28,6 +30,9 @@ import { useWorkContextStructureStore } from '../../stores/work-context-structur
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
 import WorkContextSessions from './WorkContextSessions.vue'
+import WorkContextReviews from './WorkContextReviews.vue'
+import { useWorkContextReviews } from '../../composables/use-work-context-reviews'
+import { useReviewReturnStore } from '../../stores/work-context-review-return'
 
 const props = defineProps<{ id: string }>()
 
@@ -36,9 +41,11 @@ const contexts = useWorkContextsStore()
 const drafts = useWorkContextDraftsStore()
 const actions = useSidebarActions()
 const structure = useWorkContextStructureStore()
-/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58); nur der Inhalt ändert den Inhalt. */
-const VIEWS = ['content', 'structure', 'rights', 'sessions'] as const
-const view = ref<(typeof VIEWS)[number]>('content')
+/** Inhalt, Struktur oder Freigaben (Ticket 54), Sessions (Ticket 58), Reviews (Ticket 76); nur der Inhalt ändert den Inhalt. */
+const VIEWS = ['content', 'structure', 'rights', 'sessions', 'reviews'] as const
+// Zurück von der Prüfseite: wieder im Reiter Reviews (Ticket 76).
+const view = ref<(typeof VIEWS)[number]>(useReviewReturnStore().restore?.contextId === props.id ? 'reviews' : 'content')
+const reviews = useWorkContextReviews(() => props.id)
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
@@ -127,6 +134,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
         </label>
         <WorkContextConflicts :context="context" />
       </fieldset>
+      <WorkContextSuggestions :context="context" />
       <WorkContextLinks :id="id" />
       <WorkContextCheckouts :id="id" />
       <div class="views" role="group" :aria-label="words.views.label">
@@ -138,7 +146,10 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
           :aria-pressed="view === item"
           @click="view = item"
         >
-          {{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}
+          <template v-if="item === 'reviews'"
+            >{{ t.workContextReviews.tab }} <span class="count">{{ reviews.open.length }}</span></template
+          >
+          <template v-else>{{ item === 'sessions' ? t.workContextSessions.tab : words.views[item] }}</template>
         </button>
       </div>
       <fieldset v-if="view === 'structure'" class="plain" :disabled="locked">
@@ -146,6 +157,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       </fieldset>
       <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
       <WorkContextSessions v-else-if="view === 'sessions'" :id="id" />
+      <WorkContextReviews v-else-if="view === 'reviews'" :id="id" />
       <fieldset v-else class="plain" :disabled="locked">
         <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       </fieldset>
@@ -198,7 +210,8 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
   gap: 6px;
 }
 
-.caption {
+.caption,
+.count {
   color: var(--muted);
   font-size: var(--text-s);
 }

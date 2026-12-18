@@ -28,8 +28,14 @@ const {
   failure,
   label,
   prepare,
-  confirm
+  confirm,
+  context
 } = form
+const carried = computed(() => {
+  const chosen = preview.value?.workContext
+  const shown = context.shown.value
+  return chosen && shown?.id === chosen.id ? { ...chosen, title: shown.title, text: shown.text } : undefined
+})
 const links = computed(() => (created.value ? [created.value] : (info.value?.links ?? [])))
 const reviewing = computed(() => !!preview.value && !created.value)
 const paused = computed(() => props.snapshot.phase === 'active')
@@ -43,11 +49,15 @@ const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
     <h2>{{ t.title }}</h2>
     <p v-if="created" role="status">{{ t.success }}</p>
     <template v-else-if="preview">
-      <strong>{{ name }}</strong>
+      <strong>{{ name }} · {{ t.ownAccount }}</strong>
       <code>{{ place?.path }}</code>
       <p>{{ description }}</p>
       <pre>{{ content }}</pre>
       <p v-if="!terminal">{{ files.join(' · ') }}</p>
+      <details v-if="carried" class="carried">
+        <summary>{{ t.version(carried.title, carried.revision) }} · {{ t.contextModes.attach }}</summary>
+        <div class="context-text">{{ carried.text }}</div>
+      </details>
       <p>{{ t.sensitive }}</p>
     </template>
     <NativeHandoffForm v-else :form="form" />
@@ -83,7 +93,8 @@ h2 {
   font-size: var(--text-base);
   margin: 0;
 }
-pre {
+pre,
+.context-text {
   max-height: 22vh;
   overflow: auto;
   background: var(--inset);

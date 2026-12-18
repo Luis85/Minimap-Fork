@@ -89,10 +89,19 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE session_links(session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,origin INTEGER NOT NULL,role TEXT NOT NULL,attachedRevision INTEGER,attachedDigest TEXT,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
     'CREATE TABLE context_uses(session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,outcome TEXT NOT NULL,grantId TEXT,at INTEGER NOT NULL,PRIMARY KEY(session,commandId)) STRICT'
   ],
+  // Ticket 61: Vorschläge der Agenten außerhalb der Revisionen. Ein offener Vorschlag ändert keinen
+  // Inhalt; `change` ist die Änderung als JSON, der Empfänger steht vollständig dabei, damit die Annahme
+  // seine heutigen Rechte erneut prüft. `state`: open, accepted oder rejected; `decidedBy` ist der Vorgang
+  // der Annahme. `contributions` macht Beiträge mit Vorgangs-ID idempotent.
+  [
+    'CREATE TABLE suggestions(suggestionId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,operationId TEXT NOT NULL,entryId TEXT NOT NULL,section TEXT NOT NULL,change TEXT NOT NULL,base INTEGER NOT NULL,session TEXT NOT NULL,instance TEXT NOT NULL,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,state TEXT NOT NULL,decided INTEGER,decidedBy TEXT) STRICT',
+    'CREATE INDEX suggestions_by_context ON suggestions(contextId,state)',
+    'CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT'
+  ],
   // Ticket 63: Wissensquellen je Session mit gespeicherter Versionswahl und bestätigter Auswahl, dazu
   // die tatsächlichen Verwendungen je Auftrag. `owner` ist das Projekt der Session; die Quelle kann
-  // einem anderen gehören. Die Session ist eine Kennung, kein Fremdschlüssel. Steht hinter 58
-  // (Stelle 7); wer von 61 und 63 zuerst kommt, bekommt Stelle 8.
+  // einem anderen gehören. Die Session ist eine Kennung, kein Fremdschlüssel. Steht an Stelle 9,
+  // hinter 58 (7) und 61 (8).
   [
     'CREATE TABLE session_sources(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,mode TEXT NOT NULL,fixed INTEGER,prepared TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT',
     'CREATE INDEX session_sources_by_owner ON session_sources(owner,session)',

@@ -25,6 +25,7 @@ import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
+import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
@@ -50,10 +51,12 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
+import { workContextSuggestions } from './work-context-suggestions'
 import { workContextStructure } from './work-context-structure'
 import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
 import { workContextSessions } from './work-context-sessions'
+import { workContextReviews } from './work-context-reviews'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
 import { systemMonitor } from './system-monitor'
@@ -85,6 +88,7 @@ export const de = {
   nativeDesk,
   browser,
   nativeHandoff,
+  nativeExcerpts,
   nativeFork,
   nativeExecution,
   nativeInventory,
@@ -124,11 +128,13 @@ export const de = {
   autopilot,
   workContexts,
   workContextConflicts,
+  workContextSuggestions,
   workContextStructure,
   workContextLifecycle,
   workContextVersions,
   workContextAssignments,
   workContextSessions,
+  workContextReviews,
   workContextSources,
   systemMonitor
 }

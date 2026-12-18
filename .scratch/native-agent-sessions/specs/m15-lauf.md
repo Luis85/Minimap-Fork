@@ -38,3 +38,13 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 18.12.2026 · PR #68 ist in `main` (6b987b634) und per Merge im Feature-Branch (bcfa18f2b). Damit sind 76, 77, 39 und 73 wieder im Lauf: 76 nach 60 (Welle 9), 77 nach 62 und 76, 39 als Dach nach 68, 69, 72 und 77, 73 als unabhängige Gesamtprüfung zuletzt. `check:fast` auf dem Branch vor dem Merge: grün (14.986 Tests).
 
 18.12.2026 · Nutzerentscheid: Kein Zwischenreview. Review 60 entfällt als Sperre vor Welle 3 und wird mit der Gesamtprüfung am Ende zusammen ausgeführt, über das ganze Ergebnis (60 und 73 gemeinsam, Sollfälle aus `m15-pruefung-60-sollfaelle.md` gelten weiter). Nachbesserungen sammeln und am Gesamtstand iterieren statt je Ticket.
+
+## Sammelliste für die Gesamtprüfung
+
+- 52: ältere Fassungen lesen die neue Messung als beschädigt.
+- 55: Rückgängig nur für die letzte Ablehnung; Kombinationsentwurf nur im Speicher.
+- 58: Vorschlagsreihenfolge nach Ticket/Feature ohne Aufrufer; neuer Worktree mit Kontext fehlt; E2E Route 03 fehlt (kein Fake-Nativanbieter im E2E); Fokus/Entwürfe beim Wechsel Git/Terminal/Studio unbewiesen.
+- 61: Agentenbeiträge senden kein Ereignis (66/69 müssen `suggestionsChanged`/`changed` senden); Aufgabe abhaken: Zugang direkt, Entfernen aus offenen Aufgaben nur Vorschlag – Produktverhalten prüfen; Zeilen in `suggestions`/`contributions` beim endgültigen Löschen (72); Store erlaubt Ablehnen im pausierten Stand, Oberfläche sperrt alles; Clickdummy zeigt eine Liste „Offene Änderungen“, gebaut ist ein Abschnitt „Vorschläge“.
+- 63: Gesprächsausschnitte als Quelle nicht modelliert (nur Abschnitte).
+- 75: aktuelle Arbeitskopie nicht über Neustart; Worktree-Zeilen ohne Anzahl.
+- Allgemein: Timeouts in EnvironmentView-Tests unter Last (teils auch auf der Basis) – in `npm run check` klären.

@@ -59,6 +59,7 @@ import { lifecycleMethods, type LifecycleRequest, type WorkContextLifecycleStore
 import { templateSchema, type TemplateId } from '../../shared/work-contexts/templates'
 import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
 import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentStore } from './work-context-assignments'
+import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 import { sessionMethods, type SessionRequest, type WorkContextSessionStore } from './work-context-sessions'
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
 
@@ -119,6 +120,7 @@ export interface WorkContextStore
     WorkContextLifecycleStore,
     WorkContextHistoryStore,
     WorkContextAssignmentStore,
+    WorkContextSuggestionStore,
     WorkContextSessionStore,
     WorkContextSourceStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
@@ -162,6 +164,7 @@ export type WorkContextRequest =
   | LifecycleRequest
   | HistoryRequest
   | AssignmentRequest
+  | SuggestionRequest
   | SessionRequest
   | SourceRequest
   | { op: 'close' }
@@ -321,6 +324,7 @@ export function workContextClient(
     ...lifecycleMethods(inContext, call, facts, now),
     ...historyMethods(inContext, now),
     ...assignmentMethods(inContext, call, now),
+    ...suggestionMethods(inContext, now),
     ...sessionMethods(inContext, call, now),
     ...sourceMethods(call, now),
     drafts: (projectId, id) =>
