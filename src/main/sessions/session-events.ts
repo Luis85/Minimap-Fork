@@ -34,8 +34,9 @@ export interface SessionEventSource {
    */
   cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void
   /**
-   * Beobachtet eine native Session. Ihr Stand beim Aufruf ist der Ausgangspunkt und meldet nichts: Beim Laden des
-   * Registers und beim erneuten Anhängen kommt so keine Meldung, nur ein echter Wechsel danach. Mit `from:
+   * Beobachtet eine native Session. Ihr Stand beim Aufruf ist der Ausgangspunkt und meldet nichts: Das Laden des
+   * Registers meldet nichts. Fortsetzen (erneutes Anhängen) meldet den neuen Status, wenn er ein anderer ist: eine
+   * beendete Session `free`, eine freie nichts. Mit `from:
    * 'announce'` (eine neu geöffnete Session) meldet sie bis `announce` gar nichts: Scheitert ihr Speichern, schließt
    * `open` sie wieder, ohne dass je ein Ereignis zu ihr kam.
    */
