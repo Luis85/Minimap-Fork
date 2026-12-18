@@ -26,13 +26,13 @@ const sessionKind = computed(() =>
 <template>
   <div class="identity">
     <h1 :title="title"><AppIcon name="layers" /><bdi class="truncate">{{ title }}</bdi></h1>
-    <div class="facts">
+    <div class="facts inline-facts">
       <span class="status-label" role="status" :class="statusClass(status)">
         <span v-if="status" class="status-dot" aria-hidden="true"></span>
         <span class="status-word">{{ statusWord }}</span>
       </span>
       <TicketLink :session-id="sessionId" :status="status" />
-      <span class="kind truncate">{{ sessionKind }}</span>
+      <span class="kind fact">{{ sessionKind }}</span>
     </div>
   </div>
 </template>
@@ -61,18 +61,11 @@ h1 :deep(svg) {
   height: 16px;
   color: var(--muted);
 }
-/* Die Angaben stehen als eigene Glieder in der Zeile, damit der Status nie mit ihnen abgeschnitten wird. */
-.facts {
-  display: contents;
-  font-size: var(--text-s);
-  white-space: nowrap;
-  color: var(--muted);
-}
 h1 :deep(svg),
 .status-label {
   flex: none;
 }
-.kind,
+/* Der Verweis aufs Ticket ist keine Angabe (`.fact`), kürzt aber wie eine. */
 .identity :deep(.ticket-link) {
   flex: 0 1000 auto;
   min-width: 0;

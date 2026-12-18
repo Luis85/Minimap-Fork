@@ -43,7 +43,7 @@ defineExpose({ stage })
           <AppIcon name="terminal" />
           <bdi class="truncate">{{ title }}</bdi>
         </h1>
-        <p class="facts">
+        <p class="facts inline-facts">
           <span class="state-word" :class="shell.state">{{ stateWord }}</span>
           <span v-if="shell.shell" class="fact">{{
             shell.agent ? providerLabel({ providerId: shell.agent }, t.providerSettings) : shell.shell
@@ -136,14 +136,6 @@ defineExpose({ stage })
   color: var(--muted);
 }
 
-/* Die Angaben stehen als eigene Glieder in der Zeile, damit das Zustandswort nie mit ihnen abgeschnitten wird. */
-.facts {
-  display: contents;
-  color: var(--muted);
-  font-size: var(--text-s);
-  white-space: nowrap;
-}
-
 .state-word {
   flex: none;
   color: var(--text);
@@ -152,18 +144,6 @@ defineExpose({ stage })
 
 .state-word.ended {
   color: var(--red);
-}
-
-.fact::before {
-  margin-inline-end: 6px;
-  content: '·';
-}
-
-.fact {
-  flex: 0 1000 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .folder {

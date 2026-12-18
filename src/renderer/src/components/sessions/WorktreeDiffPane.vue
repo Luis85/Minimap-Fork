@@ -118,7 +118,7 @@ function inspectFiles() {
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
           <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
           <span v-if="lines" class="fact mono" role="img" :aria-label="words.lines(lines.added, lines.deleted)"
             >+{{ lines.added }} −{{ lines.deleted }}</span
@@ -168,28 +168,9 @@ function inspectFiles() {
   flex: 1;
 }
 
-/*
- * Die Angaben stehen als eigene Glieder in der Zeile: Das Wort der Änderung bleibt, die übrigen
- * kürzen. Stärker als `.pane-shell .facts` (pane-bar.css).
- */
-.identity .facts {
-  display: contents;
-}
-
-.fact {
-  flex: 0 1000 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* Das Wort der Änderung ist ein Status: Es kürzt nie, die übrigen Angaben schon. */
 .fact:first-child {
   flex: none;
-}
-
-/* Zwischen den Angaben steht nur der Punkt (pane-bar.css), nicht noch der Abstand der Zeile. */
-.fact + .fact {
-  margin-inline-start: -8px;
 }
 
 .gone {
