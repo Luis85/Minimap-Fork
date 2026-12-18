@@ -53,11 +53,13 @@ async function walk(relative: string, disk: string, state: Walk): Promise<boolea
   return true
 }
 
-async function readOne({ path, disk }: Walk['found'][number], maxBytes: number) {
+type ReadOne = MarkdownSourceRead['skipped'][number] | (MarkdownSourceFile & { size: number })
+
+async function readOne({ path, disk }: Walk['found'][number], maxBytes: number): Promise<ReadOne> {
   const read = await readBytesAt(disk, maxBytes)
-  if (read.kind !== 'bytes') return { path, reason: read.kind === 'tooLarge' ? 'too-large' : 'failed' } as const
+  if (read.kind !== 'bytes') return { path, reason: read.kind === 'tooLarge' ? 'too-large' : 'failed' }
   const text = decodeText(read.data)
-  return text === undefined ? ({ path, reason: 'not-text' } as const) : { path, text, size: read.data.length }
+  return text === undefined ? { path, reason: 'not-text' } : { path, text, size: read.data.length }
 }
 
 export const nodeMarkdownSource: MarkdownSource = {

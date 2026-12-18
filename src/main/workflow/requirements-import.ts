@@ -1,0 +1,192 @@
+/**
+ * Import fremder Anforderungen in den Basisordner (Spec
+ * `.scratch/workflow-board/specs/anforderungen-importieren.md`, Entscheidungen 1,
+ * 8 und 10): den Bestand für den Plan lesen und den Plan schreiben. Geschrieben
+ * wird nur über den Datei-Port der Umgebung und nur neue Dateien
+ * (`makeFolder`, `createExclusive`); die Quelle berührt dieses Modul nie. Eine
+ * gescheiterte Datei bricht nicht ab, sie steht mit Grund im Ergebnis.
+ */
+import { childEntry, type EntryPath } from '../../shared/brands'
+import { fileProblem, type FileProblem, type FileReason } from '../../shared/file-problem'
+import type { WorkflowEpic } from '../../shared/workflow/model'
+import { ISSUE_FILE } from '../../shared/workflow/markdown'
+import { relativePath } from '../../shared/workflow/paths'
+import { importExisting } from '../../shared/workflow/import/existing'
+import { renumberTickets } from '../../shared/workflow/import/place'
+import type { ImportExisting, ImportPlan, PlannedFeature } from '../../shared/workflow/import/plan-model'
+import {
+  importedSpecMarkdown,
+  importedTicketFile,
+  importedTicketMarkdown,
+  type ImportFileLabels
+} from '../../shared/workflow/import/render'
+import { queueKey, type BoardWrite } from './board'
+import { namesIn, readEntry } from './entries'
+import { ensureRoot } from './write-feature'
+
+/** Was ein Import angelegt hat und was nicht, je Datei relativ zur Umgebung; dazu die IDs der neuen Epics. */
+export interface ImportWriteResult {
+  epics: string[]
+  created: string[]
+  failed: FileProblem[]
+}
+
+export interface ImportWriteHooks {
+  /** Legt die neuen Epics in der Workflow-Konfiguration an; ein Problem, wenn es nicht ging. */
+  saveEpics(epics: readonly WorkflowEpic[]): Promise<FileProblem | undefined>
+  /** Nach jeder Datei (`spec.md`, Ticket): so viele von allen sind erledigt, angelegt oder gescheitert. */
+  progress(done: number, total: number): void
+}
+
+/** Was im Basisordner schon steht, für `planImport`. Ohne lesbaren Basisordner: nichts. */
+export async function readImportExisting(write: BoardWrite, withoutFeature: string): Promise<ImportExisting> {
+  const { files, environmentPath, config, state } = write
+  const root = relativePath(config.root)
+  const listed = root === undefined ? [] : await namesIn(files, environmentPath, root)
+  const snapshot = await state.readWorkflow(files, environmentPath, config.root)
+  const specs = await Promise.all(
+    snapshot.features
+      .filter(({ hasSpec }) => hasSpec)
+      .map(async ({ id, path }) => ({
+        folder: id,
+        text: (await readEntry(files, environmentPath, childEntry(path, 'spec.md')))?.text ?? ''
+      }))
+  )
+  return importExisting(
+    {
+      names: Array.isArray(listed) ? listed : [],
+      specs,
+      tickets: snapshot.tickets.map(({ feature, number, markdown }) => ({ feature, number, markdown })),
+      epics: config.epics
+    },
+    withoutFeature
+  )
+}
+
+/** Zählt erledigte Dateien und sammelt das Ergebnis. */
+class Tally {
+  readonly result: ImportWriteResult = { epics: [], created: [], failed: [] }
+  private done = 0
+  private readonly total: number
+  private readonly progress: ImportWriteHooks['progress']
+
+  constructor(total: number, progress: ImportWriteHooks['progress']) {
+    this.total = total
+    this.progress = progress
+  }
+
+  created(entry: string): void {
+    this.result.created.push(entry)
+    this.progress(++this.done, this.total)
+  }
+
+  failed(reason: FileReason, entry: string): void {
+    this.result.failed.push(fileProblem(reason, entry))
+    this.progress(++this.done, this.total)
+  }
+
+  /** Jede Datei eines Features scheitert mit `reason`; `at`: sein Ordner. */
+  featureFailed(feature: PlannedFeature, reason: FileReason, at: string): void {
+    if (!feature.existing) this.failed(reason, `${at}/spec.md`)
+    for (const ticket of feature.tickets) this.failed(reason, `${at}/issues/${importedTicketFile(ticket)}`)
+  }
+}
+
+const reasonOf = (made: 'created' | 'exists' | { reason: FileReason }): FileReason | undefined =>
+  made === 'created' ? undefined : made === 'exists' ? 'exists' : made.reason
+
+/**
+ * Die Tickets eines Features in `issues/`. Die Nummern werden innerhalb der
+ * Warteschlange des Ordners geprüft: Ist eine inzwischen vergeben, rücken alle
+ * nach (`renumberTickets`), „Teil von“ mit.
+ */
+async function writeTickets(
+  write: BoardWrite,
+  feature: PlannedFeature,
+  issues: EntryPath,
+  labels: ImportFileLabels,
+  tally: Tally
+): Promise<void> {
+  const { files, environmentPath, state } = write
+  await state.serially(queueKey(environmentPath, issues), async () => {
+    const names = await namesIn(files, environmentPath, issues)
+    const used = (Array.isArray(names) ? names : []).flatMap((name) => {
+      const number = ISSUE_FILE.exec(name)?.[1]
+      return number === undefined ? [] : [Number(number)]
+    })
+    for (const ticket of renumberTickets(feature.tickets, used)) {
+      const entry = childEntry(issues, importedTicketFile(ticket))
+      if (entry === undefined) {
+        tally.failed('failed', `${issues}/${importedTicketFile(ticket)}`)
+        continue
+      }
+      const made = await files.createExclusive(environmentPath, entry, importedTicketMarkdown(ticket, labels))
+      if ('reason' in made) tally.failed(made.reason, entry)
+      else tally.created(entry)
+    }
+  })
+}
+
+/** Ein Feature: Ordner und `spec.md`, wenn es neu ist, dann `issues/` und die Tickets. */
+async function writeFeature(
+  write: BoardWrite,
+  root: EntryPath,
+  feature: PlannedFeature,
+  labels: ImportFileLabels,
+  tally: Tally
+): Promise<void> {
+  const { files, environmentPath } = write
+  const folder = childEntry(root, feature.folder)
+  if (folder === undefined) return tally.featureFailed(feature, 'failed', `${root}/${feature.folder}`)
+  if (!feature.existing) {
+    // Ein Ordner, den es inzwischen gibt, bleibt unberührt.
+    const refused = reasonOf(await files.makeFolder(environmentPath, folder))
+    if (refused) return tally.featureFailed(feature, refused, folder)
+    const spec = childEntry(folder, 'spec.md')
+    const made = await files.createExclusive(environmentPath, spec, importedSpecMarkdown(feature, labels))
+    if ('reason' in made) tally.failed(made.reason, spec)
+    else tally.created(spec)
+  }
+  if (!feature.tickets.length) return
+  const issues = childEntry(folder, 'issues')
+  const made = await files.makeFolder(environmentPath, issues)
+  if (typeof made === 'object') {
+    for (const ticket of feature.tickets) tally.failed(made.reason, `${issues}/${importedTicketFile(ticket)}`)
+    return
+  }
+  await writeTickets(write, feature, issues, labels, tally)
+}
+
+/**
+ * Schreibt den Plan: erst die neuen Epics, dann je Feature Ordner, `spec.md`
+ * und Tickets. Fehlt der Basisordner, entsteht er (`ensureRoot`). Nie über
+ * etwas Vorhandenes; ohne neue Epics bleibt die Konfiguration unberührt.
+ */
+export async function writeImport(
+  write: BoardWrite,
+  plan: ImportPlan,
+  labels: ImportFileLabels,
+  hooks: ImportWriteHooks
+): Promise<ImportWriteResult> {
+  const epics = plan.epics
+    .filter(({ isNew }) => isNew)
+    .map(({ id, title, description }): WorkflowEpic => ({ id, title, description }))
+  const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
+  const tally = new Tally(total, hooks.progress)
+  if (epics.length) {
+    // Scheitert die Konfiguration, entstehen die Features trotzdem; ihr `epic:` zeigt dann auf kein Epic.
+    const problem = await hooks.saveEpics(epics)
+    if (problem) tally.result.failed.push(problem)
+    else tally.result.epics.push(...epics.map(({ id }) => id))
+  }
+  const root = relativePath(write.config.root)
+  const refused = root === undefined ? undefined : await ensureRoot(write.files, write.environmentPath, root, [])
+  if (root === undefined || refused) {
+    // Kein Basisordner: ungültig oder nach draußen (`outside`), sonst der Grund des Datei-Ports.
+    const reason: FileReason = refused?.kind === 'failed' ? refused.reason : 'outside'
+    for (const feature of plan.features) tally.featureFailed(feature, reason, `${write.config.root}/${feature.folder}`)
+    return tally.result
+  }
+  for (const feature of plan.features) await writeFeature(write, root, feature, labels, tally)
+  return tally.result
+}

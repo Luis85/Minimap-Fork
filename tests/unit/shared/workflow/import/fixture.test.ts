@@ -6,15 +6,10 @@ import { describe, expect, it } from 'vitest'
 import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan } from '@src/shared/workflow/import/plan-model'
 import { defaultImportMapping, surveyImport, ticketStatusCounts } from '@src/shared/workflow/import/survey'
+import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 
-// Über Vite eingelesen, weil shared keine Node-Module importiert; `.obsidian/` trifft das Muster nicht.
-const raw = import.meta.glob<string>('@fixtures/workflow-board/import/quelle/**/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true
-})
-const files = Object.entries(raw).map(([path, text]) => ({ path: path.split('/import/quelle/')[1] ?? path, text }))
+const files = fixtureFiles
 
 const survey = surveyImport(files)
 const mapping = defaultImportMapping(survey)

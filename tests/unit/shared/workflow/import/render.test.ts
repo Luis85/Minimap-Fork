@@ -208,10 +208,8 @@ describe('spec.md aus dem Import', () => {
   })
 
   it('ohne Epic und ohne Quelle („Ohne Feature“) fehlen die Zeilen', () => {
-    const markdown = importedSpecMarkdown(
-      feature({ epic: undefined, sourcePath: undefined, body: undefined, origin: undefined, description: '' }),
-      labels
-    )
+    const { sourcePath: _path, body: _body, origin: _origin, ...rest } = feature({ description: '' })
+    const markdown = importedSpecMarkdown({ ...rest, epic: undefined }, labels)
     expect(markdown).toBe('---\ntitle: "Online-Verlängerung"\ndescription: ""\n---\n\n# Online-Verlängerung\n')
     expect(importedFrom(markdown)).toBe('')
   })

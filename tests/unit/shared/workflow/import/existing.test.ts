@@ -13,14 +13,10 @@ import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan, PlannedTicket } from '@src/shared/workflow/import/plan-model'
 import { importedSpecMarkdown, importedTicketFile, importedTicketMarkdown } from '@src/shared/workflow/import/render'
 import { defaultImportMapping, surveyImport } from '@src/shared/workflow/import/survey'
+import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 
-const raw = import.meta.glob<string>('@fixtures/workflow-board/import/quelle/**/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true
-})
-const files = Object.entries(raw).map(([path, text]) => ({ path: path.split('/import/quelle/')[1] ?? path, text }))
+const files = fixtureFiles
 const mapping = defaultImportMapping(surveyImport(files))
 const fileLabels = { criteria: fileHeadings.de.criteria, ...messagesFor('de').workflow.requirementsImport.file }
 
