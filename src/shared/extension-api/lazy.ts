@@ -59,10 +59,21 @@ function moduleOf(loaded: unknown): ExtensionModule | undefined {
 
 export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): LazyExtension {
   const owned: (() => void)[] = []
-  const context: ExtensionContext = { api, own: (dispose) => void owned.push(dispose) }
   let started: Promise<ExtensionModule | undefined> | undefined
   let module: ExtensionModule | undefined
   let disposed = false
+
+  /** Was eine Erweiterung abmeldet, darf scheitern, ohne den Rest stehen zu lassen. */
+  function release(dispose: () => void): void {
+    try {
+      dispose()
+    } catch (error) {
+      api.logger.error(`Abschalten gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
+    }
+  }
+
+  // Schon abgeschaltet (etwa während `activate` noch lief): Was sie jetzt anmeldet, endet sofort.
+  const context: ExtensionContext = { api, own: (dispose) => (disposed ? release(dispose) : void owned.push(dispose)) }
 
   async function start(): Promise<ExtensionModule | undefined> {
     try {
@@ -70,6 +81,8 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
       if (!found) return undefined
       await found.activate?.(context)
       module = found
+      // Abgeschaltet, während `activate` lief: `dispose` kannte das Modul noch nicht.
+      if (disposed) release(() => found.deactivate?.())
       return found
     } catch (error) {
       api.logger.error(`Laden gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
@@ -81,7 +94,9 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
   async function ready(): Promise<ExtensionModule | Refused<'load-failed' | 'disposed'>> {
     if (disposed) return { reason: 'disposed' }
     started ??= start()
-    return (await started) ?? { reason: 'load-failed' }
+    const found = await started
+    if (disposed) return { reason: 'disposed' }
+    return found ?? { reason: 'load-failed' }
   }
 
   /** Der Handler eines Eintrags mit geprüfter Eingabe und Ausgabe; was er wirft, steht nur im Protokoll. */
@@ -136,13 +151,7 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     dispose() {
       if (disposed) return
       disposed = true
-      // Was eine Erweiterung abmeldet, darf scheitern, ohne den Rest stehen zu lassen.
-      for (const dispose of [...owned.toReversed(), () => module?.deactivate?.()])
-        try {
-          dispose()
-        } catch (error) {
-          api.logger.error(`Abschalten gescheitert: ${error instanceof Error ? error.name : 'unbekannt'}`)
-        }
+      for (const dispose of [...owned.toReversed(), () => module?.deactivate?.()]) release(dispose)
       owned.length = 0
     }
   }

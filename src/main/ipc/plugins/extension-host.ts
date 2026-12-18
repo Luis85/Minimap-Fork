@@ -17,7 +17,7 @@
  */
 import type { CallReason } from '../../../shared/extension-api/own-contract'
 import { SLOW_CONSUMER_EXIT } from '../../../shared/extension-api/host-process'
-import { extensionHost } from '../../../shared/contract/extension-host'
+import { extensionHost, MAIN_PART_CHARS } from '../../../shared/contract/extension-host'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { Connection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -138,6 +138,12 @@ export function createExtensionHost(options: Options): ExtensionHost {
       const now = parts.find((one) => one.key === key)
       if (off.has(idOf(key)) || (now && code !== undefined && now.code !== code)) failures.delete(key)
     }
+    // Größer als der Vertrag trägt: Diese ist load-failed, statt dass der Host gar keine bekommt.
+    for (const { key, code } of parts)
+      if (code.length > MAIN_PART_CHARS && !failures.has(key)) {
+        failures.set(key, { reason: 'load-failed', code })
+        options.notify(key, 'load-failed')
+      }
     return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
   }
 

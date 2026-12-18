@@ -112,3 +112,29 @@ describe('Haupt-Teil im Erweiterungs-Host: Start und eigener Vertrag (erweiterun
     expect(own.logger.error).toHaveBeenCalledWith('Aufruf kaputt gescheitert: RangeError')
   })
 })
+
+describe('Abschalten während activate (erweiterungen/12)', () => {
+  it('was activate nach dem Abschalten anmeldet, endet sofort; deactivate läuft einmal', async () => {
+    let finish = () => {}
+    const unsubscribe = vi.fn()
+    const deactivate = vi.fn()
+    const extension = lazyExtension(
+      async () => ({
+        activate: async ({ own }: { own(dispose: () => void): void }) => {
+          await new Promise<void>((resolve) => (finish = resolve))
+          own(unsubscribe)
+        },
+        deactivate
+      }),
+      api()
+    )
+    const activating = extension.activate()
+    await vi.waitFor(() => expect(finish).not.toBe(undefined))
+    await Promise.resolve()
+    extension.dispose()
+    finish()
+    expect(await activating).toEqual({ reason: 'disposed' })
+    expect(unsubscribe).toHaveBeenCalledOnce()
+    expect(deactivate).toHaveBeenCalledOnce()
+  })
+})

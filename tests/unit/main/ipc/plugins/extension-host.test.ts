@@ -6,7 +6,7 @@
  * sie nichts. Prozess und Verbindung sind Ersatzteile; den echten Port prüft `extension-host-port.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { extensionHost as contract } from '@src/shared/contract/extension-host'
+import { extensionHost as contract, MAIN_PART_CHARS } from '@src/shared/contract/extension-host'
 import { SLOW_CONSUMER_EXIT } from '@src/shared/extension-api/host-process'
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { createExtensionHost, CRASH_LIMIT, HOST_TIMING } from '@src/main/ipc/plugins/extension-host'
@@ -180,6 +180,16 @@ describe('Absturz: einmal neu, dann abschalten mit Grund (erweiterungen/12, Q23)
       await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(index + 2))
     }
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('ein Haupt-Teil über der Größengrenze ist load-failed, die übrigen laufen (statt still keiner)', async () => {
+    const { host, notify, setCode } = supervised(['gross', 'klein'])
+    setCode('gross', 'x'.repeat(MAIN_PART_CHARS + 1))
+    await host.refresh()
+    expect((await host.parts()).map(({ key }) => key)).toEqual(['klein'])
+    expect(notify).toHaveBeenCalledWith('gross', 'load-failed')
+    await host.refresh()
+    expect(notify).toHaveBeenCalledOnce()
   })
 
   it('ein Bündel, das nicht lädt, schaltet er mit load-failed ab', async () => {

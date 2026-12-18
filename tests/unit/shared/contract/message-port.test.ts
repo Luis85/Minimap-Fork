@@ -109,4 +109,19 @@ describe('Rahmen über einen MessagePort', () => {
     expect(closed).toHaveBeenCalledTimes(1)
     expect(closed).toHaveBeenCalledWith('closed')
   })
+
+  it('ein Ende vor receive geht nicht verloren: Der Empfänger erfährt es beim Anmelden', () => {
+    const dropped = memoryPort()
+    const early = portStream(dropped)
+    dropped.drop()
+    const closed = vi.fn()
+    early.receive({ frame: vi.fn(), closed })
+    expect(closed).toHaveBeenCalledWith('closed')
+
+    const own = portStream(memoryPort())
+    own.close('slow-consumer')
+    const later = vi.fn()
+    own.receive({ frame: vi.fn(), closed: later })
+    expect(later).toHaveBeenCalledWith('slow-consumer')
+  })
 })

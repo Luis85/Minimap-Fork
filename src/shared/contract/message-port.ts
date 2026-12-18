@@ -38,14 +38,17 @@ export type HostHandover = v.InferOutput<typeof hostHandoverSchema>
 export function portStream(port: MessagePortLike): FrameStream<unknown> {
   let closed = false
   let receiver: FrameReceiver | undefined
-  let ended = false
+  /** Der Grund, sobald der Strom endete; kam das vor `receive`, erfährt es der Empfänger beim Anmelden. */
+  let ended: Parameters<FrameReceiver['closed']>[0] | undefined
 
   function end(reason: Parameters<FrameReceiver['closed']>[0]): void {
     if (ended) return
-    ended = true
+    ended = reason
     closed = true
     receiver?.closed(reason)
   }
+  // Schon vor `receive`: Ein Port, der früh zugeht, soll nicht verloren gehen.
+  port.on('close', () => end('closed'))
 
   return {
     post(frame) {
@@ -64,7 +67,7 @@ export function portStream(port: MessagePortLike): FrameStream<unknown> {
         // Was keine Hülle hat, geht roh weiter: Der Empfänger prüft es und schließt mit `invalid-frame`.
         next.frame(isRecord(data) && 'frame' in data ? data['frame'] : data)
       })
-      port.on('close', () => end('closed'))
+      if (ended) return next.closed(ended)
       port.start()
     },
     close(reason) {
