@@ -67,7 +67,7 @@
     {
       "shell": "cmd",
       "style": "cmd",
-      "note": "\\ vor % verdoppelt, dort endet die Zeichenkette (testing/115, geprüft 2026-12-18 mit cmd.exe)",
+      "note": "\\ vor % verdoppelt, dort endet die Zeichenkette (testarchitektur/76, geprüft 2026-12-18 mit cmd.exe)",
       "path": "C:\\dir\\%x",
       "quoted": "\"C:\\dir\\\\\"^%\"x\""
     },

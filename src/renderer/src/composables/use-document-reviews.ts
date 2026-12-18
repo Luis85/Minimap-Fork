@@ -54,7 +54,7 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
 
   // Für alle Rückmeldungen nur einmal pro Fassung den Text aufbereiten. Ändert sich nur eine Notiz (etwa ihr
   // Status), bleiben die Orte bis zur neuen Aufbereitung stehen: Sonst verschwindet „Zu Zeile“ kurz, und die
-  // Knöpfe daneben rutschen unter dem Zeiger weg (testing/106).
+  // Knöpfe daneben rutschen unter dem Zeiger weg (testarchitektur/67).
   watch([notes, () => doc.source], ([items, source], [previous, before], cleanup) => {
     const empty = !items.length || source === undefined
     locations.value = empty || source !== before ? new Map() : kept(items, previous ?? [])
