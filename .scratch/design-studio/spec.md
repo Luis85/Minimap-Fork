@@ -10,6 +10,16 @@ Ein Browser im Minimap-Fenster einer Umgebung: Der Nutzer öffnet einen Clickdum
 
 Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschlossen (Q1–Q22, [01](issues/01-grilling-design-studio.md)), Clickdummy und Grilling Runde 2 abgenommen (N1–N15), Spikes 03–07 am 2026-12-12 ausgewertet (S1–S11); die Bau-Tickets sind triagiert. Der Bereich hieß bis zu Q1 `aigent-ready-integrated-browser`. Wo die Entscheidungen unten vom Konzept abweichen, gelten die Entscheidungen.
 
+## Produktstudio – erste Umsetzung
+
+**P1 · 15.12.2026 · Ideation zuerst.** Der erste User Flow des [Produktstudios](../../docs/produktstudio.md) führt von einer freien Feature-Idee über einen spielbaren Clickdummy und konkretes Feedback zur zweiten spielbaren Version. Die Feature-Recherche kann parallel laufen. Actor-Bibliothek, Whiteboard und formale Flow-Modellierung sind keine Voraussetzungen. [Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) · [Clickdummy](prototype/produktstudio/README.md)
+
+**P2 · Umsetzung von P1.** Ein Studio-Einstieg genügt. Die Person gibt Idee und optionale Recherche gemeinsam frei. Getrennte, nur lesende Modellaufrufe liefern einen eigenständigen HTML-Entwurf und eine erste Untersuchung der Annahmen mit konkreten Gegenproben. Der Hauptprozess legt jede gelungene Version im Projekt getrennt ab. Nur die isolierte Studio-Ansicht spielt sie ab. Das Feedback bezieht sich auf den gewählten Stand. Ein Fehler oder Abbruch lässt dessen Datei und das eingegebene Feedback stehen.
+
+## Agents, Actors, and Personas
+
+[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I35, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
+
 ## Pläne
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
@@ -117,3 +127,15 @@ Betroffen: Q3 und Q22 (S1, S4), Q4 (S6), Q6, Q7, Q10 und Q14 (S2, S5, S7, S8; `h
 ## Clickdummy
 
 Runde 2 am 2026-12-11 abgenommen ([Clickdummy](prototype/design-studio/clickdummy.html), [README](prototype/design-studio/README.md)). Er zeigt Q1–Q22 und N1–N15; bei 700 px liegt die rechte Leiste über der Seite.
+
+
+[Ticket 61](../agents-actors-and-personas/issues/61-research-zum-flow.md) erprobt die Übergabe vom laufenden Interview über die Research zum spielbaren User Flow im gemeinsamen Clickdummy. [Ticket 62](../agents-actors-and-personas/issues/62-elementfeedback.md) führt diesen Weg mit Kommentaren direkt am Prototyp, gemeinsamem Änderungsvorschlag und Freigabe der nächsten Version fort.
+
+
+[Ticket 63](../agents-actors-and-personas/issues/63-index-und-verwaltung.md) beschreibt den Schnellzugriff und die [gemeinsamen Index- und CRUD-Komponenten](../agents-actors-and-personas/specs/index-und-verwaltung.md).
+
+
+[Ticket 64](../agents-actors-and-personas/issues/64-feature-arbeitsflaeche.md) verbindet Research, User Flows und Prototypen mit einem getrennten Feature-Chat. [Feature öffnen](prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#feature=F-04)
+
+
+[Ticket 65](../agents-actors-and-personas/issues/65-user-flow-ansichten.md) ergänzt den Weg über [Whiteboard und interaktive User Flows](prototype/produktstudio-gesamt/README.md#whiteboard-und-user-flows).

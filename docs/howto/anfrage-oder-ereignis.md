@@ -1,6 +1,6 @@
 # Anfrage oder Ereignis hinzufügen
 
-Beispiele: Anfrage `app.sidebarTabs` und Nachricht `app.setSidebarTab` (Commit c6efd996, user-interface/07, Pfade seitdem verschoben); Nachricht `app.reportStart` (Commit 02507f54, performance/03); Ereignis `git.branch`; Ereignis je Session `terminal.data`.
+Beispiele: Anfrage `app.sidebarTabs` und Nachricht `app.setSidebarTab` (Commit c6efd996, user-interface/07, Pfade seitdem verschoben); Nachricht `app.reportStart` (Commit 02507f54, performance/03); Ereignis `git.branch`; Ereignis je Terminal `terminal.data`.
 
 Art wählen (`src/shared/contract/define.ts`, Kommentar oben): `request`, wenn die Oberfläche das Ergebnis zeigt oder darauf wartet; `message`, wenn ein Scheitern für den Nutzer folgenlos ist; `event` vom Hauptprozess an die Oberfläche.
 
@@ -19,7 +19,7 @@ Gezählt (ohne Tests): 3 (Vertrag, Route, Store oder Komponente) bis 5 (dazu Typ
 
 ## Ereignis
 
-1. Eintrag `event('bereich.name', schema)` im Vertrag, etwa `branch` in `src/shared/contract/git.ts`. Gilt das Ereignis je Session (oder je anderem Wert), nennt der Eintrag das Feld: `event('terminal.data', schema, { key: 'sessionId' })`. Die Oberfläche meldet sich dann mit `api.terminal.onData(sessionId, listener)` an, und je Session gilt nur die letzte Anmeldung; `api.terminal.onExit(listener)` ohne Schlüssel bekommt jedes Ereignis.
+1. Eintrag `event('bereich.name', schema)` im Vertrag, etwa `branch` in `src/shared/contract/git.ts`. Gilt das Ereignis je Wert (etwa je Terminal), nennt der Eintrag das Feld: `event('terminal.data', schema, { key: 'terminalId' })`. Die Oberfläche meldet sich dann mit `api.terminal.onData(terminalId, listener)` an, und je Wert gilt nur die letzte Anmeldung; `api.terminal.onExit(listener)` ohne Schlüssel bekommt jedes Ereignis.
 2. Senden im Hauptprozess: `publish(page, eintrag, wert)` oder `broadcast(eintrag, wert)` aus `src/main/page/publish.ts`; Beispiel `src/main/git/branch-watch.ts`.
 3. Hören in der Oberfläche: `api.bereich.onName(listener)` im Store, etwa `src/renderer/src/stores/git-branch.ts`. Anfangswert und Ereignisse zusammen: `followValue` aus `src/shared/contract/follow-value.ts`, Beispiel `src/renderer/src/stores/sidebar.ts`.
 
@@ -32,5 +32,5 @@ Zusätzlich: neue Datei in `src/shared/contract/`, eingetragen in `contract` in 
 ## Tests
 
 - Route: `tests/unit/main/ipc/routes/`. Routen laufen im Test auf dem echten Router: `routeHarness` aus `tests/support/route-harness.ts`, dann `call(eintrag, eingabe, fenster)` oder `send(…)`; Eingabe und Ergebnis prüft er gegen den Vertrag, ein falsches Ergebnis wirft. Beispiele `tests/unit/main/ipc/routes/clipboard.test.ts` und `tests/unit/main/ipc/routes/workflow.test.ts`.
-- Logik: unter `tests/unit/main/` am Ort des Moduls; Store- und Komponententests nehmen die Fake-API (`tests/unit/fake-api.ts`, im Test `fakeApi()` aus `tests/unit/api-module.ts`), nie `vi.mock` für `app/api` (ESLint, testing/29). Antworten mit `fakeApi().answer(eintrag, fn)`: Der Fake-Transport prüft sie gegen den Vertrag (Beispiel `tests/unit/renderer/src/stores/environment.node.test.ts`); `mockResolvedValue` an einer Funktion umgeht die Prüfung. Ereignisse mit `api.emit('git.branch', …)`, eines mit Schlüssel mit `api.emitFor('terminal.data', sessionId, …)`.
+- Logik: unter `tests/unit/main/` am Ort des Moduls; Store- und Komponententests nehmen die Fake-API (`tests/unit/fake-api.ts`, im Test `fakeApi()` aus `tests/unit/api-module.ts`), nie `vi.mock` für `app/api` (ESLint, testing/29). Antworten mit `fakeApi().answer(eintrag, fn)`: Der Fake-Transport prüft sie gegen den Vertrag (Beispiel `tests/unit/renderer/src/stores/environment.node.test.ts`); `mockResolvedValue` an einer Funktion umgeht die Prüfung. Ereignisse mit `api.emit('git.branch', …)`, eines mit Schlüssel mit `api.emitFor('terminal.data', terminalId, …)`.
 - Kanalname: `tests/unit/shared/contract/channels.test.ts` prüft die Form `bereich.eintrag` in kebab-case. Das Manifest (`tests/unit/main/ipc/contract-manifest.test.ts`) prüft, dass sich jeder Eintrag in JSON Schema umwandeln lässt, ohne feste Zahl.

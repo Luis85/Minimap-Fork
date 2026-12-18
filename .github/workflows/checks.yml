@@ -123,6 +123,10 @@ jobs:
       # Budget des Einstiegs am gebauten Paket (quality/33).
       - run: npm run build
       - run: npm run budget
+      # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 17): das ganze Fenster der App mit der Übersicht
+      # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
+      # darum hier statt in einem eigenen Job.
+      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
       # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
       # CRAP, gemessen mit der Coverage aus npm test. Den Rest von fallow prüft die Schnellprüfung.
       - run: npm run quality:health

@@ -98,8 +98,9 @@ it.each([
       )
       pty.output('Anfang')
       await reconnect(old)
-      expect(owner.send).toHaveBeenCalledWith('shell.data', {
-        shellId,
+      const terminalId = (await route.call(shell.kept, undefined, owner))[0]!.terminalId
+      expect(owner.send).toHaveBeenCalledWith('terminal.data', {
+        terminalId,
         phase: 'replay',
         data: 'Anfang',
         connection: old
@@ -108,16 +109,17 @@ it.each([
       pty.output(' Ende')
       expect(await route.call(shell.kept, undefined, owner)).toMatchObject([{ shellId, agent: 'local' }])
       await reconnect(current)
-      expect(owner.send).toHaveBeenCalledWith('shell.data', {
-        shellId,
+      expect(owner.send).toHaveBeenCalledWith('terminal.data', {
+        terminalId,
         phase: 'replay',
         data: 'Anfang Ende',
         connection: current
       })
       expect(await reconnect(old)).toEqual(cancelled)
-      route.send(shell.write, { shellId, connection: old, data: 'alt' }, owner)
-      route.send(shell.write, { shellId, data: 'unbelegt' }, owner)
-      route.send(shell.write, { shellId, connection: current, data: 'neu' }, owner)
+      // Der eine Weg hinein (terminal/77): ohne die aktuelle Verbindung kommt nichts an.
+      terminals.write({ terminalId, connection: old }, 'alt', owner)
+      terminals.write({ terminalId }, 'unbelegt', owner)
+      terminals.write({ terminalId, connection: current }, 'neu', owner)
       expect(pty.written).toEqual(['neu'])
       expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
       pty.exit()

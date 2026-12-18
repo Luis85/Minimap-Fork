@@ -6,6 +6,10 @@ import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { canvas } from './canvas'
 import { workflowAssistant } from './workflow-assistant'
+import { interviews } from './interviews'
+import { ideation } from './ideation'
+import { personas } from './personas'
+import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
 import { environments } from './environments'
@@ -18,6 +22,7 @@ import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
 import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
+import { monitor } from './monitor'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -55,6 +60,10 @@ export const contract = {
   canvas,
   search,
   workflowAssistant,
+  interviews,
+  ideation,
+  personas,
+  researchPool,
   clipboard,
   git,
   gitActions,
@@ -75,7 +84,8 @@ export const contract = {
   studioCheck,
   autopilot,
   recent,
-  workContexts
+  workContexts,
+  monitor
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

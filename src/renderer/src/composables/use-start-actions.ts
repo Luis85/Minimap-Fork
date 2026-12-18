@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { RecentEnvironment } from '../../../shared/environment'
 import { readableError } from '../errors/readable-error'
 import { UNDO_MS, type ActionFailure } from '../start/start-page'
+import { createBusy } from './use-busy'
 
 /** Was die Startseite öffnet und entfernt; die Komponente reicht API, Store, Timer und Fokus herein. */
 export interface StartActionServices {
@@ -28,8 +29,8 @@ export function useStartActions(services: StartActionServices) {
   const opening = ref<string>()
   /** Der Ordnerdialog ist offen oder der gewählte Ordner öffnet sich. */
   const choosing = ref(false)
-  /** Ein Ordner öffnet sich, aus der Liste oder über den Dialog. */
-  const busy = computed(() => opening.value !== undefined || choosing.value)
+  /** Ein Ordner öffnet sich, aus der Liste oder über den Dialog: ein Riegel für beide. */
+  const { busy, run } = createBusy()
   /** Der eben entfernte Eintrag, solange „Rückgängig“ geht (U19). */
   const forgotten = ref<RecentEnvironment>()
   let cancelUndo: (() => void) | undefined
@@ -46,17 +47,19 @@ export function useStartActions(services: StartActionServices) {
   }
 
   async function chooseEnvironment(): Promise<void> {
-    if (busy.value) return
-    choosing.value = true
-    await attempt('openFailed', services.choose)
-    choosing.value = false
+    await run(async () => {
+      choosing.value = true
+      await attempt('openFailed', services.choose)
+      choosing.value = false
+    })
   }
 
   async function openRecent(path: string): Promise<void> {
-    if (busy.value) return
-    opening.value = path
-    await attempt('openFailed', () => services.open(path))
-    opening.value = undefined
+    await run(async () => {
+      opening.value = path
+      await attempt('openFailed', () => services.open(path))
+      opening.value = undefined
+    })
   }
 
   async function forget(environment: RecentEnvironment, index: number): Promise<void> {

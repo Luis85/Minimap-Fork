@@ -19,6 +19,7 @@ import SessionFolder from './SessionFolder.vue'
 import NativeWorkContext from './NativeWorkContext.vue'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { imageFile } from '../../../../shared/sessions/native-context'
+import { composerKey, composerTexts } from '../../sessions/native-composer'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -35,12 +36,6 @@ const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElem
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
 const contexts = useWorkContextSessionsStore()
-// Mit unverändertem Anhang bestätigt der erste Auftrag den Grundkontext (M15, Ticket 58).
-const sendLabel = computed(() => {
-  if (draft.planning) return messages.value.nativePlan.create
-  if (contexts.attachedFor(props.sessionId)) return messages.value.workContextSessions.sendWithContext
-  return messages.value.nativeChat.send
-})
 /** Noch kein Auftrag in dieser Session. */
 const fresh = computed(() => props.snapshot?.phase === 'free' && !props.snapshot.lastRun)
 const field = useTemplateRef('field')
@@ -49,8 +44,6 @@ const selectedSkills = computed(() =>
   draft.references.filter((item) => item.kind === 'skill').map((item) => '/' + item.id)
 )
 const listId = useId()
-const addLabel = computed(() => (skills.value ? t.value.addBoth : t.value.add))
-const addTitle = computed(() => (skills.value ? t.value.addBoth : t.value.files + ' (@)'))
 const addControls = computed(() => (query.value ? listId : undefined))
 const activeOption = computed(() => (matches.value.length ? listId + '-' + active.value : undefined))
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
@@ -58,12 +51,13 @@ const discardBlocked = computed(() => props.busy || draft.review?.state === 'pen
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
-const placeholder = computed(() =>
-  draft.planning
-    ? messages.value.nativePlan.mode
-    : skills.value
-      ? messages.value.nativeChat.withSkills
-      : messages.value.nativeChat.placeholder
+/** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
+const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
+// Mit unverändertem Anhang bestätigt der erste Auftrag den Grundkontext (M15, Ticket 58).
+const sendLabel = computed(() =>
+  !draft.planning && contexts.attachedFor(props.sessionId)
+    ? messages.value.workContextSessions.sendWithContext
+    : texts.value.send
 )
 const {
   query,
@@ -115,14 +109,11 @@ function togglePicker() {
 }
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
-  if (event.isComposing) return
-  if (query.value) {
-    key(event)
-    return
-  }
-  if (event.key !== 'Enter' || event.shiftKey) return
+  const action = composerKey(event, !!query.value, props.canSend)
+  if (action === 'picker') return key(event)
+  if (action === 'none') return
   event.preventDefault()
-  if (props.canSend) emit('submit')
+  if (action === 'send') emit('submit')
 }
 function leave(event: FocusEvent) {
   const form = event.currentTarget
@@ -214,7 +205,7 @@ function removeFromMessage(index: number) {
         v-model="draft.text"
         :readonly="lockedReview"
         :aria-label="messages.nativeChat.message"
-        :placeholder="placeholder"
+        :placeholder="texts.placeholder"
         rows="1"
         maxlength="100000"
         @keydown="enter"
@@ -239,8 +230,8 @@ function removeFromMessage(index: number) {
       <button
         type="button"
         class="button quiet add"
-        :aria-label="addLabel"
-        :title="addTitle"
+        :aria-label="texts.add"
+        :title="texts.addTitle"
         :aria-expanded="!!query"
         :aria-controls="addControls"
         @mousedown.prevent

@@ -28,7 +28,8 @@ const PAGE_AREAS: Partial<Record<PageKind, RibbonArea>> = {
   inbox: 'inbox',
   workflows: 'workflows',
   workContext: 'workContexts',
-  studio: 'studio'
+  studio: 'studio',
+  review: 'features'
 }
 
 /**

@@ -4,6 +4,7 @@ import type { Session } from '../../../shared/session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { startRequest, ticketLinkFor, type NewSessionInput } from '../sessions/new-session-form'
+import { startMode } from '../sessions/new-session-target'
 import { createBusy } from './use-busy'
 
 /** Was der Dialog vom Teil „Agent“ (`NewAgentOptions`) braucht, um im Chat zu starten. */
@@ -34,6 +35,7 @@ interface SubmitInputs {
 
 /** Was die Wege nach draußen tun; der Dialog reicht Stores und `emit` herein. */
 export interface SubmitServices {
+  beginAssignment?: (path: string) => Promise<boolean>
   launchDirect: (target: ProviderTarget, input: { prompt: string; name?: string; folder?: string }) => Promise<unknown>
   remember: (target: ProviderTarget) => void
   showAgent: (session: Session, ticket?: SessionLink) => void
@@ -51,6 +53,8 @@ export interface SubmitServices {
 export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServices) {
   const { input } = inputs
   const directFailed = ref(false)
+  const assignmentFailed = ref(false)
+  const { busy: securing, run: secure } = createBusy()
   const { busy: directPending, run } = createBusy()
   let agentTicket: SessionLink | undefined
   const ticketLink = () => ticketLinkFor(inputs.preset, inputs.moveTicket(), inputs.link())
@@ -58,7 +62,16 @@ export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServic
   async function startAgent(): Promise<void> {
     const agent = inputs.agent()
     if (!agent || !agent.canStart || inputs.settleLink() === false) return
-    if (!agent.accepted) agentTicket = ticketLink()
+    if (!agent.accepted) {
+      assignmentFailed.value = false
+      agentTicket = ticketLink()
+      if (agentTicket && 'path' in agentTicket && services.beginAssignment) {
+        const path = agentTicket.path
+        const saved = await secure(() => services.beginAssignment!(path))
+        if (!saved) assignmentFailed.value = true
+        if (!saved || inputs.agent() !== agent) return
+      }
+    }
     const started = await agent.start(input.name, input.prompt)
     const target = inputs.selected()
     if (started && inputs.agent() && target) {
@@ -87,13 +100,14 @@ export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServic
   }
 
   function submit(): void {
-    if (inputs.startBlocked()) return
-    if (inputs.direct()) return void startDirect()
-    if (inputs.native()) return void startAgent()
+    if (securing.value || inputs.startBlocked()) return
+    const mode = startMode({ native: inputs.native(), direct: inputs.direct() })
+    if (mode === 'direct') return void startDirect()
+    if (mode === 'native') return void startAgent()
     if (!inputs.terminalReady() || !inputs.settleFolder() || inputs.settleLink() === false) return
     const worktree = inputs.requestedWorktree()
     services.start({ ...startRequest(input), ...(worktree && { worktree }) }, ticketLink())
   }
 
-  return { directPending, directFailed, submit }
+  return { directPending, directFailed, submit, securing, assignmentFailed }
 }

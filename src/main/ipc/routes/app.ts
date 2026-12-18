@@ -58,6 +58,8 @@ export interface AppRouteDependencies {
   log: Pick<FolderLog, 'error' | 'info' | 'uiError'>
   /** Schreibt die Zeile `start` (performance/03). */
   startReport: Pick<StartReporter, 'rendered'>
+  /** Ob das Symbol im Statusbereich steht (app-rahmen/81). */
+  tray: { available(): boolean }
 }
 
 export function routeApp(router: AppRouter, dependencies: AppRouteDependencies): Disposable {
@@ -77,6 +79,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     recheckProviders: () => dependencies.providersStatus.recheck(),
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
+    trayAvailable: () => dependencies.tray.available(),
     language: () => language.chosenLanguage(),
     setLanguage: (setting) => language.setLanguageSetting(setting),
     layout: async (_input, sender) => {

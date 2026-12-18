@@ -13,7 +13,15 @@ export const settingsPage = {
   noImages: 'Keine Freigaben',
   autopilot: 'Autopilot-Einstellungen',
   contextHints: 'Kontexthinweise',
-  contextHint: { 0: 'Dezent (%)', 1: 'Übergabe anbieten (%)', 2: 'Deutlich (%)' }
+  contextHint: { 0: 'Dezent (%)', 1: 'Übergabe anbieten (%)', 2: 'Deutlich (%)' },
+  closeButton: {
+    label: 'Knopf Schließen',
+    tray: 'In den Tray',
+    quit: 'Beenden',
+    /** Ohne Symbol im Statusbereich (ADR 0025, app-rahmen/81): ruhig, als Wort. */
+    unavailable:
+      'Nicht verfügbar: Dieser Desktop zeigt keinen Statusbereich. Der Knopf beendet die App, wie bei „Beenden“.'
+  }
 }
 
 export type SettingsPageMessages = typeof settingsPage

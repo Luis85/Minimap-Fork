@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { SetupPlan, SetupPlanItem } from '../../../shared/setup/model'
-import { canChooseLanguage, isRootLocked, planInput, rootToPlan } from '../setup/setup-state'
+import { canChooseLanguage, isRootLocked, planArrival, planInput, rootToPlan } from '../setup/setup-state'
 import { latest } from '../util/latest'
 
 /** Wie lange nach dem letzten Tastendruck geprüft wird. */
@@ -42,10 +42,9 @@ export function useSetupPlan(initialLanguage: Language, services: SetupPlanServi
       if (!isLatest()) return
       plan.value = latest
       loadFailed.value = false
-      if (latest.kind === 'ready') {
-        items.value = latest.items
-        if (wanted === undefined || latest.rootLocked) root.value = latest.root
-      }
+      const arrival = planArrival(latest, wanted)
+      if (arrival.items) items.value = arrival.items
+      if (arrival.root !== undefined) root.value = arrival.root
     } catch {
       if (isLatest()) loadFailed.value = true
     } finally {

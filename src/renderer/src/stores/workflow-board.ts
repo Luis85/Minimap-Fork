@@ -23,6 +23,7 @@ import { m } from '../composables/use-i18n'
 import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import type { TemplateChoice, TicketStart } from '../workflow/template-picker'
+import { ticketFileTarget } from '../workflow/ticket-view'
 import { phaseAction, phaseExplain } from '../workflow/ticket-words'
 import { applyProviderOverrides, templatePreset, type SessionLink } from '../sessions/dialog-preset'
 import { useNewSessionStore } from './new-session'
@@ -418,8 +419,9 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    */
   function openTicketFile(ticket: TicketCopy): void {
     const view = useViewStore()
-    if (ticket.worktree) void view.open({ kind: 'ticketCopy', path: ticket.path, worktree: ticket.worktree })
-    else void view.showFile(ticket.path)
+    const target = ticketFileTarget(ticket)
+    if (target.kind === 'ticketCopy') void view.open(target)
+    else void view.showFile(target.path)
   }
 
   /**

@@ -10,6 +10,7 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { tid } from '@tests/fakes/terminal-id'
 
 const file = (path: string): Content => ({ kind: 'file', path })
 const shell = (id: string): Content => ({ kind: 'shell', shell: id })
@@ -36,7 +37,7 @@ describe('Shells des Fensters (terminal/42)', () => {
 
   it('zeigt den eigenen Namen nach einem Neuladen', async () => {
     fakeApi().answer(shellContract.kept, () => [
-      { shellId: '1', shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
+      { shellId: '1', terminalId: tid(1), shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
     ])
     await shells.restore()
     expect(shells.titleOf('1')).toBe('Build')
@@ -226,8 +227,8 @@ describe('Läuft in der Shell ein Programm? (terminal/49)', () => {
 
 describe('nach dem Neuladen des Fensters (terminal/48)', () => {
   const kept = [
-    { shellId: '1', shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
-    { shellId: '3', shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
+    { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
   ]
 
   it('stehen die Shells wieder da, in ihrer Reihenfolge, mit Zustand, Shell und Ordner', async () => {
@@ -301,8 +302,8 @@ describe('Nummern gleicher Titel über das Neuladen (Entscheidung 19, terminal/4
   const opened = { ok: true as const, shell: 'pwsh', folder: root.path }
   /** Vor dem Neuladen: drei Shells auf dieselbe Nummer, die erste schon geschlossen. */
   const survivors = (extra: { title?: string } = {}) => [
-    { shellId: '2', shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
-    { shellId: '3', shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
+    { shellId: '2', terminalId: tid(2), shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
   ]
 
   beforeEach(() => {
@@ -400,11 +401,12 @@ describe('Ende und Schließen (terminal/43)', () => {
     const api = fakeApi()
     api.answer(contract.shell.program, () => ({ running: false }))
     shells.openNew()
+    // Der Kern hat ihr Terminal gemeldet (terminal/77): Geschlossen wird es über seine Kennung.
+    shells.terminalOpened('1', tid(3))
     await shells.close('1')
     expect(useEditingStore().asking).toBeUndefined()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
-    expect(shells.shells).toEqual([])
-    expect(view.layout).toBeUndefined()
+    expect(api.terminal.close).toHaveBeenCalledExactlyOnceWith({ terminalId: tid(3) })
+    expect([api.shell.forget.mock.calls, shells.shells, view.layout]).toEqual([[], [], undefined])
   })
 
   it('läuft ein Programm, fragt sie mit seinem Namen; ohne Zustimmung bleibt sie', async () => {
@@ -429,7 +431,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     editing.asking!.resolve('cancel')
     await closing
-    expect(api.shell.close).not.toHaveBeenCalled()
+    expect([...api.shell.forget.mock.calls, ...api.terminal.close.mock.calls]).toEqual([])
     expect(shells.byId('1')?.state).toBe('open')
     expect(contents()).toEqual([shell('1')])
   })
@@ -444,7 +446,8 @@ describe('Ende und Schließen (terminal/43)', () => {
     expect(editing.asking?.message).toBe('Ein Programm läuft noch. Schließen?')
     editing.asking!.resolve('close')
     await closing
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    // Noch ohne Kennung: über die Nummer, die auch ein ausstehendes Öffnen abbricht.
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
@@ -456,7 +459,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     shells.exited('1', exit(1))
     await shells.close('1')
     expect(ask).not.toHaveBeenCalled()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
@@ -468,7 +471,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     expect(shells.shells).toEqual([])
     expect(contents()).toEqual([file('a.md')])
-    expect(api.shell.close).toHaveBeenCalledOnce()
+    expect(api.shell.forget).toHaveBeenCalledOnce()
   })
 
   it('„Neu öffnen“: eine neue Shell im selben Ordner an derselben Stelle im Raster und im selben Feld; die alte vergisst der Hauptprozess', () => {

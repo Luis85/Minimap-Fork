@@ -24,12 +24,7 @@ function setup(preset?: DialogPreset, selected: ProviderTarget = terminal) {
     {
       preset,
       input,
-      kind: state.kind,
-      native: state.native,
-      direct: false,
-      available: true,
-      selected,
-      status: 'bereit',
+      target: { kind: state.kind, native: state.native, direct: false, available: true, selected, status: 'bereit' },
       startHint: undefined,
       ready: state.ready,
       selectedProviderBlocked: false,
@@ -54,6 +49,13 @@ const configured = {
 } as DialogPreset
 
 describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
+  it('der Knopf öffnet die angenommene Session statt zu starten (infrastructure/27)', () => {
+    const { start, state } = setup()
+    const label = start.startLabel.value
+    state.agent.value = { ...state.agent.value, accepted: true }
+    expect(start.startLabel.value).not.toBe(label)
+  })
+
   it('ohne Vorlage startet das Terminal, sobald es bereit ist', () => {
     const { start, state } = setup()
     expect(start.startBlocked.value).toBe(false)

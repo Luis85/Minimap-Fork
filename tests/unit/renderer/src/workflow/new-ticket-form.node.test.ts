@@ -7,6 +7,7 @@ import {
   startedTyping,
   submitLabelKind,
   ticketResultPath,
+  ticketStart,
   type TicketFields
 } from '@src/renderer/src/workflow/new-ticket-form'
 
@@ -173,5 +174,12 @@ describe('Neues Ticket: Meldung, wenn es nicht entsteht', () => {
     expect(createProblem({ kind: 'invalid', reason: 'name' }, workflow)).toBe(workflow.newTicket.invalidTitle)
     expect(createProblem({ kind: 'invalid', reason: 'reserved' }, workflow)).toBe(workflow.newTicket.invalidTitle)
     expect(createProblem({ kind: 'exists', path: 'x' }, workflow)).toBe(workflow.newTicket.invalidTitle)
+  })
+})
+
+describe('ticketStart (infrastructure/27)', () => {
+  it('startet mit Haken eine Session aus dem Dialog mit der Vorlage, ohne Haken nichts', () => {
+    expect(ticketStart(true, 'new-bug', { id: 'fix' })).toEqual({ entry: 'new-bug', choice: { id: 'fix' } })
+    expect(ticketStart(false, 'new-bug', { id: 'fix' })).toBeUndefined()
   })
 })

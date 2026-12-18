@@ -76,6 +76,24 @@ describe('InboxNewChat: Verdrahtung (infrastructure/24)', () => {
     expect(api.inbox.ignoreOffered).not.toHaveBeenCalled()
   })
 
+  it('setzt beim Wechsel auf eine schlichte Nachricht die Fortsetzung zurück (infrastructure/27)', async () => {
+    const { wrapper, api } = await open()
+    await wrapper.get('textarea').setValue('Bitte prüfen')
+    const kind = wrapper.findAll('select')[0]!
+    await kind.setValue('assignment')
+    await wrapper.get('.delivery-options input[type="checkbox"]').setValue(true)
+    await wrapper.findAll('select')[1]!.setValue('all')
+    await kind.setValue('message')
+    await kind.setValue('assignment')
+    await wrapper.get('.delivery-options input[type="checkbox"]').setValue(true)
+    expect((wrapper.findAll('select')[1]!.element as HTMLSelectElement).value).toBe('none')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.inbox.createChat).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'assignment', continuation: 'none' })
+    )
+  })
+
   it('sperrt Eingaben und Abbrechen, solange angelegt wird, und zeigt danach den Fehler', async () => {
     const answer = deferred<Awaited<ReturnType<MinimapApi['inbox']['createChat']>>>()
     const { wrapper, send, cancel } = await open({ create: () => answer.promise })

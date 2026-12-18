@@ -3,7 +3,13 @@ import { entryPath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import type { Session } from '@src/shared/session'
 import type { TreeNode, TreeRow } from '@src/renderer/src/sessions/session-tree'
-import { busyWordOf, rowInField, rowLabel, type TreeLabelFacts } from '@src/renderer/src/sessions/session-tree-labels'
+import {
+  busyWordOf,
+  rowInField,
+  rowLabel,
+  treeRowLabels,
+  type TreeLabelFacts
+} from '@src/renderer/src/sessions/session-tree-labels'
 import { session } from '../../../builders'
 
 const words = messagesFor('de')
@@ -117,5 +123,33 @@ describe('rowInField (infrastructure/24)', () => {
     expect(rowInField(shell, inField)).toBe(true)
     const heading = { kind: 'loose', key: 'loose', children: [] } as unknown as TreeNode<Session>
     expect(rowInField(heading, inField)).toBe(false)
+  })
+})
+
+describe('Fragen je Zeile aus den Quellen des Baums (infrastructure/27)', () => {
+  const row = (node: unknown): TreeRow<Session> => ({ node, depth: 0, position: 1, siblings: 1 }) as TreeRow<Session>
+  const shellRow = row({ kind: 'shell', key: 'sh:1', shell: { id: '1' }, children: [] })
+  const sessionRow = row({ kind: 'session', key: 's:a', session: session({ id: 'a' }), title: 'A', children: [] })
+  const labels = treeRowLabels({
+    words: () => words,
+    inField: () => false,
+    shellInField: () => true,
+    shell: () => undefined,
+    shellHasKeys: (id) => id === '1',
+    currentKey: () => 's:b',
+    sessionBusy: () => undefined,
+    foldArchiving: () => false
+  })
+
+  it('die Shell mit der Tastatur ist die aktuelle Zeile, eine Session nur mit ihrem Schlüssel', () => {
+    expect(labels.currentRow(shellRow)).toBe(true)
+    expect(labels.currentRow(sessionRow)).toBe(false)
+  })
+
+  it('eine unbekannte Shell heißt beendet; im Feld steht, was in einem Feld steht', () => {
+    expect(labels.shellWord('weg')).toBe(words.environment.shell.ended)
+    expect(labels.inFieldRow(shellRow)).toBe(true)
+    expect(labels.inFieldRow(sessionRow)).toBe(false)
+    expect(labels.labelOf(shellRow)).toContain(words.sidebar.inField)
   })
 })

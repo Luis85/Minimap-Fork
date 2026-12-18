@@ -25,7 +25,9 @@ import {
   handlePreviewScheme
 } from '../explorer'
 import { createBranchWatch, createCheckoutWatch } from '../git'
+import { createSystemMonitor } from '../system-monitor'
 import { worktreeParts } from './worktree-parts'
+import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
@@ -44,8 +46,8 @@ import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
-import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
-import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
+import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
+import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -59,7 +61,7 @@ import { createAppStudio } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
-import { createBoard, followWorkflow } from '../workflow'
+import { followWorkflow } from '../workflow'
 import { createWorkContexts } from '../work-contexts'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
@@ -95,8 +97,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // So früh wie möglich: Auch Fehler beim Start landen in der Datei.
   // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
   const appFiles = createAppFiles(shell.info())
-  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80).
-  const log = folderLog(appFiles.logFolder())
+  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80). Jede Zeile auch auf
+  // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (architecture/120).
+  const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
   const lifecycle = createLifecycle(log)
@@ -125,7 +128,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
-  const pty = parts.pty(log, appFiles)
+  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
+  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
   // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (architecture/84);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
@@ -146,15 +150,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
   const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
-  const { routes, onEnvironmentOpen } = composeInbox(
+  const { routes, onEnvironmentOpen, tray } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
-    {
-      own,
-      sessions: () => sessions,
-      windows: () => windows,
-      quitting: () => quitting
-    }
+    { own, sessions: () => sessions, windows: () => windows, quitting: () => quitting, autopilot: () => autopilot }
   )
   const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
@@ -163,14 +162,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
-  const board = createBoard({
-    files,
-    watcher,
-    scopeOf,
-    log,
-    // Das Board liest auch die aktiven Worktrees (worktree-management/12); sie entstehen weiter unten.
-    worktreesOf: (environmentPath) => worktrees.viewsOf(environmentPath)
-  })
+  // Die aktiven Worktrees entstehen weiter unten. Das Board fragt sie erst beim Lesen ab.
+  const board = createReviewBoard(parts, { appData, scopeOf, log }, (path) => worktrees.viewsOf(path))
 
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
@@ -178,7 +171,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const previewTickets = createPreviewTickets()
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
-  const language = createLanguage(settings, () => shell.preferredLanguages())
+  const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: Page, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
@@ -198,7 +191,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
-    quitting: () => quitting.isQuitting()
+    quitting: () => quitting.isQuitting(),
+    // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
+    ...closeBehavior(tray, settings)
   })
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
@@ -279,7 +274,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         scopeOf,
         log,
         terminalAllowed: policy.automation,
-        nativeFolders
+        nativeFolders,
+        changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
       parts.exposeUnattendedStart
@@ -294,9 +290,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
-  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
+  const failedNotice = (sender: AppIpcEvent['sender'], error: unknown) =>
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
-  )
+  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
@@ -304,6 +300,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
+      automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
       platform,
       cli,
@@ -364,8 +361,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,
+      tray,
       autopilot,
       workContexts: own(createWorkContexts(parts.workContexts(appFiles.file), gitFiles)),
+      systemMonitor: createSystemMonitor({
+        metrics: parts.processMetrics,
+        system: parts.systemProcesses,
+        terminals,
+        registry,
+        scopeOf,
+        log
+      }),
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
@@ -460,20 +466,24 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           log
         })
       )
+      // Der eine Tray der App (ADR 0025), solange sie läuft.
+      own(tray.start())
       windows.showStartWindow()
       startReport.window(registry.startPage()?.id)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       startupStatus.start()
-      // Erst nach „bereit“: Wer die App ohne Fenster aktiviert (macOS), bekommt die Startseite.
+      // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
+      // oder, sind alle Fenster verborgen, das zuletzt benutzte (app-rahmen/79).
       on('activate', () => {
-        if (!quitting.isQuitting() && showsStartOnActivate(registry.pages().length)) windows.showStartWindow()
+        if (!quitting.isQuitting()) showOnActivate(windows, registry.pages().length)
       })
     })
     .catch((error: unknown) => failStart(error, failure, shell))
 
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
+  // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
   on('window-all-closed', () => {
-    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id)
+    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
     historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
   return lifecycle

@@ -31,6 +31,13 @@ const mirror = (glob) =>
 export const appShellAdapter = 'src/main/adapters/electron/app-shell.ts'
 /** Die Auswahl der Plattform: die einzige Datei, die `process.platform` liest. */
 export const platformChoice = 'src/main/adapters/platform/index.ts'
+/**
+ * Der Katalog der Umgebungsvariablen (architecture/119, `src/shared/env-catalog.ts`) wird nur hier gelesen: im Einstieg und
+ * bei der Wahl der Bausteine. `process.env` steht sonst nur in den Adaptern, die die Umgebung an Kindprozesse geben.
+ */
+export const envReaders = ['src/main/index.ts', 'src/main/app/host-parts.ts']
+/** Das Einzelprogramm `inbox` nimmt seine Übergaben (`MINIMAP_INBOX_*`) selbst ab und löscht sie vor `git`. */
+export const envHandoffReaders = ['src/main/adapters/inbox-stdio/launch.ts']
 /** Tasten am Fenster nur über `useWindowKey` (user-interface/03): Es fragt den Stapel der Overlays, Esc schließt das oberste. */
 export const windowKeyFile = 'src/renderer/src/composables/use-window-key.ts'
 /** Andere Zuhörer an `window` und `document` und `setInterval` nur über `useDomEvent`/`useInterval` (architecture/100). */
@@ -214,6 +221,14 @@ export const allowedModules = {
     patterns: { regex: '^@(src|tests|fixtures)/' },
     source: '^@(src|tests|fixtures)[^\\w-]',
     message: 'Die Aliase @src, @tests und @fixtures gelten nur in Tests: Der Quelltext importiert relativ.'
+  },
+  // Die Clickdummy-Werkbank (user-interface/14) ist kein Teil der App, auch nicht über ihren Alias @clickdummy. Eine Zeile
+  // hier statt einer Zone in fallow, weil fallow .scratch/ nicht liest (ignorePatterns in .fallowrc.jsonc).
+  clickdummy: {
+    patterns: { regex: String.raw`(^@clickdummy|\.scratch|scripts/clickdummy)(/|$)` },
+    source: '(^@clickdummy|\\.scratch|scripts[^\\w-]clickdummy)([^\\w-]|$)',
+    message:
+      'Der Quelltext importiert nichts aus .scratch/ oder scripts/clickdummy/: Die Clickdummy-Werkbank ist kein Teil der App (user-interface/14).'
   }
 }
 
@@ -237,6 +252,57 @@ const windowKeyEvent = '[arguments.0.value=/^key(down|up|press)$/]'
 /** Node-Globals, die die Oberfläche und shared nicht kennen (`allowedCalls.nodeGlobals`). */
 export const nodeGlobalNames =
   'process Buffer require module __dirname __filename global setImmediate clearImmediate'.split(' ')
+
+/** Wo `write`, `resize` und `kill` eines `PtyHandle` stehen dürfen (`allowedCalls.ptyHandleControl`, terminal/76). */
+export const ptyHandleOwners = ['src/main/terminal/**']
+const ptyHandleMembers = ['write', 'resize', 'kill']
+/**
+ * Ein Weg in die Terminals (terminal/76, ADR 0026 Q40): `write`, `resize` und `kill` eines `PtyHandle` meldet diese
+ * Regel. Sie prüft am Typ, nicht am Namen: `write` heißt auch das Schreiben in einen Stream oder eine Datei, `kill`
+ * auch `process.kill`, und ein Selektor sieht nicht, welches Objekt vor dem Punkt steht. Gemeldet wird ein Zugriff
+ * (Aufruf, `bind`, Weiterreichen) oder ein Destrukturieren, dessen Mitglied am Interface `PtyHandle` in
+ * src/main/ports/pty.ts deklariert ist, auch über `Pick<PtyHandle, …>`. Ohne Typinformation (die Proben unter
+ * tests/lint, `ohne-typen.ts`) meldet sie nichts; geprüft in tests/lint/ein-weg-in-die-terminals.test.ts.
+ */
+const ptyHandleControl = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      control:
+        '{{name}} eines PtyHandle nur in src/main/terminal: Schreiben, Größe und Schließen gehen über terminals (createTerminals), das Besitz und nextAccess prüft (ADR 0026, terminal/76). Ein Programm ohne Lebenszyklus startet über createProgramRuns.'
+    }
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices
+    if (!services?.program || !services.esTreeNodeToTSNodeMap) return {}
+    const checker = services.program.getTypeChecker()
+    const onHandle = (symbol) =>
+      (symbol?.declarations ?? []).some(
+        (declaration) =>
+          declaration.parent?.name?.text === 'PtyHandle' &&
+          declaration.getSourceFile().fileName.replaceAll('\\', '/').endsWith('src/main/ports/pty.ts')
+      )
+    const check = (node, name, tsNode) => {
+      if (!ptyHandleMembers.includes(name)) return
+      const symbol = checker.getSymbolAtLocation(tsNode)
+      if (onHandle(symbol)) context.report({ node, messageId: 'control', data: { name } })
+    }
+    return {
+      MemberExpression(node) {
+        const name = node.computed ? node.property.value : node.property.name
+        check(node, name, services.esTreeNodeToTSNodeMap.get(node.property))
+      },
+      'ObjectPattern > Property'(node) {
+        if (node.computed || node.key.type !== 'Identifier' || !ptyHandleMembers.includes(node.key.name)) return
+        // Das Mitglied des destrukturierten Typs: Der Schlüssel allein kennt sein Symbol nicht immer.
+        const pattern = services.esTreeNodeToTSNodeMap.get(node.parent)
+        const member = checker.getTypeAtLocation(pattern).getProperty(node.key.name)
+        if (onHandle(member)) context.report({ node, messageId: 'control', data: { name: node.key.name } })
+      }
+    }
+  }
+}
 
 /**
  * Die Liste erlaubter Aufrufe, wie `allowedModules`: `selectors` für `no-restricted-syntax`, `properties` für
@@ -402,6 +468,27 @@ const allowedCalls = {
     allowed: [platformChoice, 'src/preload/index.ts'],
     message: 'process.platform steht nur in src/main/adapters/platform/index.ts. Sonst gilt platform.id bzw. api.host.'
   },
+  // Umgebungsvariablen (architecture/119, Q32): einmal am Rand gelesen, über den Katalog. `process.env` bleibt den Adaptern,
+  // die `PATH`, die Umgebung von Kindprozessen oder die Ordner des Systems brauchen; shared und die Oberfläche kennen
+  // `process` ohnehin nicht (`nodeGlobals`).
+  processEnv: {
+    properties: [{ object: 'process', property: 'env' }],
+    in: ['src/main/**', 'src/preload/**'],
+    allowed: ['src/main/adapters/**', ...envReaders],
+    message:
+      'process.env nur in den Adaptern (Umgebung für Kindprozesse, PATH) und dort, wo der Katalog gelesen wird (envReaders in eslint.config.js). MINIMAP_* kommt aus dem Katalog (src/shared/env-catalog.ts) als Teil vom Zusammenbau.'
+  },
+  // Auch ein Adapter liest `MINIMAP_*` nicht selbst: Die Variable gehört in den Katalog und kommt aus `readEnv`.
+  minimapEnv: {
+    selectors: ['value', 'name'].map(
+      (key) =>
+        `MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.${key}=/^MINIMAP_/]`
+    ),
+    in: ['src/main/**', 'src/preload/**'],
+    allowed: envHandoffReaders,
+    message:
+      'MINIMAP_* nicht aus process.env lesen: Die Variable gehört in den Katalog (src/shared/env-catalog.ts) und kommt aus readEnv am Rand.'
+  },
   // Die Oberfläche geht nicht am Host vorbei: Alles geht über `api.*`, damit die Hülle austauschbar bleibt. shared
   // läuft auch in der Oberfläche. Globals gelten mit `checkGlobalObject` auch als `window.x`, `globalThis.x`, `self.x`.
   nodeGlobals: {
@@ -433,6 +520,13 @@ const allowedCalls = {
     in: ['src/renderer/**'],
     allowed: ['src/renderer/src/app/**'],
     message: 'Nur der API-Zugang in src/renderer/src/app greift auf window.minimap zu.'
+  },
+  // Ein Weg in die Terminals (terminal/76, ADR 0026 Q40): Schreiben, Größe und Schließen einer PTY nur über
+  // `terminals` in src/main/terminal; die Regel prüft am Typ (`ptyHandleControl` oben). Tests prüfen den Port direkt.
+  ptyHandleControl: {
+    rules: { 'minimap/pty-handle-control': 'error' },
+    in: ['src/main/**'],
+    allowed: ptyHandleOwners
   },
   // `v-html` nur für HTML, das maskiert ist, bevor es ins DOM geht (security/10, geprüft in
   // tests/unit/renderer/src/preview/untrusted-html.test.ts): Code aus `preview/highlight.ts` (Shiki maskiert den Text),
@@ -564,6 +658,13 @@ export default tseslint.config(
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } },
   // Die typbasierten Regeln (vergessene Promises, `switch` ohne alle Fälle) prüft oxlint mit oxlint-tsgolint
   // (infrastructure/24, `.oxlintrc.json`, tests/lint/typbasiert.test.ts); mit Typinformation brauchte ESLint Minuten.
+  // Nur `minimap/pty-handle-control` (terminal/76) braucht in ESLint noch Typen, und nur dort, wo sie gilt: im
+  // Hauptprozess ohne Tests (`ptyHandleControl` unter allowedCalls). Ohne sie meldete die Regel nichts.
+  {
+    files: ['src/main/**/*.ts'],
+    ignores: tests,
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } }
+  },
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (quality/37): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
@@ -602,6 +703,8 @@ export default tseslint.config(
   },
   // Die Oberfläche (ohne Tests) kennt die Node-Globals nicht.
   { files: ['src/renderer/**/*.{ts,vue}'], ignores: tests, languageOptions: { globals: nodeOnlyGlobals } },
+  // Eigene Regeln, eingeschaltet je Ort über `rules` in allowedCalls (terminal/76).
+  { plugins: { minimap: { rules: { 'pty-handle-control': ptyHandleControl } } } },
   // `no-restricted-imports`, `-syntax`, `-properties` und `-globals` aus allowedModules und allowedCalls, je Ort ein Block.
   ...placeBlocks,
   // Links in Vorlagen öffnen über api.app.openExternal: Der Hauptprozess erlaubt kein Fenster der App (app-rahmen/33).

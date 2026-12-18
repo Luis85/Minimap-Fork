@@ -54,7 +54,7 @@ interface QuitFlowOptions {
   quiet(): boolean
   /** Die Schritte nach der Rückfrage, erst bei `will-quit` gefragt (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'error' | 'info'>
   /** So lange darf ein Schritt höchstens dauern. */
   stepLimitMs: number
   /** So lange wartet „beschlossen“ höchstens auf `will-quit`, dann gilt das Beenden als abgebrochen. */
@@ -160,7 +160,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   /** Die Schritte; `true`, solange auf einen gewartet wird. Danach beendet der Ablauf die App selbst. */
   function finish(): boolean {
     clearTimeout(deadline)
-    const waiting = stepRunner(steps(), options)()
+    const list = steps()
+    // Eine Zeile zum Beenden (architecture/120), bevor die Schritte das Protokoll womöglich schließen.
+    log.info('app.quit', { steps: list.length })
+    const waiting = stepRunner(list, options)()
     if (!waiting) {
       phase = 'done'
       return false

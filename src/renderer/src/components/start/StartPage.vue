@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { onWindowNotice } from '../../frame/window-notices'
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import type { RecentEnvironment } from '../../../../shared/environment'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
-import { followValue } from '../../../../shared/contract/follow-value'
-import { readableError, type ReadableError } from '../../errors/readable-error'
 import { useMessages } from '../../composables/use-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
+import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
-import { nextEntryIndex } from '../../menus/roving-focus'
+import { focusNextEntry } from '../../menus/roving-focus'
 import { shortcutsFor } from '../../menus/shortcuts'
 import {
   ariaShortcut,
@@ -26,12 +24,14 @@ import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import StartupChecklist from '../frame/StartupChecklist.vue'
+import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
 import StartNotices from './StartNotices.vue'
 
-const environments = ref<RecentEnvironment[]>()
-/** Die Liste ließ sich nicht laden: Statt der Karten steht der Fehler da. */
-const failure = ref<ReadableError>()
+defineProps<{ initialSteps?: LoadRow[] }>()
+const recent = loadPlan(['recent'])
+
 /** Die Zahlen der Karten; eine spätere Anfrage oder Meldung kann schneller gewesen sein. */
 const {
   overviews,
@@ -39,6 +39,25 @@ const {
   load: loadOverviews,
   receive: receiveOverviews
 } = useStartOverviews(() => api.sessions.overviews())
+const {
+  environments,
+  failure,
+  follow: followEnvironments,
+  retry: retryList,
+  dispose: stopEnvironments
+} = useStartEnvironments({
+  subscribe: (listener) => api.environments.onRecentChanged(listener),
+  request: () => {
+    recent.begin('recent')
+    return api.environments.recent()
+  },
+  usable: () => useStartReportStore().markUsable(),
+  loadOverviews: () => loadOverviews(),
+  changed: () => void restoreFocus()
+})
+watch([environments, failure], ([list, error]) => {
+  if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
+})
 /** Jede Umgebung mit ihrer Übersicht, soweit es schon eine gibt. */
 const cards = computed(() => startCards(environments.value, overviews.value))
 /** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
@@ -79,36 +98,6 @@ const {
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
 
-let stopEnvironments: (() => void) | undefined
-
-/** Holt die Liste und folgt ihren Änderungen; ein zweiter Aufruf ersetzt den ersten. */
-function followEnvironments(): void {
-  stopEnvironments?.()
-  stopEnvironments = followValue(
-    api.environments.onRecentChanged,
-    api.environments.recent,
-    (list, fromEvent) => {
-      environments.value = list
-      failure.value = undefined
-      // Bedienbar ist die Startseite, wenn die Liste da und gezeichnet ist (stores/start-report.ts).
-      void nextTick(() => useStartReportStore().markUsable())
-      if (!fromEvent) return
-      // Eine neue Umgebung hat noch keine Zahl.
-      void loadOverviews()
-      void restoreFocus()
-    },
-    { onError: (error) => (failure.value = readableError(error)) }
-  )
-}
-
-/** „Erneut versuchen“ nach einer Liste, die sich nicht laden ließ. */
-function retryList(): void {
-  failure.value = undefined
-  environments.value = undefined
-  followEnvironments()
-  void loadOverviews()
-}
-
 onMounted(() => {
   unsubscribe.push(
     api.sessions.onOverviewsChanged(receiveOverviews),
@@ -119,7 +108,7 @@ onMounted(() => {
   followEnvironments()
 })
 onUnmounted(() => {
-  stopEnvironments?.()
+  stopEnvironments()
   unsubscribe.forEach((stop) => stop())
   dispose()
 })
@@ -141,13 +130,7 @@ async function restoreFocus(): Promise<void> {
 
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
 function moveFocus(event: KeyboardEvent): void {
-  const items = entries()
-  const index = items.indexOf(document.activeElement as HTMLElement)
-  if (index < 0) return
-  const next = nextEntryIndex(event.key, index, items.length)
-  if (next === undefined) return
-  event.preventDefault()
-  items[next]?.focus()
+  focusNextEntry(event, entries(), document.activeElement as HTMLElement)
 }
 </script>
 
@@ -205,6 +188,12 @@ function moveFocus(event: KeyboardEvent): void {
       <p class="empty-title">{{ t.start.noEnvironments }}</p>
       <p>{{ t.start.emptyHint(shortcut.command('open-folder')) }}</p>
     </div>
+    <StartupChecklist
+      v-else-if="!environments && initialSteps"
+      inline
+      :label="t.start.loadingEnvironments"
+      :rows="[...initialSteps, ...recent.rows.value]"
+    />
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard

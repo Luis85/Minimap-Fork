@@ -31,7 +31,8 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'new-terminal',
       'project-setup',
       'save',
-      'sidebar-toggle'
+      'sidebar-toggle',
+      'system-monitor'
     ])
     expect([...NEEDS_CLAUDE].sort()).toEqual(['new-session', 'new-session-dialog'])
   })

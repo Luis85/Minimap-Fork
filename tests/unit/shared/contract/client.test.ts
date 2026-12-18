@@ -267,6 +267,7 @@ describe('createApi', () => {
       'cleanUpPreview',
       'deleteKeptBranch',
       'discardIncomplete',
+      'fileReview',
       'markdownHead',
       'onBranch',
       'onCheckout',
@@ -280,7 +281,9 @@ describe('createApi', () => {
       'removeEntries',
       'removeEntriesPreview',
       'removeWorktree',
+      'reviewDiff',
       'revokeSetupApproval',
+      'saveFileReview',
       'setupApproval',
       'showWorktreeFile',
       'watchBranch',
@@ -288,11 +291,12 @@ describe('createApi', () => {
       'watchWorktrees',
       'worktreeCommit',
       'worktreeDetails',
-      'worktreeDiff'
+      'worktreeDiff',
+      'worktreeText'
     ])
   })
 
-  it('hat je Ereigniskanal genau einen Empfänger am Transport, auch je Session', () => {
+  it('hat je Ereigniskanal genau einen Empfänger am Transport, auch je Terminal', () => {
     const { transport, emit } = fakeTransport()
     const api = createApi(transport)
     const first = vi.fn()
@@ -302,13 +306,13 @@ describe('createApi', () => {
     api.sessions.onChanged(vi.fn())
     api.sessions.onChanged(vi.fn())
 
-    emit('terminal.data', { sessionId: 'b', data: 'x' })
+    emit('terminal.data', { terminalId: 'b', phase: 'live', data: 'x' })
 
     const channels = transport.on.mock.calls.map(([channel]) => channel)
     expect(channels.filter((channel) => channel === 'terminal.data')).toHaveLength(1)
     expect(new Set(channels).size).toBe(channels.length)
     expect(first).not.toHaveBeenCalled()
-    expect(second).toHaveBeenCalledWith({ sessionId: 'b', data: 'x' })
+    expect(second).toHaveBeenCalledWith({ terminalId: 'b', phase: 'live', data: 'x' })
   })
 
   it('antwortet auf die Frage zum Schließen selbst mit Ja, solange niemand angemeldet ist', () => {

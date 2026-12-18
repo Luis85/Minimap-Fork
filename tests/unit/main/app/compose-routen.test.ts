@@ -115,6 +115,10 @@ describe('compose: Protokoll und Rechte', () => {
     started.pages = [{ id: 1 } satisfies Pick<Page, 'id'>]
     emit('activate')
     expect(started.order).toEqual(['fenster.start'])
+    // Nur verborgene Fenster: Das Dock zeigt das zuletzt benutzte wieder (ADR 0025, app-rahmen/79).
+    started.visible = false
+    emit('activate')
+    expect(started.order).toEqual(['fenster.start', 'fenster.nachVorn'])
     // Unter Linux endet die App mit dem letzten Fenster, über den Ablauf zum Beenden.
     emit('window-all-closed')
     expect(spy.quit).toHaveBeenCalledOnce()
