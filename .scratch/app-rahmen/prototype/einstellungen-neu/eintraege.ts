@@ -13,7 +13,7 @@ export function settingEntries(t: Messages, w: Words): SettingEntry[] {
     { label: w.closeButton, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
     { label: w.ribbon, section: 'general', setting: 'ribbon' },
-    { label: t.files.reader.title, section: 'documents', setting: 'reader' },
+    { label: t.files.reader.title, section: 'documents', setting: 'reader-fields' },
     { label: t.files.history.title, section: 'documents', setting: 'history' },
     { label: t.settingsPage.images, section: 'documents', setting: 'images' },
     { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },

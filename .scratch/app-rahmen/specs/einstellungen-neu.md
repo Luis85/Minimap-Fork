@@ -21,4 +21,5 @@ Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die I
 - **Anbieter teilen:** Die Critique schlägt vor, Anbieter in „Anbieter“ (Vorgaben, Installationen, Regeln) und „Verbindungen und Diagnose“ (CLI-Status, Programmpfad, Chat-Verbindungen, Diagnose) zu teilen. Der Clickdummy zeigt es; entschieden ist es nicht.
 - **Ribbon in Allgemein:** „Bereiche in der Leiste“ heißt „Ribbon“ und steht als Unterabschnitt in Allgemein, mit Sichtbarkeit und Reihenfolge je Bereich. So bleibt die Gliederung bei sieben Gruppen. Der Clickdummy zeigt es; entschieden ist es nicht.
 - **Workflow auf der Seite:** Der Editor für Spalten, Zuordnung und Vorlagen ist groß. Der Clickdummy zeigt Basisordner und Spalten nur zum Lesen und öffnet zum Bearbeiten noch den Dialog.
+- **Geltung in Inbox › Dateien:** Der Abschnitt gilt für diesen Ordner, „Austausch und globale Vorlagen“ darin aber für alle. Ob die globalen Vorlagen nach Allgemein ziehen oder an ihrer Zeile „Alle Ordner“ tragen, ist offen.
 - Wohin Pausieren und Notstopp der Inbox ziehen (Kopfzeile der Inbox, Titelzeile, Tray), entscheidet die Inbox.

@@ -43,12 +43,15 @@ const de = {
   moveUp: (name: string) => `${name} nach oben`,
   moveDown: (name: string) => `${name} nach unten`,
   resetReader: 'Lesedarstellung zurücksetzen',
-  saved: 'Gespeichert',
   density: 'Dichte',
   workflowBase: 'Basisordner',
   workflowColumns: 'Spalten',
   edit: 'Bearbeiten',
-  noLimit: 'Ohne Grenze'
+  noLimit: 'Ohne Grenze',
+  allFolders: 'Alle Ordner',
+  background: 'Weiter ausführen, wenn der Ordner geschlossen ist',
+  backgroundTitle: 'Hintergrundbetrieb',
+  backgroundMissing: 'Nicht verfügbar'
 }
 
 const en: typeof de = {
@@ -88,12 +91,15 @@ const en: typeof de = {
   moveUp: (name: string) => `Move ${name} up`,
   moveDown: (name: string) => `Move ${name} down`,
   resetReader: 'Reset reading view',
-  saved: 'Saved',
   density: 'Density',
   workflowBase: 'Base folder',
   workflowColumns: 'Columns',
   edit: 'Edit',
-  noLimit: 'No limit'
+  noLimit: 'No limit',
+  allFolders: 'All folders',
+  background: 'Keep running when the folder is closed',
+  backgroundTitle: 'Background',
+  backgroundMissing: 'Not available'
 }
 
 export type Words = typeof de

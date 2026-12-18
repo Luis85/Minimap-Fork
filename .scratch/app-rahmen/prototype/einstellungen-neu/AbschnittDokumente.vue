@@ -2,7 +2,7 @@
 /**
  * Abschnitt „Dokumente“ (app-rahmen/83): die echte Lesedarstellung (`ReaderFields.vue`) in Zeilen, „Lesedarstellung
  * zurücksetzen“ in ihrer Überschrift, die Aufbewahrung der Lokalen Historie ohne „Übernehmen“ (gilt beim Verlassen
- * eines gültigen Feldes, Entscheidung 4) und die Freigaben externer Bilder mit dem Wort „Dieser Ordner“.
+ * eines gültigen Feldes, Entscheidung 4) und die Freigaben externer Bilder, mit „Dieser Ordner“ einmal in ihrer Überschrift.
  */
 import { computed, ref, watch } from 'vue'
 import { imageGrants, withImageDecision } from '@src/shared/external-image'
@@ -55,7 +55,7 @@ const limits = [
       {{ w.resetReader }}
     </button>
   </h2>
-  <ReaderFields class="settings-reader" />
+  <ReaderFields class="settings-reader" data-setting="reader-fields" />
 
   <h2 data-setting="history">{{ t.files.history.title }}</h2>
   <SettingsRow :label="history.enabled" setting="history-enabled">
@@ -73,9 +73,11 @@ const limits = [
     />
   </SettingsRow>
 
-  <h2 data-setting="images">{{ t.settingsPage.images }}</h2>
+  <h2 class="with-action" data-setting="images">
+    {{ t.settingsPage.images }}<span class="scope">{{ w.folderScope }}</span>
+  </h2>
   <p v-if="!grants.length" class="settings-empty">{{ t.settingsPage.noImages }}</p>
-  <SettingsRow v-for="grant in grants" :key="grant.host" :label="grant.host" :setting="`image-${grant.host}`" folder group>
+  <SettingsRow v-for="grant in grants" :key="grant.host" :label="grant.host" :setting="`image-${grant.host}`" group>
     <span class="state">{{ t.settingsPage.decisions[grant.decision] }}</span>
     <button type="button" class="button quiet" :aria-label="t.settingsPage.removeHost(grant.host)" @click="remove(grant.host)">
       {{ t.settingsPage.remove }}

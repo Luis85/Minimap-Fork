@@ -17,13 +17,11 @@ import { useProviderDraft } from '@src/renderer/src/composables/use-provider-dra
 import { providerName } from '@src/renderer/src/sessions/session-identity'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import SettingsRow from './SettingsRow.vue'
-import { words } from './texte'
 
 const t = useMessages()
 const p = computed(() => t.value.providerSettings)
-const w = computed(() => words())
 const store = useProviderSettingsStore()
-const { draft, actions, problem, saving, confirming, saved, load, save } = useProviderDraft()
+const { draft, actions, problem, saving, confirming, load, save } = useProviderDraft()
 
 const label = (target: ProviderTarget): string => `${providerName(target.instanceId, p.value)} · ${p.value[target.kind]}`
 const choices = computed(() =>
@@ -71,12 +69,12 @@ const policyLabel = (key: (typeof policyRows)[number]): string =>
 
 <template>
   <template v-if="draft">
-    <SettingsRow :label="p.defaultProvider" setting="default-provider">
+    <SettingsRow :label="p.defaultProvider" setting="default-provider" scope="all">
       <select v-model="draft.primary">
         <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
       </select>
     </SettingsRow>
-    <SettingsRow :label="p.defaultProvider" setting="folder-provider" folder>
+    <SettingsRow :label="p.defaultProvider" setting="folder-provider" scope="folder">
       <select v-model="draft.folder">
         <option :value="null">{{ p.inherit }}</option>
         <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
@@ -115,15 +113,14 @@ const policyLabel = (key: (typeof policyRows)[number]): string =>
     </div>
 
     <h2 data-setting="policy">{{ p.trust }}</h2>
-    <SettingsRow :label="p.managed" setting="managed" folder>
+    <SettingsRow :label="p.managed" setting="managed">
       <input type="checkbox" :checked="!!draft.policy" @change="manage" />
     </SettingsRow>
     <template v-if="draft.policy">
-      <SettingsRow v-for="key in policyRows" :key="key" :label="policyLabel(key)" :setting="`policy-${key}`" folder>
+      <SettingsRow v-for="key in policyRows" :key="key" :label="policyLabel(key)" :setting="`policy-${key}`">
         <input v-model="draft.policy[key]" type="checkbox" />
       </SettingsRow>
     </template>
-    <p v-if="saved" class="settings-saved" role="status">{{ w.saved }}</p>
   </template>
   <p v-else-if="!problem" role="status">{{ p.waiting }}</p>
   <p v-if="problem" class="problem">

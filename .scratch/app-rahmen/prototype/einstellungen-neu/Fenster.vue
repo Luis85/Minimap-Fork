@@ -3,7 +3,8 @@
  * Der Clickdummy app-rahmen/83: das echte Fenster der App (`App.vue`) mit der neuen Seite Einstellungen. Die App hängt
  * ihre Seite (`SettingsPage.vue`) und Gliederung (`SettingsOutline.vue`) fest ein; der Rahmen blendet beide aus und
  * hängt den Entwurf per Teleport an ihre Stelle, ohne Code der App zu ändern. Neu ist sonst nur Strg/Cmd+,, das der
- * Browser nicht als Menü kennt: Es öffnet die Seite und setzt den Fokus ins Filterfeld (Entscheidung 7).
+ * Browser nicht als Menü kennt: Es öffnet die Seite und setzt den Fokus ins Filterfeld (Entscheidung 7). Der Reiter
+ * „Einstellungen“ der Inbox führt zur Gruppe Inbox der Seite; beim Bau tut das die Inbox selbst.
  */
 import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
@@ -49,6 +50,18 @@ async function openWithKey(event: KeyboardEvent): Promise<void> {
   await outline.value?.focusFilter()
 }
 const onKey = (event: KeyboardEvent): void => void openWithKey(event)
+
+/** Der Reiter „Einstellungen“ der Inbox führt zur Gruppe Inbox der Seite (Entscheidung 1). */
+async function inboxTab(event: MouseEvent): Promise<void> {
+  if (!(event.target instanceof Element) || !event.target.closest('[data-inbox-tab="settings"]')) return
+  event.preventDefault()
+  event.stopPropagation()
+  await actions.settings()
+  draft.open('inbox-messages')
+}
+const onClick = (event: MouseEvent): void => void inboxTab(event)
+window.addEventListener('click', onClick, { capture: true })
+onBeforeUnmount(() => window.removeEventListener('click', onClick, { capture: true }))
 window.addEventListener('keydown', onKey, { capture: true })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, { capture: true }))
 

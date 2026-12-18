@@ -213,9 +213,12 @@
   min-width: 12em;
 }
 
-.settings-saved {
+
+/* Die Geltung einer ganzen Unterüberschrift, rechts in ihr. */
+.settings-draft h2 .scope {
   color: var(--muted);
   font-size: var(--text-s);
+  font-weight: 400;
 }
 
 @container settings (max-width: 520px) {
@@ -230,6 +233,12 @@
   .settings-row-control {
     justify-content: flex-start;
     max-width: none;
+  }
+
+  /* Ein Haken allein bleibt neben seiner Beschriftung. */
+  .settings-row:has(> .settings-row-control > input[type='checkbox']:only-child) {
+    flex-direction: row;
+    align-items: center;
   }
 
   .settings-row-control select {

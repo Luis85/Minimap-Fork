@@ -43,7 +43,14 @@ npm run clickdummy:build -- app-rahmen/einstellungen-neu  # dist/clickdummy.html
 
 - Der Rahmen blendet die echte Seite und Gliederung aus und hängt den Entwurf per Teleport an ihre Stelle. Am Code der App ändert sich nichts.
 - In Inbox › Verbindungen blendet der Clickdummy die Zugriffe per CSS aus, weil sie unter Kommunikation stehen. Beim Bau verliert `InboxConnections.vue` sie. Ebenso färbt CSS „Unbekannt“ in der Diagnose gedämpft statt bernsteinfarben.
-- Hinweissätze aus echten Komponenten stehen noch da, zum Beispiel unter dem Programm für neue Codex-Terminals und im Hintergrundbetrieb der Inbox. Dort steht auch noch „Umgebung“ statt „Ordner“. Beides ändert sich beim Bau (Entscheidungen 6 und 8).
+- Hinweissätze der echten Prüfungen unter Verbindungen und Diagnose blendet der Clickdummy per CSS aus. Den Hintergrundbetrieb der Inbox zeigt er als eigene Zeile mit „Ordner“ statt „Umgebung“. Beim Bau ändern sich die Komponenten selbst (Entscheidungen 6 und 8).
+- Der Reiter „Einstellungen“ der Inbox-Seite führt im Clickdummy zur Gruppe Inbox (abgefangener Klick). Beim Bau tut das die Inbox selbst.
+- Die Geltung steht als Wort an einer Zeile, wenn ein Abschnitt beide Geltungen mischt („Standard-Anbieter“ für alle Ordner und für diesen). Gilt eine ganze Unterüberschrift oder ein ganzer Abschnitt nur für diesen Ordner, steht das Wort einmal dort.
 - Autopilot zeigt den Reiter des Dialogs mit seinem eigenen Raster (Beschriftung über dem Feld), nicht in Zeilen.
 - Workflow zeigt Basisordner und Spalten nur zum Lesen. „Bearbeiten“ öffnet noch den Dialog „Workflow konfigurieren“; wie sein Editor auf der Seite steht, ist offen.
-- Die Beispieldaten der Inbox sind dünn: Kommunikation und Diagnose zeigen fast nur Kopfzeilen.
+- Die Beispieldaten der Inbox sind dünn: Kommunikation zeigt einen Ladefehler der Rollen, Verbindungen und Diagnose fast nur Kopfzeilen.
+
+## Geprüft
+
+- **Geklickt** (Playwright auf `dist/clickdummy.html`): „Automatisch speichern“ umschalten; Ribbon „Studio nach oben“ (Ribbon links folgt, `settings.set ribbonOrder` im Protokoll); „Letzte Auswahl merken“ bleibt an; Installation abschalten mit „Abbrechen“ (Haken zurück) und mit Bestätigen (bleibt aus, keine Fehlermeldung); Inbox-Grenze „Turns gleichzeitig“ = 5 (`inbox.configure-delivery`); Autopilot „Gleichzeitig“ (`autopilot.save-config`); Filtertreffer „Lesedarstellung“ springt zu Dokumente, Fokus im ersten Feld; Strg+, aus dem Raster öffnet die Seite mit Fokus im Filter; Inbox-Reiter „Einstellungen“ führt zu Inbox › Nachrichten.
+- **Nur auf Bildern:** alle Zustände bei 1280 px, Anbieter und Dokumente bei 1030 und 700 px, Anbieter bei 560 px (Zeilen gestapelt), `&last`, `&ohne-tray`, `&lang=en`.

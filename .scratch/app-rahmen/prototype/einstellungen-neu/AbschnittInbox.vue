@@ -5,12 +5,12 @@
  * beim Verlassen gelten; Pausieren und Notstopp stehen hier nicht. In „Verbindungen“ blendet der Clickdummy die
  * Zugriffe aus, die schon unter „Kommunikation“ stehen; beim Bau verliert `InboxConnections.vue` sie.
  */
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
 import InboxAlerts from '@src/renderer/src/components/agent-inbox/InboxAlerts.vue'
-import InboxBackground from '@src/renderer/src/components/agent-inbox/InboxBackground.vue'
 import InboxCommunicationSettings from '@src/renderer/src/components/agent-inbox/InboxCommunicationSettings.vue'
 import InboxConnections from '@src/renderer/src/components/agent-inbox/InboxConnections.vue'
 import InboxDiagnosis from '@src/renderer/src/components/agent-inbox/InboxDiagnosis.vue'
@@ -29,6 +29,19 @@ const w = computed(() => words())
 const memory = useInboxViewStore()
 const delivery = useInboxDelivery()
 const settings = computed(() => delivery.snapshot.settings)
+
+/** Hintergrundbetrieb als Zeile, mit „Ordner“ statt „Umgebung“ und ohne den Satz darunter (Entscheidungen 6 und 8). */
+const inbox = useInboxStore()
+const background = ref<'on' | 'off' | 'unavailable'>()
+const busy = ref(false)
+async function runInBackground(next?: boolean): Promise<void> {
+  if (busy.value) return
+  busy.value = true
+  const status = await inbox.background(next)
+  background.value = status === 'on' || status === 'unavailable' ? status : 'off'
+  busy.value = false
+}
+onMounted(() => void runInBackground())
 
 const limits = [
   { key: 'concurrent', min: 1, max: 32 },
@@ -71,7 +84,16 @@ function setLimit(key: LimitKey, event: Event): void {
       </span>
     </SettingsRow>
     <InboxOrganization />
-    <InboxBackground />
+    <h2>{{ w.backgroundTitle }}</h2>
+    <SettingsRow :label="w.background" setting="background">
+      <span v-if="background === 'unavailable'" class="state">{{ w.backgroundMissing }}</span>
+      <input
+        type="checkbox"
+        :checked="background === 'on'"
+        :disabled="busy || background === 'unavailable'"
+        @change="runInBackground(background !== 'on')"
+      />
+    </SettingsRow>
   </template>
   <template v-else-if="section === 'inbox-limits'">
     <div data-setting="limits">

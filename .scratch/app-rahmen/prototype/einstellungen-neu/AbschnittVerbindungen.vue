@@ -17,3 +17,11 @@ void store.load()
     <ProviderDiagnostics />
   </div>
 </template>
+
+<style>
+/* Hinweissätze der echten Prüfungen (Entscheidung 8); beim Bau entfallen sie in den Komponenten. */
+.settings-checks small:not(.cli-hint, [role]),
+.settings-checks details > p:not([role]) {
+  display: none;
+}
+</style>
