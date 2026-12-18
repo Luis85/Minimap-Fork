@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { looseRefPath, packedRefHash } from '../../shared/git/git-location'
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import { linkStatus, type LinkKind, type LinkStatus, type WorkContextLink } from '../../shared/work-contexts/links'
 import type { GitFiles } from '../ports/git-files'
@@ -20,9 +21,10 @@ type Root = Exclude<CheckoutFacts, { kind: 'unreadable' }>
 
 async function branchExists(root: Root, name: string, files: LinkFiles): Promise<boolean | undefined> {
   if (root.kind !== 'git') return undefined
-  if ((await files.kind(path.join(root.anchorPath, 'refs', 'heads', ...name.split('/')))) === 'file') return true
+  const ref = `refs/heads/${name}`
+  if ((await files.kind(looseRefPath(root.anchorPath, ref, path))) === 'file') return true
   const packed = await files.readTextLimited?.(path.join(root.anchorPath, 'packed-refs'), MAX_BYTES)
-  return packed?.split('\n').some((line) => line.trimEnd().endsWith(` refs/heads/${name}`)) ?? false
+  return packed !== undefined && packedRefHash(packed, ref) !== undefined
 }
 
 /** Die heutige Fassung; `undefined`, wenn es die Datei oder den Branch hier nicht gibt, `null` nicht prüfbar. */
