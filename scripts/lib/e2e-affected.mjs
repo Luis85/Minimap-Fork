@@ -1,5 +1,6 @@
 // Welche Spec-Dateien der ersten Stufe eine Änderung berührt (`node tests/e2e/run.mjs --affected`).
 // Die Zuordnung ist bewusst grob und lieber zu weit: Was sie nicht kennt, fährt die ganze Stufe.
+import { impactSpecs } from './e2e-impact.mjs'
 import { SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
 
 const RENDERER = 'src/renderer/src/'
@@ -58,6 +59,8 @@ const BROWSER = [
  * nutzt es auch für Browser und Sessions.
  */
 const STUDIO = [...BROWSER, 'jobs/16-minimap-einstellen/leiste-anpassen']
+// Die Stores von Studio, Browser und Autopilot laden beim Öffnen jeder Umgebung (gemessen in testing/110):
+// Sie bleiben bei der ganzen Stufe.
 const AUTOPILOT = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
 /** Die Leiste der Änderungen dient auch der geführten Prüfung im Backlog und den Bereichen im Rahmen. */
 const GIT_BAR = [J06, 'jobs/07-', J13]
@@ -156,19 +159,14 @@ export const AREAS = [
   ['src/main/studio/', STUDIO],
   [`${RENDERER}studio/`, STUDIO],
   [`${COMPONENTS}studio/`, STUDIO],
-  [`${RENDERER}stores/studio`, STUDIO],
   [`${RENDERER}stores/personas`, STUDIO],
-  [`${RENDERER}stores/interviews`, STUDIO],
-  [`${RENDERER}stores/research-pool`, STUDIO],
   [`${RENDERER}composables/use-studio-`, STUDIO],
   [`${RENDERER}browser/`, BROWSER],
   [`${COMPONENTS}browser/`, BROWSER],
-  [`${RENDERER}stores/browser-`, BROWSER],
   [`${RENDERER}git-bar/`, GIT_BAR],
   [`${RENDERER}autopilot/`, AUTOPILOT],
   [`${COMPONENTS}autopilot/`, AUTOPILOT],
   [`${COMPONENTS}dialogs/Autopilot`, AUTOPILOT],
-  [`${RENDERER}stores/autopilot`, AUTOPILOT],
   // Kein Fall prüft die Auslastung; sie hängt in den Seiten des Hauptbereichs.
   [`${RENDERER}system-monitor/`, PAGES],
   [`${COMPONENTS}system-monitor/`, PAGES],
@@ -222,16 +220,19 @@ const JOBS = `${E2E}jobs/`
  * - eine geänderte Spec-Datei läuft immer selbst mit, eine gelöschte nicht;
  * - eine andere Datei im Ordner eines Jobs (`ausgangslage.mjs`) bringt dessen Journeys, nicht `job.md`;
  * - ein Bereich aus `AREAS` bringt seine Specs;
- * - `WHOLE_STAGE`, `src/` ohne Bereich und jeder sonst unbekannte Pfad fahren die ganze Stufe (`all`);
+ * - mit `impact` (gemessen, tests/e2e/impact.json) bringt eine Datei unter `src/` mit Eintrag die gemessenen
+ *   Specs samt denen ihres Bereichs; eine Datei, die jede Spec trägt (`global`), fährt die ganze Stufe;
+ * - `WHOLE_STAGE`, `src/` ohne Bereich und Eintrag und jeder sonst unbekannte Pfad fahren die ganze Stufe (`all`);
  * - nur `UNRELATED` und Markdown außerhalb von `src/`: der Kern (`core`).
  * @param {readonly string[]} changed
  * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs` in e2e-plan.mjs)
+ * @param {import('./e2e-impact.mjs').Impact} [impact]
  * @returns {{ scope: 'all', path: string } | { scope: 'core' } | { scope: 'files', files: string[] }}
  */
-export function affectedSpecs(changed, specs) {
+export function affectedSpecs(changed, specs, impact) {
   const files = new Set()
   for (const path of changed.map((entry) => entry.replace(/\\/g, '/'))) {
-    const hit = specsOf(path, specs)
+    const hit = specsOf(path, specs, impact)
     if (hit === 'all') return { scope: 'all', path }
     for (const file of hit) files.add(file)
   }
@@ -242,16 +243,21 @@ export function affectedSpecs(changed, specs) {
 /**
  * @param {string} path
  * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
  * @returns {'all' | readonly string[]}
  */
-function specsOf(path, specs) {
+function specsOf(path, specs, impact) {
   const spec = ownSpec(path)
   if (spec !== undefined) return specs.includes(spec) ? [spec] : []
   const job = jobFolder(path)
   if (job !== undefined) return specs.filter((name) => name.startsWith(job))
   if (WHOLE_STAGE.some((prefix) => path.startsWith(prefix))) return 'all'
   const area = areaOf(path)
-  if (area) return specs.filter((name) => area.some((prefix) => name.startsWith(prefix)))
+  const table = area ? specs.filter((name) => area.some((prefix) => name.startsWith(prefix))) : undefined
+  const measured = impact && path.startsWith('src/') ? impactSpecs(impact, path, specs) : { kind: 'none' }
+  if (measured.kind === 'all') return 'all'
+  if (measured.kind === 'files') return [...measured.files, ...(table ?? [])]
+  if (table) return table
   return unrelated(path) ? [] : 'all'
 }
 

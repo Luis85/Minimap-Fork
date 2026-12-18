@@ -10,15 +10,26 @@ export const e2eMainDefine = {
   'import.meta.env.MINIMAP_E2E_SEAMS': JSON.stringify('on')
 }
 
+/**
+ * Für die Messung, welche Quelldateien jede Spec-Datei ausführt (`npm run e2e:impact`, testing/110): Nur dieser
+ * Bau bekommt Sourcemaps, damit die Coverage des gebündelten Codes auf `src/` zurückführt.
+ */
+const sourcemap = process.env.MINIMAP_E2E_IMPACT === '1'
+
 export default defineConfig({
   ...appConfig,
   // Der Test fragt die Zellfarben direkt am Terminal ab.
-  renderer: { ...appConfig.renderer, define: { __MINIMAP_E2E__: 'true' } },
+  renderer: {
+    ...appConfig.renderer,
+    define: { __MINIMAP_E2E__: 'true' },
+    build: { ...appConfig.renderer?.build, sourcemap }
+  },
   main: {
     // Was der Hauptprozess schickt, prüft er gegen den Vertrag und protokolliert Abweichungen
     // (src/main/page/outgoing.ts); tests/e2e/run.mjs lässt die Stufe dann scheitern (testing/29).
     define: e2eMainDefine,
     build: {
+      sourcemap,
       rollupOptions: { input: { index: resolve(import.meta.dirname, 'main.ts') } }
     }
   }

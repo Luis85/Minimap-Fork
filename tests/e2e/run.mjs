@@ -9,6 +9,7 @@ import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
 import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
+import { loadImpact } from '../../scripts/lib/e2e-impact.mjs'
 import { timedSpecs } from './timed-specs.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
@@ -74,8 +75,10 @@ function affectedFilters(argv) {
   const ref = arg.slice('--affected='.length) || 'main'
   const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
+  // Die gemessene Zuordnung (testing/110), sonst allein die Tabelle.
+  const impact = loadImpact(join(import.meta.dirname, 'impact.json'))
   const selection = changed
-    ? affectedSpecs(changed, specs)
+    ? affectedSpecs(changed, specs, impact)
     : /** @type {const} */ ({ scope: 'all', path: `keine Abzweigung von ${ref} gefunden` })
   if (selection.scope === 'all') {
     console.log(`Betroffen: die ganze erste Stufe (${selection.path}).`)
