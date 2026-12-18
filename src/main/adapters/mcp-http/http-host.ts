@@ -1,0 +1,169 @@
+/**
+ * Der HTTP-Host des MCP-Endpunkts (mcp-server/03, Port `McpHttpHost`): `node:http` auf `127.0.0.1` und je
+ * MCP-Sitzung ein `StreamableHTTPServerTransport` aus dem MCP-SDK. Jede Anfrage geht zuerst durch `admit` aus dem
+ * Kern (Host, Origin, Token, Pfad); eine abgewiesene bekommt Status und Grund, nie einen CORS-Header.
+ *
+ * Bindet genau einmal; ein belegter Port ist `port-in-use`, ohne zweiten Versuch (Q10).
+ */
+import { randomUUID } from 'node:crypto'
+import { createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http'
+import { Server } from '@modelcontextprotocol/sdk/server/index.js'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import {
+  MCP_ENDPOINT_HOST,
+  MCP_REQUEST_STATUS,
+  type McpRequestReason,
+  type McpServerName
+} from '../../../shared/mcp/endpoint'
+import type {
+  McpBindReason,
+  McpClient,
+  McpHttpHandlers,
+  McpHttpHost,
+  McpListening,
+  McpToolServer
+} from '../../ports/mcp-endpoint'
+
+/** Die Kopfzeile, mit der ein Client seinen Ordner nennt (Q18). */
+const FOLDER_HEADER = 'x-minimap-folder'
+
+interface Session {
+  readonly server: McpServerName
+  readonly sdk: Server
+  readonly transport: StreamableHTTPServerTransport
+}
+
+/** Eine Kopfzeile als Text; mehrfach gesendet zählt die erste. */
+function header(headers: IncomingHttpHeaders | Record<string, string | string[] | undefined>, name: string) {
+  const value = headers[name]
+  return Array.isArray(value) ? value[0] : value
+}
+
+function refuse(response: ServerResponse, reason: McpRequestReason): void {
+  response.writeHead(MCP_REQUEST_STATUS[reason], { 'content-type': 'application/json' })
+  response.end(JSON.stringify({ reason }))
+}
+
+/** Wie das SDK selbst auf eine unbekannte Sitzung antwortet: Der Client meldet sich dann neu an. */
+function unknownSession(response: ServerResponse): void {
+  response.writeHead(404, { 'content-type': 'application/json' })
+  response.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Session not found' }, id: null }))
+}
+
+function bindOnce(
+  http: ReturnType<typeof createServer>,
+  port: number
+): Promise<{ host: string; port: number } | { reason: McpBindReason }> {
+  return new Promise((resolve) => {
+    const failed = (error: NodeJS.ErrnoException): void =>
+      resolve({ reason: error.code === 'EADDRINUSE' ? 'port-in-use' : 'bind-failed' })
+    http.once('error', failed)
+    http.listen({ host: MCP_ENDPOINT_HOST, port, exclusive: true }, () => {
+      http.off('error', failed)
+      const address = http.address()
+      resolve(
+        typeof address === 'object' && address
+          ? { host: address.address, port: address.port }
+          : { reason: 'bind-failed' }
+      )
+    })
+  })
+}
+
+/** Ein SDK-Server für eine Sitzung, der Werkzeugliste und Aufrufe an den Server des Kerns gibt. */
+function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client: () => McpClient) {
+  const sdk = new Server({ name: handler.name, version: handler.version }, { capabilities: { tools: {} } })
+  sdk.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: handler.tools().map((tool) => ({ ...tool, inputSchema: { ...tool.inputSchema, type: 'object' as const } }))
+  }))
+  sdk.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+    const folder = extra.requestInfo ? header(extra.requestInfo.headers, FOLDER_HEADER) : undefined
+    const result = await handler.call({
+      tool: params.name,
+      arguments: params.arguments ?? {},
+      client: client(),
+      folder
+    })
+    return {
+      isError: result.isError,
+      structuredContent: { ...result.structured },
+      content: [{ type: 'text' as const, text: result.text }]
+    }
+  })
+  sdk.oninitialized = () => handlers.sessionOpened?.(client())
+  return sdk
+}
+
+async function listen(port: number, handlers: McpHttpHandlers): Promise<McpListening | { reason: McpBindReason }> {
+  const sessions = new Map<string, Session>()
+
+  async function open(server: McpServerName, handler: McpToolServer): Promise<StreamableHTTPServerTransport> {
+    let id: string | undefined
+    const client = (): McpClient => ({ session: id ?? '', server, name: sdk.getClientVersion()?.name })
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+      onsessioninitialized: (sessionId) => {
+        id = sessionId
+        sessions.set(sessionId, { server, sdk, transport })
+      }
+    })
+    const sdk = sessionServer(handler, handlers, client)
+    sdk.onclose = () => {
+      if (id === undefined || !sessions.delete(id)) return
+      handlers.sessionClosed?.(client())
+    }
+    await sdk.connect(transport)
+    return transport
+  }
+
+  async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const admission = handlers.admit({
+      method: request.method ?? '',
+      path: request.url ?? '/',
+      host: header(request.headers, 'host'),
+      origin: header(request.headers, 'origin'),
+      authorization: header(request.headers, 'authorization')
+    })
+    if ('reason' in admission) return refuse(response, admission.reason)
+    const sessionId = header(request.headers, 'mcp-session-id')
+    if (sessionId !== undefined) {
+      const session = sessions.get(sessionId)
+      if (session?.server !== admission.server) return unknownSession(response)
+      return session.transport.handleRequest(request, response)
+    }
+    const transport = await open(admission.server, admission.handler)
+    await transport.handleRequest(request, response)
+    // Keine Sitzung entstanden (kein `initialize`): nichts festhalten.
+    if (transport.sessionId === undefined) await transport.close()
+  }
+
+  const http = createServer((request, response) => {
+    handle(request, response).catch(() => {
+      if (!response.headersSent) response.writeHead(500)
+      response.end()
+    })
+  })
+  const bound = await bindOnce(http, port)
+  if ('reason' in bound) return bound
+
+  async function disconnect(server?: McpServerName): Promise<void> {
+    const ending = [...sessions.values()].filter((session) => server === undefined || session.server === server)
+    await Promise.all(ending.map((session) => session.sdk.close()))
+  }
+
+  return {
+    ...bound,
+    disconnect,
+    async close() {
+      await disconnect()
+      const closed = new Promise<void>((resolve) => http.close(() => resolve()))
+      http.closeAllConnections()
+      await closed
+    }
+  }
+}
+
+export function nodeMcpHttpHost(): McpHttpHost {
+  return { listen }
+}
