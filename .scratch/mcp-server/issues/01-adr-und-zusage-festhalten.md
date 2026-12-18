@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 01: ADR und Zusage festhalten
 
 **What to build:** Ergebnis des Grillings vom 2026-12-18 festhalten: Spec mit Q1–Q21, ADR 0028, Ausnahme in `PRODUCT.md`, Begriffe im Glossar, Tickets 02–12; nach dem Merge von PR #49 auch `docs/erweiterungs-api.md` ergänzen.
@@ -30,3 +34,4 @@ Plan: [spec.md](../spec.md), Q1–Q21.
   - Beleg: manuell · `docs/erweiterungs-api.md`, Abschnitt „Werkzeuge für Agenten über MCP“: Ausnahme nach ADR 0028 (nur eigene Einträge, nur auf Klick, nie über die Erweiterungs-API), Sperrliste erweiterungen Q6 unverändert genannt · gebaut mit mcp-server/04
 
 ## Comments
+- 2026-12-18, Übergabe: Alle Kriterien abgehakt (Spec, ADR 0028, PRODUCT.md, Glossar, Tickets 02–12, `docs/erweiterungs-api.md`). Nach den Regeln für Wegfindungstickets würde ein Grilling sich selbst schließen; auf Wunsch bleibt es offen und steht mit dem Bau in der Prüfspalte (`stage: verify`), Status unverändert. Schlussprüfung des Zweigs: siehe die Kommentare in 03–11 (HEAD 21631e299, alles grün bis auf zwei E2E-Flakes ohne Bezug).
