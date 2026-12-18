@@ -87,6 +87,7 @@ export function importedTicketMarkdown(
     '---',
     yaml(IMPORTED_FROM, ticket.sourcePath),
     ...(ticket.sourceId ? [yaml(SOURCE_ID, oneLine(ticket.sourceId))] : []),
+    ...(ticket.sunsetFrom ? [yaml('sunset_from', ticket.sunsetFrom)] : []),
     '---',
     '',
     `# ${ticket.number}: ${headingText(ticket.title)}`,

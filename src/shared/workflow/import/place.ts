@@ -5,6 +5,7 @@
  * Imports zählen die Nummern nach den dort vergebenen weiter.
  */
 import { compareText } from '../../util/compare'
+import { isOpenWork } from '../board'
 import { ticketPlace } from './hierarchy'
 import { statusTarget, typeTarget } from './mapping'
 import type { ImportExisting, PlannedFeature, PlannedTicket } from './plan-model'
@@ -46,6 +47,12 @@ function unnumbered(sources: Sources, entry: ImportEntry): Omit<PlannedTicket, '
   }
 }
 
+/** In einem eingestellten Feature wird ein offenes Ticket `wontfix`, mit seinem Status in `sunsetFrom`. */
+function sunsetIn(feature: PlannedFeature, ticket: PlannedTicket): PlannedTicket {
+  if (!feature.sunset || !isOpenWork(ticket)) return ticket
+  return { ...ticket, status: 'wontfix', sunsetFrom: ticket.status }
+}
+
 /**
  * Verteilt die Tickets auf ihre Features und nummeriert sie je Feature.
  * `rest`: das Feature „Ohne Feature“. „Teil von“ zeigt auf die neue Nummer
@@ -84,7 +91,7 @@ export function placeTickets(
     feature.tickets = tickets.map(({ entry, ticket, number }) => {
       const top = topOf.get(entry)
       const partOf = top && (numberOf.get(top) ?? earlier(top, feature.folder))
-      return { number, ...ticket, ...(partOf ? { partOf } : {}) }
+      return sunsetIn(feature, { number, ...ticket, ...(partOf ? { partOf } : {}) })
     })
   }
 }

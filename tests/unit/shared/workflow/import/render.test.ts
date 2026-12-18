@@ -42,6 +42,12 @@ const read = (markdown: string, number = '03') =>
   readTicket(entryPath(`.scratch/f/issues/${number}-x.md`), markdown, 'h')!
 
 describe('Ticket aus dem Import', () => {
+  it('ein Ticket eines eingestellten Features trägt sunset_from; das Board liest es zum Wiederbeleben', () => {
+    const markdown = importedTicketMarkdown(ticket({ status: 'wontfix', sunsetFrom: 'claimed' }), labels)
+    expect(markdown).toContain('sunset_from: "claimed"')
+    expect(read(markdown)).toMatchObject({ status: 'wontfix', sunsetFrom: 'claimed' })
+  })
+
   it('hat das Format des Trackers: Trackerzeilen, Frontmatter nur imported_from und source_id, Herkunft vor Comments', () => {
     expect(importedTicketMarkdown(ticket({ partOf: '01' }), labels)).toBe(
       [

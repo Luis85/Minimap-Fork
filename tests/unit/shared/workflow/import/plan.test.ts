@@ -193,9 +193,12 @@ describe('Import-Plan', () => {
       custom
     )
     expect(feature(result, 'T')?.sunset).toBe(true)
-    expect(feature(result, 'T')?.tickets.map(({ ticketType, status }) => [ticketType, status])).toEqual([
-      ['research', 'ready-for-agent'],
-      ['research', 'resolved']
+    // Im eingestellten Feature wird das offene Ticket `wontfix` (siehe unten), das erledigte bleibt.
+    expect(
+      feature(result, 'T')?.tickets.map(({ ticketType, status, sunsetFrom }) => [ticketType, status, sunsetFrom])
+    ).toEqual([
+      ['research', 'wontfix', 'ready-for-agent'],
+      ['research', 'resolved', undefined]
     ])
   })
 
@@ -411,5 +414,24 @@ describe('Import-Plan', () => {
     expect(result.overflowEpics.map(({ id }) => id)).toEqual(['b'])
     expect(feature(result, 'FA')?.epic).toBe('a')
     expect(feature(result, 'FB')?.epic).toBeUndefined()
+  })
+
+  it('Tickets eines eingestellten Features werden wontfix mit sunset_from, wie beim Einstellen auf dem Board', () => {
+    const result = plan([
+      sourceFile('F.md', { type: 'Feature', status: 'Removed' }),
+      sourceFile('A.md', { type: 'PBI', parent: '"[[F]]"', status: 'In Progress' }),
+      sourceFile('B.md', { type: 'PBI', parent: '"[[F]]"', status: 'Done' }),
+      sourceFile('C.md', { type: 'PBI', parent: '"[[F]]"', status: 'Rejected' })
+    ])
+    const tickets = feature(result, 'F')?.tickets.map(({ title, status, sunsetFrom }) => ({
+      title,
+      status,
+      sunsetFrom
+    }))
+    expect(tickets).toEqual([
+      { title: 'A', status: 'wontfix', sunsetFrom: 'claimed' },
+      { title: 'B', status: 'resolved', sunsetFrom: undefined },
+      { title: 'C', status: 'wontfix', sunsetFrom: undefined }
+    ])
   })
 })

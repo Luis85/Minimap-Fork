@@ -59,6 +59,12 @@ export interface PlannedTicket extends PlannedSource {
   description: string
   ticketType: ImportTicketType
   status: TriageStatus
+  /**
+   * Der Status vor dem Einstellen: Ein offenes Ticket eines eingestellten
+   * Features wird `wontfix` und merkt ihn sich in `sunset_from`, wie beim
+   * Einstellen auf dem Board (`sunsetTicket`), damit „Wiederbeleben“ ihn zurückholt.
+   */
+  sunsetFrom?: TriageStatus | undefined
   /** Nummer des obersten Ticket-Vorfahren im selben Feature (vierte Stufe): „Teil von #NN“. */
   partOf?: string | undefined
 }
