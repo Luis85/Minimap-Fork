@@ -31,6 +31,17 @@ const terminalState = () =>
     return { host: [host.offsetWidth, host.offsetHeight], screen: [screen.offsetWidth, screen.offsetHeight], same }
   })
 
+/**
+ * Spalten × Zeilen des Terminals der Session, in der Kachel wie im Vollbild: Es ist dasselbe Element,
+ * die Kachel zeigt es verkleinert in Vollbildgröße (mit Kopf- und Fußzeile gerechnet, sessions/65).
+ */
+const terminalGrid = () =>
+  inPage(() => {
+    // ohne Namen: Der Puffer von xterm hängt an einem Element ohne Namen.
+    const terminal = document.querySelector('.pane .host')?.minimapTerminal
+    return terminal ? `${terminal.cols}×${terminal.rows}` : null
+  })
+
 nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Subagents einer Session verfolgen', () => {
     const { run } = useStartState()
@@ -93,9 +104,12 @@ nordlicht(({ openProject }) => {
         expect(overflow).toBeLessThanOrEqual(0)
       })
 
-      await test.step('Kachel öffnen: die Fußzeile unter dem Terminal nennt die Zahl', async () => {
+      await test.step('Kachel öffnen: die Fußzeile nennt die Zahl, das Terminal behält Spalten und Zeilen', async () => {
+        const inTile = await terminalGrid()
+        expect(inTile).not.toBeNull()
         await tile().click()
         await expect(footerCount()).toHaveText('32 Subagents', innerText)
+        await expect.poll(() => terminalGrid()).toBe(inTile)
       })
 
       await test.step('Im Vollbild steht keine eigene Zeile zwischen Kopfzeile und Terminal', async () => {

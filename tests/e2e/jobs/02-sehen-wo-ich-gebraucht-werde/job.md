@@ -58,7 +58,7 @@ Datei: `subagents-verfolgen.e2e.mjs`
 3. Tooltip der Zeile → „Explore · Dateien suchen · läuft“, „Prüfen · fertig“.
 4. Transkript meldet den laufenden als beendet → „2 Subagents · fertig“.
 5. Dreißig weitere → „32 Subagents · 1 läuft“, das Terminal ist dasselbe Element in derselben Größe, die Fußzeile bleibt in der Kachel.
-6. Kachel öffnen → Fußzeile unter dem Terminal „32 Subagents“.
+6. Kachel öffnen → Fußzeile unter dem Terminal „32 Subagents“, das Terminal hat dieselben Spalten und Zeilen wie in der Kachel.
 7. Vollbild → keine Zeile zwischen Kopfzeile und Terminal, das Terminal passt in sein Feld.
 8. Ordner `subagents` löschen → die Fußzeile nennt keine Subagents mehr.
 
