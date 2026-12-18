@@ -110,13 +110,13 @@ const linkWriteResult = schemaOf<LinkWriteResult>()(
 const prototypeAt = { prototype: prototypeId, version }
 
 /** So viele verknüpfte Prototypen hängt ein Löschen höchstens um (wie das Studio Dateien je Ordner liest). */
-export const MAX_DELETE_PROTOTYPES = 500
+const MAX_DELETE_PROTOTYPES = 500
 
 /**
  * Warum Löschen nicht ging (design-systems/12, D15): die Gründe des Schreibens
  * und `is-default`, der Standard lässt sich erst nach einem anderen Standard löschen.
  */
-export const DELETE_DESIGN_SYSTEM_REASONS = [...STUDIO_WRITE_REASONS, 'is-default'] as const
+const DELETE_DESIGN_SYSTEM_REASONS = [...STUDIO_WRITE_REASONS, 'is-default'] as const
 export type DeleteDesignSystemReason = (typeof DELETE_DESIGN_SYSTEM_REASONS)[number]
 /** Nach dem Löschen: gut, oder der Grund des Schritts, an dem es anhielt. */
 export type DeleteDesignSystemResult = { ok: true } | Refused<DeleteDesignSystemReason>

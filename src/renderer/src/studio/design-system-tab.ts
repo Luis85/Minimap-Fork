@@ -20,17 +20,17 @@ import { studioRow, type StudioRow } from './studio-rows'
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Wie ein verknüpfter Prototyp in der Liste steht; „geändert“ geht vor „Tokens warten“ (D28). */
-export type LinkedState = 'changed' | 'tokens-waiting' | 'current'
+type LinkedState = 'changed' | 'tokens-waiting' | 'current'
 
 /** Ein verknüpfter Prototyp im Reiter „Prototypen (n)“. */
-export interface LinkedPrototypeRow extends Pick<StudioRow, 'session' | 'status' | 'statusWord' | 'hasSession'> {
+interface LinkedPrototypeRow extends Pick<StudioRow, 'session' | 'status' | 'statusWord' | 'hasSession'> {
   id: string
   name: string
   state: LinkedState
 }
 
 /** Das Designsystem des aktiven Tabs und seine Datei unter `prototypes/` (D9). */
-export interface OpenDesignSystem {
+interface OpenDesignSystem {
   system: DesignSystemEntry
   record: Editable
 }

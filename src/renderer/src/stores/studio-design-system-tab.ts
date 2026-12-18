@@ -15,7 +15,7 @@ import { useStudioDesignSystemsStore } from './studio-design-systems'
 import { useStudioNotesStore } from './studio-notes'
 
 /** Der Reiter der Spalte neben der Musterseite (D25). */
-export type DesignSystemColumnTab = 'notes' | 'prototypes'
+type DesignSystemColumnTab = 'notes' | 'prototypes'
 
 /**
  * Ein Designsystem als Tab der Browser-Ansicht (design-systems/07, D7, D9,

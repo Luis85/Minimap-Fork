@@ -14,7 +14,7 @@ import { isStudioId } from './ids'
 import { loose, studioObjectOf, type PatchReason, type StudioFileReason } from './prototype-file'
 
 /** Die Fassung, die diese App schreibt. */
-export const DESIGN_SYSTEMS_SCHEMA_VERSION = 1
+const DESIGN_SYSTEMS_SCHEMA_VERSION = 1
 
 /** So lang darf der Pfad einer verknüpften `DESIGN.md` werden. */
 export const MAX_LINK_PATH = 1024
@@ -68,7 +68,7 @@ export function linkText(path: string): string | undefined {
 }
 
 /** Der Standard; `null`, solange keiner gesetzt ist. */
-export interface DesignSystemSettings {
+interface DesignSystemSettings {
   default: string | null
 }
 

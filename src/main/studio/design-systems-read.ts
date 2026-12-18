@@ -125,7 +125,7 @@ async function systemIds(files: EnvironmentFiles, environment: AbsolutePath): Pr
     .slice(0, MAX_SYSTEMS)
 }
 
-export interface DesignSystemsRead {
+interface DesignSystemsRead {
   systems: DesignSystemEntry[]
   /** Die `tokens.css`, wie sie aus gültigen Tokens entsteht (D10); derselbe Text steht im Token-Block (D16). */
   tokens: GeneratedTokens[]

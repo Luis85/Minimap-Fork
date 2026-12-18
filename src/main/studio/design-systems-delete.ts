@@ -37,7 +37,7 @@ interface PrototypeAt {
   version: string
 }
 
-export interface DeleteDesignSystemRequest {
+interface DeleteDesignSystemRequest {
   id: string
   /** Die Datei des Designsystems; `null`, wenn es keine hat. */
   record: PrototypeAt | null
@@ -47,7 +47,7 @@ export interface DeleteDesignSystemRequest {
   prototypes: readonly PrototypeAt[]
 }
 
-export interface DeleteSteps {
+interface DeleteSteps {
   /** Nach dem Umhängen eines Prototyps: sein Token-Block folgt gleich (D23, D28). */
   relinked(prototype: string): Promise<void>
   /** Nach dem Entfernen der Datei des Designsystems: nur die lokale Zuordnung fällt weg (D34). */

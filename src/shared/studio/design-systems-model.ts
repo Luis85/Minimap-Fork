@@ -27,7 +27,7 @@ export type DesignSystemReason = (typeof DESIGN_SYSTEM_REASONS)[number]
 
 /** Warum `design-systems.json` sich nicht liest; der Standard gilt dann als nicht gesetzt (außer bei `newer-version`). */
 export const DESIGN_SETTINGS_REASONS = ['conflicted', 'invalid-format', 'invalid-fields', 'newer-version'] as const
-export type DesignSettingsReason = (typeof DESIGN_SETTINGS_REASONS)[number]
+type DesignSettingsReason = (typeof DESIGN_SETTINGS_REASONS)[number]
 
 /** Ein Designsystem in der Liste. */
 export interface DesignSystemEntry {

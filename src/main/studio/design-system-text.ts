@@ -18,14 +18,14 @@ import {
 } from '../../shared/studio/design-system'
 import { hasConflictMarkers } from '../../shared/studio/prototype-file'
 
-export interface DesignRead {
+interface DesignRead {
   tokens: DesignTokens
   /** Was der `guidance_hash` abdeckt (`guidanceSource`). */
   guidance: string
 }
 
 /** Ungültig, mit dem Namen, wenn wenigstens er sich liest (die Liste zeigt ihn mit „Tokens ungültig“). */
-export type DesignRefused = Refused<DesignReason> & { name?: string }
+type DesignRefused = Refused<DesignReason> & { name?: string }
 
 /** Die Tokens und der Leitlinienteil, oder warum nicht. */
 export function readDesignText(text: string): DesignRead | DesignRefused {

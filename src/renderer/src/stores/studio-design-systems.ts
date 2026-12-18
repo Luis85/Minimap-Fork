@@ -22,7 +22,7 @@ import { useSettingsStore } from './settings'
 import { useStudioStore } from './studio'
 
 /** Wie ein neues Designsystem entsteht, aus dem Plus des Abschnitts (D4, D13). */
-export type DesignSystemAddKind = DesignSystemStartKind | 'import'
+type DesignSystemAddKind = DesignSystemStartKind | 'import'
 
 /**
  * Ein Dialog, um den der Abschnitt „Designsysteme“ gebeten hat (design-systems/05).

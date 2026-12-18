@@ -11,13 +11,13 @@ import type { StudioEntry } from '../../../shared/studio/model'
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Ein Prototyp, der umgehängt wird, mit dem Stand, gegen den der Hauptprozess schreibt. */
-export interface AffectedPrototype {
+interface AffectedPrototype {
   prototype: string
   version: string
   name: string
 }
 
-export interface DeletePlan {
+interface DeletePlan {
   /** Die Datei des Designsystems unter `prototypes/`; `null`, wenn es keine hat. */
   record: { prototype: string; version: string } | null
   affected: AffectedPrototype[]

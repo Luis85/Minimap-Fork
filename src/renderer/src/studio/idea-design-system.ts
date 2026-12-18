@@ -11,7 +11,7 @@ import type { DesignSystemsSnapshot } from '../../../shared/studio/design-system
 
 type Systems = Pick<DesignSystemsSnapshot, 'default' | 'systems'>
 
-export interface IdeaDesignOption {
+interface IdeaDesignOption {
   id: string
   /** Der Name aus der `DESIGN.md`; liest sie sich nicht, die ID. */
   name: string
@@ -43,7 +43,7 @@ export function preselectedDesignSystem(snapshot: Systems, parent?: IdeaVersion)
 }
 
 /** Warum mit diesem Designsystem nichts entsteht. */
-export type IdeaDesignProblem = { kind: 'too-large'; size: number; limit: number } | { kind: 'invalid' }
+type IdeaDesignProblem = { kind: 'too-large'; size: number; limit: number } | { kind: 'invalid' }
 
 export function ideaDesignProblem(snapshot: Systems, chosen: string | null): IdeaDesignProblem | undefined {
   const system = chosen === null ? undefined : snapshot.systems.find(({ id }) => id === chosen)
