@@ -136,7 +136,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :shell-id="open.shellId"
     @close="dialogs.close('rename-shell')"
   />
-  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" :tab="open.tab" @close="dialogs.close('autopilot')" />
+  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"

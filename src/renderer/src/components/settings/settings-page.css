@@ -173,6 +173,11 @@
   border-color: var(--red);
 }
 
+/* Eine abgelehnte Auswahl ebenso, etwa die Vorlage im Abschnitt Autopilot (app-rahmen/89, Q76). */
+.settings-page select[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
 /* Rückfrage in der Zeile beim Abschalten eines Anbieters (Entscheidung 4). */
 .settings-confirm {
   display: flex;

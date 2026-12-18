@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { defaultConfig } from '@src/shared/workflow/config'
-import AutopilotSettings from '@src/renderer/src/components/dialogs/AutopilotSettings.vue'
+import AutopilotSettings from '@src/renderer/src/components/autopilot/AutopilotSettings.vue'
 import { draftOf, type AutopilotDraft } from '@src/renderer/src/autopilot/autopilot-settings'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -67,7 +67,7 @@ const lastChange = (wrapper: Awaited<ReturnType<typeof mountSettings>>): Autopil
 
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
-describe('Reiter „Einstellungen“ im Dialog „Autopilot“', () => {
+describe('Felder des Abschnitts Autopilot der Einstellungen (app-rahmen/89)', () => {
   it('„Alle“: keine Auswahl der Features', async () => {
     const wrapper = await mountSettings()
     expect((wrapper.get('input[value="all"]').element as HTMLInputElement).checked).toBe(true)
@@ -99,6 +99,23 @@ describe('Reiter „Einstellungen“ im Dialog „Autopilot“', () => {
     expect(wrapper.findAll('select.concurrency option').map((one) => one.text())).toEqual(['1', '2', '3', '4'])
     await wrapper.get('select.concurrency').setValue('3')
     expect(lastChange(wrapper)).toEqual({ ...draftOf(DEFAULT_AUTOPILOT), concurrency: 3 })
+  })
+
+  it('Berechtigungsmodus ohne „Alles erlauben“, vorgewählt „Automatisch“', async () => {
+    const wrapper = await mountSettings()
+    const mode = wrapper.get('select.permission-mode')
+    expect(mode.findAll('option').map((one) => one.attributes('value'))).not.toContain('bypassPermissions')
+    expect((mode.element as HTMLSelectElement).value).toBe('auto')
+  })
+
+  it('„Alle“ und „Ausgewählte“ als Gruppe in einer Zeile, die Auswahl der Features darunter', async () => {
+    const draft = { ...draftOf(DEFAULT_AUTOPILOT), scope: { kind: 'picked' as const, features: [], epics: [] } }
+    const wrapper = await mountSettings(draft)
+    const row = wrapper.get('[data-setting="autopilot-features"]')
+    expect(row.attributes('role')).toBe('group')
+    expect(row.findAll('input[type="radio"]')).toHaveLength(2)
+    expect(row.find('.feature-pick').exists()).toBe(false)
+    expect(wrapper.find('.feature-pick').exists()).toBe(true)
   })
 
   it('Auslöserspalte nur aus den Spalten, die taugen', async () => {

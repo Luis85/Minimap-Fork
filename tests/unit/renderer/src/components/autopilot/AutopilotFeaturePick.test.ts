@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AutopilotScope } from '@src/shared/autopilot/config'
-import AutopilotFeaturePick from '@src/renderer/src/components/dialogs/AutopilotFeaturePick.vue'
+import AutopilotFeaturePick from '@src/renderer/src/components/autopilot/AutopilotFeaturePick.vue'
 import { feature } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -25,7 +25,7 @@ const squash = (text: string): string => text.replace(/\s+/g, ' ').trim()
 const labels = (wrapper: ReturnType<typeof mountPick>): string[] =>
   wrapper.findAll('.pick-list label').map((one) => squash(one.text()))
 
-describe('Auswahl der Features im Dialog „Autopilot“', () => {
+describe('Auswahl der Features im Abschnitt Autopilot der Einstellungen', () => {
   it('zeigt „n ausgewählt · m in Spalte“ neben der Suche', () => {
     const wrapper = mountPick(picked(['kosten']), { count: 3, column: 'Ready' })
     expect(squash(wrapper.get('.pick-count').text())).toBe('1 ausgewählt · 3 in Ready')
