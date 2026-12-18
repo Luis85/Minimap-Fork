@@ -74,11 +74,8 @@ export function createAgentTools(parts: AgentToolParts): AgentTools {
       if (!('reason' in source) || source.reason !== 'not-found') return filtered(source, input.sections)
     }
     const view = contexts.as(who)
-    const own =
-      revision === undefined
-        ? await view.read(caller.environment, input.id)
-        : await view.revision(caller.environment, input.id, revision)
-    return filtered(own, input.sections)
+    if (revision === undefined) return filtered(await view.read(caller.environment, input.id), input.sections)
+    return filtered(await view.revision(caller.environment, input.id, revision), input.sections)
   }
   async function progress(caller: ToolCaller, who: Recipient, input: Extract<AgentCall, { op: 'progress' }>) {
     const view = contexts.as(who)
