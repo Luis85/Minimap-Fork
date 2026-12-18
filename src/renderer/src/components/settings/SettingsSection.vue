@@ -15,10 +15,10 @@ const lazy = defineAsyncComponent
 
 const SECTIONS: Record<SectionId, Component | null> = {
   // Allgemein (app-rahmen/85)
-  general: lazy(() => import('./SettingsGeneral.vue')),
+  general: lazy(() => import('./SettingsGeneralSection.vue')),
 
   // Dokumente (app-rahmen/85)
-  documents: lazy(() => import('./SettingsDocuments.vue')),
+  documents: lazy(() => import('./SettingsDocumentsSection.vue')),
 
   // Anbieter › Vorgaben (app-rahmen/86)
   providers: lazy(() => import('./SettingsProviders.vue')),

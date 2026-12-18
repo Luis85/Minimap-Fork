@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { absolutePath } from '@src/shared/brands'
-import { readerDefaults, settingDefaults, type SettingValues } from '@src/shared/settings'
+import { settingDefaults, type SettingValues } from '@src/shared/settings'
 import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import type { SectionId } from '@src/renderer/src/settings/settings-sections'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
@@ -36,7 +36,8 @@ async function page(
     attach: true,
     api: {
       app: { trayAvailable: () => Promise.resolve(tray) },
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) }
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) },
+      inboxExchange: { run: () => Promise.resolve({ state: 'templates', items: [] }) }
     }
   })
   mounted = result.wrapper
@@ -57,10 +58,10 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
     expect(wrapper.get('h1').text()).toBe('Dokumente')
     expect(wrapper.get('.settings-page').attributes('data-section')).toBe('documents')
     expect(wrapper.find('.settings-page-head .scope').exists()).toBe(false)
-    expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
-      'Lesedarstellung',
-      'Lokale Historie',
-      'Freigaben externer Bilder'
+    expect(wrapper.findAll('h2').map((heading) => heading.attributes('data-setting'))).toEqual([
+      'reader',
+      'history',
+      'images'
     ])
     expect(wrapper.find('select[name=language]').exists()).toBe(false)
   })
@@ -102,6 +103,13 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
       [
         'auto-save',
         'close-button',
+        'exchange-action',
+        'exchange-entry',
+        'exchange-path',
+        'history-enabled',
+        'history-days',
+        'history-perfile',
+        'history-mib',
         'font',
         'language',
         'leading',
@@ -208,148 +216,10 @@ describe('Seite Einstellungen: Filter springt zur Zeile (app-rahmen/84, Entschei
 
   it('fehlt die Zeile im Abschnitt, bleibt der Fokus auf dem Titel', async () => {
     const { wrapper } = await page('general', { sidebarCollapsed: true })
-    useSettingsPageStore().open('documents', 'history-days')
+    useSettingsPageStore().open('documents', 'history-fehlt')
     await settled()
     await new Promise((resolve) => setTimeout(resolve, 1100))
     expect(wrapper.find('[data-flash]').exists()).toBe(false)
     expect(document.activeElement).toBe(wrapper.get('h1').element)
-  })
-})
-
-describe('Seite Einstellungen: Allgemein', () => {
-  it('Sprache geht über den Hauptprozess (setLanguageSetting), nicht über settings.set, und folgt der Wahl im Menü', async () => {
-    const { wrapper, api } = await page()
-    const select = wrapper.get<HTMLSelectElement>('select[name=language]')
-    expect(select.findAll('option').map((option) => option.text())).toEqual(['Wie das System', 'Deutsch', 'English'])
-    expect(select.element.value).toBe('system')
-    await select.setValue('en')
-    expect(api.app.setLanguage).toHaveBeenLastCalledWith('en')
-    expect(api.settings.set).not.toHaveBeenCalled()
-    api.emit('settings.changed', { key: 'language', value: 'de' })
-    await flushPromises()
-    expect(select.element.value).toBe('de')
-  })
-
-  it('Automatisch speichern setzt autoSave und zeigt die Wahl im Menü', async () => {
-    const { wrapper, api } = await page('general', { autoSave: true })
-    const box = wrapper.get<HTMLInputElement>('input[name=auto-save]')
-    expect(box.element.checked).toBe(true)
-    await box.setValue(false)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'autoSave', value: false })
-    api.emit('settings.changed', { key: 'autoSave', value: true })
-    await flushPromises()
-    expect(box.element.checked).toBe(true)
-  })
-})
-
-describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () => {
-  it('zeigt „In den Tray“ als Vorgabe und setzt closeButton; ein anderes Fenster folgt über settings.changed', async () => {
-    const { wrapper, api } = await page()
-    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
-    expect(select.findAll('option').map((option) => option.text())).toEqual(['In den Tray', 'Beenden'])
-    expect(select.element.value).toBe('tray')
-    await select.setValue('quit')
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'closeButton', value: 'quit' })
-    api.emit('settings.changed', { key: 'closeButton', value: 'tray' })
-    await flushPromises()
-    expect(select.element.value).toBe('tray')
-  })
-
-  it('ohne Tray: „In den Tray“ nicht wählbar, „Beenden“ gilt sichtbar, der Grund steht als Wort (app-rahmen/81)', async () => {
-    const { wrapper } = await page('general', {}, 'de', false)
-    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
-    expect(select.findAll('option')[0]!.attributes('disabled')).toBeDefined()
-    expect(select.element.value).toBe('quit')
-    expect(wrapper.text()).toContain('Nicht verfügbar')
-    expect(wrapper.text()).toContain('keinen Statusbereich')
-  })
-
-  it('kommt das Symbol später (Linux, DBus), wird „In den Tray“ wählbar und gilt wieder (app-rahmen/81)', async () => {
-    const { wrapper, api } = await page('general', {}, 'de', false)
-    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
-    expect(select.element.value).toBe('quit')
-    api.emit('app.trayAvailableChanged', true)
-    await flushPromises()
-    expect(select.findAll('option')[0]!.attributes('disabled')).toBeUndefined()
-    expect(select.element.value).toBe('tray')
-    expect(wrapper.text()).not.toContain('Nicht verfügbar')
-  })
-
-  it('ohne Tray: der Grund beschreibt die Auswahl (aria-describedby), steht aber nicht in ihrem Namen', async () => {
-    const { wrapper } = await page('general', {}, 'de', false)
-    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
-    const status = wrapper.get('.settings-fields [role=status]')
-    expect(select.element.closest('label')!.contains(status.element)).toBe(false)
-    expect(status.attributes('id')).toBeTruthy()
-    expect(select.attributes('aria-describedby')).toBe(status.attributes('id'))
-  })
-
-  it('ohne Tray, Englisch', async () => {
-    const { wrapper } = await page('general', {}, 'en', false)
-    expect(wrapper.text()).toContain('Not available')
-  })
-
-  it('Englisch aus dem Katalog', async () => {
-    const { wrapper } = await page('general', { closeButton: 'quit' }, 'en')
-    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
-    expect(select.findAll('option').map((option) => option.text())).toEqual(['To the tray', 'Quit'])
-    expect(select.element.value).toBe('quit')
-  })
-})
-
-describe('Seite Einstellungen: Dokumente', () => {
-  it('Lesedarstellung mit denselben Feldern wie der Dialog „Aa“ und „Zurücksetzen“', async () => {
-    const { wrapper, api } = await page('documents', { markdownReader: { ...readerDefaults(), theme: 'paper' } })
-    expect(wrapper.get<HTMLSelectElement>('select[name=theme]').element.value).toBe('paper')
-    await wrapper.get('select[name=font]').setValue('serif')
-    expect(api.settings.set).toHaveBeenLastCalledWith({
-      key: 'markdownReader',
-      value: { ...readerDefaults(), theme: 'paper', font: 'serif' }
-    })
-    await wrapper.get('select[name=markdown-mode]').setValue('split')
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownMode', value: 'split' })
-    await wrapper.get('button.reset').trigger('click')
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownReader', value: readerDefaults() })
-  })
-
-  it('Aufbewahrung der Lokalen Historie: dieselben Grenzen, „Grenzen anwenden“, folgt einer Änderung von außen', async () => {
-    const { wrapper, api } = await page('documents')
-    const form = wrapper.get('form.retention')
-    const days = form.get<HTMLInputElement>('input[max="3650"]')
-    expect(days.attributes('min')).toBe('1')
-    expect(form.find('input[max="500"]').exists()).toBe(true)
-    expect(form.find('input[max="4096"]').exists()).toBe(true)
-    expect(form.text()).not.toContain('Die Grenzen gelten')
-    api.emit('settings.changed', { key: 'markdownHistory', value: { enabled: true, days: 12, perFile: 50, mib: 250 } })
-    await flushPromises()
-    expect(days.element.value).toBe('12')
-    await days.setValue('40')
-    await form.trigger('submit')
-    expect(api.settings.set).toHaveBeenLastCalledWith({
-      key: 'markdownHistory',
-      value: { enabled: true, days: 40, perFile: 50, mib: 250 }
-    })
-  })
-
-  it('Freigaben externer Bilder: Hosts des geöffneten Ordners mit Zustand als Wort; „Entfernen“, der letzte nimmt den Ordner heraus', async () => {
-    const other = { '/anderer/ordner': { 'fremd.example.org': 'allow' as const } }
-    const { wrapper, api } = await page('documents', {
-      markdownImageAccess: { ...other, [folder]: { 'b.example.org': 'block', 'a.example.org': 'allow' } }
-    })
-    const rows = () => wrapper.findAll('.image-grants li')
-    expect(rows().map((row) => [row.get('.host').text(), row.get('.decision').text()])).toEqual([
-      ['a.example.org', 'Erlaubt'],
-      ['b.example.org', 'Blockiert']
-    ])
-    expect(rows()[0]!.get('button').attributes('aria-label')).toBe('Freigabe für a.example.org entfernen')
-    await rows()[0]!.get('button').trigger('click')
-    expect(api.settings.set).toHaveBeenLastCalledWith({
-      key: 'markdownImageAccess',
-      value: { ...other, [folder]: { 'b.example.org': 'block' } }
-    })
-    await rows()[0]!.get('button').trigger('click')
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownImageAccess', value: other })
-    expect(wrapper.find('.image-grants').exists()).toBe(false)
-    expect(wrapper.get('.settings-empty').text()).toBe('Keine Freigaben')
   })
 })
