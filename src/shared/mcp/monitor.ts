@@ -24,8 +24,7 @@ export const MCP_CALL_REASONS = [
   'tool-failed',
   'call-failed'
 ] as const
-export type McpCallReason = (typeof MCP_CALL_REASONS)[number]
-export type McpCallOutcome = 'ok' | McpCallReason
+export type McpCallOutcome = 'ok' | (typeof MCP_CALL_REASONS)[number]
 
 /** Ein Aufruf im Protokoll: `at` ist der Beginn (ms seit 1970), `durationMs` die Dauer bis zur Antwort. */
 export interface McpCallEntry {

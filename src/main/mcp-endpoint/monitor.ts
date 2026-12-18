@@ -40,7 +40,7 @@ function outcomeOf(reply: { isError: boolean; structured: Readonly<Record<string
   return reason ?? 'tool-failed'
 }
 
-export interface McpMonitor {
+interface McpMonitor {
   opened(client: McpClient): void
   closed(client: McpClient): void
   /** Hüllt einen Server so, dass jeder Aufruf gezählt und mit Dauer und Ausgang festgehalten wird. */
