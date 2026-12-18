@@ -13,13 +13,13 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import type { NativeEvent } from '@src/shared/sessions/native-session'
+import type { NativeEvent, NativeSnapshot } from '@src/shared/sessions/native-session'
 import { asObject } from '@src/shared/util/as-object'
 
 const root = absolutePath('/a')
-const draftOf = (sessionId: string) => ({
+const draftOf = (sessionId: NativeSnapshot['sessionId']) => ({
   commandId: 'one',
-  sessionId: sessionId as never,
+  sessionId,
   prompt: 'Test',
   references: [],
   options: { profile: 'read-only' as const, effort: null, model: 'm' }
