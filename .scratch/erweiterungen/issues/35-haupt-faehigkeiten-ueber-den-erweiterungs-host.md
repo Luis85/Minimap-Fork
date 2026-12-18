@@ -28,4 +28,227 @@ Vom Nutzer am 2026-12-18 abgenommen.
 - [ ] Absturz oder Zeitüberschreitung liefern `unavailable` mit der Frist von `activate`, und der Kern verhält sich wie ohne Anbieter (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet.
 - [ ] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
 
+## Plan
+
+Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 19, 25 und 26 auf:
+- aus 26: Katalog `src/shared/capabilities/` (`names.ts` mit `OFFERED_BY`/`userMayOffer`, `define.ts` mit `MethodSpec.sync`, `checked.ts` mit `checkedImpl`), Register `createCapabilities(log, order)` mit `add/get/all/standIn` (`src/main/ipc/plugins/capabilities.ts`), Manifest-Feld `capabilities` mit `crossIssues`, `pluginProblem` mit `plugin-capability`, `lazyExtension.capability(name)`, `ExtensionModule.capabilities`, `localMessage` fragt `capabilities.get('message-delivery')`;
+- aus 19: Aktivieren im Host beim ersten Gebrauch (`src/extension-host/activation.ts`), `registerPlugins` im Hauptprozess vor `hostOrder` (Offen 4 dort, Empfehlung a);
+- aus 25: `manifestToPlugin`, Register-Folge `[...core, ...eingetragene]`.
+
+### Befunde am Code, die den Plan tragen
+
+- **Der Weg des eigenen Vertrags ist fast passend.** `ExtensionHost.call` (`src/main/ipc/plugins/extension-host.ts:276`) sendet `extension-host.called` und wartet auf `reply`. Aber: Frist `HOST_TIMING.callMs` (30 s), nicht `HOST_ACTIVATE_MS` (10 s, Entscheidung 2); `name` ist `cliName` (kebab-case) und gilt im Host als Eintrag von `contract` (`run.ts:126`). Eine Fähigkeit braucht darum einen eigenen Eintrag im Vertrag, der nicht mit einem Handler-Namen kollidieren kann.
+- **Schemas des Kerns, nicht des Bündels.** Beim eigenen Vertrag prüft der Host mit den Schemas der Erweiterung (Standard Schema, `own-contract.ts`). Bei einer Fähigkeit gehören die Schemas dem Kern (`src/shared/capabilities/*`), und der Host ist Kern-Code: Er prüft mit genau diesen Valibot-Schemas (`checkedImpl` aus 26), der Hauptprozess noch einmal mit denselben.
+- **Instanzen statt `id`.** `capabilities.add(id, …)` gilt je Erweiterung; der Host führt je Instanz (`<id>` oder `<id>.<scope>`). Der eigene Vertrag wählt mit `keyOf(id, folderOf(sender))` (`routes/user-extensions.ts:61`); ein Aufruf einer Fähigkeit hat keinen Absender (Offen 2).
+- **`reject` und `unknown` sind im Workflow verschieden.** `unavailable` → `localMessage` gibt `reject` → Zustand `rejected` (`src/shared/workflows/engine/events.ts:115`): „nicht zugestellt“. `uncertain` → `unknown` → Zustand `unknown`. Eine Frist, die *nach* dem Senden an den Host abläuft, heißt aber „vielleicht zugestellt“ (Offen 1).
+- **Kein Code für Kern-Anbieter ändert sich.** Der Workflow fragt seit 26 schon `capabilities.get('message-delivery')`; ein Stellvertreter für den Host ist für ihn ein Anbieter wie die Inbox.
+
+### Festlegungen (aus Ticket, Spec und Hausstil)
+
+- **`OFFERED_BY` bleibt eine ausdrückliche Tabelle.** 35 schaltet nur `message-delivery` auf `'any'`. `review-threads` (27) schaltet 35 nur um, wenn 27 dort ausschließlich asynchrone Haupt-Methoden gebaut hat; sonst bleibt es `core` (Kommentar in `names.ts`).
+- **`trust-exemption` bleibt für immer `core`** (32, Entscheidung 4; Q7). Die Regel hängt nicht an `sync` (sie muss auch halten, wenn `covers` einmal asynchron wird), sondern steht mit Namen in einem Test. Dazu eine Typsperre: Eine Fähigkeit mit synchroner Haupt-Methode kann nicht `'any'` sein.
+- **Drei Sperren für Nutzer, jede mit Test:**
+  1. Manifest: `crossIssues` meldet `invalid-manifest` mit Pfad `capabilities` für `!userMayOffer(name)` (26) und neu für eine Haupt-Fähigkeit ohne `main`-Eintrag.
+  2. Register: `pluginProblem` meldet `plugin-capability:<id>:<name>` (26), geprüft mit einer Probe über `manifestToPlugin` (Spread am Leser vorbei).
+  3. Hauptprozess: Wer Stellvertreter anmeldet (`host-capabilities.ts`), prüft `userMayOffer` selbst noch einmal und liest die Namen nur aus dem Manifest, das der Kern las (`MainPart.manifest`), nie aus etwas, das der Host-Prozess schickt. Im Host weist `run.ts` einen Aufruf ab, dessen Name nicht im Manifest der Instanz steht oder `!userMayOffer` ist (→ `unavailable`).
+- **Eine Frist ab dem Senden:** `HOST_ACTIVATE_MS` (10 s) vom Senden bis zur Antwort, auch wenn der erste Aufruf die Aktivierung auslöst (19). Kein zweiter Zähler im Host für die Methode; der Host hat für `activate` seine eigene Frist wie heute.
+- **Gründe:** Jeder `CallReason` und jede Frist endet als `unavailable`; die eigenen Gründe der Fähigkeit (`uncertain`) gehen unverändert durch (Ausnahme Offen 1).
+- **Warten auf den Host innerhalb der Frist:** Steht die Instanz in der Menge, ist aber noch keine Verbindung da (Host startet gerade), wartet der Aufruf auf `opened`, höchstens bis zur Frist. Sonst ginge eine Zustellung beim Start der App verloren.
+- **Folge der Anbieter:** Kern vor Nutzer, nach dem Register im Hauptprozess (19, Schritt 7). Landet 19 Offen 4 als (b) ohne Register im Hauptprozess, nimmt `order` die Kern-IDs und danach die Nutzer in `hostOrder`-Folge; der Unterschied zum Fenster betrifft nur zwei Nutzer-Anbieter derselben Fähigkeit und steht dann unter `## Comments`.
+
+### Typen-Skizze
+
+```ts
+// src/shared/capabilities/names.ts (26), geändert
+export const OFFERED_BY = {
+  'message-delivery': 'any',        // 35: über den Erweiterungs-Host
+  'agent-directory': 'any', 'worktree-view': 'any',
+  // 'review-threads': 'core' | 'any' nach 27; 'trust-exemption': 'core' für immer (32, Q7)
+} as const satisfies Record<CapabilityName, 'any' | 'core'>
+
+// src/shared/capabilities/index.ts (26), neu: Typsperre
+type SyncMain<N> = /* true, wenn eine Methode unter `main` `sync: true` hat */
+type UserOfferable = { [N in CapabilityName]: SyncMain<N> extends true ? 'core' : 'any' | 'core' }
+OFFERED_BY satisfies UserOfferable     // scheitert beim Übersetzen, wenn eine synchrone Haupt-Fähigkeit 'any' wird
+export type HostCapabilityName = /* Namen mit `main` und OFFERED_BY 'any' */
+
+// src/shared/capabilities/checked.ts (26), neu exportiert
+/** Schema der Antwort einer Methode: `{ value }` nach `output` oder `{ reason }` aus `reasons` + `unavailable`. */
+export function resultSchema(method: MethodSpec<…>): v.GenericSchema
+/** Prüft eine rohe Antwort (aus dem Host); ungültig → `{ reason: 'unavailable' }`, ins Protokoll nur die Art. */
+export function checkedAnswer(method, raw, log): CapabilityResult<…>
+
+// src/shared/contract/extension-host.ts, neuer Eintrag (Antwort wie bisher über `reply`)
+capability: event('extension-host.capability', v.object({
+  call: callId, key: instanceKey,
+  capability: v.picklist(CAPABILITY_NAMES),
+  method: v.pipe(v.string(), v.maxLength(64), v.regex(/^[a-z][A-Za-z0-9]*$/)),
+  input: v.unknown()
+}), host)
+
+// src/main/ipc/plugins/extension-host.ts, neu an `ExtensionHost`
+/** Ruft eine Methode einer Fähigkeit der Instanz `key`; Frist `HOST_ACTIVATE_MS` ab Senden, wartet auf `opened`. */
+callCapability(key: string | undefined, capability: CapabilityName, method: string, input: unknown): Promise<Answer>
+/** Meldet jede Änderung der Menge, die läuft (Start, Ende, Fehlschlag, Abschalten, Ordner zu). */
+onParts(listener: (parts: readonly MainPart[]) => void): Disposable
+
+// src/main/ipc/plugins/host-capabilities.ts (neu)
+export function hostCapabilities(options: {
+  capabilities: Pick<Capabilities, 'add'>
+  host: Pick<ExtensionHost, 'callCapability' | 'onParts'>
+  keyOf(id: string, environment?: AbsolutePath): string | undefined   // UserExtensions.keyOf
+  log: Pick<Logger, 'error'>
+}): Disposable
+// je `id` mit laufender Instanz und Haupt-Fähigkeit N aus `manifest.capabilities` (nur `userMayOffer(N)`):
+// capabilities.add(id, N, hostProxy(N, id)); fällt die Instanz aus der Menge, endet die Anmeldung.
+// hostProxy: je Methode der Seite `main`: Eingabe mit dem Schema prüfen (ungültig → `unavailable`),
+// Instanz wählen (Offen 2), `callCapability`, Antwort mit `checkedAnswer` prüfen, `CallReason` → `unavailable`.
+```
+
+Bündel einer Nutzer-Erweiterung (Haupt-Teil):
+
+```js
+export default {
+  capabilities: {
+    'message-delivery': { async deliver({ environment, text, target }) { /* … */ return { value: { threadId } } } }
+  }
+}
+```
+
+### Dateien
+
+Neu:
+- `src/main/ipc/plugins/host-capabilities.ts`: Anmelden und Abmelden der Stellvertreter, `hostProxy` (siehe Skizze). Eigene Datei, weil `extension-host.ts` (304 Zeilen) sonst über die Grenze wächst.
+- `src/extension-host/capabilities.ts`: Antwort im Host auf `extension-host.capability`: Name im Manifest der Instanz und `userMayOffer`, sonst `unavailable`; Aktivieren über `activation.ts` (19) wie bei `called`; `enter(key)` vor dem Code; `extension.capability(name)` (26), Umsetzung mit `checkedImpl(name, 'main', …)` (prüft Eingabe und Antwort), Methode rufen, `reply({ call, answer: { output: ergebnis } })`. `run.ts` (144 Zeilen) bekommt nur die Anmeldung (`area.onCapability(…)`).
+- Fixtures:
+  - `fixtures/erweiterungen/manifeste/gueltig/mit-haupt-faehigkeit.json` (`capabilities: ['message-delivery']`, `main`).
+  - `fixtures/erweiterungen/manifeste/ungueltig/haupt-faehigkeit-ohne-main.json`.
+  - `fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-nur-kern.json` (`capabilities: ['trust-exemption']`, `main`), sobald 32 den Namen hat (siehe Schritt 1).
+
+Geändert:
+- `src/shared/capabilities/names.ts`: `OFFERED_BY['message-delivery'] = 'any'`, Kommentar zu `review-threads` und `trust-exemption`.
+- `src/shared/capabilities/index.ts`: Typsperre `UserOfferable`, `HostCapabilityName`.
+- `src/shared/capabilities/checked.ts`: `resultSchema`, `checkedAnswer` exportiert (vorher intern in `checkedImpl`).
+- `src/shared/extension-api/manifest.ts`: in `crossIssues` neu „Haupt-Fähigkeit ohne `main`“ (Pfad `capabilities`); der Satz „bis 35“ fällt.
+- `src/shared/extension-api/api.ts`: `ExtensionModule.capabilities` gilt jetzt auch im Haupt-Teil; Typ nach Offen 3.
+- `src/shared/extension-api/lazy.ts`: Kommentar; `capability(name)` aus 26 reicht, kein neuer Weg.
+- `src/shared/contract/extension-host.ts`: Eintrag `capability` (Skizze), Kopfkommentar.
+- `src/main/ipc/plugins/extension-host.ts`: `callCapability` (eigene Frist, Warten auf `opened`, teilt `pending`/`reply`/`settleAll` mit `call`), `onParts` (gerufen in `start`, `stop`, `fail`); Kopfkommentar. Etwa 35 Zeilen.
+- `src/extension-host/run.ts`: Anmeldung von `capabilities.ts`; Kopfkommentar.
+- `src/extension-host/activation.ts` (19): erster Aufruf einer Fähigkeit ist ein Auslöser wie `called`.
+- `src/main/app/extension-host-parts.ts`: neue Option `capabilities`, baut `hostCapabilities({ capabilities, host, keyOf: userExtensions.keyOf, log })`, `dispose` dazu; `userExtensions`-`Pick` um `keyOf`.
+- `src/main/app/compose.ts`: `capabilities` aus `composeContributions` an `extensionHostParts` (1 Zeile in `hostOptions`).
+- `src/main/app/contribution-parts.ts`: `order` aus dem Register im Hauptprozess (19), Kern vor Nutzer.
+- Erzeugt: `packages/extension-api/types/**` (Offen 3).
+
+Gelöscht: `fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json` aus 26 (wird gültig; ersetzt durch `gueltig/mit-haupt-faehigkeit.json`).
+
+### Schritte
+
+1. **Katalog umschalten** (Kriterium 1, Teil).
+   - `OFFERED_BY['message-delivery'] = 'any'`; Typsperre `UserOfferable`; `HostCapabilityName`.
+   - `resultSchema`/`checkedAnswer` aus `checked.ts` exportieren.
+   - Ist 32 schon gelandet, kommen die Fälle mit dem Namen `trust-exemption` in die Tests (Katalog, Manifest, Register, `host-capabilities`). Sonst prüft 35 die Typsperre und `userMayOffer` für jeden Namen mit synchroner Haupt-Methode, und der Umsetzer vermerkt unter `## Comments` dieses Tickets, dass 32 die Fälle mit Namen ergänzt.
+2. **Manifest** (Kriterium 1).
+   - `crossIssues`: Haupt-Fähigkeit ohne `main` → Pfad `capabilities`. `faehigkeit-im-haupt.json` fällt, `mit-haupt-faehigkeit.json` kommt.
+   - `validate_manifest` geht über `readManifest` und meldet so denselben Pfad.
+3. **Vertrag und Aufsicht** (Kriterien 3, 4).
+   - Eintrag `extension-host.capability`.
+   - `callCapability` mit Frist `HOST_ACTIVATE_MS` und Warten auf `opened`; Absturz (`settleAll`) und Abbau beenden wartende mit `not-running`.
+   - `onParts`.
+4. **Host-Seite** (Kriterien 2, 3).
+   - `src/extension-host/capabilities.ts`, Anmeldung in `run.ts`, Auslöser in `activation.ts`.
+   - Prüfung mit `checkedImpl`: ungültige Eingabe, ungültige Antwort oder Wurf → `{ reason: 'unavailable' }` als `output`, nie ein Wurf; ins Protokoll nur die Art.
+5. **Hauptprozess-Seite** (Kriterien 2, 3, 4).
+   - `host-capabilities.ts` mit `hostProxy`: prüft Eingabe vor dem Senden, Antwort danach (`checkedAnswer`), wählt die Instanz (Offen 2), bildet `CallReason` auf `unavailable` ab (Ausnahme Offen 1).
+   - Verdrahtung in `extension-host-parts.ts`, `compose.ts`, `contribution-parts.ts` (`order`).
+   - Abschalten, Fehlschlag, Absturz zweimal, Ordner zu und abgesicherter Start nehmen den Stellvertreter ohne Neustart heraus (`onParts`); der Kern fällt auf den nächsten Anbieter zurück oder verhält sich wie ohne.
+6. **Typenpaket** nach Offen 3: `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`; die Erlaubnisliste aus 34 wächst nur um die Dateien aus Offen 3, mit Eintrag in `breaking-changes.md`.
+7. **Doku** (Kriterium 5), siehe unten.
+
+### Tests
+
+| Datei | Projekt | Was |
+|---|---|---|
+| `tests/unit/shared/capabilities/catalog.test.ts` (aus 26) | node | Der Fall „wer `main` hat, ist `core` (bis 35)“ wird: „jede Fähigkeit mit synchroner Haupt-Methode ist `core`“ und „`message-delivery` ist `any`“. Neu mit Namen (sobald 32 gelandet ist, Schritt 1): `OFFERED_BY['trust-exemption']` ist `'core'` und `userMayOffer('trust-exemption')` ist `false` (Q7, 32), unabhängig von `sync`. Typtest mit `@ts-expect-error`: ein Katalog mit synchroner Haupt-Methode und `'any'` übersetzt nicht. |
+| `tests/unit/shared/capabilities/checked.test.ts` (aus 26) | node | `checkedAnswer`: gültiger Wert, eigener Grund (`uncertain`) durch; fremder Grund, falsche Form, `undefined` → `unavailable`. |
+| `tests/unit/shared/extension-api/manifest.test.ts` | node | Kriterium 1: `mit-haupt-faehigkeit.json` gültig; `haupt-faehigkeit-ohne-main.json` und (mit 32) `faehigkeit-nur-kern.json` → `invalid-manifest` mit `issues: ['capabilities']`. |
+| `tests/unit/main/adapters/extension-tools/offline.test.ts` | node | `validate_manifest` mit `faehigkeit-nur-kern.json` bzw. `haupt-faehigkeit-ohne-main.json` → Pfad `capabilities`. |
+| `tests/unit/shared/plugins/register.test.ts` (aus 25) | node | Probe über `manifestToPlugin` mit `trust-exemption` (Spread am Leser vorbei) → `plugin-capability`; mit `message-delivery` jetzt ohne Problem. |
+| `tests/unit/main/ipc/plugins/extension-host.test.ts` | node | `callCapability`: sendet `extension-host.capability`, gibt `reply` zurück; ohne Antwort nach `HOST_ACTIVATE_MS` (nicht `callMs`) `timeout`; vor `opened` wartet es und geht nach dem Verbinden hinaus; Absturz und Abbau → `not-running`. `onParts` bei Start, Fehlschlag und Abschalten. |
+| `tests/unit/main/ipc/plugins/host-capabilities.test.ts` (neu) | node | Kriterien 2–4 mit Fake-Host (Aufsicht aus `createExtensionHost` mit `fakeHosts`/`fakeConnection` wie in `extension-host.test.ts`, Register aus `createCapabilities`): (a) Probe `zusteller` mit `message-delivery`: der Workflow-Weg `capabilities.get('message-delivery').deliver(…)` liefert `{ value: { threadId } }`; (b) ungültige Antwort (`{ value: { threadId: '' } }`, fremder Grund) → `unavailable`, kein Wurf; ungültige Eingabe geht gar nicht hinaus; (c) Host antwortet nicht → nach `HOST_ACTIVATE_MS` `unavailable`; Absturz während des Aufrufs → `unavailable`; (d) abgeschaltet, Ordner zu oder fehlgeschlagen → Anbieter fällt ohne Neustart heraus; (e) mit Kern-Anbieter (Probe wie `inbox`) zuerst steht der Nutzer zurück, ohne ihn stellt der Nutzer zu; (f) ein Manifest mit `trust-exemption` (Cast im Test, am Leser vorbei) meldet keinen Stellvertreter an, `get('trust-exemption')` bleibt beim Kern-Anbieter bzw. `undefined`; (g) Instanzwahl nach Offen 2. |
+| `tests/unit/main/app/workflow-actors.test.ts` | node | Neue Fälle (keine alte `expect`-Zeile ändert sich): Nutzer-Anbieter liefert → `complete` mit `threadId`; `unavailable` → `reject` wie ohne Anbieter; Folge aus Offen 1. |
+| `tests/unit/extension-host/run.test.ts` bzw. neu `capabilities.test.ts` | node | Host-Seite: Aufruf geht an `capabilities['message-delivery'].deliver` des Bündels, geprüft mit den Schemas des Kerns; ungültige Eingabe erreicht den Code nicht; ungültige Antwort, Wurf, unbekannte Methode, Name nicht im Manifest oder `!userMayOffer` → `output: { reason: 'unavailable' }`; `enter` vor dem Code; erster Aufruf aktiviert (19). |
+| `tests/unit/main/ipc/extension-host-round-trip.test.ts` (neu, oder Fall in `extension-events-round-trip.test.ts`) | node | Beide Seiten echt: `runHost` gegen die Aufsicht über `channelMain` (`tests/connection-ipc/node-port`), Bündel im Test. Belegt „beide Seiten prüfen“ ohne gestellte Antwort. |
+| `tests/unit/shared/contract/channels.test.ts` | node | unverändert grün (neuer Kanal kebab-case, einmalig) |
+| `tests/lint/typenpaket.test.ts`, `zone-der-erweiterungen.test.ts`, `ergebnisformen.test.ts` | lint | grün; `host-capabilities.ts` in der Zone des Plugin-Hosts im Hauptprozess, `src/extension-host/capabilities.ts` in der Zone des Hosts |
+
+Kein neuer Fake unter `tests/fakes/`: `fakeHosts` und `supervised` stehen schon in `extension-host.test.ts`. Brauchen zwei Testdateien sie, ziehen sie nach `tests/fakes/extension-host.ts`.
+
+### Prüfbefehle für den Umsetzer
+
+- Typprüfungen, inkrementell wie `npm run typecheck`:
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/node.tsbuildinfo -p tsconfig.node.json`
+  - `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/web.tsbuildinfo -p tsconfig.web.json`
+  - `npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/e2e.tsbuildinfo -p tests/e2e/tsconfig.e2e.json`
+- Tests: `npx vitest run --project node tests/unit/shared/capabilities tests/unit/shared/extension-api tests/unit/shared/plugins tests/unit/shared/contract tests/unit/main/ipc/plugins tests/unit/main/ipc/extension-host-round-trip.test.ts tests/unit/main/app/workflow-actors.test.ts tests/unit/main/adapters/extension-tools tests/unit/extension-host`
+- Lint: `npx vitest run --project lint tests/lint/typenpaket.test.ts tests/lint/zone-der-erweiterungen.test.ts tests/lint/ergebnisformen.test.ts`, `npx oxlint`, `npm run quality:change`.
+- Greps: „Fähigkeit“ in `docs/erweiterungs-api.md` und `docs/breaking-changes.md`; `bis 35|bis erweiterungen/35` in `src/` (leer).
+
+### Doku
+
+- `docs/breaking-changes.md`, §Erweiterungs-API, neuer Absatz, Skizze:
+  > **Haupt-Fähigkeiten über den Erweiterungs-Host** (erweiterungen/35, Stand <Datum>):
+  > - Nutzer-Erweiterungen bieten jetzt auch `message-delivery` an. Das Manifest nennt sie unter `capabilities`, das `main`-Bündel gibt die Umsetzung unter `capabilities` (`{ 'message-delivery': { deliver } }`). Ohne `main` ist das `invalid-manifest` mit Pfad `capabilities`.
+  > - Der Kern ruft über den MessagePort (`extension-host.capability`); Host und Kern prüfen Eingabe und Antwort mit den Schemas des Kerns (`src/shared/capabilities/`). Antwortet der Host nicht innerhalb von 10 s (`HOST_ACTIVATE_MS`, auch beim ersten Aufruf mit Aktivierung) oder stürzt er ab, ist das `unavailable` (Ausnahme Offen 1), und der Kern verhält sich wie ohne Anbieter.
+  > - Fähigkeiten mit synchronen Haupt-Methoden und `trust-exemption` bleiben Kern-Erweiterungen vorbehalten.
+  > - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu. Ein Manifest, das bisher mit `message-delivery` als ungültig galt, ist jetzt gültig, wenn es `main` hat.
+  > - Typenpaket: nach Offen 3.
+- `docs/erweiterungs-api.md`:
+  - Tabelle des Manifests, Zeile `capabilities` (aus 26): Haupt-Fähigkeiten brauchen `main`; `trust-exemption` nie.
+  - Abschnitt „Fähigkeiten“ (aus 26) um „Im Haupt-Teil (erweiterungen/35)“: Form des Bündels, Prüfung mit den Schemas des Kerns, Frist 10 s ab Senden, `unavailable`, welche Instanz antwortet (Offen 2), Abschalten ohne Neustart, „steht zurück“ hinter der Inbox.
+  - Abschnitt „Haupt-Teil im Erweiterungs-Host“: ein Satz, dass der Kern neben `ext.<id>.*` auch Fähigkeiten ruft (`extension-host.capability`).
+- `.scratch/erweiterungen/specs/architektur.md` §5, Zeile „Fähigkeit“ (aus 26): „Nutzer erst Renderer (35)“ wird „Nutzer im Renderer direkt, im Hauptprozess über den Erweiterungs-Host (MessagePort, Schemas des Kerns auf beiden Seiten, Frist `HOST_ACTIVATE_MS`, sonst `unavailable`); synchrone Haupt-Methoden und `trust-exemption` nur Kern“. §1 (Schichten): ein Halbsatz, dass Fähigkeiten denselben Weg wie `ext.<id>.*` nehmen.
+- `docs/howto/neue-kern-erweiterung.md`, Abschnitt „Fähigkeiten“ (aus 26): Eine neue Haupt-Fähigkeit, die Nutzer anbieten dürfen, hat nur asynchrone Methoden und `OFFERED_BY: 'any'`; die Typsperre prüft das.
+- `GLOSSARY.md`, Eintrag **Fähigkeit** (aus 26): Satz „Nutzer-Erweiterungen bieten Haupt-Fähigkeiten über den Erweiterungs-Host an; antwortet er nicht, gilt `unavailable`.“
+- `docs/architecture.md`: im Punkt „Erweiterungs-Host“ ein Satz zu `host-capabilities.ts`.
+
+### Gemeinsame Dateien
+
+- **Angefasst:** `compose.ts` (1 Zeile, `capabilities` an `extensionHostParts`).
+- **Nicht angefasst:** `src/main/ipc/routes/all.ts`, `src/main/ipc/plugins/contributions.ts`, `src/renderer/src/frame/plugin-slots.ts`, `corePlugins`, `mainPlugins`, `rendererPlugins`. Der Workflow (`workflow-actors.ts`) ändert sich nicht.
+- **Weiter geteilt:** `src/shared/capabilities/names.ts`, `checked.ts`, `index.ts` mit 26, 27 und 32; `manifest.ts` mit 24, 26, 28, 29; `src/shared/contract/extension-host.ts`, `src/main/ipc/plugins/extension-host.ts`, `src/extension-host/run.ts` und `activation.ts` mit 19; `app/extension-host-parts.ts` und `contribution-parts.ts` mit 19, 26 und 32; `api.ts` und `packages/extension-api/types/**` mit 26 und 34; Doku mit 26, 27 und 32.
+
+### Risiken
+
+- **Reihenfolge mit 32:** Landet 35 vor 32, gibt es den Namen `trust-exemption` noch nicht. Die Typsperre (synchrone Haupt-Methode → `core`) hält die Regel dann schon; den Fall mit Namen ergänzt, wer später landet (Schritt 1).
+- **Reihenfolge mit 19:** Ohne `activation.ts` aktiviert der Host beim Start; `capabilities.ts` ruft dann `extension.capability(name)` direkt. Ohne Register im Hauptprozess gilt die Ersatzfolge (Festlegungen).
+- **Frist mit Aktivierung:** Ein Bündel, dessen `activate` fast 10 s braucht, lässt den ersten Aufruf ins `unavailable` laufen, obwohl es danach bereit ist. So entschieden (Entscheidung 2); im Protokoll steht `timeout` mit Instanz.
+- **Doppelte Zustellung:** siehe Offen 1.
+- **Zeilen:** `extension-host.ts` wächst auf etwa 340 Zeilen; mehr kommt in `host-capabilities.ts`.
+
+### Offen (Nutzer)
+
+1. **Frist oder Absturz, *nachdem* der Aufruf beim Host ankam, bei `message-delivery`.** Entscheidung 2 sagt `unavailable`. Der Workflow macht daraus `reject`, also „nicht zugestellt“ (Zustand `rejected`). Vielleicht hat die Erweiterung aber schon zugestellt. Wiederholt jemand den Schritt, kommt die Nachricht doppelt.
+   - (a) Wie entschieden: immer `unavailable` → `reject`.
+   - (b) `unavailable` nur, wenn der Aufruf den Host nie erreichte (keine Instanz, keine Verbindung in der Frist, ungültige Eingabe). Lief die Frist nach dem Senden ab oder stürzte der Host danach ab, gilt für eine Methode, die schreibt, ihr eigener Grund für „vielleicht“ (`uncertain` → `unknown`). So hält es die Inbox heute bei einem Schreibfehler. Dafür bekommt `MethodSpec` eine Marke `writes: true` (nur `deliver`).
+   - **Empfehlung (b).** „Wie ohne Anbieter“ bleibt für alles, was nie ankam. Der Status sagt nichts Falsches („nicht zugestellt“), und vorsichtig mit laufender Arbeit heißt hier: keine zweite Nachricht.
+2. **Welche Instanz antwortet?** Eine Fähigkeit hat keinen Absender, aus dessen Ordner der Kern die Instanz wählt.
+   - (a) Hat die Eingabe ein Feld `environment` (bei `message-delivery` ja), wählt `keyOf(id, environment)`: Nutzerdaten vor Ordner (Q16), aus einem Ordner nur die vertraute Instanz dieser Umgebung. Ohne `environment` nur die Instanz aus den Nutzerdaten. Gibt es für diese Umgebung keine Instanz, ist das `unavailable` (der Nutzer-Anbieter steht dann trotzdem vor dem nächsten Nutzer).
+   - (b) Nur Instanzen aus den Nutzerdaten bieten Haupt-Fähigkeiten an; eine Erweiterung aus `.minimap/extensions/` kann es nicht.
+   - **Empfehlung (a).** Sie folgt Q16 und der Wahl beim eigenen Vertrag. Eine vertraute Erweiterung eines Ordners stellt nur für diesen Ordner zu.
+3. **Typen im Typenpaket für `ExtensionModule.capabilities`.** 26 lässt `Record<string, object>` und verschiebt die Typen auf 35.
+   - (a) Bleibt `Record<string, object>`; die Formen stehen nur in `docs/erweiterungs-api.md`.
+   - (b) `ImplOf` aus dem Katalog ins Paket. Das zieht `capabilities/define.ts`, `message-delivery.ts` und `agent-profiles/model.ts` samt Abhängigkeiten in die Erlaubnisliste von 34.
+   - (c) Schmale, eigene Typen in `api.ts` (`MessageDeliveryOffer` mit `deliver(input): Promise<{ value: { threadId: string } } | { reason: 'uncertain' | 'unavailable' }>`). Ein Typtest im Repo prüft, dass sie zu `ImplOf<'message-delivery', 'main'>` passen. Das Paket wächst um keine Datei.
+   - **Empfehlung (c).** Autoren bekommen Typen, die Erlaubnisliste bleibt klein, und der Typtest verhindert, dass beide Formen auseinanderlaufen.
+
+### Abweichungen vom Ticket
+
+- **Kriterium 1, „bis hier `invalid-manifest`“:** Dazu kommt eine neue Prüfung: Eine Haupt-Fähigkeit ohne `main`-Eintrag ist `invalid-manifest` (Pfad `capabilities`). Ohne Haupt-Teil gäbe es nichts, das antwortet.
+- **Kriterium 4, Frist:** Sie läuft ab dem Senden, einschließlich der Aktivierung beim ersten Aufruf (19). Das ist eine Lesart von „mit der Frist von `activate`“.
+- **Kriterium 4 und Entscheidung 2:** Je nach Offen 1 gilt `unavailable` nur, wenn der Aufruf den Host nie erreichte.
+- **Über das Ticket hinaus:** `trust-exemption` bleibt mit Namen nur Kern; Typsperre und drei Sperren mit Tests (Auftrag aus 32, Entscheidung 4).
+- **Fixture aus 26** `ungueltig/faehigkeit-im-haupt.json` fällt weg. Sie wird gültig.
+
 ## Comments
