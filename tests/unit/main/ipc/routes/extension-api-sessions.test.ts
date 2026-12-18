@@ -6,6 +6,8 @@ import { resolve } from 'node:path'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { routeExtensionApi, type ExtensionApiParts } from '@src/main/ipc/routes/extension-api'
+import type { ExtensionSessionSources } from '@src/main/ipc/routes/extension-api-sessions'
+import { nativeOverview } from '@src/main/sessions/native-overview'
 import type { NativeEntry } from '@src/main/sessions/native-store'
 import type { Connection } from '@src/main/ports/connection'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
@@ -33,7 +35,7 @@ const INBOX = sid('44444444-4444-4444-8444-444444444444')
 const runConfig = v.parse(configSchema, { model: 'm', effort: null, profile: 'read-only', cwd: root })
 const runId = v.parse(runIdSchema, 'r1')
 
-type Register = ReturnType<typeof nativeRegister>
+type Register = NonNullable<ExtensionSessionSources['native']>
 
 /** Das Register, in dessen Zusammenfassung `archived` als archiviert gilt. */
 function withArchived(register: Register, archived: SessionId): Register {
@@ -192,8 +194,18 @@ describe('sessions.list mit nativen Sessions (session-ereignisse/07)', () => {
     expect(await list()).toEqual([{ id: CLAUDE, kind: 'native', provider: 'claude', status: 'free' }])
   })
 
-  it('ohne lesbares Register nur die CLI-Sessions', async () => {
+  it('mit leerem Register nur die CLI-Sessions', async () => {
     const { list } = setup({ cliSessions: [cli(sid('c1'))] })
+    expect(await list()).toEqual([{ id: sid('c1'), kind: 'cli', provider: 'claude', status: 'unknown' }])
+  })
+
+  it('ohne lesbares Register (storage) nur die CLI-Sessions, kein Fehler', async () => {
+    const overview = nativeOverview(
+      () => ({ reason: 'storage' }),
+      () => ({ value: true })
+    )
+    const native: Register = { overview, list: () => ({ reason: 'storage' }) }
+    const { list } = setup({ cliSessions: [cli(sid('c1'))], native })
     expect(await list()).toEqual([{ id: sid('c1'), kind: 'cli', provider: 'claude', status: 'unknown' }])
   })
 })
