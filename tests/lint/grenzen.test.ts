@@ -82,12 +82,14 @@ describe('Grenzen zwischen den Schichten', { timeout: 30_000 }, () => {
     expect(await findings(probe.app, code)).toEqual([])
   })
 
-  it('utilityProcess steht nur im Windows-Adapter für PTYs (architecture/35)', () => {
+  it('utilityProcess steht nur im Windows-Adapter für PTYs (architecture/35) und bei den Electron-Adaptern, für den Erweiterungs-Host (architecture/115)', () => {
     const files = scripts.filter(({ text }) =>
       /\butilityProcess\b[^\n]*from 'electron'|import \{[^}]*\butilityProcess\b/.test(text)
     )
 
-    expect(files.map(({ file }) => file).filter((file) => !matchesGlob(file, 'main/adapters/node-pty/**'))).toEqual([])
+    expect(
+      files.map(({ file }) => file).filter((file) => !matchesGlob(file, 'main/adapters/{node-pty,electron}/**'))
+    ).toEqual([])
   })
 
   it('app.quit() ruft nur der Ablauf zum Beenden (reliability/08); die Hülle der App setzt es um (architecture/64)', () => {

@@ -192,6 +192,37 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: 'src/shared/workflow/independent-review.ts',
     text: 'Prüfe unabhängig.',
     why: 'Text für claude: Auftrag der unabhängigen Review je Sprache, wie reviewTasks (verified-delivery/09)'
+  },
+  {
+    file: '**/event-journal/index.ts',
+    text: 'Journal der Ereignisse schreiben',
+    why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
+  },
+  ...[
+    'Einstellungen einer Erweiterung lesen',
+    'Einstellung einer Erweiterung speichern',
+    'Daten einer Erweiterung lesen',
+    'Daten einer Erweiterung speichern'
+  ].map((text) => ({
+    file: '**/extension-api-store.ts',
+    text,
+    why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
+  })),
+  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  {
+    file: '**/extension-api/client.ts',
+    text: 'steht nicht in uses',
+    why: 'Log der Erweiterung (`api.logger.warn`) für ihren Autor, nicht der Oberfläche'
+  },
+  {
+    file: '**/adapters/mcp-server-process.ts',
+    text: 'Minimap-MCP-Server: Die Eingabe',
+    why: 'Diagnose auf stderr des MCP-Prozesses für `claude` und die CI, nicht der Oberfläche'
+  },
+  {
+    file: '**/contract/manifest.ts',
+    text: 'Manifest für',
+    why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
   }
 ]
 

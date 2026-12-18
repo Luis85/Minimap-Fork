@@ -7,10 +7,10 @@ import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
-import { WindowPart, type ScopeOf } from '../../page/window-scope'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail } from '../../sessions'
@@ -53,19 +53,19 @@ export function routeNative(
   const team = createNativeTeam(sessions)
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
-  const controls = new Map<SessionId, Page>()
-  const observing = (page: Page, id: SessionId) => controls.has(id) && controls.get(id) !== page
-  const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
+  const controls = new Map<SessionId, Connection>()
+  const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
+  const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
   const mail = createNativeMail(sessions, (id) => {
     const page = controls.get(id)
     const root = page && rootOf(page)
     if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
   })
-  function mailOwner(page: Page, item: Item) {
+  function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
   }
-  function capabilities(page: Page, id: ProviderId) {
+  function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
     const provider = sessions.providerFor(id)
     if (!root || !provider) return missing
@@ -81,7 +81,7 @@ export function routeNative(
   const managesLogin = (id: string) => id !== targets.background.instanceId
   let owner: ReturnType<ScopeOf> | undefined
   function access(
-    page: Page,
+    page: Connection,
     id: ProviderId,
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
@@ -99,7 +99,7 @@ export function routeNative(
   }
 
   function login(
-    page: Page,
+    page: Connection,
     provider: NativeAgentProvider,
     method: 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
@@ -122,7 +122,7 @@ export function routeNative(
   }
 
   async function within<T>(
-    page: Page,
+    page: Connection,
     action: (root: AbsolutePath) => NativeReply<T> | Promise<NativeReply<T>>
   ): Promise<NativeReply<T>> {
     const root = rootOf(page)
@@ -132,17 +132,17 @@ export function routeNative(
     return scope.alive && rootOf(page) === root ? result : missing
   }
 
-  function run<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+  function run<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return within<T>(page, (root) => {
       const found = sessions.find(root, id)
       return 'reason' in found ? found : action(found.value)
     })
   }
 
-  function write<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+  function write<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
   }
-  function gitGuard(page: Page, item: Item, writing: boolean) {
+  function gitGuard(page: Connection, item: Item, writing: boolean) {
     const scope = scopeOf(page)
     return () =>
       scope.alive &&
@@ -151,13 +151,13 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
 
-  function transferGuard(page: Page, item: Item) {
+  function transferGuard(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return () =>
       scope.alive && rootOf(page) === item.entry.environment && controls.get(item.snapshot.sessionId) === page
   }
 
-  function watch(page: Page, item: Item) {
+  function watch(page: Connection, item: Item) {
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
     const { sessionId } = item.snapshot
@@ -180,7 +180,7 @@ export function routeNative(
     }
   }
 
-  function previewGuard(page: Page, item: Item) {
+  function previewGuard(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (writing: boolean) =>
       scope.alive &&
