@@ -150,17 +150,37 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('misst Coverage nur im Linux-Job, den fallow auswertet', () => {
-    expect(runs(checks).filter(([, run]) => run === 'npm test')).toEqual([['unit', 'npm test']])
-    expect(runList(checks, 'unit')).toEqual([
-      'npm test',
+  it('misst Coverage nur unter Linux: in drei Teilen, die der Sammeljob für fallow zusammenführt (testing/111)', () => {
+    expect(runs(checks).filter(([, run]) => /npm (test|run test:(shard|merge))\b|--coverage/.test(run))).toEqual([
+      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/3'],
+      ['coverage', 'npm run test:merge']
+    ])
+    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3] } })
+    expect(runList(checks, 'coverage')).toEqual(['npm run test:merge', 'npm run quality:health'])
+    expect(needsOf(checks['coverage']?.needs)).toContain('unit')
+    expect(condition(checks, 'coverage')).not.toMatch(/always|cancelled|failure/)
+  })
+
+  it('reicht die Blob-Berichte der Teile samt verstecktem Ordner an den Sammeljob weiter', () => {
+    const upload = checks['unit']?.steps.find(({ uses }) => uses === 'actions/upload-artifact@v7')
+    expect(upload?.with).toMatchObject({
+      name: 'unit-blob-${{ matrix.teil }}',
+      path: '.vitest/blob/',
+      'include-hidden-files': true
+    })
+    const download = checks['coverage']?.steps.find(({ uses }) => uses === 'actions/download-artifact@v7')
+    expect(download?.with).toEqual({ pattern: 'unit-blob-*', path: '.vitest/blob/', 'merge-multiple': true })
+  })
+
+  it('baut und prüft PTY neben den Teilen der Unit-Tests', () => {
+    expect(runList(checks, 'build')).toEqual([
       'npm run build',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
       'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht',
-      'npm run quality:health',
       'npm run test:pty'
     ])
+    expect(needsOf(checks['build']?.needs)).not.toContain('unit')
   })
 
   it('prüft ESLint in einem eigenen Linux-Job neben den Unit-Tests, ohne Cache', () => {
@@ -176,7 +196,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     expect(condition(checks, 'node26')).toMatch(/needs\.umfang\.outputs\.abhaengigkeiten == 'true'/)
   })
 
-  it('hat unter macOS und Windows genau einen Job: Addon, Unit ohne Coverage, PTY und Paket, kein test:web', () => {
+  it('hat unter macOS und Windows je einen Job: Addon, PTY und Paket, Unit ohne Coverage nur unter macOS', () => {
     const matrix = v.parse(v.object({ platform: v.string() }), checks['plattform']?.strategy?.matrix)
     // Ohne Teil beide Systeme (siehe „Teile für pakete.yml“).
     expect(matrix.platform).toContain(`|| '["macos","windows"]') }}`)
@@ -188,12 +208,25 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       'npm run build:${{ env.PACKAGE }}',
       'node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs'
     ])
-    const others = Object.entries(checks).filter(([job]) => job !== 'plattform' && job !== 'schnellpruefung')
+    expect(checks['plattform']?.steps.find(({ run }) => run === 'npx vitest run')?.if).toBe(
+      "matrix.platform == 'macos'"
+    )
+    const others = Object.entries(checks).filter(
+      ([job]) => !['plattform', 'plattform-tests', 'schnellpruefung'].includes(job)
+    )
     for (const [job, { 'runs-on': runner, uses }] of others) if (!uses) expect(String(runner), job).toMatch(/^ubuntu-/)
   })
 
+  it('teilt die Unit-Tests unter Windows in zwei Jobs ohne Coverage, unter macOS nicht (testing/111)', () => {
+    expect(checks['plattform-tests']?.['runs-on']).toBe('windows-2025')
+    expect(checks['plattform-tests']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2] } })
+    expect(runList(checks, 'plattform-tests')).toEqual(['npx vitest run --shard=${{ matrix.teil }}/2'])
+    expect(checks['plattform-tests']?.steps.at(-1)?.env).toEqual({ MINIMAP_SERIAL_IO: '1' })
+  })
+
   it('startet macOS und Windows nicht beim Push auf main', () => {
-    expect(condition(checks, 'plattform')).toMatch(/github\.event_name != 'push'/)
+    for (const job of ['plattform', 'plattform-tests'])
+      expect(condition(checks, job), job).toMatch(/github\.event_name != 'push'/)
   })
 
   it('läuft nachts auf main und bricht nur bei Pull Requests den alten Lauf ab', () => {
@@ -214,7 +247,7 @@ describe('Doku-PRs und das Tor „CI grün“ (infrastructure/23)', () => {
   const checks = jobsOf('checks.yml')
 
   it('überspringt bei reiner Doku alle prüfenden Jobs außer der Schnellprüfung', () => {
-    for (const job of ['eslint', 'unit', 'plattform', 'e2e']) {
+    for (const job of ['eslint', 'unit', 'coverage', 'build', 'plattform', 'plattform-tests', 'e2e']) {
       expect(needsOf(checks[job]?.needs), job).toContain('umfang')
       expect(condition(checks, job), job).toMatch(/needs\.umfang\.outputs\.code == 'true'/)
     }
@@ -226,7 +259,7 @@ describe('Doku-PRs und das Tor „CI grün“ (infrastructure/23)', () => {
   it('fasst die Linux-Jobs zusammen, ohne macOS und Windows, und wird bei failure oder cancelled rot', () => {
     expect(checks['gruen']?.if).toBe("${{ !cancelled() && inputs.teil != 'windows' && inputs.teil != 'macos' }}")
     expect(needsOf(checks['gruen']?.needs).sort()).toEqual(
-      ['e2e', 'eslint', 'node26', 'schnellpruefung', 'umfang', 'unit'].sort()
+      ['build', 'coverage', 'e2e', 'eslint', 'node26', 'schnellpruefung', 'umfang', 'unit'].sort()
     )
     const run = runList(checks, 'gruen').join('\n')
     expect(run).toContain('failure')
@@ -265,14 +298,18 @@ describe('Teile für pakete.yml (release-workflow/07)', () => {
     expect(safe.reduce((rest, pattern) => rest.replaceAll(pattern, ''), code)).not.toContain('inputs.teil')
   })
 
-  it('überspringt die Schnellprüfung in den Teilen windows und macos; Plattform läuft dann trotzdem', () => {
+  it('überspringt die Schnellprüfung in den Teilen windows und macos; die Plattform-Jobs laufen dann trotzdem', () => {
     expect(condition(checks, 'schnellpruefung')).toBe("inputs.teil != 'windows' && inputs.teil != 'macos'")
-    const plattform = condition(checks, 'plattform').replaceAll(/\s+/g, ' ')
-    expect(plattform).toMatch(/^!cancelled\(\) && needs\.umfang\.result == 'success' && /)
-    expect(plattform).toContain(
-      "(needs.schnellpruefung.result == 'success' || needs.schnellpruefung.result == 'skipped')"
-    )
-    expect(plattform).toContain("inputs.teil != 'linux'")
+    for (const job of ['plattform', 'plattform-tests']) {
+      const plattform = condition(checks, job).replaceAll(/\s+/g, ' ')
+      expect(plattform, job).toMatch(/^!cancelled\(\) && needs\.umfang\.result == 'success' && /)
+      expect(plattform, job).toContain(
+        "(needs.schnellpruefung.result == 'success' || needs.schnellpruefung.result == 'skipped')"
+      )
+      expect(plattform, job).toContain("inputs.teil != 'linux'")
+    }
+    // Die Windows-Teile laufen im Teil windows und ohne Teil, nicht im Teil macos.
+    expect(condition(checks, 'plattform-tests')).toContain("inputs.teil != 'macos'")
   })
 
   it('wählt im Teil windows oder macos nur dieses System, sonst beide', () => {
@@ -372,9 +409,9 @@ describe('Entwürfe nur mit Grundprüfungen', () => {
 
   it('checks.yml: bei Entwürfen nur die Linux-Prüfungen ohne E2E', () => {
     const jobs = jobsOf('checks.yml')
-    for (const job of ['schnellpruefung', 'umfang', 'eslint', 'unit'])
+    for (const job of ['schnellpruefung', 'umfang', 'eslint', 'unit', 'coverage', 'build'])
       expect(condition(jobs, job), job).not.toMatch(/draft/)
-    for (const job of ['plattform', 'e2e'])
+    for (const job of ['plattform', 'plattform-tests', 'e2e'])
       expect(condition(jobs, job), job).toMatch(/!github\.event\.pull_request\.draft/)
   })
 
