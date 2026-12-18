@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 13: Leerer `.codex`-Ordner bleibt nach fehlgeschlagener Einrichtung
 
 **What to build:** Schlägt das Schreiben der Projektdatei `.codex/config.toml` fehl, bleibt der leere Ordner `.codex/` zurück, den die Einrichtung angelegt hat. Die Einrichtung räumt ihn wieder weg, wenn sie ihn angelegt hat und er noch leer ist. Einen Ordner, der schon vorher da war, entfernt sie nie.
@@ -10,15 +14,22 @@ Fund P2 aus dem Review von PR #114. Stelle: `src/main/mcp-endpoint/project/setup
 
 ## Abnahmekriterien
 
-- [ ] Schlägt das Schreiben von `.codex/config.toml` fehl, nachdem die Einrichtung den Ordner `.codex/` angelegt hat, ist der Ordner danach weg; das Ergebnis trägt den Grund des Fehlschlags wie bisher.
+- [x] Schlägt das Schreiben von `.codex/config.toml` fehl, nachdem die Einrichtung den Ordner `.codex/` angelegt hat, ist der Ordner danach weg; das Ergebnis trägt den Grund des Fehlschlags wie bisher.
   - Prüfung: critical · Unit-Test mit Fake-Port: Anlegen gelingt, Schreiben scheitert, Ordner fehlt danach · manual
-- [ ] Ein schon vorhandener Ordner `.codex/` bleibt erhalten, auch wenn das Schreiben scheitert und er leer ist.
+  - Beleg: test · tests/unit/main/mcp-endpoint/project/setup.test.ts „scheitert das Schreiben nach dem Anlegen von .codex/, ist der Ordner wieder weg; der Grund bleibt“ (`write-failed`, `removeEmptyFolder(ROOT, '.codex')`); code · `apply` in src/main/mcp-endpoint/project/setup.ts räumt nur, wenn `makeFolder` `created` meldete.
+- [x] Ein schon vorhandener Ordner `.codex/` bleibt erhalten, auch wenn das Schreiben scheitert und er leer ist.
   - Prüfung: critical · Unit-Test mit vorhandenem leerem Ordner: nach dem Fehlschlag existiert er noch · manual
-- [ ] Enthält der Ordner nach dem Fehlschlag etwas, wird er nicht entfernt (kein rekursives Löschen).
+  - Beleg: test · tests/unit/main/mcp-endpoint/project/setup.test.ts „ein schon vorhandener leerer Ordner .codex/ bleibt, auch wenn das Schreiben scheitert“ (`makeFolder` meldet `exists`, `removeEmptyFolder` nie gerufen).
+- [x] Enthält der Ordner nach dem Fehlschlag etwas, wird er nicht entfernt (kein rekursives Löschen).
   - Prüfung: standard · Unit-Test mit einer Datei im Ordner · manual
-- [ ] Dasselbe gilt für `.gemini/`, wo das gleiche Muster gilt.
+  - Beleg: test · tests/unit/main/adapters/node-files/text-files.test.ts „removeEmptyFolder löscht nur einen leeren Ordner, nie seinen Inhalt“ (echter Temp-Ordner mit Datei: `exists`, Datei bleibt) und „… löscht keinen Verweis auf einen leeren Ordner, auch keine Junction“; tests/unit/main/mcp-endpoint/project/setup.test.ts „liegt nach dem Fehlschlag etwas im Ordner, bleibt er; gelöscht wird nie rekursiv“; code · Die Einrichtung bekommt nur `removeEmptyFolder` (`rmdir`), kein `remove`.
+- [x] Dasselbe gilt für `.gemini/`, wo das gleiche Muster gilt.
   - Prüfung: standard · Unit-Test wie oben für `.gemini/settings.json` · manual
-- [ ] Schlägt das Aufräumen selbst fehl, bleibt der erste Grund das Ergebnis; es wird nichts geworfen.
+  - Beleg: test · tests/unit/main/mcp-endpoint/project/setup.test.ts dieselben Fälle je für `.gemini/settings.json` (`it.for` über `.codex` und `.gemini`).
+- [x] Schlägt das Aufräumen selbst fehl, bleibt der erste Grund das Ergebnis; es wird nichts geworfen.
   - Prüfung: standard · Unit-Test mit scheiterndem Löschen · manual
+  - Beleg: test · tests/unit/main/mcp-endpoint/project/setup.test.ts „scheitert das Aufräumen selbst, bleibt der erste Grund das Ergebnis“ (`removeEmptyFolder` → `denied`, Ergebnis `write-failed`).
 
 ## Comments
+
+- 2026-12-18, Umsetzung: Neue Methode `removeEmptyFolder` im Port der Umgebungsdateien (`rmdir`, nie rekursiv, kein Verweis; `exists`, wenn etwas darin liegt), Adapter in `adapters/node-files/` (`entries.ts`, `write.ts`), im Speicher-Fake `unsupported` (der Fake kennt keine leeren Ordner; keine Konformitätssuite für Ordner). `folderFor` in `setup.ts` meldet den eben angelegten Ordner; scheitert `write`, räumt `apply` ihn weg und gibt den Grund des Schreibens zurück. Lokal grün: `tests/unit/main/mcp-endpoint`, `tests/unit/main/adapters/node-files`, `tests/unit/main/ipc/routes/mcp-project.test.ts`, `tsc -p tsconfig.node.json`, oxlint/ESLint/oxfmt der berührten Dateien, Lint-Tests `grenzen`, `ergebnisformen`, `marken-an-raendern`, `kein-zustand-auf-modulebene`, `npm run quality:change -- --base 52213db23` ohne neuen Fund. CI des Pushs steht noch aus.
