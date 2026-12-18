@@ -2,6 +2,7 @@
  * Die Abfrage des Status gibt ihre Änderungen an die Quelle `session-events.ts` (erweiterungen/14, session-ereignisse/01):
  * nicht bei der ersten Abfrage, mit dem Arbeitsordner der Session.
  */
+import { resolve } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 import { watchActivity } from '@src/main/sessions/activity'
@@ -15,13 +16,16 @@ it('meldet einen neuen Status und das Ende, nicht schon die erste Liste', async 
   vi.useFakeTimers()
   const lists = [
     '[{"sessionId":"s1","status":"busy"}]',
-    '[{"sessionId":"s1","status":"waiting","cwd":"/repo/sub"},{"sessionId":"s2","status":"busy"}]',
+    JSON.stringify([
+      { sessionId: 's1', status: 'waiting', cwd: resolve('/repo/sub') },
+      { sessionId: 's2', status: 'busy' }
+    ]),
     '[{"sessionId":"s2","status":"busy"}]'
   ]
   let call = 0
   const runClaude = vi.fn(async () => ({ exitCode: 0, stdout: lists[Math.min(call++, 2)]!, stderr: '' }))
   const events = recordingEvents()
-  const environments = vi.fn(() => [{ path: absolutePath('/repo'), roots: [] }])
+  const environments = vi.fn(() => [{ path: absolutePath(resolve('/repo')), roots: [] }])
   const watch = watchActivity(
     {
       cli: claudeCli({ runClaude }),
@@ -44,7 +48,7 @@ it('meldet einen neuen Status und das Ende, nicht schon die erste Liste', async 
   expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
     [
       'session.status-changed',
-      { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/repo' }
+      { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: resolve('/repo') }
     ],
     ['session.status-changed', { sessionId: 's2', status: 'running', kind: 'cli', provider: 'claude' }],
     ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]

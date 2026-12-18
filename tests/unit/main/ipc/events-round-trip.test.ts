@@ -26,6 +26,7 @@ import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { createSessionEvents } from '@src/main/sessions/session-events'
 import { nativeEntry } from '@tests/fakes/native-entry'
 import * as v from 'valibot'
+import { resolve } from 'node:path'
 import { config as configSchema, runId as runIdSchema } from '@src/shared/sessions/native-values'
 
 const PARENT = sid('33333333-3333-4333-8333-333333333333')
@@ -110,16 +111,19 @@ describe('events.on über den echten Router', () => {
     api.events.on('session.status-changed', (event) => seen.push(event))
     api.events.on('session.ended', (event) => seen.push(event))
     await vi.waitFor(() => expect(live.count()).toBe(1))
-    const source = createSessionEvents({ sink, environments: () => [{ path: absolutePath('/repo'), roots: [] }] })
+    const source = createSessionEvents({
+      sink,
+      environments: () => [{ path: absolutePath(resolve('/repo')), roots: [] }]
+    })
 
-    source.cliChanged({ kind: 'status', sessionId: sid('s1'), status: 'needs-you' }, absolutePath('/repo/sub'))
+    source.cliChanged({ kind: 'status', sessionId: sid('s1'), status: 'needs-you' }, absolutePath(resolve('/repo/sub')))
     source.cliChanged({ kind: 'ended', sessionId: sid('s1') }, undefined)
 
     await vi.waitFor(() => expect(seen).toHaveLength(2))
     expect(seen.map(({ name, payload }) => [name, payload])).toEqual([
       [
         'session.status-changed',
-        { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/repo' }
+        { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: resolve('/repo') }
       ],
       ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]
     ])

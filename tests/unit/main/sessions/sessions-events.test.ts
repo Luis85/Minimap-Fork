@@ -2,6 +2,7 @@
  * `session.*` ohne Zutun der Oberfläche (erweiterungen/20): Die eine Abfrage des Status beginnt mit dem ersten
  * Fenster einer Umgebung (`watchStatus`), nicht erst, wenn ein Fenster nach der Liste der Sessions fragt.
  */
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ListedAgent } from '@src/main/ports/claude-cli'
 import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
@@ -9,7 +10,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { sid } from '@tests/fakes/session-id'
 
 const page = {
-  environment: { path: '/env', name: 'env' },
+  environment: { path: resolve('/env'), name: 'env' },
   page: { isClosed: () => false }
 } as unknown as EnvironmentPage
 
@@ -21,7 +22,7 @@ function setup(pages: () => EnvironmentPage[] = () => [page]) {
   const fakes = sessionsWithFakes(pages, undefined, { events })
   const lists: ListedAgent[][] = [
     [{ sessionId: 's1', status: 'busy' } as ListedAgent],
-    [{ sessionId: 's1', status: 'waiting', cwd: '/env/sub' } as ListedAgent],
+    [{ sessionId: 's1', status: 'waiting', cwd: resolve('/env/sub') } as ListedAgent],
     []
   ]
   let call = 0
@@ -49,7 +50,7 @@ it('watchStatus beginnt die Abfrage und meldet Status und Ende mit der offenen U
   expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
     [
       'session.status-changed',
-      { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: '/env' }
+      { sessionId: 's1', status: 'needs-you', kind: 'cli', provider: 'claude', environment: resolve('/env') }
     ],
     ['session.ended', { sessionId: 's1', kind: 'cli', provider: 'claude' }]
   ])
@@ -61,7 +62,7 @@ it('es bleibt eine Abfrage: watchStatus zweimal und eine Frage eines Fensters te
   sessions.watchStatus()
   sessions.watchStatus()
   await vi.advanceTimersByTimeAsync(0)
-  await sessions.environmentSessions('/env' as never)
+  await sessions.environmentSessions(resolve('/env') as never)
   await vi.advanceTimersByTimeAsync(2_000)
   sessions.dispose()
 
