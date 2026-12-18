@@ -31,6 +31,8 @@ const counts = computed(() => {
   const keys: Counted[] = [...ALWAYS, ...WHEN_ANY.filter((key) => scope[key] > 0)]
   return keys.map((key) => words.value.counts[key](scope[key]))
 })
+/** Exportierte Dateien, die liegen bleiben (67); entfernt werden sie nur in einem eigenen Schritt. */
+const files = computed(() => deletion.scope?.value.files ?? [])
 
 async function archive() {
   emit('close')
@@ -51,6 +53,12 @@ async function archive() {
       <h2>{{ context.title }}</h2>
       <p>{{ counts.join(' · ') }}</p>
       <p>{{ words.consequence }}</p>
+      <template v-if="files.length">
+        <p>{{ words.files(files.length) }}</p>
+        <ul class="files">
+          <li v-for="file in files" :key="file">{{ file }}</li>
+        </ul>
+      </template>
       <p v-if="deletion.changed" role="status">{{ words.changed }}</p>
     </div>
     <div class="actions">
@@ -80,6 +88,14 @@ h1,
 h2,
 p {
   margin: 0;
+}
+
+.files {
+  margin: 0;
+  padding-left: 18px;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
 }
 
 h1 {

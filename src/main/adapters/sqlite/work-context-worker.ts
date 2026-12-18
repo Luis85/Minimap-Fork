@@ -59,7 +59,7 @@ import {
 } from './work-context-derivations'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
-import { deleteContext, deletionScope } from './work-context-deletion'
+import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -162,6 +162,7 @@ const handlers: Handlers = {
   'begin-exchange': beginExchange,
   'settle-exchange': settleExchange,
   'deletion-scope': deletionScope,
+  'export-targets': exportTargets,
   'delete-context': deleteContext
 }
 function execute(db: DatabaseSync, request: Ops) {

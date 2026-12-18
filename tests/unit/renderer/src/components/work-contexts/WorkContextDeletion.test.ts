@@ -30,7 +30,11 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function editor(state: LifecycleState, removal: () => Promise<{ value: true } | { reason: 'stale' }>) {
+async function editor(
+  state: LifecycleState,
+  removal: () => Promise<{ value: true } | { reason: 'stale' }>,
+  shown: DeletionScope = scope
+) {
   const context: WorkContext = {
     id,
     projectId,
@@ -55,7 +59,7 @@ async function editor(state: LifecycleState, removal: () => Promise<{ value: tru
         links: () => Promise.resolve({ value: [] })
       },
       workContextDeletion: {
-        scope: () => Promise.resolve({ value: scope }),
+        scope: () => Promise.resolve({ value: shown }),
         remove: removal
       }
     }
@@ -86,6 +90,7 @@ describe('Endgültiges Löschen im Editor (M15, Ticket 72)', () => {
     )
     expect(text).toContain('Chats, Tickets, externe Dateien und Git-Verlauf bleiben bestehen.')
     expect(text).toContain('Stattdessen archivieren')
+    expect(dialog(wrapper).find('.files').exists()).toBe(false)
     await click(wrapper, 'Abbrechen')
     expect(dialog(wrapper).exists()).toBe(false)
     expect(api.workContextDeletion.remove).not.toHaveBeenCalled()
@@ -111,5 +116,18 @@ describe('Endgültiges Löschen im Editor (M15, Ticket 72)', () => {
     expect(api.workContextDeletion.scope).toHaveBeenCalledTimes(2)
     expect(dialog(wrapper).text()).toContain('Inzwischen geändert · Umfang neu geprüft')
     expect(useNoticesStore().items).toEqual([])
+  })
+  it('nennt exportierte Dateien, die liegen bleiben, und löscht sie nicht mit', async () => {
+    const files = ['/projekt/a/.minimap/contexts/plan.md', '/projekt/b/.minimap/contexts/plan.md']
+    const { wrapper, api } = await editor('active', () => Promise.resolve({ value: true }), { ...scope, files })
+    await click(wrapper, 'Endgültig löschen …')
+    expect(dialog(wrapper).text()).toContain('Diese 2 exportierten Dateien bleiben bestehen:')
+    expect(
+      dialog(wrapper)
+        .findAll('.files li')
+        .map((item) => item.text())
+    ).toEqual(files)
+    await click(wrapper, 'Endgültig löschen')
+    expect(api.workContextDeletion.remove).toHaveBeenCalledWith({ id, scope: { ...scope, files } })
   })
 })

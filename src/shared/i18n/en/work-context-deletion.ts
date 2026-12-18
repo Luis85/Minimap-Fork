@@ -21,6 +21,8 @@ export const workContextDeletion = {
   archiveInstead: 'Archive instead',
   cancel: 'Cancel',
   confirm: 'Delete permanently',
+  /** Exported files (67) stay; removing them is a step of its own. */
+  files: (count: number) => (count === 1 ? 'This exported file remains:' : `These ${count} exported files remain:`),
   changed: 'Changed meanwhile · Scope checked again',
   /** The short local success notice; the name is never stored (D45). */
   done: (name: string) => `“${name}” was permanently deleted.`,

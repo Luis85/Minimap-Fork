@@ -5,12 +5,18 @@
  * auf den Stand und hält nur eine inhaltsfreie Kennung zurück, die verspätete Vorgänge abweist.
  */
 import * as v from 'valibot'
-import { deletionScopeSchema, type DeletionScope } from '../../shared/work-contexts/deletion'
+import {
+  deletionScopeSchema,
+  exportTargetSchema,
+  type DeletionScope,
+  type ExportTarget
+} from '../../shared/work-contexts/deletion'
 import type { StoreReply } from './work-context-store'
 
 type ContextOp<K extends string, T = object> = { op: K; projectId: string; id: string } & T
 export type DeletionRequest =
   | ContextOp<'deletion-scope'>
+  | ContextOp<'export-targets'>
   | ContextOp<'delete-context', { scope: DeletionScope; at: number }>
 
 type Reply<T> = Promise<StoreReply<T>>
@@ -23,6 +29,8 @@ export interface WorkContextDeletionStore {
    * oder unbekannter Stand ergibt `not-found`.
    */
   deleteContext(projectId: string, id: string, scope: DeletionScope): Reply<true>
+  /** Die Arbeitskopien, in die der Stand exportiert wurde (67); ob die Datei noch liegt, prüft der Dienst. */
+  exportTargets(projectId: string, id: string): Reply<ExportTarget[]>
 }
 
 type InContext = <I, T>(
@@ -45,6 +53,8 @@ export function deletionMethods(inContext: InContext, now: () => number): WorkCo
         [deletionScopeSchema, scope],
         (input) => ({ op: 'delete-context', projectId, id, scope: input, at: now() }),
         v.literal(true)
-      )
+      ),
+    exportTargets: (projectId, id) =>
+      inContext(projectId, id, undefined, () => ({ op: 'export-targets', projectId, id }), v.array(exportTargetSchema))
   }
 }

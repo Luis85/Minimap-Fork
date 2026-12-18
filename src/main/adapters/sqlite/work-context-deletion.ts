@@ -54,6 +54,7 @@ export const DELETION_PLAN: readonly PlanStep[] = [
   { table: 'run_targets', column: 'contextId', action: 'detach' },
   remove('context_facts'),
   remove('closing_answers'),
+  remove('exchanges'),
   remove('revisions'),
   remove('contexts')
 ]
@@ -183,4 +184,21 @@ export function deleteContext(db: DatabaseSync, { projectId, id, scope, at }: Op
   })
   if (result === true) checkpoint(db)
   return result
+}
+
+const targetRow = v.object({ checkoutId: v.string(), path: v.string() })
+/**
+ * Je Austausch die Arbeitskopie mit ihrem Pfad: aus der Zuordnung, sonst aus der bekannten Arbeitskopie.
+ * Auch ein offener Versuch zählt; ob die Datei liegt, entscheidet erst der Blick ins Dateisystem.
+ */
+export function exportTargets(db: DatabaseSync, { projectId, id }: Op<'export-targets'>) {
+  if (!exists(db, projectId, id)) return refuse('not-found')
+  return db
+    .prepare(
+      'SELECT x.checkoutId,coalesce(a.path,k.path) AS path FROM exchanges x ' +
+        'LEFT JOIN assignments a ON a.contextId=x.contextId AND a.checkoutId=x.checkoutId ' +
+        'LEFT JOIN checkouts k ON k.checkoutId=x.checkoutId WHERE x.contextId=? AND coalesce(a.path,k.path) IS NOT NULL ORDER BY x.rowid'
+    )
+    .all(id)
+    .flatMap((row) => rowOf(targetRow, row) ?? [])
 }

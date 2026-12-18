@@ -229,7 +229,7 @@ export function createWorkContexts(
     ...knowledgeSourceMethods(store, projectOf),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now),
-    ...deletionMethods(store, projectOf),
+    ...deletionMethods(store, projectOf, exchangeFiles),
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),

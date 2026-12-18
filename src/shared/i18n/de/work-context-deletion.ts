@@ -21,6 +21,9 @@ export const workContextDeletion = {
   archiveInstead: 'Stattdessen archivieren',
   cancel: 'Abbrechen',
   confirm: 'Endgültig löschen',
+  /** Exportierte Dateien (67) bleiben liegen; ihr Entfernen ist ein eigener Schritt. */
+  files: (count: number) =>
+    count === 1 ? 'Diese exportierte Datei bleibt bestehen:' : `Diese ${count} exportierten Dateien bleiben bestehen:`,
   changed: 'Inzwischen geändert · Umfang neu geprüft',
   /** Die kurze lokale Erfolgsmeldung; der Name wird nirgends gespeichert (D45). */
   done: (name: string) => `„${name}“ wurde endgültig gelöscht.`,

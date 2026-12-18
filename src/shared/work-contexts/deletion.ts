@@ -34,13 +34,25 @@ export const deletionScopeSchema = v.object({
   /** Ableitungen dieses Stands. */
   derivations: count,
   /** Automatisch erzeugte Ableitungen anderer Stände, die aus diesem schöpften. */
-  dependents: count
+  dependents: count,
+  /**
+   * Exportierte Dateien (67), die an ihrem erfassten Ziel noch liegen. Die Löschung lässt sie stehen;
+   * ihr Entfernen ist ein eigener bestätigter Schritt. Nur zur Anzeige, nicht Teil der Bestätigung.
+   */
+  files: v.optional(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))))
 })
 export type DeletionScope = v.InferOutput<typeof deletionScopeSchema>
 
 /** Ob der bestätigte Umfang noch gilt; sonst neu zeigen. */
 export const sameScope = (shown: DeletionScope, now: DeletionScope): boolean =>
-  (Object.keys(now) as (keyof DeletionScope)[]).every((key) => shown[key] === now[key])
+  (Object.keys(now) as (keyof DeletionScope)[]).every((key) => key === 'files' || shown[key] === now[key])
+
+/** Wohin der Stand exportiert wurde: Arbeitskopie und ihr zuletzt bekannter Pfad (67). */
+export const exportTargetSchema = v.object({
+  checkoutId: v.pipe(v.string(), v.uuid()),
+  path: v.pipe(v.string(), v.nonEmpty())
+})
+export type ExportTarget = v.InferOutput<typeof exportTargetSchema>
 
 /**
  * Wie eine Session mit einem gelöschten Stand verbunden war: `target` als Schreibziel, `base` als
