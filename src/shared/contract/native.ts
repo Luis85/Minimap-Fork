@@ -35,6 +35,8 @@ import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
 import { filledEntry } from './values'
 import { event, message, none, request } from './define'
+import { attachedSchema } from '../work-contexts/session-links'
+import { idSchema } from '../work-contexts/model'
 
 function reply<S extends v.GenericSchema>(value: S) {
   return v.union([v.strictObject({ value }), v.strictObject({ reason: nativeReason })])
@@ -79,7 +81,12 @@ const draft = v.strictObject({
   planAt: v.optional(sequence),
   attachments,
   ...nativeMessage,
-  after: v.optional(v.strictObject({ runId, sequence }))
+  after: v.optional(v.strictObject({ runId, sequence })),
+  /**
+   * Der angehängte Grundkontext, den „Mit Kontext senden“ bestätigt (M15, Ticket 58): nur Stand und
+   * bestätigte Fassung; den Inhalt baut und prüft der Hauptprozess erst beim Versand.
+   */
+  workContext: v.optional(v.strictObject({ id: idSchema, ...attachedSchema.entries }))
 })
 
 export type NativeDraft = v.InferOutput<typeof draft>
