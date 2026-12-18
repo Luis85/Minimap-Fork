@@ -2,6 +2,7 @@
 // Issues mit dem Label `nachtlauf` (scripts/lib/nachtlauf.mjs schreibt sie) und legt je Issue ohne Ticket eines unter
 // `.scratch/testing/issues/` an, im Format von docs/agents/issue-tracker.md (Typ `bug`, Status `needs-triage`).
 // Ein Ticket, das die Adresse des Issues nennt, bekommt neue Kommentare des Issues unter `## Comments`.
+import * as v from 'valibot'
 
 /**
  * @typedef {{ url: string, body: string, createdAt: string, trusted: boolean }} IssueComment
@@ -10,19 +11,32 @@
  * @typedef {{ number: number, url: string, title: string, body: string, createdAt: string, comments: readonly IssueComment[] }} Issue
  */
 
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
-const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
-/** @param {unknown} value */
-const text = (value) => (typeof value === 'string' ? value : '')
-
 /** Wer im Repository mitarbeitet; der Text anderer Kommentare kommt nicht ins Ticket, das Agenten lesen. */
 const TRUSTED_ROLES = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 const BOTS = new Set(['github-actions', 'app/github-actions', 'github-actions[bot]'])
 
-/** @param {Record<string, unknown>} comment */
-const trustedComment = (comment) => {
-  const login = isObject(comment.author) ? text(comment.author.login) : ''
-  return TRUSTED_ROLES.has(text(comment.authorAssociation)) || BOTS.has(login)
+const Text = v.fallback(v.string(), '')
+const Author = v.object({
+  author: v.fallback(v.object({ login: Text }), { login: '' }),
+  authorAssociation: Text
+})
+const CommentSchema = v.object({ url: v.pipe(v.string(), v.nonEmpty()), body: Text, createdAt: Text })
+const IssueSchema = v.object({
+  number: v.number(),
+  url: v.pipe(v.string(), v.nonEmpty()),
+  title: Text,
+  body: Text,
+  createdAt: Text,
+  comments: v.fallback(v.array(v.unknown()), [])
+})
+
+/**
+ * Ob ein Kommentar vom Workflow oder von jemandem mit Rechten im Repository stammt.
+ * @param {unknown} entry Kommentar aus `gh issue list --json comments`
+ */
+const trustedComment = (entry) => {
+  const read = v.safeParse(Author, entry)
+  return read.success && (TRUSTED_ROLES.has(read.output.authorAssociation) || BOTS.has(read.output.author.login))
 }
 
 /**
@@ -33,22 +47,13 @@ const trustedComment = (comment) => {
 export function issuesFrom(json) {
   if (!Array.isArray(json)) return []
   return json.flatMap((entry) => {
-    if (!isObject(entry) || typeof entry.number !== 'number' || !text(entry.url)) return []
-    const comments = (Array.isArray(entry.comments) ? entry.comments : []).flatMap((one) =>
-      isObject(one) && text(one.url)
-        ? [{ url: text(one.url), body: text(one.body), createdAt: text(one.createdAt), trusted: trustedComment(one) }]
-        : []
-    )
-    return [
-      {
-        number: entry.number,
-        url: text(entry.url),
-        title: text(entry.title),
-        body: text(entry.body),
-        createdAt: text(entry.createdAt),
-        comments
-      }
-    ]
+    const issue = v.safeParse(IssueSchema, entry)
+    if (!issue.success) return []
+    const comments = issue.output.comments.flatMap((one) => {
+      const comment = v.safeParse(CommentSchema, one)
+      return comment.success ? [{ ...comment.output, trusted: trustedComment(one) }] : []
+    })
+    return [{ ...issue.output, comments }]
   })
 }
 
