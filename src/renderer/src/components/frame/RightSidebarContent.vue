@@ -16,6 +16,7 @@ import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useTerminalsStore } from '../../stores/terminals'
 import { shellStateWord } from '../../terminal/shell-facts'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -27,7 +28,8 @@ const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
 const git = useGitBarStore()
 const notes = useStudioNotesStore()
-const showStandard = computed(() => !git.open && !notes.notesInSidebar)
+const designSystem = useStudioDesignSystemTabStore()
+const showStandard = computed(() => !git.open && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
