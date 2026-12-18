@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
 import { definePlugin } from '@src/shared/plugins/define'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
-import { defineMainPlugin, startMainPlugins } from '@src/main/ipc/plugins/define'
+import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 // Probe-Erweiterungen: `store` bietet einen Dienst, `reader` nutzt ihn (erweiterungen/05, Q22).
 const count = request('reader.count', { in: v.string(), out: v.number() })
@@ -46,7 +47,7 @@ describe('Dienste zwischen Erweiterungen im Hauptprozess (erweiterungen/05)', ()
     started.mockClear()
     const route = routeHarness<Page>((router) => {
       // Der Nutzer steht vorn in der Liste; er startet trotzdem nach dem, was er nutzt.
-      startMainPlugins([readerMain, storeMain], router, { initial: 7 }, log)
+      startSwitched([readerMain, storeMain], router, { initial: 7 }, log)
     })
     expect(started.mock.calls.map(([id]) => id)).toEqual(['store', 'reader'])
     expect(await route.call(count, 'start', window)).toBe(7)
@@ -57,7 +58,7 @@ describe('Dienste zwischen Erweiterungen im Hauptprozess (erweiterungen/05)', ()
     started.mockClear()
     let scopes: ReadonlyMap<string, unknown> = new Map()
     const route = routeHarness<Page>((router) => {
-      scopes = startMainPlugins([readerMain], router, { initial: 7 }, log)
+      scopes = startSwitched([readerMain], router, { initial: 7 }, log)
     })
     expect([...scopes.keys()]).toEqual([])
     expect(started).not.toHaveBeenCalled()
@@ -69,7 +70,7 @@ describe('Dienste zwischen Erweiterungen im Hauptprozess (erweiterungen/05)', ()
     const contributions = createPluginContributions(log)
     let scopes: ReadonlyMap<string, { dispose(): void }> = new Map()
     routeHarness<Page>((router) => {
-      scopes = startMainPlugins([storeMain, readerMain], router, { initial: 7 }, log, { contributions })
+      scopes = startSwitched([storeMain, readerMain], router, { initial: 7 }, log, { contributions })
     })
     expect(contributions.running()).toBe(3)
     expect(contributions.keepsAlive()).toBe(true)
