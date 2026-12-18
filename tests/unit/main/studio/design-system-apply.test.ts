@@ -258,5 +258,49 @@ describe('Prototyp und Designsystem im Hauptprozess (design-systems/09)', () => 
       results.dispose()
       queue.dispose()
     })
+
+    it('scheitert das Setzen am Stand der Datei (`changed`), versucht es das nächste Nachsehen erneut', async () => {
+      await putPrototype({ id: portal, guidanceHash: null })
+      const { queue, journal } = setUp(free)
+      const apply = { designSystem: portal, guidanceHash: 'gesendet-fuer' }
+      await queue.send(env, { id: handoff, prototype, instruction: '', items: [], apply }, kunde)
+      const file = join(env, '.minimap/studio/handoffs', `${handoff}.md`)
+      await writeFile(file, `${await readFile(file, 'utf8')}\nFarben übernommen.\n`)
+      let raced = 0
+      // Bei den ersten Versuchen schreibt jemand anderes die Datei des Prototyps; das Setzen bekommt `changed`.
+      const racing: typeof files = {
+        ...files,
+        // `update` ist überladen; der Ersatz nimmt beide Formen und reicht sie unverändert weiter.
+        update: (async (...args: Parameters<typeof files.update>) => {
+          if (raced < 2 && String(args[1]).endsWith(`${prototype}.json`)) {
+            raced++
+            const fields = { id: prototype, name: `Umbenannt ${raced}`, createdAt: '2026-12-18T09:00:00Z' }
+            const source = { kind: 'file' as const, path: 'rechnungen.html' }
+            const designSystem = { id: portal, guidanceHash: null }
+            await writeFile(entryFile(), prototypeText({ ...fields, source, designSystem })!)
+            return { reason: 'changed' }
+          }
+          return files.update(...args)
+        }) as typeof files.update
+      }
+      const results = createHandoffResults({
+        files: racing,
+        watcher: fakeFileWatcher(),
+        journal,
+        sessionsOf: async () => [{ id: kunde, status: 'free' }],
+        interruptedNow: async () => false,
+        words: () => LANGUAGES.map((language) => messagesFor(language).studio.handoff.document),
+        changed: () => {},
+        log: { error: vi.fn() },
+        wait: async () => {},
+        pollMs: 5
+      })
+      results.show(env)
+      await vi.waitFor(() => expect(raced).toBe(2))
+      await vi.waitFor(async () => expect(await link()).toEqual({ id: portal, guidanceHash: 'gesendet-fuer' }))
+      await vi.waitFor(() => expect(journal.of(env)[0]?.apply?.applied).toBe(true))
+      results.dispose()
+      queue.dispose()
+    })
   })
 })
