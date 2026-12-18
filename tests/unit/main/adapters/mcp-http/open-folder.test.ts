@@ -3,7 +3,7 @@
  * `folder-missing`; steht darin eine Variable, die der Client nicht erweitert hat (`${PWD}` unter Windows ohne PWD),
  * `folder-unexpanded`. Alles andere ist ein Ordner, den `openFolderOf` prüft.
  */
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -111,6 +111,21 @@ describe('Ordner einer offenen Umgebung', () => {
   it('von zwei offenen Umgebungen ineinander gilt die innere', async () => {
     const sub = absolutePath(join(main, 'src'))
     expect(await openFolderOf(join(sub, 'tief'), [main, sub], platform)).toEqual({ environment: sub, checkout: sub })
+  })
+
+  // Wie ein Kurzname unter Windows (`C:\\Users\\RUNNER~1`): eine andere Form desselben Ordners auf einer der Seiten.
+  it('eine Umgebung, offen über einen Verweis, und ein Ordner über den echten Pfad, und umgekehrt', async () => {
+    const link = absolutePath(join(base, 'verweis'))
+    await symlink(main, link, 'junction')
+    expect(await openFolderOf(join(main, 'src'), [link], platform)).toEqual({ environment: link, checkout: link })
+    expect(await openFolderOf(join(link, 'src'), [main], platform)).toEqual({ environment: main, checkout: main })
+    expect(await openFolderOf(join(sibling, 'src'), [link], platform)).toEqual({ environment: link, checkout: sibling })
+  })
+
+  it('eine offene Umgebung, die es nicht mehr gibt, zählt nicht', async () => {
+    const gone = absolutePath(join(base, 'weg'))
+    expect(await openFolderOf(join(main, 'src'), [gone, main], platform)).toEqual({ environment: main, checkout: main })
+    expect(await openFolderOf(gone, [gone], platform)).toBeUndefined()
   })
 
   // Claude Code schickt `${PWD}` so, wie die Shell ihn schreibt; Git schreibt `gitdir:` unter Windows mit `/`.
