@@ -46,6 +46,7 @@ import { workContexts } from './work-contexts'
 import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
 import { workContextEvents } from './work-context-events'
+import { workContextMcp } from './work-context-mcp'
 
 export const contract = {
   browser,
@@ -91,6 +92,7 @@ export const contract = {
   workContextSources,
   workContextDerivations,
   workContextEvents,
+  workContextMcp,
   monitor
 }
 

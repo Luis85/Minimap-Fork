@@ -5,7 +5,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { BrowserStudio } from '../../browser'
+import type { BrowserStudio, ChatPreview } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type {
   AutopilotQuestions,
@@ -68,18 +68,17 @@ import { routeNewSession, type NewSessionRouteDependencies } from './new-session
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
-import type { ChatPreview } from '../../browser'
 import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
-import { routeWorkContexts } from './work-contexts'
+import { routeWorkContexts, routeWorkContextMcp } from './work-contexts'
 import { routeWorkContextSources } from './work-context-sources'
 import { routeWorkContextDerivations } from './work-context-derivations'
 import { boardFeed, routeWorkContextEvents } from './work-context-events'
-import type { WorkContexts } from '../../work-contexts'
+import type { McpAccess, WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
 import { routeSearch } from './search'
@@ -201,6 +200,8 @@ export interface RouteDependencies {
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
   workContexts: WorkContexts
+  /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
+  workContextMcp: McpAccess
   /** Der Systemmonitor: misst je Fenster, solange seine Seite sichtbar ist (systemmonitor/01). */
   systemMonitor: SystemMonitor
 }
@@ -385,6 +386,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextDerivations(router, parts.workContexts, registry),
       routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions, boardFeed(parts)),
+      routeWorkContextMcp(router, parts.workContextMcp, registry),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {

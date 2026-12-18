@@ -18,6 +18,7 @@
  * Ersetzen oder das Ende der Verbindung beenden die Bindung samt ihren Freigaben; danach ist die
  * Identität ungeklärt und die Prüfung lehnt jeden Zugriff ab, auch auf feste und frühere Fassungen.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { NewGrant } from '../../shared/work-contexts/access'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
@@ -50,7 +51,7 @@ interface McpAccessParts {
   id(): string
   platform: PathPlatform
   /** Eine Terminal-Session dieses Ordners, die MCP tragen kann, mit Instanz und Arbeitsordner; sonst keine. */
-  terminalOf(environment: string, session: string): Promise<{ instance: string; cwd: string } | undefined>
+  terminalOf(environment: AbsolutePath, session: string): Promise<{ instance: string; cwd: string } | undefined>
   /** Passt der Elternprozess des MCP-Prozesses zum Prozess der Session? Ohne Nachweis nicht. */
   verify(session: string, ppid: number): Promise<boolean>
   /** Die Bindungen eines Ordners haben sich geändert. */
@@ -59,7 +60,7 @@ interface McpAccessParts {
 
 interface Binding {
   id: string
-  environment: string
+  environment: AbsolutePath
   session: string
   instance: string
   cwd: string
@@ -138,7 +139,7 @@ export function createMcpAccess(parts: McpAccessParts) {
     return listening
   }
 
-  async function activate(environment: string, session: string): Promise<Activation> {
+  async function activate(environment: AbsolutePath, session: string): Promise<Activation> {
     const server = host?.server
     if (!host || !server) return { reason: 'unavailable' }
     const terminal = await parts.terminalOf(environment, session)

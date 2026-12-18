@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { workContexts } from '@src/shared/contract/work-contexts'
+import { workContextMcp } from '@src/shared/contract/work-context-mcp'
+import { MCP_TOKEN_VARIABLE } from '@src/shared/work-contexts/mcp-access'
+import type { Page } from '@src/main/ports/page'
+import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
+import { routeWorkContextMcp } from '@src/main/ipc/routes/work-context-mcp'
+import { createMcpAccess, createWorkContexts } from '@src/main/work-contexts'
+import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
+import { routeHarness } from '@tests/support/route-harness'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+
+const files: FactFiles = {
+  kind: async () => undefined,
+  readText: async () => undefined,
+  realPath: async (path) => path,
+  directoryId: async (path) => 'id:' + path
+}
+const page = { id: 1 } as Page
+const env = absolutePath('/projekt/a')
+
+function harness(environment: typeof env | null = env) {
+  const sent: { channel: string; value: unknown }[] = []
+  const registry = {
+    environmentOf: () => (environment ? { name: 'a', path: environment } : undefined),
+    environmentPages: () => [
+      {
+        page: {
+          id: 1,
+          isDestroyed: () => false,
+          send: (channel: string, value: unknown) => sent.push({ channel, value })
+        }
+      }
+    ]
+  } as unknown as Parameters<typeof routeWorkContextMcp>[2]
+  const contexts = createWorkContexts(memoryWorkContextStore(), files)
+  const host = fakeStudioToolHost()
+  const access = createMcpAccess({
+    contexts,
+    host,
+    now: Date.now,
+    token: () => crypto.randomUUID(),
+    id: () => crypto.randomUUID(),
+    platform: 'posix',
+    terminalOf: async (_environment, session) => (session === 't1' ? { instance: 'claude', cwd: env } : undefined),
+    verify: async (_session, ppid) => ppid === 41
+  })
+  const route = routeHarness<Page>((router) => {
+    const one = routeWorkContexts(router, contexts, registry, { find: () => ({ reason: 'missing' }) })
+    const two = routeWorkContextMcp(router, access, registry)
+    return { dispose: () => (one.dispose(), two.dispose()) }
+  })
+  /** Ein MCP-Prozess der Session löst das Token aus der Datei ein. */
+  const redeem = (binding: string) => {
+    const config = JSON.parse(host.configs.get(`wc-${binding}`)!) as {
+      mcpServers: Record<string, { env: Record<string, string> }>
+    }
+    const token = config.mcpServers['minimap-work-contexts']!.env[MCP_TOKEN_VARIABLE]!
+    return host.connect().send({ op: 'redeem', id: 1, token, pid: 2, ppid: 41, cwd: env })
+  }
+  return Object.assign(route, { sent, redeem })
+}
+
+describe('Route des lokalen MCP-Zugangs (Ticket 69)', () => {
+  it('aktiviert für eine Terminal-Session, erteilt nach dem Einlösen eine Freigabe und widerruft', async () => {
+    const route = harness()
+    expect(await route.call(workContextMcp.bindings, undefined, page)).toEqual([])
+    expect(await route.call(workContextMcp.activate, { session: 'n1' }, page)).toEqual({ reason: 'not-terminal' })
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'S', entries: [] },
+      page
+    )
+    if (!('value' in made)) throw new Error('kein Stand')
+    const id = made.value.id
+    const activated = await route.call(workContextMcp.activate, { session: 't1' }, page)
+    if (!('value' in activated)) throw new Error('nicht aktiviert')
+    const binding = activated.value.id
+    // Vor dem Einlösen ist die Identität ungeklärt: keine Freigabe.
+    expect(await route.call(workContextMcp.grant, { id, binding, use: 'target' }, page)).toEqual({
+      reason: 'denied',
+      cause: 'unclear-identity'
+    })
+    expect(await route.redeem(binding)).toMatchObject({ reply: { bound: true } })
+    expect(await route.call(workContextMcp.grant, { id, binding, use: 'target' }, page)).toMatchObject({ value: {} })
+    expect(route.sent).toContainEqual({ channel: workContexts.accessChanged.channel, value: { id } })
+    expect(await route.call(workContextMcp.revoke, { binding }, page)).toMatchObject({ value: { state: 'revoked' } })
+    const access = await route.call(workContexts.access, { id }, page)
+    expect(access).toMatchObject({ value: { grants: [{ revoked: expect.any(Number) }] } })
+    expect(await route.call(workContextMcp.revoke, { binding: crypto.randomUUID() }, page)).toEqual({
+      reason: 'not-found'
+    })
+  })
+
+  it('tut ohne Ordner des Fensters nichts', async () => {
+    const route = harness(null)
+    expect(await route.call(workContextMcp.bindings, undefined, page)).toEqual([])
+    expect(await route.call(workContextMcp.activate, { session: 't1' }, page)).toEqual({ reason: 'no-environment' })
+  })
+})

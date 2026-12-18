@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { MCP_PIPE_VARIABLE, MCP_TOKEN_VARIABLE } from '@src/shared/work-contexts/mcp-access'
 import { workContextMcpHost } from '@src/main/adapters/work-context-mcp/host'
@@ -28,14 +28,14 @@ const files: FactFiles = {
 const goal = { id: 'c3a1b2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d', section: 'goal', text: 'Ziel' }
 
 let folder: string
-let env: string
+let env: AbsolutePath
 let access: McpAccess
 let contextId: string
 const inputs: PassThrough[] = []
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'minimap-wc-mcp-'))
-  env = join(folder, 'projekt')
+  env = absolutePath(join(folder, 'projekt'))
   const contexts = createWorkContexts(
     memoryWorkContextStore(() => 1),
     files,

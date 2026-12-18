@@ -16,6 +16,7 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
+import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
@@ -104,6 +105,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     pty: ptyOn(platform.id, processList),
     appData: createAppData,
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
+    // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
+    workContextMcp: (appFiles) =>
+      workContextMcpHost({
+        folder: appFiles.file('work-context-mcp'),
+        packaged: appFiles.info().packaged,
+        system: platform.id,
+        execPath: process.execPath
+      }),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),

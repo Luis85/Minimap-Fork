@@ -3,6 +3,7 @@ import { createAgentTools, createMcpAccess, createWorkContexts, recipientOf } fr
 import type { Identity } from '@src/main/work-contexts/sessions'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import { MCP_REDEEM_WINDOW_MS, MCP_TOKEN_VARIABLE } from '@src/shared/work-contexts/mcp-access'
+import { absolutePath } from '@src/shared/brands'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 
@@ -13,7 +14,7 @@ const files: FactFiles = {
   realPath: async (path) => path,
   directoryId: async (path) => 'id:' + path
 }
-const env = '/projekt/a'
+const env = absolutePath('/projekt/a')
 const user = { kind: 'user' } as const
 const goal = { id: 'c3a1b2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d', section: 'goal', text: 'Ziel' }
 const task = { id: 'a1b2c3d4-0000-4000-8000-000000000001', section: 'open-tasks', text: 'P1 Prüfen' }
@@ -123,7 +124,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
   it('aktiviert nur für eine Terminal-Session des Ordners und nur, wenn der Build einen MCP-Prozess starten kann', async () => {
     const { access, writeConfig } = await setup()
     expect(await access.activate(env, 'n1')).toEqual({ reason: 'not-terminal' })
-    expect(await access.activate('/projekt/b', 't1')).toEqual({ reason: 'not-terminal' })
+    expect(await access.activate(absolutePath('/projekt/b'), 't1')).toEqual({ reason: 'not-terminal' })
     expect(writeConfig).not.toHaveBeenCalled()
     const packaged = createMcpAccess({
       contexts: createWorkContexts(
