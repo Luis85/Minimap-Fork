@@ -28,6 +28,7 @@ export const workContextSources: Messages['workContextSources'] = {
   newer: 'New version available',
   earlier: 'Earlier knowledge sources',
   earlierUsed: (revision) => `Earlier knowledge source · V${revision} used`,
+  earlierUnclear: (revision) => `Earlier knowledge source · V${revision} delivery uncertain`,
   removed: 'Source deleted',
   confirmLoad: 'Confirm loading',
   loadFor: (name, revision, session) => `${name} · V${revision} → ${session}`,

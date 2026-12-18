@@ -64,7 +64,21 @@ describe('Verknüpft, freigegeben, verwendet und widerrufen (D54)', () => {
     expect(sourceStatus(live, [use(3, 'pending', 5)])).toEqual({ kind: 'released', newer: false })
     expect(sourceStatus({ ...live, prepared }, [])).toEqual({ kind: 'prepared', prepared: 4, newer: false })
     expect(sourceStatus(live, [use(3, 'sent', 5)])).toEqual({ kind: 'used', used: 3, newer: false })
-    expect(sourceStatus(live, [use(3, 'unclear', 5)])).toEqual({ kind: 'unclear', used: 3, newer: false })
+    expect(sourceStatus(live, [use(3, 'unclear', 5)])).toEqual({ kind: 'unclear', unclear: 3, newer: false })
+  })
+
+  it('zählt eine ungewisse Übermittlung nie als Verwendung, auch nicht nach Widerruf', () => {
+    const live = { ...source, grant: 'live' as const, current: 3 }
+    expect(sourceStatus(live, [use(2, 'sent', 5), use(3, 'unclear', 6)])).toEqual({
+      kind: 'unclear',
+      unclear: 3,
+      used: 2,
+      newer: false
+    })
+    expect(sourceStatus({ ...live, grant: 'revoked' }, [use(3, 'unclear', 6)])).toEqual({
+      kind: 'revoked',
+      newer: false
+    })
   })
 
   it('behält die verwendete V3 und weist V4 nur als verfügbar aus, bis sie übermittelt ist', () => {
@@ -97,7 +111,7 @@ describe('Verknüpft, freigegeben, verwendet und widerrufen (D54)', () => {
       { ...use(5, 'sent', 2), contextId: other },
       { ...use(6, 'pending', 3), contextId: other }
     ]
-    expect(earlierSources('s1', [source], uses)).toEqual([{ contextId: other, revision: 5 }])
+    expect(earlierSources('s1', [source], uses)).toEqual([{ contextId: other, revision: 5, outcome: 'sent' }])
     expect(earlierSources('s2', [], uses)).toEqual([])
   })
 })

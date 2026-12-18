@@ -17,6 +17,7 @@ import {
   sourceDigest,
   sourceSections,
   selected,
+  sessionSourceSchema,
   sourceUseSchema,
   type Prepared,
   type SessionSource,
@@ -96,7 +97,14 @@ function revokeGrants(db: DatabaseSync, session: string, contextId: string, at: 
   )
 }
 
-const listRow = v.object({ contextId: text, mode: v.picklist(['dynamic', 'fixed']), fixed: v.nullable(number) })
+const listRow = v.object({
+  contextId: text,
+  mode: v.picklist(['dynamic', 'fixed']),
+  fixed: v.nullable(number),
+  prepared: v.nullable(text),
+  created: number,
+  updated: number
+})
 function sourcesOf(db: DatabaseSync, owner: string, session: string): SessionSource[] {
   return db
     .prepare(
@@ -107,25 +115,24 @@ function sourcesOf(db: DatabaseSync, owner: string, session: string): SessionSou
       const link = rowOf(listRow, row)
       const context = link && contextOf(db, link.contextId)
       if (!link || !context) return []
-      const prepared = preparedOf(row['prepared'] as string | null)
-      return [
-        {
-          session,
-          contextId: link.contextId,
-          projectId: context.projectId,
-          project: projectPath(db, context.projectId),
-          foreign: context.projectId !== owner,
-          title: context.title,
-          state: context.state,
-          current: context.revision,
-          mode: link.mode,
-          ...(link.fixed === null ? {} : { fixed: link.fixed }),
-          ...(prepared && { prepared }),
-          grant: grantState(db, session, link.contextId),
-          created: row['created'],
-          updated: row['updated']
-        } as SessionSource
-      ]
+      const prepared = preparedOf(link.prepared)
+      const source = rowOf(sessionSourceSchema, {
+        session,
+        contextId: link.contextId,
+        projectId: context.projectId,
+        project: projectPath(db, context.projectId),
+        foreign: context.projectId !== owner,
+        title: context.title,
+        state: context.state,
+        current: context.revision,
+        mode: link.mode,
+        ...(link.fixed === null ? {} : { fixed: link.fixed }),
+        ...(prepared && { prepared }),
+        grant: grantState(db, session, link.contextId),
+        created: link.created,
+        updated: link.updated
+      })
+      return source ? [source] : []
     })
 }
 

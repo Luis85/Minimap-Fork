@@ -26,17 +26,17 @@ const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const sectionKey = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,63}$/))
 const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/))
 
-export const SOURCE_LIMITS = { sections: 200, title: 200 } as const
+const SOURCE_LIMITS = { sections: 200, title: 200 } as const
 const sectionKeys = v.pipe(v.array(sectionKey), v.minLength(1), v.maxLength(SOURCE_LIMITS.sections))
 
-export const sourceModeSchema = v.picklist(SOURCE_MODES)
+const sourceModeSchema = v.picklist(SOURCE_MODES)
 
 /** Eine bestätigte Auswahl: Fassung, Abschnitte und Prüfsumme des Inhalts, gebunden an eine Freigabe. */
 export const preparedSchema = v.object({ revision, sections: sectionKeys, digest, grant: id })
 export type Prepared = v.InferOutput<typeof preparedSchema>
 
 /** Ob für Session und Quelle eine Freigabe gilt, keine bestand oder die letzte widerrufen ist. */
-export const SOURCE_GRANTS = ['none', 'live', 'revoked'] as const
+const SOURCE_GRANTS = ['none', 'live', 'revoked'] as const
 
 /**
  * Eine verknüpfte Quelle einer Session mit dem, was die Oberfläche über sie zeigt: Titel, Projekt,
@@ -79,7 +79,7 @@ export type SourceUse = v.InferOutput<typeof sourceUseSchema>
 
 const milestone = v.object({ revision, name: v.string() })
 /** Ein Stand, den der Nutzer als Quelle wählen kann, mit seinen benannten Fassungen. */
-export const sourceCandidateSchema = v.object({
+const sourceCandidateSchema = v.object({
   id,
   projectId: id,
   project: v.string(),
@@ -141,37 +141,47 @@ export const loadRevision = (source: Pick<SessionSource, 'mode' | 'fixed' | 'cur
 /**
  * Wie eine Session zu einer verknüpften Quelle steht, als geschlossene Menge (D54): `linked` ohne
  * Freigabe, `released` freigegeben und noch nicht verwendet, `prepared` bestätigt und noch nicht
- * übermittelt, `used` und `unclear` mit übermittelter Fassung, `revoked` vor allem anderen.
+ * übermittelt, `used` mit belegter Fassung, `unclear` mit ungewisser, `revoked` vor allem anderen.
  */
-export type SourceKind = 'linked' | 'released' | 'prepared' | 'used' | 'unclear' | 'revoked'
+type SourceKind = 'linked' | 'released' | 'prepared' | 'used' | 'unclear' | 'revoked'
 
 export interface SourceStatus {
   kind: SourceKind
   /** Die bestätigte, noch nicht übermittelte Fassung. */
   prepared?: number
-  /** Die zuletzt tatsächlich übermittelte Fassung; sie bleibt auch nach einer neueren belegt. */
+  /** Die zuletzt nachweislich übermittelte Fassung (`sent`); sie bleibt auch nach einer neueren belegt. */
   used?: number
+  /** Die Fassung, deren letzte Übermittlung ungewiss blieb; sie gilt nicht als verwendet. */
+  unclear?: number
   /** Eine neuere Fassung als die maßgebliche steht bereit. */
   newer: boolean
 }
 
-/** Die letzte nachgewiesene Verwendung dieser Session für diese Quelle; offene zählen nicht. */
-export function lastUse(session: string, contextId: string, uses: readonly SourceUse[]): SourceUse | undefined {
+/** Die letzte Verwendung dieser Session für diese Quelle mit einem der Ausgänge; offene zählen nie. */
+function lastUse(
+  session: string,
+  contextId: string,
+  uses: readonly SourceUse[],
+  outcomes: readonly SourceUse['outcome'][] = ['sent', 'unclear']
+): SourceUse | undefined {
   return uses
-    .filter((use) => use.session === session && use.contextId === contextId && use.outcome !== 'pending')
+    .filter((use) => use.session === session && use.contextId === contextId && outcomes.includes(use.outcome))
     .reduce<SourceUse | undefined>((last, use) => (!last || use.at >= last.at ? use : last), undefined)
 }
 
 /** Zustand, belegte Fassung und ob eine neuere bereitsteht; Widerruf geht vor. */
 export function sourceStatus(source: SessionSource, uses: readonly SourceUse[]): SourceStatus {
   const use = lastUse(source.session, source.contextId, uses)
-  const used = use && { used: use.revision }
+  const sent = lastUse(source.session, source.contextId, uses, ['sent'])
+  // Nur ein angenommener Versand belegt eine Verwendung; ein ungewisser nie (D54).
+  const used = sent && { used: sent.revision }
   const reference = source.mode === 'fixed' ? (source.fixed ?? source.current) : (use?.revision ?? source.current)
   const newer = source.current > reference
   if (source.grant === 'revoked') return { kind: 'revoked', ...used, newer }
   if (source.grant === 'live' && source.prepared)
     return { kind: 'prepared', prepared: source.prepared.revision, ...used, newer }
-  if (use) return { kind: use.outcome === 'unclear' ? 'unclear' : 'used', ...used, newer }
+  if (use?.outcome === 'unclear') return { kind: 'unclear', unclear: use.revision, ...used, newer }
+  if (use) return { kind: 'used', ...used, newer }
   return { kind: source.grant === 'live' ? 'released' : 'linked', newer }
 }
 
@@ -180,14 +190,14 @@ export function earlierSources(
   session: string,
   sources: readonly SessionSource[],
   uses: readonly SourceUse[]
-): { contextId: string; revision: number }[] {
+): { contextId: string; revision: number; outcome: 'sent' | 'unclear' }[] {
   const linked = new Set(sources.filter((source) => source.session === session).map((source) => source.contextId))
   const ids = [...new Set(uses.filter((use) => use.session === session).map((use) => use.contextId))]
   return ids
     .filter((contextId) => !linked.has(contextId))
     .flatMap((contextId) => {
       const use = lastUse(session, contextId, uses)
-      return use ? [{ contextId, revision: use.revision }] : []
+      return use && use.outcome !== 'pending' ? [{ contextId, revision: use.revision, outcome: use.outcome }] : []
     })
 }
 

@@ -51,7 +51,7 @@ type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<
 /** `allowed`: Die Freigaben gelten unmittelbar vor der Übergabe an den Anbieter noch. */
 type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
 
-export interface SourceGate {
+interface SourceGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
 }
 

@@ -26,6 +26,7 @@ export const workContextSources = {
   newer: 'Neue Version verfügbar',
   earlier: 'Frühere Wissensquellen',
   earlierUsed: (revision: number) => `Frühere Wissensquelle · V${revision} verwendet`,
+  earlierUnclear: (revision: number) => `Frühere Wissensquelle · V${revision} Übermittlung ungewiss`,
   removed: 'Quelle gelöscht',
   confirmLoad: 'Nachladen bestätigen',
   loadFor: (name: string, revision: number, session: string) => `${name} · V${revision} → ${session}`,

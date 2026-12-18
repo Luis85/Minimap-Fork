@@ -15,7 +15,7 @@ import {
 
 type Words = Messages['workContextSources']
 
-export interface SourceRow {
+interface SourceRow {
   id: string
   title: string
   state: SourceCandidate['state']
@@ -25,7 +25,7 @@ export interface SourceRow {
   status?: SourceStatus
 }
 
-export interface SourceGroup {
+interface SourceGroup {
   projectId: string
   project: string
   foreign: boolean
@@ -74,18 +74,18 @@ export function sourceGroups(view: SourcesView): SourceGroup[] {
 /** Der Zustand einer Quelle als Wort, mit belegter Fassung und neuerer Version. */
 export function statusLine(status: SourceStatus, words: Words): string {
   const parts: string[] = []
-  const { kind, used, prepared } = status
+  const { kind, used, prepared, unclear } = status
   if (kind === 'used' && used) parts.push(words.statuses.used(used))
-  else if (kind === 'unclear' && used) parts.push(words.statuses.unclear(used))
+  else if (kind === 'unclear' && unclear) parts.push(words.statuses.unclear(unclear))
   else if (kind === 'prepared' && prepared) parts.push(words.statuses.prepared(prepared))
   else if (kind === 'linked' || kind === 'released' || kind === 'revoked') parts.push(words.statuses[kind])
-  if ((kind === 'prepared' || kind === 'revoked') && used) parts.push(words.lastUsed(used))
+  if ((kind === 'prepared' || kind === 'revoked' || kind === 'unclear') && used) parts.push(words.lastUsed(used))
   if (status.newer) parts.push(words.newer)
   return parts.join(' · ')
 }
 
 /** Eine Wahl der Versionsliste: `dynamic` oder `fixed:<Fassung>`. */
-export interface VersionOption {
+interface VersionOption {
   value: string
   label: string
 }
@@ -116,8 +116,8 @@ export function choiceOf(value: string): SourceChoice | undefined {
 
 /** Frühere Wissensquellen der Session: entfernt, aber mit belegter Verwendung. */
 export function earlierRows(view: SourcesView, session: string, words: Words): { id: string; label: string }[] {
-  return earlierSources(session, view.sources, view.uses).map(({ contextId, revision }) => ({
+  return earlierSources(session, view.sources, view.uses).map(({ contextId, revision, outcome }) => ({
     id: contextId,
-    label: `${view.candidates.find((candidate) => candidate.id === contextId)?.title ?? words.removed} · ${words.earlierUsed(revision)}`
+    label: `${view.candidates.find((candidate) => candidate.id === contextId)?.title ?? words.removed} · ${(outcome === 'sent' ? words.earlierUsed : words.earlierUnclear)(revision)}`
   }))
 }

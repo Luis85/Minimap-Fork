@@ -113,7 +113,8 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     valueOf(await contexts.revokeSource('/projekt/a', 's1', sourceId))
     expect(await prepared.allowed()).toBe(false)
     await prepared.settle({ reason: 'unclear' })
-    expect(await status()).toEqual({ kind: 'revoked', used: 1, newer: false })
+    // Ungewiss ist kein Nachweis: keine belegte Fassung, auch nicht als „Zuletzt verwendet“.
+    expect(await status()).toEqual({ kind: 'revoked', newer: false })
   })
 
   it('lehnt eine veraltete Auswahl ab und überschreitet nie die Zahl der Anhänge', async () => {

@@ -298,7 +298,11 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
   })
 
   it('hebt einen Bestand der vorigen Fassung an und hält Quellen über einen Neustart', async () => {
-    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, -1), here, [])
+    // Der Bestand vor dem Schritt der Wissensquellen, wo immer er nach weiteren Schritten steht.
+    const step = SCHEMA_STEPS.findIndex((statements) =>
+      statements.some((sql) => sql.includes('CREATE TABLE session_sources'))
+    )
+    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, step), here, [])
     const store = storeAt(path)
     expect(await projectOf(store, here)).toBe(projectId)
     valueOf(await store.linkSource(projectId, 's1', id))

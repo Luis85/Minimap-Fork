@@ -43,7 +43,10 @@ describe('Ansicht der Wissensquellen (Ticket 63)', () => {
       'Bestätigt · V4 · Noch nicht übermittelt · Zuletzt verwendet · V3 · Neue Version verfügbar'
     )
     expect(statusLine({ kind: 'linked', newer: false }, words)).toBe('Verknüpft · Noch nicht freigegeben')
-    expect(statusLine({ kind: 'unclear', used: 2, newer: false }, words)).toBe('Übermittlung ungewiss · V2')
+    expect(statusLine({ kind: 'unclear', unclear: 2, newer: false }, words)).toBe('Übermittlung ungewiss · V2')
+    expect(statusLine({ kind: 'unclear', unclear: 3, used: 2, newer: false }, words)).toBe(
+      'Übermittlung ungewiss · V3 · Zuletzt verwendet · V2'
+    )
   })
 
   it('bietet dynamisch, heutige, gewählte und benannte Fassungen an und liest nur gültige Werte', () => {
@@ -79,6 +82,9 @@ describe('Ansicht der Wissensquellen (Ticket 63)', () => {
     }
     expect(earlierRows({ sources: [], uses: [use], candidates: [] }, 's1', words)).toEqual([
       { id: id(2), label: 'Quelle gelöscht · Frühere Wissensquelle · V5 verwendet' }
+    ])
+    expect(earlierRows({ sources: [], uses: [{ ...use, outcome: 'unclear' }], candidates: [] }, 's1', words)).toEqual([
+      { id: id(2), label: 'Quelle gelöscht · Frühere Wissensquelle · V5 Übermittlung ungewiss' }
     ])
   })
 })
