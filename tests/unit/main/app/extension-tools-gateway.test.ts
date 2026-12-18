@@ -13,8 +13,6 @@ import { createExtensionTools } from '@src/main/ipc/plugins/extension-tools'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { extensionToolsServer as server } from '@tests/support/extension-tools-server'
 
-vi.mock('@src/main/adapters/extension-tools/server?modulePath', () => ({ default: 'server.js' }))
-
 const template = resolve('packages/extension-api/template')
 
 let root: string
@@ -36,6 +34,7 @@ function gateway(development: string | undefined) {
       packaged: false,
       system: process.platform,
       execPath: process.execPath,
+      entry: 'index.js',
       template
     }),
     appData: memoryAppData().appData,

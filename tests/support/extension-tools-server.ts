@@ -12,7 +12,6 @@ export function extensionToolsServer(env: Record<string, string | undefined>) {
   const done = runExtensionToolsServer({
     env,
     stdin,
-    execPath: process.execPath,
     write(text) {
       for (const line of text.split('\n').filter(Boolean)) {
         const answer = JSON.parse(line) as Record<string, unknown>

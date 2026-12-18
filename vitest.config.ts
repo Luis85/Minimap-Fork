@@ -48,7 +48,9 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (testing/61).
 const ioSuites = [
   'adapters/event-journal/journal',
+  'adapters/extension-tools/build',
   'adapters/extension-tools/server',
+  'app/mcp-server-mode',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
   'agent-inbox/claims',

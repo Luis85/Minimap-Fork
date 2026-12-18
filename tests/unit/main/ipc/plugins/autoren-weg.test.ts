@@ -31,7 +31,7 @@ beforeAll(async () => {
   mkdirSync(folder, { recursive: true })
   expect(await scaffold(folder, template, 'Kosten')).toMatchObject({ ok: true })
   symlinkSync(resolve('node_modules'), join(folder, 'node_modules'), 'junction')
-  expect(await build(folder, process.execPath)).toMatchObject({ ok: true })
+  expect(await build(folder)).toMatchObject({ ok: true })
 }, 120_000)
 
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -75,7 +75,7 @@ describe('Autoren-Weg mit Vorlage und Entwicklermodus (erweiterungen/13)', () =>
     await extensions.list(environment)
     const source = join(folder, 'src', 'main.ts')
     writeFileSync(source, readFileSync(source, 'utf8').replace("'ticket.moved'", "'ticket.created'"))
-    expect(await build(folder, process.execPath)).toMatchObject({ ok: true })
+    expect(await build(folder)).toMatchObject({ ok: true })
     const listed = (await extensions.list(environment)).find(({ id }) => id === 'kosten')
     expect(listed?.state).toEqual({ kind: 'ready' })
     expect((await extensions.mainParts())[0]?.code).toMatch(/events\.on\(['"]ticket\.created['"]/)

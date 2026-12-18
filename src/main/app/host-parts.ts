@@ -77,6 +77,8 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  */
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
+  // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
+  const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
   return {
@@ -127,6 +129,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           packaged: appFiles.info().packaged,
           system: platform.id,
           execPath: process.execPath,
+          entry: mainEntry,
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
@@ -147,7 +150,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         folder: appFiles.file('studio-tool'),
         packaged: appFiles.info().packaged,
         system: platform.id,
-        execPath: process.execPath
+        execPath: process.execPath,
+        entry: mainEntry
       }),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)

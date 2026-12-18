@@ -7,8 +7,10 @@
  * Das Gerüst bringt das Typenpaket als Kopie unter `vendor/extension-api/` mit (`./vendor.ts`, erweiterungen/13): Es
  * kommt aus dem Ordner über der Vorlage (`packages/extension-api/`), damit `npm install` ohne Registry geht.
  *
- * Bauen startet `vite build` aus `node_modules` des Ordners mit dem Programm des Servers als Node; fehlt es, sagt
- * das Werkzeug `dependencies-missing` und installiert nichts. Was der Build selbst schreibt, bestimmt die
+ * Bauen startet `vite build` aus `node_modules` des Ordners mit `node` aus `PATH`, dem Node, das der Nutzer für
+ * `npm install` ohnehin braucht; fehlt vite, sagt das Werkzeug `dependencies-missing` und installiert nichts, fehlt
+ * Node, `node-missing`. Nie mit dem Programm der App als Node (Spec-Review P1-9): Das Paket schaltet die Fuse
+ * `runAsNode` ab, und ein Bau führt Code aus dem Ordner aus, den das Programm der App nicht tragen soll. Was der Build selbst schreibt, bestimmt die
  * `vite.config.ts` im Ordner; danach prüft das Werkzeug, dass die Bündel des Manifests im Ordner liegen.
  */
 import { spawn } from 'node:child_process'
@@ -32,12 +34,18 @@ const BUILD_MS = 120_000
 
 const MANIFEST = 'extension.json'
 
-/** Startet `command args` in `cwd`; liefert den Code beim Ende und die Ausgabe (stdout und stderr gemischt). */
+/** Das Programm des Baus, gesucht in `PATH`. */
+const NODE = 'node'
+
+/**
+ * Startet `command args` in `cwd`; liefert den Code beim Ende und die Ausgabe (stdout und stderr gemischt), oder
+ * `node-missing`, wenn es das Programm nicht gibt.
+ */
 export type RunBuild = (
   command: string,
   args: string[],
   cwd: string
-) => Promise<{ code: number | null; output: string }>
+) => Promise<{ code: number | null; output: string } | { reason: 'node-missing' }>
 
 const refused = (reason: Extract<ExtensionToolAnswer, { reason: string }>['reason'], detail?: unknown) =>
   detail === undefined ? ({ reason } as const) : ({ reason, detail } as const)
@@ -146,25 +154,27 @@ async function bundleInside(folder: string, entry: string): Promise<boolean> {
   return real !== undefined && inside(folder, real)
 }
 
-export async function build(folder: string, execPath: string, run: RunBuild = runBuild): Promise<ExtensionToolAnswer> {
+export async function build(folder: string, run: RunBuild = runBuild): Promise<ExtensionToolAnswer> {
   const read = await manifestIn(folder)
   if (!('manifest' in read)) return read
   const vite = join(folder, 'node_modules', 'vite', 'bin', 'vite.js')
   if (!(await stat(vite).catch(() => undefined))) return refused('dependencies-missing')
-  const { code, output } = await run(execPath, [vite, 'build'], folder)
+  const ran = await run(NODE, [vite, 'build'], folder)
+  if ('reason' in ran) return refused(ran.reason)
+  const { code, output } = ran
   if (code !== 0) return refused('build-failed', { output: tail(output) })
   const entries = [read.manifest.renderer, read.manifest.main].filter((entry) => entry !== undefined)
   for (const entry of entries) if (!(await bundleInside(folder, entry))) return refused('no-bundle', { entry })
   return { ok: true, result: { built: entries, output: tail(output) } }
 }
 
-/** Der echte Build: ein Kindprozess mit Frist, Electron als Node (`ELECTRON_RUN_AS_NODE`). */
-function runBuild(command: string, args: string[], cwd: string): Promise<{ code: number | null; output: string }> {
-  return new Promise((done) => {
+/** Der echte Build: ein Kindprozess mit Frist; ohne das Programm (`ENOENT`) `node-missing`. */
+const runBuild: RunBuild = (command, args, cwd) =>
+  new Promise((done) => {
     let output = ''
     const child = spawn(command, args, {
       cwd,
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: BUILD_MS,
       windowsHide: true
@@ -172,7 +182,8 @@ function runBuild(command: string, args: string[], cwd: string): Promise<{ code:
     const add = (chunk: Buffer) => void (output = tail(output + chunk.toString('utf8')))
     child.stdout.on('data', add)
     child.stderr.on('data', add)
-    child.once('error', () => done({ code: null, output }))
+    child.once('error', (error: NodeJS.ErrnoException) =>
+      done(error.code === 'ENOENT' ? { reason: 'node-missing' } : { code: null, output })
+    )
     child.once('close', (code) => done({ code, output }))
   })
-}

@@ -17,6 +17,7 @@
     "tests/e2e/**/*.ts",
     "tests/fakes/**/*.ts",
     "tests/pty/**/*.ts",
+    "tests/mcp-server/**/*.ts",
     "tests/agent-providers/**/*.ts",
     "tests/fake-claude/**/*.ts",
     "tests/lint/**/*.ts",

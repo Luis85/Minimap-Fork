@@ -35,8 +35,6 @@ import { build, manifestIn, scaffold, validate, type RunBuild } from './offline'
 
 interface ServerIo extends McpLineIo {
   env: Readonly<Record<string, string | undefined>>
-  /** Das Programm, das den Build startet (`process.execPath`, Electron als Node). */
-  execPath: string
   /** Nur im Test ersetzt. */
   run?: RunBuild
 }
@@ -68,7 +66,6 @@ interface ToolContext {
   folder: string
   template: string | undefined
   grant: string | undefined
-  execPath: string
   run: RunBuild | undefined
 }
 
@@ -81,7 +78,7 @@ const handlers: Readonly<
 > = {
   scaffold_extension: (context, input) => scaffold(context.folder, context.template, nameOf(input)),
   validate_manifest: (context) => validate(context.folder),
-  build_extension: (context) => build(context.folder, context.execPath, context.run),
+  build_extension: (context) => build(context.folder, context.run),
   reload_extension: (context) => askApp(context.grant, 'reload'),
   extension_status: (context) => askApp(context.grant, 'status'),
   describe_api: async () => ({ ok: true, result: describeApi() }),
@@ -100,7 +97,6 @@ export async function runExtensionToolsServer(io: ServerIo): Promise<void> {
       folder: place.folder,
       template: io.env[EXTENSION_TEMPLATE_VARIABLE],
       grant: io.env[EXTENSION_GRANT_VARIABLE],
-      execPath: io.execPath,
       run: io.run
     }
     return handlers[tool](context, read.output)

@@ -29,7 +29,7 @@ export type ExtensionToolName = (typeof EXTENSION_TOOL_NAMES)[number]
 /**
  * Warum ein Werkzeug nichts tat, als Wort: kein oder ein gesperrter Ordner, ein Ziel außerhalb nach dem Auflösen von
  * Links, ein Gerüst ist schon da, die Vorlage fehlt, `extension.json` fehlt oder ist kein JSON oder kein gültiges
- * Manifest, die Abhängigkeiten der Vorlage fehlen (`npm install` im Ordner), der Bau scheiterte oder lieferte die
+ * Manifest, die Abhängigkeiten der Vorlage fehlen (`npm install` im Ordner), es gibt kein `node` in `PATH`, der Bau scheiterte oder lieferte die
  * Bündel des Manifests nicht, die App läuft nicht, das Gateway kennt den Grant nicht, der Ordner ist kein
  * Entwicklungsordner, die Liste der App kennt die Erweiterung nicht, die Eingabe passt nicht, das Werkzeug gibt es
  * nicht, oder sonst ein Fehler.
@@ -44,6 +44,7 @@ const EXTENSION_TOOL_REASONS = [
   'not-json',
   'invalid-manifest',
   'dependencies-missing',
+  'node-missing',
   'build-failed',
   'no-bundle',
   'app-not-running',
