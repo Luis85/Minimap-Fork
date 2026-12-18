@@ -306,6 +306,7 @@ function mainShortcut(event: KeyboardEvent): void {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .problem {
