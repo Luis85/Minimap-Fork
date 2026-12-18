@@ -16,7 +16,13 @@ export const workContextExchange: Messages['workContextExchange'] = {
   write: 'Write file',
   cancel: 'Cancel',
   differences: (count: number) => (count === 1 ? '1 difference' : `${count} differences`),
-  states: { new: 'New file', update: 'Changes', same: 'Unchanged', protected: 'Protected' },
+  states: {
+    new: 'New file',
+    update: 'Changes',
+    same: 'Unchanged',
+    protected: 'Protected',
+    reconcile: 'Reconcile first'
+  },
   causes: {
     foreign: 'Unknown file · reconcile first',
     changed: 'Changed outside · reconcile first',
@@ -38,7 +44,59 @@ export const workContextExchange: Messages['workContextExchange'] = {
       target: 'Stopped · target changed',
       file: 'Stopped · file changed',
       content: 'Stopped · content or rights changed',
-      protected: 'Stopped · file protected'
+      protected: 'Stopped · file protected',
+      undecided: 'Stopped · decision open',
+      withdraw: 'Stopped · removal not confirmed'
+    }
+  },
+  reconcile: {
+    importCheck: 'Review import',
+    importConfirm: 'Confirm import',
+    states: {
+      absent: 'No file',
+      same: 'Nothing to take over',
+      changes: 'Changes from the file',
+      manual: 'Manual review',
+      protected: 'Protected'
+    },
+    manual: {
+      format: 'Unknown format',
+      'other-context': 'File of another work context',
+      duplicate: 'Duplicate IDs',
+      unmarked: 'Content without ID',
+      unknown: 'Unknown IDs'
+    },
+    unknownBase: 'No common base',
+    ignored: (count: number) => (count === 1 ? '1 withheld part skipped' : `${count} withheld parts skipped`),
+    changes: {
+      added: 'New in the file',
+      changed: 'Changed in the file',
+      removed: 'Removed in the file',
+      conflict: 'Conflict'
+    },
+    base: 'Common base',
+    baseUnknown: 'Base unknown',
+    local: 'Local version',
+    file: 'File version',
+    combine: 'Combine',
+    combined: 'Combination',
+    absent: 'Not present',
+    choices: (name: string) => `Result for ${name}`,
+    open: (count: number) => (count === 1 ? '1 decision open' : `${count} decisions open`),
+    decided: 'All decided',
+    stale: 'Preview outdated · review again',
+    withdraw: (count: number) =>
+      count === 1 ? 'Remove 1 section no longer cleared from the file' : `Remove ${count} sections no longer cleared from the file`,
+    outcomes: {
+      imported: (conflicts: number) =>
+        conflicts === 0 ? 'Taken over' : `Taken over · ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} in the content`,
+      stopped: {
+        target: 'Stopped · target changed',
+        file: 'Stopped · file changed',
+        content: 'Stopped · content or rights changed',
+        undecided: 'Stopped · decision open',
+        manual: 'Stopped · manual review needed'
+      }
     }
   }
 }

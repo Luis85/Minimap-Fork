@@ -3,13 +3,18 @@
  * Die Vorschau der Austauschfassung (M15, Ticket 67): Zustand als Wort, was ausgeschlossen bleibt, die
  * Wahl der Abschnitte und Ableitungen und je Teil die Änderung gegenüber der Datei
  * (`WorkContextExchangeRows.vue`). Schreiben geht nur, wenn die Vorschau weder geschützt noch unverändert ist.
+ * Ist die Datei außerhalb geändert (Ticket 68), steht je Änderung der Datei eine Entscheidung an; inzwischen
+ * zurückgehaltene Abschnitte entfernt der Export erst nach gesonderter Bestätigung, ohne ihren Inhalt zu zeigen.
  */
 import { computed } from 'vue'
 import type { ExchangePreview } from '../../../../shared/work-contexts/exchange'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextDerivationsStore } from '../../stores/work-context-derivations'
 import { useWorkContextExchangeStore } from '../../stores/work-context-exchange'
-import { previewState, writable } from '../../work-contexts/exchange'
+import { useWorkContextExchangeReconcileStore } from '../../stores/work-context-exchange-reconcile'
+import { exportReady, previewState } from '../../work-contexts/exchange'
+import { openCount } from '../../work-contexts/exchange-decisions'
+import WorkContextExchangeDecisions from './WorkContextExchangeDecisions.vue'
 import WorkContextExchangeRows from './WorkContextExchangeRows.vue'
 
 const props = defineProps<{ preview: ExchangePreview }>()
@@ -19,6 +24,9 @@ const words = computed(() => t.value.workContextExchange)
 const store = useWorkContextExchangeStore()
 const derivations = useWorkContextDerivationsStore()
 const withheld = computed(() => props.preview.withheld.private + props.preview.withheld.notExported)
+const reconcile = useWorkContextExchangeReconcileStore()
+const open = computed(() => openCount(props.preview.reconcile ?? [], reconcile.decisions.export, 'export'))
+const ready = computed(() => exportReady(props.preview, open.value, store.withdraw))
 const chosen = (part: 'sections' | 'derivations', key: string) => store.selection?.[part].includes(key) ?? false
 </script>
 
@@ -49,13 +57,21 @@ const chosen = (part: 'sections' | 'derivations', key: string) => store.selectio
       </label>
     </fieldset>
     <p v-if="preview.refused.length" class="muted">{{ words.refused(preview.refused.length) }}</p>
+    <WorkContextExchangeDecisions v-if="preview.reconcile" :items="preview.reconcile" direction="export" />
     <WorkContextExchangeRows :rows="preview.rows" />
+    <label v-if="preview.withdrawn" class="withdraw">
+      <input v-model="store.withdraw" type="checkbox" />
+      {{ words.reconcile.withdraw(preview.withdrawn) }}
+    </label>
     <div class="actions">
+      <span v-if="preview.state === 'reconcile'" class="muted" role="status">
+        {{ open ? words.reconcile.open(open) : words.reconcile.decided }}
+      </span>
       <button type="button" class="button small" @click="store.cancel()">{{ words.cancel }}</button>
       <button
         type="button"
         class="button small primary"
-        :disabled="!writable(preview) || store.busy"
+        :disabled="!ready || store.busy"
         @click="store.write()"
       >
         {{ words.write }}
@@ -71,6 +87,8 @@ const chosen = (part: 'sections' | 'derivations', key: string) => store.selectio
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .choices {
