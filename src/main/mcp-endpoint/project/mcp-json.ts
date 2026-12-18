@@ -147,28 +147,38 @@ function setOne(text: string, server: McpServerName): string | undefined {
   return sameJson(valueOf(text, existing), entry) ? text : replaceValue(text, existing, entry, layout)
 }
 
-export const mcpJsonFormat: ProjectFileFormat = {
-  file: '.mcp.json',
-  entry: childEntry(ROOT_ENTRY, '.mcp.json'),
-  entries(text) {
-    if (text === undefined) return projectEntries(() => 'missing')
-    const document = documentOf(text)
-    return document && projectEntries((server) => stateOf(text, document.servers, server))
-  },
-  setUp(text) {
-    if (text === undefined) return `${JSON.stringify({ [SERVERS_KEY]: ownEntries() }, null, 2)}\n`
-    let current: string | undefined = text
-    for (const server of PROJECT_SERVERS) current = current === undefined ? undefined : setOne(current, server)
-    return current
-  },
-  remove(text) {
-    let current = text
-    for (const server of PROJECT_SERVERS) {
-      const document = documentOf(current)
-      if (!document) return undefined
-      const index = document.servers?.members.findIndex(({ key }) => key === projectEntryName(server)) ?? -1
-      if (document.servers && index >= 0) current = removeMember(current, document.servers, index)
+/** Die Teile, in denen sich JSON-Dateien mit `mcpServers` unterscheiden: Name, Ort und Ordner der Datei. */
+type JsonServersFile = Pick<ProjectFileFormat, 'file' | 'entry' | 'folder'>
+
+/**
+ * Ein Format für eine JSON-Datei mit `mcpServers` und den eigenen Einträgen genau wie in `.mcp.json`; so liest auch
+ * Gemini CLI `.gemini/settings.json` (mcp-server/11).
+ */
+export function jsonServersFormat(place: JsonServersFile): ProjectFileFormat {
+  return {
+    ...place,
+    entries(text) {
+      if (text === undefined) return projectEntries(() => 'missing')
+      const document = documentOf(text)
+      return document && projectEntries((server) => stateOf(text, document.servers, server))
+    },
+    setUp(text) {
+      if (text === undefined) return `${JSON.stringify({ [SERVERS_KEY]: ownEntries() }, null, 2)}\n`
+      let current: string | undefined = text
+      for (const server of PROJECT_SERVERS) current = current === undefined ? undefined : setOne(current, server)
+      return current
+    },
+    remove(text) {
+      let current = text
+      for (const server of PROJECT_SERVERS) {
+        const document = documentOf(current)
+        if (!document) return undefined
+        const index = document.servers?.members.findIndex(({ key }) => key === projectEntryName(server)) ?? -1
+        if (document.servers && index >= 0) current = removeMember(current, document.servers, index)
+      }
+      return current
     }
-    return current
   }
 }
+
+export const mcpJsonFormat = jsonServersFormat({ file: '.mcp.json', entry: childEntry(ROOT_ENTRY, '.mcp.json') })

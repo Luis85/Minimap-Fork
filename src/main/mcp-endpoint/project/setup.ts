@@ -18,13 +18,14 @@ import { lineDiff } from '../../../shared/util/line-diff'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import type { ProjectFileFormat, ProjectFormatContext } from './format'
 import { codexTomlFormat } from './codex-toml'
+import { geminiSettingsFormat } from './gemini-settings'
 import { mcpJsonFormat } from './mcp-json'
 
 /** Größer liest die Einrichtung eine Projektdatei nicht (`file-invalid`); die Dateien sind kurz. */
 const MAX_PROJECT_FILE_BYTES = 256_000
 
 /** Die Formate in der Reihenfolge der Anzeige (`PROJECT_AGENT_FILES`). */
-const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat, codexTomlFormat]
+const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat, codexTomlFormat, geminiSettingsFormat]
 
 interface ProjectSetupSources {
   files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder'>

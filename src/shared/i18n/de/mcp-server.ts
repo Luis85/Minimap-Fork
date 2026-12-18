@@ -61,7 +61,11 @@ export const mcpServer = {
     noFile: 'Datei fehlt',
     /** Wann der Agent die Datei liest, wo es eine Bedingung gibt (10, 11); ohne sie steht nichts da. */
     trust: (file: ProjectAgentFile): string | undefined =>
-      file === '.codex/config.toml' ? 'Codex liest die Datei nur in vertrauten Projekten.' : undefined,
+      ({
+        '.mcp.json': undefined,
+        '.codex/config.toml': 'Codex liest die Datei nur in vertrauten Projekten.',
+        '.gemini/settings.json': 'Gemini CLI liest die Datei nur in vertrauten Ordnern.'
+      })[file],
     /** Kein gültiges Dokument ihres Formats: Minimap schreibt nicht hinein (`file-invalid`). */
     invalid: 'Datei ungültig',
     setUp: 'Einrichten …',

@@ -84,6 +84,14 @@ describe('Im Projekt: Zustände (mcp-server/08)', () => {
     ).toBe(false)
   })
 
+  it('Gemini CLI: eine ruhige Zeile nennt, dass Gemini CLI die Datei nur in vertrauten Ordnern liest (11)', () => {
+    const gemini = section({
+      ...ready({ extensions: 'configured', inbox: 'configured' }),
+      file: '.gemini/settings.json'
+    })
+    expect(gemini.wrapper.get('.trust').text()).toBe('Gemini CLI liest die Datei nur in vertrauten Ordnern.')
+  })
+
   it('ohne offenen Ordner zeigt der Abschnitt nur „Kein Ordner offen“', () => {
     const { wrapper } = mountWithApp(SettingsMcpServer, {
       props: {

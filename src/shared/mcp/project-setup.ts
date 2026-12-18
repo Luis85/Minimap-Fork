@@ -10,9 +10,9 @@ import { MCP_SERVER_NAMES, type McpServerName } from './endpoint'
 
 /**
  * Die Projektdateien, in die Minimap einrichtet, in der Reihenfolge der Anzeige; je Datei ein Format im Hauptprozess:
- * `.mcp.json` für Claude Code (08), `.codex/config.toml` für Codex (10).
+ * `.mcp.json` für Claude Code (08), `.codex/config.toml` für Codex (10), `.gemini/settings.json` für Gemini CLI (11).
  */
-export const PROJECT_AGENT_FILES = ['.mcp.json', '.codex/config.toml'] as const
+export const PROJECT_AGENT_FILES = ['.mcp.json', '.codex/config.toml', '.gemini/settings.json'] as const
 export type ProjectAgentFile = (typeof PROJECT_AGENT_FILES)[number]
 
 /** Die Server mit einem Eintrag im Projekt (Q2, Q13), in der Reihenfolge der Anzeige. */

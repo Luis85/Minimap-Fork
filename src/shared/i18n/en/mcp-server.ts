@@ -46,7 +46,12 @@ export const mcpServer: McpServerMessages = {
     noFolder: 'No folder open',
     states: { missing: 'not set up', configured: 'set up', modified: 'modified' },
     noFile: 'File missing',
-    trust: (file) => (file === '.codex/config.toml' ? 'Codex reads this file only in trusted projects.' : undefined),
+    trust: (file) =>
+      ({
+        '.mcp.json': undefined,
+        '.codex/config.toml': 'Codex reads this file only in trusted projects.',
+        '.gemini/settings.json': 'Gemini CLI reads this file only in trusted folders.'
+      })[file],
     invalid: 'File invalid',
     setUp: 'Set up …',
     remove: 'Remove …',
