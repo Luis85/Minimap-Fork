@@ -77,7 +77,7 @@ interface Binding {
 type Answer = { reply: unknown } | { reason: McpRefusal }
 type Activation = { value: McpBinding } | { reason: 'unavailable' | 'not-terminal' }
 
-const FINAL: ReadonlySet<McpBindingState> = new Set(['ended', 'revoked', 'expired'])
+const FINAL: readonly McpBindingState[] = ['ended', 'revoked', 'expired']
 const unclear = { reason: 'denied', cause: 'unclear-identity' } as const
 
 /** Die Identität einer verbundenen Bindung; Instanz und Konto gleichen keiner nativen Bindung. */
@@ -118,7 +118,7 @@ export function createMcpAccess(parts: McpAccessParts) {
 
   /** Beendet eine Bindung: Datei weg, Freigaben widerrufen, Ordner benachrichtigen. */
   async function end(binding: Binding, state: 'ended' | 'revoked' | 'expired'): Promise<void> {
-    if (FINAL.has(binding.state)) return
+    if (FINAL.includes(binding.state)) return
     binding.state = state
     await host?.removeConfig(`wc-${binding.id}`)
     const granted = binding.grants.splice(0)
