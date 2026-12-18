@@ -25,6 +25,7 @@ Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die I
 14. **Globale Vorlagen der Inbox in Allgemein** (2026-12-18, Produktverantwortlicher, F9): „Austausch und globale Vorlagen“ steht als Unterüberschrift in Allgemein mit „Alle Ordner“.
 15. **Desktop-Benachrichtigungen der Inbox als Ausnahme** (2026-12-18, Produktverantwortlicher, F25): Sie bleiben, abschaltbar unter Inbox › Nachrichten; PRODUCT.md nennt sie als bewusste Ausnahme von „keine Benachrichtigungen“.
 16. **Geltung an der Unterüberschrift** (2026-12-18, Critique Runde 2 F9): In gemischten Abschnitten steht „Alle Ordner“ oder „Dieser Ordner“ an jeder Unterüberschrift, an einer Zeile nur, wo zwei gleich beschriftete Zeilen sich nur in der Geltung unterscheiden. Präzisiert Entscheidung 2.
+17. **MCP-Server als eigene Gruppe** (2026-12-18, beim Bau; mcp-server/07 bis 09 kam nach dem Clickdummy auf `main`): Die Gruppe „MCP-Server“ steht ohne Unterpunkte nach Erweiterungen und zeigt ihre bestehende Komponente.
 
 ## Offen
 

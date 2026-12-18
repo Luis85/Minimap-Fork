@@ -18,6 +18,8 @@ references:
 
 Plan: Entscheidungen 4, 8, 9, 16. Entwürfe: `AbschnittAnbieter.vue`, `AbschnittVerbindungen.vue`. Ersetzt `SettingsProviders.vue` und den Speichern-Knopf; Hinweissätze unter Programmpfad und Prüfungen entfallen in den Komponenten (im Clickdummy per CSS ausgeblendet).
 
+**Gemeinsame Dateien gehören 84:** Register, Filterindex, gemeinsames CSS und Katalog der Seite nur ergänzen, nicht umbauen; die eigene Abschnittskomponente als neue Datei, in der Zuordnung nur die eigene Zeile tauschen. Löscht `SettingsProviders.vue` und den Speichern-Weg des Entwurfs, sobald nichts mehr sie nutzt.
+
 ## Abnahmekriterien
 
 - [ ] Vorgaben ohne Knopf „Speichern“: eine Änderung schreibt nach der Frist, beim Verlassen sofort; ein neu geladener Entwurf löst kein Schreiben aus (Unit-Test)

@@ -18,6 +18,8 @@ references:
 
 Plan: Entscheidungen 2, 4, 10, 14, 16. Entwürfe: `AbschnittAllgemein.vue`, `AbschnittDokumente.vue`. Ribbon-Reihenfolge über `placeArea` (`frame/ribbon-order.ts`) und die Sichtbarkeit wie heute; die Zustände „Fenster schließen“ und „Kein Tray“ wie im Entwurf.
 
+**Gemeinsame Dateien gehören 84:** Register, Filterindex, gemeinsames CSS und Katalog der Seite nur ergänzen, nicht umbauen; die eigene Abschnittskomponente als neue Datei, in der Zuordnung nur die eigene Zeile tauschen. Löscht `SettingsGeneral.vue` und `SettingsDocuments.vue`, sobald nichts mehr sie nutzt.
+
 ## Abnahmekriterien
 
 - [ ] Allgemein zeigt Sprache, Fenster schließen (ohne Tray „Kein Tray“, Option gesperrt), Automatisch speichern; jede Änderung gilt sofort und folgt dem Menü (Unit-Test)

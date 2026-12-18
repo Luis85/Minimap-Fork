@@ -10,13 +10,15 @@ references:
 
 **Type:** task
 
-**Blocked by:** 84
+**Blocked by:** 84, 85
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
 Plan: Entscheidungen 1, 6, 8, 13, 15. Entwurf: `AbschnittInbox.vue`. Pausieren, Notstopp, Projekt einrichten und Migration verlassen die Einstellungen; ihre neue Stelle baut 88. Die Desktop-Benachrichtigungen bleiben als Ausnahme (PRODUCT.md, Entscheidung 15).
+
+**Gemeinsame Dateien gehören 84:** Register, Filterindex, gemeinsames CSS und Katalog der Seite nur ergänzen, nicht umbauen; die eigene Abschnittskomponente als neue Datei, in der Zuordnung nur die eigene Zeile tauschen. Baut auf 85 auf (Austausch steht dann in Allgemein). Löscht den Reiter Einstellungen in `InboxView.vue` samt `InboxSettings.vue`, sobald nichts mehr sie nutzt.
 
 ## Abnahmekriterien
 

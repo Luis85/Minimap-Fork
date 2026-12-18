@@ -18,12 +18,14 @@ references:
 
 Plan: Entscheidungen 4, 5, 16. Entwurf: `AbschnittAutopilot.vue` (bettet `AutopilotSettings.vue` ein; die Zeilenform kommt dort über CSS, beim Bau über `SettingsRow` in der Komponente). Ohne gespeicherte Konfiguration gilt `DEFAULT_AUTOPILOT`.
 
+**Gemeinsame Dateien gehören 84:** Register, Filterindex, gemeinsames CSS und Katalog der Seite nur ergänzen, nicht umbauen; die eigene Abschnittskomponente als neue Datei, in der Zuordnung nur die eigene Zeile tauschen. 
+
 ## Abnahmekriterien
 
 - [ ] Abschnitt Autopilot zeigt Abholen, Vorlagen und Session in Zeilen, bleibt bei 1030 px in der Spalte (Unit-Test, Messung im E2E oder `npm run live`)
 - [ ] Eine Änderung schreibt über `autopilot.apply` nach der Frist und beim Verlassen; eine abgelehnte Vorlage verhindert das Schreiben und nennt den Grund (Unit-Test)
 - [ ] Der Dialog Autopilot hat keinen Reiter Einstellungen mehr; sein Weg dorthin öffnet die Seite beim Abschnitt (Unit-Test, bestehende Tests angepasst)
-- [ ] Texte aus dem Katalog de und en; „Aufwand“ ohne „(Effort)“
+- [ ] Texte aus dem Katalog de und en
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments

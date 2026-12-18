@@ -10,13 +10,15 @@ references:
 
 **Type:** task
 
-**Blocked by:** 84
+**Blocked by:** 84, 89
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
 Plan: Entscheidungen 4, 8, 11. Entwürfe: `AbschnittWorkflow.vue`, `AbschnittVorlagen.vue` (betten die Teile des Dialogs ein: `ConfigColumnList`, `ConfigMappingSection`, `ConfigSessionSection`, `ConfigWorktreeSection`, `ConfigTemplatesTab`; Zustand über `use-config-draft.ts`, `use-template-drafts.ts`). Erklärende Tooltips und Hinweissätze der Teile entfallen.
+
+**Gemeinsame Dateien gehören 84:** Register, Filterindex, gemeinsames CSS und Katalog der Seite nur ergänzen, nicht umbauen; die eigene Abschnittskomponente als neue Datei, in der Zuordnung nur die eigene Zeile tauschen. Baut auf 89 auf. Löscht `SettingsFolder.vue`, `composables/use-settings-links.ts` und `WorkflowConfigDialog.vue` samt Weg über `workflowDialogs` `config`.
 
 ## Abnahmekriterien
 
