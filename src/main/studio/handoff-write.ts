@@ -132,6 +132,17 @@ export async function freezeHandoff(
   const { id, instruction } = request
   const apply = !!request.apply
   const text = handoffText({ id, prototype, createdAt, instruction, items, designFile, apply }, words)
+  return writeOnce(files, workFolder, entry, text, adopt)
+}
+
+/** Schreibt die Datei genau einmal; mit `adopt` gilt eine vorhandene mit genau diesem Text als geschrieben. */
+async function writeOnce(
+  files: EnvironmentFiles,
+  workFolder: AbsolutePath,
+  entry: EntryPath,
+  text: string,
+  adopt: boolean
+): Promise<HandoffWrite> {
   const folder = await files.makeFolder(workFolder, HANDOFFS_FOLDER, { parents: true })
   if (typeof folder === 'object') return folder
   const created = await files.createExclusive(workFolder, entry, text)

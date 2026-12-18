@@ -24,6 +24,7 @@ const openFile = useOpenFile()
 const t = useMessages()
 const words = computed(() => t.value.studio.designSystems)
 const system = computed(() => store.system)
+const name = computed(() => system.value?.name ?? system.value?.id)
 const file = computed(() => (system.value ? designFileOf(system.value) : ''))
 const notice = computed(() => designSystemNotice(system.value?.invalid))
 
@@ -36,7 +37,7 @@ function openDesign(): void {
 <template>
   <div v-if="system" class="ds-bar" data-design-system-bar>
     <AppIcon name="layers" />
-    <strong class="name" :title="system.name ?? system.id">{{ system.name ?? system.id }}</strong>
+    <strong class="name" :title="name">{{ name }}</strong>
     <span v-if="store.isDefault" class="word" data-default>{{ words.isDefault }}</span>
     <button v-if="store.pending" type="button" class="button quiet strong" data-pending @click="store.showPrototypes()">
       {{ words.bar.pending(store.pending) }}
