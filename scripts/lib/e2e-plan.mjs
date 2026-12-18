@@ -49,36 +49,52 @@ export function e2eJobs(requested, { cores, freeBytes }) {
 }
 
 /**
- * Der Name des Berichts, den tests/e2e/run.mjs zu den Protokollen legt: `<stufe>-result.json`,
- * mit Teil `<stufe>-<teil>-result.json`. Der Teil ist die Nummer aus `--part=<i>` oder `--shard=<i>/<n>`.
+ * Der Name einer Datei, die tests/e2e/run.mjs zu den Protokollen legt: `<stufe>-<art>.json`, mit Teil
+ * `<stufe>-<teil>-<art>.json`. Der Teil ist die Nummer aus `--part=<i>` oder `--shard=<i>/<n>`. Arten: `result`
+ * (Bericht von Playwright), `list` (Fallliste vor dem Lauf), `verdict` (Urteil, scripts/lib/e2e-expected.mjs),
+ * `contract-mismatches` (was nicht zum Vertrag passte, testing/29; als `.log`), `wiederholung` (die einzeln mit Trace
+ * wiederholten Fälle, scripts/lib/e2e-repeat.mjs; endet bewusst nicht auf `-result.json`, damit Zeiten und Nachtlauf
+ * die Wiederholung nicht als eigenen Lauf zählen).
+ * @param {string} stage
+ * @param {string | undefined} part
+ * @param {'result' | 'list' | 'verdict' | 'contract-mismatches' | 'wiederholung'} [kind]
+ */
+export function reportName(stage, part, kind = 'result') {
+  return `${stage}${part ? `-${part}` : ''}-${kind}.${kind === 'contract-mismatches' ? 'log' : 'json'}`
+}
+
+/**
+ * Der Ordner für die Ausgaben von Playwright (`outputDir`: `error-context.md`, Traces) einer Stufe und eines Teils
+ * unter den Protokollen. Playwright leert ihn zu Beginn jedes Laufs; teilten sich Stufen oder gleichzeitige Teile
+ * einen, löschte jeder Lauf die Ausgaben der anderen.
  * @param {string} stage
  * @param {string | undefined} part
  */
-export function reportName(stage, part) {
-  return `${stage}${part ? `-${part}` : ''}-result.json`
+export function outputName(stage, part) {
+  return `playwright-${stage}${part ? `-${part}` : ''}`
 }
 
 /**
  * Die Läufe von tests/e2e/run.mjs: je Teil der ersten Stufe einer, dazu einer für
  * die übrigen Stufen (real, sprache, englisch) nacheinander. Mit `chunks` (aus `e2eChunks`)
  * bekommt jeder Teil seine Dateien mit `--files` und seine Nummer mit `--part`, sonst teilt
- * Playwright nach Fällen (`--shard`). `report` ist der Bericht des Teils, den parallel.mjs
+ * Playwright nach Fällen (`--shard`). `verdict` ist das Urteil des Teils, das parallel.mjs
  * für das Wiederholen liest.
  * @param {number} jobs
  * @param {readonly { files: readonly string[] }[]} [chunks]
- * @returns {{ label: string, args: string[], report?: string }[]}
+ * @returns {{ label: string, args: string[], verdict?: string }[]}
  */
 export function e2eParts(jobs, chunks) {
   const fake = chunks
     ? chunks.map(({ files }, index) => ({
         label: `fake ${index + 1}/${chunks.length}`,
         args: ['--stage=fake', `--part=${index + 1}`, `--files=${files.join(',')}`],
-        report: reportName('fake', String(index + 1))
+        verdict: reportName('fake', String(index + 1), 'verdict')
       }))
     : Array.from({ length: jobs }, (_, index) => ({
         label: `fake ${index + 1}/${jobs}`,
         args: ['--stage=fake', `--shard=${index + 1}/${jobs}`],
-        report: reportName('fake', String(index + 1))
+        verdict: reportName('fake', String(index + 1), 'verdict')
       }))
   return [...fake, { label: 'übrige', args: ['--skip-stage=fake'] }]
 }
@@ -120,6 +136,38 @@ export function timedShard(specs, timings, index, total) {
   const chunks = e2eChunks(specs, timings, total)
   if (!chunks) return undefined
   return chunks[index - 1]?.files ?? []
+}
+
+/** Ab dieser Verschiebung eines Teils schlägt der Nachtlauf neue Zeiten vor (testarchitektur/70). */
+export const SHIFT_LIMIT = 0.1
+
+/**
+ * Wie weit sich die Teile verschieben, wenn die CI nach `next` statt nach `known` teilt. Beide Teilungen werden mit
+ * den neuen Zeiten gerechnet: Ein Lauf auf einem schnelleren Rechner verschiebt so nichts, nur ein anderes Verhältnis
+ * der Dateien zueinander. `shift` ist die größte Änderung eines Teils, bezogen auf seine bisherige Länge.
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
+ * @param {Readonly<Record<string, number>>} known bisherige Zeiten (tests/e2e/timings.json)
+ * @param {Readonly<Record<string, number>>} next neue Zeiten
+ * @param {number} parts
+ * @returns {{ before: number[], after: number[], shift: number }}
+ */
+export function timingShift(specs, known, next, parts) {
+  const ordered = [...specs].sort()
+  const measured = secondsFor(ordered, next) ?? []
+  const seconds = new Map(ordered.map((file, index) => [file, measured[index] ?? 0]))
+  /** @param {Readonly<Record<string, number>>} timings */
+  const lengths = (timings) =>
+    (e2eChunks(ordered, timings, parts) ?? []).map(({ files }) =>
+      Math.round(files.reduce((sum, file) => sum + (seconds.get(file) ?? 0), 0))
+    )
+  const before = lengths(known)
+  const after = lengths(next)
+  // Ohne bisherige Teilung (keine timings.json) ist jede neue eine volle Verschiebung.
+  const shift =
+    before.length < after.length
+      ? 1
+      : Math.max(0, ...before.map((length, index) => Math.abs((after[index] ?? 0) - length) / Math.max(length, 1)))
+  return { before, after, shift }
 }
 
 /**
@@ -235,22 +283,3 @@ export function fileFilters(names) {
 
 /** Mehr gescheiterte Fälle wiederholt `parallel.mjs` nicht einzeln: Dann ist etwas grundsätzlich kaputt. */
 export const MAX_REPEATS = 5
-
-/**
- * Die gescheiterten Fälle eines JSON-Berichts von Playwright, mit Datei und eigenem Titel
- * (`MINIMAP_E2E_GREP` wählt über einen Teil des Titels).
- * @param {any} report
- * @returns {{ file: string, title: string }[]}
- */
-export function failedTests(report) {
-  /** @type {{ file: string, title: string }[]} */
-  const failed = []
-  /** @param {any} suite */
-  const walk = (suite) => {
-    for (const spec of suite.specs ?? [])
-      if (spec.ok === false) failed.push({ file: spec.file ?? suite.file, title: spec.title })
-    for (const child of suite.suites ?? []) walk(child)
-  }
-  for (const suite of report?.suites ?? []) walk(suite)
-  return failed
-}

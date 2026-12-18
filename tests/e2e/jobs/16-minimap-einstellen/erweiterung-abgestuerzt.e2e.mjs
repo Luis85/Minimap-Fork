@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { expectMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
@@ -39,6 +40,8 @@ nordlicht(({ openProject }) => {
     // 4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
     // 5. „Einstellungen“, „Erweiterungen“ → die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Probe steht als „aus“.
     test('Nach dem zweiten Absturz ist die Probe mit Grund abgeschaltet, das Fenster bleibt bedienbar, der abgesicherte Start lässt sie aus', async () => {
+      // Gewollt: Die Probe bringt den Erweiterungs-Host zum Absturz, er endet mit Code 3 (testarchitektur/75).
+      expectMainError({ operation: 'Erweiterungs-Host beendet', message: 'Code 3' })
       await test.step('Nordlicht öffnen, die Probe kommt dazu', async () => {
         await openProject()
         await cp(probe, join(userExtensions, 'absturz-probe'), { recursive: true })
@@ -76,6 +79,9 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Wieder normal starten', async () => {
+        // Abgeschaltet ist die Probe nur im Speicher: Ohne sie, sonst stürzte der Host nach dem Neustart wieder ab,
+        // auch noch während des nächsten Falls.
+        await rm(userExtensions, { recursive: true, force: true })
         await restartApp()
       })
     })
