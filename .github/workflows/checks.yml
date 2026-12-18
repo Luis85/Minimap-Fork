@@ -6,9 +6,9 @@ name: Prüfungen
 # - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in drei Teilen (testing/111, `npm run test:shard`), danach
 #   „Coverage und fallow“, das die Teile zusammenführt (`npm run test:merge`: coverage/coverage-final.json und die
 #   Schwellen) und fallow mit Coverage prüft; Build mit Budget, Clickdummy und PTY in einem eigenen Job; die Linux-E2E
-#   (electron-e2e-plattform.yml) bei bereiten Pull Requests. Node 26, die zweite Version aus `engines`
-#   (infrastructure/20), nur mit Typprüfung und Unit-Tests: auf main, nachts, von Hand und im Pull Request, wenn sich die
-#   Abhängigkeiten ändern.
+#   (electron-e2e-plattform.yml) bei jedem Pull Request, im Entwurf nur die betroffenen Specs (testing/104). Node 26,
+#   die zweite Version aus `engines` (infrastructure/20), nur mit Typprüfung und Unit-Tests: auf main, nachts, von Hand
+#   und im Pull Request, wenn sich die Abhängigkeiten ändern.
 # - „CI grün“ fasst die Linux-Jobs zusammen, jeden Teil der Unit-Tests eingeschlossen, und ist die Pflichtprüfung im
 #   Ruleset von main.
 # - macOS und Windows je ein Job „Plattform“ (PTY gegen echtes node-pty, Paket und sein Start; unter macOS auch die Unit-
@@ -17,7 +17,8 @@ name: Prüfungen
 #   bereiten Pull Requests, nachts und von Hand, nicht beim Push auf main. Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testing/66) fährt electron-e2e.yml nachts und mit dem
 #   Label `alle-systeme`. Fünf macOS-Runner teilen sich alle Branches; jeder macOS-Job je Push kostet Wartezeit.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
-# Entwürfe: nur die Linux-Prüfungen ohne E2E. `ready_for_review` löst den Workflow neu aus.
+# Entwürfe: die Linux-Prüfungen samt Linux-E2E mit `auswahl: affected` (nur die betroffenen Specs der Fake-Stufe, ohne
+# Treffer der Kern; ohne weitere Stufen und Paket), kein macOS und Windows. `ready_for_review` löst den Workflow neu aus.
 # Der nächtliche Lauf füllt auch die Caches von macOS und Windows auf main, die Pull Requests mitlesen.
 # pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit dreimal auf (`workflow_call`, release-workflow/06
 # und 07), je mit einem Teil, damit jedes Paket nur auf sein System wartet: `teil: linux` sind Schnellprüfung, Umfang und
@@ -208,13 +209,13 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: npx vitest run
 
-  # Die Linux-E2E eines bereiten Pull Requests (ADR 0023). Nachts und von Hand läuft sie in electron-e2e.yml.
+  # Die Linux-E2E jedes Pull Requests (ADR 0023): bereit die ganze Suite samt Paket, im Entwurf nur die Specs, die der
+  # Diff gegen die Basis berührt (testing/104), damit „CI grün“ auch dort die E2E einschließt. Nachts und von Hand läuft
+  # sie in electron-e2e.yml.
   e2e:
     name: E2E (Linux)
     needs: [schnellpruefung, umfang]
-    if: >-
-      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
-      needs.umfang.outputs.code == 'true'
+    if: github.event_name == 'pull_request' && needs.umfang.outputs.code == 'true'
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: linux
@@ -222,8 +223,10 @@ jobs:
       timeout: 20
       package: linux
       package-timeout: 20
+      auswahl: ${{ github.event.pull_request.draft && 'affected' || 'alle' }}
+      basis: origin/${{ github.base_ref }}
 
-  # Pflichtprüfung im Ruleset von main. Übersprungene Jobs (Doku, Entwurf, Node 26 ohne neue Abhängigkeiten) zählen als
+  # Pflichtprüfung im Ruleset von main. Übersprungene Jobs (Doku, Node 26 ohne neue Abhängigkeiten) zählen als
   # bestanden; rot wird das Tor bei `failure` oder `cancelled`. Die Teile der Unit-Tests stehen als ein Ergebnis in
   # `needs.unit`: `failure`, sobald ein Teil rot ist (dann ist der Sammeljob übersprungen). macOS und Windows stehen
   # nicht in `needs`: Sie beraten.

@@ -91,17 +91,22 @@ describe('Electron-E2E in CI (infrastructure/19)', () => {
       })
   })
 
-  it('führt die Fake-Stufe in drei Teilen und die weiteren Stufen einmal aus', () => {
+  it('führt die Fake-Stufe in drei Teilen und die weiteren Stufen einmal aus, im Entwurf die Teile der Auswahl', () => {
     expect(runs(platform).filter(([, run]) => run.startsWith('node tests/e2e/run.mjs'))).toEqual([
       [
         'electron',
         "node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3"
       ],
+      ['electron', 'node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard=${{ matrix.shard }}/"$TEILE"'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=real'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=sprache'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=englisch']
     ])
-    expect(platform['electron']?.strategy).toEqual({ 'fail-fast': true, matrix: { shard: [1, 2, 3] } })
+    // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann wie bisher drei Teile.
+    expect(platform['electron']?.strategy).toEqual({
+      'fail-fast': true,
+      matrix: { shard: "${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}" }
+    })
   })
 
   it('startet keinen Folgejob nach einem roten Teil', () => {
@@ -393,11 +398,14 @@ describe('Setup sparen (infrastructure/21)', () => {
   })
 })
 
-describe('Entwürfe nur mit Grundprüfungen', () => {
+describe('Entwürfe mit der Linux-E2E der betroffenen Specs (testing/104)', () => {
   const triggers = (name: string) => {
     const on = v.object({ pull_request: v.object({ types: v.array(v.string()) }) })
     return v.parse(v.object({ on }), raw(name)).on.pull_request.types
   }
+  const checks = jobsOf('checks.yml')
+  const platform = jobsOf('electron-e2e-plattform.yml')
+  const affected = "inputs.auswahl == 'affected'"
 
   it('checks.yml: startet neu, sobald der Pull Request bereit ist', () => {
     expect(triggers('checks.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review'])
@@ -407,12 +415,40 @@ describe('Entwürfe nur mit Grundprüfungen', () => {
     expect(triggers('electron-e2e.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'labeled'])
   })
 
-  it('checks.yml: bei Entwürfen nur die Linux-Prüfungen ohne E2E', () => {
-    const jobs = jobsOf('checks.yml')
-    for (const job of ['schnellpruefung', 'umfang', 'eslint', 'unit', 'coverage', 'build'])
-      expect(condition(jobs, job), job).not.toMatch(/draft/)
-    for (const job of ['plattform', 'plattform-tests', 'e2e'])
-      expect(condition(jobs, job), job).toMatch(/!github\.event\.pull_request\.draft/)
+  it('checks.yml: im Entwurf die Linux-Prüfungen samt E2E, macOS und Windows erst, wenn er bereit ist', () => {
+    for (const job of ['schnellpruefung', 'umfang', 'eslint', 'unit', 'coverage', 'build', 'e2e'])
+      expect(condition(checks, job), job).not.toMatch(/draft/)
+    for (const job of ['plattform', 'plattform-tests'])
+      expect(condition(checks, job), job).toMatch(/!github\.event\.pull_request\.draft/)
+    expect(condition(checks, 'e2e')).toBe("github.event_name == 'pull_request' && needs.umfang.outputs.code == 'true'")
+    expect(needsOf(checks['gruen']?.needs)).toContain('e2e')
+  })
+
+  it('checks.yml: wählt im Entwurf die betroffenen Specs gegen die Basis, bereit die ganze Suite', () => {
+    expect(checks['e2e']?.with).toMatchObject({
+      auswahl: "${{ github.event.pull_request.draft && 'affected' || 'alle' }}",
+      basis: 'origin/${{ github.base_ref }}'
+    })
+  })
+
+  it('electron-e2e-plattform.yml: wählt einmal im Testbuild, mit Geschichte und nur für affected', () => {
+    const steps = platform['build']?.steps ?? []
+    expect(steps[0]?.with).toMatchObject({ 'fetch-depth': "${{ inputs.auswahl == 'affected' && '0' || '1' }}" })
+    const choice = steps.find(({ run }) => run?.includes('e2e-auswahl.mjs'))
+    expect(choice).toMatchObject({ if: affected, env: { BASIS: '${{ inputs.basis }}' } })
+    expect(choice?.run).toBe(
+      'git diff --name-only --no-renames "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"'
+    )
+  })
+
+  it('electron-e2e-plattform.yml: im Entwurf ohne weitere Stufen und Paket, Vorgabe die ganze Suite', () => {
+    for (const job of ['electron-stages', 'package'])
+      expect(condition(platform, job), job).toBe("inputs.auswahl != 'affected'")
+    const inputs = v.parse(
+      v.object({ on: v.object({ workflow_call: v.object({ inputs: v.record(v.string(), v.unknown()) }) }) }),
+      raw('electron-e2e-plattform.yml')
+    ).on.workflow_call.inputs
+    expect(inputs['auswahl']).toMatchObject({ default: 'alle' })
   })
 
   it('electron-e2e.yml: bei Entwürfen kein Job', () => {
