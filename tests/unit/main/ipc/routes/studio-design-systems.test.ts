@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
+import { routeStudio } from '@src/main/ipc/routes/studio'
+import { createAssignmentChanges } from '@src/main/studio'
 import { DESIGN_SYSTEMS_RULE } from '@src/main/studio/design-systems-watch'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -11,6 +13,7 @@ import { ruleKeeps } from '@src/main/ports/file-watcher'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { studioDesignSystems } from '@src/shared/contract/studio-design-systems'
+import { studio } from '@src/shared/contract/studio'
 import { designSystemPrototype } from '@src/shared/studio/design-system-link'
 import type { DesignSystemsSnapshot } from '@src/shared/studio/design-systems-model'
 import { prototypeText } from '@src/shared/studio/prototype-file'
@@ -40,15 +43,20 @@ describe('Route der Designsysteme (design-systems/03)', () => {
   function setUp(assigned: Record<string, string> = {}, sessions: Session[] = []) {
     const scopes = createConnectionScopes(vi.fn())
     const { appData } = memoryAppData({ [APP_FILES.studio]: { [env]: assigned } })
-    return routeHarness<Page>((router) =>
+    const shared = {
+      files: environmentFiles,
+      watcher,
+      appData,
+      registry: { environmentOf: () => ({ path: env }) as never },
+      scopeOf: scopes.scopeOf,
+      log: { error: vi.fn() },
+      sessionsOf: async () => sessions,
+      assignmentChanges: createAssignmentChanges()
+    }
+    return routeHarness<Page>((router) => {
+      routeStudio(router, shared)
       routeStudioDesignSystems(router, {
-        files: environmentFiles,
-        watcher,
-        appData,
-        registry: { environmentOf: () => ({ path: env }) as never },
-        scopeOf: scopes.scopeOf,
-        log: { error: vi.fn() },
-        sessionsOf: async () => sessions,
+        ...shared,
         sessions: {
           listedNow: async (id) => (listed[id] ? { status: listed[id] } : undefined),
           listedAfresh: async (id) => (listed[id] ? { status: listed[id] } : undefined)
@@ -57,7 +65,7 @@ describe('Route der Designsysteme (design-systems/03)', () => {
         dialog: { chooseFile: vi.fn(async () => null) },
         pollMs: 10
       })
-    )
+    })
   }
 
   /** Legt die Datei des Designsystems unter `prototypes/` an (D9). */
@@ -174,6 +182,25 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     watcher.at(join(env, 'brand', 'DESIGN.md'))!.touch()
     await vi.waitFor(() => expect(last()?.systems[0]).not.toHaveProperty('worktree'), settled)
     expect(await tokensOf('ds-01m9kc00000000000a')).toContain('--ds-color-brand: #123456;')
+  })
+
+  it('liest nach dem Zuordnen einer Session gleich neu und beobachtet deren Worktree (D22)', async () => {
+    await rm(env, { recursive: true })
+    await cp(join(fixtures, 'linked'), env, { recursive: true })
+    const worktree = absolutePath(join(directory, 'wt', 'marke-neu'))
+    await cp(join(fixtures, 'linked'), worktree, { recursive: true })
+    await writeFile(join(worktree, 'brand', 'DESIGN.md'), '---\nname: Marke\ncolors:\n  brand: "#123456"\n---\n')
+    const record = 'pr-01m9kc0000000000aa'
+    await putRecord(record, 'ds-01m9kc00000000000a')
+    const session: Session = { id: sid('s-marke'), cwd: worktree, worktree, lastActivity: 0, archived: false }
+    const route = setUp({}, [session])
+    await route.call(studioDesignSystems.show, undefined, page)
+    await vi.waitFor(() => expect(last()?.systems).toHaveLength(3), settled)
+    expect(last()?.systems[0]).not.toHaveProperty('worktree')
+
+    expect(await route.call(studio.assign, { id: record, session: sid('s-marke') }, page)).toEqual({ ok: true })
+    await vi.waitFor(() => expect(last()?.systems[0]).toMatchObject({ worktree: 'marke-neu' }), settled)
+    expect(watcher.at(join(worktree, 'brand', 'DESIGN.md'))).toBeDefined()
   })
 
   it('Token-Block: verknüpfter Prototyp mit laufender Session wartet, bei *frei* geschrieben (design-systems/08)', async () => {

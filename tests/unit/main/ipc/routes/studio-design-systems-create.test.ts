@@ -1,4 +1,5 @@
 import { cp, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { createAssignmentChanges } from '@src/main/studio'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,6 +40,7 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() },
         sessionsOf: async () => [],
+        assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
         dialog: { chooseFile },

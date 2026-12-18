@@ -20,7 +20,8 @@ import {
   chosenLinkFor,
   defaultLinkFor,
   prototypeEntry,
-  removePrototype
+  removePrototype,
+  type AssignmentChanges
 } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { AppData } from '../../ports/app-data'
@@ -42,6 +43,8 @@ interface StudioParts {
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */
   sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
   log: Pick<Logger, 'error'>
+  /** Meldet geänderte Zuordnungen den Designsystemen: Sie lesen dann den Worktree der Session neu (D22). */
+  assignmentChanges: Pick<AssignmentChanges, 'changed'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
 }
@@ -133,6 +136,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
           }
           const outcome = assignments.assign(environment, id, session ?? undefined, expected)
           if (outcome !== 'assigned') return { reason: outcome }
+          parts.assignmentChanges.changed(environment)
           if (assignments.of(environment)[id] !== (session ?? undefined)) return { reason: 'failed' }
           return { ok: true }
         } catch (error) {

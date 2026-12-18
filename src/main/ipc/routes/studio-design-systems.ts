@@ -32,7 +32,8 @@ import {
   readProjectDesign,
   restoreGuidanceHash,
   setDefaultDesignSystem,
-  type NewDesignSystem
+  type NewDesignSystem,
+  type AssignmentChanges
 } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
@@ -57,6 +58,8 @@ interface StudioDesignSystemsParts {
   appData: AppData
   /** Die Sessions der Umgebung, für den Worktree der Session eines Designsystems (D22, S12). */
   sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
+  /** Geänderte Zuordnungen aus der Route des Studios: Der Worktree der Session gilt erst nach dem Neulesen (D22). */
+  assignmentChanges: Pick<AssignmentChanges, 'listen'>
   /** Ob die Session eines Prototyps *frei* ist, bevor Minimap seinen Token-Block schreibt (D23). */
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'isChanging'>
@@ -100,6 +103,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     worktreeOf: createDesignSystemWorktrees({ files, sources }),
     tokenBlocks
   })
+  const assigned = parts.assignmentChanges.listen((environment) => watch.touch(environment))
   const now = parts.now ?? (() => new Date())
   /** Was die Dateiwahl je Fenster geliefert hat: Nur das liest der Import außerhalb des Projekts. */
   const chosen = new Map<number, AbsolutePath[]>()
@@ -218,6 +222,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
   return {
     dispose() {
       area.dispose()
+      assigned.dispose()
       tokenBlocks.dispose()
     }
   }

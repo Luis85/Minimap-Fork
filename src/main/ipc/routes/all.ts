@@ -6,7 +6,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
-import type { CheckApprovals, StudioTool } from '../../studio'
+import { createAssignmentChanges, type CheckApprovals, type StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
@@ -234,7 +234,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const studioParts = {
     ...studioFiles,
     scopeOf,
-    sessionsOf: (...args: Parameters<typeof list.environmentSessions>) => list.environmentSessions(...args)
+    sessionsOf: (...args: Parameters<typeof list.environmentSessions>) => list.environmentSessions(...args),
+    assignmentChanges: createAssignmentChanges()
   }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }

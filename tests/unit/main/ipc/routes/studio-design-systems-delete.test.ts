@@ -1,4 +1,5 @@
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { createAssignmentChanges } from '@src/main/studio'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -48,6 +49,7 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() },
         sessionsOf,
+        assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
         dialog: { chooseFile: vi.fn(async () => null) },

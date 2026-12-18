@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { createAssignmentChanges } from '@src/main/studio'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,6 +58,7 @@ describe('Route des Studios', () => {
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
         sessionsOf: async () => sessions,
+        assignmentChanges: createAssignmentChanges(),
         log: { error: vi.fn() },
         now: () => new Date('2026-12-12T09:00:00Z')
       })
