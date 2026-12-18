@@ -6,6 +6,8 @@
  * kurzer Pause gesichert wird. So bleibt die Bearbeitung beim Wechsel zwischen Ständen erhalten,
  * und ein anderes Fenster desselben Projekts findet den Entwurf unter „Weitere Entwürfe“.
  * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55).
+ * Zustand und Verknüpfungen (Ticket 57): Abgeschlossen und archiviert sind Name, Inhalt und Struktur
+ * gesperrt, bis der Nutzer den Stand wieder aufnimmt; Rechte und Verknüpfungen bleiben änderbar.
  */
 import { computed, ref, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
@@ -19,6 +21,8 @@ import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
 import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
+import WorkContextLifecycle from './WorkContextLifecycle.vue'
+import WorkContextLinks from './WorkContextLinks.vue'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { arrangeSections, sectionName } from '../../work-contexts/sections'
 
@@ -48,6 +52,8 @@ const sections = computed(
     )
 )
 const keys = computed(() => shown.value?.sections.map(({ key }) => key) ?? [])
+/** Abgeschlossen oder archiviert: erst nach Wiederaufnahme oder Wiederherstellung änderbar. */
+const locked = computed(() => context.value?.state === 'completed' || context.value?.state === 'archived')
 const problem = computed(() => contexts.problem && t.value.workContexts.problems[contexts.problem.reason])
 
 /** Der Zustand des Inhalts als Wort: bestätigt, Entwurf gesichert oder nicht gesichert. */
@@ -88,30 +94,37 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
       <div class="title-row">
         <h1 class="page-title">{{ shown?.title ?? '' }}</h1>
         <div v-if="shown" class="actions">
-          <button type="button" class="button primary" :disabled="!draft" @click="drafts.commit(id)">
+          <button type="button" class="button primary" :disabled="!draft || locked" @click="drafts.commit(id)">
             {{ text.confirm }}
           </button>
-          <button type="button" class="button" :disabled="!draft" @click="discard">{{ text.discard }}</button>
+          <button type="button" class="button" :disabled="!draft || locked" @click="discard">{{ text.discard }}</button>
+          <WorkContextLifecycle v-if="context" :context="context" />
         </div>
       </div>
       <p class="meta">
-        <span class="state">{{ t.workContexts.states.active }}</span>
+        <span class="state">{{ t.workContexts.states[context?.state ?? 'active'] }}</span>
+        <template v-if="context?.state && context.state !== 'active'">
+          · {{ t.workContextLifecycle.notices[context.state] }}</template
+        >
         · <span role="status">{{ status }}</span>
         <template v-if="context?.conflicts.length"> · {{ text.conflicts(context.conflicts.length) }}</template>
         <template v-if="problem"> · {{ problem }}</template>
       </p>
     </header>
     <div v-if="shown && context" class="body">
-      <label class="field">
-        <span class="caption">{{ t.workContexts.name }}</span>
-        <input
-          type="text"
-          :value="shown.title"
-          :maxlength="WORK_CONTEXT_LIMITS.title"
-          @input="rename(valueOf($event))"
-        />
-      </label>
-      <WorkContextConflicts :context="context" />
+      <fieldset class="plain" :disabled="locked">
+        <label class="field">
+          <span class="caption">{{ t.workContexts.name }}</span>
+          <input
+            type="text"
+            :value="shown.title"
+            :maxlength="WORK_CONTEXT_LIMITS.title"
+            @input="rename(valueOf($event))"
+          />
+        </label>
+        <WorkContextConflicts :context="context" />
+      </fieldset>
+      <WorkContextLinks :id="id" />
       <div class="views" role="group" :aria-label="words.views.label">
         <button
           v-for="item in VIEWS"
@@ -124,9 +137,13 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
           {{ words.views[item] }}
         </button>
       </div>
-      <WorkContextStructure v-if="view === 'structure'" :id="id" :keys="keys" />
+      <fieldset v-if="view === 'structure'" class="plain" :disabled="locked">
+        <WorkContextStructure :id="id" :keys="keys" />
+      </fieldset>
       <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
-      <WorkContextEntries v-else :id="id" :revision="context.revision" :sections="sections || shown.sections" />
+      <fieldset v-else class="plain" :disabled="locked">
+        <WorkContextEntries :id="id" :revision="context.revision" :sections="sections || shown.sections" />
+      </fieldset>
     </div>
     <div v-else class="body">
       <p class="notice" role="status">{{ problem ?? text.loading }}</p>
@@ -147,6 +164,15 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
 
 .state {
   color: var(--text);
+}
+
+.plain {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .body {

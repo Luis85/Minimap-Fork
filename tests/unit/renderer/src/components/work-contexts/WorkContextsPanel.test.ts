@@ -82,7 +82,12 @@ describe('Seitenleiste: Arbeitsstände des Projekts (M15, Ticket 53)', () => {
     await wrapper.get('#sidebar-panel-workContexts input[type="search"]').setValue('')
     const filter = wrapper.get('#sidebar-panel-workContexts select')
     expect(filter.attributes('aria-label')).toBe('Zustand')
-    expect(filter.findAll('option').map((option) => option.text())).toEqual(['Alle Zustände', 'Aktiv'])
+    expect(filter.findAll('option').map((option) => option.text())).toEqual([
+      'Alle Zustände',
+      'Aktiv',
+      'Pausiert',
+      'Abgeschlossen'
+    ])
     await filter.setValue('active')
     expect(titles(wrapper)).toEqual(['Ribbon', 'Git-Leiste'])
     mounted?.unmount()

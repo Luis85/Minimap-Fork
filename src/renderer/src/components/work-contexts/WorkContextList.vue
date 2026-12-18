@@ -4,17 +4,19 @@
  * `documentList`): Suche und Zustandsfilter oben, darunter je Stand Name und eine Zeile mit
  * Zustand als Wort, Verknüpfungen und letzter Änderung. Die Liste ist ein Tabstopp: ↑/↓, Pos1
  * und Ende wandern, Enter oder ein Klick öffnet den Stand im Editor. Ohne Treffer steht ein
- * Wort: keine Stände oder keine passenden.
+ * Wort: keine Stände oder keine passenden. „Archiv“ zeigt und durchsucht nur archivierte Stände
+ * (Ticket 57); die reguläre Liste nennt sie nie.
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { focusNextEntry } from '../../menus/roving-focus'
-import { emptyKind, WORK_CONTEXT_STATES, type StateFilter, type WorkContextRow } from '../../work-contexts/list'
+import { emptyKind, FILTER_STATES, type StateFilter, type WorkContextRow } from '../../work-contexts/list'
 
 const props = defineProps<{ rows: readonly WorkContextRow[]; total: number }>()
 const emit = defineEmits<{ open: [id: string] }>()
 const query = defineModel<string>('query', { required: true })
 const state = defineModel<StateFilter>('state', { required: true })
+const archive = defineModel<boolean>('archive', { default: false })
 
 const t = useMessages()
 const id = useId()
@@ -27,7 +29,11 @@ const tabKey = computed(() => {
   if (focusedKey.value && keys.includes(focusedKey.value)) return focusedKey.value
   return props.rows.find((row) => row.current)?.id ?? keys[0]
 })
-const emptyText = computed(() => t.value.workContexts[emptyKind(props.total)])
+const emptyText = computed(() =>
+  archive.value && !props.total
+    ? t.value.workContextLifecycle.emptyArchive
+    : t.value.workContexts[emptyKind(props.total)]
+)
 defineExpose({ focusList })
 
 const items = (): HTMLElement[] => [...(list.value?.querySelectorAll<HTMLElement>('li[data-key]') ?? [])]
@@ -61,16 +67,24 @@ function focusList(): void {
         :aria-label="t.workContexts.search"
         :placeholder="t.workContexts.searchPlaceholder"
       />
-      <select v-model="state" :aria-label="t.workContexts.stateFilter">
+      <select v-if="!archive" v-model="state" :aria-label="t.workContexts.stateFilter">
         <option value="all">{{ t.workContexts.allStates }}</option>
-        <option v-for="option in WORK_CONTEXT_STATES" :key="option" :value="option">
+        <option v-for="option in FILTER_STATES" :key="option" :value="option">
           {{ t.workContexts.states[option] }}
         </option>
       </select>
+      <button type="button" class="button small" :aria-pressed="archive" @click="archive = !archive">
+        {{ t.workContextLifecycle.archive }}
+      </button>
     </div>
     <div ref="list" class="scroller" @keydown="onArrows" @focusin="onFocusin">
       <p v-if="!rows.length" class="side-empty" role="status">{{ emptyText }}</p>
-      <ul v-else :id="id" class="side-items" :aria-label="t.workContexts.list">
+      <ul
+        v-else
+        :id="id"
+        class="side-items"
+        :aria-label="archive ? t.workContextLifecycle.archiveList : t.workContexts.list"
+      >
         <li
           v-for="row in rows"
           :key="row.id"

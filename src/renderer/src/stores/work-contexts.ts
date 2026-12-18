@@ -39,7 +39,9 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     if (!open || open.id !== context.id || open.revision <= context.revision) current.value = context
     const { entries: _entries, conflicts: _conflicts, ...summary } = context
     const at = contexts.value.findIndex(({ id }) => id === context.id)
-    if (at < 0) contexts.value = [...contexts.value, summary]
+    // Archivierte stehen nur im Archiv (Ticket 57), auch wenn der Editor sie zeigt.
+    if (summary.state === 'archived') contexts.value = contexts.value.filter(({ id }) => id !== context.id)
+    else if (at < 0) contexts.value = [...contexts.value, summary]
     else contexts.value = contexts.value.map((entry, index) => (index === at ? summary : entry))
     return context
   }

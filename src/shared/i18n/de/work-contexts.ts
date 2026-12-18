@@ -21,8 +21,8 @@ export const workContexts = {
   name: 'Name des Arbeitsstands',
   add: 'Anlegen',
   cancel: 'Abbrechen',
-  /** Der Zustand als Wort; weitere Zustände folgen mit dem Lebenszyklus (Ticket 57). */
-  states: { active: 'Aktiv' },
+  /** Der Zustand als Wort (Lebenszyklus, Ticket 57). */
+  states: { active: 'Aktiv', paused: 'Pausiert', completed: 'Abgeschlossen', archived: 'Archiviert' },
   links: (count: number) => (count === 1 ? '1 Verknüpfung' : `${count} Verknüpfungen`),
   noLinks: 'Ohne Verknüpfung',
   changed: (when: string) => `Geändert ${when}`,

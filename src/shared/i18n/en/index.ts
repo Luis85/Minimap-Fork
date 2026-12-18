@@ -52,6 +52,7 @@ import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
 import { workContextStructure } from './work-context-structure'
+import { workContextLifecycle } from './work-context-lifecycle'
 
 const inboxMessages = {
   inbox,
@@ -119,5 +120,6 @@ export const en: Messages = {
   autopilot,
   workContexts,
   workContextConflicts,
-  workContextStructure
+  workContextStructure,
+  workContextLifecycle
 }
