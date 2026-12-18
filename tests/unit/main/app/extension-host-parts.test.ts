@@ -39,6 +39,13 @@ function built(withParts = true) {
   })
   const broadcast = vi.fn()
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
+  const userExtensions = {
+    list: vi.fn(async () => listed),
+    mainParts: vi.fn(async () => [main]),
+    readyManifests: () => [],
+    release: vi.fn(),
+    development
+  }
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     router: { serve } as unknown as AppRouter,
@@ -51,18 +58,13 @@ function built(withParts = true) {
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
-    userExtensions: {
-      list: vi.fn(async () => listed),
-      mainParts: vi.fn(async () => [main]),
-      readyManifests: () => [],
-      development
-    },
+    userExtensions,
     settings: { get: () => [] as never, onSet: () => () => {} },
     broadcast,
     log: { error: vi.fn(), info: vi.fn() },
     quit
   })
-  return { made, serve, start, relaunch, quit, tools, development, broadcast }
+  return { made, serve, start, relaunch, quit, tools, development, broadcast, userExtensions }
 }
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
@@ -92,6 +94,16 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     cancelled()
     await made.shutdown()
     expect(relaunch).not.toHaveBeenCalled()
+  })
+
+  it('schließt das letzte Fenster einer Umgebung, vergisst der Lader den Ordner und der Host gleicht ab', async () => {
+    const { made, start, userExtensions } = built()
+    made.start()
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1))
+    userExtensions.mainParts.mockResolvedValue([])
+    made.closed(absolutePath('/projekt'))
+    expect(userExtensions.release).toHaveBeenCalledWith('/projekt')
+    await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
   })
 
   it('ohne Adapter startet nie ein Host', async () => {

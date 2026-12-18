@@ -166,7 +166,7 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
       ok: true,
       result: { id: 'zaehler', place: 'folder', state: { kind: 'untrusted', change: 'changed' } }
     })
-    expect(list).toHaveBeenCalledWith(environment)
+    expect(list).toHaveBeenCalledWith(environment, { remember: false })
   })
 
   it('eine abgestürzte Erweiterung steht als fehlgeschlagen mit Grund; eine fehlende als not-found', async () => {

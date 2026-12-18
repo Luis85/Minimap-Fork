@@ -199,7 +199,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen: environmentOpened,
+    // Beim Schließen enden auch die Erweiterungen ihres Ordners (erweiterungen/12); der Host steht erst weiter unten.
+    onEnvironmentOpen: (root) => {
+      const opened = environmentOpened(root)
+      return { dispose: () => (opened.dispose(), hostProcess.closed(root)) }
+    },
     events,
     log,
     workAreas: () => shell.workAreas(),

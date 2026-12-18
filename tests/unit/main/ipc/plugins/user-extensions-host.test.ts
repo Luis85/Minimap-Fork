@@ -7,7 +7,7 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
@@ -49,9 +49,9 @@ afterEach(async () => {
   await rm(temp, { recursive: true, force: true })
 })
 
-const loader = (safeMode = false) =>
+const loader = (safeMode = false, files: typeof environmentFiles = environmentFiles) =>
   createUserExtensions({
-    files: environmentFiles,
+    files,
     userFolder: absolutePath(users),
     appVersion: '0.1.0',
     reserved: [],
@@ -59,15 +59,40 @@ const loader = (safeMode = false) =>
     safeMode
   })
 
-async function trusted() {
-  const extensions = loader()
-  const listed = await extensions.list(folder)
+async function trusted(extensions = loader(), at = folder) {
+  const listed = await extensions.list(at)
   const hash = listed.find(({ id }) => id === 'team')?.hash
   if (!hash) throw new Error('kein Hash')
-  extensions.trust(folder, { team: hash })
-  await extensions.list(folder)
+  extensions.trust(at, { team: hash })
+  await extensions.list(at)
   return extensions
 }
+
+/** Ein Datei-Port, dessen Lesen von Bytes der Test anhalten kann: `hold`, bis `release`. */
+function gatedFiles() {
+  let gate: Promise<void> | undefined
+  let open = () => {}
+  let waiting = false
+  const files: typeof environmentFiles = {
+    ...environmentFiles,
+    readBytes: async (...args: Parameters<typeof environmentFiles.readBytes>) => {
+      if (gate) {
+        waiting = true
+        await gate
+      }
+      return environmentFiles.readBytes(...args)
+    }
+  }
+  return {
+    files,
+    hold: () => void (gate = new Promise((resolve) => (open = resolve))),
+    release: () => ((gate = undefined), open()),
+    waiting: () => waiting
+  }
+}
+
+const keys = async (extensions: ReturnType<typeof loader>) => (await extensions.mainParts()).map(({ key }) => key)
+const teamFile = (scope: string) => extensionUrl('team', 'dist/renderer.js', scope)
 
 describe('Haupt-Teile für den Erweiterungs-Host (erweiterungen/12)', () => {
   it('aus den Nutzerdaten jede bereite mit main, mit Manifest und Code; ohne main keine', async () => {
@@ -110,6 +135,52 @@ describe('Haupt-Teile für den Erweiterungs-Host (erweiterungen/12)', () => {
     const extensions = await trusted()
     await writeFile(join(folder, '.minimap', 'extensions', 'team', 'dist', 'main.js'), 'process.exit(9)')
     expect((await extensions.mainParts()).map(({ key }) => key)).toEqual(['zaehler'])
+  })
+})
+
+describe('Vertrauen zurücknehmen während einer Lesung (erweiterungen/11)', () => {
+  it('eine Lesung, die vor dem Zurücknehmen begann, schreibt ihren alten Stand nicht zurück', async () => {
+    const gated = gatedFiles()
+    const extensions = await trusted(loader(false, gated.files))
+    gated.hold()
+    const reading = extensions.list(folder)
+    await vi.waitFor(() => expect(gated.waiting()).toBe(true))
+    extensions.revokeTrust(folder)
+    gated.release()
+    const listed = await reading
+    expect(listed.find(({ id }) => id === 'team')?.state.kind).toBe('untrusted')
+    expect(await keys(extensions)).toEqual(['zaehler'])
+    expect((await extensions.respond(teamFile('f1'))).status).toBe(404)
+  })
+})
+
+describe('Erweiterungen geschlossener Ordner (erweiterungen/11, 12)', () => {
+  it('nach dem Schließen liefert der Ordner keine Datei und keinen Haupt-Teil mehr', async () => {
+    const extensions = await trusted()
+    expect((await extensions.respond(teamFile('f1'))).status).toBe(200)
+    extensions.release(folder)
+    expect(await keys(extensions)).toEqual(['zaehler'])
+    expect(extensions.keyOf('team', folder)).toBeUndefined()
+    expect((await extensions.respond(teamFile('f1'))).status).toBe(404)
+  })
+
+  it('eine Lesung ohne offenes Fenster (Werkzeuge) legt keinen Eintrag an', async () => {
+    const extensions = await trusted()
+    extensions.release(folder)
+    const listed = await extensions.list(folder, { remember: false })
+    expect(listed.find(({ id }) => id === 'team')?.state.kind).toBe('ready')
+    expect(await keys(extensions)).toEqual(['zaehler'])
+  })
+
+  it('eine neue Umgebung bekommt nie die Kennung einer anderen, auch nach dem Schließen', async () => {
+    const second = absolutePath(join(temp, 'zweiter'))
+    const third = absolutePath(join(temp, 'dritter'))
+    for (const root of [second, third])
+      await extension(join(root, '.minimap', 'extensions'), 'team', 'export default {}')
+    const extensions = await trusted(await trusted(), second)
+    extensions.release(folder)
+    await trusted(extensions, third)
+    expect(await keys(extensions)).toEqual(['zaehler', 'team.f2', 'team.f3'])
   })
 })
 

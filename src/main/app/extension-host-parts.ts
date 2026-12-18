@@ -9,9 +9,12 @@
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
  *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
  *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
+ * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
+ *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
 import type { HostInfo } from '../../shared/host'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -55,7 +58,7 @@ interface Options {
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
-  userExtensions: Pick<UserExtensions, 'list' | 'mainParts' | 'readyManifests' | 'development'>
+  userExtensions: Pick<UserExtensions, 'list' | 'mainParts' | 'readyManifests' | 'release' | 'development'>
   settings: Pick<Settings, 'get' | 'onSet'>
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
@@ -71,6 +74,8 @@ export function extensionHostParts(options: Options): Disposable &
     /** Was die Routen bekommen: die Aufsicht und die Werkzeuge „extensions“. */
     routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools }
     start(): void
+    /** Das letzte Fenster der Umgebung `root` ist zu. */
+    closed(root: AbsolutePath): void
   } {
   const { parts, router, settings, userExtensions } = options
   const build = options.appFiles.info().version
@@ -116,6 +121,10 @@ export function extensionHostParts(options: Options): Disposable &
       served = router.serve(parts.ipc, { build, boot, scopes: options.scopes, opened: host.opened })
       void userExtensions.list().then(() => host.refresh())
       void tools.resume()
+    },
+    closed(root) {
+      userExtensions.release(root)
+      void host.refresh()
     },
     name: 'extensions.relaunch',
     shutdown() {

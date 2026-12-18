@@ -44,7 +44,7 @@ interface Options {
   userFolder: AbsolutePath
   /** Der Lader der Nutzer-Erweiterungen (`UserExtensions`). */
   extensions: {
-    list(environment?: AbsolutePath): Promise<UserExtension[]>
+    list(environment?: AbsolutePath, options?: { remember?: boolean }): Promise<UserExtension[]>
     readyManifests(): ExtensionManifest[]
   }
   /** Die Aufsicht des Erweiterungs-Hosts (`ExtensionHost`). */
@@ -100,7 +100,8 @@ export function createExtensionTools(options: Options): ExtensionTools {
     `ext-${createHash('sha256').update(`${grant.environment}\0${grant.target.place}\0${grant.target.id}`).digest('hex').slice(0, 32)}`
 
   async function statusOf(grant: StoredGrant): Promise<ExtensionToolAnswer> {
-    const listed = await options.extensions.list(grant.environment)
+    // Ohne Fenster des Ordners merkt sich der Lader nichts (erweiterungen/12): Die Werkzeuge fragen nur.
+    const listed = await options.extensions.list(grant.environment, { remember: false })
     const found = listed.find(({ id, place }) => id === grant.target.id && place === grant.target.place)
     if (!found) return { reason: 'not-found' }
     const failure = found.state.kind === 'ready' ? options.supervisor.failures().get(instanceKeyOf(found)) : undefined

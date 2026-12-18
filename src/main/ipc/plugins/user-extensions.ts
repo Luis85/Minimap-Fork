@@ -18,6 +18,11 @@
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
  *
+ * Ein Ordner zählt nur, solange ein Fenster ihn zeigt: `release` beim Schließen vergisst seine Kennung und seine
+ * vertrauten Erweiterungen (das Protokoll liefert nichts mehr, der Host beendet ihre Haupt-Teile beim nächsten
+ * Abgleich); eine Lesung ohne Fenster (`remember: false`, Werkzeuge) legt nichts an. Nimmt der Nutzer das Vertrauen
+ * zurück oder gibt es, während eine Lesung läuft, schreibt sie ihren alten Stand nicht zurück (Generation je Ordner).
+ *
  * Entwicklermodus (erweiterungen/13, Q36, `./extension-development.ts`): Eine Erweiterung, deren Ordner der
  * Entwicklungsordner ist (genau dieser, nie einer darunter), trägt die Marke `development`. Aus einem Ordner der Umgebung ist sie dann ohne
  * Vertrauensfrage bereit, denn nach jedem Bau ändert sich ihr Hash. Sonst bleibt alles gleich: Gelesen wird wie
@@ -75,9 +80,16 @@ export interface MainPart {
   readonly code: string
 }
 
+/** Wie gelesen wird: `remember: false` merkt sich einen Ordner nicht, den kein Fenster zeigt (Vorgabe `true`). */
+interface ListOptions {
+  readonly remember?: boolean
+}
+
 export interface UserExtensions {
   /** Liest beide Orte neu, ohne `environment` nur die Nutzerdaten. Code läuft dafür nicht. */
-  list(environment?: AbsolutePath): Promise<UserExtension[]>
+  list(environment?: AbsolutePath, options?: ListOptions): Promise<UserExtension[]>
+  /** Das letzte Fenster der Umgebung ist zu: Ihr Ordner liefert nichts mehr und hat keine Haupt-Teile. */
+  release(environment: AbsolutePath): void
   /** Die Antwort des Schemas `minimap-extension:`. */
   respond(url: string): Promise<SchemeResponse>
   /** Vertraut dem Ordner `environment` mit den bestätigten Hashes der Liste (erweiterungen/11). */
@@ -113,8 +125,12 @@ export function createUserExtensions(options: Options): UserExtensions {
   const trust = createExtensionTrust({ files, data })
   /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
   let ready = new Map<string, UserExtension>()
-  /** Je Umgebung ihre Kennung in den Adressen, vergeben beim ersten Lesen. */
+  /** Je Umgebung ihre Kennung in den Adressen, vergeben beim ersten Lesen; nie zweimal dieselbe. */
   const scopes = new Map<AbsolutePath, string>()
+  let lastScope = 0
+  /** Je Umgebung, wie oft sich ihr Vertrauen änderte: Eine Lesung von vorher schreibt nichts zurück. */
+  const generations = new Map<AbsolutePath, number>()
+  const changed = (environment: AbsolutePath) => generations.set(environment, (generations.get(environment) ?? 0) + 1)
   /** Je Kennung die Umgebung, ihre vertrauten Erweiterungen der letzten Lesung und alle Erweiterungen dort. */
   const folders = new Map<
     string,
@@ -122,7 +138,7 @@ export function createUserExtensions(options: Options): UserExtensions {
   >()
 
   const scopeOf = (environment: AbsolutePath): string => {
-    const known = scopes.get(environment) ?? `f${scopes.size + 1}`
+    const known = scopes.get(environment) ?? `f${++lastScope}`
     scopes.set(environment, known)
     return known
   }
@@ -133,9 +149,14 @@ export function createUserExtensions(options: Options): UserExtensions {
   const servedIn = (scope: string | undefined, id: string) => (scope ? folders.get(scope)?.ready.get(id) : undefined)
 
   /** Die Erweiterungen des Ordners nach dem Vertrauen: bereit nur mit vertrautem Hash (Q7). */
-  async function withTrust(environment: AbsolutePath, resolved: readonly UserExtension[]): Promise<UserExtension[]> {
+  async function withTrust(
+    environment: AbsolutePath,
+    resolved: readonly UserExtension[],
+    remember: boolean
+  ): Promise<UserExtension[]> {
+    const generation = generations.get(environment)
     const trusted = trust.trusted(environment)
-    const scope = scopeOf(environment)
+    const scope = remember ? scopeOf(environment) : scopeKnown(environment)
     const served = new Map<string, Served>()
     const listed = await Promise.all(
       resolved.map(async (one): Promise<UserExtension> => {
@@ -147,12 +168,18 @@ export function createUserExtensions(options: Options): UserExtensions {
         const exempt = development.covers(environment, '.minimap', 'extensions', one.id)
         const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
         if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest })
-        const marks = { ...(state.kind === 'ready' && { scope }), ...(exempt && { development: true as const }) }
+        const marks = {
+          ...(state.kind === 'ready' && scope && { scope }),
+          ...(exempt && { development: true as const })
+        }
         return { ...one, state, hash: content.hash, ...marks }
       })
     )
+    // Inzwischen vertraut oder zurückgenommen: noch einmal mit dem neuen Stand, solange ein Fenster den Ordner zeigt.
+    if (generations.get(environment) !== generation)
+      return scopes.has(environment) ? withTrust(environment, resolved, remember) : listed
     const present = listed.filter(({ place }) => place === 'folder').map(({ id }) => id)
-    folders.set(scope, { root: environment, ready: served, present })
+    if (scope) folders.set(scope, { root: environment, ready: served, present })
     return listed
   }
 
@@ -201,7 +228,7 @@ export function createUserExtensions(options: Options): UserExtensions {
   }
 
   return {
-    async list(environment) {
+    async list(environment, { remember = true } = {}) {
       if (safeMode) return withoutCode(await scanBoth(environment))
       const resolved = (await scanBoth(environment)).map((one) =>
         one.place === 'user' && development.covers(userFolder, one.id) ? { ...one, development: true as const } : one
@@ -209,7 +236,13 @@ export function createUserExtensions(options: Options): UserExtensions {
       ready = new Map(
         resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
       )
-      return environment ? withTrust(environment, resolved) : resolved
+      return environment ? withTrust(environment, resolved, remember) : resolved
+    },
+    release(environment) {
+      const scope = scopes.get(environment)
+      if (scope) folders.delete(scope)
+      scopes.delete(environment)
+      changed(environment)
     },
     async respond(url) {
       const target = targetOf(url)
@@ -222,9 +255,12 @@ export function createUserExtensions(options: Options): UserExtensions {
         }
       return serve(target.id, target.entry, target.scope)
     },
-    trust: (environment, confirmed) =>
-      trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? []),
+    trust(environment, confirmed) {
+      changed(environment)
+      return trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? [])
+    },
     revokeTrust(environment) {
+      changed(environment)
       folders.delete(scopeOf(environment))
       return trust.revoke(environment)
     },
