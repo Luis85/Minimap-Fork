@@ -9,7 +9,7 @@ import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
 import { emptyStudio, type StudioEntry, type StudioSnapshot } from '../../../shared/studio/model'
 import { CLICKDUMMY_TEMPLATE_ID, clickdummyPrompt } from '../../../shared/workflow/builtin-templates'
-import { MAX_PROTOTYPE_NAME } from '../../../shared/studio/prototype-file'
+import { designSystemPreviewPath, MAX_PROTOTYPE_NAME } from '../../../shared/studio/prototype-file'
 import { fileSourceRoot } from '../../../shared/studio/source-root'
 import { devUrlSource, type DevUrlReason, type PrototypeSource } from '../../../shared/studio/source'
 import { api } from '../app/api'
@@ -32,6 +32,12 @@ type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Der Dialog des Reiters, den gerade einer zeigt. */
 type StudioDialog = { kind: 'dev-url'; id: string } | { kind: 'assign'; id: string }
+
+/** Die Musterseite eines Designsystems als Quelle seiner Datei (D9). */
+const previewOf = (designSystem: string): PrototypeSource => ({
+  kind: 'file',
+  path: designSystemPreviewPath(designSystem)
+})
 
 /** Eine neue ID je Absicht (Dialog, Zeile), nicht je Klick (S7). */
 const newId = (): string => studioId('pr', Date.now(), crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES)))
@@ -171,10 +177,24 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** Legt an; `exists` heißt: Die Datei mit dieser ID gibt es schon, auch das ist gut. */
-  async function create(id: string, name: string, source: PrototypeSource | null): Promise<boolean> {
-    const result = await api.studio.create({ id, name, source }).catch(requestFailed('Anlegen'))
+  function create(id: string, name: string, source: PrototypeSource | null): Promise<boolean> {
+    return created(api.studio.create({ id, name, source }), 'Anlegen')
+  }
+
+  async function created(request: Promise<StudioWriteResult>, operation: string): Promise<boolean> {
+    const result = await request.catch(requestFailed(operation))
     if (result === false) return false
     return ('reason' in result && result.reason === 'exists') || report(result)
+  }
+
+  /**
+   * Nach dem Start: die Datei des Prototyps, oder für ein neues Designsystem
+   * dessen leerer Ordner und Datei (design-systems/06); den Rest schreibt der Agent.
+   */
+  function createLaunched({ prototype, designSystem }: Assignment): Promise<boolean> {
+    if (!designSystem) return create(prototype, m().studio.start.createName, null)
+    const input = { id: designSystem.id, record: prototype, name: designSystem.name }
+    return created(api.studioDesignSystems.create(input), 'Designsystem anlegen')
   }
 
   /** Öffnet einen Clickdummy, der noch kein Prototyp ist: Erst jetzt entsteht er (Q7). */
@@ -290,10 +310,10 @@ export const useStudioStore = defineStore('studio', () => {
     if (linking.has(id)) return
     linking.add(id)
     try {
-      if (job.create && (await create(prototype, m().studio.start.createName, null))) {
+      if (job.create && (await createLaunched(job))) {
         if (!handled.has(id)) return
         job.create = false
-        open(prototype, null)
+        open(prototype, job.designSystem ? previewOf(job.designSystem.id) : null)
       }
       const linked = !job.create && (await writeAssignment(prototype, session, job.expected))
       if (!handled.has(id)) return

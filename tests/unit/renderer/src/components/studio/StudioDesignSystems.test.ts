@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import StudioDesignSystems from '@src/renderer/src/components/studio/StudioDesignSystems.vue'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -177,8 +178,12 @@ describe('Menü eines Designsystems (D14, D15)', () => {
       'DESIGN.md importieren …',
       'Duplizieren …'
     ])
+    document.querySelectorAll<HTMLElement>('[role="menuitem"]')[2]!.click()
+    expect(useStudioDesignSystemsStore().dialog).toEqual({ kind: 'add', from: 'import' })
+    // „Aus dem Projekt ableiten“ öffnet gleich „Neue Session“ (design-systems/06).
+    await wrapper.get('[data-design-systems-empty]').trigger('click')
     document.querySelectorAll<HTMLElement>('[role="menuitem"]')[1]!.click()
-    expect(useStudioDesignSystemsStore().dialog).toEqual({ kind: 'add', from: 'derive' })
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { designSystem: { from: 'derive' } } })
   })
 })
 

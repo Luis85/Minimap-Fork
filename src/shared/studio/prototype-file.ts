@@ -95,9 +95,14 @@ const designSystemId = v.pipe(
   v.check((id) => isStudioId('ds', id))
 )
 
+/** Der Ordner eines Designsystems, relativ zum Projekt (D2). */
+export function designSystemFolderPath(designSystem: string): string {
+  return `.minimap/studio/design-systems/${designSystem}`
+}
+
 /** Die Musterseite eines Designsystems, relativ zum Projekt (D2, D7): die Quelle seiner Datei. */
 export function designSystemPreviewPath(designSystem: string): string {
-  return `.minimap/studio/design-systems/${designSystem}/${PREVIEW_FILE}`
+  return `${designSystemFolderPath(designSystem)}/${PREVIEW_FILE}`
 }
 
 const fileSchema = v.looseObject({

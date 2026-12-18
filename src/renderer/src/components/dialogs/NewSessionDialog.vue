@@ -29,6 +29,7 @@ import NewSessionActions from './NewSessionActions.vue'
 import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
+import { useDesignSystemRequest } from '../../composables/use-design-system-request'
 import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
 
 /**
@@ -81,6 +82,8 @@ const moveTicket = ref(defaults.moveTicket)
 const link = ref(defaults.link)
 const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
 const directLink = computed(() => blocksDirect(ticket, worktreeChoice.value, link.value))
+// Ein neues Designsystem (design-systems/06): Beschreibung und ein Startauftrag, der Name und Beschreibung folgt.
+const designSystem = useDesignSystemRequest(props.preset?.designSystem, input)
 const pending = ref(false)
 const preparing = computed(() => pending.value || securing.value)
 const requirement = props.preset?.agent
@@ -156,6 +159,7 @@ function openProviderSettings() {
         <h1 id="new-session-title">{{ t.sessionDialogs.newSession.title }}</h1>
         <!-- Was die Session mit dem Ticket tut: „Triagieren · #02“ (workflow-board/32). -->
         <p v-if="ticket?.phase" class="subtitle">{{ ticketSubtitle(ticket) }}</p>
+        <p v-else-if="designSystem" class="subtitle">{{ designSystem.subtitle.value }}</p>
       </div>
       <button
         type="button"
@@ -176,10 +180,20 @@ function openProviderSettings() {
 
       <!-- Der Auftrag bleibt beim Wechsel von Anbieter und Art erhalten. -->
       <label class="field">
-        <span class="caption"
+        <span v-if="designSystem" class="caption">{{ t.sessionDialogs.newSession.name }}</span>
+        <span v-else class="caption"
           >{{ t.sessionDialogs.newSession.name }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
-        <input v-model="input.name" :readonly="locked" type="text" autocomplete="off" />
+        <input v-model="input.name" :readonly="locked" type="text" autocomplete="off" :autofocus="!!designSystem" />
+      </label>
+      <label v-if="designSystem?.describes" class="field">
+        <span class="caption">{{ designSystem.words.value.description }}</span>
+        <textarea
+          v-model="designSystem.description.value"
+          :readonly="locked"
+          rows="3"
+          data-design-description
+        ></textarea>
       </label>
 
       <SessionTargetChoice
@@ -238,10 +252,16 @@ function openProviderSettings() {
       </template>
 
       <label class="field">
-        <span class="caption"
+        <span v-if="designSystem" class="caption"
+          >{{ designSystem.words.value.request }}
+          <small v-if="designSystem.edited.value" data-request-edited>{{
+            designSystem.words.value.requestEdited
+          }}</small></span
+        >
+        <span v-else class="caption"
           >{{ t.sessionDialogs.newSession.prompt }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
-        <textarea v-model="input.prompt" :readonly="locked" :rows="rows" autofocus></textarea>
+        <textarea v-model="input.prompt" :readonly="locked" :rows="rows" :autofocus="!designSystem"></textarea>
       </label>
 
       <div v-if="linkField" class="field" :inert="locked">

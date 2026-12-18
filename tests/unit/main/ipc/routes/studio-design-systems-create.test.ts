@@ -53,7 +53,7 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
   async function recordOf() {
     const text = await readFile(join(env, '.minimap', 'studio', 'prototypes', `${fresh.record}.json`), 'utf8')
     const read = readPrototypeText(text)
-    return 'reason' in read ? undefined : read.prototype
+    return 'reason' in read || read.kind !== 'ok' ? undefined : read.prototype
   }
 
   beforeEach(async () => {
@@ -112,7 +112,7 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
     expect(await route.call(studioDesignSystems.import, input, page)).toEqual({ reason: 'outside' })
     await expect(readdir(inFolder())).rejects.toThrow()
 
-    chooseFile.mockResolvedValueOnce(outside)
+    chooseFile.mockResolvedValueOnce(absolutePath(outside))
     expect(await route.call(studioDesignSystems.chooseFile, undefined, page)).toEqual({ path: outside, name: 'Außen' })
     expect(chooseFile).toHaveBeenCalledWith(page, { name: 'DESIGN.md', extensions: ['md'] })
     expect(await route.call(studioDesignSystems.import, input, fakePage(2))).toEqual({ reason: 'outside' })
@@ -125,9 +125,9 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
     expect(await route.call(studioDesignSystems.chooseFile, undefined, page)).toEqual({ reason: 'cancelled' })
     const binary = join(directory, 'bild.md')
     await writeFile(binary, Buffer.from([0, 1, 2, 3]))
-    chooseFile.mockResolvedValueOnce(binary)
+    chooseFile.mockResolvedValueOnce(absolutePath(binary))
     expect(await route.call(studioDesignSystems.chooseFile, undefined, page)).toEqual({ reason: 'unreadable' })
-    chooseFile.mockResolvedValueOnce(join(directory, 'fehlt.md'))
+    chooseFile.mockResolvedValueOnce(absolutePath(join(directory, 'fehlt.md')))
     expect(await route.call(studioDesignSystems.chooseFile, undefined, page)).toEqual({ reason: 'unreadable' })
   })
 

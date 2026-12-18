@@ -3,6 +3,7 @@
  * Hauptprozess sie vom System braucht (architecture/47). Nur JSON und `WindowConnection`.
  * Umgesetzt in `adapters/electron/dialog.ts`; E2E reicht Fakes hinein.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import type { WindowConnection } from './connection'
 
 interface DialogMessage {
@@ -30,7 +31,7 @@ export interface DialogHost {
    * Eine vorhandene Datei mit einer der Endungen (`extensions` ohne Punkt),
    * etwa eine `DESIGN.md` zum Importieren (design-systems/06). `null`: abgebrochen.
    */
-  chooseFile(page: WindowConnection | null, filter: FileFilter): Promise<string | null>
+  chooseFile(page: WindowConnection | null, filter: FileFilter): Promise<AbsolutePath | null>
   /** Der letzte Weg, etwa wenn die App nicht startet. */
   fatal(title: string, detail: string): void
 }
