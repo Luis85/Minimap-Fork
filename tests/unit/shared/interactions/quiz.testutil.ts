@@ -1,7 +1,7 @@
 // Testdaten für Quizregeln: Aufgaben je Typ und ein Versuch, gebunden an eine Fassung.
 import type { CheckpointView } from '@src/shared/interactions/checkpoint'
 import { readQuiz, type Quiz } from '@src/shared/interactions/quiz-model'
-import { scoreAttempt, type QuizScore } from '@src/shared/interactions/quiz-scoring'
+import { quizKeyFingerprint, scoreAttempt, type QuizScore } from '@src/shared/interactions/quiz-scoring'
 
 type Attempt = NonNullable<CheckpointView['attempt']>
 
@@ -62,6 +62,7 @@ export function attemptOf(model: Quiz, answers: Record<string, unknown>, extra: 
   return {
     attemptId: 'versuch-1',
     quizVersion: model.version,
+    keyFingerprint: quizKeyFingerprint(model),
     order: model.tasks.map((task) => task.id),
     hints: [],
     answers,

@@ -37,7 +37,14 @@ describe('readCheckpointView', () => {
         active: { a: { answers: { x: 1 }, confirmed: true } },
         inactive: { b: { answers: {}, confirmed: false } }
       },
-      attempt: { attemptId: 'try-1', quizVersion: 1, order: ['q2', 'q1'], hints: [], answers: {} },
+      attempt: {
+        attemptId: 'try-1',
+        quizVersion: 1,
+        keyFingerprint: 'k.1.2',
+        order: ['q2', 'q1'],
+        hints: [],
+        answers: {}
+      },
       report: { revision: 3, selected: ['f1'], annotations: { f1: 'prüfen' } }
     }
     expect(readCheckpointView(roundTrip(view))).toEqual(view)

@@ -67,6 +67,7 @@ export const resumeView: CheckpointView = {
   attempt: {
     attemptId: 'a1',
     quizVersion: 2,
+    keyFingerprint: 'k.1.2',
     order: ['q3', 'q1'],
     hints: ['q1'],
     answers: { q3: 'b' }

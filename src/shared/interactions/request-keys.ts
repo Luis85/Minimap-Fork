@@ -11,7 +11,7 @@
  * Interaktion. Der Fingerabdruck ist ein Hash der Nutzdaten, nicht ihr Text.
  */
 import type { SessionId } from '../brands'
-import { canonicalJson } from './canonical-json'
+import { canonicalJson, jsonFingerprint } from './canonical-json'
 import type { InteractionId, RequestKey } from './ids'
 import { refuse, type Refusal } from './reasons'
 
@@ -46,25 +46,10 @@ export interface StoredRequestKey {
 export const requestSlot = (scope: RequestScope, key: RequestKey): string =>
   canonicalJson([scope.environmentId, scope.principal, scope.sessionId, scope.tool, key])
 
-/** Ein 53-Bit-Hash eines Texts (cyrb53) mit Startwert. */
-function hash53(text: string, seed: number): string {
-  let h1 = 0xdeadbeef ^ seed
-  let h2 = 0x41c6ce57 ^ seed
-  for (let index = 0; index < text.length; index++) {
-    const code = text.charCodeAt(index)
-    h1 = Math.imul(h1 ^ code, 2654435761)
-    h2 = Math.imul(h2 ^ code, 1597334677)
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
-}
-
 /** Die fachlichen Nutzdaten als Hash: Schlüsselreihenfolge, `waitMs` und `requestKey` zählen nicht. */
 export function requestFingerprint(args: Readonly<Record<string, unknown>>): string {
   const { waitMs: _wait, requestKey: _key, ...facts } = args
-  const text = canonicalJson(facts)
-  return `${text.length.toString(36)}.${hash53(text, 1)}.${hash53(text, 2)}`
+  return jsonFingerprint(facts)
 }
 
 type Lookup = { kind: 'new' } | { kind: 'repeat'; interactionId: InteractionId }
