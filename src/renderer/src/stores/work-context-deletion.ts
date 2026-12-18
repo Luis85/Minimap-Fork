@@ -42,6 +42,7 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     const lifecycle = useWorkContextLifecycleStore()
     contexts.contexts = contexts.contexts.filter((item) => item.id !== id)
     lifecycle.archived = lifecycle.archived.filter((item) => item.id !== id)
+    contexts.knowArchived(contexts.archivedIds.filter((item) => item !== id))
     if (id in lifecycle.links) {
       const { [id]: _gone, ...rest } = lifecycle.links
       lifecycle.links = rest

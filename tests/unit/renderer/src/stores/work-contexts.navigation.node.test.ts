@@ -4,7 +4,9 @@ import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
+import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { useWorkContextLifecycleStore } from '@src/renderer/src/stores/work-context-lifecycle'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 
 const projectId = '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11'
@@ -65,6 +67,33 @@ describe('Arbeitsstände beim Navigieren (M15, Ticket 53)', () => {
     expect(store.loaded).toBe(true)
     expect(store.exists(a)).toBe(true)
     expect(store.exists(b)).toBe(false)
+  })
+
+  it('Zurück und Vor überspringen archivierte Stände nicht, gelöschte schon (P1-10)', async () => {
+    const archivedA = { ...context(a, 'A'), state: 'archived' as const }
+    api.answer(contract.workContexts.list, () => ({ value: [summary(b, 'B')] }))
+    api.answer(contract.workContexts.read, ({ id }) => ({ value: id === a ? archivedA : context(b, 'B') }))
+    const store = useWorkContextsStore()
+    await store.load()
+    // Hier geöffnet und archiviert: Er steht nicht in der Liste, bleibt aber im Verlauf erreichbar.
+    await store.open(a)
+    expect(store.contexts.map(({ id }) => id)).toEqual([b])
+    expect(store.exists(a)).toBe(true)
+    useWorkContextDeletionStore().purge(a)
+    expect(store.exists(a)).toBe(false)
+  })
+
+  it('ein in einem anderen Fenster archivierter Stand bleibt im Verlauf erreichbar', async () => {
+    api.answer(contract.workContexts.list, () => ({ value: [summary(a, 'A'), summary(b, 'B')] }))
+    api.answer(contract.workContexts.archive, () => ({ value: [] }))
+    const store = useWorkContextsStore()
+    useWorkContextLifecycleStore().follow()
+    await store.load()
+    api.answer(contract.workContexts.list, () => ({ value: [summary(b, 'B')] }))
+    api.answer(contract.workContexts.archive, () => ({ value: [{ ...summary(a, 'A'), state: 'archived' as const }] }))
+    api.emit('workContexts.lifecycleChanged', { id: a })
+    await vi.waitFor(() => expect(store.contexts.map(({ id }) => id)).toEqual([b]))
+    await vi.waitFor(() => expect(store.exists(a)).toBe(true))
   })
 
   it('ein neuer Stand aus einem anderen Fenster kommt in die Liste', async () => {
