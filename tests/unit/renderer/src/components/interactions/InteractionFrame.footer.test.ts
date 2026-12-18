@@ -102,6 +102,13 @@ describe('Kopf und Fuß des App-Rahmens', () => {
     expect(api.interactions.send).not.toHaveBeenCalled()
   })
 
+  it('bietet „Vorschau“ erst an, wenn es etwas zu senden gibt', async () => {
+    const { draft: _draft, ...empty } = base
+    const { wrapper } = mountFrame(empty)
+    await flushPromises()
+    expect(button(wrapper, 'Vorschau').attributes('disabled')).toBeDefined()
+  })
+
   it('löst mit Strg/Cmd+Enter die Hauptaktion aus, beim Schreiben die eigene Antwort', async () => {
     const { wrapper, api } = mountFrame()
     api.answer(interactions.send, () => ({ reason: 'conflict' }))

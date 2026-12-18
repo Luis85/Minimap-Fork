@@ -87,7 +87,10 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
   display: flex;
   gap: 8px;
   /* Eine Zeile auch bei vielen Fragen: Die Titel kürzen sich, der Rest scrollt seitlich. */
-  overflow-x: auto;
+  overflow: auto hidden;
+  /* Platz für den Fokusring, den das Scrollen sonst abschneidet. */
+  margin: -2px;
+  padding: 2px;
 }
 
 .question {
@@ -102,6 +105,7 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
 }
 
 .question-title {
+  min-width: 12ch;
   max-width: 32ch;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -237,6 +237,7 @@ function mainShortcut(event: KeyboardEvent): void {
           <button
             type="button"
             class="button"
+            :disabled="!technical"
             :aria-expanded="showTechnical"
             :aria-controls="`technical-${item.interactionId}`"
             @click="showTechnical = !showTechnical"
@@ -259,6 +260,7 @@ function mainShortcut(event: KeyboardEvent): void {
         <button
           type="button"
           class="button"
+          :disabled="!technical"
           :aria-expanded="showTechnical"
           :aria-controls="`technical-${item.interactionId}`"
           @click="showTechnical = !showTechnical"
@@ -380,8 +382,13 @@ function mainShortcut(event: KeyboardEvent): void {
   color: var(--muted);
 }
 
+/* Eine lange eigene Antwort steht ganz im Feld darunter; die Vorschau nimmt höchstens zwei Zeilen. */
 .preview-value {
+  display: -webkit-box;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .problem {
@@ -395,6 +402,8 @@ function mainShortcut(event: KeyboardEvent): void {
   padding: 8px;
   overflow: auto;
   font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--inset);
   border-radius: var(--radius-m);
 }
