@@ -53,6 +53,19 @@ const statusWord = computed(() =>
     : t.value.interactions.state[props.item.state]
 )
 const problem = computed(() => store.problems[props.item.interactionId])
+const heading = computed(() => props.item.title ?? props.item.question.text ?? '')
+/** Der Fragetext unter dem Titel; ohne Titel steht er schon als Überschrift da. */
+const subline = computed(() => (props.item.title ? props.item.question.text : undefined))
+/** Die Antwortvorschau im Fuß: der Entwurf einer offenen Frage, sonst die gesendete Antwort mit ihrer Zustellung. */
+const preview = computed(() => {
+  const { sent, draft } = props.item
+  if (open.value && draft) return { test: 'draft', text: draftLabel.value }
+  if (sent)
+    return { test: 'sent-answer', text: `${sentLabel.value ?? ''} · ${t.value.interactions.delivery[sent.delivery]}` }
+  return { test: 'draft', text: draftLabel.value ?? t.value.interactions.noSelection }
+})
+const canSend = computed(() => !busy.value && Boolean(props.item.draft))
+const canSendOwn = computed(() => !busy.value && Boolean(ownText.value.trim()))
 
 async function openGuest(): Promise<void> {
   tabId.value = undefined
@@ -92,7 +105,7 @@ async function sendOwn(): Promise<void> {
 <template>
   <section class="frame" :aria-labelledby="`frame-${item.interactionId}`">
     <header class="frame-head">
-      <h2 :id="`frame-${item.interactionId}`" class="frame-title">{{ item.title ?? item.question.text ?? '' }}</h2>
+      <h2 :id="`frame-${item.interactionId}`" class="frame-title">{{ heading }}</h2>
       <p class="frame-meta">
         <span class="visually-hidden">{{ t.interactions.origin }}:</span>
         <span>{{ t.interactions.session(sessionName) }}</span>
@@ -100,7 +113,7 @@ async function sendOwn(): Promise<void> {
         <span>{{ t.interactions.version(item.version) }}</span>
         <span class="status-word" role="status" data-test="status-word">{{ statusWord }}</span>
       </p>
-      <p v-if="item.question.text && item.title" class="frame-question">{{ item.question.text }}</p>
+      <p v-if="subline" class="frame-question">{{ subline }}</p>
     </header>
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
@@ -110,11 +123,7 @@ async function sendOwn(): Promise<void> {
     <footer class="frame-foot">
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label">{{ t.interactions.recipient }}</span>
-        <span v-if="open && item.draft" class="preview-value" data-test="draft">{{ draftLabel }}</span>
-        <span v-else-if="item.sent" class="preview-value" data-test="sent-answer">
-          {{ sentLabel }} · {{ t.interactions.delivery[item.sent.delivery] }}
-        </span>
-        <span v-else class="preview-value" data-test="draft">{{ draftLabel ?? t.interactions.noSelection }}</span>
+        <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
         <span v-if="problem" class="problem" role="alert">{{ t.interactions.notSent }}</span>
       </div>
 
@@ -130,7 +139,7 @@ async function sendOwn(): Promise<void> {
         />
         <div class="actions">
           <button type="button" class="button quiet" @click="cancelOwn">{{ t.interactions.cancel }}</button>
-          <button type="submit" class="button primary" :disabled="busy || !ownText.trim()">
+          <button type="submit" class="button primary" :disabled="!canSendOwn">
             {{ t.interactions.sendOwn }}
           </button>
         </div>
@@ -143,7 +152,7 @@ async function sendOwn(): Promise<void> {
         <button
           type="button"
           class="button primary"
-          :disabled="busy || !item.draft"
+          :disabled="!canSend"
           data-test="send"
           @click="store.act(item, 'send')"
         >

@@ -6,7 +6,7 @@
  * Seite ist der kleinste Ort, an dem eine Frage beantwortet werden kann.
  */
 import { computed, onScopeDispose, ref } from 'vue'
-import { shownInFrame } from '../../../../shared/interactions/frame'
+import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useInteractionsStore } from '../../stores/interactions'
@@ -25,6 +25,12 @@ onScopeDispose(store.follow())
 const items = computed(() => [...store.items].sort((a, b) => Number(shownInFrame(b)) - Number(shownInFrame(a))))
 const chosen = ref<string>()
 const current = computed(() => items.value.find((item) => item.interactionId === chosen.value) ?? items.value[0])
+
+/** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst Kennung. */
+const titleOf = (item: FrameItem): string => item.title ?? item.question.text ?? item.interactionId
+/** Der Zustand als Wort: nach dem Senden der Stand der Zustellung, sonst der der Frage. */
+const stateOf = (item: FrameItem): string =>
+  item.sent ? t.value.interactions.delivery[item.sent.delivery] : t.value.interactions.state[item.state]
 </script>
 
 <template>
@@ -52,10 +58,8 @@ const current = computed(() => items.value.find((item) => item.interactionId ===
             :aria-current="item.interactionId === current?.interactionId ? 'true' : undefined"
             @click="chosen = item.interactionId"
           >
-            <span class="question-title">{{ item.title ?? item.question.text ?? item.interactionId }}</span>
-            <span class="question-state">
-              {{ item.sent ? t.interactions.delivery[item.sent.delivery] : t.interactions.state[item.state] }}
-            </span>
+            <span class="question-title">{{ titleOf(item) }}</span>
+            <span class="question-state">{{ stateOf(item) }}</span>
           </button>
         </nav>
         <InteractionFrame v-if="current" :key="current.interactionId" :item="current" :hidden="props.hidden" />
