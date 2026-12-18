@@ -5,19 +5,12 @@
 // Ein Worker teilt sich eine App über alle Spec-Dateien; scheitert ein Fall, startet Playwright
 // einen neuen Worker und damit die App neu (siehe docs/electron-testing.md).
 import { _electron, expect, test as base } from '@playwright/test'
-import { appendFileSync, existsSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
-import {
-  beginCaseErrors,
-  drainLogs,
-  errorsOnlyWarn,
-  finishCaseErrors,
-  recordMainLine,
-  recordPageError,
-  recordRendererLine
-} from './logged-errors.mjs'
+import { forwardLogs } from './forward-logs.mjs'
+import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
@@ -156,36 +149,6 @@ async function answerQuitQuestion(app) {
   ])
   // Ein Fenster, das gerade schließt oder hängt, hält das Beenden nicht auf.
   await Promise.race([armed.catch(() => {}), pause(2_000)])
-}
-
-/**
- * Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`) und sammelt die
- * Fehler für den laufenden Fall (support/logged-errors.mjs, testing/114).
- */
-function forwardLogs(app) {
-  /** @param {'main' | 'renderer'} source @param {import('@playwright/test').ConsoleMessage} message @param {string} level */
-  const show = (source, message, level) => {
-    if (level === 'warning' || level === 'error') {
-      console.log(`[${source}:${level}] ${message.text()}`)
-    }
-    // Eine Abweichung vom Vertrag, die der Hauptprozess protokolliert (`src/main/page/outgoing.ts`,
-    // im E2E-Build an): `run.mjs` lässt die Stufe scheitern, sobald die Datei etwas enthält
-    // (testing/29). Synchron: Die Zeile muss stehen, bevor der Worker endet.
-    const mismatches = process.env.MINIMAP_E2E_MISMATCHES
-    if (mismatches && source === 'main' && level === 'error' && message.text().includes('passt nicht zum Vertrag'))
-      appendFileSync(mismatches, message.text().split('\n')[0] + '\n')
-  }
-  app.on('console', (message) => show('main', message, recordMainLine(message)))
-  /** @param {import('@playwright/test').Page} page */
-  const follow = (page) => {
-    page.on('console', (message) => {
-      recordRendererLine(page, message)
-      show('renderer', message, message.type())
-    })
-    page.on('pageerror', (error) => recordPageError(page, error))
-  }
-  app.windows().forEach(follow)
-  app.on('window', follow)
 }
 
 /**
