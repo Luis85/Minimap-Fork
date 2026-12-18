@@ -63,3 +63,10 @@ it('lässt eine verwendete Übergabe als Nachweis stehen', async () => {
   expect(wrapper.find('[role="status"]').text()).toContain('Übermittelt')
   expect(wrapper.find('button.remove').exists()).toBe(false)
 })
+
+it('bietet nach ungewisser Übermittlung neue Prüfung und Entfernen an', async () => {
+  const { wrapper } = await setup({ ...bound, outcome: 'unclear' })
+  expect(wrapper.find('[role="status"]').text()).toContain('Übermittlung ungewiss')
+  expect(wrapper.find('button.recheck').exists()).toBe(true)
+  expect(wrapper.find('button.remove').exists()).toBe(true)
+})

@@ -218,10 +218,57 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     valueOf(await store.dropContinuation(a, 'neu'))
     expect(valueOf(await store.continuations(a))).toEqual([])
     expect(valueOf(await store.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'none' })
-    const missing = { session: 'neu', source: 'alt', instance: 'claude', account: 'konto', derivationId: uuid() }
+    // Die nur für diese Übergabe gesicherte Zusammenfassung geht mit.
+    expect(valueOf(await store.derivations(a, id)).map((item) => item.id)).not.toContain(doc.id)
+    const missing = { session: 'neu', source: 'alt', instance: 'claude', account: 'konto', derivationId: doc.id }
     expect(await store.bindContinuation(a, id, missing)).toEqual({ reason: 'not-found' })
-    valueOf(await store.bindContinuation(a, id, { ...missing, derivationId: doc.id }))
-    expect(valueOf(await store.continuations(a))).toHaveLength(1)
+    await store.close()
+  })
+
+  it('lässt eine anderswo verwendete Zusammenfassung beim Entfernen stehen', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, doc, binding } = await prepared(store, a)
+    valueOf(await store.bindContinuation(a, id, { ...binding, session: 'zweiter' }))
+    valueOf(await store.dropContinuation(a, 'neu'))
+    expect(valueOf(await store.derivations(a, id)).map((item) => item.id)).toContain(doc.id)
+    valueOf(await store.dropContinuation(a, 'zweiter'))
+    expect(valueOf(await store.derivations(a, id)).map((item) => item.id)).not.toContain(doc.id)
+    await store.close()
+  })
+
+  it('rechnet eine beim Neustart vorgefundene Vormerkung einmal als ungewiss ab, ohne sie zu wiederholen', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, binding } = await prepared(store, a)
+    valueOf(await store.reserveContinuation(a, reservation('c1')))
+    // Absturz zwischen Vormerkung und Abrechnung.
+    await store.close()
+    const again = storeAt(path)
+    expect(valueOf(await again.continuations(a))[0]?.outcome).toBe('unclear')
+    expect(valueOf(await again.reserveContinuation(a, reservation('c1')))).toEqual({ kind: 'repeat' })
+    expect(valueOf(await again.reserveContinuation(a, reservation('c2')))).toEqual({ kind: 'none' })
+    await again.close()
+    const third = storeAt(path)
+    expect(valueOf(await third.continuations(a))[0]?.outcome).toBe('unclear')
+    // Danach entscheidet der Nutzer: neu prüfen bindet neu, Entfernen räumt ab.
+    valueOf(await third.bindContinuation(a, id, binding))
+    expect(valueOf(await third.continuations(a))[0]?.outcome).toBeUndefined()
+    expect(valueOf(await third.reserveContinuation(a, reservation('c3')))).toMatchObject({ kind: 'ready' })
+    valueOf(await third.settleContinuation(a, 'neu', 'c3', 'unclear'))
+    valueOf(await third.dropContinuation(a, 'neu'))
+    expect(valueOf(await third.continuations(a))).toEqual([])
+    await third.close()
+  })
+
+  it('hält eine übermittelte Übergabe als Nachweis fest', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id, binding } = await prepared(store, a)
+    valueOf(await store.reserveContinuation(a, reservation('c1')))
+    valueOf(await store.settleContinuation(a, 'neu', 'c1', 'sent'))
+    expect(await store.dropContinuation(a, 'neu')).toEqual({ reason: 'invalid' })
+    expect(await store.bindContinuation(a, id, binding)).toEqual({ reason: 'invalid' })
     await store.close()
   })
 })

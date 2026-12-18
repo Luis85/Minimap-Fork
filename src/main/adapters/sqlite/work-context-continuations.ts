@@ -79,14 +79,36 @@ export function continuations(db: DatabaseSync, { projectId }: Op<'continuations
     }))
 }
 
-/** Bindet neu: Eine bereite oder gesperrte Bindung desselben Chats wird ersetzt, eine verwendete nie. */
+/**
+ * Rechnet beim Öffnen des Bestands jede noch vorgemerkte Übergabe als ungewiss ab (wie 58): Ein
+ * Versand aus einem früheren Lauf hat sein Ergebnis nicht mehr gemeldet. Einmal festgehalten,
+ * nie wiederholt; danach entscheidet der Nutzer, ob er neu prüft oder entfernt.
+ */
+export function settleOrphanedContinuations(db: DatabaseSync) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='continuations'").get()) return
+  db.prepare("UPDATE continuations SET outcome='unclear' WHERE outcome='pending'").run()
+}
+
+/** Entfernt eine Zusammenfassung, die nur diese Übergabe trug: keine andere Bindung, keine Fassung davon, nicht freigegeben. */
+function dropDerivationIfUnused(db: DatabaseSync, derivationId: string) {
+  db.prepare(
+    `DELETE FROM derivations WHERE derivationId=? AND released IS NULL
+       AND NOT EXISTS (SELECT 1 FROM continuations WHERE derivationId=?)
+       AND NOT EXISTS (SELECT 1 FROM derivations WHERE parent=?)`
+  ).run(derivationId, derivationId, derivationId)
+}
+
+/** Eine übermittelte Übergabe bleibt als Nachweis; eine ungewisse darf der Nutzer neu prüfen oder entfernen. */
+const settledFor = (outcome: string | undefined) => outcome === 'pending' || outcome === 'sent'
+
+/** Bindet neu: Eine bereite, gesperrte oder ungewisse Bindung desselben Chats wird ersetzt, eine übermittelte nie. */
 export function bindContinuation(db: DatabaseSync, { projectId, id, binding, at }: Op<'bind-continuation'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
     const doc = oneOf(db, id, binding.derivationId)
     if (!doc) return refuse('not-found')
     const previous = bindingOf(db, binding.session)
-    if (previous && (previous.owner !== projectId || previous.outcome)) return refuse('invalid')
+    if (previous && (previous.owner !== projectId || settledFor(previous.outcome))) return refuse('invalid')
     nextGeneration(db)
     db.prepare('INSERT OR REPLACE INTO continuations VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL)').run(
       binding.session,
@@ -99,18 +121,20 @@ export function bindContinuation(db: DatabaseSync, { projectId, id, binding, at 
       binding.account,
       at
     )
+    if (previous && previous.derivationId !== doc.id) dropDerivationIfUnused(db, previous.derivationId)
     return true
   })
 }
 
-/** Entfernt eine nicht verwendete Bindung; eine verwendete bleibt als Nachweis. */
+/** Entfernt eine nicht übermittelte Bindung samt ihrer sonst unbenutzten Zusammenfassung. */
 export function dropContinuation(db: DatabaseSync, { projectId, session }: Op<'drop-continuation'>) {
   return transaction(db, () => {
     const found = bindingOf(db, session)
     if (!found || found.owner !== projectId) return true
-    if (found.outcome) return refuse('invalid')
+    if (settledFor(found.outcome)) return refuse('invalid')
     nextGeneration(db)
     db.prepare('DELETE FROM continuations WHERE session=?').run(session)
+    dropDerivationIfUnused(db, found.derivationId)
     return true
   })
 }

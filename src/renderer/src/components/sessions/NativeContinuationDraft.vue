@@ -19,6 +19,8 @@ const store = useNativeContinuationStore()
 const contexts = useWorkContextsStore()
 const item = computed(() => store.of(props.sessionId))
 const state = computed(() => item.value && continuationState(item.value))
+/** Noch zu entscheiden: bereit, gesperrt oder ungewiss; eine vorgemerkte oder übermittelte Übergabe ruht. */
+const open = computed(() => !!state.value && state.value !== 'pending' && state.value !== 'sent')
 const title = computed(() => contexts.contexts.find((entry) => entry.id === item.value?.contextId)?.title)
 const word = computed(() => {
   const found = item.value
@@ -50,9 +52,9 @@ async function remove() {
       <summary>{{ t.show }}</summary>
       <div class="text">{{ item.text }}</div>
     </details>
-    <span v-if="!item.outcome && !viewOnly" class="actions">
+    <span v-if="open && !viewOnly" class="actions">
       <button
-        v-if="state === 'blocked'"
+        v-if="state === 'blocked' || state === 'unclear'"
         type="button"
         class="button quiet recheck"
         :disabled="busy"

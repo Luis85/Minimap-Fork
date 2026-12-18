@@ -63,7 +63,8 @@ import {
   continuations,
   dropContinuation,
   reserveContinuation,
-  settleContinuation
+  settleContinuation,
+  settleOrphanedContinuations
 } from './work-context-continuations'
 
 const text = v.string()
@@ -187,6 +188,8 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         const opened = openStore(path, steps)
         if ('reason' in opened) return opened
         connection = opened.db
+        // Ticket 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
+        settleOrphanedContinuations(connection)
       }
       return execute(connection, request)
     } catch (error) {
