@@ -90,8 +90,6 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
     let silent = from === 'announce'
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
     function report(always: boolean) {
-      if (silent && !always) return
-      silent = false
       const state = current()
       const now = nativeStatus(state)
       const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
@@ -106,7 +104,13 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
       const parent = entry.parentLink?.sessionId
       status({ ...origin, status: now, environment: entry.environment, ...(parent !== undefined && { parent }) })
     }
-    return { changed: () => report(false), announce: () => report(true) }
+    return {
+      changed: () => silent || report(false),
+      announce() {
+        silent = false
+        report(true)
+      }
+    }
   }
 
   return {
