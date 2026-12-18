@@ -8,7 +8,7 @@
 
 **Blocked by:** testing/83
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -62,3 +62,4 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. `FilePreview.vue` hat 761 Zei
   - Journeys statt „gekürzter Fälle“ (testing/46, Zeilen 10-a, 11-a, 11-c, 11-i): 3477, 3964 und das Kopieren ohne Nummern: `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/datei-ansehen.e2e.mjs`, „README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern“. 4205 und 4597 (Auswahl und `scrollTop` bleiben beim stillen Nachladen): `datei-aendern-und-speichern.e2e.mjs`, „Ohne * lädt die Datei still nach; mit * bleibt der eigene Text, und Speichern fragt vor dem Überschreiben“ (Schritte „Text markieren und nach unten rollen“, „Auswahl und Scrollstand sind geblieben“). 4335 (nur die aktive Hälfte schreibt) ist laut testing/46 (11-c) Unit-Sache und steht in `FilePreview.test.ts`; die Tastatur der aktiven Hälfte prüft zusätzlich `tests/e2e/jobs/06-nebeneinander-arbeiten/datei-neben-ein-terminal.e2e.mjs`.
   - Rest, laut testing/46 als Verlust (Kat. 4) gebucht und von mir nicht neu bewertet: dass die letzte Zeilennummer auf Höhe der letzten Zeile liegt und die Nummernspalte beim waagerechten Rollen stehen bleibt (Zeile 10-a), und dass die Schreibmarke beim Tippen im sichtbaren Teil bleibt (11-b); beides prüft nichts mehr (happy-dom misst kein Layout). `dateien/22` (needs-triage, „Schreibmarke und Nummern schwankt auf macOS“) betrifft genau den gestrichenen Fall 11-b; ob es geschlossen wird, entscheidet der Nutzer.
   - Die Verweise „Ticket 99“ und „Ticket 56“ in den Kommentaren oben sind veraltet (56 ist heute Job 13).
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen; die drei gebuchten Verluste (Nummernspalte bei der letzten Zeile, Nummernspalte beim waagerechten Rollen, Schreibmarke im sichtbaren Teil) nimmt der Nutzer hin.

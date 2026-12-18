@@ -8,7 +8,7 @@
 
 **Blocked by:** testing/83, testing/89
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -66,3 +66,4 @@ Board, Details, Liste, Statusmenü, Bilder und Feature-Übersicht. Die Dialoge (
   - Erledigt: `WorkflowBoard.test.ts`, `TicketDetails.test.ts`, `TicketReferences.test.ts`, `TicketStatusMenu.test.ts`, `ConfigSourceLine.test.ts`, `NewTicketImages.test.ts`, `TicketImageView.test.ts` bestehen unter `tests/unit/renderer/src/components/workflow/`. 1015 lebt als Journeys `tests/e2e/jobs/07-backlog-steuern/backlog-ueberblicken.e2e.mjs` (mit `readmeShot('workflow-features')`), `ticket-weiterschieben.e2e.mjs` (mit `workflow-ticket`) und `datei-an-ticket-haengen.e2e.mjs`; Layout bei 1200 und 640 px: `tests/e2e/eigenschaften/workflow-board-masse.e2e.mjs`.
   - Offene Box „Sunset-/EditFeatureDialog: Esc“: Beide Dialoge sitzen im geteilten `WorkflowDialog`; `WorkflowDialog.test.ts` prüft „schließt mit Esc (cancel, verhindert den Browser) und dem Knopf ×“ und „Esc und × sind gesperrt“ beim Schreiben (gelesen). `SunsetFeatureDialog.test.ts` und `EditFeatureDialog.test.ts` prüfen Esc nicht selbst. Schreibgeschützte Details: `TicketDetails.ssr.test.ts` (`class="read-only"` mit Grund). Das ist Beleg, kein eigener Test je Dialog.
   - Rest: keiner, wenn der geteilte Test genügt; sonst „je ein Esc-Fall in `SunsetFeatureDialog.test.ts` und `EditFeatureDialog.test.ts`“.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen; der Esc-Test im geteilten `WorkflowDialog.test.ts` genügt.

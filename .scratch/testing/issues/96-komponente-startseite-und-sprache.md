@@ -12,7 +12,7 @@ stage: verify
 
 **Blocked by:** 83, testarchitektur/48
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -45,3 +45,4 @@ Mit „zeigt einen gelöschten Ordner an seiner Karte“ ist auch `assetShot('or
 - 2026-12-18, Prüfung gegen ADR 0022 (testing/113): Die Komponententests sind erledigt; eine Aussage des Tickets stimmt heute nicht mehr. Empfehlung: **schließen**, mit Hinweis an den Nutzer (unten).
   - Erledigt: `tests/unit/renderer/src/components/start/StartPage.test.ts`, `tests/unit/renderer/src/App.test.ts` und `tests/unit/shared/i18n/i18n.test.ts` bestehen. 377, 6985, 7006: die Startseite und das Raster stehen in `tests/e2e/jobs/02-sehen-wo-ich-gebraucht-werde/raster-ueberblicken.e2e.mjs` (mit `readmeShot('startseite')` und `'session-raster'`), das Entfernen aus der Liste und die Karte „Ordner nicht gefunden“ sind Unit (`StartPage.test.ts`, `open-environment.test.ts`), das Öffnen in `01-…/ordner-oeffnen.e2e.mjs`.
   - Abweichung: Das Kriterium „Stufe `englisch` entfernt“ war am 2026-12-08 erfüllt (Commit 68489fe), gilt heute nicht mehr. `tests/e2e/sprache/englisch.e2e.mjs` gibt es wieder, mit einem anderen Fall („schreibt deutsche Dateien, obwohl die App englisch ist“, setup-onboarding/05); `tests/e2e/run.mjs` (`minimumPassed.englisch`, `runStage('englisch')`), `tests/e2e/playwright.config.mjs` und `docs/electron-testing.md` führen die Stufe. Letzte Änderung der Datei: 6552044ca (app-rahmen/65). Ob das gewollt ist, ist keine Sache dieses Tickets; es berührt auch testing/99.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen; dass die Stufe `englisch` wieder besteht, ist zur Kenntnis genommen und berührt dieses Ticket nicht.

@@ -10,7 +10,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -38,3 +38,4 @@ Umsetzung (Hauptprozess, nur Unit-Tests, kein Produktivcode geändert):
   - Erledigt: `tests/unit/main/workflow/config-store.test.ts`, `watch.test.ts`, `images.test.ts` bestehen, `pending-links` jetzt als `tests/unit/shared/workflow/pending-links.test.ts` (das Modul liegt in `src/shared/workflow/`). `src/main/workflow/preferences.ts` und sein Test gibt es nicht mehr: app-rahmen/50 (2026-12-10) hat die Einstellungen in ein gemeinsames Schema gezogen; die Dialog-Voreinstellungen prüft `tests/unit/renderer/src/components/workflow/NewTicketDialog.test.ts`, ob das Schema selbst `ticketSession` und `bugSession` prüft, habe ich nicht verfolgt.
   - Die E2E-Fälle (1015, 1280, 1618, 1686, 1785, 2120) leben als Journeys: `tests/e2e/jobs/07-backlog-steuern/workflow-einrichten.e2e.mjs` (Basisordner und Spalten je Umgebung, nach dem Wiederöffnen; gelesen), `ticket-anlegen.e2e.mjs`, `feature-anlegen.e2e.mjs`, `ticket-weiterschieben.e2e.mjs`. Der Wächter für `.minimap/workflow.json` (1785) und die Bilder (2120) sind Unit-Sache (testing/90).
   - Rest: keiner.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen.

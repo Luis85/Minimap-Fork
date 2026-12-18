@@ -8,16 +8,17 @@
 
 **Blocked by:** testing/83, 45
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
 - [x] `SessionTile.test.ts`: Model kurz (913), „Wartet auf Verbindung …“ genau einmal (2543), „Verbinden gescheitert“ mit Knopf (3210), ohne Herkunft kein `.location` (6189).
 - [x] `SessionHeader.test.ts`: Herkunft „–“, „30 Subagents“ mit Tooltip-Zeilen (6189, 6338).
 - [x] `SubagentList.test.ts`: Name und Status, Text statt HTML (`<img onerror>` bleibt Text), Klassen für läuft und fertig, keine Liste ohne Subagents (6304).
-- [ ] `SessionSwitcher.test.ts`, `EndedList.test.ts`, `ReadingView.test.ts`: Chips, Fokus auf der wartenden Zeile, Enter, Beendet-Liste ohne Archivierte, „Fortsetzen nicht möglich“, Markdown-Struktur der Leseansicht; eine unbenannte Session heißt in Kachel, Kopfzeile und Liste gleich (464, 591, 2424).
-- [ ] Filterzustand der Zähler aus `EnvironmentView.vue` in ein Composable oder eine Funktion gezogen und getestet: `aria-pressed`, Enter, Leertaste, Esc, „Alle zeigen“ (2891).
-- [ ] E2E: 913, 2424, 2543, 6189 entfernt; 464, 591, 2891, 3210, 6304, 6338 auf Layout, Wächter und echtes Terminal gekürzt (Ticket 50).
+- [x] `SessionSwitcher.test.ts` (heute `session-switcher.node.test.ts`), `EndedList.test.ts`, `ReadingView.test.ts`: Chips, Fokus auf der wartenden Zeile, Enter, Beendet-Liste ohne Archivierte, „Fortsetzen nicht möglich“, Markdown-Struktur der Leseansicht; eine unbenannte Session heißt in Kachel, Kopfzeile und Liste gleich (464, 591, 2424).
+- [x] Filterzustand der Zähler aus `EnvironmentView.vue` in ein Composable oder eine Funktion gezogen und getestet: `aria-pressed`, Enter, Leertaste, Esc, „Alle zeigen“ (2891).
+- [ ] Pfeiltasten im Raster von Kachel zu Kachel (913) sind mit der echten `SessionTile` geprüft, als Komponententest oder als Schritt in `tests/e2e/jobs/02-sehen-wo-ich-gebraucht-werde/raster-ueberblicken.e2e.mjs`, oder der Verlust steht hier als hingenommen (Entscheidung des Nutzers).
+  - Prüfung: standard · Eine Prüfung mit der echten Kachel besteht, oder der Nutzer nimmt den Verlust hin · manual
 - [x] `npm run check` grün.
 
 ## Comments
@@ -69,3 +70,4 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. 2543 läuft heute nur unter W
   - Filter der Zähler: `src/renderer/src/sessions/status-filter.ts` ist gezogen, `status-filter.node.test.ts` besteht. Enter und Leertaste prüft nicht ein Unit-Test (happy-dom macht aus `keydown` keinen Klick), sondern die Journey `tests/e2e/jobs/02-sehen-wo-ich-gebraucht-werde/raster-ueberblicken.e2e.mjs`, „Ein Zähler filtert das Raster per Tastatur, die ausgeblendete Kachel behält ihr Terminal“ (Schritte „Enter: nur die wartende Kachel“, „Leertaste: der Filter ist aufgehoben“; gelesen). Das genügt als Beleg für die Box „Filterzustand“.
   - E2E-Box überholt: 464, 591 → `beendete-nachlesen.e2e.mjs`, `beendete-fortsetzen.e2e.mjs`; 2891 → `raster-ueberblicken.e2e.mjs`; 3210 → `tests/e2e/jobs/03-mit-einer-session-arbeiten/wenn-das-anhaengen-scheitert.e2e.mjs` (mit `readmeShot('kachel-gescheitert')`); 6304, 6338 → `02-…/subagents-verfolgen.e2e.mjs`.
   - Rest 913 (Pfeiltasten von Kachel zu Kachel): geprüft wird nur gegen eine Stub-Kachel (`EnvironmentView.testutil.ts`: `SessionTile: TileStub`; `EnvironmentView.keys.test.ts`, `grid-navigation.node.test.ts`); keine Journey drückt Pfeile im Raster (die Pfeile in den Journeys gelten dem Session-Baum und dem Feld). Der Absturz beim Mounten mit der echten Kachel (`Cannot set properties of null (setting '__vnode')`) ist laut Kommentar oben nie geklärt; ob er noch besteht, habe ich nicht geprüft. Umgeschrieben: „Pfeiltasten im Raster mit der echten `SessionTile` prüfen (Komponententest oder ein Schritt in `raster-ueberblicken.e2e.mjs`) oder als Verlust hinnehmen.“
+- 2026-12-18, Nutzer (über testing/113): Umgeschrieben wie empfohlen: alles außer den Pfeiltasten im Raster (913) ist erledigt oder durch Journeys ersetzt (ADR 0022); `SessionSwitcher.vue` gibt es nicht mehr.

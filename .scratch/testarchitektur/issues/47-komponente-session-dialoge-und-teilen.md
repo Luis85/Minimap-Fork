@@ -8,7 +8,7 @@
 
 **Blocked by:** testing/83, 45
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -62,3 +62,4 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. 6063 ist der Fall hinter `tes
   - E2E-Box überholt: 5676 (Teiler) → Journey `tests/e2e/jobs/06-nebeneinander-arbeiten/datei-neben-ein-terminal.e2e.mjs` („Teiler nach links ziehen“, Tastatur bleibt in der Session) plus `SplitDivider.test.ts`; 6048 weg; 6063 → `SessionPicker.test.ts` („graut die schon offene Session aus …“) und `session-daneben-oeffnen.e2e.mjs` (prüft `aria-disabled` an der offenen Karte); 6668 → `RenameButton.test.ts` und `session-umbenennen.e2e.mjs`; 289 → `tests/e2e/jobs/01-projekt-aufnehmen/claude-code-nachinstallieren.e2e.mjs`; 646, 2983, 2225, 3178 → `03-…/neue-session-starten.e2e.mjs` und `wenn-das-anhaengen-scheitert.e2e.mjs`; 2948, 3104 → `session-beenden.e2e.mjs`; 5353 → `links-aus-der-ausgabe-oeffnen.e2e.mjs`; 6079 → `session-daneben-oeffnen.e2e.mjs`.
   - Rest: Ob die App beim Ziehen einer ausgegrauten Karte wirklich keine Zone zeigt, prüft auch die Journey nicht (sie prüft nur das Attribut; der Unit-Test das abgelehnte `dragstart`). Das ist die Frage aus `sessions/39`; der Nutzer entscheidet, ob eine Zeile im Schritt „Daneben“ von `session-daneben-oeffnen.e2e.mjs` sie beantworten soll.
   - Windows-Teile (Zwischenablage, Absturz des Helfers) sind seit testing/64 keine Journeys mehr, sondern Unit-Tests im Job „Plattform“.
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen; `sessions/39` bleibt gesondert offen.

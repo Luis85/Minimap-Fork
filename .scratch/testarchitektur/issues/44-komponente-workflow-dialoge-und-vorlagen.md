@@ -8,17 +8,19 @@
 
 **Blocked by:** testing/83, testing/89
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
 - [x] `NewFeatureDialog.test.ts`, `NewTicketDialog.test.ts`, `FeatureList.test.ts`: Pfadvorschau, „existiert bereits“, Pflichtfeld beim Bug, Suche mit Zähler und Leertext, Voreinstellung „Danach Session starten“ je Dialog (1280, 1686).
-- [ ] `TicketState.test.ts`: „Session startet …“ auf der Karte (1686).
+- [ ] Der Kartentext „Session startet …“ steht so nicht mehr im Katalog: Das Wort der Karte beim Start ist festgestellt und in `TicketState.test.ts` (oder, als Statuswort aus `sessions/status.ts`, im Test dort) mit Wortlaut geprüft (1686).
+  - Prüfung: standard · Der Test nennt das Wort aus dem Katalog statt nur `.state.starting` · manual
+- [ ] Fokus zurück auf `button.main` der Karte nach der Rückfrage (2017): geprüft in `TicketState.test.ts`, `StartQuestionDialog.test.ts` oder einem Schritt der Journey `session-am-ticket-starten.e2e.mjs`, oder der Verlust steht hier als hingenommen (Entscheidung des Nutzers).
+  - Prüfung: standard · Eine Fokusprüfung besteht, oder der Nutzer nimmt den Verlust hin · manual
 - [x] `WorkflowConfigDialog.test.ts`: Abschlussspalte gesperrt mit Grund, Entfernen per Tastatur erreichbar, Basisordner „ungültig“, „gibt es nicht“, „gefunden“, Speichern (1618).
 - [x] `ConfigTemplatesTab.test.ts`: Reiter, Listenzeile mit „Repo“ und „Standard“, Anlegen, Einstiege, Standard, Löschen, erste eigene Vorlage fragt nach den Vorgaben (1830, 1915).
-- [ ] `TemplatePicker.test.ts`, `TemplateSplitButton.test.ts`: Auswahl, Esc wird verbraucht und der Fokus geht zurück, „Weiter“ füllt den Dialog „Neue Session“, auch mit Datei im Prompt (1963, 5042).
+- [x] `TemplatePicker.test.ts`, `TemplateSplitButton.test.ts`: Auswahl, Esc wird verbraucht und der Fokus geht zurück, „Weiter“ füllt den Dialog „Neue Session“, auch mit Datei im Prompt (1963, 5042).
 - [x] `StartQuestionDialog.test.ts`: Fokus auf „Zur Session wechseln“, Fokus zurück zur Karte (Rest von 2017).
-- [ ] E2E: 1618, 1686, 1830, 1915, 1963, 2017, 5042 entfernt; 1280 gekürzt auf neues Feature mit Session → Vertrauensfrage → Ticket hängt an der Session → Sprung hin und zurück (Ticket 50).
 - [x] `npm run check` grün.
 
 ## Comments
@@ -65,3 +67,4 @@ Verhalten unverändert: Texte, Klassen, Struktur und Ereignisse der Komponenten 
   - E2E-Box überholt, nicht erfüllt: 1618 lebt in `tests/e2e/jobs/07-backlog-steuern/workflow-einrichten.e2e.mjs` (Boardanzeige „Umsetzen“ nach dem Wiederöffnen), 1686 und 1280 in `ticket-anlegen.e2e.mjs` und `feature-anlegen.e2e.mjs`, 2017 in `session-am-ticket-starten.e2e.mjs` (Abzweig: Rückfrage, „Zur Session wechseln“, Zurück), 5042 in `neue-session-mit-datei.e2e.mjs`. 1830 und 1915 sind entfernt.
   - Rest 1: Der Kartentext „Session startet …“ steht so nicht mehr im Katalog (gesucht in `src/shared/i18n/de/`; nächster Treffer „Neue Session startet …“ für die Kachel). `TicketState.test.ts` prüft `.state.starting` ohne Wortlaut. Umgeschrieben: „Welches Wort zeigt die Karte beim Start, und steht es in `TicketState.test.ts`?“; ist es ein Statuswort aus `sessions/status.ts`, genügt der Test dort.
   - Rest 2: Fokus zurück auf `button.main` der Karte nach der Rückfrage (2017): in `TicketState.test.ts` und `StartQuestionDialog.test.ts` habe ich keine Fokusprüfung gefunden (happy-dom setzt Fokus ohnehin nur eingeschränkt, ADR 0010); die Journey prüft „Zurück“, nicht den Fokus. Entscheidung des Nutzers: hinnehmen oder in die Journey aufnehmen.
+- 2026-12-18, Nutzer (über testing/113): Umgeschrieben wie empfohlen: Auswahl, „Weiter“ und die E2E-Fälle sind erledigt (Journeys unter `tests/e2e/jobs/05-…` und `07-…`); offen bleiben der Kartentext beim Start und der Fokus nach der Rückfrage (Rest 2 hinzugefügt; der Nutzer kann ihn stattdessen hinnehmen).

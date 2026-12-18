@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -67,3 +67,4 @@ Laufzeit Stufe `fake` (Windows, dieselbe Maschine): vorher 145 Fälle, 1451 s Fa
   - Erledigt: `tests/e2e/fake/` und `tests/e2e/minimap.e2e.mjs` gibt es nicht mehr (testing/55); in `npx playwright test --list` (172 Fälle, Stufe `fake`) steht keiner der 14 Titel. 4786 fiel mit testing/86. Die Unit-Tests der Liste bestehen, jetzt unter `tests/unit/` und zum Teil als `*.node.test.ts`: `main/explorer/save.test.ts`, `renderer/src/composables/use-edit-model.node.test.ts`, `renderer/src/preview/auto-saver.node.test.ts`, `renderer/src/sessions/raster-tiles.node.test.ts`, `main/diagnostics/logger.test.ts`, `renderer/src/terminal/insert-target.node.test.ts`, `main/explorer/entry-menu.test.ts`, `renderer/src/search/file-index.test.ts`, `main/git/branch.test.ts`.
   - 2206 (Git-Branch in der Statusleiste): Die Box „Entfernt: 2206“ ist durch ADR 0022 überholt, nicht erfüllt. testing/49 (Zeile 05-a) hat den Fall zur Journey gemacht: `tests/e2e/jobs/08-parallel-in-worktrees-arbeiten/worktree-im-blick.e2e.mjs`, „Die Statusleiste nennt den Branch des Ordners und folgt einem Wechsel“ (schreibt `.git/HEAD` von außen, prüft Statusleiste und abgetrennten HEAD; Grenzen: Dateiwächter, IPC). Die Datei habe ich gelesen.
   - Rest (kein Teil der Abnahme dieses Tickets, aber die Lücke hinter dem Fall): `showGitBranch` (`src/main/git/branch-watch.ts`, aufgerufen in `src/main/ipc/routes/git.ts`) hat weiter keinen eigenen Unit-Test. `tests/unit/main/git/branch-watch.test.ts` prüft nur `watchGitBranch`, `tests/unit/main/app/compose-routen.test.ts` nur, dass jeder Zusammenbau seinen eigenen Teil hat. Die Journey deckt das Veröffentlichen, nicht das Abmelden. Umgeschriebener Rest, falls gewünscht: „Unit-Test für `showGitBranch`: meldet den Stand ans Fenster und hört auf, wenn das Fenster schließt.“
+- 2026-12-18, Nutzer (über testing/113): Geschlossen wie empfohlen: 13 der 14 Fälle sind weg, 2206 lebt als Journey (ADR 0022).
