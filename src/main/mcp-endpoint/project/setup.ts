@@ -23,16 +23,16 @@ import { mcpJsonFormat } from './mcp-json'
 const MAX_PROJECT_FILE_BYTES = 256_000
 
 /** Die Formate in der Reihenfolge der Anzeige; 10 und 11 fügen hier je eines an. */
-export const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat]
+const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat]
 
-export interface ProjectSetupSources {
+interface ProjectSetupSources {
   files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash'>
   /** Der Port aus den Einstellungen, je Aufruf gefragt. */
   context: () => ProjectFormatContext
   formats?: readonly ProjectFileFormat[]
 }
 
-export interface ProjectSetup {
+interface ProjectSetup {
   /** Je Datei ihr Stand in der Umgebung; liest nur. */
   status(environment: AbsolutePath): Promise<ProjectFileStatus[]>
   /** Schreibt nach Bestätigung, nur die eigenen Einträge, nur gegen den Stand des gezeigten Diffs. */
@@ -47,6 +47,24 @@ function reasonOf(reason: FileReason): ProjectSetupReason {
   return 'write-failed'
 }
 
+/** Zustände und Diffs einer gelesenen Datei; `undefined`, wenn sie kein gültiges Dokument des Formats ist. */
+function readFile(
+  format: ProjectFileFormat,
+  text: string | undefined,
+  context: ProjectFormatContext
+): Pick<Extract<ProjectFileStatus, { state: 'ready' }>, 'entries' | 'setUp' | 'remove'> | undefined {
+  const entries = format.entries(text, context)
+  const setUp = format.setUp(text, context)
+  const removed = text === undefined ? '' : format.remove(text)
+  if (!entries || setUp === undefined || removed === undefined) return undefined
+  const states = Object.values(entries)
+  return {
+    entries,
+    setUp: states.some((state) => state !== 'configured') ? lineDiff(text ?? '', setUp) : null,
+    remove: text !== undefined && states.some((state) => state !== 'missing') ? lineDiff(text, removed) : null
+  }
+}
+
 export function createProjectSetup({
   files,
   context,
@@ -55,29 +73,20 @@ export function createProjectSetup({
   const versionOf = (text: string | undefined): string | null =>
     text === undefined ? null : files.hash.sha256OfText(text)
 
+  /** Der Text der Datei; `undefined`, wenn sie fehlt, `null`, wenn sie sich nicht als Text lesen lässt. */
+  async function textOf(environment: AbsolutePath, format: ProjectFileFormat): Promise<string | undefined | null> {
+    const read = await files.readText(environment, format.entry, { maxBytes: MAX_PROJECT_FILE_BYTES })
+    if (!('reason' in read)) return read.text
+    return read.reason === 'missing' ? undefined : null
+  }
+
   async function statusOf(environment: AbsolutePath, format: ProjectFileFormat): Promise<ProjectFileStatus> {
     const invalid = { file: format.file, state: 'invalid' } as const
-    const read = await files.readText(environment, format.entry, { maxBytes: MAX_PROJECT_FILE_BYTES })
-    if ('reason' in read && read.reason !== 'missing') return invalid
-    const text = 'reason' in read ? undefined : read.text
-    const now = context()
-    const entries = format.entries(text, now)
-    const setUp = format.setUp(text, now)
-    const removed = text === undefined ? undefined : format.remove(text)
-    if (!entries || setUp === undefined || (text !== undefined && removed === undefined)) return invalid
-    const states = Object.values(entries)
-    return {
-      file: format.file,
-      state: 'ready',
-      exists: text !== undefined,
-      version: versionOf(text),
-      entries,
-      setUp: states.some((state) => state !== 'configured') ? lineDiff(text ?? '', setUp) : null,
-      remove:
-        text !== undefined && removed !== undefined && states.some((state) => state !== 'missing')
-          ? lineDiff(text, removed)
-          : null
-    }
+    const text = await textOf(environment, format)
+    if (text === null) return invalid
+    const read = readFile(format, text, context())
+    if (!read) return invalid
+    return { file: format.file, state: 'ready', exists: text !== undefined, version: versionOf(text), ...read }
   }
 
   async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {

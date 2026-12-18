@@ -12,35 +12,42 @@ const MAX_MIDDLE_LINES = 2_000
 
 const split = (text: string): string[] => (text === '' ? [] : text.replace(/\r?\n$/, '').split(/\r?\n/))
 
+/** Erst alle alten, dann alle neuen Zeilen; für eine Mitte, die zu lang zum Vergleichen ist. */
+const replaced = (before: string[], after: string[], start: number): Line[] => [
+  ...before.map((text, at): Line => ({ kind: 'removed', old: start + at + 1, new: null, text })),
+  ...after.map((text, at): Line => ({ kind: 'added', old: null, new: start + at + 1, text }))
+]
+
+/** Je Zelle `(i, j)` die Länge der längsten gemeinsamen Folge von `before[i..]` und `after[j..]`. */
+function lcsTable(before: string[], after: string[]): (i: number, j: number) => number {
+  const width = after.length + 1
+  const table = new Uint16Array((before.length + 1) * width)
+  const at = (i: number, j: number): number => table[i * width + j]!
+  for (let i = before.length - 1; i >= 0; i--)
+    for (let j = after.length - 1; j >= 0; j--)
+      table[i * width + j] = before[i] === after[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1))
+  return at
+}
+
 /** Die Mitte über die längste gemeinsame Folge; `start` zählt die gleichen Zeilen davor. */
 function middle(before: string[], after: string[], start: number): Line[] {
-  const rows = before.length
-  const cols = after.length
-  if (rows > MAX_MIDDLE_LINES || cols > MAX_MIDDLE_LINES)
-    return [
-      ...before.map((text, at): Line => ({ kind: 'removed', old: start + at + 1, new: null, text })),
-      ...after.map((text, at): Line => ({ kind: 'added', old: null, new: start + at + 1, text }))
-    ]
-  const width = cols + 1
-  const lcs = new Uint16Array((rows + 1) * width)
-  for (let i = rows - 1; i >= 0; i--)
-    for (let j = cols - 1; j >= 0; j--)
-      lcs[i * width + j] =
-        before[i] === after[j]
-          ? lcs[(i + 1) * width + j + 1]! + 1
-          : Math.max(lcs[(i + 1) * width + j]!, lcs[i * width + j + 1]!)
+  if (before.length > MAX_MIDDLE_LINES || after.length > MAX_MIDDLE_LINES) return replaced(before, after, start)
+  const lcs = lcsTable(before, after)
   const lines: Line[] = []
   let i = 0
   let j = 0
-  while (i < rows || j < cols) {
-    if (i < rows && j < cols && before[i] === after[j]) {
+  const removed = (): boolean => j === after.length || lcs(i + 1, j) >= lcs(i, j + 1)
+  while (i < before.length || j < after.length) {
+    if (i < before.length && before[i] === after[j]) {
       lines.push({ kind: 'context', old: start + i + 1, new: start + j + 1, text: before[i]! })
       i++
       j++
-    } else if (i < rows && (j === cols || lcs[(i + 1) * width + j]! >= lcs[i * width + j + 1]!)) {
-      lines.push({ kind: 'removed', old: start + i + 1, new: null, text: before[i++]! })
+    } else if (i < before.length && removed()) {
+      lines.push({ kind: 'removed', old: start + i + 1, new: null, text: before[i]! })
+      i++
     } else {
-      lines.push({ kind: 'added', old: null, new: start + j + 1, text: after[j++]! })
+      lines.push({ kind: 'added', old: null, new: start + j + 1, text: after[j]! })
+      j++
     }
   }
   return lines

@@ -76,7 +76,7 @@ async function copy(): Promise<void> {
 
 <template>
   <div class="settings-fields endpoint">
-    <div class="field">
+    <div class="settings-line">
       <span>{{ words.endpoint.state }}</span>
       <span class="control-row">
         <strong class="state" role="status" :data-state="endpoint.state" :class="{ failed }">{{ word }}</strong>
@@ -85,7 +85,7 @@ async function copy(): Promise<void> {
         </button>
       </span>
     </div>
-    <div v-if="endpoint.state === 'running'" class="field">
+    <div v-if="endpoint.state === 'running'" class="settings-line">
       <span>{{ words.endpoint.address }}</span>
       <code class="value">http://{{ MCP_ENDPOINT_HOST }}:{{ endpoint.port }}</code>
     </div>
@@ -97,7 +97,7 @@ async function copy(): Promise<void> {
         @change="emit('update:withApp', ($event.target as HTMLInputElement).checked)"
       />{{ words.endpoint.withApp }}</label
     >
-    <div class="field">
+    <div class="settings-line">
       <label :for="portId">{{ words.endpoint.port }}</label>
       <input
         :id="portId"
@@ -150,15 +150,6 @@ async function copy(): Promise<void> {
 </template>
 
 <style scoped>
-.field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  min-height: 34px;
-}
-
 .state {
   font-weight: 600;
 }

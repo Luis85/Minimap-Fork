@@ -39,29 +39,37 @@ function stringEnd(text: string, at: number): number {
   return index + 1
 }
 
-/** Stelle nach dem Wert bei `at`: String, Objekt, Liste oder ein Wort (Zahl, `true`, `false`, `null`). */
-function valueEnd(text: string, at: number): number {
-  const first = text[at]
-  if (first === '"') return stringEnd(text, at)
-  if (first !== '{' && first !== '[') {
-    let index = at
-    while (index < text.length && !isSpace(text[index]) && !',]}'.includes(text[index]!)) index++
-    return index
-  }
+/** Stelle nach einem Wort (Zahl, `true`, `false`, `null`) bei `at`. */
+function wordEnd(text: string, at: number): number {
+  let index = at
+  while (index < text.length && !isSpace(text[index]) && !',]}'.includes(text[index]!)) index++
+  return index
+}
+
+/** Wie sich die Tiefe an einem Zeichen außerhalb von Strings ändert. */
+const depthStep = (char: string): number => (char === '{' || char === '[' ? 1 : char === '}' || char === ']' ? -1 : 0)
+
+/** Stelle nach dem Objekt oder der Liste, die bei `at` beginnt; Klammern in Strings zählen nicht. */
+function containerEnd(text: string, at: number): number {
   let depth = 0
   let index = at
   while (index < text.length) {
-    const char = text[index]!
-    if (char === '"') {
+    if (text[index] === '"') {
       index = stringEnd(text, index)
       continue
     }
-    if (char === '{' || char === '[') depth++
-    else if (char === '}' || char === ']') depth--
+    depth += depthStep(text[index]!)
     index++
     if (depth === 0) return index
   }
   return index
+}
+
+/** Stelle nach dem Wert bei `at`: String, Objekt, Liste oder ein Wort. */
+function valueEnd(text: string, at: number): number {
+  const first = text[at]
+  if (first === '"') return stringEnd(text, at)
+  return first === '{' || first === '[' ? containerEnd(text, at) : wordEnd(text, at)
 }
 
 /** Das Objekt, dessen `{` bei `open` steht, mit seinen Gliedern in der Reihenfolge der Datei. */

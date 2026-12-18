@@ -2,4 +2,4 @@
 export { createMcpEndpoint, type McpEndpoint, type McpEndpointParts } from './endpoint'
 export { withEnvironment } from './environment'
 export { mountWhileOn } from './switch'
-export { createProjectSetup, type ProjectSetup } from './project/setup'
+export { createProjectSetup } from './project/setup'

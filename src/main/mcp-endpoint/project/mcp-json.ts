@@ -62,23 +62,20 @@ function documentOf(text: string): McpJsonDocument | undefined {
 
 /** Gleich als JSON: Objekte ohne Rücksicht auf die Reihenfolge der Schlüssel. */
 function sameJson(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) || Array.isArray(right))
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((item, at) => sameJson(item, right[at]))
-    )
-  if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null) return left === right
-  const leftKeys = Object.keys(left)
-  return (
-    leftKeys.length === Object.keys(right).length &&
-    leftKeys.every(
-      (key) =>
-        Object.hasOwn(right, key) &&
-        sameJson((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
-    )
-  )
+  if (Array.isArray(left) || Array.isArray(right)) return sameList(left, right)
+  if (isRecord(left) && isRecord(right)) return sameRecord(left, right)
+  return left === right
+}
+
+function sameList(left: unknown, right: unknown): boolean {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+  return left.every((item, at) => sameJson(item, right[at]))
+}
+
+function sameRecord(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
+  const keys = Object.keys(left)
+  if (keys.length !== Object.keys(right).length) return false
+  return keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
 }
 
 const valueOf = (text: string, member: JsonMember): unknown =>

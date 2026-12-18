@@ -71,7 +71,7 @@ async function confirm(): Promise<void> {
 
 <template>
   <div class="project-file" :data-file="file.file">
-    <div class="file-head">
+    <div class="file-head settings-line">
       <span class="file">
         <code>{{ file.file }}</code>
         <span v-if="!ready" class="note invalid">{{ words.project.invalid }}</span>
@@ -116,15 +116,6 @@ async function confirm(): Promise<void> {
 </template>
 
 <style scoped>
-.file-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  min-height: 34px;
-}
-
 .file {
   display: flex;
   flex-wrap: wrap;
@@ -158,7 +149,7 @@ async function confirm(): Promise<void> {
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
-  border-block: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 
 .entries li {
@@ -169,10 +160,7 @@ async function confirm(): Promise<void> {
   gap: 4px 12px;
   min-height: 36px;
   padding: 4px 0;
-}
-
-.entries li + li {
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .state {
