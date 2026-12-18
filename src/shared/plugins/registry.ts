@@ -9,6 +9,7 @@
  */
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
+import { isRecord } from '../util/as-object'
 import { checkPlugin, nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
 import { switchedOrder } from './order'
 
@@ -279,10 +280,10 @@ export const iconsOf = (list: readonly Plugin[]): Readonly<Record<string, Search
     'icon'
   )
 
-const beforeOf = (value: unknown): string | undefined =>
-  typeof value === 'object' && value !== null && 'before' in value && typeof value.before === 'string'
-    ? value.before
-    : undefined
+const beforeOf = (value: unknown): string | undefined => {
+  const before = isRecord(value) ? value['before'] : undefined
+  return typeof before === 'string' ? before : undefined
+}
 
 /**
  * Kern und Beiträge der Erweiterungen in der Folge des Registers (Menü, Übersicht der Kürzel): ein Beitrag mit

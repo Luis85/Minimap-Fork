@@ -14,6 +14,7 @@
  * Einstellungen je Ordner (`.minimap/extension-settings/`, Q18). Der Vergleich ignoriert Groß- und Kleinschreibung,
  * weil macOS und Windows es auch tun.
  */
+import * as v from 'valibot'
 
 /** Ordnernamen, unter denen nichts geschrieben wird, in jeder Tiefe. */
 const BLOCKED_FOLDERS: readonly string[] = ['.claude', '.claude-plugin']
@@ -49,15 +50,11 @@ export type Expectation = { readonly version: string } | 'absent'
 /** Warum `files.update` nicht schreibt, bevor es die Datei anfasst. */
 type UpdateGuardReason = 'expect-required' | 'blocked'
 
-const isExpectation = (expect: unknown): expect is Expectation =>
-  expect === 'absent' ||
-  (typeof expect === 'object' &&
-    expect !== null &&
-    typeof (expect as { version?: unknown }).version === 'string' &&
-    (expect as { version: string }).version !== '')
+/** Die Bedingung, von außen gelesen: `'absent'` oder ein nicht leerer Stand. */
+const expectationSchema = v.union([v.literal('absent'), v.object({ version: v.pipe(v.string(), v.nonEmpty()) })])
 
 /** Der Grund, aus dem ein `update` gar nicht erst schreibt; `undefined`, wenn es schreiben darf. */
 export function updateRefusal(entry: string, expect: Expectation | undefined): UpdateGuardReason | undefined {
-  if (!isExpectation(expect)) return 'expect-required'
+  if (!v.is(expectationSchema, expect)) return 'expect-required'
   return blockedWrite(entry) ? 'blocked' : undefined
 }

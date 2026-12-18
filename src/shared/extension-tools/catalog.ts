@@ -10,6 +10,7 @@ import { contractEntries } from '../contract'
 import { coreEvents } from '../contract/events'
 import { contractManifest, toJson, type ManifestEntry } from '../contract/manifest'
 import { ownEventPayloadOf, type ExtensionManifest } from '../extension-api/manifest'
+import { isRecord } from '../util/as-object'
 
 /** Ein Eintrag der API v1: Kanal, Art, Eingabe und Ergebnis als JSON Schema. */
 interface ApiEntry extends ManifestEntry {
@@ -31,7 +32,7 @@ export const eventDescriptions = v.pipe(
     v.object({
       name: v.pipe(v.string(), v.maxLength(200)),
       description: v.pipe(v.string(), v.maxLength(1000)),
-      payload: v.custom<JsonSchema>((value) => typeof value === 'object' && value !== null),
+      payload: v.custom<JsonSchema>(isRecord),
       extension: v.optional(v.pipe(v.string(), v.maxLength(64)))
     })
   ),

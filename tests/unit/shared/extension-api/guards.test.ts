@@ -42,6 +42,9 @@ describe('Sicherheitsgurte der API v1 (erweiterungen/09, Q6)', () => {
   it('update ohne expect ist verweigert, auch wenn die Datei erlaubt wäre', () => {
     expect(updateRefusal('README.md', undefined)).toBe('expect-required')
     expect(updateRefusal('README.md', {} as never)).toBe('expect-required')
+    expect(updateRefusal('README.md', { version: '' })).toBe('expect-required')
+    expect(updateRefusal('README.md', { version: 1 } as never)).toBe('expect-required')
+    expect(updateRefusal('README.md', { version: 'v1' })).toBeUndefined()
   })
 
   it('update mit expect in eine gesperrte Datei ist verweigert', () => {
