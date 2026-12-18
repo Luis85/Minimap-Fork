@@ -1,0 +1,91 @@
+import { defineStore } from 'pinia'
+import { computed, ref, watch } from 'vue'
+import { linkedPrototypeRows, openDesignSystem, pendingCount, specimenMissing } from '../studio/design-system-tab'
+import { studioRow } from '../studio/studio-rows'
+import { useBrowserTabsStore } from './browser-tabs'
+import { useSessionsStore } from './sessions'
+import { useStudioStore } from './studio'
+import { useStudioDesignSystemsStore } from './studio-design-systems'
+import { useStudioNotesStore } from './studio-notes'
+
+/** Der Reiter der Spalte neben der Musterseite (D25). */
+export type DesignSystemColumnTab = 'notes' | 'prototypes'
+
+/**
+ * Ein Designsystem als Tab der Browser-Ansicht (design-systems/07, D7, D9,
+ * D25, D29): welches der aktive Tab zeigt, seine verknüpften Prototypen für
+ * „Prototypen (n)“, die Zahl „n nicht übernommen“ und welcher Reiter der
+ * Spalte gilt. Reicht der Platz nicht (N6), ist „Prototypen (n)“ ein Reiter
+ * der rechten Leiste (`studio-notes.sidebarTab`); Spalte und Leiste zeigen
+ * dann denselben Reiter. Eine Session startet nur über den Dialog „Neue Session“.
+ */
+export const useStudioDesignSystemTabStore = defineStore('studio-design-system-tab', () => {
+  const tabs = useBrowserTabsStore()
+  const studio = useStudioStore()
+  const designSystems = useStudioDesignSystemsStore()
+  const sessions = useSessionsStore()
+  const notes = useStudioNotesStore()
+  const column = ref<DesignSystemColumnTab>('notes')
+
+  const open = computed(() =>
+    tabs.active?.chat ? undefined : openDesignSystem(tabs.active?.prototypeId, studio.prototypes, designSystems.systems)
+  )
+  const system = computed(() => open.value?.system)
+  const rows = computed(() =>
+    open.value
+      ? linkedPrototypeRows(
+          open.value.system,
+          studio.prototypes,
+          designSystems.snapshot.tokensWaiting,
+          sessions.sessions ?? []
+        )
+      : []
+  )
+  const pending = computed(() => pendingCount(rows.value))
+  const isDefault = computed(() => !!system.value && designSystems.defaultId === system.value.id)
+  const hasSession = computed(() => !!open.value && studioRow(open.value.record, sessions.sessions ?? []).hasSession)
+  /** Statt der Seite „Musterseite fehlt“ (D29); `loads`: der Tab zeigt den Gast und keine Fehlerfläche. */
+  const missing = (loads: boolean): boolean => !!system.value && specimenMissing(system.value, hasSession.value, loads)
+  const prototypesInSidebar = computed(() => !!open.value && notes.inSidebar && notes.sidebarTab === 'prototypes')
+
+  // Die rechte Leiste wählt einen Reiter: Die Spalte zeigt denselben, sobald sie wieder daneben steht.
+  watch(
+    () => notes.sidebarTab,
+    (tab) => {
+      if (tab !== 'chat') column.value = tab
+    }
+  )
+  // Ohne Designsystem gibt es keinen Reiter „Prototypen“; die Leiste zeigt dann die Rückmeldungen.
+  watch(
+    () => !!open.value,
+    (here) => {
+      if (!here && notes.sidebarTab === 'prototypes') notes.sidebarTab = 'notes'
+    }
+  )
+
+  /** „n nicht übernommen“: zeigt „Prototypen“, in der Spalte oder als Reiter der rechten Leiste. */
+  function showPrototypes(): void {
+    column.value = 'prototypes'
+    notes.columnClosed = false
+    if (notes.inSidebar) notes.sidebarTab = 'prototypes'
+  }
+
+  /** „Session starten …“ an „Musterseite fehlt“: der Dialog „Neue Session“ für die Datei des Designsystems. */
+  function startSession(): void {
+    if (open.value) studio.newSessionFor(open.value.record.id)
+  }
+
+  return {
+    column,
+    open,
+    system,
+    rows,
+    pending,
+    isDefault,
+    hasSession,
+    missing,
+    prototypesInSidebar,
+    showPrototypes,
+    startSession
+  }
+})

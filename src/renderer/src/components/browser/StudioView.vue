@@ -29,6 +29,10 @@ import GuestProblem from './GuestProblem.vue'
 import GuestSurface from './GuestSurface.vue'
 import StudioInterview from '../studio/StudioInterview.vue'
 import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
+import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
+import StudioDesignSystemColumn from '../studio/StudioDesignSystemColumn.vue'
+import StudioSpecimenMissing from '../studio/StudioSpecimenMissing.vue'
+import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
@@ -59,6 +63,9 @@ const nav = useTemplateRef('nav')
 
 const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
 const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
+/** Ein Designsystem als Tab (design-systems/07): Leiste, Spalte mit „Prototypen“ und „Musterseite fehlt“. */
+const designSystem = useStudioDesignSystemTabStore()
+const specimenMissing = computed(() => designSystem.missing(surface.value === 'guest'))
 const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
 
 onMounted(async () => {
@@ -99,10 +106,12 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
         </button>
       </BrowserNavBar>
       <BrowserModeBar :secondary="secondary" />
+      <StudioDesignSystemBar />
       <div class="body">
         <div class="stage">
+          <StudioSpecimenMissing v-if="specimenMissing" />
           <GuestSurface
-            v-if="surface === 'guest'"
+            v-else-if="surface === 'guest'"
             :tab-id="visibleTab.id"
             :hidden="props.hidden"
             :viewport="visibleTab.viewport"
@@ -118,7 +127,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
           />
         </div>
         <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <StudioNotesColumn v-if="showColumn" class="notes" />
+        <template v-if="showColumn">
+          <StudioDesignSystemColumn v-if="designSystem.open" class="notes" />
+          <StudioNotesColumn v-else class="notes" />
+        </template>
       </div>
     </template>
     <div v-else-if="!interviews.visible" class="stage-state">
