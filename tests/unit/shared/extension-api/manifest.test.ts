@@ -5,6 +5,7 @@ import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten
 import gueltigNurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
 import gueltigVollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
 import ungueltigAuswahlOhneVorgabe from '@fixtures/erweiterungen/manifeste/ungueltig/auswahl-ohne-vorgabe.json'
+import ungueltigBietetDienst from '@fixtures/erweiterungen/manifeste/ungueltig/bietet-dienst.json'
 import ungueltigBefehlName from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-name.json'
 import ungueltigEreignisFreierText from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-freier-text.json'
 import ungueltigEreignisName from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-name.json'
@@ -30,6 +31,7 @@ const valid: Record<string, unknown> = {
 const invalid: Record<string, unknown> = {
   'auswahl-ohne-vorgabe.json': ungueltigAuswahlOhneVorgabe,
   'befehl-name.json': ungueltigBefehlName,
+  'bietet-dienst.json': ungueltigBietetDienst,
   'einstellung-art.json': ungueltigEinstellungArt,
   'ereignis-freier-text.json': ungueltigEreignisFreierText,
   'ereignis-name.json': ungueltigEreignisName,
@@ -63,6 +65,7 @@ const failing: Record<string, string> = {
   'auswahl-ohne-vorgabe.json': 'settings.ansicht.default',
   'einstellung-art.json': 'settings.farbe',
   'nutzt-sich-selbst.json': 'uses',
+  'bietet-dienst.json': 'provides',
   'ereignis-titel-fehlt.json': 'events.gezaehlt.title',
   'ereignis-freier-text.json': 'events.gezaehlt.payload.notiz',
   'ereignis-name.json': 'events',
@@ -107,10 +110,10 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
     expect(read.manifest).toMatchObject({
       contributes: { commands: {}, pages: {}, paneKinds: {} },
       settings: {},
-      provides: [],
       uses: []
     })
     expect(read.manifest).not.toHaveProperty('main')
+    expect(read.manifest).not.toHaveProperty('provides')
   })
 
   it('macht aus jeder Einstellung ein Schema mit Vorgabe: Ein falscher Wert fällt auf sie zurück', () => {
