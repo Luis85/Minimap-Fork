@@ -20,6 +20,7 @@ import { accessOf, exists } from './work-context-access'
 import { stateOf as lifecycleState } from './work-context-lifecycle'
 import { structureOf } from './work-context-structure'
 import { dropSource } from './work-context-sources'
+import { deletedRefsOf } from './work-context-deleted-refs'
 
 type Op<K> = Extract<SessionRequest, { op: K }>
 
@@ -50,7 +51,7 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
     )
     .all(projectId)
     .map((row) => rowOf(contextUseSchema, row))
-  return { links, uses }
+  return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base']) }
 }
 
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {

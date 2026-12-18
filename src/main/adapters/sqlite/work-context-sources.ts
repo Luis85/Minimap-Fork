@@ -27,6 +27,7 @@ import { transaction } from './work-context-schema'
 import { nextGeneration, refuse, revisionOf, rowOf } from './work-context-rows'
 import { accessOf, visibleContent } from './work-context-access'
 import { structureOf } from './work-context-structure'
+import { deletedRefsOf } from './work-context-deleted-refs'
 
 type Op<K> = Extract<SourceRequest, { op: K }>
 
@@ -185,7 +186,20 @@ export function sources(db: DatabaseSync, { projectId, session }: Op<'sources'>)
     )
     .all(projectId, session)
     .map((row) => rowOf(sourceUseSchema, { ...row, sections: JSON.parse(String(row['sections'])) }))
-  return { sources: sourcesOf(db, projectId, session), uses, candidates: candidatesOf(db, projectId, session) }
+  return {
+    sources: sourcesOf(db, projectId, session),
+    uses: [...uses, ...deletedUses(db, projectId, session)],
+    candidates: candidatesOf(db, projectId, session)
+  }
+}
+
+/** Belegte Verwendungen gelöschter Quellen (72), ohne Abschnitte: Sie erscheinen als „Quelle gelöscht“. */
+function deletedUses(db: DatabaseSync, owner: string, session: string) {
+  return deletedRefsOf(db, owner, ['source']).flatMap(({ session: used, contextId, revision, outcome }) =>
+    used === session && revision && outcome
+      ? [{ session, contextId, revision, sections: [], commandId: contextId, outcome, at: 0 }]
+      : []
+  )
 }
 
 /** Die heute lesbaren Abschnitte einer Fassung, gleich wie sie ein freigegebener Agent liest. */

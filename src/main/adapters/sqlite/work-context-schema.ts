@@ -124,6 +124,15 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT',
     'CREATE INDEX context_facts_by_context ON context_facts(contextId,state)',
     'CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT'
+  ],
+  // Ticket 72: endgültig gelöschte Stände als inhaltsfreie Kennung mit Generation, ohne Namen. Ihre
+  // Vorgangs-IDs weisen eine verspätete Wiederholung des Anlegens ab; `deleted_refs` hält je Session
+  // fest, dass sie den Stand als Ziel, Grundkontext oder Quelle hatte („Quelle gelöscht“). Steht an
+  // Stelle 15, als letzter Schritt.
+  [
+    'CREATE TABLE deletions(contextId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,generation INTEGER NOT NULL,at INTEGER NOT NULL) STRICT',
+    'CREATE TABLE deleted_operations(operationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES deletions) STRICT',
+    'CREATE TABLE deleted_refs(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES deletions,kind TEXT NOT NULL,revision INTEGER,outcome TEXT,at INTEGER NOT NULL,PRIMARY KEY(owner,session,contextId,kind)) STRICT'
   ]
 ]
 

@@ -58,6 +58,7 @@ import {
   releaseDerivation
 } from './work-context-derivations'
 import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
+import { deleteContext, deletionScope } from './work-context-deletion'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -155,7 +156,9 @@ const handlers: Handlers = {
   'record-fact': recordFact,
   facts,
   'settle-held': settleHeld,
-  'answer-closing': answerClosing
+  'answer-closing': answerClosing,
+  'deletion-scope': deletionScope,
+  'delete-context': deleteContext
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)
