@@ -82,6 +82,29 @@ describe('Seite „Entscheidungen“', () => {
     expect(api.interactions.open).toHaveBeenLastCalledWith({ interactionId: 'i1' })
   })
 
+  it('stellt gespeicherte Antworten hinter offene Fragen und bleibt nach dem Senden bei der gezeigten', async () => {
+    const next: FrameItem = { ...open, interactionId: 'i3', title: 'Danach' }
+    let items = [open, next, done]
+    const api = createFakeApi()
+    api.answer(interactions.items, () => items)
+    api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
+    const { wrapper } = mountWithApp(DecisionsView, { api })
+    useInteractionsStore().follow()
+    await flushPromises()
+    expect(wrapper.get('h2').text()).toBe('Offen')
+    items = [{ ...open, state: 'answered', sent: { kind: 'answer', optionId: 'top', delivery: 'stored' } }, next, done]
+    api.emit('interactions.changed', {})
+    await flushPromises()
+    const entries = wrapper.findAll('nav button')
+    expect(entries.map((entry) => [entry.get('.question-title').text(), entry.get('.question-state').text()])).toEqual([
+      ['Danach', 'Offen'],
+      ['Offen', 'Gespeichert'],
+      ['Erledigt', 'Zugestellt']
+    ])
+    expect(wrapper.get('h2').text()).toBe('Offen')
+    expect(entries[1]!.attributes('aria-current')).toBe('true')
+  })
+
   it('meldet bei verdeckter Seite die Fläche des Gastes als verborgen', async () => {
     const api = createFakeApi()
     api.answer(interactions.items, () => [open])

@@ -5,11 +5,11 @@
  * mit Filtern und der Einstieg im Gespräch folgen mit Ticket 07 und N47; diese
  * Seite ist der kleinste Ort, an dem eine Frage beantwortet werden kann.
  */
-import { computed, ref } from 'vue'
-import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
+import { computed, ref, watch } from 'vue'
+import type { FrameItem } from '../../../../shared/interactions/frame'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
-import { statusWordOf } from '../../interactions/frame-words'
+import { awaitsUser, byUrgency, statusWordOf } from '../../interactions/frame-words'
 import { useInteractionsStore } from '../../stores/interactions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionFrame from './InteractionFrame.vue'
@@ -21,10 +21,12 @@ defineEmits<{ back: [] }>()
 const t = useMessages()
 const store = useInteractionsStore()
 
-/** Offene und noch nicht zugestellte Fragen zuerst. */
-const items = computed(() => [...store.items].sort((a, b) => Number(shownInFrame(b)) - Number(shownInFrame(a))))
+/** Offene Fragen zuerst, dann Antworten mit ausstehender Zustellung (bedienung.md). */
+const items = computed(() => [...store.items].sort(byUrgency))
 const chosen = ref<string>()
 const current = computed(() => items.value.find((item) => item.interactionId === chosen.value) ?? items.value[0])
+// Die gezeigte Frage bleibt gezeigt, auch wenn sie nach dem Senden in der Reihenfolge nach hinten rückt.
+watch(current, (item) => (chosen.value = item?.interactionId), { immediate: true })
 
 /** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
 const titleOf = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
@@ -57,7 +59,9 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
             @click="chosen = item.interactionId"
           >
             <span class="question-title">{{ titleOf(item) }}</span>
-            <span class="question-state">{{ stateOf(item) }}</span>
+            <span class="question-state status-label" :class="{ 'status-needs-you': awaitsUser(item) }">
+              <span v-if="awaitsUser(item)" class="status-dot" aria-hidden="true" />{{ stateOf(item) }}
+            </span>
           </button>
         </nav>
         <InteractionFrame
@@ -81,14 +85,16 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
 
 .questions {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  /* Eine Zeile auch bei vielen Fragen: Die Titel kürzen sich, der Rest scrollt seitlich. */
+  overflow-x: auto;
 }
 
 .question {
   display: inline-flex;
+  flex: 0 1 auto;
   gap: 8px;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .question[aria-current='true'] {
@@ -96,12 +102,14 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
 }
 
 .question-title {
+  max-width: 32ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .question-state {
-  color: var(--muted);
+  flex: none;
+  color: var(--status-color, var(--muted));
 }
 </style>

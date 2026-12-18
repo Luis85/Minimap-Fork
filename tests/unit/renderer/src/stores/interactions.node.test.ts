@@ -57,6 +57,22 @@ describe('Store der Custom-Fragen', () => {
     expect(api.interactions.items).toHaveBeenCalledTimes(2)
   })
 
+  it('zählt nur Fragen, die auf den Nutzer warten, nicht gespeicherte oder abgelaufene Antworten', () => {
+    const store = useInteractionsStore()
+    store.items = [
+      item,
+      {
+        ...item,
+        interactionId: 'i2',
+        state: 'answered',
+        sent: { kind: 'answer', optionId: 'top', delivery: 'stored' }
+      },
+      { ...item, interactionId: 'i3', sent: { kind: 'custom_answer', text: 'Beides', delivery: 'stored' } },
+      { ...item, interactionId: 'i4', state: 'expired' }
+    ]
+    expect(store.open).toBe(1)
+  })
+
   it('behält den letzten Stand, wenn der Abruf scheitert, und meldet den Fehler', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     api.answer(interactions.items, () => Promise.reject(new Error('weg')))

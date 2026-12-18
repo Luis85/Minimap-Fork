@@ -2,14 +2,14 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
-import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
+import type { FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
 import type { Failure } from '../../../shared/failure'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { readableFailure } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
-import type { SendProblem } from '../interactions/frame-words'
+import { awaitsUser, type SendProblem } from '../interactions/frame-words'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -28,8 +28,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Die ID je Frage, Fassung, Aktion und Text, bis die Aktion angekommen ist. */
   const pendingIds = new Map<string, string>()
 
-  /** Wie viele Fragen auf den Nutzer warten oder noch nicht zugestellt sind. */
-  const open = computed(() => items.value.filter(shownInFrame).length)
+  /** Wie viele Fragen auf den Nutzer warten; abgegebene Antworten zählen nicht (bedienung.md). */
+  const open = computed(() => items.value.filter(awaitsUser).length)
 
   /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
