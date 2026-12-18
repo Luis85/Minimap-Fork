@@ -5,6 +5,9 @@
  */
 import { type EntryPath, type SessionId } from '../brands';
 import type { FileProblem } from '../file-problem';
+import type { InferOutput } from 'valibot';
+import type { CheckPlan } from './check-plan';
+import type { reportedEvidence } from './evidence';
 /** Die Status des lokalen Trackers (docs/agents/triage-labels.md), dazu `claimed` und `resolved`. */
 export declare const triageStatuses: readonly ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix", "claimed", "resolved"];
 export type TriageStatus = (typeof triageStatuses)[number];
@@ -119,6 +122,8 @@ export interface TicketSection {
 export interface Criterion {
     checked: boolean;
     label: string;
+    plan?: CheckPlan | undefined;
+    evidence?: InferOutput<typeof reportedEvidence>[] | undefined;
 }
 export interface Ticket {
     /** Relativ zur Umgebung, identifiziert die Karte; markiert beim Lesen (architecture/103). */
@@ -192,6 +197,8 @@ export interface Feature {
 /** Warum der Basisordner nicht gelesen werden kann. */
 export type RootProblem = 'invalid' | 'outside' | 'missing' | 'not-folder' | 'unreadable';
 export interface WorkflowSnapshot {
+    /** Lokaler Eintritt in die Prüfspalte je Ticketpfad (Millisekunden). */
+    reviewSince?: Record<string, number> | undefined;
     root: string;
     problem?: RootProblem | undefined;
     features: Feature[];
@@ -221,8 +228,14 @@ export type TicketChange = {
     label: string;
     checked: boolean;
 } | {
+    kind: 'criterionPlan';
+    index: number;
+    label: string;
+    plan: CheckPlan | null;
+} | {
     kind: 'addCriterion';
     label: string;
+    plan?: CheckPlan | undefined;
 } | {
     kind: 'removeCriterion';
     index: number;
