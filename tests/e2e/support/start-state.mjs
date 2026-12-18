@@ -1,7 +1,8 @@
 // Die Ausgangslage, die viele Jobs teilen: `agents.json`, wie `seedFixtures` sie anlegt, Sessions im
 // Hintergrund mit dem nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs, schreibt jede
 // Eingabe in `eingabe-<attachId>`) und Einstellungen über die App.
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { seededAgents } from '../fixtures/fixtures.mjs'
 import { e2eRoot, inPage, waitUntil } from './harness.mjs'
@@ -91,4 +92,30 @@ export function setSettings(values) {
 export async function writeSettingsFile(values) {
   const stored = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'))
   await writeFile(settingsFile, JSON.stringify({ ...stored, ...values }))
+}
+
+/**
+ * Vergisst, was die Inbox über Nordlicht im Profil weiß (src/main/adapters/app-data/inbox-host.ts): die Bindung
+ * (`inbox-roots/`), die an ihrer Kennung hängenden Journale (`inbox-checkpoint/`, `inbox-publication/`,
+ * `inbox-claims/`) und deren Marken (`inbox-identities/`). Die Bindung legt die App beim ersten Zugriff an, etwa
+ * für den Prüfchat der rechten Seitenleiste, und hält darin fest, ob der Ordner ein Repo ist und welchen
+ * `.git`-Ordner er hat. Eine Journey, die Nordlicht zum Repo macht und `.git` danach löscht, ruft das danach auf:
+ * Sonst passt die Bindung nicht mehr zum Ordner, die Inbox meldet für Nordlicht bis zum Ende des Laufs einen
+ * Konflikt, und mit neuer Bindung wären die Journale der alten Kennung beschädigt (testarchitektur/80). Alle
+ * Dateien heißen nach dem SHA-256 des echten Pfads; das Journal der Zustellungen bleibt, Job 13 stellt nichts zu.
+ * Die Bindung geht zuletzt, damit die App bis dahin keine neue Kennung in ein altes Journal schreibt.
+ */
+export async function forgetInbox() {
+  const name = createHash('sha256')
+    .update(await realpath(project))
+    .digest('hex')
+  const profile = join(e2eRoot, 'profile')
+  const files = [
+    ...['checkpoint', 'publication', 'claims'].map((kind) =>
+      join(profile, `inbox-${kind}`, 'agent-inbox', `${name}.jsonl`)
+    ),
+    ...['publication', 'claims'].map((kind) => join(profile, 'inbox-identities', `${kind}-${name}`)),
+    join(profile, 'inbox-roots', name)
+  ]
+  for (const file of files) await rm(file, { force: true })
 }
