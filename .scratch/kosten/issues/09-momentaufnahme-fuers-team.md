@@ -12,6 +12,7 @@
 
 - [ ] Wo die Momentaufnahme liegt, ist entschieden: unter `.minimap/usage/<Rechner-oder-Nutzer>.json` oder in der Frontmatter der Tickets. Beim Bauen ist mit dem Nutzer zu klären, was weniger Konflikte in Git macht.
 - [ ] Sie enthält nur Summen (je Ticket, Session, Modell und Tag), keine Prompts oder Inhalte. Wie Personen oder Rechner gekennzeichnet werden, entscheidet der Nutzer (Datenschutz).
+- [ ] Je Session steht die Zuordnung dabei (Tickets, Feature, Epic), auch die lokale Verknüpfung mit einem Epic aus Ticket 11, damit andere sie ohne die Datei dieses Rechners sehen.
 - [ ] Geschrieben wird nur auf ausdrücklichen Klick („Für das Team speichern“), nie im Hintergrund.
 - [ ] Die Ansicht „Kosten“ führt die Momentaufnahmen anderer mit den eigenen Summen zusammen, ohne Sessions doppelt zu zählen (Schlüssel: Session-ID). Wahlweise zeigt sie „nur ich“ oder „Team“.
 - [ ] Das Format ist in `docs/agents/issue-tracker.md` beschrieben.

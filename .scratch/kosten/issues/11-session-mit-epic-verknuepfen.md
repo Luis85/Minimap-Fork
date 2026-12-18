@@ -8,8 +8,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Die Verknüpfung steht als `sessions: ["<id>", …]` im Eintrag des Epics unter `epics` in `.minimap/workflow.json`, wie `sessions:` in der `spec.md` eines Features. Das Board schreibt den Schlüssel in fester Reihenfolge nach `description` und behält ihn beim Speichern der Konfiguration. Das Format ist in `docs/agents/issue-tracker.md` beschrieben (Abschnitt `workflow.json`, Feld `epics`).
-- [ ] Ohne `.minimap/workflow.json` (nur lokale Konfiguration) steht die Liste im Epic-Eintrag der lokalen Konfiguration.
+- [ ] Die Verknüpfung bleibt lokal beim Nutzer: eine Datei `epic-sessions.json` im Benutzerdatenordner, wie `started-from.json` und `automatic-sessions.json` (über den Port `AppData`), versioniert und atomar geschrieben. Sie hält je Umgebung (Pfad des Ordners) und Epic-ID die Session-IDs. Nichts davon landet im Repo: weder in `.minimap/workflow.json` noch in einer `spec.md`.
+- [ ] Das Format ist in `docs/agents/issue-tracker.md` beschrieben, als Datei des Benutzerdatenordners, nicht als Teil von `workflow.json`.
 - [ ] „Neue Session in diesem Epic“ schreibt die ID der neuen Session dorthin, sobald sie bekannt ist. Andere Wege, eine Session mit einem Epic zu verknüpfen, gibt es vorerst nicht.
 - [ ] Der Sessions-Reiter bleibt ohne Epics (workflow-board, Entscheidung 14); die Verknüpfung dient nur den Kosten und dem Board.
 - [ ] Ein Epic, das gelöscht wird, gibt seine Sessions an „Ohne Ticket“ zurück. Unbekannte Session-IDs schaden nicht.
@@ -18,4 +18,4 @@
 ## Comments
 
 - 2026-12-18: Entschieden vom Nutzer: Kosten sollen auch je Epic zählen, einschließlich der Sessions, die aus einem Epic starten. Bisher hängen diese an nichts (workflow-board/57).
-- 2026-12-18: Entschieden vom Nutzer: Ablage in `.minimap/workflow.json` am Eintrag des Epics (`sessions`). In Kauf genommen: die geteilte Datei ändert sich bei jeder Session aus einem Epic, was Konflikte in Git geben kann.
+- 2026-12-18: Entschieden vom Nutzer: Die Liste bleibt lokal beim Nutzer, nicht in `.minimap/workflow.json` (geteilte Datei, Konflikte in Git, persönliche Session-IDs im Repo). Ablage im Benutzerdatenordner nach dem Muster von `started-from.json`. Folge: Andere sehen die Verknüpfung erst über die Momentaufnahme (Ticket 09).
