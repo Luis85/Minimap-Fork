@@ -37,10 +37,9 @@ export const OVERVIEW_ENTRIES = 5
 
 /** `overview` baut Minimap lokal, `summary` schreibt ein Agent oder der Nutzer, `redacted` prüft der Nutzer. */
 const DERIVATION_KINDS = ['overview', 'summary', 'redacted'] as const
-export type DerivationKind = (typeof DERIVATION_KINDS)[number]
 
 /** Wofür eine Ableitung gefiltert wird: zum Lesen oder für die Markdown-Vorschau des Exports. */
-export const DERIVATION_PURPOSES = ['read', 'export'] as const
+const DERIVATION_PURPOSES = ['read', 'export'] as const
 export const derivationPurposeSchema = v.picklist(DERIVATION_PURPOSES)
 export type DerivationPurpose = (typeof DERIVATION_PURPOSES)[number]
 
@@ -96,8 +95,8 @@ const lockCauseSchema = v.picklist([...ACCESS_REASONS, 'source-missing'])
 type LockCause = Denied['cause'] | 'source-missing'
 
 /** Der Zustand als geschlossene Menge; `stale` kennzeichnet zusätzlich geänderte Quellen. */
-export const DERIVATION_STATES = ['current', 'stale', 'locked', 'unclear', 'released'] as const
-export interface DerivationStatus {
+const DERIVATION_STATES = ['current', 'stale', 'locked', 'unclear', 'released'] as const
+interface DerivationStatus {
   state: (typeof DERIVATION_STATES)[number]
   stale: boolean
   cause?: LockCause
@@ -125,7 +124,7 @@ export const derivationMaterialSchema = v.object({
 export type DerivationMaterial = v.InferOutput<typeof derivationMaterialSchema>
 
 /** Was eine Quelle heute ist: Fassung, Prüfsumme derselben Abschnitte heute und ihre Rechte. */
-export interface SourceToday {
+interface SourceToday {
   revision: number
   digest: string
   access: AccessState

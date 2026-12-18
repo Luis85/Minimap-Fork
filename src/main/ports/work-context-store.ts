@@ -62,11 +62,7 @@ import { assignmentMethods, type AssignmentRequest, type WorkContextAssignmentSt
 import { suggestionMethods, type SuggestionRequest, type WorkContextSuggestionStore } from './work-context-suggestions'
 import { sessionMethods, type SessionRequest, type WorkContextSessionStore } from './work-context-sessions'
 import { sourceMethods, type SourceRequest, type WorkContextSourceStore } from './work-context-sources'
-import {
-  derivationMethods,
-  type DerivationRequest,
-  type WorkContextDerivationStore
-} from './work-context-derivations'
+import { derivationMethods, type DerivationRequest, type WorkContextDerivationStore } from './work-context-derivations'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
 export type StoreReply<T> = { value: T } | Refused<WorkContextReason> | Denied

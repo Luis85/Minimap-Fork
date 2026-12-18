@@ -44,6 +44,7 @@ import { workflowRuns } from './workflow-runs'
 import { workflows } from './workflows'
 import { workContexts } from './work-contexts'
 import { workContextSources } from './work-context-sources'
+import { workContextDerivations } from './work-context-derivations'
 
 export const contract = {
   browser,
@@ -87,6 +88,7 @@ export const contract = {
   recent,
   workContexts,
   workContextSources,
+  workContextDerivations,
   monitor
 }
 

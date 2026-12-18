@@ -24,7 +24,7 @@ import { accessScopeSchema, type AccessScope } from './work-context-access'
 import type { StoreReply } from './work-context-store'
 
 /** Was ein Ersteller sichert: einen lokalen Überblick oder eine Zusammenfassung mit ihrer Grundlage. */
-export interface NewDerivation {
+interface NewDerivation {
   kind: 'overview' | 'summary'
   text: string
   basis: DerivationSource

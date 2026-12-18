@@ -25,7 +25,7 @@ type Refusal = Exclude<WorkContextAccess<never>, { value: never }>
 type ProjectOf = (environment: string) => Promise<{ projectId: string } | Refusal>
 
 /** Was ein Agent für eine Zusammenfassung erhält und mit seinem Text zurückgibt. */
-export interface SummaryMaterial {
+interface SummaryMaterial {
   text: string
   basis: DerivationSource
 }
