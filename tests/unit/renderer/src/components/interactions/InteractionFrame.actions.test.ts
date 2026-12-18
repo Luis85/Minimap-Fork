@@ -52,9 +52,9 @@ describe('Aktionen im App-Rahmen', () => {
   it('beschriftet die Hauptaktion wie vom Agenten vorgeschlagen, sonst „Senden“', async () => {
     const { wrapper } = mountFrame({ ...base, mainAction: 'Übernehmen' })
     await flushPromises()
-    expect(wrapper.get('[data-test="send"]').text()).toBe('Übernehmen')
+    expect(wrapper.get('[data-test="main-label"]').text()).toBe('Übernehmen')
     await wrapper.setProps({ item: { ...base, mainAction: '' } })
-    expect(wrapper.get('[data-test="send"]').text()).toBe('Senden')
+    expect(wrapper.get('[data-test="main-label"]').text()).toBe('Senden')
   })
 
   it('öffnet den Gast nur bei neuer Fassung neu, nicht bei jeder neuen Auswahl', async () => {
@@ -93,7 +93,11 @@ describe('Aktionen im App-Rahmen', () => {
     const disabled = (name: string) =>
       wrapper
         .findAll('button')
-        .find((each) => each.text() === name)!
+        // Die Hauptaktion trägt ihr Kürzel hinter der Beschriftung.
+        .find((each) => {
+          const label = each.find('[data-test="main-label"]')
+          return (label.exists() ? label.text() : each.text()) === name
+        })!
         .attributes('disabled')
     for (const name of ['Übernehmen', 'Ablehnen', 'Eigene Antwort', 'Bestätigen']) expect(disabled(name)).toBeDefined()
     expect(disabled('Hier öffnen')).toBeUndefined()

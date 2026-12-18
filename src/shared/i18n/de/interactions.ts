@@ -9,10 +9,8 @@ export const interactions = {
   empty: 'Keine Entscheidungen',
   list: 'Fragen',
   origin: 'Herkunft',
-  session: (name: string) => `Session ${name}`,
   unknownSession: 'Unbekannte Session',
-  environment: (name: string) => `Umgebung ${name}`,
-  version: (version: number) => `Fassung ${version}`,
+  version: (version: number) => `Version ${version}`,
   state: {
     pending: 'Offen',
     published: 'Veröffentlicht',
@@ -31,8 +29,16 @@ export const interactions = {
   pageUnavailable: 'Seite nicht verfügbar',
   elsewhere: 'In anderem Fenster',
   reopen: 'Hier öffnen',
+  /** Die Seite konnte nicht öffnen: noch einmal versuchen. */
+  reload: 'Erneut laden',
   preview: 'Antwortvorschau',
-  recipient: 'An Claude',
+  /** Klappt die technischen Daten der Antwortvorschau auf. */
+  showPreview: 'Vorschau',
+  technical: 'Technische Daten',
+  /** Der Adressat der Antwort: die Session, ohne bekannte Session Claude. */
+  recipient: (name?: string) => `An ${name || 'Claude'}`,
+  /** Das Kürzel der Hauptaktion, je System. */
+  mainKey: { mac: 'Cmd+Enter', other: 'Strg+Enter' },
   noSelection: 'Keine Auswahl',
   /** Die gesendete Antwort mit ihrer Zustellung. */
   sentAnswer: (answer: string, delivery: string) => (answer ? `${answer} · ${delivery}` : delivery),

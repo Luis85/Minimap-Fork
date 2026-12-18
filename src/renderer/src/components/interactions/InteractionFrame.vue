@@ -14,11 +14,12 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
-import { problemWordOf, statusWordOf } from '../../interactions/frame-words'
+import { appShortcut } from '../../app/shortcut'
+import { awaitsUser, previewOf, problemWordOf, statusWordOf, technicalOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
-import { useEnvironmentStore } from '../../stores/environment'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
+import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
@@ -28,7 +29,6 @@ defineEmits<{ later: [] }>()
 const t = useMessages()
 const store = useInteractionsStore()
 const sessions = useSessionsStore()
-const environment = useEnvironmentStore()
 const frame = useTemplateRef<HTMLElement>('frame')
 const title = useTemplateRef<HTMLElement>('title')
 const surface = useTemplateRef<HTMLElement>('surface')
@@ -47,24 +47,20 @@ const {
 )
 const writing = ref(false)
 const ownText = ref('')
+/** Ob die technischen Daten der Vorschau aufgeklappt sind. */
+const showTechnical = ref(false)
 let generation = 0
 
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
 const sessionName = computed(() => (session.value ? titleOf(session.value) : t.value.interactions.unknownSession))
-const environmentName = computed(() => environment.environment?.name ?? '')
+const sessionIcon = computed(() => session.value && (session.value.kind === 'native' ? 'chat' : 'terminal'))
+/** Der Adressat der Antwort: die Session mit ihrem Namen, ohne bekannte Session Claude (bedienung.md). */
+const recipient = computed(() => t.value.interactions.recipient(session.value && titleOf(session.value)))
 const busy = computed(() => store.sending === props.item.interactionId)
 const open = computed(() => props.item.state === 'pending')
-const labelOf = (optionId: string | undefined) =>
-  props.item.question.options.find((option) => option.id === optionId)?.label
-const draftLabel = computed(() => labelOf(props.item.draft))
-const sentLabel = computed(() => {
-  const sent = props.item.sent
-  if (!sent) return undefined
-  if (sent.kind === 'declined') return t.value.interactions.state.declined
-  if (sent.kind === 'custom_answer') return sent.text
-  return labelOf(sent.optionId)
-})
 const statusWord = computed(() => statusWordOf(props.item, t.value.interactions))
+/** Bernstein nur, solange die Frage auf den Nutzer wartet (Farbe ist Zustand, DESIGN.md). */
+const waiting = computed(() => awaitsUser(props.item))
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
@@ -82,17 +78,13 @@ const request = computed(() => {
 const heading = computed(() => t.value.interactions.questionName(props.item.title, props.item.question.text))
 /** Der Fragetext unter dem Titel; ohne Titel steht er schon als Überschrift da. */
 const subline = computed(() => (props.item.title ? props.item.question.text : undefined))
-/** Die Antwortvorschau im Fuß: der Entwurf einer offenen Frage, sonst die gesendete Antwort mit ihrer Zustellung. */
-const preview = computed(() => {
-  const { sent, draft } = props.item
-  if (open.value && draft) return { test: 'draft', text: draftLabel.value }
-  if (sent)
-    return {
-      test: 'sent-answer',
-      text: t.value.interactions.sentAnswer(sentLabel.value ?? '', t.value.interactions.delivery[sent.delivery])
-    }
-  return { test: 'draft', text: draftLabel.value ?? t.value.interactions.noSelection }
-})
+/** Der eigene Text, solange er geschrieben wird; er ersetzt in der Vorschau die Auswahl. */
+const own = computed(() => (writing.value && open.value ? ownText.value : undefined))
+const preview = computed(() => previewOf(props.item, t.value.interactions, own.value))
+const technical = computed(() => (open.value ? technicalOf(props.item, own.value) : undefined))
+/** Strg+Enter bzw. Cmd+Enter für die Hauptaktion (bedienung.md), als Wort und für Vorleser. */
+const mainKey = computed(() => t.value.interactions.mainKey[appShortcut.modifier === 'metaKey' ? 'mac' : 'other'])
+const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Enter'
 /** Gesperrt, solange eine Aktion läuft oder ein anderes Fenster die Frage zeigt; „Später“ und „Hier öffnen“ bleiben. */
 const locked = computed(() => busy.value || elsewhere.value)
 const canSend = computed(() => !locked.value && Boolean(props.item.draft))
@@ -158,24 +150,42 @@ function cancelOwn(): void {
 }
 
 async function sendOwn(): Promise<void> {
-  if (!ownText.value.trim()) return
-  if (await store.act(props.item, 'own', ownText.value)) cancelOwn()
+  const text = ownText.value.trim()
+  if (!text || locked.value) return
+  if (await store.act(props.item, 'own', text)) cancelOwn()
+}
+
+/** Strg/Cmd+Enter im Rahmen: beim Schreiben die eigene Antwort, sonst die Hauptaktion; nie während einer Komposition. */
+function mainShortcut(event: KeyboardEvent): void {
+  if (event.isComposing || !event[appShortcut.modifier] || !open.value) return
+  event.preventDefault()
+  if (writing.value) void sendOwn()
+  else if (canSend.value) void act('send', event)
 }
 </script>
 
 <template>
-  <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`">
+  <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`" @keydown.enter="mainShortcut">
     <header class="frame-head">
-      <h2 :id="`frame-${item.interactionId}`" ref="title" class="frame-title" tabindex="-1">{{ heading }}</h2>
-      <p class="frame-meta">
-        <span class="visually-hidden">{{ t.interactions.labelled(t.interactions.origin) }}</span>
-        <span>{{ t.interactions.session(sessionName) }}</span>
-        <span v-if="environmentName">{{ t.interactions.environment(environmentName) }}</span>
-        <span>{{ t.interactions.version(item.version) }}</span>
-        <span class="status-word" role="status" data-test="status-word">{{ statusWord }}</span>
-      </p>
-      <p v-if="subline" class="frame-question">{{ subline }}</p>
+      <div class="head-main">
+        <h2 :id="`frame-${item.interactionId}`" ref="title" class="frame-title" tabindex="-1">{{ heading }}</h2>
+        <p class="frame-meta">
+          <span class="visually-hidden">{{ t.interactions.labelled(t.interactions.origin) }}</span>
+          <span class="origin" data-test="origin"
+            ><AppIcon v-if="sessionIcon" :name="sessionIcon" class="small" />{{ sessionName }}</span
+          >
+          <span
+            class="status-badge status-label status-word"
+            :class="{ 'status-needs-you': waiting }"
+            role="status"
+            data-test="status-word"
+            ><span v-if="waiting" class="status-dot" aria-hidden="true" />{{ statusWord }}</span
+          >
+        </p>
+      </div>
+      <span class="frame-version">{{ t.interactions.version(item.version) }}</span>
     </header>
+    <p v-if="subline" class="frame-question">{{ subline }}</p>
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
       <div v-if="loading" class="surface-notice">
@@ -186,14 +196,14 @@ async function sendOwn(): Promise<void> {
           {{ elsewhere ? t.interactions.elsewhere : (guestFailure?.message ?? t.interactions.pageUnavailable) }}
         </p>
         <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen">
-          {{ t.interactions.reopen }}
+          {{ elsewhere ? t.interactions.reopen : t.interactions.reload }}
         </button>
       </div>
     </div>
 
     <footer class="frame-foot">
       <div class="preview" :aria-label="t.interactions.preview" role="group">
-        <span class="preview-label">{{ t.interactions.recipient }}</span>
+        <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
         <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
       </div>
@@ -204,6 +214,13 @@ async function sendOwn(): Promise<void> {
           {{ t.interactions.confirm }}
         </button>
       </div>
+      <pre
+        v-if="showTechnical && technical"
+        :id="`technical-${item.interactionId}`"
+        class="technical"
+        :aria-label="t.interactions.technical"
+        data-test="technical"
+        >{{ technical }}</pre>
 
       <form v-if="writing && open" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
         <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
@@ -217,8 +234,17 @@ async function sendOwn(): Promise<void> {
         />
         <div class="actions">
           <button type="button" class="button quiet" @click="cancelOwn">{{ t.interactions.cancel }}</button>
-          <button type="submit" class="button primary" :disabled="!canSendOwn">
-            {{ t.interactions.sendOwn }}
+          <button
+            type="button"
+            class="button"
+            :aria-expanded="showTechnical"
+            :aria-controls="`technical-${item.interactionId}`"
+            @click="showTechnical = !showTechnical"
+          >
+            {{ t.interactions.showPreview }}
+          </button>
+          <button type="submit" class="button primary" :disabled="!canSendOwn" :aria-keyshortcuts="ariaKey">
+            {{ t.interactions.sendOwn }} <kbd aria-hidden="true">{{ mainKey }}</kbd>
           </button>
         </div>
       </form>
@@ -230,8 +256,24 @@ async function sendOwn(): Promise<void> {
         <button ref="ownButton" type="button" class="button" :disabled="locked" @click="startOwn">
           {{ t.interactions.own }}
         </button>
-        <button type="button" class="button primary" :disabled="!canSend" data-test="send" @click="act('send', $event)">
-          {{ mainLabel }}
+        <button
+          type="button"
+          class="button"
+          :aria-expanded="showTechnical"
+          :aria-controls="`technical-${item.interactionId}`"
+          @click="showTechnical = !showTechnical"
+        >
+          {{ t.interactions.showPreview }}
+        </button>
+        <button
+          type="button"
+          class="button primary"
+          :disabled="!canSend"
+          :aria-keyshortcuts="ariaKey"
+          data-test="send"
+          @click="act('send', $event)"
+        >
+          <span data-test="main-label">{{ mainLabel }}</span> <kbd aria-hidden="true">{{ mainKey }}</kbd>
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
@@ -250,8 +292,16 @@ async function sendOwn(): Promise<void> {
 
 .frame-head {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.head-main {
+  display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .frame-title {
@@ -263,18 +313,42 @@ async function sendOwn(): Promise<void> {
 .frame-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 4px 10px;
   margin: 0;
   color: var(--muted);
+  font-size: var(--text-s);
 }
 
-.status-word {
-  color: var(--text);
-  font-weight: 600;
+.origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Das Statuswort als Plakette; Bernstein nur, solange die Frage auf den Nutzer wartet. */
+.status-badge {
+  padding: 1px 8px;
+  color: var(--status-color, var(--text));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+}
+
+.status-badge.status-needs-you {
+  background: var(--amber-bg);
+  border-color: var(--amber-line-strong);
+}
+
+.frame-version {
+  flex: none;
+  color: var(--muted);
 }
 
 .frame-question {
   margin: 0;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -312,6 +386,17 @@ async function sendOwn(): Promise<void> {
 
 .problem {
   color: var(--red);
+}
+
+.technical {
+  width: 100%;
+  max-height: 160px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  font-size: var(--text-s);
+  background: var(--inset);
+  border-radius: var(--radius-m);
 }
 
 .actions {

@@ -53,12 +53,12 @@ function mountFrame(item: FrameItem = base) {
 }
 
 describe('App-Rahmen einer Custom-Seite', () => {
-  it('zeigt Titel, Herkunft, Fassung und das Statuswort, öffnet den Gast und meldet seine Fläche', async () => {
+  it('zeigt Titel, Herkunft, Version und das Statuswort, öffnet den Gast und meldet seine Fläche', async () => {
     const { wrapper, api } = mountFrame()
     await flushPromises()
     expect(wrapper.get('h2').text()).toBe('Navigation vergleichen')
     expect(wrapper.text()).toContain('Unbekannte Session')
-    expect(wrapper.text()).toContain('Fassung 1')
+    expect(wrapper.text()).toContain('Version 1')
     expect(wrapper.get('[data-test="status-word"]').text()).toBe('Offen')
     expect(wrapper.get('[data-test="status-word"]').attributes('role')).toBe('status')
     expect(api.interactions.open).toHaveBeenCalledWith({ interactionId: 'i1' })
@@ -176,7 +176,7 @@ describe('App-Rahmen einer Custom-Seite', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Das hat nicht geklappt. Genaueres steht im Protokoll.')
     expect(wrapper.text()).not.toContain('Seite nicht verfügbar')
-    expect(wrapper.get('[data-test="reopen"]').text()).toBe('Hier öffnen')
+    expect(wrapper.get('[data-test="reopen"]').text()).toBe('Erneut laden')
   })
 
   it('klappt mit „Später“ ein, ohne zu antworten', async () => {
