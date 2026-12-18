@@ -26,3 +26,5 @@
   - Prüfung: standard · Test mit erzeugten Dateien · manual
 
 ## Comments
+
+- 18.12.2026: gebaut in Welle 1 (1ae62a160, 8d8b65785, e8d7b8179), Prüfung am Ende. `counts` zählt Dateien je Ausgang, nicht geplante Objekte.

@@ -18,3 +18,5 @@
   - Prüfung: critical · Abnahme durch den Nutzer · manual
 
 ## Comments
+
+- 18.12.2026: Clickdummy unter [prototype/anforderungen-importieren/](../prototype/anforderungen-importieren/README.md) (Commits fd08e7bf7, a8c35e408, 6a6e1562e), vom Nutzer abgenommen. Abweichungen zur Spec stehen im README: Menü „⋯“ in der Kopfzeile neu, Vorschau als eigener Schritt, Problemlisten schon in der Vorschau (höchstens zehn), zusätzliche Zeilen „schon importiert“ und „ohne Feature“.
