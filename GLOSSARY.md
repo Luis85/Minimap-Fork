@@ -422,7 +422,7 @@ Ein Client des Hauptprozesses, der über den Vertrag spricht: ein Fenster oder d
 _Avoid_: Seite (als Absender), Client (allein), Socket
 
 **Bereich einer Verbindung** (beim Fenster: **Fenster-Bereich**):
-Alles, was eine Verbindung im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Abos, Reservierungen beim Starten und Fortsetzen. Schließt die Verbindung, endet der Bereich und mit ihm alles darin. Bei einem Fenster heißt das: Es schließt, lädt neu oder die Seite stürzt ab; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich. Neu laden kann nur ein Fenster. Im Code `ConnectionScope`, nach der `ConnectionId`.
+Alles, was eine Verbindung im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Abos, Reservierungen beim Starten und Fortsetzen. Schließt die Verbindung, endet der Bereich und mit ihm alles darin. Bei einem Fenster heißt das: Es schließt, lädt neu oder die Seite stürzt ab; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich derselben Verbindung: Terminals und Shells gehören der Kennung der Verbindung, nicht der Nummer der Seite, und die Kennung bleibt beim Neuladen gleich. Neu laden kann nur ein Fenster. Im Code `ConnectionScope`, nach der `ConnectionId`.
 _Avoid_: Fenster-Kontext, Session (die ist etwas anderes)
 
 **Job** (der E2E-Suite):
